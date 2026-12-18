@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/batch-scheduler/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/batch-scheduler/index.ts obligations=contract,failure-path,boundary
 
 /**
  * batch-scheduler — the deterministic batch planner's suite (issue #449).
@@ -20,7 +20,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 /** The crate module the suite imports, and the entry it spawns (issue #858). */
-const scriptPath = fileURLToPath(new URL("../../agentic-workflow/src/batch-scheduler/index.mjs", import.meta.url));
+const scriptPath = fileURLToPath(new URL("../../agentic-workflow/src/batch-scheduler/index.ts", import.meta.url));
 const ENTRY = fileURLToPath(new URL("../../agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
 const COMMAND = "batch-scheduler";
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
@@ -2499,7 +2499,7 @@ test("envelope: no owned surface keeps a superseded batch-plan token", () => {
     /validateBatchPlan\("batch-plan@\d+"\)/u,
   ];
   const owned = [
-    "packages/agentic-workflow/src/batch-scheduler/index.mjs",
+    "packages/agentic-workflow/src/batch-scheduler/index.ts",
     "packages/agentic-workflow-schema/src/batch-plan.ts",
     "packages/agentic-workflow-schema/test/batch-plan.test.mjs",
     "skills/batch-scheduler/SKILL.md",
@@ -3032,10 +3032,10 @@ test("S9: an unreadable config degrades by name and the plan still prints", () =
 });
 
 test("S10: the shipped vocabulary has one owner and no second copy", () => {
-  const src = fs.readFileSync(new URL("../../agentic-workflow/src/batch-scheduler/index.mjs", import.meta.url), "utf8");
+  const src = fs.readFileSync(new URL("../../agentic-workflow/src/batch-scheduler/index.ts", import.meta.url), "utf8");
   assert.ok(!src.includes('top === "skills"'), "the producer carries no inline root list");
   assert.ok(src.includes("SHIPPED_SURFACE_ROOTS"), "it reads the one exported list instead");
-  const vocabulary = fs.readFileSync(new URL("../../agentic-workflow/src/batch-scheduler/vocabulary.mjs", import.meta.url), "utf8");
+  const vocabulary = fs.readFileSync(new URL("../../agentic-workflow/src/batch-scheduler/vocabulary.ts", import.meta.url), "utf8");
   for (const root of ["skills", "packages", "scripts", "docs", "template", ".github"]) {
     assert.ok(vocabulary.includes(`"${root}"`), `the shipped roots are declared once, in the owner (${root})`);
   }

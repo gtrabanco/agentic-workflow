@@ -12,7 +12,7 @@ detection without prevention, so a plan could present two issues as parallel
 lanes while a `file-overlap` finding beside them said they rewrite the same
 file — a user following the plan got a merge conflict per pair.
 
-- **`packages/agentic-workflow/src/batch-scheduler/index.mjs`** — batch
+- **`packages/agentic-workflow/src/batch-scheduler/index.ts`** — batch
   assignment moves into `assignBatches()` (hard-blocker layering, then the
   hard-blocker and soft-dep fixpoints over gross batch numbers) driven by a
   `floors` map, and an overlap pass raises the higher-numbered member of every

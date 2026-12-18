@@ -31,6 +31,34 @@ import path from "node:path";
 
 import { createConfigApi } from "../config/api.mjs";
 
+/** One lane-vocabulary entry: a path token list and whether it is a family tree. */
+export interface SurfaceEntry {
+  path: readonly string[];
+  family: boolean;
+  source?: string;
+}
+
+/** The resolved vocabulary one planner run reads: the roots and how it was built. */
+export interface SurfaceVocabulary {
+  roots: SurfaceEntry[];
+  declared: boolean;
+  degradations: string[];
+  discoveredRoots: () => SurfaceEntry[];
+}
+
+/** One candidate key a token matched: its entry, the relation and the key. */
+interface KeyCandidate {
+  entry: SurfaceEntry;
+  kind: string;
+  key: string;
+}
+
+/** One token's answer: none, refused (a metavariable) or the resolved key. */
+type KeyResult =
+  | { state: "none" }
+  | { state: "refused" }
+  | { state: "key"; key: string };
+
 /** Directories that are never a lane, whatever the project's tree carries. */
 const NEVER_A_LANE = new Set(["node_modules"]);
 
@@ -43,7 +71,7 @@ const NEVER_A_LANE = new Set(["node_modules"]);
  * other. A new shipped root is an edit here plus its tests: no doc and no
  * consumer carries a second copy of this list.
  */
-export const SHIPPED_SURFACE_ROOTS = Object.freeze([
+export const SHIPPED_SURFACE_ROOTS: readonly SurfaceEntry[] = Object.freeze([
   Object.freeze({ path: Object.freeze(["skills"]), family: true }),
   Object.freeze({ path: Object.freeze(["packages"]), family: true }),
   Object.freeze({ path: Object.freeze(["scripts"]), family: false }),
@@ -53,13 +81,13 @@ export const SHIPPED_SURFACE_ROOTS = Object.freeze([
 ]);
 
 /** One slug for one cause — the `degraded[]` grammar's own alphabet. */
-export function sanitizeCause(cause) {
-  const text = String(cause?.message ?? cause ?? "error").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+export function sanitizeCause(cause: unknown): string {
+  const text = String((cause as { message?: unknown } | null)?.message ?? cause ?? "error").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return text.slice(0, 40) || "error";
 }
 
 /** A path token as its segments, or null when it names nothing. */
-function segments(raw) {
+function segments(raw: unknown): string[] | null {
   const clean = String(raw ?? "").trim().replace(/^\.\//u, "").replace(/(?:\/|\*)+$/u, "");
   if (clean === "") return null;
   const parts = clean.split("/").filter(Boolean);
@@ -67,14 +95,14 @@ function segments(raw) {
 }
 
 /** Whether `entry` is a prefix of `parts` (`inside`) or `parts` a prefix of it (`root`). */
-function relation(entry, parts) {
+function relation(entry: readonly string[], parts: readonly string[]): string | null {
   if (parts.length >= entry.length && entry.every((segment, index) => segment === parts[index])) return "inside";
   if (entry.length >= parts.length && parts.every((segment, index) => segment === entry[index])) return "root";
   return null;
 }
 
 /** The stronger of two candidates: `inside` over `root`, then the deeper entry. */
-function stronger(current, candidate) {
+function stronger(current: KeyCandidate | null, candidate: KeyCandidate): KeyCandidate {
   if (current === null) return candidate;
   if (candidate.kind !== current.kind) return candidate.kind === "inside" ? candidate : current;
   if (candidate.entry.path.length !== current.entry.path.length) {
@@ -90,10 +118,10 @@ function stronger(current, candidate) {
  *   `refused` is not `none`: a `<name>` metavariable inside a family tree is
  *   notation, and a caller must not go looking for the token somewhere else.
  */
-function keyFrom(raw, entries) {
+function keyFrom(raw: unknown, entries: readonly SurfaceEntry[]): KeyResult {
   const parts = segments(raw);
   if (parts === null) return { state: "none" };
-  let best = null;
+  let best: KeyCandidate | null = null;
   for (const entry of entries) {
     const kind = relation(entry.path, parts);
     if (kind === null) continue;
@@ -113,7 +141,7 @@ function keyFrom(raw, entries) {
 }
 
 /** The directories of one level, sorted, with the never-a-lane names removed. */
-function childDirectories(dir) {
+function childDirectories(dir: string): string[] {
   let dirents;
   try {
     dirents = fs.readdirSync(dir, { withFileTypes: true });
@@ -132,8 +160,8 @@ function childDirectories(dir) {
  * tree into lanes nobody declared (`apps/web/src` is one lane at `apps/web`),
  * and a project that wants finer lanes declares them.
  */
-export function discoverSurfaceRoots(root) {
-  const entries = [];
+export function discoverSurfaceRoots(root: string): SurfaceEntry[] {
+  const entries: SurfaceEntry[] = [];
   for (const name of childDirectories(root)) {
     entries.push({ path: [name], family: false, source: "discovered" });
     for (const child of childDirectories(path.join(root, name))) {
@@ -150,18 +178,18 @@ export function discoverSurfaceRoots(root) {
  *
  * @returns {string[]} the declared project-relative directories (empty = undeclared)
  */
-export function readDeclaredSurfaces({ root } = {}) {
-  const { value } = createConfigApi({ projectDir: root }).get("project", ["batchScheduler", "surfaces"]);
+export function readDeclaredSurfaces({ root }: { root?: string } = {}): string[] {
+  const { value } = createConfigApi({ projectDir: root }).get("project", ["batchScheduler", "surfaces"]) as { value: unknown };
   return Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : [];
 }
 
 /** The vocabulary the exported readers use when no project root is known. */
-export const SHIPPED_VOCABULARY = Object.freeze({
+export const SHIPPED_VOCABULARY: SurfaceVocabulary = Object.freeze({
   roots: Object.freeze(SHIPPED_SURFACE_ROOTS.map((entry) => Object.freeze({ ...entry, source: "shipped" }))),
   declared: false,
   degradations: Object.freeze([]),
   discoveredRoots: () => [],
-});
+}) as unknown as SurfaceVocabulary;
 
 /**
  * Resolve a project's vocabulary.
@@ -178,18 +206,18 @@ export const SHIPPED_VOCABULARY = Object.freeze({
  *   discoveredRoots: () => Array<{path: string[], family: boolean, source: string}>,
  * }}
  */
-export function resolveSurfaceVocabulary({ root = null, readConfig = readDeclaredSurfaces } = {}) {
-  const degradations = [];
-  let declaredSurfaces = [];
+export function resolveSurfaceVocabulary({ root = null, readConfig = readDeclaredSurfaces }: { root?: string | null; readConfig?: (options: { root?: string }) => string[] } = {}): SurfaceVocabulary {
+  const degradations: string[] = [];
+  let declaredSurfaces: string[] = [];
   try {
-    declaredSurfaces = root === null ? [] : readConfig({ root });
+    declaredSurfaces = root === null ? [] : readConfig({ root: root ?? undefined });
   } catch (cause) {
     // A config the resolver refuses is never read as "undeclared": a project
     // whose file is broken must not silently look like one with no extra trees.
     degradations.push(`unavailable-surface-vocabulary-${sanitizeCause(cause)}`);
   }
   const declared = declaredSurfaces.length > 0;
-  const roots = [
+  const roots: SurfaceEntry[] = [
     ...SHIPPED_SURFACE_ROOTS.map((entry) => ({ path: [...entry.path], family: entry.family, source: "shipped" })),
     ...declaredSurfaces.map((surface) => ({
       path: String(surface).split("/").filter(Boolean),
@@ -197,7 +225,7 @@ export function resolveSurfaceVocabulary({ root = null, readConfig = readDeclare
       source: "declared",
     })),
   ];
-  let discovered = null;
+  let discovered: SurfaceEntry[] | null = null;
   const discoveredRoots = () => {
     if (discovered === null) {
       discovered = declared || root === null || degradations.length > 0 ? [] : discoverSurfaceRoots(root);
@@ -215,7 +243,7 @@ export function resolveSurfaceVocabulary({ root = null, readConfig = readDeclare
  * @param {{roots: Array<object>, discoveredRoots: Function}} vocabulary
  * @returns {string|null}
  */
-export function surfaceKey(raw, vocabulary = SHIPPED_VOCABULARY) {
+export function surfaceKey(raw: unknown, vocabulary: SurfaceVocabulary = SHIPPED_VOCABULARY): string | null {
   const shippedOrDeclared = keyFrom(raw, vocabulary.roots);
   if (shippedOrDeclared.state === "key") return shippedOrDeclared.key;
   if (shippedOrDeclared.state === "refused") return null;

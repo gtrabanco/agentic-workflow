@@ -70,9 +70,10 @@ import {
   sanitizeCause,
   SHIPPED_VOCABULARY,
   surfaceKey as vocabularyKey,
-} from "./vocabulary.mjs";
+} from "./vocabulary.ts";
+import type { SurfaceEntry, SurfaceVocabulary } from "./vocabulary.ts";
 
-export { resolveSurfaceVocabulary, SHIPPED_SURFACE_ROOTS } from "./vocabulary.mjs";
+export { resolveSurfaceVocabulary, SHIPPED_SURFACE_ROOTS } from "./vocabulary.ts";
 
 /** The state file's name, under `<root>/.agentic-workflow/` (untracked, durable). */
 export const STATE_FILE_NAME = "batches.json";
@@ -106,13 +107,110 @@ const CLAIM_SEPARATOR = "|";
 const CLAIM_KEY_RE = /^(\d+)\|(.+)$/u;
 
 /** The persisted claim key for one issue in one lane (issue #509, S2). */
-export function claimedKey(number, lane) {
+export function claimedKey(number: number, lane: string): string {
   return `${number}${CLAIM_SEPARATOR}${lane}`;
 }
-const SIZE_ORDER = { light: 0, mixed: 1, heavy: 2 };
-const SIZE_FROM_TOKEN = { S: "light", M: "light", L: "heavy", XL: "heavy" };
+const SIZE_ORDER: Record<string, number> = { light: 0, mixed: 1, heavy: 2 };
+const SIZE_FROM_TOKEN: Record<string, string> = { S: "light", M: "light", L: "heavy", XL: "heavy" };
 const REVISION_RE = /^[0-9a-f]{7,40}$/u;
 const ZERO_REVISION = "0000000000000000000000000000000000000000";
+
+/** One normalized issue row the planner reads. */
+export interface NormalizedIssue {
+  number: number;
+  title: string;
+  body: string;
+  blockedBy: number[];
+  labels: string[];
+}
+
+/** The issue collection's answer: the rows, degradations and which facts are known. */
+export interface CollectedIssues {
+  issues: NormalizedIssue[];
+  degradations: string[];
+  relationsKnown: boolean;
+  openSetKnown: boolean;
+}
+
+/** One issue's launch evidence: its branches, PR state, worktree and touched files. */
+export interface LaunchSlot {
+  branches: { name: string; merged: boolean }[];
+  pr: { number: number; state: string } | null;
+  worktree: string | null;
+  files: string[];
+  filesKnown: boolean;
+}
+
+/** One launchable issue's derived model row the planner works from. */
+export interface IssueModel {
+  issue: NormalizedIssue;
+  surfaces: string[];
+  softAll: number[];
+  proseHard: number[];
+  size: string;
+  roadmapStatus: string | undefined;
+  triaged: boolean;
+  soft: number[];
+  softOrphans: number[];
+}
+
+/** One lane row inside a batch. */
+export interface LaneRow {
+  number: number;
+  title: string;
+  lane: string;
+  worktree: string;
+  command: string;
+  reason: { kind: string; detail: string };
+  size_hint: string;
+  triaged?: boolean;
+  claimed_surface?: string[];
+  claimed?: boolean;
+}
+
+/** One cohesion sub-group entry: its members, label, hubs and index. */
+export interface CohesionEntry {
+  members: number[];
+  groupLabel: string;
+  hubs: string[];
+  subIndex: number;
+}
+
+/** The shared arguments `buildLaneRows` and its callers thread through. */
+export interface LaneArgs {
+  batchOf: Map<number, number>;
+  documentBatchOf: Map<number, number>;
+  documentBatch: number;
+  openNumbers: Set<number>;
+  launchedNumbers: Set<number>;
+  openSetKnown: boolean;
+  overlapDefers: Map<number, { partners: Set<number>; files: Set<string> }>;
+}
+
+/** The public batch-plan document the CLI prints and validates. */
+export interface BatchPlanDocument {
+  contract: string;
+  version: number;
+  schema: string;
+  source_revision: string;
+  degraded: string[];
+  batches: { n: number; lanes: Lane[] }[];
+  blocked: { number: number; blockers: number[]; reason: string }[];
+  launched: { number: number; evidence: string }[];
+  label_blocked: { number: number; labels: string[] }[];
+  findings: { code: string; numbers: number[]; detail: string }[];
+  new_issues: { number: number; title: string }[];
+  closed_since: { number: number; title: string; batch: number | null; lane: string | null; last_seen: string }[];
+  summary: Record<string, number>;
+}
+
+/** One batch lane: its surface, occupant, size hint and issue rows. */
+export interface Lane {
+  surface: string;
+  occupied_by: string | null;
+  size_hint: string;
+  issues: LaneRow[];
+}
 
 // ── forge collection ───────────────────────────────────────────────────────
 
@@ -125,11 +223,11 @@ const ZERO_REVISION = "0000000000000000000000000000000000000000";
  *
  * @returns {Promise<{issues: Array<{number:number,title:string,body:string,blockedBy:number[],labels:string[]}>, degradations: string[]}>}
  */
-export async function collectIssues({ issuesFile, ghBin = "gh", remote = null, root = process.cwd() } = {}) {
+export async function collectIssues({ issuesFile, ghBin = "gh", remote = null, root = process.cwd() }: { issuesFile?: string | null; ghBin?: string; remote?: string | null; root?: string } = {}): Promise<CollectedIssues> {
   const guard = loadGuardPolicy(root);
-  const degradations = [...guard.degradations];
+  const degradations: string[] = [...guard.degradations];
   if (issuesFile) {
-    let raw = null;
+    let raw: unknown = null;
     try {
       raw = JSON.parse(fs.readFileSync(issuesFile, "utf8"));
       if (!Array.isArray(raw)) throw new Error("issues fixture is not a JSON array");
@@ -140,14 +238,14 @@ export async function collectIssues({ issuesFile, ghBin = "gh", remote = null, r
     // A fixture that carries associations is what the policy decides on; one that
     // does not (a plain `gh issue list` export) takes the live read, best-effort —
     // never an assumption that everybody is trusted.
-    const declared = fixtureAssociations(raw);
-    const associations = declared.size === 0 && raw.length > 0
+    const declared = fixtureAssociations(raw as Record<string, unknown>[]);
+    const associations = declared.size === 0 && (raw as unknown[]).length > 0
       ? await fetchAssociations({ ghBin, remote, degradations })
       : declared;
     // A cache that carries the native relations needs no forge call; one that
     // does not fetches them live, best-effort.
-    const hasRelations = raw.every((i) => i !== null && typeof i === "object" && Array.isArray(i.blockedBy));
-    const issues = normalizeIssues(raw, { associations, policy: guard.policy, degradations });
+    const hasRelations = (raw as unknown[]).every((i) => i !== null && typeof i === "object" && Array.isArray((i as { blockedBy?: unknown }).blockedBy));
+    const issues = normalizeIssues(raw as Record<string, unknown>[], { associations, policy: guard.policy, degradations });
     if (hasRelations) return { issues, degradations, relationsKnown: true, openSetKnown: true };
     const relations = await fetchRelations({ ghBin, remote, degradations });
     return {
@@ -161,7 +259,7 @@ export async function collectIssues({ issuesFile, ghBin = "gh", remote = null, r
 }
 
 /** The effective author policy, read once per collection. A broken config fails closed. */
-function loadGuardPolicy(root) {
+function loadGuardPolicy(root: string): { policy: unknown; degradations: string[] } {
   const resolved = readContentGuardPolicy({ projectDir: root });
   return {
     policy: resolved.policy,
@@ -173,12 +271,12 @@ function loadGuardPolicy(root) {
  * The associations a fixture declares, keyed by issue number. A plain export
  * carries none and takes the live read instead.
  */
-function fixtureAssociations(raw) {
-  const associations = new Map();
+function fixtureAssociations(raw: Record<string, unknown>[]): Map<number, { association: unknown; login: string; pullRequest: boolean }> {
+  const associations = new Map<number, { association: unknown; login: string; pullRequest: boolean }>();
   for (const item of raw) {
     if (item === null || typeof item !== "object" || typeof item.number !== "number") continue;
     if (typeof item.authorAssociation !== "string") continue;
-    const author = typeof item.author === "string" ? item.author : item.author?.login;
+    const author = typeof item.author === "string" ? item.author : (item.author as { login?: unknown } | undefined)?.login;
     associations.set(item.number, {
       association: item.authorAssociation,
       login: typeof author === "string" ? author : "",
@@ -188,14 +286,14 @@ function fixtureAssociations(raw) {
   return associations;
 }
 
-async function collectIssuesLive({ ghBin, remote, policy, degradations }) {
+async function collectIssuesLive({ ghBin, remote, policy, degradations }: { ghBin: string; remote: string | null; policy: unknown; degradations: string[] }): Promise<CollectedIssues> {
   // The documented scratch-origin case: a clone whose `origin` is a local path
   // cannot tell `gh` which repository to read, so `--remote` names it for BOTH
   // sources — the issue list and the relations call.
   const origin = remote ?? gitOriginUrl();
   const parsed = origin !== null ? parseOrigin(origin) : null;
   const repoArgs = parsed === null ? [] : ["-R", `${parsed.owner}/${parsed.name}`];
-  let listed = null;
+  let listed: Record<string, unknown>[] | null = null;
   try {
     const run = spawnSync(
       ghBin,
@@ -212,7 +310,7 @@ async function collectIssuesLive({ ghBin, remote, policy, degradations }) {
 
   const relations = await fetchRelations({ ghBin, remote, degradations });
   const associations = await fetchAssociations({ ghBin, remote, degradations });
-  const issues = normalizeIssues(listed, { associations, policy, degradations })
+  const issues = normalizeIssues(listed as Record<string, unknown>[], { associations, policy, degradations })
     .map((issue) => ({ ...issue, blockedBy: relations.get(issue.number) ?? [] }));
   return { issues, degradations, relationsKnown: relations.size > 0 || issues.length === 0, openSetKnown: true };
 }
@@ -223,14 +321,14 @@ async function collectIssuesLive({ ghBin, remote, policy, degradations }) {
  * bodies as `unknown-author` — the fail-closed answer, never a silent assumption
  * that everybody is trusted.
  */
-async function fetchAssociations({ ghBin, remote, degradations }) {
+async function fetchAssociations({ ghBin, remote, degradations }: { ghBin: string; remote: string | null; degradations: string[] }): Promise<Map<number, { association: unknown; login: string; pullRequest: boolean }>> {
   const origin = remote ?? gitOriginUrl();
   const parsed = origin !== null ? parseOrigin(origin) : null;
   if (parsed === null) {
     degradations.push("unavailable-forge-associations-no-remote");
     return new Map();
   }
-  const { associations, degradation } = collectAssociations({ ghBin, owner: parsed.owner, name: parsed.name });
+  const { associations, degradation } = collectAssociations({ ghBin, owner: parsed.owner, name: parsed.name } as unknown as Parameters<typeof collectAssociations>[0]) as { associations: Map<number, { association: unknown; login: string; pullRequest: boolean }>; degradation: string | null };
   if (degradation !== null) degradations.push(degradation);
   return associations;
 }
@@ -240,8 +338,8 @@ async function fetchAssociations({ ghBin, remote, degradations }) {
  * Failures push a degradation and return an empty map — the plan then skips
  * the prose/native agreement check (it needs native data) and says so.
  */
-async function fetchRelations({ ghBin, remote, degradations }) {
-  const relations = new Map();
+async function fetchRelations({ ghBin, remote, degradations }: { ghBin: string; remote: string | null; degradations: string[] }): Promise<Map<number, number[]>> {
+  const relations = new Map<number, number[]>();
   const origin = remote ?? gitOriginUrl();
   const parsed = origin !== null ? parseOrigin(origin) : null;
   if (parsed === null) {
@@ -255,7 +353,8 @@ async function fetchRelations({ ghBin, remote, degradations }) {
     const run = spawnSync(ghBin, ["api", "graphql", "-f", `query=${query}`], { encoding: "utf8", timeout: 30000 });
     if (run.error) throw run.error;
     if (run.status !== 0) throw new Error((run.stderr || "gh api failed").trim().split("\n")[0]);
-    for (const node of JSON.parse(run.stdout).data.repository.issues.nodes) {
+    const payload = JSON.parse(run.stdout) as { data: { repository: { issues: { nodes: { number: number; blockedBy: { nodes: { number: number }[] } }[] } } } };
+    for (const node of payload.data.repository.issues.nodes) {
       relations.set(node.number, node.blockedBy.nodes.map((n) => n.number));
     }
   } catch {
@@ -264,14 +363,14 @@ async function fetchRelations({ ghBin, remote, degradations }) {
   return relations;
 }
 
-function gitOriginUrl(root = process.cwd()) {
+function gitOriginUrl(root: string = process.cwd()): string | null {
   const run = spawnSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8", timeout: 10000 });
   if (run.status !== 0) return null;
   return run.stdout.trim() || null;
 }
 
 /** `git@host:owner/repo.git` or `https://host/owner/repo.git` → {owner, name}. */
-function parseOrigin(url) {
+function parseOrigin(url: string): { owner: string; name: string } | null {
   const ssh = /^git@[^:]+:([^/]+)\/(.+?)(?:\.git)?$/u.exec(url);
   if (ssh) return { owner: ssh[1], name: ssh[2] };
   const https = /^https?:\/\/[^/]+\/([^/]+)\/(.+?)(?:\.git)?$/u.exec(url);
@@ -279,11 +378,11 @@ function parseOrigin(url) {
   return null;
 }
 
-function normalizeIssues(raw, { associations = new Map(), policy, degradations = [] } = {}) {
+function normalizeIssues(raw: Record<string, unknown>[], { associations = new Map(), policy, degradations = [] }: { associations?: Map<number, { association: unknown; login: string; pullRequest?: boolean }>; policy?: unknown; degradations?: string[] } = {}): NormalizedIssue[] {
   return raw
     .filter((i) => typeof i?.number === "number")
     .map((i) => {
-      const author = associations.get(i.number) ?? null;
+      const author = associations.get(i.number as number) ?? null;
       const ingress = {
         id: i.number,
         author: author?.login ?? null,
@@ -294,22 +393,22 @@ function normalizeIssues(raw, { associations = new Map(), policy, degradations =
         ...ingress,
         source: "issue-title",
         text: typeof i.title === "string" ? i.title : "",
-      });
+      } as unknown as Parameters<typeof guardForgeContent>[0]) as { text: string | null; degradations: string[] };
       const body = guardForgeContent({
         ...ingress,
         source: "issue-body",
         text: typeof i.body === "string" ? i.body : "",
-      });
+      } as unknown as Parameters<typeof guardForgeContent>[0]) as { text: string | null; degradations: string[] };
       // Every decision is reported: an exclusion names its source, id and role,
       // a removal names its kind and count.
       degradations.push(...title.degradations, ...body.degradations);
       return {
-        number: i.number,
+        number: i.number as number,
         title: title.text ?? "",
         body: body.text ?? "",
-        blockedBy: Array.isArray(i.blockedBy) ? i.blockedBy.filter((n) => typeof n === "number") : [],
+        blockedBy: Array.isArray(i.blockedBy) ? (i.blockedBy as unknown[]).filter((n) => typeof n === "number") : [],
         labels: Array.isArray(i.labels)
-          ? i.labels.map((l) => (typeof l === "string" ? l : l?.name)).filter((l) => typeof l === "string")
+          ? (i.labels as unknown[]).map((l) => (typeof l === "string" ? l : (l as { name?: unknown } | undefined)?.name)).filter((l) => typeof l === "string")
           : [],
       };
     })
@@ -324,9 +423,9 @@ function normalizeIssues(raw, { associations = new Map(), policy, degradations =
  *
  * @returns {{issue: object} | {error: string}}
  */
-function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh", policy = undefined, degradations = [] } = {}) {
+function readOneIssue(number: number, { issuesFile, remote = null, ghBin = "gh", policy = undefined, degradations = [] }: { issuesFile?: string | null; remote?: string | null; ghBin?: string; policy?: unknown; degradations?: string[] } = {}): { issue?: NormalizedIssue; error?: string } {
   if (issuesFile) {
-    let raw;
+    let raw: unknown;
     try {
       raw = JSON.parse(fs.readFileSync(issuesFile, "utf8"));
     } catch (cause) {
@@ -337,10 +436,10 @@ function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh", policy 
     // associations Map from it so normalizeIssues can pass the author through
     // the content guard without falling back to unknown-author (issue #470).
     const associations = new Map();
-    for (const item of raw) {
+    for (const item of raw as Record<string, unknown>[]) {
       if (item !== null && typeof item === "object" && typeof item.number === "number") {
-        associations.set(item.number, {
-          login: item.author?.login ?? `user-${item.number}`,
+        associations.set(item.number as number, {
+          login: ((item.author as { login?: string } | undefined)?.login) ?? `user-${item.number}`,
           association: item.authorAssociation ?? null,
         });
       }
@@ -350,7 +449,7 @@ function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh", policy 
     // verdict for the same body — a live `--infer-surfaces` that excludes a
     // trusted body as `unknown-author` degrades every triage to the silent
     // unknown (observed live on issue #940, 2026-12-12).
-    const found = normalizeIssues(raw, { associations, policy, degradations }).find((issue) => issue.number === number);
+    const found = normalizeIssues(raw as Record<string, unknown>[], { associations, policy, degradations }).find((issue) => issue.number === number);
     return found === undefined ? { error: "the issues fixture does not carry it" } : { issue: found };
   }
   const origin = remote ?? gitOriginUrl();
@@ -369,7 +468,7 @@ function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh", policy 
   // answer, never an assumed trust.
   const associations = parsed === null ? new Map() : readOneIssueAssociations({ ghBin, owner: parsed.owner, name: parsed.name, number, degradations });
   try {
-    return { issue: normalizeIssues([JSON.parse(run.stdout)], { associations, policy, degradations })[0] ?? { error: "issue" } };
+    return { issue: normalizeIssues([JSON.parse(run.stdout) as Record<string, unknown>], { associations, policy, degradations })[0] ?? { error: "issue" } } as { issue?: NormalizedIssue; error?: string };
   } catch (cause) {
     return { error: `the forge answered with unreadable JSON (${sanitizeCause(cause)})` };
   }
@@ -381,8 +480,8 @@ function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh", policy 
  * declared and returns an empty map: the guard then excludes as
  * `unknown-author`, the fail-closed answer.
  */
-function readOneIssueAssociations({ ghBin, owner, name, number, degradations }) {
-  const associations = new Map();
+function readOneIssueAssociations({ ghBin, owner, name, number, degradations }: { ghBin: string; owner: string | null; name: string | null; number: number; degradations: string[] }): Map<number, { association: unknown; login: string; pullRequest: boolean }> {
+  const associations = new Map<number, { association: unknown; login: string; pullRequest: boolean }>();
   if (typeof owner !== "string" || owner === "" || typeof name !== "string" || name === "") {
     degradations.push("unavailable-forge-associations-no-remote");
     return associations;
@@ -414,9 +513,9 @@ function readOneIssueAssociations({ ghBin, owner, name, number, degradations }) 
 const BRANCH_RE = /^(?:fix|feat)\/(\d+)-/u;
 
 /** The evidence slot of one issue: the sources that describe its lifecycle. */
-function evidenceSlot(evidence, number) {
+function evidenceSlot(evidence: Map<number, LaunchSlot>, number: number): LaunchSlot {
   if (!evidence.has(number)) evidence.set(number, { branches: [], pr: null, worktree: null, files: [], filesKnown: false });
-  return evidence.get(number);
+  return evidence.get(number) as LaunchSlot;
 }
 
 /**
@@ -431,10 +530,10 @@ function evidenceSlot(evidence, number) {
  *
  * @returns {Promise<{evidence: Map<number, {branches: Array<{name:string,merged:boolean}>, pr: {number:number,state:string}|null, worktree: string|null, files: string[], filesKnown: boolean}>, degradations: string[]}>}
  */
-export async function collectLaunchEvidence({ root, ghBin = "gh", remote = null, gitBin = "git" } = {}) {
-  const degradations = [];
-  const evidence = new Map();
-  const git = (args) => spawnSync(gitBin, ["-C", root, ...args], { encoding: "utf8", timeout: 30000 });
+export async function collectLaunchEvidence({ root, ghBin = "gh", remote = null, gitBin = "git" }: { root: string; ghBin?: string; remote?: string | null; gitBin?: string } = { root: process.cwd() }): Promise<{ evidence: Map<number, LaunchSlot>; degradations: string[] }> {
+  const degradations: string[] = [];
+  const evidence = new Map<number, LaunchSlot>();
+  const git = (args: string[]) => spawnSync(gitBin, ["-C", root, ...args], { encoding: "utf8", timeout: 30000 });
   if (git(["rev-parse", "--git-dir"]).status !== 0) {
     // A scratch directory with no repository carries no lifecycle evidence at
     // all — declared, never invented.
@@ -442,7 +541,7 @@ export async function collectLaunchEvidence({ root, ghBin = "gh", remote = null,
     return { evidence, degradations };
   }
 
-  const worktreeOfBranch = new Map();
+  const worktreeOfBranch = new Map<string, string>();
   const worktrees = git(["worktree", "list", "--porcelain"]);
   if (worktrees.status === 0) {
     let path = null;
@@ -462,7 +561,7 @@ export async function collectLaunchEvidence({ root, ghBin = "gh", remote = null,
     degradations.push(`unavailable-launch-evidence-branch-list-${sanitizeCause(refs.stderr)}`);
     return { evidence, degradations };
   }
-  const branches = refs.stdout
+  const branches: string[] = refs.stdout
     .split("\n")
     .map((line) => line.trim())
     .filter((name) => BRANCH_RE.test(name))
@@ -473,15 +572,15 @@ export async function collectLaunchEvidence({ root, ghBin = "gh", remote = null,
   const trunk = branches.length === 0 ? null : resolveTrunk(git);
   if (branches.length > 0 && trunk === null) degradations.push("unavailable-launch-evidence-no-trunk");
 
-  const diffComputed = new Set();
-  const diffFailed = new Set();
+  const diffComputed = new Set<number>();
+  const diffFailed = new Set<number>();
 
   for (const name of branches) {
-    const number = Number(BRANCH_RE.exec(name)[1]);
+    const number = Number((BRANCH_RE.exec(name) as RegExpExecArray)[1]);
     const slot = evidenceSlot(evidence, number);
     const merged = trunk !== null && git(["merge-base", "--is-ancestor", name, trunk]).status === 0;
     slot.branches.push({ name, merged });
-    if (worktreeOfBranch.has(name)) slot.worktree = worktreeOfBranch.get(name);
+    if (worktreeOfBranch.has(name)) slot.worktree = worktreeOfBranch.get(name) as string;
     // A merged branch's own diff against the trunk is empty by construction (its
     // tip is reachable from the trunk), so reading it would report "this branch
     // touched nothing": the merged case is decided by `merged`, never by a diff.
@@ -514,7 +613,7 @@ export async function collectLaunchEvidence({ root, ghBin = "gh", remote = null,
 }
 
 /** `origin/main` when the clone has it, else `main` — the merge baseline. */
-function resolveTrunk(git) {
+function resolveTrunk(git: (args: string[]) => { status: number | null }): string | null {
   for (const candidate of ["origin/main", "main"]) {
     if (git(["rev-parse", "--verify", "--quiet", `${candidate}^{commit}`]).status === 0) return candidate;
   }
@@ -522,8 +621,8 @@ function resolveTrunk(git) {
 }
 
 /** One forge call: the PR state per head branch, `OPEN` beating the rest. */
-async function collectPrStates({ root, ghBin, remote, degradations }) {
-  const byBranch = new Map();
+async function collectPrStates({ root, ghBin, remote, degradations }: { root: string; ghBin: string; remote: string | null; degradations: string[] }): Promise<Map<string, { number: number; state: string }>> {
+  const byBranch = new Map<string, { number: number; state: string }>();
   const origin = remote ?? gitOriginUrl(root);
   const parsed = origin !== null ? parseOrigin(origin) : null;
   if (parsed === null) {
@@ -538,7 +637,7 @@ async function collectPrStates({ root, ghBin, remote, degradations }) {
     );
     if (run.error) throw run.error;
     if (run.status !== 0) throw new Error((run.stderr || "gh pr list failed").trim().split("\n")[0]);
-    for (const row of JSON.parse(run.stdout)) {
+    for (const row of JSON.parse(run.stdout) as { headRefName?: unknown; number?: unknown; state?: unknown }[]) {
       if (typeof row?.headRefName !== "string" || typeof row?.number !== "number") continue;
       const state = String(row.state ?? "").toUpperCase();
       if (!["OPEN", "MERGED", "CLOSED"].includes(state)) continue;
@@ -562,14 +661,14 @@ async function collectPrStates({ root, ghBin, remote, degradations }) {
  * An issue with a local worktree is flagged with `[worktree]` so the consumer
  * can distinguish a remote PR from a truly-local work-in-progress.
  */
-function inFlightEvidence(slot, unitDir) {
+function inFlightEvidence(slot: LaunchSlot | null, unitDir: string | undefined): string | null {
   const pr = slot?.pr ?? null;
   if (pr !== null && pr.state !== "OPEN") return null;
   const live = (slot?.branches ?? []).filter((branch) => !branch.merged);
   if (pr === null && live.length === 0) return null;
   const parts = pr !== null ? [`PR #${pr.number} open`] : [];
   for (const branch of live) {
-    const bt = slot.worktree ? ` [worktree]` : "";
+    const bt = slot?.worktree ? ` [worktree]` : "";
     parts.push(`branch ${branch.name}${bt}`);
   }
   if (unitDir !== undefined) parts.push(`unit-doc ${unitDir}`);
@@ -604,9 +703,9 @@ export const SURFACE_UNKNOWN_TOKEN = "surface-unknown";
  * @param {string} text
  * @returns {string[]}
  */
-function proseTokens(text) {
-  const tokens = [];
-  let fence = null;
+function proseTokens(text: string): string[] {
+  const tokens: string[] = [];
+  let fence: { char: string; length: number } | null = null;
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
     if (fence !== null) {
@@ -631,8 +730,8 @@ function proseTokens(text) {
  * @param {string} body
  * @returns {Array<{name: string, text: string}>}
  */
-function declaredSections(body) {
-  const sections = [];
+function declaredSections(body: string): { name: string; text: string }[] {
+  const sections: { name: string; text: string }[] = [];
   for (const name of SURFACE_SECTIONS) {
     for (const bounds of headingBoundsAll(body, name)) sections.push({ name, text: body.slice(bounds.start, bounds.end) });
   }
@@ -645,7 +744,7 @@ function declaredSections(body) {
  * a branch diff and a body declaration can never disagree about which surface a
  * path belongs to (issue #716, S4).
  */
-function surfaceKeyFor(file, vocabulary) {
+function surfaceKeyFor(file: string, vocabulary: SurfaceVocabulary): string | null {
   return vocabularyKey(file, vocabulary);
 }
 
@@ -656,7 +755,7 @@ function surfaceKeyFor(file, vocabulary) {
  * surface the diff does cover, independent of what a sibling row happens to
  * declare (issue #621 §6.3: the parent→children expansion only reads siblings).
  */
-function surfaceCovered(surface, actual) {
+function surfaceCovered(surface: string, actual: Set<string>): boolean {
   if (actual.has(surface)) return true;
   const prefix = `${surface}/`;
   for (const key of actual) if (key.startsWith(prefix)) return true;
@@ -671,8 +770,8 @@ function surfaceCovered(surface, actual) {
  * is deliberately off for the whole-body inference, where only a backticked
  * token is evidence that the word names a path.
  */
-function surfaceKeys(text, { bare = false, vocabulary = SHIPPED_VOCABULARY } = {}) {
-  const surfaces = new Set();
+function surfaceKeys(text: string, { bare = false, vocabulary = SHIPPED_VOCABULARY }: { bare?: boolean; vocabulary?: SurfaceVocabulary } = {}): Set<string> {
+  const surfaces = new Set<string>();
   for (const token of proseTokens(text)) {
     const key = vocabularyKey(token, vocabulary);
     if (key !== null) surfaces.add(key);
@@ -711,16 +810,16 @@ function surfaceKeys(text, { bare = false, vocabulary = SHIPPED_VOCABULARY } = {
  *
  * @returns {{surfaces: Set<string>, declared: boolean}}
  */
-function resolveBodySurfaces(body, vocabulary = SHIPPED_VOCABULARY) {
+function resolveBodySurfaces(body: string, vocabulary: SurfaceVocabulary = SHIPPED_VOCABULARY): { surfaces: Set<string>; declared: boolean } {
   const sections = declaredSections(body);
   const explicit = sections.filter((section) => section.name === "Surfaces");
   if (explicit.length > 0) {
-    const surfaces = new Set();
+    const surfaces = new Set<string>();
     for (const section of explicit) for (const key of surfaceKeys(section.text, { bare: true, vocabulary })) surfaces.add(key);
     return { surfaces, declared: true };
   }
   if (sections.length > 0) {
-    const surfaces = new Set();
+    const surfaces = new Set<string>();
     for (const section of sections) for (const key of surfaceKeys(section.text, { bare: true, vocabulary })) surfaces.add(key);
     if (surfaces.size > 0) return { surfaces, declared: true };
   }
@@ -740,10 +839,10 @@ function resolveBodySurfaces(body, vocabulary = SHIPPED_VOCABULARY) {
  *
  * @returns {string[]} the sorted, unique file paths
  */
-export function extractFileClaims(body) {
+export function extractFileClaims(body: string): string[] {
   const prose = declaredSections(body).filter((section) => section.name !== "Surfaces");
   const sources = prose.length > 0 ? prose.map((section) => section.text) : [body];
-  const files = new Set();
+  const files = new Set<string>();
   for (const text of sources) {
     for (const token of proseTokens(text)) {
       const file = fileToken(token);
@@ -754,7 +853,7 @@ export function extractFileClaims(body) {
 }
 
 /** One declared token as a file path, or null when it names a directory/glob. */
-function fileToken(token) {
+function fileToken(token: unknown): string | null {
   const clean = String(token).trim().replace(/^\.\//u, "").replace(/(?:\/)+$/u, "");
   if (clean === "" || /[*?]/u.test(clean)) return null;
   const last = clean.slice(clean.lastIndexOf("/") + 1);
@@ -768,7 +867,7 @@ function fileToken(token) {
  * knows no project gets. The planner passes the project's resolved vocabulary,
  * so a foreign tree resolves there and here identically (issue #716, S4).
  */
-export function extractSurfaces(body, vocabulary = SHIPPED_VOCABULARY) {
+export function extractSurfaces(body: string, vocabulary: SurfaceVocabulary = SHIPPED_VOCABULARY): Set<string> {
   return resolveBodySurfaces(body, vocabulary).surfaces;
 }
 
@@ -785,7 +884,7 @@ export function extractSurfaces(body, vocabulary = SHIPPED_VOCABULARY) {
  *
  * @returns {{surfaces: Set<string>, source: "declared"|"inferred"|"unit-doc"|"declared-unknown"|"unknown"}}
  */
-function resolveSurfaces(root, issue, unitDir, vocabulary) {
+function resolveSurfaces(root: string, issue: NormalizedIssue, unitDir: string | undefined, vocabulary: SurfaceVocabulary): { surfaces: Set<string>; source: string } {
   const body = resolveBodySurfaces(issue.body ?? "", vocabulary);
   if (body.surfaces.size > 0) return { surfaces: body.surfaces, source: body.declared ? "declared" : "inferred" };
   const fromDoc = unitDir === undefined ? null : unitDocSurfaces(root, unitDir, vocabulary);
@@ -800,20 +899,20 @@ function resolveSurfaces(root, issue, unitDir, vocabulary) {
  *
  * @returns {Set<string>|null} null when the doc cannot be read at all
  */
-function unitDocSurfaces(root, unitDir, vocabulary) {
-  let text;
+function unitDocSurfaces(root: string, unitDir: string, vocabulary: SurfaceVocabulary): Set<string> | null {
+  let text: string;
   try {
     text = fs.readFileSync(path.join(root, unitDir, "SPEC.md"), "utf8");
   } catch {
     return null;
   }
-  const declared = new Set();
+  const declared = new Set<string>();
   for (const bounds of headingBoundsAll(text, "Surfaces")) {
     for (const key of surfaceKeys(text.slice(bounds.start, bounds.end), { bare: true, vocabulary })) declared.add(key);
   }
   if (declared.size > 0) return declared;
   const { phases } = parseUnitDocPhases(text);
-  const surfaces = new Set();
+  const surfaces = new Set<string>();
   for (const phase of phases) {
     for (const entry of String(phase.relevantFiles ?? "").split(",")) {
       const trimmed = entry.trim();
@@ -835,7 +934,7 @@ function unitDocSurfaces(root, unitDir, vocabulary) {
  *
  * @returns {{soft: number[], proseHard: number[], malformed: boolean}}
  */
-export function extractProseDependencies(body) {
+export function extractProseDependencies(body: string): { soft: number[]; proseHard: number[]; malformed: boolean } {
   const idx = body.indexOf("## Dependencies");
   if (idx === -1) return { soft: [], proseHard: [], malformed: false };
   const rest = body.slice(idx + "## Dependencies".length);
@@ -847,8 +946,8 @@ export function extractProseDependencies(body) {
   const header = tableLines[0].split("|").map((c) => c.trim());
   const declared = header[1] === "Depends on" && header[2] === "Kind" && header[3] === "Why";
   if (!declared) return { soft: [], proseHard: [], malformed: true };
-  const soft = [];
-  const proseHard = [];
+  const soft: number[] = [];
+  const proseHard: number[] = [];
   for (const line of tableLines.slice(1)) {
     const cells = line.split("|").map((c) => c.trim());
     if (cells.length < 4) continue;
@@ -884,7 +983,7 @@ const KIND_CELL_RE = /^(soft|hard|blocked|block|blocked-by|blocks|depends on)$/i
  *
  * @returns {{soft: number[], proseHard: number[], parsed: number, total: number}}
  */
-export function extractPartialDependencies(body) {
+export function extractPartialDependencies(body: string): { soft: number[]; proseHard: number[]; parsed: number; total: number } {
   const empty = { soft: [], proseHard: [], parsed: 0, total: 0 };
   const idx = body.indexOf("## Dependencies");
   if (idx === -1) return empty;
@@ -893,8 +992,8 @@ export function extractPartialDependencies(body) {
   const section = end === -1 ? rest : rest.slice(0, end);
   const lines = section.split("\n").filter((line) => line.trim().startsWith("|"));
   if (lines.length < 2) return empty;
-  const soft = [];
-  const proseHard = [];
+  const soft: number[] = [];
+  const proseHard: number[] = [];
   let parsed = 0;
   let total = 0;
   for (const line of lines.slice(1)) {
@@ -923,7 +1022,7 @@ export function extractPartialDependencies(body) {
 }
 
 /** Measured-size hint: declared `(S)/(M)/(L)/(XL)` token first, then surface count. */
-export function sizeHint(issue, surfaces) {
+export function sizeHint(issue: { title: string; body: string }, surfaces: Set<string>): string {
   // The published token set is S/M/L/XL. An alternation, not a character class:
   // `(X)` is a git status code in plenty of issue bodies on a forge, and a
   // single-letter class also made `(XL)` unreachable.
@@ -945,7 +1044,7 @@ export function sizeHint(issue, surfaces) {
  * The cell often carries a PR annotation after the status (`done · [#475](…)`,
  * the fix index's own rendering), so the value read is the token before it.
  */
-function isTriaged(status, body = "") {
+function isTriaged(status: string | undefined, body: string = ""): boolean {
   // An explicit triage decision in the body is the more specific signal (issue
   // #509, S12): a manual `fix-now (high)` verdict outranks a roadmap row that
   // still reads `pending`, and a row at `planned`+ still counts on its own.
@@ -961,18 +1060,18 @@ function isTriaged(status, body = "") {
  * `pending` is *registered, not triaged*, not a row that fell short of a
  * threshold. The note names what the row actually says.
  */
-function triageState(status) {
+function triageState(status: string | undefined): string {
   const token = String(status ?? "").split("·")[0].trim();
   if (token === "pending") return "roadmap status 'pending' (registered, not triaged)";
   if (token === "") return "no roadmap row";
   return `roadmap status '${token}' (untriaged)`;
 }
 
-function slugify(title) {
+function slugify(title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/, "") || "unit";
 }
 
-function worktreeFor(issue) {
+function worktreeFor(issue: { labels: string[]; number: number; title: string }): string {
   const prefix = issue.labels.includes("bug") ? "fix" : "feat";
   return `${prefix}/${issue.number}-${slugify(issue.title)}`;
 }
@@ -995,7 +1094,7 @@ function worktreeFor(issue) {
  *   clock-free and byte-identical); `openNumbers` null disables the closure arm.
  * @returns {string|null}
  */
-function staleClaimReason(key, entry, { now = null, openNumbers = null, evidence = null } = {}) {
+function staleClaimReason(key: string, entry: Record<string, unknown> | null | undefined, { now = null, openNumbers = null, evidence = null }: { now?: string | number | null; openNumbers?: Set<number> | null; evidence?: Map<number, LaunchSlot> | null } = {}): string | null {
   const match = CLAIM_KEY_RE.exec(key);
   if (match === null) return `claim key ${key} is not a v3 (number|lane) key — pre-v3 per-issue claims name no lane`;
   const number = Number(match[1]);
@@ -1022,14 +1121,14 @@ function staleClaimReason(key, entry, { now = null, openNumbers = null, evidence
     const nowMs = typeof now === "number" ? now : Date.parse(now);
     const lastSeen = Date.parse(typeof entry?.last_seen === "string" ? entry.last_seen : "");
     if (Number.isFinite(nowMs) && Number.isFinite(lastSeen) && nowMs - lastSeen > CLAIM_TTL_MS) {
-      return `last seen ${entry.last_seen} is older than the ${CLAIM_TTL_MS / 3600000}h claim TTL`;
+      return `last seen ${String(entry?.last_seen)} is older than the ${CLAIM_TTL_MS / 3600000}h claim TTL`;
     }
   }
   return null;
 }
 
 /** The issue number a claim key names, or null for foreign data. */
-function claimKeyNumber(key) {
+function claimKeyNumber(key: string): number | null {
   const match = CLAIM_KEY_RE.exec(key);
   if (match !== null) return Number(match[1]);
   return /^\d+$/u.test(key) ? Number(key) : null;
@@ -1063,10 +1162,20 @@ export function buildBatchPlan({
   launchEvidence = null,
   now = null,
   openSetKnown = true,
-}) {
-  const degradations = [...degraded];
-  const openNumbers = new Set(issues.map((i) => i.number));
-  const byNumber = new Map(issues.map((i) => [i.number, i]));
+}: {
+  issues: NormalizedIssue[];
+  root: string;
+  head: string;
+  previous?: Record<string, unknown> | null;
+  degraded?: string[];
+  relationsKnown?: boolean;
+  launchEvidence?: Map<number, LaunchSlot> | null;
+  now?: string | number | null;
+  openSetKnown?: boolean;
+}): Record<string, unknown> {
+  const degradations: string[] = [...degraded];
+  const openNumbers = new Set<number>(issues.map((i) => i.number));
+  const byNumber = new Map<number, NormalizedIssue>(issues.map((i) => [i.number, i]));
   // The project's lane vocabulary, resolved once per run (issue #716): the
   // declared roots from the project config, the shipped ones always, and the
   // project's own tree only while nothing is declared. A config the resolver
@@ -1083,9 +1192,9 @@ export function buildBatchPlan({
     roadmapText = null;
   }
   if (roadmapText === null) degradations.push("unavailable-roadmap-missing");
-  const knownNumbers = new Set();
+  const knownNumbers = new Set<number>();
   /** The roadmap fix-row status per issue number — the triage signal (issue #460, S3). */
-  const fixStatusByNumber = new Map();
+  const fixStatusByNumber = new Map<number, string>();
   if (roadmapText !== null) {
     for (const row of roadmapTableRows(roadmapText, "fix")) {
       for (const match of (row[0] ?? "").matchAll(/#(\d+)/g)) knownNumbers.add(Number(match[1]));
@@ -1093,7 +1202,7 @@ export function buildBatchPlan({
       if (issueMatch) fixStatusByNumber.set(Number(issueMatch[1]), (row[2] ?? "").trim());
     }
   }
-  const unitDirByIssue = new Map();
+  const unitDirByIssue = new Map<number, string>();
   for (const dir of listUnitDirs(root)) {
     const match = /(\d+)-/.exec(path.basename(dir));
     if (match) unitDirByIssue.set(Number(match[1]), dir);
@@ -1108,10 +1217,10 @@ export function buildBatchPlan({
       .filter((number) => Number.isInteger(number) && !openNumbers.has(number)),
   );
 
-  const launched = [];
-  const launchedSurfaces = new Map();
-  const launchable = [];
-  const labelBlocked = [];
+  const launched: { number: number; evidence: string }[] = [];
+  const launchedSurfaces = new Map<number, Set<string>>();
+  const launchable: NormalizedIssue[] = [];
+  const labelBlocked: { number: number; labels: string[] }[] = [];
   for (const issue of issues) {
     // A hold label wins over every other status (issue #509, S11): the issue is
     // reported as its own category, never batched, never presented as running.
@@ -1139,7 +1248,7 @@ export function buildBatchPlan({
   // The file claim of every issue: what its body declares, plus what its own
   // branch actually rewrites (issue #509, S4). A directory or a glob claims
   // nothing — expansion is refused (decision D5).
-  const fileClaims = new Map();
+  const fileClaims = new Map<number, string[]>();
   for (const issue of issues) {
     const claims = [
       ...new Set([...extractFileClaims(issue.body), ...(launchEvidence?.get(issue.number)?.files ?? [])]),
@@ -1147,11 +1256,11 @@ export function buildBatchPlan({
     if (claims.length > 0) fileClaims.set(issue.number, claims);
   }
 
-  const model = new Map();
+  const model = new Map<number, IssueModel>();
   // The issues whose surfaces nothing declares (issue #574, S3): the lane they
   // land in is a guess, so the plan says so twice — one degradation per issue
   // and, when a batch carries two or more, one `blind-spot` finding.
-  const surfaceUnknown = new Set();
+  const surfaceUnknown = new Set<number>();
   for (const issue of launchable) {
     const resolved = resolveSurfaces(root, issue, unitDirByIssue.get(issue.number), vocabulary);
     if (resolved.surfaces.size === 0) {
@@ -1178,6 +1287,8 @@ export function buildBatchPlan({
       size: sizeHint(issue, surfaceSet),
       roadmapStatus: fixStatusByNumber.get(issue.number),
       triaged: isTriaged(fixStatusByNumber.get(issue.number), issue.body),
+      soft: [],
+      softOrphans: [],
     });
   }
   // A tree-root declaration names every declared child of that tree: it joins
@@ -1187,12 +1298,12 @@ export function buildBatchPlan({
   // names (issue #716, D6): any key that is a strict prefix of another key is a
   // parent, whatever the project's vocabulary is, and the closure is applied
   // transitively so a grandparent joins its grandchildren too.
-  const declaredKeys = new Set();
+  const declaredKeys = new Set<string>();
   for (const row of model.values()) for (const surface of row.surfaces) declaredKeys.add(surface);
   for (const surfaces of launchedSurfaces.values()) for (const surface of surfaces) declaredKeys.add(surface);
-  const expand = (surface, seen = new Set()) => {
+  const expand = (surface: string, seen: Set<string> = new Set<string>()): string[] => {
     if (seen.has(surface)) return [surface];
-    const children = new Set();
+    const children = new Set<string>();
     for (const other of declaredKeys) {
       if (!other.startsWith(`${surface}/`)) continue;
       for (const leaf of expand(other, new Set([...seen, surface]))) children.add(leaf);
@@ -1223,16 +1334,16 @@ export function buildBatchPlan({
   // file — the case where a merge conflict is still possible. An issue with no
   // branch has nothing to verify, a merged branch cannot conflict, and a diff
   // that could not be computed already degraded; none of those is a row here.
-  const filesBySurface = new Map();
+  const filesBySurface = new Map<number, Set<string>>();
   for (const [number, slot] of launchEvidence ?? []) {
     for (const file of slot.files ?? []) {
       const key = surfaceKeyFor(file, vocabulary);
       if (key === null) continue;
-      if (!filesBySurface.has(number)) filesBySurface.set(number, new Set());
-      filesBySurface.get(number).add(key);
+      if (!filesBySurface.has(number)) filesBySurface.set(number, new Set<string>());
+      (filesBySurface.get(number) as Set<string>).add(key);
     }
   }
-  const claimedSurfaceMap = new Map();
+  const claimedSurfaceMap = new Map<number, string[]>();
   for (const [number, row] of model) {
     // Nothing was declared → nothing can be reported uncovered: the `general`
     // lane is the guess the `surface-unknown-issue-<n>` degradation already
@@ -1245,7 +1356,7 @@ export function buildBatchPlan({
     if (unverified.length > 0) claimedSurfaceMap.set(number, unverified);
   }
 
-  const findings = [];
+  const findings: { code: string; numbers: number[]; detail: string }[] = [];
   for (const [number, row] of model) {
     const native = byNumber.get(number)?.blockedBy ?? [];
     if (relationsKnown) {
@@ -1271,10 +1382,10 @@ export function buildBatchPlan({
   }
 
   // ── batches: hard blockers gate; soft deps only order (after the layers) ──
-  const batchOf = new Map();
-  const unmetByIssue = new Map();
-  const inFlightByIssue = new Map();
-  const ready = [];
+  const batchOf = new Map<number, number>();
+  const unmetByIssue = new Map<number, number[]>();
+  const inFlightByIssue = new Map<number, number[]>();
+  const ready: number[] = [];
   for (const [number, row] of model) {
     const native = byNumber.get(number)?.blockedBy ?? [];
     // A blocker whose unit doc is on disk is open and in flight: it gates the
@@ -1287,9 +1398,9 @@ export function buildBatchPlan({
     if (unmet.length === 0 && inFlight.length === 0) ready.push(number);
   }
   /** The earliest batch an issue may occupy — raised by the overlap pass (#854). */
-  const floors = new Map();
+  const floors = new Map<number, number>();
   /** Why an issue waits a batch: the partners and the files its claims intersect. */
-  const overlapDefers = new Map();
+  const overlapDefers = new Map<number, { partners: Set<number>; files: Set<string> }>();
 
   /**
    * Re-derive `batchOf` from the hard-blocker layers, the floors and both
@@ -1306,13 +1417,13 @@ export function buildBatchPlan({
   const assignBatches = () => {
     batchOf.clear();
     // Longest-path layering: a batch is one step after its last hard blocker.
-    const layerOf = new Map();
-    let current = [...ready];
+    const layerOf = new Map<number, number>();
+    let current: number[] = [...ready];
     let level = 0;
     while (current.length > 0) {
       level += 1;
       for (const number of current) layerOf.set(number, level);
-      const next = [];
+      const next: number[] = [];
       for (const [number, unmet] of unmetByIssue) {
         if (layerOf.has(number)) continue;
         if ((inFlightByIssue.get(number) ?? []).length > 0) continue;
@@ -1329,12 +1440,12 @@ export function buildBatchPlan({
       guard += 1;
       for (const [number, row] of model) {
         if (!batchOf.has(number)) continue;
-        let needed = batchOf.get(number);
+        let needed = batchOf.get(number) as number;
         for (const blocker of unmetByIssue.get(number) ?? []) {
           const blockerBatch = batchOf.get(blocker);
           if (blockerBatch !== undefined && blockerBatch >= needed) needed = blockerBatch + 1;
         }
-        for (const target of row.soft) {
+        for (const target of row.soft ?? []) {
           const targetBatch = batchOf.get(target);
           if (targetBatch !== undefined && targetBatch > needed) needed = targetBatch;
         }
@@ -1347,7 +1458,7 @@ export function buildBatchPlan({
   };
   assignBatches();
 
-  const deferred = new Set(
+  const deferred = new Set<number>(
     [...inFlightByIssue.entries()].filter(([, inFlight]) => inFlight.length > 0).map(([number]) => number),
   );
   const unresolvable = [...model.keys()].filter((number) => !batchOf.has(number) && !deferred.has(number)).sort((a, b) => a - b);
@@ -1369,15 +1480,15 @@ export function buildBatchPlan({
   // Overlap with a unit already in flight is deliberately NOT serialized: the
   // planner cannot move work that is running, so `parallelPairs` keeps reporting
   // those pairs as `file-overlap` findings.
-  const sharesNoSurface = (left, right) => {
-    const rightSurfaces = new Set(model.get(right)?.surfaces ?? []);
-    return !(model.get(left)?.surfaces ?? []).some((surface) => rightSurfaces.has(surface));
+  const sharesNoSurface = (left: number, right: number): boolean => {
+    const rightSurfaces = new Set<string>(model.get(right)?.surfaces ?? []);
+    return !(model.get(left)?.surfaces ?? []).some((surface: string) => rightSurfaces.has(surface));
   };
   for (let round = 0; ; round += 1) {
-    const byBatch = new Map();
+    const byBatch = new Map<number, number[]>();
     for (const [number, batch] of batchOf) {
       if (!byBatch.has(batch)) byBatch.set(batch, []);
-      byBatch.get(batch).push(number);
+      (byBatch.get(batch) as number[]).push(number);
     }
     const collisions = [];
     for (const members of [...byBatch.values()].map((numbers) => numbers.sort((a, b) => a - b))) {
@@ -1396,7 +1507,7 @@ export function buildBatchPlan({
     if (collisions.length === 0 || round > model.size) break;
     for (const { left, right, shared } of collisions) {
       const victim = right;
-      floors.set(victim, Math.max(floors.get(victim) ?? 0, batchOf.get(victim) + 1));
+      floors.set(victim, Math.max(floors.get(victim) ?? 0, (batchOf.get(victim) as number) + 1));
       const entry = overlapDefers.get(victim) ?? { partners: new Set(), files: new Set() };
       entry.partners.add(left);
       for (const file of shared) entry.files.add(file);
@@ -1424,7 +1535,7 @@ export function buildBatchPlan({
   // reports what changed, so a closed blocker or a fresh issue is never
   // silent. A state file from before v2 carries no `seen` — the first run
   // then reports every open issue as newly seen (a declared, honest delta).
-  const previousSeen = previous?.seen ?? {};
+  const previousSeen = (previous?.seen ?? {}) as Record<string, Record<string, unknown>>;
   const new_issues = issues
     .filter((issue) => previousSeen[String(issue.number)] === undefined)
     .map((issue) => ({ number: issue.number, title: issue.title }));
@@ -1439,16 +1550,16 @@ export function buildBatchPlan({
     }))
     .sort((a, b) => a.number - b.number);
 
-  const numbersByBatch = new Map();
+  const numbersByBatch = new Map<number, number[]>();
   for (const number of [...batchOf.keys()].sort((a, b) => a - b)) {
-    const batch = batchOf.get(number);
+    const batch = batchOf.get(number) as number;
     if (!numbersByBatch.has(batch)) numbersByBatch.set(batch, []);
-    numbersByBatch.get(batch).push(number);
+    (numbersByBatch.get(batch) as number[]).push(number);
   }
   const normalized = [...numbersByBatch.entries()].sort((a, b) => a[0] - b[0]);
   // The document renumbers batches 1..N; the caveat strings must name the
   // document's batch numbers, so map the internal batch ids onto them.
-  const documentBatchOf = new Map(normalized.map(([original], index) => [original, index + 1]));
+  const documentBatchOf = new Map<number, number>(normalized.map(([original], index) => [original, index + 1]));
   const batches = normalized.map(([original, numbers], index) => ({
     n: index + 1,
     lanes: buildLanes(numbers, model, launched, launchedSurfaces, claimedSurfaceMap, {
@@ -1463,9 +1574,9 @@ export function buildBatchPlan({
     }),
   }));
 
-  const blocked = [];
+  const blocked: { number: number; blockers: number[]; reason: string }[] = [];
   for (const number of [...unmetByIssue.keys()].sort((a, b) => a - b)) {
-    const unmet = unmetByIssue.get(number);
+    const unmet = unmetByIssue.get(number) as number[];
     const inFlight = inFlightByIssue.get(number) ?? [];
     if (unmet.length === 0 && inFlight.length === 0) continue;
     const blockers = [...new Set([...unmet, ...inFlight])].sort((a, b) => a - b);
@@ -1479,8 +1590,8 @@ export function buildBatchPlan({
   // and honored only while the claim still stands (issue #509, S2/S5). Every
   // claim that does not stand is reported, so a stale entry is visible once
   // instead of silently coloring the plan.
-  const previousClaims = previous?.claimed ?? {};
-  const liveClaims = new Set();
+  const previousClaims = (previous?.claimed ?? {}) as Record<string, Record<string, unknown>>;
+  const liveClaims = new Set<string>();
   for (const [key, entry] of Object.entries(previousClaims)) {
     const reason = staleClaimReason(key, entry, { now, openNumbers, evidence: launchEvidence });
     if (reason !== null) {
@@ -1494,7 +1605,7 @@ export function buildBatchPlan({
   // (issue #574, S3, decision D8): two or more blind rows in one batch are the
   // finding, because the plan is presenting lanes it never verified.
   for (const batch of batches) {
-    const blind = [...new Set(batch.lanes.flatMap((lane) => lane.issues.map((row) => row.number)))].filter((number) =>
+    const blind = [...new Set<number>(batch.lanes.flatMap((lane) => lane.issues.map((row: LaneRow) => row.number)))].filter((number) =>
       surfaceUnknown.has(number),
     );
     if (blind.length < 2) continue;
@@ -1557,7 +1668,7 @@ export function buildBatchPlan({
       label_blocked: labelBlocked.length,
     },
   };
-  for (const lane of plan.batches.flatMap((batch) => batch.lanes)) {
+  for (const lane of (plan.batches as { lanes: { issues: { number: number; lane: string; claimed?: boolean }[] }[] }[]).flatMap((batch) => batch.lanes)) {
     for (const row of lane.issues) {
       if (liveClaims.has(claimedKey(row.number, row.lane))) row.claimed = true;
     }
@@ -1591,58 +1702,63 @@ const COHESION_HUB_THRESHOLD = 3;
  *
  * @returns {Map<number, object[]>} batch id → refined lane entries
  */
-function refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers }) {
-  const byBatch = new Map();
+function refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers }: {
+  model: Map<number, IssueModel>;
+  batchOf: Map<number, number>;
+  fileClaims: Map<number, string[]>;
+  overlapDefers: Map<number, { partners: Set<number>; files: Set<string> }>;
+}): Map<number, { surface: string; entries: CohesionEntry[] }[]> {
+  const byBatch = new Map<number, number[]>();
   for (const [number, batch] of batchOf) {
     if (!byBatch.has(batch)) byBatch.set(batch, []);
-    byBatch.get(batch).push(number);
+    (byBatch.get(batch) as number[]).push(number);
   }
-  const refined = new Map();
+  const refined = new Map<number, { surface: string; entries: CohesionEntry[] }[]>();
   for (const [batch, numbers] of byBatch) {
     // A row the overlap pass deferred left the batch's lane group, so it is
     // never part of the cohesion colouring — it is presented in its own lane
     // with its `file-overlap` reason and its own position.
-    const material = new Set(numbers.filter((n) => !overlapDefers?.has(n)));
+    const material = new Set<number>(numbers.filter((n: number) => !overlapDefers?.has(n)));
     if (material.size < 2) continue;
-    for (const surface of new Set([...material].flatMap((n) => model.get(n)?.surfaces ?? []))) {
-      const members = [...material].filter((n) => (model.get(n)?.surfaces ?? []).includes(surface)).sort((a, b) => a - b);
+    for (const surface of new Set<string>([...material].flatMap((n: number) => model.get(n)?.surfaces ?? []))) {
+      const members = [...material].filter((n: number) => (model.get(n)?.surfaces ?? []).includes(surface)).sort((a: number, b: number) => a - b);
       if (members.length < 2) continue;
-      const claimsOf = (number) => fileClaims.get(number) ?? [];
-      const shared = (left, right) => {
-        const rightFiles = new Set(claimsOf(right));
+      const claimsOf = (number: number): string[] => fileClaims.get(number) ?? [];
+      const shared = (left: number, right: number): boolean => {
+        const rightFiles = new Set<string>(claimsOf(right));
         return claimsOf(left).some((file) => rightFiles.has(file));
       };
-      const tokenizable = members.filter((n) => claimsOf(n).length > 0);
-      const untokenizable = members.filter((n) => claimsOf(n).length === 0);
+      const tokenizable = members.filter((n: number) => claimsOf(n).length > 0);
+      const untokenizable = members.filter((n: number) => claimsOf(n).length === 0);
       // Hub tokens: claimed by three or more lane-mates (issue #865's threshold).
-      const claimantsByFile = new Map();
+      const claimantsByFile = new Map<string, Set<number>>();
       for (const number of tokenizable) {
         for (const file of claimsOf(number)) {
-          if (!claimantsByFile.has(file)) claimantsByFile.set(file, new Set());
-          claimantsByFile.get(file).add(number);
+          if (!claimantsByFile.has(file)) claimantsByFile.set(file, new Set<number>());
+          (claimantsByFile.get(file) as Set<number>).add(number);
         }
       }
       const hubs = [...claimantsByFile.entries()]
         .filter(([, claimants]) => claimants.size >= COHESION_HUB_THRESHOLD)
         .map(([file]) => file)
         .sort((a, b) => a.localeCompare(b));
-      const hubMembers = tokenizable.filter((n) => claimsOf(n).some((file) => hubs.includes(file)));
-      const free = tokenizable.filter((n) => !hubMembers.includes(n));
+      const hubMembers = tokenizable.filter((n: number) => claimsOf(n).some((file: string) => hubs.includes(file)));
+      const free = tokenizable.filter((n: number) => !hubMembers.includes(n));
       // A hub claimant that collides with a non-hub member outside the hub set
       // cannot be serialized in the hub sub-group without presenting a
       // colliding pair: that case is out of the automatic split (hub-dropping
       // is default-off, S3), so the lane stays whole.
-      const hubCollidesOutside = hubMembers.some((claimant) => free.some((other) => shared(claimant, other)));
+      const hubCollidesOutside = hubMembers.some((claimant: number) => free.some((other: number) => shared(claimant, other)));
       if (hubCollidesOutside) continue;
-      const groups = [];
+      const groups: number[][] = [];
       if (hubMembers.length > 0) groups.push([...hubMembers]);
       // Greedy colouring: a member joins the first open sub-group it COLLIDES
       // with (that pair serializes inside one lane, ordered, so it is never a
       // file-overlap finding); a member that collides with no open sub-group
       // opens its own, so provably disjoint members land in separate parallel
       // sub-groups instead of being fused into one serial lane (#865 S1, B1).
-      const colour = (pool) => {
-        const buckets = [];
+      const colour = (pool: number[]): number[][] => {
+        const buckets: number[][] = [];
         for (const number of pool) {
           const bucket = buckets.find((group) => group.some((peer) => shared(number, peer)));
           if (bucket === undefined) buckets.push([number]);
@@ -1665,23 +1781,24 @@ function refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers }) {
       if (members.length < 3 && untokenizable.length === 0 && hubs.length === 0) continue;
       const entries = groups.map((group) => {
         const sorted = [...group].sort((a, b) => a - b);
-        const carriesHub = hubs.length > 0 && hubMembers.some((n) => sorted.includes(n));
-        return { members: sorted, groupLabel: "", hubs: carriesHub ? hubs : [] };
+        const carriesHub = hubs.length > 0 && hubMembers.some((n: number) => sorted.includes(n));
+        return { members: sorted, groupLabel: "", hubs: carriesHub ? hubs : [], subIndex: 0 };
       });
       // Deterministic presentation: by the sub-group's lowest issue number.
       entries.sort((a, b) => a.members[0] - b.members[0]);
       entries.forEach((entry, index) => {
         entry.groupLabel = groupLabel(surface, index);
+        entry.subIndex = index;
       });
       if (!refined.has(batch)) refined.set(batch, []);
-      refined.get(batch).push({ surface, entries });
+      (refined.get(batch) as { surface: string; entries: CohesionEntry[] }[]).push({ surface, entries });
     }
   }
   return refined;
 }
 
 /** A sub-group's stable surface key: the declared surface plus its ordered index. */
-function groupLabel(surface, index) {
+function groupLabel(surface: string, index: number): string {
   return `${surface}#${index + 1}`;
 }
 
@@ -1692,10 +1809,10 @@ function groupLabel(surface, index) {
  * admits it. The cross-lane `file-overlap` pairs stay checked against the
  * sub-group the members actually occupy (never the whole group).
  */
-function buildSplitLanes(surface, entries, model, claimedSurfaceMap, args) {
-  const lanes = [];
+function buildSplitLanes(surface: string, entries: CohesionEntry[], model: Map<number, IssueModel>, claimedSurfaceMap: Map<number, string[]>, args: LaneArgs): Lane[] {
+  const lanes: Lane[] = [];
   for (const entry of entries) {
-    const ordered = entry.members.slice().sort((a, b) => {
+    const ordered = entry.members.slice().sort((a: number, b: number) => {
       if ((model.get(a)?.soft ?? []).includes(b)) return 1;
       if ((model.get(b)?.soft ?? []).includes(a)) return -1;
       return a - b;
@@ -1715,14 +1832,23 @@ function buildSplitLanes(surface, entries, model, claimedSurfaceMap, args) {
 }
 
 function buildLanes(
-  numbers,
-  model,
-  launched,
-  launchedSurfaces,
-  claimedSurfaceMap,
-  { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers, cohesionSplit },
-) {
-  const bySurface = new Map();
+  numbers: number[],
+  model: Map<number, IssueModel>,
+  launched: { number: number; evidence: string }[],
+  launchedSurfaces: Map<number, Set<string>>,
+  claimedSurfaceMap: Map<number, string[]>,
+  { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers, cohesionSplit }: {
+    batchOf: Map<number, number>;
+    documentBatchOf: Map<number, number>;
+    documentBatch: number;
+    openNumbers: Set<number>;
+    launchedNumbers: Set<number>;
+    openSetKnown: boolean;
+    overlapDefers: Map<number, { partners: Set<number>; files: Set<string> }>;
+    cohesionSplit: Map<number, { surface: string; entries: CohesionEntry[] }[]>;
+  },
+): Lane[] {
+  const bySurface = new Map<string, number[]>();
   for (const number of numbers) {
     const row = model.get(number);
     if (!row) continue;
@@ -1730,14 +1856,14 @@ function buildLanes(
       // An issue spanning several surfaces serializes in each of them — one
       // lane per surface, so a multi-surface issue blocks both lanes.
       if (!bySurface.has(surface)) bySurface.set(surface, []);
-      bySurface.get(surface).push(number);
+      (bySurface.get(surface) as number[]).push(number);
     }
   }
-  const lanes = [];
+  const lanes: Lane[] = [];
   for (const [surface, occupants] of [...bySurface.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const unique = [...new Set(occupants)];
     const args = { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers };
-    const batch = batchOf.get(unique[0]);
+    const batch = batchOf.get(unique[0] as number) as number;
     const split = cohesionSplit?.get(batch)?.find((entry) => entry.surface === surface);
     if (split !== undefined) {
       lanes.push(...buildSplitLanes(surface, split.entries, model, claimedSurfaceMap, args).map((lane) => ({
@@ -1761,9 +1887,18 @@ function buildLanes(
   return lanes;
 }
 
-function buildLaneRows(surface, unique, model, claimedSurfaceMap, { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers, cohesion }) {
-  const issues = unique.map((number, index) => {
-    const row = model.get(number);
+function buildLaneRows(surface: string, unique: number[], model: Map<number, IssueModel>, claimedSurfaceMap: Map<number, string[]>, { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers, cohesion }: {
+  batchOf: Map<number, number>;
+  documentBatchOf: Map<number, number>;
+  documentBatch: number;
+  openNumbers: Set<number>;
+  launchedNumbers: Set<number>;
+  openSetKnown: boolean;
+  overlapDefers: Map<number, { partners: Set<number>; files: Set<string> }>;
+  cohesion?: { groupLabel: string; subIndex: number; total: number; hubs: string[] } | undefined;
+}): { issues: LaneRow[]; sizeHint: string; occupiedBy: string | null } {
+  const issues: LaneRow[] = unique.map((number, index) => {
+    const row = model.get(number) as IssueModel;
     const softTarget = (row.soft ?? []).find((t) => unique.includes(t) && unique.indexOf(t) < index);
     // Cross-lane soft-dep caveat (issue #460, S4, decision D2): an open
     // soft dep the plan does not deliver strictly before this issue —
@@ -1779,7 +1914,7 @@ function buildLaneRows(surface, unique, model, claimedSurfaceMap, { batchOf, doc
         continue;
       }
       if (!openNumbers.has(target)) continue;
-      const targetDocumentBatch = batchOf.get(target) !== undefined ? documentBatchOf.get(batchOf.get(target)) : undefined;
+      const targetDocumentBatch = batchOf.get(target) !== undefined ? documentBatchOf.get(batchOf.get(target) as number) : undefined;
       if (targetDocumentBatch !== undefined && targetDocumentBatch < documentBatch) continue;
       if (targetDocumentBatch === documentBatch) {
         const targetIndex = unique.indexOf(target);
@@ -1872,11 +2007,11 @@ function buildLaneRows(surface, unique, model, claimedSurfaceMap, { batchOf, doc
     };
   });
   const laneHint = issues.reduce((max, issue) => Math.max(max, SIZE_ORDER[issue.size_hint]), 0);
-  return { issues, sizeHint: Object.keys(SIZE_ORDER)[laneHint] };
+  return { issues, sizeHint: Object.keys(SIZE_ORDER)[laneHint], occupiedBy: null };
 }
 
 /** The in-flight unit dir of a launched issue whose surfaces overlap this lane's. */
-function laneOccupiedBy(surface, launched, launchedSurfaces) {
+function laneOccupiedBy(surface: string, launched: { number: number; evidence: string }[], launchedSurfaces: Map<number, Set<string>>): string | null {
   for (const entry of launched) {
     const surfaces = launchedSurfaces.get(entry.number) ?? new Set();
     if (surfaces.has(surface) || (surface === "general" && surfaces.size === 0)) return entry.evidence;
@@ -1893,11 +2028,11 @@ function laneOccupiedBy(surface, launched, launchedSurfaces) {
  *
  * @returns {Array<[number, number, string]>} `[left, right, where]`, deduped
  */
-function parallelPairs(batches, launched, launchedSurfaces, overlapDefers) {
-  const surfacesOf = new Map();
-  const add = (number, surface) => {
-    if (!surfacesOf.has(number)) surfacesOf.set(number, new Set());
-    surfacesOf.get(number).add(surface);
+function parallelPairs(batches: { n: number; lanes: Lane[] }[], launched: { number: number; evidence: string }[], launchedSurfaces: Map<number, Set<string>>, overlapDefers: Map<number, { partners: Set<number>; files: Set<string> }>): [number, number, string][] {
+  const surfacesOf = new Map<number, Set<string>>();
+  const add = (number: number, surface: string): void => {
+    if (!surfacesOf.has(number)) surfacesOf.set(number, new Set<string>());
+    (surfacesOf.get(number) as Set<string>).add(surface);
   };
   // A cohesion sub-group lane key (`docs#2`, issue #865) is the declared
   // surface plus the sub-group index: the occupant's declared surface is the
@@ -1905,7 +2040,7 @@ function parallelPairs(batches, launched, launchedSurfaces, overlapDefers) {
   // unit on that surface (the pair is not presented parallel) and two
   // sub-groups of one split lane are provably disjoint (the split proved it)
   // — neither is a file-overlap finding.
-  const baseSurface = (surface) => {
+  const baseSurface = (surface: string): string => {
     const cut = surface.lastIndexOf("#");
     return cut > 0 ? surface.slice(0, cut) : surface;
   };
@@ -1917,14 +2052,14 @@ function parallelPairs(batches, launched, launchedSurfaces, overlapDefers) {
     if (surfaces.size === 0) add(entry.number, "general");
     else for (const surface of surfaces) add(entry.number, surface);
   }
-  const sharesSurface = (a, b) => {
+  const sharesSurface = (a: number, b: number): boolean => {
     const right = surfacesOf.get(b) ?? new Set(["general"]);
     return [...(surfacesOf.get(a) ?? new Set(["general"]))].some((surface) => right.has(surface));
   };
 
-  const pairs = [];
-  const seen = new Set();
-  const push = (a, b, where) => {
+  const pairs: [number, number, string][] = [];
+  const seen = new Set<string>();
+  const push = (a: number, b: number, where: string): void => {
     const key = a < b ? `${a}|${b}` : `${b}|${a}`;
     if (seen.has(key) || sharesSurface(a, b)) return;
     seen.add(key);
@@ -1982,10 +2117,10 @@ function parallelPairs(batches, launched, launchedSurfaces, overlapDefers) {
 // ── state (the single write path) ────────────────────────────────────────
 
 /** Open unit dirs under docs/fix/ and docs/features/ (relative paths). */
-function listUnitDirs(root) {
-  const dirs = [];
+function listUnitDirs(root: string): string[] {
+  const dirs: string[] = [];
   for (const base of ["docs/fix", "docs/features"]) {
-    let entries = [];
+    let entries: fs.Dirent[] = [];
     try {
       entries = fs.readdirSync(path.join(root, base), { withFileTypes: true });
     } catch {
@@ -2016,17 +2151,21 @@ function listUnitDirs(root) {
  * titles for issues outside the batches; without it the plan's own rows are the
  * source and the closure arm of the expiry rule stays off (it cannot be judged).
  */
-export function updateState(plan, previous, { now, head, openIssues = null, evidence = null } = {}) {
-  const previousClaims = previous?.claimed ?? {};
-  const openNumbers = openIssues === null ? null : new Set(openIssues.map((issue) => issue.number));
-  const liveKeys = new Set();
+export function updateState(
+  plan: { batches: { n: number; lanes: Lane[] }[]; blocked: { number: number }[]; launched: { number: number }[] },
+  previous: Record<string, unknown> | null,
+  { now, head, openIssues = null, evidence = null }: { now: string; head: string; openIssues?: { number: number; title: string | null }[] | null; evidence?: Map<number, LaunchSlot> | null } = { now: new Date().toISOString(), head: "" },
+): Record<string, unknown> {
+  const previousClaims = ((previous?.claimed ?? {}) as Record<string, Record<string, unknown>>);
+  const openNumbers = openIssues === null ? null : new Set<number>(openIssues.map((issue) => issue.number));
+  const liveKeys = new Set<string>();
   for (const batch of plan.batches) {
     for (const lane of batch.lanes) {
       for (const row of lane.issues) liveKeys.add(claimedKey(row.number, row.lane));
     }
   }
 
-  const claimed = {};
+  const claimed: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(previousClaims)) {
     if (liveKeys.has(key)) continue; // rewritten below with this run's stamps
     if (staleClaimReason(key, entry, { now, openNumbers, evidence }) !== null) continue; // pruned
@@ -2038,7 +2177,7 @@ export function updateState(plan, previous, { now, head, openIssues = null, evid
         const key = claimedKey(row.number, row.lane);
         // Only a claim that still stands keeps its first sighting; a resurrected
         // pair (its old claim expired) starts its own history.
-        const prior = liveKeys.has(key) ? previousClaims[key] : undefined;
+        const prior = liveKeys.has(key) ? (previousClaims[key] as Record<string, unknown> | undefined) : undefined;
         claimed[key] = {
           batch: prior?.batch ?? batch.n,
           lane: row.lane,
@@ -2049,17 +2188,17 @@ export function updateState(plan, previous, { now, head, openIssues = null, evid
       }
     }
   }
-  const previousSeen = previous?.seen ?? {};
+  const previousSeen = (previous?.seen ?? {}) as Record<string, Record<string, unknown>>;
   // Batch/lane come from the plan's own rows (blocked, launched and
   // unresolvable issues never batched → null); `openIssues` supplies the
   // titles and the issues the plan's rows cannot see (cycle members).
-  const planInfo = new Map();
+  const planInfo = new Map<number, { batch: number; lane: string }>();
   for (const batch of plan.batches) {
     for (const lane of batch.lanes) {
       for (const row of lane.issues) planInfo.set(row.number, { batch: batch.n, lane: row.lane });
     }
   }
-  const seen = {};
+  const seen: Record<string, unknown> = {};
   const open = openIssues ?? [
     ...plan.batches.flatMap((batch) => batch.lanes.flatMap((lane) => lane.issues.map((row) => ({ number: row.number, title: row.title })))),
     ...plan.blocked.map((row) => ({ number: row.number, title: null })),
@@ -2085,15 +2224,15 @@ export function updateState(plan, previous, { now, head, openIssues = null, evid
   };
 }
 
-export function loadState(statePath) {
+export function loadState(statePath: string): Record<string, unknown> | null {
   try {
-    return JSON.parse(fs.readFileSync(statePath, "utf8"));
+    return JSON.parse(fs.readFileSync(statePath, "utf8")) as Record<string, unknown>;
   } catch {
     return null;
   }
 }
 
-export function saveState(statePath, state) {
+export function saveState(statePath: string, state: unknown): void {
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
   fs.writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
 }
@@ -2109,15 +2248,15 @@ function usage() {
 }
 
 /** A usage error: the fixed exit 2 and the usage block, never a stack trace. */
-function fail(message) {
+function fail(message: string): never {
   process.stderr.write(`${message}\n`);
   usage();
   process.exit(2);
 }
 
-export async function main(argv = process.argv.slice(2), options = {}) {
-  const args = { root: process.cwd(), jsonOnly: false, noState: false, markLaunched: null, statePath: null, issuesFile: null, remote: null, inferSurfaces: null };
-  const valueAt = (flag, index) => {
+export async function main(argv: string[] = process.argv.slice(2), options: Record<string, unknown> = {}): Promise<void> {
+  const args: { root: string; jsonOnly: boolean; noState: boolean; markLaunched: number | null; statePath: string | null; issuesFile: string | null; remote: string | null; inferSurfaces: number | null } = { root: process.cwd(), jsonOnly: false, noState: false, markLaunched: null, statePath: null, issuesFile: null, remote: null, inferSurfaces: null };
+  const valueAt = (flag: string, index: number): string => {
     const value = argv[index];
     if (value === undefined) fail(`${flag} needs a value`);
     return value;
@@ -2137,11 +2276,11 @@ export async function main(argv = process.argv.slice(2), options = {}) {
   if (args.noState && args.markLaunched !== null) {
     fail("--mark-launched writes the state file, so it cannot be combined with --no-state (a pure read writes nothing)");
   }
-  if (argv.includes("--mark-launched") && (!Number.isInteger(args.markLaunched) || args.markLaunched <= 0)) {
+  if (argv.includes("--mark-launched") && (!Number.isInteger(args.markLaunched) || (args.markLaunched as number) <= 0)) {
     fail("--mark-launched needs a positive issue number");
   }
   if (argv.includes("--infer-surfaces")) {
-    if (!Number.isInteger(args.inferSurfaces) || args.inferSurfaces <= 0) fail("--infer-surfaces needs a positive issue number");
+    if (!Number.isInteger(args.inferSurfaces) || (args.inferSurfaces as number) <= 0) fail("--infer-surfaces needs a positive issue number");
     if (args.markLaunched !== null) fail("--infer-surfaces prints a declaration; it never marks a lane launched");
   }
   const statePath = args.statePath ?? path.join(args.root, ".agentic-workflow", STATE_FILE_NAME);
@@ -2165,16 +2304,16 @@ export async function main(argv = process.argv.slice(2), options = {}) {
       process.exit(1);
     }
     for (const degradation of degradations) process.stderr.write(`degraded: ${degradation}\n`);
-    const { surfaces } = resolveBodySurfaces(issue.issue.body ?? "", vocabulary);
-    const keys = [...surfaces].sort((a, b) => a.localeCompare(b));
+    const { surfaces } = resolveBodySurfaces((issue.issue as NormalizedIssue).body ?? "", vocabulary);
+    const keys = [...surfaces].sort((a: string, b: string) => a.localeCompare(b));
     const lines = keys.length === 0 ? [SURFACE_UNKNOWN_TOKEN] : keys;
     for (const degradation of vocabulary.degradations) process.stderr.write(`degraded: ${degradation}\n`);
     // One advisory, and only when discovery answered: the keys are real, but they
     // follow the tree, so a renamed directory silently moves a lane. Naming the
     // key is what turns the honest answer into a stable one. stdout stays the
     // paste block alone (the feedback channel's stderr-only invariant).
-    const discovered = new Set(vocabulary.discoveredRoots().map((entry) => entry.path.join("/")));
-    if (keys.some((key) => discovered.has(key))) {
+    const discovered = new Set(vocabulary.discoveredRoots().map((entry: SurfaceEntry) => entry.path.join("/")));
+    if (keys.some((key: string) => discovered.has(key))) {
       process.stderr.write(
         `advisory: ${keys.length} key(s) resolved from this project's tree because no batchScheduler.surfaces is declared; `
           + `record them with runner config set batchScheduler.surfaces '[${keys.map((key) => `"${key}"`).join(",")}]' --scope project\n`,
@@ -2187,20 +2326,20 @@ export async function main(argv = process.argv.slice(2), options = {}) {
   if (args.markLaunched !== null) {
     // Manual operator mark after launching a lane outside the sensor. The only
     // other write this tool performs is the plan's own state save below.
-    const state = loadState(statePath) ?? { version: STATE_VERSION, written_at: null, source_revision: head, claimed: {} };
+    const state = (loadState(statePath) ?? { version: STATE_VERSION, written_at: null, source_revision: head, claimed: {} }) as { version: number; claimed: Record<string, Record<string, unknown>>; [k: string]: unknown };
     // The mark is a claim, so it carries a lane (issue #509, S2): the lane this
     // issue was already claimed in, when exactly one exists, else `general`.
     const priorKeys = Object.keys(state.claimed ?? {}).filter(
       (key) => claimKeyNumber(key) === args.markLaunched && CLAIM_KEY_RE.test(key),
     );
-    const lane = priorKeys.length === 1 ? CLAIM_KEY_RE.exec(priorKeys[0])[2] : "general";
+    const lane = priorKeys.length === 1 ? (CLAIM_KEY_RE.exec(priorKeys[0]) as RegExpExecArray)[2] : "general";
     const now = new Date().toISOString();
-    const key = claimedKey(args.markLaunched, lane);
+    const key = claimedKey(args.markLaunched as number, lane);
     const prior = state.claimed[key];
     state.claimed[key] = {
-      batch: prior?.batch ?? 0,
+      batch: (prior?.batch as number | undefined) ?? 0,
       lane,
-      first_seen: prior?.first_seen ?? now,
+      first_seen: (prior?.first_seen as string | undefined) ?? now,
       last_seen: now,
       launched_at: now,
     };
@@ -2229,25 +2368,25 @@ export async function main(argv = process.argv.slice(2), options = {}) {
     now: runInstant,
   });
 
-  const check = schema.validateBatchPlan(plan);
+  const check = (schema.validateBatchPlan as (doc: unknown) => { ok: boolean; errors: string[] })(plan);
   if (!check.ok) {
     process.stderr.write(`BATCH-PLAN REJECTED — the produced document violates ${schema.BATCH_PLAN_SCHEMA}:\n${check.errors.map((e) => `  - ${e}`).join("\n")}\n`);
     process.exit(1);
   }
 
   if (!args.noState) {
-    const state = updateState(plan, previous, { now: runInstant, head, openIssues: collected.issues, evidence: launch.evidence });
+    const state = updateState(plan as { batches: { n: number; lanes: Lane[] }[]; blocked: { number: number }[]; launched: { number: number }[] }, previous, { now: runInstant, head, openIssues: collected.issues, evidence: launch.evidence });
     saveState(statePath, state);
   }
 
   if (!args.jsonOnly) {
-    printHumanSummary(plan);
+    printHumanSummary(plan as unknown as BatchPlanDocument);
     console.log("");
   }
   console.log(JSON.stringify(plan, null, 2));
 }
 
-function readHead(root) {
+function readHead(root: string): string {
   try {
     const run = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8", timeout: 10000 });
     const head = run.stdout.trim();
@@ -2262,7 +2401,7 @@ function readHead(root) {
  * sink is injectable so the suite can read the block without spawning a process
  * (issue #621's summary rule).
  */
-export function printHumanSummary(plan, write = (line) => console.log(line)) {
+export function printHumanSummary(plan: BatchPlanDocument, write: (line: string) => void = (line: string) => console.log(line)): void {
   write(`# Batch plan (${plan.source_revision.slice(0, 12)}) — ${plan.summary.batches} batch(es), ${plan.summary.batched} batched, ${plan.summary.blocked} blocked, ${plan.summary.launched} launched, ${plan.summary.label_blocked} label-blocked, ${plan.summary.findings} finding(s)`);
   for (const batch of plan.batches) {
     write(`\n## Batch ${batch.n}`);
@@ -2291,8 +2430,8 @@ export function printHumanSummary(plan, write = (line) => console.log(line)) {
   // producer emits only that one cause, so this section lists what is actionable
   // and nothing else — one labeled line per flagged issue (O11/P3), deduplicated
   // because the same issue appears per lane.
-  const seenClaimed = new Set();
-  const claimedIssues = [];
+  const seenClaimed = new Set<number>();
+  const claimedIssues: string[] = [];
   for (const batch of plan.batches) {
     for (const lane of batch.lanes) {
       for (const row of lane.issues) {
@@ -2305,7 +2444,7 @@ export function printHumanSummary(plan, write = (line) => console.log(line)) {
   for (const entry of claimedIssues) {
     write(`\nclaimed surfaces (unverified — merge conflict possible): ${entry}`);
   }
-  for (const finding of plan.findings) write(`finding ${finding.code}: ${finding.numbers.map((n) => `#${n}`).join(", ")} — ${finding.detail}`);
+  for (const finding of plan.findings) write(`finding ${finding.code}: ${finding.numbers.map((n: number) => `#${n}`).join(", ")} — ${finding.detail}`);
   for (const d of plan.degraded) write(`degraded: ${d}`);
 }
 

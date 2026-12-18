@@ -228,7 +228,7 @@
     {
       "name": "test-impact",
       "globs": [
-        "packages/agentic-workflow/src/test-impact/index.mjs",
+        "packages/agentic-workflow/src/test-impact/index.ts",
         "packages/agentic-workflow/test/test-impact.test.mjs"
       ],
       "suites": [
