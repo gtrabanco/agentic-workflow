@@ -591,3 +591,16 @@ emission order instead of consuming it:
   commit on this branch. After either the CI fix lands on main (integration
   into this branch) or the owner accepts the disclosed red, re-run
   `audit-pr-gate evaluate+comment` at the new head.
+
+## Leg 16 — final binding
+
+Two baton/log bookkeeping commits (`91b4111b7`, `5055c91f2`) moved the head
+after the first verdict posted; the ladder was re-emitted at the final pushed
+head and the verdict re-posted idempotently (older marker re-posts, newest
+wins): `repair-receipt emit` → `RE-REVIEW-SKIPPED, currency true` at
+`5055c91f2`; `repair-receipt verify` + `review-receipt verify` current;
+`gate-receipt verify` current/pass; `audit-pr-gate comment` → posted the
+`audit-pr:blocked` marker at `5055c91f2094c69677201cf1e0f5049909d3f0cc`.
+`relay check` verdict PASS (packet valid). Leg 16 is complete: the audit
+answered with evidence, the verdict is bound to the pushed head, nothing was
+edited on the branch, the merge stays the owner's.
