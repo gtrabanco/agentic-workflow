@@ -52,9 +52,12 @@ currency via the ceremony repair receipt at `18ad45ebb`. The typed `audit-pr:blo
 idempotently to the final pushed head `55aacb2b2` (last signed write:
 `repair-receipt emit` `RE-REVIEW-SKIPPED, currency true`; repair/review
 receipts current; `gate-receipt verify` current+pass; `relay check` PASS).
-Remaining: the owner's integration of main (carrying the YAML fix) or his
-accept of the disclosed red as the D25 precedent allows, then a re-audit at
-the new head; the merge and the roadmap settle write are his.
+Remaining (owner-held, leg 16 complete): the unblock decision — integrate
+main (carrying the YAML fix) or accept the disclosed red as the D25 precedent
+allows — then a re-audit at the new head; the merge and the roadmap settle
+write are his. The relay stays Active but paused at this decision: no further
+leg advances the goal until the owner answers. A successor leg that finds a
+current `audit-pr:merge-ready` marker at the branch head may close out.
 
 Checks: `gate-receipt verify` current · `repair-receipt verify` currency:true ·
 `review-receipt verify` current (repairJudge) · `roadmap check` PASS ·
