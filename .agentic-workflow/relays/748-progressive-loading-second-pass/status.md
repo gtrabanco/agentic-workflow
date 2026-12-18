@@ -3,7 +3,7 @@
 State: Active
 Legs: 6 → 7
 Phase: P7
-Location: branch `feat/748-progressive-loading-second-pass` @ 09ef81612
+Location: branch `feat/748-progressive-loading-second-pass` @ fc869448a
 Progress: leg 6 executed P6 (execute-phase claim-loop split) —
 `skills/execute-phase/SKILL.md`'s `### 5. Claim-evidence loop (S5 — before
 post-step)` body reduced to a one-hop pointer; the claim ledger, mandatory
