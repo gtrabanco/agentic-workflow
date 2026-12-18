@@ -30,7 +30,7 @@
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, rmSync, statSync, writeFileSync } from "node:fs";
 
-import { mktempFile } from "./temp.mjs";
+import { mktempFile } from "./temp.ts";
 
 /** The forges a caller may name explicitly. */
 export const NAMED_FORGES = Object.freeze(["github", "gitlab", "gitea", "bitbucket"]);
