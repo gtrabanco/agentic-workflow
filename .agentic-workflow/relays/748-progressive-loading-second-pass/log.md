@@ -414,3 +414,44 @@ all hit the same single red. Receipt current at this head
 `gate-receipt verify` status `current`, verdict `fail`). Evidence E23/E24 + G1;
 commit `d51f7136f`. AC8 stays open, environment-blocked (a quiet box clears the
 one red with no code change). Next: leg 14 (final coherence review).
+
+## Leg 14 (coherence review + AC8 close)
+
+2026-12-18 — Leg 14 = the triage's final coherence-review leg (legs 1–13 covered
+P1–P14). Slice chosen: run the coherence review against AC1–AC8 at HEAD
+`e8096eec4`, then close the one open item (AC8, the stale G1 receipt).
+
+Coherence review — green, no blocker: the four AC1 numbers re-measured strictly
+lower like-for-like (6,359 / 7,573 / 5,327 / 2,755 vs baselines 7,722 / 8,197 /
+5,725 / 3,286); AC5 route ceilings re-derived from the manifest, `--routes
+--json` failures []; AC6 one-hop counts FOLD_DELETE 1 · FOLD_CLAIMS 1 ·
+JOURNAL 1; negative-capability pins hold (0 hits both); `runner skill-context`
+PASS 39, `--documents` PASS; phase-lint PASS (fd94dc21); unit-doc validate
+ok:true; changeset lint exit 0; skill-lint PASS; relay check PASS
+(`cea750009fb0e211`).
+
+AC8 close: waited out the shared-box load (~16 → quiet window, 5-min avg 3.45),
+reran `bun test tests/corpus-delta-check.test.mjs` 43/43 (69s / 113s runs; the
+one earlier 6-fail snapshot was pure load contention, later re-run green), ran
+the gate green twice with identical code — `bun scripts/local-gate.mjs --jobs 1`
+exit 0 (20/20 steps, corpus-delta solo-retry green 89.8s), then the receipt
+route default-jobs: `gate-receipt run` exit 0 **verdict pass** (20 passed, 0
+failed, 0 skipped), `gate-receipt verify` current. No code change; G1's
+environment-blocked diagnosis held. En-route finding (recorded, not fixed
+here): `gate-receipt run` caps any `--` passthrough at verdict `degraded`
+(`partial-gate-selection` — never merge evidence), so the self-bound `--jobs 1`
+receipt attempt is not close evidence; the default-jobs run is. Also noted:
+the installed `@gtrabanco/agentic-workflow` in this checkout is the 5.1.0
+canary (its `gate-receipt run` silently no-ops — empty stdout/stderr, exit 0),
+so the receipt route executed against the in-repo 5.0.3 crate via
+`bun -e import(...).main([...])`, matching the pinned receipt semantics and the
+prior G1 format.
+
+Durable record: unit-doc `## Log` gained G2 + the E25-equivalent leg-14 close
+narrative; `## Next` rewritten (AC1–AC8 all satisfied; remaining = lane closure
+— docs step, then PR against `main`); `runner unit-doc validate` ok:true after
+the edit; phase-lint PASS. Commit `a0f4f3bcf`. Baton → legs 14 → 15, phase
+review, blockers none.
+
+Next: leg 15 = the close-out leg (LANE_FLOW docs step + PR against `main`),
+then `relay closeout` and stop.
