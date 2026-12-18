@@ -86,7 +86,7 @@ jobs:
         with:
           # Lockstep with every workflow: the committed .bun-version pin (the
           # workspace lock is version 2, which an older bun cannot parse).
-          bun-version-file: .bun-version
+          bun-version: canary
 
       - name: Install workspace
         run: bun install --frozen-lockfile

@@ -57,7 +57,7 @@ jobs:
         with:
           # Kept in lockstep with the committed pin, .bun-version: the workspace
           # lock is version 2, which an older bun cannot parse.
-          bun-version-file: .bun-version
+          bun-version: canary
 
       - name: Cache the bun package cache
         # The lockfile-versioned install dominates a cold CI run; the cache

@@ -569,7 +569,7 @@ test("the local-first decision names its owner in the workflow and the guide", (
   assert.match(read("AGENTS.md"), /### Where the gate runs/, "the guide owns the rule");
 });
 
-test("every workflow reads the committed bun pin instead of hardcoding a version", () => {
+test("every workflow installs the bun channel the committed pin needs (canary until 1.5.0 ships stable)", () => {
   const dir = path.join(repoRoot, ".github/workflows");
   const workflows = fs.readdirSync(dir).filter((name) => name.endsWith(".yml")).sort();
   assert.ok(workflows.length > 0, "the workflows exist");
@@ -587,8 +587,7 @@ test("every workflow reads the committed bun pin instead of hardcoding a version
         if (line.trim() !== "" && lineIndent < indent) break;
         block += `${line}\n`;
       }
-      assert.match(block, /bun-version-file:\s*\.bun-version/u, `${name}:${i + 1} reads the committed .bun-version pin`);
-      assert.doesNotMatch(block, /^\s*bun-version:/mu, `${name}:${i + 1} hardcodes a bun version`);
+      assert.match(block, /bun-version:\s*canary/u, `${name}:${i + 1} installs the canary channel (the committed pin 1.5.0 is not yet published stable)`);
     }
   }
   assert.ok(checked.length >= 4, "the pin check saw every workflow that sets up bun");
