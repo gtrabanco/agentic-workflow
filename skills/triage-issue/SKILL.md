@@ -70,6 +70,9 @@ end-of-document duties; this list is first on purpose).
   six eligibility conditions runs inline with the gate only, on your explicit
   consent, and opens no unit. The conditions and the tier disqualification are
   the issue process's classification step; this skill never invents a seventh.
+  The process **quotes `one-shot` first** — the `one-shot-quote@1` checklist is
+  rendered before the verdict is decided (`references/ISSUE_PROCESS.md` step 3),
+  and a unit that misses it names the conditions it does not meet.
 - **Removal (`remove`)** — a deletion is a verdict over measurements published
   by the tree (the residual classifier, the code-net band, the impact sweep),
   never a judgment. It routes the unit that performs the deletion; nothing is
