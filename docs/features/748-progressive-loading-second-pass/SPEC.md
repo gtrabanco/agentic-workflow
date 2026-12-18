@@ -465,14 +465,47 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   validate` · ok:true · `runner phase-lint` · PASS (14 phases, fingerprint
   fd94dc21). Manifest: the log-session ceilings (3,452 / 269) carry headroom
   over the measured 2,755 / 203 — P10 does the re-pin.
+- **E18** — 2026-12-18, Phase P10 landed: `docs/workflow/SKILL_CONTEXT_BUDGETS.json`
+  re-pinned downward by the manifest's own arithmetic, `ceil(measured x 1.10)`
+  over the measured rows and each with its shrink source declared in the row's
+  `sources` (C4: the `skills` section has no emitter, recorded hand edit).
+  Skill ceilings: `execute-phase` 5,868/436 → 5,860/432; `init-workspace`
+  8,928/568 → 8,331/533; `log-session` 3,452/269 → 3,031/224; `fold-findings`
+  6,995/443 unchanged (P3 already re-pinned it at its measured 6,359/402).
+  Reference ceilings: `execute-phase` 3,232 → 3,216 with the missing
+  `referenceLinesMax` 241 added (P6 measured EXECUTION_CONTRACT.md at 2,917 est /
+  218 lines → 3,209/240; `PREFLIGHT.md` measures 219 lines, so the row answers
+  241); `init-workspace` 6,572/366 → 6,699/372 — its largest reference is
+  `BOOTSTRAP_WRITE.md` (6,090 est / 338 lines, untouched by this pass), so the
+  row is a declaration of the stale ceiling rather than a shrink;
+  `fold-findings` 4,472/262 unchanged; `log-session` declares none (JOURNAL.md
+  at 864/75 sits inside the 2,200/280 defaults). Route ceilings: every
+  `execute-phase:*` route re-measured because P7's trim post-dated P6's
+  re-base — descope 18,929/1,379 → 17,117/1,249 → ceilings 18,829/1,374,
+  six-file routes 18,214/1,329 → 18,114/1,325, final-pr 18,777/1,356 →
+  18,677/1,351 — each carrying the issue #748 P10 source row; `review-change:*`
+  and `audit-pr:*` measured unchanged and their ceilings stand. Commit
+  `8d544e317`. `runner skill-context` · exit 0 · PASS context budgets: 39
+  skills, no other skill higher than its pre-pass value · `runner skill-context
+  --routes --json` · exit 0 failures [] (14 routes, every ceiling at or above
+  its `ceil(measured x 1.10)` floor) · `runner skill-context --routes` · exit 0
+  PASS route budgets: 14 routes · `runner skill-context --documents` · exit 0
+  PASS context documents: 9 budgeted documents · `runner skill-context
+  --manifest-only` · exit 0 PASS context manifest: 39 discovered skills; 23
+  explicit overrides; reference depth 1 · `bun test
+  packages/agentic-workflow/test/check-skill-context.test.mjs` · exit 0 (1
+  pass) · `bun test packages/agentic-workflow/test/promise-coherence.test.mjs`
+  · exit 0 (47 pass) · `runner docs-generate --check` · exit 0 PASS (3 files,
+  0 stale) · `runner unit-doc 748-progressive-loading-second-pass validate` ·
+  ok:true, violations [] · `runner phase-lint` · PASS (14 phases, fingerprint
+  fd94dc21).
 
 ## Next
 
-The relay seam: `relay: bootstrap-needed` + `relay-seam: ask` — the owner is
-asked relay legs vs inline execution for P1–P14, and the lane resumes on the
-answer. The research/design/plan steps are complete in-line (the fused pass
-E2–E8: the design is the suite lock map D1 + the move ledger D2; the plan is the
-14-phase cut), so the first execution hand-off is P1.
+The relay seam resolved to relay legs (Q1, D7); P1–P10 are executed and the chain
+resumes at P11 — the `.changeset/748-progressive-loading-second-pass.md` intent
+file (validator: `bun scripts/lint-changeset.mjs` exits 0) — then P12's drift
+sweep, P13's AC1/AC2/AC6 evidence close and P14's receipt.
 
 ## References
 
