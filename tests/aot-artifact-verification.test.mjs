@@ -53,9 +53,10 @@ after(() => {
 
 /* ------------------------------------------------ V1: the compile argv */
 
-test("V1: the argv carries --compile --trim and one --asset per shipped resource", () => {
+test("V1: the argv carries --compile --aot --trim and one --asset per shipped resource (#1046)", () => {
   const argv = compileArgv({ outfile: path.join(scratch, "out") });
-  assert.deepEqual(argv.slice(0, 3), ["build", "--compile", "--trim"]);
+  assert.deepEqual(argv.slice(0, 4), ["build", "--compile", "--aot", "--trim"],
+    "the host build is the AOT machine-code build -- bun build --compile alone is a JIT executable (oven-sh/bun#51085)");
   for (const asset of COMPILE_ASSETS) {
     const index = argv.indexOf("--asset");
     assert.notEqual(index, -1, "every asset is passed with --asset");

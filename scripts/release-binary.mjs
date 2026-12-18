@@ -33,16 +33,24 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
  * documents them. `libc` distinguishes the two linux rows — a darwin or
  * windows row carries no libc axis — and `os` is the GitHub runner label the
  * matrix row selects (`macos` is the only darwin label GitHub offers).
+ *
+ * #1046: `--aot` cannot cross-compile (bun refuses: "It only builds for the
+ * platform it runs on"), so every row declares whether its target compiles
+ * AOT and where. The two glibc linux rows compile on native linux runners
+ * and the darwin rows on native macos runners (`aot: true`); the windows
+ * rows and the two musl rows keep the JIT cross-compile — no native musl
+ * runner exists on GitHub and AOT refuses a foreign `--target` — with the
+ * `reason` naming why and `runner` carrying the runs-on label.
  */
 export const RELEASE_MATRIX = Object.freeze([
-  Object.freeze({ target: "bun-linux-x64", asset: "agentic-workflow-linux-x64", os: "linux", libc: "glibc" }),
-  Object.freeze({ target: "bun-linux-arm64", asset: "agentic-workflow-linux-arm64", os: "linux", libc: "glibc" }),
-  Object.freeze({ target: "bun-linux-x64-musl", asset: "agentic-workflow-linux-x64-musl", os: "linux", libc: "musl" }),
-  Object.freeze({ target: "bun-linux-arm64-musl", asset: "agentic-workflow-linux-arm64-musl", os: "linux", libc: "musl" }),
-  Object.freeze({ target: "bun-windows-x64", asset: "agentic-workflow-windows-x64.exe", os: "windows" }),
-  Object.freeze({ target: "bun-windows-arm64", asset: "agentic-workflow-windows-arm64.exe", os: "windows" }),
-  Object.freeze({ target: "bun-darwin-x64", asset: "agentic-workflow-darwin-x64", os: "macos" }),
-  Object.freeze({ target: "bun-darwin-arm64", asset: "agentic-workflow-darwin-arm64", os: "macos" }),
+  Object.freeze({ target: "bun-linux-x64", asset: "agentic-workflow-linux-x64", os: "linux", libc: "glibc", aot: true, runner: "ubuntu-latest" }),
+  Object.freeze({ target: "bun-linux-arm64", asset: "agentic-workflow-linux-arm64", os: "linux", libc: "glibc", aot: true, runner: "ubuntu-24.04-arm" }),
+  Object.freeze({ target: "bun-linux-x64-musl", asset: "agentic-workflow-linux-x64-musl", os: "linux", libc: "musl", aot: false, runner: "ubuntu-latest", reason: "no native musl runner exists — --aot refuses a cross-compile, the JIT bundle cross-compiles" }),
+  Object.freeze({ target: "bun-linux-arm64-musl", asset: "agentic-workflow-linux-arm64-musl", os: "linux", libc: "musl", aot: false, runner: "ubuntu-24.04-arm", reason: "no native musl runner exists — --aot refuses a cross-compile, the JIT bundle cross-compiles" }),
+  Object.freeze({ target: "bun-windows-x64", asset: "agentic-workflow-windows-x64.exe", os: "windows", aot: false, runner: "windows-latest", reason: "--aot refuses a cross-compile and the windows AOT toolchain is unverified in CI — the JIT bundle cross-compiles" }),
+  Object.freeze({ target: "bun-windows-arm64", asset: "agentic-workflow-windows-arm64.exe", os: "windows", aot: false, runner: "windows-11-arm", reason: "--aot refuses a cross-compile and the windows AOT toolchain is unverified in CI — the JIT bundle cross-compiles" }),
+  Object.freeze({ target: "bun-darwin-x64", asset: "agentic-workflow-darwin-x64", os: "macos", aot: true, runner: "macos-15-intel" }),
+  Object.freeze({ target: "bun-darwin-arm64", asset: "agentic-workflow-darwin-arm64", os: "macos", aot: true, runner: "macos-latest" }),
 ]);
 
 /** The sidecar's name: the asset's own name plus the algorithm extension. */

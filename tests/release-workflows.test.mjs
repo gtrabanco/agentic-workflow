@@ -594,6 +594,34 @@ test("every workflow installs the bun channel the committed pin needs (canary un
   assert.match(read(".bun-version").trim(), /^\d+\.\d+/u, "the committed pin names a version");
 });
 
+test("every workflow file parses as YAML — an unparseable workflow loses its name and its Run button (#1047/#1046 follow-up)", async () => {
+  // The failure this pins: a step `name:` carrying a literal `: ` left
+  // publish.yml unparseable — GitHub registered the workflow under its file
+  // path, failed every trigger in 0s with zero jobs, and hid the dispatch
+  // form. The parse import is the pinned yaml package the workspace already
+  // declares (deep path: the root workspace installs it under the pi package).
+  const { parse } = await import("../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/index.js");
+  for (const file of fs.readdirSync(path.join(repoRoot, ".github/workflows")).filter((f) => f.endsWith(".yml"))) {
+    const text = read(`.github/workflows/${file}`);
+    assert.doesNotThrow(() => parse(text), `${file} must parse as YAML (a parse failure loses the workflow's name and its manual dispatch)`);
+  }
+});
+
+test("no step name carries an unquoted colon-space — the compact-mapping breaker (#1047)", () => {
+  for (const file of fs.readdirSync(path.join(repoRoot, ".github/workflows")).filter((f) => f.endsWith(".yml"))) {
+    read(`.github/workflows/${file}`).split("\n").forEach((line, index) => {
+      const match = /^\s*- name: (.*)$/u.exec(line);
+      if (!match) return;
+      // A literal `: ` inside a plain (unquoted) YAML scalar is a parse error;
+      // the same text quoted is legal. So: colon-space demands an opening quote.
+      assert.ok(
+        !match[1].includes(": ") || /^["']/u.test(match[1]),
+        `${file}:${index + 1}: a step name containing ": " must be quoted — unquoted it breaks the YAML parse: ${match[1]}`,
+      );
+    });
+  }
+});
+
 test("the journal workflow prefers the JOURNAL_PR_TOKEN secret so its PR triggers the carrier check", () => {
   const workflow = read(".github/workflows/agentic-workflow-journal.yml");
   const merge = workflow.split("- name: ").find((step) => step.startsWith("Merge the batch PR"));
