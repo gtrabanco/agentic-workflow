@@ -91,21 +91,11 @@ Per Workflow conventions, read:
    `docs/features/<NN>-<slug>/` or `docs/fix/<n>-<topic>/`. Probe the doc first and
    fall back to the file — a unit with the section never reads both. Each carrier
    has **its own** schema, owned by `review-change`/`audit-pr` and stated for both
-   shapes in `pre-execution-review/references/LEDGERS.md`:
-
-   - legacy (7 cols): `\| id \| file:line \| axis \| severity \| class \| route \| folded \|`
-     — closing a row flips `folded: no → yes`, and this skill is that flip's sole writer
-   - migrated (7 cols, `findings-table@1`): `\| id \| S# / file:line \| axis \| severity \|
-     impact \| class \| route \|` — every row it holds is OPEN; closing one **deletes the row** and
-     appends a `## Log` `F` line naming the fold commit. There is no `folded` column to
-     flip, and `class` here is the repairing owner (`product`/`plan`/`source`/
-     `environment`/`runtime`), not a disposition.
-
-   Never write one carrier's row into the other's grammar. After `VERDICT: BLOCKED`
-   with `fail`-outcome blockers, append missing rows in the carrier's own schema (next free `Fn`, dedupe
-   `file:line`+axis; legacy `class: fix-now`, `folded: no`), commit as
-   `docs(<unit>): reconstruct fold ledger from audit-pr blockers`, then fold; never
-   report “no findings”.
+   shapes in `pre-execution-review/references/LEDGERS.md` — the row shapes, the
+   never-write-one-grammar-into-the-other rule and the `VERDICT: BLOCKED`
+   reconstruction recipe live in
+   [`FOLD_PROCESS.md`](references/FOLD_PROCESS.md) §Findings carrier, one hop
+   from here.
 2. Queue the carrier's open rows — a legacy `folded: no` row, a migrated row of
    `## Findings` (all of them are open); explicit IDs restrict the queue and leave
    other rows untouched. Group by root cause, verifier and rollback boundary.
@@ -287,26 +277,12 @@ instruction > project docs language > English; conversation language never decid
 fold changes a published vocabulary token, a claim kind, a phrase a surface
 asserted, or a reader/echo pattern, append one fixed line per stale form to
 this fold's `## Log` entry (a legacy unit's `## Progress log`) — the same
-bar as `log-kind@1` and `findings-table@1`: fixed grammar, fixed output, no
-judgment calls:
-
-```
-swept: /<pattern>/<flags> → expected <n> in <glob>
-```
-
-`<pattern>` is the stale form as a JS regex body, `<flags>` its flags (empty
-allowed); `<n>` is the survivor count you expect outside the allowlist —
-normally `0`, and non-zero only where the `<glob>` names surfaces that
-legitimately keep the form (the ledger's own quote of the finding, log lines,
-fixtures). `<glob>` is the bounded scope: the finding's cited surface plus its
-inventory-declared siblings, never a repo-wide sweep. The pattern body carries
-the bounds the gate refuses outside — at most 200 characters, and never a
-quantified group whose own body is quantified — because the gate runs that body
-once per line of the whole `<glob>` corpus, so an over-bound declaration is
-refused by name instead of compiled (`runner promise-coherence`, node fallback if bun is not installed) re-runs
-every declared grep and fails closed with `sweep-mismatch`, naming
-`file:line`, the regex and the observed count. A fold that changes such a
-surface and emits no declaration is a `workflow` finding at review.
+bar as `log-kind@1` and `findings-table@1` — its grammar, the field shapes and
+the bounds the gate enforces are stated once by the grammar's owner,
+`sweep-declaration@1` in
+[`execute-phase`'s `references/FOLDING.md`](../execute-phase/references/FOLDING.md),
+one hop from here. A fold that changes such a surface and emits no declaration
+is a `workflow` finding at review.
 
 **A fold line broadcasts only claims the machine can recompute (unit 819).** A
 `**F<n>**` fold line that names a commit, a count or a validator output must use
@@ -318,35 +294,11 @@ reason, or is recorded as a named skip when its command this pass cannot
 execute. The grammar and its fail-closed codes are stated once in
 `fold-citation@1` (owner: `execute-phase`'s `references/FOLDING.md`).
 
-**Re-review skip default inversion (S9, feature 30).** The `RE-REVIEW-OPTIONAL/SKIPPED`
-branch shipped in feature 30 was never exercised once (11 cycles on docs-only
-changes). Fix: for docs-only batches with a green sweep declaration
-(#315's claim kind), **skip becomes the machine-decided default** — re-review
-requires recorded justification. Why safe *now*: the residual risk the default
-hedged (stale survivors) becomes a pre-commit failure once #315's sweep kind
-exists. The decision moves from human inertia (always yes) to machine rule
-(batch class + sweep green ⇒ skip).
-
-**Net narration diff ≤ 0 (S10 1).** Each fold must strictly decrease the defect
-surface. Add a computed check: the net narration diff per fold must be ≤ 0 —
-lines deleted, not moved. Measured by `git diff --numstat` over the fold's
-commit. This is the arithmetic that makes #307's "deterministic gates converge"
-possible.
-
-**Defect identity: mechanism, not file:line (S4).** Defect identity in the ledger
-moves from `file:line` to the *mechanism* (the site stays as evidence). When
-folding, group by mechanism+axis, not by file:line+axis. The same bug surfacing
-as F49, then F50, then F51 costs a full review cycle each time when grouped by
-file:line; grouped by mechanism, one class escalation fixes all three.
-
-**Per-file review state (S10 6, from #218; shipped as S16).** `review-state.json`
-per unit, single writer = `runner review-state`, model passes read-only: each
-file in the affecting-path inventory ends a cycle `reviewed@<sha>` or
-`skipped@<sha>` with a concrete reason; skips auto-invalidate when a later diff
-touches the file; coverage closure `inventory − reviewed − skipped = 0` is a
-mechanical receipt check. Run `runner review-state check --unit <slug>`
-and paste the block — `closure: complete` exits 0, `closure: open(n)` exits 1 and
-is a blocker, never a note.
+The guardrail procedure behind the boxes above — the re-review skip default
+inversion (S9), the net narration diff ≤ 0 rule (S10), defect identity by
+mechanism (S4) and per-file review state (S16) — is stated in
+[`FOLD_PROCESS.md`](references/FOLD_PROCESS.md) §Guardrail procedure, one hop
+from here.
 
 ## Portability
 
