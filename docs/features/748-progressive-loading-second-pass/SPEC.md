@@ -333,6 +333,38 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
 - **E12** — 2026-12-18, Phase P4 landed: `skills/init-workspace/SKILL.md`'s `## Unit document conventions (the adaptive lane)` body reduced to a named pointer — the `spec-by-reference` section list and `Tasks`/`Findings` grammars now point at the two unit-doc templates (`docs/features/_TEMPLATE/SPEC.md`, `docs/fix/_TEMPLATE/SPEC.md`), and the six AGENTS.md lane conventions point at `template/docs/workflow/WORKFLOW_CONVENTIONS.md` §Adaptive lane; the legacy-14-section sentence and the pre-lane-install sentence kept (D2 row 4). Move-only + owner-backed dedup, zero function change. `runner skill-context --skill init-workspace` · exit 0 · 8,007 est / 508 lines / 10 refs (was 8,197 / 520 / 10; baseline E4 8,197 / 520) — AC1 target beaten for this skill. `bun test packages/agentic-workflow/test/journal.surfaces.test.mjs` · exit 0 (14 pass) · `bun test packages/agentic-workflow/test/charter.test.mjs packages/agentic-workflow/test/needs-input.test.mjs packages/agentic-workflow/test/substrate.test.mjs` · exit 0 (100 pass) · `bun test packages/agentic-workflow/test/promise-coherence.test.mjs` · exit 0 (47 pass) · `bun test packages/agentic-workflow/test/doc-discipline.test.mjs tests/invocation-drift.test.mjs` · exit 0 · `bun scripts/skill-lint.mjs --skill init-workspace` · verdict PASS · `runner skill-context` · exit 0 PASS over 39 skills · `runner skill-context --routes --json` · exit 0 failures [] · `runner docs-generate --check` · exit 0 PASS. En route: a P3 manifest arithmetic defect surfaced (`ceil(402 x 1.10)` was written 442; promise-coherence recomputes 443) — `mainLinesMax` 442 → 443 and its source sentence corrected in the same unit commit (8a1e36c0f); promise-coherence back to 47 pass.
 - **E13** — 2026-12-18, Phase P5 landed: `skills/init-workspace/SKILL.md`'s §Charter condensed to its two owner pointers — the identity-layer question list and its ceremony-profile seed now name `references/BOOTSTRAP_DISCOVERY.md` §Charter interview, the layer-3 question list (objectives, Active objective, Standing requirements, the six technical areas) and the deterministic writer (`charter state` / `charter land` / `charter check`) now name `BOOTSTRAP_DISCOVERY.md` §Charter interview + `BOOTSTRAP_WRITE.md` step 4, and the materialization bullet drops the feature-map/`Evidence driver` restatement (`MATERIALIZATION.md` + `audit-docs` check 17 own it, D2 row 5); the consent seam-hooks bullet drops the two-gate narration (`@gtrabanco/pi-agentic-workflow` README owns it, D2 row 6); the Serena guardrail bullet drops the LSP-verification limits (`SERENA.md` owns them, D2 row 6); §Consent's dispatch sentence now names `TURN_CONTRACT.md` §Open questions as the owner of the question shape and dispatch order (D2 row 6). Move-only + owner-backed dedup, zero function change; the suite-pinned literals (journal.surfaces triple, promise-coherence zero-prerequisite) stay byte-in-place. `runner skill-context --skill init-workspace` · exit 0 · 7,573 est / 484 lines / 10 refs (was 8,007 / 508 / 10; baseline E4 8,197 / 520) — AC1 target beaten for this skill. `bun test packages/agentic-workflow/test/charter.test.mjs packages/agentic-workflow/test/needs-input.test.mjs packages/agentic-workflow/test/substrate.test.mjs` · exit 0 (100 pass) · `bun test packages/agentic-workflow/test/journal.surfaces.test.mjs` · exit 0 (14 pass) · `bun test packages/agentic-workflow/test/promise-coherence.test.mjs` · exit 0 (47 pass) · `bun test packages/agentic-workflow/test/doc-discipline.test.mjs tests/invocation-drift.test.mjs` · exit 0 (34 pass) · `bun scripts/skill-lint.mjs --skill init-workspace` · verdict PASS · `runner skill-context` · exit 0 PASS over 39 skills · `runner skill-context --routes --json` · exit 0 failures [] · `runner docs-generate --check` · exit 0 PASS · `runner unit-doc 748-progressive-loading-second-pass validate` · ok:true · `runner phase-lint` docs/features/748-progressive-loading-second-pass/SPEC.md · verdict PASS (14 phases). Manifest check: the init-workspace ceilings (8,928 / 568) carry headroom over the measured 7,573 / 484, so P5 needed no re-pin (P10 finishes the manifest pass). `bun scripts/local-gate.mjs` still fails `version-parity-content` (changeset lands at P11) and the pre-existing `tests/perf-benchmarks.test.mjs` env failure.
 
+- **E14** — 2026-12-18, Phase P6 landed: `skills/execute-phase/SKILL.md`'s
+  `### 5. Claim-evidence loop (S5 — before post-step)` body reduced to a one-hop
+  pointer — the claim ledger, mandatory reproduction, loop-until-green, the
+  admission rule, the `evidence-row@1` row shape and the S13/S14 bounded
+  checkpoint moved verbatim into `skills/execute-phase/references/EXECUTION_CONTRACT.md`
+  § Claim-evidence loop (35 lines). Move-only, zero function change (D2 row 8).
+  Commit `68b59159c`.
+  `runner skill-context --skill execute-phase` · exit 0 · 5,418 est / 396 lines /
+  9 refs (was 5,725 / 423 / 9; baseline E4 5,725 / 423) — AC1 target beaten for
+  this skill. One-hop: `rg -n "EXECUTION_CONTRACT" skills/execute-phase/SKILL.md`
+  → 1 pointer at `### 5` (plus the Required references list entry).
+  `bun test packages/agentic-workflow/test/relevant-files.test.mjs` · exit 0 ·
+  `bun test tests/risk-tier-ceremony.test.mjs tests/invocation-drift.test.mjs
+  packages/agentic-workflow/test/doc-discipline.test.mjs` · exit 0 (53 pass) ·
+  `bun test packages/agentic-workflow/test/promise-coherence.test.mjs
+  packages/agentic-workflow/test/check-skill-context.test.mjs
+  packages/agentic-workflow/test/relevant-files.test.mjs` · exit 0 (58 pass) ·
+  `bun scripts/skill-lint.mjs --skill execute-phase` · verdict PASS · `runner
+  skill-context` · exit 0 PASS over 39 skills · `runner skill-context --routes
+  --json` · exit 0 failures [] · `runner skill-context --documents` · exit 0 PASS ·
+  `runner docs-generate --check` · exit 0 PASS · `runner unit-doc
+  748-progressive-loading-second-pass validate` · ok:true · `runner phase-lint`
+  PASS (14 phases, fingerprint fd94dc21). Manifest: EXECUTION_CONTRACT.md is
+  loaded by every `execute-phase:*` route and grew 35 → 218 lines, so all eight
+  route ceilings re-based by the checker's own arithmetic — six-file routes
+  16,558 / 1,208 → ceilings 18,214 / 1,329, descope 17,208 / 1,253 → 18,929 /
+  1,379, final-pr 17,070 / 1,232 → 18,777 / 1,356 — each with the issue #748
+  source declared; the execute-phase skill ceilings (5,868 / 436) carry headroom
+  over the measured 5,418 / 396 (P10 finishes the manifest pass). `bun
+  scripts/local-gate.mjs` still fails `version-parity-content` (changeset lands
+  at P11); the pre-existing `tests/perf-benchmarks.test.mjs` env failure stays.
+
 ## Next
 
 The relay seam: `relay: bootstrap-needed` + `relay-seam: ask` — the owner is
