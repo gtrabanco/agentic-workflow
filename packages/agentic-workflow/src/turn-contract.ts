@@ -1,5 +1,5 @@
 /**
- * turn-contract.mjs — the canonical turn contract's mechanical verifier
+ * turn-contract.ts — the canonical turn contract's mechanical verifier
  * (feature 52; the forge-aware box4 is issue #546's, moved here by unit 554).
  *
  * It checks the boxes a model can fake and a machine cannot: an agent inside a git
@@ -35,10 +35,21 @@ const USAGE =
   "  --forge <n>   force the forge instead of detecting it (github, gitlab, gitea, bitbucket)\n" +
   "  --help        print this usage and exit 0\n";
 
+/** The options `main` accepts: an injectable stdout writer, env and forge-pr-line seam. */
+export interface TurnContractOptions {
+  write?: (text: string) => unknown;
+  env?: Record<string, string | undefined>;
+  forgePrLine?: (
+    forge: string,
+    branch: string,
+    options?: { env?: Record<string, string | undefined> },
+  ) => { ok: boolean; line?: string | null; message?: string; unverifiable?: boolean };
+}
+
 /** Every git call is lock-free: a read that may opportunistically write —
  *  `git status` refreshing the index — would rewrite `.git/index` and contradict
  *  the read-only claim above (F10, fold cycle 3). */
-function git(cwd, args) {
+function git(cwd: string, args: string[]): { ok: boolean; out: string } {
   const result = spawnSync("git", ["--no-optional-locks", ...args], {
     cwd,
     encoding: "utf8",
@@ -48,7 +59,7 @@ function git(cwd, args) {
   return { ok: true, out: (result.stdout ?? "").trimEnd() };
 }
 
-function count(cwd, range) {
+function count(cwd: string, range: string): number | null {
   const result = git(cwd, ["rev-list", "--count", range]);
   const value = result.ok ? Number.parseInt(result.out, 10) : Number.NaN;
   return Number.isFinite(value) ? value : null;
@@ -57,7 +68,7 @@ function count(cwd, range) {
 /** box2 applies only when the unit path is a DIRECTORY: a path that exists as a
  *  regular file means the unit directory does not exist, so the box is
  *  not-applicable — the shim's `[ -d ]` semantics (F5, review cycle 2). */
-function isDir(target) {
+function isDir(target: string): boolean {
   try {
     return statSync(target).isDirectory();
   } catch {
@@ -66,7 +77,7 @@ function isDir(target) {
 }
 
 /** bun-else-node per the repository runtime convention. */
-function resolveRuntime() {
+function resolveRuntime(): string {
   const override = process.env.AGENTIC_WORKFLOW_RUNTIME;
   if (override === "bun" || override === "node") return override;
   if ((process.env.npm_config_user_agent ?? "").startsWith("bun/")) return "bun";
@@ -77,7 +88,7 @@ function resolveRuntime() {
  * `main(argv)` — the receipt and the exit code. `options.prLine` is injectable so a
  * suite can prove box4's four answers without a forge.
  */
-export function main(argv, options = {}) {
+export function main(argv: string[], options: TurnContractOptions = {}): number {
   const { write = (text) => process.stdout.write(text), env = process.env, forgePrLine = prLine } = options;
   let finished = false;
   let remote = "origin";
@@ -105,7 +116,7 @@ export function main(argv, options = {}) {
     }
   }
 
-  const fail = (box, code) => {
+  const fail = (box: number | string, code: string): number => {
     write(`TURN-CONTRACT fail box${box}: ${code}\n`);
     return 1;
   };
@@ -173,14 +184,14 @@ export function main(argv, options = {}) {
     // an all-numeric argument as a PR *number* would judge an unrelated PR (F11).
     // The list query also answers "is there a PR at all?" with an empty result,
     // which is what separates a missing PR from an unaskable forge (F9).
-    const found = forgePrLine(detected.forge, currentBranch, { env });
+    const found = forgePrLine(detected.forge ?? "", currentBranch, { env });
     if (!found.ok) {
       // The refusal is never silent: the forge layer names the forge that could
       // not be asked and both overrides, which is the operator's repair.
       if (typeof found.message === "string" && found.message !== "") process.stderr.write(`${found.message}\n`);
       return fail(4, "pr-unreachable");
     }
-    if (found.line === null || found.line === "") return fail(4, "pr-not-open");
+    if (found.line === null || found.line === undefined || found.line === "") return fail(4, "pr-not-open");
     const [state, prHead] = found.line.split(" ");
     if (!["open", "opened", "draft"].includes(String(state).toLowerCase())) return fail(4, "pr-not-open");
     if (prHead !== localHead) return fail(4, "pr-head-mismatch");

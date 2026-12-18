@@ -954,7 +954,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
       // ── turn-contract — the canonical turn contract (feature 52, unit 554) ─
       case "turn-contract": {
-        const { main } = await import("../src/turn-contract.mjs");
+        const { main } = await import("../src/turn-contract.ts");
         process.exit(main(restArgs));
         break;
       }
