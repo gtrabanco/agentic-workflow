@@ -29,8 +29,8 @@ import {
   readShared,
   writeShared,
   nodeWriter,
-} from "../src/writer/driver.mjs";
-import { runWriterConformance } from "../src/writer/conformance.mjs";
+} from "../src/writer/driver.ts";
+import { runWriterConformance } from "../src/writer/conformance.ts";
 
 const FIXTURE = [
   "lead prose line",

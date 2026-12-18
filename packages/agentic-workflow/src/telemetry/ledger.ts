@@ -36,7 +36,7 @@ import path from "node:path";
 
 import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
 
-import { tableCells } from "../writer/merges.mjs";
+import { tableCells } from "../writer/merges.ts";
 
 /** The earlier grammar: still read, and still what a project on it writes. */
 export const TIER_COST_LEGACY_CONTRACT_ID = "tier-cost@1";

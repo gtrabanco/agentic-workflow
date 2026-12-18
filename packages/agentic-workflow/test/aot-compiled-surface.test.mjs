@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/doc/sqlite.ts,packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/writer/shared-merge.mjs,packages/agentic-workflow/src/telemetry/merge-install.ts,packages/agentic-workflow/src/docs-generated-merge/index.mjs obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/doc/sqlite.ts,packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/writer/shared-merge.ts,packages/agentic-workflow/src/telemetry/merge-install.ts,packages/agentic-workflow/src/docs-generated-merge/index.mjs obligations=boundary,failure-path
 
 /**
  * aot-compiled-surface.test.mjs — unit 1011 P2 (S2/S3/S7): the compiled surface
@@ -91,7 +91,7 @@ test("C2: the module answers as a program when reached through a symlinked insta
 /* ---------------------------------------------- C3: hooks arm the running executable */
 
 test("C3: the merge driver line names the executable that installed it, not a script path", () => {
-  const source = read("src/writer/shared-merge.mjs");
+  const source = read("src/writer/shared-merge.ts");
   assert.match(source, /process\.execPath/u, "the armed hook invokes the running executable (D3)");
   assert.equal(
     /command -v bun\b/u.test(source),
@@ -101,7 +101,7 @@ test("C3: the merge driver line names the executable that installed it, not a sc
 });
 
 test("C3: driverCommand names the executable, not a script the runtime has to start", async () => {
-  const { driverCommand } = await import("../src/writer/shared-merge.mjs");
+  const { driverCommand } = await import("../src/writer/shared-merge.ts");
   const line = driverCommand(path.join(CRATE, "..", ".."), "roadmap");
   assert.ok(
     line.startsWith(`${JSON.stringify(process.execPath)} `) || line.includes(`${process.execPath} `),

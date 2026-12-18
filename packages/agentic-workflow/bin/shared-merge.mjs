@@ -7,7 +7,7 @@
  * file: `agentic-workflow telemetry merge-install` resolves it when the root
  * script is absent, so "the driver is installable by the universal CLI" is true
  * for every install shape, not only for a replicated repository. The mechanics
- * are `src/writer/shared-merge.mjs` — one implementation, two entries.
+ * are `src/writer/shared-merge.ts` — one implementation, two entries.
  *
  *   bun node_modules/@gtrabanco/agentic-workflow/bin/shared-merge.mjs --install [--repo <dir>]
  *   bun node_modules/@gtrabanco/agentic-workflow/bin/shared-merge.mjs <class> <base> <ours> <theirs> [marker-size] [path]
@@ -18,7 +18,7 @@
 
 import { fileURLToPath } from "node:url";
 
-import { main } from "../src/writer/shared-merge.mjs";
+import { main } from "../src/writer/shared-merge.ts";
 
 const ENTRY = fileURLToPath(import.meta.url);
 

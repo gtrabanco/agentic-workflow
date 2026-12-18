@@ -38,7 +38,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { armDriver, attributeLines, isGitCheckout } from "../writer/shared-merge.mjs";
+import { armDriver, attributeLines, isGitCheckout } from "../writer/shared-merge.ts";
 
 /** The receipt's contract id. */
 export const MERGE_INSTALL_CONTRACT_ID = "telemetry-merge-install@1";

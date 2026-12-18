@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 
 import { parseDocsSiteBlock, projectionDir } from "../src/docs-generate/index.mjs";
 import { coveredPrefix, driverCommand } from "../src/docs-generated-merge/index.mjs";
-import { attributeLines } from "../src/writer/shared-merge.mjs";
+import { attributeLines } from "../src/writer/shared-merge.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

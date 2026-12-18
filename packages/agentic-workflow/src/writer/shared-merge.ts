@@ -54,7 +54,7 @@
  * (the pre-driver state git staged there) and exits 1 — the path stays
  * conflicted either way.
  *
- * The merge semantics live beside this module (`merges.mjs`); this module owns
+ * The merge semantics live beside this module (`merges.ts`); this module owns
  * the git mechanics: the argv mapping, the class dispatch, the arming. Arming
  * is per-checkout — a git limitation already documented in #420:
  *
@@ -80,11 +80,13 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { SHARED_MERGE_CLASSES, SHARED_MERGE_REFUSAL_REASONS } from "@gtrabanco/agentic-workflow-schema";
 
-import { structuralJsonMerge, telemetryRowKey, unionAppendOnly, unionLogEntries, unionTableRows } from "./merges.mjs";
+import { structuralJsonMerge, telemetryRowKey, unionAppendOnly, unionLogEntries, unionTableRows } from "./merges.ts";
+import type { MergeConflict, MergeResult, RowKey } from "./merges.ts";
 
 const REFUSAL = "SHARED MERGE REFUSAL —";
 
@@ -95,7 +97,7 @@ const REFUSAL = "SHARED MERGE REFUSAL —";
 export { SHARED_MERGE_CLASSES, SHARED_MERGE_REFUSAL_REASONS };
 
 /** The driver name git config arms per class; `.gitattributes` references it. */
-export function driverName(cls) {
+export function driverName(cls: string): string {
   return `agentic-shared-${cls}`;
 }
 
@@ -112,7 +114,7 @@ export const TELEMETRY_PATHS = Object.freeze([TELEMETRY_LEDGER_PATH, TELEMETRY_J
  * class or a new destination is one edit, not four copies that can disagree
  * (issue #630: the telemetry class owns two paths on purpose).
  */
-export const SHARED_MERGE_PATHS = Object.freeze({
+export const SHARED_MERGE_PATHS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   roadmap: Object.freeze(["docs/ROADMAP.md"]),
   budgets: Object.freeze(["docs/workflow/SKILL_CONTEXT_BUDGETS.json"]),
   "repo-state": Object.freeze(["docs/workflow/REPOSITORY_STATE.md"]),
@@ -121,7 +123,7 @@ export const SHARED_MERGE_PATHS = Object.freeze({
 });
 
 /** The `.gitattributes` registry lines the classes need, in registry order. */
-export function attributeLines(classes = SHARED_MERGE_CLASSES) {
+export function attributeLines(classes: readonly string[] = SHARED_MERGE_CLASSES): string[] {
   return classes.flatMap((cls) => (SHARED_MERGE_PATHS[cls] ?? []).map((owned) => `${owned} merge=${driverName(cls)}`));
 }
 
@@ -129,7 +131,7 @@ export function attributeLines(classes = SHARED_MERGE_CLASSES) {
  * The class a repository-relative path belongs to, or `null` for a path no
  * class owns. The `generated` projection is a named refusal, never a guess.
  */
-export function classForPath(relPath) {
+export function classForPath(relPath: string): string | null {
   const p = relPath.replace(/^\.\//, "");
   for (const [cls, paths] of Object.entries(SHARED_MERGE_PATHS)) {
     if (paths.includes(p)) return cls;
@@ -139,7 +141,7 @@ export function classForPath(relPath) {
 }
 
 /** The roadmap class keys rows in both tables: numeric cells and issue links. */
-export function roadmapRowKey(line) {
+export function roadmapRowKey(line: string): RowKey {
   const numeric = /^\|\s*(\d+)\s*\|/.exec(line);
   if (numeric) return numeric[1];
   const issue = /^\|\s*\[#(\d+)\]/.exec(line);
@@ -152,19 +154,19 @@ const USAGE = [
   "classes: " + SHARED_MERGE_CLASSES.join(" | "),
 ].join("\n");
 
-function refuse(message, code) {
+function refuse(message: string, code: number): never {
   process.stderr.write(`${REFUSAL} ${message}\n`);
   if (code === 2) process.stderr.write(`${USAGE}\n`);
   process.exit(code);
 }
 
-function git(root, args) {
+function git(root: string, args: string[]): SpawnSyncReturns<string> {
   return spawnSync("git", args, { cwd: root, encoding: "utf8" });
 }
 
 /** The entry this module is running as: the caller's own file, so the armed
  * command names the executable a checkout actually carries (unit 1011, D3). */
-function currentEntry(explicit) {
+function currentEntry(explicit?: string): string {
   if (explicit) return path.resolve(explicit);
   return process.argv[1] ? path.resolve(process.argv[1]) : fileURLToPath(import.meta.url);
 }
@@ -176,7 +178,7 @@ function currentEntry(explicit) {
  * no entry argument (`bun compile` makes `process.execPath` the crate); a
  * script install still runs `bun` over the entry. One shape, both modes.
  */
-export function driverCommand(root, cls, entry = currentEntry()) {
+export function driverCommand(root: string, cls: string, entry: string = currentEntry()): string {
   void root;
   const executable = JSON.stringify(process.execPath);
   const self = process.execPath.endsWith("node") || process.execPath.endsWith("bun") ? ` ${JSON.stringify(entry)}` : "";
@@ -184,7 +186,7 @@ export function driverCommand(root, cls, entry = currentEntry()) {
 }
 
 /** `--install`: arm one `merge.<driver>.driver` key per class, writing only the ones that differ. */
-export function install(root, { entry } = {}) {
+export function install(root: string, { entry }: { entry?: string } = {}): never {
   const resolved = currentEntry(entry);
   if (!isGitCheckout(root)) refuse(`${root} is not a git checkout`, 2);
   const lines = ["shared-doc-merge — " + SHARED_MERGE_CLASSES.map(driverName).join(", ")];
@@ -199,7 +201,7 @@ export function install(root, { entry } = {}) {
 }
 
 /** Whether git recognizes `root` as a checkout — the arming precondition. */
-export function isGitCheckout(root) {
+export function isGitCheckout(root: string): boolean {
   return git(root, ["rev-parse", "--git-dir"]).status === 0;
 }
 
@@ -211,7 +213,15 @@ export function isGitCheckout(root) {
  *
  * Answers `{ driver, setting, status: "written" | "unchanged" | "refused", command, detail? }`.
  */
-export function armDriver(root, cls, { entry } = {}) {
+export interface ArmDriverResult {
+  driver: string;
+  setting: string;
+  status: "written" | "unchanged" | "refused";
+  command: string;
+  detail?: string;
+}
+
+export function armDriver(root: string, cls: string, { entry }: { entry?: string } = {}): ArmDriverResult {
   const setting = `merge.${driverName(cls)}.driver`;
   const value = driverCommand(root, cls, currentEntry(entry));
   const current = git(root, ["config", "--local", "--get", setting]);
@@ -226,7 +236,7 @@ export function armDriver(root, cls, { entry } = {}) {
 }
 
 /** The path git handed this driver, unquoted (`%P` arrives shell-quoted when quoted). */
-function namedPath(value) {
+function namedPath(value: string): string {
   const trimmed = value.trim();
   const quote = trimmed[0];
   const bare =
@@ -236,18 +246,19 @@ function namedPath(value) {
   return bare.split(path.sep).join("/").replace(/^\.\//, "");
 }
 
-function readSide(label, file) {
+function readSide(label: string, file: string): string {
   try {
     return fs.readFileSync(file, "utf8");
   } catch (error) {
-    refuse(`unreadable-side — cannot read the ${label} side ${file} — ${error.message}`, 1);
+    const err = error as Error;
+    refuse(`unreadable-side — cannot read the ${label} side ${file} — ${err.message}`, 1);
   }
 }
 
 /** Write a merged result into `%A` atomically (staging file + rename) — the
  * whole-document classes' contract. The telemetry class never takes this path
  * (issue #630 S5): it appends its delta instead. */
-function writeMerged(ours, content) {
+function writeMerged(ours: string, content: string): void {
   const staging = `${ours}.shared-doc-merge`;
   fs.writeFileSync(staging, content, "utf8");
   fs.renameSync(staging, ours);
@@ -255,17 +266,21 @@ function writeMerged(ours, content) {
 
 /** Write a marked conflict into `%A` in place: no staging file, no rename, and
  * only ever on the telemetry class, whose bytes git owns for the merge. */
-function writeInPlace(ours, content) {
+function writeInPlace(ours: string, content: string): void {
   fs.writeFileSync(ours, content.endsWith("\n") ? content : `${content}\n`, "utf8");
 }
 
 /** A JSONL line's identity: its canonical JSON, so a re-serialized twin dedups. */
-function canonicalJsonLine(line) {
-  const sort = (value) =>
+function canonicalJsonLine(line: string): string {
+  const sort = (value: unknown): unknown =>
     Array.isArray(value)
       ? value.map(sort)
       : value !== null && typeof value === "object"
-        ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sort(value[key])]))
+        ? Object.fromEntries(
+            Object.keys(value as Record<string, unknown>)
+              .sort()
+              .map((key) => [key, sort((value as Record<string, unknown>)[key])]),
+          )
         : value;
   return JSON.stringify(sort(JSON.parse(line)));
 }
@@ -273,7 +288,7 @@ function canonicalJsonLine(line) {
 /** The telemetry destination a named path is, or the sniffed shape when git
  * supplied no path: a first non-empty line that opens a JSON object is the
  * JSONL store, anything else is the table ledger. */
-function telemetryKind(named, ...sides) {
+function telemetryKind(named: string | null, ...sides: string[]): string {
   if (named === TELEMETRY_JSONL_PATH) return "jsonl";
   if (named === TELEMETRY_LEDGER_PATH) return "table";
   for (const side of sides) {
@@ -284,7 +299,7 @@ function telemetryKind(named, ...sides) {
 }
 
 /** Every non-empty line must parse as JSON before a union may touch it. */
-function refuseUnparsable(side, text) {
+function refuseUnparsable(side: string, text: string): void {
   for (const line of text.split("\n")) {
     if (line.trim() === "") continue;
     try {
@@ -305,41 +320,43 @@ function refuseUnparsable(side, text) {
  * refusal, never a rewrite: the file stays exactly as `ours` and the merge
  * stays conflicted for the human.
  */
-function resolveTelemetry(named, target, baseText, oursText, theirsText) {
+function resolveTelemetry(named: string | null, target: string, baseText: string, oursText: string, theirsText: string): never {
   const kind = telemetryKind(named, oursText, theirsText);
   if (kind === "jsonl") {
     refuseUnparsable("base", baseText);
     refuseUnparsable("ours", oursText);
     refuseUnparsable("theirs", theirsText);
   }
-  const merged =
+  const merged: MergeResult =
     kind === "jsonl"
       ? unionAppendOnly(baseText, oursText, theirsText, canonicalJsonLine)
       : unionTableRows(baseText, oursText, theirsText, telemetryRowKey);
 
-  if (!merged.ok && merged.reason === "invalid-document") {
-    refuse(`invalid-document — ${merged.detail ?? "a side does not parse"} — a human resolves it`, 1);
+  const mergedOutcome = merged as { ok: boolean; reason?: string; detail?: string; side?: string; content?: string; conflicts?: (MergeConflict | string)[] };
+  if (!mergedOutcome.ok && mergedOutcome.reason === "invalid-document") {
+    refuse(`invalid-document — ${mergedOutcome.detail ?? "a side does not parse"} — a human resolves it`, 1);
   }
-  if (!merged.ok && merged.reason === "not-append-only") {
+  if (!mergedOutcome.ok && mergedOutcome.reason === "not-append-only") {
     refuse(
-      `not-append-only — the ${merged.side} side is not an append-only extension of the base; an append never rewrites a committed ${kind === "jsonl" ? "line" : "row"} — a human resolves it`,
+      `not-append-only — the ${mergedOutcome.side} side is not an append-only extension of the base; an append never rewrites a committed ${kind === "jsonl" ? "line" : "row"} — a human resolves it`,
       1,
     );
   }
-  if (!merged.ok) {
+  if (!mergedOutcome.ok) {
     // A real conflict inside the document (FF-4): the markers go into %A — the
     // merge stays conflicted for the human/agent.
-    writeInPlace(target, merged.content);
-    const what = merged.conflicts.map((conflict) => conflict.key ?? conflict).join(", ");
+    writeInPlace(target, mergedOutcome.content ?? "");
+    const what = (mergedOutcome.conflicts ?? []).map((conflict) => (typeof conflict === "string" ? conflict : conflict.key)).join(", ");
     process.stderr.write(`shared-doc-merge: ${named ?? "telemetry"} — semantic conflict on ${what}; both sides' changes are marked in the file\n`);
     process.exit(1);
   }
+  const mergedOk = { content: mergedOutcome.content ?? "" };
 
   const bareOurs = oursText.endsWith("\n") ? oursText.slice(0, -1) : oursText;
-  const delta = merged.content.startsWith(oursText)
-    ? merged.content.slice(oursText.length)
-    : merged.content.startsWith(bareOurs)
-      ? merged.content.slice(bareOurs.length)
+  const delta = mergedOk.content.startsWith(oursText)
+    ? mergedOk.content.slice(oursText.length)
+    : mergedOk.content.startsWith(bareOurs)
+      ? mergedOk.content.slice(bareOurs.length)
       : null;
   if (delta === null) {
     refuse(
@@ -360,14 +377,14 @@ function resolveTelemetry(named, target, baseText, oursText, theirsText) {
  * the driver either with the armed class prefix (`<class> %O %A %B %L %P`) or
  * in the plain form (`%O %A %B %L %P`) — the class is then inferred from the
  * named path, and an inference failure is a refusal, never a guess. */
-function resolveMerge(argv) {
+function resolveMerge(argv: string[]): never {
   let [cls, base, ours, theirs, marker, relPath] = argv;
-  if (!SHARED_MERGE_CLASSES.includes(cls)) {
+  if (!(SHARED_MERGE_CLASSES as readonly string[]).includes(cls)) {
     // The class-prefixed form carries the named path at argv[5]; git's plain form
     // (`%O %A %B %L %P`) carries it at argv[4]. Read whichever the invocation
     // actually delivered — an inference failure is still a refusal, never a guess.
     const named = argv[5] !== undefined ? namedPath(argv[5]) : argv[4] !== undefined ? namedPath(argv[4]) : null;
-    const inferred = named === null ? null : classForPath(named);
+    const inferred: string | null = named === null ? null : classForPath(named);
     if (inferred === "generated") {
       refuse(`generated-projection — ${named} is the docs-generated projection; arm its driver with \`bin/docs-generated-merge.mjs --install\` (fix #420)`, 1);
     }
@@ -375,10 +392,10 @@ function resolveMerge(argv) {
       refuse(`unknown-path — ${named ?? argv[0]} belongs to no shared-document class; add it to the class map or resolve by hand`, 1);
     }
     [base, ours, theirs, marker, relPath] = argv;
-    cls = inferred;
+    cls = inferred as string;
   }
 
-  let named = null;
+  let named: string | null = null;
   if (relPath !== undefined) {
     named = namedPath(relPath);
     const pathClass = classForPath(named);
@@ -392,48 +409,51 @@ function resolveMerge(argv) {
       refuse(`class-mismatch — ${named} is the ${pathClass} class, invoked as ${cls}`, 1);
     }
   }
-  if (!SHARED_MERGE_CLASSES.includes(cls)) {
+  if (!(SHARED_MERGE_CLASSES as readonly string[]).includes(cls)) {
     refuse(`usage — unknown class ${cls}`, 2);
   }
 
   void marker;
-  const baseText = readSide("base", base);
-  const oursText = readSide("ours", ours);
-  const theirsText = readSide("theirs", theirs);
+  const baseText = readSide("base", base as string);
+  const oursText = readSide("ours", ours as string);
+  const theirsText = readSide("theirs", theirs as string);
 
-  if (cls === "telemetry") resolveTelemetry(named, ours, baseText, oursText, theirsText);
+  if (cls === "telemetry") resolveTelemetry(named, ours as string, baseText, oursText, theirsText);
 
   if (cls === "repo-state") {
     // Decision D4: frozen facts are resolver-only — both sides' change is
     // surfaced as a real conflict for the resolver, never unioned.
     writeMerged(
-      ours,
+      ours as string,
       [`<<<<<<< ours (frozen facts — resolve-repository-state owns the merge)`, oursText.trimEnd(), "=======", theirsText.trimEnd(), ">>>>>>> theirs"].join("\n") + "\n",
     );
     process.stderr.write(`shared-doc-merge: ${named ?? ours} — REPOSITORY_STATE.md is resolver-only; the conflict is left for resolve-repository-state\n`);
     process.exit(1);
   }
 
-  const result =
+  const result: MergeResult =
     cls === "roadmap"
       ? unionTableRows(baseText, oursText, theirsText, roadmapRowKey)
       : cls === "logs"
         ? unionLogEntries(baseText, oursText, theirsText)
         : structuralJsonMerge(baseText, oursText, theirsText);
 
-  if (!result.ok && result.reason === "invalid-document") {
-    refuse(`invalid-document — ${result.detail ?? "a side does not parse"} — a human resolves it`, 1);
+  const outcome = result as { ok: boolean; reason?: string; detail?: string; content?: string; conflicts?: (MergeConflict | string)[] };
+  if (!outcome.ok && outcome.reason === "invalid-document") {
+    refuse(`invalid-document — ${outcome.detail ?? "a side does not parse"} — a human resolves it`, 1);
   }
-  if (!result.ok) {
+  if (!outcome.ok) {
     // A real conflict (FF-4): both sides changed the same row/leaf differently.
     // The markers go into %A — the merge stays conflicted for the human/agent.
-    writeMerged(ours, result.content.endsWith("\n") ? result.content : `${result.content}\n`);
-    const what = result.conflicts.map((c) => c.key ?? c).join(", ");
+    const conflictContent = outcome.content ?? "";
+    writeMerged(ours as string, conflictContent.endsWith("\n") ? conflictContent : `${conflictContent}\n`);
+    const what = (outcome.conflicts ?? []).map((c: MergeConflict | string) => (typeof c === "string" ? c : c.key)).join(", ");
     process.stderr.write(`shared-doc-merge: ${named ?? ours} — semantic conflict on ${what}; both sides' changes are marked in the file\n`);
     process.exit(1);
   }
 
-  writeMerged(ours, result.content.endsWith("\n") ? result.content : `${result.content}\n`);
+  const finalContent = outcome.content ?? "";
+  writeMerged(ours as string, finalContent.endsWith("\n") ? finalContent : `${finalContent}\n`);
   process.stderr.write(`shared-doc-merge: ${named ?? ours} resolved to the union of both sides' edits\n`);
   process.exit(0);
 }
@@ -443,7 +463,7 @@ function resolveMerge(argv) {
  * the caller is (the armed command is built from it), so the two thin entries
  * over this module each arm a command that names themselves.
  */
-export function main(argv, { entry } = {}) {
+export function main(argv: string[], { entry }: { entry?: string } = {}): void {
   if (argv[0] === "--install") {
     let root = process.cwd();
     for (let index = 1; index < argv.length; index += 1) {

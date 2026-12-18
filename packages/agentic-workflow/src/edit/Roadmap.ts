@@ -7,7 +7,7 @@
  * Operations validate post-state against the schema and emit receipts.
  *
  * Since issue #498 every write goes through the shared writer driver
- * (`src/writer/driver.mjs`): a key-based **splice** — only the target row's
+ * (`src/writer/driver.ts`): a key-based **splice** — only the target row's
  * byte range moves, every other byte is carried through — with optional
  * **CAS**: `expected` (the `revision` a `readShared` answered) refuses with a
  * named `stale-read` rejection instead of last-write-wins. Receipts keep
@@ -21,7 +21,8 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { roadmapTableRows, roadmapTableRowsWithLines, ROADMAP_FIXES_HEADING } from "../index-document.ts";
-import { writeShared, WriterError } from "../writer/driver.mjs";
+import { writeShared, WriterError } from "../writer/driver.ts";
+import type { ApplierResult as DriverApplierResult } from "../writer/driver.ts";
 
 /** The receipt every roadmap writer answers. */
 export interface RoadmapReceipt {
@@ -57,7 +58,7 @@ interface WriterEditPlan {
 }
 
 /** The applier's answer: a declared splice or a refusal. */
-type ApplierResult = WriterEditPlan | WriterRefusalValue;
+type ApplierResult = DriverApplierResult;
 
 /** One cell parse of a roadmap row (`findRow`). */
 export interface RoadmapRow {
@@ -333,7 +334,7 @@ export function rowRemove(table: string, { nn, expected }: { nn?: string | numbe
   const result = writeShared({
     path: table,
     expected,
-    apply: (content: string) => {
+    apply: (content: string): DriverApplierResult => {
       if (key === "") return { ok: false, reason: "invalid-document", detail: "Roadmap row key (nn) is required" };
       const { lines, offsets, total } = lineOffsets(content);
       const headerIdx = lines.findIndex((l) => l.includes("| NN |"));
@@ -701,7 +702,7 @@ export function annotate(table: string, nn: string, note: string, { expected }: 
   const result = writeShared({
     path: table,
     expected,
-    apply: (content: string) => {
+    apply: (content: string): DriverApplierResult => {
       const { lines, offsets } = lineOffsets(content);
       // The reader's row: last match wins — the same scope and rule `findRow`
       // answers by, so the note lands where every reader looks.
@@ -993,7 +994,7 @@ export function fixRowRemove(table: string, { issue, expected }: { issue?: strin
   const result = writeShared({
     path: table,
     expected,
-    apply: (content: string) => {
+    apply: (content: string): DriverApplierResult => {
       if (key === "") return shapeRefusal("Roadmap Fixes row key (issue) is required");
       const shape = fixTableShape(content);
       if (!shape.ok) return shape;

@@ -1,5 +1,5 @@
 /**
- * driver.mjs — the shared writer-driver contract (issue #498,
+ * driver.ts — the shared writer-driver contract (issue #498,
  * `writer-driver-contract@1` in this package's README).
  *
  * A shared document is one several concurrent sessions and PRs write and
@@ -32,7 +32,7 @@
  * The closed refusal vocabulary is `WRITER_REFUSAL_REASONS`; `WriterError`
  * is the typed error for callers that prefer throw semantics. `nodeWriter`
  * is the reference instance the shared conformance suite passes
- * (`runWriterConformance`, `src/writer/conformance.mjs`).
+ * (`runWriterConformance`, `src/writer/conformance.ts`).
  *
  * Pure Node: no git, no network, no child processes.
  */
@@ -47,17 +47,101 @@ import { WRITER_REFUSAL_REASONS } from "@gtrabanco/agentic-workflow-schema";
  *  `vocabulary-residency@1`). Adding a reason is a contract change there. */
 export { WRITER_REFUSAL_REASONS };
 
+/** One splice edit: the byte range and its replacement. */
+export interface SpliceEdit {
+  start: number;
+  end: number;
+  replacement: string;
+}
+
+/** A refused writer operation value: `{ ok: false, reason, ... }`. */
+export interface WriterRefusal {
+  ok: false;
+  reason: string;
+  op?: string;
+  path?: string;
+  expected?: string;
+  actual?: string;
+  detail?: string;
+  [key: string]: unknown;
+}
+
+/** The applier's own refusal — `{ ok: false, reason, detail? }`, never a throw. */
+export interface WriterRefusalValue {
+  ok: false;
+  reason: string;
+  detail?: string;
+  op?: string;
+  path?: string;
+}
+
+/** The applier's declared splice: the edits to apply. */
+export interface WriterEditPlan {
+  ok: true;
+  edits: SpliceEdit[];
+  detail?: string;
+}
+
+/** The applier's answer: a declared splice or its own refusal. */
+export type ApplierResult = WriterEditPlan | WriterRefusalValue;
+
+/** The `apply(content)` seam the caller supplies to `writeShared`. */
+export type SharedApplier = (content: string) => ApplierResult;
+
+/** The input to `writeShared`: the document, optional CAS revision and applier. */
+export interface WriteSharedInput {
+  path: string;
+  expected?: string;
+  apply: SharedApplier;
+}
+
+/** The successful read receipt `readShared` answers. */
+export interface ReadSharedOk {
+  ok: true;
+  op: "read";
+  path: string;
+  revision: string;
+  bytes: string;
+}
+
+/** The successful write receipt `writeShared` answers. */
+export interface WriteSharedOk {
+  ok: true;
+  op: "write";
+  path: string;
+  before: string;
+  after: string;
+  expected?: string;
+  edits: number;
+  changed: boolean;
+}
+
+/** Every read answer: the receipt or a refusal value. */
+export type ReadSharedResult = ReadSharedOk | WriterRefusalValue;
+
+/** Every write answer: the receipt or a refusal value. */
+export type WriteSharedResult = WriteSharedOk | WriterRefusal;
+
+/** The splice answer `applyEdits` answers. */
+export type ApplyEditsResult = { ok: true; content: string } | WriterRefusalValue;
+
+/** Details a `WriterError` carries. */
+export type WriterErrorDetails = Record<string, unknown>;
+
 /** A refused writer operation, named so a caller can tell a refusal from a bug. */
 export class WriterError extends Error {
-  constructor(reason, details = {}) {
-    super(details.detail ? `${reason} — ${details.detail}` : reason);
+  reason: string;
+  details: WriterErrorDetails;
+
+  constructor(reason: string, details: WriterErrorDetails = {}) {
+    super(details.detail ? `${reason} — ${String(details.detail)}` : reason);
     this.name = "WriterError";
     this.reason = reason;
     this.details = details;
   }
 }
 
-function sha256(text) {
+function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
@@ -65,13 +149,14 @@ function sha256(text) {
  * readShared(path) — the read half of the CAS loop. Answers
  * `{ ok, op, path, revision, bytes }` or a refusal value.
  */
-export function readShared(path) {
-  let bytes;
+export function readShared(path: string): ReadSharedResult {
+  let bytes: string;
   try {
     bytes = readFileSync(path, "utf8");
   } catch (error) {
-    const reason = error.code === "ENOENT" ? "missing-file" : "unreadable";
-    return { ok: false, reason, op: "read", path, detail: error.message };
+    const err = error as NodeJS.ErrnoException;
+    const reason = err.code === "ENOENT" ? "missing-file" : "unreadable";
+    return { ok: false, reason, op: "read", path, detail: err.message };
   }
   return { ok: true, op: "read", path, revision: sha256(bytes), bytes };
 }
@@ -81,7 +166,7 @@ export function readShared(path) {
  * overlap and bounds — a bad edit is a refusal (`{ ok: false, … }`), never a
  * silent corruption.
  */
-export function applyEdits(original, edits) {
+export function applyEdits(original: string, edits: readonly SpliceEdit[]): ApplyEditsResult {
   const sorted = [...edits].sort((a, b) => a.start - b.start);
   let out = "";
   let cursor = 0;
@@ -108,13 +193,14 @@ export function applyEdits(original, edits) {
  * with `stale-read` naming BOTH revisions. The applier declares its edits; the
  * driver splices them and writes atomically.
  */
-export function writeShared({ path, expected, apply }) {
-  let bytes;
+export function writeShared({ path, expected, apply }: WriteSharedInput): WriteSharedResult {
+  let bytes: string;
   try {
     bytes = readFileSync(path, "utf8");
   } catch (error) {
-    const reason = error.code === "ENOENT" ? "missing-file" : "unreadable";
-    return { ok: false, reason, op: "write", path, detail: error.message };
+    const err = error as NodeJS.ErrnoException;
+    const reason = err.code === "ENOENT" ? "missing-file" : "unreadable";
+    return { ok: false, reason, op: "write", path, detail: err.message };
   }
   const revision = sha256(bytes);
   if (expected !== undefined && expected !== revision) {
@@ -131,7 +217,8 @@ export function writeShared({ path, expected, apply }) {
       ...(declared?.detail ? { detail: declared.detail } : {}),
     };
   }
-  const spliced = applyEdits(bytes, declared.edits ?? []);
+  const splices = declared.edits ?? [];
+  const spliced = applyEdits(bytes, splices);
   if (!spliced.ok) {
     return { ...spliced, op: "write", path };
   }
@@ -142,8 +229,15 @@ export function writeShared({ path, expected, apply }) {
   const staging = join(dirname(path), `.${basename(path)}.agwo-write-${process.pid}-${randomBytes(4).toString("hex")}`);
   writeFileSync(staging, spliced.content, "utf8");
   renameSync(staging, path);
-  return { ok: true, op: "write", path, before: revision, after: sha256(spliced.content), expected, edits: (declared.edits ?? []).length, changed: true };
+  return { ok: true, op: "write", path, before: revision, after: sha256(spliced.content), expected, edits: splices.length, changed: true };
+}
+
+/** The writer instance interface a driver answers. */
+export interface WriterInstance {
+  name: string;
+  read: (path: string) => ReadSharedResult;
+  write: (input: WriteSharedInput) => WriteSharedResult;
 }
 
 /** The reference driver instance over the module functions. */
-export const nodeWriter = Object.freeze({ name: "node", read: readShared, write: writeShared });
+export const nodeWriter: WriterInstance = Object.freeze({ name: "node", read: readShared, write: writeShared });

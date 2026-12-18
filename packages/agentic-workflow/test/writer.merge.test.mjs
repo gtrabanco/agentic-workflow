@@ -25,7 +25,7 @@ import {
   unionLogEntries,
   telemetryRowKey,
   unionAppendOnly,
-} from "../src/writer/merges.mjs";
+} from "../src/writer/merges.ts";
 import { V2_COLUMNS, parseLedger } from "../src/telemetry/ledger.ts";
 
 const BASE = [

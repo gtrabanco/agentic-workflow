@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/shared-merge/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/shared-merge/index.ts obligations=contract,failure-path
 
 /**
  * shared-doc-merge.test.mjs — issue #498 (layer 2): the file-class git merge
@@ -30,7 +30,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { SHARED_MERGE_CLASSES, classForPath } from "../src/shared-merge/index.mjs";
+import { SHARED_MERGE_CLASSES, classForPath } from "../src/shared-merge/index.ts";
 import { V2_COLUMNS as COLUMNS, parseLedger } from "../src/telemetry/ledger.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858). */

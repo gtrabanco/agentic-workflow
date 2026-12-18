@@ -1,5 +1,5 @@
 /**
- * conformance.mjs — the shared writer conformance suite (issue #498,
+ * conformance.ts — the shared writer conformance suite (issue #498,
  * `writer-driver-contract@1`): the one suite every writer-driver instance
  * passes before it ships, and that a violating driver fails.
  *
@@ -19,7 +19,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 
-import { applyEdits } from "./driver.mjs";
+import { applyEdits } from "./driver.ts";
+import type { ApplierResult, WriterInstance, ReadSharedResult, WriteSharedResult } from "./driver.ts";
 
 const FIXTURE = [
   "header prose",
@@ -32,22 +33,48 @@ const FIXTURE = [
 const EDIT_REPLACEMENT = "| B | two. |";
 const FIXTURE_MERGED = FIXTURE.replace("| B | two |", EDIT_REPLACEMENT);
 
-function sha256(text) {
+function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-function editB(content) {
+function editB(content: string): ApplierResult {
   const start = content.indexOf("| B | two |");
   if (start === -1) return { ok: false, reason: "invalid-document", detail: "row B not found" };
   return { ok: true, edits: [{ start, end: start + "| B | two |".length, replacement: EDIT_REPLACEMENT }] };
 }
 
-function check(name, run) {
+/** One conformance check row. */
+export interface ConformanceCheck {
+  name: string;
+  ok: boolean;
+  detail?: string;
+}
+
+/** The whole conformance answer. */
+export interface ConformanceResult {
+  ok: boolean;
+  checks: ConformanceCheck[];
+}
+
+/** Options `runWriterConformance` accepts. */
+export interface ConformanceOptions {
+  root?: string;
+}
+
+/** The writer seam the conformance suite drives. */
+export interface ConformanceWriter {
+  name?: string;
+  read: (path: string) => ReadSharedResult;
+  write: (input: { path: string; expected?: string; apply: (content: string) => ApplierResult }) => WriteSharedResult;
+}
+
+function check(name: string, run: () => string | undefined): ConformanceCheck {
   try {
     const detail = run();
     return detail === undefined ? { name, ok: true } : { name, ok: false, detail };
   } catch (error) {
-    return { name, ok: false, detail: error.message };
+    const err = error as Error;
+    return { name, ok: false, detail: err.message };
   }
 }
 
@@ -55,27 +82,28 @@ function check(name, run) {
  * Run the conformance suite against one writer instance.
  * Answers `{ ok, checks: [{ name, ok, detail? }] }`.
  */
-export function runWriterConformance(writer, { root } = {}) {
+export function runWriterConformance(writer: ConformanceWriter | WriterInstance, { root }: ConformanceOptions = {}): ConformanceResult {
   if (!writer || typeof writer.read !== "function" || typeof writer.write !== "function") {
     throw new TypeError("runWriterConformance: writer must answer read(path) and write({ path, expected, apply })");
   }
   const owned = !root;
   const dir = root ?? mkdtempSync(join(tmpdir(), "aw-writer-conformance-"));
   const path = join(dir, "conformance-fixture.md");
-  const checks = [];
+  const checks: ConformanceCheck[] = [];
   try {
-    const seed = () => writeFileSync(path, FIXTURE, "utf8");
+    const seed = (): void => writeFileSync(path, FIXTURE, "utf8");
 
     checks.push(check("typed receipt (op/path/before/after, after is the read-back digest)", () => {
       seed();
       const receipt = writer.write({ path, apply: editB });
       if (!receipt.ok) return `write refused: ${receipt.reason}`;
       for (const field of ["op", "path", "before", "after"]) {
-        if (receipt[field] === undefined) return `receipt field \`${field}\` missing`;
+        if (receipt[field as keyof typeof receipt] === undefined) return `receipt field \`${field}\` missing`;
       }
+      const okReceipt = receipt as { after: string; before: string };
       const after = sha256(readFileSync(path, "utf8"));
-      if (receipt.after !== after) return `receipt.after is not the read-back digest`;
-      if (receipt.after === receipt.before) return "the write changed nothing";
+      if (okReceipt.after !== after) return `receipt.after is not the read-back digest`;
+      if (okReceipt.after === okReceipt.before) return "the write changed nothing";
     }));
 
     checks.push(check("lossless splice (no foreign-byte rewrite, no dropped lines)", () => {
@@ -113,7 +141,7 @@ export function runWriterConformance(writer, { root } = {}) {
 
     checks.push(check("readShared answers a revision receipt", () => {
       seed();
-      const read = writer.read(path);
+      const read = writer.read(path) as { ok: boolean; revision?: string; bytes?: string };
       if (!read.ok || !/^[0-9a-f]{64}$/.test(read.revision ?? "")) return "the read did not answer a full-sha256 revision";
       if (read.bytes !== FIXTURE) return "the read did not answer the bytes";
     }));
