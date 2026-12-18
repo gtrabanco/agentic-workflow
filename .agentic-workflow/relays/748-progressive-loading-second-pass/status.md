@@ -23,11 +23,8 @@ Evidence: `docs/features/748-progressive-loading-second-pass/SPEC.md` · its
 `## Log` `E` lines, never copied here (E9 = P1, E10 = P2, E11 = P3, E12 = P4,
 E13 = P5, E14 = P6)
 Gaps: P7–P14 unexecuted; AC1–AC8 open; review receipt pending. Remaining
-targets: execute-phase P7 pointer condense (5,418 / 396 — orchestrate-path
-paragraph → ORCHESTRATE.md, memory-boundary post-step → MEMORY.md protocol
-pointer, descope/red-gate prose → owner references; keep the suite-pinned
-tokens byte-in-place), log-session (3,286 / 246, 0 refs — P8 creates
-references/JOURNAL.md, P9 reduces the body).
+targets: execute-phase P7 pointer condense (5,418 / 396; keep the suite-pinned
+tokens byte-in-place), log-session (3,286 / 246, 0 refs — P8/P9).
 Checks: `runner skill-context --skill execute-phase` · exit 0 · 5,418 / 396 / 9
 · `bun test packages/agentic-workflow/test/relevant-files.test.mjs` · exit 0 ·
 `bun test tests/risk-tier-ceremony.test.mjs tests/invocation-drift.test.mjs
