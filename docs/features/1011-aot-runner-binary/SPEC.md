@@ -320,11 +320,14 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 ## Next
 
-P8 — the roadmap row's slug is settled (`aot-runner-binary`, PASS); the PR half of P8 (the `done · [#N](<pr-url>)` status write) awaits a PR that does not exist yet. The coherence review's F1–F4 are folded (E19, relay leg 10); the integration leg merges `origin/main` (post-#1039) and the coherence review re-runs at that head (legs 11–12). The bun ≥1.5 toolchain the trim receipt needs (O3) remains the environment gap.
+P8 — the roadmap row's slug is settled (`aot-runner-binary`, PASS) and the PR half of P8 is written: row 1011 status is `done · [#1043](https://github.com/gtrabanco/agentic-workflow/pull/1043)` through the crate's writer (`roadmap-settle` PASS after). The coherence review's F1–F4 are folded (E19, relay leg 10); the integration leg merges `origin/main` (post-#1039) and the coherence review re-runs at that head (legs 11–12, R3 REVIEW-PASS). The bun ≥1.5 toolchain the trim receipt needs (O3) remains the environment gap. The merge gate is the owner's act (`/audit-pr`).
 
 ## References
 
 - Issue [#1011](https://github.com/gtrabanco/agentic-workflow/issues/1011)
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/1043 — `Closes #1011`
+- Branch: `feat/1011-aot-runner-binary`
+- Commit: `c847c37df`
 - Roadmap row 1011 (docs/ROADMAP.md:45); absorbed fix #1015; consumed by row 1020 (docs/ROADMAP.md:29)
 - Pre-spec: docs/pre-spec/2026-12-17-1011-aot-runner-binary.md
 - Spike evidence 2026-12-16 (bun 1.5.0, in the issue body)
