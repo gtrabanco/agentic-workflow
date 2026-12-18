@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/relevant-files/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/relevant-files/index.ts obligations=contract,failure-path
 
 /**
  * relevant-files.test.mjs — issue #269 (remaining P2), the never-authority

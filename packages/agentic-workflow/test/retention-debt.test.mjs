@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/retention-debt/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/retention-debt/index.ts obligations=contract,failure-path
 
 /**
  * retention-debt.test.mjs — the retention-debt producer (issue #651 S8).
@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { FINDING_CODES, RECEIPT, analyze } from "../src/retention-debt/index.mjs";
+import { FINDING_CODES, RECEIPT, analyze } from "../src/retention-debt/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

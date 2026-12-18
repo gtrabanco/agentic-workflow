@@ -141,7 +141,7 @@ test("F1 — every touched command agrees with base but for the classifier", { t
   for (const args of [
     ["packages/agentic-workflow/src/skill-context/index.mjs"],
     ["packages/agentic-workflow/src/docs-generate/index.mjs", "--check"],
-    ["packages/agentic-workflow/src/roadmap-settle/index.mjs"],
+    ["packages/agentic-workflow/src/roadmap-settle/index.ts"],
   ]) {
     const onBase = runIn(script(...args), base).status;
     const onHead = runIn(script(...args), ROOT).status;

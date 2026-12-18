@@ -37,21 +37,53 @@ export const RECEIPT = "retention-debt@1";
  * carrying trimmable artifacts, a document that can never be settled, and a unit
  * folder carrying a file the published matrix does not classify.
  */
-export const FINDING_CODES = Object.freeze(["pending-trim", "unstamped-doc", "unclassified-file"]);
+export const FINDING_CODES: readonly string[] = Object.freeze(["pending-trim", "unstamped-doc", "unclassified-file"]);
 
 const USAGE = "usage: retention-debt [<dir> | --root <dir>] [--json]";
+
+/** One finding row the producer reports. */
+export interface RetentionDebtFinding {
+  code: string;
+  unit: string;
+  detail: string;
+}
+
+/** One unit row the producer reports. */
+export interface RetentionDebtRow {
+  unit: string;
+  state: string;
+  trim: string[];
+  kept: string[];
+  unclassified: string[];
+}
+
+/** The whole retention-debt document. */
+export interface RetentionDebtDocument {
+  contract: string;
+  root: string;
+  mode: string;
+  units: number;
+  pending: number;
+  out_of_scope: number;
+  rows: RetentionDebtRow[];
+  findings: RetentionDebtFinding[];
+  verdict: string;
+}
+
+/** The options `main` accepts. */
+export interface RetentionDebtMainOptions {
+  [key: string]: unknown;
+}
 
 /**
  * Read one tree and answer the dimension's document.
  *
- * @param {string} root — the repository root.
- * @returns {{contract: string, root: string, mode: string, units: number, pending: number,
- *   out_of_scope: number, rows: object[], findings: object[], verdict: string}}
+ * @param root — the repository root.
  */
-export function analyze(root) {
+export function analyze(root: string): RetentionDebtDocument {
   const config = readRetentionConfig({ root });
   const plan = planRetention({ root, config });
-  const findings = [];
+  const findings: RetentionDebtFinding[] = [];
   for (const row of plan.rows) {
     if (row.writable) {
       findings.push({
@@ -95,7 +127,7 @@ export function analyze(root) {
 }
 
 /** The fixed block. */
-export function render(document) {
+export function render(document: RetentionDebtDocument): string {
   const lines = [
     RECEIPT,
     `root | ${document.root}`,
@@ -114,7 +146,7 @@ export function render(document) {
   return `${lines.join("\n")}\n`;
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), _options: RetentionDebtMainOptions = {}): number {
   let root = process.cwd();
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/docs-generated-merge/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/docs-generated-merge/index.ts obligations=contract,failure-path,boundary
 
 /**
  * docs-generated-merge.test.mjs — the sibling suite of the projection's merge
@@ -34,7 +34,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { parseDocsSiteBlock, projectionDir } from "../src/docs-generate/index.mjs";
-import { coveredPrefix, driverCommand } from "../src/docs-generated-merge/index.mjs";
+import { coveredPrefix, driverCommand } from "../src/docs-generated-merge/index.ts";
 import { attributeLines } from "../src/writer/shared-merge.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the

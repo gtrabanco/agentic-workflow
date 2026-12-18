@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/doc/sqlite.ts,packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/writer/shared-merge.ts,packages/agentic-workflow/src/telemetry/merge-install.ts,packages/agentic-workflow/src/docs-generated-merge/index.mjs obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/doc/sqlite.ts,packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/writer/shared-merge.ts,packages/agentic-workflow/src/telemetry/merge-install.ts,packages/agentic-workflow/src/docs-generated-merge/index.ts obligations=boundary,failure-path
 
 /**
  * aot-compiled-surface.test.mjs — unit 1011 P2 (S2/S3/S7): the compiled surface

@@ -53,6 +53,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { parseDocsSiteBlock, projectionDir } from "../docs-generate/index.mjs";
@@ -66,8 +67,15 @@ const REFUSAL = "DOCS GENERATED MERGE REFUSAL —";
 /** The driver's key in `.gitattributes` and in the checkout's git config. */
 export const DRIVER = "docs-generated";
 
+/** The options `main` accepts. */
+export interface DocsGeneratedMergeOptions {
+  entry?: string;
+  root?: string;
+  [key: string]: unknown;
+}
+
 /** The surfaces the driver answers for: the declared projection plus the roadmap index. */
-export function coveredSurfaces(root) {
+export function coveredSurfaces(root: string): string[] {
   return [coveredPrefix(root), ROADMAP_DOCUMENT];
 }
 
@@ -76,21 +84,21 @@ const USAGE = [
   "       agentic-workflow docs-generated-merge <base> <ours> <theirs> [marker-size] [path]",
 ].join("\n");
 
-function refuse(message, code) {
+function refuse(message: string, code: number): never {
   process.stderr.write(`${REFUSAL} ${message}\n`);
   if (code === 2) process.stderr.write(`${USAGE}\n`);
   process.exit(code);
 }
 
-function git(root, args) {
+function git(root: string, args: string[]): SpawnSyncReturns<string> {
   return spawnSync("git", args, { cwd: root, encoding: "utf8" });
 }
 
 /** The projection directory a checkout declares, relative to that root. */
-export function coveredPrefix(root) {
+export function coveredPrefix(root: string): string {
   const guide = path.join(root, GUIDE);
   const text = fs.existsSync(guide) ? fs.readFileSync(guide, "utf8") : "";
-  return projectionDir(parseDocsSiteBlock(text));
+  return projectionDir(parseDocsSiteBlock(text)) as string;
 }
 
 /**
@@ -100,7 +108,7 @@ export function coveredPrefix(root) {
  * (`bun compile` makes `process.execPath` the crate); a script install still
  * runs `bun` over the entry. One shape, both modes.
  */
-export function driverCommand(root, entry = DEFAULT_ENTRY) {
+export function driverCommand(root: string, entry: string = DEFAULT_ENTRY): string {
   void root;
   const executable = JSON.stringify(process.execPath);
   const self = process.execPath.endsWith("node") || process.execPath.endsWith("bun") ? ` ${JSON.stringify(entry)}` : "";
@@ -108,10 +116,10 @@ export function driverCommand(root, entry = DEFAULT_ENTRY) {
 }
 
 /** `--install`: write the two config keys, writing only the ones that differ. */
-function install(root, entry = DEFAULT_ENTRY) {
+function install(root: string, entry: string = DEFAULT_ENTRY): never {
   if (git(root, ["rev-parse", "--git-dir"]).status !== 0) refuse(`${root} is not a git checkout`, 2);
   const prefix = coveredPrefix(root);
-  const wanted = [
+  const wanted: [string, string][] = [
     ["name", `the ${prefix} projection (regenerate with runner docs-generate)`],
     ["driver", driverCommand(root, entry)],
   ];
@@ -136,7 +144,7 @@ function install(root, entry = DEFAULT_ENTRY) {
  * git had to quote it (`'docs/generated/index.md'`), which is the form the
  * merge driver integration actually produces.
  */
-function namedPath(value) {
+function namedPath(value: string): string {
   const trimmed = value.trim();
   const quote = trimmed[0];
   const bare =
@@ -147,9 +155,8 @@ function namedPath(value) {
 }
 
 /** The merge-driver form: resolve one conflicted projection path. */
-function resolve([base, ours, theirs, marker, relPath]) {
-  void base;
-  void marker;
+function resolve(argv: string[]): never {
+  const [, ours, theirs, , relPath] = argv;
   const root = process.cwd();
   const prefix = coveredPrefix(root);
   if (relPath !== undefined) {
@@ -162,18 +169,20 @@ function resolve([base, ours, theirs, marker, relPath]) {
       );
     }
   }
-  let incoming;
+  let incoming: Buffer;
   try {
-    incoming = fs.readFileSync(theirs);
+    incoming = fs.readFileSync(theirs as string);
   } catch (error) {
-    refuse(`cannot read the incoming side ${theirs} — ${error.message}`, 1);
+    const err = error as Error;
+    refuse(`cannot read the incoming side ${theirs} — ${err.message}`, 1);
   }
   const staging = `${ours}.docs-generated-merge`;
   try {
     fs.writeFileSync(staging, incoming);
-    fs.renameSync(staging, ours);
+    fs.renameSync(staging, ours as string);
   } catch (error) {
-    refuse(`cannot write ${ours} — ${error.message}`, 1);
+    const err = error as Error;
+    refuse(`cannot write ${ours} — ${err.message}`, 1);
   }
   process.stderr.write(
     `docs-generated-merge: ${relPath ?? ours} resolved to the incoming projection — run \`runner docs-generate\`\n`,
@@ -181,10 +190,10 @@ function resolve([base, ours, theirs, marker, relPath]) {
   process.exit(0);
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: DocsGeneratedMergeOptions = {}): void {
   const entry = options.entry ?? DEFAULT_ENTRY;
   if (argv[0] === "--install") {
-    let root = path.resolve(options.root ?? process.cwd());
+    let root = path.resolve(typeof options.root === "string" ? options.root : process.cwd());
     for (let index = 1; index < argv.length; index += 1) {
       const arg = argv[index];
       if (arg !== "--repo") refuse(`unknown argument ${arg}`, 2);

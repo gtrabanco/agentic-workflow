@@ -26,7 +26,7 @@ import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { PRE_EXECUTION_FINDING_CLASSES, PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
 import { recordedTier } from "./tier.ts";
-import { BUDGET_CONTRACT } from "../../correction-budget/index.mjs";
+import { BUDGET_CONTRACT } from "../../correction-budget/index.ts";
 import { shippedResourcePath } from "../../shipped-resource.ts";
 import { main as citeMain } from "../../review-citation/index.mjs";
 

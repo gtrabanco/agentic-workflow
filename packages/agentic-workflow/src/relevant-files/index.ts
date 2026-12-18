@@ -26,11 +26,12 @@
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { parseUnitDocPhases, locateTasksSection } from "../runner/unit-doc-phases.ts";
+import type { Phase, PhasesResult } from "../runner/unit-doc-phases.ts";
 import { helpPointer } from "../runner/help.ts";
 
 const usage = `usage: agentic-workflow relevant-files <unit-doc> [--phase P<k>|all] | [--changed <path,path…> | --base <ref>]`;
 
-function refuse(reason) {
+function refuse(reason: string): never {
   process.stderr.write(`RELEVANT FILES REFUSAL — ${reason}\n${usage}\n`);
   process.stderr.write(`${helpPointer("relevant-files")}\n`);
   process.exit(2);
@@ -38,18 +39,18 @@ function refuse(reason) {
 
 /** Split a phase's joined `relevantFiles` cell into entries (comma-separated;
  * wrapped continuation lines are already merged by the phase parser). */
-function entries(cell) {
+function entries(cell: string): string[] {
   return cell.split(",").map((entry) => entry.trim()).filter((entry) => entry !== "");
 }
 
-function normalize(target) {
+function normalize(target: string): string {
   return target.split("\\").join("/").replace(/^\.\//u, "");
 }
 
 /** Minimal glob → RegExp: a double-star at segment start spans directories,
  * a bare double-star spans everything, a single star stays within one
  * segment; every other character is literal. */
-function globToRegExp(glob) {
+function globToRegExp(glob: string): RegExp {
   let source = "";
   for (let i = 0; i < glob.length; i += 1) {
     const ch = glob[i];
@@ -72,11 +73,11 @@ function globToRegExp(glob) {
   return new RegExp(`^${source}$`, "u");
 }
 
-export function main(argv = process.argv.slice(2)) {
+export function main(argv: string[] = process.argv.slice(2)): void {
   const args = argv;
   const doc = args[0];
   if (!doc || doc.startsWith("--")) refuse("the unit document path is required");
-  let text;
+  let text: string;
   try {
     text = readFileSync(doc, "utf8");
   } catch {
@@ -104,12 +105,12 @@ export function main(argv = process.argv.slice(2)) {
   return disciplineMode(parsed, args, text, docAliases);
 }
 
-function flagValue(args, flag) {
+function flagValue(args: string[], flag: string): string | undefined {
   const index = args.indexOf(flag);
   return index === -1 ? undefined : args[index + 1];
 }
 
-function readSetMode(parsed, phaseArg) {
+function readSetMode(parsed: PhasesResult, phaseArg: string): void {
   const union = phaseArg === "all";
   if (!union && !/^P\d+$/u.test(phaseArg)) refuse(`--phase expects P<k> or all, got "${phaseArg}"`);
   const selected = union ? parsed.phases : parsed.phases.filter((phase) => `P${phase.number}` === phaseArg);
@@ -117,8 +118,8 @@ function readSetMode(parsed, phaseArg) {
     process.stderr.write(`RELEVANT FILES REFUSAL — unknown phase ${phaseArg}\n`);
     process.exit(2);
   }
-  const seen = new Set();
-  const lines = [];
+  const seen = new Set<string>();
+  const lines: string[] = [];
   for (const phase of selected) {
     if (typeof phase.relevantFiles !== "string") continue;
     for (const entry of entries(phase.relevantFiles)) {
@@ -131,7 +132,7 @@ function readSetMode(parsed, phaseArg) {
   process.stdout.write(lines.length === 0 ? "" : `${lines.join("\n")}\n`);
 }
 
-function disciplineMode(parsed, args, text, docAliases) {
+function disciplineMode(parsed: PhasesResult, args: string[], text: string, docAliases: Set<string>): void {
   const changed = changedFiles(args);
   // The Tasks section is located by the shared fence-aware reader (pin A): its
   // body is the only place Relevant files may live, so the citations that count
@@ -139,7 +140,7 @@ function disciplineMode(parsed, args, text, docAliases) {
   const tasks = locateTasksSection(text);
   const outsideTasks = tasks ? text.slice(0, tasks.start) + text.slice(tasks.end) : text;
   const lists = parsed.phases
-    .filter((phase) => typeof phase.relevantFiles === "string")
+    .filter((phase): phase is Phase & { relevantFiles: string } => typeof phase.relevantFiles === "string")
     .map((phase) => ({ number: phase.number, list: entries(phase.relevantFiles) }));
 
   if (lists.length === 0) {
@@ -147,9 +148,9 @@ function disciplineMode(parsed, args, text, docAliases) {
     return;
   }
 
-  const covered = [];
-  const logged = [];
-  const unlogged = [];
+  const covered: string[] = [];
+  const logged: string[] = [];
+  const unlogged: string[] = [];
   for (const file of changed) {
     const key = normalize(file);
     if (docAliases.has(key)) continue; // the unit doc is write surface, never a code target
@@ -171,7 +172,7 @@ function disciplineMode(parsed, args, text, docAliases) {
   console.log(`RELEVANT FILES pass — covered ${covered.length}, logged ${logged.length}, unlogged 0 (${changed.length} changed)`);
 }
 
-function changedFiles(args) {
+function changedFiles(args: string[]): string[] {
   const changed = flagValue(args, "--changed");
   if (changed !== undefined) {
     return changed.split(",").map((entry) => entry.trim()).filter((entry) => entry !== "");

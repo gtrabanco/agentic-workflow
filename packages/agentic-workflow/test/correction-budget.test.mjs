@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/correction-budget/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/correction-budget/index.ts obligations=contract,failure-path
 
 /**
  * correction-budget.test.mjs — the computed budget's contract (issue #437,
@@ -21,7 +21,7 @@ import {
   computeBudget,
   measureBatchSize,
   openRowsOf,
-} from "../src/correction-budget/index.mjs";
+} from "../src/correction-budget/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

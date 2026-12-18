@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/correction-budget/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/correction-budget/index.ts obligations=contract,failure-path,boundary
 
 /**
  * review-convergence-cap.test.mjs — slice #824 of unit 974: the delta-review

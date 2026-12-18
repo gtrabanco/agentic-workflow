@@ -6,7 +6,7 @@
  * A project that installs this package but ships no `scripts/` tree arms this
  * file: the driver line `.gitattributes`-armed checkouts run must name a file
  * git can execute, and the mechanics live in
- * `src/docs-generated-merge/index.mjs` — one implementation, two entries.
+ * `src/docs-generated-merge/index.ts` — one implementation, two entries.
  *
  *   agentic-workflow docs-generated-merge --install [--repo <dir>]
  *   agentic-workflow docs-generated-merge <base> <ours> <theirs> [marker-size] [path]
@@ -17,7 +17,7 @@
 
 import { fileURLToPath } from "node:url";
 
-import { main } from "../src/docs-generated-merge/index.mjs";
+import { main } from "../src/docs-generated-merge/index.ts";
 
 const ENTRY = fileURLToPath(import.meta.url);
 

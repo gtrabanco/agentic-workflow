@@ -55,7 +55,29 @@ import { ROADMAP_DOCUMENT, readFixIndexTable, readRoadmapIndex } from "../index-
 
 const USAGE = `usage: agentic-workflow roadmap-settle [--root <dir>] [--json]`;
 
-function parseArgs(argv, defaultRoot) {
+/** One roadmap-settle violation, naming the document it belongs to. */
+export interface SettleViolation {
+  doc: string;
+  code: string;
+  line: number;
+  detail: string;
+}
+
+/** The settle answer: the counts and the violations, or a usage refusal. */
+export interface SettleResult {
+  checked?: number;
+  fixRowless?: number;
+  violations?: SettleViolation[];
+  usage?: string;
+}
+
+/** The options `main` accepts. */
+export interface RoadmapSettleMainOptions {
+  root?: string;
+  [key: string]: unknown;
+}
+
+function parseArgs(argv: string[], defaultRoot: string): { json: boolean; root: string } {
   const result = { json: false, root: defaultRoot };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--json") result.json = true;
@@ -66,8 +88,7 @@ function parseArgs(argv, defaultRoot) {
         process.exit(2);
       }
       result.root = path.resolve(value);
-    }
-    else {
+    } else {
       process.stderr.write(`${USAGE}\n`);
       process.exit(2);
     }
@@ -76,28 +97,29 @@ function parseArgs(argv, defaultRoot) {
 }
 
 /** Unit folders under a docs tree: `NN-slug` directories carrying a SPEC.md. */
-function unitDocs(docsDir) {
+function unitDocs(docsDir: string): { dir: string; spec: string }[] {
   if (!fs.existsSync(docsDir)) return [];
   return fs
     .readdirSync(docsDir)
     .filter((name) => /^\d/.test(name))
     .sort()
-    .map((name) => path.join(docsDir, name))
-    .filter((dir) => fs.statSync(dir).isDirectory() && fs.existsSync(path.join(dir, "SPEC.md")))
-    .map((dir) => ({ dir, spec: path.join(dir, "SPEC.md") }));
+    .map((name) => ({ dir: path.join(docsDir, name) }))
+    .filter(({ dir }) => fs.statSync(dir).isDirectory())
+    .map(({ dir }) => ({ dir, spec: path.join(dir, "SPEC.md") }))
+    .filter(({ spec }) => fs.existsSync(spec));
 }
 
-export function settle(rootDir) {
+export function settle(rootDir: string): SettleResult {
   const featuresDir = path.join(rootDir, "docs", "features");
   const fixDir = path.join(rootDir, "docs", "fix");
   // One index (issue #319): the consolidated document carries both tables. A
   // pre-319 tree keeps them in two files, which the read alias accepts until
   // the migration window closes.
-  let index;
+  let index: { path: string; source: string; text: string } | null;
   try {
     index = readRoadmapIndex(rootDir);
   } catch (error) {
-    return { usage: error.message };
+    return { usage: (error as Error).message };
   }
   if (index === null) {
     return { usage: `no roadmap at ${path.join(rootDir, ROADMAP_DOCUMENT)}` };
@@ -106,16 +128,16 @@ export function settle(rootDir) {
   const fixIndex = readFixIndexTable(rootDir);
   const fixIndexText = fixIndex === null ? null : fixIndex.text;
 
-  const violations = [];
+  const violations: SettleViolation[] = [];
   let checked = 0;
   let fixRowless = 0;
-  const rel = (p) => path.relative(rootDir, p);
+  const rel = (p: string): string => path.relative(rootDir, p);
 
   // The annex-unit convention (unit 905b S4): a dir id shaped `905b-…` derives
   // its parent's NN and carries a slug of its own — it has no row of its own,
   // so the doc↔row comparison never reads it against one. Its validation is the
   // unit-doc schema and phase-lint, both of which run on it as on any doc.
-  const annexOf = (dirName) => /^(\d+)[a-z]+-/.test(dirName);
+  const annexOf = (dirName: string): boolean => /^(\d+)[a-z]+-/.test(dirName);
 
   for (const { spec } of unitDocs(featuresDir)) {
     checked += 1;
@@ -160,7 +182,7 @@ export function settle(rootDir) {
   // commit injected sits beside the real row and survives every doc-shaped read.
   // Each table is judged once, over the document text the reader opened, so a
   // violation names the line inside its own file.
-  const tables = [
+  const tables: { path: string; text: string; kind: "feature" | "fix" }[] = [
     { path: index.path, text: roadmapText, kind: "feature" },
     { path: index.path, text: roadmapText, kind: "fix" },
   ];
@@ -174,13 +196,14 @@ export function settle(rootDir) {
   return { checked, fixRowless, violations };
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
-  const args = parseArgs(argv, path.resolve(options.root ?? process.cwd()));
+export function main(argv: string[] = process.argv.slice(2), options: RoadmapSettleMainOptions = {}): void {
+  const args = parseArgs(argv, path.resolve(typeof options.root === "string" ? options.root : process.cwd()));
   const result = settle(args.root);
   if (result.usage) {
     process.stderr.write(`roadmap-settle: ${result.usage}\n`);
     process.exit(2);
   }
+  const violations = result.violations ?? [];
   if (args.json) {
     console.log(
       JSON.stringify(
@@ -190,22 +213,22 @@ export function main(argv = process.argv.slice(2), options = {}) {
           codes: ROADMAP_CHECK_CODES,
           checked: result.checked,
           fixRowlessSkipped: result.fixRowless,
-          ok: result.violations.length === 0,
-          violations: result.violations,
+          ok: violations.length === 0,
+          violations,
         },
         null,
         2,
       ),
     );
   } else {
-    for (const v of result.violations) {
+    for (const v of violations) {
       console.log(`Roadmap-settle: ${v.doc}:${v.line} ${v.code} — ${v.detail}`);
     }
     console.log(
       `Roadmap-settle: ${result.checked} unit docs checked · ${result.fixRowless} fix docs skipped (no active row — merged fixes leave the index by convention)`,
     );
-    console.log(`verdict: ${result.violations.length === 0 ? "PASS" : "FAIL"}`);
-    console.log(`violations: ${result.violations.length}`);
+    console.log(`verdict: ${violations.length === 0 ? "PASS" : "FAIL"}`);
+    console.log(`violations: ${violations.length}`);
   }
-  process.exit(result.violations.length === 0 ? 0 : 1);
+  process.exit(violations.length === 0 ? 0 : 1);
 }

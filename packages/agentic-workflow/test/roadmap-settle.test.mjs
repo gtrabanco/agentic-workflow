@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/roadmap-settle/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/roadmap-settle/index.ts obligations=contract,failure-path
 
 /**
  * roadmap-settle.test.mjs — the root-suite gate for issue #316: a unit doc
