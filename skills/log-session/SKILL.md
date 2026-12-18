@@ -113,6 +113,11 @@ the HEAD sha and start time at session open.
    detail lives one hop deep in
    [the journal writer reference](references/JOURNAL.md).
 
+   ```text
+   runner session-close render --summary "<what this session did>" \
+     --decisions "<key choices + why>" --next "<the concrete next step>"
+   ```
+
    The renderer writes nothing; its output lands where the project opted in:
 
    - **No fragment carrier** (the default): `docs/LOGS.md`, appended at the end.
