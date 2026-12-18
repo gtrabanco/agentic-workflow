@@ -93,6 +93,33 @@ id | date | type | question | blocks | search-receipt | options | route
   (the size tier is a computed fact, never a charter answer); a catalog
   `stepPieces` entry (the compressed lane discards no catalog step — it
   keeps the same gates condensed).
+- **D5 (test-budget over → justified)** (2026-12-18, unit-only): `runner
+  test-budget --base origin/main` answers `over` — added test LOC 899 is
+  168.04% of added production LOC 535 against the ladder's 20% ceiling. The
+  suite is justified as-is: five contract surfaces each ship their red-first
+  obligations (IR4) — `review-citation.test.mjs` 16 cases over the citation
+  step + re-triage (contract, failure-path), `workflow-status-one-shot-route`
+  6, `triage-one-shot-quote` 9, `compressed-lane-template` 6,
+  `compressed-lane-profile` 6 (the schema slot) — 37 cases across 46 named
+  obligations, every one pinning a rule the freeze states; no assertion is
+  padding, and the red-first law forces one case per named failure path
+  (stale receipt, omitted class, prose row claiming a machine owner, unmet
+  condition, missing pre-spec, questions present, large change). Shrinking
+  the suite would drop a named failure path, and deleting refusal cases to
+  lower the ratio is gaming. Discarded: trimming cases to fit the ladder
+  (IR3/anti-gaming); reporting the ratio without the justification (the
+  ladder demands a finding or a justification, never a silent pass).
+- **D6 (diff-guard branch aggregate → recorded exception)** (2026-12-18,
+  unit-only): `runner diff-guard --base origin/main` answers BREACH at 3617
+  lines / 67 files against the per-slice 400/8 ceiling. The aggregate is the
+  sum of eleven phases executed across ten legs, each phase's own commit
+  inside its budget (the largest single commit is `a8742b142` at 248 lines /
+  1 file; only the seed commit `033a17c92` reads 456 lines / 5 files, its
+  pre-spec plus the unit-doc carriers); nothing was shrunk to fit and the
+  per-phase guard stays the ordering's measurement. Nothing is deleted to
+  lower the count. Discarded: one aggregate commit per phase (no history);
+  splitting the unit's eleven phases into stacked PRs (forbidden by the
+  one-PR-per-unit rule, AGENTS.md §Working rules).
 
 ## Path-protection records (unit 972)
 
