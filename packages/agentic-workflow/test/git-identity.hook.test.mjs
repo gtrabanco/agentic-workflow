@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { normalizeGitIdentity, parseIdent, resolveIdentityProfile } from "../src/guard/git-identity.mjs";
+import { normalizeGitIdentity, parseIdent, resolveIdentityProfile } from "../src/guard/git-identity.ts";
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), "aw-identity-suite-"));
 test.after(() => rmSync(scratch, { recursive: true, force: true }));

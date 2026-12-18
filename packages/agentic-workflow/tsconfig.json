@@ -8,6 +8,8 @@
     "noEmit": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node"],
     "skipLibCheck": true
   },
   "include": ["src"]

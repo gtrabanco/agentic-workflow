@@ -32,7 +32,7 @@ import { fileURLToPath } from "node:url";
 
 import { buildManifest } from "../src/gate-receipt/index.mjs";
 import { RELAY_ROOT } from "../src/runner/unit-route.mjs";
-import { packetPathOf } from "../src/relay/Packet.mjs";
+import { packetPathOf } from "../src/relay/Packet.ts";
 
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(PKG, "src");
@@ -138,7 +138,7 @@ test("sweep: the command's usage string names the product default", () => {
   // Issue #858 retired the workspace forwarder this case used to read: the usage
   // text is the crate command's own, and the product path is still the only one
   // it documents.
-  const usage = path.join(SRC, "relay", "Packet.mjs");
+  const usage = path.join(SRC, "relay", "Packet.ts");
   const text = fs.readFileSync(usage, "utf8") + fs.readFileSync(path.join(SRC, "..", "bin", "agentic-workflow.mjs"), "utf8");
   assert.match(text, /\.agentic-workflow\/relays/u, "the CLI documents the product path");
   assert.doesNotMatch(text, /\.pi-web\/relays/u, "the CLI carries no host path");

@@ -44,7 +44,7 @@ import {
   identityMatches,
   parseIdent,
   resolveIdentityProfile,
-} from "../packages/agentic-workflow/src/guard/git-identity.mjs";
+} from "../packages/agentic-workflow/src/guard/git-identity.ts";
 
 /** The two facts a commit carries, and the `git var` variable each resolves from. */
 const ROLES = Object.freeze([

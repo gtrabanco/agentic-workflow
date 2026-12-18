@@ -1,5 +1,5 @@
 /**
- * detect.mjs — the self-detecting host envelope (issue #260 S5, owner
+ * detect.ts — the self-detecting host envelope (issue #260 S5, owner
  * decision 6 of 2026-10-28).
  *
  * Parallelism and resource use must be configurable with explicit caps, and
@@ -29,17 +29,78 @@ const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
 export class ResourcesError extends Error {
-  constructor(message) {
+  constructor(message: string) {
     super(message);
     this.name = "ResourcesError";
   }
 }
 
-const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+/** A capacity cap's parsed quantities: `<n> of <m> <unit>`. */
+export interface ParsedCap {
+  readonly value: number;
+  readonly of: number;
+  readonly unit: string;
+  readonly unitBytes: number | null;
+}
+
+/** The host readings the envelope is derived from (injectable). */
+export interface HostReadings {
+  /** The host's total memory in bytes. */
+  readonly memTotalBytes: number;
+  /** The host's available memory in bytes. */
+  readonly memAvailableBytes: number;
+  /** The cgroup v2 limit in bytes, or null when unmounted/unlimited. */
+  readonly cgroupLimitBytes: number | null;
+  /** The cgroup's current usage in bytes. */
+  readonly cgroupCurrentBytes: number;
+  /** Logical host cores. */
+  readonly cores: number;
+}
+
+/** The operator's explicit caps (decision 6). */
+export interface HostCaps {
+  readonly parallelism?: "serial" | "auto" | number;
+  readonly memoryCap?: string;
+  readonly threadCap?: string;
+}
+
+/** The derived parallelism the envelope carries. */
+export interface DerivedParallelism {
+  readonly parallelism: "serial" | "max" | number;
+}
+
+/** The envelope's memory block. */
+export interface EnvelopeMemory {
+  totalBytes: number;
+  availableBytes: number;
+  cgroupLimitBytes: number | null;
+  cgroupCurrentBytes: number;
+  effectiveLimitBytes: number;
+}
+
+/** The envelope's caps block: only the caps the caller declared. */
+export interface EnvelopeCaps {
+  memoryCap?: string;
+  threadCap?: string;
+}
+
+/** The self-detected host envelope. */
+export interface HostEnvelope {
+  readonly contract: string;
+  readonly memory: EnvelopeMemory;
+  readonly cores: number;
+  threads: number;
+  readonly caps: EnvelopeCaps;
+  derived?: DerivedParallelism;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
 
 /** Parse "<n> of <m> <unit>" — the decision-6 cap shape ("12 of 64 GB",
  * "2 of 80 threads"). Returns `{ value, of, unit, unitBytes | null }`. */
-export function parseCap(text, kind) {
+export function parseCap(text: unknown, kind: string): ParsedCap {
   if (typeof text !== "string") {
     throw new ResourcesError(`${kind} cap must be the "<n> of <m> <unit>" string shape, got ${JSON.stringify(text)}`);
   }
@@ -58,9 +119,9 @@ export function parseCap(text, kind) {
 }
 
 /** Read the host's real quantities (never called with injected readings). */
-function readHostReadings() {
-  let memTotalBytes = null;
-  let memAvailableBytes = null;
+function readHostReadings(): HostReadings {
+  let memTotalBytes: number | null = null;
+  let memAvailableBytes: number | null = null;
   try {
     const meminfo = readFileSync("/proc/meminfo", "utf8");
     const total = meminfo.match(/^MemTotal:\s+(\d+)\s+kB/mu);
@@ -70,8 +131,8 @@ function readHostReadings() {
   } catch {
     // non-linux or restricted /proc: conservative defaults below
   }
-  let cgroupLimitBytes = null;
-  let cgroupCurrentBytes = null;
+  let cgroupLimitBytes: number | null = null;
+  let cgroupCurrentBytes: number | null = null;
   try {
     const max = readFileSync("/sys/fs/cgroup/memory.max", "utf8").trim();
     if (max !== "max") cgroupLimitBytes = Number(max);
@@ -93,7 +154,15 @@ function readHostReadings() {
  * hosts two, large hosts are bounded only by the operator's caps. The serial
  * floor reads the host's cores — a thread cap is a resource bound, not a
  * host-shape fact. */
-function deriveParallelism({ effectiveLimitBytes, threads, cores }) {
+function deriveParallelism({
+  effectiveLimitBytes,
+  threads,
+  cores,
+}: {
+  effectiveLimitBytes: number;
+  threads: number;
+  cores: number;
+}): "serial" | 2 | "max" {
   if (effectiveLimitBytes <= 4 * GB || cores <= 2) return "serial";
   if (effectiveLimitBytes <= 8 * GB || threads <= 4) return 2;
   return "max";
@@ -105,22 +174,25 @@ function deriveParallelism({ effectiveLimitBytes, threads, cores }) {
  * <int>`, `memoryCap: "<n> of <m> GB|MB|KB"`, `threadCap: "<n> of <m> threads|cores"`.
  * Caps only ever bound tighter; they never exceed what the host reports.
  */
-export function detectHost({ readings = null, caps = null } = {}) {
-  const r = readings ?? readHostReadings();
+export function detectHost({
+  readings = null,
+  caps = null,
+}: { readings?: HostReadings | Record<string, unknown> | null; caps?: HostCaps | Record<string, unknown> | null } = {}): HostEnvelope {
+  const r: unknown = readings ?? readHostReadings();
   if (!isRecord(r)) throw new ResourcesError("readings must be a record");
 
-  const hostLimitBytes = r.cgroupLimitBytes ?? r.memTotalBytes;
-  const envelope = {
+  const hostLimitBytes = (r.cgroupLimitBytes ?? r.memTotalBytes) as number;
+  const envelope: HostEnvelope = {
     contract: RESOURCES_DETECT_CONTRACT_ID,
     memory: {
-      totalBytes: r.memTotalBytes,
-      availableBytes: r.memAvailableBytes,
-      cgroupLimitBytes: r.cgroupLimitBytes,
-      cgroupCurrentBytes: r.cgroupCurrentBytes,
-      effectiveLimitBytes: Math.min(r.memTotalBytes, hostLimitBytes),
+      totalBytes: r.memTotalBytes as number,
+      availableBytes: r.memAvailableBytes as number,
+      cgroupLimitBytes: r.cgroupLimitBytes as number | null,
+      cgroupCurrentBytes: r.cgroupCurrentBytes as number,
+      effectiveLimitBytes: Math.min(r.memTotalBytes as number, hostLimitBytes),
     },
-    cores: r.cores,
-    threads: r.cores,
+    cores: r.cores as number,
+    threads: r.cores as number,
     caps: {},
   };
 
@@ -134,13 +206,13 @@ export function detectHost({ readings = null, caps = null } = {}) {
       const cap = parseCap(caps.memoryCap, "memoryCap");
       if (cap.unitBytes === null) throw new ResourcesError(`memoryCap unit must be GB|MB|KB, got "${caps.memoryCap}"`);
       envelope.memory.effectiveLimitBytes = Math.min(envelope.memory.effectiveLimitBytes, cap.value * cap.unitBytes);
-      envelope.caps.memoryCap = caps.memoryCap;
+      envelope.caps.memoryCap = caps.memoryCap as string;
     }
     if (caps.threadCap !== undefined) {
       const cap = parseCap(caps.threadCap, "threadCap");
       if (cap.unitBytes !== null) throw new ResourcesError(`threadCap unit must be threads|cores, got "${caps.threadCap}"`);
       envelope.threads = Math.min(envelope.threads, cap.value);
-      envelope.caps.threadCap = caps.threadCap;
+      envelope.caps.threadCap = caps.threadCap as string;
     }
   }
 
@@ -152,7 +224,7 @@ export function detectHost({ readings = null, caps = null } = {}) {
     envelope.derived = { parallelism: deriveParallelism({ effectiveLimitBytes: envelope.memory.effectiveLimitBytes, threads: envelope.threads, cores: envelope.cores }) };
   } else if (parallelism === "serial") {
     envelope.derived = { parallelism: "serial" };
-  } else if (Number.isInteger(parallelism) && parallelism >= 1) {
+  } else if (typeof parallelism === "number" && Number.isInteger(parallelism) && parallelism >= 1) {
     envelope.derived = { parallelism: Math.min(parallelism, envelope.threads) };
   } else {
     throw new ResourcesError(`parallelism must be "serial", "auto" or a positive integer, got ${JSON.stringify(parallelism)}`);

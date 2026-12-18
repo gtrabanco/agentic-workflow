@@ -1,5 +1,5 @@
 /**
- * command.mjs — the command guard's decision (unit 554).
+ * command.ts — the command guard's decision (unit 554).
  *
  * `guard-command.sh` held this rule in shell: a per-project literal allowlist, the
  * merge families of every forge the workflow can drive, environment disclosure,
@@ -25,7 +25,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { normalizeHookPayload } from "./payload.mjs";
+import { normalizeHookPayload } from "./payload.ts";
 
 const POLICY_PREFIX = "Blocked by agentic-workflow safety policy:";
 
@@ -51,13 +51,19 @@ const ARG = String.raw`[^\s;&|()]`;
 const LEAD_OR_SEPARATOR = String.raw`(?:^|[;&|()\s])`;
 const PATH_PREFIX = String.raw`(?:${ARG}*/)?`;
 
+/** One refused rule: the pattern that recognises it and the sentence a caller cites. */
+interface GuardRule {
+  readonly pattern: RegExp;
+  readonly reason: string;
+}
+
 /** `<binary> <word>{0,8} <subcommand…>` — up to eight arguments before the verb. */
-function mergePattern(binary, ...words) {
+function mergePattern(binary: string, ...words: string[]): RegExp {
   const between = words.map((word) => `\\s+${word}`).join("");
   return new RegExp(`${LEAD}${PATH_PREFIX}${binary}(?:\\s+${ARG}+){0,8}${between}${WORD_END}`, "imu");
 }
 
-const MERGE_RULES = Object.freeze([
+const MERGE_RULES: readonly GuardRule[] = Object.freeze([
   { pattern: mergePattern("gh", "pr", "merge"), reason: DENY.merge },
   { pattern: mergePattern("glab", "mr", "merge"), reason: DENY.mr },
   { pattern: mergePattern("(?:gt|tea)", "pr", "merge"), reason: DENY.gitea },
@@ -69,7 +75,7 @@ const MERGE_RULES = Object.freeze([
   },
 ]);
 
-const ENV_RULES = Object.freeze([
+const ENV_RULES: readonly GuardRule[] = Object.freeze([
   {
     pattern: new RegExp(`${LEAD_OR_SEPARATOR}${PATH_PREFIX}printenv(?:\\s|$)`, "imu"),
     reason: DENY.envDisclosure,
@@ -103,20 +109,36 @@ const ENV_RULES = Object.freeze([
 /** The path rule: an environment file, by name or by extension. */
 const ENV_PATH = /(?:^|\/)(?:\.env(?:$|\.)|[^/]*\.env(?:$|\.))/imu;
 
+/** The verdict a caller acts on: allowed, or refused with the rule's sentence. */
+export type GuardVerdict =
+  | { readonly allow: true }
+  | { readonly allow: false; readonly reason: string };
+
+/** The facts a hook hands the decision: the command and the path it asked for. */
+export interface GuardFacts {
+  readonly command?: string;
+  readonly path?: string;
+}
+
+/** The per-project exemptions the decision honours (merge families only). */
+export interface GuardOptions {
+  readonly allowlist?: readonly string[];
+}
+
 /**
  * `readAllowlist(file)` — the entries of a `guard-allow.txt`, one whole command
  * line each. `#` comments and blank lines are never entries; an absent or
  * unreadable file answers an empty list, which allows nothing.
  */
-export function readAllowlist(file) {
+export function readAllowlist(file: string | null | undefined): string[] {
   if (typeof file !== "string" || file === "") return [];
-  let text;
+  let text: string;
   try {
     text = readFileSync(file, "utf8");
   } catch {
     return [];
   }
-  const entries = [];
+  const entries: string[] = [];
   for (const raw of text.split("\n")) {
     const line = raw.replace(/\r$/u, "");
     if (line.trim() === "") continue;
@@ -133,7 +155,10 @@ export function readAllowlist(file) {
  * the merge families only, then the environment rules run regardless — an
  * allowlisted line never widens into them.
  */
-export function decideCommand({ command = "", path: filePath = "" } = {}, { allowlist = [] } = {}) {
+export function decideCommand(
+  { command = "", path: filePath = "" }: GuardFacts = {},
+  { allowlist = [] }: GuardOptions = {},
+): GuardVerdict {
   if (filePath !== "" && ENV_PATH.test(filePath)) return { allow: false, reason: DENY.envRead };
   if (command === "") return { allow: true };
   const approved = new Set(allowlist);
@@ -149,7 +174,7 @@ export function decideCommand({ command = "", path: filePath = "" } = {}, { allo
 }
 
 /** The project default: the hooks directory, relative to the working tree top. */
-export function defaultAllowlist(cwd = process.cwd()) {
+export function defaultAllowlist(cwd: string = process.cwd()): string {
   return path.join(cwd, ".agentic-workflow", "hooks", "guard-allow.txt");
 }
 
@@ -165,12 +190,28 @@ const USAGE =
   "  --format json       normalize only: print [command, path], exit 0\n" +
   "  --help              print this usage and exit 0\n";
 
+/** The runtime seams a caller may inject (the suite swaps stdin/stdout/stderr). */
+export interface GuardMainOptions {
+  readonly stdin?: () => string;
+  readonly stdout?: (text: string) => void;
+  readonly stderr?: (text: string) => void;
+  readonly cwd?: string;
+}
+
 /**
  * The CLI face. `--format` is the platform seam the adapters name: `plain` is the
  * pre-tool and OpenCode shape, `copilot` is Copilot's document, and `json` is the
  * normalizer an adapter calls when it does its own formatting.
  */
-export function main(argv, { stdin = () => readFileSync(0, "utf8"), stdout = (text) => process.stdout.write(text), stderr = (text) => process.stderr.write(text), cwd = process.cwd() } = {}) {
+export function main(
+  argv: readonly string[],
+  {
+    stdin = () => readFileSync(0, "utf8"),
+    stdout = (text: string) => process.stdout.write(text),
+    stderr = (text: string) => process.stderr.write(text),
+    cwd = process.cwd(),
+  }: GuardMainOptions = {},
+): number {
   let command = "";
   let filePath = "";
   let allowlistFile = "";
@@ -207,7 +248,7 @@ export function main(argv, { stdin = () => readFileSync(0, "utf8"), stdout = (te
     return 2;
   }
 
-  let payloadFault = null;
+  let payloadFault: string | null = null;
   if (readPayload) {
     const normalized = normalizeHookPayload(stdin());
     if (normalized.ok) {
@@ -218,7 +259,7 @@ export function main(argv, { stdin = () => readFileSync(0, "utf8"), stdout = (te
     }
   }
 
-  const asCopilot = (reason) => {
+  const asCopilot = (reason: string): number => {
     stdout(`${JSON.stringify({ continue: false, stopReason: `${POLICY_PREFIX} ${reason}` })}\n`);
     return 0;
   };
@@ -244,7 +285,7 @@ export function main(argv, { stdin = () => readFileSync(0, "utf8"), stdout = (te
   return format === "copilot" ? asCopilot(verdict.reason) : refuse(stderr, verdict.reason);
 }
 
-function refuse(stderr, reason) {
+function refuse(stderr: (text: string) => void, reason: string): number {
   stderr(`${POLICY_PREFIX} ${reason}\n`);
   return 2;
 }

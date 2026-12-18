@@ -36,8 +36,8 @@ import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, se
 import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.mjs";
 import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES, capabilityRoles } from "./ceremony-profile.mjs";
 import { recordedTier } from "./ceremony/tier.mjs";
-import { batonOf } from "../relay/Packet.mjs";
-import { RELAY_PACKET_ROOT, legTiersOf } from "../relay/dispatch.mjs";
+import { batonOf } from "../relay/Packet.ts";
+import { RELAY_PACKET_ROOT, legTiersOf } from "../relay/dispatch.ts";
 import { RELAY_BRIDGE, piWebPresent } from "./pi-web.mjs";
 import { gitRoot } from "./root.mjs";
 import {

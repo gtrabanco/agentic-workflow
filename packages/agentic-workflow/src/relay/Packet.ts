@@ -37,7 +37,8 @@ import path from "node:path";
 
 import { createConfigApi } from "../config/api.mjs";
 import { obligationsVerdict } from "../unit-lineage/index.mjs";
-import { RELAY_LEG_KINDS, RELAY_PACKET_ROOT, legReferenceOf, pendingLegReference, refusalOf, referenceCells, resolveTransport } from "./dispatch.mjs";
+import { RELAY_LEG_KINDS, RELAY_PACKET_ROOT, legReferenceOf, pendingLegReference, refusalOf, referenceCells, resolveTransport } from "./dispatch.ts";
+import type { LegReference } from "./dispatch.ts";
 
 /** pi-web's own bound on one packet document; a packet above it cannot dispatch. */
 export const PACKET_DOCUMENT_MAX_BYTES = 256 * 1024;
@@ -66,7 +67,7 @@ const BUDGET_DOCUMENTS = Object.freeze(["charter.md", "status.md"]);
  * needs. The caller prints the message and exits 2 — the module never exits.
  */
 export class RelayUsageError extends Error {
-  constructor(message) {
+  constructor(message: string) {
     super(message);
     this.name = "RelayUsageError";
   }
@@ -74,7 +75,49 @@ export class RelayUsageError extends Error {
 
 /* ------------------------------------------------------------------- shared */
 
-const readOrNull = (workspace, relative) => {
+/** One unit's resolved directory and its folder name. */
+export interface UnitRef {
+  readonly dir: string;
+  readonly slug: string;
+}
+
+/** The packet directory, relative to the workspace and absolute. */
+export interface PacketPaths {
+  readonly relative: string;
+  readonly absolute: string;
+}
+
+/** The baton's receipt line as `reviewStateOf` reads it. */
+export interface ReviewState {
+  readonly state: "absent" | "current" | "stale" | "not-current";
+  readonly sha: string | null;
+  readonly pr: string | null;
+  readonly cell: string | null;
+}
+
+/** The baton's fields `batonOf` reads back. */
+export interface Baton {
+  readonly state: string | null;
+  readonly stateCell: string;
+  readonly lastLeg: string | null;
+  readonly nextLeg: string | null;
+  readonly legsCell: string;
+  readonly phase: string | null;
+  readonly phaseCell: string;
+  readonly review: string;
+  readonly reviewSha: string | null;
+  readonly reviewPr: string | null;
+  readonly reviewCell: string | null;
+}
+
+/** The packet verdict's block: the printed lines and the exit code. */
+export interface PacketBlock {
+  readonly lines: string[];
+  readonly exit: number;
+  readonly faults?: string[];
+}
+
+const readOrNull = (workspace: string, relative: string): string | null => {
   try {
     return fs.readFileSync(path.join(workspace, relative), "utf8");
   } catch {
@@ -87,17 +130,17 @@ const readOrNull = (workspace, relative) => {
  * or an explicit path that already carries a `SPEC.md`. Ambiguity is an error,
  * never a first match.
  */
-export function resolveUnit(workspace, token) {
+export function resolveUnit(workspace: string, token: unknown): UnitRef {
   const clean = String(token ?? "").replace(/\/+$/, "");
   if (clean === "") throw new RelayUsageError("a unit token is required");
-  const candidates = [];
+  const candidates: UnitRef[] = [];
   if (clean.includes("/")) {
     if (fs.existsSync(path.join(workspace, clean, "SPEC.md"))) return { dir: clean, slug: path.basename(clean) };
     throw new RelayUsageError(`unit doc not found: ${clean}/SPEC.md`);
   }
   for (const tree of ["docs/features", "docs/fix"]) {
     const root = path.join(workspace, tree);
-    let entries;
+    let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(root, { withFileTypes: true });
     } catch {
@@ -117,12 +160,12 @@ export function resolveUnit(workspace, token) {
 }
 
 /** The packet directory: the product carrier's default, or an explicit `--packet`. */
-export function packetPathOf(workspace, unit, explicit) {
+export function packetPathOf(workspace: string, unit: UnitRef, explicit?: string | null): PacketPaths {
   const relative = (explicit ?? `${RELAY_PACKET_ROOT}/${unit.slug}`).replace(/^\.\//, "").replace(/\/+$/, "");
   return { relative, absolute: path.join(workspace, relative) };
 }
 
-function readManifest(file, what) {
+function readManifest(file: string, what: string): unknown {
   let text;
   try {
     text = fs.readFileSync(file, "utf8");
@@ -136,7 +179,7 @@ function readManifest(file, what) {
   }
 }
 
-const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 
 /* -------------------------------------------------------------------- baton */
 
@@ -145,10 +188,10 @@ const sha256 = (text) => createHash("sha256").update(text).digest("hex");
  * validate, the router uses it to decide what to print, so the grammar exists
  * once. Returns `null` for every field it cannot read — never a guess.
  */
-export function batonOf(statusText) {
+export function batonOf(statusText: string | null | undefined): Baton {
   const text = String(statusText ?? "");
   const stateCell = /^State:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
-  const state = BATON_STATES.find((candidate) => stateCell === candidate || stateCell.startsWith(`${candidate};`)) ?? null;
+  const state = (BATON_STATES as readonly string[]).find((candidate) => stateCell === candidate || stateCell.startsWith(`${candidate};`)) ?? null;
   const legsCell = /^Legs:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
   const legsMatch = /^(none|[a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]*→[ \t]*([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})$/u.exec(legsCell);
   const phaseCell = /^Phase:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
@@ -189,7 +232,7 @@ export const REVIEW_STALE_RE = /^receipt stale at ([0-9a-f]{40})(?:[ \t]*·[ \t]
  * `not-current` (a line that records no receipt — `pending`, `attempted <n> —
  * <result>`, or anything else). `absent` means the line is not there at all.
  */
-export function reviewStateOf(statusText) {
+export function reviewStateOf(statusText: string | null | undefined): ReviewState {
   const cell = /^Review:[ \t]*(.*?)[ \t]*$/m.exec(String(statusText ?? ""))?.[1] ?? null;
   if (cell === null || cell === "") return { state: "absent", sha: null, pr: null, cell };
   const current = REVIEW_CURRENT_RE.exec(cell);
@@ -205,7 +248,7 @@ export function reviewStateOf(statusText) {
  * boundary binds the verdict that ends the relay, not every state of it.
  * Returns `null` when the state does not bind, or the fault to push.
  */
-export function receiptBoundaryFault(baton) {
+export function receiptBoundaryFault(baton: Baton): string | null {
   if (baton.state !== "Complete" || baton.review === "current") return null;
   if (baton.review === "absent") {
     return "status.md: a Complete verdict needs the receipt boundary — add `Review: receipt current at <40-hex>` (no Review line is never current)";
@@ -222,7 +265,7 @@ export function receiptBoundaryFault(baton) {
  * Returns `null` when the document carries no block at all, and
  * `{ fault }` when it carries one that does not match.
  */
-export function reviewVerdictOf(unitDoc) {
+export function reviewVerdictOf(unitDoc: string | null | undefined): { fault: string } | { verdict: string } | null {
   const text = String(unitDoc ?? "");
   if (!text.includes("REVIEW-VERDICT")) return null;
   const lines = text.split("\n").map((line) => line.replace(/\s+$/u, ""));
@@ -241,18 +284,18 @@ export function reviewVerdictOf(unitDoc) {
 /* --------------------------------------------------------------------- check */
 
 /** Fault classes the charter may not carry: the plan and the gates stay in the unit doc. */
-const PLAN_IN_CHARTER = [
+const PLAN_IN_CHARTER: readonly (readonly [RegExp, string])[] = [
   [/(?:^|\n)[ \t]*[-*][ \t]+P\d+[ \t]+[—-]/u, "a `P<n> —` task bullet"],
   [/\(validator:/u, "a `(validator: …)` span"],
   [/^#{2,3}[ \t]+(?:Tasks|Evidence|Progress log)[ \t]*$/mu, "a plan or evidence heading"],
 ];
 
-const EVIDENCE_IN_BATON = [
+const EVIDENCE_IN_BATON: readonly (readonly [RegExp, string])[] = [
   [/(?:^|\n)[ \t]*\|[ \t]*AC\d*[ \t]*\|/u, "an `| AC |` evidence row"],
   [/^#{2,3}[ \t]+(?:Evidence|Progress log)[ \t]*$/mu, "a plan or evidence heading"],
 ];
 
-const firstMatch = (text, patterns) => {
+const firstMatch = (text: string, patterns: readonly (readonly [RegExp, string])[]): { label: string; line: number } | null => {
   for (const [pattern, label] of patterns) {
     const match = pattern.exec(text);
     if (match === null) continue;
@@ -262,7 +305,7 @@ const firstMatch = (text, patterns) => {
   return null;
 };
 
-function validateDocumentText(text, document, faults) {
+function validateDocumentText(text: string, document: string, faults: string[]): string | null {
   const bytes = Buffer.from(text, "utf8");
   if (bytes.length === 0) {
     faults.push(`${document} must contain saved text`);
@@ -279,7 +322,7 @@ function validateDocumentText(text, document, faults) {
   return text;
 }
 
-function readDocument(absolute, document, faults) {
+function readDocument(absolute: string, document: string, faults: string[]): string | null {
   if (!fs.existsSync(absolute)) {
     faults.push(`${document} is missing`);
     return null;
@@ -316,11 +359,20 @@ function readDocument(absolute, document, faults) {
  * route is printed as such rather than refused here, and the host seam is where
  * the dispatch itself is refused.
  */
-function dispatchLineOf({ baton, catalogPath, globalText, projectText }) {
+function dispatchLineOf({
+  baton,
+  catalogPath,
+  globalText,
+  projectText,
+}: {
+  baton: Baton | null;
+  catalogPath?: string | null;
+  globalText?: string | null;
+  projectText?: string | null;
+}): string {
   if (baton === null || baton.state === null) return "none — no readable baton state";
   if (typeof catalogPath !== "string" || catalogPath === "") return "unresolved — the catalog path is absent";
-  let catalog;
-  try {
+  let catalog: unknown;  try {
     catalog = readManifest(catalogPath, "the catalog");
   } catch (error) {
     if (error instanceof RelayUsageError) return `unresolved — ${error.message}`;
@@ -345,8 +397,17 @@ export function checkPacket({
   projectText = null,
   env = process.env,
   statusText = null,
-}) {
-  const faults = [];
+}: {
+  workspace: string;
+  unit: UnitRef;
+  packet: PacketPaths;
+  catalogPath?: string | null;
+  globalText?: string | null;
+  projectText?: string | null;
+  env?: Record<string, string | undefined>;
+  statusText?: string | null;
+}): PacketBlock {
+  const faults: string[] = [];
   const packetExists = fs.existsSync(packet.absolute);
   if (!packetExists) {
     faults.push(`packet is missing: ${packet.relative}`);
@@ -354,7 +415,7 @@ export function checkPacket({
     faults.push(`packet must be a directory: ${packet.relative}`);
   }
 
-  const documents = {};
+  const documents: Record<string, string> = {};
   if (packetExists && fs.statSync(packet.absolute).isDirectory()) {
     for (const document of [...PACKET_DOCUMENTS, ...PACKET_OPTIONAL_DOCUMENTS]) {
       const absolute = path.join(packet.absolute, document);
@@ -382,7 +443,7 @@ export function checkPacket({
     if (restated !== null) faults.push(`charter restates the plan: ${restated.label} at charter.md:${restated.line}`);
   }
 
-  const baton = documents["status.md"] === undefined ? null : batonOf(documents["status.md"]);
+  const baton: Baton = documents["status.md"] === undefined ? ({} as Baton) : batonOf(documents["status.md"]);
   if (documents["status.md"] !== undefined) {
     if (baton.state === null) {
       faults.push(`status.md: state must be one of ${BATON_STATES.join(", ")} (got \`${baton.stateCell.slice(0, 40)}\`)`);
@@ -407,12 +468,12 @@ export function checkPacket({
   }
 
   const verdict = unitDoc === null ? null : reviewVerdictOf(unitDoc);
-  if (verdict?.fault !== undefined) {
+  if (verdict !== null && "fault" in verdict) {
     faults.push(`REVIEW-VERDICT does not match the grammar owned by skills/unit-lane/references/REVIEW.md: ${verdict.fault}`);
   }
 
   const bytes = PACKET_DOCUMENTS.map((document) => documents[document] ?? "").join("\u0000");
-  let transport = null;
+  let transport: string[] | null = null;
   try {
     transport = transportLine(transportOf({ workspace, env }));
   } catch (error) {
@@ -440,13 +501,26 @@ export function checkPacket({
 
 /* -------------------------------------------------------------------- budget */
 
-export function budgetPacket({ workspace, unit, packet, budgetsPath, budgetsLabel }) {
-  const manifest = readManifest(budgetsPath, "the budgets manifest");
+export function budgetPacket({
+  workspace,
+  unit,
+  packet,
+  budgetsPath,
+  budgetsLabel,
+}: {
+  workspace: string;
+  unit: UnitRef;
+  packet: PacketPaths;
+  budgetsPath: string;
+  budgetsLabel: string;
+}): PacketBlock {
+  const manifest = readManifest(budgetsPath, "the budgets manifest") as { relays?: { legHandoverEstimateMax?: number; legHandoverLinesMax?: number } } | null;
   const ceiling = manifest?.relays?.legHandoverEstimateMax;
-  if (!Number.isFinite(ceiling)) {
+  const ceilingNumber = Number.isFinite(ceiling) ? (ceiling as number) : NaN;
+  if (!Number.isFinite(ceilingNumber)) {
     throw new RelayUsageError(`the budgets manifest declares no relays.legHandoverEstimateMax (${budgetsLabel})`);
   }
-  const faults = [];
+  const faults: string[] = [];
   let bytes = 0;
   let lineTotal = 0;
   for (const document of BUDGET_DOCUMENTS) {
@@ -459,9 +533,9 @@ export function budgetPacket({ workspace, unit, packet, budgetsPath, budgetsLabe
     lineTotal += text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   }
   const measured = Math.ceil(bytes / 4);
-  if (measured > ceiling) faults.push(`measured ${measured} est > ceiling ${ceiling} est`);
+  if (measured > ceilingNumber) faults.push(`measured ${measured} est > ceiling ${ceilingNumber} est`);
   const lineCeiling = manifest?.relays?.legHandoverLinesMax;
-  if (Number.isFinite(lineCeiling) && lineTotal > lineCeiling) {
+  if (lineCeiling !== undefined && Number.isFinite(lineCeiling) && lineTotal > lineCeiling) {
     faults.push(`measured ${lineTotal} lines > ceiling ${lineCeiling} lines`);
   }
   const lines = [
@@ -469,7 +543,7 @@ export function budgetPacket({ workspace, unit, packet, budgetsPath, budgetsLabe
     `handover: ${BUDGET_DOCUMENTS.join(" + ")}`,
     `measured: ${measured} est`,
     `lines: ${lineTotal}`,
-    `ceiling: ${ceiling} est`,
+    `ceiling: ${ceilingNumber} est`,
     `lines-ceiling: ${Number.isFinite(lineCeiling) ? lineCeiling : "n/a"}`,
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,
   ];
@@ -489,11 +563,11 @@ export function budgetPacket({ workspace, unit, packet, budgetsPath, budgetsLabe
  * degrades to the shipped `auto` (the safe direction is the probe, never a
  * pinned transport a file this process could not parse never declared).
  */
-export function transportOf({ workspace, env = process.env }) {
-  let transport = null;
+export function transportOf({ workspace, env = process.env }: { workspace: string; env?: Record<string, string | undefined> }): ReturnType<typeof resolveTransport> {
+  let transport: string | null = null;
   try {
-    const { value } = createConfigApi({ projectDir: workspace }).get("resolved", ["relay", "transport"]);
-    transport = value;
+    const { value } = createConfigApi({ projectDir: workspace }).get("resolved", ["relay", "transport"]) as { value?: unknown };
+    transport = typeof value === "string" ? value : null;
   } catch {
     transport = null;
   }
@@ -502,7 +576,7 @@ export function transportOf({ workspace, env = process.env }) {
 
 /** The `transport:` line both blocks carry: `transport (source)`, plus the
  *  degradations the probe recorded (never swallowed). */
-function transportLine(resolved) {
+function transportLine(resolved: ReturnType<typeof resolveTransport>): string[] {
   const line = `transport: ${resolved.transport} (${resolved.source})`;
   return resolved.degradations.length === 0
     ? [line]
@@ -522,9 +596,25 @@ function transportLine(resolved) {
  * The two config texts arrive from the caller — the module stays host-free and
  * discovers no file (D5).
  */
-export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, projectText = null, workspace = null, env = process.env }) {
+export function tiersOf({
+  unit,
+  catalogPath,
+  catalogLabel,
+  globalText = null,
+  projectText = null,
+  workspace = null,
+  env = process.env,
+}: {
+  unit: UnitRef;
+  catalogPath: string;
+  catalogLabel: string;
+  globalText?: string | null;
+  projectText?: string | null;
+  workspace?: string | null;
+  env?: Record<string, string | undefined>;
+}): { tiers: Record<string, string>; resolved: Record<string, LegReference>; lines: string[]; exit: number } {
   const catalog = readManifest(catalogPath, "the catalog");
-  const resolved = {};
+  const resolved: Record<string, LegReference> = {};
   for (const kind of RELAY_LEG_KINDS) {
     try {
       resolved[kind] = legReferenceOf({ catalog, kind, globalText, projectText });
@@ -537,7 +627,7 @@ export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, pr
       throw error;
     }
   }
-  let transport;
+  let transport: string[];
   try {
     transport = workspace === null ? [] : transportLine(transportOf({ workspace, env }));
   } catch (error) {
@@ -573,11 +663,19 @@ export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, pr
  * one rule, two behaviours. The block below is unchanged for its readers
  * (`skills/unit-lane/references/RELAY.md` teaches this exact shape).
  */
-export function obligationsOf({ workspace, unit }) {
+export function obligationsOf({ workspace, unit }: { workspace: string; unit: UnitRef }): PacketBlock {
   const doc = readOrNull(workspace, `${unit.dir}/SPEC.md`);
   if (doc === null) throw new RelayUsageError(`SPEC.md is missing: ${unit.dir}/SPEC.md`);
   const separateLedgerText = readOrNull(workspace, `${unit.dir}/planning-obligations.md`);
-  const verdict = obligationsVerdict({ doc, separateLedgerText, stage: "close" });
+  const verdict = obligationsVerdict({ doc, separateLedgerText, stage: "close" }) as unknown as {
+    source: string;
+    count: number;
+    verified: number;
+    notApplicable: number;
+    open: unknown[];
+    ok: boolean;
+    faults: string[];
+  };
   // A unit that resolves no ledger home at all is a missing manifest this check
   // needs — a usage refusal (exit 2, the mode's own contract), not a verdict about
   // rows. The wording keeps the separate-file name the old reader printed and
@@ -609,7 +707,7 @@ export function obligationsOf({ workspace, unit }) {
  * receipt whose line carries the PR url reaches `/audit-pr`, and it carries that
  * url — a current receipt recorded without one is not routable to the gate.
  */
-export function closeoutNext({ slug, receipt, pr }) {
+export function closeoutNext({ slug, receipt, pr }: { slug: string; receipt: string; pr?: string | null }): string {
   if (receipt === "current" && typeof pr === "string" && pr !== "") return `→ Next: /audit-pr ${pr}`;
   return `→ Next: /review-change ${slug}`;
 }
@@ -621,7 +719,7 @@ export function closeoutNext({ slug, receipt, pr }) {
  * is `Complete` — before that there is no PR to bind and no close-out to owe —
  * so any other state is a refusal, never a silently routed leg.
  */
-export function closeoutPacket({ workspace, unit, packet }) {
+export function closeoutPacket({ workspace, unit, packet }: { workspace: string; unit: UnitRef; packet: PacketPaths }): PacketBlock {
   const status = readOrNull(workspace, path.join(packet.relative, "status.md"));
   if (status === null) throw new RelayUsageError(`status.md is missing: ${path.join(packet.relative, "status.md")}`);
   const baton = batonOf(status);
@@ -663,10 +761,20 @@ export function closeoutPacket({ workspace, unit, packet }) {
  * prints its own command line); every refusal is a `RelayUsageError` with the
  * wording the CLI prints after its own prefix.
  */
-export function parseRelayArgs(args, { defaultWorkspace }) {
-  if (!RELAY_MODES.includes(args[0])) throw new RelayUsageError("the first argument names the mode");
-  const positional = [];
-  const configs = {};
+export function parseRelayArgs(
+  args: readonly string[],
+  { defaultWorkspace }: { defaultWorkspace: string },
+): {
+  mode: string;
+  unitToken: string;
+  packet: string | null;
+  workspace: string;
+  globalPath: string | null;
+  projectPath: string | null;
+} {
+  if (!(RELAY_MODES as readonly string[]).includes(args[0])) throw new RelayUsageError("the first argument names the mode");
+  const positional: string[] = [];
+  const configs: Record<string, string | undefined> = {};
   let packet = null;
   let workspace = defaultWorkspace;
   for (let index = 1; index < args.length; index += 1) {
@@ -693,11 +801,11 @@ export function parseRelayArgs(args, { defaultWorkspace }) {
     }
   }
   if (positional.length !== 1) throw new RelayUsageError("exactly one unit token is required");
-  if (packet !== null && !PACKET_MODES.includes(args[0])) {
+  if (packet !== null && !(PACKET_MODES as readonly string[]).includes(args[0])) {
     throw new RelayUsageError(`--packet does not apply to ${args[0]}`);
   }
   for (const scope of ["global", "project"]) {
-    if (configs[scope] !== undefined && !CONFIG_MODES.includes(args[0])) {
+    if (configs[scope] !== undefined && !(CONFIG_MODES as readonly string[]).includes(args[0])) {
       throw new RelayUsageError(`--${scope} does not apply to ${args[0]}`);
     }
   }
@@ -723,7 +831,18 @@ export function runRelayMode({
   catalogLabel,
   budgetsPath,
   budgetsLabel,
-}) {
+}: {
+  mode: string;
+  workspace: string;
+  unitToken: string;
+  packet?: string | null;
+  globalText?: string | null;
+  projectText?: string | null;
+  catalogPath: string;
+  catalogLabel: string;
+  budgetsPath: string;
+  budgetsLabel: string;
+}): PacketBlock {
   const unit = resolveUnit(workspace, unitToken);
   const resolved = packetPathOf(workspace, unit, packet);
   if (mode === "check") return checkPacket({ workspace, unit, packet: resolved, catalogPath, globalText, projectText });

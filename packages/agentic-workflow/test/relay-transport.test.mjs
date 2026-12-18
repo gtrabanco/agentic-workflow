@@ -50,7 +50,7 @@ after(() => {
 });
 
 const { resolveTransport, RELAY_TRANSPORT_SOURCE } = await import(
-  "../src/relay/dispatch.mjs"
+  "../src/relay/dispatch.ts"
 ).catch((error) => {
   throw new Error(`relay/dispatch.mjs did not import: ${error.message}`);
 });

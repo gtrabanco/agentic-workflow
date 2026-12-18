@@ -8,7 +8,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { COMMAND_KEYS, PATH_KEYS, normalizeHookPayload } from "../src/guard/payload.mjs";
+import { COMMAND_KEYS, PATH_KEYS, normalizeHookPayload } from "../src/guard/payload.ts";
 
 test("the command keys are read in the documented order", () => {
   assert.deepEqual(COMMAND_KEYS, ["tool_input.command", "input.command", "toolArgs.command", "args.command", "command"]);

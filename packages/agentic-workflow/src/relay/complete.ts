@@ -11,7 +11,8 @@
  * fault code) and returns the faults. A non-Complete baton owes nothing here.
  */
 
-import { batonOf, checkPacket, packetPathOf, resolveUnit } from "./Packet.mjs";
+import { batonOf, checkPacket, packetPathOf, resolveUnit } from "./Packet.ts";
+import type { UnitRef } from "./Packet.ts";
 
 /**
  * Run the packet check over a proposed baton.
@@ -20,15 +21,25 @@ import { batonOf, checkPacket, packetPathOf, resolveUnit } from "./Packet.mjs";
  * @returns {string[]} the existing `relay check` faults; empty when the
  *   proposed status is not `Complete` or the packet passes.
  */
-export function completeTransitionFaults({ workspace, packet, statusText, catalogPath = null }) {
+export function completeTransitionFaults({
+  workspace,
+  packet,
+  statusText,
+  catalogPath = null,
+}: {
+  workspace: string;
+  packet: string;
+  statusText: string;
+  catalogPath?: string | null;
+}): string[] {
   if (batonOf(statusText).state !== "Complete") return [];
   const relative = String(packet ?? "").replace(/^\.\//u, "").replace(/\/+$/u, "");
   const slug = relative.split("/").pop();
-  let unit;
+  let unit: UnitRef;
   try {
     unit = resolveUnit(workspace, slug);
   } catch (error) {
-    return [error?.message ?? String(error)];
+    return [(error as Error | undefined)?.message ?? String(error)];
   }
   const resolved = packetPathOf(workspace, unit, relative);
   const result = checkPacket({
@@ -37,6 +48,6 @@ export function completeTransitionFaults({ workspace, packet, statusText, catalo
     packet: resolved,
     catalogPath,
     statusText,
-  });
+  }) as { faults: string[] };
   return result.faults;
 }

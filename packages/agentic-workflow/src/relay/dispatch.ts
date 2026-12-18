@@ -40,7 +40,7 @@ import { piWebPresent, sessiondEndpoint } from "../runner/pi-web.mjs";
  * seam's read side instead of two specifiers a consumer has to pair by hand.
  * The grammar stays `relay/Packet.mjs`'s — this is a re-export, never a copy.
  */
-export { batonOf } from "./Packet.mjs";
+export { batonOf } from "./Packet.ts";
 
 /**
  * The product-owned Relay packet root, relative to the workspace. A packet
@@ -83,7 +83,12 @@ export const RELAY_IDENTITY_NAMESPACE = "@jmfederico/pi-relay:workflow@1";
  * the resolved transport and the source that decided it are always recorded,
  * so a leg's dispatch receipt never says only `subagent` without saying why.
  */
-export const RELAY_TRANSPORT_SOURCE = Object.freeze({
+export const RELAY_TRANSPORT_SOURCE: {
+  readonly extension: (name: string) => string;
+  readonly bridge: string;
+  readonly subagent: string;
+  readonly explicit: (transport: string) => string;
+} = Object.freeze({
   /** `auto` resolved to a consented extension transport. */
   extension: (name) => `auto: extension ${name}`,
   /** `auto` resolved to the pi-web bridge. */
@@ -104,7 +109,54 @@ export const RELAY_TRANSPORT_SOURCE = Object.freeze({
  * @param {{ home?: string, cwd?: string }} [options]
  * @returns {boolean}
  */
-export function bridgeAvailable(env = process.env, options = {}) {
+/** The resolved transport, the source that decided it, and any degradations. */
+export interface ResolvedTransport {
+  readonly transport: string;
+  readonly source: string;
+  readonly degradations: string[];
+}
+
+/** One leg kind's concrete dispatch reference. */
+export interface LegReference {
+  readonly kind: string;
+  readonly tier: string;
+  readonly model: string;
+  readonly thinking: string;
+  readonly source: string;
+}
+
+/** One leg's composed identity: the session name and metadata a dispatch carries. */
+export interface LegIdentity {
+  readonly leg: string | null;
+  readonly kind: string;
+  readonly tier: string;
+  readonly name: string;
+  readonly metadata: Record<string, unknown>;
+}
+
+/** The baton fields the pending-leg answer reads. */
+export interface BatonView {
+  readonly state?: string | null;
+  readonly phase?: string | null;
+  readonly nextLeg?: string | null;
+}
+
+/** One extension transport candidate and its probe. */
+export interface ExtensionCandidate {
+  readonly name: string;
+  readonly canDispatch?: () => boolean;
+}
+
+/** The transport resolution inputs. */
+export interface ResolveTransportInput {
+  readonly transport?: string | null;
+  readonly env?: Record<string, string | undefined>;
+  readonly extensions?: readonly ExtensionCandidate[];
+  readonly home?: string;
+  readonly cwd?: string;
+}
+
+export function bridgeAvailable(env: Record<string, string | undefined> = process.env, options: { home?: string; cwd?: string } = {}): boolean {
   if (!piWebPresent(env)) return false;
   const endpoint = sessiondEndpoint(env, options);
   // A TCP endpoint is not a file a probe can read: the marker is all a
@@ -138,7 +190,7 @@ export function bridgeAvailable(env = process.env, options = {}) {
  * @returns {{ transport: string, source: string, degradations: string[] }}
  * @throws {PassesError} when an explicit transport is unavailable
  */
-export function resolveTransport({ transport = null, env = process.env, extensions = [], home = "", cwd = process.cwd() } = {}) {
+export function resolveTransport({ transport = null, env = process.env, extensions = [], home = "", cwd = process.cwd() }: ResolveTransportInput = {}): ResolvedTransport {
   // The configured value is the schema package's own normalization: the closed
   // vocabulary is its owner, and an absent or unknown value reads `auto` there.
   const configured = normalizeRelayTransport(transport);
@@ -155,7 +207,7 @@ export function resolveTransport({ transport = null, env = process.env, extensio
     return { transport: "subagent", source: RELAY_TRANSPORT_SOURCE.explicit("subagent"), degradations: [] };
   }
 
-  const degradations = [];
+  const degradations: string[] = [];
   for (const extension of extensions) {
     try {
       if (extension?.canDispatch?.() === true) {
@@ -163,7 +215,7 @@ export function resolveTransport({ transport = null, env = process.env, extensio
       }
       degradations.push(`extension ${extension?.name ?? "<unnamed>"} answered no to its dispatch probe`);
     } catch (error) {
-      degradations.push(`extension ${extension?.name ?? "<unnamed>"} probe failed: ${error?.message ?? String(error)}`);
+      degradations.push(`extension ${extension?.name ?? "<unnamed>"} probe failed: ${(error as Error)?.message ?? String(error)}`);
     }
   }
   if (bridgeAvailable(env, { home, cwd })) {
@@ -179,7 +231,7 @@ export function resolveTransport({ transport = null, env = process.env, extensio
 }
 
 /** Clip to the session-name budget, by codepoint, never leaving a ragged edge. */
-function clipName(value) {
+function clipName(value: string): string {
   const characters = [...value];
   return characters.length <= RELAY_SESSION_NAME_BUDGET
     ? value
@@ -195,14 +247,15 @@ function clipName(value) {
  * @returns {Record<string, "cheap" | "strong"> | null}
  * @throws {PassesError} on a leg with no step, or a step with no tier
  */
-export function legTiersOf(catalog) {
-  const legs = catalog?.relay?.legs;
+export function legTiersOf(catalog: unknown): Record<string, string> | null {
+  const c = catalog as Record<string, any> | null | undefined;
+  const legs = c?.relay?.legs;
   if (legs === undefined || legs === null) return null;
-  const tiers = {};
+  const tiers: Record<string, string> = {};
   for (const kind of RELAY_LEG_KINDS) {
     const step = legs[kind]?.step;
     if (typeof step !== "string") throw new PassesError(`catalog: relay leg ${kind} names no step`);
-    const tier = catalog?.catalog?.[step]?.budget_tier;
+    const tier = c?.catalog?.[step]?.budget_tier;
     if (tier !== "cheap" && tier !== "strong") {
       throw new PassesError(`catalog: step ${step} has no budget_tier (expected cheap or strong)`);
     }
@@ -220,10 +273,10 @@ export function legTiersOf(catalog) {
  *   `batonOf` read
  * @returns {"execute" | "coherence-review" | null}
  */
-export function legKindOf(baton) {
+export function legKindOf(baton: BatonView | null | undefined): "execute" | "coherence-review" | null {
   const state = baton?.state ?? null;
   const phase = baton?.phase ?? null;
-  if (state === null || !PENDING_LEG_STATES.includes(state)) return null;
+  if (state === null || !(PENDING_LEG_STATES as readonly string[]).includes(state)) return null;
   if (phase === null) return null;
   return phase === "done" ? "coherence-review" : "execute";
 }
@@ -238,14 +291,19 @@ export function legKindOf(baton) {
  * @throws {PassesError} when the catalog maps no leg, or the tier's route holds
  *   no reference to dispatch with
  */
-export function legReferenceOf({ catalog, kind, globalText = null, projectText = null }) {
-  if (!RELAY_LEG_KINDS.includes(kind)) {
+export function legReferenceOf({
+  catalog,
+  kind,
+  globalText = null,
+  projectText = null,
+}: { catalog: unknown; kind: string; globalText?: string | null; projectText?: string | null }): LegReference {
+  if (!(RELAY_LEG_KINDS as readonly string[]).includes(kind)) {
     throw new PassesError(`leg kind must be one of ${RELAY_LEG_KINDS.join(", ")}, got ${JSON.stringify(kind)}`);
   }
   const tiers = legTiersOf(catalog);
   if (tiers === null) throw new PassesError(NO_CATALOG_MAPPING);
   const tier = tiers[kind];
-  return { kind, tier, ...resolveTierReference({ tier, globalText, projectText }) };
+  return { kind, tier, ...(resolveTierReference({ tier, globalText, projectText }) as Omit<LegReference, "kind" | "tier">) };
 }
 
 /**
@@ -257,7 +315,12 @@ export function legReferenceOf({ catalog, kind, globalText = null, projectText =
  * @returns {{ kind: string, tier: string, model: string, thinking: string, source: string } | null}
  * @throws {PassesError} when a leg is pending and its route yields no reference
  */
-export function pendingLegReference({ baton, catalog, globalText = null, projectText = null }) {
+export function pendingLegReference({
+  baton,
+  catalog,
+  globalText = null,
+  projectText = null,
+}: { baton: BatonView | null | undefined; catalog: unknown; globalText?: string | null; projectText?: string | null }): LegReference | null {
   const kind = legKindOf(baton);
   if (kind === null) return null;
   return legReferenceOf({ catalog, kind, globalText, projectText });
@@ -276,7 +339,21 @@ export function pendingLegReference({ baton, catalog, globalText = null, project
  * @returns {{ leg: string, kind: string, tier: string, name: string, metadata: object } | null}
  * @throws {PassesError} when a leg is pending and its route yields no reference
  */
-export function legIdentityOf({ baton, catalog, relayName, packetPath, globalText = null, projectText = null }) {
+export function legIdentityOf({
+  baton,
+  catalog,
+  relayName,
+  packetPath,
+  globalText = null,
+  projectText = null,
+}: {
+  baton: BatonView | null | undefined;
+  catalog: unknown;
+  relayName: string;
+  packetPath: string;
+  globalText?: string | null;
+  projectText?: string | null;
+}): LegIdentity | null {
   const reference = pendingLegReference({ baton, catalog, globalText, projectText });
   if (reference === null) return null;
   const leg = baton?.nextLeg ?? null;
@@ -305,11 +382,11 @@ export function legIdentityOf({ baton, catalog, relayName, packetPath, globalTex
  * Callers translate it into their own refusal vocabulary instead of importing
  * the chain's error class — one owner of how a failure reads, three consumers.
  */
-export function refusalOf(error) {
+export function refusalOf(error: unknown): string | null {
   return error instanceof PassesError ? error.message : null;
 }
 
 /** One reference as the block's fixed shape: `tier · model · thinking · source`. */
-export function referenceCells(reference) {
+export function referenceCells(reference: LegReference): string {
   return `tier ${reference.tier} · model ${reference.model} · thinking ${reference.thinking} · source ${reference.source}`;
 }

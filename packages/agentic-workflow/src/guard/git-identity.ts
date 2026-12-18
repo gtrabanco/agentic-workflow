@@ -1,5 +1,5 @@
 /**
- * git-identity.mjs — Layer 2's commit half: refuse a commit whose resolved author
+ * git-identity.ts — Layer 2's commit half: refuse a commit whose resolved author
  * or committer is not the project's approved identity (issue #514 S3; moved into
  * the crate by unit 554).
  *
@@ -45,14 +45,84 @@ import { BASE_CONFIG_STEM, normalizeGuard, parseJsonc, resolveConfigFileName } f
  *  the schema package's published const (owner: `vocabulary-residency@1`). */
 export { BASE_CONFIG_STEM };
 
-/** The base config file one directory carries: the first existing candidate in
- *  silent `json → jsonc → json5` order, or the create name (#740 S2). */
-export function baseConfigPath(dir) {
-  return path.join(dir, resolveConfigFileName(BASE_CONFIG_STEM, (fileName) => existsSync(path.join(dir, fileName))));
+/** The closed enforce vocabulary. */
+export type GitIdentityEnforce =
+  | "off"
+  | "commit"
+  | "push"
+  | "push-upstream"
+  | "commit-and-push"
+  | "commit-and-push-upstream";
+
+/** The guard disposition vocabulary. */
+export type GitIdentityAgentMode = "allow" | "deny" | "ask";
+
+/** What a signature means here. */
+export type GitIdentitySigning = "required" | "allowed" | "off";
+
+/** The approved facts: only the declared ones are judged. */
+export interface GitIdentityApproved {
+  name?: string;
+  email?: string;
+  fullName?: string;
+  format?: "openpgp" | "ssh";
+  signingKey?: string;
+  /** The per-machine keys: a resolved key matching any of these is approved. */
+  signingKeys?: string[];
+  /** What a signature means here: required, allowed (default), or off (sign-off). */
+  signing?: GitIdentitySigning;
 }
 
-/** The enforce vocabulary, in the order the refusal lists it. */
-export const ENFORCE_VALUES = Object.freeze([
+/** The agent-side guard's defaults, whose "absent" this module owns. */
+export interface GitIdentityAgentGuard {
+  mode: GitIdentityAgentMode;
+  allow: string[];
+}
+
+/** The normalized `gitIdentity` section. */
+export interface GitIdentityConfig {
+  enforce: GitIdentityEnforce;
+  approved: GitIdentityApproved;
+  agentGuard: GitIdentityAgentGuard;
+}
+
+/** Where each resolved profile truth came from. */
+export interface IdentitySources {
+  global: string;
+  project: string;
+  profile: "global" | "project" | "none";
+}
+
+/** The resolved profile and its provenance. */
+export interface ResolvedIdentityProfile {
+  enforce: string;
+  enforceDeclared: boolean;
+  approved: GitIdentityApproved;
+  named: boolean;
+  present: boolean;
+  sources: IdentitySources;
+}
+
+/** The verdict a commit check returns: pass, or a refusal code and its lines. */
+export interface IdentityResolution {
+  ok: boolean;
+  code?: string;
+  lines?: string[];
+}
+
+/** An identity fact pair, as git reports it. */
+export interface IdentityFacts {
+  name?: string;
+  email?: string;
+}
+
+/** One commit-side violation row. */
+export interface IdentityViolation {
+  role: "author" | "committer";
+  actual: IdentityFacts;
+}
+
+export const ENFORCE_VALUES: readonly GitIdentityEnforce[] = Object.freeze([
   "off",
   "commit",
   "push",
@@ -61,25 +131,15 @@ export const ENFORCE_VALUES = Object.freeze([
   "commit-and-push-upstream",
 ]);
 
-/** The values whose **commit** half this module answers. */
-export const COMMIT_ENFORCING = Object.freeze(["commit", "commit-and-push", "commit-and-push-upstream"]);
+export const COMMIT_ENFORCING: readonly GitIdentityEnforce[] = Object.freeze(["commit", "commit-and-push", "commit-and-push-upstream"]);
 
-/** The values whose **push** half the push-range check answers. */
-export const PUSH_ENFORCING = Object.freeze(["push", "push-upstream", "commit-and-push", "commit-and-push-upstream"]);
+export const PUSH_ENFORCING: readonly GitIdentityEnforce[] = Object.freeze(["push", "push-upstream", "commit-and-push", "commit-and-push-upstream"]);
 
-/** What a signature means here. `allowed` is the default and stays behaviour-neutral. */
-export const SIGNING_POLICIES = Object.freeze(["required", "allowed", "off"]);
+export const SIGNING_POLICIES: readonly GitIdentitySigning[] = Object.freeze(["required", "allowed", "off"]);
 
-/** The two scopes' answers for the agent-side guard, whose defaults ship here so
- *  the pi extension and this module cannot disagree about "absent". */
-export const DEFAULT_AGENT_MODE = "ask";
+export const DEFAULT_AGENT_MODE: GitIdentityAgentMode = "ask";
 
-/**
- * The repair block every identity failure prints. These are the *correct* forms:
- * the 2026-11-03 repair ran `git config user.name --unset`, whose inverted argument
- * order sets the literal value "--unset" instead of unsetting anything.
- */
-export const REPAIR_LINES = Object.freeze([
+export const REPAIR_LINES: readonly string[] = Object.freeze([
   "repair (never automatic):",
   "  git config --show-origin --get-all user.name",
   "  git config --show-origin --get-all user.email",
@@ -88,8 +148,14 @@ export const REPAIR_LINES = Object.freeze([
   "  git var GIT_COMMITTER_IDENT",
 ]);
 
+/** The base config file one directory carries: the first existing candidate in
+ *  silent `json → jsonc → json5` order, or the create name (#740 S2). */
+export function baseConfigPath(dir: string): string {
+  return path.join(dir, resolveConfigFileName(BASE_CONFIG_STEM, (fileName: string) => existsSync(path.join(dir, fileName))));
+}
+
 /** `$PI_CODING_AGENT_DIR`, else `~/.pi/agent` — the global scope's directory. */
-export function globalAgentDir(env = process.env) {
+export function globalAgentDir(env: NodeJS.ProcessEnv = process.env): string {
   const configured = env.PI_CODING_AGENT_DIR;
   if (typeof configured === "string" && configured !== "") return configured;
   return path.join(env.HOME && env.HOME !== "" ? env.HOME : os.homedir(), ".pi", "agent");
@@ -105,23 +171,23 @@ export function globalAgentDir(env = process.env) {
  * schema package's `normalizeGuard` so a typo can never silently allow the guard.
  * `agentGuard.mode` was the pre-#626 spelling; it is retired and inert.
  */
-export function normalizeGitIdentity(value, guardValue) {
-  const section = typeof value === "object" && value !== null ? value : {};
-  const agentGuard = typeof section.agentGuard === "object" && section.agentGuard !== null ? section.agentGuard : {};
-  const approved = typeof section.approved === "object" && section.approved !== null ? section.approved : {};
+export function normalizeGitIdentity(value: unknown, guardValue?: unknown): GitIdentityConfig {
+  const section = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+  const agentGuard = (typeof section.agentGuard === "object" && section.agentGuard !== null ? section.agentGuard : {}) as Record<string, unknown>;
+  const approved = (typeof section.approved === "object" && section.approved !== null ? section.approved : {}) as GitIdentityApproved;
   return {
-    enforce: ENFORCE_VALUES.includes(section.enforce) ? section.enforce : "off",
+    enforce: ENFORCE_VALUES.includes(section.enforce as GitIdentityEnforce) ? (section.enforce as GitIdentityEnforce) : "off",
     approved,
     agentGuard: {
       mode: normalizeGuard(guardValue).gitIdentity,
-      allow: Array.isArray(agentGuard.allow) ? agentGuard.allow.filter((entry) => typeof entry === "string") : [],
+      allow: Array.isArray(agentGuard.allow) ? (agentGuard.allow as unknown[]).filter((entry): entry is string => typeof entry === "string") : [],
     },
   };
 }
 
 /** One guard's resolved disposition (`allow`/`deny`/`ask`), for a carrier that
  *  reads the section on its own — the receipt and tool-choice guards. */
-export function guardDisposition(guardValue, name) {
+export function guardDisposition(guardValue: unknown, name: "gitIdentity" | "toolChoice" | "receipt"): GitIdentityAgentMode {
   return normalizeGuard(guardValue)[name];
 }
 
@@ -132,12 +198,18 @@ export function guardDisposition(guardValue, name) {
  * exists to close. It lives here, beside `guardDisposition`, so the pi guard and
  * every other carrier answer from one rule instead of each reading `mode`.
  */
-export function deniesAllWrites(mode) {
+export function deniesAllWrites(mode: GitIdentityAgentMode): boolean {
   return mode === "deny";
 }
 
-function readConfigFile(file) {
-  let text;
+/** A parsed config file: whether it existed and what it held. */
+interface ConfigFileRead {
+  present: boolean;
+  value: unknown;
+}
+
+function readConfigFile(file: string): ConfigFileRead {
+  let text: string;
   try {
     text = readFileSync(file, "utf8");
   } catch {
@@ -145,7 +217,7 @@ function readConfigFile(file) {
   }
   const parsed = parseJsonc(text);
   if (!parsed.ok) {
-    const failure = new Error(`${file}: ${parsed.error.message}`);
+    const failure = new Error(`${file}: ${parsed.error.message}`) as Error & { code?: string };
     failure.code = "config-unparseable";
     throw failure;
   }
@@ -159,17 +231,19 @@ function readConfigFile(file) {
  * profile lives; `present` says whether any config file exists at all (a project
  * with none is inert, not refused).
  */
-export function resolveIdentityProfile({ root, env = process.env } = {}) {
+export function resolveIdentityProfile({ root, env = process.env }: { root?: string; env?: NodeJS.ProcessEnv } = {}): ResolvedIdentityProfile {
   const globalFile = baseConfigPath(globalAgentDir(env));
   const projectFile = baseConfigPath(path.join(root ?? process.cwd(), ".pi"));
   const globalConfig = readConfigFile(globalFile);
   const projectConfig = readConfigFile(projectFile);
-  const globalSection = typeof globalConfig.value?.gitIdentity === "object" && globalConfig.value.gitIdentity !== null ? globalConfig.value.gitIdentity : {};
-  const projectSection = typeof projectConfig.value?.gitIdentity === "object" && projectConfig.value.gitIdentity !== null ? projectConfig.value.gitIdentity : {};
-  const globalApproved = typeof globalSection.approved === "object" && globalSection.approved !== null ? globalSection.approved : {};
-  const projectApproved = typeof projectSection.approved === "object" && projectSection.approved !== null ? projectSection.approved : {};
-  const approved = { ...globalApproved, ...projectApproved };
-  const declared = projectSection.enforce ?? globalSection.enforce;
+  const globalValue = globalConfig.value as Record<string, unknown> | null;
+  const projectValue = projectConfig.value as Record<string, unknown> | null;
+  const globalSection = (typeof globalValue?.gitIdentity === "object" && globalValue.gitIdentity !== null ? globalValue.gitIdentity : {}) as Record<string, unknown>;
+  const projectSection = (typeof projectValue?.gitIdentity === "object" && projectValue.gitIdentity !== null ? projectValue.gitIdentity : {}) as Record<string, unknown>;
+  const globalApproved = (typeof globalSection.approved === "object" && globalSection.approved !== null ? globalSection.approved : {}) as GitIdentityApproved;
+  const projectApproved = (typeof projectSection.approved === "object" && projectSection.approved !== null ? projectSection.approved : {}) as GitIdentityApproved;
+  const approved: GitIdentityApproved = { ...globalApproved, ...projectApproved };
+  const declared = (projectSection.enforce ?? globalSection.enforce) as string | undefined;
   const named = Object.values(approved).some(
     (value) => typeof value === "string" && value !== "" && value !== undefined,
   );
@@ -188,27 +262,30 @@ export function resolveIdentityProfile({ root, env = process.env } = {}) {
 }
 
 /** The `name <email>` a refusal prints for the approved profile. */
-export function describeApproved(approved = {}) {
+export function describeApproved(approved: GitIdentityApproved = {}): string {
   const name = typeof approved.name === "string" && approved.name !== "" ? approved.name : "<any name>";
   const email = typeof approved.email === "string" && approved.email !== "" ? `<${approved.email}>` : "<any email>";
   return `${name} ${email}`;
 }
 
-function matches(value, expected) {
+function matches(value: unknown, expected: string | undefined): boolean {
   if (typeof expected !== "string" || expected === "") return true;
   return String(value ?? "").toLowerCase() === expected.toLowerCase();
 }
 
 /** Whether one resolved identity carries the approved facts — only the declared
  *  ones are judged, so a profile that names a name and no email is legal. */
-export function identityMatches(ident, approved = {}) {
+export function identityMatches(ident: IdentityFacts | undefined, approved: GitIdentityApproved = {}): boolean {
   return matches(ident?.name, approved.name) && matches(ident?.email, approved.email);
 }
 
 /** Which identity facts of one commit fall outside the approved profile. */
-export function commitViolations(commit, approved = {}) {
-  const violations = [];
-  for (const role of ["author", "committer"]) {
+export function commitViolations(
+  commit: { author?: IdentityFacts; committer?: IdentityFacts },
+  approved: GitIdentityApproved = {},
+): IdentityViolation[] {
+  const violations: IdentityViolation[] = [];
+  for (const role of ["author", "committer"] as const) {
     const actual = commit[role] ?? {};
     if (!identityMatches(actual, approved)) violations.push({ role, actual });
   }
@@ -216,18 +293,18 @@ export function commitViolations(commit, approved = {}) {
 }
 
 /** `  <role>: <name> <<email>>` — the line a refusal prints for an offender. */
-export function describeViolation(violation) {
+export function describeViolation(violation: IdentityViolation): string {
   return `  ${violation.role}: ${violation.actual.name ?? ""} <${violation.actual.email ?? ""}>`;
 }
 
-function query(argv, { cwd, env = process.env } = {}) {
+function query(argv: string[], { cwd, env = process.env }: { cwd?: string; env?: NodeJS.ProcessEnv } = {}): string | null {
   const result = spawnSync(argv[0], argv.slice(1), { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result.status !== 0 || result.error !== undefined) return null;
   return (result.stdout ?? "").replace(/\r?\n$/u, "");
 }
 
 /** Parse `git var`'s ident line: `Name <email> <epoch> <tz>`. */
-export function parseIdent(line) {
+export function parseIdent(line: string): { name: string; email: string } {
   const text = String(line ?? "").trim();
   const open = text.indexOf(" <");
   const close = text.indexOf(">", open === -1 ? 0 : open);
@@ -236,11 +313,11 @@ export function parseIdent(line) {
 }
 
 /** The answer a refusal returns: the message lines and no exit code. */
-function refusal(code, lines) {
+function refusal(code: string, lines: string[]): IdentityResolution {
   return { ok: false, code, lines };
 }
 
-const INERT = { ok: true };
+const INERT: IdentityResolution = { ok: true };
 
 /**
  * The commit half's decision.
@@ -252,24 +329,24 @@ const INERT = { ok: true };
  * policy is judged last because a valid identity with an unreachable key is still
  * a commit the operator cannot reproduce.
  */
-export function evaluateCommitIdentity({ root = process.cwd(), env = process.env } = {}) {
-  let profile;
+export function evaluateCommitIdentity({ root = process.cwd(), env = process.env }: { root?: string; env?: NodeJS.ProcessEnv } = {}): IdentityResolution {
+  let profile: ResolvedIdentityProfile;
   try {
     profile = resolveIdentityProfile({ root, env });
   } catch (error) {
     return refusal("unparseable-profile", [
-      `${error.message} is not valid JSON/JSONC; the approved identity cannot be read, so the commit is refused`,
+      `${(error as Error).message} is not valid JSON/JSONC; the approved identity cannot be read, so the commit is refused`,
     ]);
   }
   // No profile anywhere: the hook is inert, so installing the scaffold never blocks
   // a project that never configured identity.
   if (!profile.present) return INERT;
-  if (!ENFORCE_VALUES.includes(profile.enforce)) {
+  if (!(ENFORCE_VALUES as readonly string[]).includes(profile.enforce)) {
     return refusal("invalid-enforce", [
       `gitIdentity.enforce is "${profile.enforce}", which is not ${listSentence(ENFORCE_VALUES)}`,
     ]);
   }
-  if (!COMMIT_ENFORCING.includes(profile.enforce)) return INERT;
+  if (!(COMMIT_ENFORCING as readonly string[]).includes(profile.enforce)) return INERT;
 
   const approved = profile.approved;
   if (!profile.named) {
@@ -283,7 +360,7 @@ export function evaluateCommitIdentity({ root = process.cwd(), env = process.env
   for (const [role, variable] of [
     ["author", "GIT_AUTHOR_IDENT"],
     ["committer", "GIT_COMMITTER_IDENT"],
-  ]) {
+  ] as const) {
     const line = query(["git", "var", variable], { cwd: root, env });
     if (line === null) {
       return refusal(`git-var-${role}`, [
@@ -302,8 +379,8 @@ export function evaluateCommitIdentity({ root = process.cwd(), env = process.env
   }
 
   // The signing policy: `required`, `allowed` (the default) or `off`.
-  const signing = approved.signing ?? "allowed";
-  if (!SIGNING_POLICIES.includes(signing)) {
+  const signing = (approved.signing ?? "allowed") as string;
+  if (!(SIGNING_POLICIES as readonly string[]).includes(signing)) {
     return refusal("invalid-signing", [
       `gitIdentity.approved.signing is "${signing}", which is not required, allowed or off`,
     ]);
@@ -393,8 +470,8 @@ export function evaluateCommitIdentity({ root = process.cwd(), env = process.env
   }
 
   // One key or many (one per machine): the resolved key must match any declared.
-  const declaredKeys = [
-    ...(Array.isArray(approved.signingKeys) ? approved.signingKeys.filter((entry) => typeof entry === "string") : []),
+  const declaredKeys: string[] = [
+    ...(Array.isArray(approved.signingKeys) ? (approved.signingKeys as unknown[]).filter((entry): entry is string => typeof entry === "string") : []),
     ...(typeof approved.signingKey === "string" && approved.signingKey !== "" ? [approved.signingKey] : []),
   ];
   if (declaredKeys.length > 0) {
@@ -410,12 +487,12 @@ export function evaluateCommitIdentity({ root = process.cwd(), env = process.env
   return INERT;
 }
 
-function listSentence(values) {
+function listSentence(values: readonly string[]): string {
   if (values.length <= 1) return values.join("");
   return `${values.slice(0, -1).join(", ")} or ${values[values.length - 1]}`;
 }
 
-function isFile(target) {
+function isFile(target: string): boolean {
   try {
     return statSync(target).isFile();
   } catch {
@@ -428,8 +505,18 @@ const USAGE =
   "  --root <dir>  the checkout to judge (default: the git working-tree top, else cwd)\n" +
   "  --help        print this usage and exit 0\n";
 
+/** The runtime seams a caller may inject (the suite swaps env/stdout/stderr). */
+export interface GitIdentityMainOptions {
+  readonly env?: NodeJS.ProcessEnv;
+  readonly stderr?: (text: string) => void;
+  readonly stdout?: (text: string) => void;
+}
+
 /** `main(argv)` — the pre-commit hook's face. Prints the refusal on stderr. */
-export function main(argv, { env = process.env, stderr = (text) => process.stderr.write(text), stdout = (text) => process.stdout.write(text) } = {}) {
+export function main(
+  argv: readonly string[],
+  { env = process.env, stderr = (text: string) => process.stderr.write(text), stdout = (text: string) => process.stdout.write(text) }: GitIdentityMainOptions = {},
+): number {
   let root = "";
   const rest = [...argv];
   while (rest.length > 0) {
@@ -461,7 +548,7 @@ export function main(argv, { env = process.env, stderr = (text) => process.stder
   if (verdict.ok) return 0;
   // The first line carries the prefix; the detail lines and the repair block print
   // as the operator's own commands, exactly as the shipped hook printed them.
-  verdict.lines.forEach((line, index) => {
+  (verdict.lines ?? []).forEach((line, index) => {
     stderr(index === 0 ? `agentic-workflow git identity: ${line}\n` : `${line}\n`);
   });
   return 1;

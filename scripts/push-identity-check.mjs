@@ -74,7 +74,7 @@ import {
   commitViolations,
   describeApproved,
   resolveIdentityProfile,
-} from "../packages/agentic-workflow/src/guard/git-identity.mjs";
+} from "../packages/agentic-workflow/src/guard/git-identity.ts";
 
 const DEFAULT_ROOT = process.cwd();
 /** The two repair facts every failure prints: diagnose the origin, then fix it. */

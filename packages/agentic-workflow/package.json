@@ -59,8 +59,8 @@
     },
     "./guard/git-identity": {
       "types": "./src/guard/git-identity.d.mts",
-      "import": "./src/guard/git-identity.mjs",
-      "require": "./src/guard/git-identity.mjs"
+      "import": "./src/guard/git-identity.ts",
+      "require": "./src/guard/git-identity.ts"
     },
     "./journal/fragment": {
       "types": "./src/journal/fragment.d.mts",
@@ -85,13 +85,13 @@
     "./package.json": "./package.json",
     "./relay/dispatch": {
       "types": "./src/relay/dispatch.d.mts",
-      "import": "./src/relay/dispatch.mjs",
-      "require": "./src/relay/dispatch.mjs"
+      "import": "./src/relay/dispatch.ts",
+      "require": "./src/relay/dispatch.ts"
     },
     "./relay/complete": {
       "types": "./src/relay/complete.d.mts",
-      "import": "./src/relay/complete.mjs",
-      "require": "./src/relay/complete.mjs"
+      "import": "./src/relay/complete.ts",
+      "require": "./src/relay/complete.ts"
     },
     "./runner/catalog.json": "./src/runner/catalog.json",
     "./runner/extensions": {

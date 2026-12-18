@@ -19,8 +19,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { detectHost, ResourcesError, RESOURCES_DETECT_CONTRACT_ID } from "../src/resources/detect.mjs";
-import { admitTrial, ADMIT_CONTRACT_ID } from "../src/resources/admit.mjs";
+import { detectHost, ResourcesError, RESOURCES_DETECT_CONTRACT_ID } from "../src/resources/detect.ts";
+import { admitTrial, ADMIT_CONTRACT_ID } from "../src/resources/admit.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 
@@ -271,7 +271,7 @@ test("CLI: --record-dir records the trial receipt (the anti-retry store)", () =>
 // ── S11 edge 2 — the runtime observation half (check-in with data, never a
 //    silent kill; the S6 layer-A systemd trial envelope) ────────────────────
 
-import { checkTrial, boundLine, parseDuration, CheckError } from "../src/resources/check.mjs";
+import { checkTrial, boundLine, parseDuration, CheckError } from "../src/resources/check.ts";
 
 test("admit accepts a machine expected_seconds and stamps recordedAt", () => {
   const dir = mkdtempSync(join(tmpdir(), "aw-check-"));

@@ -30,7 +30,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { RELAY_MODES } from "../src/relay/Packet.mjs";
+import { RELAY_MODES } from "../src/relay/Packet.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -728,7 +728,7 @@ test("closeout CO12: relay-closeout@1 is published on the relay contract and its
   for (const field of ["receipt", "next", "precondition"]) {
     assert.ok(rows.some((row) => row.startsWith(`${field} |`)), `the block orders the \`${field}\` field`);
   }
-  const { closeoutNext } = await import("../src/relay/Packet.mjs");
+  const { closeoutNext } = await import("../src/relay/Packet.ts");
   assert.equal(closeoutNext({ slug: UNIT, receipt: "absent", pr: null }), `→ Next: /review-change ${UNIT}`);
   assert.equal(closeoutNext({ slug: UNIT, receipt: "current", pr: "https://github.com/o/r/pull/335" }), "→ Next: /audit-pr https://github.com/o/r/pull/335");
 });
@@ -747,7 +747,7 @@ const MODE_COUNT_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, s
 test("closeout CO13: every cardinal mode-count mention matches RELAY_MODES (external verify B1-B3)", () => {
   const surfaces = [
     "skills/unit-lane/references/RELAY.md",
-    "packages/agentic-workflow/src/relay/Packet.mjs",
+    "packages/agentic-workflow/src/relay/Packet.ts",
     "packages/agentic-workflow/src/promise-coherence/index.mjs",
   ];
   let seen = 0;
@@ -783,7 +783,7 @@ test("closeout CO14: a current receipt that records no PR url is not routable to
  * it happens with the existing fault vocabulary.
  */
 test("check CO15: the Complete transition gate runs the packet check over the proposed baton (issue #1016)", async () => {
-  const { completeTransitionFaults } = await import("../src/relay/complete.mjs");
+  const { completeTransitionFaults } = await import("../src/relay/complete.ts");
   const root = tree();
   const batonPath = path.join(root, PACKET, "status.md");
   const active = fs.readFileSync(batonPath, "utf8");

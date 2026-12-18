@@ -57,7 +57,7 @@ const identityOf = (overrides = {}) =>
   });
 
 const { legIdentityOf, RELAY_IDENTITY_NAMESPACE, RELAY_SESSION_NAME_BUDGET } = await import(
-  "../src/relay/dispatch.mjs"
+  "../src/relay/dispatch.ts"
 );
 
 /* ------------------------------------------------------------ name shape */

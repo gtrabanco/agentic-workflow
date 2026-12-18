@@ -947,7 +947,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
       // ── git-identity-check — Layer 2's commit half (issue #514, unit 554) ─
       case "git-identity-check": {
-        const { main } = await import("../src/guard/git-identity.mjs");
+        const { main } = await import("../src/guard/git-identity.ts");
         process.exit(main(restArgs));
         break;
       }
@@ -961,7 +961,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
       // ── guard-command — the platform adapters' one decision (unit 554) ──
       case "guard-command": {
-        const { main } = await import("../src/guard/command.mjs");
+        const { main } = await import("../src/guard/command.ts");
         process.exit(main(restArgs));
         break;
       }
@@ -971,7 +971,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { fileURLToPath } = await import("node:url");
         const { readFileSync } = await import("node:fs");
         const { join, resolve } = await import("node:path");
-        const { RelayUsageError, parseRelayArgs, runRelayMode } = await import("../src/relay/Packet.mjs");
+        const { RelayUsageError, parseRelayArgs, runRelayMode } = await import("../src/relay/Packet.ts");
         // The workspace and the two manifests are re-pointable, because a packet
         // validator has to run over a throwaway copy instead of the tracked tree
         // (the retired `scripts/` forwarder's documented escape hatch, moved here
@@ -1179,9 +1179,9 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
       // ── resources — the trial-envelope + admission + observation layer (issue #260) ──
       case "resources": {
-        const { detectHost, ResourcesError } = await import("../src/resources/detect.mjs");
-        const { admitTrial } = await import("../src/resources/admit.mjs");
-        const { checkTrial, boundLine, parseDuration, CheckError, readPidLive } = await import("../src/resources/check.mjs");
+        const { detectHost, ResourcesError } = await import("../src/resources/detect.ts");
+        const { admitTrial } = await import("../src/resources/admit.ts");
+        const { checkTrial, boundLine, parseDuration, CheckError, readPidLive } = await import("../src/resources/check.ts");
         const sub = restArgs[0];
         if (sub !== "detect" && sub !== "admit" && sub !== "check" && sub !== "bound") {
           sensorRefuse("RESOURCES", `unknown subcommand "${sub ?? ""}" (usage: resources detect [caps…] | resources admit --task <id> --expect <json> [--record-dir <dir>] | resources check --task <id> --record-dir <dir> [--elapsed <n>s|m|h] [--pid <n> [--prev-cpu <s>]] | resources bound --task <id> --cmd "<command>" [caps…])`);

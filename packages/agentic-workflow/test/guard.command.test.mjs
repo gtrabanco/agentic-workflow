@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { decideCommand, main, readAllowlist } from "../src/guard/command.mjs";
+import { decideCommand, main, readAllowlist } from "../src/guard/command.ts";
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), "aw-guard-suite-"));
 test.after(() => rmSync(scratch, { recursive: true, force: true }));

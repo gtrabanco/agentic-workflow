@@ -1,5 +1,5 @@
 /**
- * check.mjs — the runtime observation half of the progress-led guards
+ * check.ts — the runtime observation half of the progress-led guards
  * (issue #260 S6, delivered by the S11 edge amendment).
  *
  * Two deterministic tools the orchestrator runs around a spawned trial:
@@ -29,41 +29,87 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
+import type { HostEnvelope } from "./detect.ts";
+
 export const CHECK_CONTRACT_ID = "resources-check@1";
 
 /** A refused check (the caller's error: an unknown trial, a bad duration). */
 export class CheckError extends Error {
-  constructor(message) {
+  constructor(message: string) {
     super(message);
     this.name = "CheckError";
   }
 }
 
+/** The recorded trial receipt a check reads back. */
+export interface TrialReceipt {
+  readonly task?: string;
+  readonly verdict?: string;
+  readonly recordedAt?: string | null;
+  readonly peak?: unknown;
+  readonly expect?: { readonly expected_seconds?: unknown; readonly expected_duration?: unknown };
+  readonly [key: string]: unknown;
+}
+
+/** A live pid reading the check-in appends when given. */
+export interface PidReading {
+  readonly state?: string;
+  readonly cpuSeconds?: number | null;
+  readonly prevCpuSeconds?: number | null;
+}
+
+/** The check-in verdict's fields. */
+export interface CheckVerdict {
+  readonly contract: string;
+  readonly task: string;
+  readonly verdict: "unknown-trial" | "bound-killed" | "unmeasurable" | "within-estimate" | "over-estimate";
+  readonly message: string;
+  readonly receipt: TrialReceipt | null;
+  readonly recordDir: string;
+}
+
+/** The check-in inputs. */
+export interface CheckInput {
+  readonly task: unknown;
+  readonly recordDir: unknown;
+  readonly elapsedSeconds?: number | null;
+  readonly now?: number | null;
+  readonly pid?: PidReading | null;
+  readonly allowUnknownForPid?: boolean;
+}
+
+/** The live reading `readPidLive` answers. */
+export interface LivePidReading {
+  readonly state: string | undefined;
+  readonly cpuSeconds: number | null;
+  readonly prevCpuSeconds: number | null;
+}
+
 /** Parse a machine duration — "90s", "47m", "2h", "1500ms". Prose ("about 5
  * minutes") is deliberately refused: the check compares numbers, the prose
  * expectation travels in the message. */
-export function parseDuration(text) {
-  const m = typeof text === "string" && text.match(/^(\d+(?:\.\d+)?)(ms|s|m|h)$/u);
+export function parseDuration(text: unknown): number {
+  const m = typeof text === "string" ? text.match(/^(\d+(?:\.\d+)?)(ms|s|m|h)$/u) : null;
   if (!m) throw new CheckError(`expected a machine duration ("<n>ms|s|m|h"), got ${JSON.stringify(text)}`);
   const n = Number(m[1]);
   return m[2] === "ms" ? n / 1000 : m[2] === "s" ? n : m[2] === "m" ? n * 60 : n * 3600;
 }
 
-function formatSeconds(s) {
+function formatSeconds(s: number): string {
   if (s >= 3600 && s % 3600 === 0) return `${s / 3600}h`;
   if (s >= 60 && s % 60 === 0) return `${s / 60}m`;
   return `${s}s`;
 }
 
-function readReceipt(recordDir, task) {
+function readReceipt(recordDir: string, task: string): TrialReceipt | null {
   const receiptsDir = join(recordDir, "receipts");
   if (!existsSync(receiptsDir)) return null;
-  let found = null;
+  let found: TrialReceipt | null = null;
   for (const name of readdirSync(receiptsDir)) {
     if (!name.endsWith(".json")) continue;
     try {
-      const rec = JSON.parse(readFileSync(join(receiptsDir, name), "utf8"));
-      if (rec.task === task && (!found || (rec.recordedAt ?? "") > (found.recordedAt ?? ""))) found = rec;
+      const rec = JSON.parse(readFileSync(join(receiptsDir, name), "utf8")) as TrialReceipt;
+      if (rec.task === task && (!found || String(rec.recordedAt ?? "") > String(found.recordedAt ?? ""))) found = rec;
     } catch {
       // an unreadable receipt is not evidence; skip it
     }
@@ -71,19 +117,20 @@ function readReceipt(recordDir, task) {
   return found;
 }
 
-function describePid(pid) {
+function describePid(pid: PidReading | null): string {
   if (!pid) return "";
   if (typeof pid.state !== "string" || typeof pid.cpuSeconds !== "number") {
     throw new CheckError("pid readings must carry state and cpuSeconds");
   }
   const prev = typeof pid.prevCpuSeconds === "number" ? pid.prevCpuSeconds : null;
-  const moving = prev === null ? null : pid.cpuSeconds > prev;
-  const reading =
-    moving === null
-      ? `cpu ${pid.cpuSeconds.toFixed(1)}s cumulative (no previous reading to compare)`
-      : moving
-        ? `cpu advancing (${pid.cpuSeconds.toFixed(1)}s cumulative, was ${prev.toFixed(1)}s)`
-        : `cpu stalled (${pid.cpuSeconds.toFixed(1)}s cumulative, unchanged from ${prev.toFixed(1)}s)`;
+  let reading: string;
+  if (prev === null) {
+    reading = `cpu ${pid.cpuSeconds.toFixed(1)}s cumulative (no previous reading to compare)`;
+  } else if (pid.cpuSeconds > prev) {
+    reading = `cpu advancing (${pid.cpuSeconds.toFixed(1)}s cumulative, was ${prev.toFixed(1)}s)`;
+  } else {
+    reading = `cpu stalled (${pid.cpuSeconds.toFixed(1)}s cumulative, unchanged from ${prev.toFixed(1)}s)`;
+  }
   return ` process state ${pid.state}; ${reading}.`;
 }
 
@@ -94,7 +141,14 @@ function describePid(pid) {
  * verdict returns exit-0 information — the orchestrator decides, the check
  * never kills. Returns `{ contract, task, verdict, message, receipt, recordDir }`.
  */
-export function checkTrial({ task, recordDir, elapsedSeconds = null, now = null, pid = null, allowUnknownForPid = false }) {
+export function checkTrial({
+  task,
+  recordDir,
+  elapsedSeconds = null,
+  now = null,
+  pid = null,
+  allowUnknownForPid = false,
+}: CheckInput): CheckVerdict {
   if (typeof task !== "string" || task.trim() === "") throw new CheckError("task id is required");
   if (typeof recordDir !== "string" || recordDir === "") throw new CheckError("recordDir is required");
 
@@ -120,7 +174,7 @@ export function checkTrial({ task, recordDir, elapsedSeconds = null, now = null,
     };
   }
 
-  let elapsed = elapsedSeconds;
+  let elapsed: number | null = elapsedSeconds;
   if (elapsed === null) {
     if (!receipt.recordedAt) throw new CheckError(`the receipt for "${task}" carries no recordedAt and no --elapsed was given`);
     const base = now ?? Date.now();
@@ -129,7 +183,7 @@ export function checkTrial({ task, recordDir, elapsedSeconds = null, now = null,
   if (!Number.isFinite(elapsed) || elapsed < 0) throw new CheckError(`elapsed must be a non-negative number of seconds`);
 
   const expected = receipt.expect?.expected_seconds;
-  if (!Number.isFinite(expected)) {
+  if (typeof expected !== "number" || !Number.isFinite(expected)) {
     return {
       contract: CHECK_CONTRACT_ID,
       task,
@@ -165,8 +219,8 @@ export function checkTrial({ task, recordDir, elapsedSeconds = null, now = null,
  * from /proc/<pid>/stat (utime+stime in clock ticks; 100 ticks/s is the
  * common CLK_TCK — the cumulative comparison, not the absolute, is what the
  * check-in reports, and a same-host comparison is exact under any tick rate). */
-export function readPidLive(pid) {
-  let stat;
+export function readPidLive(pid: number | string): LivePidReading {
+  let stat: string;
   try {
     stat = readFileSync(`/proc/${pid}/stat`, "utf8");
   } catch {
@@ -182,6 +236,13 @@ export function readPidLive(pid) {
 
 const MB = 1024 ** 2;
 
+/** The trial-envelope inputs `boundLine` reads. */
+export interface BoundLineInput {
+  readonly task: unknown;
+  readonly envelope: Pick<HostEnvelope, "memory" | "threads"> | null | undefined;
+  readonly command: unknown;
+}
+
 /**
  * boundLine({ task, envelope, command }) — the S6 layer-A lines for one
  * trial, derived from the detectHost envelope: soft MemoryHigh (90% of the
@@ -189,7 +250,7 @@ const MB = 1024 ** 2;
  * "does not fit" cheaply), CPUQuota (the thread envelope), plus the
  * `systemctl show` receipt read. Deterministic for the same inputs.
  */
-export function boundLine({ task, envelope, command }) {
+export function boundLine({ task, envelope, command }: BoundLineInput): string {
   if (typeof task !== "string" || task.trim() === "") throw new CheckError("task id is required");
   if (!envelope?.memory?.effectiveLimitBytes) throw new CheckError("envelope must be a detectHost() result");
   if (typeof command !== "string" || command.trim() === "") throw new CheckError("command is required");

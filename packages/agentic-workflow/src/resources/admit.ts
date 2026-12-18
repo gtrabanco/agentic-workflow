@@ -1,5 +1,5 @@
 /**
- * admit.mjs — the bounded, observable trial check (issue #260 S6, the
+ * admit.ts — the bounded, observable trial check (issue #260 S6, the
  * 2026-10-27 progress-led refinement).
  *
  * What makes an execution problematic is not duration or consumption — it is
@@ -20,7 +20,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { parseCap, ResourcesError } from "./detect.mjs";
+import { parseCap, ResourcesError } from "./detect.ts";
+import type { HostEnvelope } from "./detect.ts";
 
 export const ADMIT_CONTRACT_ID = "resources-admit@1";
 
@@ -28,11 +29,70 @@ const KB = 1024;
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
-const UNIT_BYTES = { GB, MB, KB };
+const UNIT_BYTES: Record<string, number> = { GB, MB, KB };
 
-const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+/** A parsed memory requirement: the bytes it wants and the text it came from. */
+interface MemoryRequirement {
+  readonly bytes: number;
+  readonly text: string;
+}
 
-function parseMemoryRequirement(text) {
+/** The brief's expectations (the operator-typed document). */
+export interface TrialExpectation {
+  readonly expected_duration?: unknown;
+  readonly expected_seconds?: unknown;
+  readonly requirements?: Record<string, unknown>;
+}
+
+/** A prior receipt as it is read back from the record dir. */
+interface PriorReceipt {
+  readonly digest?: string;
+  readonly verdict?: string;
+  readonly task?: string;
+  readonly peak?: number | null;
+  readonly [key: string]: unknown;
+}
+
+/** The verdict's receipt: the deciding numbers and the identity digest. */
+export interface AdmitReceipt {
+  readonly contract?: string;
+  readonly task?: string;
+  readonly digest?: string;
+  readonly verdict?: string;
+  readonly reason?: string | null;
+  readonly expect?: Record<string, unknown>;
+  readonly recordedAt?: string | null;
+  readonly missing?: string[];
+  readonly requirementBytes?: number;
+  readonly capBytes?: number;
+  readonly requirementThreads?: number;
+  readonly capThreads?: number;
+  readonly priorTask?: string;
+  readonly priorPeak?: number | null;
+  readonly [key: string]: unknown;
+}
+
+/** The admission answer: refuse with a sentence, or allow with a receipt. */
+export interface AdmitVerdict {
+  readonly contract: string;
+  readonly verdict: "refuse" | "allow";
+  readonly reason: string | null;
+  readonly receipt: AdmitReceipt;
+}
+
+/** The admission inputs. */
+export interface AdmitInput {
+  readonly task: unknown;
+  readonly expect: unknown;
+  readonly envelope: unknown;
+  readonly recordDir?: string | null;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function parseMemoryRequirement(text: unknown): MemoryRequirement {
   if (typeof text !== "string") {
     throw new ResourcesError(`requirements.memory must be a "<n> <unit>" string, got ${JSON.stringify(text)}`);
   }
@@ -42,18 +102,18 @@ function parseMemoryRequirement(text) {
 }
 
 /** The digest of the task spec — identity for the anti-retry rule. */
-function specDigest(task, expect, capsJson) {
+function specDigest(task: unknown, expect: unknown, capsJson: string | null): string {
   return createHash("sha256").update(JSON.stringify({ task, expect, caps: capsJson ?? null })).digest("hex");
 }
 
-function readPriorReceipts(recordDir) {
+function readPriorReceipts(recordDir: string): PriorReceipt[] {
   const receiptsDir = join(recordDir, "receipts");
   if (!existsSync(receiptsDir)) return [];
-  const receipts = [];
+  const receipts: PriorReceipt[] = [];
   for (const name of readdirSync(receiptsDir)) {
     if (!name.endsWith(".json")) continue;
     try {
-      receipts.push(JSON.parse(readFileSync(join(receiptsDir, name), "utf8")));
+      receipts.push(JSON.parse(readFileSync(join(receiptsDir, name), "utf8")) as PriorReceipt);
     } catch {
       // an unreadable receipt is not evidence; skip it
     }
@@ -75,12 +135,14 @@ function readPriorReceipts(recordDir) {
  * host condition, but the CLI boundary turns it into a `RESOURCES REFUSAL`
  * (exit 2) instead of a stack trace: the operator typed the brief.
  */
-export function admitTrial({ task, expect, envelope, recordDir = null }) {
+export function admitTrial({ task, expect, envelope, recordDir = null }: AdmitInput): AdmitVerdict {
   if (typeof task !== "string" || task.trim() === "") throw new ResourcesError("task id is required");
   if (!isRecord(expect)) throw new ResourcesError("expect must be a JSON object (the brief's expectations)");
   if (!isRecord(envelope) || !isRecord(envelope.memory)) throw new ResourcesError("envelope must be a detectHost() result");
 
-  const missing = [];
+  const env = envelope as unknown as HostEnvelope;
+
+  const missing: string[] = [];
   if (typeof expect.expected_duration !== "string" || expect.expected_duration.trim() === "") {
     missing.push("expected_duration");
   }
@@ -102,37 +164,38 @@ export function admitTrial({ task, expect, envelope, recordDir = null }) {
     throw new ResourcesError(`expected_seconds must be a positive number of seconds, got ${JSON.stringify(expect.expected_seconds)}`);
   }
 
-  const reqs = {};
-  if (expect.requirements.memory !== undefined) reqs.memory = parseMemoryRequirement(expect.requirements.memory);
-  if (expect.requirements.threads !== undefined) {
-    if (!Number.isInteger(expect.requirements.threads) || expect.requirements.threads < 1) {
-      throw new ResourcesError(`requirements.threads must be a positive integer, got ${JSON.stringify(expect.requirements.threads)}`);
+  const reqs: { memory?: MemoryRequirement; threads?: number } = {};
+  const requirements = expect.requirements as Record<string, unknown>;
+  if (requirements.memory !== undefined) reqs.memory = parseMemoryRequirement(requirements.memory);
+  if (requirements.threads !== undefined) {
+    if (typeof requirements.threads !== "number" || !Number.isInteger(requirements.threads) || requirements.threads < 1) {
+      throw new ResourcesError(`requirements.threads must be a positive integer, got ${JSON.stringify(requirements.threads)}`);
     }
-    reqs.threads = expect.requirements.threads;
+    reqs.threads = requirements.threads;
   }
-  const unknownReq = Object.keys(expect.requirements).filter((k) => !["memory", "threads"].includes(k));
+  const unknownReq = Object.keys(requirements).filter((k) => !["memory", "threads"].includes(k));
   if (unknownReq.length > 0) {
     throw new ResourcesError(`unknown requirements key(s): ${unknownReq.join(", ")} (allowed: memory, threads)`);
   }
 
-  if (reqs.memory && reqs.memory.bytes > envelope.memory.effectiveLimitBytes) {
+  if (reqs.memory && reqs.memory.bytes > env.memory.effectiveLimitBytes) {
     return {
       contract: ADMIT_CONTRACT_ID,
       verdict: "refuse",
-      reason: `requirement ${reqs.memory.text} exceeds the effective cap (${envelope.memory.effectiveLimitBytes} bytes) — raise the operator's cap or shrink the trial`,
-      receipt: { task, requirementBytes: reqs.memory.bytes, capBytes: envelope.memory.effectiveLimitBytes },
+      reason: `requirement ${reqs.memory.text} exceeds the effective cap (${env.memory.effectiveLimitBytes} bytes) — raise the operator's cap or shrink the trial`,
+      receipt: { task, requirementBytes: reqs.memory.bytes, capBytes: env.memory.effectiveLimitBytes },
     };
   }
-  if (reqs.threads && reqs.threads > envelope.threads) {
+  if (reqs.threads && reqs.threads > env.threads) {
     return {
       contract: ADMIT_CONTRACT_ID,
       verdict: "refuse",
-      reason: `requirement ${reqs.threads} threads exceeds the thread envelope (${envelope.threads})`,
-      receipt: { task, requirementThreads: reqs.threads, capThreads: envelope.threads },
+      reason: `requirement ${reqs.threads} threads exceeds the thread envelope (${env.threads})`,
+      receipt: { task, requirementThreads: reqs.threads, capThreads: env.threads },
     };
   }
 
-  const digest = specDigest(task, expect, envelope.caps ? JSON.stringify(envelope.caps) : null);
+  const digest = specDigest(task, expect, env.caps ? JSON.stringify(env.caps) : null);
 
   if (recordDir) {
     for (const prior of readPriorReceipts(recordDir)) {
@@ -147,7 +210,7 @@ export function admitTrial({ task, expect, envelope, recordDir = null }) {
     }
   }
 
-  const receipt = {
+  const receipt: AdmitReceipt = {
     contract: ADMIT_CONTRACT_ID,
     task,
     digest,
@@ -155,7 +218,7 @@ export function admitTrial({ task, expect, envelope, recordDir = null }) {
     expect: {
       expected_duration: expect.expected_duration,
       ...(expect.expected_seconds !== undefined ? { expected_seconds: expect.expected_seconds } : {}),
-      requirements: expect.requirements,
+      requirements: requirements,
     },
     recordedAt: null,
   };
@@ -163,8 +226,9 @@ export function admitTrial({ task, expect, envelope, recordDir = null }) {
   if (recordDir) {
     const receiptsDir = join(recordDir, "receipts");
     mkdirSync(receiptsDir, { recursive: true });
-    receipt.recordedAt = new Date().toISOString();
-    writeFileSync(join(receiptsDir, `${digest.slice(0, 16)}.json`), `${JSON.stringify(receipt, null, 2)}\n`);
+    const recorded: AdmitReceipt = { ...receipt, recordedAt: new Date().toISOString() };
+    writeFileSync(join(receiptsDir, `${digest.slice(0, 16)}.json`), `${JSON.stringify(recorded, null, 2)}\n`);
+    return { contract: ADMIT_CONTRACT_ID, verdict: "allow", reason: null, receipt: recorded };
   }
 
   return { contract: ADMIT_CONTRACT_ID, verdict: "allow", reason: null, receipt };
