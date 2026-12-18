@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/staged-verification/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/staged-verification/index.ts obligations=contract,failure-path,boundary
 
 /**
  * staged-verification.test.mjs — issue #918: the runner's staged verification
@@ -36,7 +36,7 @@ const REPO = path.resolve(HERE, "..", "..", "..");
 const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 
 /** The crate module under test; an absent module leaves the API empty (the red run). */
-const api = await import("../src/staged-verification/index.mjs").catch(() => ({}));
+const api = await import("../src/staged-verification/index.ts").catch(() => ({}));
 
 const schema = await import("@gtrabanco/agentic-workflow-schema");
 

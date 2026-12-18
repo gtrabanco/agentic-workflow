@@ -74,7 +74,7 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   "repository-state": lazy(() => import("../repository-state/index.mjs"), "main"),
   "residual-classify": lazy(() => import("../residual-classify/index.mjs"), "main"),
   "restatement-sweep": lazy(() => import("../restatement-sweep/index.mjs"), "main"),
-  "batch-scheduler": lazy(() => import("../batch-scheduler/index.mjs"), "main"),
+  "batch-scheduler": lazy(() => import("../batch-scheduler/index.ts"), "main"),
   "promise-coherence": lazy(() => import("../promise-coherence/index.mjs"), "runCli"),
   "skill-context": lazy(() => import("../skill-context/index.mjs"), "main"),
   "dependency-advisory-pass": lazy(() => import("../dependency-advisory-pass/index.mjs"), "main"),
@@ -102,7 +102,7 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   "delivery-conditions": lazy(() => import("../delivery-conditions/index.mjs"), "main"),
   "workflow-doctor": lazy(() => import("../workflow-doctor/index.ts"), "main"),
   "single-repo-leaks": lazy(() => import("../single-repo-leaks/index.mjs"), "main"),
-  "staged-verification": lazy(() => import("../staged-verification/index.mjs"), "main"),
+  "staged-verification": lazy(() => import("../staged-verification/index.ts"), "main"),
   "self-supervising-diff": lazy(() => import("../self-supervising-diff/index.mjs"), "main"),
   "ceremony-re-measure": lazy(() => import("../ceremony-re-measure/index.mjs"), "main"),
   // #807: the always-loaded guide byte-ceiling guard.

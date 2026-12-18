@@ -1,11 +1,11 @@
-// test-obligation: protects=packages/agentic-workflow/src/staged-verification/index.mjs,packages/agentic-workflow/src/doc/embeddings.ts obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/staged-verification/index.ts,packages/agentic-workflow/src/doc/embeddings.ts obligations=boundary,failure-path
 
 /**
  * aot-static-imports.test.mjs — unit 1011 P1 (S2/S3): the two computed dynamic
  * imports that bound the trim analyzer are resolved statically, and the
  * behaviour they carry answers the same way.
  *
- *   - `staged-verification/index.mjs` — the gate script module read for its
+ *   - `staged-verification/index.ts` — the gate script module read for its
  *     `STEPS` export when the handshake probe is unavailable;
  *   - `doc/embeddings.ts` — the injected embed transport named by
  *     `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT`.
@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CRATE = path.resolve(HERE, "..");
 
-const { readGateSteps } = await import("../src/staged-verification/index.mjs");
+const { readGateSteps } = await import("../src/staged-verification/index.ts");
 
 let scratch;
 before(() => {
@@ -56,7 +56,7 @@ function fixtureGate(body) {
 /* ------------------------------------------------- B1: the trim-boundary pin */
 
 test("B1: neither module builds an import() specifier at runtime", () => {
-  for (const file of ["src/staged-verification/index.mjs", "src/doc/embeddings.ts"]) {
+  for (const file of ["src/staged-verification/index.ts", "src/doc/embeddings.ts"]) {
     const source = fs.readFileSync(path.join(CRATE, file), "utf8");
     assert.equal(/import\s*\(\s*[`"'][^`"']*\$\{/u.test(source), false, `${file} still carries a computed dynamic import() specifier (a trim boundary)`);
     assert.equal(/import\s*\(\s*pathToFileURL\(/u.test(source), false, `${file} still builds its import() specifier through pathToFileURL() (a computed boundary)`);

@@ -49,6 +49,7 @@ import {
   validateVerificationPlanV1,
   validateVerificationReceiptAgainstPlan,
 } from "@gtrabanco/agentic-workflow-schema";
+import type { VerificationPlanV1, VerificationReceiptV1, VerificationResultV1 } from "@gtrabanco/agentic-workflow-schema";
 
 import { main as runGateReceipt } from "../gate-receipt/index.mjs";
 import { readDriver } from "../materialize/materialize.mjs";
@@ -67,7 +68,7 @@ export const GATE_DEFAULT_SCRIPT = "scripts/local-gate.mjs";
 export const GATE_RESULT_SCHEMA = "local-gate-result@1";
 
 /** The `verify` exit contract, so a caller routes on a token. */
-export const VERIFY_EXITS = Object.freeze({ fresh: 0, notFresh: 1, missing: 3, invalid: 5 });
+export const VERIFY_EXITS = Object.freeze({ fresh: 0, notFresh: 1, missing: 3, invalid: 5 }) as { fresh: number; notFresh: number; missing: number; invalid: number };
 
 /**
  * The intent row's id when the project declared a driver, and the command id
@@ -86,26 +87,71 @@ const OUTPUT_TAIL_BYTES = 16 * 1024;
 /** The git identity a fixture spawn uses so no test writes or reads operator config. */
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
 
+/** A bounded evidence reference: where the captured output landed and its digest. */
+export interface EvidenceRef {
+  ref: string;
+  bytes: number;
+  sha256: string;
+}
+
+/** One plan command as the executor reads it. */
+export interface PlanCommand {
+  id: string;
+  stage: string;
+  executable: string;
+  args: string[];
+  workingDirectoryPolicy: string;
+  workingDirectory: string | null;
+  timeoutMs: number;
+  stopOnFailure: boolean;
+  costClass: string;
+}
+
+/** The `spawnSync` result fields the outcome matrix reads. */
+export interface SpawnResult {
+  status?: number | null;
+  signal?: string | null;
+  error?: { code?: string } | null;
+  stdout?: string;
+  stderr?: string;
+}
+
+/** The `runStage` outcome: the receipt, its files, its digest and the plan. */
+export interface RunStageOutcome {
+  receipt: VerificationReceiptV1;
+  receiptFile: string;
+  latestFile: string;
+  digest: string;
+  plan: VerificationPlanV1;
+}
+
 /* ------------------------------------------------------------------ helpers */
 
 /** A typed refusal: a usage or unreadable-input answer, exit 2. */
 export class StagedVerificationRefusal extends Error {
-  constructor(message) {
+  constructor(message: string) {
     super(message);
     this.name = "StagedVerificationRefusal";
   }
 }
 
-function refuse(message) {
+function refuse(message: string): never {
   throw new StagedVerificationRefusal(message);
 }
 
-function sha256Hex(value) {
+function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
 /** The unit folder a `<NN-slug>` token resolves against the two unit homes. */
-export function resolveUnit(root, token) {
+export interface UnitInfo {
+  slug: string;
+  dir: string;
+  unitDoc: string;
+  relative: string;
+}
+
+export function resolveUnit(root: string, token: string | undefined): UnitInfo {
   const clean = String(token ?? "")
     .replace(/^docs\/(?:features|fix)\//u, "")
     .replace(/\/SPEC\.md$/u, "")
@@ -121,27 +167,28 @@ export function resolveUnit(root, token) {
 }
 
 /** The plan path for a unit: `.agentic-workflow/verify/<unit>/plan.json`. */
-export function planPathOf(root, slug) {
+export function planPathOf(root: string, slug: string): string {
   return path.join(root, VERIFY_HOME, slug, "plan.json");
 }
 
 /** The stable newest-receipt pointer for a stage. */
-export function latestPathOf(root, slug, stage) {
+export function latestPathOf(root: string, slug: string, stage: string): string {
   return path.join(root, VERIFY_HOME, slug, `latest-${stage}.json`);
 }
 
 /** The per-run receipt file, named by the plan digest prefix (D3). */
-export function receiptPathOf(root, slug, stage, planDigest) {
+export function receiptPathOf(root: string, slug: string, stage: string, planDigest: string): string {
   return path.join(root, VERIFY_HOME, slug, `receipt-${stage}-${planDigest.slice(0, 12)}.json`);
 }
 
 /** Whether a parsed document carries the receipt envelope's own fields (not a foreign object). */
-function isReceiptShaped(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    && value.contract === VERIFICATION_RECEIPT_CONTRACT_ID
-    && typeof value.planDigest === "string"
-    && Array.isArray(value.results)
-    && typeof value.stageRequested === "string";
+function isReceiptShaped(value: unknown): boolean {
+  const shaped = value as Record<string, unknown> | null;
+  return shaped !== null && typeof shaped === "object" && !Array.isArray(shaped)
+    && shaped.contract === VERIFICATION_RECEIPT_CONTRACT_ID
+    && typeof shaped.planDigest === "string"
+    && Array.isArray(shaped.results)
+    && typeof shaped.stageRequested === "string";
 }
 
 /* --------------------------------------------------- the intent-stage slot */
@@ -155,7 +202,7 @@ function isReceiptShaped(value) {
  * @param {{charter?: boolean}} [options]
  * @returns {{declared: boolean, command: string|null}}
  */
-export function readIntentDriver(guideText, options = {}) {
+export function readIntentDriver(guideText: string | null | undefined, options: { charter?: boolean } = {}): { declared: boolean; command: string | null } {
   const text = String(guideText ?? "");
   if (options.charter === true) {
     // A bare slot line is accepted so a caller can answer the question without
@@ -175,10 +222,15 @@ export function readIntentDriver(guideText, options = {}) {
  * The criteria rows of the frozen `## Acceptance criteria` section: one
  * `{id, text}` per `- **AC<n>** — …` bullet, in declared order.
  */
-export function readAcceptanceCriteria(unitText) {
+export interface AcceptanceCriterion {
+  id: string;
+  text: string;
+}
+
+export function readAcceptanceCriteria(unitText: string): AcceptanceCriterion[] {
   const section = sectionText(unitText, "Acceptance criteria");
   if (section === null) return [];
-  const criteria = [];
+  const criteria: AcceptanceCriterion[] = [];
   for (const line of section.split("\n")) {
     const match = /^- \*\*(AC\d+)\*\* — (.*)$/u.exec(line.trim());
     if (match !== null) criteria.push({ id: match[1], text: match[2].trim() });
@@ -191,7 +243,7 @@ export function readAcceptanceCriteria(unitText) {
  * the `AC<n>` token and its `blobSha256` the SHA-256 of the criterion's exact
  * frozen line text (the bytes the `ac-hash:` frontmatter section already pins).
  */
-export function acceptanceInputsOf(unitText) {
+export function acceptanceInputsOf(unitText: string): { id: string; blobSha256: string }[] {
   return readAcceptanceCriteria(unitText).map((criterion) => ({
     id: criterion.id,
     blobSha256: sha256Hex(`${criterion.id} — ${criterion.text}\n`),
@@ -202,10 +254,10 @@ export function acceptanceInputsOf(unitText) {
 const PHASE_LINE = /^- \*{0,2}(P\d+)\*{0,2}\b/u;
 
 /** The phase identifiers a unit doc's `## Tasks` section declares (`P1`…`P<n>`), in declared order. */
-export function readPhases(unitText) {
+export function readPhases(unitText: string): string[] {
   const section = sectionText(unitText, "Tasks");
   if (section === null) return [];
-  const phases = [];
+  const phases: string[] = [];
   for (const line of section.split("\n")) {
     const match = PHASE_LINE.exec(line.trim());
     if (match !== null && !phases.includes(match[1])) phases.push(match[1]);
@@ -214,7 +266,7 @@ export function readPhases(unitText) {
 }
 
 /** Whether a guided line carries a `(validator: …)` span — the command's own citation. */
-function validatorOf(phaseLine) {
+function validatorOf(phaseLine: string): string | null {
   const match = /\(validator:\s*([^)]*)\)/u.exec(phaseLine);
   return match === null ? null : match[1].trim();
 }
@@ -230,7 +282,7 @@ function validatorOf(phaseLine) {
  * `gate` names a gate script path relative to `root`; the default is the
  * repository's own gate (`GATE_DEFAULT_SCRIPT`).
  */
-export async function readGateSteps(root, gate = null, spawn = spawnSync) {
+export async function readGateSteps(root: string, gate: string | null = null, spawn: typeof spawnSync = spawnSync): Promise<string[]> {
   const gateFile = path.resolve(root, gate ?? GATE_DEFAULT_SCRIPT);
   if (!fs.existsSync(gateFile)) return [];
   const probe = probeGateSteps(root, gate, spawn);
@@ -252,10 +304,10 @@ export async function readGateSteps(root, gate = null, spawn = spawnSync) {
  * `id` (`export const STEPS = [{ id: "..." }, ...]`): the literal scan reads
  * those ids without evaluating the module.
  */
-function readDeclaredSteps(source) {
+function readDeclaredSteps(source: string): string[] {
   const declaration = /(?:export\s+)?const\s+STEPS\s*=\s*\[([\s\S]*?)\]\s*;/u.exec(source);
   if (declaration === null) return [];
-  const ids = [];
+  const ids: string[] = [];
   for (const match of declaration[1].matchAll(/\bid\s*:\s*(["'`])([^"'`]*)\1/gu)) ids.push(match[2]);
   return ids;
 }
@@ -264,22 +316,22 @@ function readDeclaredSteps(source) {
  * Run the gate once with `--json` into a throwaway file and read the declared
  * step ids from the handshake document. Null when the gate wrote no document.
  */
-function probeGateSteps(root, gate, spawn) {
+function probeGateSteps(root: string, gate: string | null, spawn: typeof spawnSync): string[] | null {
   const gateFile = path.resolve(root, gate ?? GATE_DEFAULT_SCRIPT);
   if (!fs.existsSync(gateFile)) return null;
   const tmpDir = fs.mkdtempSync(path.join(root, ".agentic-workflow-verify-probe-"));
   const resultPath = path.join(tmpDir, "gate-result.json");
-  let document = null;
+  let document: Record<string, unknown> | null = null;
   try {
     spawn(process.execPath, [gateFile, "--json", resultPath], { cwd: root, encoding: "utf8", timeout: 300000, stdio: ["ignore", "pipe", "pipe"] });
-    document = JSON.parse(fs.readFileSync(resultPath, "utf8"));
+    document = JSON.parse(fs.readFileSync(resultPath, "utf8")) as Record<string, unknown>;
   } catch {
     document = null;
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
   if (document === null || document.schema !== GATE_RESULT_SCHEMA || !Array.isArray(document.steps)) return null;
-  return document.steps.map((step) => String(step.id));
+  return (document.steps as { id: string }[]).map((step) => String(step.id));
 }
 
 /**
@@ -295,16 +347,22 @@ function probeGateSteps(root, gate, spawn) {
  *    when the project has one; when the project declares none the row still
  *    exists and the executor records the explicit skipped-with-reason row (D5).
  */
-export async function buildPlan({ root, unitText, guideText, gate = null, spawn = spawnSync }) {
+export async function buildPlan({ root, unitText, guideText, gate = null, spawn = spawnSync }: {
+  root: string;
+  unitText: string;
+  guideText: string | null | undefined;
+  gate?: string | null;
+  spawn?: typeof spawnSync;
+}): Promise<VerificationPlanV1> {
   const criteria = readAcceptanceCriteria(unitText);
   if (criteria.length === 0) {
     refuse("the unit doc declares no acceptance criteria — a plan cannot freeze nothing");
   }
-  const commands = [];
+  const commands: Record<string, unknown>[] = [];
   const phases = readPhases(unitText);
-  const validatorByPhase = new Map();
+  const validatorByPhase = new Map<string, string>();
   const tasksSection = sectionText(unitText, "Tasks") ?? "";
-  let currentPhase = null;
+  let currentPhase: string | null = null;
   for (const line of tasksSection.split("\n")) {
     const phase = PHASE_LINE.exec(line.trim());
     if (phase !== null) {
@@ -321,7 +379,7 @@ export async function buildPlan({ root, unitText, guideText, gate = null, spawn 
   for (const phase of phases) {
     const validator = validatorByPhase.get(phase);
     const argv = validator === null || validator === undefined
-      ? ["-e", "process.exit(0)"]
+      ? { executable: process.execPath, args: ["-e", "process.exit(0)"] }
       : validatorCommandArgv(validator);
     commands.push({
       id: `phase:${phase}`,
@@ -370,16 +428,16 @@ export async function buildPlan({ root, unitText, guideText, gate = null, spawn 
 }
 
 /** A declared intent command's argv split: the executable is the program, the rest are args. */
-function driverCommandExecutable(command) {
-  return command.trim().split(/\s+/u)[0];
+function driverCommandExecutable(command: string | null): string {
+  return (command as string).trim().split(/\s+/u)[0];
 }
 
-function driverCommandArgs(command) {
-  return command.trim().split(/\s+/u).slice(1);
+function driverCommandArgs(command: string | null): string[] {
+  return (command as string).trim().split(/\s+/u).slice(1);
 }
 
 /** A validator citation (`bun test <path>`) → `{executable, args}` with the runtime pinned. */
-function validatorCommandArgv(validator) {
+function validatorCommandArgv(validator: string): { executable: string; args: string[] } {
   const tokens = validator.replace(/`/gu, "").trim().split(/\s+/u);
   if (tokens[0] === "bun" || tokens[0] === "node") {
     return { executable: process.execPath, args: tokens.slice(1) };
@@ -390,13 +448,13 @@ function validatorCommandArgv(validator) {
 /* ------------------------------------------------- the candidate snapshot */
 
 /** Run git in `root`, returning trimmed stdout (or null on a non-zero exit). */
-function git(root, args) {
+function git(root: string, args: string[]): string | null {
   const result = spawnSync("git", [...GIT_CONFIG, "-C", root, ...args], { encoding: "utf8" });
   return result.status === 0 ? result.stdout.trimEnd() : null;
 }
 
 /** The base commit a candidate snapshot binds: the merge-base with the default branch, or the parent commit. */
-function resolveBaseCommit(root) {
+function resolveBaseCommit(root: string): string | null {
   const mergeBase = git(root, ["merge-base", "HEAD", "main"]);
   if (mergeBase) return mergeBase;
   const parent = git(root, ["rev-parse", "HEAD~1"]);
@@ -409,7 +467,7 @@ function resolveBaseCommit(root) {
  * SHA-256 over the current candidate's facts — base commit, candidate commit,
  * both trees and the changed paths — never a git blob id (INV-026).
  */
-export async function candidateSnapshotDigestOf(root, acceptanceInputs) {
+export async function candidateSnapshotDigestOf(root: string, acceptanceInputs: { id: string; blobSha256: string }[]): Promise<string> {
   const { digestCandidateSnapshot } = await import("@gtrabanco/agentic-workflow-schema");
   const candidateCommit = git(root, ["rev-parse", "HEAD"]) ?? "0".repeat(40);
   const baseCommit = resolveBaseCommit(root) ?? candidateCommit;
@@ -434,13 +492,13 @@ export async function candidateSnapshotDigestOf(root, acceptanceInputs) {
     acceptanceFingerprint: await computeAcceptanceFingerprint(acceptanceInputs),
     changedPaths,
   };
-  return digestCandidateSnapshot(snapshot);
+  return digestCandidateSnapshot(snapshot as unknown as Parameters<typeof digestCandidateSnapshot>[0]);
 }
 
 /* -------------------------------------------------------- the stage run */
 
 /** Bound a command's captured output: a reference, its size and its SHA-256, never the bytes. */
-function evidenceReference(stream, commandId, root, unitSlug, stage, output) {
+function evidenceReference(stream: string, commandId: string, root: string, unitSlug: string, stage: string, output: string | null | undefined): EvidenceRef | null {
   if (output === null || output === undefined) return null;
   const bytes = Buffer.byteLength(output, "utf8");
   const tail = bytes > OUTPUT_TAIL_BYTES ? Buffer.from(output, "utf8").subarray(bytes - OUTPUT_TAIL_BYTES).toString("utf8") : output;
@@ -456,7 +514,16 @@ function evidenceReference(stream, commandId, root, unitSlug, stage, output) {
 }
 
 /** The D4 exit/signal matrix mapping for one spawned command (AC2). */
-function mapResult({ command, spawnResult, startedAt, endedAt, timedOut, spawnError, stdoutRef, stderrRef }) {
+function mapResult({ command, spawnResult, startedAt, endedAt, timedOut, spawnError, stdoutRef, stderrRef }: {
+  command: PlanCommand;
+  spawnResult: SpawnResult;
+  startedAt: string;
+  endedAt: string;
+  timedOut: boolean;
+  spawnError: unknown;
+  stdoutRef: EvidenceRef | null;
+  stderrRef: EvidenceRef | null;
+}): VerificationResultV1 {
   if (spawnError) {
     return {
       commandId: command.id,
@@ -512,7 +579,7 @@ function mapResult({ command, spawnResult, startedAt, endedAt, timedOut, spawnEr
   return {
     commandId: command.id,
     status: spawnResult.status === 0 ? "passed" : "failed",
-    exitCode: Number.isInteger(spawnResult.status) ? spawnResult.status : 1,
+    exitCode: Number.isInteger(spawnResult.status) ? (spawnResult.status as number) : 1,
     signal: null,
     startedAt,
     endedAt,
@@ -523,7 +590,13 @@ function mapResult({ command, spawnResult, startedAt, endedAt, timedOut, spawnEr
 }
 
 /** Execute one plan command under its declared timeout and mapping. */
-export function executeCommand({ root, command, unitSlug, stage, spawn = spawnSync }) {
+export function executeCommand({ root, command, unitSlug, stage, spawn = spawnSync }: {
+  root: string;
+  command: PlanCommand;
+  unitSlug: string;
+  stage: string;
+  spawn?: typeof spawnSync;
+}): VerificationResultV1 {
   const startedAt = new Date().toISOString();
   const cwd = command.workingDirectoryPolicy === "relative-path" && command.workingDirectory
     ? path.join(root, command.workingDirectory)
@@ -536,15 +609,15 @@ export function executeCommand({ root, command, unitSlug, stage, spawn = spawnSy
     stdio: ["ignore", "pipe", "pipe"],
     env: process.env,
   };
-  const result = spawn(command.executable, [...command.args], request);
+  const result = spawn(command.executable, [...command.args], request as Parameters<typeof spawnSync>[2]) as unknown as SpawnResult;
   const endedAt = new Date().toISOString();
   // spawnSync reports a timeout through `error.code === "ETIMEDOUT"`; an
   // exited runner with no error is a completed command, never a timeout.
-  const timedOut = result.error?.code === "ETIMEDOUT";
+  const timedOut = (result.error as { code?: string } | null | undefined)?.code === "ETIMEDOUT";
   const stdoutRef = evidenceReference("stdout", command.id, root, unitSlug, stage, typeof result.stdout === "string" ? result.stdout : "");
   const stderrRef = evidenceReference("stderr", command.id, root, unitSlug, stage, typeof result.stderr === "string" ? result.stderr : "");
   return mapResult({
-    command,
+    command: command as PlanCommand,
     spawnResult: result,
     startedAt,
     endedAt,
@@ -563,12 +636,19 @@ export function executeCommand({ root, command, unitSlug, stage, spawn = spawnSy
  * as its skipReason (the schema's D3 attribution); the intent row is an
  * explicit skipped-with-reason row when the project declares no driver (D5).
  */
-export async function runStage({ root, unit, stage, gate = null, spawn = spawnSync, now = () => new Date().toISOString() }) {
+export async function runStage({ root, unit, stage, gate = null, spawn = spawnSync, now = () => new Date().toISOString() }: {
+  root: string;
+  unit: string;
+  stage: string | null;
+  gate?: string | null;
+  spawn?: typeof spawnSync;
+  now?: () => string;
+}): Promise<RunStageOutcome> {
   if (stage !== "fast" && stage !== "full") refuse("--stage must be fast or full");
   const unitInfo = resolveUnit(root, unit);
   const planFile = planPathOf(root, unitInfo.slug);
   if (!fs.existsSync(planFile)) refuse(`no plan frozen for ${unitInfo.slug} — run \`runner staged-verification plan ${unitInfo.slug}\` first`);
-  let stored;
+  let stored: unknown;
   try {
     stored = JSON.parse(fs.readFileSync(planFile, "utf8"));
   } catch {
@@ -588,8 +668,8 @@ export async function runStage({ root, unit, stage, gate = null, spawn = spawnSy
   const selected = plan.commands.filter((command) => (stage === "fast" ? command.stage === "fast" : true));
   const driver = readIntentDriver(guideText);
   const startedAt = now();
-  const results = [];
-  let trigger = null;
+  const results: VerificationResultV1[] = [];
+  let trigger: string | null = null;
 
   for (const command of selected) {
     if (command.id === INTENT_COMMAND_ID && !driver.declared) {
@@ -625,12 +705,12 @@ export async function runStage({ root, unit, stage, gate = null, spawn = spawnSy
       continue;
     }
     if (command.id.startsWith(GATE_COMMAND_ID_PREFIX) && stage === "full") {
-      const gateRow = await runGateStep({ root, command, gate, unitSlug: unitInfo.slug, spawn, now });
+      const gateRow = await runGateStep({ root, command: command as unknown as PlanCommand, gate, unitSlug: unitInfo.slug, spawn, now });
       results.push(gateRow);
       if (gateRow.status !== "passed" && command.stopOnFailure) trigger = command.id;
       continue;
     }
-    const row = executeCommand({ root, command, unitSlug: unitInfo.slug, stage, spawn });
+    const row = executeCommand({ root, command: command as unknown as PlanCommand, unitSlug: unitInfo.slug, stage: stage as string, spawn });
     results.push(row);
     if (row.status !== "passed" && command.stopOnFailure) trigger = command.id;
   }
@@ -643,8 +723,8 @@ export async function runStage({ root, unit, stage, gate = null, spawn = spawnSy
     stageRequested: stage,
     results,
   };
-  const verdict = deriveVerificationVerdict({ ...receiptBody, verdict: "incomplete" }, plan);
-  const receipt = { ...receiptBody, verdict };
+  const verdict = deriveVerificationVerdict({ ...receiptBody, verdict: "incomplete" } as unknown as VerificationReceiptV1, plan);
+  const receipt = { ...receiptBody, verdict } as unknown as VerificationReceiptV1;
 
   const checked = await validateVerificationReceiptAgainstPlan(receipt, plan);
   if (!checked.ok) {
@@ -667,7 +747,14 @@ export async function runStage({ root, unit, stage, gate = null, spawn = spawnSy
  * lands at its own home (`.agentic-workflow/gate/gate-receipt.json`) and the
  * step row is derived from it.
  */
-async function runGateStep({ root, command, gate, unitSlug, spawn, now }) {
+async function runGateStep({ root, command, gate, unitSlug, spawn, now }: {
+  root: string;
+  command: PlanCommand;
+  gate: string | null;
+  unitSlug: string;
+  spawn: typeof spawnSync;
+  now: () => string;
+}): Promise<VerificationResultV1> {
   const startedAt = now();
   const gateReceiptFile = path.join(root, ".agentic-workflow/gate/gate-receipt.json");
   const resultPath = path.join(root, ".agentic-workflow/verify", unitSlug, "gate-result.json");
@@ -677,9 +764,9 @@ async function runGateStep({ root, command, gate, unitSlug, spawn, now }) {
   if (!fs.existsSync(gateReceiptFile) || gate !== null) {
     exitCode = await runGateReceipt(["run", "--root", root, ...gateArgv], {});
   }
-  let document = null;
+  let document: Record<string, unknown> | null = null;
   try {
-    document = JSON.parse(fs.readFileSync(gateReceiptFile, "utf8"));
+    document = JSON.parse(fs.readFileSync(gateReceiptFile, "utf8")) as Record<string, unknown>;
   } catch {
     document = null;
   }
@@ -698,7 +785,8 @@ async function runGateStep({ root, command, gate, unitSlug, spawn, now }) {
     };
   }
   const stepId = command.id.slice(GATE_COMMAND_ID_PREFIX.length);
-  const check = document.checks.find((row) => row.id === stepId) ?? document.checks[0];
+  const checks = document.checks as { id: string; status?: string }[];
+  const check = checks.find((row) => row.id === stepId) ?? checks[0];
   const status = check?.status === "passed" ? "passed" : check?.status === "failed" ? "failed" : "failed";
   return {
     commandId: command.id,
@@ -720,11 +808,11 @@ async function runGateStep({ root, command, gate, unitSlug, spawn, now }) {
  * then fast) against the current plan, candidate snapshot and acceptance
  * fingerprint (D1). Names the reason code on a not-fresh answer.
  */
-export async function verifyStage({ root, unit, stage = null }) {
+export async function verifyStage({ root, unit, stage = null }: { root: string; unit: string; stage?: string | null }): Promise<Record<string, unknown>> {
   const unitInfo = resolveUnit(root, unit);
   const planFile = planPathOf(root, unitInfo.slug);
   if (!fs.existsSync(planFile)) return { status: "missing", detail: "no plan frozen for this unit", exit: VERIFY_EXITS.missing };
-  let storedPlan;
+  let storedPlan: unknown;
   try {
     storedPlan = JSON.parse(fs.readFileSync(planFile, "utf8"));
   } catch {
@@ -734,8 +822,8 @@ export async function verifyStage({ root, unit, stage = null }) {
   if (!planValid.ok) return { status: "invalid", detail: "the stored plan is not contract-valid", exit: VERIFY_EXITS.invalid };
 
   const stages = stage === null ? ["full", "fast"] : [stage];
-  let chosenStage = null;
-  let chosenFile = null;
+  let chosenStage: string | null = null;
+  let chosenFile: string | null = null;
   for (const candidate of stages) {
     const file = latestPathOf(root, unitInfo.slug, candidate);
     if (fs.existsSync(file)) {
@@ -746,7 +834,7 @@ export async function verifyStage({ root, unit, stage = null }) {
   }
   if (chosenFile === null) return { status: "missing", detail: "no verification receipt for this unit", exit: VERIFY_EXITS.missing };
 
-  let receipt;
+  let receipt: unknown;
   try {
     receipt = JSON.parse(fs.readFileSync(chosenFile, "utf8"));
   } catch {
@@ -760,7 +848,7 @@ export async function verifyStage({ root, unit, stage = null }) {
   const planDigestNow = await digestVerificationPlan(planValid.plan);
   const checked = await validateVerificationReceiptAgainstPlan(receipt, planValid.plan);
   const receiptShapeOk = isReceiptShaped(receipt);
-  const planMoved = receiptShapeOk && receipt.planDigest !== planDigestNow;
+  const planMoved = receiptShapeOk && (receipt as Record<string, unknown>).planDigest !== planDigestNow;
   if (!checked.ok) {
     if (planMoved) {
       // A well-shaped receipt bound to a plan whose bytes moved: freshness's
@@ -807,13 +895,22 @@ const USAGE = [
   "       (node fallback, same argv)",
 ].join("\n");
 
-function usageError(message) {
+function usageError(message: string): never {
   process.stderr.write(`staged-verification: ${message}\n${USAGE}\n`);
   process.exit(2);
 }
 
-function parseArgs(argv, defaultRoot) {
-  const options = { command: null, root: defaultRoot, unit: null, stage: null, gate: null, json: false };
+export interface StagedOptions {
+  command: string | null;
+  root: string;
+  unit: string | null;
+  stage: string | null;
+  gate: string | null;
+  json: boolean;
+}
+
+function parseArgs(argv: readonly string[], defaultRoot: string): StagedOptions {
+  const options: StagedOptions = { command: null, root: defaultRoot, unit: null, stage: null, gate: null, json: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "plan" || arg === "run" || arg === "verify") {
@@ -822,7 +919,7 @@ function parseArgs(argv, defaultRoot) {
     } else if (arg === "--root" || arg === "--unit" || arg === "--stage" || arg === "--gate") {
       const value = argv[index + 1];
       if (value === undefined) usageError(`${arg} needs a value`);
-      options[arg.slice(2)] = arg === "--root" ? path.resolve(value) : value;
+      (options as unknown as Record<string, unknown>)[arg.slice(2)] = arg === "--root" ? path.resolve(value) : value;
       index += 1;
     } else if (arg === "--json") {
       options.json = true;
@@ -836,7 +933,7 @@ function parseArgs(argv, defaultRoot) {
   return options;
 }
 
-function reportPlan(plan, digest, unitSlug, json) {
+function reportPlan(plan: VerificationPlanV1, digest: string, unitSlug: string, json: boolean): void {
   const fast = plan.commands.filter((command) => command.stage === "fast").length;
   const full = plan.commands.filter((command) => command.stage === "full").length;
   if (json) {
@@ -851,8 +948,8 @@ function reportPlan(plan, digest, unitSlug, json) {
   );
 }
 
-function reportRun(stage, receipt, receiptFile, latestFile, digest, json) {
-  const counts = receipt.results.reduce((tally, row) => ({ ...tally, [row.status]: (tally[row.status] ?? 0) + 1 }), {});
+function reportRun(stage: string | null, receipt: VerificationReceiptV1, receiptFile: string, latestFile: string, digest: string, json: boolean): void {
+  const counts: Record<string, number> = receipt.results.reduce((tally: Record<string, number>, row: VerificationResultV1) => ({ ...tally, [row.status]: (tally[row.status] ?? 0) + 1 }), {});
   if (json) {
     process.stdout.write(`${JSON.stringify({ contract: "staged-verification-receipt@1", stage, verdict: receipt.verdict, digest, receipt: receiptFile, latest: latestFile, results: receipt.results.map((row) => ({ commandId: row.commandId, status: row.status })) }, null, 2)}\n`);
     return;
@@ -866,16 +963,18 @@ function reportRun(stage, receipt, receiptFile, latestFile, digest, json) {
   );
 }
 
-function reportVerify(outcome, unitSlug) {
-  const lines = [`STAGED VERIFICATION — verify ${unitSlug}`, `status: ${outcome.status}`];
-  if (outcome.stage) lines.push(`stage: ${outcome.stage}`);
-  if (outcome.reasonCode) lines.push(`reason: ${outcome.reasonCode}`);
-  if (outcome.receipt) lines.push(`verdict: ${outcome.receipt.verdict}`);
-  if (outcome.detail) lines.push(`detail: ${outcome.detail}`);
+function reportVerify(outcome: Record<string, unknown>, unitSlug: string): string {
+  const body = outcome as unknown as { status: string; stage?: string; reasonCode?: string; receipt?: { verdict: string }; detail?: string };
+  const lines = [`STAGED VERIFICATION — verify ${unitSlug}`, `status: ${body.status}`];
+  if (body.stage) lines.push(`stage: ${body.stage}`);
+  if (body.reasonCode) lines.push(`reason: ${body.reasonCode}`);
+  if (body.receipt) lines.push(`verdict: ${body.receipt.verdict}`);
+  if (body.detail) lines.push(`detail: ${body.detail}`);
   return `${lines.join("\n")}\n`;
 }
 
-export async function main(argv = process.argv.slice(2), context = {}) {
+
+export async function main(argv: string[] = process.argv.slice(2), context: { root?: string } = {}): Promise<number> {
   if (argv.includes("--help") || argv.includes("-h")) {
     process.stdout.write(`${USAGE}\n`);
     return 0;
@@ -907,17 +1006,18 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       if (options.stage !== null && options.stage !== "fast" && options.stage !== "full") usageError("--stage must be fast or full");
       const outcome = await verifyStage({ root: options.root, unit: options.unit, stage: options.stage });
       if (options.json) {
+        const view = outcome as Record<string, unknown>;
         process.stdout.write(`${JSON.stringify({
-          status: outcome.status,
-          stage: outcome.stage ?? null,
-          reason: outcome.reasonCode ?? null,
-          verdict: outcome.receipt?.verdict ?? null,
-          detail: outcome.detail ?? null,
+          status: view.status,
+          stage: view.stage ?? null,
+          reason: view.reasonCode ?? null,
+          verdict: (view.receipt as { verdict?: unknown } | undefined)?.verdict ?? null,
+          detail: view.detail ?? null,
         }, null, 2)}\n`);
       } else {
         process.stdout.write(reportVerify(outcome, options.unit));
       }
-      return outcome.exit;
+      return Number(outcome.exit);
     }
     return 2;
   } catch (error) {
