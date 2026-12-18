@@ -75,3 +75,38 @@ validate ok:true; `runner phase-lint` PASS; `runner docs-generate --check` PASS.
 `bun scripts/local-gate.mjs` still red on `version-parity-content` (changeset
 lands at P11) plus the pre-existing `tests/perf-benchmarks.test.mjs` env failure.
 Evidence E11. Next: leg 4.
+
+## Leg 4 (P4)
+
+2026-12-18 — P4 executed (init-workspace conventions pointer): the
+`## Unit document conventions (the adaptive lane)` body in
+`skills/init-workspace/SKILL.md` reduced to a named pointer — the
+`spec-by-reference` section list and the `Tasks`/`Findings` grammars now name
+the two unit-doc templates (`docs/features/_TEMPLATE/SPEC.md`,
+`docs/fix/_TEMPLATE/SPEC.md`), and the six AGENTS.md lane conventions (triage,
+diff-guard, evidence rows, progress log, commit format, roadmap status) point at
+`template/docs/workflow/WORKFLOW_CONVENTIONS.md` §Adaptive lane. The
+legacy-14-section sentence and the pre-lane-install sentence kept (D2 row 4).
+Move-only + owner-backed dedup, zero function change. Commit `8a1e36c0f` (skill
++ manifest arithmetic repair).
+
+En route: a P3 manifest arithmetic defect was caught by the promise-coherence
+suite — the fold-findings source sentence wrote `ceil(402 x 1.10) = 442` while
+the checker recomputes 443. `mainLinesMax` 442 → 443 and the sentence corrected
+in the same commit; `promise-coherence.test.mjs` back to 47 pass.
+
+Checks: `runner skill-context --skill init-workspace` exit 0 → 8,007 est / 508
+lines / 10 refs (was 8,197 / 520 / 10; baseline 8,197 / 520); `bun test
+packages/agentic-workflow/test/journal.surfaces.test.mjs` exit 0 (14 pass);
+`bun test packages/agentic-workflow/test/charter.test.mjs
+packages/agentic-workflow/test/needs-input.test.mjs
+packages/agentic-workflow/test/substrate.test.mjs` exit 0 (100 pass); `bun test
+packages/agentic-workflow/test/promise-coherence.test.mjs` exit 0 (47 pass);
+`bun test packages/agentic-workflow/test/doc-discipline.test.mjs
+tests/invocation-drift.test.mjs` exit 0; `bun scripts/skill-lint.mjs --skill
+init-workspace` verdict PASS; `runner skill-context` exit 0 PASS over 39 skills;
+`runner skill-context --routes --json` exit 0 failures []; `runner
+docs-generate --check` exit 0 PASS; `runner unit-doc` validate ok:true; `runner
+phase-lint` PASS; `bun scripts/local-gate.mjs` still red on
+`version-parity-content` (changeset lands at P11) plus the pre-existing
+`tests/perf-benchmarks.test.mjs` env failure. Evidence E12. Next: leg 5.
