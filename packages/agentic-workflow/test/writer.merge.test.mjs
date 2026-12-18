@@ -126,12 +126,15 @@ test("a duplicated base row with the sides agreeing (or ours untouched) unions �
 
 test("a duplicated base row with the sides disagreeing surfaces the real conflict, never a silent pick", () => {
   const dupBase = BASE.replace("| 2 | beta | idea | second |", "| 2 | beta | idea | second |\n| 2 | beta-dup | idea | duplicate |");
-  const theirsDedup = BASE;
+  const theirsEdited = BASE.replace("| 2 | beta | idea | second |", "| 2 | beta | in-progress | second |");
   const oursEdited = oursInsert.replace("| 2 | beta | idea | second |", "| 2 | beta | done | second |");
-  const result = unionTableRows(dupBase, oursEdited, theirsDedup, numericRowKey);
-  // ours edited row 2, theirs deleted the dup — row 2 itself has one answer.
-  assert.equal(result.ok, true);
-  assert.ok(result.content.includes("| 2 | beta | done | second |"), "ours' edit wins over a row theirs never touched");
+  const result = unionTableRows(dupBase, oursEdited, theirsEdited, numericRowKey);
+  // Both sides edited row 2 differently over an ambiguous base — the conflict
+  // the ambiguity came from surfaces, never a silent pick.
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "conflict");
+  assert.equal(result.conflicts[0].key, "2");
+  assert.ok(result.content.includes("<<<<<<<"), "the conflict carries markers");
 });
 
 test("a malformed side (structure changed) refuses closed instead of guessing", () => {

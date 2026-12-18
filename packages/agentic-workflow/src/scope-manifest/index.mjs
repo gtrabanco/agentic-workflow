@@ -48,12 +48,22 @@ export const SCOPE_MANIFEST_CONTRACT = "scope-manifest-v1";
 
 /**
  * The closed non-affecting vocabulary (#182 Expected behaviour 1, via #286):
- * the session log and the agent toolstate/memory directories. Security-relevant:
- * extending this list is a reviewed, tested change in this file — never inline
- * in a consumer.
+ * the session log, the workflow's own ceremony-journal surfaces (the
+ * session-log fragment carrier `.agentic-workflow/journal/` — a log-session
+ * push after a review must not void the review's receipt, observed on PR
+ * #1048 — and the relay packet home `.agentic-workflow/relays/`, product
+ * state the lane commits, issue #963), and the agent toolstate/memory
+ * directories. Security-relevant: extending this list is a reviewed, tested
+ * change in this file — never inline in a consumer.
  */
 export const NON_AFFECTING_PATHS = Object.freeze(["docs/LOGS.md"]);
-export const NON_AFFECTING_DIRS = Object.freeze([".engram/", ".pi/", ".serena/"]);
+export const NON_AFFECTING_DIRS = Object.freeze([
+  ".agentic-workflow/journal/",
+  ".agentic-workflow/relays/",
+  ".engram/",
+  ".pi/",
+  ".serena/",
+]);
 
 /** Fail closed: only a named class is non-affecting; everything else binds. */
 export function isNonAffecting(relPath) {

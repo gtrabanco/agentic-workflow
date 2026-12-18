@@ -132,14 +132,17 @@ function parseTableBlocks(text, keyFn) {
 
 /**
  * `blockMap(blocks, side, poisoned)` — the per-header row maps the union reads.
- * A poisoned base (issue #926) carries the failed merge's two variants of the
- * same row, so one key can appear twice under one header: that ambiguity is
- * recorded (`ambiguous`), never refused — the sides' agreement decides the row
- * in the union, and a disagreement is the conflict the poison came from. An
- * unpoisoned base, ours or theirs keeps the closed refusal: a duplicated key
- * there is a malformed document, not an ambiguity.
+ * A duplicated key under one header is ambiguity, never a refusal, on every
+ * side: a poisoned base (issue #926) carries the failed merge's two variants,
+ * and a malformed-at-source base (a duplicate row that entered history, as the
+ * #1029 merge-base's dup 1045 did) freezes a merge whose union has a
+ * deterministic answer if refused. The sides decide — agreement unions the
+ * resolution, a disagreement is the real conflict surfaced to the human.
+ * `poisoned` is the historical spelling of that fact; it no longer changes the
+ * behavior, and remains only so its callers keep their meaning.
  */
 function blockMap(blocks, side, poisoned = false) {
+  void poisoned;
   const map = new Map();
   for (const block of blocks) {
     if (map.has(block.header)) {
@@ -150,11 +153,8 @@ function blockMap(blocks, side, poisoned = false) {
     for (const row of block.rows) {
       if (row.key === null) continue; // not a keyed row — never merged
       if (rows.has(row.key)) {
-        if (poisoned && side === "base") {
-          ambiguous.add(row.key);
-          continue;
-        }
-        return { ok: false, reason: "invalid-document", detail: `${side}: duplicate key ${row.key} under "${block.header}"` };
+        ambiguous.add(row.key);
+        continue;
       }
       rows.set(row.key, row);
     }
