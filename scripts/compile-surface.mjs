@@ -95,9 +95,18 @@ export function devInstallGate(env = process.env) {
  * `--asset` per embedded resource, the output path, and the entry last. No
  * `compile.trim.remove` list — D4 trusts the analyzer's own receipt.
  */
-export function compileArgv({ entry = "bin/agentic-workflow.mjs", outfile } = {}) {
+export function compileArgv({ entry = "bin/agentic-workflow.mjs", outfile, target = HOST_TARGET } = {}) {
   if (!outfile) throw new Error("compileArgv needs an outfile");
-  const argv = ["build", "--compile", "--trim"];
+  // #1046: `bun build --compile` alone is a JIT executable — it bundles the
+  // JavaScript and the startup parses it (issue oven-sh/bun#51085: the unit
+  // 1011 benchmark measured the JIT build, not an AOT one). The machine-code
+  // build is `--aot`, and bun refuses to cross-compile it, so the argv carries
+  // --aot only when the target is this host; a cross-compile stays on the
+  // JIT bundle (the release matrix marks which rows compile where).
+  const argv = ["build", "--compile"];
+  if (target === HOST_TARGET) argv.push("--aot");
+  else argv.push("--target", target);
+  argv.push("--trim");
   for (const asset of COMPILE_ASSETS) argv.push("--asset", asset);
   argv.push("--outfile", outfile, entry);
   return argv;
