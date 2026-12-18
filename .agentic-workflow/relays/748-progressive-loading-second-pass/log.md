@@ -529,3 +529,39 @@ The leg's work: `/audit-pr 1049` — consume the current review receipt,
 evaluate the delivery gates, post the SHA-bound MERGE-READY (or evidenced
 blockers) comment, never edit or merge. The merge is the owner's.
 - 2026-12-18 — Leg 16 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 16 — the audit-pr ladder rebuilt at the audited head
+
+2026-12-18 — Leg 16's slice resumed: `/audit-pr 1049` at head `248814bec`. The
+receipt ladder read stale on arrival (packet + journal commits after
+`ddf8d7337` rotate the affecting-path scope digest), so the leg rebuilt it in
+emission order instead of consuming it:
+
+- **Root cause of the `degraded` producer receipt.** Receipts since leg 15
+  sourced their gate evidence from producer runs carrying a `--` passthrough
+  (`--push-base origin/main`): `gate-receipt` caps any run with passthrough
+  args at `degraded` / `partial-gate-selection` ("a subset is never merge
+  evidence"), so every repair receipt derived from it inherited a dead
+  `gateOk` and re-derived `RE-REVIEW-REQUIRED` no matter what class it
+  claimed. This is the same trap G2 recorded at leg 14; leg 16's receipt
+  ladder had silently re-tripped it. Also disentangled two concurrent
+  producers racing on this worktree's `.agentic-workflow/gate/gate-receipt.json`
+  (a pi-web scheduled task and this leg's first runner-invoked run) — the
+  scheduled task's canonical, passthrough-free run won the file and is the
+  receipt the ladder now consumes.
+- **The clean producer run** (no passthrough, in-repo bin) wrote the receipt
+  at `248814bec`: `verdict: pass`, 20/20 checks, `gate-receipt verify` →
+  status `current` / verdict `pass`. The tree itself was never in question —
+  both earlier reads measured 23/23 `passed` including the push-range step.
+- **Repair receipt re-emitted** at that head: class `ceremony` (journal
+  fragments + relay packet + `docs/ROADMAP.md` all bookkeeping), acceptance
+  hash matches, producer gate green, 0 open blockers → facts derive
+  `RE-REVIEW-SKIPPED`; `repair-receipt verify` → `currency: true`;
+  `review-receipt verify` → `current: true` (repairJudge). No re-review owed.
+- **Traceability checks**: `roadmap check` PASS (0 violations — the
+  `done · [#1049]` settle write is post-merge by contract), `docs-generate
+  --check` PASS, `relay obligations` open 0, `unit-lineage --stage close`
+  LINEAGE OK, `acceptance-demonstration` pass (all eight AC bullets carry
+  validators in their own text).
+- **Next**: the audit-pr evaluate → comment step on PR #1049 at this head,
+  then the owner merges.
