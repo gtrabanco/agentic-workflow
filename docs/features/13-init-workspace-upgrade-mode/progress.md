@@ -33,7 +33,7 @@ row were already committed in `04f9edd` before this phase started. Next:
 Added the "updating an existing install" recommendation (ordered path: update
 skills → read `docs/workflow/MIGRATION.md` → `init-workspace` upgrade →
 optional `product-audit`) to `README.md` (`### Updating an existing install`)
-and `README.es.md` (`### Actualizar una instalación existente`), plus a dated
+and `README.es.md` (`### Updating an existing install`, whose Spanish heading is since retired with the bilingual docs), plus a dated
 entry in `docs/workflow/MIGRATION.md`. Hardened the four failure edges in
 `skills/init-workspace/SKILL.md` — no-drift, `MIGRATION.md`-absent,
 tailored-block, bootstrap-unchanged — as an explicit list under `## Upgrade

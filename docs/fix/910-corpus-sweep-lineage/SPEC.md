@@ -326,9 +326,10 @@ token from `log-kind@1`.
   Crea la PR
   ```
 
-  following, in the same session, `Repórtalo como issue` (which produced #910)
-  and `Declara la superficie de la issue en la propia issue, así podemos incluir
-  el issue en el batch-scheduler`. The resolved intent is the PR of **this**
+  following, in the same session, `Report it as an issue` (owner, translated
+  from Spanish: "the report-it-as-an-issue message"; which produced #910) and `State the
+  issue's surface in the issue itself, so we can include the issue in the
+  batch-scheduler`. The resolved intent is the PR of **this**
   unit: #885's own push stays blocked until this fix lands, because that
   branch's tree carries the unfixed script.
 - **D1** — 2026-12-10, an off-lineage commit is judged against its own

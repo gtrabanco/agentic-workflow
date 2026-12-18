@@ -59,15 +59,15 @@ blockers and two advisories. The owner's request that routes them is frozen
 here, verbatim:
 
 **S13 — Repair both blockers and both advisories.**
-> arregla tanto los blockers como los advisories
+> repair both the blockers and the advisories (owner, translated from Spanish)
 
 **S14 — Prove the repair with evidence.**
-> verifica con evidencia la reparación
+> verify the repair with evidence (owner, translated from Spanish)
 
 **S15 — Plan and evaluate the route before repairing.**
-> planifica y evalua antes de arreglar cual será la ruta adecuada para arreglar el problema
+> plan and evaluate before repairing which route will be the right one to solve the problem (owner, translated from Spanish)
 
-**Assumption A1 (recorded, not asked).** "arregla … los advisories" is applied
+**Assumption A1 (recorded, not asked).** The "repair … the advisories" half is applied
 to the **claims**, not to the reds they point at: both advisories' underlying
 defects reproduce byte-identically at the base commit on surfaces this unit
 never touches (`packages/pi-agentic-workflow/**` for the `pi-compat-guard`
@@ -75,10 +75,10 @@ TS2307 ×4; the crate suites' journals probe for S15), so repairing those here
 would be another unit's surgery. Repairing an advisory means making its claim
 true and re-runnable.
 
-### Repair of the repair 2026-11-07 — owner request (frozen verbatim)
+### Repair of the repair 2026-11-07 — owner request (frozen, translated from Spanish)
 
 **S16 — Repair the repair batch's own defects.**
-> Arregla los defectos de tu reparación
+> Fix the defects of your repair (owner, translated from Spanish)
 
 The defects are the batch's **own claims that its own commands contradict** —
 not new findings, so this is the second correction batch the owner ordered, not

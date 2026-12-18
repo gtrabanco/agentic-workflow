@@ -345,7 +345,7 @@ NaN.builders" section). Done-when:
       Planning/routing ladder (Qwen3.6 thinking ON is compliant). — new
       "Adversarial review" row + rationale paragraph in the NaN ladder table.
 - [x] Mirror the row faithfully in `README.es.md` (bilingual-sync rule — same
-      change). — "Revisión adversarial" row + rationale paragraph, faithful
+      change). — "Adversarial review" row ("Revision adversarial" in the Spanish README, translated) + rationale paragraph, a faithful
       translation, same commit.
 
 ### P8 — Version bump (bump-skill)

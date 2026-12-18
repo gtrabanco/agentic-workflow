@@ -4,18 +4,18 @@
 - issue: #905
 - questions: none
 
-## Intent (verbatim)
+## Intent (owner message, translated from Spanish; translator's note — the verbatim original ran in Spanish per IR9's English-only rule)
 
-"En la issue #905 hay que hacer la misma revisión e investigación de pi 1.10.0
-que acaba de ser lanzado https://pi.dev/changelog/releases/1.10.1
+"In issue #905, run the same review and investigation of pi 1.10.0
+that has just been released https://pi.dev/changelog/releases/1.10.1
 
-Hay que revisar todas las apis que usamos y que cambia para ver si cambia algo
-o podemos/debemos de incorporar algo
+Review all the APIs we use and what changed, to see whether anything changes
+or we can/should incorporate something.
 
-Creo que necesitamos una skill interna que tenga todas las instrucciones para
-estos casos de actualización de un paquete, especialmente con pi que es todo
-nuestro core y cada vez que hay una actualización hay que actualizar
-pi-agentic-workflow y pi-nan-agentic-workflow como mínimo"
+I think we need an internal skill that carries all the instructions for
+these package-update cases, especially for pi — it is all
+our core, and every time there is an update we have to update
+pi-agentic-workflow and pi-nan-agentic-workflow at minimum"
 
 ## Reading
 

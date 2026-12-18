@@ -238,7 +238,7 @@ broke another different thing, if you have done, start the loop again until you
 fixed full symbol/related stuff.` + `Fix merge conflicts in the PR as well
 keeping all the features that mustn't be deleted`. Protected-suite approval
 recorded: `Approve both suites`. Push question answered by the owner with
-`No entiendo esta pregunta, por que quieres hacer push con "no-verify"?` — so
+`I don't understand this question — why do you want to push with "no-verify"?` (owner, translated from Spanish) — so
 **no bypass was taken** and the push waits on his call.
 
 | reported id | recheck (foreground, 2026-11-13) | result |
@@ -280,6 +280,6 @@ The checker reports 26 offender lines over the range `a44c6c4a..HEAD` —
 committer both `Gabriel Trabanco Llano <1969593+gtrabanco@users.noreply.github.com>`).
 `log-immutability` (E17) is the companion range gate the same push would meet.
 Amendment follow-up, same day: the owner authorized the post-cut ledger rows
-(`Sí, arreglalo`) → `O24`/`O25` verified on E18's run. The paragraph above
+(`Yes, fix it` — owner, translated from Spanish) → `O24`/`O25` verified on E18's run. The paragraph above
 states this batch's handoff position **before** that answer; the amendment
 supersedes it, dated the same day — the receipt appends, it never rewrites.

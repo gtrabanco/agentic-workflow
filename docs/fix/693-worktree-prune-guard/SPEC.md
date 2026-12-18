@@ -37,7 +37,7 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 > "Apply to this repository: issue #693"
 
 **S2 — the policy config surface.**
-> "Crear un guard que intercepte `git worktree prune` directamente, basado en una política configurable en git:
+> "Create a guard that intercepts `git worktree prune` directly, based on a policy configurable in git: (owner, translated from Spanish)
 >
 > ```bash
 > git config aw.worktreePrunePolicy ask|deny|allow
@@ -72,7 +72,7 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 > - Si el usuario cambia a `ask` o `allow`, el usuario acepta el riesgo"
 
 **S9 — the guard reduces to the real leftover classes.**
-> "- `worktree-guard` del push se reduce a: \"no hay worktrees `CORRUPTED`/`ADMIN_NAMESPACE`/`PRUNABLE`\" — lo que realmente debería hacer"
+> "- the push's `worktree-guard` reduces to: \"there are no `CORRUPTED`/`ADMIN_NAMESPACE`/`PRUNABLE` worktrees\" — which is what it really should do"
 
 **S10 — the requester's own correction of the delivery order.**
 > "I mean create the PR when finish the implementation, so continue with the command aw-local-apply"
@@ -87,8 +87,8 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 ## Premise correction (recorded, not silently dropped)
 
 The issue's Problem section states that `git worktree prune`
-"borra worktrees registrados sin confirmación" and that an accidental run
-destroys "el worktree y su trabajo nocommiteado". Measured on git 2.47.3 (the
+"deletes registered worktrees without confirmation" and that an accidental run
+destroys "the worktree and its uncommitted work". Measured on git 2.47.3 (the
 runtime this environment uses) — corrected on 2026-11-23 after the
 external-verify B1 reproducer showed the first cut over-generalised:
 

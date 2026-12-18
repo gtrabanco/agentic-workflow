@@ -32,35 +32,35 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 
 ## Specs
 
-**S1 — `docs-generate.mjs` genera `docs/ROADMAP.md` desde las unit docs.**
-> El emitter actual (`scripts/docs-generate.mjs`) genera tres páginas (index, units, code). Se añade una cuarta: `roadmap`. La tabla se construye desde las unit docs (lo mismo que `readRoadmapIndex`, `roadmapTableRows`):
-> - `NN` → del nombre del directorio (`docs/features/NN-slug/`)
-> - `Slug` → del nombre del directorio
-> - `Status` → de `## Status` / `## Triaged steps` / `## Design status` en la unit doc
-> - `Depends on` → de `## Depends on` en la unit doc
-> - `Summary` → de un nuevo campo opcional `roadmap_summary:` en el SPEC; si no existe, se deriva del `> One-line:` blockquote o del primer párrafo de `## Goal`
+**S1 — `docs-generate.mjs` generates `docs/ROADMAP.md` from the unit docs.**
+> The current emitter (`scripts/docs-generate.mjs`) generates three pages (index, units, code). A fourth is added: `roadmap`. The table is built from the unit docs (the same as `readRoadmapIndex`, `roadmapTableRows`):
+> - `NN` — from the directory name (`docs/features/NN-slug/`)
+> - `Slug` — from the directory name
+> - `Status` — from `## Status` / `## Triaged steps` / `## Design status` in the unit doc
+> - `Depends on` — from `## Depends on` in the unit doc
+> - `Summary` — from a new optional `roadmap_summary:` field in the SPEC; if absent, derived from the `> One-line:` blockquote or the first paragraph of `## Goal`
 
-**S2 — El merge driver cubre `docs/ROADMAP.md` además de `docs/generated/`.**
-> El merge driver actual (`scripts/docs-generated-merge.mjs`) solo cubre `docs/generated/**`. Se amplía para cubrir `docs/ROADMAP.md` también. Cuando git detecta conflicto: lee las unit docs del lado incoming (theirs), regenera el archivo completo, `git checkout --theirs` → sin conflict.
+**S2 — the merge driver covers `docs/ROADMAP.md` in addition to `docs/generated/`.**
+> The current merge driver (`scripts/docs-generated-merge.mjs`) only covers `docs/generated/**`. It is widened to cover `docs/ROADMAP.md` too. When git detects a conflict: read the unit docs on the incoming (theirs) side, regenerate the whole file, `git checkout --theirs` → no conflict.
 
-**S3 — `init-workspace` instala `.gitattributes` + el merge driver automáticamente.**
-> En bootstrap y upgrade, tras copiar el template:
-> 1. Crear `.gitattributes` con las líneas de merge driver (commitado)
-> 2. Correr `scripts/docs-generated-merge.mjs --install` para armar el driver en git config
-> 3. Asegurar que el gate (`scripts/local-gate.mjs`) cubre ambos paths en `docs-generated-projection`
+**S3 — `init-workspace` installs `.gitattributes` + the merge driver automatically.**
+> At bootstrap and upgrade, after copying the template:
+> 1. Create `.gitattributes` with the merge-driver lines (committed)
+> 2. Run `scripts/docs-generated-merge.mjs --install` to arm the driver in git config
+> 3. Ensure the gate (`scripts/local-gate.mjs`) covers both paths in `docs-generated-projection`
 
-**S4 — `.gitattributes` está en el template.**
-> `template/.gitattributes` copia las reglas del merge driver. Todo repo nuevo hereda la protección.
+**S4 — `.gitattributes` is in the template.**
+> `template/.gitattributes` copies the merge driver's rules. Every new repo inherits the protection.
 
-**S5 — El campo `roadmap_summary:` es opcional en el SPEC template.**
-> Si no se provee, se deriva del `One-line:` del template. La columna Summary de ROADMAP.md puede estar vacía hasta que el owner la complete post-merge.
+**S5 — the `roadmap_summary:` field is optional in the SPEC template.**
+> If not provided, it derives from the template's `One-line:`. The ROADMAP.md Summary column may stay empty until the owner completes it post-merge.
 
-**S6 — `bun scripts/docs-generated-merge.mjs --install` funciona en un repositorio limpio.**
-> Sin configuraciones previas, el install debe:
-> 1. Verificar que es un git checkout
-> 2. Leer el `Docs site` block de AGENTS.md (o degradar)
-> 3. Armar `merge.docs-generated.driver` en git config --local
-> 4. Reportar qué se escribió y qué estaba ya configurado
+**S6 — `bun scripts/docs-generated-merge.mjs --install` works in a clean repository.**
+> With no prior configuration, the install must:
+> 1. Verify it is a git checkout
+> 2. Read the `Docs site` block of AGENTS.md (or degrade)
+> 3. Arm `merge.docs-generated.driver` in git config --local
+> 4. Report what was written and what was already configured
 
 ### Correction batch — 2026-11-11 (external verify, first receipt)
 
@@ -193,39 +193,39 @@ re-run green afterwards.**
 ## Impact
 
 Callers of the changed surfaces:
-- `scripts/docs-generate.mjs` — se extiende con la página `roadmap`
-- `scripts/docs-generated-merge.mjs` — se amplía el pattern a `docs/ROADMAP.md`
-- `.gitattributes` — nuevo archivo en template y en repos
-- `init-workspace` — nueva etapa de instalación del merge driver
-- `scripts/local-gate.mjs` — el paso `docs-generated-projection` cubre ambos paths
-- `template/` — añade `.gitattributes` y actualiza el SPEC template con `roadmap_summary:`
+- `scripts/docs-generate.mjs` — extended with the `roadmap` page
+- `scripts/docs-generated-merge.mjs` — the pattern widened to `docs/ROADMAP.md`
+- `.gitattributes` — new file in template and repos
+- `init-workspace` — new merge-driver install stage
+- `scripts/local-gate.mjs` — the `docs-generated-projection` step covers both paths
+- `template/` — adds `.gitattributes` and updates the SPEC template with `roadmap_summary:`
 
 ## Retirements
 
-- N/A (este es un fix novo; no retira nada existente)
+- N/A (this is a new fix; it retires nothing existing)
 
 ## Non-goals
 
-- Migrar el texto "manual" de las rows de ROADMAP.md a las unit docs: solo se hace si no hay `roadmap_summary:` disponible; el owner puede completar post-merge.
-- Cambiar el formato de la tabla ROADMAP.md (se mantiene pipe-delimited, misma columnas).
-- Hacer el merge driver configurable por el usuario: la decisión es "always on", no opt-in.
-- **Regenerar (reordenar o reescribir) las hand rows existentes.** Las celdas que el owner mantiene
-  (Status, Depends on, Summary/Notes) son la state machine del roadmap (feature 07): una row existente
-  pasa verbatim; la generación solo **añade** rows de features sin row (la invariant que el propio
-  `docs/ROADMAP.md` ordena: "every feature folder must have a row") y aplica overrides de celda
-  cuando la unit doc declara `roadmap_summary:`. Sin esto, la primera regeneración destruiría ~100
-  summaries curados y los links de PR que solo viven en la tabla.
-- **Añadir automáticamente rows de fixes.** El ciclo de vida documentado en `## Fixes` es: la row se
-  registra al abrir el trabajo y se **elimina tras el merge** ("history lives in git log"). 96 de 104
-  fix docs conservan `## Branch` incluso fusionadas, así que la presencia del folder no distingue un
-  fix fusionado de uno no registrado: añadir rows por folder resucitaría ~80 fixes fusionados. Las
-  rows de fixes siguen siendo owner-managed (preservación verbatim + override `roadmap_summary:`).
-- **Reordenar rows existentes** (la tabla no está ordenada por NN hoy; el orden de inserción es
-  append-at-end, determinista e idempotente).
+- Migrate ROADMAP.md's "manual" row text into the unit docs: done only when no `roadmap_summary:` is available; the owner may complete it post-merge.
+- Change ROADMAP.md's table format (it stays pipe-delimited, same columns).
+- Make the merge driver user-configurable: the decision is "always on", not opt-in.
+- **Regenerate (reorder or rewrite) existing hand rows.** The cells the owner maintains
+  (Status, Depends on, Summary/Notes) are the roadmap's state machine (feature 07): an existing row
+  passes through verbatim; generation only **appends** rows for features without a row (the invariant
+  `docs/ROADMAP.md` itself orders: "every feature folder must have a row") and applies cell overrides
+  when the unit doc declares `roadmap_summary:`. Without this, the first regeneration would destroy
+  ~100 curated summaries and the PR links that only live in the table.
+- **Append fix rows automatically.** The lifecycle documented in `## Fixes` is: the row is
+  registered when work opens and **removed after merge** ("history lives in git log"). 96 of 104
+  fix docs keep `## Branch` even merged, so the folder's presence does not distinguish a
+  merged fix from an unregistered one: appending rows per folder would resurrect ~80 merged fixes. Fix
+  rows remain owner-managed (verbatim preservation + the `roadmap_summary:` override).
+- **Reorder existing rows** (the table is not NN-ordered today; insertion order is
+  append-at-end, deterministic and idempotent).
 
 ## Risk tier
 
-- **Tier** — `standard` · **Task Size** — `standard` (tres componentes: emitter, merge driver, init-workspace)
+- **Tier** — `standard` · **Task Size** — `standard` (three components: emitter, merge driver, init-workspace)
 - **Named high-risk item** — none — not a high-tier unit
 
 `bun scripts/ceremony.mjs tier classify --base main` at cut: `empty-change`
@@ -235,7 +235,7 @@ implemented diff at verification (E-line below) and both runs agree on
 
 ## Future
 
-- **Open** — si el campo `roadmap_summary:` se usa ampliamente, evaluar migrar automáticamente el `One-line:` al campo en el template de SPEC (no en este fix).
+- **Open** — if `roadmap_summary:` sees wide use, evaluate auto-migrating the `One-line:` to the field in the SPEC template (not this fix).
 
 ## Future cost
 
@@ -243,27 +243,27 @@ implemented diff at verification (E-line below) and both runs agree on
 
 ## Applicable tests
 
-- `bun test scripts/docs-generate.test.mjs` — la página `roadmap` se regenera correctamente desde las unit docs
-- `bun test scripts/docs-generated-merge.test.mjs` — el driver resuelve conflictos en `docs/ROADMAP.md` y `docs/generated/`
-- `bun test scripts/local-gate.test.mjs` — el paso `docs-generated-projection` cubre ambos paths
-- `bun test scripts/run-root-suite.mjs` — el suite completo pasa (al menos los scripts de docs)
+- `bun test scripts/docs-generate.test.mjs` — the `roadmap` page regenerates correctly from the unit docs
+- `bun test scripts/docs-generated-merge.test.mjs` — the driver resolves conflicts in `docs/ROADMAP.md` and `docs/generated/`
+- `bun test scripts/local-gate.test.mjs` — the `docs-generated-projection` step covers both paths
+- `bun test scripts/run-root-suite.mjs` — the full suite passes (at least the docs scripts)
 
 ## Known pre-existing issues
 
-- El merge driver actual ya existe pero no está instalado por defecto (fix #420)
-- `.gitattributes` no se copia con el template
-- `init-workspace` no arma el merge driver automáticamente
+- The current merge driver exists but is not installed by default (fix #420)
+- `.gitattributes` is not copied with the template
+- `init-workspace` does not arm the merge driver automatically
 
 ## Acceptance criteria
 
 One observable, testable criterion per `S#`, each naming the check that proves it.
 
-- **AC-S1** — `bun scripts/docs-generate.mjs` genera `docs/ROADMAP.md` con las columnas NN, Slug, Status, Depends on, Summary desde las unit docs. Check: `bun scripts/docs-generate.mjs` → `docs/ROADMAP.md` existe y la tabla es válida; `bun scripts/docs-generate.mjs --check` → PASS
-- **AC-S2** — `scripts/docs-generated-merge.mjs` resuelve conflictos en `docs/ROADMAP.md` regenerando desde las unit docs. Check: crear un fixture con conflicto en ROADMAP.md, correr el driver, verificar que el resultado es la regeneración correcta (re-scoped 2026-11-11: the repository wiring keeps ROADMAP's merge attribute on `agentic-shared-roadmap`; this case is the scratch-fixture capability — the fixture repo routes ROADMAP to the #507 driver for the reproducer — and the closed-set pin guards against a second attribute claim)
+- **AC-S1** — `bun scripts/docs-generate.mjs` generates `docs/ROADMAP.md` with the NN, Slug, Status, Depends on, Summary columns from the unit docs. Check: `bun scripts/docs-generate.mjs` → `docs/ROADMAP.md` exists and the table is valid; `bun scripts/docs-generate.mjs --check` → PASS
+- **AC-S2** — `scripts/docs-generated-merge.mjs` resolves conflicts in `docs/ROADMAP.md` by regenerating from the unit docs. Check: build a fixture with a conflict in ROADMAP.md, run the driver, verify the result is the correct regeneration (re-scoped 2026-11-11: the repository wiring keeps ROADMAP's merge attribute on `agentic-shared-roadmap`; this case is the scratch-fixture capability — the fixture repo routes ROADMAP to the #507 driver for the reproducer — and the closed-set pin guards against a second attribute claim)
 - **AC-S3** — `init-workspace` creates `.gitattributes` and arms the merge driver(s) on bootstrap and upgrade. Check: a clean repo → `init-workspace` → `.gitattributes` exists with the registry lines; `git config --get merge.docs-generated.driver` → non-empty **and** `git config --get merge.agentic-shared-roadmap.driver` → non-empty (re-scoped 2026-11-11, S15 — both drivers of the registry)
-- **AC-S4** — `template/.gitattributes` existe y tiene las líneas del merge driver. Check: `cat template/.gitattributes` contains the integrated registry — `docs/generated/** merge=docs-generated` and the four `agentic-shared-*` class lines, no `docs/ROADMAP.md merge=docs-generated` (re-scoped 2026-11-11, S14); the template-registry case in `bun test scripts/docs-generated-merge.test.mjs` → exits 0
-- **AC-S5** — El campo `roadmap_summary:` es opcional en el SPEC template: si no se provee, se deriva del `One-line:`. Check: `cat template/docs/fix/_TEMPLATE/SPEC.md` | `cat template/docs/features/_TEMPLATE/SPEC.md` contienen el campo `roadmap_summary:`; `bun scripts/docs-generate.mjs` no falla si falta
-- **AC-S6** — `bun scripts/docs-generated-merge.mjs --install` funciona en un repositorio limpio. Check: `bun scripts/docs-generated-merge.mjs --install` → exit 0; `git config --get merge.docs-generated.driver` → no vacío; `git config --get merge.docs-generated.name` → contiene "docs-generated"
+- **AC-S4** — `template/.gitattributes` exists and carries the merge driver's lines. Check: `cat template/.gitattributes` contains the integrated registry — `docs/generated/** merge=docs-generated` and the four `agentic-shared-*` class lines, no `docs/ROADMAP.md merge=docs-generated` (re-scoped 2026-11-11, S14); the template-registry case in `bun test scripts/docs-generated-merge.test.mjs` → exits 0
+- **AC-S5** — The `roadmap_summary:` field is optional in the SPEC template: if not provided, it derives from the `One-line:`. Check: `cat template/docs/fix/_TEMPLATE/SPEC.md` | `cat template/docs/features/_TEMPLATE/SPEC.md` carry the `roadmap_summary:` field; `bun scripts/docs-generate.mjs` does not fail when it is missing
+- **AC-S6** — `bun scripts/docs-generated-merge.mjs --install` works in a clean repository. Check: `bun scripts/docs-generated-merge.mjs --install` → exit 0; `git config --get merge.docs-generated.driver` → non-empty; `git config --get merge.docs-generated.name` → contains "docs-generated"
 - **AC-S7** — (authority **S3 item 3** — the request's S-list is S1–S6; the gate-coverage clause lives in S3's third step, and P5's earlier `S7` citation was a cut defect) — `bun scripts/local-gate.mjs --skip-network` passes with both paths covered. Check: `bun scripts/local-gate.mjs --skip-network --json` → `docs-generated-projection` → PASS
 - **AC-S8** — a fix row whose cell count matches the Fixes header takes its unit doc's `roadmap_summary:` into the Notes cell. Check: the fix-override case in `bun test scripts/docs-generate.test.mjs` → exits 0 (RED observed at the pre-fix commit, GREEN after)
 - **AC-S9** — `--check` reports roadmap drift as `stale` and never as a write it did not perform, while writing nothing. Check: the check-wording case in `bun test scripts/docs-generate.test.mjs` → exits 0
@@ -282,16 +282,16 @@ One observable, testable criterion per `S#`, each naming the check that proves i
 
 ## Tasks
 
-- P1 — extend `docs-generate.mjs` para generar la página `roadmap` (validator: `bun scripts/docs-generate.mjs --check` → PASS, `docs/ROADMAP.md` existe y es válido)
+- P1 — extend `docs-generate.mjs` to generate the `roadmap` page (validator: `bun scripts/docs-generate.mjs --check` → PASS, `docs/ROADMAP.md` exists and is valid)
   (Implements: S1)
   Relevant files: scripts/docs-generate.mjs
-- P2 — extender el merge driver para cubrir `docs/ROADMAP.md` (validator: fixture con conflicto → driver resuelve correctamente)
+- P2 — extend the merge driver to cover `docs/ROADMAP.md` (validator: conflict fixture → driver resolves correctly)
   (Implements: S2)
   Relevant files: scripts/docs-generated-merge.mjs, .gitattributes
-- P3 — `init-workspace` crea `.gitattributes` y corre `--install` (validator: repo limpio → `.gitattributes` existe; `git config --get merge.docs-generated.driver` → no vacío)
+- P3 — `init-workspace` creates `.gitattributes` and runs `--install` (validator: clean repo → `.gitattributes` exists; `git config --get merge.docs-generated.driver` → non-empty)
   (Implements: S3, S4, S6)
   Relevant files: skills/init-workspace/SKILL.md, template/.gitattributes, template/
-- P4 — añadir `roadmap_summary:` al SPEC template (validator: template contiene el campo; `bun scripts/docs-generate.mjs` no falla si falta)
+- P4 — add `roadmap_summary:` to the SPEC template (validator: template carries the field; `bun scripts/docs-generate.mjs` does not fail when it is missing)
   (Implements: S5)
   Relevant files: template/docs/fix/_TEMPLATE/SPEC.md, template/docs/features/_TEMPLATE/SPEC.md
 - P5 — verify the gate's `docs-generated-projection` step covers both paths (validator: `bun scripts/local-gate.mjs --skip-network` → PASS)
@@ -337,10 +337,10 @@ One observable, testable criterion per `S#`, each naming the check that proves i
 
 | id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
 |---|---|---|---|---|---|
-| PE-001 | repository | El merge driver para `docs/generated/` existe y es funcional pero no está instalado por defecto | `scripts/docs-generated-merge.mjs` existe; `.gitattributes` no se copia con el template | current | O1 |
-| PE-002 | repository | `docs/ROADMAP.md` es el único archivo que genera conflictos de merge frecuentes (aparte de `docs/generated/`) | git history: #269 vs #505 chocaron en ROADMAP.md y docs/generated/ | current | O2 |
-| PE-003 | repository | Las columnas NN, Slug, Status, Depends on se pueden derivar de las unit docs; Summary necesita un campo adicional | `scripts/docs-generate.mjs` ya lee NN, Slug de los directorios; Status de `## Status`; Depends on de `## Depends on` | current | O3 |
-| PE-004 | repository | El campo `roadmap_summary:` es opcional: si no existe, se puede derivar del `One-line:` o dejar vacío | El SPEC template ya tiene `> One-line:` en ambos templates (features y fixes) | current | O4 |
+| PE-001 | repository | The merge driver for `docs/generated/` exists and works but is not installed by default | `scripts/docs-generated-merge.mjs` exists; `.gitattributes` is not copied with the template | current | O1 |
+| PE-002 | repository | `docs/ROADMAP.md` is the only file generating frequent merge conflicts (besides `docs/generated/`) | git history: #269 vs #505 collided on ROADMAP.md and docs/generated/ | current | O2 |
+| PE-003 | repository | The NN, Slug, Status, Depends on columns derive from the unit docs; Summary needs an extra field | `scripts/docs-generate.mjs` already reads NN, Slug from the directories; Status from `## Status`; Depends on from `## Depends on` | current | O3 |
+| PE-004 | repository | The `roadmap_summary:` field is optional: when absent it derives from the `One-line:` or stays empty | The SPEC template already has `> One-line:` in both templates (features and fixes) | current | O4 |
 | PE-005 | repository | `tableCells` drops both boundary cells, so the Fixes table's Topic slug sits at `cells[1]` exactly like the Features table's Slug — the fix-kind `slugColumn = 2` reads Status instead | `packages/agentic-workflow/src/index-document.mjs` `tableCells` + a head probe: row 443 parses to link, topic, status, notes (4 cells) | sampled 2026-11-11 | O5 |
 | PE-006 | repository | The Fixes-scan line offsets come from the pre-sync text, so feature appends slide the window: with only `slugColumn` repaired in scratch, a fresh fix override applied at up to 3 appended rows and was skipped at 6 (header misdetect inside the appended feature rows) | scratch probe on a clone of head, `mktemp -d` | sampled 2026-11-11 | O7 |
 | PE-007 | repository | PR #512 (unit #498) landed the file-class merge driver layer — `.gitattributes` names `merge=agentic-shared-roadmap`/`-budgets`/`-repo-state` and `scripts/shared-doc-merge.mjs` arms them — so the pre-rebase plan's `docs/ROADMAP.md merge=docs-generated` claim is a duplicate claim on the same path | rebase read: root `.gitattributes` and `scripts/shared-doc-merge.mjs` at `b2864d03`; both coordination comments 2026-11-11T12:02Z | current | O11, O13 |
@@ -366,10 +366,10 @@ both (the #498 train changed the unit docs the emitter reads).
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | El emitter genera ROADMAP.md desde las unit docs sin texto manual que choque | P1 | P1 | scripts/docs-generate.mjs | `bun scripts/docs-generate.mjs --check` → PASS; `docs/ROADMAP.md` existe y es válido | the E line with the check exit and the file existence | verified |
-| O2 | S2 | El merge driver resuelve conflictos en ROADMAP.md regenerando desde las unit docs — re-scoped 2026-11-11: the repository wiring keeps ROADMAP's merge attribute on `agentic-shared-roadmap`; this unit's driver case is the scratch-fixture capability (the reproducer routes ROADMAP to the #507 driver via the fixture's own `.gitattributes`), and the closed-set pin refuses a second attribute claim | P2 | P2 | scripts/docs-generated-merge.mjs | `bun test scripts/docs-generated-merge.test.mjs` exits 0 — the armed #269×#505 reproducer plus the closed-set pin | the E line with the fixture test exit and the comparison (E2, re-run at the rebased head in E8) | verified |
-| O3 | S3 | init-workspace instala `.gitattributes` y el merge driver en bootstrap y upgrade — re-scoped 2026-11-11 (S15): the arming step covers both driver families of the registry | P3 | P3 | init-workspace | repo limpio → `.gitattributes` existe; `git config --get merge.docs-generated.driver` → no vacío; `git config --get merge.agentic-shared-roadmap.driver` → no vacío | the E line with the config checks (E5, re-verified at the rebased head on scratch in E9 and on the live checkout in O3's rerun) | verified |
-| O4 | S5 | El campo `roadmap_summary:` es opcional y se deriva del `One-line:` si falta | P4 | P4 | SPEC template | template contiene el campo; `bun scripts/docs-generate.mjs` no falla si falta | the E line with the generate check | verified |
+| O1 | S1 | The emitter generates ROADMAP.md from the unit docs with no colliding manual text | P1 | P1 | scripts/docs-generate.mjs | `bun scripts/docs-generate.mjs --check` → PASS; `docs/ROADMAP.md` exists and is valid | the E line with the check exit and the file existence | verified |
+| O2 | S2 | The merge driver resolves ROADMAP.md conflicts by regenerating from the unit docs — re-scoped 2026-11-11: the repository wiring keeps ROADMAP's merge attribute on `agentic-shared-roadmap`; this unit's driver case is the scratch-fixture capability (the reproducer routes ROADMAP to the #507 driver via the fixture's own `.gitattributes`), and the closed-set pin refuses a second attribute claim | P2 | P2 | scripts/docs-generated-merge.mjs | `bun test scripts/docs-generated-merge.test.mjs` exits 0 — the armed #269×#505 reproducer plus the closed-set pin | the E line with the fixture test exit and the comparison (E2, re-run at the rebased head in E8) | verified |
+| O3 | S3 | init-workspace installs `.gitattributes` and the merge driver at bootstrap and upgrade — re-scoped 2026-11-11 (S15): the arming step covers both driver families of the registry | P3 | P3 | init-workspace | clean repo → `.gitattributes` exists; `git config --get merge.docs-generated.driver` → non-empty; `git config --get merge.agentic-shared-roadmap.driver` → non-empty | the E line with the config checks (E5, re-verified at the rebased head on scratch in E9 and on the live checkout in O3's rerun) | verified |
+| O4 | S5 | The `roadmap_summary:` field is optional and derives from the `One-line:` when missing | P4 | P4 | SPEC template | template carries the field; `bun scripts/docs-generate.mjs` does not fail when it is missing | the E line with the generate check | verified |
 | O5 | S8 | The fix-kind sync applies a declared `roadmap_summary:` to a cell-matched Fixes row — the override the Non-goals promise for fix rows | P6 | P6 | scripts/docs-generate.mjs | `bun test scripts/docs-generate.test.mjs` exits 0 with the fix-override case | the E line naming the RED run at the pre-fix commit and the GREEN run (E6) | verified |
 | O6 | S9 | `--check` reports roadmap drift without claiming a write it did not perform (read-only contract) | P6 | P6 | scripts/docs-generate.mjs | `bun test scripts/docs-generate.test.mjs` exits 0 with the check-wording case | the E line naming the RED run and the GREEN run (E6) | verified |
 | O7 | S10 | fix-row overrides survive a run that appends six or more feature rows (scan offsets recomputed per kind) | P6 | P6 | scripts/docs-generate.mjs | `bun test scripts/docs-generate.test.mjs` exits 0 with the multi-append case | the E line naming the RED run and the GREEN run (E6) | verified |
@@ -389,12 +389,12 @@ both (the #498 train changed the unit docs the emitter reads).
 
 ## Triaged steps
 
-Triage 2026-11-10 (branch `fix/507-driver-write`, árbol limpio en `27275c94`): se corta como **una
-sola unidad**, fases secuenciales — P1 (emitter) precede a P2 (driver, consume la misma superficie
-de paths), P3+P4 comparten slice (template + skill prose), P5 es verificación del gate (el paso
-`docs-generated-projection` ya corre `docs-generate --check`, que tras P1 cubre ambos paths sin
-cambio de código). Diferencial con el corpus §2: el reproducer del choque #269×#505 (merge real en
-fixture con dos branches que añaden rows al roadmap) va en RED antes de la implementación.
+Triage 2026-11-10 (branch `fix/507-driver-write`, clean tree at `27275c94`): cut as **one
+single unit**, sequential phases — P1 (emitter) precedes P2 (driver, consumes the same path
+surface), P3+P4 share a slice (template + skill prose), P5 is gate verification (the
+`docs-generated-projection` step already runs `docs-generate --check`, which after P1 covers both paths without
+a code change). Differential against corpus §2: the #269×#505 collision reproducer (a real merge in a
+fixture with two branches appending roadmap rows) runs RED before the implementation.
 
 Correction triage 2026-11-11 (branch `fix/507-driver-write`, head `76ac4b0e`, per the first
 `EXTERNAL VERIFY` receipt): P6 (the sync's fix-kind path + the check-mode line) precedes P7
@@ -438,9 +438,9 @@ external verify passed on, so not batch-caused).
   and maybe redo of the plan could be necessary", under the owner's standing local-workflow
   procedure (§0 resolution: `proceed` — rebase + integration continuation; the coordination
   annotations are re-read in Correction batch 2).
-- **L3** — Delivery extension verbatim: "Pues implementarlo. Verifica también la issue #507
-  porque igual está ahí el pedido también o en la propia PR #513 (por si hubiese algo más) y lo
-  que sea que haya implementalo" and "La implementación hazla usando aw-local-apply" — the
+- **L3** — Delivery extension, verbatim, translated from Spanish: "Then implement it. Also check issue #507
+  because the request may be there too, or in PR #513 itself (in case there is anything else), and
+  implement whatever it asks" and "Do the implementation using aw-local-apply" — the
   #498 scope-reinforcement LOGS class implemented under the standing local-apply procedure
   (S17/P10).
 - **L4** — 2026-11-11, request verbatim: "Apply to this repository: triage and fix those that
@@ -594,9 +594,9 @@ for the gate-graph finding.
 ## References
 
 - Issue [#507](https://github.com/gtrabanco/agentic-workflow/issues/507) — the PR closes it via `Closes #507`.
-- Fix #505 (worktree-prune) — ejemplo real de conflicto de merge con #269 en `docs/ROADMAP.md` y `docs/generated/`
-- Fix #420 — el merge driver se creó para `docs/generated/` pero no se automatizó su instalación
-- Feature 65 — generación de docs; el driver es la contrapartida de merge
+- Fix #505 (worktree-prune) — a real example of merge conflict with #269 in `docs/ROADMAP.md` and `docs/generated/`
+- Fix #420 — the merge driver was created for `docs/generated/` but its installation was not automated
+- Feature 65 — docs generation; the driver is the merge counterpart
 
 ## Branch
 
@@ -608,6 +608,6 @@ Independent.
 
 ## Regression scope
 
-- `scripts/docs-generate.mjs` — la nueva página `roadmap` no debe afectar a index, units, code
-- `scripts/docs-generated-merge.mjs` — el driver actual para `docs/generated/` no debe comportarse diferente
-- `init-workspace` — el nuevo paso de instalación no debe interferir con otras etapas
+- `scripts/docs-generate.mjs` — the new `roadmap` page must not affect index, units, code
+- `scripts/docs-generated-merge.mjs` — the current driver for `docs/generated/` must not behave differently
+- `init-workspace` — the new install step must not interfere with other stages

@@ -66,8 +66,8 @@ research.md | kept
 > The root suite passes with no new exemption from `scripts/roadmap-settle.test.mjs`.
 
 **S6 — owner decision at cut (2026-12-12): what the two tokens mean.**
-> Añadelo al vocabulario, pending significa registrado, no triadeo.
-> planned significa registrado y triado
+> "Add it to the vocabulary; pending means registered, not triaged." (owner, translated from Spanish)
+> "planned means registered and triaged" (owner, translated from Spanish)
 
 The amendment S6 lands on S3 is recorded in `## Amendments` and is part of
 this frozen request: the issue's literal AC3 ("no … provisional-co-scheduling

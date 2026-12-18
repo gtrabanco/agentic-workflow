@@ -56,10 +56,11 @@ keeps it byte-identically.
 
 **S6 — F-a: the over-subscription red is closed by a declared budget, never by a
 weakened assertion.**
-> "Arregla F-a y F-b en esta PR"
+> "Fix F-a and F-b in this PR" (owner, translated from Spanish)
 
-`F-a` is the id the 2026-12-09 triage report gave the finding *"presupuesto de
-`pre-execution-sensor` bajo sobresuscripción"*: `scripts/pre-execution-sensor.test.mjs`
+`F-a` is the id the 2026-12-09 triage report gave the finding *"the
+`pre-execution-sensor` budget under over-subscription" (owner, translated from
+Spanish)*: `scripts/pre-execution-sensor.test.mjs`
 crosses the shared 10 s per-test budget while the box runs concurrent gates, so
 `scripts/local-gate.mjs` reports a **false** red at `root-suite` and every push
 on a shared box blocks. The fix is the carrier the allowlist already owns —
@@ -68,10 +69,10 @@ condition that kills the case — never a relaxed, skipped or narrowed assertion
 (`IR3`) and never a widened default for every suite.
 
 **S7 — F-b: a validator cell names a command that reproduces at the head.**
-> "Arregla F-a y F-b en esta PR"
+> "Fix F-a and F-b in this PR" (owner, translated from Spanish)
 
-`F-b` is the id the same report gave the finding *"celdas de obligaciones con la
-forma *bare* de `version-parity-gate` en 394 y 319"*: two settled units' executed
+`F-b` is the id the same report gave the finding *"obligation cells with the
+*bare* `version-parity-gate` shape at 394 and 319" (owner, translated from Spanish)*: two settled units' executed
 validator cells state an outcome their own command cannot produce today —
 `bun scripts/version-parity-gate.mjs` exits 2 (usage) where the cell says
 `exits 0`, 319's `node scripts/version-parity-gate.mjs` carries both that defect
@@ -603,7 +604,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   · exit 0 · `PASS — 5 step(s) in 336s`. No red beyond the known corpus
   budget case.
 - **L3** — 2026-12-09, the owner's second request on this PR, verbatim:
-  "Arregla F-a y F-b en esta PR" — F-a and F-b are the ids the 2026-12-09 triage
+  "Fix F-a and F-b in this PR" (owner, translated from Spanish) — F-a and F-b are the ids the 2026-12-09 triage
   report gave the two no-issue findings (the `pre-execution-sensor` per-test
   budget under over-subscription, and the bare `version-parity-gate` cells in
   394/319); both land on this branch and this unit's ledgers (D6).

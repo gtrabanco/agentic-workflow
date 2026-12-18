@@ -72,9 +72,9 @@ transcripts' usage is unreachable through the workflow's own telemetry.
 > The reconstruction can only report by project, by session, by date, by model — never by unit. The agentic-workflow wiring's `noteCommand()` call that attributes to a unit is lost in Pi transcripts. Linking reconstructed samples to units via git history is explicitly out of scope (future work).
 
 **S3a — Correction: manual reconciliation, never per-session work, and the merge is the point.**
-> La idea es poder recuperar telemetría vieja que no figure en el ledger si no existen datos.
+> The goal is to be able to recover old telemetry that isn't in the ledger when no data exists.
 >
-> Como hasta que se implemente 623 fallará el evento para guardar los datos, estaría bien tener un comando en el universal cli que permita reconciliar datos viejos y actuales y así mergear y tener todos los datos disponibles de forma manual si el usuario quiere forzar esa reconciliación. Para no leer archivos ya leídos previamente en cada sesión mejor que sea manual.
+> Since until 623 is implemented the event that saves the data will fail, it would be good to have a command in the universal CLI that can reconcile old and current data and thus merge them, making all the data available manually if the user wants to force that reconciliation. To avoid re-reading files already read in previous sessions, better to keep it manual. (owner, translated from Spanish)
 
 `S3a` replaces S3's trigger: the wiring gains **no** listener and no session-start
 read (nothing re-reads transcripts per session), and the command is the only
@@ -306,38 +306,38 @@ Frozen at the cut; each names the check that proves it.
 
 ## Log
 
-- **L1** — 2026-06-30, the issue's report, verbatim (the full request is issue #624):
+- **L1** — 2026-06-30, the issue's report, translated from Spanish (the full request is issue #624):
   ```
-  No hay datos de telemetría en absoluto. Ni el ledger ni el JSONL tienen muestra alguna...
+  There is no telemetry data at all. Neither the ledger nor the JSONL has a single sample...
 
-  Las JSONL de sesión de Pi no contienen muestras de telemetría del workflow — contienen los transcripts completos, que son otra cosa.
+  Pi's session JSONL files contain no workflow telemetry samples — they contain the full transcripts, which are something else.
 
-  El sistema de telemetría del workflow no guarda en esos transcripts — escribe sus muestras compactas en:
-  .pi/.telemetry/sessions.jsonl (dentro del proyecto)
-  Y esa ruta nunca se creó (ni siquiera el directorio existe).
+  The workflow telemetry system does not write to those transcripts — it writes its compact samples to:
+  .pi/.telemetry/sessions.jsonl (inside the project)
+  And that path was never created (not even the directory exists).
 
-  ¿Por qué no hay muestras?
-  Las sesiones que ves (~/.pi/agent/sessions/...jsonl) son de Pi, del sistema que las ejecuta. El agentic-workflow telementry es un sink independiente que:
-  1. Se activa cuando telemetry.enabled es true
-  2. Escribe al sink JSONL (.pi/.telemetry/sessions.jsonl) al cerrar la sesión (flush)
-  3. Escribe al sink ledger (TIER_COST.md) como fila de tabla
+  Why are there no samples?
+  The sessions you see (~/.pi/agent/sessions/...jsonl) are Pi's own, from the system that runs them. The agentic-workflow telemetry is an independent sink that:
+  1. Activates when telemetry.enabled is true
+  2. Writes to the JSONL sink (.pi/.telemetry/sessions.jsonl) when the session closes (flush)
+  3. Writes to the ledger sink (TIER_COST.md) as a table row
 
-  Si ni el JSONL ni el ledger tienen filas, significa que nunca se disparó el flush
+  If neither the JSONL nor the ledger has rows, it means the flush never fired.
 
-  session_shutdown se dispara solo cuando la sesión de Pi se termina definitivamente (no vuelve a responder)
+  session_shutdown only fires when the Pi session ends definitively (it never responds again).
 
-  En pi-web, las sesiones permanecen vivas entre prompts. Se mandan mensajes, se responde, se vuelve a idle, se espera el siguiente prompt... pero la sesión no se cierra. Por tanto:
-  - Envías un prompt / el modelo responde → No escribe telemetría — se acumula en memoria
-  - La sesión se pone idle / timeout → No — sigue viva en memoria
-  - La sesión se cierra (shutdown/archivo) → Sí — flush a JSONL + ledger
+  In pi-web, sessions stay alive between prompts. Messages are sent, answered, back to idle, waiting for the next prompt... but the session is never closed. Therefore:
+  - You send a prompt / the model answers → No telemetry is written — it accumulates in memory
+  - The session goes idle / times out → No — it stays alive in memory
+  - The session is closed (shutdown/archived) → Yes — flush to JSONL + ledger
 
-  La inmensa mayoría de interacciones con Pi-web pierden la telemetría acumulada porque flush() nunca se llama.
+  The vast majority of pi-web interactions lose the accumulated telemetry because flush() is never called.
   ```
-- **L2** — 2026-11-18, the owner's correction to S3, verbatim:
+- **L2** — 2026-11-18, the owner's correction to S3, translated from Spanish:
   ```
-  La idea es poder recuperar telemetría vieja que no figure en el ledger si no existen datos.
+  The goal is to be able to recover old telemetry that isn't in the ledger when no data exists.
 
-  Como hasta que se implemente 623 fallará el evento para guardar los datos, estaría bien tener un comando en el universal cli que permita reconciliar datos viejos y actuales y así mergear y tener todos los datos disponibles de forma manual si el usuario quiere forzar esa reconciliación. Para no leer archivos ya leídos previamente en cada sesión mejor que sea manual.
+  Since until 623 is implemented the event that saves the data will fail, it would be good to have a command in the universal CLI that can reconcile old and current data and thus merge them, making all the data available manually if the user wants to force that reconciliation. To avoid re-reading files already read in previous sessions, better to keep it manual.
   ```
 - **D1** — 2026-11-18, the owner's S3a decides the delivery shape: manual
   reconciliation, no wiring listener, no per-session transcript read. Authority:

@@ -255,12 +255,12 @@ M/L unit: the ledger is the unit folder's `planning-obligations.md`.
 
 - **L1** — 2026-11-14, the owner's requirement, verbatim:
   ```
-  es justo lo que te pedí que no hubiera ningún script usando "bun scripts/*.mjs" en las skills, sino que todo viviera en una cli universal que se haría más tarde y ese 'más tarde' es ahora en esta issue. Pero ya pilla tarde así que crea otra issue para esto.
-  ```
+  it is exactly what I asked you: that there be no script using "bun scripts/*.mjs" in the skills, but that everything live in a universal CLI that would be built later, and that 'later' is now in this issue. But it is too late already, so create another issue for this.
+  ``` (owner, translated from Spanish)
 - **L2** — 2026-11-14, the boundary the owner stated beside it, verbatim:
   ```
-  template no tiene carpeta scripts porque no lo necesita, para eso es el universal cli.
-  ```
+  template has no scripts folder because it does not need one; the universal CLI is for that.
+  ``` (owner, translated from Spanish)
 - **L3** — 2026-11-15, the carrier requirement, from the owner's #553 comment, verbatim:
   ```
   the migrated subcommand arrives with its carrier — one `local-gate` step (or one live full-sweep assertion in its sibling suite) so a red budget cannot merge again. Migrating the command without a caller only relocates the hole.

@@ -33,8 +33,8 @@ branched or touched the forge; this receipt file is the only write.
 
 ## Addendum — correction batch (same day, appended by the implementer; the block above stays verbatim)
 
-Owner instruction after this receipt, verbatim: "Todos los findings parecen
-legítimos, arreglalos". Disposition of every finding, with the receipts the unit
+Owner instruction after this receipt, translated from Spanish: "All the findings
+look legitimate — fix them". Disposition of every finding, with the receipts the unit
 doc's `## Log` carries (R1, L2, F2, E15–E19):
 
 - **Blockers 1–6 — folded as one batch** (`73bbc0b5` red → `68549fe0` green). One
@@ -104,8 +104,8 @@ Verdict: NEEDS-DECISION (1 open blocker) → closed in the same round by `459ee0
 
 ## Addendum — round 3 (owner order: repair the reported items, and gate the intents)
 
-Owner instruction, verbatim: "Repara los no plegados, los chageset deberían de tener
-lint propio y determinista". Everything R2 reported but did not fold is now folded,
+Owner instruction, translated from Spanish: "Repair the unfolded ones; the changesets should have
+their own deterministic lint". Everything R2 reported but did not fold is now folded,
 each with a deterministic gate behind it (unit doc L3, P4, E24–E26, F4, `## Scope
 rider`):
 

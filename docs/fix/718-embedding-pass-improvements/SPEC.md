@@ -590,9 +590,9 @@ surgery. The `## Tasks` list above is the ordered step list this unit executes.
 - **G11** — 2026-11-27, `bun scripts/run-root-suite.mjs` · exit 0 · `147`
   suites PASS · `bun scripts/local-gate.mjs --skip-network --jobs 1` (ambient
   provider cleared) · exit 0 · `local-gate: PASS — 16 step(s) in 418s`.
-- **D12** — 2026-11-27, the owner's request, verbatim:
+- **D12** — 2026-11-27, the owner's request, translated from Spanish:
   ```
-  Sí, utiliza fold-findings y añade las mejoras
+  Yes, use fold-findings and add the improvements (translated from Spanish)
   ```
   Decision: F1 folds, and the report-only notes of review cycle 1 fold with it
   under this instruction (an owner-ordered batch, not a reclassification — no

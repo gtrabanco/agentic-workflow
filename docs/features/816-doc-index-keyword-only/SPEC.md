@@ -54,14 +54,14 @@ research.md | kept
 ## Specs
 
 **S1 — Degrade the session journal to keyword-only in the doc index.**
-> "Degradalo a solo keyword."
+> "Degrade it to keyword-only." (owner, translated from Spanish)
 
 (Context: the unit was requested against the measured state of 2026-12-04 — `docs/LOGS.md`
 regains pending chunks at every session, and the store carried 4,022 pending of 15,493
 chunks since the 2026-11-24 pass, 1,579 of them under `docs/LOGS.md` alone.)
 
 **S2 — Route agent retrieval by content type: embeddings where they win, `rg` elsewhere, LSP for symbols.**
-> "Quiero que use embeddings para las cosas que sean mejor los embeddings y rg/grep para las cosas que no sean símbolos que para los símbolos tenemos LSP."
+> "I want embeddings used for the things embeddings are better at, and rg/grep for the things that are not symbols — for symbols we have LSP." (owner, translated from Spanish)
 
 The grammar the machine reads (`spec-requirement@1`): one `**S# — title.**` line
 per requirement, followed by a `>` blockquote carrying the requester's words. A
@@ -252,10 +252,10 @@ R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate ex
 V | V<n> | a finding's verification — the row it signs, the recheck and its result
 ```
 
-- **L1** — 2026-12-04, the request, verbatim (session turn):
+- **L1** — 2026-12-04, the request, verbatim (translated from Spanish; session turn):
   ```
-  1. Degradalo a solo keyword.
-  2. Quiero que use embeddings para las cosas que sean mejor los embeddings y rg/grep para las cosas que no sean símbolos que para los símbolos tenemos LSP.
+  1. Degrade it to keyword-only.
+  2. I want embeddings used for the things embeddings are better at, and rg/grep for the things that are not symbols — for symbols we have LSP.
   ```
 - **E1** — 2026-12-04, diagnostic run · exit 0 · store carried 4,022 pending of 15,493 chunks (`docs/LOGS.md` 1,579); provider resolves and answers (qwen3-embedding, 4096 dims); hybrid auto-mode correct.
 - **D1** — 2026-12-04, owner decision in session · shipped default `keyword_only = ["docs/LOGS.md"]` (the journal is every install's highest-churn corpus); an explicit array replaces it per install.
@@ -333,3 +333,13 @@ none
 | warm sync makes zero provider calls | `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` (AC16/AC19 cases) |
 | auto-mode resolution causes unchanged for non-keyword-only stores | `bun test packages/agentic-workflow/test/doc.hybrid.test.mjs` |
 | model-mismatch fail-closed (AC18) unchanged | `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC1 | keyword-only validation refuses non-array/non-string values fail-closed with a named-key error | P2 | P2 | execute-phase | `bun test packages/agentic-workflow/test/doc.store.test.mjs` (the keyword-only config cases) | §Log E-line | verified |
+| O2 | AC4 | keyword-only pending chunks never reach the embed provider | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` (the AC16/AC19 cases) | §Log E-line | verified |
+| O3 | AC4/AC5/D7 | every reported pending count is the billable count, through the single predicate | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/doc.hybrid.test.mjs` + the store-stats cases | §Log E-line | verified |
+| O4 | AC6 (S2) | the agent-facing retrieval rule names the three lanes: doc index for prose, `rg` for exact strings, LSP for symbols | P5 | P5 | execute-phase | `rg -n "retrieval" AGENTS.md skills/self-documenting-cli/references/knowledge.md` | §Log E-line | verified |
+| O5 | D1/D2 | the crate README config-table row for `index.keyword_only` beside `excludes` | P6 | P6 | execute-phase | `rg -n "keyword_only" packages/agentic-workflow/README.md` | §Log E-line | verified |

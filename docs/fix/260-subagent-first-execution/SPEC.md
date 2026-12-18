@@ -103,18 +103,18 @@ are the owner's three apply-request answers of 2026-11-08.
 >    not move to the future runtime-platform project.
 
 **S11 — Implement the remaining edges now that #201 merged (owner order, 2026-11-08).**
-> Implementa los bordes que se quedaban fuera, porque estaba condicionado a
-> acabar la feature de la issue #201 y eso ya se hizo
+> Implement the edges that were left out — delivery was conditioned on finishing
+> issue #201's feature, and that is already done
 
-Antecedent — the named edges are the handoff's own words (2026-11-08, verbatim):
-> 2. **La capa de observación en ejecución (S6 en su mitad de runtime)** —
->    … el *heartbeat* y el *check-in* con datos vivos son deber del
->    orquestador según el contrato en prosa, apoyados en los registros
->    duraderos de piew (`subagents_inspect`). No construí un script de
->    heartbeat — si lo quieres determinista, es una unidad pequeña posterior.
-> 4. **init-workspace no escribe la nueva clave `subagents`** — la config está
->    documentada en el README del paquete, pero el bootstrap no ofrece el paso
->    de escritura (igual que #201 dejó fuera el suyo tras el re-scope).
+Antecedent — the named edges are the handoff's own words (2026-11-08, translated from Spanish):
+> 2. **The runtime half of the observation layer (S6)** —
+>    … the *heartbeat* and the *check-in* with live data are the
+>    orchestrator's duty under the prose contract, supported by piew's
+>    durable records (`subagents_inspect`). I did not build a heartbeat
+>    script — if you want it deterministic, it is a small follow-up unit.
+> 4. **init-workspace does not write the new `subagents` key** — the config is
+>    documented in the package README, but bootstrap offers no write
+>    step (just as #201 left out its own after the re-scope).
 
 Edge 1 (measured acceptance) stays `open` in `## Future`: #307's
 receipt-neutrality rule bars a speculative recording ledger with no data, and
@@ -367,9 +367,9 @@ frozen ledgers are the plan; no Relay packet is created.)
 - **E11** — 2026-11-08, `bun scripts/check-skill-context.mjs` · exit 0 · PASS (29 skills); `--routes` · exit 0 · PASS (14 routes, after the merge re-basis); `docs-generate --check` · exit 0 · PASS.
 - **D7** — 2026-11-08, disclosed: the `roadmap check` pr-url-unsettled violation existed since commit 784642e3 (the PR URL entered `## Next` and the check was not re-run; the push hook does not carry it). Resolved per the 7f9b5ec1 precedent: the Fixes row settled to `done · [#467]` while the PR is open (verification complete), `roadmap check` → PASS 0 violations.
 - **E12** — 2026-11-08, `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/260-subagent-first-execution/SPEC.md` · exit 0 · PASS, 0 violations (after D7).
-- **L3** — 2026-11-08, the S11 amendment request, verbatim:
+- **L3** — 2026-11-08, the S11 amendment request, verbatim, translated from Spanish:
   ```
-  Implementa los bordes que se quedaban fuera, porque estaba condicionado a acabar la feature de la issue #201 y eso ya se hizo
+  Implement the edges that were left out — delivery was conditioned on finishing issue #201's feature, and that is already done
   ```
   (the named edges are the handoff's items 2 and 4, quoted verbatim in the S11 block; edge 1 stays `open` under the receipt-neutrality rule — O17; edge 3 is the independent-review pass on PR #467, process not code).
 - **P13** — 2026-11-08, amendment ledgers frozen (S11 + AC10/AC11 + O15–O17 + P10–P12, ac-hash re-stamped 45013a5f) · f4f04788.
@@ -378,8 +378,8 @@ frozen ledgers are the plan; no Relay packet is created.)
 - **P15** — 2026-11-08, init-workspace config offer: bootstrap step 11 (ask-first, additive, residuals) + upgrade's additive block · 4b55a0f9; skill-lint PASS, budgets PASS 29 skills.
 - **E14** — 2026-11-08, `bun scripts/local-gate.mjs` at the amendment's tree · exit 0 · **PASS — 13 step(s)**.
 
-- **D4** — 2026-11-08, owner delivery decision (answer to the #464 state report): "Esperar a que #464 se mergee, luego se incorporan los cambios en esta PR, se reconcilian y se revisa si se ha roto algo o falta algo por integrar o hay que modificar algo. Luego review independiente y si no hay findings, merge manual hecho por mi". Delivery order: (1) #464 merges first (owner's PR, owner's verdict — this branch never pushes to it); (2) main is integrated into `feat/260-subagent-first-execution` and reconciled — the branch already carries #201's content via merge 203a9875, so the integration is expected to be content-neutral or minimal, verified by the differential check; (3) reconcile-check for breakage or missing integration; (4) an independent review pass — the owner's explicit order here overrides this apply-request's inline-surgery rule for that one pass; (5) the owner merges manually. The prior handoff report's claim that #201 was "sin PR" was wrong (PR #464 existed, opened by the #201 session) — corrected to the owner when the state was re-checked.
-- **D5** — 2026-11-08, owner follow-up: "Crea la PR de esta feature primero" — the explicit order supersedes D4's wait step; the branch is pushed (the pre-push hook ran the offline gate subset: PASS, 9 steps) and **PR #467** opened (base main, `Closes #260`, evidence pack per the template). D4's post-merge order stands unchanged: integrate main, reconcile, independent review, owner merges.
+- **D4** — 2026-11-08, owner delivery decision (answer to the #464 state report): "Wait for #464 to merge, then the changes are incorporated into this PR, they are reconciled and it is checked whether anything broke or anything is missing to integrate or modify. Then an independent review and, if there are no findings, a manual merge done by me" (translated from Spanish). Delivery order: (1) #464 merges first (owner's PR, owner's verdict — this branch never pushes to it); (2) main is integrated into `feat/260-subagent-first-execution` and reconciled — the branch already carries #201's content via merge 203a9875, so the integration is expected to be content-neutral or minimal, verified by the differential check; (3) reconcile-check for breakage or missing integration; (4) an independent review pass — the owner's explicit order here overrides this apply-request's inline-surgery rule for that one pass; (5) the owner merges manually. The prior handoff report's claim that #201 was "no PR" (translated from Spanish) was wrong (PR #464 existed, opened by the #201 session) — corrected to the owner when the state was re-checked.
+- **D5** — 2026-11-08, owner follow-up: "Create the PR of this feature first" (translated from Spanish) — the explicit order supersedes D4's wait step; the branch is pushed (the pre-push hook ran the offline gate subset: PASS, 9 steps) and **PR #467** opened (base main, `Closes #260`, evidence pack per the template). D4's post-merge order stands unchanged: integrate main, reconcile, independent review, owner merges.
 
 - **L4** — 2026-11-08, the correction-batch request, verbatim:
   ```

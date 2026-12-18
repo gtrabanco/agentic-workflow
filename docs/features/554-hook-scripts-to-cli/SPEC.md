@@ -29,7 +29,7 @@ the one out-of-scope constraint this unit must not violate.
 > Apply to this repository: issue #554
 
 **S2 — The owner requirement behind the issue.**
-> Owner requirement, verbatim (2026-11-14): "los scripts de los hooks que se distribuyen en `template` también deben de estar en el cli universal."
+> Owner requirement, verbatim (2026-11-14): "the hook scripts distributed in `template` must also live in the universal CLI." (owner, translated from Spanish)
 
 **S3 — The goal: hook logic in the universal CLI, hooks as shims.**
 > The hook scripts distributed in `template/.agentic-workflow/hooks/` must live in the universal CLI — the same one-implementation rule as #553 (module in `src/` importable by pi, subcommand in the bin spawnable by hooks and skills), with the template hooks reduced to consent-installed shims that resolve and exec the CLI.

@@ -920,10 +920,10 @@ row it could not repair — **P31-06** (`medium`, `class: product`, open in
 omits three paths the plan edits by design, so the frozen scope walk reports
 them as violations and AC13 can never pass. Repair owner: `design-feature` —
 widening a Product-half declaration is product intent; no plan write may
-amend it. Commission (explicit user instruction, verbatim): "amendar el grupo
-code carriers de AC13 para incluir scripts/pre-execution-contract.mjs,
-scripts/workflow-status.mjs y scripts/workflow-status-pre-execution.test.mjs
-(P31-06) — una línea, sin tocar el resto del Product half".
+amend it. Commission (explicit user instruction, translated from Spanish): "amend the
+code carriers group of AC13 to include scripts/pre-execution-contract.mjs,
+scripts/workflow-status.mjs and scripts/workflow-status-pre-execution.test.mjs
+(P31-06) — one line, without touching the rest of the Product half" (owner, translated from Spanish).
 
 ### D-31-9: The code-carrier group enumerates every path the plan edits by design
 
@@ -955,8 +955,7 @@ changes no scope or status beyond the declaration's enumeration).
 
 ## 2026-09-17 — User-commissioned Product-half patch (reviewing turn, artifact revision `31-spec-10`)
 
-Owner ruling (explicit user instruction, verbatim): "No voy a rediseñar más
-arreglalo tú como un parche, estamos tirando billones de tokens a la basura."
+Owner ruling (explicit user instruction, translated from Spanish): "I am not going to redesign any more — fix it yourself as a patch, we are throwing billions of tokens in the trash." (owner, translated from Spanish)
 `spec-review-31-10`'s open row N31-015 (`medium`, `class: product`) is closed by
 direct owner amendment of the governing SPEC instead of a further `design-feature`
 cycle (POLICY §5 sanctions the user amending the governing SPEC).

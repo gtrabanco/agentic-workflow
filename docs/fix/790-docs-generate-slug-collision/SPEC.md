@@ -67,7 +67,7 @@ implements `S6`, not a re-derivation of it.
 > Reproduction evidence: run `bun scripts/docs-generate.mjs` on the tree that carries `docs/features/766-flow-loop-semantics` at its branch; `git diff docs/ROADMAP.md` shows the `758` row rewritten.
 >
 > […]
-> Automated written using an AI — Escrito automáticamente usando una IA.
+> Automated written using an AI — "Written automatically using an AI." (owner, translated from Spanish)
 
 ## Impact
 

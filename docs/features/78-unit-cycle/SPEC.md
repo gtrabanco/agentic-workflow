@@ -15,8 +15,9 @@ invokes through `pi -p`.
 
 ## Why
 
-Owner directive 2026-10-23: *"unit-lane debería correr programáticamente todo
-el ciclo … El búcle no debería ser prosa para LLM sino código."* The cycle was
+Owner directive 2026-10-23: *"unit-lane should run the whole cycle
+programmatically … The loop should not be prose for an LLM but code."*
+(translated from Spanish) The cycle was
 defined as machine loops once (feature 22: `loop-review-fold`, budget two fold
 cycles, no-progress = same HEAD + findings, closed terminal states) but that
 skill died in feature 61 and only prose remained — so today every transition is

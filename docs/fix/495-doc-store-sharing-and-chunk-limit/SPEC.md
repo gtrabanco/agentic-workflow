@@ -129,11 +129,13 @@ n/a — applied inline per the owner's instruction.
 
 - **L1** — 2026-11-09, the request, verbatim:
   ```
-  Reportalo como fix unit, reporta también lo de los worktrees, deberían usar la ruta original ya que .agentic-workflow tiene los archivos de indexación en el .gitignore y por tanto habría que crear un nuevo indice por cada worktree lo cual no es ni rentable, ni práctico, ni lo esperado. Eso o crear el index en $HOME/.agentic-workflow/<project-name>/* o algo así, pero hay que asegurarse que el nombre de proyecto es inferible y siempre igual para un mismo repositorio... El directorio debe ser configurable por cada proyecto en el archivo agentic-workflow.json así un proyecto puede tenerlo con .gitignore en el mismo directorio del proyecto, por ejemplo si no van a trabajar con worktrees...
+  Report it as a fix unit; also report the worktrees matter — they should use the original route, since .agentic-workflow has the indexing files in the .gitignore and so a new index would have to be created per worktree, which is neither profitable, nor practical, nor expected. Or else create the index at $HOME/.agentic-workflow/<project-name>/* or something like that, but you have to make sure the project name is inferable and always the same for the same repository... The directory should be configurable per project in the agentic-workflow.json file, so a project can keep it with a .gitignore in the project's own directory, for example if it is not going to work with worktrees...
+  (owner, translated from Spanish)
   ```
 - **L2** — 2026-11-09, the follow-up request, verbatim:
   ```
-  `bunx @gtrabanco/agentic-workflow@canary doc --sync` debería de truncar automaticamente los ficheros, además hay que agregarle rutas que sean totalmente irrelevantes como .agentic-workflow/journal y si el usuario quiere añadir más manualmente debería poder vía archivo de configuración
+  `bunx @gtrabanco/agentic-workflow@canary doc --sync` should truncate the files automatically; also, entirely irrelevant routes such as .agentic-workflow/journal must be added, and if the user wants to add more manually they should be able to via the configuration file
+  (owner, translated from Spanish)
   ```
 - **P1..P6** — 2026-11-09, the unit was re-implemented in one pass after the working tree was lost mid-session
   (an ill-timed `git checkout -b` reset the tree; the original changes were unrecoverable). The re-implementation
