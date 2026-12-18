@@ -312,6 +312,7 @@ skills/init-workspace/references/PORTABILITY.md | 2-rarely | scanned | structura
 skills/init-workspace/references/SERENA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/init-workspace/references/UPGRADE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/log-session/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/log-session/references/JOURNAL.md | 1-on-demand | full | created and read end-to-end by unit 748: the journal writer detail moved out of the log-session body
 skills/orchestration-envelope/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/orchestration-envelope/references/PORTABILITY.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/orchestration-envelope/references/TURN_CONTRACT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

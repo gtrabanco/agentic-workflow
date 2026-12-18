@@ -109,7 +109,10 @@ the HEAD sha and start time at session open.
      awaiting the human merge".
 
 4. **Render and write the entry** — the mechanical facts (timestamp, branch,
-   commit count and range, files touched) are computed for you:
+   commit count and range, files touched) are computed for you. The writer's
+   detail — the render invocation, the two carriers, the `--supersedes` recipe
+   and the close contract — lives one hop deep in
+   [the journal writer reference](references/JOURNAL.md):
 
    ```
    runner session-close render --summary "<what this session did>" \
