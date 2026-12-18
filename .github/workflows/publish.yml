@@ -924,10 +924,10 @@ jobs:
         uses: actions/setup-node@v6.4.0
         with:
           node-version-file: .node-version
-      - name: Setup Bun (the compile floor pin — D5: the release toolchain is the floor, not .bun-version)
+      - name: Setup Bun (the committed pin — the compile floor line, D5)
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: "1.5.x"
+          bun-version-file: .bun-version
       - name: Install (bun, frozen lockfile)
         shell: bash
         run: bun install --frozen-lockfile
