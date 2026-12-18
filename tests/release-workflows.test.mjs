@@ -380,11 +380,11 @@ test("each package has its own node-compat leg and version gate (never publish r
   assert.match(crate, /run: bun run test/, "the crate gate goes through run-root-suite, never a bare bun test — the runner carries no git identity and the machine-ledger suites commit real fixture repos");
   assert.doesNotMatch(crate, /run: bun test test\//, "no direct bun test invocation bypasses the gate's fixture-identity env");
 
-  // The runtime legs validate the tree, not the release, so they live with the
-  // rest of the gate — now one local-first step list (owner decision
-  // 2026-11-04: the remote workflow delegates instead of transcribing it).
+  // The node compatibility legs were retired with the AOT binary (1011 S1):
+  // the runner corpus runs once under bun, and the release workflow never
+  // carries a node leg of its own.
   const localGate = read(LOCAL_GATE);
-  for (const id of ["schema-node-compat", "crate-suite-node", "pi-node-compat"]) {
+  for (const id of ["crate-suite-bun", "root-suite"]) {
     assert.match(localGate, new RegExp(`id: "${id}"`), `${id} belongs to the local gate`);
     assert.doesNotMatch(text, new RegExp(`^\\s{2}${id}:`, "m"), `${id} must not stay in the release workflow`);
   }
@@ -470,7 +470,7 @@ test("least privilege: each job elevates only the permissions it needs", () => {
   // The runtime legs validate the tree rather than publishing, and they live in
   // the local-first gate now: still read-only there, and still no OIDC token.
   const gateText = read(LOCAL_GATE);
-  for (const id of ["schema-node-compat", "crate-suite-node", "pi-node-compat"]) {
+  for (const id of ["crate-suite-bun", "root-suite"]) {
     const step = gateText.slice(gateText.indexOf(`id: "${id}"`), gateText.indexOf("},", gateText.indexOf(`id: "${id}"`)));
     assert.ok(step.length > 0, `${id} is a local-gate step`);
     assert.doesNotMatch(step, /npm publish|id-token/, `${id} is a test gate, not a publisher`);
@@ -536,7 +536,6 @@ test("every former remote check survives as a step of the local gate", () => {
     "schema-build",
     "typecheck",
     "crate-suite-bun",
-    "crate-suite-node",
     "root-suite",
     "version-parity-content",
     "docs-generated-projection",
@@ -553,8 +552,6 @@ test("every former remote check survives as a step of the local gate", () => {
     "worktree-guard",
     "rigidity-review",
     "dimension-regression",
-    "schema-node-compat",
-    "pi-node-compat",
     "pi-compat-guard",
     "dependency-pin-gate",
     "machine-ledger-commit",

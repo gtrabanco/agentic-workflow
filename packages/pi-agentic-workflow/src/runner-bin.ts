@@ -21,8 +21,6 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { runtimeBin } from "./runtime.js";
-
 const CRATE = "@gtrabanco/agentic-workflow";
 const require = createRequire(import.meta.url);
 
@@ -57,8 +55,9 @@ export interface RunnerLaunchDeps {
   env?: NodeJS.ProcessEnv;
   /**
    * A caller's installed candidate, tried after the override. Omitted means
-   * "sniff it": the crate bin this package resolves, under the runtime that
-   * launched pi. `null` forces the closed set (the test seam).
+   * "sniff it": the crate bin this package resolves, launched with `bun` (the
+   * runner runtime — the compiled binary or the crate entry). `null` forces the
+   * closed set (the test seam).
    */
   installed?: { program: string; script: string } | null;
 }
@@ -82,7 +81,7 @@ export function runnerBin(): string | null {
 }
 
 /** The installed candidate the resolver tries before the closed set. */
-export function installedCandidate(program: string = runtimeBin()): { program: string; script: string } | null {
+export function installedCandidate(program: string = "bun"): { program: string; script: string } | null {
   const script = runnerBin();
   return script === null ? null : { program, script };
 }

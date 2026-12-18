@@ -144,6 +144,6 @@ export function main(argv = process.argv.slice(2), options = {}) {
   return 0;
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (import.meta.main) {
   process.exit(main(process.argv.slice(2)));
 }

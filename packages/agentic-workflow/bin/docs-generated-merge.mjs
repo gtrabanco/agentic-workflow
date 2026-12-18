@@ -15,13 +15,12 @@
  * driver command runs this file directly.
  */
 
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { main } from "../src/docs-generated-merge/index.mjs";
 
 const ENTRY = fileURLToPath(import.meta.url);
 
-if (process.argv[1] && path.resolve(process.argv[1]) === ENTRY) {
+if (import.meta.main) {
   main(process.argv.slice(2), { entry: ENTRY });
 }

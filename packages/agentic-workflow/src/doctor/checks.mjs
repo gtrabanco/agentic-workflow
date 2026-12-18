@@ -25,6 +25,8 @@ import { discoverConfigExtensions } from "../config/discovery.mjs";
 import { divergenceForText } from "../config/materialize.mjs";
 import { sectionFiles } from "../config/store.mjs";
 import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.mjs";
+import { readShippedResource } from "../shipped-resource.mjs";
+import { crateEntryRest } from "../crate-entry.mjs";
 import { COMPANION_PAIRINGS, GH_PR_EDIT_FLOOR, NODE_ENGINE } from "./vocabulary.mjs";
 import { evaluateRelay, relayEvidence } from "./relay.mjs";
 import { evaluateVehicle, piAgentDir, vehicleEvidence } from "./vehicle.mjs";
@@ -36,7 +38,7 @@ import { releaseLine, versionAtLeast } from "./probes.mjs";
  * never drift from the pin the contract carries (issue #555: the launcher and
  * the pin live in one place, never spelled twice).
  */
-const CRATE_VERSION = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
+const CRATE_VERSION = JSON.parse(readShippedResource("../../package.json", { moduleUrl: import.meta.url })).version;
 const RG_BOOTSTRAP = renderInvocation(RUNNER_CANDIDATES[0], CRATE_VERSION, ["provision", "rg", "--yes"]);
 
 const at = (ops, ...parts) => path.join(ops.root, ...parts);
@@ -76,7 +78,7 @@ function mergeInstaller(ops, drivers) {
       return {
         id: "merge-drivers",
         program: ops.runtime ?? process.execPath,
-        args: [MERGE_INSTALLER_BIN, command, "--install"],
+        args: crateEntryRest([command, "--install"], { binPath: MERGE_INSTALLER_BIN }),
         cwd: ops.root,
         display: `runner ${command} --install`,
         label,

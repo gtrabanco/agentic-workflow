@@ -38,7 +38,7 @@ const writeLog = (line) => {
 
 const result = await runConductorLoop({
   cwd: root,
-  runtimeBin: "bun",
+  runnerBin: "bun",
   commandNames: new Set(["/skill:stage-1", "/skill:stage-2", "/skill:stage-3"]),
   attended: false,
   config: { iterationsCap: 12, runLogPath },

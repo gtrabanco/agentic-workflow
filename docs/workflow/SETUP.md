@@ -13,16 +13,18 @@ bun run setup:env:doctor     # the tool doctor's evidence, per surface (JSON env
 ```
 
 The root `package.json` scripts forward to this checkout's crate entry
-(`node packages/agentic-workflow/bin/agentic-workflow.mjs setup-env`); the
-direct forms are the same, and the bootstrap form is the launcher at the pin,
-because the one command that must run before bun exists cannot be launched by
-bun (`npx --yes @gtrabanco/agentic-workflow@<pin> setup-env` — the pin is
+(`bun packages/agentic-workflow/bin/agentic-workflow.mjs setup-env` — the crate
+is bun-only, unit 1011); the direct forms are the same, and the bootstrap form
+is the launcher at the pin, because the one command that must run before bun
+exists cannot be launched by bun (`npx --yes @gtrabanco/agentic-workflow@<pin>
+setup-env` — the pin is
 [RUNNER.md's](../../skills/runner-contract/references/RUNNER.md), never restated
 here). The command's own flags are `--check` (verify only) and `--doctor
 [--json]` (the tool doctor's envelope), so `runner setup-env --check` is the
-read-only half.
+read-only half; the runner's own invocation contract — the compiled binary first,
+the package-installer fallback after it — is that same file's.
 
-All three run with `node`; bun runs them too. The first two are this repository's
+The first two are this repository's
 provisioner; `--doctor` is the deterministic **checker** (feature 537,
 `runner doctor`) and prints the same `doctor@1` envelope the bin and
 `init-workspace` read, so a state is never re-derived by hand.
@@ -50,7 +52,8 @@ target: run everything inside WSL (the scripts refuse `win32` with this note).
 
 | Requirement | Why | Provisioned by |
 |---|---|---|
-| `node` | runs the repo's scripts and suites; you need it anyway to install the `pi` CLI (`npm install -g @earendil-works/pi-coding-agent` requires npm) | you — the scripts neither verify nor install node (S11) |
+| `bun` | the repo's preferred runtime — scripts, suites and the runner crate itself (bun-only, unit 1011) | the toolchain table below — opt-in, then repaired to `.bun-version` |
+| `node` | the documented fallback runtime for the repo's scripts and suites; you need it anyway to install the `pi` CLI (`npm install -g @earendil-works/pi-coding-agent` requires npm) | you — the scripts neither verify nor install node (S11) |
 | `git` | the repo itself | you |
 | `pi` CLI | the agent this workflow ships for; hosts the `gentle-engram` pi package | you — `npm install -g @earendil-works/pi-coding-agent`; `runner setup-env` fails with a clear message when it is absent, it never installs pi |
 
@@ -101,8 +104,8 @@ runner setup-env --check   # verifies it, read-only: the row names the observed 
 ```
 
 `runner setup-env` writes the override pointing at this checkout's
-`packages/agentic-workflow/bin/agentic-workflow.mjs` (`bun` when it is installed,
-`node` otherwise). The file is local and per-checkout by construction — its value
+`packages/agentic-workflow/bin/agentic-workflow.mjs` launched with `bun` (the
+crate is bun-only, unit 1011). The file is local and per-checkout by construction — its value
 is an absolute path — so a fresh worktree re-runs the provisioner instead of
 copying one. The step is **default-on where pi is installed** (the authoring
 environment) and opt-in elsewhere: a contributor without pi gets the export line

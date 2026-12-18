@@ -21,7 +21,6 @@ import { spawnSync } from "node:child_process";
 
 import { installedCandidate, runnerLaunch } from "../runner-bin.js";
 import type { RunnerAnswer } from "../runner-bin.js";
-import { runtimeBin } from "../runtime.js";
 import { AW_INDEX_COMMAND } from "../routing/types.js";
 import type { CommandRegistrar } from "./factory.js";
 import type { InvocationContext, ModelRef } from "../routing/types.js";
@@ -124,7 +123,7 @@ export interface AwIndexCommandDeps {
  * host where neither resolves reports the reason instead of throwing.
  */
 async function defaultLaunch(args: string[]): Promise<RunnerAnswer> {
-  return runnerLaunch(args, { installed: installedCandidate(runtimeBin()) });
+  return runnerLaunch(args, { installed: installedCandidate() });
 }
 
 function defaultRun(request: IndexRunRequest): IndexRunResult {

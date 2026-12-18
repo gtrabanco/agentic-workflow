@@ -27,7 +27,7 @@ import { pathToFileURL } from "node:url";
 import { PRE_EXECUTION_FINDING_CLASSES, PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
 import { recordedTier } from "./tier.mjs";
 import { BUDGET_CONTRACT } from "../../correction-budget/index.mjs";
-import { main as citeMain } from "../../review-citation/index.mjs";
+import { shippedResourcePath } from "../../shipped-resource.mjs";
 
 /** The published class/route vocabularies a classified finding must satisfy.
  *  The class set has one owner (issue #315, `IR1`): this module imports the
@@ -329,9 +329,11 @@ const REVIEW_AXIS_PASSES = Object.freeze(PASS_NAMES.filter((name) => name.starts
  *  re-points it at a copy, so a suite proves the fail-closed cases without
  *  writing into the tracked file the parallel root gate reads. */
 function topologyCatalogPath() {
-  return process.env.REVIEW_TOPOLOGY_CATALOG
-    ? pathToFileURL(process.env.REVIEW_TOPOLOGY_CATALOG)
-    : new URL("../catalog.json", import.meta.url);
+  if (process.env.REVIEW_TOPOLOGY_CATALOG) return pathToFileURL(process.env.REVIEW_TOPOLOGY_CATALOG);
+  // The catalog is a shipped resource (S3): a raw module-relative URL escapes
+  // the bundle root inside the compiled binary, so the op would refuse in
+  // compiled mode where source mode answers.
+  return pathToFileURL(shippedResourcePath("../catalog.json", { moduleUrl: import.meta.url }));
 }
 
 /** One declared tier entry, or the reason it is malformed. */

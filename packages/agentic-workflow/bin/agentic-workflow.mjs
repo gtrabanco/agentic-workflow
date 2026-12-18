@@ -169,6 +169,7 @@ import {
   resolveRoadmapSource,
   roadmapSection,
 } from "../src/index-document.mjs";
+import { readShippedResource, shippedResourcePath } from "../src/shipped-resource.mjs";
 import { registerProjectExtensions } from "../src/runner/extensions.mjs";
 import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, helpRow, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.mjs";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.mjs";
@@ -246,7 +247,7 @@ function refuse(reason, opts = {}) {
 /** This crate's own version, read once and only when a refusal needs it. */
 let crateVersion;
 function runningCrateVersion() {
-  crateVersion ??= JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+  crateVersion ??= JSON.parse(readShippedResource("../package.json", { moduleUrl: import.meta.url })).version;
   return crateVersion;
 }
 
@@ -373,7 +374,7 @@ function publishedGates(root) {
     // package publishes, so a project that carries no `scripts/` tree still
     // resolves the receipt gates (issue #858 — this used to read the project's
     // retired forwarder, and answered nothing anywhere else).
-    const block = readFileSync(fileURLToPath(new URL("../src/audit-pr-gate/index.mjs", import.meta.url)), "utf8").match(
+    const block = readShippedResource("../src/audit-pr-gate/index.mjs", { moduleUrl: import.meta.url }).match(
       /export const GATE_NAMES = Object\.freeze\(\[([^\]]*)\]/su,
     );
     if (block) for (const m of block[1].matchAll(/"([^"]+)"/gu)) names.add(m[1]);
@@ -976,7 +977,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         // (the retired `scripts/` forwarder's documented escape hatch, moved here
         // with the command — issue #858). `--repo` still wins over the environment.
         const rootDir = process.env.RELAY_PACKET_REPO ? resolve(process.env.RELAY_PACKET_REPO) : resolve(process.cwd());
-        const DEFAULT_CATALOG = fileURLToPath(new URL("../src/runner/catalog.json", import.meta.url));
+        const DEFAULT_CATALOG = shippedResourcePath("../src/runner/catalog.json", { moduleUrl: import.meta.url });
         const DEFAULT_BUDGETS = join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
         const catalogPath = process.env.RELAY_PACKET_CATALOG ? resolve(process.env.RELAY_PACKET_CATALOG) : DEFAULT_CATALOG;
         const budgetsPath = process.env.RELAY_PACKET_BUDGETS ? resolve(process.env.RELAY_PACKET_BUDGETS) : DEFAULT_BUDGETS;
@@ -2529,7 +2530,9 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 }
 
 // Run only as the CLI program: the module is importable for the in-process seam.
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// `import.meta.main` is the runtime's own answer — the argv-resolve compare it
+// replaces failed through a symlinked install path (issue #1015: silent exit 0).
+if (import.meta.main) {
   installSynchronousStdout();
   process.exitCode = await run(process.argv.slice(2), process);
 }

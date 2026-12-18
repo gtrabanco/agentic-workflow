@@ -15,6 +15,7 @@
 import { readFileSync } from "node:fs";
 
 import { CHECK_PROBES } from "./checks.mjs";
+import { readShippedResource } from "../shipped-resource.mjs";
 import { INVENTORY_SOURCE, parseInventory } from "./inventory.mjs";
 import { realOps } from "./probes.mjs";
 import { DOCTOR_CHECK_STATUSES, DOCTOR_CONTRACT_ID } from "./vocabulary.mjs";
@@ -38,7 +39,7 @@ export class DoctorRefusal extends Error {
 
 /** The shipped crate README — the documented inventory's home. */
 export function shippedInventoryText() {
-  return readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+  return readShippedResource("../../README.md", { moduleUrl: import.meta.url });
 }
 
 /** The human label per published status. */

@@ -34,8 +34,10 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { sectionText } from "../runner/unit-doc-phases.mjs";
+import { spawnCrateEntry } from "../crate-entry.mjs";
 
-/** This package's bin: the one entry every command shares. */
+/** This package's bin: the one entry every command shares (source mode only —
+ *  an embedded binary answers itself, so its argv carries no script path). */
 const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
 
 // `receiptStatus`/`judgeReceipt` are the review receipt's own grammar; importing
@@ -582,9 +584,9 @@ export function receiptGateOutcome(result, { absence = null } = {}) {
 export function gateReceiptGate({ receipt = null, root = process.cwd(), unit = null } = {}) {
   // The judge is this package's own bin (issue #553): `--root` names the project
   // whose receipt is being read, so a receipt is judged in the tree it signs.
-  const args = [BIN, "gate-receipt", "verify", "--json", "--root", root];
-  if (receipt) args.push("--receipt", receipt);
-  const result = spawnSync(process.execPath, args, { encoding: "utf8" });
+  const argv = ["gate-receipt", "verify", "--json", "--root", root];
+  if (receipt) argv.push("--receipt", receipt);
+  const result = spawnCrateEntry(argv, { spawn: spawnSync, options: { encoding: "utf8" }, binPath: BIN });
   // Issue #954: a `missing` receipt whose unit recorded the declared absence
   // answers `n/a`, not a blocker — the record, never an invented one.
   const absence = declaredGateAbsence({ root, unit });

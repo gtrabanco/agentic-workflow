@@ -75,7 +75,7 @@ test("O8: exit 0 is allow; non-zero is block with the captured output", async ()
   }
 });
 
-test("O9: children spawn through the runtime module — shell:false and the runtime env are forced", async () => {
+test("O9: children spawn through the runtime module — shell:false is forced and the env is inherited", async () => {
   const spawns = [];
   await runHookCommand(
     { type: "command", command: "bun check.mjs" },
@@ -91,7 +91,7 @@ test("O9: children spawn through the runtime module — shell:false and the runt
   const [argv, options] = spawns[0];
   assert.deepEqual(argv, ["bun", "check.mjs"]);
   assert.equal(options.shell, false);
-  assert.ok(options.env.AGENTIC_WORKFLOW_RUNTIME === "bun" || options.env.AGENTIC_WORKFLOW_RUNTIME === "node");
+  assert.deepEqual(options.env, { ...process.env }, "the child inherits the ambient env; the runtime resolver is retired");
 });
 
 test("O7: output is bounded at the cap with a truncation marker", async () => {

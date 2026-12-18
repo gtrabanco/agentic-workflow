@@ -250,7 +250,6 @@
       "globs": [
         "scripts/local-gate.mjs",
         "tests/local-gate.test.mjs",
-        "scripts/portability-subset.json",
         "scripts/test-concurrency-allowlist.json"
       ],
       "suites": [

@@ -106,13 +106,6 @@ export const PRE_PUSH_BUDGET_RECEIPT = "scripts/pre-push-budget.json";
  * from the four-worker cap under the existing timeout/memory watchdogs. */
 export const DEFAULT_JOBS_CAP = 6;
 
-/** The declared portability subset (issue #1008 R6): the full corpus stays on
- * the preferred runtime; the fallback runtime runs only these suites. */
-export const PORTABILITY_SUBSET = JSON.parse(
-  fs.readFileSync(path.join(SCRIPT_ROOT, "scripts", "portability-subset.json"), "utf8"),
-);
-const subsetFor = (pkgDir) => PORTABILITY_SUBSET.packages[pkgDir]?.suites ?? [];
-
 const TYPECHECK_PACKAGES = ["packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
 
 /** R8: type-check the TS packages with `bun check --incremental` (faster than tsc; a
@@ -273,14 +266,6 @@ export const STEPS = [
     argv: [BUN, "run", "test"],
     tests: true,
     mirrors: "root-suite job — Crate suite (bun runtime)",
-  },
-  {
-    id: "crate-suite-node",
-    title: "Crate suite (node runtime — declared portability subset)",
-    cwd: ".",
-    argv: [NODE, "scripts/run-root-suite.mjs", "--dir", "packages/agentic-workflow/test", "--cwd", "packages/agentic-workflow", "--test-timeout", "30", ...subsetFor("packages/agentic-workflow")],
-    tests: true,
-    mirrors: "crate-node-compat — the declared portability subset (issue #1008 R6)",
   },
   {
     id: "root-suite",
@@ -482,28 +467,6 @@ export const STEPS = [
     mirrors: "no former remote job — the evolution-regression gate is local-first by definition (issue #590)",
   },
   {
-    id: "schema-node-compat",
-    title: "Schema package (node runtime — declared portability subset)",
-    cwd: ".",
-    pre: [{ cwd: ".", argv: ["packages/agentic-workflow-schema/node_modules/.bin/tsc", "-p", "packages/agentic-workflow-schema/tsconfig.test.json"] }],
-    argv: [NODE, "scripts/run-root-suite.mjs", "--dir", "packages/agentic-workflow-schema/test", "--cwd", "packages/agentic-workflow-schema", "--test-timeout", "10", ...subsetFor("packages/agentic-workflow-schema")],
-    tests: true,
-    mirrors: "schema-node-compat job — the declared portability subset (issue #1008 R6)",
-  },
-  {
-    id: "pi-node-compat",
-    title: "Pi package (node runtime — declared portability subset)",
-    cwd: ".",
-    pre: [
-      { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] },
-      { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] },
-    ],
-    argv: [NODE, "scripts/run-root-suite.mjs", "--dir", "packages/pi-agentic-workflow/test", "--cwd", "packages/pi-agentic-workflow", "--test-timeout", "10", ...subsetFor("packages/pi-agentic-workflow")],
-    post: [{ cwd: "packages/pi-agentic-workflow", argv: [NODE, "scripts/runner-subcommands.mjs", "--check"] }],
-    tests: true,
-    mirrors: "pi-node-compat job — the declared portability subset (issue #1008 R6)",
-  },
-  {
     id: "pi-compat-guard",
     title: "Type-check src against the declared peer floor and latest",
     run: piCompatGuard,
@@ -605,26 +568,24 @@ export function prepareRunnerSteps(steps, options = {}) {
 /**
  * The prerequisite ids per step id. The gate runs its steps in a bounded worker
  * pool, so steps that would race on the same bytes are held apart by the graph
- * instead of by table order. Four steps emit `packages/agentic-workflow-schema/dist`
- * — `schema-build`, the two crate suites (their package scripts re-run that
- * tsc) and `schema-node-compat` — and five resolve it at import time:
- * `root-suite` through the spawned crate CLI, the crate suites' own tests,
- * `schema-node-compat`, `pi-compat-guard`'s linked types (issue #429) and
- * `pi-node-compat`'s direct imports. The chain is therefore writer → reader →
- * writer: `root-suite` first, so the common red keeps its slot, then
- * `crate-suite-bun`, `crate-suite-node`, `schema-node-compat`, and both pi
- * readers last (owner amendment S9 — before it only `schema-node-compat`
- * waited for `root-suite`, so the crate `tsc` runs overlapped the reader * and each other, and a reader between two emissions imports a half-written
- * module: observed, intermittent). Every id must name a declared
- * step, the map is closed over STEPS, and the graph is acyclic — all pinned by
- * `tests/local-gate.test.mjs`.
+ * instead of by table order. Three steps emit `packages/agentic-workflow-schema/dist`
+ * — `schema-build`, `typecheck` and `crate-suite-bun` (its package script re-runs
+ * that tsc) — and several resolve it at import time: `root-suite` through the
+ * spawned crate CLI, the crate suite's own tests and `pi-compat-guard`'s linked
+ * types (issue #429). The chain is therefore writer → reader → writer:
+ * `root-suite` first, so the common red keeps its slot, then `crate-suite-bun`,
+ * and the pi reader last (owner amendment S9 — before the node leg was retired,
+ * only the schema node leg waited for `root-suite`, so the crate `tsc` runs
+ * overlapped the reader and each other, and a reader between two emissions
+ * imports a half-written module: observed, intermittent). Every id must name a
+ * declared step, the map is closed over STEPS, and the graph is acyclic — all
+ * pinned by `tests/local-gate.test.mjs`.
  */
 export const DEPS = {
   "workspace-install": [],
   "schema-build": ["workspace-install"],
   "typecheck": ["workspace-install", "schema-build"],
   "crate-suite-bun": ["workspace-install", "schema-build", "root-suite"],
-  "crate-suite-node": ["workspace-install", "schema-build", "crate-suite-bun"],
   "root-suite": ["workspace-install", "schema-build"],
   "version-parity-content": [],
   // The projection check imports the crate's docs-generate module, whose
@@ -662,9 +623,7 @@ export const DEPS = {
   "worktree-guard": [],
   "rigidity-review": [],
   "dimension-regression": [],
-  "schema-node-compat": ["workspace-install", "schema-build", "root-suite", "crate-suite-node"],
-  "pi-node-compat": ["workspace-install", "schema-node-compat"],
-  "pi-compat-guard": ["schema-build", "schema-node-compat"],
+  "pi-compat-guard": ["schema-build", "crate-suite-bun"],
   "dependency-pin-gate": [],
   // The advisory pass spawns the crate bin, whose import chain reaches the
   // schema package and its dist — same edges as journal-carrier-check.
@@ -989,13 +948,6 @@ const suiteStepArgv = (runtime, pkg, timeout, suites) => [
   ...suites,
 ];
 
-const nodeSubsetFor = (stepId) => {
-  if (stepId === "crate-suite-node") return subsetFor("packages/agentic-workflow");
-  if (stepId === "schema-node-compat") return subsetFor("packages/agentic-workflow-schema");
-  if (stepId === "pi-node-compat") return subsetFor("packages/pi-agentic-workflow");
-  return [];
-};
-
 const SYNTHETIC_SUITE_STEPS = [
   { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: ".", argv: ["packages/agentic-workflow-schema/node_modules/.bin/tsc", "-p", "packages/agentic-workflow-schema/tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
   { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
@@ -1004,8 +956,7 @@ const SYNTHETIC_SUITE_STEPS = [
 
 /**
  * Narrow the gate's test steps to the suites a targeted verdict selected
- * (issue #1008 R4). Steps with no selected suite are skipped and named; the
- * node fallback runs the intersection with the declared portability subset.
+ * (issue #1008 R4). Steps with no selected suite are skipped and named.
  */
 function applySuiteSelection(steps, suites, { root }) {
   const out = [];
@@ -1027,27 +978,9 @@ function applySuiteSelection(steps, suites, { root }) {
       out.push({ ...step, argv: suiteStepArgv("bun", "packages/agentic-workflow", 30, crateSuites), cwd: ".", selectedSuites: true });
       continue;
     }
-    if (step.id === "crate-suite-node") {
-      const mine = crateSuites.filter((suite) => nodeSubsetFor(step.id).includes(suite));
-      if (mine.length === 0) { skipped.push(step); continue; }
-      out.push({ ...step, argv: suiteStepArgv("node", "packages/agentic-workflow", 30, mine), cwd: ".", selectedSuites: true });
-      continue;
-    }
     if (step.id === "root-suite") {
       if (rootSuites.length === 0) { skipped.push(step); continue; }
       out.push({ ...step, argv: [step.argv[0], "scripts/run-root-suite.mjs", ...rootSuites], selectedSuites: true });
-      continue;
-    }
-    if (step.id === "schema-node-compat") {
-      const mine = schemaSuites.filter((suite) => nodeSubsetFor(step.id).includes(suite));
-      if (mine.length === 0) { skipped.push(step); continue; }
-      out.push({ ...step, argv: suiteStepArgv("node", "packages/agentic-workflow-schema", 10, mine), cwd: ".", selectedSuites: true });
-      continue;
-    }
-    if (step.id === "pi-node-compat") {
-      const mine = piSuites.filter((suite) => nodeSubsetFor(step.id).includes(suite));
-      if (mine.length === 0) { skipped.push(step); continue; }
-      out.push({ ...step, argv: suiteStepArgv("node", "packages/pi-agentic-workflow", 10, mine), cwd: ".", selectedSuites: true });
       continue;
     }
     out.push(step);

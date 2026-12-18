@@ -15,6 +15,7 @@ import {
   gitOrFail, out, fail, block, onlyFlags, parseFlags, resolveUnit, replaceSection, deleteSection,
   parseTasks, setTaskTick,
 } from "../lib.mjs";
+import { crateEntryRest } from "../../crate-entry.mjs";
 
 /** Render the `## Tasks` body: one bullet per task plus its indented spec/files links. */
 function renderTasks(tasks) {
@@ -115,7 +116,7 @@ export function plan(op, argv, cwd = process.cwd()) {
       let stdout = "";
       let code = 0;
       try {
-        stdout = execFileSync(process.execPath, [PHASE_LINT, "phase-lint", specPath], { cwd, encoding: "utf8" });
+        stdout = execFileSync(process.execPath, crateEntryRest(["phase-lint", specPath], { binPath: PHASE_LINT }), { cwd, encoding: "utf8" });
       } catch (err) {
         code = err.status ?? 1;
         stdout = (err.stdout ?? "") + (err.stderr ?? "");

@@ -873,3 +873,83 @@ jobs:
       - name: Troubleshooting pointer on failure
         if: failure() && steps.publish.outcome == 'failure'
         run: echo "publish failed — if E403 OIDC, verify the npm Trusted Publisher config; see this file's header"
+
+  # ───────────────────────────────────── release binary (AOT runner) ───────
+  # Unit 1011 (S4, D1): the compiled runner binary publishes as a GitHub
+  # Release asset with its SHA-256 sidecar — eight targets from one commit,
+  # never optionalDependency platform packages. The matrix comes from
+  # `node scripts/release-binary.mjs matrix` (the one owner of the eight rows);
+  # no target name is transcribed into this file.
+  release-matrix:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.expand.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.0
+      - name: Setup Node
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version-file: .node-version
+      - name: Expand the eight-target matrix from the one owner module
+        id: expand
+        run: |
+          node scripts/release-binary.mjs matrix > matrix.json
+          echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
+
+  release-binary:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
+    strategy:
+      matrix:
+        row: ${{ fromJson(needs.release-matrix.outputs.matrix) }}
+      fail-fast: false
+    needs: [release-matrix, crate-publish] # the release names its tag from the published crate version
+    runs-on: ${{ matrix.row.os }}-latest
+    permissions:
+      contents: write # upload the asset and its sidecar to the GitHub Release
+    env:
+      TARGET: ${{ matrix.row.target }}
+      ASSET: ${{ matrix.row.asset }}
+    # The compile floor: every step below spells bash (D5's release toolchain).
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.0
+      - name: Setup Node
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version-file: .node-version
+      - name: Setup Bun (the committed pin — the compile floor line, D5)
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Install (bun, frozen lockfile)
+        shell: bash
+        run: bun install --frozen-lockfile
+      - name: Compile the target through scripts/compile-surface.mjs
+        shell: bash
+        run: |
+          mkdir -p release-out
+          # The matrix job's rendered matrix-json is the row list; this step
+          # compiles the one row it was handed.
+          node scripts/release-binary.mjs compile --target "$TARGET" --outfile "release-out/$ASSET"
+      - name: Derive the SHA-256 sidecar beside the asset
+        run: node scripts/release-binary.mjs sidecar "release-out/$ASSET"
+      - name: smoke the compiled binary before it can publish (O5)
+        shell: bash
+        run: |
+          BIN="release-out/$ASSET"
+          "$BIN" --help >/dev/null
+          "$BIN" config list >/dev/null
+      - name: Upload the target binary and its .sha256 sidecar to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./packages/agentic-workflow/package.json').version")
+          gh release upload "v$VERSION" "release-out/$ASSET" "release-out/$ASSET.sha256" --clobber

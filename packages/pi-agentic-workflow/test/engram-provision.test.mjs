@@ -25,9 +25,9 @@
  * lookup and the registrar are injected, which is what makes every branch
  * reachable. The suite imports the compiled `dist/` like every other pi-package
  * test: `src/extension/engram.js` is not a file that exists (the source is
- * `.ts`), so bun resolved it through its own TS handling while `node --test` —
- * the package's declared `test:node` fallback — could not. Setup path only: no
- * assertion was touched, and both runners now execute the same suite.
+ * `.ts`); the bun runner resolves it through its own TS handling, and the
+ * retired node fallback could not. Setup path only: no assertion was
+ * touched.
  */
 
 import { describe, it } from "node:test";

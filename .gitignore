@@ -83,3 +83,7 @@ scripts/fixtures/ceremony-profile/
 
 # bun check --incremental cache (machine state, never a committed artifact)
 *.tsbuildinfo
+
+# The AOT-compiled runner binary and its hash marker (unit 1011): gitignored
+# build output, rebuilt by `bun run build:compile` or the dev-install hook.
+packages/agentic-workflow/dist-compile/

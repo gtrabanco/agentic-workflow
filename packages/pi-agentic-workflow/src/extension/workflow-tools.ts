@@ -34,7 +34,6 @@ import type { Envelope } from "@gtrabanco/agentic-workflow-schema";
 
 import { runSensor } from "../conductor/sensor.js";
 import type { EnvelopeLike, SensorResult } from "../conductor/types.js";
-import { runtimeBin } from "../runtime.js";
 
 /** The pi namespace every workflow tool registers under (issue #274 P1). */
 export const WORKFLOW_TOOLS_NAMESPACE = {
@@ -97,7 +96,7 @@ export interface WorkflowToolSpec {
 }
 
 export interface WorkflowToolsDeps {
-  /** The runtime bin for spawned scripts; defaults to `runtimeBin()`. */
+  /** The runtime bin for spawned scripts; `bun` is the runner runtime (AOT binary). */
   bin?: () => "bun" | "node";
   /** The conductor's sensor seam, injectable for tests. */
   runSensor?: (cwd: string, bin: "bun" | "node") => Promise<SensorResult>;
@@ -284,7 +283,7 @@ async function runGateTool(
   cwd: string,
 ): Promise<WorkflowToolRun> {
   const doSpawn = deps.spawnScript ?? spawnScript;
-  const bin = (deps.bin ?? runtimeBin)();
+  const bin = (deps.bin ?? (() => "bun"))();
   let outcome: SpawnOutcome;
   try {
     outcome = await doSpawn(await spec.spawn(bin, params, cwd));
@@ -327,7 +326,7 @@ function statusSpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
     },
     async execute(_params, cwd) {
       const doRunSensor = deps.runSensor ?? runSensor;
-      const result = await doRunSensor(cwd, (deps.bin ?? runtimeBin)());
+      const result = await doRunSensor(cwd, (deps.bin ?? (() => "bun"))());
       if (result.ok) {
         return run(textOf(result.envelope), result.envelope);
       }
@@ -793,7 +792,7 @@ function runnerRunSpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
       const doSpawn = deps.spawnScript ?? spawnScript;
       let outcome: SpawnOutcome;
       try {
-        outcome = await doSpawn(await launchRequest(cwd, [subcommand, ...forwarded], (deps.bin ?? runtimeBin)()));
+        outcome = await doSpawn(await launchRequest(cwd, [subcommand, ...forwarded], (deps.bin ?? (() => "bun"))()));
       } catch (error) {
         const record = degraded("agentic_workflow_run", "runner-unavailable", error instanceof Error ? error.message : String(error));
         return run(textOf(record), record, true);

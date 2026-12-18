@@ -36,6 +36,7 @@ import {
   readConcurrencyAllowlist,
   readSchemaDistState,
   relativeToCwd,
+  runDevCompileHook,
   runSuites,
   suites,
   SCHEMA_PACKAGE_DIR,
@@ -1237,4 +1238,79 @@ test("no bundle suite inherits the ambient embeddings profile: every bunfig prel
     assert.match(readFileSync(config, "utf8"), /preload\s*=\s*\[[^\]]*test-preload\.mjs/, `${path.relative(root, config)} must preload scripts/test-preload.mjs — the service scrub rides that import`);
   }
   assert.ok(found >= 2, `expected the root and package bunfigs, found ${found}`);
+});
+
+/* ----------------------------------------- the dev-install compile hook */
+
+// Unit 1011 S5: the local dev install recompiles the host-target binary only
+// when `AGENTIC_WORKFLOW_DEV_INSTALL=local`, and only when the hash marker no
+// longer matches the tree (the schema dist/ rebuild is the pattern). The hook
+// is silent when disarmed and silent when fresh — a suite that recompiles
+// every run would pay a compiler on every push for nothing.
+
+test("runDevCompileHook: disarmed by default — no marker read, no build, silence", () => {
+  let touched = false;
+  const decision = runDevCompileHook({
+    env: {},
+    compileState: () => {
+      touched = true;
+      return { status: "stale" };
+    },
+    build: () => {
+      touched = true;
+      return { outcome: "built" };
+    },
+  });
+  assert.equal(decision.action, "skipped");
+  assert.equal(touched, false, "an unarmed dev install pays nothing for the hook");
+  assert.deepEqual(decision.lines, []);
+});
+
+test("runDevCompileHook: armed and fresh — the marker matches and nothing recompiles", () => {
+  let built = false;
+  const decision = runDevCompileHook({
+    env: { AGENTIC_WORKFLOW_DEV_INSTALL: "local" },
+    compileState: () => ({ status: "fresh", detail: "marker matches" }),
+    build: () => {
+      built = true;
+      return { outcome: "built" };
+    },
+  });
+  assert.equal(decision.action, "current");
+  assert.equal(built, false);
+  assert.deepEqual(decision.lines, []);
+});
+
+test("runDevCompileHook: armed and stale — recompiles and reports one line", () => {
+  const decision = runDevCompileHook({
+    env: { AGENTIC_WORKFLOW_DEV_INSTALL: "local" },
+    compileState: () => ({ status: "stale", detail: "src/x.mjs is newer than the marker" }),
+    build: () => ({ outcome: "built", ms: 900, target: "bun-linux-x64" }),
+  });
+  assert.equal(decision.action, "rebuilt");
+  assert.equal(decision.lines.length, 1);
+  assert.match(decision.lines[0], /compiled runner rebuilt in 0\.9s/);
+  assert.match(decision.lines[0], /bun-linux-x64/);
+});
+
+test("runDevCompileHook: below-floor refuses with the install hint and never blocks the gate", () => {
+  const decision = runDevCompileHook({
+    env: { AGENTIC_WORKFLOW_DEV_INSTALL: "local" },
+    compileState: () => ({ status: "stale", detail: "" }),
+    build: () => ({ outcome: "below-floor", detail: "bun 1.4.5 is below the compile floor 1.5.0 — bun upgrade" }),
+  });
+  assert.equal(decision.action, "below-floor");
+  assert.equal(decision.stop, false, "the gate still runs its suites; the dev install is a convenience, not a gate verdict");
+  assert.ok(decision.lines.some((line) => line.includes("1.5.0")));
+});
+
+test("runDevCompileHook: an absent toolchain ('unavailable') is one line and no stop", () => {
+  const decision = runDevCompileHook({
+    env: { AGENTIC_WORKFLOW_DEV_INSTALL: "local" },
+    compileState: () => ({ status: "missing", detail: "no binary" }),
+    build: () => ({ outcome: "unavailable", detail: "bun is not available on PATH (ENOENT)" }),
+  });
+  assert.equal(decision.action, "unavailable");
+  assert.equal(decision.stop, false);
+  assert.equal(decision.lines.length, 1);
 });

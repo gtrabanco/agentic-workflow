@@ -22,6 +22,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as schemaRuntime from "@gtrabanco/agentic-workflow-schema";
+import { sha256HexSync } from "../../digest.mjs";
 import {
   FIX_INDEX_DOCUMENT,
   ROADMAP_FEATURES_HEADING,
@@ -1771,7 +1772,7 @@ function buildContinuation({ schema, next, receiptRows, forge, decisionAvailable
     });
     // A precondition the emitter cannot evaluate is the refusal, never a guess.
     if (progressText === null || artifact === null) return { ok: false, refusal: "precondition-uncheckable" };
-    evidence = { artifact, digest: schema.sha256HexSync(progressText) };
+    evidence = { artifact, digest: sha256HexSync(progressText) };
   }
 
   return schema.emitContinuation({

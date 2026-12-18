@@ -115,6 +115,7 @@ import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseUnitDocPhases, sectionBounds, inFlightUnitDocs as sharedInFlightUnitDocs } from "../runner/unit-doc-phases.mjs";
+import { spawnCrateEntry, crateEntryRest } from "../crate-entry.mjs";
 import { PREREQUISITES } from "../runner/sensors/needs-input.mjs";
 
 let ROOT = process.cwd();
@@ -471,7 +472,7 @@ function runnerCommand(command) {
         return { argv: null, why: `the validator argument '${token}' resolves outside the repository — report validators run over the repository only` };
       }
     }
-    return { argv: [process.execPath, BIN, name, ...args] };
+    return { argv: [process.execPath, ...crateEntryRest([name, ...args], { binPath: BIN })] };
   }
   if (!(tokens[0] === "node" || tokens[0] === "bun")) return null;
   const target = tokens[1] ?? "";
@@ -518,6 +519,11 @@ function resolveRunner(head) {
     runnerBin = probe.status === 0 ? "bun" : process.execPath;
   }
   return runnerBin;
+}
+
+/** Run one crate command through the entry resolver (F2). */
+function spawnCrate(rest, options) {
+  return spawnCrateEntry(rest, { spawn: spawnSync, options, binPath: BIN });
 }
 
 /** Execute one bounded runner invocation without a shell. */
@@ -1202,7 +1208,7 @@ function measureSection(absolute, name) {
 
 /** The per-skill measurements, owned by the context-budget checker. */
 function measurements() {
-  const run = spawnSync(process.execPath, [BIN, "skill-context", "--root", ROOT, "--json"], {
+  const run = spawnCrate(["skill-context", "--root", ROOT, "--json"], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 60_000,

@@ -2,7 +2,7 @@
  * runConductorLoop — the main deterministic loop (feature 62).
  *
  * Flow per iteration:
- *  1. Sensor (runSensor(cwd, runtimeBin) — Envelope v2, fail-closed)
+ *  1. Sensor (runSensor(cwd, runnerBin) — Envelope v2, fail-closed)
  *  2. Urgency judge (deterministic short-circuits; INTERRUPT_NOW parks first)
  *  3. Git probe & closeout (consecutive-partial tracking)
  *  4. Decide (decideWorkflowAction over the mapped snapshot)
@@ -88,7 +88,7 @@ export async function runConductorLoop(deps: LoopDeps): Promise<LoopResult> {
 async function runLoopBody(deps: LoopDeps, config: NonNullable<LoopDeps["config"]>, cap: number): Promise<LoopResult> {
   const commandNames = deps.commandNames ?? FALLBACK_COMMANDS;
   const cwd = deps.cwd ?? process.cwd();
-  const bin = deps.runtimeBin ?? "bun";
+  const bin = deps.runnerBin ?? "bun";
   let consecutivePartials = 0;
   let consecutiveSenses = 0;
   let consecutiveDeferred = 0;

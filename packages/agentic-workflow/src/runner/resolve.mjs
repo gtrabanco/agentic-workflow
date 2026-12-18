@@ -30,6 +30,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { delimiter, join } from "node:path";
+import { readShippedResource } from "../shipped-resource.mjs";
 
 /** The shape this module publishes; the crate suite pins it to its siblings. */
 export const RESOLVER_CONTRACT_ID = "runner-resolver@1";
@@ -140,7 +141,7 @@ function pathProbe(env) {
 
 /** This package's own manifest: the pin and the floors are read, never restated. */
 function defaultManifest() {
-  return JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  return JSON.parse(readShippedResource("../../package.json", { moduleUrl: import.meta.url }));
 }
 
 /**

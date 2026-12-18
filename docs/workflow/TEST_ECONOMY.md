@@ -4,8 +4,7 @@ This page records the measured state of the test estate after the red-gate
 repair and the test-economy fold. It owns the measured decisions the unit
 landed: the portability subset, the concurrency allowlist, the worker cap, the
 coverage baseline and the wall report. The policy values stay with their
-declared owners (`scripts/portability-subset.json`,
-`scripts/test-concurrency-allowlist.json`, `scripts/coverage-baseline.json`,
+declared owners (`scripts/test-concurrency-allowlist.json`, `scripts/coverage-baseline.json`,
 `scripts/local-gate.mjs`, `scripts/run-root-suite.mjs`).
 
 ## Distributed as product
@@ -94,15 +93,13 @@ by `tests/local-gate.test.mjs`.
 
 ## Runtime-matrix dedup (R6/E)
 
-The full corpus stays on the preferred runtime (`crate-suite-bun`:
+The full corpus runs once on the preferred runtime (`crate-suite-bun`:
 `bun run test`). The node fallback steps (`crate-suite-node`,
-`schema-node-compat`, `pi-node-compat`) run only the explicit, declared
-portability subset in `scripts/portability-subset.json`:
-`agentic-workflow` 5 suites, `agentic-workflow-schema` 3, `pi-agentic-workflow`
-3. The schema step keeps its test-config typecheck and the pi step its bundle,
-build and runner-subcommand check; only the redundant full-corpus second pass is
-removed. Adding a suite to the subset is a deliberate decision; the node
-fallback always runs the subset intersection with a targeted selection.
+`schema-node-compat`, `pi-node-compat`) and the declared
+`scripts/portability-subset.json` they ran were deleted by unit 1011 (the
+runner is bun-only, IR6): the identical corpus runs once under bun and no
+second-runtime pass exists. Adding a runtime leg back is a deliberate decision
+of its own unit.
 
 ## Concurrency and worker pool (R5/D1/D3)
 

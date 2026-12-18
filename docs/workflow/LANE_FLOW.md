@@ -480,7 +480,8 @@ conductor drives units end-to-end through one deterministic loop:
 sensor (Envelope v2) → decideWorkflowAction() → /skill:<verb> <args>
 ```
 
-Per iteration: (1) spawn `runner workflow-status` via `runtimeBin`,
+Per iteration: (1) spawn `runner workflow-status` via `runnerBin` (the fixed `bun`
+runtime — unit 1011),
 (2) validate the Envelope v2 JSON, (3) map to `WorkflowSnapshot`, (4) feed
 snapshot + policy to `decideWorkflowAction()`, (5) on `invoke` send the
 decision's command verbatim through the pi router (`argv` never mutated).

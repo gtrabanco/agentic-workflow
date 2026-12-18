@@ -27,7 +27,6 @@ import {
 } from "../dist/extension/log-session-command.js";
 import { invocationMarkerPath, planInvocation } from "../dist/log-session-invocation.js";
 import { JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
-import { runtimeBin } from "../dist/runtime.js";
 import { ADVANCE_COMMAND, AW_INDEX_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../dist/routing/types.js";
 import { configFor, modelRef } from "./helpers/session.mjs";
 import { sandboxGitEnv } from "./git-sandbox.mjs";
@@ -233,7 +232,7 @@ function cells(facts) {
     .join("\n");
 }
 
-test("O4: the writer is spawned through the resolved runtime with a sandboxed git env", async () => {
+test("O4: the writer is spawned with bun and a sandboxed git env", async () => {
   const tree = skillsTree();
   const repo = project({ journal: true });
   const seen = [];
@@ -246,10 +245,9 @@ test("O4: the writer is spawned through the resolved runtime with a sandboxed gi
     await registered.get(LOG_SESSION_COMMAND).handler("", context());
 
     assert.equal(seen.length, 1, "one writer run per invocation");
-    assert.equal(seen[0].bin, runtimeBin(), "the runtime that launched pi runs the writer (bun first, never hardcoded)");
+    assert.equal(seen[0].bin, "bun", "the runner runtime is bun (the AOT binary or the crate entry), never hardcoded differently");
     assert.deepEqual(seen[0].args, [CRATE_BIN, "session-close", "render", "--kind", "auto"], "the crate entry plus its subcommand (issue #858)");
     assert.equal(seen[0].cwd, repo.root, "the script reads the project it was invoked in");
-    assert.ok(Object.keys(seen[0].env).includes("AGENTIC_WORKFLOW_RUNTIME"), "the child inherits the runtime decision");
     assert.equal(seen[0].env.GIT_DIR, undefined, "and no ambient git location variable decides where it looks");
     assert.match(calls.send[0].content, /## stub facts/u, "the stub's bytes are what the model reads");
   } finally {

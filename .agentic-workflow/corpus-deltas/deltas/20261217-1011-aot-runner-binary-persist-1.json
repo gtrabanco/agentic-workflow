@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1011-aot-runner-binary",
+  "event": "persist",
+  "before": "a8f68a36d3967be47f8bad5ea80b6dc03ed26572",
+  "after": "a60f6d882270452c384f66d8e4668ffc36fab8a0",
+  "counts": {
+    "findings": 4,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "The unit's coherence review (relay leg 9, review-change cycle 1) persisted its four confirmed fix-now findings (F1 BLOCKER, F2 CRITICAL, F3 CRITICAL, F4 WARNING — the compiled-mode catalog read, the internal self-spawn seams, the windows matrix shell, the below-floor bun pin) through `runner ceremony findings append` into docs/features/1011-aot-runner-binary/SPEC.md's ## Findings table — four open rows, no fold and no review mark (the review ends on REVIEW-FAIL; the V5-V8 verification lines are finding marks, not review marks)."
+}

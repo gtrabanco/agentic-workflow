@@ -1,0 +1,6 @@
+## 2026-12-18T03:45:31Z — feat/1011-aot-runner-binary — narrative
+- **Commits:** 103 (`fc77a8af…8c167bbd`)
+- **Files:** 122 files
+- **Summary:** Owner direction logged onto issue #1045 (TypeScript conversion of the runner crate + repo tooling): clarified that "all JS to TS" means absolutely everything (crate src + its full test suite, scripts/, tests/, every stray .mjs/.js — the earlier optional-tests note superseded), added an explicit performance-analysis requirement (benchmark before/after with the #1011 interleaved harness, profile hot startup paths, attack the ~+70 ms user-CPU binary penalty, no unmeasured rewrites), and required a new #1011-style benchmark published as a permanent docs artifact and announced in both the PR and the CHANGELOG with before→after numbers.
+- **Decisions:** Scope of conversion is 100% of JS, tests included — no carve-outs (owner direction by comment); performance pass is a first-class deliverable with measured evidence, not a side effect; the new benchmark must be published in-repo and announced in PR + CHANGELOG.
+- **Next:** When #1045 is picked up via the unit lane, plan against its three comments on the forge (scope, performance analysis, benchmark publication) and reuse #1011's AOT benchmark harness as the baseline; #1011's own relay log already carries the recorded "before" numbers.
