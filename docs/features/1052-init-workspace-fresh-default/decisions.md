@@ -85,3 +85,28 @@ Append-only `open-questions@1` + decisions. Dated rows.
   implementation never widen the unit (Guardrails); a guard-rail candidate
   outside D3's rows is recorded in decisions.md as a deferred candidate, never
   seeded opportunistically.
+- **D9 — D3 corrected at P4 (2026-12-18).** The sweep measures, not trusts: two
+  D3 rows were re-derived against the live tree before seeding, and the third
+  was dropped as a dead seed.
+  1. `urgency-label-vocabulary` stands (owner `LABELS.md`, phrase `fix-next`),
+     but the allow list is the eight files the sweep actually flags, not D3's
+     guessed four: `ISSUE_WORKFLOW.md`, `LANE_FLOW.md`, `ORCHESTRATION.md`,
+     `init-workspace/SKILL.md`, `init-workspace/references/BOOTSTRAP_WRITE.md`,
+     `init-workspace/references/UPGRADE.md`,
+     `workflow-status/references/ENVELOPE_CORE.md`,
+     `workflow-status/references/SENSOR_CORE.md`. `triage-issue/SKILL.md` and
+     `ISSUE_PROCESS.md` never fire (they name `LABELS.md`), so D3's allow
+     entries there were dropped.
+  2. `risl-repair-rule` (phrase `a test is never edited to pass`) was **not
+     seeded**: that phrase has zero live hits outside `AGENTS.md`, so a row
+     would be a dead seed (the sweep's `NOTE` check). IR3's owner chain is
+     `AGENTS.md` → `skills/unit-lane/references/TESTS.md` (the IR3 row's own
+     owner column), whose only live phrase `weakened to pass` hits its owner
+     file alone — no unowned restatement exists in the tree today. Recorded
+     as a deferred candidate (D8), never seeded.
+  3. `diff-anti-gaming` stands but with the code owner, not `AGENTS.md`:
+     `AGENTS.md` does not carry the phrase; `diff-guard.mjs` does (lines
+     21/144) and is the surface the rule is baked into (owner resolvable —
+     `files.includes(owner)`). Allow list = the six flagged files.
+  The corpus is therefore 6 → 8 rules, with the `What a copy is allowed to be`
+  prose extended to name the two guard-rail allow classes with their date.
