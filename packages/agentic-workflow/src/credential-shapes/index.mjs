@@ -6,7 +6,7 @@
  * in a journal fragment. The pre-push `secret-scan` caught it, and the repair
  * was a hand edit of the fragment — the write path itself had no filter. This
  * module is that filter, and it is **one owner**: the narrative composer
- * (`src/journal/block.mjs`) and the fragment byte owner
+ * (`src/journal/block.ts`) and the fragment byte owner
  * (`src/journal/fragment.mjs`) call it, so no writer can compose narrative
  * bytes that skip it.
  *

@@ -41,7 +41,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { assertFragment } from "../journal/fragment.mjs";
-import { currentBranch, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "../journal/block.mjs";
+import { currentBranch, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "../journal/block.ts";
 import { commitMachineLedgers } from "../machine-ledger/index.mjs";
 
 /** The documented default; a project's documentation map may point elsewhere. */
@@ -58,7 +58,7 @@ export function parsePorcelain(output) {
 
 /**
  * The entry block, in the log's own documented format. The layout is the crate
- * owner's (`src/journal/block.mjs`, issue #452 S1/S7) so the session writer and
+ * owner's (`src/journal/block.ts`, issue #452 S1/S7) so the session writer and
  * `journal write` cannot drift; `kind` selects the prose cells, exactly as it
  * always has.
  */
@@ -132,7 +132,7 @@ function mustGit(args) {
 /** The repository's base branch, resolved the same way the skills do. An
  * explicit `--base` that does not resolve is a usage error, never a silent
  * fallback to `origin/main` (issue #182 F7). The resolution itself lives with
- * the facts it bounds (`src/journal/block.mjs`). */
+ * the facts it bounds (`src/journal/block.ts`). */
 function baseOf(explicit) {
   return resolveBase(process.cwd(), explicit);
 }

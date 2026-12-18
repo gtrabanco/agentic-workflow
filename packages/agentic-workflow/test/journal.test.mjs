@@ -51,7 +51,7 @@ import {
   writeFragment,
 } from "../src/journal/fragment.mjs";
 import { JournalAggregateError, aggregateJournal, checkJournal } from "../src/journal/aggregate.mjs";
-import { isoSecond } from "../src/journal/block.mjs";
+import { isoSecond } from "../src/journal/block.ts";
 import { GIT_CONFIG, git, sandboxGitEnv } from "./fixtures.mjs";
 
 /** A complete, valid payload: the one every other case varies from. */

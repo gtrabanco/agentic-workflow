@@ -39,7 +39,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { JOURNAL_DIR, assertFragment, writeFragment } from "../src/journal/fragment.mjs";
-import { renderEntryBlock, renderEntryBlockReceipt } from "../src/journal/block.mjs";
+import { renderEntryBlock, renderEntryBlockReceipt } from "../src/journal/block.ts";
 import { writeJournal } from "../src/journal/write.mjs";
 import { CREDENTIAL_SHAPE_KINDS, redactCredentials } from "../src/credential-shapes/index.mjs";
 import { renderEntry } from "../src/log/render.ts";

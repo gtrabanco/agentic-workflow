@@ -157,7 +157,7 @@ test("676 the errata marker is resident in the schema package and declared as a 
     "the inventory declares the block cell's vocabulary under its published owner",
   );
   const schema = await import("../../agentic-workflow-schema/dist/index.js");
-  const { renderEntryBlock, supersedesOf } = await import("../src/journal/block.mjs");
+  const { renderEntryBlock, supersedesOf } = await import("../src/journal/block.ts");
   assert.deepEqual(schema.JOURNAL_ERRATA_MARKERS, ["Supersedes"], "the marker's closed set is the schema package's, never a second copy");
   const facts = { timestamp: "2026-11-05T10:00:00Z", branch: "feat/x", label: "narrative", summary: "the correction" };
   assert.equal(supersedesOf(renderEntryBlock(facts)), null, "an entry that corrects nothing carries no cell");

@@ -29,7 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { renderEntry } from "../log/render.ts";
-import { errataLinks } from "./block.mjs";
+import { errataLinks } from "./block.ts";
 import { redactCredentials } from "../credential-shapes/index.mjs";
 
 /** The fragment root, relative to the project root — the owner decision of 2026-11-05. */

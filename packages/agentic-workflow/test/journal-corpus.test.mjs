@@ -38,7 +38,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { renderEntry } from "../src/log/render.ts";
-import { renderEntryBlock } from "../src/journal/block.mjs";
+import { renderEntryBlock } from "../src/journal/block.ts";
 import {
   DEFAULT_RECURRENCE,
   FRAGMENTS_REL,

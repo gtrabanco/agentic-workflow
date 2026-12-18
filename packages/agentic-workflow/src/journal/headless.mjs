@@ -9,7 +9,7 @@
  *
  *  - the name from `fragmentName` (`src/journal/fragment.mjs`), with the run's
  *    identity in the session slot (`gha-<run id>`);
- *  - the bytes from `renderEntryBlock` (`src/journal/block.mjs`), never a second
+ *  - the bytes from `renderEntryBlock` (`src/journal/block.ts`), never a second
  *    renderer;
  *  - the write from `writeJournal` (`src/journal/write.mjs`), never a second
  *    writer, so the carrier check, the name self-check and the collision rule
@@ -36,7 +36,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { JOURNAL_DIR, fragmentName, parseFragmentName } from "./fragment.mjs";
-import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "./block.mjs";
+import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "./block.ts";
 import { mergeRedactions } from "../credential-shapes/index.mjs";
 import { createdByError, serializeCreatedBy } from "../edit/Provenance.ts";
 import { DEFAULT_LOG } from "./aggregate.mjs";

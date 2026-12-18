@@ -23,8 +23,41 @@ import { JOURNAL_ERRATA_MARKERS } from "@gtrabanco/agentic-workflow-schema";
 
 import { mergeRedactions, redactCredentials } from "../credential-shapes/index.mjs";
 
+/** One redaction row a composed block reports. */
+export interface RedactionRow {
+  kind: string;
+  count: number;
+}
+
+/** The facts a block carries: commit count + range, files and touched paths. */
+export interface SessionFacts {
+  commits: { count: number; range: string | null };
+  files: string;
+  touched: string[];
+}
+
+/** The options a narrative/mechanical block is composed from. */
+export interface EntryBlockOptions {
+  timestamp: string;
+  branch: string;
+  label?: string;
+  commits?: { count?: number; range?: string | null };
+  files?: string;
+  summary?: string;
+  decisions?: string;
+  next?: string;
+  supersedes?: string;
+  prose?: boolean;
+}
+
+/** The block and the redaction rows its composition collected. */
+export interface EntryBlockReceipt {
+  block: string;
+  redactions: RedactionRow[];
+}
+
 /** `YYYY-MM-DDTHH:MM:SSZ` — the entry heading's second precision, UTC. */
-export function isoSecond(timestamp) {
+export function isoSecond(timestamp: string | Date): string {
   const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
   if (Number.isNaN(date.getTime())) throw new Error(`timestamp is not a date, got ${JSON.stringify(timestamp)}`);
   return date.toISOString().replace(/\.\d{3}Z$/u, "Z");
@@ -64,9 +97,9 @@ export function renderEntryBlockReceipt({
   next,
   supersedes,
   prose = true,
-}) {
-  const collected = [];
-  const pass = (value) => {
+}: EntryBlockOptions): EntryBlockReceipt {
+  const collected: RedactionRow[][] = [];
+  const pass = (value: unknown): string => {
     const result = redactCredentials(String(value ?? "").trim());
     collected.push(result.redactions);
     return result.text;
@@ -86,7 +119,7 @@ export function renderEntryBlockReceipt({
 }
 
 /** The block alone — the byte contract every caller that has no receipt shares. */
-export function renderEntryBlock(options) {
+export function renderEntryBlock(options: EntryBlockOptions): string {
   return renderEntryBlockReceipt(options).block;
 }
 
@@ -96,19 +129,19 @@ export function renderEntryBlock(options) {
  * carrier's one predicate refuses more (an entry that names two predecessors
  * has no chain to read).
  */
-export function errataLinks(content) {
+export function errataLinks(content: string): string[] {
   const markers = JOURNAL_ERRATA_MARKERS.join("|");
   const pattern = new RegExp(`^- \\*\\*(${markers}):\\*\\* (\\S+)$`, "gmu");
   return [...String(content ?? "").matchAll(pattern)].map((match) => match[2]);
 }
 
 /** The fragment a block corrects, or null — the first (and only) declared link. */
-export function supersedesOf(content) {
+export function supersedesOf(content: string): string | null {
   return errataLinks(content)[0] ?? null;
 }
 
 /** `git` in one project root; the journal is a durable file, so the buffer is generous. */
-function git(root, args) {
+function git(root: string, args: string[]): { status: number | null; stdout: string; stderr?: string; error?: { message: string } } {
   // maxBuffer: `docs/LOGS.md` is a journal that only grows — `git show` of a
   // large committed log already outgrew spawnSync's 1 MB default once
   // (session-close, issue #182). 64 MB keeps every reader clear of that edge.
@@ -117,14 +150,14 @@ function git(root, args) {
   return result;
 }
 
-function mustGit(root, args) {
+function mustGit(root: string, args: string[]): string {
   const result = git(root, args);
   if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${(result.stderr || "").trim()}`);
   return result.stdout;
 }
 
 /** The branch a human would name, or `detached` — the fallback every writer shares. */
-export function currentBranch(root) {
+export function currentBranch(root: string): string {
   try {
     return mustGit(root, ["branch", "--show-current"]).trim() || "detached";
   } catch {
@@ -137,7 +170,7 @@ export function currentBranch(root) {
  * explicit base that does not resolve is a usage error, never a silent fallback
  * to `origin/main` (issue #182 F7).
  */
-export function resolveBase(root, explicit) {
+export function resolveBase(root: string, explicit?: string | null): string | null {
   if (explicit !== undefined && explicit !== null && String(explicit).trim() !== "") {
     if (git(root, ["rev-parse", "--verify", "--quiet", explicit]).status !== 0) {
       throw new Error(`--base ${explicit} does not resolve to a known revision`);
@@ -151,11 +184,11 @@ export function resolveBase(root, explicit) {
 }
 
 /** The session's git facts: the commits the base..HEAD range carries and the paths it touched. */
-export function readSessionFacts(root, base) {
+export function readSessionFacts(root: string, base: string | null | undefined): SessionFacts {
   if (!base) return { commits: { count: 0, range: null }, files: "—", touched: [] };
   const shas = mustGit(root, ["rev-list", "--reverse", `${base}..HEAD`]).split("\n").filter(Boolean);
   const touched = mustGit(root, ["diff", "--name-only", `${base}...HEAD`]).split("\n").filter(Boolean);
-  const short = (sha) => sha.slice(0, 8);
+  const short = (sha: string): string => sha.slice(0, 8);
   return {
     commits: {
       count: shas.length,

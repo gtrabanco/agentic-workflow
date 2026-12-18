@@ -36,7 +36,7 @@ import {
   slug,
   writeFragment,
 } from "./fragment.mjs";
-import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase, supersedesOf } from "./block.mjs";
+import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase, supersedesOf } from "./block.ts";
 import { mergeRedactions } from "../credential-shapes/index.mjs";
 import { LogFactsError } from "../log/render.ts";
 
