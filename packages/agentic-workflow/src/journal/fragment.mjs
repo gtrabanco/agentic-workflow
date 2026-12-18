@@ -22,13 +22,13 @@
  *    entry block, newline-terminated, never CR.
  *  - **The carrier's presence is the opt-in.** Nothing here flips a writer to
  *    fragments on its own: the caller checks the carrier directory first
- *    (`createJournalPublisher` in `../log/publish.mjs` owns that routing).
+ *    (`createJournalPublisher` in `../log/publish.ts` owns that routing).
  */
 
 import fs from "node:fs";
 import path from "node:path";
 
-import { renderEntry } from "../log/render.mjs";
+import { renderEntry } from "../log/render.ts";
 import { errataLinks } from "./block.mjs";
 import { redactCredentials } from "../credential-shapes/index.mjs";
 

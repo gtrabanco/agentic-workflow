@@ -45,7 +45,7 @@ const WRITER_MODULES = [
   "packages/agentic-workflow/src/machine-ledger/index.mjs",
   "packages/agentic-workflow/src/journal/fragment.mjs",
   "packages/agentic-workflow/src/journal/block.mjs",
-  "packages/agentic-workflow/src/log/render.mjs",
+  "packages/agentic-workflow/src/log/render.ts",
 ];
 const SESSION = "429-command";
 

@@ -46,7 +46,7 @@
  * render determinism, refusals before mutation.
  */
 
-import { renderEntry } from "../log/render.mjs";
+import { renderEntry } from "../log/render.ts";
 import { entryToFacts, normalizeEntry } from "./entry.mjs";
 
 /** The shipped driver kinds. */

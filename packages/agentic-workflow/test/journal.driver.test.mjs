@@ -32,7 +32,7 @@ import {
   JOURNAL_ENTRY_CONTRACT_ID,
   JOURNAL_ENTRY_VERSION,
 } from "../../agentic-workflow-schema/dist/index.js";
-import { renderEntry } from "../src/log/render.mjs";
+import { renderEntry } from "../src/log/render.ts";
 import { JOURNAL_DIR } from "../src/journal/fragment.mjs";
 import { DEFAULT_LOG } from "../src/journal/aggregate.mjs";
 import {
@@ -343,7 +343,7 @@ test("the conformance harness catches a driver that mutates stored entries (AC7/
 });
 
 test("the publisher routes through the driver with the options API intact (AC3/O3)", async () => {
-  const { createJournalPublisher } = await import("../src/log/publish.mjs");
+  const { createJournalPublisher } = await import("../src/log/publish.ts");
   const root = tmpRoot();
   try {
     const journalPath = path.join(root, DEFAULT_LOG);
@@ -369,7 +369,7 @@ function carrierWithoutJournal() {
 }
 
 test("a carrier-opted-in project writes the fragment even when the journal does not exist (O3)", async () => {
-  const { createJournalPublisher } = await import("../src/log/publish.mjs");
+  const { createJournalPublisher } = await import("../src/log/publish.ts");
   const root = carrierWithoutJournal();
   try {
     const journalPath = path.join(root, DEFAULT_LOG);
@@ -391,7 +391,7 @@ test("a carrier-opted-in project writes the fragment even when the journal does 
 });
 
 test("a relative carrier path resolves against the caller's cwd, never against itself (O3)", async () => {
-  const { createJournalPublisher } = await import("../src/log/publish.mjs");
+  const { createJournalPublisher } = await import("../src/log/publish.ts");
   const root = tmpRoot();
   const cwd = process.cwd();
   try {
@@ -419,7 +419,7 @@ test("a relative carrier path resolves against the caller's cwd, never against i
 });
 
 test("a declared kind the mechanical writer cannot produce is a refusal, never a silent mechanical fragment (O3)", async () => {
-  const { createJournalPublisher } = await import("../src/log/publish.mjs");
+  const { createJournalPublisher } = await import("../src/log/publish.ts");
   const root = tmpRoot();
   try {
     seedJournal(root);

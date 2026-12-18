@@ -28,6 +28,44 @@ import { spawnSync } from "node:child_process";
 import { factsToEntry, JOURNAL_ENTRY_KINDS } from "../journal/entry.mjs";
 import { createMarkdownDriver } from "../journal/drivers/markdown.mjs";
 
+/** What a strategy answers. `ok: false` is a reported failure, not a throw. */
+export interface PublisherResult {
+  ok?: boolean;
+  error?: string;
+  written?: boolean;
+  skipped?: string;
+  target?: string;
+  fragment?: string;
+}
+
+/** One destination for the frozen facts. */
+export interface Publisher {
+  readonly name: string;
+  publish(facts: LogFacts): PublisherResult | void;
+}
+
+/** A publisher as an operator declares it in `logSession.publisher`. */
+export interface DeclaredPublisher {
+  command: string[];
+  timeoutMs?: number;
+}
+
+/** One fan-out row: which strategy, and whether it delivered. */
+export interface PublisherOutcome {
+  name: string;
+  ok: boolean;
+  error?: string;
+}
+
+/** The payload shape the strategies receive (the render contract's own). */
+interface LogFacts {
+  timestamp: string;
+  branch: string;
+  reason: string;
+  commits: { count: number; range: string | null };
+  files: string[];
+}
+
 /** The project's journal, relative to the project root (the hook's own default). */
 export const DEFAULT_JOURNAL = "docs/LOGS.md";
 
@@ -59,7 +97,13 @@ export const DEFAULT_PUBLISH_TIMEOUT_MS = 5000;
  * mechanical fragment for a caller that asked for another kind would be the
  * one failure the contract exists to prevent.
  */
-export function createJournalPublisher(options) {
+export function createJournalPublisher(options: {
+  journalPath: string;
+  fragmentDir?: string;
+  kind?: string;
+  sessionId?: string | (() => string | undefined);
+  now?: () => number;
+}): Publisher {
   const journalPathArg = options?.journalPath;
   if (typeof journalPathArg !== "string" || journalPathArg === "") {
     throw new Error("createJournalPublisher: journalPath is required");
@@ -72,7 +116,7 @@ export function createJournalPublisher(options) {
     publish(facts) {
       try {
         const kind = declaredKind ?? "mechanical";
-        if (!JOURNAL_ENTRY_KINDS.includes(kind)) {
+        if (!(JOURNAL_ENTRY_KINDS as readonly string[]).includes(kind)) {
           return { ok: false, error: `kind must be one of ${JOURNAL_ENTRY_KINDS.join(", ")}, got ${JSON.stringify(kind)}` };
         }
         if (kind !== "mechanical") {
@@ -112,7 +156,7 @@ export function createJournalPublisher(options) {
 }
 
 /** The declared argv must be an array of non-empty strings with a non-empty head. */
-function commandOf(command) {
+function commandOf(command: unknown): string[] {
   if (!Array.isArray(command) || command.length === 0) {
     throw new Error('createCommandPublisher: command must be a non-empty array of strings, e.g. ["curl", "-sS", "…"]');
   }
@@ -125,7 +169,7 @@ function commandOf(command) {
 }
 
 /** `statSync().isDirectory()`, never a throw: a missing carrier is "not opted in". */
-function isDirectory(target) {
+function isDirectory(target: string): boolean {
   try {
     return fs.statSync(target).isDirectory();
   } catch {
@@ -142,7 +186,12 @@ function isDirectory(target) {
  * input. A timeout, a non-zero exit and a spawn error are all `{ ok: false }`
  * with the reason; none of them throws.
  */
-export function createCommandPublisher(options) {
+export function createCommandPublisher(options: {
+  command: string[];
+  cwd: string;
+  timeoutMs?: number;
+  spawn?: unknown;
+}): Publisher {
   const command = commandOf(options?.command);
   const cwd = options?.cwd;
   if (typeof cwd !== "string" || cwd === "") throw new Error("createCommandPublisher: cwd is required");
@@ -150,7 +199,11 @@ export function createCommandPublisher(options) {
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1) {
     throw new Error(`createCommandPublisher: timeoutMs must be a positive integer, got ${JSON.stringify(options?.timeoutMs)}`);
   }
-  const spawn = options?.spawn ?? spawnSync;
+  const spawn = (options?.spawn ?? spawnSync) as (
+    command: string,
+    args: string[],
+    options: { cwd: string; input: string; encoding: "utf8"; timeout: number; maxBuffer: number },
+  ) => { status?: number | null; signal?: string | null; error?: { code?: string; message?: string } };
   return {
     name: "command",
     publish(facts) {
@@ -177,7 +230,10 @@ export function createCommandPublisher(options) {
  * `publisher: null` = the local journal alone (Q3: the interface ships, not the
  * backend).
  */
-export function createPublisherFromConfig(config, context) {
+export function createPublisherFromConfig(
+  config: { publisher?: DeclaredPublisher | null } | undefined,
+  context: { journalPath: string; cwd: string; fragmentDir?: string; kind?: string; sessionId?: string | (() => string | undefined); now?: () => number },
+): Publisher[] {
   const journalPath = context?.journalPath;
   const cwd = context?.cwd;
   const publishers = [
@@ -200,8 +256,8 @@ export function createPublisherFromConfig(config, context) {
  * Run every publisher in order. Never throws: a strategy that throws or returns
  * `ok: false` is one failed row, and the others still deliver (S10).
  */
-export function publishAll(publishers, facts) {
-  const results = [];
+export function publishAll(publishers: readonly Publisher[], facts: LogFacts): { ok: boolean; results: PublisherOutcome[] } {
+  const results: PublisherOutcome[] = [];
   for (const publisher of publishers) {
     const name = typeof publisher?.name === "string" ? publisher.name : "unnamed";
     try {

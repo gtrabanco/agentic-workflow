@@ -1644,7 +1644,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "log": {
         const { readFileSync } = await import("node:fs");
         const { resolve } = await import("node:path");
-        const { renderReceipt } = await import("../src/log/render.mjs");
+        const { renderReceipt } = await import("../src/log/render.ts");
         const op = rawArgs[0];
         if (op !== "render") logRefuse(`log requires the \`render\` operation, got "${op ?? ""}"`);
         const factsPath = parsed.facts;

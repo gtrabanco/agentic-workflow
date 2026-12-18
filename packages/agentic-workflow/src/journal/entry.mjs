@@ -32,7 +32,7 @@ import {
   JOURNAL_ENTRY_VERSION,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { normalizeFacts, renderEntry } from "../log/render.mjs";
+import { normalizeFacts, renderEntry } from "../log/render.ts";
 
 /** The contract id, its version and the closed kind set — the schema package's
  *  published consts, re-exported under the names this crate's callers use. */

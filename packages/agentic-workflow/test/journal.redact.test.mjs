@@ -42,7 +42,7 @@ import { JOURNAL_DIR, assertFragment, writeFragment } from "../src/journal/fragm
 import { renderEntryBlock, renderEntryBlockReceipt } from "../src/journal/block.mjs";
 import { writeJournal } from "../src/journal/write.mjs";
 import { CREDENTIAL_SHAPE_KINDS, redactCredentials } from "../src/credential-shapes/index.mjs";
-import { renderEntry } from "../src/log/render.mjs";
+import { renderEntry } from "../src/log/render.ts";
 import { RULES, scanText } from "../../../template/.agentic-workflow/hooks/secret-scan.mjs";
 import { git, sandboxGitEnv } from "./fixtures.mjs";
 import { tempRoot } from "../../../scripts/temp-root.mjs";

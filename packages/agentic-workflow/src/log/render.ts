@@ -26,6 +26,23 @@
  *    own printf calls, including `(no marker)` (S8).
  */
 
+/** The payload a caller hands `renderEntry`. Five keys, frozen. */
+export interface LogFacts {
+  timestamp: string;
+  branch: string;
+  reason: string;
+  commits: { count: number; range: string | null };
+  files: string[];
+}
+
+/** The result of `normalizeFacts`. */
+export type NormalizeResult = { ok: true; facts: LogFacts } | { ok: false; reason: string };
+
+/** The result of `renderReceipt`. */
+export type RenderReceipt =
+  | { ok: true; contract: string; facts: string; entry: string; bytes: number }
+  | { ok: false; contract: string; facts: string; error: string };
+
 /** The contract id of the payload a caller hands `renderEntry`. */
 export const LOG_FACTS_CONTRACT_ID = "log-facts@1";
 
@@ -33,10 +50,10 @@ export const LOG_FACTS_CONTRACT_ID = "log-facts@1";
 export const LOG_ENTRY_CONTRACT_ID = "log-entry@1";
 
 /** The payload's closed key set. Adding one is a contract change, by design. */
-export const LOG_FACTS_KEYS = Object.freeze(["timestamp", "branch", "reason", "commits", "files"]);
+export const LOG_FACTS_KEYS: readonly string[] = Object.freeze(["timestamp", "branch", "reason", "commits", "files"]);
 
 /** The `commits` object's closed key set. */
-export const LOG_COMMIT_KEYS = Object.freeze(["count", "range"]);
+export const LOG_COMMIT_KEYS: readonly string[] = Object.freeze(["count", "range"]);
 
 /** UTC minute precision, the hook's `date -u +%Y-%m-%dT%H:%MZ`. */
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/u;
@@ -54,16 +71,17 @@ const MAX_BRANCH_LENGTH = 255;
 
 /** A refused payload. Named so a caller can tell a refusal from a bug. */
 export class LogFactsError extends Error {
-  constructor(reason) {
+  constructor(reason: string) {
     super(reason);
     this.name = "LogFactsError";
   }
 }
 
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** `typeof` with the two shapes a caller confuses with objects spelled out. */
-function describe(value) {
+function describe(value: unknown): string {
   if (value === null) return "null";
   if (Array.isArray(value)) return "an array";
   return typeof value === "string" ? JSON.stringify(value) : typeof value;
@@ -77,7 +95,7 @@ function describe(value) {
  * never repairs, coerces or trims: a caller that has to be guessed at is a
  * caller that has not been read.
  */
-export function normalizeFacts(input) {
+export function normalizeFacts(input: unknown): NormalizeResult {
   if (!isRecord(input)) {
     return { ok: false, reason: `the facts payload must be a JSON object, got ${describe(input)}` };
   }
@@ -118,16 +136,18 @@ export function normalizeFacts(input) {
       };
     }
   }
-  if (!Number.isInteger(commits.count) || commits.count < 0) {
+  const count = commits.count;
+  const range = commits.range;
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 0) {
     return { ok: false, reason: `commits.count must be a non-negative integer, got ${describe(commits.count)}` };
   }
-  if (commits.range !== null && (typeof commits.range !== "string" || !RANGE.test(commits.range))) {
+  if (range !== null && (typeof range !== "string" || !RANGE.test(range))) {
     return {
       ok: false,
       reason: `commits.range must be null or look like "<sha>…<sha>", got ${describe(commits.range)}`,
     };
   }
-  if (commits.range === null && commits.count > 0) {
+  if (range === null && count > 0) {
     return {
       ok: false,
       reason: `commits.range is required when commits.count is ${commits.count} — a count with no range is not a marker`,
@@ -151,14 +171,14 @@ export function normalizeFacts(input) {
       timestamp,
       branch,
       reason,
-      commits: { count: commits.count, range: commits.range },
-      files: [...files],
+      commits: { count, range: range as string | null },
+      files: [...(files as string[])],
     },
   };
 }
 
 /** The facts, or a thrown `LogFactsError` — the shape the renderers use. */
-function checked(facts) {
+function checked(facts: unknown): LogFacts {
   const result = normalizeFacts(facts);
   if (!result.ok) throw new LogFactsError(result.reason);
   return result.facts;
@@ -170,7 +190,7 @@ function checked(facts) {
  * A string predicate rather than a second grammar: the three-line shape the hook
  * prints, used by the parity test to prove the oracle still speaks it.
  */
-export function isRenderedEntry(text) {
+export function isRenderedEntry(text: unknown): boolean {
   if (typeof text !== "string" || !text.endsWith("\n") || text.includes("\r")) return false;
   const lines = text.slice(0, -1).split("\n");
   if (lines.length !== 3) return false;
@@ -187,7 +207,7 @@ export function isRenderedEntry(text) {
  *
  * Throws `LogFactsError` on a payload that does not satisfy `log-facts@1`.
  */
-export function renderEntry(facts) {
+export function renderEntry(facts: LogFacts): string {
   const checkedFacts = checked(facts);
   const { timestamp, branch, reason, commits, files } = checkedFacts;
   const range = commits.range === null ? " (no marker)" : ` \`${commits.range}\``;
@@ -204,7 +224,7 @@ export function renderEntry(facts) {
  * caller byte-diffs without re-rendering anything. A refused payload answers
  * `{ ok: false, error }` instead of throwing — a CLI reports refusals on stdout.
  */
-export function renderReceipt(facts) {
+export function renderReceipt(facts: unknown): RenderReceipt {
   const result = normalizeFacts(facts);
   if (!result.ok) {
     return { ok: false, contract: LOG_ENTRY_CONTRACT_ID, facts: LOG_FACTS_CONTRACT_ID, error: result.reason };

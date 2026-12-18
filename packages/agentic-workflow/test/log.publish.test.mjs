@@ -25,7 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { renderEntry } from "../src/log/render.mjs";
+import { renderEntry } from "../src/log/render.ts";
 import {
   DEFAULT_JOURNAL,
   DEFAULT_PUBLISH_TIMEOUT_MS,
@@ -33,7 +33,7 @@ import {
   createJournalPublisher,
   createPublisherFromConfig,
   publishAll,
-} from "../src/log/publish.mjs";
+} from "../src/log/publish.ts";
 
 const FACTS = {
   timestamp: "2026-11-04T15:12Z",

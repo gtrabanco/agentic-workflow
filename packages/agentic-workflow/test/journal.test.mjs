@@ -39,8 +39,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { renderEntry } from "../src/log/render.mjs";
-import { createJournalPublisher } from "../src/log/publish.mjs";
+import { renderEntry } from "../src/log/render.ts";
+import { createJournalPublisher } from "../src/log/publish.ts";
 import {
   FRAGMENT_KINDS,
   FragmentError,

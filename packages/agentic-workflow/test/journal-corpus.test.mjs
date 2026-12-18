@@ -37,7 +37,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { renderEntry } from "../src/log/render.mjs";
+import { renderEntry } from "../src/log/render.ts";
 import { renderEntryBlock } from "../src/journal/block.mjs";
 import {
   DEFAULT_RECURRENCE,

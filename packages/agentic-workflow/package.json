@@ -69,13 +69,13 @@
     },
     "./log/publish": {
       "types": "./src/log/publish.d.mts",
-      "import": "./src/log/publish.mjs",
-      "require": "./src/log/publish.mjs"
+      "import": "./src/log/publish.ts",
+      "require": "./src/log/publish.ts"
     },
     "./log/render": {
       "types": "./src/log/render.d.mts",
-      "import": "./src/log/render.mjs",
-      "require": "./src/log/render.mjs"
+      "import": "./src/log/render.ts",
+      "require": "./src/log/render.ts"
     },
     "./machine-ledger": {
       "types": "./src/machine-ledger/index.d.mts",
