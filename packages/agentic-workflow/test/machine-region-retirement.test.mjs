@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/machine-region-retirement/index.mjs,packages/agentic-workflow/src/runner/cli.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/machine-region-retirement/index.mjs,packages/agentic-workflow/src/runner/cli.ts obligations=contract,failure-path,boundary
 
 /**
  * machine-region-retirement.test.mjs — the retirement report's own suite

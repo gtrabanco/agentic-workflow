@@ -1,5 +1,5 @@
 /**
- * cli.mjs — the runner's CLI facade (issue #352), now the one door into the
+ * cli.ts — the runner's CLI facade (issue #352), now the one door into the
  * universal dispatch seam (issue #859 P1).
  *
  * The shipped dispatch table lives in `runner-commands.ts`; the seam that

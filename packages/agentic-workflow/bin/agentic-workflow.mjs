@@ -2490,7 +2490,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       }
 
       default:
-        const { isRunnerCommand, runRunnerCommand } = await import("../src/runner/cli.mjs");
+        const { isRunnerCommand, runRunnerCommand } = await import("../src/runner/cli.ts");
         // The runner family (issue #352): the sensors and the ceremony CLI answer
         // from their own table, so the editor services and the runtime commands
         // share one bin without one growing switch. A name outside both tables is

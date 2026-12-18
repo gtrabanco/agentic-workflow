@@ -67,7 +67,7 @@ test("the runner command table is lazy: no subcommand module is imported statica
 });
 
 test("every shipped runner handler keeps the Function shape the registry seam contracts", async () => {
-  const { RUNNER_COMMANDS } = await import("../src/runner/cli.mjs");
+  const { RUNNER_COMMANDS } = await import("../src/runner/cli.ts");
   for (const [name, handler] of Object.entries(RUNNER_COMMANDS)) {
     assert.equal(typeof handler, "function", `${name} resolves to a handler function`);
   }

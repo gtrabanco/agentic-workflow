@@ -64,7 +64,7 @@ test("the router's catalog ships with the package and keeps its closed step list
 });
 
 test("the dispatch table is the whole surface and a foreign name is refused", async () => {
-  const { isRunnerCommand, RUNNER_COMMANDS } = await import(src("cli.mjs"));
+  const { isRunnerCommand, RUNNER_COMMANDS } = await import(src("cli.ts"));
   assert.equal(isRunnerCommand("invented-command"), false, "a name outside the table is not a runner command");
   assert.deepEqual(
     Object.keys(RUNNER_COMMANDS),

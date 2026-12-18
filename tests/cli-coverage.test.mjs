@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=skills,template,packages/agentic-workflow/README.md,skills/runner-contract/references/RUNNER.md,packages/agentic-workflow/src/runner/cli.mjs,scripts/local-gate.mjs obligations=distribution-contract,convention
+// test-obligation: protects=skills,template,packages/agentic-workflow/README.md,skills/runner-contract/references/RUNNER.md,packages/agentic-workflow/src/runner/cli.ts,scripts/local-gate.mjs obligations=distribution-contract,convention
 
 /**
  * cli-coverage.test.mjs — the unit that makes "no shipped skill cites a script"
@@ -58,7 +58,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
 import { HELP_REGISTRY } from "../packages/agentic-workflow/src/runner/help.mjs";
-import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.mjs";
+import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
 import { STEPS } from "../scripts/local-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,7 +68,7 @@ const TEMPLATE = path.join(ROOT, "template");
 const README = path.join(ROOT, "packages", "agentic-workflow", "README.md");
 const CRATE_SRC = path.join(ROOT, "packages", "agentic-workflow", "src");
 const RUNNER_DOC = path.join(ROOT, "skills", "runner-contract", "references", "RUNNER.md");
-// The shipped table's home since issue #859 P1: `cli.mjs` became the seam's
+// The shipped table's home since issue #859 P1: `cli.ts` became the seam's
 // facade and the table moved beside it, same entries, one dispatch registry.
 const RUNNER_TABLE = path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "runner-commands.ts");
 

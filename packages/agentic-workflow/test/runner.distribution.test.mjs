@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { RUNNER_COMMANDS } from "../src/runner/cli.mjs";
+import { RUNNER_COMMANDS } from "../src/runner/cli.ts";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
@@ -60,7 +60,7 @@ test("the published surface alone runs the runner, with no repository file behin
   try {
     const files = filesUnder(root).filter((f) => !f.startsWith("node_modules"));
     assert.ok(files.includes("bin/agentic-workflow.mjs"), "the bin ships");
-    assert.ok(files.includes("src/runner/cli.mjs"), "the runner's dispatch table ships");
+    assert.ok(files.includes("src/runner/cli.ts"), "the runner's dispatch table ships");
     assert.ok(files.includes("src/runner/catalog.json"), "the router's catalog ships with the package");
     assert.ok(files.includes("src/runner/ceremony/index.ts"), "the ceremony registry ships");
 

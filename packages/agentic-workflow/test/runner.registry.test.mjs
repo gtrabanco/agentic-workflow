@@ -22,7 +22,7 @@ const src = (rel) => new URL(`../src/runner/${rel}`, import.meta.url);
 
 test("the seam resolves the shipped table untouched, in table order", async () => {
   const registry = await import(src("registry.mjs"));
-  const { RUNNER_COMMANDS } = await import(src("cli.mjs"));
+  const { RUNNER_COMMANDS } = await import(src("cli.ts"));
   const resolved = registry.resolveRunnerRegistry();
   assert.deepEqual(resolved.names, Object.keys(RUNNER_COMMANDS), "the shipped order is the resolution order");
   for (const [name, handler] of Object.entries(RUNNER_COMMANDS)) {
@@ -33,7 +33,7 @@ test("the seam resolves the shipped table untouched, in table order", async () =
 
 test("a registered extension command composes after the shipped names and dispatches through the same door", async () => {
   const registry = await import(src("registry.mjs"));
-  const { runRunnerCommand, RUNNER_COMMANDS } = await import(src("cli.mjs"));
+  const { runRunnerCommand, RUNNER_COMMANDS } = await import(src("cli.ts"));
   const before = registry.resolveRunnerRegistry().names;
   registry.registerRunnerCommand({
     source: "echo-test-extension",

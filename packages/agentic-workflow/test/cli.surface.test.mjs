@@ -144,7 +144,7 @@ test("a mistyped subcommand suggests the nearest declared name", () => {
 
 test("the dispatch tables, the usage line and the help registry name one set", async () => {
   const binText = read("bin", "agentic-workflow.mjs");
-  const { RUNNER_COMMANDS } = await import("../src/runner/cli.mjs");
+  const { RUNNER_COMMANDS } = await import("../src/runner/cli.ts");
   const caseArms = [...binText.matchAll(/^\s+case "([^"]+)":/gmu)].map((m) => m[1]);
   assert.ok(caseArms.length > 0, "the bin's switch declares its arms");
   const dispatch = new Set([...caseArms, ...Object.keys(RUNNER_COMMANDS), "help"]);
