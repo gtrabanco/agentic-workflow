@@ -26,7 +26,7 @@ import { divergenceForText } from "../config/materialize.ts";
 import { sectionFiles } from "../config/store.ts";
 import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.ts";
 import { readShippedResource } from "../shipped-resource.ts";
-import { crateEntryRest } from "../crate-entry.mjs";
+import { crateEntryRest } from "../crate-entry.ts";
 import { COMPANION_PAIRINGS, GH_PR_EDIT_FLOOR, NODE_ENGINE } from "./vocabulary.ts";
 import { evaluateRelay, relayEvidence } from "./relay.ts";
 import { evaluateVehicle, piAgentDir, vehicleEvidence } from "./vehicle.ts";

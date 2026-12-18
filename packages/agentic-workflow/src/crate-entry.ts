@@ -1,5 +1,5 @@
 /**
- * crate-entry.mjs — how a crate module starts *this crate's own* CLI (unit 1011,
+ * crate-entry.ts — how a crate module starts *this crate's own* CLI (unit 1011,
  * S1/S3; review finding F2).
  *
  * In source mode the crate's entry is a file the runtime is asked to run:
@@ -30,11 +30,28 @@ import { fileURLToPath } from "node:url";
 /** The crate's bin, addressed relative to a module in `src/`. */
 const CRATE_BIN = new URL("../bin/agentic-workflow.mjs", import.meta.url).href;
 
+/** The input `isEmbeddedProcess` accepts: the executable path to test. */
+export interface EmbeddedProcessOptions {
+  embedded?: boolean;
+  execPath?: string;
+}
+
+/** The input `entryArgvFor`/`crateEntryLine`/`crateEntryArgv` accept. */
+export interface EntryArgvOptions extends EmbeddedProcessOptions {
+  binPath?: string;
+}
+
+/** What `spawnCrateEntry` accepts: the injectable spawn and the spawn options. */
+export interface SpawnCrateEntryOptions extends EntryArgvOptions {
+  spawn: (command: string, args: string[], options: object) => unknown;
+  options?: object;
+}
+
 /** Whether this module is running inside a `bun compile` bundle. */
-export function isEmbeddedProcess({ execPath = process.execPath } = {}) {
+export function isEmbeddedProcess({ execPath = process.execPath }: EmbeddedProcessOptions = {}): boolean {
   // A compiled binary is its own executable: the runtime is inside it, so the
   // path's stem is the binary name, never `bun`/`node`.
-  const stem = String(execPath).split(/[\\/]/u).pop().toLowerCase();
+  const stem = String(execPath).split(/[\\/]/u).pop()!.toLowerCase();
   return !/^(bun|node)(\.exe)?$/u.test(stem);
 }
 
@@ -43,7 +60,7 @@ export function isEmbeddedProcess({ execPath = process.execPath } = {}) {
  * binary itself when embedded, the script under the runtime in source mode)
  * followed by the subcommand and its arguments.
  */
-export function entryArgvFor({ embedded = isEmbeddedProcess(), execPath = process.execPath, binPath } = {}, rest = []) {
+export function entryArgvFor({ embedded = isEmbeddedProcess(), execPath = process.execPath, binPath }: EntryArgvOptions = {}, rest: readonly string[] = []): string[] {
   return embedded ? [execPath, ...rest] : [execPath, binPath ?? fileURLToPath(CRATE_BIN), ...rest];
 }
 
@@ -52,7 +69,7 @@ export function entryArgvFor({ embedded = isEmbeddedProcess(), execPath = proces
  * executable path plus, in source mode only, the entry script. An embedded
  * binary carries its own entry, so a hook line names just the executable.
  */
-export function crateEntryLine(options = {}) {
+export function crateEntryLine(options: EntryArgvOptions = {}): string {
   const { embedded = isEmbeddedProcess(), execPath = process.execPath, binPath } = options;
   return embedded ? execPath : `${execPath} ${binPath ?? fileURLToPath(CRATE_BIN)}`;
 }
@@ -61,11 +78,11 @@ export function crateEntryLine(options = {}) {
  * One self-spawn seam's argv: the entry for this process, then the subcommand
  * and its arguments.
  *
- * @param {string[]} rest - the subcommand and its arguments.
- * @param {{ embedded?: boolean, execPath?: string, binPath?: string }} [options]
- * @returns {string[]} the argv to spawn (without a shell).
+ * @param rest - the subcommand and its arguments.
+ * @param options - the entry overrides (embedded, execPath, binPath).
+ * @returns the argv to spawn (without a shell).
  */
-export function crateEntryArgv(rest, options = {}) {
+export function crateEntryArgv(rest: readonly string[], options: EntryArgvOptions = {}): string[] {
   if (!Array.isArray(rest) || rest.length === 0) throw new Error("crateEntryArgv needs at least the subcommand");
   return entryArgvFor(options, rest);
 }
@@ -74,7 +91,7 @@ export function crateEntryArgv(rest, options = {}) {
  * The argv after the runtime: the emitted subcommand and its arguments, with
  * the source-mode bin script in front when this process is not embedded.
  */
-export function crateEntryRest(rest, options = {}) {
+export function crateEntryRest(rest: readonly string[], options: EntryArgvOptions = {}): string[] {
   return crateEntryArgv(rest, options).slice(1);
 }
 
@@ -83,10 +100,10 @@ export function crateEntryRest(rest, options = {}) {
  * its arguments. `spawn` is injected so a suite proves the argv without a
  * compiler, the same seam the compile contract uses.
  *
- * @param {string[]} rest - the subcommand and its arguments.
- * @param {{ spawn: Function, options?: object, embedded?: boolean, execPath?: string, binPath?: string }} args
+ * @param rest - the subcommand and its arguments.
+ * @param args - the injectable spawn, spawn options and entry overrides.
  */
-export function spawnCrateEntry(rest, { spawn, options = {}, ...entry } = {}) {
+export function spawnCrateEntry(rest: readonly string[], { spawn, options = {}, ...entry }: SpawnCrateEntryOptions): unknown {
   const argv = crateEntryArgv(rest, entry);
   return spawn(argv[0], argv.slice(1), options);
 }

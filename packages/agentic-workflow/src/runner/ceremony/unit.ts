@@ -21,7 +21,7 @@ import {
   readRoadmapIndex,
   roadmapSection,
 } from "../../index-document.mjs";
-import { crateEntryRest } from "../../crate-entry.mjs";
+import { crateEntryRest } from "../../crate-entry.ts";
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TEMPLATES: Record<string, string> = { fix: "docs/fix/_TEMPLATE/SPEC.md", feature: "docs/features/_TEMPLATE/SPEC.md" };

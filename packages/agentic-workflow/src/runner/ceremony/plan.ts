@@ -15,7 +15,7 @@ import {
   gitOrFail, out, fail, block, onlyFlags, parseFlags, resolveUnit, replaceSection, deleteSection,
   parseTasks, setTaskTick, type TaskItem,
 } from "../lib.ts";
-import { crateEntryRest } from "../../crate-entry.mjs";
+import { crateEntryRest } from "../../crate-entry.ts";
 
 /** Render the `## Tasks` body: one bullet per task plus its indented spec/files links. */
 function renderTasks(tasks: TaskItem[]): string {

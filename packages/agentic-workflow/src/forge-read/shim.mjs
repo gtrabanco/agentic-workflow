@@ -29,7 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { crateEntryLine } from "../crate-entry.mjs";
+import { crateEntryLine } from "../crate-entry.ts";
 
 import { findOnPath } from "../doctor/probes.ts";
 

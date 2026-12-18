@@ -68,7 +68,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.ts";
-import { spawnCrateEntry } from "../crate-entry.mjs";
+import { spawnCrateEntry } from "../crate-entry.ts";
 
 /**
  * The runner's bin: the two runtime commands this gate re-derives its verdict

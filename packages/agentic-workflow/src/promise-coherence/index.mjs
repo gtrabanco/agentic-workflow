@@ -115,7 +115,7 @@ import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseUnitDocPhases, sectionBounds, inFlightUnitDocs as sharedInFlightUnitDocs } from "../runner/unit-doc-phases.ts";
-import { spawnCrateEntry, crateEntryRest } from "../crate-entry.mjs";
+import { spawnCrateEntry, crateEntryRest } from "../crate-entry.ts";
 import { PREREQUISITES } from "../runner/sensors/needs-input.ts";
 
 let ROOT = process.cwd();

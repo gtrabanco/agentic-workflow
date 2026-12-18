@@ -82,12 +82,12 @@ test("D2: no crate seam builds an argv from a module-relative bin path", () => {
       false,
       `${file} spawns the bin path directly instead of through the crate entry resolver`,
     );
-    assert.match(source, /crate-entry\.mjs/u, `${file} routes its self-spawn through the crate entry resolver`);
+    assert.match(source, /crate-entry\.ts/u, `${file} routes its self-spawn through the crate entry resolver`);
   }
 });
 
 test("D2: the crate entry resolver names the binary itself when embedded and the script in source mode", async () => {
-  const { crateEntryArgv, spawnCrateEntry } = await import("../src/crate-entry.mjs");
+  const { crateEntryArgv, spawnCrateEntry } = await import("../src/crate-entry.ts");
   const source = crateEntryArgv(["gate-receipt", "verify"], {
     embedded: false,
     execPath: "/usr/bin/bun",
@@ -119,7 +119,7 @@ test("D2: the crate entry resolver names the binary itself when embedded and the
 });
 
 test("D2: a compiled binary's argv is refused as a subcommand — the seam's own reproducer", async () => {
-  const { crateEntryArgv } = await import("../src/crate-entry.mjs");
+  const { crateEntryArgv } = await import("../src/crate-entry.ts");
   // The prepending a source seam does today: `[execPath, embeddedVirtualPath, …]`.
   // Feeding that argv to the compiled binary is what F2 reproduced.
   const embeddedDir = fs.mkdtempSync(path.join(scratch, "bunfs-"));
@@ -136,11 +136,11 @@ test("D2: a compiled binary's argv is refused as a subcommand — the seam's own
 
 test("D2: every seam site carries the entry resolver's argv in its spawn call", () => {
   for (const [file, call] of [
-    ["src/audit-pr-gate/index.mjs", /crate-entry\.mjs/u],
-    ["src/unit-lineage/index.mjs", /crate-entry\.mjs/u],
-    ["src/promise-coherence/index.mjs", /crate-entry\.mjs/u],
-    ["src/runner/ceremony/unit.ts", /crate-entry\.mjs/u],
-    ["src/runner/ceremony/plan.ts", /crate-entry\.mjs/u],
+    ["src/audit-pr-gate/index.mjs", /crate-entry\.ts/u],
+    ["src/unit-lineage/index.mjs", /crate-entry\.ts/u],
+    ["src/promise-coherence/index.mjs", /crate-entry\.ts/u],
+    ["src/runner/ceremony/unit.ts", /crate-entry\.ts/u],
+    ["src/runner/ceremony/plan.ts", /crate-entry\.ts/u],
   ]) {
     assert.match(read(file), call, `${file} routes its self-spawn through the crate entry resolver`);
   }

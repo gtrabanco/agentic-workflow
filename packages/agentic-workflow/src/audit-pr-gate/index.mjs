@@ -34,7 +34,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { sectionText } from "../runner/unit-doc-phases.ts";
-import { spawnCrateEntry } from "../crate-entry.mjs";
+import { spawnCrateEntry } from "../crate-entry.ts";
 
 /** This package's bin: the one entry every command shares (source mode only —
  *  an embedded binary answers itself, so its argv carries no script path). */
