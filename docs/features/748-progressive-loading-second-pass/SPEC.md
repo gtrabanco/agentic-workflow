@@ -544,11 +544,67 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   is the corpus-delta-check 90s wall-clock under pool load, a measurement cost
   on this box, not a code failure.
 
+- **E21** — 2026-12-18, Phase P13 landed: the verification close at this head.
+  `runner skill-context` · exit 0 · `PASS context budgets: 39 skills` (all
+  discoverable skills named, every one under its ceiling) · `runner skill-context
+  --json` · exit 0 · `failures: []`. AC1 numbers (measured head vs the pre-pass
+  baseline re-measured on the base tree `424c5f969` with the same skill-context
+  code path: 39 skills both sides, so the comparison is like-for-like):
+  fold-findings 7,722 → 6,359 est (−1,363, −17.7%) · init-workspace 8,197 →
+  7,573 (−624, −7.6%) · execute-phase 5,725 → 5,327 (−398, −7.0%) · log-session
+  3,286 → 2,755 (−531, −16.2%) — every target strictly lower. AC2: over the
+  whole 39-skill set, zero skills higher than pre-pass (diff of every `skill`
+  row, both directions) and zero missing. AC3 one-hop re-confirmed: `rg -c`
+  names each new reference exactly once from its body (FOLD_DELETE.md 1,
+  FOLD_CLAIMS.md 1, JOURNAL.md 1; grown FOLD_PROCESS.md 6,
+  EXECUTION_CONTRACT.md 2); the other bodies name none of them. Negative-capability
+  pins hold: `rg -c "swept: /" skills/fold-findings/SKILL.md` exit 1 (0 hits);
+  `rg -c "fourteen fixed sections|14 sections" skills/init-workspace/SKILL.md`
+  exit 1 (0 hits). `runner skill-context --routes --json` · exit 0 · `failures:
+  []` (14 routes). `runner unit-doc 748-progressive-loading-second-pass
+  validate` · ok:true · violations [] · `runner phase-lint` · PASS (14 phases,
+  fingerprint fd94dc21).
+- **E22** — 2026-12-18, AC6 route dry-run quotes (each route reaches its moved
+  procedure through the named reference, quoted verbatim from the body, never
+  loading the whole body):
+  - **fold queue → FOLD_PROCESS.md / FOLD_POLICY.md** (`skills/fold-findings/SKILL.md`
+    `## Progressive loading — fold queue`): `The allowlist is exactly these two
+    paths; read both, in order, before changing code or the ledger: 1. [frozen
+    classification, definition of fixed, and forbidden actions](references/FOLD_POLICY.md)
+    2. [per-finding fold process](references/FOLD_PROCESS.md). Both are normative
+    and one hop from this file.`
+  - **delete row → FOLD_DELETE.md** (`skills/fold-findings/SKILL.md`
+    `## The fix-now (delete) row`): `A row typed fix-now (delete) is executed, not
+    repaired: the fold deletes the test the row names, and nothing else. Its three
+    bounding rules … live in [the fix-now (delete) row reference](references/FOLD_DELETE.md),
+    one hop from here.`
+  - **claims loop → FOLD_CLAIMS.md** (`skills/fold-findings/SKILL.md`
+    `## Claim-evidence loop (S5)`): `Before committing the fold fix, run the
+    claim-evidence loop: the claim ledger, the mandatory reproduction, the
+    loop-until-green and the admission rule live in [the claim-evidence loop
+    reference](references/FOLD_CLAIMS.md), one hop from here.`
+  - **bootstrap route → BOOTSTRAP_DISCOVERY.md / BOOTSTRAP_WRITE.md**
+    (`skills/init-workspace/SKILL.md` reference allowlist): `Bare/foreign
+    repository: read [bootstrap discovery](references/BOOTSTRAP_DISCOVERY.md),
+    complete its interview … then read [bootstrap write](references/BOOTSTRAP_WRITE.md).`
+  - **upgrade route → UPGRADE.md** (`skills/init-workspace/SKILL.md`): `Existing
+    agentic-workflow scaffold: read [upgrade](references/UPGRADE.md) only. Its
+    additive-only rule is absolute; do not replay bootstrap.`
+  - **log route → JOURNAL.md** (`skills/log-session/SKILL.md` Process step 4):
+    `Render and write the entry — the mechanical facts … are computed for you.
+    The writer's detail lives one hop deep in [the journal writer
+    reference](references/JOURNAL.md).`
+  - **execute-phase claim loop → EXECUTION_CONTRACT.md**
+    (`skills/execute-phase/SKILL.md` `### 5`): `Before running post-step, run the
+    claim-evidence loop over every claim the step's repair introduces: … are owned
+    one hop deep by [EXECUTION_CONTRACT.md](references/EXECUTION_CONTRACT.md)
+    § Claim-evidence loop.`
+
 ## Next
 
-The relay seam resolved to relay legs (Q1, D7); P1–P12 are executed and the
-chain resumes at P13 — the verification close (AC1/AC2 numbers and the AC6 route
-quotes into Evidence) — then P14's receipt.
+The relay seam resolved to relay legs (Q1, D7); P1–P13 are executed and the
+chain resumes at P14 — the receipt close (diff guard block pasted verbatim, then
+`runner gate-receipt run` as producer).
 
 ## References
 
