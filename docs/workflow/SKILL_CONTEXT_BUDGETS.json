@@ -328,7 +328,12 @@
         "feature 91 / issue #352 (runner prose)": "measured 3483 est / 244 lines, the runner re-point and each citing skill's pin pointer; ceiling re-based to ceil(3483 x 1.10) = 3832 / ceil(244 x 1.10) = 269",
         "issue #646 (restatement sweep, 2026-11-20)": "check 18 joins the audit: the deterministic restatement sweep (corpus `restatement-corpus@1`, script `runner restatement-sweep`) with its five finding codes and their severities, so `audit-docs` measures 4114 est / 291 lines at this head. ceilings re-based to ceil(4114 x 1.10) = 4526 / ceil(291 x 1.10) = 321, the manifest's own arithmetic, and the growth source is named: a new mechanical check, not prose padding."
       },
-      "mainLinesMax": 321
+      "mainLinesMax": 321,
+      "referenceEstimateMax": 1240,
+      "referenceLinesMax": 77,
+      "referenceSources": {
+        "issue #1052 (init-workspace fresh-default + guard-rail corpus, P7 re-pin, 2026-12-18)": "the guard-rail corpus rows (`urgency-label-vocabulary`, `diff-anti-gaming`) land in `skills/audit-docs/references/RESTATEMENT.md`, the skill's only reference, which now measures 1127 est / 70 lines at this head with `runner skill-context`. The reference ceilings are pinned from that measurement by the manifest's own arithmetic: ceil(1127 x 1.10) = 1240 est / ceil(70 x 1.10) = 77 lines. Growth source = issue #1052 P4's restatement-corpus expansion; the main file did not move (4120 est / 292 lines, inside its unchanged 4526 / 321)."
+      }
     },
     "audit-pr": {
       "mainEstimateMax": 4154,
