@@ -334,15 +334,50 @@ and no other writer touches it.
 - **E17** — 2026-12-18, P10 verification at the unit head: `bun scripts/local-gate.mjs` · exit 0 · `local-gate: PASS — 23 step(s) in 525s` (all 23 steps green at `93af828ef`: workspace-install, schema-build, typecheck, crate-suite-bun + crate-suite-node, root-suite, version-parity-content, docs-generated-projection, corpus-delta-check, unit-lineage, skill-context-budgets, journal-carrier-check, log-immutability, push-identity, identity-resolved, secret-scan, temp-hygiene, tmp-gc, worktree-guard, rigidity-review, dimension-regression, schema-node-compat, pi-node-compat, pi-compat-guard, dependency-pin-gate, machine-ledger-commit, dependency-advisories — 285 suites measured; wall over the 180s budget, the slowest suites named by the gate). `runner phase-lint docs/features/972-review-composition-economy-fold/SPEC.md` · exit 0 · `verdict PASS`, 11 phases, fingerprint `739b88fc5a3f119799867c01a32c44269f1b2287ee58329680206942ebc14599` (unchanged since P4). `runner unit-doc 972-review-composition-economy-fold validate` · exit 0 · `ok: true` (`violations: []`). `runner promise-coherence` · exit 0 · `verdict PASS` (57 claims checked, 28 skipped). `runner test-budget --base origin/main` · exit 0 · `over` — added test LOC 899 is 168.04% of added production LOC 535 against the ladder's 20% ceiling — justified in `decisions.md` D5 (37 cases over five contract surfaces, IR4 red-first mandated, no padding; nothing shrunk). `runner diff-guard --base origin/main` · exit 0 · BREACH 3617 lines / 67 files against the 400/8 slice ceiling — recorded exception in `decisions.md` D6 (each phase's own commit inside its budget; only the seed commit reads 456 lines / 5 files; nothing shrunk) — AC10 at the head: exit 0. Re-run at the evidence head `30a69b5aa`: `local-gate: PASS — 23 step(s) in 508s`, exit 0.
 - **P14** — 2026-12-18, leg 10/P10 executed: verification at the unit head — `bun scripts/local-gate.mjs` PASS (23 steps, 525s) at `93af828ef`, `phase-lint` PASS (11 phases, fingerprint `739b88fc…` unchanged), `unit-doc validate` ok:true, `promise-coherence` PASS (57 checked / 28 skipped); test-budget `over` justified (D5) and diff-guard aggregate exception recorded (D6); obligations O13 (gate exit 0) and O14 (cost-ACs' after-sample posture, TIER_COST.md + `## Future`) flipped `verified` — next: P11 (release settle after the PR exists) and the leg-12 coherence review (push, PR, receipt, `relay check`).
 - **E18** — 2026-12-18, relay leg 11 — `runner dimension-regression --base origin/main` on the push range: the range touches 4 review surfaces (`docs/workflow/GATE_INVENTORY.md`, `skills/review-change/references/ADVERSARIAL_SETUP.md`, `skills/review-change/references/REVIEW_PROCESS.md`, `skills/review-verify/SKILL.md`); the dimension set is unchanged at 22 on both sides (base `2aae560`, head 22 dimensions / 4 changed surfaces). The first run refused `missing-reverification-evidence`; after this line the gate runs `verdict | clean` with this doc as the evidence carrier. The four edits are additive (the two retired axes fold into citation and `review-verify`'s absorbed judgment surface, no review dimension removed).
+- **R1** — 2026-12-18, relay leg 11 — the relay's fresh-context final coherence review of the whole fold result, at HEAD `789c1433c` (PR #1044):
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 2 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
+  - What the review did: re-derived the AC section hash with the owner reader
+    (`sectionText`) → `b101854d5b942e1bde36fbb40c2dfe167243ca46974e935ed6877cdf69da4bf7`,
+    identical to the `ac-hash:` frozen at triage; walked S1–S10 against the tree:
+    `packages/agentic-workflow/src/review-citation/index.mjs` (S1), the
+    `## Absorbed judgment surface — AC wording vs. what shipped` section in
+    `skills/review-verify/SKILL.md` (S2), the `prose-gate-retriage@1` sweep in
+    `docs/workflow/GATE_INVENTORY.md` (S3), the `size_tier:small` row + the
+    expanders' fail-closed re-route in `skills/execute-phase/references/risk-tiers.md`
+    (S4/S7), the `compressed-lane@1` grammar in `docs/features/_TEMPLATE/SPEC.md` with
+    its export twin (S5), the `compressed-lane` piece in `CEREMONY_PROFILE_PIECES`
+    (S6), the `one-shot-quote@1` checklist block in `skills/triage-issue/references/ISSUE_PROCESS.md`
+    (S8/S10), and `oneShotRouteSignal` in `workflow-status.mjs` (S9);
+    `unit-doc validate` ok:true, `phase-lint` PASS (11 phases, fingerprint
+    `739b88fc…` unchanged), `unit-lineage --stage close` LINEAGE OK (obligations
+    closed 16), `promise-coherence` PASS (57 checked / 28 skipped), `bun scripts/local-gate.mjs`
+    PASS (23 steps, 374s at the pre-settle head, 375s at push time).
+  - Sibling sweep (clean): `rg -c "workflow-discipline|spec-drift" skills/` →
+    only `REVIEW_PROCESS.md`'s retirement sentences and `review-verify`'s absorbed
+    surface; no live skill still instructs the retired pass.
+  - Report-notes (class `workflow`, report-only): (a) the push-range
+    `corpus-delta-check` refuses against `--base origin/main` until the branch
+    integrates main (33 commits behind at the time of writing; `origin/main`'s
+    1032 delta is not in this branch's carrier) — the push hook's merge-base base
+    passes, and the branch merges cleanly; (b) the gate wall runs over the 180s
+    budget (374s / 375s) — the slowest suites are named by the gate.
 
 ## Next
 
 The execution hand-off is answered — the owner chose **relay legs** (charter →
 this doc, 12 legs = 11 phases + 1 coherence review; leg 1 shipped P1, leg 2
 shipped P2, leg 3 shipped P3, leg 4 shipped P4, leg 5 shipped P5, leg 6 shipped
-P6, leg 7 shipped P7, leg 8 shipped P8, leg 9 shipped P9, leg 10 shipped P10). The lane resumes
-leg-by-leg through `/execute-phase 972-review-composition-economy-fold P<k>`;
-P11 and the leg-12 coherence review still stand.
+P6, leg 7 shipped P7, leg 8 shipped P8, leg 9 shipped P9, leg 10 shipped P10,
+leg 11 shipped P11 + the coherence review, leg 12 = the close-out ladder). The
+lane resumes leg-by-leg through `/execute-phase 972-review-composition-economy-fold P<k>`.
+The PR is #1044; the review receipt is emitted at the pushed head.
 
 ## References
 
