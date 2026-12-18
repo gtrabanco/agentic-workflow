@@ -181,3 +181,38 @@ Decision required: <project-declared architectural authority>
   · evidence conflict → /resolve-repository-state — reconcile the frozen fact first
   · no invariant document → record n/a and continue only when no other rule applies
 ```
+
+## Claim-evidence loop (S5 — before post-step)
+
+Before running post-step, verify every claim the step's repair introduces. This
+is the repairer-owned verification that prevents the unit 79 F50-class failure
+(closed gate-green with an unreproduced figure "170" without re-deriving via
+`git diff --numstat`).
+
+1. **Claim ledger.** Enumerate every claim: each new figure, cross-reference,
+   "X is now Y"; in code: each behavior the step declares.
+2. **Mandatory reproduction.** Re-derive the figure with the command, resolve
+   the reference with grep, reproduce the behavior. Paste command + observed
+   output into the claim table — never type the expected result by hand.
+3. **Loop until green.** red → repair → re-run, *inside the same turn*, until
+   every claim verifies.
+4. **Admission rule.** If no command can verify the sentence, it is not a
+   claim, it is an opinion, and it does not get written.
+
+Output:
+
+```
+| claim | command | output | status |
+|---|---|---|---|
+| <claim> | `<command>` | `<observed output>` | ✓ |
+```
+
+The row shape is published grammar (`evidence-row@1` in
+`@gtrabanco/agentic-workflow-schema`), so a row missing its command, its
+observed output or a ✓/✗ verdict is a shape violation rather than a style nit.
+
+**Bounded checkpoint (S13/S14).** The claim-evidence loop is only paid if it is
+cheap: `runner test-route --check <changed path>` names the minimal
+suite a path needs, so an intermediate verification costs seconds instead of the
+full gate. An unmatched path answers `route: full-suite` — never fewer tests —
+and the full gate stays what the merge gate and CI run.
