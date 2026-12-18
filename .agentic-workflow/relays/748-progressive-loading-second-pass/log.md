@@ -507,3 +507,24 @@ packet commit moved the digest, and the emit at `4da58c130` then at
 Relay ladder: `runner relay check` PASS, `runner relay closeout` → receipt
 current, precondition met, `→ Next: /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1049`.
 Baton `State: Complete`, `Legs: 15 → 15`, `Phase: done`. No successor leg.
+
+## Leg 16 (dispatched — audit-pr on PR #1049)
+
+2026-12-18 — Leg 16 dispatched on the owner's explicit request ("continua en
+otra leg y haz el audit-pr"). Slice: the terminal merge gate on PR #1049.
+
+At dispatch, the branch head was `ea8989258`. The auto-log hook had landed a
+queue of journal fragments (`.agentic-workflow/journal/*-narrative-*.md`) after
+leg 15's review receipt at `ddf8d7337` — ceremony bookkeeping by
+`isCeremonyBookkeeping`, but not in `NON_AFFECTING_DIRS`, so they rotate the
+affecting-path scope digest and stale the review receipt by sha. Cleared with
+the sanctioned repair-receipt route: `repair-receipt emit --unit
+748-progressive-loading-second-pass --reviewed ddf8d7337 --pr 1049` → class
+`ceremony`, route `RE-REVIEW-SKIPPED`, posted. `repair-receipt verify --pr
+1049` current; `review-receipt verify --pr 1049` current (repairJudge);
+`audit-pr-gate evaluate --pr 1049` receipt gate + acceptance-demonstration
+PASS, the remaining 13 gates unevaluatable offline.
+
+The leg's work: `/audit-pr 1049` — consume the current review receipt,
+evaluate the delivery gates, post the SHA-bound MERGE-READY (or evidenced
+blockers) comment, never edit or merge. The merge is the owner's.
