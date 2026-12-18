@@ -86,7 +86,7 @@ test("K2: the runtime convention states the bun-only runner scope", () => {
 /* ------------------------------------------- K3: sanctioned node forms carry no runner form */
 
 test("K3: NODE_SANCTIONED_SCRIPTS carries no runner form", async () => {
-  const { NODE_SANCTIONED_SCRIPTS } = await import("../packages/agentic-workflow/src/tool-choice/policy.mjs");
+  const { NODE_SANCTIONED_SCRIPTS } = await import("../packages/agentic-workflow/src/tool-choice/policy.ts");
   assert.deepEqual([...NODE_SANCTIONED_SCRIPTS].sort(), ["scripts/run-root-suite.mjs", "scripts/update-tools.mjs"]);
   for (const row of NODE_SANCTIONED_SCRIPTS) {
     assert.doesNotMatch(row, /agentic-workflow|runner/u, `${row} is a bootstrap script, not a runner form`);

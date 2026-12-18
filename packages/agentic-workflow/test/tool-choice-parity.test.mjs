@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/tool-choice/policy.mjs obligations=convention,contract
+// test-obligation: protects=packages/agentic-workflow/src/tool-choice/policy.ts obligations=convention,contract
 
 // tool-choice-parity.test.mjs — one allowlist, two layers, zero drift (issue #610).
 //
@@ -31,7 +31,7 @@ import {
   BOOTSTRAP_SCRIPTS as SHARED_BOOTSTRAP_SCRIPTS,
   NODE_SANCTIONED_SCRIPTS,
   classifySegment,
-} from "../src/tool-choice/policy.mjs";
+} from "../src/tool-choice/policy.ts";
 import { BOOTSTRAP_SCRIPTS as GATE_BOOTSTRAP_SCRIPTS, scan } from "../../../scripts/invocation-drift.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

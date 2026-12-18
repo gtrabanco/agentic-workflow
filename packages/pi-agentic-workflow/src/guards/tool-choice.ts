@@ -13,7 +13,7 @@
  * Pure on purpose (the receipt guard's shape): availability and the resolved
  * config are injected, so the whole posture is testable with no session. The
  * words are not here either — `AGENTS.md` §Runtime convention owns the
- * convention, `packages/agentic-workflow/src/tool-choice/policy.mjs` owns the
+ * convention, `packages/agentic-workflow/src/tool-choice/policy.ts` owns the
  * allowlist and the classifier, and every reason this module returns cites that
  * owner instead of restating it.
  *

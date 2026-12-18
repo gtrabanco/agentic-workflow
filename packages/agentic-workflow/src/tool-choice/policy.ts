@@ -42,6 +42,36 @@
  *     that injects nothing gets today's verdicts byte for byte.
  */
 
+/** One command segment: its leading operator, its text and its offsets. */
+export interface ToolChoiceSegment {
+  operator: string;
+  text: string;
+  start: number;
+  end: number;
+}
+
+/** One tool-choice violation. */
+export interface ToolChoiceViolation {
+  kind: "pass" | "grep-search" | "node-default";
+  head: string;
+  segment: string;
+  suggestion: string | null;
+  rewritable: boolean;
+  reason: string | null;
+}
+
+/** The caller's answer for "does this repo-relative path resolve in the session's project" — injected, never probed here (issue #696). */
+export interface ToolChoiceProjectProbe {
+  exists?: (rel: string) => boolean;
+}
+
+/** The result of analyzing one bash command. */
+export interface ToolChoiceAnalysis {
+  parsed: boolean;
+  violations: ToolChoiceViolation[];
+  segments: ToolChoiceSegment[];
+}
+
 /** The contract this module implements, versioned for the coverage tools. */
 import { NODE_SANCTIONED_SCRIPTS } from "@gtrabanco/agentic-workflow-schema";
 
@@ -65,7 +95,7 @@ export { NODE_SANCTIONED_SCRIPTS };
  * command that must run before bun exists cites the launcher at the pin — a
  * `bunx`/`npx` form, never a `node scripts/…` literal (the gate's refusal).
  */
-export const BOOTSTRAP_SCRIPTS = Object.freeze(new Map([
+export const BOOTSTRAP_SCRIPTS: ReadonlyMap<string, string> = Object.freeze(new Map([
   ["scripts/update-tools.mjs", "declared node-run tooling updater (#331 S6/AC8)"],
 ]));
 
@@ -85,18 +115,18 @@ const OPERATORS = ["||", "&&", "|", ";", "\n"];
  * @param {string} command
  * @returns {{operator: string, text: string, start: number, end: number}[]}
  */
-export function splitCommandSegments(command) {
+export function splitCommandSegments(command: unknown): ToolChoiceSegment[] {
   const text = typeof command === "string" ? command : "";
-  const segments = [];
+  const segments: ToolChoiceSegment[] = [];
   let buffer = "";
   let bufferStart = -1;
-  let quote = null;
+  let quote: string | null = null;
   let operator = "";
-  const append = (char, at) => {
+  const append = (char: string, at: number): void => {
     if (buffer === "") bufferStart = at;
     buffer += char;
   };
-  const push = (next) => {
+  const push = (next: string): void => {
     const trimmed = buffer.trim();
     if (trimmed !== "") {
       const start = bufferStart + (buffer.length - buffer.trimStart().length);
@@ -138,10 +168,10 @@ export function splitCommandSegments(command) {
  * @param {string} segment
  * @returns {string[]}
  */
-export function segmentTokens(segment) {
-  const tokens = [];
+export function segmentTokens(segment: string): string[] {
+  const tokens: string[] = [];
   let buffer = "";
-  let quote = null;
+  let quote: string | null = null;
   for (const char of segment) {
     if (quote !== null) {
       buffer += char;
@@ -167,14 +197,14 @@ export function segmentTokens(segment) {
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 
 /** Index of the command word in a token list (an `A=b` prefix is not the command). */
-function commandIndex(tokens) {
+function commandIndex(tokens: string[]): number {
   let index = 0;
   while (index < tokens.length && ASSIGNMENT.test(tokens[index])) index += 1;
   return index;
 }
 
 /** The invoked command's name, with any directory prefix removed. */
-function headOf(tokens) {
+function headOf(tokens: string[]): string {
   const index = commandIndex(tokens);
   const word = tokens[index] ?? "";
   return word.replace(/^.*\//, "");
@@ -245,11 +275,11 @@ const LONG_DROPS = new Set([
  * through untouched, because their emitted spelling is already correct as
  * written and nothing outside this class may move.
  */
-const dequote = (value) => value.replace(/^(['"])([\s\S]*)\1$/u, "$2");
-const shellWord = (raw) => `'${raw.replaceAll("'", `'\\''`)}'`;
+const dequote = (value: string): string => value.replace(/^(['"])([\s\S]*)\1$/u, "$2");
+const shellWord = (raw: string): string => `'${raw.replaceAll("'", `'\\''`)}'`;
 
 /** Long grep flags that carry a value, and the rg spelling of that value. */
-const LONG_VALUES = new Map([
+const LONG_VALUES: ReadonlyMap<string, (value: string) => string[]> = new Map([
   // A translated glob is one shell word: `--include=*.mjs` reached the tool as
   // one literal word, and an unquoted `-g *.mjs` would let the shell expand it
   // before rg sees it.
@@ -262,7 +292,7 @@ const LONG_VALUES = new Map([
 ]);
 
 /** The translation result: either a rebuilt token list, or why it was refused. */
-function translateGrepTokens(tokens) {
+function translateGrepTokens(tokens: string[]): { tokens: string[]; rewritable: boolean; refusals: number } {
   const headIndex = commandIndex(tokens);
   const translated = tokens.slice(0, headIndex + 1);
   let rewritable = true;
@@ -274,14 +304,14 @@ function translateGrepTokens(tokens) {
       continue;
     }
     if (token.startsWith("--")) {
-      const [name, inlineValue] = token.includes("=") ? [token.slice(0, token.indexOf("=")), token.slice(token.indexOf("=") + 1)] : [token, undefined];
+      const [name, inlineValue]: [string, string | undefined] = token.includes("=") ? [token.slice(0, token.indexOf("=")), token.slice(token.indexOf("=") + 1)] : [token, undefined];
       if (LONG_DROPS.has(token) || LONG_DROPS.has(name)) continue;
       if (LONG_EQUIVALENT.has(token)) {
-        translated.push(LONG_EQUIVALENT.get(token));
+        translated.push(LONG_EQUIVALENT.get(token) as string);
         continue;
       }
       if (LONG_VALUES.has(name)) {
-        const mapper = LONG_VALUES.get(name);
+        const mapper = LONG_VALUES.get(name) as (value: string) => string[];
         const value = inlineValue ?? tokens[index + 1];
         if (inlineValue === undefined && value !== undefined) index += 1;
         if (value === undefined) {
@@ -363,14 +393,14 @@ function translateGrepTokens(tokens) {
  */
 const NEEDS_QUOTING = /[|;\s]/;
 
-function protect(token) {
+function protect(token: string): string {
   if (!NEEDS_QUOTING.test(token)) return token;
   if (/^(['"]).*\1$/s.test(token)) return token;
   return `'${token.replaceAll("'", `'\\''`)}'`;
 }
 
 /** Rebuild a segment from tokens, keeping the command word and prefix as written. */
-function rebuild(tokens, headWord) {
+function rebuild(tokens: string[], headWord: string): string {
   const headIndex = commandIndex(tokens);
   const rebuilt = tokens.slice();
   rebuilt[headIndex] = headWord;
@@ -383,14 +413,14 @@ function rebuild(tokens, headWord) {
  * @param {string[]} tokens
  * @returns {string | null}
  */
-export function forwardGrepSegment(tokens) {
+export function forwardGrepSegment(tokens: string[]): string | null {
   if (headOf(tokens) === "" || !GREP_HEADS.has(headOf(tokens))) return null;
   const { tokens: translated } = translateGrepTokens(tokens);
   return rebuild(translated, "rg");
 }
 
 /** Whether a token list is a sanctioned node invocation (never intercepted). */
-function isSanctionedNode(tokens) {
+function isSanctionedNode(tokens: string[]): boolean {
   const headIndex = commandIndex(tokens);
   const head = headOf(tokens);
   const args = tokens.slice(headIndex + 1);
@@ -412,7 +442,7 @@ function isSanctionedNode(tokens) {
  * @param {string[]} tokens
  * @returns {string | null}
  */
-export function forwardNodeSegment(tokens) {
+export function forwardNodeSegment(tokens: string[]): string | null {
   if (!NODE_HEADS.has(headOf(tokens))) return null;
   if (isSanctionedNode(tokens)) return null;
   return rebuild(tokens, "bun");
@@ -424,10 +454,10 @@ export function forwardNodeSegment(tokens) {
  * filter idiom written at the head of a pipeline — names no file and is not
  * search. Only a segment that really points grep at a path is.
  */
-function grepPathOperands(tokens) {
+function grepPathOperands(tokens: string[]): string[] {
   const headIndex = commandIndex(tokens);
   const args = tokens.slice(headIndex + 1);
-  const paths = [];
+  const paths: string[] = [];
   let patternTaken = false;
   let index = 0;
   while (index < args.length) {
@@ -458,7 +488,7 @@ function grepPathOperands(tokens) {
 }
 
 /** Whether a grep segment is search rather than a stdin filter. */
-function isGrepSearch(tokens, operator) {
+function isGrepSearch(tokens: string[], operator: string): boolean {
   if (operator === "|") return false;
   const headIndex = commandIndex(tokens);
   const args = tokens.slice(headIndex + 1);
@@ -469,7 +499,7 @@ function isGrepSearch(tokens, operator) {
 }
 
 /** The reason the model reads: what to run instead, and who owns the rule. */
-function grepReason(suggestion, rewritable) {
+function grepReason(suggestion: string, rewritable: boolean): string {
   const lines = [
     `\`grep\` as search is not the repo's tool choice (owner: ${CONVENTION_OWNER}; #269 owns the \`rg\`-first default).`,
     `Equivalent: \`${suggestion}\`.`,
@@ -482,7 +512,7 @@ function grepReason(suggestion, rewritable) {
   return lines.join(" ");
 }
 
-function nodeReason(suggestion) {
+function nodeReason(suggestion: string): string {
   return [
     `\`node\` is the fallback runtime (owner: ${CONVENTION_OWNER}).`,
     `Run: \`${suggestion}\`.`,
@@ -502,7 +532,7 @@ const PROJECT_SCRIPT = /^(?:\.\/)?scripts\/[\w.@/-]+$/u;
  * @param {((rel: string) => boolean) | undefined} exists
  * @returns {string[]} the paths that do not resolve
  */
-function missingProjectScripts(tokens, exists) {
+function missingProjectScripts(tokens: string[], exists: ((rel: string) => boolean) | undefined): string[] {
   if (typeof exists !== "function") return [];
   const headIndex = commandIndex(tokens);
   return tokens
@@ -519,7 +549,7 @@ function missingProjectScripts(tokens, exists) {
  * a session outside pi. It names no path, because naming one the reader cannot
  * open is what sent a session hunting through this repository's tree.
  */
-function missingScriptReason() {
+function missingScriptReason(): string {
   return [
     `\`node\` is the fallback runtime (owner: ${CONVENTION_OWNER}) and the workflow script this command names is not in this project, so there is no translation to forward to.`,
     "A workflow command runs through the pi tool surface (`agentic_workflow_run`), or — outside a pi session — through the runner contract's symbolic form (`runner <subcommand>`, owner: `runner-contract/references/RUNNER.md`).",
@@ -539,12 +569,12 @@ function missingScriptReason() {
  * @param {{exists?: (rel: string) => boolean}} [options]
  * @returns {{kind: "pass" | "grep-search" | "node-default", head: string, segment: string, suggestion: string | null, rewritable: boolean, reason: string | null}}
  */
-export function classifySegment(segment, options = {}) {
+export function classifySegment(segment: { operator?: string; text?: string }, options: ToolChoiceProjectProbe = {}): ToolChoiceViolation {
   const text = typeof segment?.text === "string" ? segment.text.trim() : "";
   const operator = typeof segment?.operator === "string" ? segment.operator : "";
   const tokens = segmentTokens(text);
   const head = headOf(tokens);
-  const pass = { kind: "pass", head, segment: text, suggestion: null, rewritable: false, reason: null };
+  const pass: ToolChoiceViolation = { kind: "pass", head, segment: text, suggestion: null, rewritable: false, reason: null };
   if (tokens.length === 0) return pass;
   if (GREP_HEADS.has(head)) {
     if (!isGrepSearch(tokens, operator)) return pass;
@@ -584,8 +614,8 @@ export function classifySegment(segment, options = {}) {
  * (the shell refuses it), so the policy stands down rather than accusing a
  * command the shell is about to reject.
  */
-function isQuotedBalanced(command) {
-  let quote = null;
+function isQuotedBalanced(command: string): boolean {
+  let quote: string | null = null;
   for (let index = 0; index < command.length; index += 1) {
     const char = command[index];
     if (quote !== null) {
@@ -619,11 +649,11 @@ function isQuotedBalanced(command) {
  * @param {{exists?: (rel: string) => boolean}} [options] the project probe (issue #696)
  * @returns {{parsed: boolean, violations: ReturnType<typeof classifySegment>[], segments: {operator: string, text: string}[]}}
  */
-export function analyzeToolChoice(command, options = {}) {
+export function analyzeToolChoice(command: unknown, options: ToolChoiceProjectProbe = {}): ToolChoiceAnalysis {
   const text = typeof command === "string" ? command : "";
   if (!isQuotedBalanced(text)) return { parsed: false, violations: [], segments: [] };
   const segments = splitCommandSegments(text);
-  const violations = [];
+  const violations: ToolChoiceViolation[] = [];
   for (const segment of segments) {
     const decision = classifySegment(segment, options);
     if (decision.kind !== "pass") violations.push(decision);
@@ -644,7 +674,7 @@ export function analyzeToolChoice(command, options = {}) {
  * @param {{exists?: (rel: string) => boolean}} [options] the project probe (issue #696)
  * @returns {string}
  */
-export function forwardCommand(command, kinds, options = {}) {
+export function forwardCommand(command: unknown, kinds: Iterable<string>, options: ToolChoiceProjectProbe = {}): string {
   const wanted = new Set(kinds);
   const text = typeof command === "string" ? command : "";
   if (!isQuotedBalanced(text)) return text;

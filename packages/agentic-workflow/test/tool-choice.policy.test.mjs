@@ -27,7 +27,7 @@ import {
   forwardGrepSegment,
   forwardNodeSegment,
   splitCommandSegments,
-} from "../src/tool-choice/policy.mjs";
+} from "../src/tool-choice/policy.ts";
 import { TOOL_CHOICE_TOOLS, resolveToolChoiceAvailability } from "../src/tool-choice/availability.ts";
 
 const CORPUS = JSON.parse(
@@ -229,7 +229,7 @@ test("F18 — the forwarded command keeps every non-violating segment byte for b
 });
 
 test("F19 — each type projection declares exactly its module's exports", async () => {
-  for (const [name, ext] of [["policy", "mjs"], ["availability", "ts"]]) {
+  for (const [name, ext] of [["policy", "ts"], ["availability", "ts"]]) {
     const source = readFileSync(new URL(`../src/tool-choice/${name}.d.mts`, import.meta.url), "utf8");
     const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/gu)].map((match) => match[1]);
     const module = await import(`../src/tool-choice/${name}.${ext}`);

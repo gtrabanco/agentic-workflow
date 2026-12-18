@@ -72,7 +72,7 @@ const MAP = {
   "./telemetry/reconstruct": { types: "src/telemetry/reconstruct.d.mts", runtime: "src/telemetry/reconstruct.ts" },
   "./telemetry/index": { types: "src/telemetry/index.d.mts", runtime: "src/telemetry/index.ts" },
   "./tool-choice/availability": { types: "src/tool-choice/availability.d.mts", runtime: "src/tool-choice/availability.ts" },
-  "./tool-choice/policy": { types: "src/tool-choice/policy.d.mts", runtime: "src/tool-choice/policy.mjs" },
+  "./tool-choice/policy": { types: "src/tool-choice/policy.d.mts", runtime: "src/tool-choice/policy.ts" },
   "./unit-lineage": { types: "src/unit-lineage/index.d.mts", runtime: "src/unit-lineage/index.mjs" },
 };
 

@@ -33,7 +33,7 @@
  * is a runner command and its bootstrap form is the launcher at the crate pin,
  * which owes no `node scripts/` literal. Every other
  * script prints the bun form. Its one home is the crate's tool-choice policy
- * (`packages/agentic-workflow/src/tool-choice/policy.mjs`, issue #610): the
+ * (`packages/agentic-workflow/src/tool-choice/policy.ts`, issue #610): the
  * command-time carrier reads the same map, and `tests/tool-choice-parity.test.mjs`
  * refuses a divergence — this gate imports it, it never keeps a copy.
  *
@@ -50,7 +50,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { BOOTSTRAP_SCRIPTS } from "../packages/agentic-workflow/src/tool-choice/policy.mjs";
+import { BOOTSTRAP_SCRIPTS } from "../packages/agentic-workflow/src/tool-choice/policy.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 

@@ -146,8 +146,8 @@
     },
     "./tool-choice/policy": {
       "types": "./src/tool-choice/policy.d.mts",
-      "import": "./src/tool-choice/policy.mjs",
-      "require": "./src/tool-choice/policy.mjs"
+      "import": "./src/tool-choice/policy.ts",
+      "require": "./src/tool-choice/policy.ts"
     },
     "./unit-lineage": {
       "types": "./src/unit-lineage/index.d.mts",
