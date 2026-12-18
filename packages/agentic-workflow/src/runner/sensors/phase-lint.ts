@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * phase-lint.mjs — deterministic checker for the eight phase-lint rules.
+ * phase-lint.ts — deterministic checker for the eight phase-lint rules.
  *
  * The rules, the fixed PASS/BLOCKED result, and the normalized phase
  * fingerprint are owned by `skills/phase-contract/SKILL.md`; this script only
@@ -80,13 +80,87 @@ import { parsePromises, PROMISE_CONTRACT_ID } from "../../residual-classify/inde
 // Local binding for internal callers.
 const parseUnitDocPhases = _parseUnitDocPhases;
 
+/** One parsed phase, from either grammar: the plan grammar carries `body` and
+ *  `layer`/`doneWhen`; the unit-doc bullet carries `validator`/`relevantFiles`
+ *  and the citation fields. `tasks` defaults to an empty list when a caller
+ *  reads a phase that has none yet. */
+export interface Phase {
+  number: number;
+  title: string;
+  body: string[];
+  layer?: string | null;
+  doneWhen?: string | null;
+  tasks: string[];
+  taskScan: string[];
+  ticks: (string | boolean)[];
+  finalCloseOut?: boolean;
+  validator?: string | null;
+  relevantFiles?: string | null;
+  implements?: string | null;
+  plannedConsumer?: string | null;
+  duplicate?: boolean;
+  finalUnitDoc?: boolean;
+}
+
+export type PlanPhase = Phase;
+export type UnitDocPhase = Phase;
+
+/** A finding raised against one phase: either a box number or a document-rule id. */
+export interface PlanFinding {
+  box: number;
+  reason: string;
+}
+
+export interface UnitDocFinding {
+  label: string;
+  reason: string;
+}
+
+/** A document-level finding (re-cut `## Specs`/`## Log`/promise rules). */
+export interface SpecFinding {
+  id: string;
+  reason: string;
+}
+
+/** The box-checker result shapes. */
+export interface BoxResult {
+  findings: string[];
+  ambiguous?: string;
+  unmapped?: { phase: number; task: number; token: string };
+}
+
+export interface LintPhaseResult {
+  findings?: PlanFinding[];
+  ambiguous?: string;
+  unmapped?: { phase: number; task: number; token: string };
+}
+
+export type BoxCheck = (phase: Phase) => string[] | BoxResult;
+
+/** The lint result block. */
+export interface LintResult {
+  verdict: string;
+  exitCode: number;
+  lines: string[];
+}
+
+export interface LintUsageError {
+  usageError: string;
+}
+
+/** The sibling `decisions.md` promise parse. */
+export interface PromiseParse {
+  rows: { line: number; surface: string; consumer: string; date: string; owner: string }[];
+  quarantined: { line: number; reason: string }[];
+}
 
 
-const LAYERS = ["schema/db", "domain", "api", "ui", "config/infra", "docs", "hardening", "close-out"];
-const HARDENING_LAYERS = new Set(["hardening", "close-out"]);
+
+const LAYERS: readonly string[] = ["schema/db", "domain", "api", "ui", "config/infra", "docs", "hardening", "close-out"];
+const HARDENING_LAYERS: Set<string> = new Set(["hardening", "close-out"]);
 const HARDENING_TITLE = "Hardening & PR";
-const RUNTIME_WORDS = new Set(["bun", "node", "npm", "npx", "git", "grep", "diff", "test", "gh"]);
-const EXTENSIONS = [".md", ".mjs", ".js", ".json", ".yml", ".yaml", ".ts"];
+const RUNTIME_WORDS: Set<string> = new Set(["bun", "node", "npm", "npx", "git", "grep", "diff", "test", "gh"]);
+const EXTENSIONS: readonly string[] = [".md", ".mjs", ".js", ".json", ".yml", ".yaml", ".ts"];
 const PATH_SEGMENT = /^[A-Za-z0-9_.-]+$/;
 const HAS_LETTER = /[A-Za-z]/;
 // F12: the frozen heading separator is exactly `[—-]` — em-dash (U+2014) and
@@ -103,7 +177,7 @@ const PHASE_HEADING = /^ {0,3}#{2,4}\s+P(\d+)\s*[—-]\s*(.*)$/;
  * exceeded 60 s per run and hung the pre-flight gate on node AND bun (F98;
  * the same class as the F64 trailing-trim, fixed the same way).
  */
-function trimEmphasisEdges(raw) {
+function trimEmphasisEdges(raw: string): string {
   let start = 0;
   while (start < raw.length && "*_~".includes(raw[start])) start += 1;
   let end = raw.length;
@@ -115,8 +189,8 @@ const CREATION_VERB = /\b(?:create|creates|created|write|writes|written|scaffold
 const ENUMERATED = /\((?:\d+|[a-z]|[ivxlcdm]{2,4})\)|\b(?:first|second|third|fourth|fifth)\b|(?<!\S)\d+[.)](?!\S)/gi;
 
 /** Strip backticked spans that are quoted commands (a runtime word leads them). */
-function stripQuotedCommands(text) {
-  return text.replace(INLINE_COMMAND, (whole, inner) => {
+function stripQuotedCommands(text: string): string {
+  return text.replace(INLINE_COMMAND, (whole: string, inner: string) => {
     const head = inner.trim().split(/\s+/)[0].replace(/:$/, "");
     return RUNTIME_WORDS.has(head) ? " " : whole;
   });
@@ -130,10 +204,10 @@ function stripQuotedCommands(text) {
  * reports no-match past ~3 MB), which flipped the verdict between node and bun
  * and bypassed the box-2 fail-closed gate on the first-class runtime (F57).
  */
-function isPathToken(token) {
+function isPathToken(token: string): boolean {
   const body = token.endsWith("/") ? token.slice(0, -1) : token;
   if (body.length === 0) return false;
-  return body.split("/").every((segment) => PATH_SEGMENT.test(segment));
+  return body.split("/").every((segment: string) => PATH_SEGMENT.test(segment));
 }
 
 /**
@@ -141,11 +215,11 @@ function isPathToken(token) {
  * (contains `/` or ends in a known extension). A bare numeric ratio (`0/1`, a
  * date) is an assertion, not a target file.
  */
-function isTargetToken(token) {
+function isTargetToken(token: string): boolean {
   return (
     isPathToken(token) &&
     HAS_LETTER.test(token) &&
-    (token.includes("/") || EXTENSIONS.some((extension) => token.endsWith(extension)))
+    (token.includes("/") || EXTENSIONS.some((extension: string) => token.endsWith(extension)))
   );
 }
 
@@ -161,11 +235,11 @@ function isTargetToken(token) {
  * must either map or fail closed on, and ordinary prose with no target stays
  * exempt because it never reaches the candidate set.
  */
-function looksPathLike(token) {
+function looksPathLike(token: string): boolean {
   const core = trimEmphasisEdges(token);
   if (core.length === 0) return false;
   if (core.includes("://") || /[*?]/.test(core)) return false;
-  return core.includes("/") || EXTENSIONS.some((extension) => core.endsWith(extension));
+  return core.includes("/") || EXTENSIONS.some((extension: string) => core.endsWith(extension));
 }
 
 /**
@@ -178,7 +252,7 @@ function looksPathLike(token) {
  * target is prose that merely contains a `/` (an inline `--body`/heredoc note,
  * a URL, a glob) and stays exempt.
  */
-function embeddedTarget(token) {
+function embeddedTarget(token: string): string | null {
   // F99: a single `matchAll` pass over the allowed-run class — the exact
   // complement of the old `split(/[^A-Za-z0-9_./-]+/)` delimiter — replaces
   // materializing every run as an array before judging any of them. The
@@ -208,7 +282,7 @@ function embeddedTarget(token) {
  * against the closed layer enum exactly, instead of being narrowed to its
  * first whitespace token (F72).
  */
-function stripDeclaredEdges(value) {
+function stripDeclaredEdges(value: string): string {
   const LEAD = "` \t";
   const TRAIL = "` \t.,;:·—–";
   let start = 0;
@@ -227,7 +301,7 @@ function stripDeclaredEdges(value) {
  * (F64). Two bounded scans are O(L) and answer identically on node and bun.
  */
 /** Trim leading/trailing slashes in one bounded pass over each end (F99). */
-function trimEdgeSlashes(value) {
+function trimEdgeSlashes(value: string): string {
   let start = 0;
   while (start < value.length && value[start] === "/") start += 1;
   let end = value.length;
@@ -237,7 +311,7 @@ function trimEdgeSlashes(value) {
 
 const LEAD_EDGE = "`\"'({[";
 const TRAIL_EDGE = "`\"')]}.,;:!?";
-function trimTokenEdges(raw) {
+function trimTokenEdges(raw: string): string {
   let start = 0;
   while (start < raw.length && LEAD_EDGE.includes(raw[start])) start += 1;
   let end = raw.length;
@@ -246,8 +320,8 @@ function trimTokenEdges(raw) {
 }
 
 /** Whitespace-split path-like candidates in document order, with the grammar's verdict. */
-function candidatePathTokens(text) {
-  const candidates = [];
+function candidatePathTokens(text: string): { token: string; valid: boolean }[] {
+  const candidates: { token: string; valid: boolean }[] = [];
   for (const raw of stripQuotedCommands(text).split(/\s+/)) {
     const token = trimTokenEdges(raw);
     if (!looksPathLike(token)) continue;
@@ -257,15 +331,15 @@ function candidatePathTokens(text) {
 }
 
 /** Every judgeable path-like token in the text, outside quoted command spans. */
-function pathTokens(text) {
+function pathTokens(text: string): string[] {
   return candidatePathTokens(text)
     .filter(({ token }) => isTargetToken(token))
     .map(({ token }) => token);
 }
 
 /** A test file: basename contains `.test.` (frozen mechanical definition). */
-function isTestFile(target) {
-  return target.split("/").pop().includes(".test.");
+function isTestFile(target: string): boolean {
+  return (target.split("/").pop() ?? "").includes(".test.");
 }
 
 /**
@@ -275,7 +349,7 @@ function isTestFile(target) {
  * its own tests). `close-out` is deliberately **not** given the mapping (the
  * owner rule names `hardening` only), so it keeps the prefix table.
  */
-function layerForTarget(target, phaseLayer) {
+function layerForTarget(target: string, phaseLayer: string | null | undefined): string | null {
   if (phaseLayer === "hardening" && isTestFile(target)) return "hardening";
   if (target.startsWith("skills/") || target.startsWith("docs/") || target.startsWith("template/")) return "docs";
   if (target.startsWith("scripts/") || target.startsWith("tests/") || target.startsWith("packages/") || target.startsWith(".github/") || target.startsWith(".agentic-workflow/")) return "config/infra";
@@ -284,7 +358,7 @@ function layerForTarget(target, phaseLayer) {
 }
 
 /** Title-deliverable: lowercased, kebab-cased, `&` a separator, articles dropped. */
-function titleDeliverable(title) {
+function titleDeliverable(title: string): string {
   return title
     .toLowerCase()
     .replace(/&/g, " ")
@@ -316,7 +390,7 @@ function titleDeliverable(title) {
  * default). Everywhere else they become a space: Markdown renders them as
  * nothing, so the content must stay on its line and never vanish.
  */
-function normalizeTerminators(text) {
+function normalizeTerminators(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
     .replace(/[\u2028\u2029]/g, " ")
@@ -334,10 +408,10 @@ function normalizeTerminators(text) {
  * (GFM semantics), so everything after it is fenced — deterministic, never a
  * guess.
  */
-function parsePhases(text) {
-  const phases = [];
-  let current = null;
-  let fence = null;
+function parsePhases(text: string): PlanPhase[] {
+  const phases: PlanPhase[] = [];
+  let current: PlanPhase | null = null;
+  let fence: { char: string; length: number } | null = null;
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (fence) {
@@ -351,13 +425,13 @@ function parsePhases(text) {
     }
     const heading = PHASE_HEADING.exec(line);
     if (heading) {
-      current = { number: Number(heading[1]), title: heading[2].trim(), body: [] };
+      current = { number: Number(heading[1]), title: heading[2].trim(), body: [], tasks: [], taskScan: [], ticks: [] };
       phases.push(current);
       continue;
     }
     if (current) current.body.push(line);
   }
-  return phases.map((phase) => {
+  return phases.map((phase): PlanPhase => {
     const layerIndex = phase.body.findIndex((line) => /^\s*Layer:\s*\S/.test(line));
     // The declared value is matched against the closed enum exactly, never
     // narrowed to its first whitespace token: `Layer: docs, ui` (the two-layer
@@ -428,12 +502,12 @@ function parsePhases(text) {
   });
 }
 
-function enumeratedCount(text) {
+function enumeratedCount(text: string): number {
   const matches = text.match(ENUMERATED);
   return matches ? matches.length : 0;
 }
 
-function createdTargets(text) {
+function createdTargets(text: string): string[] {
   if (!CREATION_VERB.test(text)) return [];
   return [...new Set(pathTokens(text))];
 }
@@ -455,7 +529,7 @@ function createdTargets(text) {
  * the length is bounded. Rule decisions read the RAW text; only the echo is
  * sanitized.
  */
-function sanitizeEcho(text, limit = 120) {
+function sanitizeEcho(text: unknown, limit = 120): string {
   const cleaned = String(text)
     // Every character outside printable ASCII is replaced, so no Unicode
     // lookalike (a Greek `Ρ` for `P`, a Cyrillic `а` for `a`) can impersonate
@@ -479,7 +553,7 @@ function sanitizeEcho(text, limit = 120) {
 /** Box 1 — the title names ONE deliverable. */
 const SYMBOL_JOINER = /[\p{L}\p{N}_]\s*[+,/&]\s*[\p{L}\p{N}_]/u;
 const WORD_JOINER = /(?:^|[^\p{L}\p{N}_])[\p{L}\p{N}_]+\s+(?:and|y)\s+[\p{L}\p{N}_]+(?:$|[^\p{L}\p{N}_])/iu;
-function box1(phase) {
+function box1(phase: PlanPhase): string[] {
   const title = phase.title.trim();
   if (title === HARDENING_TITLE) return [];
   // The frozen input grammar requires a title (`^P(\d+)\s*[—-]\s*(.+)$`) and
@@ -495,7 +569,7 @@ function box1(phase) {
 }
 
 /** Box 2 — one declared layer; every task target belongs to it. */
-function box2(phase) {
+function box2(phase: PlanPhase): BoxResult {
   const findings = [];
   for (const [index, task] of phase.tasks.entries()) {
     for (const { token, valid } of candidatePathTokens(task)) {
@@ -528,14 +602,14 @@ function box2(phase) {
 }
 
 /** Box 3 — task count within the phase budget (the final close-out keeps ≤ 10). */
-function box3(phase) {
+function box3(phase: PlanPhase): string[] {
   if (phase.tasks.length === 0) return [`phase has 0 tasks (minimum 1 for layer ${phase.layer})`];
   const limit = phase.finalCloseOut ? 10 : 8;
   return phase.tasks.length > limit ? [`phase has ${phase.tasks.length} tasks (limit ${limit} for layer ${phase.layer})`] : [];
 }
 
 /** Box 4 — one checkbox = one deliverable. */
-function box4(phase) {
+function box4(phase: PlanPhase): string[] {
   const findings = [];
   for (const [index, task] of phase.tasks.entries()) {
     const arrows = (task.match(/→/g) || []).length;
@@ -562,7 +636,7 @@ function box4(phase) {
  * previously frozen narrower `either … or` shape.
  */
 const STANDALONE_OR = /(?<![\p{L}\p{N}_-])or(?![\p{L}\p{N}_-])/iu;
-function hasStandaloneOr(task) {
+function hasStandaloneOr(task: string): boolean {
   return STANDALONE_OR.test(task);
 }
 
@@ -574,14 +648,14 @@ function hasStandaloneOr(task) {
  * satisfies the pattern. Searching the whole tail for the verb (plus the `\w*`
  * derived forms) was a false BLOCK (F54).
  */
-function hasIfThenScopeChange(task) {
+function hasIfThenScopeChange(task: string): boolean {
   const at = task.search(/\bif\b/i);
   if (at === -1) return false;
   return /\bthen\s+(?:add|remove|move|split|merge|defer)\b/i.test(task.slice(at));
 }
 
 /** Box 5 — zero decision words. */
-function box5(phase) {
+function box5(phase: PlanPhase): string[] {
   const findings = [];
   for (const [index, task] of phase.tasks.entries()) {
     if (/\b(?:decide|decides|decided|choose|chooses|choosing)\b/i.test(task)) findings.push(`task ${index + 1} carries a decision word`);
@@ -598,14 +672,14 @@ function box5(phase) {
  * move/defer verb also follows every later one, so one linear walk is
  * equivalent to the frozen per-verb form.
  */
-function movesToPhase(task) {
+function movesToPhase(task: string): boolean {
   const at = task.search(/\b(?:moves?|defers?)\b/i);
   if (at === -1) return false;
   return /\b(?:to|into)\s+P\d+\b/i.test(task.slice(at));
 }
 
 /** Box 6 — no conditional scope mutation across phases. */
-function box6(phase) {
+function box6(phase: PlanPhase): string[] {
   const findings = [];
   for (const [index, task] of phase.tasks.entries()) {
     if (movesToPhase(task)) findings.push(`task ${index + 1} moves work to another phase`);
@@ -619,12 +693,12 @@ function box6(phase) {
  * phase); `gh pr` is position-scoped — SPEC §Design box-7 fails it "in a phase
  * other than the final hardening phase" (F39).
  */
-function box7(phase) {
+function box7(phase: PlanPhase): string[] {
   // The two exemptions are both positional: the plan grammar calls the final
   // hardening/close-out phase `finalCloseOut`; the unit-doc grammar declares no
   // layer, so its own flag marks the final bullet (the unit doc's
   // verification/close-out line) — see `skills/phase-contract/SKILL.md`.
-  const hardened = HARDENING_LAYERS.has(phase.layer) || phase.finalUnitDoc === true;
+  const hardened = HARDENING_LAYERS.has(phase.layer ?? "") || phase.finalUnitDoc === true;
   const findings = [];
   for (const [index, task] of phase.tasks.entries()) {
     const manualGate = !hardened && (/manual/i.test(task) || /\bask the users?\b/i.test(task));
@@ -650,14 +724,14 @@ function box7(phase) {
  * is not `empty`.
  */
 const OUTCOME_ANCHOR = /→\s*\S*[A-Za-z0-9]|->\s*\S*[A-Za-z0-9]|\bexits?(?:\s+with)?(?:\s+code)?\s+(?:\d+|zero)\b|\b(?:empty|matches|zero)\b|\bpass(?:es|ed)?\b/i;
-function box8(phase) {
+function box8(phase: PlanPhase): string[] {
   if (!phase.doneWhen) return ["phase body has no `Done-when:` line"];
   if (!/`[^`]+`/.test(phase.doneWhen)) return ["`Done-when:` carries no backticked command"];
   if (!OUTCOME_ANCHOR.test(phase.doneWhen)) return ["`Done-when:` carries no expected outcome"];
   return [];
 }
 
-const BOXES = [box1, box2, box3, box4, box5, box6, box7, box8];
+const BOXES: BoxCheck[] = [box1, box2, box3, box4, box5, box6, box7, box8];
 
 /**
  * An executed phase: every checkbox in it is ticked. Execution progress is the
@@ -674,11 +748,11 @@ const BOXES = [box1, box2, box3, box4, box5, box6, box7, box8];
  * corpus triple). The rule is stated owner-side in
  * `skills/phase-contract/SKILL.md`, which owns the eight rules.
  */
-const executedPhase = (phase) => Array.isArray(phase.ticks) && phase.ticks.length > 0 && phase.ticks.every(Boolean);
+const executedPhase = (phase: PlanPhase): boolean => Array.isArray(phase.ticks) && phase.ticks.length > 0 && phase.ticks.every(Boolean);
 
 /** Check one phase; returns { findings: [{box, reason}] }, { ambiguous } or { unmapped }. */
-function lintPhase(phase) {
-  const findings = [];
+function lintPhase(phase: PlanPhase): LintPhaseResult {
+  const findings: PlanFinding[] = [];
   const historical = executedPhase(phase);
   for (const [index, check] of BOXES.entries()) {
     // The executed-phase exemption (F25): a phase that already ran is not
@@ -716,15 +790,15 @@ function lintPhase(phase) {
  */
 
 /** A `Relevant files:` entry must name a path or a glob — fail closed else. */
-function isPathOrGlob(entry) {
+function isPathOrGlob(entry: string): boolean {
   if (entry === "" || /\s/.test(entry)) return false;
   if (entry.includes("*") || entry.includes("?")) return true;
-  return entry.includes("/") || EXTENSIONS.some((extension) => entry.endsWith(extension));
+  return entry.includes("/") || EXTENSIONS.some((extension: string) => entry.endsWith(extension));
 }
 
 /** Box 8's unit-doc reading: the bullet's `(validator: …)` span is its done-when. */
-function box8UnitDoc(phase) {
-  if (phase.validator === null || phase.validator === "") {
+function box8UnitDoc(phase: UnitDocPhase): string[] {
+  if (phase.validator === null || phase.validator === undefined || phase.validator === "") {
     return ["bullet carries no `(validator: …)`"];
   }
   if (!/`[^`]+`/.test(phase.validator)) return ["`(validator: …)` carries no backticked command"];
@@ -733,12 +807,12 @@ function box8UnitDoc(phase) {
 }
 
 /** Validate the metadata sub-section; an absent one is valid, a broken one is not. */
-function relevantFilesFindings(phase) {
-  if (phase.relevantFiles === null) return [];
+function relevantFilesFindings(phase: UnitDocPhase): string[] {
+  if (phase.relevantFiles === null || phase.relevantFiles === undefined) return [];
   const raw = phase.relevantFiles.trim();
   if (raw === "") return ["sub-section carries no entries"];
   const findings = [];
-  for (const entry of raw.split(",").map((value) => value.trim())) {
+  for (const entry of raw.split(",").map((value: string) => value.trim())) {
     if (entry === "") findings.push("entry is empty");
     else if (!isPathOrGlob(entry)) findings.push(`entry \`${sanitizeEcho(entry)}\` is neither a path nor a glob`);
   }
@@ -746,9 +820,9 @@ function relevantFilesFindings(phase) {
 }
 
 /** Judge one unit-doc phase against the mapped boxes; returns `{ findings }`. */
-function lintUnitDocPhase(phase, isLast) {
+function lintUnitDocPhase(phase: UnitDocPhase, isLast: boolean): { findings: UnitDocFinding[]; ambiguous?: string } {
   phase.finalUnitDoc = isLast;
-  const findings = [];
+  const findings: UnitDocFinding[] = [];
   if (phase.duplicate) findings.push({ label: "box-3", reason: `duplicate unit-doc phase P${phase.number}` });
   for (const [index, check] of BOXES.entries()) {
     // Boxes 1–2 have no input in this grammar (no separate title line, no
@@ -762,7 +836,7 @@ function lintUnitDocPhase(phase, isLast) {
     const view = index >= 3 && index <= 6 ? { ...phase, tasks: phase.taskScan } : phase;
     const result = check(view);
     if (result && !Array.isArray(result)) {
-      if (result.ambiguous) return { ambiguous: result.ambiguous };
+      if (result.ambiguous) return { findings, ambiguous: result.ambiguous };
       for (const reason of result.findings) findings.push({ label: `box-${index + 1}`, reason });
       continue;
     }
@@ -792,8 +866,8 @@ function lintUnitDocPhase(phase, isLast) {
  * decisions document already parsed by the runner's caller; an absent parse
  * spends no rows to resolve against, and the refusal names the gap.
  */
-function specByReferenceFindings(text, phases, promises = { rows: [], quarantined: [] }) {
-  const findings = [];
+function specByReferenceFindings(text: string, phases: UnitDocPhase[], promises: PromiseParse = { rows: [], quarantined: [] }): SpecFinding[] {
+  const findings: SpecFinding[] = [];
   const specs = parseSpecs(text);
   const log = parseLog(text);
   const sections = { specs: sectionText(text, "Specs"), log: sectionText(text, "Log"), findings: sectionText(text, "Findings") };
@@ -844,7 +918,7 @@ function specByReferenceFindings(text, phases, promises = { rows: [], quarantine
       findings.push({ id: "task-link-missing", reason: `P${phase.number} links no requirement — add \`(Implements: S…)\`` });
       continue;
     }
-    const ids = raw.split(",").map((value) => value.trim()).filter(Boolean);
+    const ids = raw.split(",").map((value: string) => value.trim()).filter(Boolean);
     if (ids.length === 0) {
       if (plannedCited.has(phase.number)) continue;
       findings.push({ id: "task-link-missing", reason: `P${phase.number} carries an empty \`(Implements: …)\` link` });
@@ -883,7 +957,7 @@ function specByReferenceFindings(text, phases, promises = { rows: [], quarantine
   for (const phase of phases) {
     const planned = phase.plannedConsumer;
     if (planned === null || planned === undefined) continue;
-    for (const named of planned.split(",").map((value) => value.trim()).filter(Boolean)) {
+    for (const named of planned.split(",").map((value: string) => value.trim()).filter(Boolean)) {
       const surface = named.replace(/^`(.*)`$/, "$1").trim();
       if (surface === "") continue;
       if (promises.rows.some((row) => row.surface === surface)) continue;
@@ -913,11 +987,11 @@ function specByReferenceFindings(text, phases, promises = { rows: [], quarantine
 }
 
 /** The full run over a unit doc's bullet phases — same block shape, `6/6` boxes. */
-function lintUnitDocPhases(phases, orphans = [], text = "", promises = { rows: [], quarantined: [] }) {
-  const fingerprints = [];
-  const results = [];
+function lintUnitDocPhases(phases: UnitDocPhase[], orphans: string[] = [], text = "", promises: PromiseParse = { rows: [], quarantined: [] }): LintResult {
+  const fingerprints: string[] = [];
+  const results: { phase: UnitDocPhase; findings: UnitDocFinding[] }[] = [];
   for (const [index, phase] of phases.entries()) {
-    fingerprints.push(`P${phase.number}:unit-doc:${phase.tasks.length}:${titleDeliverable(phase.title)}`);
+    fingerprints.push(`P${phase.number}:unit-doc:${(phase.tasks ?? []).length}:${titleDeliverable(phase.title)}`);
     const result = lintUnitDocPhase(phase, index === phases.length - 1);
     if (result.ambiguous) {
       return { verdict: "BLOCKED: unparseable", exitCode: 1, lines: ["verdict BLOCKED: unparseable", `fingerprint: ${digest([])}`] };
@@ -956,7 +1030,7 @@ function lintUnitDocPhases(phases, orphans = [], text = "", promises = { rows: [
 }
 
 /** The full run over one Markdown document. */
-export function lintPlan(text, promises = { rows: [], quarantined: [] }) {
+export function lintPlan(text: string, promises: PromiseParse = { rows: [], quarantined: [] }): LintResult {
   const normalized = normalizeTerminators(text);
   const phases = parsePhases(normalized);
   if (phases.length === 0) {
@@ -988,7 +1062,7 @@ export function lintPlan(text, promises = { rows: [], quarantined: [] }) {
   // followed by non-hardening work is mid-plan and keeps 8. Keying this to the
   // last hardening-*layered* phase was fail-open (F37, regression of F3).
   phases.forEach((phase, index) => {
-    phase.finalCloseOut = index === phases.length - 1 && HARDENING_LAYERS.has(phase.layer);
+    phase.finalCloseOut = index === phases.length - 1 && HARDENING_LAYERS.has(phase.layer ?? "");
   });
 
   const fingerprints = [];
@@ -1011,7 +1085,7 @@ export function lintPlan(text, promises = { rows: [], quarantined: [] }) {
         ],
       };
     }
-    results.push({ phase, findings: result.findings });
+    results.push({ phase, findings: result.findings ?? [] });
   }
 
   const lines = [];
@@ -1039,8 +1113,8 @@ export function lintPlan(text, promises = { rows: [], quarantined: [] }) {
 const SIBLING_DECISIONS = "decisions.md";
 
 /** Parse the linted doc's sibling decisions; empty sets when there is none. */
-function siblingPromises(file) {
-  let text;
+function siblingPromises(file: string): PromiseParse {
+  let text: string;
   try {
     text = fs.readFileSync(path.join(path.dirname(file), SIBLING_DECISIONS), "utf8");
   } catch {
@@ -1049,12 +1123,12 @@ function siblingPromises(file) {
   return parsePromises(text);
 }
 
-function digest(fingerprints) {
+function digest(fingerprints: string[]): string {
   return createHash("sha256").update(fingerprints.join("\n")).digest("hex");
 }
 
 /** CLI: one explicit path argument, nothing else. */
-function main(argv) {
+function main(argv: string[]): LintResult | LintUsageError {
   if (argv.length > 1) {
     // A second path is a usage error, never a silent drop (F43): linting only
     // the first plan hands the caller a verdict for a file it did not choose.
@@ -1066,7 +1140,7 @@ function main(argv) {
   try {
     text = fs.readFileSync(file, "utf8");
   } catch (error) {
-    const code = error && error.code === "ENOENT" ? "missing-plan" : "unparseable";
+    const code = (error as NodeJS.ErrnoException | undefined)?.code === "ENOENT" ? "missing-plan" : "unparseable";
     return { verdict: `BLOCKED: ${code}`, exitCode: 1, lines: [`verdict BLOCKED: ${code}`, `fingerprint: ${digest([])}`] };
   }
   return lintPlan(text, siblingPromises(file));
@@ -1081,18 +1155,18 @@ function main(argv) {
  *
  * @param {string[]} argv
  */
-export function run(argv) {
+export function run(argv: string[]): void {
   const result = main(argv);
   // Early-closing pipe consumers (`head -1`, `grep -m1`) close the read end
   // while the block is still being written; without a handler the runtime
   // raises an unhandled EPIPE and flips the intended exit code (F25). The
   // truncated chunk is already lost at that point, so the only correct answer
   // is to swallow EPIPE and keep the verdict's exit code.
-  process.stdout.on("error", (error) => {
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
     if (error && error.code === "EPIPE") return;
     throw error;
   });
-  if (result.usageError) {
+  if ("usageError" in result) {
     // Fail closed on stderr, with no verdict block on stdout: there is no plan
     // to judge, so no block may be pasted as one.
     process.stderr.write(`phase-lint: ${result.usageError}\n`);

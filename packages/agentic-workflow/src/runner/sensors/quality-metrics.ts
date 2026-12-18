@@ -30,6 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import type { QualityMetricsDocument } from "@gtrabanco/agentic-workflow-schema";
 
 import { helpPointer } from "../help.ts";
 
@@ -102,11 +103,101 @@ const HOUR_MS = 3_600_000;
 
 /** A fatal collector error: the document itself is wrong, never a source's fault. */
 export class QualityMetricsError extends Error {
-  constructor(message) {
+  constructor(message: string) {
     super(message);
     this.name = "QualityMetricsError";
   }
 }
+
+/** One git commit record the history reader answers. */
+export interface GitCommit {
+  oid: string;
+  committed_at: string;
+  subject: string;
+  body: string;
+}
+
+/** A git read's answer: the window's commits or a declared degradation. */
+export type GitRead =
+  | { ok: true; head: string | null; commits: GitCommit[]; coverage: string }
+  | { ok: false; code: string };
+
+/** One merged/created pull row the forge reader answers. */
+export interface PullRow {
+  number: number;
+  created_at: string | null;
+  merged_at: string | null;
+  merge_commit: string | null;
+}
+
+export interface CommitSample {
+  number: number;
+  merged_at: string | null;
+  first_commit_at: string | null;
+}
+
+export interface CreatedPull {
+  number: number;
+  created_at: string | null;
+  first_review_at: string | null;
+}
+
+export type ForgeRead =
+  | {
+      ok: true;
+      merged: PullRow[];
+      merged_truncated: boolean;
+      commit_samples: CommitSample[];
+      samples_truncated: boolean;
+      created: CreatedPull[];
+      created_truncated: boolean;
+    }
+  | { ok: false; code: string };
+
+export type CorpusRead =
+  | { ok: true; open_rows: number; unit_docs: number }
+  | { ok: false; code: string };
+
+/** The seam `collectQualityMetrics` reads through — a suite replaces it. */
+export interface QualitySources {
+  readGit: (input: { repo: string; since: string; until: string }) => GitRead;
+  readForge: (input: { repo: string; since: string; until: string }) => ForgeRead;
+  readCorpus: (input: { repo: string }) => CorpusRead;
+}
+
+/** One metric row the document carries. */
+export interface MetricRow {
+  confidence: string;
+  value?: number | null;
+  unit: string;
+  reason?: string | null;
+  detail: string;
+  components?: Record<string, number | null>;
+}
+
+/** The shell runner's answer. */
+export interface ShellResult {
+  ok: boolean;
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  missing: boolean;
+  timedOut: boolean;
+}
+
+/** The parsed CLI options. */
+export interface QualityOpts {
+  windowDays: number;
+  until: string | null;
+  repo: string | null;
+  out: string | null;
+}
+
+export type ParsedArgs =
+  | { help: true }
+  | { version: true }
+  | { error: string }
+  | { opts: QualityOpts };
 
 // ---------------------------------------------------------------------------
 // Pure helpers
@@ -125,7 +216,7 @@ export class QualityMetricsError extends Error {
  * @param {string} body
  * @returns {{ isRevert: boolean, target: string | null }}
  */
-export function revertTargetOf(subject, body) {
+export function revertTargetOf(subject: string, body: string): { isRevert: boolean; target: string | null } {
   const match = REVERT_BODY.exec(String(body ?? ""));
   return {
     isRevert: REVERT_SUBJECT.test(String(subject ?? "")) || match !== null,
@@ -140,7 +231,7 @@ export function revertTargetOf(subject, body) {
  * @param {number[]} values
  * @returns {number | null}
  */
-export function median(values) {
+export function median(values: number[]): number | null {
   const sorted = [...values].filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
   if (sorted.length === 0) return null;
   const middle = (sorted.length - 1) / 2;
@@ -150,10 +241,10 @@ export function median(values) {
 }
 
 /** A number with a fixed precision, so two runs of the same window are byte-equal. */
-const rounded = (value, digits) => Number(value.toFixed(digits));
+const rounded = (value: number, digits: number): number => Number(value.toFixed(digits));
 
 /** Hours between two ISO instants, or `null` when either is unusable. */
-const hoursBetween = (from, to) => {
+const hoursBetween = (from: string, to: string): number | null => {
   const start = Date.parse(from);
   const end = Date.parse(to);
   if (Number.isNaN(start) || Number.isNaN(end) || end < start) return null;
@@ -161,7 +252,7 @@ const hoursBetween = (from, to) => {
 };
 
 /** Whether an ISO instant falls inside `[since, until]`. */
-const inWindow = (instant, since, until) => {
+const inWindow = (instant: string, since: string, until: string): boolean => {
   const at = Date.parse(instant);
   return Number.isFinite(at) && at >= Date.parse(since) && at <= Date.parse(until);
 };
@@ -171,15 +262,15 @@ const inWindow = (instant, since, until) => {
 // ---------------------------------------------------------------------------
 
 /** Run a command, bounded, and return a structured result. Never throws. */
-function shell(command, args, { timeout = COMMAND_TIMEOUT_MS, cwd } = {}) {
+function shell(command: string, args: string[], { timeout = COMMAND_TIMEOUT_MS, cwd }: { timeout?: number; cwd?: string } = {}): ShellResult {
   const result = spawnSync(command, args, { encoding: "utf8", timeout, maxBuffer: 64 * 1024 * 1024, cwd });
   return {
     ok: result.status === 0,
     status: result.status,
     stdout: result.stdout ?? "",
     stderr: result.stderr ?? "",
-    missing: result.error?.code === "ENOENT",
-    timedOut: result.error?.code === "ETIMEDOUT" || result.signal === "SIGTERM",
+    missing: (result.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT",
+    timedOut: (result.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT" || result.signal === "SIGTERM",
   };
 }
 
@@ -196,7 +287,7 @@ function shell(command, args, { timeout = COMMAND_TIMEOUT_MS, cwd } = {}) {
  * @returns {{ ok: true, head: string | null, commits: Array<{oid, committed_at, subject, body}>, coverage: "complete"|"truncated" }
  *   | { ok: false, code: string }}
  */
-export function readGit({ repo, since, until }) {
+export function readGit({ repo, since, until }: { repo: string; since: string; until: string }): GitRead {
   const probe = shell("git", ["-C", repo, "rev-parse", "--git-dir"]);
   // A missing `git` and a directory that is not a worktree are the same answer to
   // this reader: the history it was asked for does not exist here.
@@ -231,8 +322,8 @@ export function readGit({ repo, since, until }) {
 }
 
 /** Split `--format=%H%x1f%cI%x1f%s%x1f%b%x1e` output into commit records. */
-function parseCommitLog(stdout) {
-  const commits = [];
+function parseCommitLog(stdout: string): GitCommit[] {
+  const commits: GitCommit[] = [];
   for (const record of String(stdout).split("\u001e")) {
     const text = record.replace(/^\n+/u, "");
     if (text.trim() === "") continue;
@@ -249,7 +340,7 @@ function parseCommitLog(stdout) {
 }
 
 /** Why a forge read failed, as the published degradation vocabulary names it. */
-function forgeDegradation(failure, malformed) {
+function forgeDegradation(failure: { missing: boolean; timedOut: boolean; stderr: string }, malformed: boolean): string {
   if (malformed) return "unavailable-forge-malformed-answer";
   if (failure.missing) return "unavailable-forge-missing-cli";
   if (failure.timedOut) return "unavailable-forge-timeout";
@@ -269,14 +360,14 @@ function forgeDegradation(failure, malformed) {
  * @returns {{ ok: true, merged: object[], merged_truncated: boolean, commit_samples: object[],
  *   samples_truncated: boolean, created: object[], created_truncated: boolean } | { ok: false, code: string }}
  */
-export function readForge({ repo, since }) {
+export function readForge({ repo, since }: { repo: string; since: string }): ForgeRead {
   // `gh` resolves the repository from its own working directory, so the reads run
   // inside the project `--repo` names: a read spawned anywhere else answers with
   // another project's rows, labelled `measured` (receipt B1). The directory is
   // checked first because spawnSync reports a bad `cwd` as the same ENOENT it
   // reports for a missing binary — `error.path` is the command either way — and
   // `unavailable-forge-missing-cli` must keep meaning "gh is not on PATH".
-  let target = null;
+  let target: fs.Stats | null = null;
   try {
     target = fs.statSync(repo);
   } catch {
@@ -286,22 +377,22 @@ export function readForge({ repo, since }) {
     return { ok: false, code: "unavailable-forge-no-network" };
   }
   const budget = { remaining: FORGE_DIMENSION_MS };
-  const readList = (args) => {
+  const readList = (args: string[]): { ok: true; data: Record<string, unknown>[] } | { ok: false; failure: Pick<ShellResult, "missing" | "timedOut" | "stderr">; malformed: boolean } => {
     if (budget.remaining <= 0) {
-      return { ok: false, failure: { timedOut: true }, malformed: false };
+      return { ok: false, failure: { missing: false, timedOut: true, stderr: "" }, malformed: false };
     }
     const started = Date.now();
     const result = shell("gh", args, { timeout: Math.min(FORGE_TIMEOUT_MS, budget.remaining), cwd: repo });
     budget.remaining -= Date.now() - started;
     if (!result.ok) return { ok: false, failure: result, malformed: false };
-    let parsed;
+    let parsed: unknown;
     try {
       parsed = JSON.parse(result.stdout);
     } catch {
       return { ok: false, failure: result, malformed: true };
     }
     if (!Array.isArray(parsed)) return { ok: false, failure: result, malformed: true };
-    return { ok: true, data: parsed };
+    return { ok: true, data: parsed as Record<string, unknown>[] };
   };
 
   const merged = readList([
@@ -325,21 +416,21 @@ export function readForge({ repo, since }) {
   return {
     ok: true,
     merged: merged.data.map((pull) => ({
-      number: pull.number,
-      created_at: pull.createdAt ?? null,
-      merged_at: pull.mergedAt ?? null,
-      merge_commit: pull.mergeCommit?.oid ?? null,
+      number: pull.number as number,
+      created_at: (pull.createdAt as string) ?? null,
+      merged_at: (pull.mergedAt as string) ?? null,
+      merge_commit: ((pull.mergeCommit as { oid?: string } | undefined)?.oid) ?? null,
     })),
     merged_truncated: merged.data.length >= MERGED_PULLS_CAP,
     commit_samples: samples.data.map((pull) => ({
-      number: pull.number,
-      merged_at: pull.mergedAt ?? null,
+      number: pull.number as number,
+      merged_at: (pull.mergedAt as string) ?? null,
       first_commit_at: earliestCommitOf(pull.commits),
     })),
     samples_truncated: samples.data.length >= FORGE_SAMPLE_PULLS,
     created: created.data.map((pull) => ({
-      number: pull.number,
-      created_at: pull.createdAt ?? null,
+      number: pull.number as number,
+      created_at: (pull.createdAt as string) ?? null,
       first_review_at: earliestReviewOf(pull.reviews),
     })),
     created_truncated: created.data.length >= CREATED_PULLS_CAP,
@@ -347,18 +438,18 @@ export function readForge({ repo, since }) {
 }
 
 /** The earliest commit instant of a pull, or `null` when the pull carries none. */
-function earliestCommitOf(commits) {
+function earliestCommitOf(commits: unknown): string | null {
   const instants = (Array.isArray(commits) ? commits : [])
-    .map((commit) => Date.parse(commit?.committedDate ?? ""))
-    .filter((value) => Number.isFinite(value));
+    .map((commit: { committedDate?: string } | null) => Date.parse(commit?.committedDate ?? ""))
+    .filter((value: number) => Number.isFinite(value));
   return instants.length === 0 ? null : new Date(Math.min(...instants)).toISOString();
 }
 
 /** The earliest submitted review instant of a pull, or `null` when none was submitted. */
-function earliestReviewOf(reviews) {
+function earliestReviewOf(reviews: unknown): string | null {
   const instants = (Array.isArray(reviews) ? reviews : [])
-    .map((review) => Date.parse(review?.submittedAt ?? ""))
-    .filter((value) => Number.isFinite(value));
+    .map((review: { submittedAt?: string } | null) => Date.parse(review?.submittedAt ?? ""))
+    .filter((value: number) => Number.isFinite(value));
   return instants.length === 0 ? null : new Date(Math.min(...instants)).toISOString();
 }
 
@@ -373,9 +464,9 @@ function earliestReviewOf(reviews) {
  * @param {{ repo: string }} input
  * @returns {{ ok: true, open_rows: number, unit_docs: number } | { ok: false, code: string }}
  */
-export function readCorpus({ repo }) {
+export function readCorpus({ repo }: { repo: string }): CorpusRead {
   const roots = ["features", "fix"]
-    .map((kind) => path.join(repo, "docs", kind))
+    .map((kind: string) => path.join(repo, "docs", kind))
     .filter((dir) => {
       try {
         return fs.statSync(dir).isDirectory();
@@ -405,7 +496,7 @@ export function readCorpus({ repo }) {
 }
 
 /** Read a regular file (never through a symlink), or `null`. */
-function readRegularFile(file) {
+function readRegularFile(file: string): string | null {
   try {
     if (!fs.lstatSync(file).isFile()) return null;
     return fs.readFileSync(file, "utf8");
@@ -419,17 +510,17 @@ function readRegularFile(file) {
 // ---------------------------------------------------------------------------
 
 /** The row shape every builder returns. */
-const rowOf = ({ confidence, value = null, unit, reason = null, detail, components }) => ({
+const rowOf = ({ confidence, value = null, unit, reason = null, detail, components }: MetricRow): MetricRow => ({
   confidence,
-  value,
+  value: value ?? null,
   unit,
-  reason,
+  reason: reason ?? null,
   detail,
-  components,
+  components: components ?? {},
 });
 
 /** Reversion ratio (S1): revert commits over total commits in the window. */
-function reversionRatio(git) {
+function reversionRatio(git: GitRead): MetricRow {
   const unit = "ratio";
   if (!git.ok) {
     return rowOf({
@@ -464,11 +555,11 @@ function reversionRatio(git) {
 }
 
 /** Deploys merged inside the window, from the forge's merged list. */
-const deploysInWindow = (merged, since, until) =>
+const deploysInWindow = (merged: PullRow[], since: string, until: string): PullRow[] =>
   merged.filter((pull) => pull.merged_at !== null && inWindow(pull.merged_at, since, until));
 
 /** Change-failure rate (S2): reverted deploys over deploys merged in the window. */
-function changeFailureRate(forge, git, since, until) {
+function changeFailureRate(forge: ForgeRead, git: GitRead, since: string, until: string): MetricRow {
   const unit = "ratio";
   if (!forge.ok) {
     return rowOf({
@@ -495,7 +586,7 @@ function changeFailureRate(forge, git, since, until) {
   const targets = new Set(
     git.commits
       .map((commit) => revertTargetOf(commit.subject, commit.body).target)
-      .filter((target) => target !== null),
+      .filter((target): target is string => target !== null),
   );
   const reverted = deploys.filter((pull) => pull.merge_commit !== null && targets.has(pull.merge_commit)).length;
   return rowOf({
@@ -508,7 +599,7 @@ function changeFailureRate(forge, git, since, until) {
 }
 
 /** Lead time for change (S3): median first commit → merge over the sampled pulls. */
-function leadTimeForChange(forge, since, until) {
+function leadTimeForChange(forge: ForgeRead, since: string, until: string): MetricRow {
   const unit = "hours";
   if (!forge.ok) {
     return rowOf({
@@ -522,8 +613,8 @@ function leadTimeForChange(forge, since, until) {
     (pull) => pull.first_commit_at !== null && pull.merged_at !== null && inWindow(pull.merged_at, since, until),
   );
   const hours = sampled
-    .map((pull) => hoursBetween(pull.first_commit_at, pull.merged_at))
-    .filter((value) => value !== null);
+    .map((pull) => hoursBetween(pull.first_commit_at as string, pull.merged_at as string))
+    .filter((value): value is number => value !== null);
   const components = { merged_pulls: deploys.length, sampled_pulls: hours.length };
   if (hours.length === 0) {
     return rowOf({
@@ -537,7 +628,7 @@ function leadTimeForChange(forge, since, until) {
   const truncated = forge.merged_truncated || (forge.samples_truncated && deploys.length > sampled.length);
   return rowOf({
     confidence: truncated ? "derived" : "measured",
-    value: rounded(median(hours), 2),
+    value: rounded(median(hours) as number, 2),
     unit,
     detail: `median first-commit→merge over ${hours.length} sampled pull${hours.length === 1 ? "" : "s"} of ${deploys.length} merged in the window${truncated ? ` (the reads behind it are bounded — ${FORGE_SAMPLE_PULLS} pulls for the first commit, ${MERGED_PULLS_CAP} for the deploy list — so this rests on a sample)` : ""}`,
     components,
@@ -545,7 +636,7 @@ function leadTimeForChange(forge, since, until) {
 }
 
 /** PR volume (S4): pulls opened in the window, with merged carried beside it. */
-function prVolume(forge, since, until) {
+function prVolume(forge: ForgeRead, since: string, until: string): MetricRow {
   const unit = "count";
   if (!forge.ok) {
     return rowOf({
@@ -560,7 +651,7 @@ function prVolume(forge, since, until) {
   const caps = [
     forge.created_truncated ? `the created read is capped at ${CREATED_PULLS_CAP} pulls` : null,
     forge.merged_truncated ? `the deploy read is capped at ${MERGED_PULLS_CAP} pulls` : null,
-  ].filter((entry) => entry !== null);
+  ].filter((entry): entry is string => entry !== null);
   return rowOf({
     confidence: capped ? "derived" : "measured",
     value: opened.length,
@@ -571,7 +662,7 @@ function prVolume(forge, since, until) {
 }
 
 /** Review latency (S4): median open → first review over the in-window pulls. */
-function reviewLatency(forge, since, until) {
+function reviewLatency(forge: ForgeRead, since: string, until: string): MetricRow {
   const unit = "hours";
   if (!forge.ok) {
     return rowOf({
@@ -582,8 +673,8 @@ function reviewLatency(forge, since, until) {
   }
   const opened = forge.created.filter((pull) => pull.created_at !== null && inWindow(pull.created_at, since, until));
   const hours = opened
-    .map((pull) => (pull.first_review_at === null ? null : hoursBetween(pull.created_at, pull.first_review_at)))
-    .filter((value) => value !== null);
+    .map((pull) => (pull.first_review_at === null ? null : hoursBetween(pull.created_at as string, pull.first_review_at)))
+    .filter((value): value is number => value !== null);
   const components = { reviewed_pulls: hours.length, opened_pulls: opened.length };
   if (hours.length === 0) {
     return rowOf({
@@ -594,7 +685,7 @@ function reviewLatency(forge, since, until) {
   }
   return rowOf({
     confidence: forge.created_truncated ? "derived" : "measured",
-    value: rounded(median(hours), 2),
+    value: rounded(median(hours) as number, 2),
     unit,
     detail: `median open→first-review over ${hours.length} reviewed pull${hours.length === 1 ? "" : "s"} of ${opened.length} opened in the window`,
     components,
@@ -602,7 +693,7 @@ function reviewLatency(forge, since, until) {
 }
 
 /** The escaped-defect slot (S5): the findings corpus' open rows. */
-function escapedDefects(corpus) {
+function escapedDefects(corpus: CorpusRead): MetricRow {
   const unit = "count";
   if (!corpus.ok) {
     return rowOf({
@@ -625,7 +716,7 @@ function escapedDefects(corpus) {
 // ---------------------------------------------------------------------------
 
 /** The three readers over one project — the seam a suite replaces. */
-export function createSources() {
+export function createSources(): QualitySources {
   return { readGit, readForge, readCorpus };
 }
 
@@ -640,7 +731,7 @@ export function createSources() {
  * @param {{ repo?: string, windowDays?: number, until: string, sources?: object }} input
  * @returns {import("@gtrabanco/agentic-workflow-schema").QualityMetricsDocument}
  */
-export function collectQualityMetrics({ repo = process.cwd(), windowDays = DEFAULT_WINDOW_DAYS, until, sources }) {
+export function collectQualityMetrics({ repo = process.cwd(), windowDays = DEFAULT_WINDOW_DAYS, until, sources }: { repo?: string; windowDays?: number; until: string; sources?: QualitySources }): QualityMetricsDocument {
   if (typeof until !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u.test(until)) {
     throw new QualityMetricsError(`the window needs a UTC instant as \`until\` (got ${JSON.stringify(until)})`);
   }
@@ -652,7 +743,7 @@ export function collectQualityMetrics({ repo = process.cwd(), windowDays = DEFAU
   const since = new Date(Date.parse(until) - windowDays * DAY_MS).toISOString();
   const seam = sources ?? createSources();
 
-  const degraded = new Set();
+  const degraded = new Set<string>();
   const git = seam.readGit({ repo, since, until });
   if (!git.ok) degraded.add(git.code);
   // A truncated window is a degradation like any other: it is not a read failure,
@@ -677,7 +768,7 @@ export function collectQualityMetrics({ repo = process.cwd(), windowDays = DEFAU
       pr_volume: prVolume(forge, since, until),
       review_latency: reviewLatency(forge, since, until),
       escaped_defects: escapedDefects(corpus),
-    },
+    } as QualityMetricsDocument["metrics"],
   };
 
   const validation = validateQualityMetrics(document);
@@ -712,7 +803,7 @@ measured) · 1 an unexpected failure. Diagnostics go to stderr, the document
 alone to stdout.`;
 
 /** The schema package's own version — the contract the document satisfies. */
-function schemaPackageVersion() {
+function schemaPackageVersion(): string {
   try {
     const entry = fileURLToPath(import.meta.resolve("@gtrabanco/agentic-workflow-schema"));
     return JSON.parse(fs.readFileSync(path.join(path.dirname(path.dirname(entry)), "package.json"), "utf8")).version ?? "unknown";
@@ -721,9 +812,9 @@ function schemaPackageVersion() {
   }
 }
 
-function parseArgs(argv) {
-  const opts = { windowDays: DEFAULT_WINDOW_DAYS, until: null, repo: null, out: null };
-  const value = (index, flag) => {
+function parseArgs(argv: string[]): ParsedArgs {
+  const opts: QualityOpts = { windowDays: DEFAULT_WINDOW_DAYS, until: null, repo: null, out: null };
+  const value = (index: number, flag: string): { error: string } | { value: string } => {
     const next = argv[index + 1];
     return next === undefined ? { error: `${flag} requires a value` } : { value: next };
   };
@@ -733,7 +824,7 @@ function parseArgs(argv) {
     if (token === "--version") return { version: true };
     if (token === "--window" || token === "--until" || token === "--repo" || token === "--out") {
       const read = value(index, token);
-      if (read.error) return read;
+      if ("error" in read) return read;
       index += 1;
       if (token === "--window") {
         if (!/^\d+$/u.test(read.value)) {
@@ -757,7 +848,7 @@ function parseArgs(argv) {
 }
 
 /** One refusal line on stderr, the usage after it: nothing was measured. */
-function refuse(reason) {
+function refuse(reason: string): number {
   process.stderr.write(`QUALITY REFUSAL — ${reason}\n\n${USAGE}\n`);
   process.stderr.write(`${helpPointer("quality-metrics")}\n`);
   return REFUSAL_EXIT_CODE;
@@ -775,26 +866,26 @@ function refuse(reason) {
  *   spends seconds in bounded subprocesses announces itself before it blocks.
  * @returns {number}
  */
-export function run(argv = process.argv.slice(2), { feedback = null } = {}) {
+export function run(argv: string[] = process.argv.slice(2), { feedback = null }: { feedback?: { stage: (name: string, fn: () => QualityMetricsDocument) => QualityMetricsDocument; done: (line: string) => void } | null } = {}): number {
   const parsed = parseArgs(argv);
-  if (parsed.help) {
+  if ("help" in parsed) {
     process.stdout.write(`${USAGE}\n`);
     return 0;
   }
-  if (parsed.version) {
+  if ("version" in parsed) {
     process.stdout.write(`${schemaPackageVersion()}\n`);
     return 0;
   }
-  if (parsed.error) return refuse(parsed.error);
+  if ("error" in parsed) return refuse(parsed.error);
 
   const { windowDays, until, repo, out } = parsed.opts;
   if (!Number.isInteger(windowDays) || windowDays < QUALITY_METRICS_LIMITS.minWindowDays || windowDays > QUALITY_METRICS_LIMITS.maxWindowDays) {
     return refuse(`--window needs an integer day count in ${QUALITY_METRICS_LIMITS.minWindowDays}..${QUALITY_METRICS_LIMITS.maxWindowDays} (got ${windowDays})`);
   }
 
-  let document;
+  let document: QualityMetricsDocument;
   try {
-    const collect = () =>
+    const collect = (): QualityMetricsDocument =>
       collectQualityMetrics({
         repo: repo === null ? process.cwd() : path.resolve(repo),
         windowDays,
@@ -805,7 +896,7 @@ export function run(argv = process.argv.slice(2), { feedback = null } = {}) {
     document = feedback === null ? collect() : feedback.stage("collect", collect);
   } catch (error) {
     if (error instanceof QualityMetricsError) return refuse(error.message);
-    process.stderr.write(`quality-metrics failed: ${error?.message ?? error}\n`);
+    process.stderr.write(`quality-metrics failed: ${(error as Error)?.message ?? error}\n`);
     return FATAL_EXIT_CODE;
   }
 
@@ -814,7 +905,7 @@ export function run(argv = process.argv.slice(2), { feedback = null } = {}) {
     try {
       fs.writeFileSync(path.resolve(out), text);
     } catch (error) {
-      process.stderr.write(`quality-metrics failed to write ${out}: ${error?.message ?? error}\n`);
+      process.stderr.write(`quality-metrics failed to write ${out}: ${(error as Error)?.message ?? error}\n`);
       return FATAL_EXIT_CODE;
     }
   }

@@ -34,7 +34,7 @@ import {
   readCorpus,
   readGit,
   revertTargetOf,
-} from "../src/runner/sensors/quality-metrics.mjs";
+} from "../src/runner/sensors/quality-metrics.ts";
 import { commitFile, git, newRepo } from "./fixtures.mjs";
 
 const UNTIL = "2026-11-16T00:00:00.000Z";

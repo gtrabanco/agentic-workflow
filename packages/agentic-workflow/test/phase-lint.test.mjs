@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/phase-lint.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/phase-lint.ts obligations=contract,failure-path
 
 /**
  * Corpus for the `phase-lint` runner subcommand — the behavioural contract of the
