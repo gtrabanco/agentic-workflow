@@ -1,71 +1,67 @@
 # Baton — 1011-aot-runner-binary
 
-State: Active
-Legs: 12 → 13
-Phase: P8
-Location: branch `feat/1011-aot-runner-binary` @ `2726243ebcc53a373be2b39c6ab350bed6d13d40`
+State: Complete
+Legs: 13 → 14
+Phase: done
+Location: branch `feat/1011-aot-runner-binary` @ `09143c361687468efbf199ca5368c494a05485f4`
+(PR [#1043](https://github.com/gtrabanco/agentic-workflow/pull/1043))
 Progress: P1–P8 executed (legs 1–8); leg 9 coherence review = REVIEW-FAIL (F1–F4);
-leg 10 folded F1–F4; leg 11 integrated `origin/main`; **leg 12 re-ran the coherence
-review at the integrated head — verdict REVIEW-PASS (attempt 2 of 3, cycle 2 of 2)**.
-The release step remains on the triage ladder; see Gaps.
+leg 10 folded F1–F4; leg 11 integrated `origin/main`; leg 12 re-ran the coherence
+review at the integrated head — verdict **REVIEW-PASS** (attempt 2 of 3, cycle 2 of 2);
+**leg 13 closed the release step**: PR opened, roadmap row settled, review receipt
+current at the PR head.
 
-Leg 12 result:
-- Delta mode re-review (`review-change`, cycle-2 rule): every folded row re-verified
-  at its cited location — F1 `ceremony review topology` exit 0 byte-identical binary
-  vs source, F2 `gate-receipt verify` exit 0 through a freshly compiled binary with
-  all five seam sites routing through `crate-entry.mjs`, F3 `shell: bash` present
-  (defaults + per-step), F4 `.bun-version` 1.5.0 meets the 1.5.0 floor. No
-  regression, no new fix-now candidate; review-mark persisted as `R3` in the unit
-  doc's `## Log`, corpus delta `20261218-…-review-2.json` (reviewMarks +1),
-  `corpus-delta-check --check` PASS.
-- Structural preconditions held: ac-hash exact match (`unit-doc validate --ac-hash`
-  exit 0), gate green at the reviewed head (re-ran `gate-receipt run` after the
-  ledger append; manifest-hash freshness — the receipt is current at HEAD
-  `2726243eb`, 20 checks pass / 0 fail), relevant-files read set consumed, AI-001/
-  AI-002 pass, domain separation 6/0, negative pins exit 1, isolated review-verify
-  battery 219 pass / 0 fail, `red-first` 0 findings, `guide-bytes` ok.
-- The narrow delta scope: fold commits (`57d6d9d00..dd34770e3`, 12 files) + the
-  branch-side integration changes (base `9a4bc4549`, 38 files / ~1.2 kB src+scripts);
-  the integration's other 258 files are `origin/main`'s own merged content.
-- AC5 budget verdict re-ran at the merge-base: `over` (102.10% — 1752 test vs 1716
-  production LOC), carrying the unit's pre-recorded justification (E11/P4) —
-  adjudicated per the ladder, not re-derived. Recorded in R3.
-- Receipt box: `n/a: no PR` (`gh pr list` empty; the merge-gate receipt and the
-  roadmap `done · [#N]` write stay PR-open steps).
+Leg 13 result (the release step):
+- PR opened: https://github.com/gtrabanco/agentic-workflow/pull/1043 — base `main`
+  head `feat/1011-aot-runner-binary`, body `Closes #1011`, SPEC reference, AC
+  checklist and the Evidence pack (human + technical layers). Branch pushed
+  (`origin/feat/1011-aot-runner-binary` at the PR head).
+- The leg 12 baton (staged but uncommitted) committed as `c847c37df` before the
+  push, so the packet is durable.
+- Roadmap row 1011 settled through the crate's writer: `roadmap read` revision
+  `0e222370…` → `roadmap docs/ROADMAP.md rowUpsert` status
+  `done · [#1043](https://github.com/gtrabanco/agentic-workflow/pull/1043)`
+  (every other cell preserved; receipt `before 0e222370 → after 84401664`);
+  `docs-generate` re-emitted the stale `docs/generated/units.md`;
+  `roadmap-settle --root .` PASS (387 unit docs, 0 violations); commit `09143c361`.
+- Unit doc `## Next` + `## References` updated (PR url, branch, commit), `unit-doc
+  validate` ok `violations: []`, `phase-lint` PASS 8/8; gate re-run
+  (`gate-receipt run` → pass, 20 checks / 0 fail) and it is current+pass at the
+  PR head; the settle commit is pushed.
+- Review receipt: the R3 review bound `dc3377a1a`; the head moved to `09143c361`
+  by ceremony/bookkeeping-only commits (`classifyDelta` → `ceremony`). The
+  `fold-findings:repair` receipt was emitted at the PR head
+  (`repair-receipt emit --pr 1043 --unit 1011-aot-runner-binary --reviewed
+  dc3377a1a`) — route `RE-REVIEW-SKIPPED`, `currency: true`;
+  `review-receipt verify --pr 1043` → `status: current`, exit 0 (accepted via
+  `repairJudge`). No new review attempt was spent.
+- Terminal hygiene clean (`audit-pr-gate hygiene --pr 1043` → tree-clean pass,
+  branch-pushed pass, pr-ready pass; `git status --porcelain` empty).
 
-Gaps remaining to the finish line:
-- **Leg 13 (next): the release step** (triage list: `Steps: … release`; tier
-  strong). This unit's release surface (P5) is already fully implemented and
-  suite-pinned (8-target matrix in `.github/workflows/publish.yml`,
-  `scripts/release-binary.mjs`, SHA-256 sidecars, smoke-before-upload, bash shell,
-  bun pin at the compile floor): the release step's remaining substance is the
-  **PR** — open it for this branch (one unit, one PR against `main`), then the
-  PR-open ladder that follows a PR: the roadmap row 1011 status write
-  (`done · [#N](<pr-url>)` through the crate's writer, `runner roadmap-settle`
-  PASS after), `runner review-receipt emit --pr <N>` off the current R3 REVIEW-PASS
-  (its emitter refuses a stale head — emit at the exact head the review binds, or
-  after confirming no foreign affecting-path commit moved), `/audit-pr` as the
-  merge gate. The changeset version train (D-40-14 one-train) is handled by the
-  existing `.changeset/1011-aot-compiled-surface.md`.
-- No PR exists yet; the branch is local-only (`ahead 86` vs `origin/main`), so the
-  first release-step movement is `git push -u origin feat/1011-aot-runner-binary`
-  and PR creation via `gh`.
-- Known non-blocking notes carried (no action this leg unless facts change):
-  O3/AC2's live trim receipt and DEBT-1's toolchain bump await a bun ≥1.5 release
+Gaps to the finish line: none in the release step. The merge gate (`/audit-pr`
+or the receipt-only machine pass) is the owner's act — the PR is not merged.
+
+Known non-blocking notes carried (no action unless facts change):
+- O3/AC2's live trim receipt and DEBT-1's toolchain bump await a bun ≥1.5 release
   that does not exist upstream (`n/a` recorded with reason; `.bun-version` names
   1.5.0 ahead of it).
+- `repair-receipt`'s path-guard line reads `PATH-GUARD fail — malformed-declaration`
+  at P8; that verdict is in the degraded set and does not freeze the batch
+  (`foldFreezes` false), so the route stays a currency route.
 
-Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` — `## Log` R3, G10 (+E19,
-F1–F4 plane from legs 9–10) · gate receipt current at `e88f9e0d…` (verify exit 0)
-· `.agentic-workflow/corpus-deltas/deltas/20261218-1011-aot-runner-binary-review-2.json`.
-Review: 2 of 3 attempts spent · R2 REVIEW-FAIL at leg 9 · R3 **REVIEW-PASS** at leg
-12 · cycle 2 of 2 · final review gate satisfied for the current result (a fresh
-runner finding implementation complete need not re-review; see relay-runner §Final
-review — approve with the R3 receipt as the review evidence).
+Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` — `## Log` R3, G10
+(+E19, F1–F4 plane from legs 9–10, E18 the slug settle) · gate receipt
+current+pass at the PR head (`runner gate-receipt verify` → current, verdict
+pass) · `.agentic-workflow/corpus-deltas/deltas/20261218-1011-aot-runner-binary-review-2.json`.
+Review: receipt current at 09143c361687468efbf199ca5368c494a05485f4 · pr https://github.com/gtrabanco/agentic-workflow/pull/1043
+Review history: R2 REVIEW-FAIL at leg 9 · R3 **REVIEW-PASS** at leg 12 · final
+review gate satisfied (relay-runner §Final review — the R3 receipt is the
+review evidence; a fresh runner finding implementation complete need not
+re-review).
 Blockers: none.
 Manual checks owed: windows matrix rows on a real runner; the live trim receipt
-(bun ≥1.5); the 8-target release end-to-end on the first real publish; darwin/musl
-target runs; the no-runtime consumer scenario per platform.
+(bun ≥1.5); the 8-target release end-to-end on the first real publish;
+darwin/musl target runs; the no-runtime consumer scenario per platform.
 
 ## Tier routing
 
