@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * flow.mjs — the deterministic lane driver (issue #669).
+ * flow.ts — the deterministic lane driver (issue #669).
  *
  * One program, two doors: `/flow` hands the next catalog step to the model and
  * `/draft` is the same program stopped after the plan. This module is the
@@ -40,7 +40,95 @@ import process from "node:process";
 import { parseLog, parseUnitDocPhases, sectionText } from "./unit-doc-phases.ts";
 import { recordedTier } from "./ceremony/tier.ts";
 import { appendLogLine, today } from "./lib.ts";
-import { computeRoute, loadCatalog, projectRoot, relayAnswer, resolvePlanFromIssue, resolveUnit, runTriage } from "./unit-route.mjs";
+import { computeRoute, loadCatalog, projectRoot, relayAnswer, resolvePlanFromIssue, resolveUnit, runTriage } from "./unit-route.ts";
+import type { RouteAnswer, TriageAnswer } from "./unit-route.ts";
+
+/** The fields the stop decision reads. */
+export interface StopVerdict {
+  planned: boolean;
+  tier: string | null;
+  stopAfter: string | null;
+  yes: boolean;
+}
+
+/** One stop rule: `flow-stop-rules@1`'s declared row. */
+export interface StopRule {
+  id: string;
+  stop: string;
+  overridable: boolean;
+}
+
+export interface StopRules {
+  contract: string;
+  rules: readonly StopRule[];
+}
+
+/** The stop decision's answer. */
+export interface StopDecision {
+  stop: boolean;
+  rule: string | null;
+  kind: string | null;
+}
+
+/** The verdict the session mode composes from. */
+export interface SessionVerdict {
+  tier: string | null;
+  scope: string;
+  relay: string | null;
+}
+
+/** The unit's own facts through the shapes' readers. */
+export interface FlowFacts {
+  phases: number[];
+  planned: boolean;
+  tier: string | null;
+}
+
+/** One unit folder as the router answers it. */
+export interface FlowUnit {
+  kind: "feature" | "fix";
+  number: string;
+  slug: string;
+  dir: string;
+}
+
+/** The decision one run makes. */
+export interface FlowDecision {
+  step: string;
+  command: string;
+  stop: StopDecision;
+  session: string;
+  route: string;
+}
+
+/** The rendered record `renderFlow` prints. */
+export interface FlowRecord extends FlowDecision {
+  unit: FlowUnit;
+  triage: TriageAnswer;
+  facts: FlowFacts;
+  scope: string;
+  retriage: boolean;
+  stopAfter: string | null;
+  readSet: string[];
+  fingerprint?: string;
+}
+
+/** The `--yes`/session decision row `withDecisionRow` appends. */
+export interface DecisionRow {
+  decision: string;
+  scope: string;
+  ground: string;
+}
+
+/** The parsed CLI flags. */
+export interface FlowFlags {
+  unit: string | null;
+  stopAfter: string | null;
+  yes: boolean;
+  retriage: boolean;
+  record: boolean;
+  json: boolean;
+}
 
 /** The block's own contract id. */
 export const FLOW_CONTRACT_ID = "flow@1";
@@ -83,7 +171,7 @@ export const FLOW_STOP_RULES_V1 = Object.freeze({
  * @param {{rules: readonly {id: string, stop: string, overridable: boolean}[]}} [rules]
  * @returns {{stop: boolean, rule: string|null, kind: string|null}}
  */
-export function decideStop(verdict, rules = FLOW_STOP_RULES_V1) {
+export function decideStop(verdict: StopVerdict, rules: StopRules = FLOW_STOP_RULES_V1): StopDecision {
   if (verdict.stopAfter !== null) {
     // An explicit stop is the define entry: it is honoured whatever `--yes` says.
     const rule = rules.rules.find((entry) => entry.id === "explicit");
@@ -106,7 +194,7 @@ export function decideStop(verdict, rules = FLOW_STOP_RULES_V1) {
  *
  * @param {{tier: string|null, scope: string, relay: string|null}} verdict
  */
-export function composeSession(verdict) {
+export function composeSession(verdict: SessionVerdict): string {
   if (verdict.relay === "active" || verdict.relay === "draft") return "relay";
   if (verdict.tier === "high") return "phase-per-turn";
   if (verdict.scope === "large" || verdict.scope === "xlarge") return "orchestrate";
@@ -134,7 +222,7 @@ export const STEP_REFERENCES = Object.freeze({
 });
 
 /** The step a router route hands over, by the driver's declared mapping. */
-const ROUTE_STEPS = Object.freeze({
+const ROUTE_STEPS: Readonly<Record<string, string>> = Object.freeze({
   execute: "implement",
   fold: "review",
   replan: "plan",
@@ -176,7 +264,7 @@ stderr and a refusal prints no next line.
  * post-plan rule, so `--stop-after plan` composes nothing here: the bootstrap
  * halts before any unit doc is read, and its hand-off is the end.
  */
-export function renderBootstrap({ token, record }) {
+export function renderBootstrap({ token, record }: { token: string; record: { route: string; step: string; command: string; readSet: string[] } }): string {
   const fingerprintValue = fingerprint(record);
   const receipt = [`route=${record.route}`, `step=${record.step}`, `tier=unset`, `continuation=/flow ${token}`].join(" · ");
   return [
@@ -199,19 +287,19 @@ export function renderBootstrap({ token, record }) {
  * session at a bootstrap — no unit doc exists — so the field is an explicit
  * `null` rather than an absent key.
  */
-function bootstrapRecord({ token, route }) {
+function bootstrapRecord({ token, route }: { token: string; route: RouteAnswer }): { unit: string; step: string; command: string; route: string; stop: StopDecision; session: null; readSet: string[] } {
   const step = ROUTE_STEPS[route.route] ?? "plan";
-  const stop = { stop: false, rule: null, kind: null };
+  const stop: StopDecision = { stop: false, rule: null, kind: null };
   return { unit: token, step, command: route.command, route: route.route, stop, session: null, readSet: route.readSet };
 }
 
-function fail(code, message) {
+function fail(code: number, message: string): never {
   process.stderr.write(`FLOW REFUSAL — ${message}\n`);
   process.exit(code);
 }
 
 /** The unit doc's own facts, through the shapes' one readers. */
-export function unitFacts(doc) {
+export function unitFacts(doc: string): FlowFacts {
   const phases = parseUnitDocPhases(doc).phases;
   return {
     phases: phases.map((phase) => phase.number),
@@ -221,7 +309,7 @@ export function unitFacts(doc) {
 }
 
 /** The scope the frontmatter records, or the triage derivation's own fallback. */
-function scopeOf(doc) {
+function scopeOf(doc: string): string {
   const front = /^---\n([\s\S]*?)\n---/u.exec(String(doc));
   if (front === null) return "standard";
   const line = /^scope:[ \t]*(\S+)[ \t]*$/mu.exec(front[1]);
@@ -229,22 +317,22 @@ function scopeOf(doc) {
 }
 
 /** The lane's planning invocation for a unit's kind. */
-function laneCommand(unit) {
+function laneCommand(unit: FlowUnit): string {
   return unit.kind === "fix" ? `/unit-lane --fix ${unit.number}` : `/unit-lane ${unit.slug}`;
 }
 
 /** The unit's state pointers, plus the handed step's own reference when it exists. */
-function readSetFor(unitDir, step) {
+function readSetFor(unitDir: string, step: string): string[] {
   const base = ["SPEC.md", "decisions.md", "planning-obligations.md", "planning-evidence.md"];
   const root = projectRoot();
   const paths = base.map((name) => `${unitDir}/${name}`).filter((relative) => fs.existsSync(path.join(root, relative)));
-  const reference = STEP_REFERENCES[step]?.reference;
+  const reference = (STEP_REFERENCES as Record<string, { reference: string }>)[step]?.reference;
   if (reference !== undefined && fs.existsSync(path.join(root, reference))) paths.push(reference);
   return [...new Set(paths)].sort();
 }
 
 /** Deterministic fingerprint over the exact inputs the answer used. */
-function fingerprint(record) {
+function fingerprint(record: unknown): string {
   return createHash("sha256").update(JSON.stringify(record)).digest("hex");
 }
 
@@ -254,7 +342,7 @@ function fingerprint(record) {
  *
  * @param {{triage: object, route: object|null, unit: object, facts: object, scope: string, relay: string|null, stopAfter: string|null, yes: boolean, retriage: boolean}} input
  */
-export function decideFlow(input) {
+export function decideFlow(input: { triage: TriageAnswer; route: { route: string; command: string }; unit: FlowUnit; facts: FlowFacts; scope: string; relay: string | null; stopAfter: string | null; yes: boolean; retriage: boolean }): FlowDecision {
   const session = composeSession({ tier: input.facts.tier, scope: input.scope, relay: input.relay });
   if (!input.facts.planned || input.retriage) {
     // The planning steps run as one lane invocation; nothing stops here because
@@ -271,14 +359,14 @@ export function decideFlow(input) {
 }
 
 /** The `Tiers:` line: the catalog's own tiers for the steps that remain. */
-function tiersAfter(triage, step) {
+function tiersAfter(triage: TriageAnswer, step: string): string {
   const at = triage.steps.indexOf(step);
   const remaining = at === -1 ? triage.steps : triage.steps.slice(at);
   return remaining.map((name) => `${name}: ${triage.tiers[name]}`).join(", ");
 }
 
 /** The approval block — exactly the fields `flow-approval@1` declares. */
-export function approvalLines(record) {
+export function approvalLines(record: FlowRecord): string[] {
   const phases = record.facts.phases;
   const after = record.triage.steps.slice(record.triage.steps.indexOf("plan") + 1);
   return [
@@ -294,7 +382,7 @@ export function approvalLines(record) {
 }
 
 /** The block `record` renders, in its declared field order. */
-export function renderFlow(record) {
+export function renderFlow(record: FlowRecord): string {
   const receipt = [
     `route=${record.route}`,
     `step=${record.step}`,
@@ -341,7 +429,7 @@ export function renderFlow(record) {
  * from writing `SPEC.md`): the `--yes` override as a human-owner row, and the
  * composed session mode as the driver's own row.
  */
-export function withDecisionRow(text, { decision, scope, ground }) {
+export function withDecisionRow(text: string | null, { decision, scope, ground }: DecisionRow): string {
   const table = [
     "| id | decision | scope | ground |",
     "|---|---|---|---|",
@@ -355,7 +443,7 @@ export function withDecisionRow(text, { decision, scope, ground }) {
   ].join("\n");
   const current = text === null ? header : text;
   const rows = current.split("\n").filter((line) => /^\|\s*D\d+\s*\|/u.test(line));
-  const next = rows.reduce((highest, line) => Math.max(highest, Number(/^\|\s*D(\d+)\s*\|/u.exec(line)[1])), 0) + 1;
+  const next = rows.reduce((highest, line) => Math.max(highest, Number(/^\|\s*D(\d+)\s*\|/u.exec(line)?.[1])), 0) + 1;
   const row = `| D${next} | ${decision} | ${scope} | ${ground} |`;
   const lines = current.split("\n");
   let last = -1;
@@ -366,7 +454,7 @@ export function withDecisionRow(text, { decision, scope, ground }) {
 }
 
 /** The `--yes` row: the owner's override, with its authority and its date. */
-export function yesDecisionRow({ tier, date }) {
+export function yesDecisionRow({ tier, date }: { tier: string | null; date: string }): DecisionRow {
   return {
     decision: `**\`--yes\` override** — the operator typed \`--yes\`, so no post-plan stop fires for this unit (the \`tier-high\` rule is overridden; tier \`${tier ?? "unset"}\`).`,
     scope: "unit-only",
@@ -375,7 +463,7 @@ export function yesDecisionRow({ tier, date }) {
 }
 
 /** The composition row: what the recorded verdict composed, and from what. */
-export function sessionDecisionRow({ session, tier, scope, date }) {
+export function sessionDecisionRow({ session, tier, scope, date }: { session: string; tier: string | null; scope: string; date: string }): DecisionRow {
   return {
     decision: `**Session composition** — \`${session}\` for this unit's execution, so the mode is the unit's record rather than one session's memory.`,
     scope: "unit-only",
@@ -383,7 +471,7 @@ export function sessionDecisionRow({ session, tier, scope, date }) {
   };
 }
 
-function writeDecisionRow(dir, row) {
+function writeDecisionRow(dir: string, row: DecisionRow): string {
   const ledger = path.join(projectRoot(), dir, "decisions.md");
   const text = fs.existsSync(ledger) ? fs.readFileSync(ledger, "utf8") : null;
   fs.writeFileSync(ledger, withDecisionRow(text, row));
@@ -397,8 +485,8 @@ function writeDecisionRow(dir, row) {
 const USAGE_LINE = "usage: agentic-workflow flow <unit> [--stop-after plan] [--yes] [--retriage] [--record] [--json]";
 
 /** Parse the driver's own flags: one unit token, and nothing invented. */
-function parseArgs(args) {
-  const flags = { unit: null, stopAfter: null, yes: false, retriage: false, record: false, json: false };
+function parseArgs(args: string[]): FlowFlags {
+  const flags: FlowFlags = { unit: null, stopAfter: null, yes: false, retriage: false, record: false, json: false };
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (!arg.startsWith("--")) {
@@ -433,7 +521,7 @@ function parseArgs(args) {
   return flags;
 }
 
-export function run(args) {
+export function run(args: string[]): void {
   if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) {
     process.stdout.write(USAGE);
     return;
@@ -509,7 +597,7 @@ export function run(args) {
   // execute hand-off for a unit with no parseable phase by design.
   const triage = runTriage(flags.unit, { json: true });
   const relay = relayAnswer(unit.dir, unit.slug, { catalog, phases: facts.phases.length });
-  const route = facts.planned && !flags.retriage ? computeRoute(flags.unit) : { route: "plan", command: laneCommand(unit) };
+  const route: { route: string; command: string } = facts.planned && !flags.retriage ? computeRoute(flags.unit) : { route: "plan", command: laneCommand(unit) };
   const decision = decideFlow({
     triage,
     route,
@@ -521,7 +609,7 @@ export function run(args) {
     yes: flags.yes,
     retriage: flags.retriage,
   });
-  const record = {
+  const record: FlowRecord = {
     ...decision,
     unit,
     triage,

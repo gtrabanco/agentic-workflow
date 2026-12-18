@@ -49,8 +49,8 @@ const lazy = (
  *  mutated in place. Extension registrations compose through `registry.ts`.
  */
 export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze({
-  "unit-route": lazy(() => import("./unit-route.mjs"), "run"),
-  flow: lazy(() => import("./flow.mjs"), "run"),
+  "unit-route": lazy(() => import("./unit-route.ts"), "run"),
+  flow: lazy(() => import("./flow.ts"), "run"),
   "phase-lint": lazy(() => import("./sensors/phase-lint.mjs"), "run"),
   "diff-guard": lazy(() => import("./sensors/diff-guard.ts"), "run"),
   "workflow-status": lazy(() => import("./sensors/workflow-status.mjs"), "run"),

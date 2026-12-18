@@ -60,7 +60,7 @@ test("D1: a bundled module URL answers the same catalog a source module URL answ
   const tracker = path.join(CRATE, "src", "runner", "catalog.json");
   fs.copyFileSync(tracker, path.join(bundleDir, "catalog.json"));
 
-  const sourceText = readShippedResource("./catalog.json", { moduleUrl: new URL("../src/runner/unit-route.mjs", import.meta.url).href });
+  const sourceText = readShippedResource("./catalog.json", { moduleUrl: new URL("../src/runner/unit-route.ts", import.meta.url).href });
   const bundledText = readShippedResource("../catalog.json", { moduleUrl: new URL(`mod.mjs`, `file://${bundleDir}/`).href });
   assert.equal(bundledText, sourceText, "the bundled read answers the tracked catalog byte for byte");
   assert.ok(JSON.parse(bundledText).reviewTopology, "the catalog still carries the reviewTopology declaration the op reads");

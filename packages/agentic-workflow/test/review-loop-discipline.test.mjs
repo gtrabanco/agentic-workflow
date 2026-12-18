@@ -375,7 +375,7 @@ assert.match(foldProcess, /retained/);
 // 10k/#293 F15. The freeze-batch predicate's vocabulary is tied to the shipped
 // regex: the three accepted spellings route `product`, the other three don't.
 // The pin tests both sides of the cell head anchor (matches → freeze, mentions → fold).
-const PRODUCT_ROUTE_SOURCE = read("packages/agentic-workflow/src/runner/unit-route.mjs");
+const PRODUCT_ROUTE_SOURCE = read("packages/agentic-workflow/src/runner/unit-route.ts");
 // The line in the file is literally: const PRODUCT_ROUTE = /^(?:product[- ]owner|product[- ]owned|owned by product)\b/i;
 // In the file, \b is two chars: backslash-b. In a string regex, match a literal backslash with \\.
 assert.match(PRODUCT_ROUTE_SOURCE, /const PRODUCT_ROUTE = \/\^\(\?:product\[- \]owner\|product\[- \]owned\|owned by product\)\\b\/i;/);
@@ -800,7 +800,7 @@ assert.match(persist, /GATE-RAN/);
 assert.match(persist, /LEDGERS\.md.*gate-ran|gate-ran.*LEDGERS\.md/s);
 
 // P4 Task 5: isMarkRow recognizes GATE-RAN (triage F24, triage F14 pin).
-const unitRouteSource = read("packages/agentic-workflow/src/runner/unit-route.mjs");
+const unitRouteSource = read("packages/agentic-workflow/src/runner/unit-route.ts");
 // isMarkRow must contain the GATE-RAN pattern
 assert.match(unitRouteSource, /export const isMarkRow[\s\S]*?GATE-RAN/);
 

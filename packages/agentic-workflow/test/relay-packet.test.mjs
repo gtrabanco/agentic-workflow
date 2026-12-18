@@ -296,7 +296,7 @@ test("dispatch: pendingLegReference composes the cursor, the tier and the route"
 
 test("the leg tiers have one owner and three consumers", () => {
   const packet = fs.readFileSync(new URL("../src/relay/Packet.ts", import.meta.url), "utf8");
-  const router = fs.readFileSync(new URL("../src/runner/unit-route.mjs", import.meta.url), "utf8");
+  const router = fs.readFileSync(new URL("../src/runner/unit-route.ts", import.meta.url), "utf8");
   assert.match(packet, /^import \{[^}]*\} from "\.\/dispatch\.ts";$/mu, "the packet reader imports the owner");
   assert.match(router, /^import \{[^}]*legTiersOf[^}]*\} from "\.\.\/relay\/dispatch\.ts";$/mu, "the router imports the owner");
   // The leg mapping is the owner\x27s: neither consumer reads `relay.legs` or a

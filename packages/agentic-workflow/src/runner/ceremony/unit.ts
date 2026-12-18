@@ -3,7 +3,7 @@
  *
  * A unit is `docs/fix/<slug>` or `docs/features/<slug>` with a SPEC.md copied
  * from the repo's own template. triage/route delegate to the repo's existing
- * `unit-route.mjs` (PE-001: one router, no second derivation of the routes).
+ * `unit-route.ts` (PE-001: one router, no second derivation of the routes).
  */
 
 import fs from "node:fs";
@@ -168,7 +168,7 @@ export function unit(op: string, argv: string[], cwd: string = process.cwd()): u
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
       resolveUnit(String(flags.slug), cwd);
-      // Route mode of unit-route.mjs takes one positional argument and has no
+      // Route mode of unit-route.ts takes one positional argument and has no
       // `--json` (PE-001, corrected): only `--triage <unit> [--json]` accepts
       // the flag. The issue defines route as "same as triage but read-only",
       // and triage mode is read-only — so route delegates to the same closed

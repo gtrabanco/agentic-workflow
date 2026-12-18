@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/findings-carrier.ts,packages/agentic-workflow/src/runner/unit-route.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/findings-carrier.ts,packages/agentic-workflow/src/runner/unit-route.ts obligations=contract,failure-path
 /**
  * findings-carrier.test.mjs — issue #702 S4/S9: the carrier's grammar has one
  * owner and every reader says which grammar it read.
@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { FINDINGS_GRAMMARS, readCarrier, grammarOf } from "../src/runner/findings-carrier.ts";
-import { findingsRows, openRows, isOpen, routeOfRow } from "../src/runner/unit-route.mjs";
+import { findingsRows, openRows, isOpen, routeOfRow } from "../src/runner/unit-route.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 

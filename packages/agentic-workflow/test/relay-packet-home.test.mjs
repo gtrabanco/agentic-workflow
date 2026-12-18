@@ -31,7 +31,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { buildManifest } from "../src/gate-receipt/index.mjs";
-import { RELAY_ROOT } from "../src/runner/unit-route.mjs";
+import { RELAY_ROOT } from "../src/runner/unit-route.ts";
 import { packetPathOf } from "../src/relay/Packet.ts";
 
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

@@ -69,7 +69,7 @@ function headings(text) {
 const OWNER_FILE = "packages/agentic-workflow-schema/src/pre-execution.ts";
 const SDK_FILE = "packages/agentic-workflow/src/edit/schema.mjs";
 const PRODUCER_FILE = "packages/agentic-workflow/src/edit/UnitDoc.mjs";
-const ROUTER_FILE = "packages/agentic-workflow/src/runner/unit-route.mjs";
+const ROUTER_FILE = "packages/agentic-workflow/src/runner/unit-route.ts";
 
 const owner = () => listAfter(read(OWNER_FILE), "UNIT_DOC_REQUIRED_SECTIONS = Object.freeze(", OWNER_FILE);
 /** The re-cut list the owner publishes beside the legacy one (#308). */

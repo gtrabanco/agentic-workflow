@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/flow.mjs obligations=contract,failure-path,determinism
+// test-obligation: protects=packages/agentic-workflow/src/runner/flow.ts obligations=contract,failure-path,determinism
 
 /**
  * Issue #669 — the deterministic lane driver: `flow <unit>`.

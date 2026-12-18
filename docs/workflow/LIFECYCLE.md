@@ -224,9 +224,9 @@ Where a unit is in its ladder is never a judgement call:
 
 ## Where the pieces live
 
-- The driver: `packages/agentic-workflow/src/runner/flow.mjs`, dispatched as
+- The driver: `packages/agentic-workflow/src/runner/flow.ts`, dispatched as
   `runner flow` (`packages/agentic-workflow/src/runner/cli.mjs`).
-- The router it consumes: `packages/agentic-workflow/src/runner/unit-route.mjs`
+- The router it consumes: `packages/agentic-workflow/src/runner/unit-route.ts`
   (its `--triage` and its route are the driver's only inputs).
 - The closed catalog: `packages/agentic-workflow/src/runner/catalog.json`.
 - The two commands: `packages/pi-agentic-workflow/src/extension/flow-command.ts`.

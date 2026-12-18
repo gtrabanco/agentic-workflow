@@ -45,7 +45,7 @@ import {
   sectionBody,
   recordedPhases,
   resolveUnit,
-} from "../packages/agentic-workflow/src/runner/unit-route.mjs";
+} from "../packages/agentic-workflow/src/runner/unit-route.ts";
 import { fileURLToPath } from "node:url";
 import { AUDIT_MARKER_RE } from "../packages/agentic-workflow/src/audit-pr-gate/index.mjs";
 

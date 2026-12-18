@@ -431,7 +431,7 @@ const DECISION_BACKED_WRITERS = new Map([
   ["AGENTS.md", new Set(["scripts/product-audit-promotion-fixture.mjs"])],
   ["ARCHITECTURE.md", new Set(["scripts/product-audit-promotion-fixture.mjs"])],
   ["ARCHITECTURAL_INVARIANTS.md", new Set(["scripts/product-audit-promotion-fixture.mjs"])],
-  ["decisions.md", new Set(["scripts/product-audit-promotion-fixture.mjs", "packages/agentic-workflow/src/runner/flow.mjs"])],
+  ["decisions.md", new Set(["scripts/product-audit-promotion-fixture.mjs", "packages/agentic-workflow/src/runner/flow.ts"])],
   // Issue #669: the lane driver is the one process that writes the unit's
   // decision ledger while staying off `SPEC.md` — the map forbids any script
   // from writing the unit doc, so the `--yes` override and the composed session
@@ -775,7 +775,7 @@ test("scan 2 passes the real tree and still recognises its declared annotator", 
   assert.deepEqual(
     written.writers,
     [
-      "packages/agentic-workflow/src/runner/flow.mjs → decisions.md",
+      "packages/agentic-workflow/src/runner/flow.ts → decisions.md",
       `${PROVENANCE_REL} → review-findings.md`,
       "scripts/product-audit-gap-fixture.mjs → SPEC.md",
       "scripts/product-audit-promotion-fixture.mjs → AGENTS.md",

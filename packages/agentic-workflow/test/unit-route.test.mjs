@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/unit-route.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/unit-route.ts obligations=contract,failure-path
 
 /**
  * Fix 224 / P1 — the `unit-route` runner subcommand, the deterministic unit router.
@@ -17,7 +17,7 @@ import { ROADMAP_DOCUMENT } from "../src/index-document.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 // The router's own classifiers, imported so the collapsed carrier's column vocabularies are
 // pinned against the code the CLI runs, not against a paraphrase of it.
-import { findingsRows, recordedPhases, routeOfRow } from "../src/runner/unit-route.mjs";
+import { findingsRows, recordedPhases, routeOfRow } from "../src/runner/unit-route.ts";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

@@ -43,7 +43,7 @@ import { deriveReviewLoopCycles } from "./pre-execution-contract.ts";
 // echoed-cell bound. The sensor imports them instead of re-deriving them: two
 // vocabularies let the same ledger row answer `route: execute` from the router and
 // `/fold-findings` from the sensor (#224 fold F13/F2/F15).
-import { isOpen, isMarkRow, routeOfRow, sanitize, findingsRows, flattenCell } from "../unit-route.mjs";
+import { isOpen, isMarkRow, routeOfRow, sanitize, findingsRows, flattenCell } from "../unit-route.ts";
 import { readCarrier, parseCarrierBody } from "../findings-carrier.ts";
 // Shared section parser (fence-aware, issue #308 F28) — avoids re-defining
 // sectionBounds (fence-blind) in workflow-status and ledger-provenance. The
@@ -1314,7 +1314,7 @@ function readFixNow(unitDir, observations = []) {
 
 /**
  * Step 13 — the class-routed `next.suggested` entries a unit contributes.
- * The router (`../unit-route.mjs`) owns the class→route decision; this
+ * The router (`../unit-route.ts`) owns the class→route decision; this
  * surface projects the router's own classifier for an envelope consumer: a
  * plan-owned open row points at the unit's planner, a decision row stops the unit
  * (its route outranks the fold in the route table, and decision work is not a

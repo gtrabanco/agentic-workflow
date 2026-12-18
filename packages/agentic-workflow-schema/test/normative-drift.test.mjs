@@ -1288,8 +1288,8 @@ test("F37 has one cited owner: both boxes name POLICY.md §7 and no third copy e
 // but that's an internal reference, not a normative surface.
 
 test("#224 canonical destination vocabulary: the router publishes one closed route set and the sensor projects it", (t) => {
-  const routerRel = "packages/agentic-workflow/src/runner/unit-route.mjs";
-  if (!exists(routerRel)) return t.skip("unit-route.mjs is absent in this injected tree");
+  const routerRel = "packages/agentic-workflow/src/runner/unit-route.ts";
+  if (!exists(routerRel)) return t.skip("unit-route.ts is absent in this injected tree");
   const router = read(routerRel);
   const routes = /const ROUTES = Object\.freeze\(\[([^\]]+)\]\)/.exec(router);
   assert.ok(routes, "the router declares its route table as one closed set");

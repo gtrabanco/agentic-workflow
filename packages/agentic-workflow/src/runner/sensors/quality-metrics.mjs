@@ -43,7 +43,7 @@ import {
 
 // The fold queue's own readers: a second parser would let the same findings row
 // answer "open" to one consumer and "folded" to the other (#224's defect class).
-import { findingsRows, openRows } from "../unit-route.mjs";
+import { findingsRows, openRows } from "../unit-route.ts";
 
 /** The trailing window the issue names as the default (S6). */
 export const DEFAULT_WINDOW_DAYS = 90;

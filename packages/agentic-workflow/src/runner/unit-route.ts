@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * unit-route.mjs — deterministic, read-only router for a delivery unit.
+ * unit-route.ts — deterministic, read-only router for a delivery unit.
  *
  * One closed route table answers "which route does this unit take now?" from the
  * unit's own ledger, prints the bounded read set the chosen route needs, and
@@ -35,6 +35,7 @@ import { createConfigApi } from "../config/api.mjs";
 import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, sectionBounds } from "./unit-doc-phases.ts";
 import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.ts";
 import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES, capabilityRoles } from "./ceremony-profile.ts";
+import type { CeremonyProfile } from "./ceremony-profile.ts";
 import { recordedTier } from "./ceremony/tier.ts";
 import { batonOf } from "../relay/Packet.ts";
 import { RELAY_PACKET_ROOT, legTiersOf } from "../relay/dispatch.ts";
@@ -49,6 +50,120 @@ import {
   roadmapTableRows,
   resolveRoadmapSource,
 } from "../index-document.mjs";
+
+/** One unit folder: a `docs/features|docs/fix` directory matching `NNN-slug`. */
+export interface UnitFolder {
+  kind: "feature" | "fix";
+  number: string;
+  slug: string;
+  dir: string;
+}
+
+/** The catalog's closed shape (`packages/agentic-workflow/src/runner/catalog.json`). */
+export interface CatalogStep {
+  applies_when: string;
+  skipped_when: string;
+  requires_gate: boolean;
+  budget_tier: string;
+}
+
+export interface CatalogFusion {
+  schemaVersion: number;
+  steps: string[];
+  applies_when: string;
+  skipped_when: string;
+  carriers: string;
+  gates: string;
+}
+
+export interface Catalog {
+  schemaVersion: number;
+  steps: string[];
+  relay?: unknown;
+  activityFusion?: CatalogFusion;
+  reviewTopology?: unknown;
+  catalog: Record<string, CatalogStep>;
+  ceremonyProfile?: { schemaVersion?: number; stepPieces?: Record<string, string>; rolePieces?: Record<string, string[]> };
+  [key: string]: unknown;
+}
+
+/** A row of the legacy `review-findings.md` ledger or a `## Findings` carrier table. */
+export interface LedgerRow {
+  id: string;
+  file: string;
+  axis: string;
+  severity: string;
+  klass: string;
+  route: string;
+  folded: string;
+  impact?: string;
+  carrier?: string;
+  grammar?: string;
+}
+
+/** One triage skipped step and the reason it was skipped. */
+export interface SkippedStep {
+  step: string;
+  reason: string;
+}
+
+/** The step→tier map `triageSteps` derives from the catalog. */
+export type StepTiers = Record<string, string>;
+
+export interface TriageResult {
+  steps: string[];
+  skipped: SkippedStep[];
+  tiers: StepTiers;
+  budget: string;
+  fused: string[] | null;
+}
+
+/** A narrow record of what the ceremony profile changed (`issue #436`). */
+export interface ProfileApplication {
+  piece: string;
+  step: string | null;
+  receipt: string;
+}
+
+/** The `--triage` JSON/object answer. */
+export interface TriageAnswer {
+  unit: string;
+  type: string;
+  steps: string[];
+  skipped: SkippedStep[];
+  tiers: StepTiers;
+  budget: string;
+  profile?: { contract: string; source: string; applied: ProfileApplication[]; refused: { piece: string; receipt: string }[] };
+  fused?: { steps: string[] };
+  relay: RelayAnswer | null;
+}
+
+/** What the router can say about the Relay seam. */
+export interface RelayAnswer {
+  kind: string | null;
+  packet: string | null;
+  unitDoc: string;
+  legs: number | null;
+  tiers: Record<string, string> | null;
+  next: string | null;
+  seam: string | null;
+  reason?: string;
+  leg?: number;
+}
+
+/** The plain route record `computeRoute` answers. */
+export interface RouteAnswer {
+  unit: string;
+  status: string;
+  route: Route;
+  command: string;
+  openCount: number;
+  rows: string[];
+  readSet: string[];
+  reviewCycles: number;
+  ledgerSize: number;
+  relay: RelayAnswer | null;
+}
 
 const PROJECT = process.env.UNIT_ROUTE_REPO
   ? path.resolve(process.env.UNIT_ROUTE_REPO)
@@ -67,6 +182,7 @@ export const READ_SET_MAX = 12;
 /** Longest echoed cell before the sanitizer truncates it. */
 export const CELL_MAX = 160;
 
+export type Route = "replan" | "decision" | "product" | "fold" | "execute" | "close-out" | "historical" | "plan-from-issue";
 export const ROUTES = Object.freeze(["replan", "decision", "product", "fold", "execute", "close-out", "historical", "plan-from-issue"]);
 
 /**
@@ -77,7 +193,7 @@ export const ROUTES = Object.freeze(["replan", "decision", "product", "fold", "e
  * `/audit-pr` stays the owner's optional escalation, never a required session.
  * The `high` tier keeps today's ordered terminal stage (`/audit-pr`) exactly.
  */
-export function closeoutCommand(tier) {
+export function closeoutCommand(tier: string | null): string {
   return tier === "standard" ? "receipt-only — runner audit-pr-gate evaluate" : "/audit-pr";
 }
 const PLAN_ROUTE = /replan[- ]in[- ]unit|owned by plan|plan owner|plan-owner/i;
@@ -115,17 +231,17 @@ const FLATTEN_CLASS = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u20
  * must survive byte-for-byte (a projection, a bounded observation whose cap
  * its own surface owns) goes through this, never a second copy of the class.
  */
-export function flattenCell(value) {
+export function flattenCell(value: unknown): string {
   return String(value ?? "").replace(FLATTEN_CLASS, " ").replace(/\s+/g, " ").trim();
 }
 
-export function sanitize(value) {
+export function sanitize(value: unknown): string {
   const flat = flattenCell(value);
   return flat.length > CELL_MAX ? `${flat.slice(0, CELL_MAX - 1)}…` : flat;
 }
 
 /** Split a Markdown table row on pipes that are not escaped (`\|`). */
-function cellsOf(line) {
+function cellsOf(line: string): string[] {
   const cells = [];
   let current = "";
   for (let index = 0; index < line.length; index += 1) {
@@ -159,7 +275,7 @@ function cellsOf(line) {
 // is exactly why it must be named here — unit 74's F-74-6 kept a merged,
 // fully-ticked unit on `route: fold` (same class as the padded MARK header row).
 const NOT_OPEN = new Set(["yes", "—", "-", "n/a", "", "ignore"]);
-export const isOpen = (folded) => {
+export const isOpen = (folded: unknown): boolean => {
   const value = String(folded ?? "").trim().toLowerCase();
   if (value === "") return false;
   const head = value.split(/[\s·↳(,;:]/)[0];
@@ -174,7 +290,7 @@ export const isOpen = (folded) => {
  * guard ("`folded: n/a` means not a finding") breaks the moment a mark is padded
  * differently.
  */
-export const isMarkRow = (id) => {
+export const isMarkRow = (id: unknown): boolean => {
   const value = String(id ?? "").trim();
   // `MARK` is the id cell of a padded ledger HEADER row (`ledger-ownership@1` fixes
   // that shape). Without it the header parses as an open finding and routes a
@@ -182,12 +298,12 @@ export const isMarkRow = (id) => {
   return /^MARK$/i.test(value) || /^VF-/i.test(value) || /^REVIEW-RAN$/i.test(value) || /^GATE-RAN$/i.test(value);
 };
 
-const isSeparator = (id) => /^[-:\s]*$/.test(String(id ?? ""));
+const isSeparator = (id: unknown): boolean => /^[-:\s]*$/.test(String(id ?? ""));
 
 /** Every open row of a ledger, in file order, with its cells. */
-export function openRows(ledgerText) {
+export function openRows(ledgerText: string | null | undefined): LedgerRow[] {
   if (!ledgerText) return [];
-  const rows = [];
+  const rows: LedgerRow[] = [];
   for (const line of ledgerText.split("\n")) {
     if (!line.startsWith("|")) continue;
     const cells = cellsOf(line).slice(1, -1);
@@ -215,17 +331,16 @@ export function openRows(ledgerText) {
  * positional read (issue #702 S4). The shape is normalized to the legacy
  * ledger's record so `routeOfRow` and the read set work on either carrier.
  *
- * @param {string} doc — the full unit doc text.
- * @returns {Array<{id, file, axis, severity, impact, klass, route, folded, carrier, grammar}>}
+ * @param doc — the full unit doc text.
  */
-export function findingsRows(doc) {
+export function findingsRows(doc: string): LedgerRow[] {
   const body = findingsSectionBody(doc);
   if (body === null) return [];
   const parsed = parseCarrierBody(body);
   return parsed.rows
     .filter((row) => row.id !== undefined && !/^id$/i.test(row.id) && !isSeparator(row.id) && !isMarkRow(row.id))
     .map((row) => ({
-      id: row.id,
+      id: row.id as string,
       file: row.target ?? "",
       axis: row.axis ?? "",
       severity: row.severity ?? "",
@@ -240,7 +355,7 @@ export function findingsRows(doc) {
       // matching. `grammar` says which header answered, so a table in the other
       // shape routes by that shape's own columns instead of the doc's.
       carrier: "doc",
-      grammar: parsed.grammar,
+      grammar: parsed.grammar ?? undefined,
     }));
 }
 
@@ -253,7 +368,7 @@ export function findingsRows(doc) {
  * read as a whole cell, so a row whose route prose merely *mentions* an owner keeps
  * its own route (#293's over-match rule, applied to the other column).
  */
-const OWNER_CLASS = new Map([
+const OWNER_CLASS: Map<string, Route> = new Map([
   ["plan", "replan"],
   ["product", "product"],
 ]);
@@ -268,7 +383,7 @@ const DOC_PLAN_ROUTE = /^(?:replan[- ]in[- ]unit|owned by plan|plan owner|plan-o
 const DOC_DECISION_ROUTE = /^(?:decision[- ]required|surface (the )?decision|needs a decision)\b/i;
 
 /** Classify one open row into the route it demands, or `null` for none. */
-export function routeOfRow(row) {
+export function routeOfRow(row: LedgerRow): Route {
   const klass = String(row.klass ?? "");
   const route = String(row.route ?? "");
   // A doc-carrier row in a `findings-table@*` grammar names its owner and its
@@ -296,7 +411,7 @@ export function routeOfRow(row) {
   return "fold";
 }
 
-function readProject(relative) {
+function readProject(relative: string): string | null {
   try {
     return fs.readFileSync(path.join(PROJECT, relative), "utf8");
   } catch {
@@ -304,7 +419,7 @@ function readProject(relative) {
   }
 }
 
-const exists = (relative) => {
+const exists = (relative: string): boolean => {
   try {
     fs.statSync(path.join(PROJECT, relative));
     return true;
@@ -313,7 +428,7 @@ const exists = (relative) => {
   }
 };
 
-const isDir = (relative) => {
+const isDir = (relative: string): boolean => {
   try {
     return fs.statSync(path.join(PROJECT, relative)).isDirectory();
   } catch {
@@ -322,10 +437,10 @@ const isDir = (relative) => {
 };
 
 /** Unit folders under `docs/features` and `docs/fix`, sorted for determinism. */
-export function unitFolders() {
-  const folders = [];
-  for (const [kind, dir] of [["feature", "docs/features"], ["fix", "docs/fix"]]) {
-    let entries = [];
+export function unitFolders(): UnitFolder[] {
+  const folders: UnitFolder[] = [];
+  for (const [kind, dir] of [["feature", "docs/features"], ["fix", "docs/fix"]] as const) {
+    let entries: import("node:fs").Dirent[] = [];
     try {
       entries = fs.readdirSync(path.join(PROJECT, dir), { withFileTypes: true });
     } catch {
@@ -341,7 +456,7 @@ export function unitFolders() {
   return folders.sort((left, right) => left.dir.localeCompare(right.dir));
 }
 
-export function resolveUnit(token) {
+export function resolveUnit(token: string): { matches: UnitFolder[]; clean: string } {
   const folders = unitFolders();
   const clean = token.replace(/^docs\/(?:features|fix)\//, "").replace(/\/+$/, "");
   const matches = /^\d+$/.test(clean)
@@ -359,14 +474,14 @@ const ROADMAP_FILE = ROADMAP_DOCUMENT.slice(ROADMAP_DOCUMENT.lastIndexOf("/") + 
  * issue #319, the pre-move roadmap plus the standalone fix index before it. The
  * path comes from the published constant, never a literal.
  */
-function roadmapIndexText() {
-  let source;
+function roadmapIndexText(): string | null {
+  let source: { path: string; source: string } | null = null;
   try {
-    source = resolveRoadmapSource({ exists: (relative) => exists(relative) });
+    source = resolveRoadmapSource({ exists: (relative: string) => exists(relative) }) as { path: string; source: string } | null;
   } catch (error) {
     // Fail closed with the pointer at the new home: a router that silently read
     // an empty index would route every unit to `historical`.
-    fail(1, sanitize(error.message));
+    fail(1, sanitize((error as Error).message));
   }
   return source === null ? null : readProject(source.path);
 }
@@ -377,8 +492,8 @@ function roadmapIndexText() {
  * cells), and re-reading it per question was four full reads of a document that
  * only changes between invocations.
  */
-let indexCache;
-function roadmapIndex() {
+let indexCache: { text: string } | null | undefined;
+function roadmapIndex(): { text: string } | null {
   if (indexCache === undefined) {
     const text = roadmapIndexText();
     indexCache = text === null ? null : { text };
@@ -387,7 +502,7 @@ function roadmapIndex() {
 }
 
 /** The rows of one index table: the section's own table when the document has it. */
-function indexRows(kind) {
+function indexRows(kind: "feature" | "fix"): string[][] {
   const index = roadmapIndex();
   if (index === null) return [];
   return roadmapTableRows(index.text, kind);
@@ -398,7 +513,7 @@ function indexRows(kind) {
  * no `## Fixes` table of its own (a pre-319 tree, or a half-migrated one), so a
  * fix row is never answered by a feature row and never silently absent.
  */
-function standaloneFixRows() {
+function standaloneFixRows(): string[] | null {
   const index = roadmapIndex();
   if (index !== null && roadmapSection(index.text, ROADMAP_FIXES_HEADING) !== null) return null;
   const standalone = readProject(FIX_INDEX_DOCUMENT);
@@ -406,8 +521,8 @@ function standaloneFixRows() {
 }
 
 /** Issue numbers referenced by the roadmap's own rows (a tracked feature). */
-function roadmapIssues() {
-  const numbers = new Set();
+function roadmapIssues(): Set<string> {
+  const numbers = new Set<string>();
   for (const cells of indexRows("feature")) {
     const match = /issues\/(\d+)/.exec(cells.join("|"));
     if (match) numbers.add(match[1]);
@@ -416,9 +531,9 @@ function roadmapIssues() {
 }
 
 /** Issue numbers referenced by the fix table (the tracked-issue surface). */
-function fixIndexIssues() {
-  const numbers = new Set();
-  const add = (cell) => {
+function fixIndexIssues(): Set<string> {
+  const numbers = new Set<string>();
+  const add = (cell: string) => {
     const match = /issues\/(\d+)|#(\d+)/.exec(cell ?? "");
     if (match) numbers.add(match[1] ?? match[2]);
   };
@@ -435,12 +550,12 @@ function fixIndexIssues() {
  * (`` `done · [#225](…)` ``) while the roadmap does not (`done · [#212](…)`),
  * and the field the block publishes carries the token only, never the markdown.
  */
-function statusToken(cell) {
+function statusToken(cell: string): string {
   return cell.replace(/[`*]/g, "").split("·")[0].trim();
 }
 
 /** Feature rows whose first cell carries the unit number (`| NN | slug | status |`). */
-function roadmapStatus(number) {
+function roadmapStatus(number: string): string | null {
   for (const cells of indexRows("feature")) {
     if (cells.length < 4) continue;
     if (cells[0] !== String(number)) continue;
@@ -450,7 +565,7 @@ function roadmapStatus(number) {
 }
 
 /** Fix row status for an issue number (`| [#N](url) | topic | status |`). */
-function fixIndexStatus(number) {
+function fixIndexStatus(number: string): string | null {
   const pattern = new RegExp(`issues/${number}\\b|#${number}\\b`);
   for (const cells of indexRows("fix")) {
     if (cells.length < 4) continue;
@@ -473,8 +588,8 @@ function fixIndexStatus(number) {
  * the composed directory survives and the isDir guard drops it, which silently
  * loses cited artifacts from the read set.
  */
-function expandBraces(text) {
-  return text.replace(BRACE_CITE_RE, (whole, prefix, members) => {
+function expandBraces(text: string): string {
+  return text.replace(BRACE_CITE_RE, (whole: string, prefix: string, members: string) => {
     const expanded = members
       .split(",")
       .map((member) => `${prefix}${member.trim()}`)
@@ -487,14 +602,14 @@ function expandBraces(text) {
  * Repository paths cited by the selected rows. Only paths that exist under the
  * project root are kept, so the printed set is real and bounded.
  */
-export function citedPaths(rows) {
-  const found = [];
+export function citedPaths(rows: LedgerRow[]): string[] {
+  const found: string[] = [];
   for (const row of rows) {
     const text = expandBraces(`${row.file} ${row.route} ${row.klass}`);
     for (const match of text.matchAll(PATH_RE)) found.push(match[0]);
     for (const match of text.matchAll(BARE_FILE_RE)) found.push(match[1]);
   }
-  const paths = new Set();
+  const paths = new Set<string>();
   for (const raw of found) {
     const candidate = sanitize(raw.replace(/[.,;:)\]]+$/, ""));
     if (!candidate || candidate.startsWith("/") || candidate.includes("..") || candidate.includes("://")) continue;
@@ -504,8 +619,8 @@ export function citedPaths(rows) {
   return [...paths].sort();
 }
 
-function readSetFor(unitDir, rows, base) {
-  const paths = new Set();
+function readSetFor(unitDir: string, rows: LedgerRow[], base: string[]): string[] {
+  const paths = new Set<string>();
   for (const name of base) {
     const relative = `${unitDir}/${name}`;
     if (exists(relative)) paths.add(relative);
@@ -515,11 +630,11 @@ function readSetFor(unitDir, rows, base) {
 }
 
 /** Deterministic decision fingerprint over the exact inputs the answer used. */
-function fingerprint(record) {
+function fingerprint(record: unknown): string {
   return createHash("sha256").update(JSON.stringify(record)).digest("hex");
 }
 
-function fail(code, message) {
+function fail(code: number, message: string): never {
   process.stderr.write(`UNIT ROUTE — error\n${message}\n`);
   process.exit(code);
 }
@@ -596,7 +711,7 @@ export const RELAY_REVIEW_LEGS = 1;
 export { RELAY_BRIDGE, piWebPresent };
 
 /** A docs unit has no execution leg: `implement` never applies to it (catalog). */
-function emitsLegs(doc) {
+function emitsLegs(doc: unknown): boolean {
   const match = /^---\n([\s\S]*?)\n---/u.exec(String(doc ?? ""));
   const type = match === null ? null : /^type:[ \t]*(\S+)[ \t]*$/mu.exec(match[1])?.[1] ?? null;
   return type !== "docs";
@@ -611,9 +726,9 @@ function emitsLegs(doc) {
  * a read-only hint, not the config validator, and the safe direction for an
  * unreadable file is the open question — never the inline answer.
  */
-function relaySeamDefault(root = PROJECT) {
+function relaySeamDefault(root: string = PROJECT): string {
   try {
-    const { value } = createConfigApi({ projectDir: root }).get("resolved", ["relay", "seam"]);
+    const { value } = createConfigApi({ projectDir: root }).get("resolved", ["relay", "seam"]) as { value: unknown };
     return normalizeRelaySeam(value);
   } catch {
     return normalizeRelaySeam(undefined);
@@ -626,7 +741,7 @@ function relaySeamDefault(root = PROJECT) {
  * read-only hint, so a malformed catalog degrades the hint to `null` rather than
  * failing the route the conductor is reading.
  */
-function relayTiers(catalog) {
+function relayTiers(catalog: unknown): Record<string, string> | null {
   try {
     return legTiersOf(catalog);
   } catch {
@@ -637,7 +752,7 @@ function relayTiers(catalog) {
 /** The final duty every relay's last leg owes before it writes `State: Complete`
  *  (issue #1016): the seeding and the dispatch handover carry the same sentence
  *  so a leg cannot complete the relay with no PR and no receipt. */
-function relayCloseoutDuty(slug) {
+function relayCloseoutDuty(slug: string): string {
   return (
     ` · final duty (coherence-review leg): push the branch, open the PR with \`Closes #<issue>\` and the unit doc as verification record, ` +
     `post the \`/review-change\` receipt at the PR head, record \`Review: receipt current at <40-hex>[ · pr <url>]\`, ` +
@@ -651,10 +766,14 @@ function relayCloseoutDuty(slug) {
  * `draft` (awaiting approval), `active` (a next leg is recorded),
  * `complete`, `needs-help`, or `unreadable` (a state outside pi-web's set).
  */
-export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command = null } = {}) {
+export function relayAnswer(
+  unitDir: string,
+  slug: string,
+  { catalog = null, phases = 0, command = null }: { catalog?: unknown; phases?: number; command?: string | null } = {},
+): RelayAnswer {
   const packet = `${RELAY_ROOT}/${slug}`;
   const tiers = catalog === null ? null : relayTiers(catalog);
-  const answer = { kind: null, packet: null, unitDoc: `${unitDir}/SPEC.md`, legs: null, tiers, next: command, seam: null };
+  const answer: RelayAnswer = { kind: null, packet: null, unitDoc: `${unitDir}/SPEC.md`, legs: null, tiers, next: command, seam: null };
   if (!piWebPresent()) {
     answer.kind = "unavailable";
     answer.reason = RELAY_BRIDGE;
@@ -707,7 +826,7 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
     return answer;
   }
   answer.kind = "active";
-  answer.leg = baton.nextLeg;
+  answer.leg = baton.nextLeg === null ? undefined : Number(baton.nextLeg);
   return answer;
 }
 
@@ -719,8 +838,8 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
  * default; `inline` preselects the inline answer; `relays` and `never` are the
  * decided answers the lane executes by code — no question is printed.
  */
-export function relaySeamLine(seam) {
-  const tails = {
+export function relaySeamLine(seam: string): string {
+  const tails: Record<string, string> = {
     ask: "the question stays open",
     inline: "preselects the inline answer, never skips the question",
     relays: "dispatches every leg without a question",
@@ -730,14 +849,14 @@ export function relaySeamLine(seam) {
 }
 
 /** The hint as stdout lines: the state first, then the next action when there is one. */
-export function relayLines(answer) {
+export function relayLines(answer: RelayAnswer): string[] {
   if (answer.kind === "unavailable") {
     // The fallback command is already the block's `next:` line: say why relay is
     // absent, never restate the command beside it.
     return [`relay: unavailable — ${answer.reason}`];
   }
-  if (answer.kind === "bootstrap-needed") return [`relay: bootstrap-needed — no packet at ${answer.packet}`, relaySeamLine(answer.seam), `relay-next: ${answer.next}`];
-  if (answer.kind === "draft") return ["relay: draft — awaiting approval", relaySeamLine(answer.seam), `relay-next: ${answer.next}`];
+  if (answer.kind === "bootstrap-needed") return [`relay: bootstrap-needed — no packet at ${answer.packet}`, relaySeamLine(answer.seam ?? "ask"), `relay-next: ${answer.next}`];
+  if (answer.kind === "draft") return ["relay: draft — awaiting approval", relaySeamLine(answer.seam ?? "ask"), `relay-next: ${answer.next}`];
   if (answer.kind === "active") return [`relay: active (leg ${sanitize(answer.leg)})`];
   if (answer.kind === "complete") return ["relay: complete"];
   if (answer.kind === "needs-help") return [`relay: needs-help — ${answer.reason}`];
@@ -745,7 +864,7 @@ export function relayLines(answer) {
 }
 
 /** The phase count a bootstrap hint states (the unit doc's `## Tasks` bullets). */
-function phaseCountOf(unitDir) {
+function phaseCountOf(unitDir: string): number {
   const doc = readProject(`${unitDir}/SPEC.md`);
   if (doc === null) return 0;
   return parseUnitDocPhases(doc).phases.length;
@@ -768,16 +887,16 @@ function phaseCountOf(unitDir) {
 const UNIT_DOC_SECTIONS = UNIT_DOC_SECTION_SHAPES.legacy;
 
 /** The accepted shape a document's headings satisfy, or `null` when they satisfy neither. */
-function resolveSectionShape(doc) {
+function resolveSectionShape(doc: string): string | null {
   for (const [name, sections] of Object.entries(UNIT_DOC_SECTION_SHAPES)) {
-    if (sections.every((section) => sectionBody(doc, section) !== null)) return name;
+    if (sections.every((section: string) => sectionBody(doc, section) !== null)) return name;
   }
   return null;
 }
-const UNIT_TYPES = ["feature", "fix", "docs", "chore"];
-const UNIT_SCOPES = ["trivial", "xs", "small", "standard", "medium", "large", "xlarge"];
+const UNIT_TYPES: readonly string[] = ["feature", "fix", "docs", "chore"];
+const UNIT_SCOPES: readonly string[] = ["trivial", "xs", "small", "standard", "medium", "large", "xlarge"];
 
-function triageFail(code, message) {
+function triageFail(code: number, message: string): never {
   process.stderr.write(`TRIAGE ERROR — ${message}\n`);
   process.exit(code);
 }
@@ -816,13 +935,17 @@ function loadCeremonyProfile() {
  * pack's surfaces (the `review` step itself is never discardable — it carries
  * no piece). With `profile === null` nothing changes: the unprofiled default.
  */
-function applyCeremonyProfile(catalog, result, profile) {
+function applyCeremonyProfile(
+  catalog: Catalog,
+  result: TriageResult,
+  profile: { profile: CeremonyProfile; source: string } | null,
+): { result: TriageResult; applied: ProfileApplication[]; refused: { piece: string; receipt: string }[] } {
   if (profile === null) return { result, applied: [], refused: [] };
   const declared = catalog.ceremonyProfile;
   const stepPieces = declared && declared.schemaVersion === 1 ? declared.stepPieces ?? {} : {};
   const rolePieces = declared && declared.schemaVersion === 1 ? declared.rolePieces ?? {} : {};
-  const applied = [];
-  const refused = [];
+  const applied: ProfileApplication[] = [];
+  const refused: { piece: string; receipt: string }[] = [];
 
   // Slice 10: the role×capability matrix. A declared `model-capability` class
   // below a role's floor discards that role's pieces — the profile only narrows
@@ -830,16 +953,16 @@ function applyCeremonyProfile(catalog, result, profile) {
   // nothing (fail-closed to the full ceremony). A capability discards the pieces
   // its declined roles own, keyed back to the pieces they map onto.
   const capability = profile.profile.modelCapability;
-  const capabilityDropped = new Set();
+  const capabilityDropped = new Set<string>();
   if (capability !== null) {
     const { declined } = capabilityRoles(capability, profile.profile);
     for (const role of declined) {
       for (const piece of rolePieces[role] ?? []) capabilityDropped.add(piece);
     }
   }
-  const adoptDiscarded = (piece) => profile.profile.adoption[piece] === "discarded";
+  const adoptDiscarded = (piece: string): boolean => profile.profile.adoption[piece as keyof typeof profile.profile.adoption] === "discarded";
 
-  const steps = result.steps.filter((step) => {
+  const steps = result.steps.filter((step: string) => {
     const piece = stepPieces[step];
     if (piece === undefined) return true;
     if (capabilityDropped.has(piece)) {
@@ -853,7 +976,7 @@ function applyCeremonyProfile(catalog, result, profile) {
     result.skipped.push({ step, reason: `${CEREMONY_PROFILE_CONTRACT_ID}: ${piece} discarded by project charter` });
     return false;
   });
-  const pieceToStep = Object.fromEntries(Object.entries(stepPieces).map(([step, piece]) => [piece, step]));
+  const pieceToStep: Record<string, string> = Object.fromEntries(Object.entries(stepPieces).map(([step, piece]) => [piece, step]));
   for (const [piece, adoption] of Object.entries(profile.profile.adoption)) {
     if (adoption !== "paid") continue;
     const step = pieceToStep[piece];
@@ -879,10 +1002,10 @@ function applyCeremonyProfile(catalog, result, profile) {
       applied.push({ piece: "review-passes", step: null, receipt: `${CEREMONY_PROFILE_CONTRACT_ID}: review-passes narrowed to ${named}` });
     }
   }
-  const tiers = { ...result.tiers };
+  const tiers: Record<string, string> = { ...result.tiers };
   for (const { step } of applied) if (step !== null) delete tiers[step];
-  const remaining = steps.filter((step) => tiers[step] !== undefined);
-  const budget = remaining.some((step) => tiers[step] === "strong") ? "strong" : "cheap";
+  const remaining = steps.filter((step: string) => tiers[step] !== undefined);
+  const budget = remaining.some((step: string) => tiers[step] === "strong") ? "strong" : "cheap";
   return { result: { ...result, steps, tiers, budget }, applied, refused };
 }
 
@@ -904,9 +1027,9 @@ export function loadCatalog() {
   return catalog;
 }
 
-function frontmatterOf(text) {
+function frontmatterOf(text: string): Record<string, string> {
   const fm = /^---\n([\s\S]*?)\n---/.exec(text);
-  const out = {};
+  const out: Record<string, string> = {};
   if (!fm) return out;
   for (const line of fm[1].split("\n")) {
     const kv = /^([a-zA-Z_-]+):\s*(.*)$/.exec(line.trim());
@@ -915,7 +1038,7 @@ function frontmatterOf(text) {
   return out;
 }
 
-export function sectionBody(text, name) {
+export function sectionBody(text: string, name: string): string | null {
   // The shared fence-aware reader: a fenced block inside the section never
   // truncates it. The fence-blind inline copy this replaces is the
   // F37/F38/F39 defect class (unit 84, issue #315 S3 pin).
@@ -925,9 +1048,9 @@ export function sectionBody(text, name) {
   return text.slice(after, bounds[1]);
 }
 
-function unitFacts(doc, unitDir) {
+function unitFacts(doc: string, unitDir: string): { type: string; scope: string; tests: string; tier: string | null } {
   const fm = frontmatterOf(doc);
-  let type;
+  let type: string;
   if (fm.type !== undefined) {
     if (!UNIT_TYPES.includes(fm.type)) {
       triageFail(2, `unit type cannot be determined: '${sanitize(fm.type)}' is not one of ${UNIT_TYPES.join(", ")}`);
@@ -940,7 +1063,7 @@ function unitFacts(doc, unitDir) {
   } else {
     triageFail(2, "unit type cannot be determined: no type frontmatter and the folder is neither a feature nor a fix tree");
   }
-  let scope;
+  let scope: string;
   if (fm.scope !== undefined) {
     if (!UNIT_SCOPES.includes(fm.scope)) {
       triageFail(2, `invalid scope '${sanitize(fm.scope)}' (one of ${UNIT_SCOPES.join(", ")})`);
@@ -959,7 +1082,7 @@ function unitFacts(doc, unitDir) {
       scope = "standard";
     } else {
       const objective = sectionBody(doc, "Objective") || "";
-      const objectiveLines = objective.split("\n").filter((l) => l.trim()).length;
+      const objectiveLines = objective.split("\n").filter((l: string) => l.trim()).length;
       const acBody = sectionBody(doc, "Acceptance criteria") || "";
       const acCount = (acBody.match(/^\d+\./gm) || []).length;
       scope = objectiveLines <= 3 && acCount <= 2 ? "trivial" : "standard";
@@ -972,7 +1095,7 @@ function unitFacts(doc, unitDir) {
   // skipping the tests step — the shape every fix unit of this repo carries.
   // A line whose own text is the n/a mark (optionally behind a dash) is the
   // only n/a reading; anything else is declared.
-  const testsLineIsNa = (line) => /^\s*(?:-\s*)?n\/a\b/i.test(line);
+  const testsLineIsNa = (line: string): boolean => /^\s*(?:-\s*)?n\/a\b/i.test(line);
   const tests = testsBody.split("\n").some(testsLineIsNa) ? "n/a" : "declared";
   // Issue #434: the fused design/plan pass is conditioned on the tier the unit
   // doc recorded, read by the tier module's single reader — never a second
@@ -989,7 +1112,7 @@ function unitFacts(doc, unitDir) {
  * fails closed with a named diagnostic — the same doctrine as a missing
  * `budget_tier` (#291 AC4).
  */
-function fusedActivity(catalog, tier, steps) {
+function fusedActivity(catalog: Catalog, tier: string | null, steps: string[]): ["design", "plan"] | null {
   const declared = catalog.activityFusion;
   if (declared === undefined) return null;
   const malformed =
@@ -1011,11 +1134,11 @@ function fusedActivity(catalog, tier, steps) {
   return steps.includes("design") && steps.includes("plan") ? ["design", "plan"] : null;
 }
 
-function triageSteps(catalog, facts) {
+function triageSteps(catalog: Catalog, facts: { type: string; scope: string; tests: string; tier: string | null }): TriageResult {
   const { type, scope, tests } = facts;
   const nonTrivial = scope !== "trivial";
   const codeUnit = type === "feature" || type === "fix";
-  const applies = {
+  const applies: Record<string, boolean> = {
     research: type === "feature" && nonTrivial,
     design: type === "feature" && nonTrivial,
     plan: codeUnit && nonTrivial,
@@ -1026,7 +1149,7 @@ function triageSteps(catalog, facts) {
     review: codeUnit && nonTrivial,
     release: type === "feature" && ["medium", "large", "xlarge"].includes(scope),
   };
-  const reasons = {
+  const reasons: Record<string, string> = {
     research: type === "docs" || type === "chore" ? "docs/chore unit" : "trivial scope",
     design: type === "docs" || type === "chore" ? "docs/chore unit" : "trivial scope",
     plan: type === "docs" || type === "chore" ? "docs/chore unit" : "trivial scope",
@@ -1036,8 +1159,8 @@ function triageSteps(catalog, facts) {
     review: type === "docs" ? "docs unit" : "trivial scope",
     release: type !== "feature" ? "not a feature" : "small scope",
   };
-  const steps = [];
-  const skipped = [];
+  const steps: string[] = [];
+  const skipped: SkippedStep[] = [];
   for (const step of catalog.steps) {
     if (applies[step]) steps.push(step);
     else skipped.push({ step, reason: reasons[step] });
@@ -1045,7 +1168,7 @@ function triageSteps(catalog, facts) {
   // #291 AC4: the per-step tiers come from the catalog's own `budget_tier` —
   // one source of truth — and the aggregate is derived from them, never a
   // second rule. A selected step without a tier fails closed.
-  const tiers = {};
+  const tiers: StepTiers = {};
   for (const step of steps) {
     const tier = catalog.catalog[step].budget_tier;
     if (tier !== "cheap" && tier !== "strong") {
@@ -1075,7 +1198,7 @@ function executionTier() {
  * head, the `next: P<k>` suffix is stripped before matching — the `P<n>`
  * token the head itself records is the one (and only one) that counts.
  */
-export function recordedPhases(doc) {
+export function recordedPhases(doc: string): Set<number> {
   // #308: a migrated unit doc records its phases in `## Log` (`P<n>` progress
   // lines) instead of a `## Progress log`; the two shapes are read by one
   // function so the router's phase answer never depends on which one a unit has.
@@ -1165,7 +1288,7 @@ export function recordedPhases(doc) {
  * (untouched work — caller routes to P1). Returns all parsed phases when done
  * is empty.
  */
-function unfinishedPhases(unitDir) {
+function unfinishedPhases(unitDir: string): Set<number> | null {
   const doc = readProject(`${unitDir}/SPEC.md`);
   if (doc === null || sectionBody(doc, "Tasks") === null) return null;
   const { phases } = parseUnitDocPhases(doc);
@@ -1182,14 +1305,14 @@ function unfinishedPhases(unitDir) {
  * section that parses to no phase fails closed: the route never emits a bare
  * whole-unit command (#291 AC3). The caller handles the no-doc case (returns `null`).
  */
-function firstUnfinishedPhase(unit) {
+function firstUnfinishedPhase(unit: UnitFolder): number {
   const donePhases = unfinishedPhases(unit.dir);
   if (donePhases === null) return 1;
   const unfinished = [...donePhases].sort((a, b) => a - b);
   return Math.min(...unfinished);
 }
 
-export function runTriage(token, { json = false } = {}) {
+export function runTriage(token: string, { json = false }: { json?: boolean } = {}): TriageAnswer {
   const catalog = loadCatalog();
   const profile = loadCeremonyProfile();
   const { matches, clean } = resolveUnit(token);
@@ -1210,8 +1333,8 @@ export function runTriage(token, { json = false } = {}) {
   // Missing sections are reported against the shape the doc asserts; a doc
   // satisfying neither is judged against the legacy list (#308).
   const shape = resolveSectionShape(doc);
-  const required = shape === null ? UNIT_DOC_SECTIONS : UNIT_DOC_SECTION_SHAPES[shape];
-  const missing = required.filter((name) => sectionBody(doc, name) === null);
+  const required: readonly string[] = shape === null ? UNIT_DOC_SECTIONS : (UNIT_DOC_SECTION_SHAPES as Record<string, readonly string[]>)[shape];
+  const missing = required.filter((name: string) => sectionBody(doc, name) === null);
   if (missing.length > 0) {
     triageFail(2, `missing mandatory sections: ${missing.join(", ")}`);
   }
@@ -1252,7 +1375,7 @@ export function runTriage(token, { json = false } = {}) {
       (relay === null ? "" : `${relayLines(relay).join("\n")}\n`),
     );
   }
-  const answer = { unit: unitLabel, type: facts.type, steps: result.steps, skipped: result.skipped, tiers: result.tiers, budget: result.budget };
+  const answer: TriageAnswer = { unit: unitLabel, type: facts.type, steps: result.steps, skipped: result.skipped, tiers: result.tiers, budget: result.budget, relay: null };
   // The `profile` key exists only when a profile is declared, so a consumer
   // distinguishes a profiled run from the unprofiled default by key presence.
   if (profile !== null) answer.profile = { contract: CEREMONY_PROFILE_CONTRACT_ID, source: profile.source, applied: profileAnswer.applied, refused: profileAnswer.refused };
@@ -1263,7 +1386,7 @@ export function runTriage(token, { json = false } = {}) {
   return answer;
 }
 
-function main(argv) {
+function main(argv: string[]): void {
   const args = argv.slice(2).filter((arg) => arg !== "");
   // The universal tier flags are the bin's, not this router's: the bin strips
   // `--debug`/`--profile` before dispatch but hands the rest through untouched
@@ -1272,7 +1395,7 @@ function main(argv) {
   // help is a question about the contract, and the flags that shape stderr
   // verbosity do not change the answer (issue #424's one-strip rule, honored
   // on both sides of the dispatch seam).
-  const meaningful = args.filter((arg) => arg !== "--quiet" && arg !== "--debug" && arg !== "--profile");
+  const meaningful = args.filter((arg: string) => arg !== "--quiet" && arg !== "--debug" && arg !== "--profile");
   if (meaningful.length === 1 && (meaningful[0] === "--help" || meaningful[0] === "-h")) {
     process.stdout.write(USAGE);
     return;
@@ -1303,7 +1426,7 @@ function main(argv) {
  * driver keeps its own refusal frame while routing stays single-owned (#669
  * D4/D6: no second router; `computeRoute` itself delegates to this one).
  */
-export function resolvePlanFromIssue(clean) {
+export function resolvePlanFromIssue(clean: string): RouteAnswer | null {
   const numeric = /^\d+$/.test(clean);
   if (numeric && fixIndexIssues().has(clean)) {
     const command = `/unit-lane --fix ${clean}`;
@@ -1327,7 +1450,7 @@ export function resolvePlanFromIssue(clean) {
  * Failure paths are the printer's own (`fail`/exits): a caller that needs the
  * process alive reads the record, never the printer.
  */
-export function computeRoute(token) {
+export function computeRoute(token: string): RouteAnswer {
   const { matches, clean } = resolveUnit(token);
 
   if (matches.length > 1) {
@@ -1351,9 +1474,9 @@ export function computeRoute(token) {
   const rows = sectionText(doc, "Findings") !== null ? findingsRows(doc) : openRows(ledger);
   const status = (unit.kind === "fix" ? fixIndexStatus(unit.number) : roadmapStatus(unit.number)) ?? "absent";
 
-  let route;
-  let command;
-  let selected;
+  let route: Route;
+  let command: string;
+  let selected: LedgerRow[];
   if (rows.some((row) => routeOfRow(row) === "replan")) {
     route = "replan";
     selected = rows.filter((row) => routeOfRow(row) === "replan");
@@ -1472,7 +1595,7 @@ export function computeRoute(token) {
   };
 }
 
-function print({ unit, status, route, command, openCount, rows, readSet, reviewCycles, ledgerSize, relay = null }) {
+function print({ unit, status, route, command, openCount, rows, readSet, reviewCycles, ledgerSize, relay = null }: RouteAnswer): void {
   if (!ROUTES.includes(route)) fail(1, `internal error: unknown route ${sanitize(route)}`);
   const shown = readSet.slice(0, READ_SET_MAX);
   const remainder = readSet.length - shown.length;
@@ -1486,9 +1609,9 @@ function print({ unit, status, route, command, openCount, rows, readSet, reviewC
     `ledger-size: ${ledgerSize ?? "n/a"} bytes`,
     `route: ${route}`,
     `next: ${sanitize(command)}`,
-    `rows: ${rows.length ? rows.map((id) => sanitize(id)).join(" ") : "none"}`,
+    `rows: ${rows.length ? rows.map((id: string) => sanitize(id)).join(" ") : "none"}`,
     `read-set (${readSet.length}):`,
-    ...(shown.length ? shown.map((entry) => `  ${sanitize(entry)}`) : ["  (none)"]),
+    ...(shown.length ? shown.map((entry: string) => `  ${sanitize(entry)}`) : ["  (none)"]),
     ...(remainder > 0 ? [`  … and ${remainder} more`] : []),
     `fingerprint: ${fingerprint(record)}`,
     ...(relay === null ? [] : relayLines(relay)),
@@ -1505,6 +1628,6 @@ function print({ unit, status, route, command, openCount, rows, readSet, reviewC
  *
  * @param {string[]} args
  */
-export function run(args) {
+export function run(args: string[]): void {
   main([process.argv[0], process.argv[1], ...args]);
 }

@@ -198,7 +198,7 @@ test("the standard tier's closeout never routes a required /audit-pr session (AC
   // justifies: contract — the close-out route (`unit-route` for a done unit)
   // is what sends an operator to the merge gate; on a standard-tier unit it
   // must not demand a session the tier no longer owes.
-  const { closeoutCommand } = await import("../src/runner/unit-route.mjs");
+  const { closeoutCommand } = await import("../src/runner/unit-route.ts");
   assert.equal(typeof closeoutCommand, "function", "unit-route exports the tier-aware close-out command");
   assert.equal(closeoutCommand("standard"), "receipt-only — runner audit-pr-gate evaluate", "standard closes receipt-only on the machine gate");
   assert.equal(closeoutCommand("high"), "/audit-pr", "high's ordered terminal stage is unchanged");

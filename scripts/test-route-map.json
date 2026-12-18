@@ -15,7 +15,7 @@
     {
       "name": "unit-route",
       "globs": [
-        "packages/agentic-workflow/src/runner/unit-route.mjs",
+        "packages/agentic-workflow/src/runner/unit-route.ts",
         "packages/agentic-workflow/test/unit-route.test.mjs"
       ],
       "suites": [

@@ -2,7 +2,7 @@
  * pi-web.ts — the one resolution of "is this a PI WEB session, and where is its
  * session daemon" (issue #705).
  *
- * Two consumers ask that question: the router (`unit-route.mjs`, which prints
+ * Two consumers ask that question: the router (`unit-route.ts`, which prints
  * the lane's Relay addendum) and the doctor's `relay` row (which reports the
  * capability before a packet exists). `IR11` allows one copy, so this module is
  * it, and both import it.
