@@ -3,7 +3,7 @@
 State: Complete
 Legs: 13 → 14
 Phase: done
-Location: branch `feat/1011-aot-runner-binary` @ `09143c361687468efbf199ca5368c494a05485f4`
+Location: branch `feat/1011-aot-runner-binary` @ `a78b116f9cbce5dc6af67e781a7a0df8499267f0`
 (PR [#1043](https://github.com/gtrabanco/agentic-workflow/pull/1043))
 Progress: P1–P8 executed (legs 1–8); leg 9 coherence review = REVIEW-FAIL (F1–F4);
 leg 10 folded F1–F4; leg 11 integrated `origin/main`; leg 12 re-ran the coherence
@@ -29,8 +29,8 @@ Leg 13 result (the release step):
   (`gate-receipt run` → pass, 20 checks / 0 fail) and it is current+pass at the
   PR head; the settle commit is pushed.
 - Review receipt: the R3 review bound `dc3377a1a`; the head moved to `09143c361`
-  by ceremony/bookkeeping-only commits (`classifyDelta` → `ceremony`). The
-  `fold-findings:repair` receipt was emitted at the PR head
+  then `a78b116f9` by ceremony/bookkeeping-only commits (`classifyDelta` →
+  `ceremony`). The `fold-findings:repair` receipt was re-emitted at the PR head
   (`repair-receipt emit --pr 1043 --unit 1011-aot-runner-binary --reviewed
   dc3377a1a`) — route `RE-REVIEW-SKIPPED`, `currency: true`;
   `review-receipt verify --pr 1043` → `status: current`, exit 0 (accepted via
@@ -53,7 +53,7 @@ Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` — `## Log` R3, G10
 (+E19, F1–F4 plane from legs 9–10, E18 the slug settle) · gate receipt
 current+pass at the PR head (`runner gate-receipt verify` → current, verdict
 pass) · `.agentic-workflow/corpus-deltas/deltas/20261218-1011-aot-runner-binary-review-2.json`.
-Review: receipt current at 09143c361687468efbf199ca5368c494a05485f4 · pr https://github.com/gtrabanco/agentic-workflow/pull/1043
+Review: receipt current at a78b116f9cbce5dc6af67e781a7a0df8499267f0 · pr https://github.com/gtrabanco/agentic-workflow/pull/1043
 Review history: R2 REVIEW-FAIL at leg 9 · R3 **REVIEW-PASS** at leg 12 · final
 review gate satisfied (relay-runner §Final review — the R3 receipt is the
 review evidence; a fresh runner finding implementation complete need not
