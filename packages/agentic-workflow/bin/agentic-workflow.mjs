@@ -168,7 +168,7 @@ import {
   RoadmapMovedError,
   resolveRoadmapSource,
   roadmapSection,
-} from "../src/index-document.mjs";
+} from "../src/index-document.ts";
 import { readShippedResource, shippedResourcePath } from "../src/shipped-resource.ts";
 import { registerProjectExtensions } from "../src/runner/extensions.ts";
 import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, helpRow, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.ts";

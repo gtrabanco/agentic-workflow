@@ -66,7 +66,7 @@ import {
   roadmapSection,
   roadmapTableRows,
   tableCells,
-} from "../index-document.mjs";
+} from "../index-document.ts";
 // Both siblings moved to the runner crate when `edde336c refactor(352)` retired
 // the migrated runtimes from `scripts/`; `860437e8` re-pointed every other
 // surface and missed this one, which left the classifier (and its suite)

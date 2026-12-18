@@ -56,7 +56,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { parseDocsSiteBlock, projectionDir } from "../docs-generate/index.mjs";
-import { ROADMAP_DOCUMENT } from "../index-document.mjs";
+import { ROADMAP_DOCUMENT } from "../index-document.ts";
 
 /** The package's own runnable entry: what an armed checkout names by default. */
 const DEFAULT_ENTRY = fileURLToPath(new URL("../../bin/docs-generated-merge.mjs", import.meta.url));

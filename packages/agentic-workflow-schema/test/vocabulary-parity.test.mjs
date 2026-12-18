@@ -29,7 +29,7 @@ import { UNIT_DOC_SECTION_SHAPES } from "../../agentic-workflow/src/edit/schema.
 import {
   ROADMAP_FEATURES_HEADING,
   ROADMAP_FIXES_HEADING,
-} from "../../agentic-workflow/src/index-document.mjs";
+} from "../../agentic-workflow/src/index-document.ts";
 import {
   CEREMONY_PROFILE_CONTRACT_ID as CEREMONY_PROFILE_CONTRACT_ID_MJS,
   CEREMONY_PROFILE_PIECES as CEREMONY_PROFILE_PIECES_MJS,

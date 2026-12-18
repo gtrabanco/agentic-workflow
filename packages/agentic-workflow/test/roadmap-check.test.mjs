@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 import { checkIndexTable, checkUnitDoc, findRow, ROADMAP_CHECK_CODES, rowUpsert } from "../src/edit/Roadmap.ts";
 import { syncRoadmapDocument } from "../src/docs-generate/index.mjs";
-import { ROADMAP_DOCUMENT, roadmapTableRows } from "../src/index-document.mjs";
+import { ROADMAP_DOCUMENT, roadmapTableRows } from "../src/index-document.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = join(ROOT, "bin", "agentic-workflow.mjs");
@@ -473,7 +473,7 @@ describe("roadmap check — the half-migrated tree (issue #319)", () => {
 
   it("the documented rollback lever re-opens the pre-move path for every consumer", () => {
     // F10: `ROADMAP_LEGACY_READ = true` is the documented emergency rollback
-    // (`index-document.mjs`), and the shared reader honours it — but the CLI
+    // (`index-document.ts`), and the shared reader honours it — but the CLI
     // computed its canonical index directly and never consulted the reader, so
     // flipping the lever changed nothing here: a legacy-only tree answered
     // "index not found" and lost the `roadmap-moved` pointer that names the new

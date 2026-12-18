@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { gitRoot } from "../root.ts";
 import { out, fail, block, onlyFlags, parseFlags, resolveUnit, listUnits, git } from "../lib.ts";
 import { rowUpsert, fixRowUpsert, rowRemove, fixRowRemove, issueKeyInCell, isComposedDoneStatus } from "../../edit/Roadmap.ts";
-import { ROADMAP_DOCUMENT, ROADMAP_FEATURES_HEADING, ROADMAP_FIXES_HEADING, roadmapSection, roadmapTableRows } from "../../index-document.mjs";
+import { ROADMAP_DOCUMENT, ROADMAP_FEATURES_HEADING, ROADMAP_FIXES_HEADING, roadmapSection, roadmapTableRows } from "../../index-document.ts";
 
 /** The closed status vocabulary a row's cell opens with. The fixes table's
  * legend owns the meaning of `pending`: registered, not triaged; `planned` is

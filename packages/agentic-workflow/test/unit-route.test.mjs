@@ -13,7 +13,7 @@
  */
 
 import assert from "node:assert/strict";
-import { ROADMAP_DOCUMENT } from "../src/index-document.mjs";
+import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 // The router's own classifiers, imported so the collapsed carrier's column vocabularies are
 // pinned against the code the CLI runs, not against a paraphrase of it.

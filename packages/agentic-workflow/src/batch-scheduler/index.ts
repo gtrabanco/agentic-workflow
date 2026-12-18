@@ -46,7 +46,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { readRoadmapIndex, roadmapTableRows } from "../index-document.mjs";
+import { readRoadmapIndex, roadmapTableRows } from "../index-document.ts";
 // Third-party forge text is untrusted by construction (issue #470): every title
 // and body this planner ingests goes through the content guard, and the guard's
 // output is the only form a caller ever sees.

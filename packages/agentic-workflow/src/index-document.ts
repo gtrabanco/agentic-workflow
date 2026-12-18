@@ -56,6 +56,10 @@ export const ROADMAP_MOVED_CODE = "roadmap-moved";
  * an empty document.
  */
 export class RoadmapMovedError extends Error {
+  code: string;
+  from: string;
+  to: string;
+
   constructor(from = ROADMAP_LEGACY_DOCUMENT, to = ROADMAP_DOCUMENT) {
     super(`${ROADMAP_MOVED_CODE}: ${from} has moved to ${to} — read ${to}`);
     this.name = "RoadmapMovedError";
@@ -63,6 +67,30 @@ export class RoadmapMovedError extends Error {
     this.from = from;
     this.to = to;
   }
+}
+
+/** The open fence state a line carries: its marker character and the run length. */
+export interface FenceRun {
+  marker: string;
+  length: number;
+}
+
+/** The answer `resolveRoadmapSource` / `readRoadmapIndex` produce: the path and its source. */
+export interface RoadmapSource {
+  path: string;
+  source: "canonical" | "legacy";
+}
+
+/** One line of a section, with its 0-based document index. */
+export interface SectionLine {
+  text: string;
+  index: number;
+}
+
+/** One table row, with the 1-based document line it sits on. */
+export interface RoadmapRowWithLine {
+  cells: string[];
+  line: number;
 }
 
 /**
@@ -80,7 +108,7 @@ export class RoadmapMovedError extends Error {
  * @param {boolean} [options.legacy] — defaults to the window flag.
  * @returns {{path: string, source: "canonical"|"legacy"} | null}
  */
-export function resolveRoadmapSource({ exists, legacy = ROADMAP_LEGACY_READ }) {
+export function resolveRoadmapSource({ exists, legacy = ROADMAP_LEGACY_READ }: { exists: (relative: string) => boolean; legacy?: boolean }): RoadmapSource | null {
   if (exists(ROADMAP_DOCUMENT)) return { path: ROADMAP_DOCUMENT, source: "canonical" };
   if (!exists(ROADMAP_LEGACY_DOCUMENT)) return null;
   if (!legacy) throw new RoadmapMovedError();
@@ -95,8 +123,8 @@ export function resolveRoadmapSource({ exists, legacy = ROADMAP_LEGACY_READ }) {
  * @param {string} rootDir
  * @param {{legacy?: boolean}} [options]
  */
-export function readRoadmapIndex(rootDir, { legacy = ROADMAP_LEGACY_READ } = {}) {
-  const exists = (relative) => {
+export function readRoadmapIndex(rootDir: string, { legacy = ROADMAP_LEGACY_READ }: { legacy?: boolean } = {}): { path: string; source: "canonical" | "legacy"; text: string } | null {
+  const exists = (relative: string) => {
     try {
       return fs.lstatSync(path.join(rootDir, relative)).isFile();
     } catch {
@@ -130,7 +158,7 @@ const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
  * @param {{marker: string, length: number} | null} open
  * @returns {{marker: string, length: number} | null}
  */
-export function fenceRun(line, open) {
+export function fenceRun(line: string, open: FenceRun | null): FenceRun | null {
   const run = FENCE_LINE.exec(line);
   if (run === null) {
     if (open === null && /^ {4,}/.test(line) && line.trimStart().startsWith("|")) return open;
@@ -153,7 +181,7 @@ export function fenceRun(line, open) {
  * @param {{marker: string, length: number} | null} open — the block open before this line
  * @returns {boolean}
  */
-export function isLiveTableRow(line, open) {
+export function isLiveTableRow(line: string, open: FenceRun | null): boolean {
   if (open !== null) return false;
   if (/^ {4,}/.test(line)) return false;
   return line.trimStart().startsWith("|");
@@ -169,11 +197,11 @@ export function isLiveTableRow(line, open) {
  * @param {string} heading
  * @returns {Array<{ text: string, index: number }> | null}
  */
-function sectionLines(text, heading) {
+function sectionLines(text: string, heading: string): SectionLine[] | null {
   if (typeof text !== "string") return null;
   const wanted = heading.trim().toLowerCase();
-  const out = [];
-  let fence = null;
+  const out: SectionLine[] = [];
+  let fence: FenceRun | null = null;
   let level = 0;
   const lines = text.split("\n");
   for (let index = 0; index < lines.length; index += 1) {
@@ -202,7 +230,7 @@ function sectionLines(text, heading) {
  * @param {string} heading
  * @returns {string | null}
  */
-export function roadmapSection(text, heading) {
+export function roadmapSection(text: string, heading: string): string | null {
   const section = sectionLines(text, heading);
   return section === null ? null : section.map((line) => line.text).join("\n");
 }
@@ -214,7 +242,7 @@ export function roadmapSection(text, heading) {
  * both published sides whether or not it carries a trailing pipe (issue #319,
  * F15).
  */
-export function tableCells(line) {
+export function tableCells(line: string): string[] {
   const cells = [];
   let current = "";
   for (let index = 0; index < line.length; index += 1) {
@@ -235,7 +263,7 @@ export function tableCells(line) {
   return body[body.length - 1] === "" ? body.slice(0, -1) : body;
 }
 
-const isSeparatorRow = (cells) => cells.length > 0 && cells.every((cell) => /^[-:\s]*$/.test(cell));
+const isSeparatorRow = (cells: string[]): boolean => cells.length > 0 && cells.every((cell) => /^[-:\s]*$/.test(cell));
 
 /**
  * Whether a document declares its tables by heading — the consolidated index,
@@ -245,7 +273,7 @@ const isSeparatorRow = (cells) => cells.length > 0 && cells.every((cell) => /^[-
  * @param {string} text
  * @returns {boolean}
  */
-function declaresTablesByHeading(text) {
+function declaresTablesByHeading(text: string): boolean {
   return roadmapSection(text, ROADMAP_FEATURES_HEADING) !== null || roadmapSection(text, ROADMAP_FIXES_HEADING) !== null;
 }
 
@@ -260,7 +288,7 @@ function declaresTablesByHeading(text) {
  * @param {"feature"|"fix"} kind
  * @returns {Array<{ cells: string[], line: number }>}
  */
-export function roadmapTableRowsWithLines(text, kind) {
+export function roadmapTableRowsWithLines(text: string, kind: "feature" | "fix"): RoadmapRowWithLine[] {
   if (typeof text !== "string") return [];
   const heading = kind === "fix" ? ROADMAP_FIXES_HEADING : ROADMAP_FEATURES_HEADING;
   const section = sectionLines(text, heading);
@@ -268,8 +296,8 @@ export function roadmapTableRowsWithLines(text, kind) {
   const body = emptyFixTable
     ? []
     : (section ?? text.split("\n").map((line, index) => ({ text: line, index })));
-  const rows = [];
-  let fence = null;
+  const rows: RoadmapRowWithLine[] = [];
+  let fence: FenceRun | null = null;
   for (const { text: line, index } of body) {
     if (isLiveTableRow(line, fence)) {
       const cells = tableCells(line);
@@ -308,7 +336,7 @@ export function roadmapTableRowsWithLines(text, kind) {
  * @param {"feature"|"fix"} kind
  * @returns {string[][]}
  */
-export function roadmapTableRows(text, kind) {
+export function roadmapTableRows(text: string, kind: "feature" | "fix"): string[][] {
   return roadmapTableRowsWithLines(text, kind).map((row) => row.cells);
 }
 
@@ -320,7 +348,7 @@ export function roadmapTableRows(text, kind) {
  * @param {string} rootDir
  * @param {{legacy?: boolean}} [options]
  */
-export function readFixIndexTable(rootDir, { legacy = ROADMAP_LEGACY_READ } = {}) {
+export function readFixIndexTable(rootDir: string, { legacy = ROADMAP_LEGACY_READ }: { legacy?: boolean } = {}): { path: string; text: string } | null {
   const index = readRoadmapIndex(rootDir, { legacy });
   if (index !== null) {
     const section = roadmapSection(index.text, ROADMAP_FIXES_HEADING);
@@ -336,6 +364,6 @@ export function readFixIndexTable(rootDir, { legacy = ROADMAP_LEGACY_READ } = {}
 }
 
 /** Whether a caller-supplied document path is the consolidated index. */
-export function isRoadmapDocument(documentPath) {
+export function isRoadmapDocument(documentPath: unknown): boolean {
   return typeof documentPath === "string" && (documentPath === ROADMAP_DOCUMENT || documentPath.endsWith(`/${ROADMAP_DOCUMENT}`));
 }

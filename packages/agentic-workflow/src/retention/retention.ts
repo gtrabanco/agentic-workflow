@@ -69,7 +69,7 @@ import { createConfigApi } from "../config/api.ts";
 import { parseProvenance, deriveFormat, headingsOf, stampDocument } from "../edit/Provenance.ts";
 import { splitSections } from "../runner/unit-doc-phases.ts";
 import type { Section } from "../runner/unit-doc-phases.ts";
-import { readRoadmapIndex, roadmapTableRows } from "../index-document.mjs";
+import { readRoadmapIndex, roadmapTableRows } from "../index-document.ts";
 
 /** The settle projection's answer: the settled text and what left, or a refusal. */
 export type SettleResult =

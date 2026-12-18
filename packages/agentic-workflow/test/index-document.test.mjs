@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/index-document.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/index-document.ts obligations=contract,failure-path
 
 /**
  * The location index is **one** document (`docs/ROADMAP.md`) behind **one**
@@ -38,7 +38,7 @@ import { fileURLToPath } from "node:url";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const CRATE_MODULE = "packages/agentic-workflow/src/index-document.mjs";
+const CRATE_MODULE = "packages/agentic-workflow/src/index-document.ts";
 const SCHEMA_MODULE = "packages/agentic-workflow-schema/src/paths.ts";
 
 /** The pre-move path, never spelled literally in this tree. */
@@ -288,7 +288,7 @@ test("O8: every live reader and writer goes through the published constant", () 
   ];
   for (const file of consumers) {
     const text = read(file);
-    assert.match(text, /index-document\.mjs/, `${file} imports the published constants`);
+    assert.match(text, /index-document\.ts/, `${file} imports the published constants`);
     assert.ok(!text.includes(CANONICAL), `${file} never spells the path itself`);
   }
 });

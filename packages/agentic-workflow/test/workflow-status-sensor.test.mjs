@@ -36,7 +36,7 @@ const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 /** The built schema runtime — the same loader the script must consume (A:8). */
 const { loadSchemaRuntime } = await import("../../../scripts/schema-runtime.mjs");
-import { ROADMAP_DOCUMENT } from "../src/index-document.mjs";
+import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 const { validateEnvelope, sha256HexSync } = await loadSchemaRuntime();
 
 // ---------------------------------------------------------------------------

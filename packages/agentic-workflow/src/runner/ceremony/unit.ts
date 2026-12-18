@@ -20,7 +20,7 @@ import {
   ROADMAP_FIXES_HEADING,
   readRoadmapIndex,
   roadmapSection,
-} from "../../index-document.mjs";
+} from "../../index-document.ts";
 import { crateEntryRest } from "../../crate-entry.ts";
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;

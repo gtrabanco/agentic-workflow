@@ -19,7 +19,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runProbe, inFlightDocs } from "../scripts/vocabulary-probe.mjs";
-import { ROADMAP_DOCUMENT } from "../packages/agentic-workflow/src/index-document.mjs";
+import { ROADMAP_DOCUMENT } from "../packages/agentic-workflow/src/index-document.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FIXTURE_ROOT = path.join(ROOT, "scripts", "fixtures", "vocabulary-probe", "tree");

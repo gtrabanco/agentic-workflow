@@ -20,7 +20,7 @@ import {
   ROADMAP_FIXES_HEADING,
   readRoadmapIndex,
   roadmapSection,
-} from "../index-document.mjs";
+} from "../index-document.ts";
 
 export interface Fence {
   char: string;

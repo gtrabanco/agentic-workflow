@@ -20,7 +20,7 @@
 
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { roadmapTableRows, roadmapTableRowsWithLines, ROADMAP_FIXES_HEADING } from "../index-document.mjs";
+import { roadmapTableRows, roadmapTableRowsWithLines, ROADMAP_FIXES_HEADING } from "../index-document.ts";
 import { writeShared, WriterError } from "../writer/driver.mjs";
 
 /** The receipt every roadmap writer answers. */

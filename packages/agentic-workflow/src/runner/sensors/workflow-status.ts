@@ -29,7 +29,7 @@ import {
   ROADMAP_FIXES_HEADING,
   resolveRoadmapSource,
   roadmapSection,
-} from "../../index-document.mjs";
+} from "../../index-document.ts";
 // The contract's *shape* — the stage artifact tables, the context sources and the
 // receipt grammar — is owned by one dependency-free module this sensor and the
 // verifier both import: the sensor used to hand-mirror the tables and re-implement

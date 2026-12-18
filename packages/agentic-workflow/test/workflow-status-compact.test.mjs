@@ -30,7 +30,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ROADMAP_DOCUMENT } from "../src/index-document.mjs";
+import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the sensor answers as its subcommand. */

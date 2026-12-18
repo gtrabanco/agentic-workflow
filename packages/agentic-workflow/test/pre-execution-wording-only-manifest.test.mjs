@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/index-document.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/index-document.ts obligations=contract,failure-path
 
 /**
  * Feature 31 F8 / D-31-11 — the wording-only exemption never certifies a
@@ -35,7 +35,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ROADMAP_DOCUMENT } from "../src/index-document.mjs";
+import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");

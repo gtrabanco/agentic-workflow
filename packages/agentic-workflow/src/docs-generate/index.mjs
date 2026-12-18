@@ -51,7 +51,7 @@ import {
   ROADMAP_DOCUMENT,
   roadmapTableRows,
   tableCells,
-} from "../index-document.mjs";
+} from "../index-document.ts";
 import { sectionBounds, sectionText } from "../runner/unit-doc-phases.ts";
 import { readProvenance } from "../edit/Provenance.ts";
 

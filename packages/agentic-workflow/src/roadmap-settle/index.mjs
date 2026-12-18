@@ -51,7 +51,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { checkIndexTable, checkUnitDoc, ROADMAP_CHECK_CODES } from "../edit/Roadmap.ts";
-import { ROADMAP_DOCUMENT, readFixIndexTable, readRoadmapIndex } from "../index-document.mjs";
+import { ROADMAP_DOCUMENT, readFixIndexTable, readRoadmapIndex } from "../index-document.ts";
 
 const USAGE = `usage: agentic-workflow roadmap-settle [--root <dir>] [--json]`;
 

@@ -49,7 +49,7 @@ import {
   roadmapSection,
   roadmapTableRows,
   resolveRoadmapSource,
-} from "../index-document.mjs";
+} from "../index-document.ts";
 
 /** One unit folder: a `docs/features|docs/fix` directory matching `NNN-slug`. */
 export interface UnitFolder {

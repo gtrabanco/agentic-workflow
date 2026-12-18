@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ROADMAP_DOCUMENT } from "../packages/agentic-workflow/src/index-document.mjs";
+import { ROADMAP_DOCUMENT } from "../packages/agentic-workflow/src/index-document.ts";
 import {
   decide,
   renderPrompt,

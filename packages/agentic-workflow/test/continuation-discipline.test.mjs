@@ -39,7 +39,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { loadSchemaRuntime } from "../../../scripts/schema-runtime.mjs";
-import { ROADMAP_DOCUMENT } from "../src/index-document.mjs";
+import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the sensor and the snapshot answer as its subcommands. */

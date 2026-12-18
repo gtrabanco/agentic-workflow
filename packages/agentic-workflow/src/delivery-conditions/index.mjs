@@ -30,7 +30,7 @@
  *   - a condition-shaped sentence that cites no issue is reported
  *     (`condition-uncarried`) as an advisory, never dropped and never a refusal;
  *   - the roadmap's `## Fixes` rows are a second corpus read through the table's
- *     own parser (`index-document.mjs`), never a fifth column;
+ *     own parser (`index-document.ts`), never a fifth column;
  *   - the output is a byte-stable block: no clock, no path, no hash, so two runs
  *     over one corpus print the same bytes. Diagnostics go to stderr.
  *
@@ -53,7 +53,7 @@ import {
   DELIVERY_CONDITION_VERDICTS,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { readRoadmapIndex, roadmapTableRows } from "../index-document.mjs";
+import { readRoadmapIndex, roadmapTableRows } from "../index-document.ts";
 import { createFeedback, parseFeedbackArgs } from "../feedback/index.mjs";
 
 // The module's own names for the four published sets: the schema package owns the
