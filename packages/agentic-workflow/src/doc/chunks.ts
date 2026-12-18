@@ -22,14 +22,43 @@
  * emitted unchanged (the existing behavior).
  */
 
-import { listSections } from "./section-locator.mjs";
+import { listSections } from "./section-locator.ts";
+import type { SectionDescriptor } from "./section-locator.ts";
+
+/** One frontmatter value: a scalar, a comma list, or a folded block. */
+export type FrontmatterValue = string | string[];
+
+/** The parsed frontmatter block: top-level `key: value` entries. */
+export type FrontmatterMeta = Record<string, FrontmatterValue>;
+
+/** One heading section, in document order. */
+export interface Chunk {
+  id: string;
+  path: string;
+  section: string | null;
+  lines: [number, number];
+  meta: FrontmatterMeta;
+  body: string;
+}
+
+/** The scan result: the chunks in document order and how many were truncated. */
+export interface ScanChunksResult {
+  chunks: Chunk[];
+  truncated: number;
+}
+
+/** One heading frame on the path stack while sections are scanned. */
+interface HeadingFrame {
+  level: number;
+  title: string;
+}
 
 /**
  * The D5 shared slug rule — half B's chunks and half A's `doc read`/`edit`/
  * `index` consume this one export, so the two halves cannot drift (issue #366,
  * 65's D5). Exported without behavior change for the retrieval path.
  */
-export function slugify(headingPath) {
+export function slugify(headingPath: string): string {
   return headingPath
     .toLowerCase()
     .replace(/\s*>\s*/g, "-")
@@ -43,7 +72,7 @@ export function slugify(headingPath) {
  *  the chunker never scans those lines and the section index never publishes a
  *  section from them, so a commented `# key:` inside frontmatter is not a heading
  *  anywhere (S15/A7). */
-export function leadingFrontmatterEnd(lines) {
+export function leadingFrontmatterEnd(lines: string[]): number {
   if (lines.length === 0 || lines[0].trim() !== "---") return 0;
   for (let i = 1; i < lines.length; i++) if (lines[i].trim() === "---") return i + 1;
   return 0;
@@ -52,7 +81,7 @@ export function leadingFrontmatterEnd(lines) {
 /** A section's own heading line, verbatim — the id source both halves share.
  *  The locator's `title` is rendered text (markup stripped), so it is the right
  *  value for a selector and the wrong one for an id (S11/B1). */
-export function rawHeadingTitle(markdown, section) {
+export function rawHeadingTitle(markdown: string, section: { start: number }): string {
   const lineEnd = markdown.indexOf("\n", section.start);
   const line = markdown.slice(section.start, lineEnd === -1 ? markdown.length : lineEnd);
   return line.replace(/^#{1,6}\s+/, "").trim();
@@ -64,7 +93,7 @@ export function rawHeadingTitle(markdown, section) {
  * pass one `usedIds` set per document so dedupe order is document order —
  * the identical scheme `scanChunks` has always emitted.
  */
-export function nextSectionId(usedIds, relativePath, headingPath) {
+export function nextSectionId(usedIds: Set<string>, relativePath: string, headingPath: string): string {
   const slug = slugify(headingPath);
   let id = `${relativePath}#${slug}`;
   let n = 2;
@@ -75,15 +104,15 @@ export function nextSectionId(usedIds, relativePath, headingPath) {
 
 /** Minimal frontmatter: top-level `key: value` scalars, comma lists, and `>`/`|` folded blocks.
  *  Exported for half A's structure index (issue #366): one parser, both halves. */
-export function parseFrontmatter(lines) {
-  const meta = {};
+export function parseFrontmatter(lines: string[]): FrontmatterMeta {
+  const meta: FrontmatterMeta = {};
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
     if (!m) continue;
     const key = m[1];
-    let value = m[2].trim();
+    let value: string | string[] = m[2].trim();
     if (value === ">" || value === "|" || value === ">-" || value === "|-") {
-      const block = [];
+      const block: string[] = [];
       while (i + 1 < lines.length && /^\s/.test(lines[i + 1])) {
         block.push(lines[i + 1].trim());
         i++;
@@ -109,7 +138,7 @@ export function parseFrontmatter(lines) {
  * all bodies are emitted unchanged (the existing behavior). `truncated`
  * counts the sections that were shortened to fit.
  */
-export function scanChunks(markdown, relativePath, maxChunkChars = 0) {
+export function scanChunks(markdown: string, relativePath: string, maxChunkChars = 0): ScanChunksResult {
   const content = String(markdown);
   const lines = content.split(/\r?\n/);
   // A file ending in a newline splits into one phantom trailing element; it is
@@ -118,7 +147,7 @@ export function scanChunks(markdown, relativePath, maxChunkChars = 0) {
 
   // Frontmatter block, only when it opens the file.
   const contentStart = leadingFrontmatterEnd(lines);
-  const meta = contentStart > 0 ? parseFrontmatter(lines.slice(1, contentStart - 1)) : {};
+  const meta: FrontmatterMeta = contentStart > 0 ? parseFrontmatter(lines.slice(1, contentStart - 1)) : {};
 
   // One heading scanner for both halves: the markdown tree the section locator
   // builds, never a second fence state machine. A quoted example, an inline code
@@ -126,12 +155,12 @@ export function scanChunks(markdown, relativePath, maxChunkChars = 0) {
   // frontmatter key are therefore classified once, for `doc read`/`edit`/`index`
   // and for retrieval alike (S15/A7).
   const headings = listSections(content)
-    .filter((section) => section.lines[0] >= contentStart + 1)
+    .filter((section: SectionDescriptor) => section.lines[0] >= contentStart + 1)
     .map((section) => ({ level: section.depth, title: rawHeadingTitle(content, section), line: section.lines[0] }));
 
-  const chunks = [];
-  const usedIds = new Set();
-  const nextId = (headingPath) => nextSectionId(usedIds, relativePath, headingPath);
+  const chunks: Chunk[] = [];
+  const usedIds = new Set<string>();
+  const nextId = (headingPath: string) => nextSectionId(usedIds, relativePath, headingPath);
   let truncated = 0;
 
   // Preamble chunk — only when its range is non-empty and body is non-blank
@@ -162,7 +191,7 @@ export function scanChunks(markdown, relativePath, maxChunkChars = 0) {
   }
 
   // Heading sections with their heading-path chain.
-  const stack = []; // {level, title}
+  const stack: HeadingFrame[] = []; // {level, title}
   for (let s = 0; s < headings.length; s++) {
     const heading = headings[s];
     while (stack.length > 0 && stack[stack.length - 1].level >= heading.level) stack.pop();

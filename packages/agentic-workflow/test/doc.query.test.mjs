@@ -18,12 +18,12 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync, execFileSync } from "node:child_process";
 
-import { parseDocArgs } from "../src/doc/grammar.mjs";
+import { parseDocArgs } from "../src/doc/grammar.ts";
 import { queryIndex, parseLogEntry } from "../src/doc/query.mjs";
 import { syncIndex, storeStats, ensureFresh } from "../src/doc/sync.mjs";
 import { storePath, storePresent } from "../src/doc/store.mjs";
 import { openDatabase } from "../src/doc/sqlite.mjs";
-import { validateEnvelope } from "../src/doc/envelope.mjs";
+import { validateEnvelope } from "../src/doc/envelope.ts";
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.mjs");
 

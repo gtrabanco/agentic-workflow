@@ -27,7 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { parseDocArgs } from "../src/doc/grammar.mjs";
+import { parseDocArgs } from "../src/doc/grammar.ts";
 import { queryIndex } from "../src/doc/query.mjs";
 import { syncIndex } from "../src/doc/sync.mjs";
 import { embedPendingChunks, encodeVector, decodeVector } from "../src/doc/embeddings.mjs";

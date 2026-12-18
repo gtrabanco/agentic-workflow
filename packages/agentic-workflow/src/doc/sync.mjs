@@ -36,7 +36,7 @@ import { openDatabase } from "./sqlite.mjs";
 import { storePath, storePresent, manifestExportPath } from "./store.mjs";
 import { loadConfig } from "./config.mjs";
 import { collectManifest, canonicalJson } from "./manifest.mjs";
-import { scanChunks } from "./chunks.mjs";
+import { scanChunks } from "./chunks.ts";
 import { heartbeatLease, LeaseLostError } from "./embeddings.mjs";
 
 const SCHEMA = `

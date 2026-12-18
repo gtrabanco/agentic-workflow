@@ -1,7 +1,7 @@
 /**
  * section CLI suite (issue #407) — the dual-surface half of the request (S5).
  *
- * The command is a thin driver over `src/doc/section-locator.mjs`: it must never
+ * The command is a thin driver over `src/doc/section-locator.ts`: it must never
  * re-derive a scanner, and its output contract is the crate's — a receipt block
  * on success, the transformed document on stdout when nothing is written, a
  * `SECTION REFUSAL — <code>` refusal (exit 2) when a selector resolves to
@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 
-import { locate, remove, replace } from "../src/doc/section-locator.mjs";
+import { locate, remove, replace } from "../src/doc/section-locator.ts";
 
 const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "sl407-cli-"));

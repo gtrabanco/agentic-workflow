@@ -147,7 +147,7 @@ test("the doc envelope's runtime close accepts exactly the published degradation
   // pin is what keeps the two one fact: every published value is accepted, a
   // value the schema does not publish is refused, and the two open families the
   // const documents stay open.
-  const { degradationIsKnown } = await import("../../agentic-workflow/src/doc/envelope.mjs");
+  const { degradationIsKnown } = await import("../../agentic-workflow/src/doc/envelope.ts");
   for (const value of DOC_DEGRADATIONS) {
     assert.equal(degradationIsKnown(value), true, `the runtime close refuses the published ${value}`);
   }
@@ -642,7 +642,7 @@ test("#643 audit seed 1 — the severity projection is a projection, not a secon
 });
 
 test("#643 audit seed 2 — a unit *type* set is never a section model", async () => {
-  const { UNIT_DOC_TYPES } = await import("../../agentic-workflow/src/doc/structure.mjs");
+  const { UNIT_DOC_TYPES } = await import("../../agentic-workflow/src/doc/structure.ts");
   const sections = new Set(Object.values(UNIT_DOC_SECTION_SHAPES).flat());
   for (const type of UNIT_DOC_TYPES) {
     assert.ok(!sections.has(type), `${type} is a unit type, not a document section`);

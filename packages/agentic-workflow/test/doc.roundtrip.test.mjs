@@ -25,7 +25,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, describe, it } from "node:test";
 
-import { listSections, replace } from "../src/doc/section-locator.mjs";
+import { listSections, replace } from "../src/doc/section-locator.ts";
 
 /** The explicit allowed-normalizations list: empty is the contract (D2). */
 export const ALLOWED_NORMALIZATIONS = Object.freeze([]);

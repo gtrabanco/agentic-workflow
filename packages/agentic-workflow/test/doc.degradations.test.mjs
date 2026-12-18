@@ -19,7 +19,7 @@ import { describe, it } from "node:test";
 import { ok, strictEqual, deepStrictEqual } from "node:assert";
 import { readFileSync } from "node:fs";
 
-import { degradationIsKnown, buildEnvelope } from "../src/doc/envelope.mjs";
+import { degradationIsKnown, buildEnvelope } from "../src/doc/envelope.ts";
 
 const SCHEMA_FILE = new URL("../../agentic-workflow-schema/src/doc-envelope.ts", import.meta.url);
 const SCHEMA_INDEX = new URL("../../agentic-workflow-schema/src/index.ts", import.meta.url);

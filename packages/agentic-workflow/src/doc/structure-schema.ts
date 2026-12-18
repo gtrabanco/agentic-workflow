@@ -2,30 +2,33 @@
  * TypeBox schemas for the derived structure index (issue #366, AC5).
  *
  * The index document is validated at the shape's boundary — the same policy
- * the retrieval envelope follows (`src/doc/envelope.mjs`): one owner per
+ * the retrieval envelope follows (`src/doc/envelope.ts`): one owner per
  * schema, lazily compiled, fail closed on an unknown value. An index that
  * does not validate is refused, never repaired silently.
  */
 
-let _Type = null;
-let _Compile = null;
+let _Type: typeof import("typebox").Type | null = null;
+let _Compile: typeof import("typebox/compile").Compile | null = null;
 
-async function ensureTypes() {
+async function ensureTypes(): Promise<{
+  Type: typeof import("typebox").Type;
+  Compile: typeof import("typebox/compile").Compile;
+}> {
   if (_Type === null) {
     const mod = await import("typebox");
     _Type = mod.Type;
     const compileMod = await import("typebox/compile");
     _Compile = compileMod.Compile;
   }
-  return { Type: _Type, Compile: _Compile };
+  return { Type: _Type!, Compile: _Compile! };
 }
 
 /** The index document's version literal. Bumping it is a new unit, not an edit. */
 export const DOC_INDEX_VERSION = 1;
 
-let _IndexSchema = null;
+let _IndexSchema: ReturnType<typeof import("typebox").Type.Object> | null = null;
 
-async function ensureIndexSchema() {
+async function ensureIndexSchema(): Promise<ReturnType<typeof import("typebox").Type.Object>> {
   if (_IndexSchema === null) {
     const { Type } = await ensureTypes();
     _IndexSchema = Type.Object({
@@ -64,15 +67,20 @@ async function ensureIndexSchema() {
       ),
     });
   }
-  return _IndexSchema;
+  return _IndexSchema!;
 }
 
 /** TypeBox validation of a full index document. Returns `{ok, errors[]}`. */
-export async function validateDocIndex(value) {
+export async function validateDocIndex(value: unknown): Promise<{ ok: boolean; errors: string[] }> {
   const schema = await ensureIndexSchema();
   const { Compile } = await ensureTypes();
   const compiled = Compile(schema);
   const ok = compiled.Check(value);
-  const errors = ok ? [] : [...compiled.Errors(value)].map((e) => `${e.path || "/"}: ${e.message}`);
+  const errors = ok
+    ? []
+    : [...compiled.Errors(value)].map((e) => {
+        const entry = e as { path?: string; message?: string };
+        return `${entry.path || "/"}: ${entry.message}`;
+      });
   return { ok, errors };
 }

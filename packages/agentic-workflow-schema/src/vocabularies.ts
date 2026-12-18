@@ -155,7 +155,7 @@ export type ProjectionOp = (typeof PROJECTION_OPS)[number];
 
 /** The selector forms a manifest rule may carry (`projection-selector-kind`).
  *  They are the shipped section locator's own forms
- *  (`packages/agentic-workflow/src/doc/section-locator.mjs`, issue #407), so a
+ *  (`packages/agentic-workflow/src/doc/section-locator.ts`, issue #407), so a
  *  rule is handed to the locator as data instead of being translated:
  *  `heading` (one root heading), `path` (a depth-aware heading path),
  *  `headingRegex`, and `line` (an exact line or a regex, optionally scoped with

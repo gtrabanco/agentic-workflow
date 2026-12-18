@@ -31,7 +31,7 @@
  * operator to read (`embeddings-request-rejected`).
  */
 
-import { buildEnvelope } from "./envelope.mjs";
+import { buildEnvelope } from "./envelope.ts";
 import { storePath } from "./store.mjs";
 import { syncIndex, rebuildIndex } from "./sync.mjs";
 import { queryIndex, statusIndex, storeValue } from "./query.mjs";

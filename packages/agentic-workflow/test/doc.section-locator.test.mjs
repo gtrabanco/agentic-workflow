@@ -35,7 +35,7 @@ import {
   remove,
   replace,
   splice,
-} from "../src/doc/section-locator.mjs";
+} from "../src/doc/section-locator.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const readRepo = (relative) => fs.readFileSync(path.join(REPO, relative), "utf8");

@@ -815,7 +815,7 @@ function runnerRunSpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
  * The crate's query envelope, as `doc --query … --json-only` prints it: the
  * frozen key order `{ok, command, results[], degradations[], store}` with result
  * rows `{path, section, lines, score, meta}` (owner: the crate's
- * `src/doc/envelope.mjs`). Declared here as the tool's `outputSchema` so a
+ * `src/doc/envelope.ts`). Declared here as the tool's `outputSchema` so a
  * programmatic consumer reads typed results — the crate stays the one producer
  * and this schema is the projection of what it prints, never a second contract.
  */

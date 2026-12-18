@@ -19,13 +19,13 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseDocArgs } from "../src/doc/grammar.mjs";
+import { parseDocArgs } from "../src/doc/grammar.ts";
 import {
   buildEnvelope,
   buildResultRow,
   validateEnvelope,
   degradationIsKnown,
-} from "../src/doc/envelope.mjs";
+} from "../src/doc/envelope.ts";
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.mjs");
 

@@ -49,8 +49,8 @@
     },
     "./doc/section-locator": {
       "types": "./src/doc/section-locator.d.mts",
-      "import": "./src/doc/section-locator.mjs",
-      "require": "./src/doc/section-locator.mjs"
+      "import": "./src/doc/section-locator.ts",
+      "require": "./src/doc/section-locator.ts"
     },
     "./extensions/contract": {
       "types": "./src/extensions/contract.d.mts",

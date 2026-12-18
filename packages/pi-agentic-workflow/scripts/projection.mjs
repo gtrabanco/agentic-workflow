@@ -11,7 +11,7 @@
 //   - Load and validate the manifest through @gtrabanco/agentic-workflow-schema
 //     (`validateProjectionManifestV1`, issue #406's grammar).
 //   - Resolve every rule's selector through the runner crate's section locator
-//     (`packages/agentic-workflow/src/doc/section-locator.mjs`, issue #407) —
+//     (`packages/agentic-workflow/src/doc/section-locator.ts`, issue #407) —
 //     never a hand-rolled heading scan.
 //   - Bind every removed range by sha256 over the exact UTF-8 bytes the rule
 //     removes; a digest that differs is a re-verify failure.

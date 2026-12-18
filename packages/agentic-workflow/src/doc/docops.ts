@@ -19,10 +19,22 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { listSections, SectionLocatorError } from "./section-locator.mjs";
-import { leadingFrontmatterEnd, nextSectionId, rawHeadingTitle } from "./chunks.mjs";
+import { listSections, SectionLocatorError } from "./section-locator.ts";
+import type { SectionDescriptor } from "./section-locator.ts";
+import { leadingFrontmatterEnd, nextSectionId, rawHeadingTitle } from "./chunks.ts";
 
 export { SectionLocatorError };
+
+/** A located section with its D5 id attached. */
+export interface SectionWithId extends SectionDescriptor {
+  id: string;
+}
+
+/** One frame on the heading path stack while ids are assigned. */
+interface IdStackFrame {
+  depth: number;
+  title: string;
+}
 
 /**
  * Attach the D5 id to every section of `markdown`, in document order, from the
@@ -30,15 +42,17 @@ export { SectionLocatorError };
  * over the same markdown tree); a leading frontmatter block contributes no
  * section. Returns the locator's section descriptors each carrying an `id`.
  */
-export function sectionsWithIds(markdown, relativePath) {
+export function sectionsWithIds(markdown: string, relativePath: string): SectionWithId[] {
   const source = String(markdown);
   // The first content line, 1-based: a commented `# key:` inside a leading
   // frontmatter block is frontmatter, never a section — the chunker hides the
   // same lines, so the two halves cannot disagree (S15/A7).
   const firstContentLine = leadingFrontmatterEnd(source.split(/\r?\n/)) + 1;
-  const sections = listSections(source).filter((section) => section.lines[0] >= firstContentLine);
-  const usedIds = new Set();
-  const stack = []; // {depth, title}
+  const sections: SectionWithId[] = listSections(source)
+    .filter((section) => section.lines[0] >= firstContentLine)
+    .map((section) => ({ ...section, id: "" }));
+  const usedIds = new Set<string>();
+  const stack: IdStackFrame[] = []; // {depth, title}
   for (const section of sections) {
     while (stack.length > 0 && stack[stack.length - 1].depth >= section.depth) stack.pop();
     stack.push({ depth: section.depth, title: rawHeadingTitle(source, section) });
@@ -55,7 +69,7 @@ export function sectionsWithIds(markdown, relativePath) {
  * matches (for example a title equal to another section's slug) stay
  * ambiguous. Zero or several matches raise the typed `SectionLocatorError`.
  */
-export function resolveSectionRef(markdown, relativePath, ref) {
+export function resolveSectionRef(markdown: string, relativePath: string, ref: unknown): SectionWithId {
   if (typeof ref !== "string" || ref.trim() === "") {
     throw new SectionLocatorError("BAD_SELECTOR", `doc: --section must be a non-empty id or title`, {
       matches: 0,
@@ -86,7 +100,7 @@ export function resolveSectionRef(markdown, relativePath, ref) {
 
 /** The D5-style relative path of `file` inside the workspace containing it:
  *  walk up to the nearest `.git`, and fall back to the file's own directory. */
-export function relativeDocPath(file) {
+export function relativeDocPath(file: string): string {
   const abs = path.resolve(file);
   let dir = path.dirname(abs);
   for (;;) {

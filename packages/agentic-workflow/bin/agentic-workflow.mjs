@@ -528,7 +528,7 @@ function appendSeam(body) {
 /** The half-A branch executor. Resolution and replacement reads happen
  *  before any write, so a refusal leaves the file byte-identical. */
 async function runDocOpPositional(g) {
-  const { relativeDocPath, resolveSectionRef } = await import("../src/doc/docops.mjs");
+  const { relativeDocPath, resolveSectionRef } = await import("../src/doc/docops.ts");
   const readSource = () => {
     if (g.file === "-") return readFileSync(0, "utf8");
     try {
@@ -611,7 +611,7 @@ async function runDocOpPositional(g) {
     return;
   }
   if (g.op === "index") {
-    const { runDocIndex } = await import("../src/doc/structure.mjs");
+    const { runDocIndex } = await import("../src/doc/structure.ts");
     await runDocIndex(g, { rootDir: process.cwd() });
     return;
   }
@@ -1301,9 +1301,9 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       // ── doc — retrieval + half-A entry point (unit 65 D2, issue #366) ────
       case "doc": {
         const { join } = await import("node:path");
-        const { parseDocArgs } = await import("../src/doc/grammar.mjs");
+        const { parseDocArgs } = await import("../src/doc/grammar.ts");
         const { runDocOp } = await import("../src/doc/retrieval.mjs");
-        const { SectionLocatorError } = await import("../src/doc/section-locator.mjs");
+        const { SectionLocatorError } = await import("../src/doc/section-locator.ts");
         let grammar;
         try {
           grammar = parseDocArgs(restArgs);
@@ -2410,7 +2410,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { readFileSync, writeFileSync, renameSync } = await import("node:fs");
         const { join, resolve, dirname } = await import("node:path");
         const { parseSectionArgs } = await import("../src/doc/section-grammar.mjs");
-        const { SectionLocatorError, locate: locateSection, remove: removeSection, replace: replaceSection } = await import("../src/doc/section-locator.mjs");
+        const { SectionLocatorError, locate: locateSection, remove: removeSection, replace: replaceSection } = await import("../src/doc/section-locator.ts");
         let args;
         try {
           args = parseSectionArgs(restArgs);

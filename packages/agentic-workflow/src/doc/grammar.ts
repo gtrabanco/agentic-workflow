@@ -13,7 +13,8 @@
  * selector that resolves to nothing or to several sections).
  */
 
-export const RETRIEVAL_FLAGS = {
+/** The retrieval flag table: CLI flag → operation name. */
+export const RETRIEVAL_FLAGS: Record<string, string> = {
   "--sync": "sync",
   "--query": "query",
   "--status": "status",
@@ -21,7 +22,7 @@ export const RETRIEVAL_FLAGS = {
 };
 
 /** The closed half-A operation set (issue #366). */
-export const DOC_OPS = Object.freeze(["read", "edit", "index"]);
+export const DOC_OPS: readonly string[] = Object.freeze(["read", "edit", "index"]);
 
 /**
  * The retention operations (issue #651). They share the `doc` verb and the
@@ -29,12 +30,56 @@ export const DOC_OPS = Object.freeze(["read", "edit", "index"]);
  * than overload half-A's closed flag set: `archive` reports or collapses a merged
  * unit's carrier, `restore` puts one back from the gitignored archive.
  */
-export const RETENTION_OPS = Object.freeze(["archive", "restore"]);
+export const RETENTION_OPS: readonly string[] = Object.freeze(["archive", "restore"]);
 
-function usageError(msg) {
+/** The usage error carries a `code` of `USAGE` so the CLI can answer exit 1. */
+interface UsageError extends Error {
+  code: string;
+}
+
+/** The retention branch's parse result (`doc archive|restore`). */
+export interface RetentionArgs {
+  branch: "retention";
+  op: string | undefined;
+  unit: string | null;
+  allEligible: boolean;
+  dryRun: boolean;
+  json: boolean;
+}
+
+/** The half-A positional branch's parse result (`doc read|edit|index`). */
+export interface DocopArgs {
+  branch: "docop";
+  op: string | undefined;
+  file: string | null;
+  section: string | null;
+  replacement: string | null;
+  set: string | null;
+  append: string | null;
+  out: string | null;
+  json: boolean;
+  dryRun: boolean;
+}
+
+/** The retrieval branch's parse result (`doc --sync|--query|--status|--rebuild`). */
+export interface RetrievalArgs {
+  op: string | null;
+  query: string | null;
+  jsonOnly: boolean;
+  quiet: boolean;
+  mode?: string;
+  since?: string | null;
+  until?: string | null;
+  file?: string | null;
+}
+
+/** What `parseDocArgs` answers, whichever branch the arguments selected. */
+export type DocArgs = RetentionArgs | DocopArgs | RetrievalArgs;
+
+function usageError(msg: string): UsageError {
   const e = new Error(
     `usage: agentic-workflow doc (--sync [--quiet] | --query <term> [--since <ISO>] [--until <ISO>] [--file <path>] [--mode keyword|hybrid] | --status | --rebuild) [--json-only] | doc (archive [--unit <id>] [--all-eligible] [--dry-run] | restore --unit <id>) [--json] — ${msg}`,
-  );
+  ) as UsageError;
   e.code = "USAGE";
   return e;
 }
@@ -47,8 +92,8 @@ function usageError(msg) {
  * `archive` is a usage error, never a whole-tree sweep: the irreversible half of
  * the feature is never the default. `restore` has exactly one form.
  */
-function parseRetentionArgs(argv) {
-  const out = {
+function parseRetentionArgs(argv: string[]): RetentionArgs {
+  const out: RetentionArgs = {
     branch: "retention",
     op: argv[0],
     unit: null,
@@ -56,7 +101,7 @@ function parseRetentionArgs(argv) {
     dryRun: false,
     json: false,
   };
-  const seen = new Set();
+  const seen = new Set<string>();
   let i = 1;
   while (i < argv.length) {
     const arg = argv[i];
@@ -113,8 +158,8 @@ function parseRetentionArgs(argv) {
  * grammar's own option set is closed, so `--out` on `read`/`edit` is refused
  * exactly as `--file` on `index` is.
  */
-function parseDocopArgs(argv) {
-  const out = {
+function parseDocopArgs(argv: string[]): DocopArgs {
+  const out: DocopArgs = {
     branch: "docop",
     op: argv[0],
     file: null,
@@ -126,10 +171,10 @@ function parseDocopArgs(argv) {
     json: false,
     dryRun: false,
   };
-  if (!DOC_OPS.includes(out.op)) {
+  if (!DOC_OPS.includes(out.op ?? "")) {
     throw usageError(`unknown doc op "${out.op ?? ""}" (expected ${DOC_OPS.join(" | ")})`);
   }
-  const VALUE_FLAGS = {
+  const VALUE_FLAGS: Record<string, "file" | "section" | "replacement" | "set" | "append" | "out"> = {
     "--file": "file",
     "--section": "section",
     "--replacement": "replacement",
@@ -137,7 +182,7 @@ function parseDocopArgs(argv) {
     "--append": "append",
     "--out": "out",
   };
-  const seen = new Set();
+  const seen = new Set<string>();
   let i = 1;
   while (i < argv.length) {
     const arg = argv[i];
@@ -188,10 +233,10 @@ function parseDocopArgs(argv) {
  * and returns `{op: …, query, jsonOnly, quiet, …}` as before.
  * Throws a usage error (exit 1 territory) on any malformed invocation.
  */
-export function parseDocArgs(argv) {
-  const out = { op: null, query: null, jsonOnly: false, quiet: false };
-  const filters = { since: null, until: null, file: null };
-  const FILTER_FLAGS = { "--since": "since", "--until": "until", "--file": "file" };
+export function parseDocArgs(argv: string[]): DocArgs {
+  const out: RetrievalArgs = { op: null, query: null, jsonOnly: false, quiet: false };
+  const filters: { since: string | null; until: string | null; file: string | null } = { since: null, until: null, file: null };
+  const FILTER_FLAGS: Record<string, "since" | "until" | "file"> = { "--since": "since", "--until": "until", "--file": "file" };
   const MODES = new Set(["keyword", "hybrid"]);
   let sawFilter = false;
   let sawMode = false;

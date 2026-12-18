@@ -15,7 +15,7 @@
 import { describe, it } from "node:test";
 import { strictEqual, deepStrictEqual, ok } from "node:assert";
 
-import { scanChunks } from "../src/doc/chunks.mjs";
+import { scanChunks } from "../src/doc/chunks.ts";
 
 /** Helper: extract the `chunks` array from the `{ chunks, truncated }` return value. */
 function chunksOnly(result) {

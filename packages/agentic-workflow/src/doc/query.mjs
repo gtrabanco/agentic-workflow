@@ -19,7 +19,7 @@ import { openDatabase } from "./sqlite.mjs";
 import { storePath, storePresent } from "./store.mjs";
 import { ensureFresh } from "./sync.mjs";
 import { storedEmbeddingModel, resolveEmbedConfig, embeddingStats, resolvePacing, storeStatsOn, resolveKeywordOnly, pacedProvider } from "./embeddings.mjs";
-import { buildEnvelope, buildResultRow } from "./envelope.mjs";
+import { buildEnvelope, buildResultRow } from "./envelope.ts";
 import { loadConfig } from "./config.mjs";
 
 const LOGS_PATH = "docs/LOGS.md";

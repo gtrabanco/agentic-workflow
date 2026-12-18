@@ -855,7 +855,7 @@ no projection runs here.
 `projection-manifest@1` is a rule list. A rule names an operation, the repo-relative
 source it reads, a selector, the command that enforces the removed prose, and a
 digest of the exact bytes it removes. The selector is the JSON object form of the
-shipped section locator's selector (`packages/agentic-workflow/src/doc/section-locator.mjs`,
+shipped section locator's selector (`packages/agentic-workflow/src/doc/section-locator.ts`,
 issue #407), so a rule is handed to the locator as data: `heading`, `path`
 (depth-aware), `headingRegex`, or `line` (a whole line, exact or regex, optionally
 scoped with `within` — the line-in-scope form). A `remove` rule may carry an

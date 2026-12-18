@@ -35,23 +35,23 @@
 // The bin/hook path that builds envelopes (buildEnvelope, buildResultRow)
 // never calls validateEnvelope, so the cold path stays typebox-free.
 
-let _Type = null;
-let _Compile = null;
+let _Type: typeof import("typebox").Type | null = null;
+let _Compile: typeof import("typebox/compile").Compile | null = null;
 
-async function ensureTypes() {
+async function ensureTypes(): Promise<{ Type: typeof import("typebox").Type; Compile: typeof import("typebox/compile").Compile }> {
   if (_Type === null) {
     const mod = await import("typebox");
     _Type = mod.Type;
     const compileMod = await import("typebox/compile");
     _Compile = compileMod.Compile;
   }
-  return { Type: _Type, Compile: _Compile };
+  return { Type: _Type!, Compile: _Compile! };
 }
 
-let _ResultRowSchema = null;
-let _EnvelopeSchema = null;
+let _ResultRowSchema: ReturnType<typeof import("typebox").Type.Object> | null = null;
+let _EnvelopeSchema: ReturnType<typeof import("typebox").Type.Object> | null = null;
 
-async function ensureSchemas() {
+async function ensureSchemas(): Promise<{ _ResultRowSchema: ReturnType<typeof import("typebox").Type.Object>; _EnvelopeSchema: ReturnType<typeof import("typebox").Type.Object> }> {
   if (_ResultRowSchema === null) {
     const { Type, Compile } = await ensureTypes();
     _ResultRowSchema = Type.Object({
@@ -69,10 +69,10 @@ async function ensureSchemas() {
       store: Type.Union([Type.Null(), Type.Record(Type.String(), Type.Unknown())]),
     });
   }
-  return { _ResultRowSchema, _EnvelopeSchema };
+  return { _ResultRowSchema: _ResultRowSchema!, _EnvelopeSchema: _EnvelopeSchema! };
 }
 
-export const DOC_COMMANDS = ["sync", "query", "status", "rebuild"];
+export const DOC_COMMANDS: string[] = ["sync", "query", "status", "rebuild"];
 
 const DEGRADATION_PATTERNS = [
   /^unavailable-sqlite-(node|bun)$/,
@@ -84,30 +84,69 @@ const DEGRADATION_PATTERNS = [
 ];
 
 /** True only for values in the closed degradation vocabulary (D3). */
-export function degradationIsKnown(degradation) {
+export function degradationIsKnown(degradation: string): boolean {
   return DEGRADATION_PATTERNS.some((re) => re.test(degradation));
 }
 
 
-let _compiled = null;
+let _compiled: ReturnType<typeof import("typebox/compile").Compile> | null = null;
 
-async function getCompiled() {
+async function getCompiled(): Promise<ReturnType<typeof import("typebox/compile").Compile>> {
   if (_compiled === null) {
-    const { _EnvelopeSchema: EnvelopeSchema } = await ensureSchemas();
+    await ensureSchemas();
     const { Compile } = await ensureTypes();
-    _compiled = Compile(EnvelopeSchema);
+    _compiled = Compile(_EnvelopeSchema!);
   }
-  return _compiled;
+  return _compiled!;
 }
 
 /** TypeBox validation of a full envelope. Returns `{ok, errors[]}`. */
-export async function validateEnvelope(value) {
+export async function validateEnvelope(value: unknown): Promise<{ ok: boolean; errors: string[] }> {
   const Compiled = await getCompiled();
   const ok = Compiled.Check(value);
   const errors = ok
     ? []
-    : [...Compiled.Errors(value)].map((e) => `${e.path || "/"}: ${e.message}`);
+    : [...Compiled.Errors(value)].map((e) => {
+        const entry = e as { path?: string; message?: string };
+        return `${entry.path || "/"}: ${entry.message}`;
+      });
   return { ok, errors };
+}
+
+/** One result row: path, section scope, 1-based line span, score and metadata. */
+export interface ResultRow {
+  path: string;
+  section: string | null;
+  lines: [number, number];
+  score: number;
+  meta: Record<string, unknown>;
+}
+
+/** The input to `buildEnvelope`: everything but the frozen key order. */
+export interface EnvelopeInput {
+  command: string;
+  results?: ResultRow[];
+  degradations?: string[];
+  store?: Record<string, unknown> | null;
+  ok?: boolean;
+}
+
+/** The canonical envelope, keys in the frozen order. */
+export interface DocEnvelope {
+  ok: boolean;
+  command: string;
+  results: ResultRow[];
+  degradations: string[];
+  store: Record<string, unknown> | null;
+}
+
+/** The input to `buildResultRow`: everything but the frozen key order. */
+export interface ResultRowInput {
+  path: string;
+  section?: string | null;
+  lines: [number, number] | number[];
+  score: number;
+  meta?: Record<string, unknown>;
 }
 
 /**
@@ -115,7 +154,7 @@ export async function validateEnvelope(value) {
  * literal in the frozen order. Unknown commands and unknown degradations
  * throw (fail closed, D3).
  */
-export function buildEnvelope({ command, results = [], degradations = [], store = null, ok = true }) {
+export function buildEnvelope({ command, results = [], degradations = [], store = null, ok = true }: EnvelopeInput): DocEnvelope {
   if (!DOC_COMMANDS.includes(command)) {
     throw new Error(`usage: unknown doc command "${command}" (expected one of ${DOC_COMMANDS.join("|")})`);
   }
@@ -128,6 +167,6 @@ export function buildEnvelope({ command, results = [], degradations = [], store 
 }
 
 /** Build one result row in the frozen key order. */
-export function buildResultRow({ path, section = null, lines, score, meta = {} }) {
+export function buildResultRow({ path, section = null, lines, score, meta = {} }: ResultRowInput): ResultRow {
   return { path, section, lines: [lines[0], lines[1]], score, meta };
 }
