@@ -6,7 +6,7 @@
  * carrier (read + write); a unit without one falls back to the legacy
  * `review-findings.md` side ledger (read-only — a legacy unit is never
  * rewritten). The grammars themselves have one owner —
- * `../findings-carrier.mjs` — and this module reads through it, so no cell is
+ * `../findings-carrier.ts` — and this module reads through it, so no cell is
  * ever mapped by position.
  *
  * **A write splices the table, never the section.** The carrier keeps
@@ -34,7 +34,7 @@ import {
 import {
   readCarrier, parseCarrierBody, spliceFindingsTable, grammarDefect,
   CURRENT_FINDINGS_GRAMMAR, LEDGER_FINDINGS_GRAMMAR,
-} from "../findings-carrier.mjs";
+} from "../findings-carrier.ts";
 import { FINDINGS_TABLE_SEVERITIES, FINDINGS_TABLE_IMPACTS, PRE_EXECUTION_FINDING_CLASSES } from "@gtrabanco/agentic-workflow-schema";
 
 /** Highest-first merge order across both carriers: the ladder, then the legacy

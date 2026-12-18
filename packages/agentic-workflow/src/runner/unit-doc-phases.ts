@@ -1,5 +1,5 @@
 /**
- * unit-doc-phases.mjs — parser for `P<n> —` bullets in a unit doc's `## Tasks`
+ * unit-doc-phases.ts — parser for `P<n> —` bullets in a unit doc's `## Tasks`
  * section.
  *
  * This module owns the shared grammar that both `phase-lint.mjs` (the linter)
@@ -21,6 +21,72 @@ import {
   readRoadmapIndex,
   roadmapSection,
 } from "../index-document.mjs";
+
+export interface Fence {
+  char: string;
+  length: number;
+}
+
+export interface Section {
+  heading: string;
+  raw: string;
+}
+
+export interface PhasesResult {
+  phases: Phase[];
+  orphans: string[];
+}
+
+export interface Phase {
+  number: number;
+  title: string;
+  tasks: string[];
+  taskScan: string[];
+  ticks: string[];
+  layer: string | null;
+  kind: string;
+  validator: string | null;
+  relevantFiles: string | null;
+  implements?: string | null;
+  plannedConsumer?: string | null;
+  duplicate: boolean;
+  body: string[];
+}
+
+export interface Requirement {
+  id: string;
+  title: string;
+  quote: string | null;
+  skip: string | null;
+}
+
+export interface SpecsResult {
+  requirements: Requirement[];
+  present: boolean;
+}
+
+export interface LogEntry {
+  kind: string;
+  number: number;
+  token: string;
+  body: string;
+}
+
+export interface LogResult {
+  lines: LogEntry[];
+  present: boolean;
+}
+
+export interface SectionBound {
+  start: number;
+  end: number;
+  line: number;
+}
+
+export interface InFlightDoc {
+  file: string;
+  lines: string[];
+}
 
 /** A fence the line opens, or null: three-or-more backticks/tildes. */
 export const FENCE_OPEN = /^(`{3,}|~{3,})/;
@@ -44,12 +110,12 @@ const REQUIREMENT_SKIP = /\(skip:\s*([^)]*)\)$/;
 /** Metadata line that attaches relevant-files to the preceding bullet. */
 const UNIT_DOC_RELEVANT_FILES = /^\s*[-*+]\s+Relevant files:\s*(.*)$/;
 
-export function openFence(trimmed) {
+export function openFence(trimmed: string): Fence | null {
   const match = FENCE_OPEN.exec(trimmed);
   return match ? { char: match[1][0], length: match[1].length } : null;
 }
 
-export function closesFence(trimmed, fence) {
+export function closesFence(trimmed: string, fence: Fence): boolean {
   const match = FENCE_CLOSE.exec(trimmed);
   return Boolean(match && match[1][0] === fence.char && match[1].length >= fence.length);
 }
@@ -70,11 +136,11 @@ const H2_HEADING = /^## /;
  * @param {string} text — the full unit doc text.
  * @returns {{ preamble: string, sections: { heading: string, raw: string }[] }}
  */
-export function splitSections(text) {
-  const sections = [];
+export function splitSections(text: string): { preamble: string; sections: Section[] } {
+  const sections: Section[] = [];
   let preambleEnd = text.length;
-  let fence = null;
-  let start = null;
+  let fence: Fence | null = null;
+  let start: number | null = null;
   let heading = "";
   let offset = 0;
   while (offset < text.length) {
@@ -108,10 +174,10 @@ export function splitSections(text) {
  * @returns {{ start: number, end: number } | null} offsets of the section body
  *   (after the heading line, before the next level-2 heading or EOF).
  */
-export function locateTasksSection(text) {
-  let fence = null;
+export function locateTasksSection(text: string): { start: number; end: number } | null {
+  let fence: Fence | null = null;
   let offset = 0;
-  let bodyStart = null;
+  let bodyStart: number | null = null;
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
     const lineStart = offset;
@@ -140,7 +206,7 @@ export function locateTasksSection(text) {
  * @param {string} text — the full unit doc text.
  * @returns {{ phases: Array<{number, title, tasks, taskScan, ticks, layer, kind, validator, relevantFiles, duplicate, body}>, orphans: Array<string> }}
  */
-export function parseUnitDocPhases(text) {
+export function parseUnitDocPhases(text: string): PhasesResult {
   // Locate `## Tasks` and its body bound with the same fence state machine the
   // body scan uses: a `## Tasks` example inside a fenced code block is quoted
   // text, never the real section (F-74-1: locating it with a bare regex let a
@@ -151,13 +217,13 @@ export function parseUnitDocPhases(text) {
   const { start, end } = section;
   const body = text.slice(start, end);
 
-  const phases = [];
-  const orphans = [];
-  const seen = new Set();
-  let current = null;
+  const phases: { number: number; lines: string[]; relevantFiles: string | null; duplicate: boolean; implements: string | null; plannedConsumer: string | null }[] = [];
+  const orphans: string[] = [];
+  const seen = new Set<number>();
+  let current: { number: number; lines: string[]; relevantFiles: string | null; duplicate: boolean; implements: string | null; plannedConsumer: string | null } | null = null;
   let mode = "prose";
   let closed = false;
-  let fence = null;
+  let fence: Fence | null = null;
   for (const line of body.split("\n")) {
     const trimmed = line.trim();
     // Fence inertness — the same contract the plan grammar keeps: a fenced
@@ -294,12 +360,12 @@ const LOG_LINE = /^[-*+]\s+\*\*([A-Z]+)(\d+)\*\*\s*[—-]\s*(.*)$/;
  *   `quote` is the requirement's first blockquote line, `null` when it has none
  *   (the defect the linter reports as `spec-quote-missing`).
  */
-export function parseSpecs(text) {
+export function parseSpecs(text: string): SpecsResult {
   const body = sectionText(text, "Specs");
   if (body === null) return { requirements: [], present: false };
-  const requirements = [];
-  let current = null;
-  let fence = null;
+  const requirements: Requirement[] = [];
+  let current: Requirement | null = null;
+  let fence: Fence | null = null;
   for (const line of body.split("\n")) {
     const trimmed = line.trim();
     if (fence) {
@@ -343,11 +409,11 @@ export function parseSpecs(text) {
  * @param {string} text — the full unit doc text.
  * @returns {{ lines: Array<{ kind, number, token, body }>, present: boolean }}
  */
-export function parseLog(text) {
+export function parseLog(text: string): LogResult {
   const body = sectionText(text, "Log");
   if (body === null) return { lines: [], present: false };
-  const lines = [];
-  let fence = null;
+  const lines: LogEntry[] = [];
+  let fence: Fence | null = null;
   for (const line of body.split("\n")) {
     const trimmed = line.trim();
     if (fence) {
@@ -366,17 +432,17 @@ export function parseLog(text) {
 }
 
 /** The `P<n>` phases a `## Log` records, in order — a `P<n>` progress line is the receipt. */
-export function loggedPhases(text) {
+export function loggedPhases(text: string): number[] {
   const { lines, present } = parseLog(text);
   if (!present) return [];
   return lines.filter((line) => line.kind === "P").map((line) => line.number);
 }
 
 /** The raw body of one level-2 section, fence-aware; `null` when absent. */
-export function sectionText(text, name) {
-  let fence = null;
+export function sectionText(text: string, name: string): string | null {
+  let fence: Fence | null = null;
   let offset = 0;
-  let start = null;
+  let start: number | null = null;
   const heading = new RegExp(`^## ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]*$`);
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
@@ -413,18 +479,18 @@ export function sectionText(text, name) {
  * is the heading's own offset, `end` the next heading of equal-or-higher level
  * (or EOF) and `line` the 1-based heading line.
  */
-export function headingBoundsAll(text, title) {
+export function headingBoundsAll(text: string, title: string): SectionBound[] {
   const escaped = title.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const heading = new RegExp(`^(#{2,6})[ \\t]+${escaped}[ \\t]*$`);
   const lines = text.split("\n");
-  const offsets = [];
+  const offsets: number[] = [];
   let offset = 0;
   for (const line of lines) {
     offsets.push(offset);
     offset += line.length + 1;
   }
-  const bounds = [];
-  let fence = null;
+  const bounds: SectionBound[] = [];
+  let fence: Fence | null = null;
   for (let index = 0; index < lines.length; index += 1) {
     const trimmed = lines[index].trim();
     if (fence) {
@@ -440,7 +506,7 @@ export function headingBoundsAll(text, title) {
     if (!match) continue;
     const level = match[1].length;
     let end = text.length;
-    let inner = null;
+    let inner: Fence | null = null;
     for (let next = index + 1; next < lines.length; next += 1) {
       const candidate = lines[next].trim();
       if (inner) {
@@ -468,9 +534,9 @@ export function headingBoundsAll(text, title) {
  * like `## Status` inside a code block does not truncate the section. The
  * old fence-unaware copy (`/^## /m`) is the defect class #308 F28.
  */
-export function sectionBounds(text, name) {
-  let fence = null;
-  let start = null;
+export function sectionBounds(text: string, name: string): [number, number] | null {
+  let fence: Fence | null = null;
+  let start: number | null = null;
   const heading = new RegExp(
     `^## ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \t]*$`,
   );
@@ -512,7 +578,7 @@ const FIX_ROW = /^\|\s*\[#(\d+)\]\([^)]*\)\s*\|\s*([a-z0-9-]+)\s*\|\s*`?([a-z-]+
 /** The dated progress entry that makes a plan a unit in flight. */
 const IN_FLIGHT_PROGRESS = /\d{4}-\d{2}-\d{2} \d{2}:\d{2} — /;
 
-function readLinesUnder(root, relative) {
+function readLinesUnder(root: string, relative: string): string[] | null {
   try {
     return fs.readFileSync(path.join(root, relative), "utf8").split(/\r?\n/);
   } catch {
@@ -527,8 +593,8 @@ function readLinesUnder(root, relative) {
  * live. The one owner of this rule (cycle-2 review F20): both gates consume
  * it, so the corpus they examine cannot drift apart in silence.
  */
-export function inFlightUnitDocs(root) {
-  const out = [];
+export function inFlightUnitDocs(root: string): InFlightDoc[] {
+  const out: string[] = [];
   // One index (issue #319): the features and the fixes are two tables of the
   // same document, so each row grammar is fed its own table and never the whole
   // file — a feature row numbered N is not a fix row for issue N.
@@ -566,7 +632,7 @@ export function inFlightUnitDocs(root) {
   }
   // In flight = the Progress log carries a dated entry (the same rule both
   // consumers stated before it was unified here).
-  const docs = [];
+  const docs: InFlightDoc[] = [];
   for (const file of out) {
     const lines = readLinesUnder(root, file);
     if (lines !== null && IN_FLIGHT_PROGRESS.test(lines.join("\n"))) docs.push({ file, lines });

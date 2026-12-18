@@ -230,7 +230,7 @@ function extractLogLines(text) {
 
 /** A fenced block is a quote's home, never an entry's: its delimiters and
  *  content are dropped before the entry read, the rule the repository's other
- *  log readers apply (`unit-doc-phases.mjs#parseLog`, the dimension-regression
+ *  log readers apply (`unit-doc-phases.ts#parseLog`, the dimension-regression
  *  reader). An unclosed fence ends the readable text — its tail is quote
  *  content by declaration, so no entry opens inside it. */
 function unfenced(lines) {

@@ -25,7 +25,7 @@
 
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { parseUnitDocPhases, locateTasksSection } from "../runner/unit-doc-phases.mjs";
+import { parseUnitDocPhases, locateTasksSection } from "../runner/unit-doc-phases.ts";
 import { helpPointer } from "../runner/help.mjs";
 
 const usage = `usage: agentic-workflow relevant-files <unit-doc> [--phase P<k>|all] | [--changed <path,path…> | --base <ref>]`;

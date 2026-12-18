@@ -41,7 +41,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { schemaRuntimePath } from "./schema-runtime.mjs";
-import { sectionBounds, openFence, closesFence, inFlightUnitDocs } from "../packages/agentic-workflow/src/runner/unit-doc-phases.mjs";
+import { sectionBounds, openFence, closesFence, inFlightUnitDocs } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -62,7 +62,7 @@ const DISCARDED = /^discarded (\d{4}-\d{2}-\d{2})$/;
 /**
  * The rows of one section that sit outside a fenced block, line numbers kept.
  * Fence tracking belongs to the shared reader (`openFence` / `closesFence` in
- * `unit-doc-phases.mjs`): the probe carried three private copies of the walk,
+ * `unit-doc-phases.ts`): the probe carried three private copies of the walk,
  * one of them dead, which is the F37/F38/F39 class this unit pins out (review
  * F4/F6). A fenced quote is the fold's own evidence, never a violation.
  */
@@ -157,7 +157,7 @@ function documentViolations(doc) {
 
 /** The unit docs the roadmap and the fix index still call in flight, as
  *  `{ file, lines }` pairs read once (review F5). The rule itself belongs to
- *  the shared reader — `inFlightUnitDocs` in the crate's `unit-doc-phases.mjs` is
+ *  the shared reader — `inFlightUnitDocs` in the crate's `unit-doc-phases.ts` is
  *  the one owner (cycle-2 review F20: two gates kept byte-similar copies here
  *  and could silently disagree about which docs are live). This stays
  *  exported so the suite can assert the corpus rule itself, not only the

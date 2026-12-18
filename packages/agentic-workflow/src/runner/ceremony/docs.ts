@@ -8,7 +8,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { sectionText } from "../unit-doc-phases.mjs";
+import { sectionText } from "../unit-doc-phases.ts";
 import {
   git, out, block, fail, parseFlags, resolveUnit, parseTasks,
   parseLog,
@@ -23,7 +23,7 @@ interface CheckResult { valid?: boolean; invalid?: InvalidRow[]; mismatched?: Ar
 
 /** Lines of the unit doc's `## Tasks` section with their 1-based line numbers.
  *  The section boundary comes from the shared fence-aware reader
- *  (src/runner/unit-doc-phases.mjs — the structural-sibling pin A owns this rule). */
+ *  (src/runner/unit-doc-phases.ts — the structural-sibling pin A owns this rule). */
 function taskLines(specPath: string, displayPath: string): Array<{ line: number; text: string }> {
   const md = fs.readFileSync(specPath, "utf8");
   const body = sectionText(md, "Tasks") as string | null;

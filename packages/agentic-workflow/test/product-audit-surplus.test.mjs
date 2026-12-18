@@ -35,7 +35,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { sectionText } from "../src/runner/unit-doc-phases.mjs";
+import { sectionText } from "../src/runner/unit-doc-phases.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");

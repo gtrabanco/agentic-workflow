@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * risk-tiers.mjs — the computed risk-tier classifier (issue #360, direction #307).
+ * risk-tiers.ts — the computed risk-tier classifier (issue #360, direction #307).
  *
  * Ceremony is proportional to **risk**, and risk is decided by this module, never
  * by the model: `classifyTier()` takes the changed paths and their contents and
@@ -25,24 +25,68 @@ import {
   RISK_TIER_SIGNAL_KINDS,
   RISK_TIER_REASONS,
 } from "@gtrabanco/agentic-workflow-schema";
-import { destructiveOf, CAPABILITY_CONTRACT_ID } from "./capabilities.mjs";
+import { destructiveOf, CAPABILITY_CONTRACT_ID } from "./capabilities.ts";
 
 export { CAPABILITY_CONTRACT_ID };
 
 export { RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS, RISK_TIER_REASONS };
+
+export type { RiskTier, RiskTierSignal, RiskTierReason } from "@gtrabanco/agentic-workflow-schema";
+
+/** The verdict shape `classifyTier` answers. */
+export interface TaskSize {
+  understood: boolean;
+  contained_risk: "contained" | "named";
+  resumable_from_diff: boolean;
+  ceremony: string;
+  verification: string;
+}
+
+export interface TierSignal {
+  path: string;
+  signal: string;
+}
+
+export interface TierVerdict {
+  tier: string;
+  reason: string;
+  reason_kind: string;
+  task_size: TaskSize;
+  signals: TierSignal[];
+  paths: { changed: string[]; escalating: string[]; inert?: string[] };
+}
+
+export interface ClassifyOptions {
+  force?: string[];
+  renamed?: { from: string; to: string }[];
+  resolve?: (rel: string) => string | null;
+}
+
+export interface SizeTier {
+  size_tier: string;
+  changed_paths: number;
+}
+
+/** One classified path. */
+interface PathKind {
+  path: string;
+  effect: "prose" | "comment-only" | "executable";
+  signal: string | null;
+  evidence?: string | null;
+}
 
 /** The contract id of the verdict shape the CLI emits and `risk-tiers.md`
  *  documents (`risk-tier-verdict@1`). */
 export const RISK_TIERS_CONTRACT_ID = "risk-tier-verdict@1";
 
 /** Extensions whose bytes a runtime can execute or interpret. */
-const EXECUTABLE_EXTENSIONS = new Set([
+const EXECUTABLE_EXTENSIONS: ReadonlySet<string> = new Set([
   "js", "mjs", "cjs", "ts", "tsx", "jsx", "mts", "cts", "json", "yml", "yaml",
   "sh", "bash", "zsh", "py", "rb", "rs", "go", "java", "sql", "toml",
 ]);
 
 /** Extensions that carry no executable effect whatever their bytes say. */
-const PROSE_EXTENSIONS = new Set([
+const PROSE_EXTENSIONS: ReadonlySet<string> = new Set([
   "md", "mdx", "markdown", "txt", "rst", "adoc",
   "png", "jpg", "jpeg", "gif", "svg", "webp", "avif", "ico", "pdf",
 ]);
@@ -53,7 +97,7 @@ const PROSE_EXTENSIONS = new Set([
  * the signal is a repo fact and not a guess: the signal is the whole reason the
  * verdict is `high`, and an unnamed `high` is the defect this table prevents.
  */
-const HIGH_RISK_PATHS = Object.freeze([
+const HIGH_RISK_PATHS: readonly { signal: string; pattern: RegExp }[] = Object.freeze([
   { signal: "auth", pattern: /(^|\/)(auth|authori[sz]ations?|secrets?|credentials?|tokens?|keys?)(\.|\/|-|_|$)/i },
   { signal: "security", pattern: /(^|\/)(security|path-policy|path-guard|sandbox|permissions?)(\.|\/|-|_|$)/i },
   { signal: "ci", pattern: /^\.github\/(workflows|actions)\//i },
@@ -62,7 +106,7 @@ const HIGH_RISK_PATHS = Object.freeze([
 
 /**
  * The `destructive` signal — **capability, not spelling** (issue #384, unit
- * `360c`). What a change can do is decided by `capabilities.mjs`, which
+ * `360c`). What a change can do is decided by `capabilities.ts`, which
  * resolves a file's imports and its effects per language family and follows a
  * relative import into the declaring module. This module carries no operation
  * name: the removal spellings live in the analyser's capability catalogue, so a
@@ -81,14 +125,14 @@ const CELL_RE = /\\\|/g;
  * treated as executable content (fail closed: an unreadable class is never
  * assumed inert).
  */
-function extensionOf(file) {
+function extensionOf(file: string): string {
   const base = file.split("/").pop() ?? "";
   const dot = base.lastIndexOf(".");
   return dot <= 0 ? "" : base.slice(dot + 1).toLowerCase();
 }
 
 /** The changed lines of a file, or the whole text when the caller has no diff. */
-function changedLinesOf(text) {
+function changedLinesOf(text: string): string[] {
   return String(text).split("\n");
 }
 
@@ -97,7 +141,7 @@ function changedLinesOf(text) {
  * block-comment interior — the "comment-only edit in an executable file" case,
  * which has no executable effect.
  */
-function isCommentOnly(text) {
+function isCommentOnly(text: string): boolean {
   let sawContent = false;
   let inBlock = false;
   for (const raw of changedLinesOf(text)) {
@@ -129,7 +173,7 @@ function isCommentOnly(text) {
  *   handed to the capability analyser so a relative import can be followed; a
  *   caller without one analyses the change set's own files only.
  */
-function namedSignalFor(file, text, options = {}) {
+function namedSignalFor(file: string, text: string, options: ClassifyOptions = {}): { signal: string; evidence: string | null } | null {
   for (const { signal, pattern } of HIGH_RISK_PATHS) {
     if (pattern.test(file)) return { signal, evidence: null };
   }
@@ -150,7 +194,7 @@ function namedSignalFor(file, text, options = {}) {
  * One changed file → `{ path, effect, signal }` where `effect` is
  * `prose | comment-only | executable`.
  */
-function classifyPath(file, text, options = {}) {
+function classifyPath(file: string, text: string, options: ClassifyOptions = {}): PathKind {
   const extension = extensionOf(file);
   const content = String(text ?? "");
   const body = content.replace(CELL_RE, "|");
@@ -171,7 +215,7 @@ function classifyPath(file, text, options = {}) {
  * The Task Size a tier owes. Three signals (issue #360 S2) plus the two the
  * ceremony needs to be executable: the ceremony class and its verification.
  */
-export function taskSizeOf(tier) {
+export function taskSizeOf(tier: string): TaskSize {
   if (!RISK_TIER_KINDS.includes(tier)) {
     throw new Error(`unknown risk tier: ${String(tier)} (published: ${RISK_TIER_KINDS.join(", ")})`);
   }
@@ -213,7 +257,7 @@ export function taskSizeOf(tier) {
  * executable effect), `small` (few paths, all inert or trivially executable) or
  * `large` (enough paths that the diff-size guard is the next thing to trip).
  */
-export const SIZE_TIER_THRESHOLDS = Object.freeze({ small_max_paths: 8 });
+export const SIZE_TIER_THRESHOLDS: Readonly<{ small_max_paths: number }> = Object.freeze({ small_max_paths: 8 });
 
 /**
  * The size tier of a verdict. Takes either the classifier's own object
@@ -221,14 +265,17 @@ export const SIZE_TIER_THRESHOLDS = Object.freeze({ small_max_paths: 8 });
  * sensor re-derives the size from the risk verdict it already holds instead of
  * keeping a second copy of the rules.
  */
-export function sizeTierOf(verdict, thresholds = SIZE_TIER_THRESHOLDS) {
+export function sizeTierOf(
+  verdict: { paths?: { changed?: string[] }; paths_changed?: number; tier?: string } | null | undefined,
+  thresholds: Readonly<{ small_max_paths: number }> = SIZE_TIER_THRESHOLDS,
+): SizeTier {
   const count = Array.isArray(verdict?.paths?.changed)
     ? verdict.paths.changed.length
     : typeof verdict?.paths_changed === "number" ? verdict.paths_changed : null;
   if (count === null) {
     throw new Error("sizeTierOf needs a classifier verdict carrying paths.changed or paths_changed");
   }
-  if (verdict.tier === "passive") return { size_tier: "prose", changed_paths: count };
+  if (verdict?.tier === "passive") return { size_tier: "prose", changed_paths: count };
   return { size_tier: count <= thresholds.small_max_paths ? "small" : "large", changed_paths: count };
 }
 
@@ -244,8 +291,8 @@ export function sizeTierOf(verdict, thresholds = SIZE_TIER_THRESHOLDS) {
  * @returns {{ tier: string, reason: string, reason_kind: string, task_size: object,
  *             signals: {path: string, signal: string}[], paths: object }}
  */
-export function classifyTier(files, options = {}) {
-  const entries = files instanceof Map ? [...files.entries()] : Object.entries(files ?? {});
+export function classifyTier(files: Map<string, string> | Record<string, string> | null | undefined, options: ClassifyOptions = {}): TierVerdict {
+  const entries: [string, string][] = files instanceof Map ? [...files.entries()] : Object.entries(files ?? {});
   const forced = Array.isArray(options.force) ? options.force : [];
   const changed = [...new Set([...entries.map(([file]) => file), ...forced])].sort();
 
@@ -268,11 +315,11 @@ export function classifyTier(files, options = {}) {
   const inert = kinds.filter((k) => k.effect !== "executable");
 
   if (named.length > 0) {
-    const signals = [];
-    const described = [];
+    const signals: TierSignal[] = [];
+    const described: string[] = [];
     for (const kind of named) {
       if (signals.some((s) => s.signal === kind.signal)) continue;
-      signals.push({ path: kind.path, signal: kind.signal });
+      signals.push({ path: kind.path, signal: kind.signal! });
       const evidence = kind.evidence === null || kind.evidence === undefined ? "" : ` · ${kind.evidence}`;
       described.push(`${kind.signal} (${kind.path}${evidence})`);
     }

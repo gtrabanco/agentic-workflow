@@ -52,7 +52,7 @@ import {
 
 import { main as runGateReceipt } from "../gate-receipt/index.mjs";
 import { readDriver } from "../materialize/materialize.mjs";
-import { sectionText } from "../runner/unit-doc-phases.mjs";
+import { sectionText } from "../runner/unit-doc-phases.ts";
 
 const UNIT_HOMES = Object.freeze(["docs/features", "docs/fix"]);
 const GATE_COMMAND_ID_PREFIX = "gate:";

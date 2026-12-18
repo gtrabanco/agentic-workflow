@@ -14,7 +14,7 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, appendSectionLine } from "../lib.ts";
-import { sectionText } from "../unit-doc-phases.mjs";
+import { sectionText } from "../unit-doc-phases.ts";
 
 /** The shape a document records evidence in. */
 function shapeOf(text: string): "log" | "table" {

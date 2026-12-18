@@ -40,7 +40,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { headingBoundsAll } from "../packages/agentic-workflow/src/runner/unit-doc-phases.mjs";
+import { headingBoundsAll } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MARKER = "inviolable-rules@1";

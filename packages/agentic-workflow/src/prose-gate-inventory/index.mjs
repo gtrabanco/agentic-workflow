@@ -41,7 +41,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { closesFence, headingBoundsAll, openFence } from "../runner/unit-doc-phases.mjs";
+import { closesFence, headingBoundsAll, openFence } from "../runner/unit-doc-phases.ts";
 
 let ROOT = process.cwd();
 

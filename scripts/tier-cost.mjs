@@ -33,7 +33,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { recordedTier } from "../packages/agentic-workflow/src/runner/ceremony/tier.ts";
-import { RISK_TIER_KINDS, sizeTierOf } from "../packages/agentic-workflow/src/runner/risk-tiers.mjs";
+import { RISK_TIER_KINDS, sizeTierOf } from "../packages/agentic-workflow/src/runner/risk-tiers.ts";
 
 // The grammar and its two appends moved to the crate (issue #624) so the
 // universal CLI writes the same rows the Pi sink does; this script keeps its

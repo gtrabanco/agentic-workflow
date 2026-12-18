@@ -49,7 +49,7 @@ import path from "node:path";
 import process from "node:process";
 
 
-import { closesFence, openFence } from "../runner/unit-doc-phases.mjs";
+import { closesFence, openFence } from "../runner/unit-doc-phases.ts";
 import { PHASE_DESTINATION, buildCorpus, digestOf, phaseOfAxis } from "../findings-corpus/index.mjs";
 
 export const JOURNAL_CORPUS_CONTRACT = "journal-corpus@1";

@@ -42,8 +42,8 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { sectionBounds } from "../runner/unit-doc-phases.mjs";
-import { CURRENT_FINDINGS_GRAMMAR, LEDGER_FINDINGS_GRAMMAR, grammarDefect, grammarOf, rowCells } from "../runner/findings-carrier.mjs";
+import { sectionBounds } from "../runner/unit-doc-phases.ts";
+import { CURRENT_FINDINGS_GRAMMAR, LEDGER_FINDINGS_GRAMMAR, grammarDefect, grammarOf, rowCells } from "../runner/findings-carrier.ts";
 import { readProvenance } from "../edit/Provenance.mjs";
 
 export const CORPUS_CONTRACT = "findings-corpus@1";

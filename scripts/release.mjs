@@ -88,7 +88,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.mjs";
-import { splitSections } from "../packages/agentic-workflow/src/runner/unit-doc-phases.mjs";
+import { splitSections } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
 import { parseChangeset } from "./lint-changeset.mjs";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

@@ -1532,6 +1532,6 @@ test("#308 the closed log-kind vocabulary is published by the block, never resta
   assert.deepEqual(kinds, ["L", "E", "G", "F", "D", "P", "R", "V"], `the log kind vocabulary is closed: ${kinds.join(", ")}`);
   // The linter and the corpus suite read the same list; a second copy in code
   // would let one drift from the other (the #305 defect class).
-  const order = read("packages/agentic-workflow/src/runner/unit-doc-phases.mjs");
+  const order = read("packages/agentic-workflow/src/runner/unit-doc-phases.ts");
   assert.match(order, /LOG_KINDS|logKinds/, "the log grammar is read from one owner, named in code");
 });

@@ -34,7 +34,7 @@ import {
   parseRecords,
   resolvePathPolicy,
 } from "./path-policy.mjs";
-import { parseUnitDocPhases } from "./runner/unit-doc-phases.mjs";
+import { parseUnitDocPhases } from "./runner/unit-doc-phases.ts";
 
 /**
  * The verdicts a fold discloses instead of freezing on: `malformed-declaration`

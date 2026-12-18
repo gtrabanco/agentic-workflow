@@ -40,7 +40,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { sectionBounds } from "../runner/unit-doc-phases.mjs";
+import { sectionBounds } from "../runner/unit-doc-phases.ts";
 
 let SCRIPT_ROOT = process.cwd();
 

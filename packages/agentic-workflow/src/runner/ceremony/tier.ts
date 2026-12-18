@@ -9,7 +9,7 @@
  *                                           the measured acceptance (S9)
  *
  * `classify` reads repo evidence only — the changed paths, their contents and,
- * for `--base`, `git diff` — and delegates the verdict to `../risk-tiers.mjs`
+ * for `--base`, `git diff` — and delegates the verdict to `../risk-tiers.ts`
  * so the rule has one home. A model-supplied tier is not an input anywhere here:
  * an unknown flag is a usage error, and the vocabulary is not accepted as a
  * parameter.
@@ -21,7 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { out, fail, onlyFlags, parseFlags, gitOrFail, resolveUnit, readRepoFile, type Flags } from "../lib.ts";
-import { classifyTier, RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS, RISK_TIERS_CONTRACT_ID } from "../risk-tiers.mjs";
+import { classifyTier, RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS, RISK_TIERS_CONTRACT_ID } from "../risk-tiers.ts";
 import { isMachineLedgerExempt } from "../../machine-ledger/index.mjs";
 
 export { RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS };

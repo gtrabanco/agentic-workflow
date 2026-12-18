@@ -61,7 +61,7 @@ import {
   headingBoundsAll,
   openFence,
   parseUnitDocPhases,
-} from "../runner/unit-doc-phases.mjs";
+} from "../runner/unit-doc-phases.ts";
 // The lane vocabulary is the project's, not this repository's (issue #716): one
 // module owns the rule that turns a path into a lane key, and every reader here
 // goes through it — the declared side, the branch-diff side and the emitter.

@@ -23,15 +23,15 @@ const here = (rel) => fileURLToPath(new URL(rel, import.meta.url));
 const src = (rel) => here(`../src/runner/${rel}`);
 
 test("the support closure loads from inside the published tree", async () => {
-  const phases = await import(src("unit-doc-phases.mjs"));
+  const phases = await import(src("unit-doc-phases.ts"));
   assert.equal(typeof phases.parseUnitDocPhases, "function", "unit-doc-phases parses a unit doc");
   assert.equal(typeof phases.sectionBounds, "function", "unit-doc-phases locates a section");
 
-  const tiers = await import(src("risk-tiers.mjs"));
+  const tiers = await import(src("risk-tiers.ts"));
   assert.deepEqual(tiers.RISK_TIER_KINDS, ["passive", "standard", "high"], "risk tiers come from the pinned schema package");
   assert.equal(typeof tiers.classifyTier, "function");
 
-  const capabilities = await import(src("capabilities.mjs"));
+  const capabilities = await import(src("capabilities.ts"));
   assert.equal(typeof capabilities.CAPABILITY_CONTRACT_ID, "string");
 
   const profile = await import(src("ceremony-profile.mjs"));

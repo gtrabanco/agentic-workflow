@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * capabilities.mjs — what a file can DO, not what its lines are spelled like
+ * capabilities.ts — what a file can DO, not what its lines are spelled like
  * (issue #384, unit `360c`; owner decision `D1` in
  * `docs/fix/384-capability-risk-detection/decisions.md`).
  *
@@ -39,12 +39,92 @@
 /** The contract id this module's shape is cited by. */
 export const CAPABILITY_CONTRACT_ID = "capability-analysis@1";
 
+export type CapabilityKind =
+  | "filesystem-read"
+  | "filesystem-write"
+  | "filesystem-remove"
+  | "process-spawn"
+  | "network";
+
+export type Language = "js" | "py" | "sh";
+
+/** A named import member: the exported name and the local binding it was renamed to. */
+export interface ImportMember {
+  name: string;
+  local: string;
+}
+
+export interface ImportEntry {
+  relative: boolean;
+  members: ImportMember[];
+  namespace: string | null;
+  sideEffect: boolean;
+  specifier: string;
+  provider: string | null;
+}
+
+export interface DeclarationEntry {
+  name: string;
+  start: number;
+  end: number;
+  line: number;
+  body: string;
+}
+
+export interface ProgramEntry {
+  program: string;
+  args: string;
+  line: number;
+}
+
+export interface EffectEntry {
+  member: string;
+  provider: string | null;
+  capability: CapabilityKind;
+  line: number;
+  guarded: boolean;
+  via: "import" | "ambient";
+  declaration: string | null;
+  /** Present on an inner effect before the analysis projects it; the projection
+   *  carries none, so the module-entry scan's namespace test reads `undefined`. */
+  head?: string;
+}
+
+export interface DestructiveEntry {
+  member: string;
+  provider: string | null;
+  line: number | null;
+  via: string;
+  declaredIn?: string;
+}
+
+export interface AnalysisOptions {
+  resolve?: (rel: string) => string | null;
+  depth?: number;
+  visited?: Set<string>;
+}
+
+/** The shape `analyseSource` answers. */
+export interface SourceAnalysis {
+  path: string;
+  language: Language | null;
+  imports: { specifier: string; provider: string | null; relative: boolean; members: ImportMember[]; namespace: string | null }[];
+  effects: EffectEntry[];
+  capabilities: CapabilityKind[];
+  declarations: { name: string; line: number; destructive: boolean }[];
+  unresolved: string[];
+  destructive: DestructiveEntry | null;
+}
+
+/** The shape `analyseChange` answers: one analysis per changed file. */
+export type ChangeAnalysis = Map<string, SourceAnalysis>;
+
 /**
  * The closed capability vocabulary. Internal evidence (owner decision `D2`): the
  * ids reach the tier verdict only inside its `reason` sentence, so nothing here
  * is a new published field.
  */
-export const CAPABILITY_KINDS = Object.freeze([
+export const CAPABILITY_KINDS: readonly CapabilityKind[] = Object.freeze([
   "filesystem-read",
   "filesystem-write",
   "filesystem-remove",
@@ -53,7 +133,7 @@ export const CAPABILITY_KINDS = Object.freeze([
 ]);
 
 /** The language families the analyser knows, by extension. */
-const FAMILIES = Object.freeze([
+const FAMILIES: readonly { language: Language; extensions: string[] }[] = Object.freeze([
   { language: "js", extensions: ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts"] },
   { language: "py", extensions: ["py"] },
   { language: "sh", extensions: ["sh", "bash", "zsh"] },
@@ -68,7 +148,7 @@ const FAMILIES = Object.freeze([
  * a shell program), so the analysis asks "what can this import do?" rather than
  * "does this line look like a removal?".
  */
-export const PROVIDERS = Object.freeze({
+export const PROVIDERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   // JavaScript / TypeScript — `node:` builtins, with or without the prefix.
   "node:fs": Object.freeze(["filesystem-read", "filesystem-write", "filesystem-remove"]),
   "node:fs/promises": Object.freeze(["filesystem-read", "filesystem-write", "filesystem-remove"]),
@@ -118,7 +198,7 @@ export const PROVIDERS = Object.freeze({
  * is the one that decides the `destructive` signal: it is the capability that
  * takes data a user cannot get back.
  */
-export const CAPABILITY_MEMBERS = Object.freeze({
+export const CAPABILITY_MEMBERS: Readonly<Record<CapabilityKind, Readonly<Record<Language, readonly string[]>>>> = Object.freeze({
   "filesystem-read": Object.freeze({ js: ["readFile", "createReadStream", "readText"], py: ["read_text", "load", "read"], sh: [] }),
   "filesystem-write": Object.freeze({
     js: ["writeFile", "writeFileSync", "appendFile", "appendFileSync", "createWriteStream", "mkdir", "mkdirSync", "copyFile", "copyFileSync"],
@@ -143,7 +223,7 @@ export const CAPABILITY_MEMBERS = Object.freeze({
 });
 
 /** The one capability that raises a tier on its own. */
-const REMOVAL = "filesystem-remove";
+const REMOVAL: CapabilityKind = "filesystem-remove";
 
 /** The removing members, flattened once so the catalogue stays the only home. */
 const REMOVAL_MEMBERS = new Set(CAPABILITY_MEMBERS[REMOVAL].js.concat(CAPABILITY_MEMBERS[REMOVAL].py));
@@ -153,7 +233,7 @@ const REMOVAL_MEMBERS = new Set(CAPABILITY_MEMBERS[REMOVAL].js.concat(CAPABILITY
  * recursive force delete is how a removal is *written*): the program names the
  * capability, the flags confirm the effect.
  */
-const SH_REMOVAL_FLAGS = Object.freeze([
+const SH_REMOVAL_FLAGS: readonly { program: string; flag: RegExp }[] = Object.freeze([
   { program: "find", flag: /(?:^|\s)-delete(?:\s|$)/ },
   { program: "git", flag: /^clean\s+-\w*f/u },
   { program: "dd", flag: /\bof=/ },
@@ -167,7 +247,7 @@ const SH_REMOVAL_FLAGS = Object.freeze([
  * the residue the operation-name retirement keeps, and its fixtures are the
  * frozen 360 corpus (`F3d`).
  */
-const STATEMENTS = Object.freeze([
+const STATEMENTS: readonly { pattern: RegExp; member: string }[] = Object.freeze([
   { pattern: /\brm\s+(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|--recursive\s+--force|--force\s+--recursive)\b/, member: "rm" },
   { pattern: /\bdrop\s+(?:table|database)\b/i, member: "drop" },
   { pattern: /\bdelete\s+from\b/i, member: "delete" },
@@ -185,10 +265,10 @@ const KEYWORDS = new Set([
 ]);
 
 /** The JS builtin specifiers that name a capable provider without the `node:` prefix. */
-const JS_BUILTINS = new Set(["fs", "fs/promises", "child_process", "net", "http", "https", "dgram", "tls"]);
+const JS_BUILTINS: ReadonlySet<string> = new Set(["fs", "fs/promises", "child_process", "net", "http", "https", "dgram", "tls"]);
 
 /** A file's language family, or `null` when the extension is not one it knows. */
-export function languageOf(file) {
+export function languageOf(file: string): Language | null {
   const base = String(file).split("/").pop() ?? "";
   const dot = base.lastIndexOf(".");
   const extension = dot <= 0 ? "" : base.slice(dot + 1).toLowerCase();
@@ -204,10 +284,10 @@ export function languageOf(file) {
  * code only: a removal spelling inside a doc string or a comment is text, and a
  * brace inside a string never moves the depth.
  */
-function mask(text, language, { strings = false } = {}) {
+function mask(text: string, language: Language, { strings = false }: { strings?: boolean } = {}): string {
   const source = String(text);
   const out = source.split("");
-  const blank = (from, to) => {
+  const blank = (from: number, to: number): void => {
     for (let index = from; index < to; index += 1) if (out[index] !== "\n") out[index] = " ";
   };
   let index = 0;
@@ -260,17 +340,17 @@ function mask(text, language, { strings = false } = {}) {
 }
 
 /** A shell `#` is a comment only at a word start (`${#x}` and `a#b` are not). */
-function isLineStart(text, index) {
+function isLineStart(text: string, index: number): boolean {
   const before = text.slice(0, index);
   const lineStart = before.lastIndexOf("\n") + 1;
   return /^\s*$/.test(text.slice(lineStart, index));
 }
 
 /** Index → 1-based line number, over a precomputed line-start table. */
-function lineTable(text) {
+function lineTable(text: string): (position: number) => number {
   const starts = [0];
   for (let index = 0; index < text.length; index += 1) if (text[index] === "\n") starts.push(index + 1);
-  return (position) => {
+  return (position: number): number => {
     let low = 0;
     let high = starts.length - 1;
     while (low < high) {
@@ -283,7 +363,7 @@ function lineTable(text) {
 }
 
 /** The brace depth at every index of an already-masked text. */
-function depthTable(masked) {
+function depthTable(masked: string): Int32Array {
   const depth = new Int32Array(masked.length + 1);
   let current = 0;
   for (let index = 0; index < masked.length; index += 1) {
@@ -298,7 +378,7 @@ function depthTable(masked) {
 /* -------------------------------------------------------------- resolution */
 
 /** The canonical provider a specifier names, or `null` when it names none. */
-function canonicalProvider(specifier, language) {
+function canonicalProvider(specifier: string, language: Language): string | null {
   if (language === "js") {
     const bare = specifier.startsWith("node:") ? specifier.slice(5) : specifier;
     const canonical = specifier.startsWith("node:") ? specifier : JS_BUILTINS.has(bare) ? `node:${bare}` : null;
@@ -315,8 +395,8 @@ function canonicalProvider(specifier, language) {
 }
 
 /** The capabilities a provider grants, or `[]` for one the catalogue does not know. */
-function capabilitiesOf(provider) {
-  return provider && PROVIDERS[provider] ? PROVIDERS[provider] : [];
+function capabilitiesOf(provider: string | null): readonly CapabilityKind[] {
+  return provider && PROVIDERS[provider] ? (PROVIDERS[provider] as readonly CapabilityKind[]) : [];
 }
 
 /* ---------------------------------------------------------------- imports */
@@ -326,9 +406,11 @@ function capabilitiesOf(provider) {
  * sideEffect }` where `members` is `[{ name, local }]` (the imported member and
  * the local binding it was renamed to).
  */
-function importsOf(file, noComments, language) {
-  const imports = [];
-  const push = (entry) => imports.push({ relative: false, members: [], namespace: null, sideEffect: false, ...entry });
+function importsOf(file: string, noComments: string, language: Language): ImportEntry[] {
+  const imports: ImportEntry[] = [];
+  const push = (entry: Partial<ImportEntry> & { specifier: string }): void => {
+    imports.push({ relative: false, members: [], namespace: null, sideEffect: false, provider: null, ...entry });
+  };
 
   if (language === "js") {
     const fromRe = /import\s+(?:type\s+)?([^;]*?)\s+from\s+["']([^"'\n]+)["']/g;
@@ -398,13 +480,13 @@ function importsOf(file, noComments, language) {
 /* ----------------------------------------------------------------- effects */
 
 /** A call chain (a namespace, then the members below it) → head and member. */
-function chainOf(raw) {
+function chainOf(raw: string): { head: string; member: string; segments: string[] } {
   const segments = raw.split(".").map((part) => part.trim());
   return { head: segments[0], member: segments[segments.length - 1], segments };
 }
 
 /** The masked argument text of the call whose `(` sits at `open`. */
-function argumentsAt(masked, open) {
+function argumentsAt(masked: string, open: number): string {
   let depth = 0;
   for (let index = open; index < Math.min(masked.length, open + 4000); index += 1) {
     if (masked[index] === "(") depth += 1;
@@ -417,7 +499,7 @@ function argumentsAt(masked, open) {
 }
 
 /** `true` when a JS removal's arguments carry BOTH guard flags — scratch hygiene. */
-function isGuarded(args) {
+function isGuarded(args: string): boolean {
   return /\brecursive\s*:\s*true\b/.test(args) && /\bforce\s*:\s*true\b/.test(args);
 }
 
@@ -425,9 +507,9 @@ function isGuarded(args) {
  * Every invocation in a masked text → `[{ member, head, chain, line, args }]`,
  * keywords and declaration names excluded.
  */
-function invocationsOf(masked, language) {
+function invocationsOf(masked: string, language: Language): { member: string; head: string; chain: string; line: number; position: number; args: string }[] {
   const lineOf = lineTable(masked);
-  const found = [];
+  const found: { member: string; head: string; chain: string; line: number; position: number; args: string }[] = [];
   const callRe = /([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*\(/g;
   for (const match of masked.matchAll(callRe)) {
     const chain = match[1].replace(/\s+/g, "");
@@ -449,9 +531,9 @@ function invocationsOf(masked, language) {
 }
 
 /** A shell file's programs → `[{ program, args, line }]`. */
-function programsOf(noComments) {
+function programsOf(noComments: string): ProgramEntry[] {
   const lineOf = lineTable(noComments);
-  const found = [];
+  const found: ProgramEntry[] = [];
   const segmentRe = /(?:^|[\n;|&()])\s*([^\n;|&()]*)/g;
   for (const match of noComments.matchAll(segmentRe)) {
     const segment = match[1].trim();
@@ -480,10 +562,10 @@ const SHELL_BUILTINS = new Set(["echo", "printf", "cd", "true", "false", "test",
  * Bounded by construction: a declaration without a body brace ends at the next
  * `;` or newline, and a body ends where its depth returns.
  */
-function declarationsOf(masked, language) {
+function declarationsOf(masked: string, language: Language): DeclarationEntry[] {
   const depth = depthTable(masked);
   const lineOf = lineTable(masked);
-  const declarations = [];
+  const declarations: DeclarationEntry[] = [];
   const patterns = language === "py"
     ? [/^[ \t]*(?:async[ \t]+)?def[ \t]+([A-Za-z_]\w*)[ \t]*\(/gmu]
     : [
@@ -493,15 +575,15 @@ function declarationsOf(masked, language) {
     ];
   for (const pattern of patterns) {
     for (const match of masked.matchAll(pattern)) {
-      const start = match.index;
-      let end;
+      const start = match.index!;
+      let end: number;
       if (language === "py") {
-        const indent = /^[ \t]*/.exec(masked.slice(start))[0].length;
+        const indent = /^[ \t]*/.exec(masked.slice(start))![0].length;
         const rest = masked.slice(start).split("\n").slice(1);
         let offset = start + (masked.slice(start).indexOf("\n") === -1 ? masked.length - start : masked.slice(start).indexOf("\n") + 1);
         end = masked.length;
         for (const line of rest) {
-          if (line.trim() !== "" && /^[ \t]*/.exec(line)[0].length <= indent && !/^[ \t]*(?:elif|else|except|finally)\b/.test(line)) {
+          if (line.trim() !== "" && /^[ \t]*/.exec(line)![0].length <= indent && !/^[ \t]*(?:elif|else|except|finally)\b/.test(line)) {
             end = offset;
             break;
           }
@@ -532,7 +614,17 @@ function declarationsOf(masked, language) {
 /* ------------------------------------------------------------------ source */
 
 /** One file's analysis, before any relative import is resolved. */
-function scanSource(file, text, language) {
+interface ScanResult {
+  language: Language;
+  imports: ImportEntry[];
+  declarations: DeclarationEntry[];
+  programs: ProgramEntry[];
+  effects: EffectEntry[];
+  capabilities: Set<CapabilityKind>;
+  moduleEntry: { name: string; line: number } | null;
+}
+
+function scanSource(file: string, text: string, language: Language): ScanResult {
   const source = String(text ?? "");
   const noComments = mask(source, language, { strings: false });
   const masked = mask(source, language, { strings: true });
@@ -542,19 +634,19 @@ function scanSource(file, text, language) {
   const invocations = language === "sh" ? [] : invocationsOf(masked, language);
 
   /** The capability an invocation reaches, through its binding or ambiently. */
-  const resolveInvocation = (invocation) => {
+  const resolveInvocation = (invocation: { head: string; member: string; chain: string }): { provider: string | null; member: string } => {
     const namespaceBinding = imports.find((entry) => entry.namespace === invocation.head);
     if (namespaceBinding) return { provider: namespaceBinding.provider, member: invocation.member };
     const namedBinding = imports.find((entry) => entry.members.some((member) => member.local === invocation.head));
     if (namedBinding) {
       const member = namedBinding.members.find((entry) => entry.local === invocation.head);
-      return { provider: namedBinding.provider, member: member.name };
+      return { provider: namedBinding.provider, member: member!.name };
     }
     const headBinding = imports.find((entry) => entry.namespace === invocation.chain) ?? null;
     return { provider: headBinding ? headBinding.provider : null, member: invocation.member };
   };
 
-  const effects = [];
+  const effects: EffectEntry[] = [];
   for (const invocation of invocations) {
     const { provider, member } = resolveInvocation(invocation);
     // A dotted call on a name no import resolves (`items.remove(x)` mutating a
@@ -563,7 +655,7 @@ function scanSource(file, text, language) {
     // fail-closed rule forbids. A provider binding or a bare call is required.
     if (language === "py" && provider === null && invocation.head !== invocation.chain) continue;
     const granted = capabilitiesOf(provider);
-    const capability = CAPABILITY_KINDS.find((kind) => CAPABILITY_MEMBERS[kind]?.[language]?.includes(member))
+    const capability: CapabilityKind | null = CAPABILITY_KINDS.find((kind) => CAPABILITY_MEMBERS[kind]?.[language]?.includes(member))
       ?? (granted.includes(REMOVAL) && REMOVAL_MEMBERS.has(member) ? REMOVAL : null);
     if (capability === null) continue;
     // The declaration whose body holds the invocation owns the effect; an effect
@@ -580,7 +672,7 @@ function scanSource(file, text, language) {
     });
   }
 
-  const capabilities = new Set();
+  const capabilities = new Set<CapabilityKind>();
   for (const entry of imports) for (const kind of capabilitiesOf(entry.provider)) capabilities.add(kind);
   for (const program of programs) for (const kind of capabilitiesOf(program.program)) capabilities.add(kind);
   for (const effect of effects) capabilities.add(effect.capability);
@@ -590,12 +682,12 @@ function scanSource(file, text, language) {
   // removal — the module runs that removal at import time. Bounded to one file
   // and to names, like the rest of the analysis; a misattribution can only
   // raise a tier, never lower one.
-  const removingDeclarations = new Set(
+  const removingDeclarations = new Set<string>(
     effects
       .filter((entry) => entry.capability === REMOVAL && !entry.guarded && entry.declaration !== null)
-      .map((entry) => entry.declaration),
+      .map((entry) => entry.declaration as string),
   );
-  const owns = (position) => declarations.find((entry) => position >= entry.start && position < entry.end) ?? null;
+  const owns = (position: number): DeclarationEntry | null => declarations.find((entry) => position >= entry.start && position < entry.end) ?? null;
   const entryCall = removingDeclarations.size === 0
     ? null
     : invocations.find((invocation) =>
@@ -613,7 +705,7 @@ function scanSource(file, text, language) {
  * one is written, so no flag list makes it safe. A program that only removes
  * under a flag (`find -delete`, `git clean -f`, `dd of=`) needs its flag.
  */
-function shellRemoval(programs) {
+function shellRemoval(programs: ProgramEntry[]): DestructiveEntry | null {
   for (const program of programs) {
     const granted = capabilitiesOf(program.program).includes(REMOVAL);
     const flagRule = SH_REMOVAL_FLAGS.find((rule) => rule.program === program.program);
@@ -625,7 +717,7 @@ function shellRemoval(programs) {
 }
 
 /** The embedded statement a text carries, if any. */
-function statementRemoval(noComments) {
+function statementRemoval(noComments: string): DestructiveEntry | null {
   for (const statement of STATEMENTS) {
     const match = statement.pattern.exec(noComments);
     if (match) return { member: statement.member, provider: null, line: lineTable(noComments)(match.index), via: "statement" };
@@ -643,9 +735,9 @@ function statementRemoval(noComments) {
  *   `null` when it cannot. Without it, a relative import is reported as
  *   unresolved and never guessed at.
  */
-export function analyseSource(file, text, options = {}) {
+export function analyseSource(file: string, text: string, options: AnalysisOptions = {}): SourceAnalysis {
   const language = languageOf(file);
-  const base = {
+  const base: SourceAnalysis = {
     path: file,
     language,
     imports: [],
@@ -666,7 +758,7 @@ export function analyseSource(file, text, options = {}) {
   const moduleRemoval = scan.effects.find(
     (effect) => effect.capability === REMOVAL && !effect.guarded && effect.declaration === null,
   ) ?? null;
-  const destructive = moduleRemoval === null
+  const destructive: DestructiveEntry | null = moduleRemoval === null
     ? (scan.moduleEntry !== null
         ? { member: scan.moduleEntry.name, provider: null, line: scan.moduleEntry.line, via: "call" }
         : null) ?? shellRemoval(scan.programs) ?? statementRemoval(noComments)
@@ -677,7 +769,7 @@ export function analyseSource(file, text, options = {}) {
       via: moduleRemoval.provider !== null ? "import" : "ambient",
     };
 
-  const result = {
+  const result: SourceAnalysis = {
     ...base,
     imports: scan.imports.map((entry) => ({
       specifier: entry.specifier,
@@ -701,8 +793,8 @@ export function analyseSource(file, text, options = {}) {
 
   // The capability graph: a removal one module away, through a relative import.
   const resolve = typeof options.resolve === "function" ? options.resolve : null;
-  const depth = Number.isInteger(options.depth) ? options.depth : 0;
-  const visited = new Set(options.visited ?? []);
+  const depth = Number.isInteger(options.depth) ? options.depth! : 0;
+  const visited: Set<string> = new Set(options.visited ?? []);
   if (resolve === null || depth >= 4) {
     for (const entry of scan.imports) if (entry.relative) result.unresolved.push(entry.specifier);
     return result;
@@ -722,7 +814,7 @@ export function analyseSource(file, text, options = {}) {
 
     // Which of the target's declarations this file actually calls: a named
     // import's local binding, or a namespace member (`purge.purgeAll`).
-    const called = [];
+    const called: { exported: string; local: string }[] = [];
     for (const member of entry.members) called.push({ exported: member.name, local: member.local });
     if (entry.namespace !== null) {
       for (const effect of scan.effects) {
@@ -760,14 +852,14 @@ export function analyseSource(file, text, options = {}) {
 }
 
 /** The provider a resolved member came from, when the binding named none. */
-function importsProviderOf(imports, member) {
+function importsProviderOf(imports: ImportEntry[], member: string): string | null {
   const binding = imports.find((entry) => entry.members.some((candidate) => candidate.name === member || candidate.local === member));
   return binding ? binding.provider : null;
 }
 
 /** A relative specifier resolved against the importing file's directory. */
-function relativeTarget(directory, specifier, language) {
-  const join = (parts) => {
+function relativeTarget(directory: string, specifier: string, language: Language): string | null {
+  const join = (parts: string[]): string => {
     const stack = [];
     for (const part of parts) {
       if (part === "" || part === ".") continue;
@@ -789,7 +881,7 @@ function relativeTarget(directory, specifier, language) {
 }
 
 /** The removal a file reaches, or `null` — the classifier's one question. */
-export function destructiveOf(file, text, options = {}) {
+export function destructiveOf(file: string, text: string, options: AnalysisOptions = {}): DestructiveEntry | null {
   return analyseSource(file, text, options).destructive;
 }
 
@@ -797,9 +889,9 @@ export function destructiveOf(file, text, options = {}) {
  * Analyse a change set (`path → contents`): the same analysis, one map, for a
  * caller that wants the whole picture. Never reads anything it was not handed.
  */
-export function analyseChange(files, options = {}) {
+export function analyseChange(files: Map<string, string> | Record<string, string>, options: AnalysisOptions = {}): ChangeAnalysis {
   const entries = files instanceof Map ? [...files.entries()] : Object.entries(files ?? {});
-  const analyses = new Map();
+  const analyses: ChangeAnalysis = new Map();
   for (const [file, text] of entries) analyses.set(file, analyseSource(file, String(text ?? ""), options));
   return analyses;
 }

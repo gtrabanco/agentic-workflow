@@ -106,7 +106,7 @@ export const SUPERVISORY_SURFACES = Object.freeze([
   },
   {
     id: "findings-carrier",
-    paths: ["packages/agentic-workflow/src/runner/findings-carrier.mjs"],
+    paths: ["packages/agentic-workflow/src/runner/findings-carrier.ts"],
     reason: "the findings-table grammar owner — a change to it rewrites how every finding is read",
   },
   {

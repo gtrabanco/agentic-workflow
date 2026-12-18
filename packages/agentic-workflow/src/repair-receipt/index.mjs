@@ -44,7 +44,7 @@ import {
 import { GATE_RECEIPT_PATH, judgeGateReceipt } from "../gate-receipt/index.mjs";
 import { foldFreezes, foldPhaseFor, runPathGuard, uncheckedPathGuard } from "../path-guard.mjs";
 import { acceptanceState } from "../runner/sensors/scaffold-contract.mjs";
-import { readCarrier } from "../runner/findings-carrier.mjs";
+import { readCarrier } from "../runner/findings-carrier.ts";
 
 /** The one contract version this producer emits and its consumers read. */
 export const REPAIR_CONTRACT = "v1";

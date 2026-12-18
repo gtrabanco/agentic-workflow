@@ -44,16 +44,16 @@ import { deriveReviewLoopCycles } from "./pre-execution-contract.mjs";
 // vocabularies let the same ledger row answer `route: execute` from the router and
 // `/fold-findings` from the sensor (#224 fold F13/F2/F15).
 import { isOpen, isMarkRow, routeOfRow, sanitize, findingsRows, flattenCell } from "../unit-route.mjs";
-import { readCarrier, parseCarrierBody } from "../findings-carrier.mjs";
+import { readCarrier, parseCarrierBody } from "../findings-carrier.ts";
 // Shared section parser (fence-aware, issue #308 F28) — avoids re-defining
 // sectionBounds (fence-blind) in workflow-status and ledger-provenance. The
 // sensor reads `## Log` through `parseLog`, never through its own line grammar
 // (#308 cycle-3 F37/F39: the inline copies had drifted — one unanchored, one
 // fence-blind — while the shared reader was already both).
-import { openFence, closesFence, sectionBounds, parseLog } from "../unit-doc-phases.mjs";
+import { openFence, closesFence, sectionBounds, parseLog } from "../unit-doc-phases.ts";
 // Issue #360 — the risk tier of the change in scope. The classifier decides it
-// (one home, `../risk-tiers.mjs`); this sensor only projects the verdict.
-import { classifyTier, taskSizeOf, sizeTierOf } from "../risk-tiers.mjs";
+// (one home, `../risk-tiers.ts`); this sensor only projects the verdict.
+import { classifyTier, taskSizeOf, sizeTierOf } from "../risk-tiers.ts";
 // Issue #753 task P4 — the review-due verdict. The pure half of the ceremony
 // op (`ceremony review due`) decides it (one home, `../ceremony/review.ts`);
 // this sensor projects that verdict for the unit in scope, never computes its

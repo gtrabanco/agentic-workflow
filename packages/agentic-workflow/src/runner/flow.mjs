@@ -37,7 +37,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { parseLog, parseUnitDocPhases, sectionText } from "./unit-doc-phases.mjs";
+import { parseLog, parseUnitDocPhases, sectionText } from "./unit-doc-phases.ts";
 import { recordedTier } from "./ceremony/tier.ts";
 import { appendLogLine, today } from "./lib.ts";
 import { computeRoute, loadCatalog, projectRoot, relayAnswer, resolvePlanFromIssue, resolveUnit, runTriage } from "./unit-route.mjs";

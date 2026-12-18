@@ -32,8 +32,8 @@ import { UNIT_DOC_SECTION_SHAPES, normalizeRelaySeam } from "@gtrabanco/agentic-
 import { readShippedResource } from "../shipped-resource.mjs";
 import { createConfigApi } from "../config/api.mjs";
 
-import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, sectionBounds } from "./unit-doc-phases.mjs";
-import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.mjs";
+import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, sectionBounds } from "./unit-doc-phases.ts";
+import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.ts";
 import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES, capabilityRoles } from "./ceremony-profile.mjs";
 import { recordedTier } from "./ceremony/tier.ts";
 import { batonOf } from "../relay/Packet.ts";
@@ -210,7 +210,7 @@ export function openRows(ledgerText) {
  * The OPEN rows of a migrated unit doc's `## Findings` section (#308). A folded
  * row leaves that table for a `## Log` line — in the current grammar. The cells
  * are mapped by the table's own header (one grammar owner,
- * `findings-carrier.mjs`), never by position: a doc table carrying the ledger's
+ * `findings-carrier.ts`), never by position: a doc table carrying the ledger's
  * shape answered `impact = class, class = route, route = folded` under the old
  * positional read (issue #702 S4). The shape is normalized to the legacy
  * ledger's record so `routeOfRow` and the read set work on either carrier.

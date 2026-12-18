@@ -280,7 +280,7 @@ test("O8: every live reader and writer goes through the published constant", () 
     "packages/agentic-workflow/src/runner/unit-route.mjs",
     "packages/agentic-workflow/src/runner/sensors/workflow-status.mjs",
     "scripts/unit-cycle.mjs",
-    "packages/agentic-workflow/src/runner/unit-doc-phases.mjs",
+    "packages/agentic-workflow/src/runner/unit-doc-phases.ts",
     "packages/agentic-workflow/src/roadmap-settle/index.mjs",
     "packages/agentic-workflow/src/runner/ceremony/unit.ts",
     "packages/agentic-workflow/bin/agentic-workflow.mjs",

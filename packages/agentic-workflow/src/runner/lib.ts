@@ -10,8 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import process from "node:process";
-import { openFence, closesFence, sectionBounds } from "./unit-doc-phases.mjs";
-import { parseCarrierBody, renderFindingsTable } from "./findings-carrier.mjs";
+import { openFence, closesFence, sectionBounds } from "./unit-doc-phases.ts";
+import { parseCarrierBody, renderFindingsTable } from "./findings-carrier.ts";
 import { isMachineLedgerExempt } from "../machine-ledger/index.mjs";
 
 /**

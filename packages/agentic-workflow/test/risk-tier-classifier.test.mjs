@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/risk-tiers.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/risk-tiers.ts obligations=contract,failure-path,boundary
 
 /**
  * risk-tier-classifier.test.mjs — the computed risk-tier classifier (issue #360).
  *
  * The issue's own reproducer corpus, frozen before the module existed:
  *
- *   F1  no script computes a tier      — `import('./scripts/risk-tiers.mjs')` fails
+ *   F1  no script computes a tier      — `import('./scripts/risk-tiers.ts')` fails
  *                                        `ERR_MODULE_NOT_FOUND` at the base commit
  *   F2  prose-only change pays full ceremony — a docs-only change must classify
  *                                        `passive`, a comment-only edit included
@@ -33,7 +33,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const MODULE = path.join(ROOT, "packages/agentic-workflow/src/runner", "risk-tiers.mjs");
+const MODULE = path.join(ROOT, "packages/agentic-workflow/src/runner", "risk-tiers.ts");
 
 /**
  * The classifier under test, loaded once; F1 owns the case where it is absent.
@@ -67,7 +67,7 @@ const prose = (n = 20) => Array.from({ length: n }, (_, i) => `Line ${i + 1} of 
 test("F1 frozen corpus: the classifier module exists and loads (base commit: ERR_MODULE_NOT_FOUND)", () => {
   const base = process.env.RISK_TIER_BASE ? path.resolve(process.env.RISK_TIER_BASE) : null;
   if (base) {
-    const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/runner/risk-tiers.mjs').then(() => console.log('present'))"], {
+    const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/runner/risk-tiers.ts').then(() => console.log('present'))"], {
       cwd: base,
       encoding: "utf8",
     });
@@ -75,7 +75,7 @@ test("F1 frozen corpus: the classifier module exists and loads (base commit: ERR
     assert.match(probe.stderr, /ERR_MODULE_NOT_FOUND/, "the base-commit failure is the issue's own reproducer");
     return;
   }
-  assert.ok(fs.existsSync(MODULE), "packages/agentic-workflow/src/runner/risk-tiers.mjs is the classifier's one home");
+  assert.ok(fs.existsSync(MODULE), "packages/agentic-workflow/src/runner/risk-tiers.ts is the classifier's one home");
   assert.equal(typeof classifyTier, "function", "classifyTier is exported");
   assert.equal(typeof taskSizeOf, "function", "taskSizeOf is exported");
 });
@@ -186,11 +186,11 @@ test("F3e every named signal and reason is a member of the published vocabulary"
 test("F4 a mixed change never collapses to passive; it escalates and names the path that forced it", () => {
   const verdict = classifyTier(treeOf({
     "docs/workflow/SETUP.md": prose(),
-    "scripts/risk-tiers.mjs": "export function classifyTier() {}\n",
+    "scripts/risk-tiers.ts": "export function classifyTier() {}\n",
   }));
   assert.equal(verdict.tier, "standard", "an executable change beside prose is at least standard");
   assert.equal(verdict.reason_kind, "executable-content", "the reason names the executable content");
-  assert.ok(verdict.paths.escalating.includes("scripts/risk-tiers.mjs"), "the escalating path is named");
+  assert.ok(verdict.paths.escalating.includes("scripts/risk-tiers.ts"), "the escalating path is named");
 
   const high = classifyTier(treeOf({
     "docs/workflow/SETUP.md": prose(),
@@ -219,7 +219,7 @@ test("F5 file counts never decide: 400 prose files are passive, 1 auth file is h
 });
 
 test("F5b the Task Size carries all three signals the issue defines, derived from paths and contents", () => {
-  const verdict = classifyTier(treeOf({ "scripts/risk-tiers.mjs": "export const a = 1;\n" }));
+  const verdict = classifyTier(treeOf({ "scripts/risk-tiers.ts": "export const a = 1;\n" }));
   assert.deepEqual(Object.keys(verdict.task_size).sort(), ["ceremony", "contained_risk", "resumable_from_diff", "understood", "verification"].sort(),
     "Task Size = Understood + Contained risk + Resumable-from-diff, each a field");
   assert.equal(verdict.task_size.understood, true);

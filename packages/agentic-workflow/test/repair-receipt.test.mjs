@@ -329,7 +329,7 @@ test("emit posts one typed marker per verdict at the head", () => {
 });
 
 test("the facts re-derive end to end: ceremony repair is currency, a source delta is not", async () => {
-  const { sectionText } = await import("../src/runner/unit-doc-phases.mjs");
+  const { sectionText } = await import("../src/runner/unit-doc-phases.ts");
   const { buildManifest, assembleReceipt, GATE_RECEIPT_PATH } = await import("../src/gate-receipt/index.mjs");
   const { collectRepairFacts } = await import("../src/repair-receipt/index.mjs");
   const crypto = await import("node:crypto");
@@ -416,7 +416,7 @@ test("the facts re-derive end to end: ceremony repair is currency, a source delt
 
 test("the facts derive the path checkpoint at the unit's last declared phase (issue #880)", async () => {
   const { collectRepairFacts } = await import("../src/repair-receipt/index.mjs");
-  const { sectionText } = await import("../src/runner/unit-doc-phases.mjs");
+  const { sectionText } = await import("../src/runner/unit-doc-phases.ts");
   const { buildManifest, assembleReceipt, GATE_RECEIPT_PATH } = await import("../src/gate-receipt/index.mjs");
   const crypto = await import("node:crypto");
 

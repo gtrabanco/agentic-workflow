@@ -72,7 +72,7 @@
       "globs": [
         "packages/agentic-workflow/src/runner/sensors/phase-lint.mjs",
         "packages/agentic-workflow/test/phase-lint.test.mjs",
-        "packages/agentic-workflow/src/runner/unit-doc-phases.mjs"
+        "packages/agentic-workflow/src/runner/unit-doc-phases.ts"
       ],
       "suites": [
         "packages/agentic-workflow/test/phase-lint.test.mjs",

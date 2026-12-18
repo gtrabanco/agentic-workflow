@@ -52,7 +52,7 @@ import {
   roadmapTableRows,
   tableCells,
 } from "../index-document.mjs";
-import { sectionBounds, sectionText } from "../runner/unit-doc-phases.mjs";
+import { sectionBounds, sectionText } from "../runner/unit-doc-phases.ts";
 import { readProvenance } from "../edit/Provenance.mjs";
 
 const GUIDE = "AGENTS.md";

@@ -19,7 +19,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { schemaRuntimePath } from "../../../scripts/schema-runtime.mjs";
 import { CLAIM_KINDS, REASON_CODES } from "../../agentic-workflow/src/promise-coherence/index.mjs";
-import { LOG_KINDS } from "../../agentic-workflow/src/runner/unit-doc-phases.mjs";
+import { LOG_KINDS } from "../../agentic-workflow/src/runner/unit-doc-phases.ts";
 import {
   ARTIFACT_KINDS as ARTIFACT_KINDS_MJS,
   FINDING_CODES as FINDING_CODES_MJS,
@@ -210,7 +210,7 @@ test("every prose copy of the Future-status set carries exactly the canonical to
 
 test("the risk tiers are the published set, and the classifier re-exports rather than restates them", () => {
   assert.deepEqual([...RISK_TIER_KINDS], ["passive", "standard", "high"]);
-  const classifier = read("packages/agentic-workflow/src/runner/risk-tiers.mjs");
+  const classifier = read("packages/agentic-workflow/src/runner/risk-tiers.ts");
   // The classifier may re-export the sets; it may not spell a tier literal of its own.
   assert.match(classifier, /from "@gtrabanco\/agentic-workflow-schema"/,
     "one home: the classifier imports the published consts");

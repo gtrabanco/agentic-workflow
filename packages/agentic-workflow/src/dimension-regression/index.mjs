@@ -97,13 +97,13 @@ export const DIMENSION_SURFACES = Object.freeze([
 const LOG_LINE = /^\s*-\s*\*\*([EDG]\d+)\*\*/;
 /** The bullet shape that opens *any* `## Log` entry — the closed `log-kind@1`
  *  vocabulary's token, spelled the way the repository's own reader spells it
- *  (`runner/unit-doc-phases.mjs` `LOG_LINE`). It is the entry terminator, so a
+ *  (`runner/unit-doc-phases.ts` `LOG_LINE`). It is the entry terminator, so a
  *  later entry's text never answers for an earlier one. */
 const ENTRY_LINE = /^\s*[-*+]\s+\*\*[A-Z]+\d+[a-z]?\*\*/;
 /** A heading ends an entry's body: the next section is not this entry's. */
 const HEADING_LINE = /^\s*#{1,6}[ \t]/;
 /** A fenced block's delimiters, the shape the repository's own log reader tracks
- *  (`unit-doc-phases.mjs` `FENCE_OPEN`/`FENCE_CLOSE`): a quote lives inside one, so
+ *  (`unit-doc-phases.ts` `FENCE_OPEN`/`FENCE_CLOSE`): a quote lives inside one, so
  *  its content is never an entry. An opener may carry an info string; its closer
  *  may not, and must be at least as long. */
 const FENCE_OPEN = /^(`{3,}|~{3,})/;
@@ -140,7 +140,7 @@ export function dimensionsOf(text) {
 /** The lines that may carry an entry: a fenced block is a quote's home, never an
  *  entry's, so its delimiters and its content are dropped before the read — the
  *  rule the repository's other log reader already applies to the same section
- *  (`unit-doc-phases.mjs#parseLog`, fence-aware), and the one that keeps a
+ *  (`unit-doc-phases.ts#parseLog`, fence-aware), and the one that keeps a
  *  quoted sample of a receipt from being read as a receipt. */
 function unfenced(text) {
   const kept = [];

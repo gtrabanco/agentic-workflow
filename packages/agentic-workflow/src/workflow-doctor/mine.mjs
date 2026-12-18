@@ -37,7 +37,7 @@ import path from "node:path";
 import { parseProvenance } from "../edit/Provenance.mjs";
 
 import { DEFAULT_RECURRENCE, LOG_REL, FRAGMENTS_REL, buildJournalCorpus } from "../journal-corpus/index.mjs";
-import { parseLog } from "../runner/unit-doc-phases.mjs";
+import { parseLog } from "../runner/unit-doc-phases.ts";
 
 import {
   DEFAULT_CYCLE_BUDGET,

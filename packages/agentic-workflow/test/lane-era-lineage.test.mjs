@@ -197,10 +197,10 @@ function makeRepo(t, { acceptance = false, obligations = null } = {}) {
   write("AGENTS.md", GUIDE);
   // The runner the gate and the router live in is spawned from the checkout's
   // own bin (issue #858), so the sandbox carries no script copy at all.
-  // phase-lint.mjs, unit-doc-phases.mjs and relay-packet.mjs are the router's
+  // phase-lint.mjs, unit-doc-phases.ts and relay-packet.mjs are the router's
   // import graph (#291 AC3: the shared parser serves both the linter and the
   // router; #294 adds the baton reader the relay hint shares with the checker).
-  // ceremony/tier.ts, ceremony/lib.ts and risk-tiers.mjs join the graph with
+  // ceremony/tier.ts, ceremony/lib.ts and risk-tiers.ts join the graph with
   // issue #434: the router reads the unit's recorded tier from the tier
   // module's single reader, so the sandbox mirrors that import too.
   // ceremony-profile.mjs joins the graph with issue #436: the router reads the

@@ -27,7 +27,7 @@
  */
 
 import path from "node:path";
-import { parseLog } from "../unit-doc-phases.mjs";
+import { parseLog } from "../unit-doc-phases.ts";
 import { changedBoundPaths } from "./pre-execution-snapshot.mjs";
 
 /** The closed set of answers one row can carry. */

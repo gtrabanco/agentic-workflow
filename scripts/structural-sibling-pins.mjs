@@ -21,7 +21,7 @@ const MODULE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 /**
  * An inline `## `-heading search: the F37/F38/F39 pattern. A regex literal
  * whose source anchors on `## ` is how a fence-blind section reader starts;
- * the shared reader is the crate's `unit-doc-phases.mjs` (`sectionText`,
+ * the shared reader is the crate's `unit-doc-phases.ts` (`sectionText`,
  * `sectionBounds`, `H2_HEADING`) and everything else cites it.
  */
 const HEADING_SEARCH = /\/\^##\s?/;
@@ -40,7 +40,7 @@ export const HEADING_READER_ALLOWLIST = new Map([
     "the fragment close reads an entry heading out of a fragment's own bytes to build a commit subject — it never bounds a document section; the fragment grammar's one-entry-per-file shape is enforced by the crate's journal module (#405)",
   ],
   [
-    "packages/agentic-workflow/src/runner/unit-doc-phases.mjs",
+    "packages/agentic-workflow/src/runner/unit-doc-phases.ts",
     "the shared fence-aware reader owns the grammar — sectionText, sectionBounds and H2_HEADING are the one definition (#308 F28/F39); every other reader cites it",
   ],
   [
@@ -83,7 +83,7 @@ function scriptFiles(directory) {
     return [];
   }
   return entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".mjs") && !entry.name.endsWith(".test.mjs"))
+    .filter((entry) => entry.isFile() && /\.(mjs|ts)$/.test(entry.name) && !entry.name.endsWith(".test.mjs"))
     .map((entry) => path.join(directory, entry.name));
 }
 
@@ -119,7 +119,7 @@ export function headingSearchHits(directory, maxEntries = PINS_MAX_ENTRIES) {
         walk(absolute);
         continue;
       }
-      if (!entry.name.endsWith(".mjs") || entry.name.endsWith(".test.mjs")) continue;
+      if (!/\.(mjs|ts)$/.test(entry.name) || entry.name.endsWith(".test.mjs")) continue;
       let text;
       try {
         text = fs.readFileSync(absolute, "utf8");

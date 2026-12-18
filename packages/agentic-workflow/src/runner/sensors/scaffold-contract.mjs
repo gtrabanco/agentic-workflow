@@ -47,7 +47,7 @@ import {
   selectSpecProduct,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { sectionText } from "../unit-doc-phases.mjs";
+import { sectionText } from "../unit-doc-phases.ts";
 
 /** Contract identifier for the printed block. */
 export const BLOCK_ID = "scaffold-contract@1";

@@ -114,7 +114,7 @@ import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseUnitDocPhases, sectionBounds, inFlightUnitDocs as sharedInFlightUnitDocs } from "../runner/unit-doc-phases.mjs";
+import { parseUnitDocPhases, sectionBounds, inFlightUnitDocs as sharedInFlightUnitDocs } from "../runner/unit-doc-phases.ts";
 import { spawnCrateEntry, crateEntryRest } from "../crate-entry.mjs";
 import { PREREQUISITES } from "../runner/sensors/needs-input.mjs";
 

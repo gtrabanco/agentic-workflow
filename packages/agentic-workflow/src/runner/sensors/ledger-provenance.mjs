@@ -36,7 +36,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve } from "node:path";
 // Shared section parser (fence-aware, issue #308 F28).
-import { sectionBounds } from "../unit-doc-phases.mjs";
+import { sectionBounds } from "../unit-doc-phases.ts";
 
 const COMMIT_TOKEN_RE = /\b[0-9a-f]{7,40}\b/g;
 /**

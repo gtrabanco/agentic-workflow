@@ -72,7 +72,7 @@ import {
 // surface and missed this one, which left the classifier (and its suite)
 // dying on the module resolution instead of classifying anything.
 import { parseTasks } from "../runner/lib.ts";
-import { sectionBounds } from "../runner/unit-doc-phases.mjs";
+import { sectionBounds } from "../runner/unit-doc-phases.ts";
 import { readFencedBlocks } from "../edit/Fences.mjs";
 
 /** The document's contract id. */

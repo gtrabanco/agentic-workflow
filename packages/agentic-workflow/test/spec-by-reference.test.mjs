@@ -269,7 +269,7 @@ test("#308 the code's log-kind list is the published block, never a copy that dr
   // list. Nothing compared the two, so a kind added on one side and not the other
   // — the second-copy class #305 gates everywhere else — passed both suites
   // (#308 review, F22).
-  return import("../src/runner/unit-doc-phases.mjs").then(({ LOG_KINDS }) => {
+  return import("../src/runner/unit-doc-phases.ts").then(({ LOG_KINDS }) => {
     for (const template of [
       "docs/features/_TEMPLATE/SPEC.md",
       "docs/fix/_TEMPLATE/SPEC.md",

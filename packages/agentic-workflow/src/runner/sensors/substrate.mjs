@@ -41,7 +41,7 @@ import process from "node:process";
 import { SUBSTRATE_CLASSES } from "@gtrabanco/agentic-workflow-schema";
 
 import { isPlaceholder, readSlots } from "../../charter/interview.mjs";
-import { sectionText } from "../unit-doc-phases.mjs";
+import { sectionText } from "../unit-doc-phases.ts";
 
 /** Contract identifier for the printed block. */
 export const BLOCK_ID = "substrate-coverage@1";

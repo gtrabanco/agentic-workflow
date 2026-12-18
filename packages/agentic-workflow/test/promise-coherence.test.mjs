@@ -552,14 +552,14 @@ test("F20: the in-flight corpus rule lives in one owner, not two copies", () => 
     const text = readFileSync(path.join(ROOT, file), "utf8");
     assert.ok(
       !text.includes(legacyPath),
-      `${file} must not re-implement the corpus rule — packages/agentic-workflow/src/runner/unit-doc-phases.mjs owns it`,
+      `${file} must not re-implement the corpus rule — packages/agentic-workflow/src/runner/unit-doc-phases.ts owns it`,
     );
     assert.ok(
       !text.includes("docs/ROADMAP.md"),
       `${file} must not restate the published index path either`,
     );
   }
-  const shared = readFileSync(path.join(ROOT, "packages/agentic-workflow/src/runner/unit-doc-phases.mjs"), "utf8");
+  const shared = readFileSync(path.join(ROOT, "packages/agentic-workflow/src/runner/unit-doc-phases.ts"), "utf8");
   assert.match(shared, /index-document\.mjs/, "the shared reader imports the published constants");
   assert.match(shared, /ROADMAP_FEATURES_HEADING/, "the shared reader scopes the features table");
   assert.match(shared, /ROADMAP_FIXES_HEADING/, "the shared reader owns both indexes");

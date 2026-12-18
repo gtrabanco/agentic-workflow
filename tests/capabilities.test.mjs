@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/capabilities.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/capabilities.ts obligations=contract,failure-path
 
 /**
  * capabilities.test.mjs — the capability analysis (issue #384, unit 360c).
  *
  * The frozen failure corpus, written BEFORE the analyser existed. Every case in
  * `F2`…`F8` is a removal the base classifier missed because it matched a list of
- * operation *names*: `scripts/risk-tiers.mjs` at `91a7f39` answers
+ * operation *names*: `scripts/risk-tiers.ts` at `91a7f39` answers
  * `standard` / no signal for eight of the nine reproducers below (only a literal
  * `rm -rf` is caught). The change is done when every reproducer answers
  * `destructive` and no fixture in the 360 corpus changes its verdict.
  *
- *   F1  no capability analysis exists   — `import('./scripts/capabilities.mjs')`
+ *   F1  no capability analysis exists   — `import('./scripts/capabilities.ts')`
  *                                        fails at the base commit, and the base
  *                                        classifier misses the whole corpus
  *   F2  a removal not on the name list  — `unlink` from `node:fs/promises`
@@ -47,7 +47,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MODULE = path.join(ROOT, "packages/agentic-workflow/src/runner", "capabilities.mjs");
+const MODULE = path.join(ROOT, "packages/agentic-workflow/src/runner", "capabilities.ts");
 
 /** The analyser under test, loaded once; F1 owns the case where it is absent. */
 const load = async () => import(pathToFileURL(MODULE).href);
@@ -68,7 +68,7 @@ const {
  * fixtures they are about — and never edit that frozen corpus.
  */
 const { classifyTier = () => null } = await import(
-  pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/runner/risk-tiers.mjs")).href,
+  pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/runner/risk-tiers.ts")).href,
 ).catch(() => ({}));
 
 const analyze = (file, text, options) => analyseSource(file, text, options);
@@ -164,7 +164,7 @@ test("F1 the analyser exists and loads (base commit: absent; the base classifier
   const base = process.env.CAPABILITY_BASE ? path.resolve(process.env.CAPABILITY_BASE) : null;
   if (base === null) return;
 
-  const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/runner/capabilities.mjs').then(() => console.log('present'))"], {
+  const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/runner/capabilities.ts').then(() => console.log('present'))"], {
     cwd: base,
     encoding: "utf8",
   });
@@ -175,7 +175,7 @@ test("F1 the analyser exists and loads (base commit: absent; the base classifier
   // Exactly one reproducer is already caught — the literal `rm -rf`, which is the
   // spelling the operation-name list did carry (and why it survived as long as it
   // did). The other eight are the miss this unit closes.
-  const baseTiers = await import(pathToFileURL(path.join(base, "scripts", "risk-tiers.mjs")).href);
+  const baseTiers = await import(pathToFileURL(path.join(base, "scripts", "risk-tiers.ts")).href);
   const missed = CORPUS.filter(({ files }) => {
     const verdict = baseTiers.classifyTier(new Map(Object.entries(files)));
     return !verdict.signals.some((s) => s.signal === "destructive");
@@ -335,7 +335,7 @@ test("F13 the catalogue is keyed by provider; the classifier carries no operatio
   assert.ok(Object.keys(PROVIDERS).includes("shutil"), "and so does a python module");
   assert.ok(Object.keys(CAPABILITY_MEMBERS).includes("filesystem-remove"),
     "the effect names live under the capability they implement — one home, not a regex per call site");
-  const classifier = fs.readFileSync(path.join(ROOT, "packages/agentic-workflow/src/runner", "risk-tiers.mjs"), "utf8");
+  const classifier = fs.readFileSync(path.join(ROOT, "packages/agentic-workflow/src/runner", "risk-tiers.ts"), "utf8");
   assert.doesNotMatch(classifier, /rmSync\|rmdirSync|unlinkSync/,
     "the operation-name spellings leave the classifier once the catalogue owns them");
 });

@@ -70,7 +70,7 @@ import {
   LOG_KINDS,
   openFence,
   closesFence,
-} from "../unit-doc-phases.mjs";
+} from "../unit-doc-phases.ts";
 // The scaffold task's planned-consumer citation resolves through the one
 // `residual-promise@1` parser the classifier owns (feat 745, decision D3) — a
 // shared import, never a second grammar: an unparseable promise block is the

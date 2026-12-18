@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, writeSection } from "../lib.ts";
-import { sectionText } from "../unit-doc-phases.mjs";
+import { sectionText } from "../unit-doc-phases.ts";
 
 /** One acceptance criterion extracted from the section. */
 interface Criterion {

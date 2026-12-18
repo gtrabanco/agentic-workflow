@@ -67,7 +67,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.mjs";
+import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.ts";
 import { spawnCrateEntry } from "../crate-entry.mjs";
 
 /**

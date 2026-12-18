@@ -212,7 +212,7 @@ test("#701 a declared ac-hash that does not re-derive is reported", () => {
   const base = referenceUnitDoc().replace(/^## Acceptance criteria$[\s\S]*?(?=^## )/m, "");
   const withSection = `${base}\n## Acceptance criteria\n\n- AC1 — x\n`;
   // The hash binds the section body exactly as the parser reads it: the heading
-  // excluded, the next `## ` heading excluded (`unit-doc-phases.mjs` §sectionText).
+  // excluded, the next `## ` heading excluded (`unit-doc-phases.ts` §sectionText).
   const good = createHash("sha256").update("\n- AC1 — x\n").digest("hex");
   const root = scratch({ "docs/fix/901-hash/SPEC.md": `---\nac-hash: ${good}\n---\n\n${withSection}` });
   const matched = engine.authoring({ workspace: root, unitDoc: "docs/fix/901-hash/SPEC.md" });

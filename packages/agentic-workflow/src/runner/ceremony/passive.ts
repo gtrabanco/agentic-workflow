@@ -26,7 +26,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { out, fail, block, onlyFlags, parseFlags, readRepoFile } from "../lib.ts";
-import { classifyTier } from "../risk-tiers.mjs";
+import { classifyTier } from "../risk-tiers.ts";
 
 /** The grammar this module writes and reads. */
 export const PASSIVE_CONTRACT_ID = "passive-record@1";
