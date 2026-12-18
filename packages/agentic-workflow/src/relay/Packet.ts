@@ -587,7 +587,7 @@ function transportLine(resolved: ReturnType<typeof resolveTransport>): string[] 
 
 /**
  * Resolve each leg's dispatch reference (issue #798). The catalog owns the
- * tier; `src/passes/resolve.mjs` owns the fail-closed chain that turns a tier
+ * tier; `src/passes/resolve.ts` owns the fail-closed chain that turns a tier
  * into a concrete `provider/modelId` and the route it came from; this module
  * owns only the block it prints. `relay/dispatch.mjs` owns the resolution itself
  * (issue #863), so the block, the packet's `dispatch:` line and the host seam

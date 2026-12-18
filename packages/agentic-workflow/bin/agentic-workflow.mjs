@@ -1039,7 +1039,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "resolve-passes": {
         const { readFileSync } = await import("node:fs");
         const { resolve } = await import("node:path");
-        const { resolvePasses, PassesError, DEFAULT_REVIEW_COMMAND } = await import("../src/passes/resolve.mjs");
+        const { resolvePasses, PassesError, DEFAULT_REVIEW_COMMAND } = await import("../src/passes/resolve.ts");
         // Its own flag parser: the shared parseArgs only knows the receipt
         // flags, and an unknown flag here is a usage refusal, not a positional.
         const flags = {};

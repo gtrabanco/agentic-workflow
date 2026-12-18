@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/passes/resolve.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/passes/resolve.ts obligations=contract,failure-path,boundary
 /**
  * resolve-tiers.test.mjs — issue #798: a Relay leg tier resolves to a concrete
  * model reference at dispatch time.
@@ -6,7 +6,7 @@
  * The defect: nothing resolved a leg's budget tier, so every leg inherited the
  * conductor's model and the tier economics the relay seam exists for were
  * unreachable. The fix keeps the fail-closed chain's single owner
- * (`src/passes/resolve.mjs`) and adds one resolution on top of it: a tier names
+ * (`src/passes/resolve.ts`) and adds one resolution on top of it: a tier names
  * the command route that carries it — `cheap` the configured cheap tier
  * (`commands.execute-phase`), `strong` the review route
  * (`commands.review-change`) — and that route's model IS the leg's reference.
@@ -20,7 +20,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { resolveTierReference, PassesError } from "../src/passes/resolve.mjs";
+import { resolveTierReference, PassesError } from "../src/passes/resolve.ts";
 
 const tier = (name, globalText, projectText) => resolveTierReference({ tier: name, globalText, projectText });
 

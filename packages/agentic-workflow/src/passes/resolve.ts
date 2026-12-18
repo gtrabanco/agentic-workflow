@@ -27,6 +27,56 @@
 
 import { PASS_NAMES, PASS_DEFAULT_NAME } from "./names.ts";
 
+/** One config route entry as the resolver validates it: optional model/thinking keys. */
+export interface RouteEntry {
+  model?: unknown;
+  thinking?: unknown;
+}
+
+/** A pass config entry, merged across scopes. */
+interface PassEntry {
+  model?: unknown;
+  thinking?: unknown;
+  [key: string]: unknown;
+}
+
+/** One resolved pass row: the model reference, the thinking level and whence it came. */
+export interface ResolvedPass {
+  model: string | string[] | null;
+  thinking: string;
+  source: string | null;
+  spawn: "pinned" | "auto" | "inline";
+  reason: string | null;
+}
+
+/** The `resolve-passes@1` receipt: one row per published pass name. */
+export interface ResolvedPassTable {
+  schema: string;
+  command: string;
+  passes: Record<string, ResolvedPass>;
+}
+
+/** What `resolvePasses` accepts: the two file texts and the routed command. */
+export interface ResolvePassesInput {
+  globalText?: string | null;
+  projectText?: string | null;
+  command?: string;
+}
+
+/** What `resolveTierReference` accepts: the leg tier and the two file texts. */
+export interface ResolveTierInput {
+  tier?: unknown;
+  globalText?: string | null;
+  projectText?: string | null;
+}
+
+/** One leg tier's resolved dispatch reference. */
+export interface TierReference {
+  model: string;
+  thinking: string;
+  source: string;
+}
+
 /** The receipt's fixed contract id (same `<name>@<n>` shape as the other
  *  crate receipts). */
 export const PASS_TABLE_CONTRACT_ID = "resolve-passes@1";
@@ -38,29 +88,29 @@ export const DEFAULT_REVIEW_COMMAND = "review-change";
  *  2026-10-12: "reuse the `execute-phase` command route"). */
 export const CHEAP_TIER_COMMAND = "execute-phase";
 
-const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+const THINKING_LEVELS: string[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 const MAX_MODEL_CHAIN = 4;
 
 /** A resolution failure carries the JSON path the operator can fix. */
 export class PassesError extends Error {
-  constructor(message) {
+  constructor(message: string) {
     super(message);
     this.name = "PassesError";
   }
 }
 
-const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-const describe = (v) => (typeof v === "string" ? `"${v}"` : JSON.stringify(v) ?? String(v));
+const describe = (v: unknown): string => (typeof v === "string" ? `"${v}"` : JSON.stringify(v) ?? String(v));
 
 /** An exact `provider/modelId` — the split pi performs at the first slash. */
-const isModelReference = (v) =>
+const isModelReference = (v: unknown): v is string =>
   typeof v === "string" && v === v.trim() && !/\s/u.test(v) &&
   v.includes("/") && v.indexOf("/") > 0 && v.indexOf("/") < v.length - 1;
 
 /** Validate one model value at `path`: `inherit`, `auto`, a reference, or a
  *  capped chain of references. Returns the value or throws (fail closed). */
-function checkModel(value, path, { allowAuto = false, allowInherit = false } = {}) {
+function checkModel(value: unknown, path: string, { allowAuto = false, allowInherit = false }: { allowAuto?: boolean; allowInherit?: boolean } = {}): unknown {
   if (allowAuto && value === "auto") return value;
   if (allowInherit && value === "inherit") return value;
   if (Array.isArray(value)) {
@@ -86,18 +136,18 @@ function checkModel(value, path, { allowAuto = false, allowInherit = false } = {
   return value;
 }
 
-function checkThinking(value, path) {
-  if (value === "inherit" || THINKING_LEVELS.includes(value)) return value;
+function checkThinking(value: unknown, path: string): string {
+  if (value === "inherit" || THINKING_LEVELS.includes(value as string)) return value as string;
   throw new PassesError(`${path}: must be "inherit" or one of ${THINKING_LEVELS.join(", ")}, got ${describe(value)}`);
 }
 
 /** Parse one file text. Absent (null/undefined) is fine — nothing declared;
  *  present-but-unparseable is a refusal, never "unconfigured" (F7's rule). */
-function parseConfigText(text, scope) {
+function parseConfigText(text: unknown, scope: string): Record<string, unknown> {
   if (text === null || text === undefined) return {};
-  let parsed;
+  let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(text as string);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new PassesError(`${scope} config is not valid JSON: ${reason}`);
@@ -108,23 +158,23 @@ function parseConfigText(text, scope) {
   return parsed;
 }
 
-const displayKey = (key) => (/^[a-z0-9][a-z0-9._-]*$/u.test(key) ? key : JSON.stringify(key));
+const displayKey = (key: string): string => (/^[a-z0-9][a-z0-9._-]*$/u.test(key) ? key : JSON.stringify(key));
 
 /** Strict validation of the `passes` map the resolver consumes. Unknown pass
  *  names are rejected per the strict-validator rule — a typo'd pass would
  *  otherwise resolve nothing and hide the misspelling. Only this map and the
  *  selected command routes are validated: the pi package owns full-file
  *  validation, and the resolver reads a config an agent of any harness wrote. */
-function checkPassesMap(passes) {
+function checkPassesMap(passes: unknown): Record<string, PassEntry> {
   if (passes === undefined) return {};
   if (!isRecord(passes)) {
     throw new PassesError("$.passes: must be an object mapping pass names to pass entries");
   }
-  const out = {};
+  const out: Record<string, PassEntry> = {};
   for (const [name, raw] of Object.entries(passes)) {
     const path = `$.passes.${displayKey(name)}`;
     const display = displayKey(name);
-    if (name !== PASS_DEFAULT_NAME && !PASS_NAMES.includes(name)) {
+    if (name !== PASS_DEFAULT_NAME && !(PASS_NAMES as readonly string[]).includes(name)) {
       throw new PassesError(
         `${path}: unknown pass name "${display}" (allowed: ${PASS_DEFAULT_NAME}, ${PASS_NAMES.join(", ")})`,
       );
@@ -132,7 +182,7 @@ function checkPassesMap(passes) {
     if (!isRecord(raw)) {
       throw new PassesError(`${path}: pass entry must be an object with optional model/thinking keys`);
     }
-    const entry = {};
+    const entry: PassEntry = {};
     for (const [key, value] of Object.entries(raw)) {
       if (key !== "model" && key !== "thinking") {
         throw new PassesError(`${path}.${key}: unknown pass key "${key}" (allowed: model, thinking)`);
@@ -154,8 +204,8 @@ function checkPassesMap(passes) {
  *  `$.passes`); a malformed route in either scope is carried unspread to the
  *  lazy `selectedCommandModel` validation, so a selected malformed route
  *  refuses instead of resolving to the floor. */
-function mergeCommandRoutes(globalCommands, projectCommands) {
-  const checkMap = (value) => {
+function mergeCommandRoutes(globalCommands: unknown, projectCommands: unknown): Record<string, unknown> {
+  const checkMap = (value: unknown): Record<string, unknown> => {
     if (value === undefined) return {};
     if (!isRecord(value)) {
       throw new PassesError("$.commands: must be an object mapping command names to routes");
@@ -164,7 +214,7 @@ function mergeCommandRoutes(globalCommands, projectCommands) {
   };
   const global = checkMap(globalCommands);
   const project = checkMap(projectCommands);
-  const merged = {};
+  const merged: Record<string, unknown> = {};
   for (const name of new Set([...Object.keys(global), ...Object.keys(project)])) {
     const g = global[name];
     const p = project[name];
@@ -184,7 +234,7 @@ function mergeCommandRoutes(globalCommands, projectCommands) {
 /** The selected command route, validated lazily (fail closed on a malformed
  *  *selected* route; an absent one stays absent so the caller decides whether
  *  that is a floor or a refusal). */
-function commandRoute(commands, commandName) {
+function commandRoute(commands: Record<string, unknown> | undefined, commandName: string): Record<string, unknown> | undefined {
   const route = commands?.[commandName];
   if (route === undefined) return undefined;
   if (!isRecord(route)) {
@@ -195,7 +245,7 @@ function commandRoute(commands, commandName) {
 
 /** The selected command route's model, validated lazily (fail closed on a
  *  malformed *selected* route) — `inherit` here means "no concrete model". */
-function selectedCommandModel(commands, commandName) {
+function selectedCommandModel(commands: Record<string, unknown> | undefined, commandName: string): unknown {
   const route = commandRoute(commands, commandName);
   if (route === undefined) return undefined;
   if (route.model === undefined || route.model === "inherit") return undefined;
@@ -206,7 +256,7 @@ function selectedCommandModel(commands, commandName) {
  *  entry resolves against the routed command's model; the `default` escape's
  *  own `inherit` resolves against the cheap-tier route — that escape exists
  *  to route unlisted passes there (owner decision 2026-10-12). */
-function resolveDeclaredModel(model, commands, inheritTarget) {
+function resolveDeclaredModel(model: unknown, commands: Record<string, unknown>, inheritTarget: string): { model: unknown; spawn: "pinned" | "auto" | "inline"; source: string | null; reason: string | null } {
   if (model === "auto") {
     return { model: "auto", spawn: "auto", source: null, reason: null };
   }
@@ -241,7 +291,7 @@ const FLOOR_REASON =
  * }}>} the `resolve-passes@1` receipt
  * @throws {PassesError} on any malformed selected route (fail closed)
  */
-export function resolvePasses({ globalText = null, projectText = null, command = DEFAULT_REVIEW_COMMAND } = {}) {
+export function resolvePasses({ globalText = null, projectText = null, command = DEFAULT_REVIEW_COMMAND }: ResolvePassesInput = {}): ResolvedPassTable {
   if (typeof command !== "string" || !/^[a-z0-9][a-z0-9._-]*$/u.test(command)) {
     throw new PassesError(`--command must be a single lowercase slug, got ${describe(command)}`);
   }
@@ -255,7 +305,7 @@ export function resolvePasses({ globalText = null, projectText = null, command =
   // not mention keeps the global value — the same transaction rule the pi
   // package's merge applies to every route scope.
   const names = new Set([...Object.keys(globalPasses), ...Object.keys(projectPasses)]);
-  const merged = {};
+  const merged: Record<string, PassEntry> = {};
   for (const name of names) {
     merged[name] = {
       ...(globalPasses[name] ?? {}),
@@ -264,18 +314,18 @@ export function resolvePasses({ globalText = null, projectText = null, command =
   }
 
   const commands = mergeCommandRoutes(globalConfig.commands, projectConfig.commands);
-  const passes = {};
+  const passes: Record<string, ResolvedPass> = {};
   for (const name of PASS_NAMES) {
     const entry = merged[name] ?? merged[PASS_DEFAULT_NAME];
-    let resolved;
-    let source;
+    let resolved: { model: unknown; spawn: "pinned" | "auto" | "inline"; source?: string | null; reason: string | null };
+    let source: string | null;
     if (entry !== undefined && entry.model !== undefined) {
       const isNamedEntry = merged[name] !== undefined && merged[name].model !== undefined;
       // A named pass's `inherit` follows the routed command; the default
       // escape's `inherit` follows the cheap-tier route.
       resolved = resolveDeclaredModel(entry.model, commands, isNamedEntry ? command : CHEAP_TIER_COMMAND);
       source = isNamedEntry ? `passes.${name}` : "passes.default";
-      if (resolved.source !== null) source = resolved.source;
+      if (resolved.source !== null && resolved.source !== undefined) source = resolved.source;
     } else {
       const cheap = selectedCommandModel(commands, CHEAP_TIER_COMMAND);
       if (cheap !== undefined) {
@@ -287,7 +337,7 @@ export function resolvePasses({ globalText = null, projectText = null, command =
       }
     }
     passes[name] = {
-      model: resolved.model,
+      model: resolved.model as ResolvedPass["model"],
       thinking: entry?.thinking !== undefined ? checkThinking(entry.thinking, `$.passes.${displayKey(name)}.thinking`) : "inherit",
       source,
       spawn: resolved.spawn,
@@ -303,7 +353,7 @@ export function resolvePasses({ globalText = null, projectText = null, command =
  *  for `cheap`, the review route for `strong` — so a coherence review never
  *  resolves weaker than its author (`ORCHESTRATE.md`'s review-authority rule,
  *  cited there and never re-worded here). */
-export const TIER_COMMANDS = Object.freeze({
+export const TIER_COMMANDS: Readonly<Record<string, string>> = Object.freeze({
   cheap: CHEAP_TIER_COMMAND,
   strong: DEFAULT_REVIEW_COMMAND,
 });
@@ -328,7 +378,7 @@ export const TIER_COMMANDS = Object.freeze({
  * @throws {PassesError} on any tier outside the catalog's vocabulary, or any
  *   route that cannot yield a concrete reference (fail closed)
  */
-export function resolveTierReference({ tier, globalText = null, projectText = null } = {}) {
+export function resolveTierReference({ tier, globalText = null, projectText = null }: ResolveTierInput = {}): TierReference {
   if (typeof tier !== "string" || !Object.hasOwn(TIER_COMMANDS, tier)) {
     throw new PassesError(`tier must be one of ${Object.keys(TIER_COMMANDS).join(", ")}, got ${describe(tier)}`);
   }
@@ -348,7 +398,7 @@ export function resolveTierReference({ tier, globalText = null, projectText = nu
   const declared = checkModel(route.model, `${path}.model`);
 
   return {
-    model: Array.isArray(declared) ? declared[0] : declared,
+    model: (Array.isArray(declared) ? declared[0] : declared) as string,
     thinking: route.thinking === undefined ? "inherit" : checkThinking(route.thinking, `${path}.thinking`),
     source: `commands.${command}`,
   };

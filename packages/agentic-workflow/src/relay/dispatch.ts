@@ -17,7 +17,7 @@
  *     restarted lane re-reads, so the restart path resolves without re-running
  *     `relay tiers`.
  *   - the catalog's `relay.legs` + `budget_tier` rows decide the tier, and
- *     `src/passes/resolve.mjs` turns that tier into a concrete reference along
+ *     `src/passes/resolve.ts` turns that tier into a concrete reference along
  *     the fail-closed chain (issue #798).
  *
  * Read-only, host-free and filesystem-free, like `resolve-passes`: the parsed
@@ -30,7 +30,7 @@
 import fs from "node:fs";
 
 import { normalizeRelayTransport } from "@gtrabanco/agentic-workflow-schema";
-import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
+import { PassesError, resolveTierReference } from "../passes/resolve.ts";
 import { piWebPresent, sessiondEndpoint } from "../runner/pi-web.ts";
 
 /**

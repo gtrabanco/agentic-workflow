@@ -244,7 +244,7 @@ test("handler: an untrusted project and a broken config are refused through the 
 // package installs without the sibling crate, so the case skips when the
 // monorepo source is absent — the write's own contract is covered above.
 
-const resolveSource = new URL("../../agentic-workflow/src/passes/resolve.mjs", import.meta.url);
+const resolveSource = new URL("../../agentic-workflow/src/passes/resolve.ts", import.meta.url);
 
 test("relay: after the materialization the crate's resolver answers both tiers", async (t) => {
   if (!existsSync(resolveSource)) {

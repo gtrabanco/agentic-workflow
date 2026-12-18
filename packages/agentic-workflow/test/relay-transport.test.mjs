@@ -54,7 +54,7 @@ const { resolveTransport, RELAY_TRANSPORT_SOURCE } = await import(
 ).catch((error) => {
   throw new Error(`relay/dispatch.mjs did not import: ${error.message}`);
 });
-const { PassesError } = await import("../src/passes/resolve.mjs");
+const { PassesError } = await import("../src/passes/resolve.ts");
 
 function bridgeEnv(present = true) {
   const dir = path.join(scratch, `piweb-${++copies}`);
