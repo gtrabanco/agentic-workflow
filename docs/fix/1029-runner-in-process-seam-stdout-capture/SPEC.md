@@ -2,7 +2,7 @@
 type: fix
 scope: small
 ac-hash: 4a4dc361fd22027e5473b62ea28979dea2fe500d1b2f525fcd3403c29e34e2dd
-roadmap_summary: the seam's guarded writer is pinned as its own named rule — a foreign stdout write inside the seam window is never captured, verified by both seam consumers over the surviving runtime matrix.
+roadmap_summary: Issue [#1029](https://github.com/gtrabanco/agentic-workflow/issues/1029) (bug · S): the seam's guarded writer is pinned as its own named rule — a foreign stdout write inside the seam window is never captured (F36 red-first in the sensor suite); the contract prose carries the rule at its four homes and the runtime matrix reconciles to the surviving bun+node fallback (#1011 retired the declared subset). PR [#1048](https://github.com/gtrabanco/agentic-workflow/pull/1048) · gate PASS, review R1 PASS, receipt stage pending.
 ---
 
 # fix/1029-runner-in-process-seam-stdout-capture
