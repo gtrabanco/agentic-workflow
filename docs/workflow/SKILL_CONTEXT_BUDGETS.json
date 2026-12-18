@@ -64,15 +64,15 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 855,
+        "linesMax": 944,
         "proseLinesMax": 598,
-        "estimateMax": 20756,
+        "estimateMax": 20651,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
           "rendered-facts@1"
         ],
-        "machineLines": 257,
+        "machineLines": 260,
         "blockLines": {
           "inviolable-rules@1": 19
         },
@@ -188,7 +188,8 @@
           "issue #855 (telemetry analytics, merge of main 2026-12-12)": "the merge of origin/main carries main's #823/#859 rows and this branch's tier-cost-grammar-v3 row together, so the file measures 833 lines / 18,563 est with `runner skill-context --documents`: linesMax re-pins 891 -> 833 (the union dropped the branch's superseded #457 machine-region rows, IR6), machineLines 251 -> 256 and proseLinesMax 559 -> 577 to the exact boundary the merged rows spend (the fix #571 precedent); estimateMax re-bases 19,869 -> 18,563 (ceil(18,563 x 1.10) ceiling kept above the measured 18,563 — measured equals the ceiling, so the pin sits at the boundary and no headroom is granted). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #947 (the TELEMETRY.md deep reference row, 2026-12-14)": "the guide's deep-references table gains one row pointing at `docs/workflow/TELEMETRY.md` (the attribution rule's cross-unit home D1 names; guide-split refuses a budgeted reference the index never sends a reader to). The row is one prose line, so `linesMax` 833 -> 834, `proseLinesMax` 577 -> 578 and `estimateMax` 18,577 -> 18,663 re-pin to the exact boundary the row spends (the fix #571 precedent); `machineLines` (256) and `blockLines` (`inviolable-rules@1`: 18) are unchanged. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #947 (the TELEMETRY.md decision home, 2026-12-14)": "the `**Decision records:**` slot names `docs/workflow/TELEMETRY.md` as the attribution rule's decision home, so `declaredDecisionDocs` resolves the cross-unit D1 row (the slot admits a declared decision doc beyond the three fixed owner docs). `estimateMax` 18663 -> 18,687 re-pins to the exact boundary; `linesMax`, `proseLinesMax`, `machineLines` and `blockLines` are unchanged — the sentence extended one line, no line was added. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
-          "issue #812 P7 (judge-immunity law row)": "issue #812 P7: the laws table gains IR15-judge-immunity — the judge-immunity invariant, materialized by the `self-supervising-diff` detector rather than left soft (owner D7/D7b) — one row inside `inviolable-rules@1`, so the guide measures 854 lines / 257 machine / 597 prose / 19,090 est with `runner skill-context --documents`; `linesMax` 853 -> 854, `proseLinesMax` 596 -> 597 and `estimateMax` 18,998 -> 19,090 re-pin to the exact boundary the row spends (the fix #571 precedent, never the manifest ceiling arithmetic) and `blockLines` (`inviolable-rules@1` 18 -> 19) re-pins the law table's own line count. No emitter owns the `documents` section, so this row is a recorded hand edit, never a silent one."
+          "issue #812 P7 (judge-immunity law row)": "issue #812 P7: the laws table gains IR15-judge-immunity — the judge-immunity invariant, materialized by the `self-supervising-diff` detector rather than left soft (owner D7/D7b) — one row inside `inviolable-rules@1`, so the guide measures 854 lines / 257 machine / 597 prose / 19,090 est with `runner skill-context --documents`; `linesMax` 853 -> 854, `proseLinesMax` 596 -> 597 and `estimateMax` 18,998 -> 19,090 re-pin to the exact boundary the row spends (the fix #571 precedent, never the manifest ceiling arithmetic) and `blockLines` (`inviolable-rules@1` 18 -> 19) re-pins the law table's own line count. No emitter owns the `documents` section, so this row is a recorded hand edit, never a silent one.",
+          "issue #972 P9 (normative-surfaces rows for the fold's new grammar blocks, 2026-12-18)": "the fold's three new fenced grammar blocks are registered in `normative-surfaces@1` (`compressed-lane-grammar` on the unit-doc template + its export twin, `one-shot-quote-grammar` on ISSUE_PROCESS.md, `prose-gate-retriage-grammar` on GATE_INVENTORY.md), so the guide measures 858 lines / 260 machine / 598 prose / 18,773 est with `runner skill-context --documents`. `linesMax` 855 -> 944 and `estimateMax` 20,756 -> 20,651 re-base by the manifest's own arithmetic, ceil(measured x 1.10); `machineLines` 257 -> 260 re-pins the three rows exactly; `proseLinesMax` stays 598 (unchanged region). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one."
         }
       },
       "docs/workflow/GATE_INVENTORY.md": {

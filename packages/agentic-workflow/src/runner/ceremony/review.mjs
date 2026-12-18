@@ -679,7 +679,7 @@ export function review(op, argv) {
       fail("unknown-op", {
         object: "review",
         op,
-        ops: ["create", "read", "due", "cap", "topology", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
+        ops: ["create", "read", "due", "cap", "topology", "cite", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
       });
   }
 }
