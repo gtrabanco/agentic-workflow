@@ -354,3 +354,63 @@ changeset-intent route taken for `@gtrabanco/pi-agentic-workflow`, the
 unit-doc 748-progressive-loading-second-pass validate` ok:true violations [];
 `runner phase-lint` PASS (14 phases, fingerprint fd94dc21). Every `skills/…`
 path the body cites resolves. Evidence E19. Next: leg 12 (P12).
+
+## Leg 12 (P12)
+
+2026-12-18 — P12 executed (drift-protection sweep): the changed trees pass every
+named check at this head. `runner docs-generate --check` · exit 0 PASS (3 files
+checked · 0 missing · 0 stale · 0 orphaned; roadmap unchanged) · `bun
+scripts/skill-lint.mjs` · exit 0 PASS (0 findings; 1,100 SL-09 report-only
+warnings) · `bun test tests/reading-coverage.test.mjs` · exit 0 (6 pass) · `bun
+scripts/reading-coverage.mjs` · verdict covered (326 in scope · 120 full · 215
+scanned · 0 findings) · bundle re-staged in `packages/pi-agentic-workflow` (`bun
+run bundle:skills` → 32 skills, 119 files, 25 projected) then `bun test
+test/skill-parity.test.mjs` · exit 0 (8 pass) · `runner skill-context
+--documents` · exit 0 PASS (9 budgeted documents) · `runner skill-context` ·
+exit 0 PASS context budgets: 39 skills · `runner skill-context --routes --json`
+· exit 0 failures []. AC1 re-measure: fold-findings 6,359 est / 402 lines / 5
+refs · init-workspace 7,573 / 484 / 10 · execute-phase 5,327 / 392 / 9 ·
+log-session 2,755 / 203 / 1 — all four strictly under their E4 baselines
+(7,722 / 8,197 / 5,725 / 3,286). One-hop landing: `rg -c` names each new
+reference exactly once from its body (FOLD_DELETE.md 1, FOLD_CLAIMS.md 1,
+JOURNAL.md 1; grown FOLD_PROCESS.md 6, EXECUTION_CONTRACT.md 2), no other
+SKILL.md body names them. Negative-capability pins hold: `rg -c "swept: /"
+skills/fold-findings/SKILL.md` exit 1 (0 hits); `rg -c "fourteen fixed
+sections|14 sections" skills/init-workspace/SKILL.md` exit 1 (0 hits). `bun test
+packages/agentic-workflow/test/doc-discipline.test.mjs tests/invocation-drift.test.mjs`
+· exit 0 (34 pass). `runner unit-doc 748-progressive-loading-second-pass
+validate` · ok:true · `runner phase-lint` · PASS (14 phases, fingerprint
+fd94dc21). Not re-run here: `bun scripts/local-gate.mjs` — P14's producer
+receipt; its last measured red (`tests/corpus-delta-check.test.mjs` 90s
+wall-clock on a loaded box) is a measurement cost, not a code failure. Commit
+`6466dd04f` (unit log E20). Next: leg 13 (P13 — verification close).
+
+## Leg 13 (P13 + P14)
+
+2026-12-18 — P13 executed (verification close) and P14 executed (receipt close).
+P13: full `runner skill-context` PASS over 39 skills (`failures: []`); AC1
+numbers measured head-vs-base like-for-like (pre-pass baseline re-measured on
+`424c5f969`, 39 skills both sides): fold-findings 7,722 → 6,359 (−17.7%) ·
+init-workspace 8,197 → 7,573 (−7.6%) · execute-phase 5,725 → 5,327 (−7.0%) ·
+log-session 3,286 → 2,755 (−16.2%) — all strictly lower; AC2 zero other skills
+higher/missing; the four AC6 route quotes pasted verbatim (fold queue →
+FOLD_PROCESS, delete row → FOLD_DELETE, claims loop → FOLD_CLAIMS, bootstrap →
+BOOTSTRAP_DISCOVERY/WRITE, upgrade → UPGRADE, log → JOURNAL, execute-phase claim
+loop → EXECUTION_CONTRACT) into the unit log E21/E22; one-hop and
+negative-capability pins re-confirmed; `runner unit-doc validate` ok:true ·
+`runner phase-lint` PASS (14 phases, fd94dc21). Commit `fd76980b3`.
+P14: `runner diff-guard --base 4a938bac5 --unit 748` · exit 1 · BREACH Lines
+1,635 > 400 · Files 20 > 8 — recorded as the unit exception (ceremony records =
+1,220 lines / 9 files; product surface 809 lines / 11 files; no diff shrunk to
+fit; unit 855 precedent). Producer gate `runner gate-receipt run` at HEAD
+`fd76980b3` · exit 1 · verdict `fail` (17 passed, 1 failed, 2 skipped) — single
+red `root-suite`: corpus-delta-check real-tree case at its 90s per-test bound
+under pool load ~10–15 from other sessions' gates on this shared 6-CPU box.
+Confirmed not this unit's code: the suite passes 43/43 solo at 112s (300s
+timeout) and the base tree reproduces the identical 90s kill under the same
+load. Three gate-receipt attempts (default jobs, default jobs again, `--jobs 2`)
+all hit the same single red. Receipt current at this head
+(`.agentic-workflow/gate/gate-receipt.json`, manifest digest `b15919ce…`,
+`gate-receipt verify` status `current`, verdict `fail`). Evidence E23/E24 + G1;
+commit `d51f7136f`. AC8 stays open, environment-blocked (a quiet box clears the
+one red with no code change). Next: leg 14 (final coherence review).
