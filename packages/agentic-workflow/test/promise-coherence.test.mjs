@@ -560,7 +560,7 @@ test("F20: the in-flight corpus rule lives in one owner, not two copies", () => 
     );
   }
   const shared = readFileSync(path.join(ROOT, "packages/agentic-workflow/src/runner/unit-doc-phases.ts"), "utf8");
-  assert.match(shared, /index-document\.mjs/, "the shared reader imports the published constants");
+  assert.match(shared, /index-document\.ts/, "the shared reader imports the published constants");
   assert.match(shared, /ROADMAP_FEATURES_HEADING/, "the shared reader scopes the features table");
   assert.match(shared, /ROADMAP_FIXES_HEADING/, "the shared reader owns both indexes");
 });
