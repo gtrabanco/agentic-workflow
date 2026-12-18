@@ -515,14 +515,40 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   `@gtrabanco/pi-agentic-workflow`, the pre-existing `version-parity-content`
   gate failure cleared). Every cited repo path resolves.
 
+- **E20** — 2026-12-18, Phase P12 landed: the drift-protection sweep over the
+  changed trees, all green at this head. `runner docs-generate --check` · exit 0 ·
+  PASS (3 files checked · 0 missing · 0 stale · 0 orphaned; roadmap unchanged) ·
+  `bun scripts/skill-lint.mjs` · exit 0 · PASS (0 findings; 1,100 SL-09
+  report-only warnings, report-only and never a verdict) · `bun test
+  tests/reading-coverage.test.mjs` · exit 0 (6 pass; the 646 ledger covers the
+  three new reference files) · `bun scripts/reading-coverage.mjs` · verdict
+  covered (326 in scope · 120 full · 215 scanned · 0 findings) · `bun run
+  bundle:skills` in `packages/pi-agentic-workflow` re-staged the bundle (32
+  skills, 119 files, 25 projected) then `bun test test/skill-parity.test.mjs` ·
+  exit 0 (8 pass — every bundled file equals its declared projection; the
+  slimmed bodies are what parity reads) · `runner skill-context --documents` ·
+  exit 0 · PASS (9 budgeted documents) · `runner skill-context` · exit 0 · PASS
+  context budgets: 39 skills · `runner skill-context --routes --json` · exit 0 ·
+  failures []. The four AC1 targets re-measured: fold-findings 6,359 est / 402
+  lines / 5 refs · init-workspace 7,573 / 484 / 10 · execute-phase 5,327 / 392 /
+  9 · log-session 2,755 / 203 / 1 — each strictly under its E4 baseline
+  (7,722 / 8,197 / 5,725 / 3,286). One-hop landing check: `rg -c` names each
+  new reference exactly once from its body (FOLD_DELETE.md 1, FOLD_CLAIMS.md 1,
+  JOURNAL.md 1; grown FOLD_PROCESS.md 6, EXECUTION_CONTRACT.md 2) and no other
+  SKILL.md body names them. Negative-capability pins hold: `rg -c "swept: /"
+  skills/fold-findings/SKILL.md` exit 1 (0 hits); `rg -c "fourteen fixed
+  sections|14 sections" skills/init-workspace/SKILL.md` exit 1 (0 hits).
+  `runner unit-doc 748-progressive-loading-second-pass validate` · ok:true ·
+  `runner phase-lint` · PASS (14 phases, fingerprint fd94dc21). Not re-run here:
+  `bun scripts/local-gate.mjs` (P14's producer receipt) — the last measured red
+  is the corpus-delta-check 90s wall-clock under pool load, a measurement cost
+  on this box, not a code failure.
+
 ## Next
 
-The relay seam resolved to relay legs (Q1, D7); P1–P11 are executed and the chain
-resumes at P12 — the drift-protection sweep (`runner docs-generate --check`,
-`bun scripts/skill-lint.mjs`, `bun test tests/reading-coverage.test.mjs`,
-`bun test packages/agentic-workflow/test/skill-parity.test.mjs` after re-staging,
-`runner skill-context --documents`) — then P13's AC1/AC2/AC6 evidence close and
-P14's receipt.
+The relay seam resolved to relay legs (Q1, D7); P1–P12 are executed and the
+chain resumes at P13 — the verification close (AC1/AC2 numbers and the AC6 route
+quotes into Evidence) — then P14's receipt.
 
 ## References
 
