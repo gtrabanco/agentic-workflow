@@ -44,7 +44,7 @@ in the same change — the set is a contract, not a list of habits.
 
 ### The compiled binary and the installer fallback
 
-The runner ships as an AOT-compiled, bun-only single executable (`bun compile --trim`, unit 1011): `runner resolve` answers the **installed binary first** — the caller's already-installed crate is tried before the closed set — then the package-installer set as the fallback (owner decision D2).
+The runner ships as an AOT-compiled, bun-only single executable (`bun compile --trim` — argv `bun build --compile --aot --trim`, #1046: plain `bun build --compile` is a JIT executable, not AOT — unit 1011): `runner resolve` answers the **installed binary first** — the caller's already-installed crate is tried before the closed set — then the package-installer set as the fallback (owner decision D2).
 
 ```text
 runner-bin@1
