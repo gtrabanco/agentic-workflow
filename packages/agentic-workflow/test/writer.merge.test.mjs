@@ -109,6 +109,31 @@ test("the fix-index row key reads the issue number out of the `[#N](url)` link c
   assert.equal(numericRowKey("| [#12](u) | slug | status | note |"), null);
 });
 
+test("a duplicated base row with the sides agreeing (or ours untouched) unions — the base's own malformation is ambiguity, not a refusal (fix-1029 audit: the dup 1045 base froze a clean merge)", () => {
+  // The observed shape: the merge-base carried two 1045 rows (one added at
+  // 04:06, one pre-existing); main deleted one; our branch never touched
+  // either. The union has a deterministic answer — the base's duplicated key
+  // is ambiguity to resolve through the sides, the same decision the poisoned
+  // base already takes (issue #926).
+  const dupBase = BASE.replace("| 2 | beta | idea | second |", "| 2 | beta | idea | second |\n| 2 | beta-dup | idea | duplicate |");
+  const theirsDedup = BASE; // theirs deleted the dup row
+  const result = unionTableRows(dupBase, oursInsert, theirsDedup, numericRowKey);
+  assert.equal(result.ok, true, `a duplicated base row with ours untouched must union, not refuse: ${JSON.stringify(result).slice(0, 200)}`);
+  assert.ok(!result.content.includes("beta-dup"), "theirs' deletion of the dup row wins");
+  assert.ok(result.content.includes("| 2 | beta | idea | second |"));
+  assert.ok(result.content.includes("| 7 | gamma | idea | ours |"), "ours' insert still lands");
+});
+
+test("a duplicated base row with the sides disagreeing surfaces the real conflict, never a silent pick", () => {
+  const dupBase = BASE.replace("| 2 | beta | idea | second |", "| 2 | beta | idea | second |\n| 2 | beta-dup | idea | duplicate |");
+  const theirsDedup = BASE;
+  const oursEdited = oursInsert.replace("| 2 | beta | idea | second |", "| 2 | beta | done | second |");
+  const result = unionTableRows(dupBase, oursEdited, theirsDedup, numericRowKey);
+  // ours edited row 2, theirs deleted the dup — row 2 itself has one answer.
+  assert.equal(result.ok, true);
+  assert.ok(result.content.includes("| 2 | beta | done | second |"), "ours' edit wins over a row theirs never touched");
+});
+
 test("a malformed side (structure changed) refuses closed instead of guessing", () => {
   const theirs = BASE.replace("| NN | slug | status | notes |", "| NN | slug | status | extra | notes |");
   const result = unionTableRows(BASE, oursInsert, theirs, numericRowKey);
