@@ -247,8 +247,14 @@ function clipName(value: string): string {
  * @returns {Record<string, "cheap" | "strong"> | null}
  * @throws {PassesError} on a leg with no step, or a step with no tier
  */
+/** The catalog fields the leg-tier read touches (all optional — a malformed catalog is a refusal, never a crash). */
+interface CatalogLegView {
+  readonly relay?: { readonly legs?: Readonly<Record<string, { readonly step?: unknown } | undefined>> };
+  readonly catalog?: Readonly<Record<string, { readonly budget_tier?: unknown } | undefined>>;
+}
+
 export function legTiersOf(catalog: unknown): Record<string, string> | null {
-  const c = catalog as Record<string, any> | null | undefined;
+  const c = (catalog ?? null) as CatalogLegView | null;
   const legs = c?.relay?.legs;
   if (legs === undefined || legs === null) return null;
   const tiers: Record<string, string> = {};

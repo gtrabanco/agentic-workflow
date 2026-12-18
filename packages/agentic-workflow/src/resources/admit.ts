@@ -21,7 +21,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 
 import { join } from "node:path";
 
 import { parseCap, ResourcesError } from "./detect.ts";
-import type { HostEnvelope } from "./detect.ts";
 
 export const ADMIT_CONTRACT_ID = "resources-admit@1";
 
@@ -140,7 +139,11 @@ export function admitTrial({ task, expect, envelope, recordDir = null }: AdmitIn
   if (!isRecord(expect)) throw new ResourcesError("expect must be a JSON object (the brief's expectations)");
   if (!isRecord(envelope) || !isRecord(envelope.memory)) throw new ResourcesError("envelope must be a detectHost() result");
 
-  const env = envelope as unknown as HostEnvelope;
+  const env = envelope as {
+    readonly memory: { readonly effectiveLimitBytes: number };
+    readonly threads: number;
+    readonly caps?: Record<string, unknown>;
+  };
 
   const missing: string[] = [];
   if (typeof expect.expected_duration !== "string" || expect.expected_duration.trim() === "") {

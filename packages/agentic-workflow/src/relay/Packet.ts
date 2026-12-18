@@ -667,15 +667,7 @@ export function obligationsOf({ workspace, unit }: { workspace: string; unit: Un
   const doc = readOrNull(workspace, `${unit.dir}/SPEC.md`);
   if (doc === null) throw new RelayUsageError(`SPEC.md is missing: ${unit.dir}/SPEC.md`);
   const separateLedgerText = readOrNull(workspace, `${unit.dir}/planning-obligations.md`);
-  const verdict = obligationsVerdict({ doc, separateLedgerText, stage: "close" }) as unknown as {
-    source: string;
-    count: number;
-    verified: number;
-    notApplicable: number;
-    open: unknown[];
-    ok: boolean;
-    faults: string[];
-  };
+  const verdict = obligationsVerdict({ doc, separateLedgerText, stage: "close" });
   // A unit that resolves no ledger home at all is a missing manifest this check
   // needs — a usage refusal (exit 2, the mode's own contract), not a verdict about
   // rows. The wording keeps the separate-file name the old reader printed and
