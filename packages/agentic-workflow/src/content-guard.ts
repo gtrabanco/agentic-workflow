@@ -28,6 +28,52 @@ import {
 
 import { readScopeDocuments, scopeDirectories } from "./config/store.ts";
 
+/** The effective content-guard policy: the admitted roles, the explicit lists, and its state. */
+export interface ContentGuardPolicy {
+  trustedRoles: readonly string[];
+  allowLogins: readonly string[];
+  denyLogins: readonly string[];
+  state: string;
+}
+
+/** One hidden-material removal: the class it names and how many the text carried. */
+export interface ContentGuardRemoval {
+  kind: string;
+  count: number;
+}
+
+/** One guarded forge text decision — what the guard allowed, excluded or stripped. */
+export interface ContentGuardDecision {
+  contract: string;
+  source: string;
+  id: string;
+  author: string | null;
+  association: string | null;
+  verdict: "allowed" | "excluded";
+  reason: string;
+  matchedBy: string;
+  text: string | null;
+  fenced: string | null;
+  removals: ContentGuardRemoval[];
+  removedChars: number;
+  escaped: number;
+  degradations: string[];
+}
+
+/** The outcome of resolving a `contentGuard` section. */
+export interface ContentGuardPolicyResult {
+  ok: boolean;
+  policy: ContentGuardPolicy;
+  degradations: string[];
+}
+
+/** What the policy reader accepts: the two scope directories and the env. */
+export interface ContentGuardPolicyOptions {
+  projectDir?: string;
+  globalDir?: string;
+  env?: Record<string, string | undefined>;
+}
+
 /** The shipped strictest policy: trusted roles only, no exception list. */
 export const DEFAULT_CONTENT_GUARD_POLICY = Object.freeze({
   trustedRoles: Object.freeze(["OWNER", "MEMBER", "COLLABORATOR"]),
@@ -45,7 +91,7 @@ export const CONTENT_GUARD_POLICY = Object.freeze({
 
 const POLICY_KEYS = ["trustedRoles", "allowLogins", "denyLogins"];
 
-function isRecord(value) {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -54,10 +100,10 @@ function isRecord(value) {
  * non-string is unreadable, not a list with holes: filtering it would hand the
  * caller an empty set that looks like a deliberate lockdown.
  */
-function stringList(value) {
+function stringList(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   if (value.some((entry) => typeof entry !== "string")) return null;
-  return value;
+  return value as string[];
 }
 
 /** The full reason vocabulary, re-exported from the schema package's single home. */
@@ -71,11 +117,11 @@ export { CONTENT_AUTHOR_ASSOCIATIONS, CONTENT_HIDDEN_KINDS } from "@gtrabanco/ag
  *
  * @returns {{ok: boolean, policy: {trustedRoles: readonly string[], allowLogins: readonly string[], denyLogins: readonly string[], state: string}, degradations: string[]}}
  */
-export function resolveContentGuardPolicy(sectionValue) {
+export function resolveContentGuardPolicy(sectionValue: unknown): ContentGuardPolicyResult {
   if (sectionValue === undefined || sectionValue === null) {
     return { ok: true, policy: CONTENT_GUARD_POLICY, degradations: [] };
   }
-  const refuse = () => ({
+  const refuse = (): ContentGuardPolicyResult => ({
     ok: false,
     policy: Object.freeze({ ...DEFAULT_CONTENT_GUARD_POLICY, state: "malformed" }),
     degradations: ["malformed-config"],
@@ -113,9 +159,9 @@ export function resolveContentGuardPolicy(sectionValue) {
  *
  * @returns {{ok: boolean, policy: object, degradations: string[]}}
  */
-export function readContentGuardPolicy({ projectDir = process.cwd(), globalDir, env = process.env } = {}) {
-  let project;
-  let global;
+export function readContentGuardPolicy({ projectDir = process.cwd(), globalDir, env = process.env }: ContentGuardPolicyOptions = {}): ContentGuardPolicyResult {
+  let project: ReturnType<typeof readScopeDocuments>;
+  let global: ReturnType<typeof readScopeDocuments>;
   try {
     const directories = scopeDirectories({ projectDir, globalDir, env });
     project = readScopeDocuments(directories.project, BASE_CONFIG_SECTIONS);
@@ -129,8 +175,8 @@ export function readContentGuardPolicy({ projectDir = process.cwd(), globalDir, 
   }
   const resolved = resolveConfigDocuments({
     sections: BASE_CONFIG_SECTIONS,
-    global: global.documents,
-    project: project.documents,
+    global: global.documents as Parameters<typeof resolveConfigDocuments>[0]["global"],
+    project: project.documents as Parameters<typeof resolveConfigDocuments>[0]["project"],
   });
   const sectionIssues = [...project.issues, ...global.issues, ...resolved.issues]
     .filter((issue) => String(issue.path ?? "").startsWith("contentGuard") || !String(issue.path ?? "").startsWith("pi"));
@@ -192,7 +238,7 @@ const HIDDEN_INSTRUCTION_WORDS = new Set([
 const TOKEN = /[\p{L}\p{N}_]+/gu;
 
 /** Strip lookalike instruction tokens; returns the text and how many were removed. */
-function stripHomoglyphInstructions(text) {
+function stripHomoglyphInstructions(text: string): { text: string; count: number } {
   let out = "";
   let last = 0;
   let count = 0;
@@ -211,11 +257,18 @@ function stripHomoglyphInstructions(text) {
     }
     if (!mixed || !HIDDEN_INSTRUCTION_WORDS.has(normalized.toLowerCase())) continue;
     out += text.slice(last, match.index);
-    last = match.index + token.length;
+    last = (match.index ?? 0) + token.length;
     count += 1;
   }
   if (count === 0) return { text, count: 0 };
   return { text: out + text.slice(last), count };
+}
+
+/** The sanitizer's result: the reduced text, its removal classes, and the removed count. */
+export interface SanitizedContent {
+  text: string;
+  removals: ContentGuardRemoval[];
+  removedChars: number;
 }
 
 /**
@@ -225,9 +278,9 @@ function stripHomoglyphInstructions(text) {
  *
  * @returns {{text: string, removals: Array<{kind: string, count: number}>, removedChars: number}}
  */
-export function sanitizeHiddenContent(text) {
+export function sanitizeHiddenContent(text: unknown): SanitizedContent {
   const source = typeof text === "string" ? text : "";
-  const removals = [];
+  const removals: ContentGuardRemoval[] = [];
   let removedChars = 0;
 
   let current = source.replace(HTML_COMMENT, (match) => {
@@ -252,7 +305,7 @@ export function sanitizeHiddenContent(text) {
   }
   const ordered = CONTENT_HIDDEN_KINDS
     .map((kind) => removals.find((entry) => entry.kind === kind))
-    .filter((entry) => entry !== undefined);
+    .filter((entry): entry is ContentGuardRemoval => entry !== undefined);
   return { text: homoglyphs.text, removals: ordered, removedChars };
 }
 
@@ -264,9 +317,20 @@ const FENCE_PREFIX = "<<<";
 const FENCE_ESCAPE = "\u2039\u2039\u2039";
 
 /** One attribute value, confined to a single header line. */
-function attribute(value) {
+function attribute(value: unknown): string {
   const text = value === undefined || value === null ? "" : String(value);
   return text.replace(/["\r\n<>]/gu, "_").slice(0, 120);
+}
+
+/** What the fence wrapper takes: the payload and its delivery labels. */
+export interface FenceThirdPartyInput {
+  source?: unknown;
+  id?: unknown;
+  author?: unknown;
+  association?: unknown;
+  verdict?: unknown;
+  reason?: unknown;
+  text?: unknown;
 }
 
 /**
@@ -278,7 +342,7 @@ function attribute(value) {
  *
  * @returns {{fenced: string, escaped: number}}
  */
-export function fenceThirdParty({ source, id, author, association, verdict = "allowed", reason, text }) {
+export function fenceThirdParty({ source, id, author, association, verdict = "allowed", reason, text }: FenceThirdPartyInput): { fenced: string; escaped: number } {
   const parts = String(text ?? "").split(FENCE_PREFIX);
   const escaped = parts.length - 1;
   const body = parts.join(FENCE_ESCAPE);
@@ -289,12 +353,22 @@ export function fenceThirdParty({ source, id, author, association, verdict = "al
 
 /* -------------------------------------------------------------------- guard */
 
-function causeWord(cause) {
-  const text = String(cause?.message ?? cause ?? "error").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
+function causeWord(cause: unknown): string {
+  const text = String((cause as { message?: unknown } | null | undefined)?.message ?? cause ?? "error").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
   return text.slice(0, 40) || "error";
 }
 
 const ALLOWED_REASONS = new Set(["trusted-author", "allow-listed", "hidden-content-stripped"]);
+
+/** The guard's input: one forge text plus the author facts the policy judges. */
+export interface GuardForgeContentInput {
+  source?: unknown;
+  id?: unknown;
+  author?: unknown;
+  association?: unknown;
+  text?: unknown;
+  policy?: ContentGuardPolicy;
+}
 
 /**
  * The single ingestion path for third-party text.
@@ -319,7 +393,7 @@ export function guardForgeContent({
   association = null,
   text = "",
   policy = CONTENT_GUARD_POLICY,
-} = {}) {
+}: GuardForgeContentInput = {}): ContentGuardDecision {
   const effective = policy ?? CONTENT_GUARD_POLICY;
   const label = `${String(source) || "unknown"}-${String(id ?? "unknown")}`;
   const base = {
@@ -333,7 +407,7 @@ export function guardForgeContent({
     escaped: 0,
     degradations: [],
   };
-  const exclude = (reason, matchedBy) => ({
+  const exclude = (reason: string, matchedBy: string): ContentGuardDecision => ({
     ...base,
     verdict: "excluded",
     reason,
@@ -390,11 +464,32 @@ export function guardForgeContent({
 }
 
 /** The sanitizer's report, carried on an exclusion so the removal is auditable. */
-function sanitizedReport(sanitized) {
+function sanitizedReport(sanitized: SanitizedContent): { removals: ContentGuardRemoval[]; removedChars: number } {
   return { removals: sanitized.removals, removedChars: sanitized.removedChars };
 }
 
 /* --------------------------------------------------------------- collectors */
+
+/** One issue's forge author facts, as `collectAssociations` reads them. */
+export interface ForgeAssociationRow {
+  association: string;
+  login: string;
+  pullRequest: boolean;
+}
+
+/** What the association collector accepts. */
+export interface CollectAssociationsInput {
+  ghBin?: string;
+  owner?: unknown;
+  name?: unknown;
+  timeoutMs?: number;
+}
+
+/** The association map plus its degradation word, or `null` when the read succeeded. */
+export interface CollectAssociationsResult {
+  associations: Map<number, ForgeAssociationRow>;
+  degradation: string | null;
+}
 
 /**
  * Read every open issue's `authorAssociation` in one paginated REST call.
@@ -407,9 +502,9 @@ function sanitizedReport(sanitized) {
  *
  * @returns {{associations: Map<number, {association: string, login: string, pullRequest: boolean}>, degradation: string|null}}
  */
-export function collectAssociations({ ghBin = "gh", owner, name, timeoutMs = 30_000 } = {}) {
-  const associations = new Map();
-  const degrade = (cause) => ({ associations, degradation: `unavailable-forge-associations-${cause}` });
+export function collectAssociations({ ghBin = "gh", owner, name, timeoutMs = 30_000 }: CollectAssociationsInput = {}): CollectAssociationsResult {
+  const associations = new Map<number, ForgeAssociationRow>();
+  const degrade = (cause: string): CollectAssociationsResult => ({ associations, degradation: `unavailable-forge-associations-${cause}` });
   if (typeof owner !== "string" || typeof name !== "string" || owner === "" || name === "") {
     return degrade("no-remote");
   }
@@ -418,8 +513,9 @@ export function collectAssociations({ ghBin = "gh", owner, name, timeoutMs = 30_
     + '\\(if .pull_request then "pr" else "issue" end)"';
   const run = spawnSync(ghBin, ["api", "--paginate", path, "--jq", filter], { encoding: "utf8", timeout: timeoutMs });
   if (run.error !== undefined && run.error !== null) {
-    if (run.error.code === "ENOENT") return degrade("missing-cli");
-    if (run.error.code === "ETIMEDOUT") return degrade("timeout");
+    const code = (run.error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return degrade("missing-cli");
+    if (code === "ETIMEDOUT") return degrade("timeout");
     return degrade(causeWord(run.error));
   }
   if (run.status !== 0) {

@@ -835,7 +835,7 @@ merge-install` installs it retroactively on both halves.
 
 Forge text is untrusted by construction: anybody who can comment can write it, and
 a model reading it cannot tell the workflow's instructions from an attacker's.
-`src/content-guard.mjs` is the deterministic layer that sits in the collection
+`src/content-guard.ts` is the deterministic layer that sits in the collection
 path, never in model discipline — the same stance as `path-policy.ts`, where a
 model can never allow what policy denies.
 

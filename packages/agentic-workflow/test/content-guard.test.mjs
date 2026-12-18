@@ -29,7 +29,7 @@ import {
   readContentGuardPolicy,
   resolveContentGuardPolicy,
   sanitizeHiddenContent,
-} from "../src/content-guard.mjs";
+} from "../src/content-guard.ts";
 
 const policy = resolveContentGuardPolicy(undefined).policy;
 

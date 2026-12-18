@@ -54,7 +54,7 @@ import {
   collectAssociations,
   guardForgeContent,
   readContentGuardPolicy,
-} from "../content-guard.mjs";
+} from "../content-guard.ts";
 
 import {
   closesFence,

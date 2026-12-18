@@ -66,7 +66,7 @@ gate). The human guide is `docs/workflow/CONFIG.md`; the operator CLI is
 Third-party forge text — issue and PR titles, bodies and comments — is untrusted
 by construction. This package owns the vocabularies a guard decision speaks and
 the config section that gates the author policy; the enforcement lives in
-`@gtrabanco/agentic-workflow`'s `src/content-guard.mjs`, which is the only module
+`@gtrabanco/agentic-workflow`'s `src/content-guard.ts`, which is the only module
 that returns third-party text.
 
 - `src/content-guard.ts` — `CONTENT_GUARD_CONTRACT`, the decision reasons

@@ -28,7 +28,7 @@ import {
   CONTENT_GUARD_POLICY,
   guardForgeContent,
   readContentGuardPolicy,
-} from "../content-guard.mjs";
+} from "../content-guard.ts";
 
 import { FORGE_READ_CONTRACT } from "./grammar.mjs";
 

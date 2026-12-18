@@ -73,7 +73,7 @@ import { foreignStatusPaths } from "../../machine-ledger/index.mjs";
 // collection step, so every consumer of `forge.openIssues`/`forge.openPrs` reads
 // the guarded value: no title reaches the envelope without passing the sanitizer
 // and the author-provenance policy, and nothing is excluded silently.
-import { collectAssociations, guardForgeContent, readContentGuardPolicy } from "../../content-guard.mjs";
+import { collectAssociations, guardForgeContent, readContentGuardPolicy } from "../../content-guard.ts";
 // Issue #651: the retention projection. The carrier/stamp half is the schema
 // package's predicate, shared with `doc archive`, so the sensor and the write
 // path cannot disagree about which unit is a candidate.

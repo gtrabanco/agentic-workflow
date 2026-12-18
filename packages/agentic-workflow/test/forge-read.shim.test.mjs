@@ -30,7 +30,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { FORGE_VIEW_TARGETS } from "../src/forge-read/grammar.mjs";
-import { CONTENT_GUARD_POLICY } from "../src/content-guard.mjs";
+import { CONTENT_GUARD_POLICY } from "../src/content-guard.ts";
 import { REAL_GH_ENV } from "../src/forge-read/index.mjs";
 import {
   SHIM_MARKER,

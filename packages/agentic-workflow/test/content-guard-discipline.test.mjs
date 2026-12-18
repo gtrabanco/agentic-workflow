@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/content-guard.mjs obligations=contract,convention
+// test-obligation: protects=packages/agentic-workflow/src/content-guard.ts obligations=contract,convention
 
 /**
  * content-guard-discipline.test.mjs — the content guard's discipline gate
@@ -36,10 +36,10 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-const GUARD_MODULE = "content-guard.mjs";
+const GUARD_MODULE = "content-guard.ts";
 
 /** The guard's own source: it IS the sanitized path, so R5 never judges it. */
-const GUARD_MODULE_FILE = "packages/agentic-workflow/src/content-guard.mjs";
+const GUARD_MODULE_FILE = "packages/agentic-workflow/src/content-guard.ts";
 
 /** A forge REST read: the transport, its host, or its path template. */
 const FORGE_REST_READ = /\bgh\s+api\b|api\.github\.com|repos\/\{owner\}\/\{repo\}/u;
