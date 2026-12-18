@@ -73,7 +73,7 @@ import {
 // dying on the module resolution instead of classifying anything.
 import { parseTasks } from "../runner/lib.ts";
 import { sectionBounds } from "../runner/unit-doc-phases.ts";
-import { readFencedBlocks } from "../edit/Fences.mjs";
+import { readFencedBlocks } from "../edit/Fences.ts";
 
 /** The document's contract id. */
 export const CONTRACT_ID = "residual-classify@1";
@@ -340,7 +340,7 @@ function unitConsult(units, index, target, root) {
  * cells, are quarantined — the refusal input — never silently dropped. Line
  * numbers are absolute in the document, so a receipt cites the real line.
  *
- * The pairing is the shared strict read (`../edit/Fences.mjs`, issue #917): a
+ * The pairing is the shared strict read (`../edit/Fences.ts`, issue #917): a
  * fence toggle on any fence-run line closed a record at a nested opener, so the
  * rows after it were dropped or bound to the block that followed. A fence defect
  * on a promise block is a quarantine row like any other — the channel the

@@ -425,7 +425,7 @@ function schemaGrammarVersions() {
 const packageVersion = (dir) => JSON.parse(read(`${dir}/package.json`)).version;
 
 test("#462 the crate re-exports the schema package's published vocabulary", async () => {
-  const provenance = await import(pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/edit/Provenance.mjs")).href);
+  const provenance = await import(pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/edit/Provenance.ts")).href);
   assert.deepEqual([...provenance.DOC_PROVENANCE_FORMATS].sort(), schemaQuotedList("DOC_PROVENANCE_FORMATS").sort(),
     "the format vocabulary is one set, mirrored not re-decided");
   assert.deepEqual([...provenance.DOC_GRAMMAR_FAMILIES].sort(), schemaQuotedList("DOC_GRAMMAR_FAMILIES").sort(),
@@ -440,7 +440,7 @@ test("#462 the crate re-exports the schema package's published vocabulary", asyn
 });
 
 test("#462 every unit-doc template stamps its own carrier and the train version", async () => {
-  const provenance = await import(pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/edit/Provenance.mjs")).href);
+  const provenance = await import(pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/edit/Provenance.ts")).href);
   const train = packageVersion("packages/agentic-workflow");
   assert.equal(packageVersion("packages/agentic-workflow-schema"), train,
     "D-40-14: one train version — the forensic pair is only deterministic while this holds");

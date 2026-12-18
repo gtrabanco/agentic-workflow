@@ -38,7 +38,7 @@ import path from "node:path";
 import { JOURNAL_DIR, fragmentName, parseFragmentName } from "./fragment.mjs";
 import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "./block.mjs";
 import { mergeRedactions } from "../credential-shapes/index.mjs";
-import { createdByError, serializeCreatedBy } from "../edit/Provenance.mjs";
+import { createdByError, serializeCreatedBy } from "../edit/Provenance.ts";
 import { DEFAULT_LOG } from "./aggregate.mjs";
 import { writeJournal } from "./write.mjs";
 

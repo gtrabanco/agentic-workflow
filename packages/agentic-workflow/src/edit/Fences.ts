@@ -45,6 +45,53 @@ const FENCE_RUN = /^(`{3,}|~{3,})(.*)$/u;
  *  line (`residual-promise@1`, `doc-provenance@1`, `tier-cost@2`, …). */
 const CONTRACT_LINE = /^[a-z][a-z0-9-]*@[0-9]+$/u;
 
+/** One fence opener or closer run at the head of a line. */
+interface FenceRun {
+  char: string;
+  length: number;
+}
+
+/** One content line inside a block, with its 1-based document line number. */
+export interface FenceContentLine {
+  line: number;
+  text: string;
+}
+
+/** One paired fenced block. */
+export interface FenceBlock {
+  contract: string | null;
+  openLine: number;
+  closeLine: number | null;
+  content: FenceContentLine[];
+  nested: number[];
+}
+
+/** One fence failure class entry. */
+export interface FenceViolation {
+  code: string;
+  line: number;
+  contract: string;
+  openLine: number;
+  message: string;
+}
+
+/** The result of reading one document's fenced blocks. */
+export interface FencedBlocksResult {
+  blocks: FenceBlock[];
+  violations: FenceViolation[];
+}
+
+/** One unit-folder markdown document (path plus its full text). */
+export interface UnitDocFile {
+  path: string;
+  text: string;
+}
+
+/** A fence violation carrying the path of the document it came from. */
+export interface PathFenceViolation extends FenceViolation {
+  path: string | null;
+}
+
 /** The codes this reader appends to the verifier's closed violation vocabulary. */
 export const FENCE_VIOLATION_CODES = Object.freeze(["unbalanced-fence", "nested-opener"]);
 
@@ -58,9 +105,9 @@ const UNITS_DOC_EXTENSION = ".md";
  *   content: { line: number, text: string }[], nested: number[] }[],
  *   violations: { code: string, line: number, contract: string, openLine: number, message: string }[] }}
  */
-export function readFencedBlocks(text) {
+export function readFencedBlocks(text: string): FencedBlocksResult {
   const lines = String(text ?? "").split("\n");
-  const blocks = [];
+  const blocks: FenceBlock[] = [];
   let index = 0;
   while (index < lines.length) {
     const opened = FENCE_RUN.exec(lines[index].trim());
@@ -68,8 +115,8 @@ export function readFencedBlocks(text) {
       index += 1;
       continue;
     }
-    const fence = { char: opened[1][0], length: opened[1].length };
-    const block = { contract: null, openLine: index + 1, closeLine: null, content: [], nested: [] };
+    const fence: FenceRun = { char: opened[1][0], length: opened[1].length };
+    const block: FenceBlock = { contract: null, openLine: index + 1, closeLine: null, content: [], nested: [] };
     let cursor = index + 1;
     for (; cursor < lines.length; cursor += 1) {
       const trimmed = lines[cursor].trim();
@@ -92,14 +139,14 @@ export function readFencedBlocks(text) {
 }
 
 /** The content line that follows a nested opener, or null when nothing follows. */
-function contentAfter(block, line) {
+function contentAfter(block: FenceBlock, line: number): FenceContentLine | null {
   for (const entry of block.content) if (entry.line > line) return entry;
   return null;
 }
 
 /** The failure classes, per block: records keep their own, prose keeps one rule. */
-function violationsOf(blocks) {
-  const violations = [];
+function violationsOf(blocks: FenceBlock[]): FenceViolation[] {
+  const violations: FenceViolation[] = [];
   for (const block of blocks) {
     if (block.contract !== null) {
       if (block.closeLine === null) {
@@ -145,12 +192,12 @@ function violationsOf(blocks) {
  * The violations of one document, with the line of the offending opener carried
  * in `message`'s sibling fields so a caller with no path still names a line.
  */
-export function consumedFenceViolations(text) {
+export function consumedFenceViolations(text: string): FenceViolation[] {
   return readFencedBlocks(text).violations;
 }
 
 /** Format one violation for a refusal: `<path>:<line> — <what>`. */
-export function formatFenceViolation(entry, displayPath = entry.path ?? null) {
+export function formatFenceViolation(entry: FenceViolation & { path?: string | null }, displayPath: string | null = entry.path ?? null): string {
   const at = displayPath === null ? `line ${entry.line}` : `${displayPath}:${entry.line}`;
   return `${at} — ${entry.message}`;
 }
@@ -159,14 +206,14 @@ export function formatFenceViolation(entry, displayPath = entry.path ?? null) {
  * The markdown documents a unit folder holds, sorted by name. A caller that owns
  * no folder passes nothing; nothing here walks a tree or recurses.
  */
-export function readUnitDocs(dir) {
+export function readUnitDocs(dir: string): UnitDocFile[] {
   let entries;
   try {
     entries = readdirSync(dir, { withFileTypes: true });
   } catch {
     return [];
   }
-  const docs = [];
+  const docs: UnitDocFile[] = [];
   for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
     if (!entry.isFile() || !entry.name.endsWith(UNITS_DOC_EXTENSION)) continue;
     const path = join(dir, entry.name);
@@ -176,8 +223,8 @@ export function readUnitDocs(dir) {
 }
 
 /** The fence violations of a set of documents, each naming its own file. */
-export function unitFenceViolations(docs) {
-  const violations = [];
+export function unitFenceViolations(docs: ReadonlyArray<{ path?: string | null; text: string }>): PathFenceViolation[] {
+  const violations: PathFenceViolation[] = [];
   for (const doc of docs) {
     for (const entry of consumedFenceViolations(doc.text)) {
       violations.push({ ...entry, path: doc.path ?? null });

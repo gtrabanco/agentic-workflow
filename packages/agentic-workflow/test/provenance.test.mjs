@@ -2,7 +2,7 @@
  * provenance.test.mjs — the document provenance stamp in the crate (issue
  * #462, unit docs/features/462-doc-provenance-stamp/).
  *
- * Written red-first: `src/edit/Provenance.mjs` did not exist when this corpus
+ * Written red-first: `src/edit/Provenance.ts` did not exist when this corpus
  * landed. The contract and its vocabularies are the schema package's published
  * consts and the crate imports them (issue #643, owner: `vocabulary-residency@1`),
  * so what this suite pins is the behaviour — a stamp it writes and a stamp that
@@ -42,7 +42,7 @@ import {
   stampDocument,
   toolVersions,
   validateProvenance,
-} from "../src/edit/Provenance.mjs";
+} from "../src/edit/Provenance.ts";
 import { createSpecByReference, setSection, validate } from "../src/edit/UnitDoc.mjs";
 import { verifyUnitDoc } from "../src/verify/Verify.mjs";
 

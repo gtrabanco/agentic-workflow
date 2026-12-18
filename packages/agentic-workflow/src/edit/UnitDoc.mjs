@@ -22,7 +22,7 @@ import {
   resolveUnitDocShape,
   unitDocSectionsFor,
 } from "./schema.ts";
-import { stampDocument } from "./Provenance.mjs";
+import { stampDocument } from "./Provenance.ts";
 
 // ── Canonical skeletons matching docs/{features,fix}/_TEMPLATE/SPEC.md ────
 // The legacy shape is emitted by `create`; the re-cut shape by

@@ -66,7 +66,7 @@ export {
 };
 
 import { createConfigApi } from "../config/api.mjs";
-import { parseProvenance, deriveFormat, headingsOf, stampDocument } from "../edit/Provenance.mjs";
+import { parseProvenance, deriveFormat, headingsOf, stampDocument } from "../edit/Provenance.ts";
 import { splitSections } from "../runner/unit-doc-phases.ts";
 import { readRoadmapIndex, roadmapTableRows } from "../index-document.mjs";
 

@@ -53,7 +53,7 @@ import {
   tableCells,
 } from "../index-document.mjs";
 import { sectionBounds, sectionText } from "../runner/unit-doc-phases.ts";
-import { readProvenance } from "../edit/Provenance.mjs";
+import { readProvenance } from "../edit/Provenance.ts";
 
 const GUIDE = "AGENTS.md";
 const SITE_HEADING = "Docs site";

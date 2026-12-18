@@ -19,7 +19,7 @@ import { rowUpsert, annotate, fixRowUpsert, rowRemove, fixRowRemove, findRow } f
 import { readShared } from "../src/writer/driver.mjs";
 import { rowAdd } from "../src/edit/Changelog.ts";
 import { ceilingRebase } from "../src/edit/Budgets.ts";
-import { skillAdd, skillRemove } from "../src/edit/Manifest.mjs";
+import { skillAdd, skillRemove } from "../src/edit/Manifest.ts";
 
 // ── Test fixtures ────────────────────────────────────────────────────────
 

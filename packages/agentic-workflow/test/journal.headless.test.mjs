@@ -191,7 +191,7 @@ test("S17 a multiline declaration cell is flattened, never a second block line",
 // provenance row (never a new field, kind or metadata line) — or degrades
 // explicitly: no flag, no token, and the receipt carries `createdBy: null`.
 // The value's shape verdict is the stamp owner's mirror (`src/edit/
-// Provenance.mjs` re-exporting the schema package's `doc-provenance@1` set),
+// Provenance.ts` re-exporting the schema package's `doc-provenance@1` set),
 // never a second grammar here.
 const CREATED_BY = Object.freeze({
   tool: "pi",

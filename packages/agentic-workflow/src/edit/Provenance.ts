@@ -71,22 +71,69 @@ const SEMVER = /^\d+\.\d+\.\d+$/u;
 const FORMAT_TOKEN = /^([a-z][a-z0-9-]*)@(\d+)$/u;
 const FIELD_LINE = /^([a-z_]+):[ \t]*(.*)$/u;
 
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** One structural error of a stamp, before it is flattened to a code string. */
+export interface ProvenanceError {
+  code: string;
+  detail: string;
+}
+
+/** The parsed stamp value (validated or not). */
+export interface ProvenanceStamp {
+  contract?: string;
+  written_by?: string;
+  schema?: string;
+  format?: string;
+  grammars?: Record<string, number>;
+  created_by?: unknown;
+  [key: string]: unknown;
+}
+
+/** The result of `validateProvenance`. */
+export interface ProvenanceValidation {
+  valid: boolean;
+  errors: ProvenanceError[];
+}
+
+/** The result of `parseProvenance`. */
+export interface ParsedProvenance {
+  value: ProvenanceStamp | null;
+  errors: string[];
+}
+
+/** The result of `readProvenance`. */
+export interface ProvenanceRead {
+  verdict: string;
+  reason: string;
+  stamp: ProvenanceStamp | null;
+  note?: string;
+  derived_format?: string | null;
+}
+
+/** The versions the writer stamps, beside the tool name. */
+export interface ToolVersions {
+  tool: string;
+  tool_version: string;
+  schema: string;
+  schema_version: string;
+}
 
 /** `family@generation` → its family, or null when the token is not that shape. */
-export function formatFamilyOf(token) {
+export function formatFamilyOf(token: string): string | null {
   return FORMAT_TOKEN.exec(token)?.[1] ?? null;
 }
 
 /** `family@generation` → its generation, or null when the token is not that shape. */
-export function formatGenerationOf(token) {
+export function formatGenerationOf(token: string): number | null {
   const match = FORMAT_TOKEN.exec(token);
   return match === null ? null : Number(match[2]);
 }
 
 /** The carrier format a document's headings satisfy, or null (the derivation
  *  source an absent stamp falls back to). */
-export function deriveFormat(headings) {
+export function deriveFormat(headings: readonly string[]): string | null {
   const shape = resolveUnitDocShape(headings);
   if (shape === null) return null;
   for (const [format, named] of Object.entries(DOC_FORMAT_SHAPES)) {
@@ -96,7 +143,7 @@ export function deriveFormat(headings) {
 }
 
 /** The `## ` headings of a markdown document. */
-export function headingsOf(text) {
+export function headingsOf(text: string): string[] {
   return (text.match(/^## (.+)$/gmu) ?? []).map((line) => line.replace(/^## /u, "").trim());
 }
 
@@ -108,8 +155,8 @@ export function headingsOf(text) {
  * depends on the schema package, so the two names share one manifest version and
  * the root parity suite refuses a split train rather than letting the stamp lie.
  */
-export function toolVersions() {
-  const manifest = JSON.parse(readShippedResource("../../package.json", { moduleUrl: import.meta.url }));
+export function toolVersions(): ToolVersions {
+  const manifest = JSON.parse(readShippedResource("../../package.json", { moduleUrl: import.meta.url })) as { version: string };
   return {
     tool: "agentic-workflow",
     tool_version: manifest.version,
@@ -119,7 +166,7 @@ export function toolVersions() {
 }
 
 /** `<name>@<semver>` split at the last `@` (the scope contains none). */
-function splitAtVersion(value) {
+function splitAtVersion(value: string): { name: string; version: string } | null {
   const at = value.lastIndexOf("@");
   if (at <= 0) return null;
   const version = value.slice(at + 1);
@@ -130,13 +177,15 @@ function splitAtVersion(value) {
  * The stamp's structural rules — everything needed to read a document at all,
  * independent of which generations the asking reader publishes.
  */
-function structureErrors(value) {
-  const errors = [];
-  const fail = (code, detail) => errors.push({ code, detail });
+function structureErrors(value: unknown): ProvenanceError[] {
+  const errors: ProvenanceError[] = [];
+  const fail = (code: string, detail: string) => {
+    errors.push({ code, detail });
+  };
   if (!isRecord(value)) return [{ code: "not-an-object", detail: "the stamp is not an object" }];
 
   for (const key of Object.keys(value)) {
-    if (key !== "contract" && !DOC_PROVENANCE_FIELDS.includes(key)) fail("unknown-field", `unknown field ${key}`);
+    if (key !== "contract" && !(DOC_PROVENANCE_FIELDS as readonly string[]).includes(key)) fail("unknown-field", `unknown field ${key}`);
   }
   if (value.contract !== DOC_PROVENANCE_CONTRACT_ID) fail("wrong-contract", `contract must be ${DOC_PROVENANCE_CONTRACT_ID}`);
   for (const field of DOC_PROVENANCE_REQUIRED_FIELDS) {
@@ -146,7 +195,7 @@ function structureErrors(value) {
   if (value.written_by !== undefined && value.written_by !== null) {
     const split = typeof value.written_by === "string" ? splitAtVersion(value.written_by) : null;
     if (split === null) fail("malformed-version", "written_by must be <tool>@<semver>");
-    else if (!DOC_PROVENANCE_TOOLS.includes(split.name)) fail("unknown-tool", `unknown writer tool ${split.name}`);
+    else if (!(DOC_PROVENANCE_TOOLS as readonly string[]).includes(split.name)) fail("unknown-tool", `unknown writer tool ${split.name}`);
   }
 
   if (value.schema !== undefined && value.schema !== null) {
@@ -158,7 +207,7 @@ function structureErrors(value) {
   }
 
   if (value.created_by !== undefined && createdByError(value.created_by) !== null) {
-    fail("malformed-created-by", createdByError(value.created_by));
+    fail("malformed-created-by", createdByError(value.created_by) as string);
   }
 
   if (value.grammars !== undefined && value.grammars !== null) {
@@ -188,7 +237,7 @@ function structureErrors(value) {
  * Structural validity plus "does it speak a generation the contract publishes".
  * Carrier parity (`DOC_FORMAT_GRAMMARS`) belongs to the verifier, not here.
  */
-export function validateProvenance(value, contract = {}) {
+export function validateProvenance(value: unknown, contract: { formats?: readonly string[]; grammars?: Readonly<Record<string, number>> } = {}): ProvenanceValidation {
   const formats = contract.formats ?? DOC_PROVENANCE_FORMATS;
   const grammars = contract.grammars ?? DOC_GRAMMAR_VERSIONS;
   const errors = structureErrors(value);
@@ -207,10 +256,10 @@ export function validateProvenance(value, contract = {}) {
         errors.push({ code: "unpublished-grammar-family", detail: `unknown grammar family ${family}` });
         continue;
       }
-      if (generation > grammars[family]) {
+      if (generation > (grammars as Readonly<Record<string, number>>)[family]) {
         errors.push({
           code: "unpublished-grammar-generation",
-          detail: `${family} generation ${generation} is not published (max ${grammars[family]})`,
+          detail: `${family} generation ${generation} is not published (max ${(grammars as Readonly<Record<string, number>>)[family]})`,
         });
       }
     }
@@ -220,7 +269,7 @@ export function validateProvenance(value, contract = {}) {
 
 /** The non-empty-string check a `created_by` value runs (values are data,
  *  never prose — an empty string carries no provenance). */
-const isDataString = (value) => typeof value === "string" && value.length > 0;
+const isDataString = (value: unknown): value is string => typeof value === "string" && value.length > 0;
 
 /** The `created_by` shape's structural verdict: null when well-formed, the
  *  refusal detail otherwise (issue #747). Written once — the schema package
@@ -228,7 +277,7 @@ const isDataString = (value) => typeof value === "string" && value.length > 0;
  *  crate refuses and the package refuses are the same stamp. Exported for the
  *  runtime consumers that read the value without writing a stamp (issue #747
  *  P4: the headless pass-through validates with this one verdict). */
-export function createdByError(value) {
+export function createdByError(value: unknown): string | null {
   if (!isRecord(value)) return "created_by must be an object";
   const known = ["tool", "model", "reasoning_effort"];
   for (const key of Object.keys(value)) {
@@ -252,8 +301,8 @@ export function createdByError(value) {
 /** The `created_by` value's canonical JSON text — one fixed key order, so two
  *  writers of the same provenance produce the same bytes. Exported beside
  *  `createdByError` for the same headless consumers (issue #747 P4). */
-export function serializeCreatedBy(value) {
-  const out = { tool: value.tool };
+export function serializeCreatedBy(value: { tool: string; model?: { name: string; version: string }; reasoning_effort?: string }): string {
+  const out: { tool: string; model?: { name: string; version: string }; reasoning_effort?: string } = { tool: value.tool };
   if (value.model !== undefined && value.model !== null) {
     out.model = { name: value.model.name, version: value.model.version };
   }
@@ -266,11 +315,11 @@ export function serializeCreatedBy(value) {
 /** A stamp's canonical fenced block (grammar keys sorted). The optional
  *  `created_by` line is written last, only when carried — a stamp without it
  *  serializes byte-identically to its pre-#747 form. */
-export function serializeProvenance(stamp) {
-  const grammars = Object.keys(stamp.grammars)
+export function serializeProvenance(stamp: ProvenanceStamp): string {
+  const grammars = Object.keys(stamp.grammars ?? {})
     .sort()
-    .reduce((out, key) => {
-      out[key] = stamp.grammars[key];
+    .reduce<Record<string, number>>((out, key) => {
+      out[key] = (stamp.grammars as Record<string, number>)[key];
       return out;
     }, {});
   const lines = [
@@ -281,14 +330,14 @@ export function serializeProvenance(stamp) {
     `grammars: ${JSON.stringify(grammars)}`,
   ];
   if (stamp.created_by !== undefined && stamp.created_by !== null) {
-    lines.push(`created_by: ${serializeCreatedBy(stamp.created_by)}`);
+    lines.push(`created_by: ${serializeCreatedBy(stamp.created_by as Parameters<typeof serializeCreatedBy>[0])}`);
   }
   return lines.join("\n");
 }
 
 /** The document's stamp block's offsets, or null when it carries none. */
-function locateStamp(text) {
-  let fence = null;
+function locateStamp(text: string): { head: string; tail: string; start: number; end: number } | null {
+  let fence: string | null = null;
   let openAt = -1;
   let bodyStart = -1;
   let offset = 0;
@@ -316,7 +365,7 @@ function locateStamp(text) {
 }
 
 /** The document's stamp block body, or null. */
-function stampBody(text) {
+function stampBody(text: string): string | null {
   const at = locateStamp(text);
   if (at === null) return null;
   return text.slice(at.start, at.end).replace(/\n$/u, "");
@@ -329,12 +378,12 @@ function stampBody(text) {
  * human first; `validateProvenance` carries the structured form for a machine.
  * An absent block is `{ value: null, errors: [] }`: absence is a degradation.
  */
-export function parseProvenance(text) {
+export function parseProvenance(text: string): ParsedProvenance {
   const body = stampBody(text);
   if (body === null) return { value: null, errors: [] };
 
-  const errors = [];
-  const fields = {};
+  const errors: string[] = [];
+  const fields: Record<string, string> = {};
   for (const line of body.split("\n").slice(1)) {
     if (line.trim() === "") continue;
     const match = FIELD_LINE.exec(line.trim());
@@ -343,7 +392,7 @@ export function parseProvenance(text) {
       continue;
     }
     const [, key, value] = match;
-    if (!DOC_PROVENANCE_FIELDS.includes(key)) {
+    if (!(DOC_PROVENANCE_FIELDS as readonly string[]).includes(key)) {
       errors.push(`unknown-field: ${key}`);
       continue;
     }
@@ -358,7 +407,7 @@ export function parseProvenance(text) {
   }
   if (errors.length > 0) return { value: null, errors };
 
-  let grammars;
+  let grammars: Record<string, number>;
   try {
     grammars = JSON.parse(fields.grammars);
   } catch {
@@ -367,7 +416,7 @@ export function parseProvenance(text) {
   if (formatFamilyOf(fields.format) === null || formatGenerationOf(fields.format) === null) {
     return { value: null, errors: [`unpublished-format: ${fields.format} is not a <family>@<generation> token`] };
   }
-  let created_by;
+  let created_by: unknown;
   if (fields.created_by !== undefined) {
     try {
       created_by = JSON.parse(fields.created_by);
@@ -375,7 +424,7 @@ export function parseProvenance(text) {
       return { value: null, errors: [`malformed-created-by: ${fields.created_by}`] };
     }
   }
-  const candidate = {
+  const candidate: ProvenanceStamp = {
     contract: DOC_PROVENANCE_CONTRACT_ID,
     written_by: fields.written_by,
     schema: fields.schema,
@@ -397,15 +446,18 @@ export function parseProvenance(text) {
  * family refuses), then the `grammars` axis (newer refuses, older degrades,
  * unknown refuses). A refusal always carries its reason.
  */
-export function readProvenance(text, reader = CURRENT_READER) {
+export function readProvenance(
+  text: string,
+  reader: { format: string; grammars: Readonly<Record<string, number>>; readable_from?: number } = CURRENT_READER,
+): ProvenanceRead {
   const { value, errors } = parseProvenance(text);
   if (errors.length > 0) return { verdict: "refuse", reason: "stamp-invalid", stamp: null, note: errors.join("; ") };
   if (value === null) {
     return { verdict: "degrade", reason: "absent-stamp", stamp: null, derived_format: deriveFormat(headingsOf(text)) };
   }
 
-  const documentFamily = formatFamilyOf(value.format);
-  const documentGeneration = formatGenerationOf(value.format) ?? 0;
+  const documentFamily = formatFamilyOf(value.format as string);
+  const documentGeneration = formatGenerationOf(value.format as string) ?? 0;
   if (documentFamily === null || documentFamily !== formatFamilyOf(reader.format)) {
     return { verdict: "refuse", reason: "format-unknown-to-reader", stamp: value };
   }
@@ -428,7 +480,7 @@ export function readProvenance(text, reader = CURRENT_READER) {
     verdict = "degrade";
     reason = "format-older-compatible";
   }
-  for (const [family, generation] of Object.entries(value.grammars)) {
+  for (const [family, generation] of Object.entries(value.grammars ?? {})) {
     const published = reader.grammars[family];
     if (published === undefined) return { verdict: "refuse", reason: "grammar-unknown-to-reader", stamp: value };
     if (generation > published) return { verdict: "refuse", reason: "grammar-newer-than-reader", stamp: value };
@@ -441,11 +493,13 @@ export function readProvenance(text, reader = CURRENT_READER) {
 }
 
 /** The stamp a writer emits for a document whose headings satisfy `format`. */
-export function stampFor(text, versions = toolVersions()) {
+export function stampFor(text: string, versions: ToolVersions = toolVersions()): ProvenanceStamp | null {
   const format = deriveFormat(headingsOf(text));
   if (format === null) return null;
-  const grammars = {};
-  for (const family of DOC_FORMAT_GRAMMARS[format]) grammars[family] = DOC_GRAMMAR_VERSIONS[family];
+  const grammars: Record<string, number> = {};
+  for (const family of (DOC_FORMAT_GRAMMARS as Record<string, readonly string[]>)[format]) {
+    grammars[family] = (DOC_GRAMMAR_VERSIONS as Record<string, number>)[family];
+  }
   return {
     contract: DOC_PROVENANCE_CONTRACT_ID,
     written_by: `${versions.tool}@${versions.tool_version}`,
@@ -463,7 +517,7 @@ export function stampFor(text, versions = toolVersions()) {
  * derivable format has nothing to declare, and inventing one is the guess this
  * contract removes.
  */
-export function stampDocument(text, versions = toolVersions()) {
+export function stampDocument(text: string, versions: ToolVersions = toolVersions()): string {
   const stamp = stampFor(text, versions);
   if (stamp === null) {
     throw new Error(
@@ -491,7 +545,7 @@ export function stampDocument(text, versions = toolVersions()) {
  * The write point S4 names: run it at creation and at a re-cut, never per edit.
  * A second run is byte-identical, so it is safe to re-run.
  */
-export function stampFile(docPath, versions = toolVersions()) {
+export function stampFile(docPath: string, versions: ToolVersions = toolVersions()) {
   const before = readFileSync(docPath, "utf8");
   const after = stampDocument(before, versions);
   if (after !== before) {
@@ -511,6 +565,6 @@ export function stampFile(docPath, versions = toolVersions()) {
 }
 
 /** The receipt's short content digest (the crate's receipts report 8 hex). */
-function hash(text) {
+function hash(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex").slice(0, 8);
 }

@@ -12,7 +12,7 @@
 
 import { PATH_GUARD_REASONS } from "@gtrabanco/agentic-workflow-schema";
 
-import { readFencedBlocks } from "./edit/Fences.mjs";
+import { readFencedBlocks } from "./edit/Fences.ts";
 
 export const PATH_POLICY_SCHEMA = "path-protection-policy@1";
 export const PLAN_DECLARATION_SCHEMA = "path-protection-plan@1";
@@ -362,7 +362,7 @@ export function resolvePathPolicy(shipped = SHIPPED_PATH_POLICY, override = null
  * without the marker line and without blank lines. `[]` when the marker is
  * absent. Throws a `TypeError`-shaped refusal when a matching block cannot be
  * read unambiguously — the pairing is the shared strict read
- * (`src/edit/Fences.mjs`, issue #917): a nested fence-run line closed a record
+ * (`src/edit/Fences.ts`, issue #917): a nested fence-run line closed a record
  * early and an unterminated block ran to EOF in the tolerant read #896 kept,
  * so a corrupt `decisions.md` answered `PATH-GUARD pass` where the verifier
  * refuses. The fence defects ride a typed shape the callers rethrow as their

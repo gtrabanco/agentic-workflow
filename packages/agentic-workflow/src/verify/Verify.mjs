@@ -12,7 +12,7 @@
  *                      half-migration) via `UnitDoc.validate`; the
  *                      obligations ledger (embedded `### Obligations` table
  *                      or the sibling `planning-obligations.md`) closed;
- *                      the consumed fences (`src/edit/Fences.mjs`) — a record
+ *                      the consumed fences (`src/edit/Fences.ts`) — a record
  *                      whose opener never closes, or a second opener inside
  *                      one, is `unbalanced-fence` / `nested-opener` naming the
  *                      file and the offending opener's line;
@@ -69,8 +69,8 @@ import { LOG_KIND_TOKENS } from "@gtrabanco/agentic-workflow-schema";
 
 import { validate as validateShape } from "../edit/UnitDoc.mjs";
 import { resolveUnitDocShape, EVIDENCE_COLUMNS, PROGRESS_ENTRY_REGEX } from "../edit/schema.ts";
-import { consumedFenceViolations, formatFenceViolation, unitFenceViolations } from "../edit/Fences.mjs";
-import { DOC_FORMAT_GRAMMARS, deriveFormat, parseProvenance, readProvenance, validateProvenance } from "../edit/Provenance.mjs";
+import { consumedFenceViolations, formatFenceViolation, unitFenceViolations } from "../edit/Fences.ts";
+import { DOC_FORMAT_GRAMMARS, deriveFormat, parseProvenance, readProvenance, validateProvenance } from "../edit/Provenance.ts";
 
 /** The receipt's fixed contract id (same `<name>@<n>` shape as the other crate receipts). */
 export const VERIFY_CONTRACT_ID = "verify@1";

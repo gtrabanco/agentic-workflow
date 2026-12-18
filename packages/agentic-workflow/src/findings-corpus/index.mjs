@@ -44,7 +44,7 @@ import process from "node:process";
 
 import { sectionBounds } from "../runner/unit-doc-phases.ts";
 import { CURRENT_FINDINGS_GRAMMAR, LEDGER_FINDINGS_GRAMMAR, grammarDefect, grammarOf, rowCells } from "../runner/findings-carrier.ts";
-import { readProvenance } from "../edit/Provenance.mjs";
+import { readProvenance } from "../edit/Provenance.ts";
 
 export const CORPUS_CONTRACT = "findings-corpus@1";
 export const DEFAULT_MIN_RECURRENCE = 2;

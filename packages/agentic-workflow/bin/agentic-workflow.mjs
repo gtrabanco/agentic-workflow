@@ -1090,7 +1090,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { join, resolve, dirname } = await import("node:path");
         const { spawnSync } = await import("node:child_process");
         const { verifyUnitDoc } = await import("../src/verify/Verify.mjs");
-        const { readUnitDocs } = await import("../src/edit/Fences.mjs");
+        const { readUnitDocs } = await import("../src/edit/Fences.ts");
         const positional = [];
         for (const arg of restArgs) {
           if (arg === "--no-git") continue; // skip the receipt-sha resolution (no repo context)
@@ -1872,8 +1872,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { join, resolve, dirname, relative } = await import("node:path");
         const { create, setSection, evidence_addRow, progress_logEntry, validate } = await import("../src/edit/UnitDoc.mjs");
         const { obligationsVerdict, planOutputsPresent } = await import("../src/unit-lineage/index.mjs");
-        const { stampFile } = await import("../src/edit/Provenance.mjs");
-        const { formatFenceViolation, readUnitDocs, unitFenceViolations } = await import("../src/edit/Fences.mjs");
+        const { stampFile } = await import("../src/edit/Provenance.ts");
+        const { formatFenceViolation, readUnitDocs, unitFenceViolations } = await import("../src/edit/Fences.ts");
         const slug = rawArgs[0];
         const op = rawArgs[1];
         if (!slug || !op) refuse("unit-doc requires <slug> <operation> [args...]");
@@ -2264,7 +2264,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       // ── manifest ─────────────────────────────────────────────────────────
       case "manifest": {
         const { join, resolve } = await import("node:path");
-        const { skillAdd, skillRemove } = await import("../src/edit/Manifest.mjs");
+        const { skillAdd, skillRemove } = await import("../src/edit/Manifest.ts");
         const pluginJson = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), ".claude-plugin", "plugin.json");
         const op = rawArgs[1] || "";
 
