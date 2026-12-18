@@ -1289,6 +1289,42 @@ test("F35: forge list reads carry --limit so the default page cannot truncate co
   assert.equal(parseEnvelope((await makeFixture({ issues }).run()).stdout).detail.untriaged_issues.count, 40, "a page larger than gh's default 30 counts whole");
 });
 
+test("F36: a foreign write inside the seam window is never captured (issue #1029)", async () => {
+  // The seam's stdout swap is global for the run's whole install window; a host's
+  // own stdout traffic (node --test reporter frames) that lands inside it used to
+  // corrupt the captured receipt (issue #1029: deterministic in full-suite
+  // context only). The guard (7eb737dec) captures a write only when it happens
+  // inside the run's async context; this case schedules a foreign write on the
+  // macrotask queue (setTimeout 0 — the same timer class the sensor's own awaits
+  // yield across, so it deterministically fires inside the window) and pins both
+  // directions: the foreign bytes land on the real stdout untouched and the
+  // captured receipt stays byte-clean JSON.
+  const fixture = await makeFixture({
+    nrs: `# Normalized repository state\n\nStatus: draft\n`,
+    roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
+  });
+  const out = [];
+  const err = [];
+  const runCli = await loadSeam();
+  const pending = runCli(
+    ["workflow-status"],
+    {
+      cwd: fixture.dir,
+      stdout: { write: (chunk) => { out.push(String(chunk)); return true; } },
+      stderr: { write: (chunk) => { err.push(String(chunk)); return true; } },
+      env: { ...process.env },
+    },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  process.stdout.write("foreign-reporter-frame\n");
+  const status = await pending;
+  assert.equal(status, 0, err.join(""));
+  const captured = out.join("");
+  assert.ok(!captured.includes("foreign-reporter-frame"), "the foreign write is never captured into the machine receipt");
+  const envelope = parseEnvelope(captured);
+  assert.equal(envelope.skill, "workflow-status", "the captured receipt stays byte-clean JSON");
+});
+
 test("F27: dependencies.build_order and blocked_units[].build_order are one derivation", async () => {
   const envelope = parseEnvelope((await makeFixture({
     roadmapRows: [
