@@ -528,3 +528,4 @@ PASS, the remaining 13 gates unevaluatable offline.
 The leg's work: `/audit-pr 1049` — consume the current review receipt,
 evaluate the delivery gates, post the SHA-bound MERGE-READY (or evidenced
 blockers) comment, never edit or merge. The merge is the owner's.
+- 2026-12-18 — Leg 16 dispatched on transport: pi-web (auto: bridge present)
