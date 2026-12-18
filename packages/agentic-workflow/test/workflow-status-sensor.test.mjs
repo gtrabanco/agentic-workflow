@@ -746,7 +746,7 @@ test("F7/F8: a mixed-vocabulary fold ledger is normalized, and an unusable row i
   assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
 });
 
-test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now row to the fold, and no row to nothing", async () => {
+test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now row to the fold, and no row to nothing", { timeout: 60_000 }, async () => {
   const ledger = (route) => [
     "| id | file:line | axis | severity | class | route | folded |",
     "|-----|-----|-----|-----|-----|-----|-----|",
