@@ -149,3 +149,39 @@ init-workspace ceilings (8,928 / 568) carry headroom over the measured 7,573 /
 scripts/local-gate.mjs` still red on `version-parity-content` (changeset lands
 at P11) plus the pre-existing `tests/perf-benchmarks.test.mjs` env failure.
 Evidence E13. Next: leg 6.
+
+## Leg 6 (P6)
+
+2026-12-18 — P6 executed (execute-phase claim-loop split): the
+`### 5. Claim-evidence loop (S5 — before post-step)` body in
+`skills/execute-phase/SKILL.md` reduced to a one-hop pointer, its detail moved
+verbatim to `skills/execute-phase/references/EXECUTION_CONTRACT.md` §
+Claim-evidence loop (claim ledger, mandatory reproduction, loop-until-green,
+admission rule, the `evidence-row@1` row-shape paragraph and the S13/S14 bounded
+checkpoint — 35 lines). Move-only, zero function change (D2 row 8). Commits
+`68b59159c` (skill + manifest) and `09ef81612` (unit-log E14).
+
+En route: EXECUTION_CONTRACT.md is loaded by every `execute-phase:*` route, so
+the eight route ceilings went red at the checker's arithmetic and were re-based
+in the same commit — six-file routes 16,558 / 1,208 → 18,214 / 1,329, descope
+17,208 / 1,253 → 18,929 / 1,379, final-pr 17,070 / 1,232 → 18,777 / 1,356 — each
+with the issue #748 growth source declared in its `sources`. The execute-phase
+skill ceilings (5,868 / 436) carry headroom over the measured 5,418 / 396; P10
+finishes the manifest pass.
+
+Checks: `runner skill-context --skill execute-phase` exit 0 → 5,418 est / 396
+lines / 9 refs (was 5,725 / 423 / 9; baseline 5,725 / 423);
+`bun test packages/agentic-workflow/test/relevant-files.test.mjs` exit 0;
+`bun test tests/risk-tier-ceremony.test.mjs tests/invocation-drift.test.mjs
+packages/agentic-workflow/test/doc-discipline.test.mjs` exit 0 (53 pass);
+`bun test packages/agentic-workflow/test/promise-coherence.test.mjs
+packages/agentic-workflow/test/check-skill-context.test.mjs
+packages/agentic-workflow/test/relevant-files.test.mjs` exit 0 (58 pass);
+`bun scripts/skill-lint.mjs --skill execute-phase` verdict PASS; `runner
+skill-context` exit 0 PASS over 39 skills; `runner skill-context --routes
+--json` exit 0 failures []; `runner skill-context --documents` exit 0 PASS;
+`runner docs-generate --check` exit 0 PASS; `runner unit-doc … validate`
+ok:true; `runner phase-lint` PASS (14 phases, fingerprint fd94dc21);
+`bun scripts/local-gate.mjs` still red on `version-parity-content` (changeset
+lands at P11) plus the pre-existing `tests/perf-benchmarks.test.mjs` env
+failure. Evidence E14. Next: leg 7.
