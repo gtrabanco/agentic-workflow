@@ -38,7 +38,7 @@ import {
   CEREMONY_PROFILE_REFUSALS as CEREMONY_PROFILE_REFUSALS_MJS,
   MODEL_CAPABILITIES as MODEL_CAPABILITIES_MJS,
   MODEL_CAPABILITY_ROLE_FLOORS as MODEL_CAPABILITY_ROLE_FLOORS_MJS,
-} from "../../agentic-workflow/src/runner/ceremony-profile.mjs";
+} from "../../agentic-workflow/src/runner/ceremony-profile.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 

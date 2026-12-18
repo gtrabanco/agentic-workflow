@@ -52,7 +52,7 @@ export const HEADING_READER_ALLOWLIST = new Map([
     "its own sectionsOf is a fence-aware reader (it collects every section, not one); the remaining literals are `## Turn contract` presence probes, never section bounds",
   ],
   [
-    "packages/agentic-workflow/src/runner/sensors/pre-execution-contract.mjs",
+    "packages/agentic-workflow/src/runner/sensors/pre-execution-contract.ts",
     "receipt chunk parser: versioned titled headings (## Pre-execution review receipt v1 — …) that the exact-name shared reader cannot match; machine-generated receipts carry no fenced blocks",
   ],
   [

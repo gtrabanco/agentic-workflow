@@ -29,7 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { runDoctor } from "../doctor/doctor.mjs";
-import { charterSectionOf, readCeremonyProfile } from "../runner/ceremony-profile.mjs";
+import { charterSectionOf, readCeremonyProfile } from "../runner/ceremony-profile.ts";
 import { recordedTier } from "../runner/ceremony/tier.ts";
 import { UNIT_HOMES } from "./mine.mjs";
 import { readShippedResource } from "../shipped-resource.mjs";

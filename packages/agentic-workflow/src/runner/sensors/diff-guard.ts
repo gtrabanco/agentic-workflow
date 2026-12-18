@@ -32,29 +32,73 @@ import process from "node:process";
 const DEFAULT_MAX_LINES = 400;
 const DEFAULT_MAX_FILES = 8;
 
+/** A git command's answer: stdout, the error object (when spawn failed) and its status. */
+interface GitResult {
+  stdout: string;
+  error: unknown;
+  status: number | null;
+  stderr: string;
+}
+
+/** Options accepted by the git helper beside positional arguments. */
+interface GitOptions {
+  cwd?: string;
+}
+
+/** Parsed `--numstat` totals. */
+interface NumstatTotals {
+  additions: number;
+  deletions: number;
+  fileCount: number;
+}
+
+/** The measured diff between base and the current state. */
+interface DiffMeasurement extends NumstatTotals {
+  lineCount: number;
+  base: string | null;
+}
+
+/** The refusal `measureDiff` answers when the base ref is unknown. */
+interface DiffMeasurementError {
+  err: string;
+}
+
+/** The parsed CLI arguments of a `diff-guard` run. */
+interface DiffGuardArgs {
+  base: string | null;
+  repo: string;
+  unit: string | null;
+  maxLines: number;
+  maxFiles: number;
+  json: boolean;
+}
+
 /** Run a git command inside a repo directory and return { stdout, error }. */
-function git(cmd, ...args) {
-  const cwd = args.cwd || process.cwd();
-  const opts = { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], cwd };
+function git(cmd: string, ...args: (string | GitOptions)[]): GitResult {
+  // Faithful to the JS original: `args` is the rest array, so `args.cwd` is
+  // always undefined and the cwd is the process's own — the `{ cwd }` option
+  // objects are filtered out below and never consulted.
+  const cwd = (args as unknown as { cwd?: string }).cwd || process.cwd();
+  const opts = { encoding: "utf8" as const, stdio: ["pipe", "pipe", "pipe"] as ["pipe", "pipe", "pipe"], cwd };
   try {
     const result = child_process.spawnSync(
       "git",
-      [cmd, ...args.filter((a) => typeof a !== "object")],
+      [cmd, ...args.filter((a): a is string => typeof a !== "object")],
       opts,
     );
     return {
-      stdout: result.stdout,
+      stdout: result.stdout ?? "",
       error: result.error,
       status: result.status,
-      stderr: result.stderr,
+      stderr: result.stderr ?? "",
     };
   } catch (err) {
-    return { stdout: "", error: err, status: 1, stderr: err.message };
+    return { stdout: "", error: err, status: 1, stderr: err instanceof Error ? err.message : String(err) };
   }
 }
 
 /** Parse --numstat output into { additions, deletions, fileCount }. */
-function parseNumstat(output) {
+function parseNumstat(output: string): NumstatTotals {
   let additions = 0;
   let deletions = 0;
   let fileCount = 0;
@@ -79,7 +123,7 @@ function parseNumstat(output) {
  * Returns { additions, deletions, fileCount, lineCount, base, err } (err is a
  * string when the base is unknown or git fails).
  */
-function measureDiff(base, repoCwd) {
+function measureDiff(base: string, repoCwd: string): DiffMeasurement | DiffMeasurementError {
   // Verify the base ref exists.
   const catFile = git("cat-file", "-e", base, { cwd: repoCwd });
   if (catFile.status !== 0) {
@@ -129,7 +173,7 @@ function measureDiff(base, repoCwd) {
 const SEP = "\u00b7";
 
 /** Format the PASS block. */
-function formatPass(unitLabel, lineCount, additions, deletions, fileCount, maxFiles) {
+function formatPass(unitLabel: string, lineCount: number, additions: number, deletions: number, fileCount: number, maxFiles: number): string {
   return (
     `DIFF-GUARD PASS — ${unitLabel}\n` +
     `Lines: ${lineCount} (+${additions}/-${deletions}) ${SEP} Files: ${fileCount} (limit ${maxFiles})`
@@ -137,7 +181,7 @@ function formatPass(unitLabel, lineCount, additions, deletions, fileCount, maxFi
 }
 
 /** Format the BREACH block. */
-function formatBreach(unitLabel, lineCount, maxLines, fileCount, maxFiles) {
+function formatBreach(unitLabel: string, lineCount: number, maxLines: number, fileCount: number, maxFiles: number): string {
   return (
     `DIFF-GUARD BREACH — ${unitLabel}\n` +
     `Lines: ${lineCount} > ${maxLines} ${SEP} Files: ${fileCount} > ${maxFiles}\n` +
@@ -149,28 +193,30 @@ function formatBreach(unitLabel, lineCount, maxLines, fileCount, maxFiles) {
 }
 
 /** Format the ERROR block. */
-function formatError(reason) {
+function formatError(reason: string): string {
   return `DIFF-GUARD ERROR — ${reason}`;
 }
 
 /** Format the JSON output. */
-function formatJson(result, maxLines, maxFiles, error) {
+function formatJson(result: Partial<DiffMeasurement>, maxLines: number, maxFiles: number, error?: string): string {
+  const lineCount = result.lineCount ?? 0;
+  const fileCount = result.fileCount ?? 0;
   return JSON.stringify({
-    lines: result.lineCount,
-    files: result.fileCount,
+    lines: lineCount,
+    files: fileCount,
     additions: result.additions,
     deletions: result.deletions,
     maxLines,
     maxFiles,
-    breach: error || result.lineCount > maxLines || result.fileCount > maxFiles,
-    base: result.base,
+    breach: error || lineCount > maxLines || fileCount > maxFiles,
+    base: result.base ?? null,
     error,
   });
 }
 
 /** Parse CLI arguments. */
-function parseArgs(argv) {
-  const args = {
+function parseArgs(argv: string[]): DiffGuardArgs {
+  const args: DiffGuardArgs = {
     base: null,
     repo: process.cwd(),
     unit: null,
@@ -200,10 +246,11 @@ function parseArgs(argv) {
 }
 
 /** Main entry point. */
-function main(argv) {
+function main(argv: string[]): void {
   const parsed = parseArgs(argv);
+  const base = parsed.base;
 
-  if (!parsed.base) {
+  if (!base) {
     const msg = "missing --base argument";
     if (parsed.json) {
       process.stdout.write(
@@ -221,9 +268,9 @@ function main(argv) {
     return;
   }
 
-  const result = measureDiff(parsed.base, parsed.repo);
+  const result = measureDiff(base, parsed.repo);
 
-  if (result.err) {
+  if ("err" in result) {
     const msg = result.err;
     if (parsed.json) {
       process.stdout.write(
@@ -241,7 +288,7 @@ function main(argv) {
     return;
   }
 
-  const unitLabel = parsed.unit || `${parsed.base}..HEAD`;
+  const unitLabel = parsed.unit || `${base}..HEAD`;
   const breach = result.lineCount > parsed.maxLines || result.fileCount > parsed.maxFiles;
 
   if (parsed.json) {
@@ -279,6 +326,6 @@ function main(argv) {
  *
  * @param {string[]} argv
  */
-export function run(argv) {
+export function run(argv: string[]): void {
   main(argv);
 }

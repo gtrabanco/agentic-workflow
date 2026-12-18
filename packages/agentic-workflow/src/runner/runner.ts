@@ -14,7 +14,7 @@
  * a refusal: exit 2 with `RUNNER REFUSAL —` naming every candidate it tried.
  */
 
-import { RunnerResolutionError, resolveRunner } from "./resolve.mjs";
+import { RunnerResolutionError, resolveRunner } from "./resolve.ts";
 
 const USAGE = "usage: agentic-workflow runner <resolve> [--json] [<subcommand> [args...]]";
 

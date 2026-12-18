@@ -31,7 +31,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { helpPointer } from "../help.mjs";
+import { helpPointer } from "../help.ts";
 
 import {
   QUALITY_METRICS_CONTRACT_ID,

@@ -29,7 +29,7 @@
  */
 
 import { RUNNER_COMMANDS } from "./runner-commands.ts";
-import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry, renderSubcommandHelp, resetExtensionHelpRows } from "./help.mjs";
+import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry, renderSubcommandHelp, resetExtensionHelpRows } from "./help.ts";
 import { EXTENSION_TOOL_EMPTY_PARAMETERS, EXTENSION_TOOL_ERROR_SCHEMA } from "../extensions/contract.mjs";
 
 /** The name shape a subcommand may carry — the shipped set's own kebab shape. */

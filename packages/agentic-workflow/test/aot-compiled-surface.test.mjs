@@ -149,7 +149,7 @@ test("C5: readShippedResource answers the source-relative path and falls back to
 });
 
 test("C5: the crate reads its catalog, crate version and README through the shipped-resource helper", () => {
-  for (const file of ["src/doctor/doctor.mjs", "src/doctor/checks.mjs", "src/runner/resolve.mjs", "src/runner/unit-route.mjs"]) {
+  for (const file of ["src/doctor/doctor.mjs", "src/doctor/checks.mjs", "src/runner/resolve.ts", "src/runner/unit-route.mjs"]) {
     assert.match(read(file), /shipped-resource\.mjs/u, `${file} routes its shipped resource through the helper`);
   }
 });

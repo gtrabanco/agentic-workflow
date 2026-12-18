@@ -40,7 +40,7 @@
  * **Product steps cite the runner, never a path** (issue #858). A step that runs
  * a command the crate ships declares `runner: { command, args }` instead of a
  * literal argv; the table is composed through the crate's own resolver
- * (`src/runner/resolve.mjs`), so `AGENTIC_WORKFLOW_RUNNER` wins, then the
+ * (`src/runner/resolve.ts`), so `AGENTIC_WORKFLOW_RUNNER` wins, then the
  * checkout's own bin, then the closed launcher set at the crate's pin — never a
  * hard-coded launcher, and never one of the retired `scripts/<name>.mjs`
  * forwarders. `--dry-run` prints the candidate each shaped step resolved to; a
@@ -76,7 +76,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { scrubGitEnv } from "./git-env.mjs";
-import { resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.mjs";
+import { resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.ts";
 import { loadMap as loadRouteMap, planFor as planRouteFor } from "../packages/agentic-workflow/src/test-route/index.mjs";
 import { classifyPath } from "../packages/agentic-workflow/src/test-impact/index.mjs";
 

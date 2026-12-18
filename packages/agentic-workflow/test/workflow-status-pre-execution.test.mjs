@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/pre-execution-contract.mjs,skills/workflow-status/references/PRE_EXECUTION.md obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/pre-execution-contract.ts,skills/workflow-status/references/PRE_EXECUTION.md obligations=contract,failure-path
 
 /**
  * Feature 28 / P11 + P16 (finding F38) — AC20 (obligation O20): a clean unit and a
@@ -44,7 +44,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { deriveReviewLoopCycles, parseReceipts } from "../src/runner/sensors/pre-execution-contract.mjs";
+import { deriveReviewLoopCycles, parseReceipts } from "../src/runner/sensors/pre-execution-contract.ts";
 
 const repoRoot = process.env.WORKFLOW_STATUS_PRE_EXECUTION_REPO
   ? path.resolve(process.env.WORKFLOW_STATUS_PRE_EXECUTION_REPO)
@@ -174,7 +174,7 @@ function boundInputsFor(unit, snapshotSource) {
   return files.map((file) => `${unitDir(unit)}/${file}`);
 }
 
-const SNAPSHOT_BUILDER_REL = "packages/agentic-workflow/src/runner/sensors/pre-execution-contract.mjs";
+const SNAPSHOT_BUILDER_REL = "packages/agentic-workflow/src/runner/sensors/pre-execution-contract.ts";
 const boundTable = () => read(SNAPSHOT_BUILDER_REL);
 
 /**

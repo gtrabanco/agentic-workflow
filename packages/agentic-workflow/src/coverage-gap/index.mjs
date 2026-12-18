@@ -50,7 +50,7 @@ import {
   CEREMONY_REVIEW_SURFACES,
   charterSectionOf,
   readCeremonyProfile,
-} from "../runner/ceremony-profile.mjs";
+} from "../runner/ceremony-profile.ts";
 
 export const COVERAGE_GAP_CONTRACT = "coverage-gap@1";
 /** The catalogue's one home (template-owned shape, `audit-docs` check 16). */

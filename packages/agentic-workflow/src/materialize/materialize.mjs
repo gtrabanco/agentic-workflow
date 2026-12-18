@@ -33,7 +33,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { helpPointer } from "../runner/help.mjs";
+import { helpPointer } from "../runner/help.ts";
 
 import {
   ARTIFACT_EVIDENCE_KINDS,

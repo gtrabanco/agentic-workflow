@@ -50,7 +50,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { HELP_REGISTRY } from "../packages/agentic-workflow/src/runner/help.mjs";
+import { HELP_REGISTRY } from "../packages/agentic-workflow/src/runner/help.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -280,7 +280,7 @@ export function scanLauncherDrift(input = {}) {
   if (ORDERED_SET.length === 0) {
     findings.push({
       code: "ordered-set-empty",
-      file: "packages/agentic-workflow/src/runner/help.mjs",
+      file: "packages/agentic-workflow/src/runner/help.ts",
       line: null,
       detail: "the crate's CLI registry yielded no subcommand, so the pin cannot tell a launcher from a word",
     });

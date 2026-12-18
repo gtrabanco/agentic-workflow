@@ -25,7 +25,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { charterSectionOf } from "../runner/ceremony-profile.mjs";
+import { charterSectionOf } from "../runner/ceremony-profile.ts";
 
 /** The bank's cell contract, and the table's marker. */
 export const BANK_CONTRACT_ID = "interview-bank@1";

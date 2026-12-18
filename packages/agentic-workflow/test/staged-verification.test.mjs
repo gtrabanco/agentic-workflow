@@ -211,7 +211,7 @@ async function acceptanceFingerprintOf(root, unit = "docs/features/1-toy/SPEC.md
 
 test("staged-verification: the command family is registered and documented where the coverage gate reads", async () => {
   const { RUNNER_COMMANDS } = await import("../src/runner/runner-commands.ts");
-  const { HELP_REGISTRY } = await import("../src/runner/help.mjs");
+  const { HELP_REGISTRY } = await import("../src/runner/help.ts");
   assert.equal(typeof RUNNER_COMMANDS["staged-verification"], "function", "the dispatch table carries the family");
   const row = HELP_REGISTRY["staged-verification"];
   assert.ok(row, "the help registry carries a row for the family");

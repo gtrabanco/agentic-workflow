@@ -1,5 +1,5 @@
 /**
- * help.mjs — the CLI's own grammar, declared once (issue #603).
+ * help.ts — the CLI's own grammar, declared once (issue #603).
  *
  * The universal CLI carries 72 subcommands across two dispatch tables: the
  * bin's editor-services `switch` and the `RUNNER_COMMANDS` table its `default`
@@ -29,8 +29,38 @@
 
 import { CEREMONY_OBJECTS } from "./ceremony/index.ts";
 
+/** One help family key the closed `family` set answers (`tooling` is the default). */
+export type HelpFamily = "editing" | "sensor" | "guard" | "lane" | "forge" | "knowledge" | "tooling";
+
+/** One help row: the composed surfaces never invent a field. */
+export interface HelpRow {
+  summary: string;
+  family?: HelpFamily;
+  resolution?: "project" | "product" | "host";
+  usage?: string;
+  ops?: readonly string[];
+  flags?: readonly string[];
+  ownHelp?: boolean;
+  probe?: string;
+}
+
+/** One help row as `helpEnvelope` carries it. */
+export interface HelpEntrySummary {
+  name: string;
+  family: string;
+  summary: string;
+  ops: string[] | null;
+  flags: string[] | null;
+  usage: string | null;
+}
+
+/** The machine envelope a `help --json` prints. */
+export interface HelpEnvelope {
+  subcommands: HelpEntrySummary[];
+}
+
 /** The families a subcommand belongs to; `help` groups its index by these. */
-export const HELP_FAMILIES = Object.freeze({
+export const HELP_FAMILIES: Readonly<Record<HelpFamily, string>> = Object.freeze({
   editing: "Typed file services — read and write the project's documents through a schema-checked receipt",
   sensor: "Read-only sensors — compute a state and print a fixed envelope, never write",
   guard: "Guards — decide whether an action is allowed and refuse with an exit contract",
@@ -53,7 +83,7 @@ export const HELP_FAMILIES = Object.freeze({
  */
 
 /** @type {Readonly<Record<string, HelpEntry>>} */
-export const HELP_REGISTRY = Object.freeze({
+export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
   // ── lane ceremony ─────────────────────────────────────────────────────
   ceremony: {
     family: "lane",
@@ -654,7 +684,7 @@ export const HELP_REGISTRY = Object.freeze({
  * @param {string} name
  * @returns {boolean}
  */
-export function ownsItsHelp(name) {
+export function ownsItsHelp(name: string): boolean {
   return HELP_REGISTRY[name]?.ownHelp === true;
 }
 
@@ -670,7 +700,7 @@ export const HELP_NAMES = Object.freeze(Object.keys(HELP_REGISTRY).sort());
  *
  * @type {Map<string, object>}
  */
-const extensionRows = new Map();
+const extensionRows = new Map<string, HelpRow>();
 
 /**
  * Record one extension help row. The dispatch seam validates the registration
@@ -681,7 +711,7 @@ const extensionRows = new Map();
  * @param {object} entry a `HelpEntry` shape
  * @returns {void}
  */
-export function registerHelpEntry(name, entry) {
+export function registerHelpEntry(name: string, entry: HelpRow): void {
   if (!NAME_SHAPE_TEST.test(name) || typeof entry !== "object" || entry === null) {
     throw new Error(`REGISTRY REFUSAL — help-row registration: "${String(name)}" is not a kebab-case subcommand with a row`);
   }
@@ -697,7 +727,7 @@ export function registerHelpEntry(name, entry) {
  * @param {string} name
  * @returns {object | undefined}
  */
-export function helpRow(name) {
+export function helpRow(name: string): HelpRow | undefined {
   return HELP_REGISTRY[name] ?? extensionRows.get(name);
 }
 
@@ -709,7 +739,7 @@ export function helpRow(name) {
  *
  * @returns {string[]}
  */
-export function composedHelpNames() {
+export function composedHelpNames(): string[] {
   return [...HELP_NAMES, ...extensionRows.keys()].sort();
 }
 
@@ -725,7 +755,7 @@ const NAME_SHAPE_TEST = /^[a-z][a-z0-9-]*$/;
  *
  * @returns {void}
  */
-export function resetExtensionHelpRows() {
+export function resetExtensionHelpRows(): void {
   extensionRows.clear();
 }
 
@@ -740,13 +770,13 @@ export function resetExtensionHelpRows() {
  * @param {string} name
  * @returns {string}
  */
-export function renderSubcommandHelp(name) {
+export function renderSubcommandHelp(name: string): string {
   const entry = helpRow(name);
   if (!entry) return "";
-  const lines = [];
+  const lines: string[] = [];
   lines.push(`agentic-workflow ${name} — ${entry.summary}`);
   lines.push("");
-  lines.push(`family: ${entry.family} — ${HELP_FAMILIES[entry.family]}`);
+  lines.push(`family: ${entry.family} — ${HELP_FAMILIES[entry.family as HelpFamily]}`);
   lines.push("");
   lines.push("usage:");
   lines.push(`  agentic-workflow ${name}${entry.usage ? ` ${entry.usage}` : ""}`);
@@ -774,9 +804,9 @@ export function renderSubcommandHelp(name) {
  *
  * @returns {string}
  */
-export function renderHelpIndex() {
+export function renderHelpIndex(): string {
   const names = composedHelpNames();
-  const lines = [];
+  const lines: string[] = [];
   lines.push("agentic-workflow — the universal CLI's own grammar");
   lines.push("");
   lines.push("Every subcommand answers `--help` (or `-h`, or `help <sub>`) with its usage,");
@@ -784,14 +814,14 @@ export function renderHelpIndex() {
   lines.push("");
   const width = Math.max(...names.map((name) => name.length));
   for (const [family, description] of Object.entries(HELP_FAMILIES)) {
-    const members = names.filter((name) => helpRow(name).family === family);
+    const members = names.filter((name) => helpRow(name)?.family === family);
     if (members.length === 0) continue;
     lines.push(`${family} — ${description}`);
     for (const name of members) {
       // The composed row, never the shipped table's: an extension's row lives
       // in the overlay (issue #859), and reading `HELP_REGISTRY` directly here
       // crashed the whole index the day an extension loaded.
-      lines.push(`  ${name.padEnd(width)}  ${helpRow(name).summary}`);
+      lines.push(`  ${name.padEnd(width)}  ${helpRow(name)?.summary ?? ""}`);
     }
     lines.push("");
   }
@@ -813,14 +843,17 @@ export function renderHelpIndex() {
  * @param {string} [name] when given, only that subcommand's row is carried
  * @returns {{ subcommands: Array<{name: string, family: string, summary: string, ops: string[]|null, flags: string[]|null, usage: string|null}> }}
  */
-export function helpEnvelope(name) {
+export function helpEnvelope(name?: string): HelpEnvelope {
   const names = name === undefined ? composedHelpNames() : [name];
   return {
     subcommands: names.map((entryName) => {
       const entry = helpRow(entryName);
+      if (entry === undefined) {
+        return { name: entryName, family: "", summary: "", ops: null, flags: null, usage: null };
+      }
       return {
         name: entryName,
-        family: entry.family,
+        family: entry.family ?? "tooling",
         summary: entry.summary,
         ops: entry.ops ? [...entry.ops] : null,
         flags: entry.flags ? [...entry.flags] : null,
@@ -842,7 +875,7 @@ export function helpEnvelope(name) {
  * @param {number} [limit]
  * @returns {string[]}
  */
-export function suggestSubcommands(token, limit = 3) {
+export function suggestSubcommands(token: string, limit = 3): string[] {
   if (!token) return [];
   const scored = composedHelpNames().map((name) => ({ name, score: similarity(token.toLowerCase(), name.toLowerCase()) }))
     .filter((row) => row.score > 0.4)
@@ -851,13 +884,13 @@ export function suggestSubcommands(token, limit = 3) {
 }
 
 /** 1 − (edit distance ÷ the longer length), the cheap similarity a suggestion needs. */
-function similarity(a, b) {
+function similarity(a: string, b: string): number {
   const distance = editDistance(a, b);
   return 1 - distance / Math.max(a.length, b.length);
 }
 
 /** Levenshtein distance, two rows of state — the names are short, so this is enough. */
-function editDistance(a, b) {
+function editDistance(a: string, b: string): number {
   if (a === b) return 0;
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
   for (let i = 1; i <= a.length; i++) {
@@ -880,7 +913,7 @@ function editDistance(a, b) {
  * @param {string} [name] the subcommand whose help answers; omitted for the index
  * @returns {string}
  */
-export function helpPointer(name) {
+export function helpPointer(name?: string): string {
   return name
     ? `Run \`agentic-workflow help ${name}\` for this command's usage, ops and flags.`
     : "Run `agentic-workflow help` for the subcommand index.";

@@ -17,7 +17,7 @@ import {
 import {
   deriveReviewLoopCycles,
   parseReceipts,
-} from "../../agentic-workflow/src/runner/sensors/pre-execution-contract.mjs";
+} from "../../agentic-workflow/src/runner/sensors/pre-execution-contract.ts";
 
 function frozenSnapshot() {
   return {

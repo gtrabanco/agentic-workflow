@@ -24,7 +24,7 @@ import { BASE_CONFIG_SECTIONS, configFileCandidates, effectiveSections } from "@
 import { discoverConfigExtensions } from "../config/discovery.mjs";
 import { divergenceForText } from "../config/materialize.mjs";
 import { sectionFiles } from "../config/store.mjs";
-import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.mjs";
+import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.ts";
 import { readShippedResource } from "../shipped-resource.mjs";
 import { crateEntryRest } from "../crate-entry.mjs";
 import { COMPANION_PAIRINGS, GH_PR_EDIT_FLOOR, NODE_ENGINE } from "./vocabulary.mjs";

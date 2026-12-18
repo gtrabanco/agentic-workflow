@@ -50,7 +50,7 @@ export {
   helpRow,
   renderSubcommandHelp,
   renderHelpIndex,
-} from "./runner/help.mjs";
+} from "./runner/help.ts";
 
 // The telemetry analytics library (issue #855): the root entry re-exports the
 // implementation, never a wrapper — one contract wearing one name.

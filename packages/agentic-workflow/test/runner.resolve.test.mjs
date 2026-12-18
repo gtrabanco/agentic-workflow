@@ -37,7 +37,7 @@ import {
   RunnerResolutionError,
   renderInvocation,
   resolveRunner,
-} from "../src/runner/resolve.mjs";
+} from "../src/runner/resolve.ts";
 
 const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MANIFEST = JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8"));

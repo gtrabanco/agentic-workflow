@@ -1,5 +1,5 @@
 /**
- * ceremony-profile.mjs — the runtime half of the `ceremony-profile@1` contract
+ * ceremony-profile.ts — the runtime half of the `ceremony-profile@1` contract
  * (issue #436) for the plain-`.mjs` dispatch path.
  *
  * The canonical machine contract lives in the schema package
@@ -26,6 +26,37 @@ import {
   MODEL_CAPABILITIES,
   MODEL_CAPABILITY_ROLE_FLOORS,
 } from "@gtrabanco/agentic-workflow-schema";
+import type {
+  CeremonyProfile,
+  CeremonyProfileAdoption,
+  CeremonyProfilePiece,
+  CeremonyProfileRefusal,
+  CeremonyProfileRefusalDetail,
+  CeremonyProfileResult,
+  CeremonyReviewSurface,
+  ModelCapability,
+} from "@gtrabanco/agentic-workflow-schema";
+
+/** The capability matrix the caller may declare in a profile: the two role
+ *  lists, each absent when the profile does not override the role floor. */
+export interface CapabilityDeclaration {
+  executorCapability?: readonly ModelCapability[] | null;
+  reviewerCapability?: readonly ModelCapability[] | null;
+}
+
+/** The roles a capability class clears (`cleared`) and does not (`declined`). */
+export interface CapabilityRoles {
+  cleared: Set<string>;
+  declined: Set<string>;
+}
+
+export type {
+  CeremonyProfile,
+  CeremonyProfileAdoption,
+  CeremonyProfileRefusal,
+  CeremonyProfileRefusalDetail,
+  CeremonyProfileResult,
+};
 
 /** The contract id, the piece, adoption, review-surface, refusal and capability
  *  sets — the schema package's published consts, re-exported under the names
@@ -43,8 +74,8 @@ export {
 /** The rank a capability class holds in the closed vocabulary (ascending).
  *  Returns -1 for a value outside the vocabulary — the caller treats that as
  *  the fail-closed unknown class (keep the full ceremony). */
-export function capabilityRank(capability) {
-  return MODEL_CAPABILITIES.indexOf(capability);
+export function capabilityRank(capability: string): number {
+  return (MODEL_CAPABILITIES as readonly string[]).indexOf(capability);
 }
 
 /** The ceremony roles a declared capability class clears, given the profile's
@@ -53,18 +84,18 @@ export function capabilityRank(capability) {
  *  otherwise. A role the class is granted keeps its ceremony; a role it is not
  *  granted is declined. An unknown class (outside the vocabulary) grants
  *  nothing and therefore declines nothing — fail-closed to the full ceremony. */
-export function capabilityRoles(capability, profile = {}) {
+export function capabilityRoles(capability: string, profile: CapabilityDeclaration = {}): CapabilityRoles {
   const rank = capabilityRank(capability);
   if (rank < 0) return { cleared: new Set(), declined: new Set() };
-  const declared = {
+  const declared: Record<string, readonly ModelCapability[] | null> = {
     executor: profile.executorCapability ?? null,
     reviewer: profile.reviewerCapability ?? null,
   };
-  const cleared = new Set();
-  const declined = new Set();
+  const cleared = new Set<string>();
+  const declined = new Set<string>();
   for (const role of Object.keys(MODEL_CAPABILITY_ROLE_FLOORS)) {
     const allowed = declared[role];
-    const granted = allowed === null ? rank >= capabilityRank(MODEL_CAPABILITY_ROLE_FLOORS[role]) : allowed.includes(capability);
+    const granted = allowed === null ? rank >= capabilityRank(MODEL_CAPABILITY_ROLE_FLOORS[role as keyof typeof MODEL_CAPABILITY_ROLE_FLOORS]) : allowed.includes(capability as ModelCapability);
     if (granted) cleared.add(role);
     else declined.add(role);
   }
@@ -78,7 +109,7 @@ const NONE = "none";
 
 const FENCE_OPEN = /^\s*(`{3,}|~{3,})/u;
 
-function fenceOpener(line) {
+function fenceOpener(line: string): string | null {
   const open = FENCE_OPEN.exec(line);
   if (!open) return null;
   const marker = open[1];
@@ -87,36 +118,40 @@ function fenceOpener(line) {
   return marker;
 }
 
-function isFenceClose(line, marker) {
+function isFenceClose(line: string, marker: string): boolean {
   const trimmed = line.trim();
   if (!trimmed.startsWith(marker[0].repeat(marker.length))) return false;
   return trimmed === marker[0].repeat(trimmed.length);
 }
 
-function refusal(reason, detail) {
+function refusal(reason: CeremonyProfileRefusal, detail: string): CeremonyProfileRefusalDetail {
   return { reason, detail };
 }
 
-function isPiece(value) {
-  return CEREMONY_PROFILE_PIECES.includes(value);
+function isPiece(value: unknown): value is CeremonyProfilePiece {
+  return (CEREMONY_PROFILE_PIECES as readonly unknown[]).includes(value);
 }
 
-function isSurface(value) {
-  return CEREMONY_REVIEW_SURFACES.includes(value);
+function isSurface(value: string): value is CeremonyReviewSurface {
+  return (CEREMONY_REVIEW_SURFACES as readonly string[]).includes(value);
 }
 
-function isCapability(value) {
-  return MODEL_CAPABILITIES.includes(value);
+function isCapability(value: string): value is ModelCapability {
+  return (MODEL_CAPABILITIES as readonly string[]).includes(value);
 }
 
-const CAPABILITY_KEYS = ["model-capability", "executor-capability", "reviewer-capability"];
+const CAPABILITY_KEYS: readonly string[] = ["model-capability", "executor-capability", "reviewer-capability"];
 
 /**
  * Extract the first fenced block whose first non-empty line carries the
  * `ceremony-profile@` marker. `null` when none matches; typed refusals when
  * the version token is not the contract's.
  */
-function extractProfileBlock(doc) {
+type ExtractedBlock =
+  | { version: string; body: string[] }
+  | { refusals: CeremonyProfileRefusalDetail[] };
+
+function extractProfileBlock(doc: string): ExtractedBlock | null {
   const lines = doc.split("\n");
   let fence = null;
   for (let index = 0; index < lines.length; index += 1) {
@@ -154,17 +189,17 @@ function extractProfileBlock(doc) {
  * typed refusal set when a block is present but wrong; the parsed profile
  * otherwise.
  */
-export function readCeremonyProfile(doc) {
+export function readCeremonyProfile(doc: string): CeremonyProfileResult | null {
   const extracted = extractProfileBlock(doc);
   if (extracted === null) return null;
   if ("refusals" in extracted) return { ok: false, refusals: extracted.refusals };
 
-  const refusals = [];
-  const adoption = {};
-  let reviewPasses = null;
-  let modelCapability = null;
-  let executorCapability = null;
-  let reviewerCapability = null;
+  const refusals: CeremonyProfileRefusalDetail[] = [];
+  const adoption: Partial<Record<CeremonyProfilePiece, CeremonyProfileAdoption>> = {};
+  let reviewPasses: CeremonyReviewSurface[] | null = null;
+  let modelCapability: ModelCapability | null = null;
+  let executorCapability: ModelCapability[] | null = null;
+  let reviewerCapability: ModelCapability[] | null = null;
 
   for (const raw of extracted.body) {
     const line = raw.trim();
@@ -198,7 +233,7 @@ export function readCeremonyProfile(doc) {
         refusals.push(refusal("empty-capability", line));
         continue;
       }
-      const classes = [];
+      const classes: ModelCapability[] = [];
       let bad = false;
       for (const name of capability.split(LIST_SEPARATOR)) {
         const entry = name.trim();
@@ -232,7 +267,7 @@ export function readCeremonyProfile(doc) {
         reviewPasses = [];
         continue;
       }
-      const surfaces = [];
+      const surfaces: CeremonyReviewSurface[] = [];
       let bad = false;
       for (const name of names.split(LIST_SEPARATOR)) {
         const surface = name.trim();
@@ -246,11 +281,11 @@ export function readCeremonyProfile(doc) {
       if (!bad) reviewPasses = surfaces;
       continue;
     }
-    if (!CEREMONY_PROFILE_ADOPTIONS.includes(value.trim())) {
+    if (!(CEREMONY_PROFILE_ADOPTIONS as readonly string[]).includes(value.trim())) {
       refusals.push(refusal("unknown-adoption", value.trim() || "<empty>"));
       continue;
     }
-    adoption[key] = value.trim();
+    adoption[key as CeremonyProfilePiece] = value.trim() as CeremonyProfileAdoption;
   }
 
   if (refusals.length > 0) return { ok: false, refusals };
@@ -273,7 +308,7 @@ export function readCeremonyProfile(doc) {
  * Returns the section text (or `""` when the guide has no charter section —
  * the caller treats both as "no profile declared").
  */
-export function charterSectionOf(guideText) {
+export function charterSectionOf(guideText: string): string {
   const lines = guideText.split("\n");
   let start = -1;
   let level = 0;

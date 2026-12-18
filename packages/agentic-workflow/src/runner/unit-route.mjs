@@ -34,7 +34,7 @@ import { createConfigApi } from "../config/api.mjs";
 
 import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, sectionBounds } from "./unit-doc-phases.ts";
 import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.ts";
-import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES, capabilityRoles } from "./ceremony-profile.mjs";
+import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES, capabilityRoles } from "./ceremony-profile.ts";
 import { recordedTier } from "./ceremony/tier.ts";
 import { batonOf } from "../relay/Packet.ts";
 import { RELAY_PACKET_ROOT, legTiersOf } from "../relay/dispatch.ts";

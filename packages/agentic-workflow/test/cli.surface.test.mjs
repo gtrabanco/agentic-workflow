@@ -93,7 +93,7 @@ test("the bin dispatches `substrate` (issue #644's coverage gate)", () => {
 // test noticed. The fail-closed rule the issue asks for is the last case here:
 // a subcommand that dispatches but ships no help row is a red suite.
 
-const { HELP_NAMES, renderSubcommandHelp, helpEnvelope, suggestSubcommands } = await import("../src/runner/help.mjs");
+const { HELP_NAMES, renderSubcommandHelp, helpEnvelope, suggestSubcommands } = await import("../src/runner/help.ts");
 
 test("the help registry declares exactly the subcommands the bin dispatches", () => {
   assert.deepEqual([...HELP_NAMES].sort(), [...OBSERVED].sort(), "registry and dispatch name the same set, both ways");
@@ -170,13 +170,13 @@ test("the usage line is generated, not hand-listed in the bin", () => {
 });
 
 test("the ceremony row is read from the dispatch registry, never restated (O2)", async () => {
-  const helpSource = read("src", "runner", "help.mjs");
+  const helpSource = read("src", "runner", "help.ts");
   assert.match(
     helpSource,
     /import \{ CEREMONY_OBJECTS \} from "\.\/ceremony\/index\.ts";/u,
-    "help.mjs imports the dispatch's object set instead of copying it",
+    "help.ts imports the dispatch's object set instead of copying it",
   );
   const { CEREMONY_OBJECTS } = await import("../src/runner/ceremony/index.ts");
-  const { HELP_REGISTRY } = await import("../src/runner/help.mjs");
+  const { HELP_REGISTRY } = await import("../src/runner/help.ts");
   assert.deepEqual([...HELP_REGISTRY.ceremony.ops], [...CEREMONY_OBJECTS], "the rendered row is the dispatch set");
 });

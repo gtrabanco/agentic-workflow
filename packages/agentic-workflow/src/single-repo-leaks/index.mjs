@@ -338,7 +338,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       return 2;
     }
   }
-  const { HELP_REGISTRY } = await import("../runner/help.mjs");
+  const { HELP_REGISTRY } = await import("../runner/help.ts");
   const productRoot = resolveProductRoot(context.root ?? null);
   const result = census({ registry: HELP_REGISTRY, productRoot, root, bin: context.bin ?? path.join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs") });
   if (json) {

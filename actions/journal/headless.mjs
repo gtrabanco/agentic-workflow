@@ -40,7 +40,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { RunnerResolutionError, resolveRunner } from "../../packages/agentic-workflow/src/runner/resolve.mjs";
+import { RunnerResolutionError, resolveRunner } from "../../packages/agentic-workflow/src/runner/resolve.ts";
 
 /** The one refusal shape, so a headless job fails with the same line every time. */
 function refuse(reason) {

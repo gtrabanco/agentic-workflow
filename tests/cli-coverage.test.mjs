@@ -57,7 +57,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
-import { HELP_REGISTRY } from "../packages/agentic-workflow/src/runner/help.mjs";
+import { HELP_REGISTRY } from "../packages/agentic-workflow/src/runner/help.ts";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
 import { STEPS } from "../scripts/local-gate.mjs";
 

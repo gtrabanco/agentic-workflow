@@ -30,7 +30,54 @@
  * XS/S or fix unit legitimately embeds its ledgers in the SPEC (D20) and a fix
  * unit has no PLAN/architecture notes at all.
  */
-export const STAGE_ARTIFACTS = {
+/** One per-stage artifact row: the file a stage binds and whether it is required. */
+export interface StageArtifact {
+  kind: string;
+  file: string;
+  selector?: string;
+  required: boolean;
+}
+
+/** One governing authority every stage binds beside its artifacts. */
+export interface ContextSource {
+  kind: string;
+  file: string;
+}
+
+/** One parsed `Pre-execution review receipt v1` block. */
+export interface ReviewReceipt {
+  stage: string;
+  id: string | null;
+  snapshot: string | null;
+  verdict: string | null;
+  unit: string | null;
+  unitKind: string | null;
+  sourceRevision: string | null;
+  artifactRevision: string | null;
+  parent: string | null;
+  authorExclusion: string | null;
+  contextClean: string | null;
+  policy: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+/** The consecutive-unconverged review→repair→re-review count per stage. */
+export interface ReviewLoopCycles {
+  spec: number;
+  plan: number;
+}
+
+/** One parsed `Wording-only determination v1` block. */
+export interface WordingOnlyDetermination {
+  stage: string;
+  id: string | null;
+  revision: string | null;
+  acceptanceFingerprint: string | null;
+  unchanged: boolean;
+}
+
+export const STAGE_ARTIFACTS: Readonly<Record<string, readonly StageArtifact[]>> = {
   spec: [
     { kind: "spec", file: "SPEC.md", selector: "spec-product-v1", required: true },
   ],
@@ -53,7 +100,7 @@ export const STAGE_ARTIFACTS = {
 };
 
 /** The governing authorities every stage binds beside its own artifacts. */
-export const CONTEXT_SOURCES = [
+export const CONTEXT_SOURCES: readonly ContextSource[] = [
   // The location index is deliberately NOT bound (roadmap scoping). It is
   // the shared lifecycle ledger of every unit: rows for other units are appended
   // while a plan is in flight, and the status machine's own sanctioned writes
@@ -80,15 +127,15 @@ export const DIGEST64 = /^[a-f0-9]{64}$/;
 const NULL_WORDS = new Set(["null", "none", "n/a", "na", "—", "-", ""]);
 
 /** A recorded line as a comparable value: backticks and a `sha256:` prefix are dress. */
-export function recordedValue(value) {
+export function recordedValue(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   const text = String(value).replace(/`/g, "").trim();
   const bare = text.startsWith("sha256:") ? text.slice(7).trim() : text;
   return NULL_WORDS.has(bare.toLowerCase()) ? null : bare;
 }
 
-const FIELD_RES = new Map();
-const fieldFrom = (chunk, label) => {
+const FIELD_RES = new Map<string, RegExp>();
+const fieldFrom = (chunk: string, label: string): string | null => {
   let re = FIELD_RES.get(label);
   if (!re) FIELD_RES.set(label, (re = new RegExp(`${label}:\\s*([^\\n·]+)`)));
   const m = chunk.match(re);
@@ -100,7 +147,7 @@ const fieldFrom = (chunk, label) => {
  * slash. An unparsable or absent value stays `null` (fail-open): the
  * `impossible-timeline` guard never flags a receipt it cannot read.
  */
-function timelineField(chunk, index) {
+function timelineField(chunk: string, index: number): string | null {
   const line = chunk.split(/\n/).find((l) => l.trim().startsWith("- Started/finished:"));
   if (!line) return null;
   // The timestamps are whitespace-free tokens separated by `/`; the field ends at
@@ -121,7 +168,7 @@ function timelineField(chunk, index) {
  * error: absence of a ledger and absence of a receipt are the same answer to
  * every caller.
  */
-export function parseReceipts(text) {
+export function parseReceipts(text: string | null | undefined): ReviewReceipt[] {
   if (text === null || text === undefined) return [];
   return String(text).split(/^## Pre-execution review receipt v1 — /m).slice(1).map((chunk) => ({
     stage: chunk.startsWith("spec") ? "spec" : chunk.startsWith("plan") ? "plan" : "unknown",
@@ -157,10 +204,10 @@ export function parseReceipts(text) {
  * the sensor's projection and the vector suites cannot drift. Non-FAIL,
  * non-PASS verdicts (e.g. `needs-design`) neither increment nor reset.
  */
-export function deriveReviewLoopCycles(receipts) {
-  const rows = Array.isArray(receipts) ? receipts : [];
-  const result = { spec: 0, plan: 0 };
-  for (const stage of ["spec", "plan"]) {
+export function deriveReviewLoopCycles(receipts: readonly ReviewReceipt[] | unknown): ReviewLoopCycles {
+  const rows = (Array.isArray(receipts) ? receipts : []) as ReviewReceipt[];
+  const result: ReviewLoopCycles = { spec: 0, plan: 0 };
+  for (const stage of ["spec", "plan"] as const) {
     const pass = stage === "spec" ? "spec-review-pass" : "plan-review-pass";
     const fail = stage === "spec" ? "spec-review-fail" : "plan-review-fail";
     const stageRows = rows.filter((row) => row && row.stage === stage);
@@ -186,7 +233,7 @@ export function deriveReviewLoopCycles(receipts) {
  * and a determination that omits a field could be answered with that block's
  * value instead of `null` (E6 must fail closed).
  */
-function determinationBlock(chunk) {
+function determinationBlock(chunk: string): string {
   const end = chunk.search(/^## /m);
   return end === -1 ? chunk : chunk.slice(0, end);
 }
@@ -202,7 +249,7 @@ function determinationBlock(chunk) {
  * or the line end, the same termination the receipt scan uses. An absent field
  * returns `null`, never a value borrowed from another block.
  */
-function determinationLine(chunk, label) {
+function determinationLine(chunk: string, label: string): string | null {
   const match = determinationBlock(chunk).match(
     new RegExp(`(?:^|[\\u00b7])[ \\t]*(?:-[ \\t]*)?${label}:[ \\t]*([^\\n\u00b7]+)`, "m"));
   return match ? match[1].replace(/`/g, "").trim() : null;
@@ -216,7 +263,7 @@ function determinationLine(chunk, label) {
  * judgment. Read from the unit's unbound `progress.md`, so recording it cannot
  * rotate the revision it names. `text === null` reads as "no determinations".
  */
-export function parseWordingOnlyDeterminations(text) {
+export function parseWordingOnlyDeterminations(text: string | null | undefined): WordingOnlyDetermination[] {
   if (text === null || text === undefined) return [];
   return String(text).split(/^## Wording-only determination v1 — /m).slice(1).map((chunk) => ({
     stage: chunk.startsWith("spec") ? "spec" : chunk.startsWith("plan") ? "plan" : "unknown",

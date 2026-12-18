@@ -203,7 +203,7 @@ function makeRepo(t, { acceptance = false, obligations = null } = {}) {
   // ceremony/tier.ts, ceremony/lib.ts and risk-tiers.ts join the graph with
   // issue #434: the router reads the unit's recorded tier from the tier
   // module's single reader, so the sandbox mirrors that import too.
-  // ceremony-profile.mjs joins the graph with issue #436: the router reads the
+  // ceremony-profile.ts joins the graph with issue #436: the router reads the
   // charter's ceremony profile through it before emitting a hand-off.
   git(root, "init", "-q", "-b", "main");
   // every fixture commit predates the receipt's recorded finish (2026-08-31), so

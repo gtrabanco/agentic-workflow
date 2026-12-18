@@ -101,8 +101,8 @@
     },
     "./runner/help": {
       "types": "./src/runner/help.d.mts",
-      "import": "./src/runner/help.mjs",
-      "require": "./src/runner/help.mjs"
+      "import": "./src/runner/help.ts",
+      "require": "./src/runner/help.ts"
     },
     "./runner/registry": {
       "types": "./src/runner/registry.d.mts",
@@ -111,8 +111,8 @@
     },
     "./runner/resolve": {
       "types": "./src/runner/resolve.d.mts",
-      "import": "./src/runner/resolve.mjs",
-      "require": "./src/runner/resolve.mjs"
+      "import": "./src/runner/resolve.ts",
+      "require": "./src/runner/resolve.ts"
     },
     "./telemetry/ledger": {
       "types": "./src/telemetry/ledger.d.mts",

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * skills.mjs — the discovery route's command surface (issue #591).
+ * skills.ts — the discovery route's command surface (issue #591).
  *
  * Three verbs, one contract each:
  *
@@ -32,7 +32,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { HELP_REGISTRY, helpPointer } from "./help.mjs";
+import { HELP_REGISTRY, helpPointer } from "./help.ts";
 
 import {
   SkillDiscoveryRefusal,
@@ -51,20 +51,20 @@ import {
 const USAGE = "usage: agentic-workflow skills <discover|register|inventory> [flags]";
 
 /** The flags each verb accepts (besides `--json`, which all three take). */
-const VERB_FLAGS = Object.freeze({
+const VERB_FLAGS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   discover: Object.freeze(["candidates", "consent", "root"]),
   register: Object.freeze(["guide", "name", "source", "pin", "installed", "axis"]),
   inventory: Object.freeze(["guide", "as-of", "max-age-days"]),
 });
 
 /** Today in UTC — the CLI supplies the date, the library never reads a clock. */
-const todayUtc = () => new Date().toISOString().slice(0, 10);
+const todayUtc = (): string => new Date().toISOString().slice(0, 10);
 
 class UsageError extends Error {}
 
 /** `--flag <value>` pairs plus the `--json` switch; an unknown flag is a usage error. */
-function parseFlags(args, allowed) {
-  const flags = {};
+function parseFlags(args: string[], allowed: readonly string[]): Record<string, string | boolean | undefined> {
+  const flags: Record<string, string | boolean | undefined> = {};
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--json") {
@@ -83,7 +83,7 @@ function parseFlags(args, allowed) {
 }
 
 /** The named file's text, or stdin for `-`; an unreadable input is a refusal. */
-function readInput(target, label) {
+function readInput(target: string, label: string): string {
   try {
     if (target === "-") return readFileSync(0, "utf8");
     return readFileSync(resolve(target), "utf8");
@@ -93,7 +93,7 @@ function readInput(target, label) {
 }
 
 /** The input's parsed JSON; a malformed document is a refusal, never a stack trace. */
-function parseInput(text, label) {
+function parseInput(text: string, label: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
@@ -101,27 +101,27 @@ function parseInput(text, label) {
   }
 }
 
-function discover(args) {
+function discover(args: string[]): number {
   const flags = parseFlags(args, VERB_FLAGS.discover);
   if (flags.candidates === undefined) throw new SkillDiscoveryRefusal("discover needs --candidates <path|->");
-  const payload = parseInput(readInput(flags.candidates, "candidates"), "candidates");
-  const consent = flags.consent === undefined ? {} : parseConsent(parseInput(readInput(flags.consent, "consent"), "consent"));
-  const root = resolve(flags.root ?? process.cwd());
-  const report = buildDiscoveryReport({ payload, consent, root });
+  const payload = parseInput(readInput(String(flags.candidates), "candidates"), "candidates");
+  const consent = flags.consent === undefined ? {} : parseConsent(parseInput(readInput(String(flags.consent), "consent"), "consent"));
+  const root = resolve(typeof flags.root === "string" ? flags.root : process.cwd());
+  const report = buildDiscoveryReport({ payload, consent, root } as Parameters<typeof buildDiscoveryReport>[0]);
   if (flags.json) process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   else process.stdout.write(renderDiscovery(report));
   return report.exitCode;
 }
 
-function register(args) {
+function register(args: string[]): number {
   const flags = parseFlags(args, VERB_FLAGS.register);
   if (flags.guide === undefined) throw new SkillExtrasRefusal("register needs --guide <path>");
-  const guidePath = resolve(flags.guide);
-  let guideText;
+  const guidePath = resolve(String(flags.guide));
+  let guideText: string;
   try {
     guideText = readFileSync(guidePath, "utf8");
   } catch {
-    throw new SkillExtrasRefusal(`the guide ${flags.guide} does not exist`);
+    throw new SkillExtrasRefusal(`the guide ${String(flags.guide)} does not exist`);
   }
   const { text, changed } = registerReviewExtra({
     guideText,
@@ -130,27 +130,27 @@ function register(args) {
     pin: flags.pin,
     installed: flags.installed ?? todayUtc(),
     axis: flags.axis,
-  });
+  } as Parameters<typeof registerReviewExtra>[0]);
   writeFileSync(guidePath, text, "utf8");
   if (flags.json) {
     process.stdout.write(`${JSON.stringify({ ok: true, operation: "register", guide: flags.guide, changed, name: flags.name }, null, 2)}\n`);
     return 0;
   }
-  process.stdout.write(`SKILLS register — 1 row(s) · ${flags.name}\n`);
-  process.stdout.write(`guide ${flags.guide} · changed ${changed}\n`);
+  process.stdout.write(`SKILLS register — 1 row(s) · ${String(flags.name)}\n`);
+  process.stdout.write(`guide ${String(flags.guide)} · changed ${changed}\n`);
   return 0;
 }
 
-function inventory(args) {
+function inventory(args: string[]): number {
   const flags = parseFlags(args, VERB_FLAGS.inventory);
   if (flags.guide === undefined) throw new SkillExtrasRefusal("inventory needs --guide <path>");
-  const asOf = flags["as-of"] ?? todayUtc();
+  const asOf = typeof flags["as-of"] === "string" ? flags["as-of"] : todayUtc();
   const maxAgeDays = flags["max-age-days"] === undefined ? DEFAULT_MAX_AGE_DAYS : Number(flags["max-age-days"]);
-  let guideText;
+  let guideText: string;
   try {
-    guideText = readFileSync(resolve(flags.guide), "utf8");
+    guideText = readFileSync(resolve(String(flags.guide)), "utf8");
   } catch {
-    throw new SkillExtrasRefusal(`the guide ${flags.guide} does not exist`);
+    throw new SkillExtrasRefusal(`the guide ${String(flags.guide)} does not exist`);
   }
   const report = inventoryExtras({ guideText, asOf, maxAgeDays });
   if (flags.json) {
@@ -167,7 +167,7 @@ function inventory(args) {
  * @param {string[]} argv arguments after `skills`
  * @returns {number}
  */
-export function run(argv) {
+export function run(argv: string[]): number {
   const [verb, ...rest] = argv;
   try {
     if (verb === "discover") return discover(rest);
@@ -179,7 +179,7 @@ export function run(argv) {
   } catch (error) {
     if (error instanceof UsageError) {
       process.stderr.write(`usage: agentic-workflow skills ${verb ?? "<verb>"} — ${error.message}\n`);
-      process.stderr.write(`Legal operations: ${HELP_REGISTRY.skills.ops.join(", ")}\n`);
+      process.stderr.write(`Legal operations: ${(HELP_REGISTRY.skills.ops ?? []).join(", ")}\n`);
       process.stderr.write(`${helpPointer("skills")}\n`);
       return 2;
     }

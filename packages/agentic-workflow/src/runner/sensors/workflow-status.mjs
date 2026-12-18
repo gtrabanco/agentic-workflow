@@ -35,9 +35,9 @@ import {
 // verifier both import: the sensor used to hand-mirror the tables and re-implement
 // the parser, so a change to the bound set silently checked the wrong paths (F24)
 // and the two parsers could drift (F25).
-import { STAGE_ARTIFACTS, CONTEXT_SOURCES, parseReceipts } from "./pre-execution-contract.mjs";
+import { STAGE_ARTIFACTS, CONTEXT_SOURCES, parseReceipts } from "./pre-execution-contract.ts";
 // Feature 31 — the derived review-loop count, one shared pure helper with the CLI.
-import { deriveReviewLoopCycles } from "./pre-execution-contract.mjs";
+import { deriveReviewLoopCycles } from "./pre-execution-contract.ts";
 // The router owns the ledger's row semantics — the open/closed `folded` vocabulary,
 // which id shapes are marks rather than findings, the class→route table, and the
 // echoed-cell bound. The sensor imports them instead of re-deriving them: two

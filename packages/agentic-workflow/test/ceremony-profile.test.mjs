@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony-profile.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony-profile.ts obligations=contract,failure-path
 
 /**
  * ceremony-profile.test.mjs — the dispatcher/catalog check for
@@ -32,7 +32,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { CEREMONY_PROFILE_PIECES } from "../src/runner/ceremony-profile.mjs";
+import { CEREMONY_PROFILE_PIECES } from "../src/runner/ceremony-profile.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the router answers as its `unit-route` subcommand. */

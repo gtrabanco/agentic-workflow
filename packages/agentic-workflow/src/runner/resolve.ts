@@ -35,6 +35,54 @@ import { readShippedResource } from "../shipped-resource.mjs";
 /** The shape this module publishes; the crate suite pins it to its siblings. */
 export const RESOLVER_CONTRACT_ID = "runner-resolver@1";
 
+/** One runner candidate in the closed set, in the order it is tried. */
+export interface RunnerCandidate {
+  readonly id: string;
+  readonly program: string;
+  readonly floor: string | null;
+  readonly prefix: readonly string[];
+  readonly also: { readonly program: string; readonly floor: string } | null;
+}
+
+/** One candidate row reported by the resolver's attempts. */
+export interface ResolutionAttempt {
+  id: string;
+  ok: boolean;
+  reason: string;
+}
+
+/** The environment the resolver reads: PATH and the documented override. */
+export type RunnerEnv = Record<string, string | undefined>;
+
+/** A PATH probe: presence of a program and its reported version. */
+export interface RunnerProbe {
+  has(program: string): boolean;
+  version(program: string): string | null;
+}
+
+/** A caller's already-installed crate bin, tried after the override. */
+export interface InstalledRunner {
+  program: string;
+  script: string;
+}
+
+/** The answer `resolveRunner` returns when a candidate resolves. */
+export interface RunnerResolution {
+  source: string;
+  program: string;
+  argv: string[];
+  attempts: ResolutionAttempt[];
+}
+
+/** Options accepted by `resolveRunner`; every input is injectable. */
+export interface ResolveRunnerOptions {
+  args?: string[];
+  env?: RunnerEnv;
+  manifest?: Record<string, unknown>;
+  installed?: InstalledRunner | null;
+  probe?: RunnerProbe | null;
+}
+
 /** The one package every candidate launches, at the pin the contract carries. */
 export const RUNNER_PACKAGE = "@gtrabanco/agentic-workflow";
 
@@ -45,7 +93,7 @@ export const RUNNER_PACKAGE = "@gtrabanco/agentic-workflow";
  * replaced at answer time), and `also` names a second program whose floor only
  * binds when that program is present (pnpm standalone ships its own runtime).
  */
-export const RUNNER_CANDIDATES = Object.freeze([
+export const RUNNER_CANDIDATES: readonly RunnerCandidate[] = Object.freeze([
   Object.freeze({
     id: "bunx",
     program: "bun",
@@ -75,7 +123,10 @@ export const RUNNER_CANDIDATES = Object.freeze([
  * used; the message names every candidate and the repair.
  */
 export class RunnerResolutionError extends Error {
-  constructor(message, attempts = []) {
+  code: string;
+  attempts: ResolutionAttempt[];
+
+  constructor(message: string, attempts: ResolutionAttempt[] = []) {
     super(message);
     this.name = "RunnerResolutionError";
     this.code = "no-runner";
@@ -84,15 +135,16 @@ export class RunnerResolutionError extends Error {
 }
 
 /** Render one candidate's invocation for a pin and a subcommand's arguments. */
-export function renderInvocation(candidate, pin, args = []) {
+export function renderInvocation(candidate: Pick<RunnerCandidate, "prefix">, pin: string, args: string[] = []): string {
   return [...candidate.prefix.map((token) => token.replace("<pin>", pin)), ...args].join(" ");
 }
 
 /** A manifest floor (`>=X.Y`) as `[major, minor]`; anything else is a refusal. */
 const FLOOR_SPEC = /^>=\s*(\d+)(?:\.(\d+))?/u;
 
-function floorOf(manifest, key) {
-  const spec = String(manifest?.engines?.[key] ?? "");
+function floorOf(manifest: Record<string, unknown> | undefined, key: string): [number, number] {
+  const engines = (manifest as { engines?: Record<string, unknown> } | undefined)?.engines;
+  const spec = String(engines?.[key] ?? "");
   const match = FLOOR_SPEC.exec(spec);
   if (match === null) {
     throw new RunnerResolutionError(
@@ -105,7 +157,7 @@ function floorOf(manifest, key) {
 const VERSION = /(\d+)(?:\.(\d+))?/u;
 
 /** Whether a probe's reported version meets `[major, minor]`; unreadable is below. */
-function meets(version, [major, minor]) {
+function meets(version: unknown, [major, minor]: [number, number]): boolean {
   const match = VERSION.exec(String(version ?? ""));
   if (match === null) return false;
   const found = [Number(match[1]), Number(match[2] ?? 0)];
@@ -118,10 +170,10 @@ function meets(version, [major, minor]) {
  * is the first line of `--version` — a probe that cannot run reports `null`,
  * never a guessed version.
  */
-function pathProbe(env) {
+function pathProbe(env: RunnerEnv): RunnerProbe {
   const entries = String(env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
   return {
-    has(program) {
+    has(program: string): boolean {
       return entries.some((dir) => {
         try {
           return statSync(join(dir, program)).isFile();
@@ -130,8 +182,8 @@ function pathProbe(env) {
         }
       });
     },
-    version(program) {
-      const probe = spawnSync(program, ["--version"], { encoding: "utf8", timeout: 15_000, env });
+    version(program: string): string | null {
+      const probe = spawnSync(program, ["--version"], { encoding: "utf8", timeout: 15_000, env: env as NodeJS.ProcessEnv });
       if (probe.error !== undefined || probe.status !== 0) return null;
       const first = String(probe.stdout ?? "").trim().split("\n")[0].trim();
       return first === "" ? null : first;
@@ -140,8 +192,8 @@ function pathProbe(env) {
 }
 
 /** This package's own manifest: the pin and the floors are read, never restated. */
-function defaultManifest() {
-  return JSON.parse(readShippedResource("../../package.json", { moduleUrl: import.meta.url }));
+function defaultManifest(): Record<string, unknown> {
+  return JSON.parse(readShippedResource("../../package.json", { moduleUrl: import.meta.url })) as Record<string, unknown>;
 }
 
 /**
@@ -157,7 +209,13 @@ function defaultManifest() {
  * @returns {{source: string, program: string, argv: string[], attempts: object[]}}
  * @throws {RunnerResolutionError} when nothing resolves
  */
-export function resolveRunner({ args = [], env = process.env, manifest = defaultManifest(), installed = null, probe = null } = {}) {
+export function resolveRunner({
+  args = [],
+  env = process.env as RunnerEnv,
+  manifest = defaultManifest(),
+  installed = null,
+  probe = null,
+}: ResolveRunnerOptions = {}): RunnerResolution {
   const probes = probe ?? pathProbe(env);
 
   const override = String(env.AGENTIC_WORKFLOW_RUNNER ?? "").trim();
@@ -175,11 +233,13 @@ export function resolveRunner({ args = [], env = process.env, manifest = default
     };
   }
 
-  const floors = { bun: floorOf(manifest, "bun"), node: floorOf(manifest, "node") };
-  const attempts = [];
+  const floors: Record<string, [number, number]> = { bun: floorOf(manifest, "bun"), node: floorOf(manifest, "node") };
+  const attempts: ResolutionAttempt[] = [];
 
   for (const candidate of RUNNER_CANDIDATES) {
-    const ineligible = (reason) => attempts.push({ id: candidate.id, ok: false, reason });
+    const ineligible = (reason: string): void => {
+      attempts.push({ id: candidate.id, ok: false, reason });
+    };
     if (!probes.has(candidate.program)) {
       ineligible(`${candidate.program} absent`);
       continue;
@@ -201,7 +261,7 @@ export function resolveRunner({ args = [], env = process.env, manifest = default
       }
     }
     const argv = [...candidate.prefix.map((token) => token.replace("<pin>", String(manifest.version))), ...args];
-    attempts.push({ id: candidate.id, ok: true, reason: `launches ${RUNNER_PACKAGE}@${manifest.version}` });
+    attempts.push({ id: candidate.id, ok: true, reason: `launches ${RUNNER_PACKAGE}@${String(manifest.version)}` });
     return { source: candidate.id, program: argv[0], argv, attempts };
   }
 

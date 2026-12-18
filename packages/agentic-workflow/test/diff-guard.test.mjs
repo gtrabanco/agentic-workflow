@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/diff-guard.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/diff-guard.ts obligations=contract,failure-path
 
 /**
  * Corpus for the `diff-guard` runner subcommand — the behavioural contract of the

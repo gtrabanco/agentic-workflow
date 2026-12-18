@@ -55,7 +55,7 @@ test("`help` answers, exits 0, and names every dispatched subcommand", () => {
 });
 
 test("`help <sub>` answers for every dispatched subcommand", async () => {
-  const { renderSubcommandHelp } = await import("../src/runner/help.mjs");
+  const { renderSubcommandHelp } = await import("../src/runner/help.ts");
   for (const name of SUBCOMMANDS) {
     const block = renderSubcommandHelp(name);
     assert.ok(block.length > 0, `the registry renders a block for \`${name}\``);

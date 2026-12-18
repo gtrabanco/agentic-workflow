@@ -34,7 +34,7 @@ test("the support closure loads from inside the published tree", async () => {
   const capabilities = await import(src("capabilities.ts"));
   assert.equal(typeof capabilities.CAPABILITY_CONTRACT_ID, "string");
 
-  const profile = await import(src("ceremony-profile.mjs"));
+  const profile = await import(src("ceremony-profile.ts"));
   assert.equal(typeof profile.readCeremonyProfile, "function");
 
   const route = await import(src("unit-route.mjs"));

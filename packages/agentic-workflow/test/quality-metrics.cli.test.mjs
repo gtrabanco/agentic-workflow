@@ -366,7 +366,7 @@ test("--version prints the contract's package version and exits 0", () => {
 test("the command is listed in the bin's own usage line", async () => {
   // The usage line is generated from the registry's composed name set (issue
   // #859 AC7); the assertion reads the same machine home the generator reads.
-  const { composedHelpNames } = await import("../src/runner/help.mjs");
+  const { composedHelpNames } = await import("../src/runner/help.ts");
   assert.ok(composedHelpNames().includes("quality-metrics"), composedHelpNames().join("|"));
 });
 

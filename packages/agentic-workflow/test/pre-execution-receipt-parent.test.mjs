@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/pre-execution-contract.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/pre-execution-contract.ts obligations=contract,failure-path
 
 /**
  * fix #221 — the one receipt parser must read a null-word lineage line as absent.
@@ -27,7 +27,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { parseReceipts } from "../src/runner/sensors/pre-execution-contract.mjs";
+import { parseReceipts } from "../src/runner/sensors/pre-execution-contract.ts";
 
 const HEX64 = "a".repeat(64);
 const HEX64B = "b".repeat(64);
