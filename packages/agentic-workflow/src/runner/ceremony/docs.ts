@@ -1,5 +1,5 @@
 /**
- * docs.mjs — ceremony `docs` module (issue #338 P0): discipline verification.
+ * docs.ts — ceremony `docs` module (issue #338 P0): discipline verification.
  *
  * check-commit-format, check-phase-labels, check-tasks-ticks,
  * check-docs-language, check-progress-entry, check-all. A failing check is a
@@ -13,17 +13,23 @@ import {
   git, out, block, fail, parseFlags, resolveUnit, parseTasks,
   parseLog,
   readSection, walk, CONVENTIONAL_RE,
-} from "../lib.mjs";
+} from "../lib.ts";
+
+/** One invalid row of a check. */
+interface InvalidRow { file?: string; line?: number; content?: string; sha?: string; message?: string; reason?: string }
+
+/** The result of one discipline check. */
+interface CheckResult { valid?: boolean; invalid?: InvalidRow[]; mismatched?: Array<{ task: string; ticked: boolean; logged: boolean }>; missing?: string[]; "es-files"?: string[]; "n/a"?: string; [key: string]: unknown }
 
 /** Lines of the unit doc's `## Tasks` section with their 1-based line numbers.
  *  The section boundary comes from the shared fence-aware reader
  *  (src/runner/unit-doc-phases.mjs — the structural-sibling pin A owns this rule). */
-function taskLines(specPath, displayPath) {
+function taskLines(specPath: string, displayPath: string): Array<{ line: number; text: string }> {
   const md = fs.readFileSync(specPath, "utf8");
-  const body = sectionText(md, "Tasks");
+  const body = sectionText(md, "Tasks") as string | null;
   if (body == null) fail("missing-section", { section: "tasks", path: displayPath });
-  const startLine = md.slice(0, md.indexOf(body)).split("\n").length;
-  return body.split("\n").map((text, i) => ({ line: startLine + i, text }));
+  const startLine = md.slice(0, md.indexOf(body as string)).split("\n").length;
+  return (body as string).split("\n").map((text, i) => ({ line: startLine + i, text }));
 }
 
 /** The legacy-carrier answer (#398 S6): a doc with no `## Tasks` has nothing
@@ -32,11 +38,11 @@ function taskLines(specPath, displayPath) {
 const NO_TASKS = "no ## Tasks section — legacy carrier";
 
 /** The n/a envelope, or null when the doc carries a `## Tasks` section. */
-function noTasksAnswer(md) {
+function noTasksAnswer(md: string): CheckResult | null {
   return readSection(md, "tasks") === null ? { "n/a": NO_TASKS } : null;
 }
 
-function checkPhaseLabels(specPath, displayPath) {
+function checkPhaseLabels(specPath: string, displayPath: string): CheckResult {
   const na = noTasksAnswer(fs.readFileSync(specPath, "utf8"));
   if (na !== null) return na;
   const invalid = taskLines(specPath, displayPath)
@@ -46,7 +52,7 @@ function checkPhaseLabels(specPath, displayPath) {
 }
 
 /** The unit slug this branch works on (`fix/<n>-<slug>`, `feat/…`, `feature/…`), for the no-argument form of `check-all`. */
-function branchSlug(cwd) {
+function branchSlug(cwd: string): string {
   let branch = "";
   try {
     branch = git(["rev-parse", "--abbrev-ref", "HEAD"], cwd);
@@ -57,7 +63,8 @@ function branchSlug(cwd) {
   if (!match) fail("missing-flag", { flag: "--slug", branch, note: "this branch names no unit — pass --slug" });
   return match[1];
 }
-function checkTasksTicks(specPath) {
+
+function checkTasksTicks(specPath: string): CheckResult {
   const md = fs.readFileSync(specPath, "utf8");
   const na = noTasksAnswer(md);
   if (na !== null) return na;
@@ -68,7 +75,7 @@ function checkTasksTicks(specPath) {
   return { valid: mismatched.length === 0, mismatched };
 }
 
-function checkProgressEntry(specPath) {
+function checkProgressEntry(specPath: string): CheckResult {
   const md = fs.readFileSync(specPath, "utf8");
   const na = noTasksAnswer(md);
   if (na !== null) return na;
@@ -77,7 +84,7 @@ function checkProgressEntry(specPath) {
   return { valid: missing.length === 0, missing };
 }
 
-export function checkDocsLanguage(cwd) {
+export function checkDocsLanguage(cwd: string): CheckResult {
   const esFiles = ["docs", "skills"]
     .filter((d) => fs.existsSync(path.join(cwd, d)))
     .flatMap((d) => walk(path.join(cwd, d), cwd))
@@ -85,7 +92,7 @@ export function checkDocsLanguage(cwd) {
   return { valid: esFiles.length === 0, "es-files": esFiles };
 }
 
-function checkCommitFormat(range, cwd) {
+function checkCommitFormat(range: string, cwd: string): CheckResult {
   const rows = git(["log", "--format=%H %s", range], cwd).split("\n").filter(Boolean);
   const invalid = rows
     .map((l) => ({ sha: l.slice(0, 40), message: l.slice(41) }))
@@ -94,7 +101,7 @@ function checkCommitFormat(range, cwd) {
   return { valid: invalid.length === 0, invalid };
 }
 
-export function docs(op, argv, cwd = process.cwd()) {
+export function docs(op: string, argv: string[], cwd: string = process.cwd()): unknown {
   switch (op) {
     case "check-commit-format": {
       const flags = parseFlags(argv, []);
@@ -105,14 +112,14 @@ export function docs(op, argv, cwd = process.cwd()) {
     }
     case "check-phase-labels": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
-      const unit = resolveUnit(flags.slug, cwd);
+      const unit = resolveUnit(String(flags.slug), cwd);
       const result = checkPhaseLabels(unit.specPath, path.relative(cwd, unit.specPath));
       if (result.valid === false) block({ check: "check-phase-labels", ...result });
       out(result);
     }
     case "check-tasks-ticks": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
-      const result = checkTasksTicks(resolveUnit(flags.slug, cwd).specPath);
+      const result = checkTasksTicks(resolveUnit(String(flags.slug), cwd).specPath);
       if (result.valid === false) block({ check: "check-tasks-ticks", ...result });
       out(result);
     }
@@ -124,25 +131,25 @@ export function docs(op, argv, cwd = process.cwd()) {
     }
     case "check-progress-entry": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
-      const result = checkProgressEntry(resolveUnit(flags.slug, cwd).specPath);
+      const result = checkProgressEntry(resolveUnit(String(flags.slug), cwd).specPath);
       if (result.valid === false) block({ check: "check-progress-entry", ...result });
       out(result);
     }
     case "check-all": {
       const flags = parseFlags(argv, ["slug", "from"]);
-      const unit = resolveUnit(flags.slug ?? branchSlug(cwd), cwd);
+      const unit = resolveUnit(typeof flags.slug === "string" ? flags.slug : branchSlug(cwd), cwd);
       const displayPath = path.relative(cwd, unit.specPath);
-      const from = flags.from ?? "main";
+      const from = typeof flags.from === "string" ? flags.from : "main";
       const commitFormat = checkCommitFormat(`${from}..HEAD`, cwd);
       const phaseLabels = checkPhaseLabels(unit.specPath, displayPath);
       const tasksTicks = checkTasksTicks(unit.specPath);
       const docsLanguage = checkDocsLanguage(cwd);
       const progress = checkProgressEntry(unit.specPath);
-      const results = { "commit-format": commitFormat, "phase-labels": phaseLabels, "tasks-ticks": tasksTicks, "docs-language": docsLanguage, progress };
+      const results: Record<string, CheckResult> = { "commit-format": commitFormat, "phase-labels": phaseLabels, "tasks-ticks": tasksTicks, "docs-language": docsLanguage, progress };
       // #398 S6/D1: an `n/a: <reason>` row is a passing row (skills/audit-pr
       // §closure gates), so a legacy unit's aggregate tells the same story as
       // its own sub-checks instead of erroring `missing-section`.
-      const passes = (r) => r.valid === true || typeof r["n/a"] === "string";
+      const passes = (r: CheckResult): boolean => r.valid === true || typeof r["n/a"] === "string";
       const overall = Object.values(results).every(passes) ? "PASS" : "FAIL";
       if (overall === "FAIL") block({ check: "check-all", ...results, overall });
       out({ ...results, overall });

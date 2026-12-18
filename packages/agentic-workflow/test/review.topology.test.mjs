@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.mjs,packages/agentic-workflow/src/runner/catalog.json obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/catalog.json obligations=contract,failure-path,boundary
 
 /**
  * review.topology.test.mjs — the machine half of unit 823: the review's session

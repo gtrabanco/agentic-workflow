@@ -1,5 +1,5 @@
 /**
- * passive.mjs — the passive carrier's only writer (issue #384, unit `360c`).
+ * passive.ts — the passive carrier's only writer (issue #384, unit `360c`).
  *
  * `docs/passive/<id>.md` is a passive unit's whole record: no unit doc, no
  * phases, no evidence table. Its grammar is `passive-record@1`, owned by
@@ -25,7 +25,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { out, fail, block, onlyFlags, parseFlags, readRepoFile } from "../lib.mjs";
+import { out, fail, block, onlyFlags, parseFlags, readRepoFile } from "../lib.ts";
 import { classifyTier } from "../risk-tiers.mjs";
 
 /** The grammar this module writes and reads. */
@@ -46,13 +46,34 @@ const FIELDS = Object.freeze([
   { name: "gate", description: "the deterministic gate that ran beside it" },
 ]);
 
+/** One passive record as the grammar carries it. */
+interface PassiveRecord {
+  id: string;
+  tier: string;
+  paths: string[];
+  readback: string;
+  gate: { command: string; exit: number };
+}
+
+/** A record's parsed answer or its refusal. */
+type ParseResult = { record: PassiveRecord; error?: undefined } | { error: string; detail?: string; field?: string };
+
+/** One record's five values, for the renderer. */
+interface RenderableRecord {
+  id: string;
+  tier: string;
+  paths: string[];
+  readback: string;
+  gate: { command: string; exit: number };
+}
+
 /** One cell of the record: no pipe (it would split the row), one line, bounded. */
-function cell(value) {
+function cell(value: unknown): string {
   return String(value).replace(/\|/g, "·").replace(/\s+/g, " ").trim();
 }
 
 /** The record's bytes, from the five values — the grammar, rendered once. */
-function renderRecord(record) {
+function renderRecord(record: RenderableRecord): string {
   const rows = [
     `id | \`${cell(record.id)}\` | ${FIELDS[0].description}`,
     `tier | ${cell(record.tier)} | ${FIELDS[1].description}`,
@@ -60,11 +81,11 @@ function renderRecord(record) {
     `readback | ${cell(record.readback)} | ${FIELDS[3].description}`,
     `gate | \`${cell(record.gate.command)}\` · exit ${record.gate.exit} | ${FIELDS[4].description}`,
   ];
-  return `# ${record.id}\n\n\`\`\`text\n${PASSIVE_CONTRACT_ID}\n${rows.join("\n")}\n\`\`\`\n`;
+  return `# ${record.id}\n\n\`\`\`text\n${PASSIVE_CONTRACT_ID}\n${rows.join("\n")}\`\`\`\n`;
 }
 
 /** Strip the backticks a value cell may carry. */
-function valueOf(raw) {
+function valueOf(raw: string): string {
   return String(raw).trim().replace(/^`(.*)`$/u, "$1").trim();
 }
 
@@ -74,13 +95,13 @@ function valueOf(raw) {
  * publishes — a record that disagrees with its own grammar is a ceremonial block,
  * never a silent default.
  */
-export function parseRecord(text, expectedId = null) {
+export function parseRecord(text: string, expectedId: string | null = null): ParseResult {
   const fenced = /```text\npassive-record@1\n([\s\S]*?)```/.exec(text);
   if (!fenced) return { error: "missing-block", detail: `no fenced ${PASSIVE_CONTRACT_ID} block` };
   const rows = fenced[1].split("\n").filter((line) => line.trim() !== "");
   if (rows.length !== FIELDS.length) return { error: "field-count", detail: `${rows.length} row(s), expected ${FIELDS.length}` };
 
-  const values = {};
+  const values: Record<string, string> = {};
   for (const [index, row] of rows.entries()) {
     const cells = row.split("|").map((entry) => entry.trim());
     if (cells.length < 2) return { error: "row-shape", field: FIELDS[index].name, detail: "a row needs a name and a value" };
@@ -117,10 +138,10 @@ export function parseRecord(text, expectedId = null) {
 }
 
 /** The record's repo-relative path, from its id. */
-const pathOf = (id) => `${CARRIER_ROOT}/${id}.md`;
+const pathOf = (id: string): string => `${CARRIER_ROOT}/${id}.md`;
 
 /** A repo-relative path a record may name: inside the project, no escape. */
-function isRepoRelative(entry) {
+function isRepoRelative(entry: string): boolean {
   const value = String(entry);
   if (value === "" || value.startsWith("/") || /^[A-Za-z]:[\\/]/.test(value)) return false;
   if (value.split(/[\\/]/).includes("..")) return false;
@@ -128,19 +149,19 @@ function isRepoRelative(entry) {
 }
 
 /** The paths a `--paths` cell names. */
-function pathsOf(value) {
+function pathsOf(value: string): string[] {
   return String(value).split(",").map((entry) => entry.trim()).filter(Boolean);
 }
 
 /** `add` — prove the scope is passive, then record it. */
-function add(argv, cwd) {
+function add(argv: string[], cwd: string): unknown {
   const flags = parseFlags(argv, ["id", "paths", "readback", "gate", "gate-exit"], ["id", "paths", "readback", "gate", "gate-exit"]);
   onlyFlags(flags, ["id", "paths", "readback", "gate", "gate-exit"]);
 
   const id = String(flags.id).trim();
   if (!ID_PATTERN.test(id)) fail("invalid-id", { id, expected: "<YYYY-MM-DD>-<slug>" });
 
-  const paths = pathsOf(flags.paths);
+  const paths = pathsOf(String(flags.paths));
   if (paths.length === 0) fail("invalid-path", { paths: [], detail: "at least one repo-relative path is required" });
   const outside = paths.find((entry) => !isRepoRelative(entry));
   if (outside !== undefined) fail("invalid-path", { path: outside, detail: "a record names repo-relative paths only" });
@@ -163,7 +184,7 @@ function add(argv, cwd) {
   // The tier is computed from the scope's own bytes, never chosen: a change that
   // touches executable content is a standard unit, not a passive one.
   const files = new Map(paths.map((entry) => [entry, readRepoFile(cwd, entry) ?? ""]));
-  const verdict = classifyTier(files, { resolve: (entry) => readRepoFile(cwd, entry) });
+  const verdict = classifyTier(files, { resolve: (entry: string) => readRepoFile(cwd, entry) });
   if (verdict.tier !== "passive") {
     block({
       error: "not-passive",
@@ -183,7 +204,7 @@ function add(argv, cwd) {
 }
 
 /** `read` — one record, parsed from its own bytes. */
-function read(argv, cwd) {
+function read(argv: string[], cwd: string): unknown {
   const flags = parseFlags(argv, ["id"], ["id"]);
   onlyFlags(flags, ["id"]);
   const id = String(flags.id).trim();
@@ -194,27 +215,27 @@ function read(argv, cwd) {
   const text = readRepoFile(cwd, relative);
   if (text === null) fail("unknown-record", { id, path: relative });
   const parsed = parseRecord(text, id);
-  if (parsed.error) block({ error: "malformed-record", path: relative, cause: parsed.error, ...parsed, error: "malformed-record" });
+  if (parsed.error !== undefined) block(Object.assign({ error: "malformed-record", path: relative, cause: parsed.error }, parsed, { error: "malformed-record" }));
   out({ contract: PASSIVE_CONTRACT_ID, id, path: relative, record: parsed.record });
 }
 
 /** `list` — every record the carrier holds, and whatever does not parse. */
-function list(argv, cwd) {
+function list(argv: string[], cwd: string): unknown {
   const flags = parseFlags(argv, []);
   onlyFlags(flags, []);
   const directory = path.join(cwd, CARRIER_ROOT);
   if (!fs.existsSync(directory)) {
     out({ contract: PASSIVE_CONTRACT_ID, records: [], invalid: [] });
   }
-  const records = [];
-  const invalid = [];
+  const records: Array<{ id: string; path: string; tier: string; paths: string[] }> = [];
+  const invalid: Array<{ id: string; path: string; error: string }> = [];
   for (const name of fs.readdirSync(directory).sort()) {
     if (!name.endsWith(".md")) continue;
     const id = name.slice(0, -3);
     const relative = pathOf(id);
     const text = readRepoFile(cwd, relative);
-    const parsed = text === null ? { error: "unreadable" } : parseRecord(text, id);
-    if (parsed.error) {
+    const parsed: ParseResult = text === null ? { error: "unreadable" } : parseRecord(text, id);
+    if (parsed.error !== undefined) {
       invalid.push({ id, path: relative, error: parsed.error });
       continue;
     }
@@ -225,7 +246,7 @@ function list(argv, cwd) {
 }
 
 /** The module's entry: one closed set of subcommands. */
-export function passive(op, argv, cwd = process.cwd()) {
+export function passive(op: string, argv: string[], cwd: string = process.cwd()): unknown {
   switch (op) {
     case "add": return add(argv, cwd);
     case "read": return read(argv, cwd);

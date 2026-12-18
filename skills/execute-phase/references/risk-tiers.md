@@ -140,7 +140,7 @@ the classifier's own table, and the sentence says what it showed. A passive unit
 that turns out to touch executable content is not passive — it is routed to the
 standard ceremony, never patched into passivity.
 
-The record's **only writer** is `ceremony passive add` (`packages/agentic-workflow/src/runner/ceremony/passive.mjs`):
+The record's **only writer** is `ceremony passive add` (`packages/agentic-workflow/src/runner/ceremony/passive.ts`):
 never `echo`, `sed -i` or a hand edit. The id is the file name, so a second `add`
 on a taken id is a ceremonial block (exit 2) and two passive units cannot collide;
 `add` records the tier the classifier computed for the record's own `--paths`, and
@@ -153,7 +153,7 @@ and `passive list` enumerates them, both as JSON on stdout.
 The tier owns how deep review goes (the table above); the `review_due` verdict owns
 when it arrives. At every task boundary `execute-phase` computes the verdict from
 the unit's own state — `ceremony review due <unit>`
-(`packages/agentic-workflow/src/runner/ceremony/review.mjs`) — and acts on what it
+(`packages/agentic-workflow/src/runner/ceremony/review.ts`) — and acts on what it
 answers:
 
 - **Task-boundary parity.** A boundary triggers the computation and nothing else:

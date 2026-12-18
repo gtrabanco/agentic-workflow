@@ -184,7 +184,7 @@ test("C2a the schema package publishes the tier vocabularies and the parity suit
 test("C2b the classifier and the ceremony module agree on the vocabulary (no second copy)", async () => {
   const { RISK_TIER_KINDS } = await import(pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/runner/risk-tiers.mjs")).href);
   assert.deepEqual([...RISK_TIER_KINDS], ["passive", "standard", "high"]);
-  const ceremony = await import(pathToFileURL(path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "ceremony", "tier.mjs")).href);
+  const ceremony = await import(pathToFileURL(path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "ceremony", "tier.ts")).href);
   assert.deepEqual([...ceremony.RISK_TIER_KINDS], [...RISK_TIER_KINDS], "one declaration, imported");
 });
 

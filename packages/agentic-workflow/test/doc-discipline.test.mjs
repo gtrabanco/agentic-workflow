@@ -349,7 +349,7 @@ describe("AC24: the entry point runs in a target-project-shaped temp dir", () =>
  */
 
 /** The ceremony module owns the rule; this suite runs it, never copies it. */
-const { checkDocsLanguage } = await import("../src/runner/ceremony/docs.mjs");
+const { checkDocsLanguage } = await import("../src/runner/ceremony/docs.ts");
 
 /**
  * Paths the working-copy activation surface may never occupy in the index.

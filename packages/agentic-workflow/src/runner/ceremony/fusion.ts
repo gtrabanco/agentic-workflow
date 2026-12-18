@@ -1,5 +1,5 @@
 /**
- * fusion.mjs — ceremony `fusion` module (issue #352 P4): fuse the axis tables
+ * fusion.ts — ceremony `fusion` module (issue #352 P4): fuse the axis tables
  * into one.
  *
  * One row per distinct finding, with every axis that raised it and the number of
@@ -12,14 +12,45 @@
  * block. JSON on stdout, always.
  */
 
-import { out, fail, onlyFlags, parseFlags, resolveUnit } from "../lib.mjs";
+import { out, fail, onlyFlags, parseFlags, resolveUnit } from "../lib.ts";
+
+/** A loose row as the axis payload delivers it. */
+interface RawRow {
+  target?: string;
+  file?: string;
+  finding?: string;
+  claim?: string;
+  severity?: string;
+  evidence?: string;
+  "suggested-fix"?: string;
+  suggestedFix?: string;
+  reviewers?: number;
+  [key: string]: unknown;
+}
+
+/** One fused row. */
+interface FusedRow {
+  target: string;
+  finding: string;
+  axis: string[] | string;
+  severity: string;
+  evidence: string;
+  "suggested-fix": string;
+  reviewers: number;
+}
+
+/** One axis payload entry: an axis name plus its rows. */
+interface AxisRows {
+  axis: string;
+  rows: RawRow[];
+}
 
 /** The identity of a row: its target and its claim, normalized. */
-const keyOf = (row) => `${(row.target ?? row.file ?? "").trim()}|${String(row.finding ?? row.claim ?? "").trim().replace(/\s+/gu, " ")}`;
+const keyOf = (row: { target?: string; file?: string; finding?: string; claim?: string }): string => `${(row.target ?? row.file ?? "").trim()}|${String(row.finding ?? row.claim ?? "").trim().replace(/\s+/gu, " ")}`;
 
 /** Fuse axis rows into one table, preserving first-seen order. */
-function fuse(axisRows) {
-  const byKey = new Map();
+function fuse(axisRows: AxisRows[]): FusedRow[] {
+  const byKey = new Map<string, FusedRow>();
   for (const { axis, rows } of axisRows) {
     for (const row of rows) {
       const key = keyOf(row);
@@ -36,32 +67,33 @@ function fuse(axisRows) {
         });
         continue;
       }
-      if (!existing.axis.includes(axis)) existing.axis.push(axis);
+      const axes = existing.axis as string[];
+      if (!axes.includes(axis)) axes.push(axis);
       existing.reviewers += Number(row.reviewers ?? 1);
-      if (existing.evidence === "" && (row.evidence ?? "") !== "") existing.evidence = row.evidence;
+      if (existing.evidence === "" && (row.evidence ?? "") !== "") existing.evidence = row.evidence as string;
       if (existing["suggested-fix"] === "" && (row["suggested-fix"] ?? row.suggestedFix ?? "") !== "") {
-        existing["suggested-fix"] = row["suggested-fix"] ?? row.suggestedFix;
+        existing["suggested-fix"] = (row["suggested-fix"] ?? row.suggestedFix) as string;
       }
     }
   }
-  return [...byKey.values()].map((row, index) => ({ "#": index + 1, ...row, axis: row.axis.join("+") }));
+  return [...byKey.values()].map((row, index) => ({ "#": index + 1, ...row, axis: (row.axis as string[]).join("+") }));
 }
 
-export function fusion(op, argv) {
+export function fusion(op: string, argv: string[]): unknown {
   switch (op) {
     case "build": {
       const flags = parseFlags(argv, ["slug", "axis"], ["slug", "axis"]);
       onlyFlags(flags, ["slug", "axis"]);
-      resolveUnit(flags.slug);
-      let axisRows;
+      resolveUnit(String(flags.slug));
+      let axisRows: unknown;
       try {
         axisRows = JSON.parse(String(flags.axis));
       } catch {
         fail("bad-json", { flag: "--axis" });
       }
-      const normalized = Array.isArray(axisRows)
-        ? axisRows.map((entry) => ({ axis: entry.axis, rows: entry.findings ?? entry.rows ?? [] }))
-        : Object.entries(axisRows).map(([axis, rows]) => ({ axis, rows }));
+      const normalized: AxisRows[] = Array.isArray(axisRows)
+        ? axisRows.map((entry: { axis: string; findings?: RawRow[]; rows?: RawRow[] }) => ({ axis: entry.axis, rows: entry.findings ?? entry.rows ?? [] }))
+        : Object.entries(axisRows as Record<string, RawRow[]>).map(([axis, rows]) => ({ axis, rows }));
       if (normalized.some((entry) => typeof entry.axis !== "string" || !Array.isArray(entry.rows))) {
         fail("bad-axis", { expected: "{ axis: [rows] } or [{ axis, findings }]" });
       }
@@ -72,11 +104,11 @@ export function fusion(op, argv) {
     case "delta": {
       const flags = parseFlags(argv, ["slug", "base", "axis"], ["slug", "base", "axis"]);
       onlyFlags(flags, ["base", "axis"]);
-      resolveUnit(flags.slug);
-      resolveUnit(flags.base);
-      let payload;
+      resolveUnit(String(flags.slug));
+      resolveUnit(String(flags.base));
+      let payload: { base?: RawRow[]; target?: RawRow[] } | null;
       try {
-        payload = JSON.parse(String(flags.axis));
+        payload = JSON.parse(String(flags.axis)) as { base?: RawRow[]; target?: RawRow[] };
       } catch {
         fail("bad-json", { flag: "--axis" });
       }

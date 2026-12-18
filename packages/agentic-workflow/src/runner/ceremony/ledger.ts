@@ -1,5 +1,5 @@
 /**
- * ledger.mjs — ceremony `ledger` module (issue #338 P0).
+ * ledger.ts — ceremony `ledger` module (issue #338 P0).
  *
  * Marks carrier, two grammars (LEDGERS.md): a migrated unit's `## Log`
  * `log-kind@1` lines (read + write) or a legacy unit's `review-findings.md`
@@ -11,15 +11,32 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   out, fail, block, onlyFlags, parseFlags, resolveUnit, splitSections, readSection,
-  replaceSection, deleteSection, parseLog, appendLogLine, today,
-} from "../lib.mjs";
+  replaceSection, deleteSection, parseLog, appendLogLine, today, type UnitRef,
+} from "../lib.ts";
 
-const MARK_TO_KIND = {
+const MARK_TO_KIND: Record<string, string> = {
   "REVIEW-RAN": "R", "GATE-RAN": "G", "F": "F", "R": "R", "V": "V",
   "E": "E", "D": "D", "P": "P", "L": "L",
 };
 
-export function ledgerCarrier(slug, cwd) {
+/** A unit's findings carrier: either the migrated unit doc or the legacy side file. */
+export interface LedgerCarrier extends UnitRef {
+  md: string;
+  carrier: "unit-doc" | "legacy";
+  legacyPath?: string;
+}
+
+/** Legacy mark counts — grep-equivalent line counts per token (R1 reproducer). */
+export interface LegacyCounts {
+  "REVIEW-RAN": number;
+  "VF": number;
+  "GATE-RAN": number;
+  "F": number;
+  "D": number;
+  [key: string]: number;
+}
+
+export function ledgerCarrier(slug: string, cwd: string): LedgerCarrier {
   const unit = resolveUnit(slug, cwd);
   const md = fs.readFileSync(unit.specPath, "utf8");
   const hasLog = splitSections(md).sections.some((s) => s.heading === "Log" && s.level === 2);
@@ -29,7 +46,7 @@ export function ledgerCarrier(slug, cwd) {
 }
 
 /** Legacy mark counts — grep-equivalent line counts per token (R1 reproducer). */
-export function countLegacy(text) {
+export function countLegacy(text: string): LegacyCounts {
   const lines = text.split("\n");
   return {
     "REVIEW-RAN": lines.filter((l) => l.includes("REVIEW-RAN")).length,
@@ -41,13 +58,13 @@ export function countLegacy(text) {
 }
 
 /** Legacy-count keys are the long mark forms; single-letter kinds alias to them. */
-const KIND_TO_LEGACY_COUNT = { "R": "REVIEW-RAN", "G": "GATE-RAN", "V": "VF" };
+const KIND_TO_LEGACY_COUNT: Record<string, string> = { "R": "REVIEW-RAN", "G": "GATE-RAN", "V": "VF" };
 
 /** The issue's `ledger count` key set, resolved against the carrier's own vocabulary (§S5); a mark the carrier cannot carry is `null`, never a zero it never measured. */
 const DOCUMENTED_COUNT_KEYS = ["REVIEW-RAN", "VF", "GATE-RAN", "F", "R", "V", "E"];
 
-function documentedCounts(counts) {
-  const merged = {};
+function documentedCounts(counts: Record<string, number>): Record<string, number | null> {
+  const merged: Record<string, number> = {};
   for (const [key, value] of Object.entries(counts)) {
     const canonical = KIND_TO_LEGACY_COUNT[key] ?? key;
     merged[canonical] = (merged[canonical] ?? 0) + value;
@@ -56,7 +73,7 @@ function documentedCounts(counts) {
 }
 
 /** A migrated `## Log` mark → the issue's mark fields (`type`, `sha`, `detail`, `date`), keeping `kind`/`n`/`text`. */
-function logMark(m) {
+function logMark(m: { kind: string; n: number; date: string | null; body: string; text: string }): { type: string; kind: string; n: number; date: string | null; sha: string | null; detail: string; text: string } {
   const head = m.body.match(/^([A-Z][A-Z-]+)\s*·\s*(?:HEAD\s+([0-9a-f]{7,40})\s*·\s*)?([\s\S]*)$/);
   return {
     type: head ? head[1] : KIND_TO_LEGACY_COUNT[m.kind] ?? m.kind,
@@ -69,15 +86,15 @@ function logMark(m) {
   };
 }
 
-function legacyMarks(text) {
-  const marks = [];
+function legacyMarks(text: string): Array<{ type: string; n: number | null; date: null; sha: string | null; detail: string | null; text: string }> {
+  const marks: Array<{ type: string; n: number | null; date: null; sha: string | null; detail: string | null; text: string }> = [];
   for (const line of text.split("\n")) {
     const cells = line.split("|").map((s) => s.trim());
     const head = cells[1] ?? "";
     const shaCell = cells.findIndex((cell, index) => index > 1 && /^HEAD [0-9a-f]{7,40}$/.test(cell));
     const sha = shaCell === -1 ? null : cells[shaCell].split(" ")[1];
     const detail = shaCell === -1 ? null : cells.slice(shaCell + 1).filter((cell) => cell !== "").join(" · ") || null;
-    const mark = { type: head, n: null, date: null, sha, detail, text: line.trim().slice(0, 160) };
+    const mark = { type: head, n: null as number | null, date: null, sha, detail, text: line.trim().slice(0, 160) };
     if (/^REVIEW-RAN/.test(head)) marks.push(mark);
     else if (/^VF-\d+/.test(head)) marks.push({ ...mark, n: Number(head.split("-")[1]), type: "VF" });
     else if (/^GATE-RAN/.test(head)) marks.push(mark);
@@ -88,27 +105,27 @@ function legacyMarks(text) {
 }
 
 /** Rewrite `## Log` keeping only the marks passing `keep(kind, n)`. */
-function filterLog(c, keep) {
+function filterLog(c: LedgerCarrier, keep: (kind: string, n: number) => boolean): void {
   const body = readSection(c.md, "log");
-  const kept = body.split("\n").filter((l) => {
+  const kept = body!.split("\n").filter((l) => {
     const m = l.match(/^- \*\*([A-Z])(\d+)([a-z]?)\*\* — /);
     return !m || keep(m[1], Number(m[2]));
   });
   fs.writeFileSync(c.specPath, replaceSection(c.md, "log", kept.join("\n")));
 }
 
-export function ledger(op, argv, cwd = process.cwd()) {
+export function ledger(op: string, argv: string[], cwd: string = process.cwd()): unknown {
   const flags = parseFlags(argv, ["slug", "mark", "type", "sha", "detail", "required-mark", "section"], ["slug"]);
-  const c = ledgerCarrier(flags.slug, cwd);
-  const counts = c.carrier === "legacy"
-    ? countLegacy(fs.readFileSync(c.legacyPath, "utf8"))
-    : parseLog(c.md).reduce((a, m) => ({ ...a, [m.kind]: (a[m.kind] ?? 0) + 1 }), {});
+  const c = ledgerCarrier(String(flags.slug), cwd);
+  const counts: Record<string, number> = c.carrier === "legacy"
+    ? countLegacy(fs.readFileSync(c.legacyPath as string, "utf8"))
+    : parseLog(c.md).reduce((a, m) => ({ ...a, [m.kind]: (a[m.kind] ?? 0) + 1 }), {} as Record<string, number>);
 
   switch (op) {
     case "read": {
       onlyFlags(flags, []);
       if (c.carrier === "legacy") {
-        out({ slug: flags.slug, carrier: "legacy", path: "review-findings.md", marks: legacyMarks(fs.readFileSync(c.legacyPath, "utf8")) });
+        out({ slug: flags.slug, carrier: "legacy", path: "review-findings.md", marks: legacyMarks(fs.readFileSync(c.legacyPath as string, "utf8")) });
       }
       out({ slug: flags.slug, carrier: c.carrier, marks: parseLog(c.md).map(logMark) });
     }
@@ -119,9 +136,9 @@ export function ledger(op, argv, cwd = process.cwd()) {
     case "append": {
       onlyFlags(flags, ["mark", "sha", "detail"]);
       if (c.carrier === "legacy") fail("legacy-carrier-readonly", { slug: flags.slug, path: c.legacyPath });
-      if (!flags.mark || !(flags.mark in MARK_TO_KIND)) fail("unknown-mark", { mark: flags.mark, allowed: Object.keys(MARK_TO_KIND) });
+      if (!flags.mark || !(String(flags.mark) in MARK_TO_KIND)) fail("unknown-mark", { mark: flags.mark, allowed: Object.keys(MARK_TO_KIND) });
       if (!flags.detail) fail("missing-flag", { flag: "--detail" });
-      const kind = MARK_TO_KIND[flags.mark];
+      const kind = MARK_TO_KIND[String(flags.mark)];
       const text = `${flags.mark} · ${flags.sha ? `HEAD ${flags.sha} · ` : ""}${flags.detail}`;
       const md = appendLogLine(c.md, kind, text, today());
       fs.writeFileSync(c.specPath, md);
@@ -144,7 +161,7 @@ export function ledger(op, argv, cwd = process.cwd()) {
         filterLog(c, (kind, n) => !(kind === m[1] && n === Number(m[2])));
         out({ deleted: true, slug: flags.slug, mark: flags.mark });
       } else if (flags.type) {
-        const t = MARK_TO_KIND[flags.type] ?? flags.type;
+        const t = MARK_TO_KIND[String(flags.type)] ?? String(flags.type);
         filterLog(c, (kind) => kind !== t);
         out({ deleted: true, slug: flags.slug, type: flags.type, "deleted-count": counts[t] ?? 0 });
       } else {
@@ -162,7 +179,7 @@ export function ledger(op, argv, cwd = process.cwd()) {
       onlyFlags(flags, ["section"]);
       if (c.carrier === "legacy") fail("legacy-carrier-readonly", { slug: flags.slug, path: c.legacyPath });
       if (!flags.section) fail("missing-flag", { flag: "--section" });
-      fs.writeFileSync(c.specPath, deleteSection(c.md, flags.section));
+      fs.writeFileSync(c.specPath, deleteSection(c.md, String(flags.section)));
       out({ deleted: true, slug: flags.slug, section: flags.section });
     }
     case "verify": {

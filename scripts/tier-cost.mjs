@@ -32,7 +32,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { recordedTier } from "../packages/agentic-workflow/src/runner/ceremony/tier.mjs";
+import { recordedTier } from "../packages/agentic-workflow/src/runner/ceremony/tier.ts";
 import { RISK_TIER_KINDS, sizeTierOf } from "../packages/agentic-workflow/src/runner/risk-tiers.mjs";
 
 // The grammar and its two appends moved to the crate (issue #624) so the

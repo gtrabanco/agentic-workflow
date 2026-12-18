@@ -88,7 +88,7 @@ const EXEMPT = [
     why: "renders merged PR titles into the CHANGELOG contributor list — a human-read document the model does not follow, so the rendered title is never an instruction the model follows",
   },
   {
-    file: "packages/agentic-workflow/src/runner/ceremony/pr.mjs",
+    file: "packages/agentic-workflow/src/runner/ceremony/pr.ts",
     why: "reads its own HTML-comment receipt grammar (HEAD <sha> / verdict:) out of a PR body and its comments — the sanitizer would delete the marker itself (planning evidence PE-009)",
   },
   {

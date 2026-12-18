@@ -1,5 +1,5 @@
 /**
- * acceptance.mjs — ceremony `acceptance` module (issue #352 P4): the unit's
+ * acceptance.ts — ceremony `acceptance` module (issue #352 P4): the unit's
  * acceptance criteria and the manifest that binds them.
  *
  * The carrier is the unit doc's `## Acceptance criteria` section (the canonical
@@ -16,23 +16,46 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, writeSection } from "../lib.mjs";
+import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, writeSection } from "../lib.ts";
 import { sectionText } from "../unit-doc-phases.mjs";
 
+/** One acceptance criterion extracted from the section. */
+interface Criterion {
+  id: string;
+  text: string;
+}
+
+/** One evidence row that cites a criterion. */
+interface EvidenceRow {
+  ac: string;
+  exit: number;
+  output: string;
+}
+
+/** One manifest row: criterion plus its verdict. */
+interface ManifestRow {
+  criterion: string;
+  text: string;
+  evidence: number;
+  met: boolean;
+  unmet: boolean;
+  untouched: boolean;
+}
+
 /** The criterion ids of the section, `AC1`-style bullets and `A<n>` aliases alike. */
-export function criteriaOf(text) {
+export function criteriaOf(text: string): Criterion[] {
   const body = sectionText(text, "Acceptance criteria");
   if (body === null) return [];
-  return body
+  return (body as string)
     .split("\n")
-    .map((line) => /^\s*[-*]\s*(?:AC|A)?(\d+)?\s*[—:-]?\s*(.+)$/u.exec(line))
-    .filter((match) => match !== null && match[2].trim() !== "")
-    .map((match, index) => ({ id: `AC${match[1] ?? index + 1}`, text: match[2].trim() }));
+    .map((line: string): RegExpExecArray | null => /^\s*[-*]\s*(?:AC|A)?(\d+)?\s*[—:-]?\s*(.+)$/u.exec(line))
+    .filter((match): match is RegExpExecArray => match !== null && match[2].trim() !== "")
+    .map((match: RegExpExecArray, index: number) => ({ id: `AC${match[1] ?? index + 1}`, text: match[2].trim() }));
 }
 
 /** The evidence rows that cite each criterion id. */
-function evidenceOf(text) {
-  const rows = [];
+function evidenceOf(text: string): EvidenceRow[] {
+  const rows: EvidenceRow[] = [];
   for (const line of text.split("\n")) {
     const cell = /^\|\s*(AC\d+)\s*\|(.*)$/u.exec(line);
     if (cell !== null) {
@@ -47,40 +70,40 @@ function evidenceOf(text) {
 }
 
 /** The manifest: one row per criterion with its verdict. */
-export function manifestOf(text) {
+export function manifestOf(text: string): ManifestRow[] {
   const evidence = evidenceOf(text);
   return criteriaOf(text).map((criterion) => {
     const rows = evidence.filter((row) => row.ac === criterion.id);
     const last = rows.at(-1);
-    const met = rows.length > 0 && last.exit === 0;
+    const met = rows.length > 0 && last !== undefined && last.exit === 0;
     return {
       criterion: criterion.id,
       text: criterion.text,
       evidence: rows.length,
       met,
-      unmet: rows.length > 0 && last.exit !== 0,
+      unmet: rows.length > 0 && last !== undefined && last.exit !== 0,
       untouched: rows.length === 0,
     };
   });
 }
 
-const digest = (value) => createHash("sha256").update(value, "utf8").digest("hex");
+const digest = (value: string): string => createHash("sha256").update(value, "utf8").digest("hex");
 
-export function acceptance(op, argv) {
+export function acceptance(op: string, argv: string[]): unknown {
   switch (op) {
     case "read": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       out({ unit: flags.slug, criteria: manifestOf(unitDoc(unit).text) });
     }
     case "update-criteria": {
       const flags = parseFlags(argv, ["slug", "criteria"], ["slug", "criteria"]);
       onlyFlags(flags, ["criteria"]);
-      const unit = resolveUnit(flags.slug);
-      let criteria;
+      const unit = resolveUnit(String(flags.slug));
+      let criteria: Array<{ id?: string; text: string }>;
       try {
-        criteria = JSON.parse(String(flags.criteria));
+        criteria = JSON.parse(String(flags.criteria)) as Array<{ id?: string; text: string }>;
       } catch {
         fail("bad-json", { flag: "--criteria" });
       }
@@ -94,7 +117,7 @@ export function acceptance(op, argv) {
     case "build-manifest": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const text = unitDoc(unit).text;
       const manifest = manifestOf(text);
       out({ unit: flags.slug, manifest, "blob-sha": digest(JSON.stringify(manifest)) });
@@ -102,7 +125,7 @@ export function acceptance(op, argv) {
     case "check-drift": {
       const flags = parseFlags(argv, ["slug", "diff"], ["slug", "diff"]);
       onlyFlags(flags, ["diff"]);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const [from, to] = String(flags.diff).split("..");
       if (to === undefined) fail("bad-diff", { expected: "<from>..<to>" });
       const changed = execFileSync("git", ["diff", "--name-only", from, to], { encoding: "utf8" }).split("\n").filter(Boolean);
@@ -112,7 +135,7 @@ export function acceptance(op, argv) {
     case "hash": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const text = unitDoc(unit).text;
       const legacy = join(unit.dir, "ACCEPTANCE.md");
       const source = (() => { try { return readFileSync(legacy, "utf8"); } catch { return text; } })();

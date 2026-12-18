@@ -237,10 +237,10 @@ export function sizeTierOf(verdict, thresholds = SIZE_TIER_THRESHOLDS) {
  *
  * @param {Map<string, string> | Record<string, string>} files
  *   changed path → its content (the whole file, or only the changed lines).
- * @param {{ force?: string[], renamed?: {from: string, to: string}[] }} [options]
+ * @param {{ force?: string[], renamed?: {from: string, to: string}[], resolve?: (rel: string) => (string | null) }} [options]
  *   `force` adds paths whose content is unknown (they classify as executable
  *   content, never as prose); `renamed` names a rename's source so its deletion
- *   side is counted.
+ *   side is counted; `resolve` follows a relative import to its own bytes.
  * @returns {{ tier: string, reason: string, reason_kind: string, task_size: object,
  *             signals: {path: string, signal: string}[], paths: object }}
  */

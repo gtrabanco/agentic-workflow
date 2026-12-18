@@ -1,5 +1,5 @@
 /**
- * commit.mjs — ceremony `commit` module (issue #352 P4): the conventional commit
+ * commit.ts — ceremony `commit` module (issue #352 P4): the conventional commit
  * as a checked operation.
  *
  * `verify-format` is the rule; `create` refuses to write a commit the rule would
@@ -11,25 +11,36 @@
  * block. JSON on stdout, always.
  */
 
-import { out, fail, block, onlyFlags, parseFlags, resolveUnit, git, gitOrFail } from "../lib.mjs";
+import { out, fail, block, onlyFlags, parseFlags, resolveUnit, git, gitOrFail } from "../lib.ts";
 
 /** The conventional-commit grammar: `type(scope)!: summary`. */
 export const CONVENTIONAL = /^(?<type>[a-z]+)(?:\((?<scope>[^)]+)\))?(?<bang>!)?: (?<summary>\S.*)$/u;
 /** The published type set. */
 export const COMMIT_TYPES = Object.freeze(["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test"]);
 
+/** One parsed conventional-commit subject. */
+export interface CommitFormatVerdict {
+  valid: boolean;
+  type: string | null;
+  scope: string | null;
+  summary: string | null;
+  breaking?: boolean;
+  reason?: string;
+}
+
 /** Parse one subject, or null when it is not conventional. */
-export function verifyFormat(message) {
+export function verifyFormat(message: string): CommitFormatVerdict {
   const subject = String(message).split("\n")[0].trim();
   const match = CONVENTIONAL.exec(subject);
   if (match === null) return { valid: false, type: null, scope: null, summary: null, reason: "not-conventional" };
-  if (!COMMIT_TYPES.includes(match.groups.type)) {
-    return { valid: false, type: match.groups.type, scope: match.groups.scope ?? null, summary: match.groups.summary, reason: "unknown-type" };
+  const groups = match.groups as { type: string; scope?: string; bang?: string; summary: string };
+  if (!COMMIT_TYPES.includes(groups.type)) {
+    return { valid: false, type: groups.type, scope: groups.scope ?? null, summary: groups.summary, reason: "unknown-type" };
   }
-  return { valid: true, type: match.groups.type, scope: match.groups.scope ?? null, summary: match.groups.summary, breaking: match.groups.bang === "!" };
+  return { valid: true, type: groups.type, scope: groups.scope ?? null, summary: groups.summary, breaking: groups.bang === "!" };
 }
 
-export function commit(op, argv) {
+export function commit(op: string, argv: string[]): unknown {
   switch (op) {
     case "verify-format": {
       const flags = parseFlags(argv, [], []);
@@ -41,13 +52,13 @@ export function commit(op, argv) {
       // it writes the same JSON and sets the code the answer carries.
       process.stdout.write(`${JSON.stringify(verdict, null, 2)}\n`);
       process.exitCode = verdict.valid ? 0 : 1;
-      break;
+      return undefined;
     }
     case "create": {
       const flags = parseFlags(argv, ["slug", "message", "files"], ["slug", "message", "files"]);
       onlyFlags(flags, ["message", "files"]);
-      resolveUnit(flags.slug);
-      const verdict = verifyFormat(flags.message);
+      resolveUnit(String(flags.slug));
+      const verdict = verifyFormat(String(flags.message));
       if (!verdict.valid) block({ check: "commit-format", message: flags.message, reason: verdict.reason });
       const files = String(flags.files).split(",").map((file) => file.trim()).filter(Boolean);
       if (files.length === 0) fail("missing-flag", { flag: "--files" });
@@ -58,14 +69,14 @@ export function commit(op, argv) {
     case "delete": {
       const flags = parseFlags(argv, ["slug", "sha"], ["slug", "sha"]);
       onlyFlags(flags, ["sha"]);
-      resolveUnit(flags.slug);
+      resolveUnit(String(flags.slug));
       gitOrFail(["revert", "--no-edit", String(flags.sha)]);
       out({ deleted: true, sha: flags.sha, "replacement-sha": git(["rev-parse", "HEAD"]) });
     }
     case "list": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const rows = gitOrFail(["log", "--format=%h\t%ad\t%s", "--date=short", "--", unit.dir])
         .split("\n")
         .filter(Boolean)

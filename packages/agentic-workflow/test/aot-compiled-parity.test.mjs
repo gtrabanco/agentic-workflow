@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/shipped-resource.mjs,packages/agentic-workflow/src/runner/ceremony/review.mjs,packages/agentic-workflow/src/runner/ceremony/unit.mjs,packages/agentic-workflow/src/runner/ceremony/plan.mjs,packages/agentic-workflow/src/audit-pr-gate/index.mjs,packages/agentic-workflow/src/unit-lineage/index.mjs,packages/agentic-workflow/src/promise-coherence/index.mjs,packages/agentic-workflow/src/forge-read/shim.mjs,packages/agentic-workflow/src/doctor/checks.mjs obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/shipped-resource.mjs,packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/ceremony/unit.ts,packages/agentic-workflow/src/runner/ceremony/plan.ts,packages/agentic-workflow/src/audit-pr-gate/index.mjs,packages/agentic-workflow/src/unit-lineage/index.mjs,packages/agentic-workflow/src/promise-coherence/index.mjs,packages/agentic-workflow/src/forge-read/shim.mjs,packages/agentic-workflow/src/doctor/checks.mjs obligations=boundary,failure-path
 
 /**
  * aot-compiled-parity.test.mjs — unit 1011, the compiled-mode parity of the
@@ -44,7 +44,7 @@ const read = (relative) => fs.readFileSync(path.join(CRATE, relative), "utf8");
 /* ------------------------------------------- D1: the topology catalog read */
 
 test("D1: the topology catalog resolves through the shipped-resource helper, not a raw module URL", () => {
-  const source = read("src/runner/ceremony/review.mjs");
+  const source = read("src/runner/ceremony/review.ts");
   assert.match(source, /shipped-resource\.mjs/u, "the ceremony review module imports the shipped-resource helper");
   assert.equal(
     /new URL\("\.\.\/catalog\.json", import\.meta\.url\)/u.test(source),
@@ -73,8 +73,8 @@ test("D2: no crate seam builds an argv from a module-relative bin path", () => {
     "src/audit-pr-gate/index.mjs",
     "src/unit-lineage/index.mjs",
     "src/promise-coherence/index.mjs",
-    "src/runner/ceremony/unit.mjs",
-    "src/runner/ceremony/plan.mjs",
+    "src/runner/ceremony/unit.ts",
+    "src/runner/ceremony/plan.ts",
   ]) {
     const source = read(file);
     assert.equal(
@@ -139,8 +139,8 @@ test("D2: every seam site carries the entry resolver's argv in its spawn call", 
     ["src/audit-pr-gate/index.mjs", /crate-entry\.mjs/u],
     ["src/unit-lineage/index.mjs", /crate-entry\.mjs/u],
     ["src/promise-coherence/index.mjs", /crate-entry\.mjs/u],
-    ["src/runner/ceremony/unit.mjs", /crate-entry\.mjs/u],
-    ["src/runner/ceremony/plan.mjs", /crate-entry\.mjs/u],
+    ["src/runner/ceremony/unit.ts", /crate-entry\.mjs/u],
+    ["src/runner/ceremony/plan.ts", /crate-entry\.mjs/u],
   ]) {
     assert.match(read(file), call, `${file} routes its self-spawn through the crate entry resolver`);
   }

@@ -38,8 +38,8 @@ import path from "node:path";
 import process from "node:process";
 
 import { parseLog, parseUnitDocPhases, sectionText } from "./unit-doc-phases.mjs";
-import { recordedTier } from "./ceremony/tier.mjs";
-import { appendLogLine, today } from "./lib.mjs";
+import { recordedTier } from "./ceremony/tier.ts";
+import { appendLogLine, today } from "./lib.ts";
 import { computeRoute, loadCatalog, projectRoot, relayAnswer, resolvePlanFromIssue, resolveUnit, runTriage } from "./unit-route.mjs";
 
 /** The block's own contract id. */

@@ -55,11 +55,11 @@ import { openFence, closesFence, sectionBounds, parseLog } from "../unit-doc-pha
 // (one home, `../risk-tiers.mjs`); this sensor only projects the verdict.
 import { classifyTier, taskSizeOf, sizeTierOf } from "../risk-tiers.mjs";
 // Issue #753 task P4 — the review-due verdict. The pure half of the ceremony
-// op (`ceremony review due`) decides it (one home, `../ceremony/review.mjs`);
+// op (`ceremony review due`) decides it (one home, `../ceremony/review.ts`);
 // this sensor projects that verdict for the unit in scope, never computes its
 // own — a second arithmetic would be a second classifier (the 8a rule).
-import { reviewDueVerdict } from "../ceremony/review.mjs";
-import { splitSections } from "../lib.mjs";
+import { reviewDueVerdict } from "../ceremony/review.ts";
+import { splitSections } from "../lib.ts";
 // Issue #822 — the fold's REPAIR-RECEIPT marker grammar and the routes that
 // grant merge currency are owned by one module (../repair-receipt/index.mjs):
 // the sensor imports the parser and the route set and never re-derives either.

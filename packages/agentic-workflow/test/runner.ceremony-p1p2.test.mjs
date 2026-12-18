@@ -588,7 +588,7 @@ test("roadmap: check --slug finds a fix row keyed by its issue link, and still b
 // ── issue #921 — the fixes-table status vocabulary ──────────────────────────
 
 test("roadmap: the closed status vocabulary carries the fixes legend's pending", async () => {
-  const { ROADMAP_STATUSES } = await import("../src/runner/ceremony/roadmap.mjs");
+  const { ROADMAP_STATUSES } = await import("../src/runner/ceremony/roadmap.ts");
   assert.ok(ROADMAP_STATUSES.includes("pending"), `pending must be expressible: ${ROADMAP_STATUSES.join(", ")}`);
 });
 

@@ -1,5 +1,5 @@
 /**
- * pr.mjs — ceremony `pr` module (issue #352 P4): the pull request as a checked
+ * pr.ts — ceremony `pr` module (issue #352 P4): the pull request as a checked
  * surface, backed by `gh` with a *declared* degradation.
  *
  * `gh` is the only external dependency in the whole runner, so its absence is a
@@ -18,16 +18,17 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { out, fail, block, onlyFlags, parseFlags, git } from "../lib.mjs";
+import { out, fail, block, onlyFlags, parseFlags, git } from "../lib.ts";
 
 /** The degradation contract's closed codes. */
 export const GH_DEGRADATIONS = Object.freeze(["gh-missing", "gh-unauthenticated", "gh-error"]);
 
 /** Run one `gh` command; every failure path is one of the declared degradations. */
-function gh(args) {
+function gh(args: string[]): { ok: true; stdout: string } {
   try {
     return { ok: true, stdout: execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 }).trim() };
-  } catch (error) {
+  } catch (err) {
+    const error = err as { code?: string; stderr?: unknown; message?: string; status?: number };
     if (error.code === "ENOENT") block({ check: "gh-missing", degraded: "gh-missing", args, note: "install the GitHub CLI and authenticate it, or run the equivalent forge command by hand" });
     const stderr = String(error.stderr ?? error.message ?? "").trim();
     if (/auth|login|not logged in|GH_TOKEN/iu.test(stderr)) block({ check: "gh-unauthenticated", degraded: "gh-unauthenticated", args, detail: stderr.split("\n")[0] });
@@ -36,18 +37,18 @@ function gh(args) {
 }
 
 /** `gh ... --json a,b` parsed, or the same degradation contract. */
-function ghJson(args) {
+function ghJson(args: string[]): Record<string, unknown> {
   const result = gh(args);
   try {
-    return JSON.parse(result.stdout);
+    return JSON.parse(result.stdout) as Record<string, unknown>;
   } catch {
     fail("gh-error", { args: args.join(" "), detail: "gh answered non-JSON" });
   }
 }
 
-const prOf = (number) => Number(number);
+const prOf = (number: string): number => Number(number);
 
-export function pr(op, argv) {
+export function pr(op: string, argv: string[]): unknown {
   switch (op) {
     case "create": {
       const flags = parseFlags(argv, ["base", "title", "body"], ["base", "title", "body"]);
@@ -65,7 +66,8 @@ export function pr(op, argv) {
       if (!Number.isInteger(number) || number < 1) fail("usage", { usage: "ceremony pr comment <N> --body <text> --marker <marker>" });
       gh(["pr", "comment", String(number), "--body", `${flags.marker}\n\n${flags.body}`]);
       const view = ghJson(["pr", "view", String(number), "--json", "comments"]);
-      const posted = (view.comments ?? []).find((comment) => String(comment.body ?? "").includes(String(flags.marker)));
+      const comments = (view.comments ?? []) as Array<{ body?: string; id?: string; url?: string }>;
+      const posted = comments.find((comment) => String(comment.body ?? "").includes(String(flags.marker)));
       out({ "comment-id": posted?.id ?? posted?.url ?? null, posted: posted !== undefined, "pr-number": number });
     }
     case "verify-receipt": {
@@ -74,7 +76,8 @@ export function pr(op, argv) {
       const number = prOf(flags._[0] ?? "");
       if (!Number.isInteger(number) || number < 1) fail("usage", { usage: "ceremony pr verify-receipt <N> --head <sha>" });
       const view = ghJson(["pr", "view", String(number), "--json", "body,comments,headRefOid"]);
-      const haystack = [view.body ?? "", ...(view.comments ?? []).map((comment) => comment.body ?? "")].join("\n");
+      const comments = (view.comments ?? []) as Array<{ body?: string }>;
+      const haystack = [view.body ?? "", ...comments.map((comment) => comment.body ?? "")].join("\n");
       const short = String(flags.head).slice(0, 12);
       const namesHead = haystack.includes(`HEAD ${short}`) || haystack.includes(`HEAD ${flags.head}`);
       const verdict = /verdict:\s*(PASS|FAIL|MERGE-READY|NEEDS-DECISION)/iu.exec(haystack)?.[1] ?? null;
@@ -86,9 +89,9 @@ export function pr(op, argv) {
       const number = prOf(flags._[0] ?? "");
       if (!Number.isInteger(number) || number < 1) fail("usage", { usage: "ceremony pr verify-hygiene <N>" });
       const view = ghJson(["pr", "view", String(number), "--json", "isDraft,mergeable,reviews,statusCheckRollup"]);
-      const checks = view.statusCheckRollup ?? [];
+      const checks = (view.statusCheckRollup ?? []) as Array<{ conclusion?: string; state?: string }>;
       const ci = checks.length === 0 ? null : checks.every((check) => check.conclusion === "SUCCESS" || check.state === "SUCCESS");
-      out({ "pr-number": number, hygiene: { draft: Boolean(view.isDraft), mergeable: view.mergeable ?? "UNKNOWN", reviews: (view.reviews ?? []).length, ci } });
+      out({ "pr-number": number, hygiene: { draft: Boolean(view.isDraft), mergeable: view.mergeable ?? "UNKNOWN", reviews: ((view.reviews ?? []) as unknown[]).length, ci } });
     }
     case "read-diff": {
       const flags = parseFlags(argv, [], []);
@@ -108,7 +111,8 @@ export function pr(op, argv) {
       const number = prOf(flags._[0] ?? "");
       if (!Number.isInteger(number) || number < 1) fail("usage", { usage: "ceremony pr read-commits <N>" });
       const view = ghJson(["pr", "view", String(number), "--json", "commits"]);
-      out({ "pr-number": number, commits: (view.commits ?? []).map((commit) => ({ sha: commit.oid, message: commit.messageHeadline })) });
+      const commits = (view.commits ?? []) as Array<{ oid?: string; messageHeadline?: string }>;
+      out({ "pr-number": number, commits: commits.map((commit) => ({ sha: commit.oid, message: commit.messageHeadline })) });
     }
     default:
       fail("unknown-op", { object: "pr", op, ops: ["create", "comment", "verify-receipt", "verify-hygiene", "read-diff", "read-commits"] });

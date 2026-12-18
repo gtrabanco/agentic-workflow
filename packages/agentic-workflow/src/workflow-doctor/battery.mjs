@@ -30,7 +30,7 @@ import path from "node:path";
 
 import { runDoctor } from "../doctor/doctor.mjs";
 import { charterSectionOf, readCeremonyProfile } from "../runner/ceremony-profile.mjs";
-import { recordedTier } from "../runner/ceremony/tier.mjs";
+import { recordedTier } from "../runner/ceremony/tier.ts";
 import { UNIT_HOMES } from "./mine.mjs";
 import { readShippedResource } from "../shipped-resource.mjs";
 import { BATTERY_CONTRACT, DoctorRefusal, SKILLS_ROOT_ENV } from "./vocabulary.mjs";

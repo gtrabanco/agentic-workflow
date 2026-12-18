@@ -10,31 +10,31 @@
  * the property that makes it a ceremony rather than a suggestion.
  *
  * The modules are the same code the repository ran as `scripts/ceremony/*`;
- * they now import their primitives from `../lib.mjs` and their shared parsers
+ * they now import their primitives from `../lib.ts` and their shared parsers
  * from `src/runner/`, and the writer half of `unit`/`plan` still delegates to
  * the router and the linter through the shipped bin — one entry point, never a
  * second derivation.
  */
 
-import { workspace } from "./workspace.mjs";
-import { docs } from "./docs.mjs";
-import { findings } from "./findings.mjs";
-import { ledger } from "./ledger.mjs";
-import { unit } from "./unit.mjs";
-import { plan } from "./plan.mjs";
-import { tier } from "./tier.mjs";
-import { passive } from "./passive.mjs";
-import { progress } from "./progress.mjs";
-import { evidence } from "./evidence.mjs";
-import { acceptance } from "./acceptance.mjs";
-import { delta } from "./delta.mjs";
-import { refutation } from "./refutation.mjs";
-import { fusion } from "./fusion.mjs";
-import { review } from "./review.mjs";
-import { commit } from "./commit.mjs";
-import { roadmap } from "./roadmap.mjs";
-import { pr } from "./pr.mjs";
-import { fail } from "../lib.mjs";
+import { workspace } from "./workspace.ts";
+import { docs } from "./docs.ts";
+import { findings } from "./findings.ts";
+import { ledger } from "./ledger.ts";
+import { unit } from "./unit.ts";
+import { plan } from "./plan.ts";
+import { tier } from "./tier.ts";
+import { passive } from "./passive.ts";
+import { progress } from "./progress.ts";
+import { evidence } from "./evidence.ts";
+import { acceptance } from "./acceptance.ts";
+import { delta } from "./delta.ts";
+import { refutation } from "./refutation.ts";
+import { fusion } from "./fusion.ts";
+import { review } from "./review.ts";
+import { commit } from "./commit.ts";
+import { roadmap } from "./roadmap.ts";
+import { pr } from "./pr.ts";
+import { fail } from "../lib.ts";
 
 /** The closed object set: one handler per object. */
 export const REGISTRY: Readonly<Record<string, (op: string, argv: string[], cwd?: string) => unknown>> = Object.freeze({

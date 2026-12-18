@@ -71,7 +71,7 @@ import {
 // the migrated runtimes from `scripts/`; `860437e8` re-pointed every other
 // surface and missed this one, which left the classifier (and its suite)
 // dying on the module resolution instead of classifying anything.
-import { parseTasks } from "../runner/lib.mjs";
+import { parseTasks } from "../runner/lib.ts";
 import { sectionBounds } from "../runner/unit-doc-phases.mjs";
 import { readFencedBlocks } from "../edit/Fences.mjs";
 

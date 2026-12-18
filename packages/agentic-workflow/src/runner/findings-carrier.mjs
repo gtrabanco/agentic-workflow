@@ -205,6 +205,7 @@ export function grammarDefect(grammar, expected) {
 /**
  * Resolve a unit's carrier from its two possible carriers.
  *
+ * @param {{ docText?: string|null, ledgerText?: string|null, docPath?: string, ledgerPath?: string }} [options]
  * @returns {{ carrier: "doc"|"legacy"|"none"|"dual", grammar: string|null, rows: Array<object>, defects: Array<object> }}
  */
 export function readCarrier({ docText = null, ledgerText = null, docPath = "SPEC.md", ledgerPath = "review-findings.md" } = {}) {

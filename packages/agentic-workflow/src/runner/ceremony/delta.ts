@@ -1,5 +1,5 @@
 /**
- * delta.mjs — ceremony `delta` module (issue #352 P4): the delta-mode trigger.
+ * delta.ts — ceremony `delta` module (issue #352 P4): the delta-mode trigger.
  *
  * A review pass may skip the full re-read only when the change since the last
  * reviewed revision is inside the declared bound: a width bound (files the cited
@@ -11,14 +11,21 @@
  */
 
 import { createHash } from "node:crypto";
-import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, gitOrFail } from "../lib.mjs";
-import { manifestOf } from "./acceptance.mjs";
+import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, gitOrFail } from "../lib.ts";
+import { manifestOf } from "./acceptance.ts";
 
 /** The declared bounds: no uncited file, and 400 changed lines. */
 export const DELTA_BOUNDS = Object.freeze({ maxUncitedFiles: 0, maxChangedLines: 400 });
 
+/** One numstat row of a git diff. */
+interface NumstatRow {
+  file: string;
+  added: number;
+  deleted: number;
+}
+
 /** `git diff --numstat from to` → per-file added/deleted lines. */
-function numstat(from, to) {
+function numstat(from: string, to: string): NumstatRow[] {
   return gitOrFail(["diff", "--numstat", from, to])
     .split("\n")
     .filter(Boolean)
@@ -28,12 +35,12 @@ function numstat(from, to) {
     });
 }
 
-export function delta(op, argv) {
+export function delta(op: string, argv: string[]): unknown {
   switch (op) {
     case "check": {
       const flags = parseFlags(argv, ["from", "to", "cited"], ["from", "to"]);
       onlyFlags(flags, ["from", "to", "cited"]);
-      const files = numstat(flags.from, flags.to);
+      const files = numstat(String(flags.from), String(flags.to));
       const cited = String(flags.cited ?? "")
         .split(",")
         .map((entry) => entry.trim().split(":")[0])
@@ -55,7 +62,7 @@ export function delta(op, argv) {
     case "manifest-hash": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const manifest = manifestOf(unitDoc(unit).text);
       out({ unit: flags.slug, "blob-sha": createHash("sha256").update(JSON.stringify(manifest), "utf8").digest("hex") });
     }

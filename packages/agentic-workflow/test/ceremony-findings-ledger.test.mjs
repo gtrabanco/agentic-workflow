@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/findings.mjs,packages/agentic-workflow/src/runner/ceremony/ledger.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/findings.ts,packages/agentic-workflow/src/runner/ceremony/ledger.ts obligations=contract,failure-path
 
 /**
  * ceremony-findings-ledger.test.mjs — ceremony `findings` + `ledger` modules

@@ -1,5 +1,5 @@
 /**
- * evidence.mjs — ceremony `evidence` module (issue #352 P4): the evidence rows a
+ * evidence.ts — ceremony `evidence` module (issue #352 P4): the evidence rows a
  * unit's acceptance criteria are proved by.
  *
  * The carrier is the unit doc's `## Evidence` table (legacy shape) or the `E`/`G`
@@ -13,30 +13,31 @@
 
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, appendSectionLine } from "../lib.mjs";
+import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, appendSectionLine } from "../lib.ts";
 import { sectionText } from "../unit-doc-phases.mjs";
 
 /** The shape a document records evidence in. */
-function shapeOf(text) {
+function shapeOf(text: string): "log" | "table" {
   return sectionText(text, "Evidence") === null ? "log" : "table";
 }
 
 /** Run one declared validator in the project and answer its result. */
-function runCommand(command, cwd) {
+function runCommand(command: string, cwd: string): { exit: number; output: string } {
   try {
     const stdout = execFileSync(process.env.SHELL || "sh", ["-c", command], { cwd, encoding: "utf8", timeout: 120_000, stdio: ["ignore", "pipe", "pipe"] });
     return { exit: 0, output: stdout.trim() };
-  } catch (error) {
+  } catch (err) {
+    const error = err as { status?: number; stdout?: unknown; stderr?: unknown };
     return { exit: typeof error.status === "number" ? error.status : 1, output: `${error.stdout ?? ""}${error.stderr ?? ""}`.trim() };
   }
 }
 
-export function evidence(op, argv) {
+export function evidence(op: string, argv: string[]): unknown {
   switch (op) {
     case "append": {
       const flags = parseFlags(argv, ["slug", "ac", "command", "exit", "output", "verified-by"], ["slug", "ac", "command"]);
       onlyFlags(flags, ["ac", "command", "exit", "output", "verified-by"]);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const doc = unitDoc(unit);
       const exit = flags.exit === undefined ? "0" : String(flags.exit);
       const output = flags.output === undefined ? "" : String(flags.output).replace(/\s+/gu, " ").slice(0, 200);
@@ -55,7 +56,7 @@ export function evidence(op, argv) {
     case "list": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const doc = unitDoc(unit);
       const rows = doc.text
         .split("\n")
@@ -67,7 +68,7 @@ export function evidence(op, argv) {
     case "delete": {
       const flags = parseFlags(argv, ["slug", "row"], ["slug", "row"]);
       onlyFlags(flags, ["row"]);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const doc = unitDoc(unit);
       const wanted = Number(flags.row);
       const lines = doc.text.split("\n");
@@ -80,7 +81,7 @@ export function evidence(op, argv) {
     case "verify": {
       const flags = parseFlags(argv, ["slug", "ac", "command"], ["slug", "ac", "command"]);
       onlyFlags(flags, ["ac", "command"]);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const result = runCommand(String(flags.command), process.cwd());
       out({ unit: flags.slug, ac: flags.ac, command: flags.command, ...result, match: result.exit === 0 });
     }

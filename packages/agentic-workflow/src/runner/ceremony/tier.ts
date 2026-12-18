@@ -1,5 +1,5 @@
 /**
- * tier.mjs — ceremony `tier` module (issue #360 S7): the risk tier as versioned
+ * tier.ts — ceremony `tier` module (issue #360 S7): the risk tier as versioned
  * grammar, emitted by the closed ceremony CLI and never by the model.
  *
  * Three subcommands, one closed world:
@@ -20,7 +20,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { out, fail, onlyFlags, parseFlags, gitOrFail, resolveUnit, readRepoFile } from "../lib.mjs";
+import { out, fail, onlyFlags, parseFlags, gitOrFail, resolveUnit, readRepoFile, type Flags } from "../lib.ts";
 import { classifyTier, RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS, RISK_TIERS_CONTRACT_ID } from "../risk-tiers.mjs";
 import { isMachineLedgerExempt } from "../../machine-ledger/index.mjs";
 
@@ -29,13 +29,11 @@ export { RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS };
 /** Separator the `classify --paths` cell uses; a comma keeps the arg shell-safe. */
 const PATH_SEPARATOR = /,/;
 
-
-
 /**
  * The diff in scope: `--paths` names the change explicitly, otherwise the merge
  * base against `main` (or the root commit when no `main` ref exists) decides.
  */
-function scopePaths(flags, cwd) {
+function scopePaths(flags: Flags, cwd: string): string[] {
   if (flags.paths !== undefined) {
     if (flags.paths === true) fail("missing-flag", { flag: "--paths" });
     const list = String(flags.paths).split(PATH_SEPARATOR).map((p) => p.trim()).filter(Boolean);
@@ -47,7 +45,7 @@ function scopePaths(flags, cwd) {
     try {
       return gitOrFail(["merge-base", base, "HEAD"], cwd);
     } catch {
-      return gitOrFail(["rev-list", "--max-parents=0", "HEAD"], cwd).split("\n").pop();
+      return gitOrFail(["rev-list", "--max-parents=0", "HEAD"], cwd).split("\n").pop() as string;
     }
   })();
   const raw = gitOrFail(["diff", "--name-only", "--no-renames", mergeBase, "HEAD"], cwd);
@@ -62,7 +60,7 @@ function scopePaths(flags, cwd) {
     .map((line) => line.slice(3).trim())
     // Issue #727: a pending machine-owned ledger row (`machine-ledger-commit@1`,
     // LEDGERS.md) is not a high-risk edit — its writer is machinery, not the change.
-    .filter((path) => path !== "" && !isMachineLedgerExempt(path));
+    .filter((p) => p !== "" && !isMachineLedgerExempt(p));
   return [...new Set([...committed, ...dirty])].filter(Boolean).sort();
 }
 
@@ -74,18 +72,18 @@ function scopePaths(flags, cwd) {
  * template asks for is recording it, so refusing that shape would refuse the
  * canonical one (#383 S4).
  */
-export function recordedTier(specText) {
+export function recordedTier(specText: string): string | null {
   const matches = [...specText.matchAll(/\*\*Tier\*\*\s*—\s*`([a-z]+)`|"tier":\s*"([a-z]+)"|tier:\s*`?([a-z]+)`?/g)];
   for (let i = matches.length - 1; i >= 0; i -= 1) {
     const token = matches[i][1] ?? matches[i][2] ?? matches[i][3];
-    if (RISK_TIER_KINDS.includes(token)) return token;
+    if ((RISK_TIER_KINDS as readonly string[]).includes(token)) return token;
   }
   return null;
 }
 
 /** Every unit in this repo's own ledgers, with the tier it recorded. */
-function tierMatrix(cwd) {
-  const rows = [];
+function tierMatrix(cwd: string): Array<{ unit: string; kind: string | undefined; tier: string | null }> {
+  const rows: Array<{ unit: string; kind: string | undefined; tier: string | null }> = [];
   for (const root of ["docs/fix", "docs/features"]) {
     const abs = path.join(cwd, root);
     if (!fs.existsSync(abs)) continue;
@@ -99,7 +97,7 @@ function tierMatrix(cwd) {
   return rows;
 }
 
-export function tier(op, argv, cwd = process.cwd()) {
+export function tier(op: string, argv: string[], cwd: string = process.cwd()): unknown {
   switch (op) {
     case "classify": {
       const flags = parseFlags(argv, ["paths", "base"]);
@@ -109,14 +107,14 @@ export function tier(op, argv, cwd = process.cwd()) {
       // a relative import is followed here exactly as the sensor follows it: two
       // callers, one answer for the same scope (issue #384 S3).
       const files = new Map(paths.map((rel) => [rel, readRepoFile(cwd, rel) ?? ""]));
-      const verdict = classifyTier(files, { resolve: (rel) => readRepoFile(cwd, rel) });
+      const verdict = classifyTier(files, { resolve: (rel: string) => readRepoFile(cwd, rel) });
       out({ contract: RISK_TIERS_CONTRACT_ID, ...verdict, paths: { ...verdict.paths, changed: paths } });
       return;
     }
     case "read": {
       const flags = parseFlags(argv, ["unit"], ["unit"]);
       onlyFlags(flags, ["unit"]);
-      const unit = resolveUnit(flags.unit, cwd);
+      const unit = resolveUnit(String(flags.unit), cwd);
       const recorded = recordedTier(fs.readFileSync(unit.specPath, "utf8"));
       out({ contract: RISK_TIERS_CONTRACT_ID, unit: flags.unit, kind: unit.type, tier: recorded, recorded: recorded !== null });
       return;
@@ -125,7 +123,7 @@ export function tier(op, argv, cwd = process.cwd()) {
       const flags = parseFlags(argv, []);
       onlyFlags(flags, []);
       const rows = tierMatrix(cwd);
-      const byTier = Object.fromEntries(RISK_TIER_KINDS.map((t) => [t, rows.filter((r) => r.tier === t).length]));
+      const byTier = Object.fromEntries((RISK_TIER_KINDS as readonly string[]).map((t) => [t, rows.filter((r) => r.tier === t).length]));
       out({ contract: RISK_TIERS_CONTRACT_ID, totals: rows.length, recorded: rows.filter((r) => r.tier !== null).length, by_tier: byTier, units: rows });
       return;
     }

@@ -329,7 +329,7 @@ PR merges — history lives in git log + the closed issue, never in this table.
 ### Fix status legend
 
 The tokens are the closed set `ROADMAP_STATUSES`
-(`packages/agentic-workflow/src/runner/ceremony/roadmap.mjs`); this legend states
+(`packages/agentic-workflow/src/runner/ceremony/roadmap.ts`); this legend states
 the fixes table's meaning and the constant owns the tokens — every machine
 reader imports the one, and never a second literal (`IR11`).
 

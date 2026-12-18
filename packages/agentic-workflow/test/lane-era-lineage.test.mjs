@@ -200,7 +200,7 @@ function makeRepo(t, { acceptance = false, obligations = null } = {}) {
   // phase-lint.mjs, unit-doc-phases.mjs and relay-packet.mjs are the router's
   // import graph (#291 AC3: the shared parser serves both the linter and the
   // router; #294 adds the baton reader the relay hint shares with the checker).
-  // ceremony/tier.mjs, ceremony/lib.mjs and risk-tiers.mjs join the graph with
+  // ceremony/tier.ts, ceremony/lib.ts and risk-tiers.mjs join the graph with
   // issue #434: the router reads the unit's recorded tier from the tier
   // module's single reader, so the sandbox mirrors that import too.
   // ceremony-profile.mjs joins the graph with issue #436: the router reads the

@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/findings.mjs,packages/agentic-workflow/src/runner/findings-carrier.mjs obligations=contract,failure-path,state-integrity
+// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/findings.ts,packages/agentic-workflow/src/runner/findings-carrier.mjs obligations=contract,failure-path,state-integrity
 /**
  * runner.ceremony-findings.test.mjs — issue #702: the findings carrier keeps its
  * prose and its identity, and one grammar is in force.

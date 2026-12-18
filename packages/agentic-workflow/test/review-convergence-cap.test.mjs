@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.mjs,packages/agentic-workflow/src/correction-budget/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/correction-budget/index.mjs obligations=contract,failure-path,boundary
 
 /**
  * review-convergence-cap.test.mjs — slice #824 of unit 974: the delta-review
@@ -222,7 +222,7 @@ test("the cap composes with correction-budget@1 — one owner for the loop's eco
   assert.equal(r.json.composes_with, "correction-budget@1", "the refusal names the budget surface it composes with");
   // The correction-budget module is the one owner of the findings-corpus math:
   // the cap module imports it rather than keeping a second copy of its numbers.
-  const source = readFileSync(new URL("../src/runner/ceremony/review.mjs", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/runner/ceremony/review.ts", import.meta.url), "utf8");
   assert.match(source, /correction-budget/u, "the cap imports the budget surface, never a second copy");
 });
 

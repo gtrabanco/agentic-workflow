@@ -11,7 +11,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cer, makeRepo } from "../../../scripts/ceremony/testing.mjs";
-import { readSection, parseLog, splitSections } from "../src/runner/lib.mjs";
+import { readSection, parseLog, splitSections } from "../src/runner/lib.ts";
 
 test("no args → usage JSON, exit 1 (S6)", () => {
   const dir = makeRepo();

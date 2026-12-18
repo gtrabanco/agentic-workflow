@@ -1,5 +1,5 @@
 /**
- * refutation.mjs — ceremony `refutation` module (issue #352 P4): prove a finding
+ * refutation.ts — ceremony `refutation` module (issue #352 P4): prove a finding
  * against the revision it names, instead of trusting it.
  *
  * A finding is *confirmed* when the content it quotes is present at the sha it
@@ -10,10 +10,19 @@
  * block. JSON on stdout, always.
  */
 
-import { out, fail, onlyFlags, parseFlags, git } from "../lib.mjs";
+import { out, fail, onlyFlags, parseFlags, git } from "../lib.ts";
+
+/** One finding as the CLI accepts it. */
+interface Finding {
+  file?: string;
+  line?: number | string;
+  target?: string;
+  finding?: string;
+  text?: string;
+}
 
 /** The bytes of one path at one revision, or null when the revision lacks it. */
-function contentAt(sha, file) {
+function contentAt(sha: string, file: string): string | null {
   try {
     return git(["show", `${sha}:${file}`]);
   } catch {
@@ -22,7 +31,7 @@ function contentAt(sha, file) {
 }
 
 /** Confirm or refute one finding: its quoted text against the cited revision. */
-function verifyOne(sha, finding) {
+function verifyOne(sha: string, finding: Finding): { finding: string; verified: string; method: string; evidence: string } {
   const file = finding.file ?? finding.target?.split(":")[0];
   const line = Number(finding.line ?? finding.target?.split(":")[1] ?? 0);
   const quote = finding.finding ?? finding.text ?? "";
@@ -42,19 +51,19 @@ function verifyOne(sha, finding) {
   return { finding: quote, verified: present ? "confirmed" : "refuted", method: "file-contains-quote", evidence: `${file} at ${sha}` };
 }
 
-export function refutation(op, argv) {
+export function refutation(op: string, argv: string[]): unknown {
   switch (op) {
     case "verify": {
       const flags = parseFlags(argv, ["sha", "findings"], ["sha", "findings"]);
       onlyFlags(flags, ["sha", "findings"]);
-      let findings;
+      let findings: Finding[];
       try {
-        findings = JSON.parse(String(flags.findings));
+        findings = JSON.parse(String(flags.findings)) as Finding[];
       } catch {
         fail("bad-json", { flag: "--findings" });
       }
       if (!Array.isArray(findings)) fail("bad-findings", { expected: "[{ file, line, finding }]" });
-      out({ sha: flags.sha, results: findings.map((finding) => verifyOne(flags.sha, finding)) });
+      out({ sha: flags.sha, results: findings.map((finding) => verifyOne(String(flags.sha), finding)) });
     }
     case "verify-file": {
       const flags = parseFlags(argv, [], []);

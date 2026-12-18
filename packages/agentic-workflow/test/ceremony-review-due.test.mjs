@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts obligations=contract,failure-path,boundary
 /**
  * ceremony-review-due.test.mjs — the verdict computation of unit 753 (task P3,
  * AC1 + AC2): `ceremony review due <unit>` computes {kind, reasons} over the

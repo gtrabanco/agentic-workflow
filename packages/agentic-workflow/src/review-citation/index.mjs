@@ -28,7 +28,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { out, fail, onlyFlags, parseFlags } from "../runner/lib.mjs";
+import { out, fail, onlyFlags, parseFlags } from "../runner/lib.ts";
 import { judgeGateReceipt, GATE_RECEIPT_PATH } from "../gate-receipt/index.mjs";
 import { parseInventory, INVENTORY_REL } from "../prose-gate-inventory/index.mjs";
 

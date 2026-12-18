@@ -1,5 +1,5 @@
 /**
- * review.mjs — ceremony `review` module (issue #352 P4): the review pass as a
+ * review.ts — ceremony `review` module (issue #352 P4): the review pass as a
  * checked operation over the unit's *own* record.
  *
  * No new artifact: a review is an `R<n>` line in the doc's `## Log` (the head it
@@ -21,13 +21,14 @@
  * block. JSON on stdout, always.
  */
 
-import { out, fail, block, onlyFlags, parseFlags, resolveUnit, unitDoc, appendSectionLine, sectionRows, writeSection, splitSections } from "../lib.mjs";
+import { out, fail, block, onlyFlags, parseFlags, resolveUnit, unitDoc, appendSectionLine, sectionRows, writeSection, splitSections, type Section } from "../lib.ts";
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { PRE_EXECUTION_FINDING_CLASSES, PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
-import { recordedTier } from "./tier.mjs";
+import { recordedTier } from "./tier.ts";
 import { BUDGET_CONTRACT } from "../../correction-budget/index.mjs";
 import { shippedResourcePath } from "../../shipped-resource.mjs";
+import { main as citeMain } from "../../review-citation/index.mjs";
 
 /** The published class/route vocabularies a classified finding must satisfy.
  *  The class set has one owner (issue #315, `IR1`): this module imports the
@@ -39,16 +40,33 @@ const SEVERITIES = Object.freeze(["BLOCKER", "CRITICAL", "WARNING", "SUGGESTION"
 
 const R_RE = /^- \*\*R(\d+)\*\* — (.*)$/u;
 
+/** One parsed `R<n>` entry. */
+interface ReviewEntry {
+  n: number;
+  text: string;
+}
+
+/** One findings row as this module reads it. */
+interface FindingsRow {
+  id: string;
+  target: string;
+  axis: string;
+  severity: string;
+  impact: string;
+  class: string;
+  route: string;
+}
+
 /** Every `R<n>` entry, in file order. */
-const reviewsOf = (text) =>
+const reviewsOf = (text: string): ReviewEntry[] =>
   text
     .split("\n")
     .map((line) => R_RE.exec(line.trim()))
-    .filter((match) => match !== null)
+    .filter((match): match is RegExpExecArray => match !== null)
     .map((match) => ({ n: Number(match[1]), text: match[2] }));
 
 /** The open findings rows of the doc's `## Findings` table. */
-function findingsOf(file) {
+function findingsOf(file: string): FindingsRow[] {
   return sectionRows(file, "Findings")
     .filter((line) => /^\|\s*F\d+\s*\|/u.test(line))
     .map((line) => {
@@ -58,7 +76,7 @@ function findingsOf(file) {
 }
 
 /** The verdict recorded on the latest entry, or null. */
-const verdictOf = (text) => /verdict:\s*([A-Z-]+)/iu.exec(text)?.[1]?.toUpperCase() ?? null;
+const verdictOf = (text: string): string | null => /verdict:\s*([A-Z-]+)/iu.exec(text)?.[1]?.toUpperCase() ?? null;
 
 /** A `P<n>` progress entry line — the phase boundary marker the `due` op reads. */
 const P_RE = /^- \*\*P(\d+)\*\*/u;
@@ -88,14 +106,21 @@ const CONVERGENCE_CAP_OPTIONS = Object.freeze([
   "record the exit in the unit doc's `## Log` and close the review stage",
 ]);
 
+/** The cap verdict the `cap` op returns. */
+interface ConvergenceCapVerdict {
+  contract: string;
+  verdict: "within_cap" | "cap_exceeded";
+  count: number;
+  cap: number;
+  composes_with: string;
+  stop?: string;
+  options?: string[];
+}
+
 /**
  * The cap verdict without the I/O — one arithmetic, the op its only reader.
- *
- * @param {{ text: string, cap?: number }} input
- * @returns {{ contract: string, verdict: "within_cap"|"cap_exceeded", count: number, cap: number,
- *             composes_with: string, stop?: string, options?: string[] }}
  */
-export function reviewConvergenceCapVerdict({ text, cap = DEFAULT_CONVERGENCE_CAP }) {
+export function reviewConvergenceCapVerdict({ text, cap = DEFAULT_CONVERGENCE_CAP }: { text: string; cap?: number }): ConvergenceCapVerdict {
   const count = reviewsOf(text).length;
   const verdict = count > cap ? "cap_exceeded" : "within_cap";
   return {
@@ -119,7 +144,7 @@ export function reviewConvergenceCapVerdict({ text, cap = DEFAULT_CONVERGENCE_CA
  * Exit contract: 0 within the cap, 2 the cap is exceeded (a typed block naming
  * the count, the cap and the owner's options), 1 a usage error.
  */
-function reviewCapOp(argv) {
+function reviewCapOp(argv: string[]): void {
   const flags = parseFlags(argv, ["slug", "cap"]);
   onlyFlags(flags, ["cap"]);
   if (flags._.length > 1) fail("usage", { usage: "agentic-workflow ceremony review cap <unit> [--cap <n>]", received: flags._.length });
@@ -138,6 +163,20 @@ function reviewCapOp(argv) {
   out({ unit: slug, ...verdict });
 }
 
+/** The verdict the `due` op and the workflow-status projection share. */
+interface ReviewDueVerdict {
+  tier: string | null;
+  kind: "due" | "not_due";
+  reasons: string[];
+  pending: number;
+  phases: number;
+  reviews: number;
+  scope: string;
+  sessions_replaced?: number;
+  rerank?: { signal: string; tier: string };
+  assessment?: { input: string; state: string };
+}
+
 /**
  * The verdict computation without the I/O — the pure half the `due` op and the
  * `workflow-status` sensor's projection share, so the projection is never a
@@ -149,15 +188,12 @@ function reviewCapOp(argv) {
  * minus its `unit` field. The grounds and their semantics are exactly the `due`
  * op's (see its contract comment below); the two cannot drift because there is
  * one computation and this is it.
- *
- * @param {{ lines: string[], sections: {heading: string, level: number, bodyStart: number, end: number}[], ask?: boolean }} parsed
- * @returns {{tier: string|null, kind: "due"|"not_due", reasons: string[], pending: number, phases: number, reviews: number, scope: string, rerank?: {"signal": string, tier: string}, assessment?: {input: string, state: string}}}
  */
-export function reviewDueVerdict({ lines, sections, ask = false }) {
+export function reviewDueVerdict({ lines, sections, ask = false }: { lines: string[]; sections: Section[]; ask?: boolean }): ReviewDueVerdict {
   // The assessment: the tier input is the unit's own recorded verdict.
   const tierSection = sections.find((entry) => entry.level === 2 && entry.heading === "Risk tier");
-  let tier = null;
-  let assessment = null;
+  let tier: string | null = null;
+  let assessment: { input: string; state: string } | null = null;
   if (tierSection === undefined) assessment = { input: "risk-tier", state: "missing" };
   else {
     tier = recordedTier(lines.slice(tierSection.bodyStart, tierSection.end).join("\n"));
@@ -186,7 +222,7 @@ export function reviewDueVerdict({ lines, sections, ask = false }) {
     }
   }
 
-  const reasons = [];
+  const reasons: string[] = [];
   if (ask) reasons.push("user_ask");
   if (assessment === null) {
     // Unit 974 S2 (#828, D2): review-on-slices is bound to the high tier — the
@@ -228,15 +264,15 @@ export function reviewDueVerdict({ lines, sections, ask = false }) {
  * signal re-raised the cadence to (unit 974 S2, AC-S2b). An unresolvable tier
  * is no rerank — the cadence keeps its recorded tier rather than guessing.
  */
-function rerankOf(lines, sections) {
+function rerankOf(lines: string[], sections: Section[]): { signal: string; tier: string } | null {
   const section = sections.find((entry) => entry.level === 2 && entry.heading === "Rerank");
   if (section === undefined) return null;
   const body = lines.slice(section.bodyStart, section.end);
-  let tier = null;
-  let signal = null;
+  let tier: string | null = null;
+  let signal: string | null = null;
   for (const line of body) {
     const ranked = /^- \*\*Tier\*\* — `([a-z]+)`/u.exec(line.trim());
-    if (ranked && REVIEW_TOPOLOGY_TIERS.includes(ranked[1])) tier = ranked[1];
+    if (ranked && (REVIEW_TOPOLOGY_TIERS as readonly string[]).includes(ranked[1])) tier = ranked[1];
     const named = /^- \*\*Signal\*\* — (.+)$/u.exec(line.trim());
     if (named) signal = named[1].trim();
   }
@@ -275,7 +311,7 @@ function rerankOf(lines, sections) {
  * fires; only the ask starts review. A `due` verdict always names the ground
  * it arrived on — never the boundary event that merely triggered it.
  */
-function reviewDue(argv) {
+function reviewDue(argv: string[]): void {
   const flags = parseFlags(argv, ["slug", "ask"]);
   onlyFlags(flags, ["ask"]);
   if (flags.ask !== undefined && flags.ask !== true) {
@@ -325,10 +361,35 @@ const REVIEW_TOPOLOGY_TIERS = Object.freeze(["passive", "standard", "high"]);
  *  vocabulary's `review-*` members, imported rather than restated (`IR1`). */
 const REVIEW_AXIS_PASSES = Object.freeze(PASS_NAMES.filter((name) => name.startsWith("review-")));
 
+/** One declared tier entry in the catalog's `reviewTopology`. */
+interface TopologyTierEntry {
+  mode: string;
+  fused_session: boolean;
+  isolated_axes: string[];
+}
+
+/** A topology verdict or its refusal. */
+interface TopologyVerdict {
+  problem?: string;
+  contract?: string;
+  tier?: string | null;
+  mode?: string;
+  fused_session?: boolean;
+  isolated_axes?: string[];
+  adversarial_mode?: string;
+  reason?: string;
+  assessment?: { input: string; state: string };
+}
+
+/** The validated topology declaration. */
+interface TopologyDeclaration {
+  tiers: Record<string, TopologyTierEntry>;
+}
+
 /** The catalog a topology read resolves against; `REVIEW_TOPOLOGY_CATALOG`
  *  re-points it at a copy, so a suite proves the fail-closed cases without
  *  writing into the tracked file the parallel root gate reads. */
-function topologyCatalogPath() {
+function topologyCatalogPath(): URL {
   if (process.env.REVIEW_TOPOLOGY_CATALOG) return pathToFileURL(process.env.REVIEW_TOPOLOGY_CATALOG);
   // The catalog is a shipped resource (S3): a raw module-relative URL escapes
   // the bundle root inside the compiled binary, so the op would refuse in
@@ -337,14 +398,14 @@ function topologyCatalogPath() {
 }
 
 /** One declared tier entry, or the reason it is malformed. */
-function topologyEntryProblem(tier, entry) {
+function topologyEntryProblem(tier: string, entry: TopologyTierEntry): string | null {
   if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return `${tier}: the tier entry must be an object`;
-  if (!REVIEW_TOPOLOGY_MODES.includes(entry.mode)) return `${tier}: mode ${JSON.stringify(entry.mode)} is not one of ${REVIEW_TOPOLOGY_MODES.join(" | ")}`;
+  if (!(REVIEW_TOPOLOGY_MODES as readonly string[]).includes(entry.mode)) return `${tier}: mode ${JSON.stringify(entry.mode)} is not one of ${REVIEW_TOPOLOGY_MODES.join(" | ")}`;
   if (typeof entry.fused_session !== "boolean") return `${tier}: fused_session must be a boolean`;
   if (entry.fused_session !== (entry.mode === "fused-inline")) return `${tier}: fused_session must agree with mode ${entry.mode}`;
   if (!Array.isArray(entry.isolated_axes)) return `${tier}: isolated_axes must be a list`;
   for (const axis of entry.isolated_axes) {
-    if (!REVIEW_AXIS_PASSES.includes(axis)) return `${tier}: isolated_axes carries ${JSON.stringify(axis)}, which is not a published review pass`;
+    if (!(REVIEW_AXIS_PASSES as readonly string[]).includes(axis)) return `${tier}: isolated_axes carries ${JSON.stringify(axis)}, which is not a published review pass`;
   }
   if (!entry.fused_session && entry.isolated_axes.length > 0) return `${tier}: a non-fused tier isolates every axis, so isolated_axes must be empty`;
   return null;
@@ -353,52 +414,47 @@ function topologyEntryProblem(tier, entry) {
 /**
  * The declared topology, or `null` when the catalog declares none, or a
  * `{ problem }` receipt when it declares one that cannot be read as one.
- *
- * @param {unknown} declared the catalog's `reviewTopology` value
  */
-function readTopologyDeclaration(declared) {
+function readTopologyDeclaration(declared: unknown): TopologyDeclaration | null | { problem: string } {
   if (declared === undefined) return null;
   if (typeof declared !== "object" || declared === null || Array.isArray(declared)) {
     return { problem: "reviewTopology must be an object" };
   }
-  if (declared.schemaVersion !== 1) return { problem: `reviewTopology.schemaVersion must be 1, got ${JSON.stringify(declared.schemaVersion)}` };
-  if (declared.contract !== REVIEW_TOPOLOGY_CONTRACT_ID) {
-    return { problem: `reviewTopology.contract must be ${REVIEW_TOPOLOGY_CONTRACT_ID}, got ${JSON.stringify(declared.contract)}` };
+  const record = declared as Record<string, unknown>;
+  if (record.schemaVersion !== 1) return { problem: `reviewTopology.schemaVersion must be 1, got ${JSON.stringify(record.schemaVersion)}` };
+  if (record.contract !== REVIEW_TOPOLOGY_CONTRACT_ID) {
+    return { problem: `reviewTopology.contract must be ${REVIEW_TOPOLOGY_CONTRACT_ID}, got ${JSON.stringify(record.contract)}` };
   }
-  if (declared.adversarial !== "isolated") {
-    return { problem: `reviewTopology.adversarial must be "isolated", got ${JSON.stringify(declared.adversarial)}` };
+  if (record.adversarial !== "isolated") {
+    return { problem: `reviewTopology.adversarial must be "isolated", got ${JSON.stringify(record.adversarial)}` };
   }
-  const tiers = declared.tiers;
+  const tiers = record.tiers;
   if (typeof tiers !== "object" || tiers === null || Array.isArray(tiers)) return { problem: "reviewTopology.tiers must be an object" };
-  const named = Object.keys(tiers).sort();
+  const tierRecord = tiers as Record<string, TopologyTierEntry>;
+  const named = Object.keys(tierRecord).sort();
   if (JSON.stringify(named) !== JSON.stringify([...REVIEW_TOPOLOGY_TIERS].sort())) {
     return { problem: `reviewTopology.tiers must declare exactly ${REVIEW_TOPOLOGY_TIERS.join(", ")}, got ${named.join(", ") || "none"}` };
   }
   for (const tier of REVIEW_TOPOLOGY_TIERS) {
-    const problem = topologyEntryProblem(tier, tiers[tier]);
+    const problem = topologyEntryProblem(tier, tierRecord[tier]);
     if (problem !== null) return { problem };
   }
-  return { tiers };
+  return { tiers: tierRecord };
 }
 
 /**
  * The topology verdict without the I/O, so the op and any later projection share
  * one arithmetic.
- *
- * @param {{ text: string, declared: unknown }} input
- * @returns {{ contract: string, tier: string|null, mode: string, fused_session: boolean,
- *             isolated_axes: string[], adversarial_mode: string, reason: string,
- *             assessment?: {input: string, state: string} } | { problem: string }}
  */
-export function reviewTopologyVerdict({ text, declared }) {
+export function reviewTopologyVerdict({ text, declared }: { text: string; declared: unknown }): TopologyVerdict {
   const guard = readTopologyDeclaration(declared);
-  if (guard !== null && guard.problem !== undefined) return { problem: guard.problem };
+  if (guard !== null && "problem" in guard) return { problem: guard.problem };
 
   // The tier: the unit's own recorded verdict, read by the one reader.
   const { lines, sections } = splitSections(text);
   const tierSection = sections.find((entry) => entry.level === 2 && entry.heading === "Risk tier");
-  let tier = null;
-  let assessment = null;
+  let tier: string | null = null;
+  let assessment: { input: string; state: string } | null = null;
   if (tierSection === undefined) assessment = { input: "risk-tier", state: "missing" };
   else {
     tier = recordedTier(lines.slice(tierSection.bodyStart, tierSection.end).join("\n"));
@@ -410,7 +466,7 @@ export function reviewTopologyVerdict({ text, declared }) {
   if (guard === null || assessment !== null) {
     const reason = guard === null
       ? "the catalog declares no reviewTopology, so today's isolated passes stand"
-      : assessment.state === "missing"
+      : assessment !== null && assessment.state === "missing"
         ? "the unit records no risk tier, so today's isolated passes stand"
         : "the unit's risk tier block does not parse, so today's isolated passes stand";
     return {
@@ -425,7 +481,7 @@ export function reviewTopologyVerdict({ text, declared }) {
     };
   }
 
-  const entry = guard.tiers[tier];
+  const entry = guard.tiers[tier as string];
   const fused = entry.mode === "fused-inline";
   return {
     contract: REVIEW_TOPOLOGY_CONTRACT_ID,
@@ -449,7 +505,7 @@ export function reviewTopologyVerdict({ text, declared }) {
  * a named receipt; a missing unit, an unknown slug or an unknown flag is the
  * usage class (exit 1).
  */
-function reviewTopology(argv) {
+function reviewTopology(argv: string[]): void {
   const flags = parseFlags(argv, ["slug"], []);
   onlyFlags(flags, []);
   if (flags._.length > 1) fail("usage", { usage: "agentic-workflow ceremony review topology <unit>", received: flags._.length });
@@ -457,9 +513,9 @@ function reviewTopology(argv) {
   if (typeof slug !== "string" || slug === "") fail("missing-unit", { usage: "agentic-workflow ceremony review topology <unit>" });
   if (flags.slug !== undefined && flags.slug !== slug) fail("conflicting-unit", { positional: slug, slug: flags.slug });
   const unit = resolveUnit(slug);
-  let catalog;
+  let catalog: Record<string, unknown>;
   try {
-    catalog = JSON.parse(fs.readFileSync(topologyCatalogPath(), "utf8"));
+    catalog = JSON.parse(fs.readFileSync(topologyCatalogPath(), "utf8")) as Record<string, unknown>;
   } catch {
     block({ error: "review-topology-catalog-unreadable", source: "catalog.json" });
   }
@@ -472,7 +528,7 @@ function reviewTopology(argv) {
  *  — cites the repository's gate receipt against the gate inventory's classes.
  *  A smaller wrapper over `review-citation`'s `main`; the unit slug, when given,
  *  labels the report only (the citation is repository-scoped, not unit-scoped). */
-function citeReview(argv) {
+function citeReview(argv: string[]): Promise<unknown> {
   const flags = parseFlags(argv, ["slug"], []);
   onlyFlags(flags, []);
   const slug = flags._[0] ?? flags.slug;
@@ -482,7 +538,7 @@ function citeReview(argv) {
   return citeMain(slug === undefined ? [] : ["--slug", String(slug)], { root: process.cwd() });
 }
 
-export function review(op, argv) {
+export function review(op: string, argv: string[]): unknown {
   if (op === "due") {
     reviewDue(argv);
     return;
@@ -504,7 +560,7 @@ export function review(op, argv) {
     case "create": {
       const flags = parseFlags(argv, ["slug", "head"], ["slug", "head"]);
       onlyFlags(flags, ["head"]);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const doc = unitDoc(unit);
       const cycle = reviewsOf(doc.text).length + 1;
       appendSectionLine(doc.path, "Log", `- **R${cycle}** — HEAD ${String(flags.head).slice(0, 12)}, cycle ${cycle}, state open`);
@@ -513,27 +569,27 @@ export function review(op, argv) {
     case "read": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const doc = unitDoc(unit);
       const reviews = reviewsOf(doc.text);
-      const latest = reviews.at(-1);
-      const head = latest === null ? null : /HEAD ([0-9a-f]{7,40})/u.exec(latest.text)?.[1] ?? null;
+      const latest = reviews.at(-1) as ReviewEntry | null | undefined;
+      const head = latest === null ? null : /HEAD ([0-9a-f]{7,40})/u.exec(latest!.text)?.[1] ?? null;
       out({
         slug: flags.slug,
-        state: latest === null ? "absent" : verdictOf(latest.text) === null ? "open" : "decided",
+        state: latest === null ? "absent" : verdictOf(latest!.text) === null ? "open" : "decided",
         "head-sha": head,
         cycle: latest?.n ?? 0,
-        verdict: latest === null ? null : verdictOf(latest.text),
+        verdict: latest === null ? null : verdictOf(latest!.text),
         findings: findingsOf(doc.path),
       });
     }
     case "read-summary": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const doc = unitDoc(unit);
       const reviews = reviewsOf(doc.text);
-      const latest = reviews.at(-1);
+      const latest = reviews.at(-1) as ReviewEntry | null | undefined;
       const text = latest?.text ?? "";
       const manual = [...text.matchAll(/manual checks:\s*(\d+)/gu)].map((match) => Number(match[1]));
       const proposals = [...text.matchAll(/proposals:\s*(\d+)/gu)].map((match) => Number(match[1]));
@@ -550,15 +606,15 @@ export function review(op, argv) {
     case "append-axis": {
       const flags = parseFlags(argv, ["slug", "axis", "findings"], ["slug", "axis", "findings"]);
       onlyFlags(flags, ["axis", "findings"]);
-      const unit = resolveUnit(flags.slug);
-      let rows;
+      const unit = resolveUnit(String(flags.slug));
+      let rows: Array<{ target?: string; severity?: string; impact?: string; class?: string; route?: string; [key: string]: unknown }>;
       try {
-        rows = JSON.parse(String(flags.findings));
+        rows = JSON.parse(String(flags.findings)) as Array<{ target?: string; severity?: string; impact?: string; class?: string; route?: string; [key: string]: unknown }>;
       } catch {
         fail("bad-json", { flag: "--findings" });
       }
       if (!Array.isArray(rows)) fail("bad-findings", { expected: "[{ finding, severity, evidence }]" });
-      const bad = rows.find((row) => !SEVERITIES.includes(String(row.severity ?? "").toUpperCase()));
+      const bad = rows.find((row) => !(SEVERITIES as readonly string[]).includes(String(row.severity ?? "").toUpperCase()));
       if (bad !== undefined) fail("bad-severity", { severity: bad.severity, allowed: SEVERITIES });
       const doc = unitDoc(unit);
       const next = findingsOf(doc.path).length + 1;
@@ -570,9 +626,9 @@ export function review(op, argv) {
     case "synthesize": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const rows = findingsOf(unitDoc(unit).path);
-      const seen = new Map();
+      const seen = new Map<string, FindingsRow & { axes: string[] }>();
       for (const row of rows) {
         const key = `${row.target}|${row.severity}`;
         const existing = seen.get(key);
@@ -584,10 +640,10 @@ export function review(op, argv) {
     case "classify": {
       const flags = parseFlags(argv, ["slug", "findings"], ["slug", "findings"]);
       onlyFlags(flags, ["findings"]);
-      resolveUnit(flags.slug);
-      let rows;
+      resolveUnit(String(flags.slug));
+      let rows: Array<{ finding?: string; severity?: string; class?: string; route?: string; why?: string; evidence?: string; [key: string]: unknown }>;
       try {
-        rows = JSON.parse(String(flags.findings));
+        rows = JSON.parse(String(flags.findings)) as Array<{ finding?: string; severity?: string; class?: string; route?: string; why?: string; evidence?: string; [key: string]: unknown }>;
       } catch {
         fail("bad-json", { flag: "--findings" });
       }
@@ -595,8 +651,8 @@ export function review(op, argv) {
       const classified = rows.map((row) => {
         const klass = String(row.class ?? "");
         const route = String(row.route ?? "");
-        if (!FINDING_CLASSES.includes(klass)) fail("bad-class", { finding: row.finding, class: klass, allowed: FINDING_CLASSES });
-        if (!FINDING_ROUTES.includes(route)) fail("bad-route", { finding: row.finding, route, allowed: FINDING_ROUTES });
+        if (!(FINDING_CLASSES as readonly string[]).includes(klass)) fail("bad-class", { finding: row.finding, class: klass, allowed: FINDING_CLASSES });
+        if (!(FINDING_ROUTES as readonly string[]).includes(route)) fail("bad-route", { finding: row.finding, route, allowed: FINDING_ROUTES });
         return { finding: row.finding, severity: String(row.severity ?? "").toUpperCase(), class: klass, why: row.why ?? row.evidence ?? "", route };
       });
       out({ slug: flags.slug, classified });
@@ -604,7 +660,7 @@ export function review(op, argv) {
     case "transform-debt": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const debt = findingsOf(unitDoc(unit).path)
         .filter((row) => row.route.startsWith("proposal"))
         .map((row, index) => ({
@@ -621,11 +677,11 @@ export function review(op, argv) {
       const verdict = String(flags.verdict).toUpperCase();
       const allowed = ["PASS", "FAIL", "NEEDS-DECISION"];
       if (!allowed.includes(verdict)) fail("bad-verdict", { verdict, allowed });
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const doc = unitDoc(unit);
       const reviews = reviewsOf(doc.text);
       if (reviews.length === 0) block({ check: "no-review", slug: flags.slug });
-      const latest = reviews.at(-1);
+      const latest = reviews.at(-1) as ReviewEntry;
       const lines = doc.text.split("\n");
       const index = lines.findIndex((line) => R_RE.test(line.trim()) && /HEAD /u.test(line) && line.includes(`**R${latest.n}**`));
       if (index === -1) block({ check: "no-review", slug: flags.slug });
@@ -636,10 +692,10 @@ export function review(op, argv) {
     case "append-manual-checks": {
       const flags = parseFlags(argv, ["slug", "checks"], ["slug", "checks"]);
       onlyFlags(flags, ["checks"]);
-      const unit = resolveUnit(flags.slug);
-      let checks;
+      const unit = resolveUnit(String(flags.slug));
+      let checks: Array<{ description?: string; why?: string }>;
       try {
-        checks = JSON.parse(String(flags.checks));
+        checks = JSON.parse(String(flags.checks)) as Array<{ description?: string; why?: string }>;
       } catch {
         fail("bad-json", { flag: "--checks" });
       }
@@ -648,15 +704,15 @@ export function review(op, argv) {
       const reviews = reviewsOf(doc.text);
       if (reviews.length === 0) block({ check: "no-review", slug: flags.slug });
       appendSectionLine(doc.path, "Log", `  - manual checks: ${checks.length} — ${checks.map((check) => check.description).join("; ")}`);
-      out({ appended: checks.length, cycle: reviews.at(-1).n });
+      out({ appended: checks.length, cycle: (reviews.at(-1) as ReviewEntry).n });
     }
     case "append-proposals": {
       const flags = parseFlags(argv, ["slug", "proposals"], ["slug", "proposals"]);
       onlyFlags(flags, ["proposals"]);
-      const unit = resolveUnit(flags.slug);
-      let proposals;
+      const unit = resolveUnit(String(flags.slug));
+      let proposals: Array<{ finding?: string; trigger?: string }>;
       try {
-        proposals = JSON.parse(String(flags.proposals));
+        proposals = JSON.parse(String(flags.proposals)) as Array<{ finding?: string; trigger?: string }>;
       } catch {
         fail("bad-json", { flag: "--proposals" });
       }
@@ -665,12 +721,12 @@ export function review(op, argv) {
       const reviews = reviewsOf(doc.text);
       if (reviews.length === 0) block({ check: "no-review", slug: flags.slug });
       appendSectionLine(doc.path, "Log", `  - proposals: ${proposals.length} — ${proposals.map((proposal) => `${proposal.finding} (${proposal.trigger})`).join("; ")}`);
-      out({ appended: proposals.length, cycle: reviews.at(-1).n });
+      out({ appended: proposals.length, cycle: (reviews.at(-1) as ReviewEntry).n });
     }
     case "delete": {
       const flags = parseFlags(argv, ["slug"], ["slug"]);
       onlyFlags(flags, []);
-      const unit = resolveUnit(flags.slug);
+      const unit = resolveUnit(String(flags.slug));
       const doc = unitDoc(unit);
       const reviews = reviewsOf(doc.text);
       const kept = doc.text.split("\n").filter((line) => !R_RE.test(line.trim()));

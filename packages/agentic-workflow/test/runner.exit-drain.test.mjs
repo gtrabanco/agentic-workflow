@@ -1,5 +1,5 @@
 /**
- * runner.exit-drain.test.mjs — the three report emitters of `src/runner/lib.mjs`
+ * runner.exit-drain.test.mjs — the three report emitters of `src/runner/lib.ts`
  * (`out`, `fail`, `block`) must hand their whole chunk to a pipe before the
  * process exits.
  *

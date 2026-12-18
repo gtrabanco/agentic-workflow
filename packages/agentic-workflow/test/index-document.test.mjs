@@ -282,7 +282,7 @@ test("O8: every live reader and writer goes through the published constant", () 
     "scripts/unit-cycle.mjs",
     "packages/agentic-workflow/src/runner/unit-doc-phases.mjs",
     "packages/agentic-workflow/src/roadmap-settle/index.mjs",
-    "packages/agentic-workflow/src/runner/ceremony/unit.mjs",
+    "packages/agentic-workflow/src/runner/ceremony/unit.ts",
     "packages/agentic-workflow/bin/agentic-workflow.mjs",
     "packages/agentic-workflow/src/edit/Roadmap.mjs",
   ];

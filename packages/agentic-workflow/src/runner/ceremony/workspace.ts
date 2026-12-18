@@ -1,5 +1,5 @@
 /**
- * workspace.mjs — ceremony `workspace` module (issue #338 P0).
+ * workspace.ts — ceremony `workspace` module (issue #338 P0).
  *
  * All git operations the ceremony uses, as closed JSON operations:
  * status, clean-check, pr-status, diff-scope, diff-files-only, diff-stat,
@@ -11,11 +11,25 @@ import path from "node:path";
 import process from "node:process";
 import {
   git, gitOrFail, out, fail, block, parseFlags, cleanCheck, walk, globToRe,
-} from "../lib.mjs";
+  type Flags,
+} from "../lib.ts";
 
-function diffRange(from, to, cwd) {
+interface DiffFile {
+  file: string;
+  added: number;
+  deleted: number;
+  binary: boolean;
+}
+
+interface DiffRangeResult {
+  files: DiffFile[];
+  "lines-added": number;
+  "lines-deleted": number;
+}
+
+function diffRange(from: string, to: string, cwd: string): DiffRangeResult {
   const numstat = gitOrFail(["diff", "--numstat", `${from}..${to}`], cwd, "invalid-ref").split("\n").filter(Boolean);
-  const files = numstat.map((l) => {
+  const files: DiffFile[] = numstat.map((l) => {
     const [added, deleted, file] = l.split("\t");
     return { file, added: added === "-" ? 0 : Number(added), deleted: deleted === "-" ? 0 : Number(deleted), binary: added === "-" };
   });
@@ -26,7 +40,7 @@ function diffRange(from, to, cwd) {
   };
 }
 
-function rangeArgs(flags, cwd) {
+function rangeArgs(flags: Flags, _cwd: string): string[] {
   const a = flags._ ?? [];
   if (a.length === 1 && a[0].includes("..")) return a[0].split("..");
   if (a.length === 2) return a;
@@ -34,7 +48,7 @@ function rangeArgs(flags, cwd) {
 }
 
 /** The repo's base branch: main, else master, else origin's default (a git failure is a JSON error, never a crash). */
-function baseBranch(cwd) {
+function baseBranch(cwd: string): string {
   for (const name of ["main", "master"]) {
     try {
       git(["rev-parse", "--verify", `${name}^{commit}`], cwd);
@@ -48,7 +62,7 @@ function baseBranch(cwd) {
   }
 }
 
-export function workspace(op, argv, cwd = process.cwd()) {
+export function workspace(op: string, argv: string[], cwd: string = process.cwd()): unknown {
   switch (op) {
     case "status": {
       parseFlags(argv, []);
@@ -109,13 +123,13 @@ export function workspace(op, argv, cwd = process.cwd()) {
     }
     case "hash-object": {
       const flags = parseFlags(argv, ["path"], ["path"]);
-      const p = path.join(cwd, flags.path);
+      const p = path.join(cwd, String(flags.path));
       if (!fs.existsSync(p)) fail("missing-file", { path: flags.path });
       out({ path: flags.path, sha: gitOrFail(["hash-object", p], cwd) });
     }
     case "file-content": {
       const flags = parseFlags(argv, ["sha", "path"]);
-      let content;
+      let content: string;
       try {
         content = git(["show", `${flags.sha}:${flags.path}`], cwd);
       } catch {
@@ -128,16 +142,16 @@ export function workspace(op, argv, cwd = process.cwd()) {
       if (!flags._?.length) fail("missing-flag", { flag: "<glob>" });
       const re = globToRe(flags._[0]);
       let files = walk(cwd, cwd).filter((f) => re.test(f));
-      if (flags.ext) files = files.filter((f) => f.endsWith(`.${flags.ext.replace(/^\./, "")}`));
+      if (flags.ext) files = files.filter((f) => f.endsWith(`.${(flags.ext as string).replace(/^\./, "")}`));
       out({ files });
     }
     case "grep": {
       const flags = parseFlags(argv, ["glob", "limit"]);
       if (!flags._?.length) fail("missing-flag", { flag: "<pattern>" });
       const re = new RegExp(flags._[0]);
-      const globRe = flags.glob ? globToRe(flags.glob) : null;
+      const globRe = flags.glob && typeof flags.glob === "string" ? globToRe(flags.glob) : null;
       const limit = Number(flags.limit ?? 200);
-      const hits = [];
+      const hits: Array<{ file: string; line: number; content: string }> = [];
       for (const file of walk(cwd, cwd)) {
         if (globRe && !globRe.test(file)) continue;
         const lines = fs.readFileSync(path.join(cwd, file), "utf8").split("\n");

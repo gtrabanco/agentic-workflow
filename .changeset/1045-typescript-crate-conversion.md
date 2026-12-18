@@ -1,5 +1,6 @@
 ---
 "@gtrabanco/agentic-workflow": patch
+"@gtrabanco/pi-agentic-workflow": patch
 ---
 
 feat(runner): strict TypeScript substrate for the crate (unit 1045 P3)
