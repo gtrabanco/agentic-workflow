@@ -147,3 +147,11 @@
   - Gaps: none in the release step. The merge gate (`/audit-pr` / receipt-only machine pass) is the owner's act — the PR is unmerged. Known non-blocking notes carried: O3/AC2's live trim receipt and DEBT-1's toolchain bump await a bun ≥1.5 release that does not exist upstream.
 - Next: the owner runs `/audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1043` (the merge gate) and merges; relay is Complete, no further leg.
 - Follow-on bookkeeping (same leg): the leg-13 packet commit `a78b116f9` and the baton-bind commit `b332f547c` (status `Review:` line → the receipt head `a78b116f9`, `Location` → `a78b116f9`) were pushed; the `fold-findings:repair` receipt was re-emitted at each new head (`b332f547c` last) so `review-receipt verify --pr 1043` stays `current` (exit 0) via `repairJudge`; `relay check` PASS (fingerprint `419f0755a606271b`), `relay closeout` PASS → `/audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1043`; `gate-receipt verify` current+pass.
+
+## Post-completion: AOT vs JIT benchmark (owner request, 2026-12-18)
+- 2026-12-18 — measured the compiled runner vs the previous invocation paths after PR #1043. Interleaved A/B (10–30 reps, medians, 3+ rounds; modes run alternately to cancel host-load drift):
+  - Trivial commands (`config list`, `--help`): node 24 ≈ 353–402 ms · bun JIT (source) ≈ 185–241 ms · compiled AOT+trim ≈ 288–346 ms per run.
+  - Heavy real command (`workflow-status`): JIT ≈ 7 353 ms vs AOT ≈ 7 376 ms — parity; the time is gate/network work, not startup.
+  - Trim effect at compile: 91.1 MB → 70.7 MB trimmed (bun 1.5.0-canary.1); twin without trim 163.8 MB with equal runtime speed.
+- Diagnosis of the JIT-vs-AOT gap (~+100 ms per trivial invocation, user-space CPU, Δ stable while box load moved 3.5→5.6 — **not server overload**): ruled out big-binary paging (trimmed hello = 13 ms), asset extraction (same with/without `--assets`), and I/O (excess is user CPU). Looks like bun AOT losing to JIT on the runner's init shapes (config probes, JSON.parse, fs walk). Reported upstream to the Bun team as a reproducible finding.
+- The #1011 wins stand as scoped: one runtime for the whole gate (issue's node legs 21–23 s vs bun ~5 s) and runtime-less install; CLI-startup perf was declared out of scope in the issue.
