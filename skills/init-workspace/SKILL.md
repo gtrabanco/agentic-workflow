@@ -100,11 +100,10 @@ Inspect the target dir (`[target-dir]`, default cwd) before touching anything:
   `.github/`? If so, **do not clobber** — check first whether it's an
   **agentic-workflow scaffold** (marker: an agent guide present *and* either
   `docs/ROADMAP.md` — or the pre-319 `docs/features/ROADMAP.md` — or a
-  `docs/workflow/` dir). If both markers are
-  present, offer **upgrade** as the default action, alongside merge /
-  adapt-in-place / abort — see **Upgrade mode** below. If an agent guide or
-  `docs/` exists but the markers are absent (a foreign scaffold), stay in
-  bootstrap and ask merge / adapt in place / abort as before.
+  `docs/workflow/` dir). Both markers present → read
+  [upgrade](references/UPGRADE.md) only; its `### The route split` owns the
+  choice and its additive-only rule is absolute. Anything else (a bare repo,
+  or a foreign scaffold) is the default linear bootstrap.
 - Detect the stack from manifests (`package.json`, `pyproject.toml`, `go.mod`,
   `Cargo.toml`, `Gemfile`, …) to *propose* gate commands and naming conventions.
 - Note the git state (is it a repo, what's the default branch, and the **remote
@@ -123,31 +122,28 @@ Inspect the target dir (`[target-dir]`, default cwd) before touching anything:
 ## Progressive loading — bootstrap or upgrade, never both
 
 The reference allowlist is exactly the nine linked paths below. Never invent or
-read another `references/` path. Step 0 selects exactly one route:
+read another `references/` path. Step 0's markers select exactly one route:
 
-**Hard rule for an existing Claude Code, Cursor, Copilot, or OpenCode
-scaffold:** LOAD exactly `references/UPGRADE.md`. A missing committed safety
-adapter is upgrade work, not a missing vendor primitive. Do not load bootstrap
+**Default route — the fresh bootstrap.** No scaffold markers: the run is linear
+and the upgrade route never loads. Read
+[bootstrap discovery](references/BOOTSTRAP_DISCOVERY.md), complete its
+interview — **the charter round first: the identity layer is blocking, the
+domain layer and layer 3 are open-with-defaults (§Charter below)** — then read
+[bootstrap write](references/BOOTSTRAP_WRITE.md).
+When the round reaches the engineering interview, load
+[the interview bank](references/ENGINEERING_INTERVIEW.md): it carries layer
+3's questions, their bibliography sources and the landing contract.
+The write step's materialization round loads
+[materialization](references/MATERIALIZATION.md): declared boundaries become
+recorded outcomes, the feature map is seeded, and the artifact-capture driver
+is read — the three things a `prose-only` answer still owes.
+Both the discovery and write routes load
+[SERENA language servers](references/SERENA.md) for stack detection. The
+existing Claude Code, Cursor, Copilot, or OpenCode scaffold takes the other
+route and LOADs exactly `references/UPGRADE.md` — a missing committed safety
+adapter is upgrade work, not a missing vendor primitive; do not load bootstrap
 or portability unless the runtime platform has no named adapter at all.
 
-- Bare/foreign repository: read
-  [bootstrap discovery](references/BOOTSTRAP_DISCOVERY.md), complete its
-  interview — **the charter round first: the identity layer is blocking, the
-  domain layer and layer 3 are open-with-defaults (§Charter below)** — then read
-  [bootstrap write](references/BOOTSTRAP_WRITE.md).
-  When the round reaches the engineering interview, load
-  [the interview bank](references/ENGINEERING_INTERVIEW.md): it carries layer
-  3's questions, their bibliography sources and the landing contract.
-  The write step's materialization round loads
-  [materialization](references/MATERIALIZATION.md): declared boundaries become
-  recorded outcomes, the feature map is seeded, and the artifact-capture driver
-  is read — the three things a `prose-only` answer still owes.
-  Both the discovery and write routes load
-  [SERENA language servers](references/SERENA.md) for stack detection.
-- Existing agentic-workflow scaffold: read [upgrade](references/UPGRADE.md)
-  only. Its additive-only rule is absolute; do not replay bootstrap.
-  The upgrade route loads [SERENA language servers](references/SERENA.md)
-  for the additive provisioning step.
 - Provisioning Engram on a host with no pi package: read
   [Engram provisioning](references/ENGRAM.md) — detect, ask, register or
   instruct, report. Loaded by the bootstrap write route only (the pi package
@@ -156,7 +152,8 @@ or portability unless the runtime platform has no named adapter at all.
   [the permission layer](references/PERMISSIONS.md) — one consented question for
   the operator-level package, one for the project's policy file, the authoring
   section a project declares its guards in, and the five observations to make on a
-  machine that has the package. Loaded by either route, on demand.
+  machine that has the package. Loaded by either route, on demand; the upgrade
+  route also loads [SERENA](references/SERENA.md) for additive provisioning.
 - No named adapter exists for the detected runtime platform: add
   [portability](references/PORTABILITY.md) only for that fallback. Claude Code,
   Cursor, Copilot, and OpenCode are named supported adapters; a missing adapter
