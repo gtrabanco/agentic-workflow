@@ -34,3 +34,6 @@ Gaps: AC8 open — the producer gate verdict is `fail` on the corpus-delta-check
 with no code change); the receipt must be re-run at the final head. Final
 coherence review (leg 15 per triage) not yet run.
 Blockers: AC8 environment-blocked on shared-box load, not a code failure.
+Note: the PATH bun is 1.4.5 while `.bun-version` pins 1.5.0 (a canary earlier legs
+used) — a validator's `bun test` count may read differently; the runner/gate are
+unaffected.
