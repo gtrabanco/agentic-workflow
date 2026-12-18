@@ -28,7 +28,7 @@ import {
 } from "../dist/config/path-policy.js";
 import { mergeConfigs } from "../dist/config/merge.js";
 import { BASE_CONFIG_SECTIONS, resolveConfigDocuments, validateSectionValue } from "@gtrabanco/agentic-workflow-schema";
-import { SHIPPED_PATH_POLICY as CRATE_SHIPPED } from "../../agentic-workflow/src/path-policy.mjs";
+import { SHIPPED_PATH_POLICY as CRATE_SHIPPED } from "../../agentic-workflow/src/path-policy.ts";
 
 const FLOOR = intersectPathPolicy(SHIPPED_PATH_POLICY, {});
 

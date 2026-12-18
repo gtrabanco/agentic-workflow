@@ -45,7 +45,7 @@ import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
 
-import { pathMatchesAny } from "../path-policy.mjs";
+import { pathMatchesAny } from "../path-policy.ts";
 
 import {
   MACHINE_REGION_ADVISORY,
@@ -280,7 +280,7 @@ function targetOf(marker, row, files) {
 
 /** Expand one glob into repo-relative files, sorted.
  *
- * The matcher is `path-policy.mjs`'s published `pathMatchesAny` (`IR11`: one
+ * The matcher is `path-policy.ts`'s published `pathMatchesAny` (`IR11`: one
  * owner per rule — the crate already carries the glob engine, and its memoised
  * linear matcher is the one that cannot backtrack). A `{a,b}` brace list is
  * expanded here into separate globs, because brace alternation is this module's

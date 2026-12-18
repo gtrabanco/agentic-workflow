@@ -6,7 +6,7 @@
 // evaluates every (path, operation) pair, and prints one fixed block. It writes
 // nothing (the git reads use `--no-optional-locks`, so not even `.git/index`).
 //
-// The runner itself lives in `../src/path-guard.mjs`: the fold's repair receipt
+// The runner itself lives in `../src/path-guard.ts`: the fold's repair receipt
 // re-derives the same verdict (issue #880), so the changed-path reader and the
 // evaluation have one owner and this file only owns the grammar of the command.
 //
@@ -19,7 +19,7 @@
 //                                        missing-config | malformed-config | ignored-removal | ignored-lowering)
 // exit: 0 pass | 1 fail | 2 usage error
 
-import { PathGuardRefusal, renderPathGuardBlock, runPathGuard } from "../src/path-guard.mjs";
+import { PathGuardRefusal, renderPathGuardBlock, runPathGuard } from "../src/path-guard.ts";
 
 const USAGE =
   "usage: path-guard --unit <unit-dir> --phase <P<n>> [--base <ref>] [--help]\n\n" +

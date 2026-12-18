@@ -4,7 +4,7 @@
 // is untrusted by construction: anybody who can comment can write it, and a model
 // reading it cannot tell the workflow's instructions from an attacker's. The guard
 // layer is deterministic code in the collection path, never model discipline — the
-// same philosophy as `path-policy.mjs` (a model can never allow what policy
+// same philosophy as `path-policy.ts` (a model can never allow what policy
 // denies). Issue #470.
 //
 // The module owns four things and nothing else:

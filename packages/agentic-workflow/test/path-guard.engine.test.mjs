@@ -1,4 +1,4 @@
-// Engine suite for packages/agentic-workflow/src/path-policy.mjs.
+// Engine suite for packages/agentic-workflow/src/path-policy.ts.
 //
 // The freeze × class × operation matrix, creation-vs-modification, the
 // justification / approval / unmatched-record / malformed-declaration cases,
@@ -28,7 +28,7 @@ import {
   pathMatchesGlob,
   resolvePathPolicy,
   serializeShippedPolicy,
-} from "../src/path-policy.mjs";
+} from "../src/path-policy.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(here, "..", "bin", "path-guard.mjs");

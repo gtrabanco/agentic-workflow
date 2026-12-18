@@ -127,7 +127,7 @@ test("F3b CI and publish surfaces, and a security floor, are each high", () => {
   const cases = [
     [{ ".github/workflows/root-suite.yml": "name: root-suite\non: push\n" }, "ci"],
     [{ "scripts/release.mjs": "export const x = 1;\n" }, "publish"],
-    [{ "packages/agentic-workflow/src/path-policy.mjs": "export const GUARD = 1;\n" }, "security"],
+    [{ "packages/agentic-workflow/src/path-policy.ts": "export const GUARD = 1;\n" }, "security"],
     [{ "skills/init-workspace/references/AUTH.md": prose(4) }, "auth"],
   ];
   for (const [files, signal] of cases) {

@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/path-policy.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/path-policy.ts obligations=contract,failure-path
 // RED (correction batch on fix #917, follow-up (a) of external-verify 896-comment):
 // the records/plan reader keeps the tolerant pairing #896 shipped — a nested
 // fence-run line closes a record early and an unterminated block runs to EOF,
@@ -8,7 +8,7 @@
 // union every block.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parsePlanDeclaration, parseRecords } from "../src/path-policy.mjs";
+import { parsePlanDeclaration, parseRecords } from "../src/path-policy.ts";
 
 const RECORDS_COLUMNS = "kind | paths | phase | date | authority | justification";
 const recordsBlock = (rows, open = "```text") => [open, "path-protection-records@1", RECORDS_COLUMNS, ...rows, "```"].join("\n");

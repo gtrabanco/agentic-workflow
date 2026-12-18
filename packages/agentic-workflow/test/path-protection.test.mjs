@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/path-policy.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/path-policy.ts obligations=contract,failure-path
 
 /**
  * Feature 60 — repo-root discipline suite for the Tier 1 path-protection gate
@@ -21,8 +21,8 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { PATH_GUARD_REASONS, PATH_GLOB_MAX_LENGTH, parsePathPolicy, pathMatchesGlob } from "../src/path-policy.mjs";
-import { FOLD_DEGRADED_REASONS, foldPhaseFor } from "../src/path-guard.mjs";
+import { PATH_GUARD_REASONS, PATH_GLOB_MAX_LENGTH, parsePathPolicy, pathMatchesGlob } from "../src/path-policy.ts";
+import { FOLD_DEGRADED_REASONS, foldPhaseFor } from "../src/path-guard.ts";
 import { REPAIR_ROUTES } from "../src/repair-receipt/index.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

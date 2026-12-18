@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/path-guard.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/path-guard.ts obligations=contract,failure-path,boundary
 //
 // Suite for the Tier 1 guard's runner (issue #880): the changed-path reader the
 // CLI and the fold's repair receipt share, the fold's phase rule, and the
@@ -25,7 +25,7 @@ import {
   foldPhaseFor,
   renderPathGuardBlock,
   runPathGuard,
-} from "../src/path-guard.mjs";
+} from "../src/path-guard.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(here, "..", "bin", "path-guard.mjs");
@@ -277,9 +277,9 @@ test("an unresolvable base refuses instead of reading as an empty change list", 
 
 test("the CLI carries no second porcelain reader — the module is the one implementation", () => {
   const binSource = readFileSync(CLI, "utf8");
-  assert.doesNotMatch(binSource, /--porcelain/u, "the changed-path reader lives in src/path-guard.mjs, not in the bin");
+  assert.doesNotMatch(binSource, /--porcelain/u, "the changed-path reader lives in src/path-guard.ts, not in the bin");
   assert.doesNotMatch(binSource, /--name-status/u);
-  assert.match(binSource, /from "\.\.\/src\/path-guard\.mjs"/u);
+  assert.match(binSource, /from "\.\.\/src\/path-guard\.ts"/u);
 });
 
 test("the CLI still prints the fixed block and exits 1 on fail", () => {

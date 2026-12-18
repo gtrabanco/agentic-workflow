@@ -56,9 +56,9 @@ export const DEGRADATION_CODES = Object.freeze([
 const DECLARATION_HEADER = ["kind", "path", "justification"];
 const RECORDS_HEADER = ["kind", "paths", "phase", "date", "authority", "justification"];
 
-const CLASS_NAMES = Object.freeze(["tests", "e2e", "test-file", "fixtures", "policy-config"]);
+const CLASS_NAMES: readonly string[] = Object.freeze(["tests", "e2e", "test-file", "fixtures", "policy-config"]);
 
-function defaultClasses() {
+function defaultClasses(): Record<string, { globs: string[]; freeze: boolean }> {
   return {
     tests: { globs: ["tests/**"], freeze: true },
     e2e: { globs: ["e2e/**"], freeze: true },
@@ -108,16 +108,16 @@ export function serializeShippedPolicy() {
 
 /* ------------------------------------------------------------------ helpers */
 
-function isRecord(value) {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function rank(requirement) {
-  return REQUIREMENTS.indexOf(requirement);
+function rank(requirement: string | undefined): number {
+  return REQUIREMENTS.indexOf(requirement ?? "");
 }
 
 /** Convert a glob to an anchored regexp. `**` crosses `/`, `*`/`?` do not. */
-export function globToRegExp(glob) {
+export function globToRegExp(glob: string): RegExp {
   let out = "";
   for (let index = 0; index < glob.length; index += 1) {
     const char = glob[index];
@@ -147,11 +147,11 @@ export function globToRegExp(glob) {
  * `/`; `*` and `?` do not). Memoised so a star-chain glob cannot trigger the
  * catastrophic backtracking the RegExp form suffers (F20).
  */
-export function matchGlob(glob, target) {
+export function matchGlob(glob: string, target: string): boolean {
   const glen = glob.length;
   const plen = target.length;
   const memo = new Int8Array((glen + 1) * (plen + 1)).fill(-1);
-  const at = (gi, pi) => {
+  const at = (gi: number, pi: number): boolean => {
     if (gi === glen) return pi === plen;
     const key = gi * (plen + 1) + pi;
     const cached = memo[key];
@@ -192,19 +192,123 @@ export function matchGlob(glob, target) {
   return at(0, 0);
 }
 
-export function pathMatchesGlob(path, glob) {
+export function pathMatchesGlob(path: string, glob: string): boolean {
   return matchGlob(glob, path);
 }
 
-export function pathMatchesAny(path, globs) {
+export function pathMatchesAny(path: string, globs: readonly string[]): boolean {
   return globs.some((glob) => pathMatchesGlob(path, glob));
 }
 
-function failPolicy(message) {
+/** A failed parse: `code` is `malformed-config` for a policy, `malformed-declaration` for a plan/records set. */
+export interface PathPolicyFailure {
+  ok: false;
+  code: string;
+  message: string;
+}
+
+/** One declared/protected path class: the globs it covers and whether it freezes. */
+export interface PathClassDef {
+  globs: readonly string[];
+  freeze: boolean;
+}
+
+/** The shipped `path-protection-policy@1` document. */
+export interface ShippedPathPolicy {
+  schema: string;
+  classes: Readonly<Record<string, PathClassDef>>;
+  matrix: Readonly<Record<string, Readonly<Record<string, string>>>>;
+}
+
+/** The validated `path-protection-policy@1` document (mutable class/matrix maps). */
+export interface PathPolicy {
+  schema: string;
+  classes: Record<string, { globs: string[]; freeze: boolean }>;
+  matrix: Record<string, Record<string, string>>;
+}
+
+/** The effective policy: the project document over the shipped defaults, plus degradations. */
+export interface ResolvedPathPolicy {
+  schema: string;
+  classes: Record<string, { globs: string[]; freeze: boolean }>;
+  matrix: Record<string, Record<string, string>>;
+  degradations: PathDegradation[];
+}
+
+/** One policy degradation: `missing-config`/`malformed-config`/`ignored-removal`/`ignored-lowering`. */
+export interface PathDegradation {
+  code: string;
+  detail: string;
+}
+
+/** A parsed `path-protection-plan@1` declaration. */
+export interface PathDeclaration {
+  freezeAfter: string | null;
+  rows: PathDeclarationRow[];
+}
+
+export interface PathDeclarationRow {
+  kind: string;
+  path: string;
+  justification: string;
+}
+
+/** A successful plan-declaration parse. */
+export interface PathDeclarationParse {
+  ok: true;
+  declaration: PathDeclaration;
+}
+
+/** One `path-protection-records@1` row (an escape record). */
+export interface PathRecord {
+  kind: string;
+  paths: string[];
+  phase: string;
+  date: string;
+  authority: string;
+  justification: string;
+}
+
+/** A successful records parse. */
+export interface PathRecordsParse {
+  ok: true;
+  records: PathRecord[];
+}
+
+/** One `(path, operation)` pair the git reader reports as changed. */
+export interface PathChange {
+  path: string;
+  operation: string;
+}
+
+/** One offender in an `evaluatePathGuard` result. */
+export interface PathGuardOffender {
+  path: string;
+  operation: string;
+  reason: string;
+}
+
+/** The verdict `evaluatePathGuard` returns. */
+export interface PathGuardResult {
+  verdict: "pass" | "fail";
+  reason: string;
+  offenders: PathGuardOffender[];
+}
+
+/** The input `evaluatePathGuard` accepts. */
+export interface PathGuardEvaluation {
+  changes?: readonly PathChange[];
+  policy?: ResolvedPathPolicy | null;
+  declaration?: PathDeclaration | null;
+  records?: readonly PathRecord[];
+  phase?: string;
+}
+
+function failPolicy(message: string): PathPolicyFailure {
   return { ok: false, code: "malformed-config", message };
 }
 
-function failDeclaration(message) {
+function failDeclaration(message: string): PathPolicyFailure {
   return { ok: false, code: "malformed-declaration", message };
 }
 
@@ -218,10 +322,10 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
  * closed: unknown keys, a wrong schema, a missing class/state/operation, an
  * invalid glob, or an out-of-vocabulary requirement is a refusal.
  */
-export function parsePathPolicy(text) {
+export function parsePathPolicy(text: string): { ok: true; policy: PathPolicy } | PathPolicyFailure {
   if (typeof text !== "string") return failPolicy("policy text must be a string");
   if (text.length > PATH_POLICY_MAX_BYTES) return failPolicy(`policy exceeds the ${PATH_POLICY_MAX_BYTES}-byte bound`);
-  let value;
+  let value: unknown;
   try {
     value = JSON.parse(text);
   } catch (error) {
@@ -230,7 +334,7 @@ export function parsePathPolicy(text) {
   return validatePathPolicy(value);
 }
 
-function validatePathPolicy(value) {
+function validatePathPolicy(value: unknown): { ok: true; policy: PathPolicy } | PathPolicyFailure {
   if (!isRecord(value)) return failPolicy("policy root must be a JSON object");
   for (const key of Object.keys(value)) {
     if (key !== "schema" && key !== "classes" && key !== "matrix") {
@@ -248,7 +352,7 @@ function validatePathPolicy(value) {
   for (const name of classNames) {
     if (!CLASS_NAMES.includes(name)) return failPolicy(`unknown class "${name}"`);
   }
-  const classes = {};
+  const classes: Record<string, { globs: string[]; freeze: boolean }> = {};
   for (const name of CLASS_NAMES) {
     const raw = value.classes[name];
     if (!isRecord(raw)) return failPolicy(`class "${name}" must be an object`);
@@ -270,7 +374,7 @@ function validatePathPolicy(value) {
   for (const state of states) {
     if (!PHASE_STATES.includes(state)) return failPolicy(`unknown matrix state "${state}"`);
   }
-  const matrix = {};
+  const matrix: Record<string, Record<string, string>> = {};
   for (const state of PHASE_STATES) {
     const row = value.matrix[state];
     if (!isRecord(row)) return failPolicy(`matrix "${state}" must be an object`);
@@ -284,7 +388,7 @@ function validatePathPolicy(value) {
     matrix[state] = {};
     for (const op of OPERATIONS) {
       const requirement = row[op];
-      if (!REQUIREMENTS.includes(requirement)) {
+      if (typeof requirement !== "string" || !REQUIREMENTS.includes(requirement)) {
         return failPolicy(`matrix "${state}.${op}" must be one of ${REQUIREMENTS.join(", ")}`);
       }
       matrix[state][op] = requirement;
@@ -299,15 +403,19 @@ function validatePathPolicy(value) {
  * lowered. Every ignored removal/lowering appends one degradation record; the
  * shipped protection always stays in force.
  */
-export function resolvePathPolicy(shipped = SHIPPED_PATH_POLICY, override = null) {
-  const degradations = [];
-  const classes = {};
+export function resolvePathPolicy(
+  shipped: ShippedPathPolicy | ResolvedPathPolicy = SHIPPED_PATH_POLICY,
+  override: PathPolicy | null = null,
+): ResolvedPathPolicy {
+  const degradations: PathDegradation[] = [];
+  const classes: Record<string, { globs: string[]; freeze: boolean }> = {};
 
   const names = [...new Set([...Object.keys(shipped.classes), ...Object.keys(override?.classes ?? {})])];
   for (const name of names) {
     const base = shipped.classes[name];
     const own = override?.classes?.[name];
     if (base === undefined) {
+      if (own === undefined) continue;
       classes[name] = { globs: [...own.globs], freeze: own.freeze };
       continue;
     }
@@ -332,7 +440,7 @@ export function resolvePathPolicy(shipped = SHIPPED_PATH_POLICY, override = null
     classes[name] = { globs, freeze };
   }
 
-  const matrix = {};
+  const matrix: Record<string, Record<string, string>> = {};
   for (const state of PHASE_STATES) {
     matrix[state] = {};
     for (const op of OPERATIONS) {
@@ -375,14 +483,16 @@ export function resolvePathPolicy(shipped = SHIPPED_PATH_POLICY, override = null
  * extending it, and its parser refuses it.
  */
 export class UnreadableRecord extends Error {
-  constructor(code, message) {
+  code: string;
+
+  constructor(code: string, message: string) {
     super(message);
     this.name = "UnreadableRecord";
     this.code = code;
   }
 }
 
-export function extractFencedBlocks(text, marker) {
+export function extractFencedBlocks(text: string, marker: string): string[][] {
   const { blocks, violations } = readFencedBlocks(text);
   const matching = blocks.filter((block) => block.contract === marker);
   // A fence defect on the marker-carrying block (or on a tolerated fence that
@@ -404,7 +514,7 @@ export function extractFencedBlocks(text, marker) {
   return matching.map((block) => block.content.map((entry) => entry.text.trim()).filter((line) => line !== ""));
 }
 
-function splitRow(line) {
+function splitRow(line: string): string[] {
   return line.split("|").map((cell) => cell.trim());
 }
 
@@ -415,8 +525,8 @@ function splitRow(line) {
  * `created` / `not-created` / `ignored` rows, each with a non-empty
  * justification. Anything malformed fails closed with `malformed-declaration`.
  */
-export function parsePlanDeclaration(text) {
-  let blocks;
+export function parsePlanDeclaration(text: string): PathDeclarationParse | PathPolicyFailure {
+  let blocks: string[][];
   try {
     blocks = extractFencedBlocks(text, PLAN_DECLARATION_SCHEMA);
   } catch (error) {
@@ -429,9 +539,9 @@ export function parsePlanDeclaration(text) {
   }
   const body = blocks[0];
 
-  let freezeAfter;
+  let freezeAfter: string | null | undefined;
   let headerSeen = false;
-  const rows = [];
+  const rows: PathDeclarationRow[] = [];
   for (const line of body) {
     if (line.startsWith("freeze-after:")) {
       const value = line.slice("freeze-after:".length).trim();
@@ -470,8 +580,8 @@ export function parsePlanDeclaration(text) {
  * Authority is validated against the kind, so no auto-approval authority can be
  * written.
  */
-export function parseRecords(text) {
-  let blocks;
+export function parseRecords(text: string): PathRecordsParse | PathPolicyFailure {
+  let blocks: string[][];
   try {
     blocks = extractFencedBlocks(text, RECORDS_SCHEMA);
   } catch (error) {
@@ -480,7 +590,7 @@ export function parseRecords(text) {
   }
   if (blocks.length === 0) return { ok: true, records: [] };
 
-  const records = [];
+  const records: PathRecord[] = [];
   for (const body of blocks) {
     let headerSeen = false;
     for (const line of body) {
@@ -509,13 +619,13 @@ export function parseRecords(text) {
 
 /* --------------------------------------------------------------- evaluation */
 
-function phaseOrdinal(phase) {
+function phaseOrdinal(phase: string | null | undefined): number | null {
   const match = PHASE_RE.exec(phase ?? "");
   return match === null ? null : Number.parseInt(match[1], 10);
 }
 
 /** `pre-freeze` up to and including `freeze-after`; `post-freeze` after it. */
-export function freezeStateFor(phase, freezeAfter) {
+export function freezeStateFor(phase: string, freezeAfter: string | null | undefined): string {
   if (freezeAfter === null || freezeAfter === undefined) return "pre-freeze";
   const current = phaseOrdinal(phase);
   const boundary = phaseOrdinal(freezeAfter);
@@ -523,17 +633,17 @@ export function freezeStateFor(phase, freezeAfter) {
   return current <= boundary ? "pre-freeze" : "post-freeze";
 }
 
-function declaredCreated(declaration, path) {
+function declaredCreated(declaration: PathDeclaration, path: string): boolean {
   return declaration.rows.some((row) => row.kind === "created" && pathMatchesGlob(path, row.path));
 }
 
-function recordMatches(record, path) {
+function recordMatches(record: PathRecord, path: string): boolean {
   return record.paths.some((glob) => pathMatchesGlob(path, glob));
 }
 
 const FAIL_PRECEDENCE = ["malformed-declaration", "unmatched-record", "undeclared-test", "approval-required", "protected-modification"];
 
-function pickReason(offenders) {
+function pickReason(offenders: readonly PathGuardOffender[]): string {
   let best = FAIL_PRECEDENCE.length - 1;
   for (const offender of offenders) {
     const at = FAIL_PRECEDENCE.indexOf(offender.reason);
@@ -546,22 +656,28 @@ function pickReason(offenders) {
  * Evaluate every `(path, operation)` pair against the effective policy. Returns
  * `{ verdict, reason, offenders }` with `reason` always from `PATH_GUARD_REASONS`.
  */
-export function evaluatePathGuard({ changes = [], policy = null, declaration = null, records = [], phase = "" }) {
-  const effective = policy ?? resolvePathPolicy(SHIPPED_PATH_POLICY, null);
+export function evaluatePathGuard({
+  changes = [],
+  policy = null,
+  declaration = null,
+  records = [],
+  phase = "",
+}: PathGuardEvaluation = {}): PathGuardResult {
+  const effective: ResolvedPathPolicy = policy ?? resolvePathPolicy(SHIPPED_PATH_POLICY, null);
   if (declaration === null || declaration === undefined) {
     return { verdict: "fail", reason: "malformed-declaration", offenders: [] };
   }
 
   const state = freezeStateFor(phase, declaration.freezeAfter ?? null);
   const phaseRecords = records.filter((record) => record.phase === phase);
-  const offenders = [];
+  const offenders: PathGuardOffender[] = [];
 
   let sawProtected = false;
   let maxRequirement = "none";
 
   for (const change of changes) {
     const { path, operation } = change;
-    const requirements = [];
+    const requirements: string[] = [];
     let freezeEligible = false;
     for (const name of Object.keys(effective.classes)) {
       const cls = effective.classes[name];

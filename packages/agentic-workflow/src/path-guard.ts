@@ -33,8 +33,41 @@ import {
   parsePlanDeclaration,
   parseRecords,
   resolvePathPolicy,
-} from "./path-policy.mjs";
+} from "./path-policy.ts";
+import type {
+  PathChange,
+  PathDeclaration,
+  PathDegradation,
+  PathRecord,
+  ShippedPathPolicy,
+} from "./path-policy.ts";
 import { parseUnitDocPhases } from "./runner/unit-doc-phases.ts";
+
+/** One failure the checkpoint surfaces: `usage` and `git` map to the caller's own refusal surface. */
+export interface PathGuardCheckpoint {
+  verdict: "pass" | "fail" | "n/a";
+  reason: string | null;
+  offenders: { path: string; operation: string; reason: string }[];
+  phase: string | null;
+  freezeAfter: string;
+  checked: number;
+  degradations: PathDegradation[];
+  detail?: string;
+}
+
+/** The input `runPathGuard` accepts. */
+export interface RunPathGuardInput {
+  root: string;
+  unit: string;
+  phase: string;
+  base?: string;
+}
+
+/** The input `collectChanges` accepts. */
+export interface CollectChangesInput {
+  root: string;
+  base?: string;
+}
 
 /**
  * The verdicts a fold discloses instead of freezing on: `malformed-declaration`
@@ -51,7 +84,9 @@ const PHASE_RE = /^P\d+$/;
 
 /** A refusal the caller maps to its own surface: a usage error or a git failure. */
 export class PathGuardRefusal extends Error {
-  constructor(code, message) {
+  code: string;
+
+  constructor(code: string, message: string) {
     super(message);
     this.name = "PathGuardRefusal";
     this.code = code;
@@ -59,7 +94,7 @@ export class PathGuardRefusal extends Error {
 }
 
 /** Run git in `root`; `ok` is false when the process could not run or exited non-zero. */
-function runGit(root, args) {
+function runGit(root: string, args: string[]): { ok: boolean; stdout: string } {
   const result = spawnSync("git", ["--no-optional-locks", "-C", root, ...args], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
@@ -68,15 +103,15 @@ function runGit(root, args) {
 }
 
 /** Map a porcelain v1 `-z` status pair to an operation. Both columns count: an unstaged deletion (` D`) is a delete. */
-function operationFor(index, worktree) {
+function operationFor(index: string, worktree: string): PathChange["operation"] {
   if (index === "?" || worktree === "?") return "create";
   if (index === "A" || index === "C") return "create";
   if (index === "D" || worktree === "D") return "delete";
   return "modify";
 }
 
-function parsePorcelain(raw) {
-  const changes = [];
+function parsePorcelain(raw: string): PathChange[] {
+  const changes: PathChange[] = [];
   const tokens = raw.split("\0");
   for (let index = 0; index < tokens.length; index += 1) {
     const entry = tokens[index];
@@ -92,18 +127,13 @@ function parsePorcelain(raw) {
     }
     if (target === "") continue;
     const operation = operationFor(x, y);
-    if (operation === "rename") {
-      changes.push({ path: target, operation: "create" });
-      changes.push({ path: target, operation: "delete" });
-      continue;
-    }
     changes.push({ path: target, operation });
   }
   return changes;
 }
 
-function parseNameStatus(raw) {
-  const changes = [];
+function parseNameStatus(raw: string): PathChange[] {
+  const changes: PathChange[] = [];
   const tokens = raw.split("\0");
   for (let index = 0; index < tokens.length; index += 1) {
     const status = tokens[index];
@@ -124,9 +154,9 @@ function parseNameStatus(raw) {
   return changes;
 }
 
-function dedupe(changes) {
-  const seen = new Set();
-  const out = [];
+function dedupe(changes: readonly PathChange[]): PathChange[] {
+  const seen = new Set<string>();
+  const out: PathChange[] = [];
   for (const change of changes) {
     const key = `${change.path}\0${change.operation}`;
     if (seen.has(key)) continue;
@@ -137,14 +167,14 @@ function dedupe(changes) {
 }
 
 /** The repository root `root` belongs to, or a `git` refusal. */
-export function resolveRepoRoot(root) {
+export function resolveRepoRoot(root: string): string {
   const top = runGit(root, ["rev-parse", "--show-toplevel"]);
   if (!top.ok || top.stdout.trim() === "") throw new PathGuardRefusal("git", "not inside a git repository");
   return top.stdout.trimEnd();
 }
 
 /** The realpath of a path, or its lexical spelling when it does not resolve. */
-function realpathOrSelf(target) {
+function realpathOrSelf(target: string): string {
   try {
     return realpathSync(target);
   } catch {
@@ -160,7 +190,7 @@ function realpathOrSelf(target) {
  * (realpath) unit, because a lexical comparison lets an in-repo symlink point the
  * reads outside the root (F26).
  */
-export function resolveUnitDir(root, unit) {
+export function resolveUnitDir(root: string, unit: string): string {
   const repoRoot = resolveRepoRoot(root);
   const relative = path.relative(realpathOrSelf(repoRoot), realpathOrSelf(path.resolve(root, unit)));
   if (relative === "" || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
@@ -176,7 +206,7 @@ export function resolveUnitDir(root, unit) {
  * A git failure is a refusal, never an empty change list (F5): an unresolvable
  * `--base` must not read as "nothing changed".
  */
-export function collectChanges({ root, base = "" }) {
+export function collectChanges({ root, base = "" }: CollectChangesInput): PathChange[] {
   const repoRoot = resolveRepoRoot(root);
   const status = runGit(repoRoot, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
   if (!status.ok) throw new PathGuardRefusal("git", "git status failed; cannot determine the changed paths");
@@ -209,38 +239,37 @@ export function collectChanges({ root, base = "" }) {
  * the plan's last phase. That single meaning is what makes two runs over one
  * batch — and the repair receipt's own re-derivation — answer the same verdict.
  */
-export function foldPhaseFor(docText) {
+export function foldPhaseFor(docText: string): string | null {
   const { phases } = parseUnitDocPhases(typeof docText === "string" ? docText : "");
   if (phases.length === 0) return null;
   return `P${Math.max(...phases.map((phase) => phase.number))}`;
 }
 
-/** Does this verdict freeze a fold's batch? Only a fail outside the degraded set does. */
-export function foldFreezes(result) {
+export function foldFreezes(result: { verdict?: string; reason?: string } | null | undefined): boolean {
   if (!result || result.verdict !== "fail") return false;
-  return !FOLD_DEGRADED_REASONS.includes(result.reason);
+  return !(FOLD_DEGRADED_REASONS as readonly string[]).includes(result.reason ?? "");
 }
 
 /** The effective policy: the project doc config over the shipped defaults. */
-function loadPolicy(repoRoot, degradations) {
+function loadPolicy(repoRoot: string, degradations: PathDegradation[]) {
   const policyPath = path.join(repoRoot, PATH_POLICY_PATH);
   if (!existsSync(policyPath)) {
     degradations.push({ code: "missing-config", detail: "shipped defaults in force" });
-    return resolvePathPolicy(SHIPPED_PATH_POLICY, null);
+    return resolvePathPolicy(SHIPPED_PATH_POLICY as ShippedPathPolicy, null);
   }
-  let malformed = null;
+  let malformed: string | null = null;
   try {
     if (statSync(policyPath).size > PATH_POLICY_MAX_BYTES) malformed = "policy exceeds the size bound";
     else {
       const parsed = parsePathPolicy(readFileSync(policyPath, "utf8"));
-      if (parsed.ok) return resolvePathPolicy(SHIPPED_PATH_POLICY, parsed.policy);
+      if (parsed.ok) return resolvePathPolicy(SHIPPED_PATH_POLICY as ShippedPathPolicy, parsed.policy);
       malformed = parsed.message;
     }
   } catch (error) {
     malformed = error instanceof Error ? error.message : String(error);
   }
   degradations.push({ code: "malformed-config", detail: `shipped defaults in force — ${malformed}` });
-  return resolvePathPolicy(SHIPPED_PATH_POLICY, null);
+  return resolvePathPolicy(SHIPPED_PATH_POLICY as ShippedPathPolicy, null);
 }
 
 /**
@@ -251,7 +280,7 @@ function loadPolicy(repoRoot, degradations) {
  * no phase has nothing to check, and answers `n/a` — never a silent pass and
  * never a fabricated phase.
  */
-export function runPathGuard({ root, unit, phase, base = "" }) {
+export function runPathGuard({ root, unit, phase, base = "" }: RunPathGuardInput): PathGuardCheckpoint {
   if (typeof phase !== "string" || !PHASE_RE.test(phase)) {
     throw new PathGuardRefusal("usage", "--phase must be P<n>");
   }
@@ -259,19 +288,22 @@ export function runPathGuard({ root, unit, phase, base = "" }) {
   const unitPath = resolveUnitDir(root, unit);
   const changes = collectChanges({ root: repoRoot, base });
 
-  const degradations = [];
+  const degradations: PathDegradation[] = [];
   const policy = loadPolicy(repoRoot, degradations);
 
   const planFile = path.join(unitPath, "PLAN.md");
   const specFile = path.join(unitPath, "SPEC.md");
-  let declaration = null;
-  if (existsSync(planFile)) declaration = parsePlanDeclaration(readFileSync(planFile, "utf8"));
-  else if (existsSync(specFile)) declaration = parsePlanDeclaration(readFileSync(specFile, "utf8"));
-  if (declaration !== null && declaration.ok) declaration = declaration.declaration;
-  else if (declaration !== null) declaration = null;
+  let declaration: PathDeclaration | null = null;
+  if (existsSync(planFile)) {
+    const parsed = parsePlanDeclaration(readFileSync(planFile, "utf8"));
+    if (parsed.ok) declaration = parsed.declaration;
+  } else if (existsSync(specFile)) {
+    const parsed = parsePlanDeclaration(readFileSync(specFile, "utf8"));
+    if (parsed.ok) declaration = parsed.declaration;
+  }
 
   const decisionsFile = path.join(unitPath, "decisions.md");
-  let records = [];
+  let records: PathRecord[] = [];
   if (existsSync(decisionsFile)) {
     const parsed = parseRecords(readFileSync(decisionsFile, "utf8"));
     if (!parsed.ok) declaration = null;
@@ -292,12 +324,12 @@ export function runPathGuard({ root, unit, phase, base = "" }) {
 }
 
 /** The checkpoint's answer when the unit declares no phase to check at. */
-export function uncheckedPathGuard(reason = "the unit doc declares no phase to check at") {
+export function uncheckedPathGuard(reason = "the unit doc declares no phase to check at"): PathGuardCheckpoint {
   return { verdict: "n/a", reason: null, offenders: [], phase: null, freezeAfter: "n/a", checked: 0, degradations: [], detail: reason };
 }
 
 /** The fixed block: the verdict, the offenders, the phase line and any degradation. */
-export function renderPathGuardBlock(result) {
+export function renderPathGuardBlock(result: PathGuardCheckpoint): string {
   if (result.verdict === "n/a") return "PATH-GUARD n/a — no phase to check";
   const offenders =
     result.offenders.length === 0
