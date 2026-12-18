@@ -105,9 +105,78 @@ import {
 
 export { STAGE_ARTIFACTS, CONTEXT_SOURCES };
 
-function parseArgs(argv) {
+/** One CLI option value: a string, a presence flag, or absent. */
+type OptionValue = string | boolean | undefined;
+
+/** The parsed `action` and its option bag. */
+interface ParsedArgs {
+  action: string | undefined;
+  opts: Record<string, OptionValue>;
+}
+
+/** One artifact row the snapshot binds. */
+interface SnapshotFileInput {
+  kind: string;
+  path: string;
+  content: string;
+  selector?: string;
+}
+
+/** One context source row the snapshot binds. */
+interface SnapshotContextInput {
+  kind: string;
+  identifier: string;
+  presence?: string;
+  content?: string;
+}
+
+/** The build the CLI hands the schema's snapshot builder. */
+interface SnapshotBuildInput {
+  stage: string;
+  unitKind: string;
+  unitId: string;
+  sourceRevision: string;
+  artifactRevisionId: string;
+  files: SnapshotFileInput[];
+  contexts: SnapshotContextInput[];
+  parentSpecSnapshotDigest?: string;
+}
+
+/** The structural freshness report `attributeFreshness` answers. */
+interface FreshnessReport {
+  fresh: boolean;
+  reasonCode?: string;
+  detail: string;
+  changedPaths: readonly string[];
+}
+
+/** The wording-only determination plus the manifest fingerprint it was taken over. */
+interface WordingOnlyInput {
+  determination: Record<string, unknown>;
+  acceptanceFingerprint: string;
+}
+
+/** The attribute function's input bag. */
+interface AttributeInput {
+  recorded?: Record<string, unknown>;
+  snapshot?: Record<string, unknown>;
+  observedDigest?: string;
+  policyVersion?: string;
+  changedArtifacts?: string[];
+  changedContexts?: string[];
+  sourceCommitDate?: string | null;
+  wordingOnly?: WordingOnlyInput | null;
+}
+
+/** The git invocation this sensor reads through. */
+type GitRun = (...args: string[]) => string;
+
+/** Whether a value is a 40- or 64-hex git revision. */
+const isRevision = (value: unknown): boolean => GIT_REVISION.test(String(value ?? ""));
+
+function parseArgs(argv: string[]): ParsedArgs {
   const action = argv[0];
-  const opts = {};
+  const opts: Record<string, OptionValue> = {};
   const valueFlags = new Set(["--stage", "--unit", "--dir", "--unit-kind", "--artifact-revision",
     "--source-revision", "--parent", "--receipt", "--json", "--policy", "--root"]);
   for (let i = 1; i < argv.length; i += 1) {
@@ -129,19 +198,18 @@ function parseArgs(argv) {
  * in the consumer's stream beside the envelope. Only the `claims` op uses it; every
  * path that reports a refusal keeps git's own words.
  */
-const gitAt = (root, { quiet = false } = {}) => (...args) => {
+const gitAt = (root: string, { quiet = false }: { quiet?: boolean } = {}): GitRun => (...args: string[]) => {
   try {
     return execFileSync("git", args, {
-      cwd: root, encoding: "utf8", ...(quiet ? { stdio: ["ignore", "pipe", "ignore"] } : {}),
+      cwd: root, encoding: "utf8", ...(quiet ? { stdio: ["ignore", "pipe", "ignore"] as import("node:child_process").StdioOptions } : {}),
     }).trim();
   } catch { return ""; }
 };
-const git = (...args) => gitAt(activeRoot)(...args);
-const quietGit = (...args) => gitAt(activeRoot, { quiet: true })(...args);
+const git: GitRun = (...args) => gitAt(activeRoot)(...args);
+const quietGit: GitRun = (...args) => gitAt(activeRoot, { quiet: true })(...args);
 const GIT_REVISION = /^[a-f0-9]{40}$|^[a-f0-9]{64}$/;
-const isRevision = (value) => GIT_REVISION.test(String(value ?? ""));
-const normalize = (p) => path.relative(activeRoot, path.resolve(activeRoot, p)).split(path.sep).join("/");
-const contained = (rel) => {
+const normalize = (p: string): string => path.relative(activeRoot, path.resolve(activeRoot, p)).split(path.sep).join("/");
+const contained = (rel: string): string => {
   // Agent-supplied ids/paths (unit, dir, json) must never reach outside the
   // repository: normalize preserves `../` escapes, so refuse them explicitly.
   if (rel.startsWith("../") || rel === ".." || path.isAbsolute(rel)) {
@@ -149,7 +217,7 @@ const contained = (rel) => {
   }
   return rel;
 };
-const readRepo = (rel) => {
+const readRepo = (rel: string): string | null => {
   const abs = path.join(activeRoot, rel);
   // lstat, not stat: a symlinked artifact must read as absent, never followed —
   // out-of-repo bytes must not enter the snapshot digest invisibly.
@@ -168,10 +236,11 @@ const readRepo = (rel) => {
   return fs.readFileSync(abs, "utf8");
 };
 
-function unitDir(opts) {
-  if (opts.dir) return contained(normalize(opts.dir));
-  if (opts.unit.startsWith("fix-")) return contained(normalize(path.join("docs/fix", opts.unit.slice(4))));
-  return contained(normalize(path.join("docs/features", opts.unit)));
+function unitDir(opts: Record<string, OptionValue>): string {
+  if (opts.dir) return contained(normalize(String(opts.dir)));
+  const unit = String(opts.unit);
+  if (unit.startsWith("fix-")) return contained(normalize(path.join("docs/fix", unit.slice(4))));
+  return contained(normalize(path.join("docs/features", unit)));
 }
 
 /**
@@ -189,7 +258,7 @@ function unitDir(opts) {
  * them, so the revision it was read at is the working revision. Once the unit is
  * committed the derivation is exact.
  */
-export function contentRevision(gitRun, boundPaths) {
+export function contentRevision(gitRun: GitRun, boundPaths: string[]): string | null {
   const touched = gitRun("log", "-1", "--format=%H", "--", ...boundPaths);
   if (isRevision(touched)) return touched;
   const head = gitRun("rev-parse", "HEAD");
@@ -208,21 +277,22 @@ export function contentRevision(gitRun, boundPaths) {
  * yields no evidence, which `attributeFreshness` reports as an unattributed drift
  * rather than inventing a cause.
  */
-export function changedBoundPaths(gitRun, sourceRevision, boundPaths) {
+export function changedBoundPaths(gitRun: GitRun, sourceRevision: string | null, boundPaths: string[]): string[] {
   if (!isRevision(sourceRevision)) return [];
-  const lines = (out) => (out === "" ? [] : out.split("\n").filter(Boolean));
-  const tracked = lines(gitRun("diff", "--name-only", sourceRevision, "--", ...boundPaths));
+  const lines = (out: string): string[] => (out === "" ? [] : out.split("\n").filter(Boolean));
+  const tracked = lines(gitRun("diff", "--name-only", sourceRevision ?? "", "--", ...boundPaths));
   const untracked = lines(gitRun("ls-files", "--others", "--exclude-standard", "--", ...boundPaths));
   return [...new Set([...tracked, ...untracked].map(normalize))].sort();
 }
 
-async function buildSnapshot(opts) {
-  const { stage, unit } = opts;
-  if (!PRE_EXECUTION_STAGES.includes(stage)) throw new Error(`--stage must be ${PRE_EXECUTION_STAGES.join("|")}`);
+async function buildSnapshot(opts: Record<string, OptionValue>) {
+  const stage = String(opts.stage ?? "");
+  const unit = String(opts.unit ?? "");
+  if (!(PRE_EXECUTION_STAGES as readonly string[]).includes(stage)) throw new Error(`--stage must be ${PRE_EXECUTION_STAGES.join("|")}`);
   const dir = unitDir(opts);
-  const unitKind = opts["unit-kind"] ?? (dir.startsWith("docs/fix/") ? "fix" : "feature");
-  const files = [];
-  const refused = [];
+  const unitKind = typeof opts["unit-kind"] === "string" ? opts["unit-kind"] : (dir.startsWith("docs/fix/") ? "fix" : "feature");
+  const files: SnapshotFileInput[] = [];
+  const refused: string[] = [];
   for (const row of STAGE_ARTIFACTS[stage]) {
     const rel = normalize(path.join(dir, row.file));
     const content = readRepo(rel);
@@ -230,7 +300,7 @@ async function buildSnapshot(opts) {
       if (row.required) refused.push(rel);
       continue;
     }
-    const entry = { kind: row.kind, path: rel, content };
+    const entry: SnapshotFileInput = { kind: row.kind, path: rel, content };
     if (row.selector) entry.selector = row.selector;
     files.push(entry);
   }
@@ -241,13 +311,13 @@ async function buildSnapshot(opts) {
     // but the caller must say so out loud rather than let it look like a full set.
     process.stderr.write(`note: ${unit} has no planning ledgers — legacy adoption state (pre-feature-28)\n`);
   }
-  const contexts = CONTEXT_SOURCES.map((source) => {
+  const contexts: SnapshotContextInput[] = CONTEXT_SOURCES.map((source) => {
     const content = readRepo(source.file);
     // `presence` carries the absent fact; the identifier stays an opaque id, and
     // the schema's pattern refuses spaces in it.
     return content === null
-      ? { kind: source.kind, identifier: source.identifier ?? source.file, presence: "absent" }
-      : { kind: source.kind, identifier: source.identifier ?? source.file, content };
+      ? { kind: source.kind, identifier: (source as { identifier?: string }).identifier ?? source.file, presence: "absent" }
+      : { kind: source.kind, identifier: (source as { identifier?: string }).identifier ?? source.file, content };
   });
   const head = git("rev-parse", "HEAD");
   const artifactPaths = files.map((row) => row.path);
@@ -268,18 +338,18 @@ async function buildSnapshot(opts) {
   if (needsDefault && identity === null) {
     throw new Error(`no git revision covers the bound paths of ${dir} (live HEAD: ${head || "none"}): commit the artifacts, or pass --source-revision/--artifact-revision`);
   }
-  const input = {
+  const input: SnapshotBuildInput = {
     stage,
     unitKind,
     unitId: unit,
-    sourceRevision: opts["source-revision"] || identity,
-    artifactRevisionId: opts["artifact-revision"] || identity,
+    sourceRevision: String(opts["source-revision"] || identity),
+    artifactRevisionId: String(opts["artifact-revision"] || identity),
     files,
     contexts,
   };
-  if (opts.parent) input.parentSpecSnapshotDigest = opts.parent;
-  const built = buildPreExecutionArtifactSnapshot(input);
-  if (!built.ok) {
+  if (opts.parent) input.parentSpecSnapshotDigest = String(opts.parent);
+  const built = buildPreExecutionArtifactSnapshot(input as unknown as Parameters<typeof buildPreExecutionArtifactSnapshot>[0]);
+  if (!built.ok || built.snapshot === undefined) {
     const codes = built.diagnostics.map((d) => `${d.code}@${d.path ?? ""}`).join(", ");
     throw new Error(`snapshot refused: ${codes}`);
   }
@@ -292,12 +362,12 @@ async function buildSnapshot(opts) {
   };
 }
 
-function receipts(dir) {
+function receipts(dir: string) {
   return parseReceipts(readRepo(normalize(path.join(dir, "progress.md"))));
 }
 
 /** A recorded line that must be a digest, or `null` when the receipt binds nothing. */
-const recordedDigest = (value) => {
+const recordedDigest = (value: unknown): string | null => {
   const text = recordedValue(value);
   return text !== null && DIGEST64.test(text) ? text : null;
 };
@@ -321,16 +391,16 @@ const recordedDigest = (value) => {
  * "something moved and I could not tell you what".
  */
 export function attributeFreshness({
-  recorded = {}, snapshot, observedDigest, policyVersion,
+  recorded = {}, snapshot = {}, observedDigest, policyVersion,
   changedArtifacts = [], changedContexts = [], sourceCommitDate, wordingOnly = null,
-} = {}) {
+}: AttributeInput = {}): FreshnessReport {
   const bound = recordedDigest(recorded.snapshot);
   const paths = [...new Set([...changedContexts, ...changedArtifacts])].sort();
-  const report = (reasonCode, detail, named = []) => {
+  const report = (reasonCode: string, detail: string, named: string[] = []): FreshnessReport => {
     // The published vocabulary is the only one this sensor may speak: a code that
     // drifted from the package would read as a real freshness answer to every
     // consumer (`execute-phase`, `workflow-status`, `audit-pr`) that keys on it.
-    if (!PRE_EXECUTION_FRESHNESS_CODES.includes(reasonCode)) {
+    if (!(PRE_EXECUTION_FRESHNESS_CODES as readonly string[]).includes(reasonCode)) {
       throw new Error(`attribution invented a code outside the published vocabulary: ${reasonCode}`);
     }
     return Object.freeze({
@@ -398,9 +468,9 @@ export function attributeFreshness({
   // can name no manifest movement among its changed artifacts, and a plan-stage
   // snapshot binds exactly the path `verify` hashed. Fails closed on the row
   // shape rather than skipping the exclusion.
-  const acceptancePaths = (snapshot.artifacts ?? [])
-    .filter((row) => row !== null && typeof row === "object"
-      && row.kind === "acceptance" && typeof row.path === "string" && row.path !== "")
+  const acceptancePaths = ((snapshot.artifacts ?? []) as unknown[])
+    .filter((row): row is { kind: string; path: string } => row !== null && typeof row === "object"
+      && (row as { kind?: unknown }).kind === "acceptance" && typeof (row as { path?: unknown }).path === "string" && (row as { path: string }).path !== "")
     .map((row) => row.path);
   if (
     changedArtifacts.length > 0 &&
@@ -455,9 +525,9 @@ export function attributeFreshness({
     "attributed by elimination: every identity line the receipt records still matches, so a bound row's bytes moved without a git-visible change to name (an unrecorded revision, an untracked path, or rewritten history)");
 }
 
-async function main(argv = process.argv.slice(2)) {
+async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
   const { action, opts } = parseArgs(argv);
-  if (opts.root) activeRoot = path.resolve(opts.root);
+  if (opts.root) activeRoot = path.resolve(String(opts.root));
   if (action === "claims") {
     if (!opts.unit && !opts.dir) {
       process.stderr.write("pre-execution-snapshot: `claims` needs --unit <id> (or --dir <artifact-dir>) — it projects one unit's claim ledger\n");
@@ -476,7 +546,7 @@ async function main(argv = process.argv.slice(2)) {
     // `changedBoundPaths`, so a static import back would close a cycle at load.
     const {
       projectClaimStaleness, renderClaimStalenessEnvelope, writeStalenessColumn, hasStale,
-    } = await import("./claim-staleness.mjs");
+    } = await import("./claim-staleness.ts");
     const unitDocText = readRepo(normalize(path.join(dir, "SPEC.md"))) ?? "";
     const { rows, unresolvablePhases } = projectClaimStaleness({ sourcesText, unitDocText, gitRun: quietGit, unitDir: dir });
     if (opts.emit) {
@@ -489,7 +559,7 @@ async function main(argv = process.argv.slice(2)) {
       if (opts.check) process.exitCode = hasStale(rows) ? 1 : 0;
       return;
     }
-    process.stdout.write(renderClaimStalenessEnvelope({ unit: opts.unit ?? dir, rows, unresolvablePhases }));
+    process.stdout.write(renderClaimStalenessEnvelope({ unit: typeof opts.unit === "string" ? opts.unit : dir, rows, unresolvablePhases }));
     if (opts.check) process.exitCode = hasStale(rows) ? 1 : 0;
     return;
   }
@@ -506,20 +576,20 @@ async function main(argv = process.argv.slice(2)) {
     return;
   }
   if (!action || !["build", "verify"].includes(action) || !opts.stage || !opts.unit) {
-    throw new Error("usage: pre-execution-snapshot.mjs build|verify --stage <spec|plan> --unit <id> [--dir <path>] [--receipt <id|digest>] [--root <repo>]; claims --unit <id> [--emit] [--check] [--root <repo>]");
+    throw new Error("usage: pre-execution-snapshot.ts build|verify --stage <spec|plan> --unit <id> [--dir <path>] [--receipt <id|digest>] [--root <repo>]; claims --unit <id> [--emit] [--check] [--root <repo>]");
   }
   const { snapshot, digest, artifactPaths, contextPaths } = await buildSnapshot(opts);
   const dir = unitDir(opts);
 
   if (action === "build") {
-    if (opts.json) fs.writeFileSync(path.resolve(activeRoot, contained(normalize(opts.json))), `${JSON.stringify({ snapshot, digest }, null, 2)}\n`);
+    if (opts.json) fs.writeFileSync(path.resolve(activeRoot, contained(normalize(String(opts.json)))), `${JSON.stringify({ snapshot, digest }, null, 2)}\n`);
     process.stdout.write(`${digest}\n`);
     if (!opts.json) process.stdout.write(`${JSON.stringify(snapshot, null, 2)}\n`);
     return;
   }
 
   const rows = receipts(dir).filter((r) => r.stage === opts.stage);
-  const wanted = opts.receipt;
+  const wanted = typeof opts.receipt === "string" ? opts.receipt : undefined;
   const receipt = wanted
     ? rows.find((r) => r.id === wanted || r.snapshot === wanted)
     : rows[rows.length - 1];
@@ -549,7 +619,7 @@ async function main(argv = process.argv.slice(2)) {
   // receipt recording no revision) answers an empty date, which the attribute
   // function treats as fail-open: no flag, no invented reason code.
   const sourceCommitDate = isRevision(receipt.sourceRevision)
-    ? (git("show", "-s", "--format=%cI", receipt.sourceRevision) || null)
+    ? (git("show", "-s", "--format=%cI", receipt.sourceRevision ?? "") || null)
     : null;
   // Feature 31 — the wording-only route is unavailable without a frozen
   // acceptance manifest (fail closed), and the determination is read from the
@@ -564,14 +634,14 @@ async function main(argv = process.argv.slice(2)) {
     ? { determination, acceptanceFingerprint: manifestFingerprint }
     : null;
   const structural = attributeFreshness({
-    recorded: receipt,
-    snapshot,
+    recorded: receipt as unknown as Record<string, unknown>,
+    snapshot: snapshot as unknown as Record<string, unknown>,
     observedDigest: digest,
-    policyVersion: opts.policy ?? PRE_EXECUTION_POLICY_VERSION,
+    policyVersion: typeof opts.policy === "string" ? opts.policy : PRE_EXECUTION_POLICY_VERSION,
     changedArtifacts: moved.filter((p) => artifactPaths.includes(p)),
     changedContexts: moved.filter((p) => contextPaths.includes(p)),
     sourceCommitDate,
-    wordingOnly,
+    wordingOnly: wordingOnly as unknown as WordingOnlyInput | null,
   });
   const report = {
     // Fails closed on an inconsistent receipt: a bound digest that matches while its
@@ -599,9 +669,9 @@ async function main(argv = process.argv.slice(2)) {
  * @param {string[]} argv
  * @returns {Promise<void>}
  */
-export function run(argv) {
+export function run(argv: string[]): Promise<void> {
   return main(argv).catch((error) => {
-    process.stderr.write(`pre-execution-snapshot: ${error.message}\n`);
+    process.stderr.write(`pre-execution-snapshot: ${(error as Error).message}\n`);
     process.exitCode = 1;
   });
 }

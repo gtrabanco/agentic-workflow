@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * substrate.mjs — the substrate census and its coverage gate (issue #644).
+ * substrate.ts — the substrate census and its coverage gate (issue #644).
  *
  * The no-assumption rule (`ask-dont-infer@1`, owner
  * `skills/unit-lane/references/DESIGN.md`) tells a lane to halt when a fact has
@@ -43,6 +43,50 @@ import { SUBSTRATE_CLASSES } from "@gtrabanco/agentic-workflow-schema";
 import { isPlaceholder, readSlots } from "../../charter/interview.mjs";
 import { sectionText } from "../unit-doc-phases.ts";
 
+/** One class's census row. */
+export interface ClassRow {
+  name: string;
+  state: string;
+  evidence: string;
+}
+
+/** The counts `census` derives from its own rows. */
+export interface CensusSummary {
+  classes: number;
+  present: number;
+  declined: number;
+  absent: number;
+}
+
+/** A readable census. */
+export interface CensusResult {
+  ok: true;
+  block: string;
+  workspace: string;
+  classes: ClassRow[];
+  summary: CensusSummary;
+  verdict: "complete" | "gap";
+}
+
+/** The refusal a malformed or unknown decline record produces. */
+export interface CensusRefusal {
+  ok: false;
+  workspace?: string;
+  reason: string;
+  where: string;
+}
+
+/** One recorded decline: its id and the line it sits on. */
+export interface DeclinedRow {
+  id: string;
+  line: number;
+}
+
+/** The guide's `substrate-declines@1` block, read or refused. */
+export type DeclinesResult =
+  | { ok: true; declines: Map<string, DeclinedRow> }
+  | { ok: false; reason: string; where: string };
+
 /** Contract identifier for the printed block. */
 export const BLOCK_ID = "substrate-coverage@1";
 /** The closed state vocabulary a class row may carry, in reporting order. */
@@ -75,9 +119,9 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  * placeholder. Reuses the charter's one placeholder rule so a new slot and a new
  * document cannot disagree about what "filled" means.
  */
-export function hasAnswer(text) {
+export function hasAnswer(text: string | null | undefined): boolean {
   if (text === null || text === undefined) return false;
-  let fence = null;
+  let fence: { char: string; length: number } | null = null;
   for (const raw of text.split("\n")) {
     const trimmed = raw.trim();
     if (fence !== null) {
@@ -99,7 +143,7 @@ export function hasAnswer(text) {
 }
 
 /** Data rows of a markdown table (the header and its separator are not data). */
-function tableRows(section) {
+function tableRows(section: string | null | undefined): string[] {
   const rows = (section ?? "")
     .split("\n")
     .map((line) => line.trim())
@@ -116,8 +160,8 @@ function tableRows(section) {
  * @returns {{ ok: true, declines: Map<string, { id: string, line: number }> }
  *          | { ok: false, reason: string, where: string }}
  */
-export function readDeclines(guideText) {
-  const declines = new Map();
+export function readDeclines(guideText: string | null): DeclinesResult {
+  const declines = new Map<string, DeclinedRow>();
   const lines = guideText === null ? [] : guideText.split("\n");
   let index = -1;
   while (index + 1 < lines.length) {
@@ -142,7 +186,7 @@ export function readDeclines(guideText) {
       if (cells.length !== DECLINE_COLUMNS.length) return { ok: false, reason: "malformed-declines", where };
       const [name, date, owner] = cells;
       if (!ISO_DATE.test(date) || owner === "") return { ok: false, reason: "malformed-declines", where };
-      if (!CLASSES.includes(name)) return { ok: false, reason: "unknown-class", where };
+      if (!(CLASSES as readonly string[]).includes(name)) return { ok: false, reason: "unknown-class", where };
       if (declines.has(name)) return { ok: false, reason: "duplicate-class", where };
       ordinal += 1;
       declines.set(name, { id: `D${ordinal}`, line: rowIndex });
@@ -159,7 +203,7 @@ export function readDeclines(guideText) {
  * @param {string} workspaceDir
  * @param {{ guide?: string }} [options]
  */
-export function census(workspaceDir, options = {}) {
+export function census(workspaceDir: string, options: { guide?: string } = {}): CensusResult | CensusRefusal {
   const workspace = path.resolve(workspaceDir);
   const guideName = options.guide ?? DEFAULT_GUIDE;
   const guidePath = path.join(workspace, guideName);
@@ -167,33 +211,33 @@ export function census(workspaceDir, options = {}) {
   const declines = readDeclines(guideText);
   if (!declines.ok) return { ok: false, workspace, reason: declines.reason, where: declines.where };
 
-  const slots = guideText === null ? [] : readSlots(guideText);
-  const slotState = (slot) => slots.find((entry) => entry.key === slot)?.state ?? "placeholder";
+  const slots: { key: string; value: string; state: string }[] = guideText === null ? [] : readSlots(guideText);
+  const slotState = (slot: string): string => slots.find((entry) => entry.key === slot)?.state ?? "placeholder";
   const architecturePath = path.join(workspace, ARCHITECTURE_DOC);
   const architectureText = fs.existsSync(architecturePath) ? fs.readFileSync(architecturePath, "utf8") : null;
 
   /** Every class's natural reading, before a recorded decline overrides it. */
-  const readings = {
+  const readings: Record<string, string> = {
     architecture: hasAnswer(architectureText) ? "present" : "absent",
     "decision-records": slotState(SLOTS["decision-records"]) === "filled" ? "present" : "absent",
     "api-posture": slotState(SLOTS["api-posture"]) === "filled" ? "present" : "absent",
     "documentation-map": tableRows(sectionText(guideText ?? "", MAP_HEADING)).length > 0 ? "present" : "absent",
   };
-  const evidence = {
+  const evidence: Record<string, string> = {
     architecture: ARCHITECTURE_DOC,
     "decision-records": `${guideName} § ${CHARTER_HEADING} · ${SLOTS["decision-records"]}`,
     "api-posture": `${guideName} § ${CHARTER_HEADING} · ${SLOTS["api-posture"]}`,
     "documentation-map": `${guideName} § ${MAP_HEADING}`,
   };
 
-  const classes = CLASSES.map((name) => {
+  const classes: ClassRow[] = CLASSES.map((name: string) => {
     const declined = declines.declines.get(name);
     if (declined !== undefined) {
       return { name, state: "declined", evidence: `${guideName} § ${DECLINES_BLOCK} · ${declined.id}` };
     }
     return { name, state: readings[name], evidence: evidence[name] };
   });
-  const summary = {
+  const summary: CensusSummary = {
     classes: classes.length,
     present: classes.filter((entry) => entry.state === "present").length,
     declined: classes.filter((entry) => entry.state === "declined").length,
@@ -210,7 +254,7 @@ export function census(workspaceDir, options = {}) {
 }
 
 /** Render the fixed `substrate-coverage@1` block. */
-export function render(result) {
+export function render(result: CensusResult): string {
   return [
     result.block,
     `Workspace: ${result.workspace}`,
@@ -222,7 +266,7 @@ export function render(result) {
 }
 
 /** Render the refusal block; the reason and where are the whole answer. */
-export function renderRefusal(result) {
+export function renderRefusal(result: CensusRefusal & { workspace: string }): string {
   return [
     `SUBSTRATE REFUSAL — ${BLOCK_ID}`,
     `Workspace: ${result.workspace}`,
@@ -241,7 +285,7 @@ const USAGE = "usage: agentic-workflow substrate check --workspace <dir> [--guid
  * @param {string} fromDir
  * @returns {string | null}
  */
-export function discoverWorkspace(fromDir) {
+export function discoverWorkspace(fromDir: string): string | null {
   let current = path.resolve(fromDir);
   for (;;) {
     if (fs.existsSync(path.join(current, DEFAULT_GUIDE)) || fs.existsSync(path.join(current, ".git"))) return current;
@@ -252,22 +296,22 @@ export function discoverWorkspace(fromDir) {
 }
 
 /** The state one class carries in a census result, or `null` for an unknown class. */
-export function stateOf(result, name) {
+export function stateOf(result: CensusResult, name: string): string | null {
   return result.classes.find((entry) => entry.name === name)?.state ?? null;
 }
 
-function usageError(message) {
+function usageError(message: string): number {
   process.stderr.write(`substrate: ${message}\n${USAGE}`);
   return 2;
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const args = argv.slice(2);
   if (args.length === 0) return usageError("missing subcommand: check");
   if (args[0] !== "check") return usageError(`unknown subcommand: ${args[0]}`);
   const json = args.includes("--json");
   let guide = DEFAULT_GUIDE;
-  let workspace = null;
+  let workspace: string | null = null;
   for (let index = 1; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--json") continue;
@@ -282,7 +326,7 @@ function main(argv) {
     return usageError(`unknown option: ${arg}`);
   }
   if (workspace === null) return usageError("missing --workspace <dir>");
-  let stat = null;
+  let stat: fs.Stats | null = null;
   try {
     stat = fs.statSync(workspace);
   } catch {
@@ -292,7 +336,7 @@ function main(argv) {
 
   const result = census(workspace, { guide });
   if (!result.ok) {
-    process.stdout.write(json ? `${JSON.stringify(result, null, 2)}\n` : renderRefusal(result));
+    process.stdout.write(json ? `${JSON.stringify(result, null, 2)}\n` : renderRefusal(result as CensusRefusal & { workspace: string }));
     return 2;
   }
   process.stdout.write(json ? `${JSON.stringify(result, null, 2)}\n` : render(result));
@@ -306,6 +350,6 @@ function main(argv) {
  * @param {string[]} argv
  * @returns {number}
  */
-export function run(argv) {
+export function run(argv: string[]): number {
   return main([process.argv[0], process.argv[1], ...argv]);
 }

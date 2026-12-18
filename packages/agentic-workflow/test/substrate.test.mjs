@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/substrate.mjs,skills/orchestration-envelope/references/TURN_CONTRACT.md,docs/workflow/LANE_FLOW.md obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/substrate.ts,skills/orchestration-envelope/references/TURN_CONTRACT.md,docs/workflow/LANE_FLOW.md obligations=contract,failure-path
 
 /**
  * substrate.test.mjs — the substrate census, its coverage gate, and the single
@@ -259,7 +259,7 @@ test("route vocabulary — the schema, the crate and the published block are one
 test("route vocabulary — the dispatcher verifies a substrate route against the census, never trusting the cell", () => {
   const source = fs.readFileSync(path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "sensors", "needs-input.mjs"), "utf8");
 
-  assert.match(source, /from "\.\/substrate\.mjs"/, "the census is imported, not re-derived");
+  assert.match(source, /from "\.\/substrate\.ts"/, "the census is imported, not re-derived");
   assert.match(source, /substrate-present/, "the refusal for an owned surface exists");
   assert.match(source, /missing-workspace/, "a substrate claim with no workspace fails closed");
 });

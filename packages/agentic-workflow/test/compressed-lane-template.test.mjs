@@ -30,7 +30,7 @@ const EXPORT_TEMPLATE = path.join(repoRoot, "template", "docs", "features", "_TE
 const read = (file) => fs.readFileSync(file, "utf8");
 
 const schema = await import("@gtrabanco/agentic-workflow-schema");
-const engine = await import("../src/runner/sensors/scaffold-contract.mjs");
+const engine = await import("../src/runner/sensors/scaffold-contract.ts");
 
 /** The fenced `compressed-lane@1` grammar block of a template, or null. */
 function grammarBlock(text) {

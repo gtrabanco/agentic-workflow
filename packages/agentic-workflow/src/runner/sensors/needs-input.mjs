@@ -23,7 +23,7 @@
  * The third route (issue #644 S3) is the only one this script *verifies*: a
  * question routed `init-workspace:<class>` claims that no document in the
  * workspace owns its fact, and the claim is read against the substrate census
- * (`./substrate.mjs`) instead of trusted — an owned surface refuses the claim
+ * (`./substrate.ts`) instead of trusted — an owned surface refuses the claim
  * (`substrate-present`), so the scaffold route cannot become a way around an
  * owner that exists. `--workspace` re-points the census; without it the
  * workspace is the nearest ancestor carrying a guide or a git directory.
@@ -50,7 +50,7 @@ import process from "node:process";
 
 import { DECISION_SCOPES, NEEDS_INPUT_ROUTES, SUBSTRATE_CLASSES } from "@gtrabanco/agentic-workflow-schema";
 
-import { census, discoverWorkspace, stateOf } from "./substrate.mjs";
+import { census, discoverWorkspace, stateOf } from "./substrate.ts";
 
 /** Contract identifier for the printed block. */
 export const BLOCK_ID = "open-questions@1";

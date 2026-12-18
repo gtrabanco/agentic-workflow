@@ -1,5 +1,5 @@
 /**
- * claim-staleness.mjs — issue #634: project the pre-execution snapshot's
+ * claim-staleness.ts — issue #634: project the pre-execution snapshot's
  * `changedPaths` attribution onto a unit folder's claim ledger.
  *
  * A `sources.md` CLAIM/INV row states what a claim rests on and cites the bytes
@@ -28,7 +28,61 @@
 
 import path from "node:path";
 import { parseLog } from "../unit-doc-phases.ts";
-import { changedBoundPaths } from "./pre-execution-snapshot.mjs";
+import { changedBoundPaths } from "./pre-execution-snapshot.ts";
+
+/** The state vocabulary a row answers with. */
+export type ClaimStalenessState =
+  | "fresh"
+  | "stale"
+  | "no-citation"
+  | "unverified-no-phase"
+  | "unverified-unresolvable-revision";
+
+/** One answer `renderStalenessMark` turns into the row's mark. */
+export interface StalenessAnswer {
+  state: string;
+  phase?: number;
+  revision?: string;
+}
+
+/** One claim row read out of a ledger table. */
+export interface ClaimRow {
+  id: string;
+  source: string;
+}
+
+/** One phase the unit doc records, with the commit tokens its line carries. */
+export interface PhaseRevisions {
+  phase: number;
+  revisions: string[];
+}
+
+/** One row's projection. */
+export interface ProjectedClaimRow {
+  id: string;
+  state: string;
+  mark: string;
+  phase?: number;
+  revision?: string;
+  movedPaths: string[];
+}
+
+/** The claim ledger's projection onto the recorded phases. */
+export interface ClaimStalenessProjection {
+  rows: ProjectedClaimRow[];
+  unresolvablePhases: number[];
+}
+
+/** The git invocation the projection reads through. */
+export type GitRun = (...args: string[]) => string;
+
+/** The claim table header, with the two cells of interest located. */
+interface ClaimHeader {
+  id: number;
+  source: number;
+  width: number;
+  hasColumn: boolean;
+}
 
 /** The closed set of answers one row can carry. */
 export const CLAIM_STALENESS_STATES = Object.freeze([
@@ -62,7 +116,7 @@ const REVISION_LENGTH = 12;
  * @param {{ state: string, phase?: number, revision?: string }} answer
  * @returns {string}
  */
-export function renderStalenessMark({ state, phase, revision } = {}) {
+export function renderStalenessMark({ state, phase, revision }: StalenessAnswer = { state: "" }): string {
   if (!CLAIM_STALENESS_STATES.includes(state)) {
     throw new Error(`claim staleness: the state "${state}" is outside the published vocabulary (${CLAIM_STALENESS_STATES.join("|")})`);
   }
@@ -93,8 +147,8 @@ export function renderStalenessMark({ state, phase, revision } = {}) {
  * @param {string} sourceCell
  * @returns {string[]}
  */
-export function citedPaths(sourceCell) {
-  const found = new Set();
+export function citedPaths(sourceCell: string): string[] {
+  const found = new Set<string>();
   for (const match of String(sourceCell ?? "").matchAll(/`([^`]+)`/gu)) {
     let token = match[1].trim();
     token = token.replace(TRAILING_ANCHOR, "");
@@ -118,7 +172,7 @@ export function citedPaths(sourceCell) {
  * @param {string} unitDocText
  * @returns {{ phase: number, revisions: string[] }[]}
  */
-export function phaseRevisions(unitDocText) {
+export function phaseRevisions(unitDocText: string): PhaseRevisions[] {
   const phases = [];
   for (const line of parseLog(unitDocText).lines) {
     if (line.kind !== "P") continue;
@@ -135,7 +189,7 @@ export function phaseRevisions(unitDocText) {
 /* --------------------------------------------------------------- the rows */
 
 /** One markdown line as its cells, unescaped, or `null` when the line is no row. */
-function splitRowCells(line) {
+function splitRowCells(line: string): string[] | null {
   const trimmed = String(line).trim();
   if (trimmed.length < 2 || !trimmed.startsWith("|") || !trimmed.endsWith("|")) return null;
   const flat = trimmed.split("\\|").join(ESCAPED_PIPE);
@@ -146,14 +200,14 @@ function splitRowCells(line) {
 }
 
 /** The inverse of `splitRowCells`: cells back to one markdown line. */
-function joinRow(cells) {
+function joinRow(cells: string[]): string {
   return `| ${cells.map((cell) => String(cell).split("|").join("\\|")).join(" | ")} |`;
 }
 
-const isSeparator = (cells) => cells.length > 0 && cells.every((cell) => SEPARATOR_CELL.test(cell));
+const isSeparator = (cells: string[]): boolean => cells.length > 0 && cells.every((cell) => SEPARATOR_CELL.test(cell));
 
 /** Whether the cells are the header of a claim table, and where its two cells of interest sit. */
-function claimHeader(cells) {
+function claimHeader(cells: string[]): ClaimHeader | null {
   const id = cells.indexOf("id");
   const source = cells.indexOf("source");
   const header = id >= 0 && source >= 0 && cells.includes("claim") && cells.includes("provenance");
@@ -161,9 +215,9 @@ function claimHeader(cells) {
 }
 
 /** The CLAIM/INV rows of every claim table in a claim ledger, in document order. */
-export function claimRows(sourcesText) {
-  const rows = [];
-  let header = null;
+export function claimRows(sourcesText: string): ClaimRow[] {
+  const rows: ClaimRow[] = [];
+  let header: ClaimHeader | null = null;
   for (const line of String(sourcesText ?? "").split("\n")) {
     const cells = splitRowCells(line);
     if (cells === null) {
@@ -185,14 +239,14 @@ export function claimRows(sourcesText) {
 /* --------------------------------------------------------- the projection */
 
 /** A cited path, rooted: a bare filename means the unit folder's own file. */
-function resolveCitedPath(candidate, unitDir) {
+function resolveCitedPath(candidate: string, unitDir: string): string {
   return candidate.includes("/") ? candidate : path.posix.join(unitDir, candidate);
 }
 
-const isTracked = (gitRun, relPath) => gitRun("ls-files", "--error-unmatch", "--", relPath) !== "";
+const isTracked = (gitRun: GitRun, relPath: string): boolean => gitRun("ls-files", "--error-unmatch", "--", relPath) !== "";
 
 /** The full commit a recorded token names, or `null` when git cannot resolve it. */
-function resolveRevision(gitRun, token) {
+function resolveRevision(gitRun: GitRun, token: string): string | null {
   const resolved = gitRun("rev-parse", "--verify", `${token}^{commit}`);
   return /^[0-9a-f]{40,64}$/u.test(resolved) ? resolved : null;
 }
@@ -213,11 +267,16 @@ function resolveRevision(gitRun, token) {
  * @param {{ sourcesText: string, unitDocText: string, gitRun: (...args: string[]) => string, unitDir?: string }} input
  * @returns {{ rows: { id: string, state: string, mark: string, phase?: number, revision?: string, movedPaths: string[] }[], unresolvablePhases: number[] }}
  */
-export function projectClaimStaleness({ sourcesText, unitDocText, gitRun, unitDir = "docs/features" } = {}) {
+export function projectClaimStaleness({ sourcesText, unitDocText, gitRun, unitDir = "docs/features" }: {
+  sourcesText: string;
+  unitDocText: string;
+  gitRun: GitRun;
+  unitDir?: string;
+}): ClaimStalenessProjection {
   const rows = claimRows(sourcesText);
   const phases = phaseRevisions(unitDocText);
-  const checkpoints = [];
-  const unresolvablePhases = [];
+  const checkpoints: { phase: number; full: string }[] = [];
+  const unresolvablePhases: number[] = [];
   for (const phase of phases) {
     const full = phase.revisions.map((token) => resolveRevision(gitRun, token)).find((resolved) => resolved !== null) ?? null;
     if (full === null) unresolvablePhases.push(phase.phase);
@@ -253,7 +312,7 @@ export function projectClaimStaleness({ sourcesText, unitDocText, gitRun, unitDi
       // a moment that never saw the current content.
       const newest = movedAt
         .filter((entry) => entry.moved.size > 0)
-        .reduce((latest, entry) => (latest === null || entry.phase > latest.phase ? entry : latest), null);
+        .sort((a, b) => b.phase - a.phase)[0];
       return answer(row, "stale", {
         phase: newest.phase,
         revision: newest.full.slice(0, REVISION_LENGTH),
@@ -263,7 +322,7 @@ export function projectClaimStaleness({ sourcesText, unitDocText, gitRun, unitDi
   };
 }
 
-function answer(row, state, extra = {}) {
+function answer(row: ClaimRow, state: ClaimStalenessState, extra: Partial<StalenessAnswer & { movedPaths: string[] }> = {}): ProjectedClaimRow {
   return { id: row.id, state, mark: renderStalenessMark({ state, ...extra }), movedPaths: [], ...extra };
 }
 
@@ -282,10 +341,10 @@ function answer(row, state, extra = {}) {
  * @param {{ id: string, mark: string }[]} rows
  * @returns {string}
  */
-export function writeStalenessColumn(sourcesText, rows) {
+export function writeStalenessColumn(sourcesText: string, rows: { id: string; mark: string }[]): string {
   const marks = new Map((rows ?? []).map((row) => [row.id, row.mark]));
-  const out = [];
-  let header = null;
+  const out: string[] = [];
+  let header: ClaimHeader | null = null;
   for (const line of String(sourcesText ?? "").split("\n")) {
     const cells = splitRowCells(line);
     if (cells === null) {
@@ -313,9 +372,10 @@ export function writeStalenessColumn(sourcesText, rows) {
       out.push(line);
       continue;
     }
+    const mark = marks.get(id) ?? "";
     out.push(header.hasColumn
-      ? joinRow([...cells.slice(0, -1), marks.get(id)])
-      : joinRow([...cells, marks.get(id)]));
+      ? joinRow([...cells.slice(0, -1), mark])
+      : joinRow([...cells, mark]));
   }
   return out.join("\n");
 }
@@ -323,7 +383,7 @@ export function writeStalenessColumn(sourcesText, rows) {
 /* ------------------------------------------------------------- the report */
 
 /** Whether any row came back stale — the one question `--check` asks. */
-export const hasStale = (rows) => (rows ?? []).some((row) => row.state === "stale");
+export const hasStale = (rows: { state: string }[]): boolean => (rows ?? []).some((row) => row.state === "stale");
 
 /**
  * The `claim-staleness@1` envelope: one row per claim, then a summary line. The
@@ -336,8 +396,12 @@ export const hasStale = (rows) => (rows ?? []).some((row) => row.state === "stal
  * @param {{ unit: string, rows: { id: string, state: string, mark: string, movedPaths?: string[] }[], unresolvablePhases?: number[] }} input
  * @returns {string}
  */
-export function renderClaimStalenessEnvelope({ unit, rows, unresolvablePhases = [] }) {
-  const count = (state) => rows.filter((row) => row.state === state).length;
+export function renderClaimStalenessEnvelope({ unit, rows, unresolvablePhases = [] }: {
+  unit: string;
+  rows: { id: string; state: string; mark: string; movedPaths?: string[] }[];
+  unresolvablePhases?: number[];
+}): string {
+  const count = (state: string): number => rows.filter((row) => row.state === state).length;
   const lines = [
     "claim-staleness@1",
     `unit | ${unit}`,

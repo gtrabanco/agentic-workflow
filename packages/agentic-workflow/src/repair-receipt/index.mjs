@@ -43,7 +43,7 @@ import {
 } from "../scope-manifest/index.mjs";
 import { GATE_RECEIPT_PATH, judgeGateReceipt } from "../gate-receipt/index.mjs";
 import { foldFreezes, foldPhaseFor, runPathGuard, uncheckedPathGuard } from "../path-guard.mjs";
-import { acceptanceState } from "../runner/sensors/scaffold-contract.mjs";
+import { acceptanceState } from "../runner/sensors/scaffold-contract.ts";
 import { readCarrier } from "../runner/findings-carrier.ts";
 
 /** The one contract version this producer emits and its consumers read. */

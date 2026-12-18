@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.mjs obligations=contract
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.ts obligations=contract
 
 /**
  * Feature 28 — finding RS13: the sensor's staleness attribution must be the
@@ -32,7 +32,7 @@ const {
 const { PARENT, SHA1, planInput, specInput, toySpec } = await import(
   "./fixtures/pre-execution-documents.mjs"
 );
-import { attributeFreshness } from "../../agentic-workflow/src/runner/sensors/pre-execution-snapshot.mjs";
+import { attributeFreshness } from "../../agentic-workflow/src/runner/sensors/pre-execution-snapshot.ts";
 
 const POLICY = "v1";
 const SPEC_PATH = "docs/toy/SPEC.md";

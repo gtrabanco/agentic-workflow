@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/scaffold-contract.mjs obligations=distribution-contract,contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/scaffold-contract.ts obligations=distribution-contract,contract,failure-path,boundary
 
 /**
  * scaffold-contract.test.mjs — issue #701: the scaffold contract that travels.
@@ -43,7 +43,7 @@ const PKG = path.resolve(HERE, "..");
 const REPO = path.resolve(PKG, "..", "..");
 const BIN = path.join(PKG, "bin", "agentic-workflow.mjs");
 
-const engine = await import("../src/runner/sensors/scaffold-contract.mjs").catch(() => ({}));
+const engine = await import("../src/runner/sensors/scaffold-contract.ts").catch(() => ({}));
 
 /** A scratch tree that never outlives its test. */
 function scratch(files) {
@@ -110,7 +110,7 @@ test("#701 check reports an absent template as absent, never as a pass it did no
 
 test("#701 check reads the section list from the schema owner, never a second copy", () => {
   assert.ok(hasEngine(), "the engine exports both operations");
-  const source = fs.readFileSync(path.join(PKG, "src", "runner", "sensors", "scaffold-contract.mjs"), "utf8");
+  const source = fs.readFileSync(path.join(PKG, "src", "runner", "sensors", "scaffold-contract.ts"), "utf8");
   assert.match(source, /UNIT_DOC_SECTION_SHAPES|resolveUnitDocShape|unitDocSectionsFor/u, "the owner is imported");
   for (const section of ["Objective", "Why", "User outcome"]) {
     assert.ok(!source.includes(`"${section}"`), `the module carries no second copy of "${section}"`);

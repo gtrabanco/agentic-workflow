@@ -825,7 +825,7 @@ if (replanFindings) {
 const preExecutionSource = read("packages/agentic-workflow-schema/src/pre-execution.ts");
 const preExecutionContract = read("packages/agentic-workflow-schema/src/pre-execution-contract.ts");
 const workflowIndex = read("packages/agentic-workflow-schema/src/index.ts");
-const snapshotScript = read("packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.mjs");
+const snapshotScript = read("packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.ts");
 const statusScript = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
 
 // 13a. The materiality predicate is a closed `medium`+ membership test, and the

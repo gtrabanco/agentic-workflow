@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.ts obligations=contract,failure-path
 
 /**
  * Feature 28 — the snapshot sensor as a BLACK BOX (findings RS3(b), RS13, RS14).
@@ -36,7 +36,7 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 /** The module whose own source one case reads, installed from the crate. */
-const SENSOR_MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "pre-execution-snapshot.mjs");
+const SENSOR_MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "pre-execution-snapshot.ts");
 // Built runtime, with an actionable error instead of ERR_MODULE_NOT_FOUND when
 // the gitignored dist/ has not been produced yet (see scripts/schema-runtime.mjs).
 const schema = await loadSchemaRuntime();

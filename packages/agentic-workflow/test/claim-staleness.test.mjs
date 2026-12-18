@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/claim-staleness.mjs obligations=contract,failure-path,convention
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/claim-staleness.ts obligations=contract,failure-path,convention
 
 /**
  * Issue #634 — the claim-staleness projection.
@@ -44,7 +44,7 @@ const {
   phaseRevisions,
   projectClaimStaleness,
   writeStalenessColumn,
-} = await import("../src/runner/sensors/claim-staleness.mjs");
+} = await import("../src/runner/sensors/claim-staleness.ts");
 
 /* ------------------------------------------------------------------ fixtures */
 

@@ -1,5 +1,5 @@
 /**
- * scaffold-contract.mjs — the scaffold contract that travels (issue #701).
+ * scaffold-contract.ts — the scaffold contract that travels (issue #701).
  *
  * The failure this closes is a distribution gap, not a code defect.
  * `tests/scaffold-parity.test.mjs` compares the vendor's export with its repo
@@ -49,6 +49,68 @@ import {
 
 import { sectionText } from "../unit-doc-phases.ts";
 
+/** One heading found by the fence-aware scanner. */
+export interface HeadingRow {
+  level: number;
+  text: string;
+  line: number;
+}
+
+/** One finding row: the contract defect and where it lives. */
+export interface ScaffoldRow {
+  code: string;
+  section: string;
+  detail: string;
+  surface?: string;
+}
+
+/** The level-2 section list a template asserts and the rows it fails. */
+export interface ShapeFindingsResult {
+  shape: string | null;
+  sections: readonly string[];
+  rows: ScaffoldRow[];
+}
+
+/** One template's comparison state. */
+export interface SurfaceCheck {
+  surface: string;
+  state: string;
+  shape?: string;
+  rows: ScaffoldRow[];
+}
+
+/** The comparator's answer over the exported templates. */
+export interface CheckResult {
+  ok: boolean;
+  surfaces: SurfaceCheck[];
+  rows: ScaffoldRow[];
+  verdict: string;
+}
+
+/** The acceptance section's state for a document that declares `ac-hash`. */
+export interface AcceptanceState {
+  state: string;
+  declared: string | null;
+  computed?: string;
+}
+
+/** The write-time authoring answer for one staged unit doc. */
+export interface AuthoringResult {
+  ok: boolean;
+  unitDoc: string;
+  shape: string;
+  acceptance: AcceptanceState;
+  rows: ScaffoldRow[];
+  verdict: string;
+}
+
+/** A document's leading frontmatter keys, with the body split off. */
+interface Frontmatter {
+  keys: Record<string, string>;
+  body: string;
+  bodyLine: number;
+}
+
 /** Contract identifier for the printed block. */
 export const BLOCK_ID = "scaffold-contract@1";
 
@@ -91,9 +153,9 @@ const ACCEPTANCE_SECTION = "Acceptance criteria";
  * module delegates to applies the identical rule, and the two must never
  * disagree about what a heading is.
  */
-export function headings(text) {
-  const out = [];
-  let fence = null;
+export function headings(text: string): HeadingRow[] {
+  const out: HeadingRow[] = [];
+  let fence: { marker: string; length: number } | null = null;
   const lines = String(text ?? "").split(/\r?\n/u);
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
@@ -113,10 +175,10 @@ export function headings(text) {
 }
 
 /** The level-2 section names a document carries, in document order. */
-const level2 = (text) => headings(text).filter((h) => h.level === 2).map((h) => h.text);
+const level2 = (text: string): string[] => headings(text).filter((h) => h.level === 2).map((h) => h.text);
 
 /** The section list one template asserts, resolved from its own headings. */
-function contractFor(text) {
+function contractFor(text: string): { shape: string | null; sections: readonly string[] } {
   const shape = resolveUnitDocShape(level2(text));
   // A document satisfying no accepted shape is judged against the richest one:
   // a fresh author aiming at the re-cut must not be forgiven the legacy list.
@@ -132,7 +194,7 @@ function contractFor(text) {
  * level, which a level-2-only reader reports as missing and an author cannot
  * distinguish from an absent section. That distinction is the whole F18/F1 class.
  */
-export function shapeFindings(text) {
+export function shapeFindings(text: string): ShapeFindingsResult {
   const found = headings(text);
 
   // Level drift first. A required section written at the wrong depth is invisible
@@ -143,8 +205,8 @@ export function shapeFindings(text) {
   // at level 2 so the rest of the document is still judged against the shape it
   // was written for.
   const names = found.filter((h) => h.level === 2).map((h) => h.text);
-  const expected = UNIT_DOC_SECTION_SHAPES[resolveUnitDocShape(names) ?? "spec-by-reference"];
-  const levelRows = [];
+  const expected: readonly string[] = UNIT_DOC_SECTION_SHAPES[resolveUnitDocShape(names) ?? "spec-by-reference"];
+  const levelRows: ScaffoldRow[] = [];
   for (const heading of found) {
     if (heading.level === 2 || !expected.includes(heading.text)) continue;
     levelRows.push({
@@ -159,7 +221,7 @@ export function shapeFindings(text) {
   // reports exactly that one row.
   const corrected = levelRows.length === 0 ? text : promote(text, levelRows.map((row) => row.section));
   const { shape, sections } = contractFor(corrected);
-  const rows = [];
+  const rows: ScaffoldRow[] = [];
 
   const selection = selectSpecProduct(corrected);
   if (!selection.ok) {
@@ -190,7 +252,7 @@ export function shapeFindings(text) {
 }
 
 /** The document with the named sections re-read as level-2 headings, fences untouched. */
-function promote(text, sections) {
+function promote(text: string, sections: string[]): string {
   return String(text)
     .split(/\r?\n/u)
     .map((line) => {
@@ -205,13 +267,13 @@ function promote(text, sections) {
  *
  * @param {{ workspace?: string }} [options]
  */
-export function check({ workspace = process.cwd() } = {}) {
+export function check({ workspace = process.cwd() }: { workspace?: string } = {}): CheckResult {
   const root = path.resolve(workspace);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     throw new Error(`workspace not found: ${root} (a comparator needs a directory to read)`);
   }
 
-  const surfaces = TEMPLATE_SURFACES.map((surface) => {
+  const surfaces: SurfaceCheck[] = TEMPLATE_SURFACES.map((surface) => {
     const full = path.join(root, surface);
     if (!fs.existsSync(full)) return { surface, state: "absent", rows: [] };
     const { shape, rows } = shapeFindings(fs.readFileSync(full, "utf8"));
@@ -229,12 +291,12 @@ export function check({ workspace = process.cwd() } = {}) {
 }
 
 /** Split a leading `---` frontmatter block off a document, with its line offset. */
-function frontmatter(text) {
+function frontmatter(text: string): Frontmatter {
   const lines = String(text ?? "").split(/\r?\n/u);
   if (lines[0]?.trim() !== "---") return { keys: {}, body: text, bodyLine: 1 };
   const close = lines.indexOf("---", 1);
   if (close === -1) return { keys: {}, body: text, bodyLine: 1 };
-  const keys = {};
+  const keys: Record<string, string> = {};
   for (const line of lines.slice(1, close)) {
     const match = FRONTMATTER_AC_HASH.exec(line);
     if (match !== null) keys["ac-hash"] = match[1].replace(/^["']|["']$/gu, "");
@@ -251,7 +313,7 @@ function frontmatter(text) {
  * therefore earns the check, and one whose hash no longer re-derives is a defect
  * the review would otherwise raise weeks later.
  */
-export function acceptanceState(text) {
+export function acceptanceState(text: string): AcceptanceState {
   const { keys } = frontmatter(text);
   const declared = keys["ac-hash"];
   if (declared === undefined || declared.startsWith("<")) return { state: "absent", declared: null };
@@ -266,12 +328,12 @@ export function acceptanceState(text) {
 }
 
 /** Resolve a unit-doc token against the workspace's two unit homes. */
-function resolveUnitDoc(root, token) {
+function resolveUnitDoc(root: string, token: string): string {
   const clean = token
     .replace(/^docs\/(?:features|fix)\//u, "")
     .replace(/\/SPEC\.md$/u, "")
     .replace(/\/+$/u, "");
-  const candidates = [];
+  const candidates: string[] = [];
   for (const home of UNIT_HOMES) {
     const direct = path.join(root, home, clean, "SPEC.md");
     if (fs.existsSync(direct)) candidates.push(direct);
@@ -297,7 +359,7 @@ function resolveUnitDoc(root, token) {
  *
  * @param {{ workspace?: string, unitDoc: string }} options
  */
-export function authoring({ workspace = process.cwd(), unitDoc } = {}) {
+export function authoring({ workspace = process.cwd(), unitDoc }: { workspace?: string; unitDoc?: string } = {}): AuthoringResult {
   const root = path.resolve(workspace);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     throw new Error(`workspace not found: ${root} (a check needs a directory to read)`);
@@ -311,7 +373,7 @@ export function authoring({ workspace = process.cwd(), unitDoc } = {}) {
   if (acceptance.state === "missing") {
     rows.push({ code: "acceptance-missing", section: ACCEPTANCE_SECTION, detail: "the frontmatter declares ac-hash but the document carries no ## Acceptance criteria" });
   } else if (acceptance.state === "stale") {
-    rows.push({ code: "acceptance-hash", section: ACCEPTANCE_SECTION, detail: `recorded ${acceptance.declared.slice(0, 12)}… re-derives ${acceptance.computed.slice(0, 12)}…` });
+    rows.push({ code: "acceptance-hash", section: ACCEPTANCE_SECTION, detail: `recorded ${(acceptance.declared ?? "").slice(0, 12)}… re-derives ${(acceptance.computed ?? "").slice(0, 12)}…` });
   }
 
   return {
@@ -325,15 +387,17 @@ export function authoring({ workspace = process.cwd(), unitDoc } = {}) {
 }
 
 /** The fixed block, one shape for both operations. */
-export function render(result, operation) {
+export function render(result: CheckResult | AuthoringResult, operation: string): string {
   const lines = [`${BLOCK_ID} ${operation}`];
   if (operation === "check") {
-    for (const surface of result.surfaces) lines.push(`SURFACE ${surface.surface} — ${surface.state.toUpperCase()}`);
-    for (const row of result.rows) lines.push(`MISMATCH ${row.surface} — ${row.code}: ${row.detail}`);
+    const compared = result as CheckResult;
+    for (const surface of compared.surfaces) lines.push(`SURFACE ${surface.surface} — ${surface.state.toUpperCase()}`);
+    for (const row of compared.rows) lines.push(`MISMATCH ${row.surface} — ${row.code}: ${row.detail}`);
   } else {
-    lines.push(`UNIT ${result.unitDoc} — shape ${result.shape}`);
-    lines.push(`ACCEPTANCE ${result.acceptance.state.toUpperCase()}`);
-    for (const row of result.rows) lines.push(`DEFECT ${row.code} — ${row.detail}`);
+    const authored = result as AuthoringResult;
+    lines.push(`UNIT ${authored.unitDoc} — shape ${authored.shape}`);
+    lines.push(`ACCEPTANCE ${authored.acceptance.state.toUpperCase()}`);
+    for (const row of authored.rows) lines.push(`DEFECT ${row.code} — ${row.detail}`);
   }
   lines.push(`verdict ${result.verdict}`);
   return `${lines.join("\n")}\n`;
@@ -347,7 +411,7 @@ const USAGE = "usage: scaffold-contract <check|authoring> [<unit-doc>] [--worksp
  * @param {string[]} args
  * @returns {number}
  */
-export function run(args = []) {
+export function run(args: string[] = []): number {
   const operation = args[0];
   const json = args.includes("--json");
   const at = args.indexOf("--workspace");
@@ -370,7 +434,7 @@ export function run(args = []) {
     process.stdout.write(json ? `${JSON.stringify(result, null, 2)}\n` : render(result, operation));
     return result.ok ? 0 : 1;
   } catch (e) {
-    process.stderr.write(`SCAFFOLD REFUSAL — ${e.message}\n`);
+    process.stderr.write(`SCAFFOLD REFUSAL — ${(e as Error).message}\n`);
     return 2;
   }
 }
