@@ -26,7 +26,7 @@ import {
   telemetryRowKey,
   unionAppendOnly,
 } from "../src/writer/merges.mjs";
-import { V2_COLUMNS, parseLedger } from "../src/telemetry/ledger.mjs";
+import { V2_COLUMNS, parseLedger } from "../src/telemetry/ledger.ts";
 
 const BASE = [
   "# Index",

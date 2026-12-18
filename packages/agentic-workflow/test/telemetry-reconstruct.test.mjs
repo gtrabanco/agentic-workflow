@@ -7,7 +7,7 @@
 // no case reads the real `~/.pi/agent/sessions` store or the repository ledger.
 //
 // Red-first: the import below fails on `ERR_MODULE_NOT_FOUND` until
-// `src/telemetry/reconstruct.mjs` exists, and the CLI cases fail until the bin
+// `src/telemetry/reconstruct.ts` exists, and the CLI cases fail until the bin
 // dispatches `telemetry`. The suite lands before the module (repo rule).
 
 import assert from "node:assert/strict";
@@ -32,8 +32,8 @@ import {
   reconstructRecord,
   sessionKeyOf,
   statsOf,
-} from "../src/telemetry/reconstruct.mjs";
-import { V2_COLUMNS } from "../src/telemetry/ledger.mjs";
+} from "../src/telemetry/reconstruct.ts";
+import { V2_COLUMNS } from "../src/telemetry/ledger.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

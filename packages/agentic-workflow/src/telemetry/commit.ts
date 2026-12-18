@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * commit.mjs — `agentic-workflow telemetry commit`, the machine-owned ledger's
+ * commit.ts — `agentic-workflow telemetry commit`, the machine-owned ledger's
  * one command (issue #727 S1a/S1b).
  *
  * The class's commit is mechanical and spends no model tokens, so the command is
@@ -31,7 +31,7 @@ const USAGE = `usage: agentic-workflow telemetry commit [flags]
   lock. Never \`git add -A\`: a concurrent conversation's staged file stays staged.
 
 --class <id>   commit one class (repeatable); default: the auto zone
-               (${MACHINE_LEDGER_CLASSES.filter((row) => row.zone === "auto").map((row) => row.class).join(", ")})
+               (${MACHINE_LEDGER_CLASSES.filter((row: { zone: string }) => row.zone === "auto").map((row: { class: string }) => row.class).join(", ")})
 --zone <name>  commit every class in a zone (${MACHINE_LEDGER_ZONES.join(" | ")})
 --subject <s>  the commit subject (default: derived from the classes that changed)
 --repo <dir>   the checkout to commit in (default: cwd)
@@ -43,11 +43,35 @@ exit: 0 committed · clean · locked · not-a-repository · would-commit (dry ru
       failed, or a class that names no literal path · 2 usage or a refused class/zone id
 `;
 
-const VALUE_FLAGS = Object.freeze(["--class", "--zone", "--subject", "--repo"]);
+const VALUE_FLAGS: readonly string[] = Object.freeze(["--class", "--zone", "--subject", "--repo"]);
+
+/** The parsed flag set: the closed flag grammar's answers. */
+export interface CommitArgs {
+  classes: string[];
+  help?: boolean;
+  dryRun?: boolean;
+  json?: boolean;
+  zone?: string;
+  subject?: string;
+  repo?: string;
+  [flag: string]: unknown;
+}
+
+/** The outcome `commitMachineLedgers` answers, as the envelope reads it. */
+interface CommitOutcome {
+  root: string;
+  status: string;
+  committed: boolean;
+  classes: string[];
+  paths: string[];
+  subject: string | null;
+  sha: string | null;
+  detail?: string;
+}
 
 /** The closed flag grammar: an unknown flag is a refusal, never a silent default. */
-export function parseArgs(argv) {
-  const flags = { classes: [] };
+export function parseArgs(argv: readonly string[]): CommitArgs {
+  const flags: CommitArgs = { classes: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
     const [name, inline] = token.includes("=") ? [token.slice(0, token.indexOf("=")), token.slice(token.indexOf("=") + 1)] : [token, undefined];
@@ -76,8 +100,15 @@ export function parseArgs(argv) {
  * The command. stdout is the envelope; stderr is the human line and the refusal.
  * Exit codes follow the module's statuses: a tree condition is never a crash.
  */
-export function main(argv, { cwd = process.cwd(), stdout = (text) => process.stdout.write(text), stderr = (text) => process.stderr.write(text) } = {}) {
-  let flags;
+export function main(
+  argv: readonly string[],
+  { cwd = process.cwd(), stdout = (text: string) => process.stdout.write(text), stderr = (text: string) => process.stderr.write(text) }: {
+    cwd?: string;
+    stdout?: (text: string) => void;
+    stderr?: (text: string) => void;
+  } = {},
+): number {
+  let flags: CommitArgs;
   try {
     flags = parseArgs(argv);
   } catch (error) {
@@ -94,7 +125,7 @@ export function main(argv, { cwd = process.cwd(), stdout = (text) => process.std
   // lines stay on stderr, where a quiet run silences them (issue #727 F5).
   const say = flags.json === true ? () => {} : stderr;
 
-  let outcome;
+  let outcome: CommitOutcome;
   try {
     outcome = commitMachineLedgers({
       root: flags.repo ?? cwd,
@@ -102,7 +133,7 @@ export function main(argv, { cwd = process.cwd(), stdout = (text) => process.std
       zone: flags.zone,
       subject: flags.subject,
       dryRun: flags.dryRun === true,
-    });
+    }) as CommitOutcome;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     say(`TELEMETRY COMMIT REFUSAL — ${detail}\n`);

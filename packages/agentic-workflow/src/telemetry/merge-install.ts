@@ -1,5 +1,5 @@
 /**
- * merge-install.mjs — the telemetry merge driver's installation gate
+ * merge-install.ts — the telemetry merge driver's installation gate
  * (issue #630 S2–S4).
  *
  * The `telemetry` class is worthless while nobody names it: the driver acts
@@ -48,10 +48,37 @@ export const TELEMETRY_CLASS = "telemetry";
 
 /** The two registry lines the telemetry class needs, derived from the registry's
  * one map so the destination list is never restated here (issue #630). */
-export const TELEMETRY_ATTRIBUTE_LINES = Object.freeze(attributeLines([TELEMETRY_CLASS]));
+export const TELEMETRY_ATTRIBUTE_LINES: readonly string[] = Object.freeze(attributeLines([TELEMETRY_CLASS]));
 
 /** The crate's merge-driver entry, relative to the package root. */
 export const CRATE_DRIVER_ENTRY = "bin/shared-merge.mjs";
+
+/** The driver entry this checkout must arm: where it is, how the receipt names
+ * it, and whether it exists. */
+export interface ResolvedDriverEntry {
+  path: string;
+  relative: string;
+  present: boolean;
+}
+
+/** What the reconciliation trigger answers: `armed`, `unchanged` or `unavailable`. */
+export interface ArmTelemetryMergeReceipt {
+  status: string;
+  declared: boolean;
+  detail?: string;
+  driver?: unknown;
+  next?: string | null;
+}
+
+/** The explicit installer's receipt: what it added, armed and now declares. */
+export interface TelemetryMergeInstallReceipt {
+  contract: string;
+  root: string;
+  entry: string;
+  attributes: { path: string; added: string[]; missing: number };
+  driver: { name: unknown; status: unknown; command: unknown };
+  declared: boolean;
+}
 
 const USAGE = [
   "usage: agentic-workflow telemetry merge-install [--repo <dir>]",
@@ -75,8 +102,8 @@ class MergeInstallRefusal extends Error {}
  * Answers `{ path, relative, present }` — `path` is absolute, `relative` is what
  * the armed command shows, and `present` is the only field the installer trusts.
  */
-export function resolveDriverEntry(root, { site = import.meta.url } = {}) {
-  // `src/telemetry/merge-install.mjs` → the package root, then its bin.
+export function resolveDriverEntry(root: string, { site = import.meta.url }: { site?: string } = {}): ResolvedDriverEntry {
+  // `src/telemetry/merge-install.ts` → the package root, then its bin.
   const crateBin = path.resolve(path.dirname(fileURLToPath(site)), "../../", CRATE_DRIVER_ENTRY);
   const exists = fs.existsSync(crateBin);
   const relative = path.relative(root, crateBin);
@@ -89,14 +116,14 @@ export function resolveDriverEntry(root, { site = import.meta.url } = {}) {
 
 /** The registry lines `.gitattributes` is missing — none when a line already
  * claims the path with some driver, so the installer never adds a second claim. */
-export function missingAttributeLines(text) {
+export function missingAttributeLines(text: string): string[] {
   const claimed = attributeClaims(text);
   return TELEMETRY_ATTRIBUTE_LINES.filter((line) => !claimed.has(pathOf(line)));
 }
 
 /** The paths one `.gitattributes` text claims at all (comments and blank lines
  * aside), whichever driver claims them. */
-function attributeClaims(text) {
+function attributeClaims(text: string): Set<string> {
   return new Set(
     String(text ?? "")
       .split("\n")
@@ -106,12 +133,12 @@ function attributeClaims(text) {
   );
 }
 
-function pathOf(line) {
+function pathOf(line: string): string {
   return line.split(/\s+/)[0];
 }
 
 /** Append the missing registry lines to one `.gitattributes`, additively. */
-export function ensureAttributeLines(root, lines) {
+export function ensureAttributeLines(root: string, lines: readonly string[]): { path: string; added: string[] } {
   const file = path.join(root, ".gitattributes");
   if (lines.length === 0) return { path: file, added: [] };
   const current = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
@@ -123,7 +150,7 @@ export function ensureAttributeLines(root, lines) {
 /** Whether both registry lines are present verbatim (the declaration half of
  * the gate; a path claimed by another driver is declared, and reported as such
  * by the installer's `added`/`missing` split). */
-export function isDeclared(root) {
+export function isDeclared(root: string): boolean {
   const file = path.join(root, ".gitattributes");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   return text.split("\n").some((line) => line.trim() === TELEMETRY_ATTRIBUTE_LINES[0]) &&
@@ -140,7 +167,7 @@ export function isDeclared(root) {
  * `armed` (the key changed), `unchanged`, or `unavailable` (not a checkout, or
  * the arming could not write).
  */
-export function armTelemetryMerge({ root, entry = null } = {}) {
+export function armTelemetryMerge({ root, entry = null }: { root: string; entry?: ResolvedDriverEntry | null }): ArmTelemetryMergeReceipt {
   const declared = isDeclared(root);
   if (!isGitCheckout(root)) {
     return {
@@ -175,7 +202,7 @@ export function armTelemetryMerge({ root, entry = null } = {}) {
  * The explicit installer (S2's universal-CLI surface): arm the driver AND
  * append the missing registry lines. Idempotent in both halves.
  */
-export function installTelemetryMerge({ root, entry = null } = {}) {
+export function installTelemetryMerge({ root, entry = null }: { root: string; entry?: ResolvedDriverEntry | null }): TelemetryMergeInstallReceipt {
   if (!isGitCheckout(root)) throw new MergeInstallRefusal(`${root} is not a git checkout`);
   const resolved = entry ?? resolveDriverEntry(root);
   if (!resolved.present) {
@@ -200,8 +227,8 @@ export function installTelemetryMerge({ root, entry = null } = {}) {
 }
 
 /** Parse `--repo <dir>` and nothing else. */
-function parseArgs(argv) {
-  let repo = null;
+function parseArgs(argv: readonly string[]): { repo: string | null } {
+  let repo: string | null = null;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg !== "--repo") throw new MergeInstallRefusal(`unknown argument: ${arg}`);
@@ -219,9 +246,13 @@ function parseArgs(argv) {
  * stdout carries the receipt; stderr a refusal. exit 0 answered · 2 refused.
  */
 export function main(
-  argv,
-  { cwd = process.cwd(), stdout = (text) => process.stdout.write(text), stderr = (text) => process.stderr.write(text) } = {},
-) {
+  argv: readonly string[],
+  { cwd = process.cwd(), stdout = (text: string) => process.stdout.write(text), stderr = (text: string) => process.stderr.write(text) }: {
+    cwd?: string;
+    stdout?: (text: string) => void;
+    stderr?: (text: string) => void;
+  } = {},
+): number {
   try {
     if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) {
       stdout(`${USAGE}\n`);

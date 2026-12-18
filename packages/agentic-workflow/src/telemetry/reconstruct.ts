@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * reconstruct.mjs — rebuild telemetry records from Pi's own session transcripts
+ * reconstruct.ts — rebuild telemetry records from Pi's own session transcripts
  * (issue #624, unit `docs/fix/624-reconstruct-telemetry-from-pi-transcripts`).
  *
  * The wiring flushes a session's sample on `session_shutdown`, and a session kept
@@ -47,8 +47,8 @@ import path from "node:path";
 import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
 
 import { commitMachineLedgers } from "../machine-ledger/index.mjs";
-import { LEDGER_PATH, TIER_COST_V3_CONTRACT_ID, appendJsonlSample, appendLedgerSample, orderedSample, parseLedger, prepareLedgerAppend, sessionKeyOf } from "./ledger.mjs";
-import { armTelemetryMerge } from "./merge-install.mjs";
+import { LEDGER_PATH, TIER_COST_V3_CONTRACT_ID, appendJsonlSample, appendLedgerSample, orderedSample, parseLedger, prepareLedgerAppend, sessionKeyOf } from "./ledger.ts";
+import { armTelemetryMerge } from "./merge-install.ts";
 
 /** The contract id of the answer this command prints. */
 export const RECONSTRUCT_CONTRACT_ID = "telemetry-reconstruct@1";
@@ -65,6 +65,132 @@ export const LIVE_SOURCE_PREFIX = "pi:session=";
 /** The session identity a provenance string names, whichever sink wrote it
  *  (owned by the ledger writer; re-exported for the merge guards here). */
 export { sessionKeyOf };
+
+/** One record a transcript answered, in the published field order. */
+export type ReconstructedRecord = Record<string, string | number | null>;
+
+/** One trailhead a transcript was read from, with its resolved project key. */
+export interface TranscriptEntry {
+  path: string;
+  sessionId: string;
+  cwd: string;
+  timestamp: string | null;
+}
+
+/** One transcript's attribution evidence: worktree names and unit-doc write paths. */
+export interface AttributionEvidence {
+  worktree?: string[];
+  unitDocWrites?: string[];
+}
+
+/** The attribution verdict: the unit (or null) and the evidence that answered. */
+export interface AttributionVerdict {
+  unit: string | null;
+  source: "none" | "ambiguous" | "unresolved" | "worktree" | "unit-doc-write";
+}
+
+/** One transcript the reconstruction read, and the record it answered. */
+export interface ReconstructResult {
+  record?: ReconstructedRecord;
+  ordered?: ReconstructedRecord;
+  evidence?: AttributionEvidence;
+  skip?: string;
+}
+
+/** One skipped transcript: where it was and why it was skipped. */
+export interface SkippedTranscript {
+  path: string;
+  reason: string;
+}
+
+/** Every transcript a project owns, split into records and named skips. */
+export interface ReconstructProjectResult {
+  transcripts: TranscriptEntry[];
+  records: ReconstructedRecord[];
+  skipped: SkippedTranscript[];
+  attribution: AttributionVerdict[];
+}
+
+/** The `stats` answer's totals: every summed field, plus the session count. */
+export interface ReconstructTotals {
+  sessions: number;
+  [field: string]: number;
+}
+
+/** One group's sums, plus the group's key. */
+export interface ReconstructGroup {
+  key: string;
+  sessions: number;
+  [field: string]: string | number;
+}
+
+/** The `stats` answer: the totals every run carries, the asked breakdowns, skips. */
+export interface ReconstructStats {
+  contract: string;
+  project: unknown;
+  sessions: number;
+  skipped: number;
+  skipped_transcripts: unknown[];
+  totals: ReconstructTotals;
+  by_model?: ReconstructGroup[];
+  by_date?: ReconstructGroup[];
+}
+
+/** The corpus fill result: how many sessions were filled and which ones. */
+export interface CorpusFillResult {
+  filled: number;
+  sessions: string[];
+}
+
+/** The merge result: how many records landed and how many the store held. */
+export interface MergeResult {
+  added: number;
+  skipped: number;
+}
+
+/** One source spelling disagreement: which session, which spelling, the incoming one. */
+export interface SourceDisagreement {
+  session: string;
+  existing: string;
+  incoming: string;
+}
+
+/** The write receipt's destination summary: where the rows landed and how many. */
+export interface DestinationReceipt {
+  path: string;
+  status: string;
+  added: number;
+  skipped: number;
+  filled?: number;
+  commit?: { status: string; sha: string | null; paths: string[] };
+}
+
+/** The attribution receipt: what answered, how many rows it left null. */
+export interface AttributionSummary {
+  attributed: number;
+  unattributed: number;
+  by_source: Record<string, number>;
+}
+
+/** The `telemetry-reconstruct@1` write receipt. */
+export interface ReconstructWriteReceipt {
+  contract: string;
+  project: string;
+  reconstructed: number;
+  skipped: number;
+  skipped_transcripts: SkippedTranscript[];
+  attribution: AttributionSummary;
+  jsonl: DestinationReceipt;
+  ledger: DestinationReceipt;
+  source_disagreements: SourceDisagreement[];
+  merge_driver: unknown;
+}
+
+/** The closed flag grammar one operation accepts. */
+interface OperationGrammar {
+  booleans: readonly string[];
+  values: readonly string[];
+}
 
 /** A refusal: the command answers `RECONSTRUCT REFUSAL — <message>` and exits 2. */
 export class ReconstructRefusal extends Error {}
@@ -86,7 +212,7 @@ const USAGE = `usage: agentic-workflow telemetry reconstruct <stats|samples|writ
 `;
 
 /** Pi's agent directory: `$PI_CODING_AGENT_DIR`, else `~/.pi/agent`. */
-export function piAgentDir(env = process.env, home = os.homedir()) {
+export function piAgentDir(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
   const configured = String(env.PI_CODING_AGENT_DIR ?? "").trim();
   return configured !== "" ? configured : path.join(home, ".pi", "agent");
 }
@@ -97,6 +223,14 @@ const SUBAGENT_FILE = /_(subagent|worker|reviewer|scout|delegate)_/;
 
 /** The `session_info` name prefix the old layout marks a subagent's transcript with. */
 const SUBAGENT_NAME_PREFIX = "subagent-";
+
+/** The header of one transcript: who it was and whether it is a subagent's own. */
+interface SessionHeader {
+  id: string | null;
+  cwd: string;
+  timestamp?: unknown;
+  subagent: boolean;
+}
 
 /**
  * The header of a Pi transcript, plus whether the transcript itself is a
@@ -110,16 +244,16 @@ const SUBAGENT_NAME_PREFIX = "subagent-";
  * stored — a worker's own file is not a session the operator drove. An
  * unmarked transcript counts, exactly as an unmarked file name does.
  */
-function sessionHeader(transcriptPath) {
-  let text;
+function sessionHeader(transcriptPath: string): SessionHeader | null {
+  let text: string;
   try {
     text = fs.readFileSync(transcriptPath, "utf8");
   } catch {
     return null;
   }
-  let entry;
+  let entry: Record<string, unknown>;
   try {
-    entry = JSON.parse(text.split("\n", 1)[0]);
+    entry = JSON.parse(text.split("\n", 1)[0]) as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -127,9 +261,9 @@ function sessionHeader(transcriptPath) {
   let subagent = false;
   for (const line of text.split("\n").slice(1)) {
     if (line.trim() === "") continue;
-    let opener;
+    let opener: Record<string, unknown>;
     try {
-      opener = JSON.parse(line);
+      opener = JSON.parse(line) as Record<string, unknown>;
     } catch {
       break; // The opening prefix ends at the first unreadable line.
     }
@@ -167,19 +301,19 @@ function sessionHeader(transcriptPath) {
  *     `<sub-session>/<run>/session.jsonl` transcripts.
  * This reader handles both so a reconstruction is not blind to either.
  */
-export function listTranscripts({ agentDir = piAgentDir(), project = null } = {}) {
+export function listTranscripts({ agentDir = piAgentDir(), project = null }: { agentDir?: string; project?: string | null } = {}): TranscriptEntry[] {
   const sessions = path.join(agentDir, "sessions");
-  let entries;
+  let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(sessions, { withFileTypes: true });
   } catch {
     return [];
   }
-  const found = [];
+  const found: TranscriptEntry[] = [];
   for (const entry of entries) {
     if (!entry.isDirectory() || SUBAGENT_DIR.test(entry.name)) continue;
     const dir = path.join(sessions, entry.name);
-    let files;
+    let files: string[];
     try {
       files = fs.readdirSync(dir);
     } catch {
@@ -209,7 +343,7 @@ export function listTranscripts({ agentDir = piAgentDir(), project = null } = {}
     for (const file of files) {
       if (SUBAGENT_DIR.test(file)) continue; // already handled by top-level gate
       const subDir = path.join(dir, file);
-      let subEntries;
+      let subEntries: fs.Dirent[];
       try {
         subEntries = fs.readdirSync(subDir, { withFileTypes: true });
       } catch {
@@ -218,7 +352,7 @@ export function listTranscripts({ agentDir = piAgentDir(), project = null } = {}
       for (const sub of subEntries) {
         if (!sub.isDirectory()) continue;
         const runDir = path.join(subDir, sub.name);
-        let runEntries;
+        let runEntries: fs.Dirent[];
         try {
           runEntries = fs.readdirSync(runDir, { withFileTypes: true });
         } catch {
@@ -227,7 +361,7 @@ export function listTranscripts({ agentDir = piAgentDir(), project = null } = {}
         for (const runFile of runEntries) {
           if (!runFile.isDirectory()) continue; // e.g. run-0/
           const innerDir = path.join(runDir, runFile.name);
-          let innerEntries;
+          let innerEntries: fs.Dirent[];
           try {
             innerEntries = fs.readdirSync(innerDir, { withFileTypes: true });
           } catch {
@@ -254,6 +388,21 @@ export function listTranscripts({ agentDir = piAgentDir(), project = null } = {}
   return found.sort((left, right) => left.path.localeCompare(right.path));
 }
 
+/** One corpus cell's honesty verdict: what answered it and how. */
+export interface CorpusHonestyCell {
+  status: string;
+  source?: string;
+  reason?: string;
+}
+
+/** The per-cell honesty verdicts of the transcript as a usage-corpus source. */
+export interface CorpusHonesty {
+  tools: CorpusHonestyCell;
+  subcommands: CorpusHonestyCell;
+  skills: CorpusHonestyCell;
+  mcps: CorpusHonestyCell;
+}
+
 /**
  * The per-cell honesty verdicts of the transcript as a usage-corpus source
  * (issue #948; census INV-009, 373 transcripts, 2026-12-14).
@@ -267,7 +416,7 @@ export function listTranscripts({ agentDir = piAgentDir(), project = null } = {}
  * The three derived cells are partial sets (only what the transcript persisted),
  * and a cell the transcript observed nothing for stays `null`.
  */
-export function corpusHonesty() {
+export function corpusHonesty(): CorpusHonesty {
   return Object.freeze({
     tools: Object.freeze({ status: "honest", source: "executed toolCall/toolResult names" }),
     subcommands: Object.freeze({ status: "partial", source: "agentic_workflow_run subcommand arguments" }),
@@ -283,33 +432,36 @@ const SKILL_TAG = /<skill\s+name=\s*["']([^"']+)["']/g;
 const RUNNER_DOOR = "agentic_workflow_run";
 
 /** One text block's message content, or an empty string. */
-function textOf(content) {
+function textOf(content: unknown): string {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
-  return content.filter((part) => part?.type === "text" && typeof part.text === "string").map((part) => part.text).join("\n");
+  return content
+    .filter((part): part is { type: "text"; text: string } => (part as { type?: unknown })?.type === "text" && typeof (part as { text?: unknown }).text === "string")
+    .map((part) => part.text)
+    .join("\n");
 }
 
 /** One provider field as a non-negative integer; an absent field is a zero. */
-function countOf(value) {
+function countOf(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
 }
 
 /** The provider's own token count: the total when given, else its parts. */
-function tokensOf(usage) {
+function tokensOf(usage: Record<string, unknown> | undefined): number {
   if (typeof usage?.totalTokens === "number") return countOf(usage.totalTokens);
   return ["input", "output", "cacheRead", "cacheWrite", "reasoning"].reduce((sum, field) => sum + countOf(usage?.[field]), 0);
 }
 
 /** The UTC day of a transcript timestamp, or null when it names no real instant. */
-function dayOf(value) {
+function dayOf(value: unknown): string | null {
   const date = typeof value === "string" || typeof value === "number" ? new Date(value) : null;
   if (date === null || Number.isNaN(date.getTime())) return null;
   return date.toISOString().slice(0, 10);
 }
 
 /** The model that served the most assistant turns, first seen on a tie. */
-function majorityModel(modelTurns) {
-  let best = null;
+function majorityModel(modelTurns: Map<string, number>): string | null {
+  let best: string | null = null;
   let bestTurns = 0;
   for (const [model, served] of modelTurns) {
     if (served > bestTurns) {
@@ -342,7 +494,7 @@ const UNIT_DOC_PATH = /(?:^|[\\/])docs[\\/](?:features|fix)[\\/](\d+-[a-z0-9-]+)
 const UNIT_SLUG = /^(?:feat|fix)-(\d+-[a-z0-9-]+)$/;
 
 /** The unit slug a worktree directory name names (`feat-424-foo` → `424-foo`). */
-function unitSlugOfWorktree(name) {
+function unitSlugOfWorktree(name: string): string | null {
   const match = UNIT_SLUG.exec(name);
   return match !== null ? match[1] : null;
 }
@@ -352,11 +504,11 @@ function unitSlugOfWorktree(name) {
  * `docs/fix/<NN-slug>` directories a checkout holds. A missing docs tree
  * answers an empty census, never a guess.
  */
-export function unitCensus(project) {
-  const census = new Set();
+export function unitCensus(project: string | null | undefined): Set<string> {
+  const census = new Set<string>();
   for (const kind of ["features", "fix"]) {
-    const dir = path.join(project, "docs", kind);
-    let names;
+    const dir = path.join(project ?? "", "docs", kind);
+    let names: fs.Dirent[];
     try {
       names = fs.readdirSync(dir, { withFileTypes: true });
     } catch {
@@ -370,8 +522,8 @@ export function unitCensus(project) {
 }
 
 /** The distinct unit slugs a transcript's own tool calls name, split by source. */
-function namedUnits(worktreeNamed, docWrites) {
-  const worktree = new Set();
+function namedUnits(worktreeNamed: Iterable<string>, docWrites: Iterable<string>): { worktree: Set<string>; written: Set<string> } {
+  const worktree = new Set<string>();
   for (const name of worktreeNamed) {
     const slug = unitSlugOfWorktree(name);
     if (slug !== null) worktree.add(slug);
@@ -386,7 +538,10 @@ function namedUnits(worktreeNamed, docWrites) {
  * (`worktree`, `unit-doc-write`, or the refusal: `none`, `ambiguous`,
  * `unresolved`) — the receipt prints it, so the answer is observable per row.
  */
-export function attributionOf({ worktree = [], unitDocWrites = [] } = {}, census = new Set()) {
+export function attributionOf(
+  { worktree = [], unitDocWrites = [] }: AttributionEvidence = {},
+  census: Set<string> = new Set(),
+): AttributionVerdict {
   const named = namedUnits(worktree, unitDocWrites);
   const all = new Set([...named.worktree, ...named.written]);
   if (all.size === 0) return { unit: null, source: "none" };
@@ -394,6 +549,47 @@ export function attributionOf({ worktree = [], unitDocWrites = [] } = {}, census
   const [only] = all;
   if (!census.has(only)) return { unit: null, source: "unresolved" };
   return { unit: only, source: named.worktree.has(only) ? "worktree" : "unit-doc-write" };
+}
+
+/** One transcript's accumulated token counters, in the record's published names. */
+interface TokenFields {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  reasoning: number;
+  [field: string]: number;
+}
+
+/** The record a transcript answered, in the published field order. */
+interface ReconstructRecordBuild {
+  unit: string | null;
+  phase: string | null;
+  version: string | null;
+  model: string | null;
+  changed_paths: number | null;
+  tokens: number;
+  turns: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  reasoning_tokens: number;
+  model_ms: number;
+  tool_ms: number | null;
+  observed: string;
+  source: string;
+  provider: string | null;
+  pr: number | null;
+  issue: number | null;
+  title: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+  duration_ms: number | null;
+  subcommands: string | null;
+  skills: string | null;
+  tools: string | null;
+  mcps: string | null;
 }
 
 /**
@@ -404,37 +600,37 @@ export function attributionOf({ worktree = [], unitDocWrites = [] } = {}, census
  * would report tool time as generation time (PE-003). The record is built in the
  * published field order, so a JSONL line and a reader agree by construction.
  */
-export function reconstructRecord(transcriptPath) {
-  let text;
+export function reconstructRecord(transcriptPath: string): ReconstructResult {
+  let text: string;
   try {
     text = fs.readFileSync(transcriptPath, "utf8");
   } catch (error) {
-    return { skip: `unreadable: ${error.message}` };
+    return { skip: `unreadable: ${error instanceof Error ? error.message : String(error)}` };
   }
 
-  const tokenFields = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0 };
+  const tokenFields: TokenFields = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0 };
   let tokens = 0;
   let turns = 0;
   let modelMs = 0;
-  let sessionId = null;
-  let firstTimestamp = null;
-  let lastModelChange = null;
-  let lastChangeProvider = null;
-  let malformed = null;
-  const modelTurns = new Map();
-  const providerTurns = new Map();
-  const worktreeNamed = new Set();
-  const unitDocWrites = new Set();
-  const toolNames = new Set();
-  const subcommands = new Set();
-  const skills = new Set();
+  let sessionId: string | null = null;
+  let firstTimestamp: unknown = null;
+  let lastModelChange: string | null = null;
+  let lastChangeProvider: string | null = null;
+  let malformed: string | null = null;
+  const modelTurns = new Map<string, number>();
+  const providerTurns = new Map<string, number>();
+  const worktreeNamed = new Set<string>();
+  const unitDocWrites = new Set<string>();
+  const toolNames = new Set<string>();
+  const subcommands = new Set<string>();
+  const skills = new Set<string>();
   let sawUserMessage = false;
 
   for (const line of String(text).split("\n")) {
     if (line.trim() === "") continue;
-    let entry;
+    let entry: Record<string, unknown>;
     try {
-      entry = JSON.parse(line);
+      entry = JSON.parse(line) as Record<string, unknown>;
     } catch {
       // One unreadable line means the transcript's totals are not provable: the
       // whole transcript is skipped, never a record assembled from the rest.
@@ -452,7 +648,7 @@ export function reconstructRecord(transcriptPath) {
       continue;
     }
     if (entry.type !== "message") continue;
-    const message = entry.message ?? {};
+    const message = (entry.message ?? {}) as Record<string, unknown>;
     if (message.role === "user") {
       // Census INV-009: a skill dispatch is persisted only as the first user
       // message's `<skill name="x">` tag; later user turns carry none.
@@ -470,11 +666,11 @@ export function reconstructRecord(transcriptPath) {
     }
     if (message.role !== "assistant") continue;
     turns += 1;
-    for (const call of Array.isArray(message.content) ? message.content : []) {
+    for (const call of (Array.isArray(message.content) ? message.content : []) as Record<string, unknown>[]) {
       if (call?.type !== "toolCall") continue;
       if (typeof call.name === "string" && call.name !== "") toolNames.add(call.name);
       if (call.name === RUNNER_DOOR) {
-        const args = typeof call.arguments === "string" ? safeJson(call.arguments) : call.arguments ?? {};
+        const args = typeof call.arguments === "string" ? safeJson(call.arguments) : ((call.arguments as Record<string, unknown> | undefined) ?? {});
         if (typeof args.subcommand === "string" && args.subcommand !== "") subcommands.add(args.subcommand);
       }
       collectAttributionEvidence(call, worktreeNamed, unitDocWrites);
@@ -489,7 +685,7 @@ export function reconstructRecord(transcriptPath) {
     if (typeof message.provider === "string" && message.provider !== "") {
       providerTurns.set(message.provider, (providerTurns.get(message.provider) ?? 0) + 1);
     }
-    const usage = message.usage ?? {};
+    const usage = (message.usage ?? {}) as Record<string, unknown>;
     tokens += tokensOf(usage);
     for (const field of Object.keys(tokenFields)) tokenFields[field] += countOf(usage[field]);
   }
@@ -501,7 +697,7 @@ export function reconstructRecord(transcriptPath) {
   if (observed === null) return { skip: `unreadable timestamp: ${String(firstTimestamp).slice(0, 40)}` };
   if (turns === 0) return { skip: "no assistant messages" };
 
-  const record = {
+  const record: ReconstructRecordBuild & Record<string, string | number | null> = {
     unit: null,
     phase: null,
     version: null,
@@ -532,17 +728,21 @@ export function reconstructRecord(transcriptPath) {
     // mentions are tool-catalog offers, so the honest answer is absence.
     mcps: null,
   };
-  return { record, ordered: orderedSample(record), evidence: { worktree: [...worktreeNamed], unitDocWrites: [...unitDocWrites] } };
+  return {
+    record,
+    ordered: orderedSample(record),
+    evidence: { worktree: [...worktreeNamed], unitDocWrites: [...unitDocWrites] },
+  };
 }
 
 /** A sorted, comma-joined corpus, or `null` when nothing was observed. */
-function listOf(names) {
+function listOf(names: Set<string>): string | null {
   return names.size === 0 ? null : [...names].sort().join(",");
 }
 
 /** The one place a tool call's attribution evidence is read. */
-function collectAttributionEvidence(call, worktreeNamed, unitDocWrites) {
-  const args = typeof call.arguments === "string" ? safeJson(call.arguments) : call.arguments ?? {};
+function collectAttributionEvidence(call: Record<string, unknown>, worktreeNamed: Set<string>, unitDocWrites: Set<string>): void {
+  const args = typeof call.arguments === "string" ? safeJson(call.arguments) : ((call.arguments as Record<string, unknown> | undefined) ?? {});
   if (call.name === "bash") {
     const command = String(args.command ?? "");
     for (const match of command.matchAll(WORKTREE_TOKEN)) worktreeNamed.add(match[1]);
@@ -555,25 +755,25 @@ function collectAttributionEvidence(call, worktreeNamed, unitDocWrites) {
 }
 
 /** The arguments object a tool call carries, or an empty one when unreadable. */
-function safeJson(text) {
+function safeJson(text: string): Record<string, unknown> {
   try {
-    return JSON.parse(text) ?? {};
+    return (JSON.parse(text) as Record<string, unknown>) ?? {};
   } catch {
     return {};
   }
 }
 
 /** Every transcript the project owns, split into records and named skips. */
-export function reconstructProject({ agentDir = piAgentDir(), project = null } = {}) {
+export function reconstructProject({ agentDir = piAgentDir(), project = null }: { agentDir?: string; project?: string | null } = {}): ReconstructProjectResult {
   const transcripts = listTranscripts({ agentDir, project });
-  const records = [];
-  const skipped = [];
-  const attribution = [];
+  const records: ReconstructedRecord[] = [];
+  const skipped: SkippedTranscript[] = [];
+  const attribution: AttributionVerdict[] = [];
   const census = unitCensus(project);
   for (const transcript of transcripts) {
     const result = reconstructRecord(transcript.path);
     if (result.record === undefined) {
-      skipped.push({ path: transcript.path, reason: result.skip });
+      skipped.push({ path: transcript.path, reason: result.skip as string });
       continue;
     }
     const verdict = attributionOf(result.evidence, census);
@@ -585,7 +785,7 @@ export function reconstructProject({ agentDir = piAgentDir(), project = null } =
 }
 
 /** The fields a stats group sums, in the order the envelope prints them. */
-const SUM_FIELDS = Object.freeze([
+const SUM_FIELDS: readonly string[] = Object.freeze([
   "tokens",
   "turns",
   "input_tokens",
@@ -597,26 +797,26 @@ const SUM_FIELDS = Object.freeze([
 ]);
 
 /** One group's sums; an empty group is not a group. */
-function summarise(key, records) {
-  const group = { key, sessions: records.length };
-  for (const field of SUM_FIELDS) group[field] = records.reduce((sum, record) => sum + record[field], 0);
-  return group;
+function summarise(key: string, records: readonly ReconstructedRecord[]): ReconstructGroup {
+  const group: Record<string, unknown> = { key, sessions: records.length };
+  for (const field of SUM_FIELDS) group[field] = records.reduce((sum, record) => sum + Number(record[field] ?? 0), 0);
+  return group as ReconstructGroup;
 }
 
 /** Group the records by one field, most expensive first, ties by key. */
-function groupBy(records, field) {
-  const groups = new Map();
+function groupBy(records: readonly ReconstructedRecord[], field: string): ReconstructGroup[] {
+  const groups = new Map<string, ReconstructedRecord[]>();
   for (const record of records) {
     const key = record[field] === null || record[field] === undefined ? "(unnamed)" : String(record[field]);
     groups.set(key, [...(groups.get(key) ?? []), record]);
   }
   return [...groups.entries()]
     .map(([key, members]) => {
-      const group = summarise(key, members);
+      const group = summarise(key, members) as ReconstructGroup & Record<string, unknown>;
       group[field] = key;
       return group;
     })
-    .sort((left, right) => right.tokens - left.tokens || String(left[field]).localeCompare(String(right[field])));
+    .sort((left, right) => Number(right.tokens) - Number(left.tokens) || String(left[field]).localeCompare(String(right[field])));
 }
 
 /**
@@ -624,10 +824,16 @@ function groupBy(records, field) {
  * two breakdowns only when asked, and the transcripts it skipped — never a
  * silent zero for a session it did not read.
  */
-export function statsOf({ project, records, skipped = [], byModel = false, byDate = false }) {
-  const totals = { sessions: records.length };
-  for (const field of SUM_FIELDS) totals[field] = records.reduce((sum, record) => sum + record[field], 0);
-  const payload = {
+export function statsOf({ project, records, skipped = [], byModel = false, byDate = false }: {
+  project: unknown;
+  records: ReconstructedRecord[];
+  skipped?: unknown[];
+  byModel?: boolean;
+  byDate?: boolean;
+}): ReconstructStats {
+  const totals: ReconstructTotals = { sessions: records.length };
+  for (const field of SUM_FIELDS) totals[field] = records.reduce((sum, record) => sum + Number(record[field] ?? 0), 0);
+  const payload: ReconstructStats = {
     contract: RECONSTRUCT_CONTRACT_ID,
     project,
     sessions: records.length,
@@ -641,24 +847,24 @@ export function statsOf({ project, records, skipped = [], byModel = false, byDat
 }
 
 /** One JSON object per record, in the published field order. */
-export function recordsText(records) {
+export function recordsText(records: readonly ReconstructedRecord[]): string {
   return records.map((record) => `${JSON.stringify(orderedSample(record))}\n`).join("");
 }
 
 /** The rows of a JSONL store, or a refusal naming the line that is not JSON. */
-function readJsonlStore(file) {
-  let text;
+function readJsonlStore(file: string): Record<string, unknown>[] {
+  let text: string;
   try {
     text = fs.readFileSync(file, "utf8");
   } catch (error) {
-    throw new ReconstructRefusal(`cannot read ${file}: ${error.message}`);
+    throw new ReconstructRefusal(`cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const rows = [];
+  const rows: Record<string, unknown>[] = [];
   const lines = text.split("\n");
   for (let at = 0; at < lines.length; at += 1) {
     if (lines[at].trim() === "") continue;
     try {
-      rows.push(JSON.parse(lines[at]));
+      rows.push(JSON.parse(lines[at]) as Record<string, unknown>);
     } catch {
       throw new ReconstructRefusal(`${file}: line ${at + 1} is not JSON`);
     }
@@ -675,8 +881,8 @@ function readJsonlStore(file) {
  * The current grammar can say "absent" itself, so the row keeps the nulls
  * (#855 S14/AC16) and a consumer reads the absence it actually is.
  */
-function ledgerRowOf(record, contract) {
-  const row = orderedSample(record);
+function ledgerRowOf(record: ReconstructedRecord, contract: string | null): Record<string, string | number | null> {
+  const row: Record<string, string | number | null> = orderedSample(record);
   if (contract !== TIER_COST_V3_CONTRACT_ID) {
     if (row.changed_paths === null) row.changed_paths = 0;
     if (row.tool_ms === null) row.tool_ms = 0;
@@ -685,7 +891,7 @@ function ledgerRowOf(record, contract) {
 }
 
 /** The corpus cells a backfill may fill into an existing reconstructed row (D2). */
-const CORPUS_CELLS = Object.freeze(["tools", "subcommands", "skills", "mcps"]);
+const CORPUS_CELLS: readonly string[] = Object.freeze(["tools", "subcommands", "skills", "mcps"]);
 
 /**
  * The corpus fill for one existing store row: the null corpus cells of a
@@ -698,10 +904,10 @@ const CORPUS_CELLS = Object.freeze(["tools", "subcommands", "skills", "mcps"]);
  * nothing (the no-op case). `mcps` is always derived as `null` (census
  * INV-009), so absence stays absence.
  */
-function corpusFill(existing, record) {
+function corpusFill(existing: Record<string, unknown>, record: ReconstructedRecord): Record<string, unknown> | null {
   if (!String(existing.source ?? "").startsWith(RECONSTRUCT_SOURCE_PREFIX)) return null;
   let filled = false;
-  const next = { ...existing };
+  const next: Record<string, unknown> = { ...existing };
   for (const cell of CORPUS_CELLS) {
     if (next[cell] !== null && next[cell] !== undefined) continue;
     if (record[cell] === null || record[cell] === undefined) continue;
@@ -719,17 +925,17 @@ function corpusFill(existing, record) {
  * never sees a half-written store; a store with nothing to fill is not written
  * at all (the no-op run). Returns the sessions it filled.
  */
-export function fillJsonlCorpus({ path: file, records }) {
+export function fillJsonlCorpus({ path: file, records }: { path: string; records: ReconstructedRecord[] }): CorpusFillResult {
   const rows = readStoreIfPresent(file);
   if (rows.length === 0) return { filled: 0, sessions: [] };
-  const bySession = new Map(records.map((record) => [sessionKeyOf(record.source), record]));
-  const sessions = [];
+  const bySession = new Map(records.map((record) => [sessionKeyOf(String(record.source ?? "")), record]));
+  const sessions: string[] = [];
   const rewritten = rows.map((row) => {
-    const record = bySession.get(sessionKeyOf(row.source));
+    const record = bySession.get(sessionKeyOf(String(row.source ?? "")));
     if (record === undefined) return row;
     const filled = corpusFill(row, record);
     if (filled === null) return row;
-    sessions.push(sessionKeyOf(row.source));
+    sessions.push(sessionKeyOf(String(row.source ?? "")));
     return filled;
   });
   if (sessions.length === 0) return { filled: 0, sessions: [] };
@@ -744,31 +950,31 @@ export function fillJsonlCorpus({ path: file, records }) {
 }
 
 /** Append to the JSONL store only the sessions it does not already carry. */
-export function mergeIntoJsonl({ path: file, records }) {
-  const known = new Set(readStoreIfPresent(file).map((row) => sessionKeyOf(row.source)));
-  const added = records.filter((record) => !known.has(sessionKeyOf(record.source)));
+export function mergeIntoJsonl({ path: file, records }: { path: string; records: ReconstructedRecord[] }): MergeResult {
+  const known = new Set(readStoreIfPresent(file).map((row) => sessionKeyOf(String(row.source ?? ""))));
+  const added = records.filter((record) => !known.has(sessionKeyOf(String(record.source ?? ""))));
   for (const record of added) appendJsonlSample({ path: file, sample: record });
   return { added: added.length, skipped: records.length - added.length };
 }
 
 /** Append to the ledger only the sessions it does not already carry. */
-export function mergeIntoLedger({ path: file, records }) {
+export function mergeIntoLedger({ path: file, records }: { path: string; records: ReconstructedRecord[] }): MergeResult {
   const parsed = parseLedger(fs.readFileSync(file, "utf8"));
-  if (parsed.error !== undefined) {
+  if ("error" in parsed) {
     throw new ReconstructRefusal(`${file}: ${parsed.error} (${parsed.detail ?? "no detail"})`);
   }
-  const known = new Set(parsed.rows.map((row) => sessionKeyOf(row.source)));
-  const added = records.filter((record) => !known.has(sessionKeyOf(record.source)));
+  const known = new Set(parsed.rows.map((row) => sessionKeyOf(String(row.source ?? ""))));
+  const added = records.filter((record) => !known.has(sessionKeyOf(String(record.source ?? ""))));
   for (const record of added) appendLedgerSample({ ledgerPath: file, sample: ledgerRowOf(record, parsed.contract) });
   return { added: added.length, skipped: records.length - added.length };
 }
 
-function readStoreIfPresent(file) {
+function readStoreIfPresent(file: string): Record<string, unknown>[] {
   return fs.existsSync(file) ? readJsonlStore(file) : [];
 }
 
 /** The session id a source names, whichever spelling a writer gave it (#946 D1). */
-function sessionIdOf(source) {
+function sessionIdOf(source: string): string {
   return sessionKeyOf(source).split(TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, 1)[0];
 }
 
@@ -783,41 +989,41 @@ function sessionIdOf(source) {
  * the reconstruction carries the session's whole-window totals, not the phase's —
  * and the operator reads the disagreement here before merging.
  */
-function sourceDisagreementsOf(rows, records) {
-  const bySession = new Map();
+function sourceDisagreementsOf(rows: readonly Record<string, unknown>[], records: readonly ReconstructedRecord[]): SourceDisagreement[] {
+  const bySession = new Map<string, Set<string>>();
   for (const row of rows) {
     const source = typeof row.source === "string" && row.source !== "" ? row.source : null;
     if (source === null) continue;
     const id = sessionIdOf(source);
     if (!bySession.has(id)) bySession.set(id, new Set());
-    bySession.get(id).add(source);
+    bySession.get(id)?.add(source);
   }
-  const found = [];
+  const found: SourceDisagreement[] = [];
   for (const record of records) {
-    const id = sessionIdOf(record.source);
+    const id = sessionIdOf(String(record.source ?? ""));
     const spelled = bySession.get(id);
     if (spelled === undefined) continue;
     for (const existing of spelled) {
-      if (existing !== record.source) found.push({ session: id, existing, incoming: record.source });
+      if (existing !== record.source) found.push({ session: id, existing, incoming: String(record.source ?? "") });
     }
   }
   return [...found].sort((left, right) => left.session.localeCompare(right.session) || left.existing.localeCompare(right.existing));
 }
 
 /** The flag grammar each operation accepts; anything else is a refusal. */
-const OPERATIONS = Object.freeze({
+const OPERATIONS: Readonly<Record<string, OperationGrammar>> = Object.freeze({
   stats: { booleans: ["by-model", "by-date", "help"], values: ["project"] },
   samples: { booleans: ["help"], values: ["jsonl", "project"] },
   write: { booleans: ["help"], values: ["jsonl", "ledger"] },
 });
 
 /** Parse the closed flag grammar of one operation. */
-function parseCommand(argv) {
+function parseCommand(argv: readonly string[]): { operation: string; flags: Record<string, string | boolean> } {
   const operation = argv[0];
   if (operation === undefined) throw new ReconstructRefusal("expected one of stats, samples, write");
   const grammar = OPERATIONS[operation];
   if (grammar === undefined) throw new ReconstructRefusal(`unknown operation: ${operation} (expected stats, samples, write)`);
-  const flags = {};
+  const flags: Record<string, string | boolean> = {};
   for (let index = 1; index < argv.length; index += 1) {
     const arg = argv[index];
     if (!arg.startsWith("--")) throw new ReconstructRefusal(`unexpected argument: ${arg}`);
@@ -836,9 +1042,9 @@ function parseCommand(argv) {
 }
 
 /** A directory the operator named, or the refusal that says it is not one. */
-function projectDir(value, cwd) {
+function projectDir(value: string | undefined, cwd: string): string {
   const resolved = path.resolve(cwd, value ?? ".");
-  let stat;
+  let stat: fs.Stats;
   try {
     stat = fs.statSync(resolved);
   } catch {
@@ -849,19 +1055,19 @@ function projectDir(value, cwd) {
 }
 
 /** The `attribution` receipt summary: what answered, how many rows it left null. */
-function attributionSummary(attribution) {
-  const bySource = {};
+function attributionSummary(attribution: readonly AttributionVerdict[]): AttributionSummary {
+  const bySource: Record<string, number> = {};
   for (const entry of attribution) bySource[entry.source] = (bySource[entry.source] ?? 0) + 1;
   const attributed = attribution.filter((entry) => entry.unit !== null).length;
   return { attributed, unattributed: attribution.length - attributed, by_source: bySource };
 }
 
 /** The write half: plan every append, then apply it — a refusal writes nothing. */
-function write(flags, { cwd, env }) {
+function write(flags: Record<string, string | boolean>, { cwd, env }: { cwd: string; env: NodeJS.ProcessEnv }): ReconstructWriteReceipt {
   const project = projectDir(undefined, cwd);
-  const jsonl = path.resolve(cwd, flags.jsonl ?? DEFAULT_JSONL);
+  const jsonl = path.resolve(cwd, String(flags.jsonl ?? DEFAULT_JSONL));
   const ledgerDefault = path.resolve(cwd, LEDGER_PATH);
-  const ledger = flags.ledger === undefined ? ledgerDefault : path.resolve(cwd, flags.ledger);
+  const ledger = flags.ledger === undefined ? ledgerDefault : path.resolve(cwd, String(flags.ledger));
   const { records, skipped, attribution } = reconstructProject({ agentDir: piAgentDir(env), project });
 
   // Read every destination first: a malformed store or an explicitly named
@@ -871,29 +1077,29 @@ function write(flags, { cwd, env }) {
   const jsonlRows = readStoreIfPresent(jsonl);
   const ledgerExists = fs.existsSync(ledger);
   if (!ledgerExists && flags.ledger !== undefined) throw new ReconstructRefusal(`ledger not found: ${ledger}`);
-  let ledgerRows = [];
-  let ledgerContract = null;
+  let ledgerRows: Record<string, unknown>[] = [];
+  let ledgerContract: string | null = null;
   if (ledgerExists) {
     const parsed = parseLedger(fs.readFileSync(ledger, "utf8"));
-    if (parsed.error !== undefined) {
+    if ("error" in parsed) {
       throw new ReconstructRefusal(`${ledger}: ${parsed.error} (${parsed.detail ?? "no detail"})`);
     }
     ledgerRows = parsed.rows;
     ledgerContract = parsed.contract;
   }
 
-  const jsonlKnown = new Set(jsonlRows.map((row) => sessionKeyOf(row.source)));
-  const jsonlAdded = records.filter((record) => !jsonlKnown.has(sessionKeyOf(record.source)));
+  const jsonlKnown = new Set(jsonlRows.map((row) => sessionKeyOf(String(row.source ?? ""))));
+  const jsonlAdded = records.filter((record) => !jsonlKnown.has(sessionKeyOf(String(record.source ?? ""))));
   // The live sink names a per-phase row `pi:session=<id>#<phase>` (#946 D1) while
   // a reconstruction names the session id alone (`pi:reconstruct=<id>`), so the
   // two spellings are different ledger keys: the merge appends beside the live
   // row instead of replacing it. The receipt names that disagreement for the
   // operator: the rows are one session, spelled two ways.
   const jsonlDisagreements = sourceDisagreementsOf(jsonlRows, records);
-  const ledgerKnown = new Set(ledgerRows.map((row) => sessionKeyOf(row.source)));
+  const ledgerKnown = new Set(ledgerRows.map((row) => sessionKeyOf(String(row.source ?? ""))));
   // An absent default ledger is a status, never an append: nothing to plan and
   // nothing created (the usage's own "reported as absent, never created").
-  const ledgerAdded = ledgerExists ? records.filter((record) => !ledgerKnown.has(sessionKeyOf(record.source))) : [];
+  const ledgerAdded = ledgerExists ? records.filter((record) => !ledgerKnown.has(sessionKeyOf(String(record.source ?? "")))) : [];
   const ledgerPlans = ledgerAdded.map((record) => prepareLedgerAppend({ ledgerPath: ledger, sample: ledgerRowOf(record, ledgerContract) }));
   const ledgerDisagreements = ledgerExists && ledgerPlans.length > 0 ? sourceDisagreementsOf(ledgerRows, records) : [];
 
@@ -912,10 +1118,17 @@ function write(flags, { cwd, env }) {
   // never-closed session gets, so the rows it just appended are committed here.
   // The class's own reader does the commit: path-scoped, lock-serialised, and a
   // clean or locked answer is a status, never a refusal of the write above.
-  const ledgerCommit =
+  const ledgerCommit: { status: string; sha: string | null; paths: string[] } =
     ledgerPlans.length === 0
       ? { status: "clean", sha: null, paths: [] }
-      : commitMachineLedgers({ root: project, classes: ["telemetry"] });
+      : (() => {
+          const outcome = commitMachineLedgers({ root: project, classes: ["telemetry"] }) as {
+            status: string;
+            sha?: string | null;
+            paths?: string[];
+          };
+          return { status: outcome.status, sha: outcome.sha ?? null, paths: outcome.paths ?? [] };
+        })();
 
   return {
     contract: RECONSTRUCT_CONTRACT_ID,
@@ -955,13 +1168,21 @@ function write(flags, { cwd, env }) {
  * `telemetry-reconstruct@1` receipt otherwise); stderr carries a refusal and the
  * universal feedback channel's diagnostics. Exit 0 answered · 2 refused.
  */
-export function main(argv, { cwd = process.cwd(), env = process.env, stdout = (text) => process.stdout.write(text), stderr = (text) => process.stderr.write(text) } = {}) {
+export function main(
+  argv: readonly string[],
+  { cwd = process.cwd(), env = process.env, stdout = (text: string) => process.stdout.write(text), stderr = (text: string) => process.stderr.write(text) }: {
+    cwd?: string;
+    env?: NodeJS.ProcessEnv;
+    stdout?: (text: string) => void;
+    stderr?: (text: string) => void;
+  } = {},
+): number {
   try {
     if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) {
       stdout(USAGE);
       return 0;
     }
-    if (argv[0] === "merge-install") throw new ReconstructRefusal("merge-install is served by src/telemetry/merge-install.mjs, not this module");
+    if (argv[0] === "merge-install") throw new ReconstructRefusal("merge-install is served by src/telemetry/merge-install.ts, not this module");
     if (argv[0] !== "reconstruct") throw new ReconstructRefusal(`expected "reconstruct" or "merge-install", got ${JSON.stringify(argv[0] ?? "")}`);
     const { operation, flags } = parseCommand(argv.slice(1));
     if (flags.help === true) {
@@ -970,21 +1191,21 @@ export function main(argv, { cwd = process.cwd(), env = process.env, stdout = (t
     }
 
     if (operation === "stats") {
-      const project = projectDir(flags.project, cwd);
+      const project = projectDir(flags.project as string | undefined, cwd);
       const { records, skipped } = reconstructProject({ agentDir: piAgentDir(env), project });
       stdout(`${JSON.stringify(statsOf({ project, records, skipped, byModel: flags["by-model"] === true, byDate: flags["by-date"] === true }), null, 2)}\n`);
       return 0;
     }
 
     if (operation === "samples") {
-      const project = projectDir(flags.project, cwd);
+      const project = projectDir(flags.project as string | undefined, cwd);
       const { records, skipped } = reconstructProject({ agentDir: piAgentDir(env), project });
       const text = recordsText(records);
       if (flags.jsonl === undefined) {
         stdout(text);
         return 0;
       }
-      const file = path.resolve(cwd, flags.jsonl);
+      const file = path.resolve(cwd, String(flags.jsonl));
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, text);
       stdout(`${JSON.stringify({ contract: RECONSTRUCT_CONTRACT_ID, path: file, samples: records.length, skipped: skipped.length })}\n`);

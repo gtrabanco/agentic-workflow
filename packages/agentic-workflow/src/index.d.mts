@@ -65,4 +65,4 @@ export {
   filterSamples,
   jsonOf,
   readTelemetry,
-} from "./telemetry/index.mjs";
+} from "./telemetry/index.ts";

@@ -35,7 +35,7 @@ import {
   main,
   missingAttributeLines,
   resolveDriverEntry,
-} from "../src/telemetry/merge-install.mjs";
+} from "../src/telemetry/merge-install.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));

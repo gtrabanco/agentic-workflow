@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/telemetry/ledger.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/telemetry/ledger.ts obligations=contract,failure-path,boundary
 /**
  * telemetry-grammar.test.mjs — the `tier-cost@N` grammar's three generations
  * (issue #504's `@2`, issue #855's `@3`).
@@ -49,7 +49,7 @@ import {
   parseLedger,
   prepareLedgerAppend,
   sessionKeyOf,
-} from "../src/telemetry/ledger.mjs";
+} from "../src/telemetry/ledger.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 /** The block + table text one ledger is written as. */

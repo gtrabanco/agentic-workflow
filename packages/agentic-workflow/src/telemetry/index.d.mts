@@ -1,5 +1,5 @@
 /**
- * index.d.mts — the type projection of `index.mjs`, the package root's telemetry
+ * index.d.mts — the type projection of `index.ts`, the package root's telemetry
  * reading surface (#855 S5).
  */
 export {
@@ -13,6 +13,6 @@ export {
   filterSamples,
   readTelemetry,
   rollupBy,
-} from "./query.mjs";
-export type { TelemetryFilters, TelemetryGroup, TelemetryRollupGroup, TelemetrySource } from "./query.mjs";
-export { EXPORT_FORMATS, TELEMETRY_EXPORT_CONTRACT_ID, csvOf, jsonOf } from "./export.mjs";
+} from "./query.ts";
+export type { TelemetryFilters, TelemetryGroup, TelemetryRollupGroup, TelemetrySource } from "./query.ts";
+export { EXPORT_FORMATS, TELEMETRY_EXPORT_CONTRACT_ID, csvOf, jsonOf } from "./export.ts";

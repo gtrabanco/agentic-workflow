@@ -910,23 +910,23 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         // `telemetry commit` (issue #727): the machine-owned ledger's one command —
         // the point the pi teardown spawns and a skills-only install can type.
         if (restArgs[0] === "commit") {
-          const { main } = await import("../src/telemetry/commit.mjs");
+          const { main } = await import("../src/telemetry/commit.ts");
           process.exit(main(restArgs.slice(1)));
           break;
         }
         if (restArgs[0] === "merge-install") {
-          const { main } = await import("../src/telemetry/merge-install.mjs");
+          const { main } = await import("../src/telemetry/merge-install.ts");
           process.exit(main(restArgs.slice(1)));
           break;
         }
         // `telemetry query` / `telemetry export` (issue #855): the analytics read
         // over the same corpus the sinks write, filtered and grouped.
         if (restArgs[0] === "query" || restArgs[0] === "export") {
-          const { main } = await import("../src/telemetry/query.mjs");
+          const { main } = await import("../src/telemetry/query.ts");
           process.exit(main(restArgs));
           break;
         }
-        const { main } = await import("../src/telemetry/reconstruct.mjs");
+        const { main } = await import("../src/telemetry/reconstruct.ts");
         process.exit(main(restArgs));
         break;
       }

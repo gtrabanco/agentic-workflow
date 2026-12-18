@@ -50,7 +50,7 @@ import {
   TIER_COST_V3_CONTRACT_ID,
   V2_COLUMNS,
   parseLedger,
-} from "../packages/agentic-workflow/src/telemetry/ledger.mjs";
+} from "../packages/agentic-workflow/src/telemetry/ledger.ts";
 
 export {
   COLUMNS,

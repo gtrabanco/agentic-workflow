@@ -1,5 +1,5 @@
 /**
- * export.mjs — the telemetry corpus as bytes a consumer can carry away
+ * export.ts — the telemetry corpus as bytes a consumer can carry away
  * (issue #855 S6, AC7).
  *
  * Two formats, one corpus: `json` publishes the contract envelope the CLI
@@ -20,10 +20,23 @@ import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
 export const TELEMETRY_EXPORT_CONTRACT_ID = "telemetry-export@1";
 
 /** The formats `--format` accepts, in the order the refusal names them. */
-export const EXPORT_FORMATS = Object.freeze(["json", "csv"]);
+export const EXPORT_FORMATS: readonly string[] = Object.freeze(["json", "csv"]);
+
+/** One sample as the export reads it: published fields, absent cells `null`. */
+export type TelemetryExportSample = Record<string, unknown>;
+
+/** The export payload the `json` format answers, in its published shape. */
+export interface TelemetryExportPayload {
+  contract: string;
+  format: "json";
+  source: unknown;
+  filters: unknown;
+  samples: number;
+  rows: readonly TelemetryExportSample[];
+}
 
 /** One cell as CSV spells it: absent is empty, a delimiter is quoted. */
-function csvCell(value) {
+function csvCell(value: unknown): string {
   if (value === null || value === undefined) return "";
   const text = String(value);
   if (!/["\n\r,]/.test(text)) return text;
@@ -35,7 +48,7 @@ function csvCell(value) {
  * one line per sample. Every published field is a column, so two exports of the
  * same corpus can be diffed cell by cell.
  */
-export function csvOf(samples) {
+export function csvOf(samples: readonly TelemetryExportSample[]): string {
   const lines = [TELEMETRY_SAMPLE_FIELDS.join(",")];
   for (const sample of samples) {
     lines.push(TELEMETRY_SAMPLE_FIELDS.map((field) => csvCell(sample[field])).join(","));
@@ -44,7 +57,11 @@ export function csvOf(samples) {
 }
 
 /** The export payload the `json` format answers, in its published shape. */
-export function jsonOf({ source, filters, samples }) {
+export function jsonOf({ source, filters, samples }: {
+  source: unknown;
+  filters: unknown;
+  samples: readonly TelemetryExportSample[];
+}): TelemetryExportPayload {
   return {
     contract: TELEMETRY_EXPORT_CONTRACT_ID,
     format: "json",

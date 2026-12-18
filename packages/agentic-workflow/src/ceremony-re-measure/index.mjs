@@ -52,7 +52,7 @@ import { fileURLToPath } from "node:url";
 import { CEREMONY_PROFILE_PIECES, CEREMONY_PROFILE_CONTRACT_ID } from "@gtrabanco/agentic-workflow-schema";
 
 import { readCeremonyProfile, charterSectionOf } from "../runner/ceremony-profile.ts";
-import { readTelemetry, TelemetryRefusal } from "../telemetry/query.mjs";
+import { readTelemetry, TelemetryRefusal } from "../telemetry/query.ts";
 import { GATE_RECEIPT_PATH } from "../gate-receipt/index.mjs";
 
 /** The report's contract id, one generation. */

@@ -116,28 +116,28 @@
     },
     "./telemetry/ledger": {
       "types": "./src/telemetry/ledger.d.mts",
-      "import": "./src/telemetry/ledger.mjs",
-      "require": "./src/telemetry/ledger.mjs"
+      "import": "./src/telemetry/ledger.ts",
+      "require": "./src/telemetry/ledger.ts"
     },
     "./telemetry/query": {
       "types": "./src/telemetry/query.d.mts",
-      "import": "./src/telemetry/query.mjs",
-      "require": "./src/telemetry/query.mjs"
+      "import": "./src/telemetry/query.ts",
+      "require": "./src/telemetry/query.ts"
     },
     "./telemetry/export": {
       "types": "./src/telemetry/export.d.mts",
-      "import": "./src/telemetry/export.mjs",
-      "require": "./src/telemetry/export.mjs"
+      "import": "./src/telemetry/export.ts",
+      "require": "./src/telemetry/export.ts"
     },
     "./telemetry/reconstruct": {
       "types": "./src/telemetry/reconstruct.d.mts",
-      "import": "./src/telemetry/reconstruct.mjs",
-      "require": "./src/telemetry/reconstruct.mjs"
+      "import": "./src/telemetry/reconstruct.ts",
+      "require": "./src/telemetry/reconstruct.ts"
     },
     "./telemetry/index": {
       "types": "./src/telemetry/index.d.mts",
-      "import": "./src/telemetry/index.mjs",
-      "require": "./src/telemetry/index.mjs"
+      "import": "./src/telemetry/index.ts",
+      "require": "./src/telemetry/index.ts"
     },
     "./tool-choice/availability": {
       "types": "./src/tool-choice/availability.d.mts",

@@ -23,5 +23,5 @@ export {
   filterSamples,
   readTelemetry,
   rollupBy,
-} from "./query.mjs";
-export { EXPORT_FORMATS, TELEMETRY_EXPORT_CONTRACT_ID, csvOf, jsonOf } from "./export.mjs";
+} from "./query.ts";
+export { EXPORT_FORMATS, TELEMETRY_EXPORT_CONTRACT_ID, csvOf, jsonOf } from "./export.ts";

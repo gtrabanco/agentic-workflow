@@ -1,6 +1,5 @@
-#!/usr/bin/env node
 /**
- * ledger.mjs — the telemetry sample's two destinations and the `tier-cost@N`
+ * ledger.ts — the telemetry sample's two destinations and the `tier-cost@N`
  * grammar they share (issue #504, re-homed by issue #624).
  *
  * The grammar used to live in `scripts/tier-cost.mjs` (the reader) and the two
@@ -58,10 +57,10 @@ export const TIER_COST_V2_CONTRACT_ID = "tier-cost@2";
 export const TIER_COST_V3_CONTRACT_ID = "tier-cost@3";
 
 /** The contract id this module publishes as current. */
-export const TIER_COST_CONTRACT_ID = TIER_COST_V3_CONTRACT_ID;
+export const TIER_COST_CONTRACT_ID: string = TIER_COST_V3_CONTRACT_ID;
 
 /** Every grammar this reader accepts, oldest first. */
-export const TIER_COST_CONTRACT_IDS = Object.freeze([
+export const TIER_COST_CONTRACT_IDS: readonly string[] = Object.freeze([
   TIER_COST_LEGACY_CONTRACT_ID,
   TIER_COST_V2_CONTRACT_ID,
   TIER_COST_V3_CONTRACT_ID,
@@ -75,7 +74,7 @@ export const LEDGER_PATH = "docs/workflow/TIER_COST.md";
  * derived from it, never stored — and `source` is the producer's own provenance
  * string, so a row can always be traced to the command that wrote it.
  */
-export const LEGACY_COLUMNS = Object.freeze([
+export const LEGACY_COLUMNS: readonly string[] = Object.freeze([
   "unit", "changed_paths", "tokens", "turns", "model_ms", "tool_ms", "observed", "source",
 ]);
 
@@ -85,7 +84,7 @@ export const LEGACY_COLUMNS = Object.freeze([
  * stays the provider's own total; the five break it down so a cost regression
  * can be attributed to what actually grew.
  */
-export const V2_COLUMNS = Object.freeze([
+export const V2_COLUMNS: readonly string[] = Object.freeze([
   "unit", "phase", "version", "model", "changed_paths", "tokens", "turns",
   "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens",
   "model_ms", "tool_ms", "observed", "source",
@@ -98,27 +97,27 @@ export const V2_COLUMNS = Object.freeze([
  * fields" true by construction — the widening appends, so every earlier grammar
  * stays a prefix.
  */
-export const COLUMNS = Object.freeze([...TELEMETRY_SAMPLE_FIELDS]);
+export const COLUMNS: readonly string[] = Object.freeze([...TELEMETRY_SAMPLE_FIELDS]);
 
 /** Each grammar's published column list — the one authority the parse reads. */
-export const COLUMNS_BY_CONTRACT = Object.freeze({
+export const COLUMNS_BY_CONTRACT: Readonly<Record<string, readonly string[]>> = Object.freeze({
   [TIER_COST_LEGACY_CONTRACT_ID]: LEGACY_COLUMNS,
   [TIER_COST_V2_CONTRACT_ID]: V2_COLUMNS,
   [TIER_COST_V3_CONTRACT_ID]: COLUMNS,
 });
 
 /** The columns whose cell is a count: a non-negative integer, never a float. */
-export const INTEGER_COLUMNS = Object.freeze([
+export const INTEGER_COLUMNS: readonly string[] = Object.freeze([
   "changed_paths", "tokens", "turns",
   "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens",
   "model_ms", "tool_ms", "pr", "issue", "duration_ms",
 ]);
 
 /** The columns `@1`/`@2` may leave unnamed; those generations carry no more. */
-export const NULLABLE_COLUMNS = Object.freeze(["phase", "version", "model"]);
+export const NULLABLE_COLUMNS: readonly string[] = Object.freeze(["phase", "version", "model"]);
 
 /** The two columns that name a UTC instant, in the current grammar only. */
-const INSTANT_COLUMNS = Object.freeze(["started_at", "ended_at"]);
+const INSTANT_COLUMNS: readonly string[] = Object.freeze(["started_at", "ended_at"]);
 
 /** The day shape `observed` keeps in every grammar. */
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -142,6 +141,26 @@ const CONTRACT_LINE = /^tier-cost@(\d+)$/;
 /** The UTC-instant shape the current grammar's window cells carry. */
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
+/** The fenced block that declares the grammar, as `{ contract, columns, rest }`. */
+interface DeclaredBlock {
+  contract?: string;
+  columns?: string[];
+  rest?: string[];
+  error?: string;
+  detail?: string;
+}
+
+/** One parsed ledger row: every published column, numeric cells coerced. */
+export type LedgerRow = Record<string, string | number | null>;
+
+/** The parse answer: the declared contract and rows, or a refusal naming its cause. */
+export type LedgerParse =
+  | { contract: string; columns: string[]; rows: LedgerRow[] }
+  | { error: string; detail?: string; contract?: string };
+
+/** One sample as the writer reads it: a record of published fields. */
+export type TelemetrySample = Record<string, string | number | null>;
+
 /**
  * The fenced block that declares the grammar, as `{ contract, columns, rest }`.
  *
@@ -150,11 +169,11 @@ const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
  * ambiguity this refuses — a table whose header disagrees with the block is
  * caught one step later, by the header check.
  */
-function declaredBlock(text) {
+function declaredBlock(text: string): DeclaredBlock {
   const lines = String(text).split("\n");
   const markers = lines
     .map((line, index) => ({ index, marker: CONTRACT_LINE.test(line.trim()) ? line.trim() : null }))
-    .filter((entry) => entry.marker !== null);
+    .filter((entry): entry is { index: number; marker: string } => entry.marker !== null);
   if (markers.length === 0) return { error: "missing-contract", detail: `no ${TIER_COST_CONTRACT_ID} block` };
   if (markers.length > 1) {
     return { error: "ambiguous-grammar", detail: `two grammar blocks: ${markers.map((entry) => entry.marker).join(", ")}` };
@@ -165,7 +184,7 @@ function declaredBlock(text) {
   }
   const close = lines.findIndex((line, index) => index > open && line.trim().startsWith("```"));
   const end = close === -1 ? lines.length : close;
-  const declarations = [];
+  const declarations: string[] = [];
   for (const line of lines.slice(open + 1, end)) {
     if (line.trim() === "" || line.trim().startsWith("column |")) continue;
     const [column] = cellsOf(line);
@@ -180,66 +199,71 @@ function declaredBlock(text) {
  * does not publish is refused, and so is a row whose cell count drifted — the
  * grammar is the header, so a widened table would silently stop being read.
  */
-export function parseLedger(text) {
+export function parseLedger(text: string): LedgerParse {
   const declared = declaredBlock(text);
-  if (declared.error !== undefined) return declared;
+  if (declared.error !== undefined) return declared as LedgerParse;
+  const contract = declared.contract as string;
+  const declaredColumns = declared.columns as string[];
 
-  const published = COLUMNS_BY_CONTRACT[declared.contract];
-  const extra = declared.columns.filter((column) => !published.includes(column));
-  if (extra.length > 0) return { error: "undeclared-column", contract: declared.contract, detail: extra.join(", ") };
-  if (declared.columns.length !== published.length || published.some((column, index) => declared.columns[index] !== column)) {
-    return { error: "column-set", contract: declared.contract, detail: `expected ${published.join(", ")}` };
+  const published = COLUMNS_BY_CONTRACT[contract];
+  const extra = declaredColumns.filter((column) => !published.includes(column));
+  if (extra.length > 0) return { error: "undeclared-column", contract, detail: extra.join(", ") };
+  if (declaredColumns.length !== published.length || published.some((column, index) => declaredColumns[index] !== column)) {
+    return { error: "column-set", contract, detail: `expected ${published.join(", ")}` };
   }
 
-  const lines = declared.rest;
+  const lines = declared.rest as string[];
   const headerAt = lines.findIndex((line) => cellsOf(line).length > 1 && line.includes("|"));
-  if (headerAt === -1) return { error: "missing-table", contract: declared.contract, detail: `no sample table after the ${declared.contract} block` };
+  if (headerAt === -1) return { error: "missing-table", contract, detail: `no sample table after the ${contract} block` };
 
-  const rows = [];
+  const rows: LedgerRow[] = [];
   // The current grammar's one addition to the row shape: a cell may be the
   // literal `null`, which is how a disabled or unobserved stat is written.
   // The earlier generations keep their own rule — a count cell is digits only.
-  const anyCellMayBeAbsent = declared.contract === TIER_COST_V3_CONTRACT_ID;
+  const anyCellMayBeAbsent = contract === TIER_COST_V3_CONTRACT_ID;
   for (const line of lines.slice(headerAt + 2)) {
     if (!line.trim().startsWith("|")) break;
     const cells = cellsOf(line);
     if (cells.length !== published.length) {
-      return { error: "row-shape", contract: declared.contract, detail: `${cells.length} cells, expected ${published.length}: ${line.trim()}` };
+      return { error: "row-shape", contract, detail: `${cells.length} cells, expected ${published.length}: ${line.trim()}` };
     }
-    const record = Object.fromEntries(published.map((column, index) => [column, cells[index]]));
+    const record: LedgerRow = Object.fromEntries(published.map((column, index) => [column, cells[index]]));
     if (anyCellMayBeAbsent) {
       for (const column of published) if (record[column] === ABSENT) record[column] = null;
     }
     for (const numeric of INTEGER_COLUMNS.filter((column) => published.includes(column))) {
       const cell = record[numeric];
       if (cell === null && anyCellMayBeAbsent) continue;
-      if (!/^\d+$/.test(cell)) return { error: "row-shape", contract: declared.contract, detail: `${record.unit}: ${numeric} is not a non-negative integer` };
+      if (typeof cell !== "string" || !/^\d+$/.test(cell)) {
+        return { error: "row-shape", contract, detail: `${record.unit}: ${numeric} is not a non-negative integer` };
+      }
       record[numeric] = Number(cell);
     }
     for (const nullable of NULLABLE_COLUMNS.filter((column) => published.includes(column))) {
       if (record[nullable] === "null") record[nullable] = null;
     }
     if (anyCellMayBeAbsent) {
-      if (record.observed !== null && !DAY.test(record.observed)) {
-        return { error: "row-shape", contract: declared.contract, detail: `${record.unit}: observed is not a YYYY-MM-DD day` };
+      const observed = record.observed;
+      if (observed !== null && (typeof observed !== "string" || !DAY.test(observed))) {
+        return { error: "row-shape", contract, detail: `${record.unit}: observed is not a YYYY-MM-DD day` };
       }
       for (const instant of INSTANT_COLUMNS.filter((column) => published.includes(column))) {
         const cell = record[instant];
         if (cell === null) continue;
         if (typeof cell !== "string" || !INSTANT.test(cell)) {
-          return { error: "row-shape", contract: declared.contract, detail: `${record.unit}: ${instant} is not a UTC ISO-8601 instant` };
+          return { error: "row-shape", contract, detail: `${record.unit}: ${instant} is not a UTC ISO-8601 instant` };
         }
       }
     }
     rows.push(record);
   }
-  return { contract: declared.contract, columns: [...published], rows };
+  return { contract, columns: [...published], rows };
 }
 
 /** One sample's fields in the published order — the JSONL line's own contract. */
-export function orderedSample(sample) {
+export function orderedSample(sample: TelemetrySample): TelemetrySample {
   const values = sample;
-  const ordered = {};
+  const ordered: TelemetrySample = {};
   for (const field of TELEMETRY_SAMPLE_FIELDS) ordered[field] = values[field];
   return ordered;
 }
@@ -251,7 +275,7 @@ export function orderedSample(sample) {
  * `pi:reconstruct=<id>` — two producers naming one session, so the ledger's
  * one-row-per-session guard keys on this, never on the raw string.
  */
-export function sessionKeyOf(source) {
+export function sessionKeyOf(source: string | undefined): string {
   const text = String(source ?? "");
   for (const prefix of [RECONSTRUCT_SOURCE_PREFIX, LIVE_SOURCE_PREFIX]) {
     if (text.startsWith(prefix)) return text.slice(prefix.length);
@@ -276,7 +300,7 @@ export function sessionKeyOf(source) {
  * already owns plans its replacement: both guards are part of the plan, never a
  * mid-apply surprise.
  */
-export function prepareLedgerAppend({ ledgerPath, sample }) {
+export function prepareLedgerAppend({ ledgerPath, sample }: { ledgerPath: string; sample: TelemetrySample }): () => void {
   const text = fs.readFileSync(ledgerPath, "utf8");
   const lines = text.split("\n");
 
@@ -288,7 +312,7 @@ export function prepareLedgerAppend({ ledgerPath, sample }) {
   const fenceEnd = lines.findIndex((line, index) => index > markerAt && line.trim().startsWith("```"));
   if (fenceEnd === -1) throw new Error(`${ledgerPath}: the ${marker} block is not closed`);
 
-  const declared = [];
+  const declared: string[] = [];
   for (const line of lines.slice(markerAt + 1, fenceEnd)) {
     if (line.trim() === "" || line.trim().startsWith("column |")) continue;
     const [column] = cellsOf(line);
@@ -300,7 +324,7 @@ export function prepareLedgerAppend({ ledgerPath, sample }) {
   // column that is not a published sample field is a grammar the sample cannot
   // satisfy, and one the sample cannot fill is a producer defect: both are
   // refusals, never a row written blind.
-  const unpublished = declared.filter((column) => !TELEMETRY_SAMPLE_FIELDS.includes(column));
+  const unpublished = declared.filter((column) => !(TELEMETRY_SAMPLE_FIELDS as readonly string[]).includes(column));
   if (unpublished.length > 0) throw new Error(`${ledgerPath} declares columns no sample carries: ${unpublished.join(", ")}`);
   const missing = declared.filter((column) => !(column in values));
   if (missing.length > 0) throw new Error(`the sample carries no value for: ${missing.join(", ")}`);
@@ -336,12 +360,12 @@ export function prepareLedgerAppend({ ledgerPath, sample }) {
   // few other cells (unit, day) would swallow a second session of the same unit,
   // the exact case the ledger exists to record.
   const row = `| ${declared.map((column) => String(values[column])).join(" | ")} |`;
-  const dataRows = [];
+  const dataRows: number[] = [];
   for (let at = headerAt + 2; at < lines.length; at += 1) {
     if (!lines[at].trim().startsWith("|")) break;
     dataRows.push(at);
   }
-  const identical = (at) => declared.every((column, index) => (cellsOf(lines[at])[index] ?? "") === String(values[column]));
+  const identical = (at: number) => declared.every((column, index) => (cellsOf(lines[at])[index] ?? "") === String(values[column]));
   if (dataRows.some(identical)) return () => {};
 
   const sourceAt = declared.indexOf("source");
@@ -349,7 +373,9 @@ export function prepareLedgerAppend({ ledgerPath, sample }) {
   // `pi:session=<id>` and a reconstruction's `pi:reconstruct=<id>`. The guard
   // keys on the session identity, so a live flush replaces the row a
   // reconstruction wrote instead of appending a second row for the session.
-  const sameSource = sourceAt === -1 ? undefined : dataRows.find((at) => sessionKeyOf(cellsOf(lines[at])[sourceAt] ?? "") === sessionKeyOf(String(values.source)));
+  const sameSource = sourceAt === -1
+    ? undefined
+    : dataRows.find((at) => sessionKeyOf(cellsOf(lines[at])[sourceAt] ?? "") === sessionKeyOf(String(values.source)));
   if (sameSource === undefined) return () => fs.appendFileSync(ledgerPath, `${row}\n`);
 
   // The staged write + rename is a whole-file swap, so a reader never sees a
@@ -376,7 +402,7 @@ export function prepareLedgerAppend({ ledgerPath, sample }) {
  * caller catches a sink failure so one broken destination never costs the others
  * their sample.
  */
-export function appendLedgerSample(options) {
+export function appendLedgerSample(options: { ledgerPath: string; sample: TelemetrySample }): void {
   prepareLedgerAppend(options)();
 }
 
@@ -396,7 +422,7 @@ export function appendLedgerSample(options) {
  * re-emission to swallow. A caller that merges (the #624 reconstruction) keys on
  * `source` before it appends.
  */
-export function appendJsonlSample({ path: file, sample }) {
+export function appendJsonlSample({ path: file, sample }: { path: string; sample: TelemetrySample }): void {
   const values = sample;
   const missing = TELEMETRY_SAMPLE_FIELDS.filter((field) => !(field in values));
   if (missing.length > 0) throw new Error(`the sample carries no value for: ${missing.join(", ")}`);

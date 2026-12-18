@@ -35,9 +35,9 @@ import {
   isMachineLedgerPath,
 } from "../src/machine-ledger/index.mjs";
 import { main as sessionCloseMain } from "../src/session-close/index.mjs";
-import { main as commitMain } from "../src/telemetry/commit.mjs";
-import { V2_COLUMNS as COLUMNS } from "../src/telemetry/ledger.mjs";
-import { main as reconstructMain } from "../src/telemetry/reconstruct.mjs";
+import { main as commitMain } from "../src/telemetry/commit.ts";
+import { V2_COLUMNS as COLUMNS } from "../src/telemetry/ledger.ts";
+import { main as reconstructMain } from "../src/telemetry/reconstruct.ts";
 
 const IDENTITY = ["-c", "user.name=Fixture Human", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false"];
 

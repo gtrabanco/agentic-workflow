@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/telemetry/query.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/telemetry/query.ts obligations=contract,failure-path,boundary
 /**
  * telemetry-query.test.mjs — `telemetry query` and `telemetry export`
  * (issue #855, unit `docs/features/855-telemetry-analytics/`).
