@@ -63,7 +63,7 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   ceremony: lazy(() => import("./ceremony/index.ts"), "run"),
   skills: lazy(() => import("./skills.ts"), "run"),
   "setup-env": lazy(() => import("../setup-env/index.mjs"), "main"),
-  "test-route": lazy(() => import("../test-route/index.mjs"), "main"),
+  "test-route": lazy(() => import("../test-route/index.ts"), "main"),
   "prose-gate-inventory": lazy(() => import("../prose-gate-inventory/index.mjs"), "main"),
   "retention-debt": lazy(() => import("../retention-debt/index.ts"), "main"),
   "test-obligation-tags": lazy(() => import("../test-obligation-tags/index.mjs"), "main"),
@@ -85,7 +85,7 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   "review-receipt": lazy(() => import("../review-receipt/index.mjs"), "main"),
   "repair-receipt": lazy(() => import("../repair-receipt/index.mjs"), "main"),
   "scope-manifest": lazy(() => import("../scope-manifest/index.mjs"), "main"),
-  "review-state": lazy(() => import("../review-state/index.mjs"), "main"),
+  "review-state": lazy(() => import("../review-state/index.ts"), "main"),
   "differential-baseline": lazy(() => import("../differential-baseline/index.mjs"), "main"),
   "correction-budget": lazy(() => import("../correction-budget/index.ts"), "main"),
   "findings-corpus": lazy(() => import("../findings-corpus/index.mjs"), "main"),
@@ -106,5 +106,5 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   "self-supervising-diff": lazy(() => import("../self-supervising-diff/index.mjs"), "main"),
   "ceremony-re-measure": lazy(() => import("../ceremony-re-measure/index.mjs"), "main"),
   // #807: the always-loaded guide byte-ceiling guard.
-  "guide-bytes": lazy(() => import("../guide-bytes/index.mjs"), "main"),
+  "guide-bytes": lazy(() => import("../guide-bytes/index.ts"), "main"),
 });

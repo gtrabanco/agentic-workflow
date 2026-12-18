@@ -1,5 +1,5 @@
 /**
- * provision/rg.mjs — the ask-first, never-root `rg` bootstrap (issue #269,
+ * provision/rg.ts — the ask-first, never-root `rg` bootstrap (issue #269,
  * remaining P1 scope). The runner crate owns the script (issue #269's
  * dependency note: feature 61's crate is the bootstrap's home); a future
  * wizard command may consume the same module.
@@ -34,7 +34,7 @@ export const RG_PIN = {
     "aarch64-apple-darwin.tar.gz": "3750b2e93f37e0c692657da574d7019a101c0084da05a790c83fd335bad973e4",
     "x86_64-apple-darwin.tar.gz": "af7825fcc69a2afc7a7aea55fc9af90e26421d8f20fe59df32e233c0b8a231c1",
     "x86_64-pc-windows-msvc.zip": "71b2fef860abe467217a538ff31de02f5258807c0129f771846f87bd029aafc5",
-  },
+  } satisfies Record<string, string>,
 };
 
 export const PROVISION_VERDICTS = Object.freeze([
@@ -48,9 +48,53 @@ export const PROVISION_VERDICTS = Object.freeze([
   "refused-no-writable-target",
 ]);
 
+/** What the bootstrap records so a later run can tell consent from a guess. */
+export interface ProvisionConsentRecord {
+  date: string;
+  tool: string;
+  action: string;
+  source: string | null;
+  method: string;
+  verdict: string;
+}
+
+export interface ProvisionRgOps {
+  root: string;
+  yes: boolean;
+  interactive: boolean;
+  pinOverride?: Record<string, string> | null;
+  isRoot: () => boolean;
+  now: () => string;
+  rgInstalled: () => boolean;
+  managerAvailable: (name: string) => boolean;
+  installWith: (name: string, args: string[]) => { ok: boolean };
+  ask: (question: string) => Promise<string>;
+  fetch: (url: string) => Promise<{ ok: true; bytes: Buffer } | { ok: false }>;
+  platform: () => { platform: string; arch: string };
+  homedir: () => string;
+  pathIncludes: (dir: string) => boolean;
+  canWrite: (dir: string) => boolean;
+  exists: (path: string) => boolean;
+  readTextSafe: (path: string) => string | null;
+  writeBinary: (path: string, bytes: Buffer) => void;
+  chmod: (path: string, mode: number) => void;
+  appendText: (path: string, data: string) => void;
+  appendConsent: (record: ProvisionConsentRecord) => void;
+}
+
+export interface ProvisionRgReceipt {
+  receipt: string;
+  tool: string;
+  verdict: string;
+  method: string | null;
+  target: string | null;
+  note: string | null;
+  exitCode: number;
+}
+
 /** User-scoped managers in the issue's declared order; sudo is never part of
  * any invocation. */
-const MANAGERS = [
+const MANAGERS: [string, string[]][] = [
   ["brew", ["brew", "install", "ripgrep"]],
   ["cargo", ["cargo", "install", "ripgrep", "--locked"]],
   ["npm", ["npm", "install", "-g", "ripgrep"]],
@@ -59,7 +103,7 @@ const MANAGERS = [
   ["scoop", ["scoop", "install", "ripgrep"]],
 ];
 
-function platformKey(ops) {
+function platformKey(ops: ProvisionRgOps): string | null {
   const { platform, arch } = ops.platform();
   if (platform === "linux" && arch === "x64") return "x86_64-unknown-linux-musl.tar.gz";
   if (platform === "linux" && (arch === "arm64" || arch === "aarch64")) return "aarch64-unknown-linux-gnu.tar.gz";
@@ -69,12 +113,12 @@ function platformKey(ops) {
   return null;
 }
 
-function receipt(verdict, method = null, target = null, note = null) {
+function receipt(verdict: string, method: string | null = null, target: string | null = null, note: string | null = null): ProvisionRgReceipt {
   return { receipt: RECEIPT_SCHEMA, tool: "rg", verdict, method, target, note, exitCode: verdict.startsWith("refused-") ? 1 : 0 };
 }
 
 /** The single entry point. `ops` carries every side effect. */
-export async function provisionRg(ops) {
+export async function provisionRg(ops: ProvisionRgOps): Promise<ProvisionRgReceipt> {
   if (ops.isRoot()) {
     return receipt("refused-root", null, null, "running as root — the bootstrap installs user-scoped only and never with sudo; re-run as the user");
   }
@@ -83,7 +127,7 @@ export async function provisionRg(ops) {
   }
 
   // Ask-first: nothing installs before consent. Consent is recorded, never guessed.
-  let consentSource = null;
+  let consentSource: string | null = null;
   if (ops.yes) {
     consentSource = "flag";
   } else if (ops.interactive) {
@@ -108,11 +152,11 @@ export async function provisionRg(ops) {
 
   // No user-scoped manager: the pinned, digest-verified binary download.
   const key = platformKey(ops);
-  if (key === null || !RG_PIN.digests[key]) {
+  if (key === null || !RG_PIN.digests[key as keyof typeof RG_PIN.digests]) {
     return receipt("refused-unsupported-platform", null, null, `no user-scoped manager and no pinned build for ${JSON.stringify(ops.platform())} — install rg manually (https://github.com/BurntSushi/ripgrep/releases)`);
   }
   const url = `https://github.com/BurntSushi/ripgrep/releases/download/${RG_PIN.version}/ripgrep-${RG_PIN.version}-${key}`;
-  let bytes;
+  let bytes: Buffer;
   try {
     const response = await ops.fetch(url);
     if (!response.ok) return receipt("refused-download-failed", null, null, `fetch ${url} failed`);
@@ -121,7 +165,8 @@ export async function provisionRg(ops) {
     return receipt("refused-download-failed", null, null, `fetch ${url} failed`);
   }
   const digest = createHash("sha256").update(bytes).digest("hex");
-  if (digest !== (ops.pinOverride?.[key] ?? RG_PIN.digests[key])) {
+  const pinned = ops.pinOverride?.[key] ?? RG_PIN.digests[key as keyof typeof RG_PIN.digests];
+  if (digest !== pinned) {
     return receipt("refused-digest-mismatch", null, null, `sha256 ${digest} does not match the pinned digest for ${key} — no byte was written`);
   }
 
@@ -152,7 +197,7 @@ export async function provisionRg(ops) {
 }
 
 /** Minimal ustar reader: the first regular file named `…/rg` or `rg`. */
-export function tarBinary(tarBytes) {
+export function tarBinary(tarBytes: Buffer): Buffer | null {
   let offset = 0;
   while (offset + 512 <= tarBytes.length) {
     const header = tarBytes.subarray(offset, offset + 512);
@@ -172,7 +217,7 @@ export function tarBinary(tarBytes) {
 }
 
 /** Minimal zip reader over local file headers: the first entry named `…/rg.exe`. */
-export function unzipBinary(zipBytes) {
+export function unzipBinary(zipBytes: Buffer): Buffer | null {
   const marker = Buffer.from("PK\x03\x04");
   let index = zipBytes.indexOf(marker);
   while (index !== -1) {
@@ -192,7 +237,7 @@ export function unzipBinary(zipBytes) {
 }
 
 /** The real side-effect bundle for the CLI. */
-export function realOps(root) {
+export function realOps(root: string): ProvisionRgOps {
   return {
     root,
     yes: false,
@@ -200,26 +245,26 @@ export function realOps(root) {
     isRoot: () => typeof process.getuid === "function" && process.getuid() === 0,
     now: () => new Date().toISOString(),
     rgInstalled: () => spawnSync("rg", ["--version"], { encoding: "utf8" }).status === 0,
-    managerAvailable: (name) => spawnSync(name, ["--version"], { encoding: "utf8" }).status === 0,
-    installWith: (name, args) => {
+    managerAvailable: (name: string) => spawnSync(name, ["--version"], { encoding: "utf8" }).status === 0,
+    installWith: (name: string, args: string[]) => {
       const outcome = spawnSync(name, args, { encoding: "utf8", stdio: "inherit" });
       return { ok: outcome.status === 0 };
     },
-    ask: async (question) => {
+    ask: async (question: string) => {
       const line = createInterface({ input: process.stdin });
       const answer = await line.question(question);
       line.close();
       return answer;
     },
-    fetch: async (url) => {
+    fetch: async (url: string) => {
       const response = await fetch(url, { redirect: "follow" });
       if (!response.ok) return { ok: false };
       return { ok: true, bytes: Buffer.from(await response.arrayBuffer()) };
     },
     platform: () => ({ platform: realPlatform(), arch: realArch() }),
     homedir: realHomedir,
-    pathIncludes: (dir) => (process.env.PATH ?? "").split(":").includes(dir),
-    canWrite: (dir) => {
+    pathIncludes: (dir: string) => (process.env.PATH ?? "").split(":").includes(dir),
+    canWrite: (dir: string) => {
       try {
         mkdirSync(dir, { recursive: true });
         return true;
@@ -228,18 +273,18 @@ export function realOps(root) {
       }
     },
     exists: existsSync,
-    readTextSafe: (p) => (existsSync(p) ? readFileSync(p, "utf8") : null),
-    writeBinary: (p, bytes) => {
+    readTextSafe: (p: string) => (existsSync(p) ? readFileSync(p, "utf8") : null),
+    writeBinary: (p: string, bytes: Buffer) => {
       mkdirSync(join(p, ".."), { recursive: true });
       writeFileSync(p, bytes);
     },
-    chmod: (p, mode) => chmodSync(p, mode),
-    appendText: (p, data) => {
+    chmod: (p: string, mode: number) => chmodSync(p, mode),
+    appendText: (p: string, data: string) => {
       const current = existsSync(p) ? readFileSync(p, "utf8") : "";
       if (current.split("\n").some((line) => line.trim() === data.trim())) return;
       writeFileSync(p, current + (current.endsWith("\n") || current === "" ? "" : "\n") + data);
     },
-    appendConsent: (record) => {
+    appendConsent: (record: ProvisionConsentRecord) => {
       const ledgerDir = join(root, ".agentic-workflow");
       mkdirSync(ledgerDir, { recursive: true });
       appendFileSync(join(ledgerDir, "provision-log.jsonl"), `${JSON.stringify(record)}\n`);

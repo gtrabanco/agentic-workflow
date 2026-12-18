@@ -77,7 +77,7 @@ import { fileURLToPath } from "node:url";
 
 import { scrubGitEnv } from "./git-env.mjs";
 import { resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.ts";
-import { loadMap as loadRouteMap, planFor as planRouteFor } from "../packages/agentic-workflow/src/test-route/index.mjs";
+import { loadMap as loadRouteMap, planFor as planRouteFor } from "../packages/agentic-workflow/src/test-route/index.ts";
 import { classifyPath } from "../packages/agentic-workflow/src/test-impact/index.ts";
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

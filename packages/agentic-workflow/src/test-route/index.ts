@@ -1,4 +1,3 @@
-
 /**
  * The bounded gate — which suites a changed path must run (#318 S13/S14).
  *
@@ -29,43 +28,65 @@ import path from "node:path";
 import process from "node:process";
 
 /** The project this planner reads; set from `options.root` at dispatch. */
-let REPO_ROOT = process.cwd();
+let REPO_ROOT: string = process.cwd();
 
 /** The committed route map a project declares (this repository's own by default). */
-export const MAP_PATH = () => MAP_OVERRIDE ?? path.join(REPO_ROOT, "scripts", "test-route-map.json");
+export const MAP_PATH = (_?: string): string => MAP_OVERRIDE ?? path.join(REPO_ROOT, "scripts", "test-route-map.json");
 
 /** `--map`: the map a caller names, overriding the project's own. */
-let MAP_OVERRIDE = null;
+let MAP_OVERRIDE: string | null = null;
 const FULL_SUITE = "full-suite";
+
+export interface RouteEntry {
+  name: string;
+  globs: string[];
+  suites: string[];
+}
+
+export interface RouteMap {
+  routes: RouteEntry[];
+  error?: string;
+}
+
+export interface RoutePlan {
+  route: string;
+  suites: string[];
+  reason: string;
+  routes?: Array<{ path: string; route: string; suites: string[]; reason: string }>;
+}
+
+export interface RouteOptions {
+  root?: string;
+  allSuites?: string[];
+}
 
 /**
  * Read the committed map. A missing, unreadable or malformed map is returned as
  * `{ error }` — the caller answers the full suite rather than guessing, because
  * a map this planner cannot trust must never cost coverage.
- *
- * @param {string} mapPath
  */
-export function loadMap(mapPath = MAP_PATH()) {
-  let raw;
+export function loadMap(mapPath: string = MAP_PATH()): RouteMap {
+  let raw: string;
   try {
     raw = fs.readFileSync(mapPath, "utf8");
   } catch (error) {
-    return { routes: [], error: `unreadable map: ${error.code ?? error.message}` };
+    return { routes: [], error: `unreadable map: ${(error as NodeJS.ErrnoException).code ?? (error as Error).message}` };
   }
-  let parsed;
+  let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
     return { routes: [], error: "unreadable map: not valid JSON" };
   }
-  if (!parsed || !Array.isArray(parsed.routes)) {
+  const document = parsed as { routes?: unknown };
+  if (!document || !Array.isArray(document.routes)) {
     return { routes: [], error: "unreadable map: no routes array" };
   }
-  const routes = [];
-  for (const entry of parsed.routes) {
+  const routes: RouteEntry[] = [];
+  for (const entry of document.routes as Array<{ name?: unknown; globs?: unknown; suites?: unknown }>) {
     if (!entry || typeof entry.name !== "string") continue;
-    const globs = Array.isArray(entry.globs) ? entry.globs.filter((g) => typeof g === "string") : [];
-    const suites = Array.isArray(entry.suites) ? entry.suites.filter((s) => typeof s === "string") : [];
+    const globs = Array.isArray(entry.globs) ? entry.globs.filter((g): g is string => typeof g === "string") : [];
+    const suites = Array.isArray(entry.suites) ? entry.suites.filter((s): s is string => typeof s === "string") : [];
     if (globs.length === 0 || suites.length === 0) continue;
     routes.push({ name: entry.name, globs, suites });
   }
@@ -77,10 +98,8 @@ export function loadMap(mapPath = MAP_PATH()) {
  * Translate a path glob into a matcher. `**` spans segments, `*` spans one
  * segment, and everything else is literal — the two wildcard forms the map uses,
  * so a glob can never silently behave like a different one.
- *
- * @param {string} glob
  */
-function globToRegExp(glob) {
+function globToRegExp(glob: string): RegExp {
   let out = "";
   for (let i = 0; i < glob.length; i += 1) {
     const char = glob[i];
@@ -104,14 +123,10 @@ function globToRegExp(glob) {
  * The plan for one path. `route` is the matched route name or `full-suite`;
  * `suites` is what must run; `reason` always explains the answer, so a reviewer
  * can see why a checkpoint was cheap instead of trusting it.
- *
- * @param {string} changedPath — repo-relative
- * @param {{routes: Array, error?: string}} map
- * @param {{root?: string, allSuites?: string[]}} [options]
  */
-export function routeFor(changedPath, map, options = {}) {
+export function routeFor(changedPath: string, map: RouteMap, options: RouteOptions = {}): RoutePlan {
   const root = options.root ?? REPO_ROOT;
-  const normalize = (p) => p.replace(/\\/g, "/").replace(/^\.\//, "");
+  const normalize = (p: string) => p.replace(/\\/g, "/").replace(/^\.\//, "");
   const target = normalize(changedPath);
   const all = options.allSuites ?? everySuite(root);
 
@@ -134,16 +149,12 @@ export function routeFor(changedPath, map, options = {}) {
 /**
  * Plan for a change set: the union of every path's route, or the full suite as
  * soon as one path is unmatched — one unmapped path never rides a cheap plan.
- *
- * @param {string[]} changedPaths
- * @param {{routes: Array, error?: string}} map
- * @param {{root?: string, allSuites?: string[]}} [options]
  */
-export function planFor(changedPaths, map, options = {}) {
+export function planFor(changedPaths: string[], map: RouteMap, options: RouteOptions = {}): RoutePlan {
   const paths = Array.isArray(changedPaths) ? changedPaths : [changedPaths];
   const all = options.allSuites ?? everySuite(options.root ?? REPO_ROOT);
-  const suites = new Set();
-  const routes = [];
+  const suites = new Set<string>();
+  const routes: Array<{ path: string; route: string; suites: string[]; reason: string }> = [];
   for (const changed of paths) {
     const plan = routeFor(changed, map, { ...options, allSuites: all });
     routes.push({ path: changed, ...plan });
@@ -161,14 +172,14 @@ export function planFor(changedPaths, map, options = {}) {
 }
 
 /** Every root suite, discovered the way the full gate discovers them. */
-export function everySuite(root = REPO_ROOT) {
+export function everySuite(root: string = REPO_ROOT): string[] {
   return fs.readdirSync(path.join(root, "tests"))
     .filter((name) => name.endsWith(".test.mjs"))
     .sort()
     .map((name) => `tests/${name}`);
 }
 
-function printPlan(plan) {
+function printPlan(plan: RoutePlan): void {
   const lines = [
     `route: ${plan.route}`,
     `reason: ${plan.reason}`,
@@ -178,7 +189,7 @@ function printPlan(plan) {
   process.stdout.write(`${lines.join("\n")}\n`);
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), _options: Record<string, unknown> = {}): void {
   if (argv.includes("--help") || argv.includes("-h")) {
     process.stdout.write(
       "usage: test-route --check <path> | --list\n\n"
@@ -190,7 +201,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
   }
 
   const known = new Set(["--check", "--list", "--map", "--root"]);
-  const flagValue = (flag) => {
+  const flagValue = (flag: string): string | undefined => {
     const at = argv.indexOf(flag);
     return at === -1 ? undefined : argv[at + 1];
   };

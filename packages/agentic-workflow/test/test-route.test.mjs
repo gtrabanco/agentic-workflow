@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/test-route/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/test-route/index.ts obligations=contract,failure-path
 
 /**
  * #318 S13/S14 — the gate is bounded by a committed map, and fails closed.
@@ -26,7 +26,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { loadMap, routeFor, planFor } from "../src/test-route/index.mjs";
+import { loadMap, routeFor, planFor } from "../src/test-route/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -61,7 +61,7 @@ test("#318 S13: the committed map parses and every route is a non-empty suite li
 });
 
 test("#318 S13: a mapped path selects its route, not the full suite", () => {
-  const result = run(["--check", "packages/agentic-workflow/src/test-route/index.mjs"]);
+  const result = run(["--check", "packages/agentic-workflow/src/test-route/index.ts"]);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^route: /m, result.stdout);
   assert.doesNotMatch(result.stdout, /^route: full-suite$/m, "a mapped path must not cost the full gate");
@@ -79,7 +79,7 @@ test("#318 S14: an unmatched path fails closed to the full suite", () => {
 });
 
 test("#318 S14: a route may never run fewer tests than the map's own globs justify", () => {
-  for (const file of ["packages/agentic-workflow/src/test-route/index.mjs", "packages/agentic-workflow/test/test-route.test.mjs"]) {
+  for (const file of ["packages/agentic-workflow/src/test-route/index.ts", "packages/agentic-workflow/test/test-route.test.mjs"]) {
     const plan = planFor(file, loadMap(path.join(repoRoot, "scripts", "test-route-map.json")), { root: repoRoot, allSuites: allSuites() });
     assert.ok(plan.suites.length > 0);
     assert.ok(plan.suites.length <= allSuites().length, "a route is a subset of the full gate");
@@ -111,7 +111,7 @@ test("#318 S14: an unreadable or malformed map is the full suite, never fewer te
     const mapPath = path.join(dir, "map.json");
     fs.writeFileSync(mapPath, "{ not json");
     const map = loadMap(mapPath);
-    const plan = routeFor("packages/agentic-workflow/src/test-route/index.mjs", map, { root: repoRoot, allSuites: allSuites() });
+    const plan = routeFor("packages/agentic-workflow/src/test-route/index.ts", map, { root: repoRoot, allSuites: allSuites() });
     assert.equal(plan.route, "full-suite");
     assert.match(plan.reason, /unreadable map/);
   } finally {
@@ -133,7 +133,7 @@ test("#318 S13: --check with no path is refused, never defaulted to the full sui
 
 test("#318 S13: the script writes nothing", () => {
   const before = spawnSync("git", ["status", "--porcelain"], { cwd: repoRoot, encoding: "utf8" }).stdout;
-  run(["--check", "packages/agentic-workflow/src/test-route/index.mjs"]);
+  run(["--check", "packages/agentic-workflow/src/test-route/index.ts"]);
   const after = spawnSync("git", ["status", "--porcelain"], { cwd: repoRoot, encoding: "utf8" }).stdout;
   assert.equal(after, before, "the route planner is read-only");
 });

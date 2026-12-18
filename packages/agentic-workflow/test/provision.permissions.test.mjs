@@ -22,7 +22,7 @@ import {
   permissionConfigPath,
   provisionPermissions,
   renderPermissionPolicy,
-} from "../src/provision/permissions.mjs";
+} from "../src/provision/permissions.ts";
 
 const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
 

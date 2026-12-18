@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/guide-bytes/index.mjs,AGENTS.md,template/AGENTS.md,docs/workflow/LOADING.md obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/guide-bytes/index.ts,AGENTS.md,template/AGENTS.md,docs/workflow/LOADING.md obligations=contract,failure-path,boundary
 
 /**
  * guide-bytes.test.mjs — the always-loaded guide byte-ceiling guard (issue #807).
@@ -29,7 +29,7 @@ import {
   measureGuide,
   render,
   renderRefusal,
-} from "../src/guide-bytes/index.mjs";
+} from "../src/guide-bytes/index.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");

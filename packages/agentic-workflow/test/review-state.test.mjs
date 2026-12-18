@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/review-state/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/review-state/index.ts obligations=contract,failure-path
 
 /**
  * #318 S16 — per-file review state is script-written, so a review cannot claim

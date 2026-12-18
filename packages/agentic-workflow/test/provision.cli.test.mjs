@@ -10,8 +10,8 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
-// RED: this import fails until packages/agentic-workflow/src/provision/rg.mjs exists.
-import { provisionRg, PROVISION_VERDICTS } from "../src/provision/rg.mjs";
+// RED: this import fails until packages/agentic-workflow/src/provision/rg.ts exists.
+import { provisionRg, PROVISION_VERDICTS } from "../src/provision/rg.ts";
 
 const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
 

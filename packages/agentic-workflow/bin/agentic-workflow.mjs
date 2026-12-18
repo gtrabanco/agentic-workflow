@@ -1503,8 +1503,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "provision": {
         const { resolve } = await import("node:path");
         const { validate } = await import("../src/edit/UnitDoc.ts");
-        const { provisionRg, realOps } = await import("../src/provision/rg.mjs");
-        const { provisionPermissions } = await import("../src/provision/permissions.mjs");
+        const { provisionRg, realOps } = await import("../src/provision/rg.ts");
+        const { provisionPermissions } = await import("../src/provision/permissions.ts");
         const { ConfigError, createConfigApi } = await import("../src/config/api.ts");
         const { configPathFor, readConfigDocument, scopeDirectories } = await import("../src/config/store.ts");
         const { discoverConfigExtensions } = await import("../src/config/discovery.ts");

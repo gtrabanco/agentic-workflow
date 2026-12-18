@@ -81,12 +81,12 @@ A prompt-cache ordering is not the only byte constraint on tier 0: a truncating
 host cuts the whole `AGENTS.md` chain (global + per-folder files summed) at a
 fixed byte count, silently. The measured facts live below with their provenance;
 the machine owner of the enforced ceiling is
-`packages/agentic-workflow/src/guide-bytes/index.mjs` (`HOST_BYTE_CEILINGS`), and
+`packages/agentic-workflow/src/guide-bytes/index.ts` (`HOST_BYTE_CEILINGS`), and
 `runner guide-bytes` is the reader.
 
 ```text
 host-byte-ceilings@1
-# owner: packages/agentic-workflow/src/guide-bytes/index.mjs (HOST_BYTE_CEILINGS)
+# owner: packages/agentic-workflow/src/guide-bytes/index.ts (HOST_BYTE_CEILINGS)
 host | version | measured | ceiling_bytes | behavior | provenance
 codex | 0.167.0 | 2026-11-08 | 32768 | silent truncation of the whole AGENTS.md chain (global + per-folder summed) | devexpert.io context-engineering experiment (2026-11), measured line-by-line; upstream warning merged 2026-11-04 fixes the notice, not the cut; arXiv 2602.11988
 ```

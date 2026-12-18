@@ -5,7 +5,7 @@
     {
       "name": "review-state",
       "globs": [
-        "packages/agentic-workflow/src/review-state/index.mjs",
+        "packages/agentic-workflow/src/review-state/index.ts",
         "packages/agentic-workflow/test/review-state.test.mjs"
       ],
       "suites": [
@@ -37,7 +37,7 @@
     {
       "name": "test-route",
       "globs": [
-        "packages/agentic-workflow/src/test-route/index.mjs",
+        "packages/agentic-workflow/src/test-route/index.ts",
         "packages/agentic-workflow/test/test-route.test.mjs",
         "scripts/test-route-map.json"
       ],

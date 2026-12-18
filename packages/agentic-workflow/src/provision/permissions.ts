@@ -1,4 +1,4 @@
-// permissions.mjs — the guard-plugin policy projection (issue #654).
+// permissions.ts — the guard-plugin policy projection (issue #654).
 //
 // A project declares its own guards once, in the `pi-agentic-workflow` config
 // (any of `.json`/`.jsonc`/`.json5`), and this
@@ -23,7 +23,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir as osHomedir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { renderGuardPluginPolicy } from "@gtrabanco/agentic-workflow-schema";
+import { renderGuardPluginPolicy, type GuardPluginDeclarations, type GuardPluginIssue } from "@gtrabanco/agentic-workflow-schema";
 
 /** Where the permission layer reads its policy, per scope (its published paths). */
 export const PERMISSION_CONFIG_RELATIVE = join("extensions", "pi-permission-system", "config.json");
@@ -31,11 +31,9 @@ export const PERMISSION_CONFIG_RELATIVE = join("extensions", "pi-permission-syst
 /** How long an unanswered prompt waits before it is denied and the agent told. */
 export const DEFAULT_PROMPT_TIMEOUT_MS = 300000;
 
-/**
- * The documented baseline. `*`/`path`/`bash` mirror the package's own quick
- * start; `external_directory` carries the scratch allowance so a `/tmp` write is
- * not a prompt on every call, and every other outside path still asks.
- */
+/** The documented baseline. `*`/`path`/`bash` mirror the package's own quick
+ *  start; `external_directory` carries the scratch allowance so a `/tmp` write is
+ *  not a prompt on every call, and every other outside path still asks. */
 export const BASELINE_PERMISSION = Object.freeze({
   "*": "allow",
   path: Object.freeze({
@@ -57,9 +55,32 @@ export const BASELINE_PERMISSION = Object.freeze({
 });
 
 /** The absolute policy path this run would write, per scope. */
-export function permissionConfigPath({ root = process.cwd(), scope = "project", home = osHomedir() } = {}) {
+export function permissionConfigPath({ root = process.cwd(), scope = "project", home = osHomedir() }: { root?: string; scope?: string; home?: string } = {}): string {
   if (scope === "global") return join(home, ".pi", "agent", PERMISSION_CONFIG_RELATIVE);
   return join(root, ".pi", PERMISSION_CONFIG_RELATIVE);
+}
+
+export type PermissionVerdict = "rendered" | "written" | "refused";
+
+export interface PermissionEntry {
+  [match: string]: string;
+}
+
+export interface PermissionDocument {
+  permission: Record<string, string | PermissionEntry>;
+  text: string;
+  target: string;
+  ok: boolean;
+  issues: GuardPluginIssue[];
+}
+
+export interface PermissionProvisionReceipt {
+  ok: boolean;
+  verdict: PermissionVerdict;
+  exitCode: number;
+  target: string;
+  text: string;
+  issues: GuardPluginIssue[];
 }
 
 /**
@@ -67,13 +88,13 @@ export function permissionConfigPath({ root = process.cwd(), scope = "project", 
  * the layer reads; `text` is the JSONC file body, with each declared rule's reason
  * kept as the comment above it so the file stays readable after a hand edit.
  */
-export function renderPermissionPolicy({ guards = {} } = {}) {
+export function renderPermissionPolicy({ guards = {} }: { guards?: GuardPluginDeclarations } = {}): PermissionDocument {
   const projection = renderGuardPluginPolicy(guards);
   const target = PERMISSION_CONFIG_RELATIVE;
   if (!projection.ok) return { ok: false, permission: {}, issues: projection.issues, text: "", target };
 
-  const permission = structuredClone(BASELINE_PERMISSION);
-  const comments = {};
+  const permission = structuredClone(BASELINE_PERMISSION) as unknown as Record<string, string | PermissionEntry>;
+  const comments: Record<string, string> = {};
   for (const [name, declaration] of Object.entries(guards)) {
     if (declaration.kind !== "deterministic") continue;
     for (const rule of declaration.rules) {
@@ -81,7 +102,7 @@ export function renderPermissionPolicy({ guards = {} } = {}) {
     }
   }
   for (const [surface, rules] of Object.entries(projection.permission)) {
-    const target = (permission[surface] ??= {});
+    const target = (permission[surface] ??= {}) as PermissionEntry;
     for (const [match, verdict] of Object.entries(rules)) {
       // Re-append, so a declaration that names a baseline rule lands after it.
       delete target[match];
@@ -92,7 +113,7 @@ export function renderPermissionPolicy({ guards = {} } = {}) {
   return { ok: true, permission, issues: [], text: renderPolicyText({ permission, comments, target }), target };
 }
 
-function renderPolicyText({ permission, comments, target }) {
+function renderPolicyText({ permission, comments, target }: { permission: Record<string, string | PermissionEntry>; comments: Record<string, string>; target: string }): string {
   const lines = [
     "// Permission policy for the operator-level permission layer (issue #654).",
     `// Target: ${target}`,
@@ -134,7 +155,7 @@ export function provisionPermissions({
   scope = "project",
   write = false,
   guards = {},
-} = {}) {
+}: { root?: string; home?: string; scope?: string; write?: boolean; guards?: GuardPluginDeclarations } = {}): PermissionProvisionReceipt {
   const target = permissionConfigPath({ root, scope, home });
   const rendered = renderPermissionPolicy({ guards });
   if (!rendered.ok) {

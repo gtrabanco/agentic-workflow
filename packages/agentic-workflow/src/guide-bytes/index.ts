@@ -44,13 +44,22 @@ export const SPLIT_MARKER = "host-byte-split";
 const SPLIT_COMMENT_OPEN = Buffer.from(`<!-- ${SPLIT_MARKER}`, "utf8");
 const SPLIT_COMMENT_CLOSE = Buffer.from("-->", "utf8");
 
+export interface HostByteCeiling {
+  host: string;
+  version: string;
+  measured: string;
+  ceilingBytes: number;
+  behavior: string;
+  provenance: string;
+}
+
 /**
  * The measured host byte ceilings — the one machine home of the facts the
  * guide-level guard enforces. `docs/workflow/LOADING.md` records the same facts
  * with their provenance as `host-byte-ceilings@1`; the suite pins the doc and
  * this constant to one value.
  */
-export const HOST_BYTE_CEILINGS = Object.freeze([
+export const HOST_BYTE_CEILINGS: readonly HostByteCeiling[] = Object.freeze([
   Object.freeze({
     host: "codex",
     version: "0.167.0",
@@ -74,6 +83,30 @@ export const REFUSALS = Object.freeze([
 
 const USAGE = "usage: agentic-workflow guide-bytes [--root <dir>] [--guide <path>]... [--json]\n";
 
+export interface ByteRefusal {
+  reason: string;
+  where: string;
+}
+
+export interface ByteRow {
+  guide: string;
+  bytes: number;
+  totalBytes: number;
+  scope: string;
+  ceilingBytes: number;
+  status: string;
+}
+
+export interface GuideBytesReport {
+  contract: string;
+  root: string;
+  ceilingBytes: number;
+  ceilings: HostByteCeiling[];
+  rows: ByteRow[];
+  verdict: string;
+  refusal?: ByteRefusal;
+}
+
 /**
  * The complete declared split-marker comments' start offsets, oldest first.
  *
@@ -83,11 +116,9 @@ const USAGE = "usage: agentic-workflow guide-bytes [--root <dir>] [--guide <path
  * host-byte-split` with no `-->` after it) is prose too — the marker is the
  * comment, not the intent. One occurrence only: a second comment-form marker is
  * refused upstream as `SPLIT_MARKER_DUPLICATE`.
- *
- * @returns {number[]} the offset of `<!--` for every complete marker comment
  */
-function splitMarkerOffsets(buffer) {
-  const offsets = [];
+function splitMarkerOffsets(buffer: Buffer): number[] {
+  const offsets: number[] = [];
   let index = buffer.indexOf(SPLIT_COMMENT_OPEN);
   while (index !== -1) {
     const close = buffer.indexOf(SPLIT_COMMENT_CLOSE, index + SPLIT_COMMENT_OPEN.length);
@@ -101,20 +132,16 @@ function splitMarkerOffsets(buffer) {
   return offsets;
 }
 
-/**
- * Measure one guide relative to `root`.
- *
- * @returns {{ ok: true, row: object } | { ok: false, refusal: { reason: string, where: string } }}
- */
-export function measureOne(root, guideRel) {
+/** Measure one guide relative to `root`. */
+export function measureOne(root: string, guideRel: string): { ok: true; row: ByteRow } | { ok: false; refusal: ByteRefusal } {
   const absoluteRoot = path.resolve(root);
   const file = path.resolve(absoluteRoot, guideRel);
   const where = `${guideRel} (${file})`;
-  let buffer;
+  let buffer: Buffer;
   try {
     buffer = fs.readFileSync(file);
   } catch (error) {
-    const reason = error && error.code === "ENOENT" ? "GUIDE_MISSING" : "GUIDE_UNREADABLE";
+    const reason = error && (error as NodeJS.ErrnoException).code === "ENOENT" ? "GUIDE_MISSING" : "GUIDE_UNREADABLE";
     return { ok: false, refusal: { reason, where } };
   }
   const markerOffsets = splitMarkerOffsets(buffer);
@@ -139,9 +166,9 @@ export function measureOne(root, guideRel) {
 }
 
 /** Measure the requested guides under `root` and return the whole report. */
-export function measureGuides(root, guides = ["AGENTS.md"]) {
+export function measureGuides(root: string, guides: string[] = ["AGENTS.md"]): GuideBytesReport {
   const absoluteRoot = path.resolve(root);
-  let stat = null;
+  let stat: fs.Stats | null = null;
   try {
     stat = fs.statSync(absoluteRoot);
   } catch {
@@ -154,13 +181,13 @@ export function measureGuides(root, guides = ["AGENTS.md"]) {
     ceilings: HOST_BYTE_CEILINGS.map(({ host, version, measured, ceilingBytes, behavior, provenance }) => ({
       host, version, measured, ceilingBytes, behavior, provenance,
     })),
-    rows: [],
+    rows: [] as ByteRow[],
     verdict: "REFUSED",
   };
   if (stat === null || !stat.isDirectory()) {
     return { ...base, refusal: { reason: "ROOT_MISSING", where: absoluteRoot } };
   }
-  const rows = [];
+  const rows: ByteRow[] = [];
   for (const guide of guides) {
     const measured = measureOne(absoluteRoot, guide);
     if (!measured.ok) return { ...base, rows, refusal: measured.refusal };
@@ -170,12 +197,12 @@ export function measureGuides(root, guides = ["AGENTS.md"]) {
 }
 
 /** Measure one guide (convenience over `measureGuides`; same report shape). */
-export function measureGuide(root, guide = "AGENTS.md") {
+export function measureGuide(root: string, guide: string = "AGENTS.md"): GuideBytesReport {
   return measureGuides(root, [guide]);
 }
 
 /** Render the fixed human block. */
-export function render(report) {
+export function render(report: GuideBytesReport): string {
   const ceiling = HOST_BYTE_CEILINGS[0];
   const lines = [
     report.contract,
@@ -195,14 +222,14 @@ export function render(report) {
 }
 
 /** Render the refusal block. */
-export function renderRefusal(refusal) {
+export function renderRefusal(refusal: ByteRefusal): string {
   return [
     `GUIDE-BYTES REFUSAL — ${refusal.reason}`,
     `Where: ${refusal.where}`,
   ].join("\n") + "\n";
 }
 
-function usageError(message) {
+function usageError(message: string): number {
   process.stderr.write(`guide-bytes: ${message}\n${USAGE}`);
   return 2;
 }
@@ -210,13 +237,10 @@ function usageError(message) {
 /**
  * CLI entry: the arguments after `agentic-workflow guide-bytes`.
  * Returns the exit code (0 ok, 1 over, 2 refusal/usage) for the bin to set.
- *
- * @param {string[]} argv
- * @returns {number}
  */
-export function main(argv = process.argv.slice(2)) {
+export function main(argv: string[] = process.argv.slice(2)): number {
   let root = process.cwd();
-  const guides = [];
+  const guides: string[] = [];
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];

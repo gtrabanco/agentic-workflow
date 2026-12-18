@@ -47,7 +47,7 @@ its provenance; the runner's `guide-bytes` command enforces the same ceiling.
 
 ```text
 host-byte-ceilings@1
-# owner: packages/agentic-workflow/src/guide-bytes/index.mjs (HOST_BYTE_CEILINGS)
+# owner: packages/agentic-workflow/src/guide-bytes/index.ts (HOST_BYTE_CEILINGS)
 host | version | measured | ceiling_bytes | behavior | provenance
 codex | 0.167.0 | 2026-11-08 | 32768 | silent truncation of the whole AGENTS.md chain (global + per-folder summed) | devexpert.io context-engineering experiment (2026-11), measured line-by-line; upstream warning merged 2026-11-04 fixes the notice, not the cut; arXiv 2602.11988
 ```
