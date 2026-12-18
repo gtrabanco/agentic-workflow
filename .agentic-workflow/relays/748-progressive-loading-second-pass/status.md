@@ -3,8 +3,8 @@
 State: Complete
 Legs: 15 → 15
 Phase: done
-Review: receipt current at 4da58c13064a8dc5e9a25c82abd55f9ec547cee1 · pr https://github.com/gtrabanco/agentic-workflow/pull/1049
-Location: branch `feat/748-progressive-loading-second-pass` @ 4da58c130
+Review: receipt current at aff98af483f4c18c4d96c1f24ad54579493c5284 · pr https://github.com/gtrabanco/agentic-workflow/pull/1049
+Location: branch `feat/748-progressive-loading-second-pass` @ aff98af48
 
 Progress: leg 15 (P15) closed the lane — the docs step, the PR against `main`,
 the review receipt at the PR head, the obligations ledger closed, and
