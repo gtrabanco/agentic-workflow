@@ -364,6 +364,39 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   over the measured 5,418 / 396 (P10 finishes the manifest pass). `bun
   scripts/local-gate.mjs` still fails `version-parity-content` (changeset lands
   at P11); the pre-existing `tests/perf-benchmarks.test.mjs` env failure stays.
+- **E15** — 2026-12-18, Phase P7 landed: four `skills/execute-phase/SKILL.md`
+  restatements condensed to their owners (D2 row 9) — the Orchestrate path
+  paragraph to `unit-lane/references/ORCHESTRATE.md` (delegate brief, `resources
+  admit`, model resolution, verify-by-running), the post-step memory boundary to
+  `unit-lane/references/MEMORY.md` §1–§5/§7 (probe verdict, payload, topic key,
+  degradation), and the descope guard to `execute-phase/references/DESCOPE.md`
+  (the two classes, the dated `## References` row, the linked-amendment rule);
+  the red-gate prose kept its exit-code/failing-test recording and
+  `--max-attempts 3` default and points its no-red-commit rule at the Guardrails
+  section. Owner-backed dedup, zero function change. The suite-pinned tokens
+  (`runner relevant-files`, `read set`, `forward-propagat`, `phase-contract`,
+  `references/risk-tiers.md`, the TURN_BOX triple, `n/a — <the receipt
+  verbatim>`, `staged-verification run --stage fast` / `GATE-RAN`) stay
+  byte-in-place. Commit `b35a4c9e1`.
+  `runner skill-context --skill execute-phase` · exit 0 · 5,327 est / 392 lines /
+  9 refs (was 5,418 / 396 / 9; baseline E4 5,725 / 423) — AC1 target beaten.
+  `bun test tests/risk-tier-ceremony.test.mjs` · exit 0 (19 pass) · `bun test
+  packages/agentic-workflow/test/relevant-files.test.mjs
+   tests/risk-tier-ceremony.test.mjs` · exit 0 (29 pass) · `bun test
+  packages/agentic-workflow/test/doc-discipline.test.mjs
+  tests/invocation-drift.test.mjs
+  packages/agentic-workflow/test/promise-coherence.test.mjs
+  packages/agentic-workflow/test/staged-verification-consumers.test.mjs
+  packages/agentic-workflow/test/ceremony-profile.test.mjs` · exit 0 (98 pass) ·
+  `bun test tests/reading-coverage.test.mjs` · exit 0 (6 pass) · `bun
+  scripts/skill-lint.mjs --skill execute-phase` · verdict PASS · `runner
+  skill-context` · exit 0 PASS over 39 skills · `runner skill-context --routes
+  --json` · exit 0 failures [] · `runner skill-context --documents` · exit 0 PASS ·
+  `runner docs-generate --check` · exit 0 PASS · `runner unit-doc
+  748-progressive-loading-second-pass validate` · ok:true · `runner phase-lint`
+  PASS (14 phases, fingerprint fd94dc21). Manifest: the execute-phase ceilings
+  (5,868 / 436) carry headroom over the measured 5,327 / 392; no re-pin needed
+  (P10 finishes the manifest pass).
 
 ## Next
 
