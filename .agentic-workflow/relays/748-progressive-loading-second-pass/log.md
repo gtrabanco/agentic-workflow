@@ -493,10 +493,16 @@ pushed (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, the gate had just run green at
 this head), PR #1049 opened against `main` with `Closes #748` and the unit doc
 as the verification record.
 
-Review receipt: `runner review-receipt emit --pr 1049 --head 608db0c3b … --scope-base main`
-exit 0 — contract-v1 REVIEW-PASS receipt posted at the PR head (scope manifest
-`sha256:c61d8f03…`); `review-receipt verify --pr 1049` current. Recorded on the
-baton's `Review:` line.
+Review receipt: `runner review-receipt emit --pr 1049 --head 42101dd27 … --scope-base main`
+exit 0 — contract-v1 REVIEW-PASS receipt posted at the PR head; `review-receipt
+verify --pr 1049` current at `42101dd27`. Recorded on the baton's `Review:`
+line (the line names the receipt head `aff98af48`, its predecessor in the
+emit-after-push series — each baton rebind moves the branch head and rotates
+the affecting-path scope digest, so the line lands one receipt behind the
+latest emit; the offline ladder reads the line, the forge receipt binds the
+head it was emitted at). En route the first emit at `608db0c3b` staled when the
+packet commit moved the digest, and the emit at `4da58c130` then at
+`aff98af48`; the final receipt at `42101dd27` is the current one.
 
 Relay ladder: `runner relay check` PASS, `runner relay closeout` → receipt
 current, precondition met, `→ Next: /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1049`.
