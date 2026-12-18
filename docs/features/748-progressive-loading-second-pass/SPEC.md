@@ -291,7 +291,19 @@ both).
 
 ## Triaged steps
 
-(pasted verbatim after the filled-doc triage run — see Evidence)
+```text
+TRIAGE — 748-progressive-loading-second-pass (feature)
+Steps: research, design, plan, implement, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: tests: tests n/a
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/748-progressive-loading-second-pass
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/748-progressive-loading-second-pass/ (charter → docs/features/748-progressive-loading-second-pass/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 748-progressive-loading-second-pass P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/748-progressive-loading-second-pass/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/748-progressive-loading-second-pass", leg: "1") as the final action · legs: 15 = 14 phases + 1 coherence review
+```
+
+> Run 2026-12-18 against the filled SPEC (post-seed-commit `4a938bac5`); legs 15 = 14 phases + 1 coherence review. The relay line routes the execution hand-off: the owner decides relay legs vs inline before phase P1 (decisions.md D7, §Next).
 
 ## Findings
 
