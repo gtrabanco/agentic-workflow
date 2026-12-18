@@ -41,9 +41,9 @@ import {
   headlessIdentity,
   parseHeadlessArgs,
   writeHeadlessJournal,
-} from "../src/journal/headless.mjs";
-import { parseFragmentName, readFragment, JOURNAL_DIR } from "../src/journal/fragment.mjs";
-import { aggregateJournal } from "../src/journal/aggregate.mjs";
+} from "../src/journal/headless.ts";
+import { parseFragmentName, readFragment, JOURNAL_DIR } from "../src/journal/fragment.ts";
+import { aggregateJournal } from "../src/journal/aggregate.ts";
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, "..", "..");
@@ -398,7 +398,7 @@ test("S15 the shipped aggregator consumes a headless fragment", (t) => {
 });
 
 test("S15 the headless writer never touches the journal file", () => {
-  for (const file of [path.join(ACTION_DIR, "headless.mjs"), path.join(PACKAGE_ROOT, "src", "journal", "headless.mjs")]) {
+  for (const file of [path.join(ACTION_DIR, "headless.mjs"), path.join(PACKAGE_ROOT, "src", "journal", "headless.ts")]) {
     const text = fs.readFileSync(file, "utf8");
     assert.equal(/LOGS\.md|appendFileSync/u.test(text), false, `${path.basename(file)} must not write the journal`);
   }
@@ -477,7 +477,7 @@ test("S13 the action metadata declares the contract", () => {
 test("S16 the action declares no forge surface, no token and no permission claim", () => {
   const text = action();
   assert.doesNotMatch(text, /^\s*permissions:/mu, "a composite action cannot set permissions; the caller's job does");
-  for (const file of [ACTION, ADAPTER, path.join(PACKAGE_ROOT, "src", "journal", "headless.mjs")]) {
+  for (const file of [ACTION, ADAPTER, path.join(PACKAGE_ROOT, "src", "journal", "headless.ts")]) {
     const body = fs.readFileSync(file, "utf8");
     assert.equal(
       /gh api|api\.github\.com|GITHUB_TOKEN|GH_TOKEN|actions\/github-script/u.test(body),

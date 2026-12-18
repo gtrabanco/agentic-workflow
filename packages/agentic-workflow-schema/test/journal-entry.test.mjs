@@ -46,7 +46,7 @@ const MECHANICAL = {
   kind: "mechanical",
   reason: "clear",
   commits: { count: 2, range: "b8e4d15…bcd0830" },
-  files: ["packages/agentic-workflow/src/journal/driver.mjs"],
+  files: ["packages/agentic-workflow/src/journal/driver.ts"],
 };
 
 const NARRATIVE = {

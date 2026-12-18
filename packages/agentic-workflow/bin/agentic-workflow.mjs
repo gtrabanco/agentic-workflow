@@ -1674,10 +1674,10 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { readFileSync } = await import("node:fs");
         const { resolve } = await import("node:path");
         const { validate } = await import("../src/edit/UnitDoc.ts");
-        const { JournalAggregateError, aggregateJournal, checkJournal, isCiRun } = await import("../src/journal/aggregate.mjs");
-        const { FragmentError, JOURNAL_DIR, fragmentName } = await import("../src/journal/fragment.mjs");
-        const { JournalWriteError, WRITE_REFUSALS, parseWriteArgs, writeJournal } = await import("../src/journal/write.mjs");
-        const { JournalHeadlessError, parseHeadlessArgs, writeHeadlessJournal } = await import("../src/journal/headless.mjs");
+        const { JournalAggregateError, aggregateJournal, checkJournal, isCiRun } = await import("../src/journal/aggregate.ts");
+        const { FragmentError, JOURNAL_DIR, fragmentName } = await import("../src/journal/fragment.ts");
+        const { JournalWriteError, WRITE_REFUSALS, parseWriteArgs, writeJournal } = await import("../src/journal/write.ts");
+        const { JournalHeadlessError, parseHeadlessArgs, writeHeadlessJournal } = await import("../src/journal/headless.ts");
         const { spawnSync } = await import("node:child_process");
         const op = parseJournalArgs(restArgs).positions[0] ?? rawArgs[0];
         const rootDir = parsed.dir ? resolve(parsed.dir) : process.cwd();

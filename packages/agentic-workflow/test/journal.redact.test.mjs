@@ -38,9 +38,9 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { JOURNAL_DIR, assertFragment, writeFragment } from "../src/journal/fragment.mjs";
+import { JOURNAL_DIR, assertFragment, writeFragment } from "../src/journal/fragment.ts";
 import { renderEntryBlock, renderEntryBlockReceipt } from "../src/journal/block.ts";
-import { writeJournal } from "../src/journal/write.mjs";
+import { writeJournal } from "../src/journal/write.ts";
 import { CREDENTIAL_SHAPE_KINDS, redactCredentials } from "../src/credential-shapes/index.mjs";
 import { renderEntry } from "../src/log/render.ts";
 import { RULES, scanText } from "../../../template/.agentic-workflow/hooks/secret-scan.mjs";

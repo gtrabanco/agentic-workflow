@@ -7,7 +7,7 @@
  * was a hand edit of the fragment — the write path itself had no filter. This
  * module is that filter, and it is **one owner**: the narrative composer
  * (`src/journal/block.ts`) and the fragment byte owner
- * (`src/journal/fragment.mjs`) call it, so no writer can compose narrative
+ * (`src/journal/fragment.ts`) call it, so no writer can compose narrative
  * bytes that skip it.
  *
  * Why it lives outside `src/journal/`: the journal is forge-free by contract (a

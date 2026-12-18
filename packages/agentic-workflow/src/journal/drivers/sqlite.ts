@@ -26,10 +26,33 @@
  */
 
 import path from "node:path";
+import type { Database } from "bun:sqlite";
 
 import { openDatabase } from "../../doc/sqlite.ts";
-import { normalizeEntry } from "../entry.mjs";
-import { DriverError, matchesPredicate, normalizePredicate, renderEntryBlock } from "../driver.mjs";
+import { normalizeEntry } from "../entry.ts";
+import type { JournalEntry } from "../entry.ts";
+import { DriverError, matchesPredicate, normalizePredicate, renderEntryBlock } from "../driver.ts";
+import type { JournalPredicate } from "../driver.ts";
+
+/** The options `createSqliteDriver` accepts. */
+export interface SqliteDriverOptions {
+  root: string;
+  dbPath?: string;
+}
+
+/** One stored row's columns, as the SQLite driver reads them back. */
+interface EntryRow {
+  id: number;
+  timestamp: string;
+  branch: string;
+  kind: string;
+  summary?: string | null;
+  reason?: string | null;
+  commits_count?: number | null;
+  commits_range?: string | null;
+  files_json: string | null;
+  metadata_json: string;
+}
 
 /** The reference store's directory, relative to the project root (D8). */
 export const SQLITE_JOURNAL_STORE_DIR = ".agentic-workflow/journal-store";
@@ -55,16 +78,16 @@ const INSERT = `
 INSERT INTO entries (timestamp, branch, kind, summary, reason, commits_count, commits_range, files_json, metadata_json)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-function rowToEntry(row) {
-  let metadata;
+function rowToEntry(row: EntryRow): JournalEntry {
+  let metadata: Record<string, unknown>;
   try {
-    metadata = JSON.parse(row.metadata_json);
+    metadata = JSON.parse(row.metadata_json) as Record<string, unknown>;
   } catch {
     throw new DriverError(`entry ${row.id}: the stored metadata_json does not parse — refusing instead of losing the consumer fields`);
   }
-  let files;
+  let files: string[] | undefined;
   try {
-    files = row.files_json === null ? undefined : JSON.parse(row.files_json);
+    files = row.files_json === null ? undefined : (JSON.parse(row.files_json) as string[]);
   } catch {
     throw new DriverError(`entry ${row.id}: the stored files_json does not parse — refusing instead of losing the paths`);
   }
@@ -73,10 +96,10 @@ function rowToEntry(row) {
     version: 1,
     timestamp: row.timestamp,
     branch: row.branch,
-    kind: row.kind,
+    kind: row.kind as "mechanical" | "narrative",
     ...(row.summary !== null && row.summary !== undefined ? { summary: row.summary } : {}),
     ...(row.reason !== null && row.reason !== undefined ? { reason: row.reason } : {}),
-    ...(row.commits_count !== null && row.commits_count !== undefined ? { commits: { count: row.commits_count, range: row.commits_range } } : {}),
+    ...(row.commits_count !== null && row.commits_count !== undefined ? { commits: { count: row.commits_count, range: row.commits_range ?? null } } : {}),
     ...(files !== undefined ? { files } : {}),
     ...(metadata !== undefined && Object.keys(metadata).length > 0 ? { metadata } : {}),
   };
@@ -87,13 +110,13 @@ function rowToEntry(row) {
  * required), `dbPath` (relative to `root`; the default
  * `.agentic-workflow/journal-store/entries.db`).
  */
-export function createSqliteDriver(options) {
+export function createSqliteDriver(options: SqliteDriverOptions) {
   const root = options?.root;
   if (typeof root !== "string" || root === "") throw new DriverError("createSqliteDriver: root is required");
   const dbPath = path.join(root, options?.dbPath ?? path.join(SQLITE_JOURNAL_STORE_DIR, SQLITE_JOURNAL_STORE_DB));
-  let db = null;
+  let db: Database | null = null;
 
-  async function store() {
+  async function store(): Promise<Database> {
     if (db !== null) return db;
     const opened = await openDatabase(dbPath);
     opened.db.exec(CREATE_TABLE);
@@ -101,15 +124,15 @@ export function createSqliteDriver(options) {
     return db;
   }
 
-  async function loadAll() {
+  async function loadAll(): Promise<JournalEntry[]> {
     const handle = await store();
-    const rows = handle.prepare("SELECT * FROM entries ORDER BY id").all();
+    const rows = handle.prepare("SELECT * FROM entries ORDER BY id").all() as unknown as EntryRow[];
     return rows.map(rowToEntry);
   }
 
   return {
     name: "sqlite",
-    async append(entry) {
+    async append(entry: unknown) {
       const checked = normalizeEntry(entry);
       if (!checked.ok) return { ok: false, error: checked.errors.join("; ") };
       const block = checked.entry;
@@ -128,18 +151,18 @@ export function createSqliteDriver(options) {
       return { ok: true, target: "store", id: Number(result.lastInsertRowid) };
     },
 
-    async query(predicate) {
+    async query(predicate: unknown) {
       const normalized = normalizePredicate(predicate);
       if (!normalized.ok) return { ok: false, error: normalized.error };
-      const entries = (await loadAll()).filter((entry) => matchesPredicate(entry, normalized.predicate));
+      const entries = (await loadAll()).filter((entry) => matchesPredicate(entry, normalized.predicate as JournalPredicate));
       return { ok: true, entries };
     },
 
-    async render(range) {
+    async render(range: { from?: string; to?: string } | null | undefined) {
       const normalized = normalizePredicate({ dateRange: range ?? {} });
       if (!normalized.ok) return { ok: false, error: normalized.error };
       const rendered = (await loadAll())
-        .filter((entry) => matchesPredicate(entry, normalized.predicate))
+        .filter((entry) => matchesPredicate(entry, normalized.predicate as JournalPredicate))
         .map((entry) => renderEntryBlock(entry))
         .join("\n");
       return { ok: true, rendered };

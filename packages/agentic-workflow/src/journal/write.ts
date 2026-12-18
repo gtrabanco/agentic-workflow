@@ -35,14 +35,41 @@ import {
   sharedChain,
   slug,
   writeFragment,
-} from "./fragment.mjs";
+} from "./fragment.ts";
+import type { FragmentRecord } from "./fragment.ts";
 import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase, supersedesOf } from "./block.ts";
 import { mergeRedactions } from "../credential-shapes/index.mjs";
 import { LogFactsError } from "../log/render.ts";
 
 /** A refused write. The CLI maps this to exit 2, "JOURNAL REFUSAL — <reason>". */
+/** The parsed `journal write` invocation. */
+export interface WriteArgs {
+  args: string[];
+  json?: boolean;
+  [key: string]: unknown;
+}
+
+/** The options `writeJournal` accepts. */
+export interface WriteJournalOptions {
+  root: string;
+  kind: string;
+  content?: string;
+  summary?: string;
+  decisions?: string;
+  next?: string;
+  facts?: Record<string, unknown>;
+  branch?: string;
+  session?: string;
+  journalDir?: string;
+  supersedes?: string;
+  base?: string | null;
+  timestamp?: Date | number | string;
+  now?: () => number;
+  [key: string]: unknown;
+}
+
 export class JournalWriteError extends Error {
-  constructor(reason) {
+  constructor(reason: string) {
     super(reason);
     this.name = "JournalWriteError";
   }
@@ -70,8 +97,8 @@ const VALUE_FLAGS = new Set([
  * refusal, and the refusal names it — `--name` included, because a caller that
  * tries to hand a filename has to learn that it cannot.
  */
-export function parseWriteArgs(argv) {
-  const flags = { args: [] };
+export function parseWriteArgs(argv: string[]): WriteArgs {
+  const flags: WriteArgs = { args: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === "--json") {
@@ -95,7 +122,7 @@ export function parseWriteArgs(argv) {
 }
 
 /** The write's refusal surface, for a CLI that maps named errors to exit 2. */
-export const WRITE_REFUSALS = Object.freeze([JournalWriteError, FragmentError, LogFactsError]);
+export const WRITE_REFUSALS: readonly unknown[] = Object.freeze([JournalWriteError, FragmentError, LogFactsError]);
 
 /**
  * The carrier's conforming fragments — the read side of the already-registered
@@ -103,17 +130,17 @@ export const WRITE_REFUSALS = Object.freeze([JournalWriteError, FragmentError, L
  * answers whether this conversation already landed an entry. Unreadable or
  * unparseable entries are skipped; the carrier lint owns them.
  */
-function registeredFragments(root, carrier) {
-  let names;
+function registeredFragments(root: string, carrier: string): FragmentRecord[] {
+  let names: string[];
   try {
     names = fs.readdirSync(path.join(root, carrier));
   } catch {
     return [];
   }
-  const fragments = [];
+  const fragments: FragmentRecord[] = [];
   for (const name of names) {
     const parsed = parseFragmentName(name);
-    if (parsed !== null) fragments.push({ name, ...parsed });
+    if (parsed !== null) fragments.push({ name, ...parsed, supersedes: null });
   }
   return fragments;
 }
@@ -123,7 +150,7 @@ function registeredFragments(root, carrier) {
  * owner's one order, so the writer, the aggregator and the lint cannot
  * disagree about which fragment the entry is and which are its corrections.
  */
-function slotFragments(fragments, sessionSlug, kind) {
+function slotFragments(fragments: FragmentRecord[], sessionSlug: string, kind: string): FragmentRecord[] {
   return fragments
     .filter((fragment) => fragment.sessionId === sessionSlug && fragment.kind === kind)
     .sort(compareNewestFirst);
@@ -147,7 +174,7 @@ function slotFragments(fragments, sessionSlug, kind) {
  * when the write is a correction; every failure is one of the named refusals
  * above, never a partial write.
  */
-export function writeJournal(options) {
+export function writeJournal(options: WriteJournalOptions): unknown {
   const root = options?.root;
   if (typeof root !== "string" || root === "") throw new JournalWriteError("writeJournal: root is required");
   const kind = options?.kind;
@@ -165,17 +192,17 @@ export function writeJournal(options) {
     );
   }
 
-  let timestamp;
+  let timestamp: Date | number | string;
   try {
     timestamp = options?.timestamp ?? Date.now();
-    isoSecond(timestamp);
+    isoSecond(timestamp as Parameters<typeof isoSecond>[0]);
   } catch (error) {
-    throw new JournalWriteError(error.message);
+    throw new JournalWriteError((error as Error).message);
   }
   const session = options?.session ?? "local";
   const sessionSlug = slug(session);
   const correction = options?.supersedes;
-  const branch = kind === "mechanical" ? options?.facts?.branch : options?.branch ?? currentBranch(root);
+  const branch = (kind === "mechanical" ? (options?.facts as { branch?: string } | undefined)?.branch : options?.branch ?? currentBranch(root)) as string;
   const name = fragmentName({ timestamp, branch, kind, sessionId: session });
   // S1's self-check: a name the aggregator could not parse back is never written.
   if (parseFragmentName(name) === null) {
@@ -235,7 +262,7 @@ export function writeJournal(options) {
     // kind by the fragment owner's one reader — the composed log's own unit:
     // without the bound, a stale entry on one branch could not be corrected
     // while any newer shared entry existed anywhere.
-    const shared = sharedChain(fragments, { kind, branch });
+    const shared = sharedChain(fragments as Array<{ sessionId: string; kind: string; branch: string; timestamp: string; name: string }>, { kind, branch });
     const ownTarget = slot.find((entry) => entry.name === correction);
     const sharedTarget = shared.find((entry) => entry.name === correction);
     const target = ownTarget ?? sharedTarget;
@@ -260,26 +287,26 @@ export function writeJournal(options) {
       );
     }
     const chain = ownTarget === undefined ? shared : slot;
-    if (chain[0].name !== target.name) {
+    if ((chain[0] as FragmentRecord).name !== target.name) {
       throw new JournalWriteError(
-        `--supersedes must name the entry slot's newest fragment — ${chain[0].name}; ${target.name} is already corrected, so a correction of it would be a second entry in the chain`,
+        `--supersedes must name the entry slot's newest fragment — ${(chain[0] as FragmentRecord).name}; ${target.name} is already corrected, so a correction of it would be a second entry in the chain`,
       );
     }
-    const second = isoSecond(timestamp).replace(/[-:]/gu, "");
+    const second = isoSecond(timestamp as Parameters<typeof isoSecond>[0]).replace(/[-:]/gu, "");
     if (second <= target.timestamp) {
       throw new JournalWriteError(
         `the correction's second ${second} is not newer than ${target.name} — a correction follows the fragment it corrects, and the aggregator consumes newest-first`,
       );
     }
   } else if (slot.some((entry) => entry.name !== name)) {
-    const head = slot.find((entry) => entry.name !== name);
+    const head = slot.find((entry) => entry.name !== name) as FragmentRecord;
     throw new JournalWriteError(
       `already registered: ${carrier}/${head.name} already carries session ${JSON.stringify(sessionSlug)}'s ${kind} entry — one entry per conversation per kind; a second ${kind} entry for this conversation is a duplicate, and another --session id is a different conversation. To correct a stale entry, re-run with --supersedes ${head.name} — the writer marks the correction and the aggregator lands the newest, never a rewrite of the stale bytes`,
     );
   }
 
-  let content;
-  let composed = [];
+  let content = "";
+  let composed: { kind: string; count: number }[] = [];
   if (kind === "narrative") {
     if (options?.content !== undefined && (options?.summary !== undefined || options?.decisions !== undefined || options?.next !== undefined)) {
       throw new JournalWriteError("give --content or the prose fields, never both — one entry, one body");
@@ -289,14 +316,14 @@ export function writeJournal(options) {
     } else if (String(options?.summary ?? "").trim() === "") {
       throw new JournalWriteError("a narrative write needs --summary (or --content <block|->): the prose is the only thing a model supplies");
     } else {
-      const facts = readSessionFacts(root, resolveBase(root, options?.base));
+      const facts = readSessionFacts(root, resolveBase(root, options?.base as string | null | undefined));
       // The composer redacts the prose cells, so the block below is already
       // clean; its count is carried into the receipt beside the byte owner's
       // own pass (which finds nothing left to do on this route).
       const rendered = renderEntryBlockReceipt({
-        timestamp: isoSecond(timestamp),
+        timestamp: isoSecond(timestamp as Parameters<typeof isoSecond>[0]),
         branch,
-        label: options?.title ?? "narrative",
+        label: (options?.title as string | undefined) ?? "narrative",
         ...facts,
         summary: options?.summary,
         decisions: options?.decisions,
@@ -304,7 +331,7 @@ export function writeJournal(options) {
         supersedes: correction,
       });
       content = rendered.block;
-      composed = rendered.redactions;
+      composed = rendered.redactions as { kind: string; count: number }[];
     }
     // A supplied block cannot silently disagree with the flag: the link the lint
     // reads must be the one the caller declared.
@@ -341,7 +368,7 @@ export function writeJournal(options) {
     kind,
     branch,
     session,
-    redactions: mergeRedactions(composed, receipt.redactions),
+    redactions: mergeRedactions(composed as Parameters<typeof mergeRedactions>[0], receipt.redactions as Parameters<typeof mergeRedactions>[1]),
     ...(correction === undefined ? {} : { supersedes: correction }),
   };
 }

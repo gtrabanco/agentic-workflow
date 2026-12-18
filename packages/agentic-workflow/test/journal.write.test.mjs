@@ -33,7 +33,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { renderEntry } from "../src/log/render.ts";
-import { JOURNAL_DIR, fragmentName, parseFragmentName } from "../src/journal/fragment.mjs";
+import { JOURNAL_DIR, fragmentName, parseFragmentName } from "../src/journal/fragment.ts";
 import { git, sandboxGitEnv } from "./fixtures.mjs";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 

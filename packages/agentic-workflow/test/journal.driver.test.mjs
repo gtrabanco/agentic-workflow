@@ -33,22 +33,22 @@ import {
   JOURNAL_ENTRY_VERSION,
 } from "../../agentic-workflow-schema/dist/index.js";
 import { renderEntry } from "../src/log/render.ts";
-import { JOURNAL_DIR } from "../src/journal/fragment.mjs";
-import { DEFAULT_LOG } from "../src/journal/aggregate.mjs";
+import { JOURNAL_DIR } from "../src/journal/fragment.ts";
+import { DEFAULT_LOG } from "../src/journal/aggregate.ts";
 import {
   createMarkdownDriver,
-} from "../src/journal/drivers/markdown.mjs";
+} from "../src/journal/drivers/markdown.ts";
 import {
   createSqliteDriver,
   SQLITE_JOURNAL_STORE_DIR,
-} from "../src/journal/drivers/sqlite.mjs";
+} from "../src/journal/drivers/sqlite.ts";
 import {
   DRIVER_KINDS,
   normalizePredicate,
   renderEntryBlock,
   runDriverConformance,
-} from "../src/journal/driver.mjs";
-import { entryToFacts, factsToEntry, normalizeEntry } from "../src/journal/entry.mjs";
+} from "../src/journal/driver.ts";
+import { entryToFacts, factsToEntry, normalizeEntry } from "../src/journal/entry.ts";
 
 function tmpRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "j374-driver-"));
@@ -66,7 +66,7 @@ const FACTS = {
   branch: "feat/374-pluggable-session-journal",
   reason: "clear",
   commits: { count: 2, range: "b8e4d15a…bcd0830c" },
-  files: ["packages/agentic-workflow/src/journal/driver.mjs"],
+  files: ["packages/agentic-workflow/src/journal/driver.ts"],
 };
 
 const NARRATIVE_ENTRY = {

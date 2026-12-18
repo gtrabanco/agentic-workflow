@@ -64,8 +64,8 @@
     },
     "./journal/fragment": {
       "types": "./src/journal/fragment.d.mts",
-      "import": "./src/journal/fragment.mjs",
-      "require": "./src/journal/fragment.mjs"
+      "import": "./src/journal/fragment.ts",
+      "require": "./src/journal/fragment.ts"
     },
     "./log/publish": {
       "types": "./src/log/publish.d.mts",

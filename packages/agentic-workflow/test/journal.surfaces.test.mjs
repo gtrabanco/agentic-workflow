@@ -22,7 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseFragmentName } from "../src/journal/fragment.mjs";
+import { parseFragmentName } from "../src/journal/fragment.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (...parts) => fs.readFileSync(path.join(repoRoot, ...parts), "utf8");
@@ -180,7 +180,7 @@ test("676 no sibling surface still asserts the old slot rule", () => {
 
 test("374 the crate's entry codec carries the schema package's contract ids verbatim", async () => {
   const schema = await import("../../agentic-workflow-schema/dist/index.js");
-  const crate = await import("../src/journal/entry.mjs");
+  const crate = await import("../src/journal/entry.ts");
   assert.equal(crate.JOURNAL_ENTRY_CONTRACT_ID, schema.JOURNAL_ENTRY_CONTRACT_ID);
   assert.equal(crate.JOURNAL_ENTRY_VERSION, schema.JOURNAL_ENTRY_VERSION);
   assert.deepEqual(crate.JOURNAL_ENTRY_KINDS, schema.JOURNAL_ENTRY_KINDS);

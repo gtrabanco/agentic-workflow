@@ -668,12 +668,12 @@ session-slug | the session id, sanitized | the same sanitizer; "local" when a wr
 entry-slot | (session-slug, kind) | the grammar's unit: one entry per conversation per kind (issue #468 S3). The timestamp and the branch do not distinguish an entry slot, and "local" is not a conversation — every unflagged write on one machine shares it, so it never collides. A slot is one entry plus the corrections that declare it (the `errata` row): the carrier lint refuses any other multi-fragment slot, naming every file; the aggregator consumes it newest-first
 fragment-content | one entry block | mechanical: exactly log render's bytes; narrative: one "## "-headed entry; always newline-terminated, never CR; a correcting narrative entry carries exactly one `Supersedes` cell (the `errata` row)
 redaction | [redacted] · [redacted:<kind>] | the narrative bytes never carry a credential value (issue #935): the write path redacts the shapes the push-time secret-scan enforces before a byte lands — [redacted] keeps an assignment's key name, [redacted:<kind>] names a provider shape — and the writer's receipt counts each one. Mechanical bytes are log render's and carry no prose
-errata | - **Supersedes:** <fragment-name> | a stale entry is corrected, never rewritten (issue #676): the correction is a NEW fragment whose block names the fragment it corrects. A slot read newest-first must chain — every fragment but the oldest names the one immediately older than it, and the oldest (the entry being corrected) names nothing. The writer's `--supersedes` is the only producer; the lint refuses a slot that is not that chain, a correction that skips its immediate predecessor, and a fragment naming two predecessors. A narrative conversation's correction may also name the newest shared-slug fragment of its own branch and kind — the identity that belongs to no conversation — but only as the slot's OLDEST fragment and only when strictly newer than it (issue #1000). One rule owns both sides: the shared chain is scoped per branch and kind (`sharedChain` in `src/journal/fragment.mjs`), the lint refuses a cross-branch, cross-kind, older-shared or non-newer link, a shared-slug fragment that declares a correction and a mechanical correction, and the writer refuses a shared target while the conversation already holds an entry of its own (measured 2026-12-09 on this repository)
+errata | - **Supersedes:** <fragment-name> | a stale entry is corrected, never rewritten (issue #676): the correction is a NEW fragment whose block names the fragment it corrects. A slot read newest-first must chain — every fragment but the oldest names the one immediately older than it, and the oldest (the entry being corrected) names nothing. The writer's `--supersedes` is the only producer; the lint refuses a slot that is not that chain, a correction that skips its immediate predecessor, and a fragment naming two predecessors. A narrative conversation's correction may also name the newest shared-slug fragment of its own branch and kind — the identity that belongs to no conversation — but only as the slot's OLDEST fragment and only when strictly newer than it (issue #1000). One rule owns both sides: the shared chain is scoped per branch and kind (`sharedChain` in `src/journal/fragment.ts`), the lint refuses a cross-branch, cross-kind, older-shared or non-newer link, a shared-slug fragment that declares a correction and a mechanical correction, and the writer refuses a shared target while the conversation already holds an entry of its own (measured 2026-12-09 on this repository)
 aggregate | journal aggregate [--dir <root>] [--journal-dir <p>] [--log <p>] | appends the pending fragments to the journal at its end, newest-first (ties: branch, kind, session, ascending), deletes the consumed fragments, consumes already-present bytes without appending, and keeps only the newest fragment of an entry slot — the older ones are consumed without appending and named in the receipt's `superseded` row with the fragment that superseded them, so a duplicate never appends twice and the decision never depends on byte coincidence (issue #675); a fragment whose only fault is a mechanical byte fault is quarantined into the carrier's `quarantine/` dir, untouched, named in the receipt's `quarantined` rows and never appended (issue #927: the door a pushed malformed fragment otherwise has none of); refuses anything ambiguous with exit 2 "JOURNAL REFUSAL — <reason>" before the first byte moves, refuses every non-CI run with the same refusal (issue #706), and keeps `--check` local because it moves no byte; a zero-byte .gitkeep is the ONE declared placeholder — skipped, never consumed, because git cannot track an empty directory and an opted-in carrier is empty between aggregations (the opt-in must outlive a full aggregation)
 ```
 
-One owner: `src/journal/fragment.mjs` (naming, content) and
-`src/journal/aggregate.mjs` (consumption). A collision — a target name that
+One owner: `src/journal/fragment.ts` (naming, content) and
+`src/journal/aggregate.ts` (consumption). A collision — a target name that
 already exists — is refused, never overwritten (two sessions on one branch
 differ by session slug, so concurrent names cannot collide by construction).
 
@@ -703,7 +703,7 @@ carrier-check | journal aggregate --check | validate-only: every non-conforming 
 ```
 
 The read side and the write side share one predicate
-(`fragmentFault` in `src/journal/fragment.mjs`), so the carrier lint, the close
+(`fragmentFault` in `src/journal/fragment.ts`), so the carrier lint, the close
 and the writer cannot disagree about what a conforming fragment is. The
 narrative block itself — heading, `Commits`, `Files`, `Summary`, `Decisions`,
 `Next` — has one owner, `src/journal/block.mjs`, which
@@ -727,7 +727,7 @@ declaration-cells | summary · decisions · next · files | rendered by renderEn
 block | --block <path|-> | a caller that already rendered its block supplies it instead; the shared predicate validates it and the writer refuses a name/heading contradiction
 carrier-absent | exit 2 · nothing created | the carrier's presence is the opt-in (the row above), so a headless run never opts a project in
 refusal | exit 2 "JOURNAL REFUSAL — <reason>" | an unknown flag, an incomplete provenance, an invalid run id or issue, a prose+block pair, a collision — before any byte lands
-producer | actions/journal/action.yml → actions/journal/headless.mjs → this operation | the distributable action is an adapter over these flags: it maps the run's environment, passes the receipt through as its outputs and composes nothing itself
+producer | actions/journal/action.yml → actions/journal/headless.ts → this operation | the distributable action is an adapter over these flags: it maps the run's environment, passes the receipt through as its outputs and composes nothing itself
 ```
 
 ## Store drivers — where a journal entry lives (issue #374)
@@ -736,7 +736,7 @@ The journal's *storage* is pluggable; the Markdown file is the default
 driver's render target, never its only option. A store driver owns a canonical
 `journal-entry@1` stream (the type is owned by `@gtrabanco/agentic-workflow-schema`:
 `src/journal.ts` + `journal-entry.schema.json`, runtime-mirrored in
-`src/journal/entry.mjs`) behind three methods — `append(entry)`,
+`src/journal/entry.ts`) behind three methods — `append(entry)`,
 `query(predicate)`, `render(range)` — and every answer is `{ ok: true, … }` or
 `{ ok: false, error }`: a refusal is a value, given before the first byte
 moves, never a thrown error. The contract is normative — every prose surface
@@ -762,8 +762,8 @@ block through `renderEntryBlock` — never a hand-rolled grammar; run your
 driver through `runDriverConformance` in your suite (a violating driver must
 fail it — the shipped fixtures prove the harness catches a metadata stripper
 and a stored-entry rewriter). Register nothing: the driver is a factory your
-code calls. The shipped drivers (`src/journal/drivers/markdown.mjs`,
-`src/journal/drivers/sqlite.mjs`) are the reference implementations; an
+code calls. The shipped drivers (`src/journal/drivers/markdown.ts`,
+`src/journal/drivers/sqlite.ts`) are the reference implementations; an
 enterprise's Postgres+pgvector driver is the consumer's, not this package's.
 
 ## Shared documents — the writer driver (issue #498)

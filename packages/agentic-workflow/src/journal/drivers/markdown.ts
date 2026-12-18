@@ -36,10 +36,37 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { JOURNAL_DIR, writeFragment } from "../fragment.mjs";
-import { DEFAULT_LOG } from "../aggregate.mjs";
-import { entryToFacts, normalizeEntry } from "../entry.mjs";
-import { DriverError, matchesPredicate, metadataLine, normalizePredicate, renderEntryBlock } from "../driver.mjs";
+import { JOURNAL_DIR, writeFragment } from "../fragment.ts";
+import { DEFAULT_LOG } from "../aggregate.ts";
+import { entryToFacts, normalizeEntry } from "../entry.ts";
+import type { JournalEntry } from "../entry.ts";
+import { DriverError, matchesPredicate, metadataLine, normalizePredicate, renderEntryBlock } from "../driver.ts";
+import type { JournalPredicate } from "../driver.ts";
+
+/** One parsed block heading: stamp, branch, kind and optional mechanical reason. */
+interface ParsedHeading {
+  timestamp: string;
+  branch: string;
+  kind: "mechanical" | "narrative";
+  reason?: string;
+  heading: string;
+}
+
+/** The block being collected while the journal text is scanned. */
+interface BlockDraft {
+  heading: ParsedHeading;
+  body: string[];
+  line: number;
+}
+
+/** The options `createMarkdownDriver` accepts. */
+export interface MarkdownDriverOptions {
+  root: string;
+  journalPath?: string;
+  fragmentDir?: string | null;
+  sessionId?: string | (() => string);
+  now?: () => number;
+}
 
 /** The rendered block's heading: `<ts> — <branch> — auto (<reason>)` (mechanical). */
 const MECHANICAL_HEADING = /^## (\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?Z) — (.+?) — auto \(([a-z][a-z0-9-]*)\)$/u;
@@ -55,12 +82,12 @@ const COMMITS_LINE = /^- \*\*Commits:\*\* (\d+)(?: `([0-9a-f]{4,40}…[0-9a-f]{4
 const FILES_LINE = /^- \*\*Files:\*\* (.+)$/u;
 
 /** A real UTC instant (the historical `TXX:XXZ` stamps are not). */
-function instant(text) {
+function instant(text: string): number | null {
   const date = new Date(text);
   return Number.isNaN(date.getTime()) ? null : date.getTime();
 }
 
-function parseHeading(line) {
+function parseHeading(line: string): ParsedHeading | null {
   const mechanical = MECHANICAL_HEADING.exec(line);
   if (mechanical !== null) {
     const [, timestamp, branch, reason] = mechanical;
@@ -80,10 +107,10 @@ function parseHeading(line) {
  * history the issue declares out of scope for migration. A canonical block
  * with an unparseable Metadata line throws: skipping it would be silent loss.
  */
-export function parseJournalBlocks(text) {
-  const entries = [];
+export function parseJournalBlocks(text: string): JournalEntry[] {
+  const entries: JournalEntry[] = [];
   const lines = text.split("\n");
-  let current = null;
+  let current: BlockDraft | null = null;
   const flush = () => {
     if (current === null) return;
     const { heading, body, line } = current;
@@ -105,14 +132,14 @@ export function parseJournalBlocks(text) {
   return entries;
 }
 
-function blockToEntry(heading, body, line) {
+function blockToEntry(heading: ParsedHeading, body: string[], line: number): JournalEntry | null {
   if (instant(heading.timestamp) === null) return null; // pre-driver history
-  let summary;
-  let commits;
-  let files;
-  let metadata;
+  let summary: string | undefined;
+  let commits: { count: number; range: string | null } | undefined;
+  let files: string[] | undefined;
+  let metadata: Record<string, unknown> | undefined;
   for (const text of body) {
-    let match;
+    let match: RegExpExecArray | null;
     if ((match = SUMMARY_LINE.exec(text)) !== null) {
       summary = match[1];
     } else if ((match = COMMITS_LINE.exec(text)) !== null) {
@@ -143,13 +170,13 @@ function blockToEntry(heading, body, line) {
   };
 }
 
-function carrierDir(options) {
+function carrierDir(options: { root?: string; fragmentDir?: string | null }): string | null {
   if (options?.fragmentDir === null) return null; // fragment routing explicitly disabled
   const base = options?.fragmentDir ?? JOURNAL_DIR;
   return path.isAbsolute(base) ? base : path.join(options?.root ?? "", base);
 }
 
-function carrierPresent(dir) {
+function carrierPresent(dir: string | null): boolean {
   if (dir === null) return false; // fragment routing explicitly disabled
   try {
     return fs.statSync(dir).isDirectory();
@@ -166,18 +193,19 @@ function carrierPresent(dir) {
  * `sessionId` (the fragment name's session slug; a string or a function),
  * `now` (the fragment name's clock, for tests).
  */
-export function createMarkdownDriver(options) {
+export function createMarkdownDriver(options: MarkdownDriverOptions) {
   const root = options?.root;
   if (typeof root !== "string" || root === "") throw new DriverError("createMarkdownDriver: root is required");
   const journalPathArg = options?.journalPath ?? DEFAULT_LOG;
   const journalPath = path.isAbsolute(journalPathArg) ? journalPathArg : path.join(root, journalPathArg);
   const fragmentDir = carrierDir({ root, fragmentDir: options?.fragmentDir });
-  const sessionId = typeof options?.sessionId === "function" ? options.sessionId : () => options?.sessionId ?? "local";
+  const sessionIdFn = typeof options?.sessionId === "function" ? options.sessionId : () => (options?.sessionId as string | undefined) ?? "local";
+  const sessionId = sessionIdFn;
   const now = options?.now ?? (() => Date.now());
 
   return {
     name: "markdown",
-    append(entry) {
+    append(entry: unknown) {
       const checked = normalizeEntry(entry);
       if (!checked.ok) return { ok: false, error: checked.errors.join("; ") };
       const block = checked.entry;
@@ -185,11 +213,11 @@ export function createMarkdownDriver(options) {
 
       if (carrierPresent(fragmentDir)) {
         const mechanicalFragment = block.kind === "mechanical" && metadataLine(block) === null;
-        const fragmentRoot = path.dirname(fragmentDir);
-        const fragmentBase = path.basename(fragmentDir);
+        const fragmentRoot = path.dirname(fragmentDir as string);
+        const fragmentBase = path.basename(fragmentDir as string);
         try {
           const fragment = mechanicalFragment
-            ? writeFragment({ root: fragmentRoot, dir: fragmentBase, facts: entryToFacts(block), kind: "mechanical", sessionId: sessionId(), now })
+            ? writeFragment({ root: fragmentRoot, dir: fragmentBase, facts: entryToFacts(block) as unknown as Record<string, unknown>, kind: "mechanical", sessionId: sessionId(), now })
             : writeFragment({ root: fragmentRoot, dir: fragmentBase, content: rendered, branch: block.branch, kind: "narrative", sessionId: sessionId(), now });
           return { ok: true, target: "fragment", name: fragment.name, bytes: fragment.bytes };
         } catch (error) {
@@ -208,7 +236,7 @@ export function createMarkdownDriver(options) {
       return { ok: true, target: "journal", bytes: Buffer.byteLength(rendered, "utf8") };
     },
 
-    query(predicate) {
+    query(predicate: unknown) {
       const normalized = normalizePredicate(predicate);
       if (!normalized.ok) return { ok: false, error: normalized.error };
       let text;
@@ -217,11 +245,11 @@ export function createMarkdownDriver(options) {
       } catch {
         return { ok: false, error: `no journal at ${options?.journalPath ?? DEFAULT_LOG} — the driver never creates one` };
       }
-      const entries = parseJournalBlocks(text).filter((entry) => matchesPredicate(entry, normalized.predicate));
+      const entries = parseJournalBlocks(text).filter((entry) => matchesPredicate(entry, normalized.predicate as JournalPredicate));
       return { ok: true, entries };
     },
 
-    render(range) {
+    render(range: { from?: string; to?: string } | null | undefined) {
       const normalized = normalizePredicate({ dateRange: range ?? {} });
       if (!normalized.ok) return { ok: false, error: normalized.error };
       let text;
@@ -231,7 +259,7 @@ export function createMarkdownDriver(options) {
         return { ok: false, error: `no journal at ${options?.journalPath ?? DEFAULT_LOG} — the driver never creates one` };
       }
       const rendered = parseJournalBlocks(text)
-        .filter((entry) => matchesPredicate(entry, normalized.predicate))
+        .filter((entry) => matchesPredicate(entry, normalized.predicate as JournalPredicate))
         .map((entry) => renderEntryBlock(entry))
         .join("\n");
       return { ok: true, rendered };

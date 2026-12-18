@@ -55,7 +55,7 @@ const MAP = {
   "./doc/section-locator": { types: "src/doc/section-locator.d.mts", runtime: "src/doc/section-locator.ts" },
   "./extensions/contract": { types: "src/extensions/contract.d.mts", runtime: "src/extensions/contract.mjs" },
   "./guard/git-identity": { types: "src/guard/git-identity.d.mts", runtime: "src/guard/git-identity.ts" },
-  "./journal/fragment": { types: "src/journal/fragment.d.mts", runtime: "src/journal/fragment.mjs" },
+  "./journal/fragment": { types: "src/journal/fragment.d.mts", runtime: "src/journal/fragment.ts" },
   "./log/publish": { types: "src/log/publish.d.mts", runtime: "src/log/publish.ts" },
   "./log/render": { types: "src/log/render.d.mts", runtime: "src/log/render.ts" },
   "./machine-ledger": { types: "src/machine-ledger/index.d.mts", runtime: "src/machine-ledger/index.mjs" },

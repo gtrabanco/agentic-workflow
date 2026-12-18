@@ -36,10 +36,60 @@ import { redactCredentials } from "../credential-shapes/index.mjs";
 export const JOURNAL_DIR = ".agentic-workflow/journal";
 
 /** The closed kind set. A fragment of another kind does not exist. */
-export const FRAGMENT_KINDS = Object.freeze(["mechanical", "narrative"]);
+export const FRAGMENT_KINDS: readonly string[] = Object.freeze(["mechanical", "narrative"]);
 
 /** The shared session slug: every writer without a session id uses it. */
 export const SHARED_SESSION_SLUG = "local";
+
+/** The identity a fragment name encodes: write-time second, branch, kind, session. */
+export interface FragmentIdentity {
+  timestamp: string;
+  branch: string;
+  kind: string;
+  sessionId: string;
+}
+
+/** A fragment with its identity and bytes — what the read side answers. */
+export interface FragmentRecord extends FragmentIdentity {
+  name: string;
+  supersedes: string | null;
+}
+
+/** The closed content fault code, or null for a conforming entry block. */
+export type ContentFault = "empty" | "cr" | "newline" | "heading" | null;
+
+/** One redaction row a fragment write applied. */
+export interface RedactionRow {
+  kind: string;
+  count: number;
+}
+
+/** What `writeFragment` answers on success. */
+export interface WriteFragmentResult {
+  ok: true;
+  name: string;
+  path: string;
+  bytes: number;
+  redactions: RedactionRow[];
+}
+
+/** The options `writeFragment` accepts. */
+export interface WriteFragmentOptions {
+  root: string;
+  dir?: string;
+  facts?: Record<string, unknown>;
+  content?: string;
+  branch?: string;
+  kind: string;
+  sessionId?: string;
+  now?: () => number;
+  timestamp?: Date | number | string;
+}
+
+/** The result of validating one fragment's identity and bytes. */
+export type FragmentFaultResult =
+  | { ok: true; parsed: FragmentIdentity; supersedes: string | null }
+  | { ok: false; reason: string };
 
 /**
  * Whether a session slug names one conversation — the one predicate both sides
@@ -50,7 +100,7 @@ export const SHARED_SESSION_SLUG = "local";
  * identifies nothing and the two distinct conversations it is standing in for
  * keep their entries (`journal-write-grammar@1`, the `already-registered` row).
  */
-export function isConversationSession(sessionId) {
+export function isConversationSession(sessionId: string): boolean {
   return sessionId !== SHARED_SESSION_SLUG;
 }
 
@@ -59,7 +109,7 @@ export function isConversationSession(sessionId) {
  * read: timestamp descending, then branch, kind, session and name ascending.
  * One comparator, so the three cannot disagree about which fragment is newer.
  */
-export function compareNewestFirst(a, b) {
+export function compareNewestFirst<T extends { timestamp: string; branch: string; kind: string; sessionId: string; name: string }>(a: T, b: T): number {
   if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? 1 : -1;
   if (a.branch !== b.branch) return a.branch < b.branch ? -1 : 1;
   if (a.kind !== b.kind) return a.kind < b.kind ? -1 : 1;
@@ -73,7 +123,7 @@ export function compareNewestFirst(a, b) {
  * — the composed log's own unit. The writer and the carrier lint read this one
  * reader, so a correction the writer accepts is never refused by the lint.
  */
-export function sharedChain(fragments, { kind, branch }) {
+export function sharedChain<T extends { sessionId: string; kind: string; branch: string; timestamp: string; name: string }>(fragments: T[], { kind, branch }: { kind: string; branch: string }): T[] {
   const branchSlug = slug(branch);
   return fragments
     .filter((fragment) => fragment.sessionId === SHARED_SESSION_SLUG && fragment.kind === kind && fragment.branch === branchSlug)
@@ -87,7 +137,10 @@ export function sharedChain(fragments, { kind, branch }) {
  * `--supersedes` validation and the carrier lint both read this predicate, so
  * the errata contract has one wording on both sides.
  */
-export function isSharedAnchor(corrector, fragments) {
+export function isSharedAnchor(
+  corrector: { supersedes: string | null; sessionId: string; kind: string; branch: string; timestamp: string },
+  fragments: Array<{ sessionId: string; kind: string; branch: string; timestamp: string; name: string }>,
+): boolean {
   if (corrector.supersedes === null) return false;
   if (!isConversationSession(corrector.sessionId) || corrector.kind !== "narrative") return false;
   const chain = sharedChain(fragments, { kind: corrector.kind, branch: corrector.branch });
@@ -97,7 +150,7 @@ export function isSharedAnchor(corrector, fragments) {
 
 /** A refused fragment write. Named so a caller can tell a refusal from a bug. */
 export class FragmentError extends Error {
-  constructor(reason) {
+  constructor(reason: string) {
     super(reason);
     this.name = "FragmentError";
   }
@@ -112,7 +165,7 @@ const SLUG_MAX = 64;
  * slug falls back to `x` — deterministic in both directions with
  * `parseFragmentName`, which re-slugifies nothing (the name stores slugs).
  */
-export function slug(input) {
+export function slug(input: unknown): string {
   const cleaned = String(input ?? "")
     .replace(/[^A-Za-z0-9._-]+/gu, "-")
     .replace(/^-+|-+$/gu, "")
@@ -122,14 +175,14 @@ export function slug(input) {
 }
 
 /** `Date | number | string` → `YYYYMMDDTHHMMSSZ` (UTC, second precision). */
-function utcSecond(timestamp) {
+function utcSecond(timestamp: Date | number | string): string {
   const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
   if (Number.isNaN(date.getTime())) throw new FragmentError(`timestamp is not a date, got ${JSON.stringify(timestamp)}`);
   return date.toISOString().replace(/[-:]/gu, "").replace(/\.\d{3}Z$/u, "Z");
 }
 
 /** A real `YYYYMMDDTHHMMSSZ` second, or null — the aggregator re-checks this. */
-function parseUtcSecond(text) {
+function parseUtcSecond(text: string): number | null {
   const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/u.exec(text);
   if (match === null) return null;
   const [, y, m, d, h, min, s] = match;
@@ -153,7 +206,7 @@ function parseUtcSecond(text) {
  * (S10) — and the caller supplies the session id, because the frozen
  * `log-facts@1` payload does not carry one and stays frozen.
  */
-export function fragmentName({ timestamp, branch, kind, sessionId }) {
+export function fragmentName({ timestamp, branch, kind, sessionId }: { timestamp: Date | number | string; branch?: string; kind: string; sessionId?: string }): string {
   if (!FRAGMENT_KINDS.includes(kind)) {
     throw new FragmentError(`kind must be one of ${FRAGMENT_KINDS.join(", ")}, got ${JSON.stringify(kind)}`);
   }
@@ -167,7 +220,7 @@ export function fragmentName({ timestamp, branch, kind, sessionId }) {
  * The identity back out of a name, or null when the name is not a fragment —
  * the aggregator refuses names it cannot parse instead of guessing.
  */
-export function parseFragmentName(name) {
+export function parseFragmentName(name: string): FragmentIdentity | null {
   const match = /^(\d{8}T\d{6}Z)-([A-Za-z0-9._-]{1,64})-(mechanical|narrative)-([A-Za-z0-9._-]{1,64})\.md$/u.exec(String(name ?? ""));
   if (match === null) return null;
   const [, second, branch, kind, sessionId] = match;
@@ -186,7 +239,7 @@ export function parseFragmentName(name) {
  * judges blocks already appended to the journal — the same shape predicate,
  * never a second copy of the grammar.
  */
-export function contentFault(content) {
+export function contentFault(content: string | unknown): ContentFault {
   if (typeof content !== "string" || content === "") return "empty";
   if (content.includes("\r")) return "cr";
   if (!content.endsWith("\n")) return "newline";
@@ -195,7 +248,7 @@ export function contentFault(content) {
 }
 
 /** The write-side wording of one content fault. */
-function checkedContent(content) {
+function checkedContent(content: string): string {
   switch (contentFault(content)) {
     case "empty":
       throw new FragmentError(`fragment content must be a non-empty string, got ${JSON.stringify(content)}`);
@@ -216,7 +269,7 @@ function checkedContent(content) {
 }
 
 /** The read-side wording of one content fault, carrying the fragment's name. */
-function contentFaultReason(name, fault) {
+function contentFaultReason(name: string, fault: ContentFault): string {
   if (fault === "cr") return `fragment "${name}" contains CR`;
   if (fault === "heading") return `fragment "${name}" does not start with an entry heading`;
   return `fragment "${name}" is not a newline-terminated entry block`;
@@ -236,7 +289,7 @@ const ENTRY_HEADING = /^## .+? — (.+?) — .+$/u;
  * round-trip through `parseFragmentName`, and a narrative block's heading must
  * name the same branch the name records. A refusal is never a partial write.
  */
-function checkedIdentity(content, identity) {
+function checkedIdentity(content: string, identity: FragmentIdentity | null): void {
   if (identity === null) {
     throw new FragmentError("the fragment name does not parse back to its identity — refusing to write a fragment the aggregator cannot read");
   }
@@ -266,7 +319,7 @@ function checkedIdentity(content, identity) {
  * earlier — at the write, at the carrier lint and at the close — where it can
  * still be repaired by the session that made it.
  */
-export function fragmentFault(name, content, options = {}) {
+export function fragmentFault(name: string, content: string, options: { identity?: boolean } = {}): FragmentFaultResult {
   const parsed = parseFragmentName(name);
   if (parsed === null) return { ok: false, reason: `unparseable fragment name "${name}" — a fragment's name is its identity` };
   const fault = contentFault(content);
@@ -289,7 +342,7 @@ export function fragmentFault(name, content, options = {}) {
 }
 
 /** `fragmentFault` as a thrower: a caller that must refuse uses one call, not a branch. */
-export function assertFragment(name, content) {
+export function assertFragment(name: string, content: string): FragmentIdentity {
   const fault = fragmentFault(name, content);
   if (!fault.ok) throw new FragmentError(fault.reason);
   return fault.parsed;
@@ -312,21 +365,21 @@ export function assertFragment(name, content) {
  *    precision); passing it pins the name in tests.
  *  - A target that already exists is refused, never overwritten (S10).
  */
-export function writeFragment(options) {
+export function writeFragment(options: WriteFragmentOptions): WriteFragmentResult {
   const root = options?.root;
   if (typeof root !== "string" || root === "") throw new FragmentError("writeFragment: root is required");
   const kind = options?.kind;
   if (!FRAGMENT_KINDS.includes(kind)) {
     throw new FragmentError(`writeFragment: kind must be one of ${FRAGMENT_KINDS.join(", ")}, got ${JSON.stringify(kind)}`);
   }
-  const sealed = kind === "mechanical" ? null : redactCredentials(options?.content);
-  const content = kind === "mechanical" ? renderEntry(options?.facts) : checkedContent(sealed.text);
+  const sealed = kind === "mechanical" ? null : (redactCredentials(options?.content ?? "") as { text: string; redactions: RedactionRow[] });
+  const content = kind === "mechanical" ? renderEntry(options?.facts as unknown as Parameters<typeof renderEntry>[0]) : checkedContent(sealed!.text);
   const redactions = sealed === null ? [] : sealed.redactions;
   const now = options?.now ?? (() => Date.now());
   const timestamp = options?.timestamp ?? now();
   const name = fragmentName({
     timestamp,
-    branch: kind === "mechanical" ? options?.facts?.branch : options?.branch,
+    branch: kind === "mechanical" ? ((options?.facts as { branch?: string } | undefined)?.branch) : options?.branch,
     kind,
     sessionId: options?.sessionId,
   });
@@ -341,7 +394,7 @@ export function writeFragment(options) {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(target, content, { flag: "wx" });
   } catch (error) {
-    if (error?.code === "EEXIST") {
+    if ((error as NodeJS.ErrnoException)?.code === "EEXIST") {
       throw new FragmentError(`fragment ${name} already exists — a collision is refused, never overwritten`);
     }
     throw error;
@@ -350,7 +403,7 @@ export function writeFragment(options) {
 }
 
 /** The identity back out of a fragment's bytes and name, in one call. */
-export function readFragment(dir, name) {
+export function readFragment(dir: string, name: string): (FragmentIdentity & { content: string }) | null {
   const parsed = parseFragmentName(name);
   if (parsed === null) return null;
   let content;

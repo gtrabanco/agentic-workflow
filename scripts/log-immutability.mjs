@@ -22,7 +22,7 @@
  *     rewritten line, a dropped block or a middle insertion fails no matter who
  *     committed it;
  *   - every appended block must satisfy the crate's one entry-block predicate
- *     (`contentFault`, `src/journal/fragment.mjs`) — never a second copy of
+ *     (`contentFault`, `src/journal/fragment.ts`) — never a second copy of
  *     the grammar;
  *   - every non-merge commit touching `docs/LOGS.md`, or deleting or editing a
  *     tracked fragment, must carry the aggregator identity; carrier additions
@@ -66,7 +66,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { contentFault } from "../packages/agentic-workflow/src/journal/fragment.mjs";
+import { contentFault } from "../packages/agentic-workflow/src/journal/fragment.ts";
 import { publishedRefs, unpublishedCommits } from "./published-refs.mjs";
 
 const LOG = "docs/LOGS.md";

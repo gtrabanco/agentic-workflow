@@ -40,7 +40,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { assertFragment } from "../journal/fragment.mjs";
+import { assertFragment } from "../journal/fragment.ts";
 import { currentBranch, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "../journal/block.ts";
 import { commitMachineLedgers } from "../machine-ledger/index.mjs";
 

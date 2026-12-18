@@ -7,11 +7,11 @@
  * conforming fragment through the owners that already exist. It knows no host:
  * the run's identifiers arrive as flags, so a self-hosted CI passes its own.
  *
- *  - the name from `fragmentName` (`src/journal/fragment.mjs`), with the run's
+ *  - the name from `fragmentName` (`src/journal/fragment.ts`), with the run's
  *    identity in the session slot (`gha-<run id>`);
  *  - the bytes from `renderEntryBlock` (`src/journal/block.ts`), never a second
  *    renderer;
- *  - the write from `writeJournal` (`src/journal/write.mjs`), never a second
+ *  - the write from `writeJournal` (`src/journal/write.ts`), never a second
  *    writer, so the carrier check, the name self-check and the collision rule
  *    stay the writer's.
  *
@@ -35,16 +35,67 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { JOURNAL_DIR, fragmentName, parseFragmentName } from "./fragment.mjs";
+import { JOURNAL_DIR, fragmentName, parseFragmentName } from "./fragment.ts";
+import type { FragmentIdentity } from "./fragment.ts";
 import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "./block.ts";
 import { mergeRedactions } from "../credential-shapes/index.mjs";
 import { createdByError, serializeCreatedBy } from "../edit/Provenance.ts";
-import { DEFAULT_LOG } from "./aggregate.mjs";
-import { writeJournal } from "./write.mjs";
+import { DEFAULT_LOG } from "./aggregate.ts";
+import { writeJournal } from "./write.ts";
+
+/** One cell of the run's declaration the writer reads. */
+export interface HeadlessDeclaration {
+  issue?: string | number;
+  summary?: string;
+  decisions?: string;
+  next?: string;
+  files?: string;
+  block?: string;
+  createdBy?: unknown;
+  [key: string]: unknown;
+}
+
+/** The run's provenance: who ran it and under what workflow id. */
+export interface HeadlessContext {
+  workflow?: string;
+  runId?: string;
+  actor?: string;
+  [key: string]: unknown;
+}
+
+/** The run's identity inside the fragment grammar. */
+export interface HeadlessIdentity {
+  session: string;
+  label: string;
+  workflow: string;
+  runId: string;
+  actor: string;
+  issue: string | undefined;
+  createdBy: unknown;
+  createdByCanonical: string | null;
+}
+
+/** The options `writeHeadlessJournal` accepts. */
+export interface HeadlessWriteOptions {
+  root: string;
+  journalDir?: string;
+  declaration?: HeadlessDeclaration;
+  context?: HeadlessContext;
+  base?: string | null;
+  timestamp?: Date | number | string;
+  [key: string]: unknown;
+}
+
+/** The parsed `journal headless` invocation. */
+export interface HeadlessArgs {
+  args: string[];
+  json?: boolean;
+  [key: string]: unknown;
+}
 
 /** A refused headless write. The CLI maps this to exit 2, "JOURNAL REFUSAL —". */
 export class JournalHeadlessError extends Error {
-  constructor(reason) {
+  constructor(reason: string) {
     super(reason);
     this.name = "JournalHeadlessError";
   }
@@ -82,8 +133,8 @@ const VALUE_FLAGS = new Set([
  * the refusal names it — `--name` included, because a caller that tries to hand
  * a filename has to learn that it cannot.
  */
-export function parseHeadlessArgs(argv) {
-  const flags = { args: [] };
+export function parseHeadlessArgs(argv: string[]): HeadlessArgs {
+  const flags: HeadlessArgs = { args: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === "--json") {
@@ -111,7 +162,7 @@ export function parseHeadlessArgs(argv) {
  * cell, so a cell's own line breaks collapse to a space — deterministic, and
  * never a second block line the aggregator would read as a new entry.
  */
-function flatten(value, max) {
+function flatten(value: unknown, max: number): string {
   return String(value ?? "")
     .replace(/\s+/gu, " ")
     .trim()
@@ -119,7 +170,7 @@ function flatten(value, max) {
 }
 
 /** One provenance cell, or a refusal naming both spellings a caller can see. */
-function requiredCell(value, { key, flag, max }) {
+function requiredCell(value: unknown, { key, flag, max }: { key: string; flag: string; max: number }): string {
   const flat = flatten(value, max);
   if (flat === "") {
     throw new JournalHeadlessError(`headless provenance is incomplete: ${key} is required (--${flag})`);
@@ -133,22 +184,22 @@ function requiredCell(value, { key, flag, max }) {
  *  re-composed through its canonical serializer, so two writers of one
  *  provenance print the same bytes — a refusal typed `malformed-created-by`
  *  before any byte lands. Programs pass the object, the CLI a JSON string. */
-export function normalizeCreatedBy(value) {
+export function normalizeCreatedBy(value: unknown): { value: unknown; canonical: string } | null {
   if (value === undefined || value === null || String(value).trim() === "") return null;
   let parsed = value;
   if (typeof value === "string") {
     try {
       parsed = JSON.parse(value);
     } catch (error) {
-      throw new JournalHeadlessError(`malformed-created-by: the value is not JSON (${error.message})`);
+      throw new JournalHeadlessError(`malformed-created-by: the value is not JSON (${(error as Error).message})`);
     }
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new JournalHeadlessError("malformed-created-by: the value must be the created_by data object");
   }
-  const problem = createdByError(parsed);
+  const problem = createdByError(parsed as Parameters<typeof createdByError>[0]);
   if (problem !== null) throw new JournalHeadlessError(`malformed-created-by: ${problem}`);
-  return { value: JSON.parse(serializeCreatedBy(parsed)), canonical: serializeCreatedBy(parsed) };
+  return { value: JSON.parse(serializeCreatedBy(parsed as Parameters<typeof serializeCreatedBy>[0])), canonical: serializeCreatedBy(parsed as Parameters<typeof serializeCreatedBy>[0]) };
 }
 
 /**
@@ -162,7 +213,7 @@ export function normalizeCreatedBy(value) {
  * label cell — the grammar's own provenance slot — with the same explicit
  * absence degrade, never a new field, kind or metadata line.
  */
-export function headlessIdentity({ declaration = {}, context = {} } = {}) {
+export function headlessIdentity({ declaration = {}, context = {} }: { declaration?: HeadlessDeclaration; context?: HeadlessContext } = {}): HeadlessIdentity {
   const workflow = requiredCell(context.workflow, {
     key: "workflow",
     flag: "workflow",
@@ -213,8 +264,8 @@ export function headlessIdentity({ declaration = {}, context = {} } = {}) {
 }
 
 /** The carrier's fragment for one session and kind, when this run already wrote one. */
-function findRunFragment(dir, session) {
-  let names;
+function findRunFragment(dir: string, session: string): { name: string; parsed: FragmentIdentity } | null {
+  let names: string[];
   try {
     names = fs.readdirSync(dir);
   } catch {
@@ -245,7 +296,7 @@ function findRunFragment(dir, session) {
  *
  * Returns `{ name, path, branch, bytes }` or null.
  */
-function findConsumedEntry(root, identity) {
+function findConsumedEntry(root: string, identity: HeadlessIdentity): { name: string; path: string; branch: string; bytes: number } | null {
   const logPath = path.join(root, DEFAULT_LOG);
   let text;
   try {
@@ -286,7 +337,7 @@ function findConsumedEntry(root, identity) {
  * `JournalHeadlessError`, `FragmentError` or `JournalWriteError`, never a
  * partial write.
  */
-export function writeHeadlessJournal(options) {
+export function writeHeadlessJournal(options: HeadlessWriteOptions): Record<string, unknown> {
   const root = options?.root;
   if (typeof root !== "string" || root === "") throw new JournalHeadlessError("writeHeadlessJournal: root is required");
   const carrier = options?.journalDir ?? JOURNAL_DIR;
@@ -343,19 +394,19 @@ export function writeHeadlessJournal(options) {
     };
   }
 
-  let timestamp;
+  let timestamp: Date | number | string;
   try {
     timestamp = options?.timestamp ?? Date.now();
-    isoSecond(timestamp);
+    isoSecond(timestamp as Parameters<typeof isoSecond>[0]);
   } catch (error) {
-    throw new JournalHeadlessError(error.message);
+    throw new JournalHeadlessError((error as Error).message);
   }
 
   const hasProse = ["summary", "decisions", "next"].some(
     (cell) => declaration[cell] !== undefined && String(declaration[cell]).trim() !== "",
   );
-  let content;
-  let composed = [];
+  let content = "";
+  let composed: { kind: string; count: number }[] = [];
   if (declaration.block !== undefined) {
     if (hasProse) {
       throw new JournalHeadlessError("give --block or the prose fields, never both — one entry, one body");
@@ -371,11 +422,11 @@ export function writeHeadlessJournal(options) {
       );
     }
     const branch = currentBranch(root);
-    const facts = readSessionFacts(root, resolveBase(root, options?.base));
+    const facts = readSessionFacts(root, resolveBase(root, options?.base as string | null | undefined));
     // The composer redacts the declaration's cells before the block exists, and
     // the receipt below names what it changed (issue #935).
     const rendered = renderEntryBlockReceipt({
-      timestamp: isoSecond(timestamp),
+      timestamp: isoSecond(timestamp as Parameters<typeof isoSecond>[0]),
       branch,
       label: identity.label,
       commits: facts.commits,
@@ -385,7 +436,7 @@ export function writeHeadlessJournal(options) {
       next: flatten(declaration.next, 4000),
     });
     content = rendered.block;
-    composed = rendered.redactions;
+    composed = rendered.redactions as { kind: string; count: number }[];
   }
 
   const receipt = writeJournal({
@@ -397,14 +448,15 @@ export function writeHeadlessJournal(options) {
     session: identity.session,
     timestamp,
   });
+  const receiptRecord = receipt as Record<string, unknown>;
   return {
-    ...receipt,
+    ...receiptRecord,
     status: "written",
     kind: "narrative",
-    branch: receipt.branch,
+    branch: (receipt as { branch?: string }).branch,
     session: identity.session,
     label: identity.label,
     createdBy: identity.createdBy,
-    redactions: mergeRedactions(composed, receipt.redactions),
+    redactions: mergeRedactions(composed as Parameters<typeof mergeRedactions>[0], (receipt as { redactions: unknown })?.redactions as Parameters<typeof mergeRedactions>[1] ?? []),
   };
 }

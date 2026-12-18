@@ -34,13 +34,30 @@ import {
 
 import { normalizeFacts, renderEntry } from "../log/render.ts";
 
+/** A canonical journal entry (`journal-entry@1`): its contract, stamp and payload. */
+export interface JournalEntry {
+  contract: string;
+  version: number;
+  timestamp: string;
+  branch: string;
+  kind: "mechanical" | "narrative";
+  summary?: string;
+  reason?: string;
+  commits?: { count: number; range: string | null };
+  files?: string[];
+  metadata?: Record<string, unknown>;
+}
+
+/** The verdict of validating one canonical entry. */
+export type NormalizedEntry = { ok: true; entry: JournalEntry } | { ok: false; errors: string[] };
+
 /** The contract id, its version and the closed kind set — the schema package's
  *  published consts, re-exported under the names this crate's callers use. */
 export { JOURNAL_ENTRY_CONTRACT_ID, JOURNAL_ENTRY_KINDS, JOURNAL_ENTRY_VERSION };
 
 /** A refused entry. Named so a caller can tell a refusal from a bug. */
 export class JournalEntryError extends Error {
-  constructor(reasons) {
+  constructor(reasons: string | string[]) {
     super(Array.isArray(reasons) ? reasons.join("; ") : String(reasons));
     this.name = "JournalEntryError";
   }
@@ -59,16 +76,16 @@ const MAX_BRANCH_LENGTH = 255;
 const MAX_PATH_LENGTH = 1024;
 const MAX_FILES = 10000;
 
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** `typeof` with the two shapes a caller confuses with objects spelled out. */
-function describe(value) {
+function describe(value: unknown): string {
   if (value === null) return "null";
   if (Array.isArray(value)) return "an array";
   return typeof value === "string" ? JSON.stringify(value) : typeof value;
 }
 
-const isSingleLine = (value, max) =>
+const isSingleLine = (value: unknown, max: number): value is string =>
   typeof value === "string" && value.trim() !== "" && !/[\r\n]/u.test(value) && value.length <= max;
 
 /**
@@ -77,12 +94,12 @@ const isSingleLine = (value, max) =>
  * semantics, dependency-free. Unknown top-level keys are refused: a consumer
  * field belongs in the open `metadata` map.
  */
-export function normalizeEntry(input) {
+export function normalizeEntry(input: unknown): NormalizedEntry {
   if (!isRecord(input)) {
     return { ok: false, errors: [`the journal entry must be a JSON object, got ${describe(input)}`] };
   }
-  const errors = [];
-  const { contract, version, timestamp, branch, kind, summary, reason, commits, files, metadata, ...unknown } = input;
+  const errors: string[] = [];
+  const { contract, version, timestamp, branch, kind, summary, reason, commits, files, metadata, ...unknown } = input as Record<string, unknown>;
 
   if (contract !== JOURNAL_ENTRY_CONTRACT_ID) errors.push(`contract must be "${JOURNAL_ENTRY_CONTRACT_ID}", got ${JSON.stringify(contract)}`);
   if (version !== JOURNAL_ENTRY_VERSION) errors.push(`version must be ${JOURNAL_ENTRY_VERSION}, got ${JSON.stringify(version)}`);
@@ -119,11 +136,11 @@ export function normalizeEntry(input) {
     } else {
       const { count, range, ...commitUnknown } = commits;
       for (const key of Object.keys(commitUnknown)) errors.push(`unknown key "${key}" in commits (allowed: count, range)`);
-      if (!Number.isInteger(count) || count < 0) errors.push(`commits.count must be a non-negative integer, got ${JSON.stringify(count)}`);
+      if (typeof count !== "number" || !Number.isInteger(count) || count < 0) errors.push(`commits.count must be a non-negative integer, got ${JSON.stringify(count)}`);
       if (range !== null && (typeof range !== "string" || !RANGE.test(range))) {
         errors.push(`commits.range must be null or look like "<sha>…<sha>", got ${JSON.stringify(range)}`);
       }
-      if (range === null && count > 0) {
+      if (range === null && (count as number) > 0) {
         errors.push(`commits.range is required when commits.count is ${count} — a count with no range is not a marker`);
       }
     }
@@ -134,7 +151,7 @@ export function normalizeEntry(input) {
     } else if (files.length > MAX_FILES) {
       errors.push(`files carries ${files.length} paths, over the ${MAX_FILES} bound`);
     } else {
-      for (const file of files) {
+      for (const file of files as unknown[]) {
         if (!isSingleLine(file, MAX_PATH_LENGTH)) errors.push(`files must hold non-empty single-line paths of at most ${MAX_PATH_LENGTH} chars, got ${describe(file)}`);
       }
     }
@@ -149,20 +166,20 @@ export function normalizeEntry(input) {
     entry: {
       contract: JOURNAL_ENTRY_CONTRACT_ID,
       version: JOURNAL_ENTRY_VERSION,
-      timestamp,
-      branch,
-      kind,
-      ...(summary !== undefined ? { summary } : {}),
-      ...(reason !== undefined ? { reason } : {}),
-      ...(commits !== undefined ? { commits: { count: commits.count, range: commits.range } } : {}),
-      ...(files !== undefined ? { files: [...files] } : {}),
-      ...(metadata !== undefined ? { metadata } : {}),
+      timestamp: timestamp as string,
+      branch: branch as string,
+      kind: kind as "mechanical" | "narrative",
+      ...(summary !== undefined ? { summary: summary as string } : {}),
+      ...(reason !== undefined ? { reason: reason as string } : {}),
+      ...(commits !== undefined ? { commits: { count: (commits as { count: number }).count, range: (commits as { range: string | null }).range } } : {}),
+      ...(files !== undefined ? { files: [...(files as string[])] } : {}),
+      ...(metadata !== undefined ? { metadata: metadata as Record<string, unknown> } : {}),
     },
   };
 }
 
 /** The entry, or a thrown `JournalEntryError` — the shape the drivers use. */
-function checked(input) {
+function checked(input: unknown): JournalEntry {
   const result = normalizeEntry(input);
   if (!result.ok) throw new JournalEntryError(result.errors);
   return result.entry;
@@ -173,7 +190,7 @@ function checked(input) {
  * the mechanical writer's bridge (AC3). The payload is validated here too, so
  * a caller that skipped `normalizeFacts` is refused with the facts' own reason.
  */
-export function factsToEntry(facts) {
+export function factsToEntry(facts: unknown): JournalEntry {
   const result = normalizeFacts(facts);
   if (!result.ok) throw new JournalEntryError(result.reason);
   const { timestamp, branch, reason, commits, files } = result.facts;
@@ -195,14 +212,14 @@ export function factsToEntry(facts) {
  * (its prose is the entry); this answers `null` for one instead of inventing
  * fields.
  */
-export function entryToFacts(entry) {
+export function entryToFacts(entry: unknown): { timestamp: string; branch: string; reason: string; commits: { count: number; range: string | null }; files: string[] } | null {
   const checkedEntry = checked(entry);
   if (checkedEntry.kind !== "mechanical") return null;
   return {
     timestamp: checkedEntry.timestamp,
     branch: checkedEntry.branch,
-    reason: checkedEntry.reason,
-    commits: { count: checkedEntry.commits.count, range: checkedEntry.commits.range },
-    files: [...checkedEntry.files],
+    reason: checkedEntry.reason as string,
+    commits: { count: checkedEntry.commits!.count, range: checkedEntry.commits!.range },
+    files: [...(checkedEntry.files ?? [])],
   };
 }

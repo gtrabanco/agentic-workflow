@@ -25,8 +25,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { factsToEntry, JOURNAL_ENTRY_KINDS } from "../journal/entry.mjs";
-import { createMarkdownDriver } from "../journal/drivers/markdown.mjs";
+import { factsToEntry, JOURNAL_ENTRY_KINDS } from "../journal/entry.ts";
+import { createMarkdownDriver } from "../journal/drivers/markdown.ts";
 
 /** What a strategy answers. `ok: false` is a reported failure, not a throw. */
 export interface PublisherResult {
@@ -139,11 +139,11 @@ export function createJournalPublisher(options: {
           root: path.dirname(carrierPresent ? carrier : journalPath),
           journalPath,
           fragmentDir: carrierPresent ? carrier : null,
-          sessionId: options?.sessionId,
+          sessionId: options?.sessionId as string | undefined,
           now,
         });
-        const result = driver.append(factsToEntry(facts));
-        if (!result.ok) return { ok: false, error: result.error };
+        const result = driver.append(factsToEntry(facts)) as { ok: boolean; error?: unknown; target?: string; name?: string };
+        if (!result.ok) return { ok: false, error: result.error as string | undefined };
         return result.target === "fragment"
           ? { ok: true, written: true, target: "fragment", fragment: result.name }
           : { ok: true, written: true, target: "journal" };
