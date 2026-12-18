@@ -48,8 +48,10 @@ failed: the branch-wide publish.yml YAML parse breaker (0 jobs, no steps ran,
 content-independent; fix `04f70ee53` lands with `feat/1046-aot-runner-ci`, this
 branch predates it — the pre-existing red the lane discloses, never repairs);(2) `closure` skipped (n-a: no Capability closure block — never a blocker by
 02 §closure). All twelve other gates passed with cited evidence; receipt
-currency via the ceremony repair receipt at `18ad45ebb`. The typed
-`audit-pr:blocked` SHA-bound receipt is posted on the PR.
+currency via the ceremony repair receipt at `18ad45ebb`. The typed `audit-pr:blocked` SHA-bound receipt is posted on the PR, re-bound
+idempotently to the final pushed head `55aacb2b2` (last signed write:
+`repair-receipt emit` `RE-REVIEW-SKIPPED, currency true`; repair/review
+receipts current; `gate-receipt verify` current+pass; `relay check` PASS).
 Remaining: the owner's integration of main (carrying the YAML fix) or his
 accept of the disclosed red as the D25 precedent allows, then a re-audit at
 the new head; the merge and the roadmap settle write are his.
