@@ -638,14 +638,29 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   exit 1 · verdict fail (17 passed, 1 failed, 2 skipped) at HEAD `fd76980b3` ·
   manifest digest `b15919ce…` · single red `root-suite` (corpus-delta-check 90s
   measurement timeout under load). Recorded, not hidden.
+- **G2** — 2026-12-18, leg 14 — AC8 closed at the final head `e8096eec4`: after
+  a quiet-box window (5-min load 3.45) the gate re-ran as producer twice with
+  the same code — first `--jobs 1` (exit 0, all 20 steps PASS, corpus-delta
+  solo-retry green at 89.8s) for evidence, then the receipt route with default
+  jobs: `runner gate-receipt run` · exit 0 · **verdict `pass`** (20 passed, 0
+  failed, 0 skipped), `gate-receipt verify` exit 0 status current. The one red
+  G1 recorded cleared with **no code change** — the environment-blocked
+  diagnosis held. En-route finding (kept, not fixed here): the receipt route
+  marks any `--` passthrough as a filtered run (`partial-gate-selection`,
+  verdict capped at `degraded`, never merge evidence), so the `--jobs 1` self-
+  bound attempt is unusable as close evidence; the default-jobs run is the
+  receipt. Coherence-review leg findings: all seven remaining checkpoints
+  green (AC5 ceiling floors re-derived, AC6 one-hop counts 1·1·1, negative-
+  capability pins hold, routes `failures: []`, phase-lint PASS
+  fingerprint `fd94dc21`, changeset lint exit 0, package references resolve).
+  No blocker remains to AC1–AC8.
 
 ## Next
 
-The relay seam resolved to relay legs (Q1, D7); P1–P14 are executed. AC8 is the
-one remaining open item: it is environment-blocked (the corpus-delta-check 90s
-measurement timeout under shared-box load, no code failure) and needs a quiet
-box to re-run `runner gate-receipt run` to exit 0. Everything else — AC1–AC7,
-final review — is ready for a coherence-review leg.
+P1–P14 executed; AC1–AC8 all satisfied — AC8 closed at leg 14 (G2: gate
+receipt `pass`, 20 checks, current at `e8096eec4`). The coherence-review leg
+(leg 14) found no blocker. Remaining lane closure steps (non-code): docs step
+per LANE_FLOW, then PR against `main` per the lane's delivery steps.
 
 ## References
 
