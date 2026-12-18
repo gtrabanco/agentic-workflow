@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/runner/runner-commands.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/runner/runner-commands.ts obligations=contract,failure-path,boundary
 
 /**
  * cli.seam.test.mjs — the in-process CLI dispatch seam and lazy bin loading
@@ -60,7 +60,7 @@ test("a lazy runner command resolves through the in-process seam and answers its
 });
 
 test("the runner command table is lazy: no subcommand module is imported statically", () => {
-  const source = readFileSync(new URL("../src/runner/runner-commands.mjs", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/runner/runner-commands.ts", import.meta.url), "utf8");
   const statics = [...source.matchAll(/^import .* from "([^"]+)";$/gmu)].map((match) => match[1]);
   assert.deepEqual(statics, ["node:perf_hooks"], "only the timing helper is imported eagerly");
   assert.match(source, /lazy\(\(\) => import\(/u, "every table entry loads its module on dispatch");
@@ -71,6 +71,6 @@ test("every shipped runner handler keeps the Function shape the registry seam co
   for (const [name, handler] of Object.entries(RUNNER_COMMANDS)) {
     assert.equal(typeof handler, "function", `${name} resolves to a handler function`);
   }
-  const source = readFileSync(new URL("../src/runner/runner-commands.mjs", import.meta.url), "utf8");
-  assert.match(source, /export const RUNNER_COMMANDS = Object\.freeze\(\{/u, "the table stays frozen");
+  const source = readFileSync(new URL("../src/runner/runner-commands.ts", import.meta.url), "utf8");
+  assert.match(source, /export const RUNNER_COMMANDS[^\n]* = Object\.freeze\(\{/u, "the table stays frozen");
 });

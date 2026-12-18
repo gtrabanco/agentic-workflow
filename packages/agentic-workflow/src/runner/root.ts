@@ -1,5 +1,5 @@
 /**
- * root.mjs — the project root a runner command operates on.
+ * root.ts — the project root a runner command operates on.
  *
  * The sensor this module tree replaces resolved its project by walking up from
  * its own script directory, because the script always lived inside the project
@@ -21,7 +21,7 @@ import path from "node:path";
  * @param {string} [from] absolute or relative directory to start from
  * @returns {string} absolute path of the containing worktree, or `from`
  */
-export function gitRoot(from = process.cwd()) {
+export function gitRoot(from: string = process.cwd()): string {
   let current = path.resolve(from);
   for (;;) {
     if (fs.existsSync(path.join(current, ".git"))) return current;

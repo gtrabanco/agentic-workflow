@@ -62,7 +62,7 @@ test("the published surface alone runs the runner, with no repository file behin
     assert.ok(files.includes("bin/agentic-workflow.mjs"), "the bin ships");
     assert.ok(files.includes("src/runner/cli.mjs"), "the runner's dispatch table ships");
     assert.ok(files.includes("src/runner/catalog.json"), "the router's catalog ships with the package");
-    assert.ok(files.includes("src/runner/ceremony/index.mjs"), "the ceremony registry ships");
+    assert.ok(files.includes("src/runner/ceremony/index.ts"), "the ceremony registry ships");
 
     // No shipped module may reach outside the package: a repository script
     // import would resolve on the authoring checkout and fail on a target.

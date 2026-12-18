@@ -2,7 +2,7 @@
  * cli.mjs — the runner's CLI facade (issue #352), now the one door into the
  * universal dispatch seam (issue #859 P1).
  *
- * The shipped dispatch table lives in `runner-commands.mjs`; the seam that
+ * The shipped dispatch table lives in `runner-commands.ts`; the seam that
  * composes it with consent-gated extension registrations (and generates every
  * derived enumeration through the composed answer) lives in `registry.mjs`.
  * This module keeps the runner half's import surface stable for consumers —
@@ -13,7 +13,7 @@
  * #859 P2 owns its consent gate).
  */
 
-export { RUNNER_COMMANDS } from "./runner-commands.mjs";
+export { RUNNER_COMMANDS } from "./runner-commands.ts";
 export {
   hasRunnerCommand as isRunnerCommand,
   registerRunnerCommand,

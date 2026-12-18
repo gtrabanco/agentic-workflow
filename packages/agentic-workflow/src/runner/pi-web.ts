@@ -1,5 +1,5 @@
 /**
- * pi-web.mjs — the one resolution of "is this a PI WEB session, and where is its
+ * pi-web.ts — the one resolution of "is this a PI WEB session, and where is its
  * session daemon" (issue #705).
  *
  * Two consumers ask that question: the router (`unit-route.mjs`, which prints
@@ -37,12 +37,12 @@ export const SESSION_DISPATCH_PROTOCOL = "pi-web:session-dispatch:v1";
 export const RELAY_BRIDGE = "dispatch_relay requires PI WEB's session dispatch bridge";
 
 /** A PI WEB session is the only deterministic presence marker a process can read. */
-export function piWebPresent(env = process.env) {
+export function piWebPresent(env: NodeJS.ProcessEnv = process.env): boolean {
   return String(env?.[PI_WEB_SESSION_ENV] ?? "") === "1";
 }
 
 /** `PI_WEB_DATA_DIR` (resolved against `cwd`, as PI WEB resolves it) or `~/.pi-web`. */
-export function piWebDataDir(env = process.env, { home = "", cwd = process.cwd() } = {}) {
+export function piWebDataDir(env: NodeJS.ProcessEnv = process.env, { home = "", cwd = process.cwd() }: { home?: string; cwd?: string } = {}): string {
   const configured = String(env?.[PI_WEB_DATA_DIR_ENV] ?? "").trim();
   if (configured !== "") return path.resolve(cwd, configured);
   return path.join(home !== "" ? home : String(env?.HOME ?? ""), ".pi-web");
@@ -54,7 +54,7 @@ export function piWebDataDir(env = process.env, { home = "", cwd = process.cwd()
  * that reads the filesystem can judge a socket's presence and must not judge an
  * address it never dialled.
  */
-export function sessiondEndpoint(env = process.env, { home = "", cwd = process.cwd() } = {}) {
+export function sessiondEndpoint(env: NodeJS.ProcessEnv = process.env, { home = "", cwd = process.cwd() }: { home?: string; cwd?: string } = {}): { kind: string; path: string | null; endpoint: string } {
   const port = String(env?.[PI_WEB_SESSIOND_PORT_ENV] ?? "").trim();
   if (port !== "") {
     const host = String(env?.[PI_WEB_SESSIOND_HOST_ENV] ?? "").trim() || "127.0.0.1";

@@ -42,7 +42,7 @@ test("the support closure loads from inside the published tree", async () => {
 });
 
 test("the project root follows the caller's working directory, not the module's", async () => {
-  const { gitRoot } = await import(src("root.mjs"));
+  const { gitRoot } = await import(src("root.ts"));
   const worktree = fileURLToPath(new URL("../../..", import.meta.url));
   assert.equal(gitRoot(join(worktree, "docs", "features")), worktree.replace(/\/$/u, ""), "a nested directory resolves to its worktree");
   assert.equal(gitRoot(worktree.replace(/\/$/u, "")), worktree.replace(/\/$/u, ""), "the worktree resolves to itself");

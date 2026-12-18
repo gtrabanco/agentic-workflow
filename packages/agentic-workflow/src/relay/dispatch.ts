@@ -31,7 +31,7 @@ import fs from "node:fs";
 
 import { normalizeRelayTransport } from "@gtrabanco/agentic-workflow-schema";
 import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
-import { piWebPresent, sessiondEndpoint } from "../runner/pi-web.mjs";
+import { piWebPresent, sessiondEndpoint } from "../runner/pi-web.ts";
 
 /**
  * The baton reader is published from here rather than mapped as its own

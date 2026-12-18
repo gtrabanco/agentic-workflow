@@ -933,7 +933,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
       // ── runner — the programmatic runner choice (issue #555) ─────────────
       case "runner": {
-        const { run: runRunnerService } = await import("../src/runner/runner.mjs");
+        const { run: runRunnerService } = await import("../src/runner/runner.ts");
         process.exit(runRunnerService(restArgs));
         break;
       }

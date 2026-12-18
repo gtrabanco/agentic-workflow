@@ -1,5 +1,5 @@
 /**
- * runner-commands.mjs — the runner's shipped dispatch table (issue #352).
+ * runner-commands.ts — the runner's shipped dispatch table (issue #352).
  *
  * The crate publishes one bin, `agentic-workflow`. Its editor services live in
  * `bin/agentic-workflow.mjs`; the runtime half — the sensors and the ceremony
@@ -11,7 +11,7 @@
  * entry keeps its own exit contract (`(args) => void | number`): it prints its
  * own block and exits with its own code, or returns the code for the bin to set.
  *
- * This table is an input to the universal dispatch seam (`registry.mjs`, issue
+ * This table is an input to the universal dispatch seam (`registry.ts`, issue
  * #859): the seam composes it with consent-gated extension registrations and
  * every derived enumeration resolves against the composed answer. The table
  * itself never moves — shipped names keep their shipped handlers (pinned hard
@@ -27,21 +27,28 @@ import { performance } from "node:perf_hooks";
  * registry/help/enumeration contracts stay byte-identical because the table is
  * still the single owner of the closed command set.
  */
-const lazy = (load, exportName) => async (args, context) => {
+const lazy = (
+  load: () => Promise<Record<string, unknown>>,
+  exportName: string,
+) => async (
+  args: string[],
+  context: object,
+): Promise<unknown> => {
   const started = performance.now();
   const module = await load();
   const handler = module[exportName];
   if (typeof handler !== "function") {
     throw new Error(`runner command module exports no ${exportName}()`);
   }
-  return handler(args, context, { moduleLoadMs: performance.now() - started });
+  return (handler as (a: string[], c: object, timing: { moduleLoadMs: number }) => unknown)(args, context, {
+    moduleLoadMs: performance.now() - started,
+  });
 };
 
 /** The shipped runner commands, in dispatch order — frozen at module load, never
  *  mutated in place. Extension registrations compose through `registry.mjs`.
- * @type {Readonly<Record<string, import("./registry.mjs").RunnerCommand>>}
  */
-export const RUNNER_COMMANDS = Object.freeze({
+export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze({
   "unit-route": lazy(() => import("./unit-route.mjs"), "run"),
   flow: lazy(() => import("./flow.mjs"), "run"),
   "phase-lint": lazy(() => import("./sensors/phase-lint.mjs"), "run"),
@@ -53,7 +60,7 @@ export const RUNNER_COMMANDS = Object.freeze({
   "ledger-provenance": lazy(() => import("./sensors/ledger-provenance.mjs"), "run"),
   "quality-metrics": lazy(() => import("./sensors/quality-metrics.mjs"), "run"),
   "forge-read": lazy(() => import("../forge-read/index.mjs"), "run"),
-  ceremony: lazy(() => import("./ceremony/index.mjs"), "run"),
+  ceremony: lazy(() => import("./ceremony/index.ts"), "run"),
   skills: lazy(() => import("./skills.mjs"), "run"),
   "setup-env": lazy(() => import("../setup-env/index.mjs"), "main"),
   "test-route": lazy(() => import("../test-route/index.mjs"), "main"),

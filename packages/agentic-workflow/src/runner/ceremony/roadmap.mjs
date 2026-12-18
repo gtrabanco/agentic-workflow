@@ -13,7 +13,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { gitRoot } from "../root.mjs";
+import { gitRoot } from "../root.ts";
 import { out, fail, block, onlyFlags, parseFlags, resolveUnit, listUnits, git } from "../lib.mjs";
 import { rowUpsert, fixRowUpsert, rowRemove, fixRowRemove, issueKeyInCell, isComposedDoneStatus } from "../../edit/Roadmap.mjs";
 import { ROADMAP_DOCUMENT, ROADMAP_FEATURES_HEADING, ROADMAP_FIXES_HEADING, roadmapSection, roadmapTableRows } from "../../index-document.mjs";

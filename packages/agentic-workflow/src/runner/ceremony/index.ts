@@ -1,5 +1,5 @@
 /**
- * index.mjs — the ceremony CLI's closed registry (issues #338, #352).
+ * index.ts — the ceremony CLI's closed registry (issues #338, #352).
  *
  * One entry, one registry: every ceremony operation is `<object> <subcommand>`
  * under `agentic-workflow ceremony`, with JSON on stdout and the uniform exit
@@ -37,7 +37,7 @@ import { pr } from "./pr.mjs";
 import { fail } from "../lib.mjs";
 
 /** The closed object set: one handler per object. */
-export const REGISTRY = Object.freeze({
+export const REGISTRY: Readonly<Record<string, (op: string, argv: string[], cwd?: string) => unknown>> = Object.freeze({
   workspace,
   docs,
   findings,
@@ -69,7 +69,7 @@ const EXIT_CODES = { 0: "success", 1: "usage error", 2: "ceremonial block" };
  *
  * @param {string[]} args
  */
-export function run(args) {
+export function run(args: string[]): unknown {
   const [object, op, ...rest] = args;
 
   if (!object) {

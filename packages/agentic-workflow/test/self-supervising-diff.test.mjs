@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/self-supervising-diff/index.mjs,packages/agentic-workflow/src/runner/diff-lines.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/self-supervising-diff/index.mjs,packages/agentic-workflow/src/runner/diff-lines.ts obligations=contract,failure-path,boundary
 
 /**
  * self-supervising-diff.test.mjs — the judge-immunity detector's sibling suite

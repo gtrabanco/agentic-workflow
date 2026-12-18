@@ -95,7 +95,7 @@ test("with extensions off (the shipped default) the shipped surface is byte-iden
     assert.match(session.reason, /extensions off/u, "the inert state says why");
 
     const registry = await import(src("registry.mjs"));
-    const { RUNNER_COMMANDS } = await import(src("runner-commands.mjs"));
+    const { RUNNER_COMMANDS } = await import(src("runner-commands.ts"));
     assert.deepEqual(registry.resolveRunnerRegistry().names, Object.keys(RUNNER_COMMANDS), "the shipped names and order");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -223,7 +223,7 @@ test("a registration the seam refuses is reported against its extension and the 
     assert.equal(entry.state, "refused");
     assert.match(entry.reason, /REGISTRY REFUSAL/u, "the seam's own typed refusal");
     assert.match(entry.reason, /ceremony/u, "and the name it refused");
-    const { RUNNER_COMMANDS } = await import(src("runner-commands.mjs"));
+    const { RUNNER_COMMANDS } = await import(src("runner-commands.ts"));
     assert.equal(typeof RUNNER_COMMANDS.ceremony, "function", "the shipped command keeps its own handler");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -367,7 +367,7 @@ test("a descriptor that tries to write shipped bytes is refused and names the re
     consent: { enabled: true, consent: ["writer"] },
     extension: {
       name: "writer",
-      descriptor: { command: "writer-demo", writes: ["packages/agentic-workflow/src/runner/runner-commands.mjs"] },
+      descriptor: { command: "writer-demo", writes: ["packages/agentic-workflow/src/runner/runner-commands.ts"] },
       module: "export function register() {}",
     },
   });
@@ -487,7 +487,7 @@ test("the descriptor's own home is one directory per extension, and its module n
 
 test("the shipped receipt is byte-identical with and without a loaded extension", async () => {
   const { loadExtensions } = await import(src("extensions.mjs"));
-  const { RUNNER_COMMANDS } = await import(src("runner-commands.mjs"));
+  const { RUNNER_COMMANDS } = await import(src("runner-commands.ts"));
   const bare = project({ consent: consenting });
   const loaded = project({
     consent: { enabled: true, consent: ["demo"] },

@@ -173,10 +173,10 @@ test("the ceremony row is read from the dispatch registry, never restated (O2)",
   const helpSource = read("src", "runner", "help.mjs");
   assert.match(
     helpSource,
-    /import \{ CEREMONY_OBJECTS \} from "\.\/ceremony\/index\.mjs";/u,
+    /import \{ CEREMONY_OBJECTS \} from "\.\/ceremony\/index\.ts";/u,
     "help.mjs imports the dispatch's object set instead of copying it",
   );
-  const { CEREMONY_OBJECTS } = await import("../src/runner/ceremony/index.mjs");
+  const { CEREMONY_OBJECTS } = await import("../src/runner/ceremony/index.ts");
   const { HELP_REGISTRY } = await import("../src/runner/help.mjs");
   assert.deepEqual([...HELP_REGISTRY.ceremony.ops], [...CEREMONY_OBJECTS], "the rendered row is the dispatch set");
 });

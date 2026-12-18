@@ -9,7 +9,7 @@
  * the unit, not to the agent host that displays it: `.agentic-workflow/relays/
  * <unit-slug>/`. The crate names that path in exactly two places — the router's
  * `RELAY_ROOT` and the packet walker's default — while the host integration
- * (`pi-web.mjs`, the session marker and the daemon endpoint) keeps its own name,
+ * (`pi-web.ts`, the session marker and the daemon endpoint) keeps its own name,
  * because it is the seam that dispatches a leg, never the packet's home.
  *
  * What is pinned:
@@ -124,7 +124,7 @@ test("sweep: no shipped product surface cites a host-owned packet path", () => {
   // host's root. A directory name in the walker's skip set parses as no packet
   // at all, so it can never be a defect — which is the distinction a bare text
   // match could not make.
-  const SEAM = path.join(SRC, "runner", "pi-web.mjs");
+  const SEAM = path.join(SRC, "runner", "pi-web.ts");
   const offenders = [];
   for (const file of sourceFiles(SRC)) {
     if (file === SEAM) continue;

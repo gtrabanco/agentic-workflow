@@ -28,7 +28,7 @@ import {
   RELAY_BRIDGE,
   piWebPresent,
   sessiondEndpoint,
-} from "../runner/pi-web.mjs";
+} from "../runner/pi-web.ts";
 import { piAgentDir } from "./vehicle.mjs";
 
 /** The package that owns the `relay` and `relay-runner` skills. */

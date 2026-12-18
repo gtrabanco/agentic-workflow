@@ -1,5 +1,5 @@
 /**
- * runner.mjs — the `runner` subcommand (issue #555).
+ * runner.ts — the `runner` subcommand (issue #555).
  *
  * The resolver answers the choice for code; this operation is how a script,
  * a test or a non-model caller reads that answer without importing the module.
@@ -23,7 +23,7 @@ const USAGE = "usage: agentic-workflow runner <resolve> [--json] [<subcommand> [
  * @param {string[]} argv the arguments after the `runner` token
  * @returns {number} the exit code
  */
-export function run(argv) {
+export function run(argv: string[]): number {
   if (argv[0] !== "resolve") {
     process.stderr.write(`${USAGE}\n`);
     return 1;

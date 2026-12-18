@@ -41,7 +41,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { changedLines } from "../runner/diff-lines.mjs";
+import { changedLines } from "../runner/diff-lines.ts";
 
 const CONTRACT = "adversarial-verdict@1";
 
@@ -66,7 +66,7 @@ const usage = (message) => {
   process.exit(2);
 };
 
-export { changedLines } from "../runner/diff-lines.mjs";
+export { changedLines } from "../runner/diff-lines.ts";
 
 /** One refusal shape for every fault, so the report reads the same in each case. */
 const refuse = (code, id, message) => ({ code, id, message });

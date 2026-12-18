@@ -1,7 +1,7 @@
 /**
  * registry.mjs — the universal dispatch seam (issue #859 P1).
  *
- * One seam composes the shipped `RUNNER_COMMANDS` table (runner-commands.mjs)
+ * One seam composes the shipped `RUNNER_COMMANDS` table (runner-commands.ts)
  * with the command registrations an extension session records, and it is the
  * one place every derived enumeration resolves against: the bin's usage line,
  * `help`'s index and the exported vocabularies name what this module resolved,
@@ -28,7 +28,7 @@
  *   no per-extension branch.
  */
 
-import { RUNNER_COMMANDS } from "./runner-commands.mjs";
+import { RUNNER_COMMANDS } from "./runner-commands.ts";
 import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry, renderSubcommandHelp, resetExtensionHelpRows } from "./help.mjs";
 import { EXTENSION_TOOL_EMPTY_PARAMETERS, EXTENSION_TOOL_ERROR_SCHEMA } from "../extensions/contract.mjs";
 

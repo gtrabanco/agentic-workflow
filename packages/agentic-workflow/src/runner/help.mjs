@@ -27,7 +27,7 @@
  * answer `help` or refuse a bad argument, and nothing here is model-facing.
  */
 
-import { CEREMONY_OBJECTS } from "./ceremony/index.mjs";
+import { CEREMONY_OBJECTS } from "./ceremony/index.ts";
 
 /** The families a subcommand belongs to; `help` groups its index by these. */
 export const HELP_FAMILIES = Object.freeze({

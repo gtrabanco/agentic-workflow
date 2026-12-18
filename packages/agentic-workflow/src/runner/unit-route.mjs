@@ -38,8 +38,8 @@ import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CE
 import { recordedTier } from "./ceremony/tier.mjs";
 import { batonOf } from "../relay/Packet.ts";
 import { RELAY_PACKET_ROOT, legTiersOf } from "../relay/dispatch.ts";
-import { RELAY_BRIDGE, piWebPresent } from "./pi-web.mjs";
-import { gitRoot } from "./root.mjs";
+import { RELAY_BRIDGE, piWebPresent } from "./pi-web.ts";
+import { gitRoot } from "./root.ts";
 import {
   FIX_INDEX_DOCUMENT,
   ROADMAP_DOCUMENT,
@@ -579,7 +579,7 @@ script writes nothing, and UNIT_ROUTE_REPO re-points it at a fixture tree.
  *
  * The packet (charter, baton, log, decisions) is the project's own state: it
  * describes the unit, and it must outlive any one agent host's view of it. The
- * host integration names only what is its own (`pi-web.mjs`: the session marker
+ * host integration names only what is its own (`pi-web.ts`: the session marker
  * and the daemon endpoint), so a project without a host carries the same relay
  * packets at the same path (issue #799 S7). */
 export const RELAY_ROOT = RELAY_PACKET_ROOT;
@@ -589,7 +589,7 @@ export const RELAY_ROOT = RELAY_PACKET_ROOT;
 export const RELAY_REVIEW_LEGS = 1;
 /**
  * The session marker, its daemon endpoint and the host's bridge wording have
- * one owner (`pi-web.mjs`), because the doctor's `relay` row asks the same
+ * one owner (`pi-web.ts`), because the doctor's `relay` row asks the same
  * question (issue #705, `IR11`). Re-exported here so the router's contract keeps
  * naming them where a reader of this block looks for them.
  */

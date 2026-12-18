@@ -54,7 +54,7 @@ import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { diffPaths } from "../runner/diff-lines.mjs";
+import { diffPaths } from "../runner/diff-lines.ts";
 
 export const CONTRACT = "self-supervising-diff@1";
 

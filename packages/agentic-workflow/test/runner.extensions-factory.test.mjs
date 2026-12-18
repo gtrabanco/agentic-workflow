@@ -311,7 +311,7 @@ test("FAC-5 a throwing execute answers the published error branch instead of thr
 test("FAC-6 with no extension loaded the tool surface is empty and the shipped command surface is unchanged", async () => {
   const { loadExtensions } = await import(src("extensions.mjs"));
   const registry = await import(src("registry.mjs"));
-  const { RUNNER_COMMANDS } = await import(src("runner-commands.mjs"));
+  const { RUNNER_COMMANDS } = await import(src("runner-commands.ts"));
   const root = project({ consent: undefined });
   await fresh();
   try {

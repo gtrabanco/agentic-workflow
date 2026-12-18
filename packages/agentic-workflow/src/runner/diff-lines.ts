@@ -1,5 +1,5 @@
 /**
- * diff-lines.mjs — the one reader of a unified diff's changed lines.
+ * diff-lines.ts — the one reader of a unified diff's changed lines.
  *
  * Two consumers ground a claim in "the bytes the diff changed": the adversarial
  * pass's checker (`adversarial-verdict`) and the judge-immunity detector
@@ -21,7 +21,7 @@
  * @param {string} diffText
  * @returns {Map<string, Set<number>>}
  */
-export function changedLines(diffText) {
+export function changedLines(diffText: string): Map<string, Set<number>> {
   const changed = new Map();
   let file = null;
   let newLine = 0;
@@ -79,10 +79,10 @@ export function changedLines(diffText) {
 
 /** Every path a unified diff names — the added/modified new paths and the
  *  deleted old paths (a deletion arrives under `+++ /dev/null`). Sorted. */
-export function diffPaths(diffText) {
+export function diffPaths(diffText: string): string[] {
   const changed = changedLines(diffText);
-  const paths = new Set();
-  let pendingOld = null;
+  const paths = new Set<string>();
+  let pendingOld: string | null = null;
   for (const line of String(diffText ?? "").split("\n")) {
     if (line.startsWith("--- ")) pendingOld = line.slice(4).trim().replace(/^a\//, "");
     else if (line.startsWith("+++ ")) {

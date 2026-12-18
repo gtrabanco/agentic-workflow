@@ -70,7 +70,7 @@ const CRATE_SRC = path.join(ROOT, "packages", "agentic-workflow", "src");
 const RUNNER_DOC = path.join(ROOT, "skills", "runner-contract", "references", "RUNNER.md");
 // The shipped table's home since issue #859 P1: `cli.mjs` became the seam's
 // facade and the table moved beside it, same entries, one dispatch registry.
-const RUNNER_TABLE = path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "runner-commands.mjs");
+const RUNNER_TABLE = path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "runner-commands.ts");
 
 /** The symbol a skill cites instead of a path: RUNNER.md §What a skill cites. */
 export const SYMBOLIC_FORM = "runner";

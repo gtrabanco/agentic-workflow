@@ -63,7 +63,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import * as schemaRuntime from "@gtrabanco/agentic-workflow-schema";
-import { gitRoot } from "../root.mjs";
+import { gitRoot } from "../root.ts";
 import { execFileSync } from "node:child_process";
 
 const repoRoot = gitRoot(process.cwd());
