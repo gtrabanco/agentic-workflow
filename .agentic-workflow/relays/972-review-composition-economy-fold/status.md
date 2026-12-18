@@ -3,7 +3,7 @@
 State: Complete
 Legs: 11 → done
 Phase: done
-Location: branch `feat/972-review-composition-economy-fold` @ `1aa063061` (pushed;
+Location: branch `feat/972-review-composition-economy-fold` @ `27902c861` (pushed;
 PR [#1044](https://github.com/gtrabanco/agentic-workflow/pull/1044) open against main, `Closes #972`)
 Progress: legs 1–10 shipped P1–P10 (see the unit doc `## Log` P5–P14, E8–E17).
 Leg 11 ran P11 and the relay's fresh-context final coherence review:
@@ -48,6 +48,6 @@ skipped) · `log-immutability` PASS (0 violations) · `docs-generate --check` PA
 `dimension-regression --base origin/main` clean (22 dimensions, 4 surfaces) ·
 `test-budget --base origin/main` over 168.04% (justified D5) · `diff-guard
 --base origin/main` BREACH 3617 lines / 67 files (exception D6)
-Review: receipt current at 1aa063061ad035391db78eadeae23bd6b6889b19 · pr https://github.com/gtrabanco/agentic-workflow/pull/1044
+Review: receipt current at 27902c861911333fedd23b229a82d1c41b4cf971 · pr https://github.com/gtrabanco/agentic-workflow/pull/1044
 The fresh-context coherence review R1 PASSES (1 of the 3-attempt budget used)
 Blockers: none
