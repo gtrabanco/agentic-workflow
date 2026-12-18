@@ -1,5 +1,5 @@
 /**
- * registry.mjs — the universal dispatch seam (issue #859 P1).
+ * registry.ts — the universal dispatch seam (issue #859 P1).
  *
  * One seam composes the shipped `RUNNER_COMMANDS` table (runner-commands.ts)
  * with the command registrations an extension session records, and it is the
@@ -30,22 +30,82 @@
 
 import { RUNNER_COMMANDS } from "./runner-commands.ts";
 import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry, renderSubcommandHelp, resetExtensionHelpRows } from "./help.ts";
+import type { HelpRow } from "./help.ts";
 import { EXTENSION_TOOL_EMPTY_PARAMETERS, EXTENSION_TOOL_ERROR_SCHEMA } from "../extensions/contract.mjs";
+
+/** A command handler with the same exit contract a shipped entry keeps. */
+export type RunnerCommandHandler = (args: string[], context?: object) => void | number | Promise<void | number>;
+
+/** The help row a registration declares, mirroring a shipped `HelpEntry`. */
+export interface RunnerRegistrationHelp {
+  summary: string;
+  family?: string;
+  resolution?: "project" | "product" | "host";
+  usage?: string;
+  ops?: string[];
+  flags?: string[];
+}
+
+/** One command's deferred-tool declaration: the data a factory needs, and its handler. */
+export interface RunnerRegistrationTool {
+  parameters?: Record<string, unknown>;
+  outputSchema: Record<string, unknown> & { type: string };
+  execute: (params: Record<string, unknown>, context: { cwd?: string }) => Record<string, unknown> | Promise<Record<string, unknown>>;
+}
+
+/** One registration — the seam's validated input shape. */
+export interface RunnerRegistrationSpec {
+  source: string;
+  name: string;
+  command: RunnerCommandHandler;
+  help: RunnerRegistrationHelp;
+  tool?: RunnerRegistrationTool;
+}
+
+/** The Pi-free deferred-tool spec the seam renders. */
+export interface DeferredToolSpec {
+  readonly name: string;
+  readonly label: string;
+  readonly description: string;
+  readonly parameters: Record<string, unknown>;
+  readonly outputSchema: Record<string, unknown>;
+  readonly exposure: "deferred";
+  execute(
+    params?: Record<string, unknown>,
+    cwd?: string,
+  ): Promise<{ text: string; structuredContent: unknown; isError?: true }>;
+}
+
+/** The seam's composed answer: shipped names and order first, registrations appended in order. */
+export interface ResolvedRunnerRegistry {
+  names: readonly string[];
+  commands: Readonly<Record<string, RunnerCommandHandler>>;
+  help: Readonly<Record<string, object>>;
+}
+
+/** One recorded registration as the seam keeps it. */
+interface RecordedRegistration {
+  source: string;
+  name: string;
+  command: RunnerCommandHandler;
+  help: Readonly<HelpRow>;
+  tool: { parameters: Record<string, unknown>; outputSchema: Record<string, unknown> & { type: string }; execute: RunnerRegistrationTool["execute"] } | null;
+}
 
 /** The name shape a subcommand may carry — the shipped set's own kebab shape. */
 const NAME_SHAPE = /^[a-z][a-z0-9-]*$/;
 /** Where a subcommand resolves paths against — the help registry's closed set. */
-const RESOLUTIONS = ["project", "product", "host"];
+const RESOLUTIONS: readonly string[] = ["project", "product", "host"];
 
 /** The consented registrations recorded in this process, in registration order. */
-const registrations = [];
+const registrations: RecordedRegistration[] = [];
 
 /**
  * The typed failure the seam refuses with. It is an Error whose message carries
  * the closed `REGISTRY REFUSAL —` prefix, so a caller answers the same shape on
  * a CLI (print the line) and in a library (catch and inspect).
  */
-export function registryRefusal(message) {
+export function registryRefusal(message: string): Error {
   const refusal = new Error(`REGISTRY REFUSAL — ${message}`);
   refusal.name = "RegistryRefusal";
   return refusal;
@@ -65,24 +125,28 @@ export function registryRefusal(message) {
  * @param {string} name the command the tool belongs to
  * @returns {{ parameters: object, outputSchema: object, execute: (params: object, context: { cwd?: string }) => object | Promise<object> }}
  */
-function validatedTool(tool, name) {
+function validatedTool(tool: unknown, name: string): { parameters: Record<string, unknown>; outputSchema: Record<string, unknown> & { type: string }; execute: RunnerRegistrationTool["execute"] } {
   if (typeof tool !== "object" || tool === null || Array.isArray(tool)) {
     throw registryRefusal(`invalid registration: tool must be an object for "${name}" — parameters, outputSchema and execute`);
   }
-  const { parameters, outputSchema, execute } = tool;
+  const { parameters, outputSchema, execute } = tool as { parameters?: unknown; outputSchema?: unknown; execute?: unknown };
   if (parameters !== undefined && (typeof parameters !== "object" || parameters === null || Array.isArray(parameters))) {
     throw registryRefusal(`invalid registration: tool.parameters must be a JSON Schema object for "${name}"`);
   }
   if (typeof outputSchema !== "object" || outputSchema === null || Array.isArray(outputSchema)) {
     throw registryRefusal(`invalid registration: tool.outputSchema is required — the success branch a deferred tool answers with, for "${name}"`);
   }
-  if (typeof outputSchema.type !== "string") {
+  if (typeof (outputSchema as { type?: unknown }).type !== "string") {
     throw registryRefusal(`invalid registration: tool.outputSchema must declare a string type — the branch a caller validates against, for "${name}"`);
   }
   if (typeof execute !== "function") {
     throw registryRefusal(`invalid registration: tool.execute is required to be a (params, context) handler for "${name}"`);
   }
-  return { parameters: parameters ?? EXTENSION_TOOL_EMPTY_PARAMETERS, outputSchema, execute };
+  return {
+    parameters: (parameters as Record<string, unknown> | undefined) ?? EXTENSION_TOOL_EMPTY_PARAMETERS,
+    outputSchema: outputSchema as Record<string, unknown> & { type: string },
+    execute: execute as RunnerRegistrationTool["execute"],
+  };
 }
 
 /**
@@ -106,8 +170,9 @@ function validatedTool(tool, name) {
  * @param {{ source: string, name: string, command: (args: string[], context?: object) => void | number | Promise<void | number>, help: { summary: string, family?: string, resolution?: "project"|"product"|"host", usage?: string, ops?: string[], flags?: string[] }, tool?: { parameters?: object, outputSchema: object, execute: (params: object, context: { cwd?: string }) => object | Promise<object> } }} spec
  * @returns {void}
  */
-export function registerRunnerCommand(spec) {
-  const { source, name, command, help = {}, tool } = spec ?? {};
+export function registerRunnerCommand(spec: RunnerRegistrationSpec): void {
+  const { source, name, command, tool } = spec ?? ({} as RunnerRegistrationSpec);
+  const help: RunnerRegistrationHelp = (spec?.help ?? {}) as RunnerRegistrationHelp;
   if (typeof source !== "string" || source.trim() === "") {
     throw registryRefusal("invalid registration: source is required — name the extension that owns the command");
   }
@@ -137,7 +202,7 @@ export function registerRunnerCommand(spec) {
     throw registryRefusal(`command-name collision: "${name}" is owned by ${owned.source}; the registration from ${source} is refused`);
   }
 
-  const helpRow = { ...help, family, resolution: help.resolution ?? "product" };
+  const helpRow: HelpRow = { ...help, family: family as HelpRow["family"], resolution: help.resolution ?? "product" };
   registerHelpEntry(name, helpRow);
   registrations.push({ source, name, command, help: Object.freeze(helpRow), tool: declaredTool });
 }
@@ -148,7 +213,7 @@ export function registerRunnerCommand(spec) {
  * @param {string} name
  * @returns {boolean}
  */
-export function hasRunnerCommand(name) {
+export function hasRunnerCommand(name: string): boolean {
   if (typeof name !== "string") return false;
   return Object.hasOwn(RUNNER_COMMANDS, name) || registrations.some((entry) => entry.name === name);
 }
@@ -165,10 +230,10 @@ export function hasRunnerCommand(name) {
  *
  * @returns {{ names: readonly string[], commands: Readonly<Record<string, RunnerCommand>>, help: Readonly<Record<string, object>> }}
  */
-export function resolveRunnerRegistry() {
-  const commands = { ...RUNNER_COMMANDS };
+export function resolveRunnerRegistry(): ResolvedRunnerRegistry {
+  const commands: Record<string, RunnerCommandHandler> = { ...(RUNNER_COMMANDS as Record<string, RunnerCommandHandler>) };
   for (const entry of registrations) commands[entry.name] = entry.command;
-  const help = { ...HELP_REGISTRY };
+  const help: Record<string, object> = { ...HELP_REGISTRY };
   for (const entry of registrations) help[entry.name] = entry.help;
   return {
     names: [...Object.keys(RUNNER_COMMANDS), ...registrations.map((entry) => entry.name)],
@@ -188,7 +253,7 @@ export function resolveRunnerRegistry() {
  *
  * @returns {void}
  */
-export function resetRunnerRegistry() {
+export function resetRunnerRegistry(): void {
   registrations.length = 0;
   resetExtensionHelpRows();
 }
@@ -199,7 +264,7 @@ export function resetRunnerRegistry() {
  *   `agentic_workflow_*` spelling
  * @returns {boolean}
  */
-export function hasDeferredTool(name) {
+export function hasDeferredTool(name: string): boolean {
   if (typeof name !== "string") return false;
   return registrations.some((entry) => entry.name === name && entry.tool !== null);
 }
@@ -227,11 +292,12 @@ export function hasDeferredTool(name) {
  *
  * @returns {readonly object[]}
  */
-export function deferredToolSpecs() {
+export function deferredToolSpecs(): readonly DeferredToolSpec[] {
   return registrations
     .filter((entry) => entry.tool !== null)
     .map((entry) => {
       const { name, source, help, tool } = entry;
+      const declaredTool = tool as NonNullable<RecordedRegistration["tool"]>;
       return Object.freeze({
         name: `agentic_workflow_${name.replaceAll("-", "_")}`,
         label: help.summary,
@@ -239,16 +305,16 @@ export function deferredToolSpecs() {
           `${help.summary} — a command the "${source}" extension registered through the runner's one ` +
           "dispatch seam; the deferred tool answers the declared schema as structured content, so a caller " +
           "needs no text to parse.",
-        parameters: tool.parameters,
-        outputSchema: { oneOf: [tool.outputSchema, EXTENSION_TOOL_ERROR_SCHEMA] },
-        exposure: "deferred",
-        async execute(params, cwd) {
+        parameters: declaredTool.parameters,
+        outputSchema: { oneOf: [declaredTool.outputSchema, EXTENSION_TOOL_ERROR_SCHEMA] },
+        exposure: "deferred" as const,
+        async execute(params?: Record<string, unknown>, cwd?: string): Promise<{ text: string; structuredContent: unknown; isError?: true }> {
           try {
-            const outcome = await tool.execute(params ?? {}, { cwd });
+            const outcome = (await declaredTool.execute(params ?? {}, { cwd })) as { structuredContent?: unknown; isError?: boolean } | undefined;
             const structuredContent = outcome?.structuredContent ?? null;
             return { text: JSON.stringify(structuredContent), structuredContent, isError: outcome?.isError === true || undefined };
           } catch (error) {
-            const structuredContent = { ok: false, error: String(error?.message ?? error) };
+            const structuredContent = { ok: false, error: String((error as { message?: unknown } | null)?.message ?? error) };
             return { text: JSON.stringify(structuredContent), structuredContent, isError: true };
           }
         },
@@ -279,7 +345,7 @@ export function deferredToolSpecs() {
  * @param {{ feedback?: object, extension?: { name: string, kind: string } }} [context]
  * @returns {number | void | Promise<number | void>}
  */
-export function runRunnerCommand(name, args, context = {}) {
+export function runRunnerCommand(name: string, args: string[], context: object = {}): number | void | Promise<number | void> {
   const handler = resolveRunnerRegistry().commands[name];
   if (!handler) return undefined;
   const registration = registrations.find((entry) => entry.name === name);

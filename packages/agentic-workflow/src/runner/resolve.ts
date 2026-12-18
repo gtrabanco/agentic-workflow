@@ -1,5 +1,5 @@
 /**
- * resolve.mjs — the programmatic runner resolver (issue #555).
+ * resolve.ts — the programmatic runner resolver (issue #555).
  *
  * The runner used to be chosen in prose: `bunx` first, `npx` when bun is not
  * installed — two candidates resolved by whichever model read the sentence, and

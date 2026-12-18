@@ -34,7 +34,7 @@ import { releaseLine, versionAtLeast } from "./probes.mjs";
 
 /**
  * This crate's own version and the bun-first closed-set head rendered at it —
- * the one symbol `resolve.mjs` owns, so the doctor's bootstrap instruction can
+ * the one symbol `resolve.ts` owns, so the doctor's bootstrap instruction can
  * never drift from the pin the contract carries (issue #555: the launcher and
  * the pin live in one place, never spelled twice).
  */

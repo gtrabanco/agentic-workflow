@@ -111,7 +111,7 @@ test("the dispatch table is the whole surface and a foreign name is refused", as
 test("every sensor exposes its entry and none of them executes on import", async () => {
   const sensors = [
     ["phase-lint", "phase-lint.mjs"],
-    ["diff-guard", "diff-guard.mjs"],
+    ["diff-guard", "diff-guard.ts"],
     ["workflow-status", "workflow-status.mjs"],
     ["pre-execution-snapshot", "pre-execution-snapshot.mjs"],
     ["needs-input", "needs-input.mjs"],

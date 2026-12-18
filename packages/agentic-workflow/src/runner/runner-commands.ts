@@ -46,7 +46,7 @@ const lazy = (
 };
 
 /** The shipped runner commands, in dispatch order — frozen at module load, never
- *  mutated in place. Extension registrations compose through `registry.mjs`.
+ *  mutated in place. Extension registrations compose through `registry.ts`.
  */
 export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze({
   "unit-route": lazy(() => import("./unit-route.mjs"), "run"),

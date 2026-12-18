@@ -96,8 +96,8 @@
     "./runner/catalog.json": "./src/runner/catalog.json",
     "./runner/extensions": {
       "types": "./src/runner/extensions.d.mts",
-      "import": "./src/runner/extensions.mjs",
-      "require": "./src/runner/extensions.mjs"
+      "import": "./src/runner/extensions.ts",
+      "require": "./src/runner/extensions.ts"
     },
     "./runner/help": {
       "types": "./src/runner/help.d.mts",
@@ -106,8 +106,8 @@
     },
     "./runner/registry": {
       "types": "./src/runner/registry.d.mts",
-      "import": "./src/runner/registry.mjs",
-      "require": "./src/runner/registry.mjs"
+      "import": "./src/runner/registry.ts",
+      "require": "./src/runner/registry.ts"
     },
     "./runner/resolve": {
       "types": "./src/runner/resolve.d.mts",

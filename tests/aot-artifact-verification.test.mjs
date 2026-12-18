@@ -90,13 +90,13 @@ test("V2: a trim receipt naming only the declared extension exception answers de
   const { probeTrimReceipt } = await import("../scripts/compile-surface.mjs");
   const receipt = [
     "trim analysis",
-    "blocked by extensions dynamic import: src/runner/extensions.mjs:207",
+    "blocked by extensions dynamic import: src/runner/extensions.ts:207",
     "retained: sqlite",
   ].join("\n");
   const fakeSpawn = () => ({ status: 0, stdout: receipt, stderr: "" });
   const answer = probeTrimReceipt(fakeSpawn);
   assert.equal(answer.status, "declared");
-  assert.ok(answer.stdout.includes("extensions.mjs"), "the receipt is kept for the evidence line");
+  assert.ok(answer.stdout.includes("extensions.ts"), "the receipt is kept for the evidence line");
 });
 
 /* ------------------------------------------------ V3: the artifact verification run */

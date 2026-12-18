@@ -32,7 +32,7 @@ export {
   resolveRunnerRegistry,
   resetRunnerRegistry,
   runRunnerCommand,
-} from "./runner/registry.mjs";
+} from "./runner/registry.ts";
 
 export {
   readConsent,
@@ -41,7 +41,7 @@ export {
   extensionsNotice,
   registerProjectExtensions,
   resetExtensionsCache,
-} from "./runner/extensions.mjs";
+} from "./runner/extensions.ts";
 
 export {
   HELP_FAMILIES,

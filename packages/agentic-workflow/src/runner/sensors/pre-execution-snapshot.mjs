@@ -101,7 +101,7 @@ import {
   recordedValue,
   parseReceipts,
   parseWordingOnlyDeterminations,
-} from "./pre-execution-contract.mjs";
+} from "./pre-execution-contract.ts";
 
 export { STAGE_ARTIFACTS, CONTEXT_SOURCES };
 

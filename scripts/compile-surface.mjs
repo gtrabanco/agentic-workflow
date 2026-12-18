@@ -279,7 +279,7 @@ export function ensureCompileBuild({
  * sentence: the compile suite reads this list.
  */
 export const TRIM_DECLARED_EXCEPTIONS = Object.freeze([
-  { id: "extensions-dynamic-import", file: "src/runner/extensions.mjs" },
+  { id: "extensions-dynamic-import", file: "src/runner/extensions.ts" },
 ]);
 
 /** The smoke rows (AC1/O4) the compiled binary answers on the host target. */

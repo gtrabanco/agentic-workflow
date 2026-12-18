@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.mjs,packages/agentic-workflow/src/index.d.mts,packages/agentic-workflow/src/runner/registry.mjs obligations=contract,distribution-contract
+// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.mjs,packages/agentic-workflow/src/index.d.mts,packages/agentic-workflow/src/runner/registry.ts obligations=contract,distribution-contract
 /**
  * runner.exports.test.mjs — issue #859 P3: the versioned, typed library surface.
  *
@@ -62,9 +62,9 @@ const MAP = {
   "./relay/dispatch": { types: "src/relay/dispatch.d.mts", runtime: "src/relay/dispatch.ts" },
   "./relay/complete": { types: "src/relay/complete.d.mts", runtime: "src/relay/complete.ts" },
   "./runner/catalog.json": { runtime: "src/runner/catalog.json" },
-  "./runner/extensions": { types: "src/runner/extensions.d.mts", runtime: "src/runner/extensions.mjs" },
+  "./runner/extensions": { types: "src/runner/extensions.d.mts", runtime: "src/runner/extensions.ts" },
   "./runner/help": { types: "src/runner/help.d.mts", runtime: "src/runner/help.ts" },
-  "./runner/registry": { types: "src/runner/registry.d.mts", runtime: "src/runner/registry.mjs" },
+  "./runner/registry": { types: "src/runner/registry.d.mts", runtime: "src/runner/registry.ts" },
   "./runner/resolve": { types: "src/runner/resolve.d.mts", runtime: "src/runner/resolve.ts" },
   "./telemetry/ledger": { types: "src/telemetry/ledger.d.mts", runtime: "src/telemetry/ledger.mjs" },
   "./telemetry/query": { types: "src/telemetry/query.d.mts", runtime: "src/telemetry/query.mjs" },
@@ -172,7 +172,7 @@ test("EXP-8 a twin never declares optional what the runtime requires: a registra
   assert.ok(block.length > 0, "registry.d.mts carries no RunnerRegistrationSpec block");
   assert.doesNotMatch(block, /help\?:/u, "the twin declares `help` optional while the seam refuses a registration without `help.summary`");
   assert.match(block, /^\s+help: RunnerRegistrationHelp;/mu, "the twin does not declare `help` as the required row the seam validates");
-  const { registerRunnerCommand } = await import(join(PKG_DIR, "src/runner/registry.mjs"));
+  const { registerRunnerCommand } = await import(join(PKG_DIR, "src/runner/registry.ts"));
   assert.throws(
     () => registerRunnerCommand({ source: "EXP-8", name: "exp-8-no-help", command: () => 0 }),
     /invalid registration: help\.summary is required/u,

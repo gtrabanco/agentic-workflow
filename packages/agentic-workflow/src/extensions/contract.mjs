@@ -96,7 +96,7 @@ const MODULE_SPECIFIER = /^\.?\/?[A-Za-z0-9][A-Za-z0-9._-]*\.mjs$/u;
  * The descriptor is identity, consent metadata and author metadata; the help row
  * is declared on the registration beside the command. What a command
  * *answers* is declared beside the command itself (the registration's `tool`
- * block, `runner/registry.mjs`), because a schema the module does not back with
+ * block, `runner/registry.ts`), because a schema the module does not back with
  * an `execute` is a promise nobody keeps.
  */
 

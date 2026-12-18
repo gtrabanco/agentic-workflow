@@ -692,7 +692,7 @@ export function ownsItsHelp(name: string): boolean {
 export const HELP_NAMES = Object.freeze(Object.keys(HELP_REGISTRY).sort());
 
 /**
- * The extension rows the dispatch seam registered (`registry.mjs` is the one
+ * The extension rows the dispatch seam registered (`registry.ts` is the one
  * caller): the overlay the composed surfaces read. Shipped rows never move —
  * they stay frozen in `HELP_REGISTRY` and `HELP_NAMES` so the published
  * consumers (the pi package's build-time projection and the README-pinned

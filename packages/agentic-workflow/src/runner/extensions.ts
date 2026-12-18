@@ -1,7 +1,7 @@
 /**
- * extensions.mjs — the consent-gated extension registry (issue #859, P2).
+ * extensions.ts — the consent-gated extension registry (issue #859, P2).
  *
- * P1 shipped the seam: `registry.mjs` composes the shipped `RUNNER_COMMANDS`
+ * P1 shipped the seam: `registry.ts` composes the shipped `RUNNER_COMMANDS`
  * table with the registrations it is handed, and every derived enumeration
  * resolves against the composed answer. This module is the loader that hands
  * them over, and it is the only caller of `registerRunnerCommand` in the crate.
@@ -50,16 +50,85 @@ import {
   extensionModuleName,
   validateExtensionDescriptor,
 } from "../extensions/contract.mjs";
-import { registryRefusal, registerRunnerCommand, resetRunnerRegistry, resolveRunnerRegistry } from "./registry.mjs";
+import { registryRefusal, registerRunnerCommand, resetRunnerRegistry, resolveRunnerRegistry } from "./registry.ts";
+import type { RunnerRegistrationSpec } from "./registry.ts";
 
 export { EXTENSION_CONTRACT_VERSION, EXTENSION_STATES, EXTENSIONS_DIR, EXTENSION_DESCRIPTOR_FILE } from "../extensions/contract.mjs";
+
+/** The consent state one project declares. */
+export interface ConsentState {
+  enabled: boolean;
+  consent: string[];
+  state: "off" | "on" | "degraded";
+  reason: string | null;
+  file: string;
+}
+
+/** One extension's resolved state record. */
+export interface ExtensionRecord {
+  name: string;
+  kind: "project";
+  state: string;
+  reason: string | null;
+  commands: string[];
+  dir: string;
+  consentFile?: string;
+  summary?: string | null;
+  partial?: string[];
+}
+
+/** One degradation row a session reports. */
+export interface ExtensionDegradation {
+  name: string;
+  state: string;
+  reason: string | null;
+}
+
+/** The session `loadExtensions` answers. */
+export interface ExtensionSession {
+  state: string;
+  root: string;
+  consentFile: string;
+  reason: string | null;
+  extensions: ExtensionRecord[];
+  degradations: ExtensionDegradation[];
+  notice?: string;
+}
+
+/** The module-shaped extension a project directs at a directory. */
+interface ExtensionModule {
+  register?: (context: ExtensionRegisterContext) => unknown | Promise<unknown>;
+}
+
+/** The context the loader hands an extension's `register()`. */
+export interface ExtensionRegisterContext {
+  name: string;
+  root: string;
+  descriptor: Record<string, unknown>;
+  registerRunnerCommand: (spec: RunnerRegistrationSpec) => void;
+  resolveRunnerRegistry: typeof resolveRunnerRegistry;
+  session: () => ExtensionSession | null;
+}
+
+/** A config-shaped error carrying the API's own `code` and `issues`. */
+interface ConfigErrorShape {
+  code?: string;
+  issues?: { path: string; message: string }[];
+  message?: string;
+  name?: string;
+}
+
+/** The consent section's config view the loader reads. */
+interface ConfigApiView {
+  get: (scope: string, path: string[]) => { value: unknown };
+}
+
+/** The session a process caches: `{ root }` is the whole key. */
+let cached: { root: string; session: ExtensionSession } | null = null;
 
 /** The config section the consent gates read (owner: the schema package). */
 const CONSENT_SECTION = "extensions";
 const CONSENT_KEYS = ["enabled", "consent"];
-
-/** The session a process caches: `{ root }` is the whole key. */
-let cached = null;
 
 /**
  * The consent state one project declares.
@@ -74,9 +143,9 @@ let cached = null;
  * @param {string} root
  * @returns {{ enabled: boolean, consent: string[], state: "off"|"on"|"degraded", reason: string|null, file: string }}
  */
-export function readConsent(root) {
-  const api = createConfigApi({ projectDir: root });
-  const file = configPathFor(join(root, PROJECT_CONFIG_DIR), BASE_CONFIG_STEM);
+export function readConsent(root: string): ConsentState {
+  const api = createConfigApi({ projectDir: root }) as { get: (scope: string, path: string[]) => { value: unknown } };
+  const file = configPathFor(join(root, PROJECT_CONFIG_DIR), BASE_CONFIG_STEM) as string;
   // `get("resolved")` fills in the defaults for a section that is present but
   // does not validate, and it merges the global scope into the answer, so the
   // operator's own project bytes are read back here: an unknown key is a consent
@@ -91,14 +160,14 @@ export function readConsent(root) {
       file,
     };
   }
-  let value;
+  let value: unknown;
   try {
     value = api.get("project", [CONSENT_SECTION]).value;
   } catch {
     // An unreadable config is the shipped posture, never an implicit consent.
     return { enabled: false, consent: [], state: "off", reason: "extensions off — the config could not be read", file };
   }
-  const section = typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
+  const section = typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   const unknown = Object.keys(section).filter((key) => !CONSENT_KEYS.includes(key));
   if (unknown.length > 0) {
     return {
@@ -111,7 +180,7 @@ export function readConsent(root) {
   }
   const enabled = section.enabled === true;
   const consent = Array.isArray(section.consent)
-    ? section.consent.filter((entry) => typeof entry === "string" && entry.trim() !== "")
+    ? section.consent.filter((entry): entry is string => typeof entry === "string" && entry.trim() !== "")
     : [];
   return {
     enabled,
@@ -131,14 +200,15 @@ export function readConsent(root) {
  * @param {string} file the consent file, named in every load-path answer
  * @returns {{ path: string, message: string }[]}
  */
-function consentIssues(api, file) {
+function consentIssues(api: { get: (scope: string, path: string[]) => { value: unknown } }, file: string): { path: string; message: string }[] {
   try {
     api.get("project", [CONSENT_SECTION]);
     return [];
   } catch (error) {
-    if (error?.code === "INVALID") return error.issues ?? [];
-    if (error?.code === "NOT_FOUND") return [];
-    return [{ path: file, message: `the config could not be read (${error?.code ?? "error"})` }];
+    const shaped = error as ConfigErrorShape;
+    if (shaped?.code === "INVALID") return shaped.issues ?? [];
+    if (shaped?.code === "NOT_FOUND") return [];
+    return [{ path: file, message: `the config could not be read (${shaped?.code ?? "error"})` }];
   }
 }
 
@@ -148,7 +218,7 @@ function consentIssues(api, file) {
  * @param {string} root
  * @returns {string[]} directory names (no filtering by state)
  */
-function extensionDirectories(root) {
+function extensionDirectories(root: string): string[] {
   const parent = join(root, EXTENSIONS_DIR);
   try {
     // Name order, not enumeration order: `readdir` promises neither, and the
@@ -173,8 +243,8 @@ function extensionDirectories(root) {
  * @param {{ root: string, name: string, consent: { enabled: boolean, consent: string[], file: string } }} input
  * @returns {Promise<object>} the extension record
  */
-async function resolveExtension({ root, name, consent }) {
-  const base = { name, kind: "project", state: "inert", reason: null, commands: [], dir: join(root, EXTENSIONS_DIR, name) };
+async function resolveExtension({ root, name, consent }: { root: string; name: string; consent: { enabled: boolean; consent: string[]; file: string } }): Promise<ExtensionRecord> {
+  const base = { name, kind: "project" as const, state: "inert", reason: null, commands: [] as string[], dir: join(root, EXTENSIONS_DIR, name) };
   if (!consent.enabled) {
     return { ...base, reason: `extensions off — the consent file is ${consent.file}`, consentFile: consent.file };
   }
@@ -186,13 +256,13 @@ async function resolveExtension({ root, name, consent }) {
   if (!existsSync(descriptorPath)) {
     return { ...base, state: "degraded", reason: `no ${EXTENSION_DESCRIPTOR_FILE} in ${EXTENSIONS_DIR}/${name}/` };
   }
-  let descriptor;
+  let descriptor: { contractVersion: number; command: string; module?: string; summary?: string };
   try {
-    descriptor = JSON.parse(readFileSync(descriptorPath, "utf8"));
+    descriptor = JSON.parse(readFileSync(descriptorPath, "utf8")) as { contractVersion: number; command: string; module?: string; summary?: string };
   } catch (error) {
-    return { ...base, state: "degraded", reason: `${EXTENSION_DESCRIPTOR_FILE} does not parse (${error.message})` };
+    return { ...base, state: "degraded", reason: `${EXTENSION_DESCRIPTOR_FILE} does not parse (${(error as Error).message})` };
   }
-  const reasons = validateExtensionDescriptor(descriptor, name, EXTENSION_CONTRACT_VERSION);
+  const reasons = validateExtensionDescriptor(descriptor as unknown as Record<string, unknown>, name, EXTENSION_CONTRACT_VERSION) as string[];
   if (reasons.length > 0) {
     return { ...base, state: "degraded", reason: reasons.join("; ") };
   }
@@ -202,22 +272,22 @@ async function resolveExtension({ root, name, consent }) {
     return { ...base, state: "degraded", reason: `module ${extensionModuleName(descriptor)} does not exist in ${EXTENSIONS_DIR}/${name}/` };
   }
 
-  let mod;
+  let mod: ExtensionModule;
   try {
-    mod = await import(pathToFileURL(modulePath).href);
+    mod = (await import(pathToFileURL(modulePath).href)) as ExtensionModule;
   } catch (error) {
-    return { ...base, state: "failed", reason: `the module failed on import (${error.message})` };
+    return { ...base, state: "failed", reason: `the module failed on import (${(error as Error).message})` };
   }
   if (typeof mod.register !== "function") {
     return { ...base, state: "degraded", reason: `the module exports no register() function` };
   }
 
-  const registered = [];
-  const context = {
+  const registered: string[] = [];
+  const context: ExtensionRegisterContext = {
     name,
     root,
     descriptor,
-    registerRunnerCommand: (spec) => {
+    registerRunnerCommand: (spec: RunnerRegistrationSpec): void => {
       registerRunnerCommand({ ...spec, source: spec?.source ? `${name} (${spec.source})` : name });
       registered.push(spec?.name);
     },
@@ -231,7 +301,7 @@ async function resolveExtension({ root, name, consent }) {
     session: () => cached?.session ?? null,
   };
   try {
-    const outcome = await mod.register(context);
+    const outcome = (await mod.register(context)) as { summary?: unknown } | null | undefined;
     if (registered.length === 0) {
       // The descriptor names the command; a `register()` that registers none is
       // a promise nobody keeps, so the state says `degraded` instead of claiming
@@ -239,24 +309,25 @@ async function resolveExtension({ root, name, consent }) {
       return {
         ...base,
         state: "degraded",
-        reason: `register() registered no command — ${EXTENSION_DESCRIPTOR_FILE} declares command "${descriptor.command}"`,
+        reason: `register() registered no command — ${EXTENSION_DESCRIPTOR_FILE} declares command "${String(descriptor.command)}"`,
       };
     }
     return {
       ...base,
       state: "loaded",
       commands: registered,
-      summary: typeof outcome?.summary === "string" ? outcome.summary : (descriptor.summary ?? null),
+      summary: typeof outcome?.summary === "string" ? outcome.summary : ((descriptor.summary as string | null | undefined) ?? null),
     };
   } catch (error) {
+    const shaped = error as ConfigErrorShape | null;
     // `commands` mirrors what landed in the process, whichever way this ends: a
     // registration the seam accepted cannot be taken back by a later refusal, and
     // a consumer that attributes a live name (this repository's own `aw-surface`
     // builds its owner map from here) reads this cell, not `partial`.
-    if (error?.name === "RegistryRefusal" || /^REGISTRY REFUSAL — /u.test(String(error?.message ?? ""))) {
-      return { ...base, state: "refused", reason: String(error.message), commands: registered, partial: registered };
+    if (shaped?.name === "RegistryRefusal" || /^REGISTRY REFUSAL — /u.test(String(shaped?.message ?? ""))) {
+      return { ...base, state: "refused", reason: String(shaped?.message), commands: registered, partial: registered };
     }
-    return { ...base, state: "failed", reason: `register() threw (${error?.message ?? String(error)})`, commands: registered, partial: registered };
+    return { ...base, state: "failed", reason: `register() threw (${shaped?.message ?? String(error)})`, commands: registered, partial: registered };
   }
 }
 
@@ -278,19 +349,19 @@ async function resolveExtension({ root, name, consent }) {
  * @param {{ root?: string }} [options]
  * @returns {Promise<{ state: string, root: string, consentFile: string, reason: string|null, extensions: object[], degradations: object[] }>}
  */
-export async function loadExtensions({ root = process.cwd() } = {}) {
+export async function loadExtensions({ root = process.cwd() }: { root?: string } = {}): Promise<ExtensionSession> {
   const projectRoot = resolve(root);
   if (cached !== null && cached.root === projectRoot) return cached.session;
 
   const consent = readConsent(projectRoot);
   const names = extensionDirectories(projectRoot);
-  const extensions = [];
+  const extensions: ExtensionRecord[] = [];
   for (const name of names) {
     extensions.push(await resolveExtension({ root: projectRoot, name, consent }));
   }
 
   const loaded = extensions.filter((entry) => entry.state === "loaded");
-  const degradations = extensions
+  const degradations: ExtensionDegradation[] = extensions
     .filter((entry) => entry.state === "degraded" || entry.state === "refused" || entry.state === "failed")
     .map((entry) => ({ name: entry.name, state: entry.state, reason: entry.reason }));
 
@@ -302,7 +373,7 @@ export async function loadExtensions({ root = process.cwd() } = {}) {
         ? "loaded"
         : "derived";
 
-  const session = {
+  const session: ExtensionSession = {
     state,
     root: projectRoot,
     consentFile: consent.file,
@@ -327,7 +398,7 @@ export async function loadExtensions({ root = process.cwd() } = {}) {
  * @param {object} session
  * @returns {{ extension: { name: string|null, kind: string|null }, degradations: object[] }}
  */
-export function extensionsContext(session) {
+export function extensionsContext(session: ExtensionSession): { extension: { name: string | null; kind: string | null } | ExtensionRecord; degradations: ExtensionDegradation[] } {
   return {
     extension: session.extensions.find((entry) => entry.state === "loaded") ?? { name: null, kind: null },
     degradations: session.degradations,
@@ -342,7 +413,7 @@ export function extensionsContext(session) {
  * @param {object} session
  * @returns {string|null}
  */
-export function extensionsNotice(session) {
+export function extensionsNotice(session: ExtensionSession): string | null {
   const loaded = session.extensions.filter((entry) => entry.state === "loaded").length;
   if (session.degradations.length === 0) {
     return loaded > 0 ? `extensions: ${loaded} loaded` : null;
@@ -359,7 +430,7 @@ export function extensionsNotice(session) {
  * @param {{ root?: string }} [options]
  * @returns {Promise<object>} the session `loadExtensions` answered
  */
-export async function registerProjectExtensions(options = {}) {
+export async function registerProjectExtensions(options: { root?: string } = {}): Promise<ExtensionSession> {
   const session = await loadExtensions(options);
   const notice = extensionsNotice(session);
   if (notice !== null) session.notice = notice;
@@ -372,7 +443,7 @@ export async function registerProjectExtensions(options = {}) {
  * same process. A registration has no unregister, so re-reading a tree without
  * this door would collide with itself; the shipped surface is untouched.
  */
-export function resetExtensionsCache() {
+export function resetExtensionsCache(): void {
   cached = null;
   resetRunnerRegistry();
 }

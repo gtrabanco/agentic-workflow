@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * diff-guard.mjs — deterministic diff-size guard (feature 61, phase P5).
+ * diff-guard.ts — deterministic diff-size guard (feature 61, phase P5).
  *
  * Measures the diff between --base and HEAD (or worktree if dirty changes
  * exist). Enforces the phase budget (max-lines / max-files) and prints a

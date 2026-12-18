@@ -1,9 +1,9 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/extensions.mjs,packages/agentic-workflow/src/runner/help.ts obligations=contract,failure-path,determinism
+// test-obligation: protects=packages/agentic-workflow/src/runner/extensions.ts,packages/agentic-workflow/src/runner/help.ts obligations=contract,failure-path,determinism
 /**
  * runner.extensions.test.mjs — issue #859 P2: the consent-gated extension
  * registry.
  *
- * The dispatch seam (`registry.mjs`, P1) composes whatever registrations it is
+ * The dispatch seam (`registry.ts`, P1) composes whatever registrations it is
  * handed; this suite pins the loader that hands them over. One descriptor per
  * directory under `<project>/.agentic-workflow/extensions/<name>/`, discovered in
  * a deterministic order, gated by consent twice — the config switch and the
@@ -39,7 +39,7 @@ const src = (rel) => new URL(`../src/runner/${rel}`, import.meta.url);
 // suite that loads several fixture trees must hand the seam back empty, or the
 // next suite inherits this one's rows.
 async function unload() {
-  const { resetExtensionsCache } = await import(src("extensions.mjs"));
+  const { resetExtensionsCache } = await import(src("extensions.ts"));
   resetExtensionsCache();
 }
 
@@ -80,7 +80,7 @@ function addExtension(root, options) {
 const consenting = { enabled: true, consent: [] };
 
 test("with extensions off (the shipped default) the shipped surface is byte-identical and the state is inert", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({ consent: undefined, extension: { name: "demo", module: "export function register() {}" } });
   try {
     const session = await loadExtensions({ root });
@@ -94,7 +94,7 @@ test("with extensions off (the shipped default) the shipped surface is byte-iden
     assert.equal(session.consentFile, join(root, ".pi", "agentic-workflow.jsonc"), "the state names the consent file");
     assert.match(session.reason, /extensions off/u, "the inert state says why");
 
-    const registry = await import(src("registry.mjs"));
+    const registry = await import(src("registry.ts"));
     const { RUNNER_COMMANDS } = await import(src("runner-commands.ts"));
     assert.deepEqual(registry.resolveRunnerRegistry().names, Object.keys(RUNNER_COMMANDS), "the shipped names and order");
   } finally {
@@ -103,7 +103,7 @@ test("with extensions off (the shipped default) the shipped surface is byte-iden
 });
 
 test("with the switch on but no consent key naming an extension, that extension stays inert and names the consent file", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({ consent: consenting, extension: { name: "demo", module: "export function register() {}" } });
   try {
     const session = await loadExtensions({ root });
@@ -118,7 +118,7 @@ test("with the switch on but no consent key naming an extension, that extension 
 });
 
 test("a consented extension registers its command through the seam and answers through the standard envelope", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({
     consent: { enabled: true, consent: ["demo"] },
     extension: {
@@ -140,7 +140,7 @@ test("a consented extension registers its command through the seam and answers t
     assert.equal(entry.kind, "project");
     assert.deepEqual(entry.commands, ["demo-report"]);
 
-    const registry = await import(src("registry.mjs"));
+    const registry = await import(src("registry.ts"));
     assert.equal(registry.hasRunnerCommand("demo-report"), true, "the registration reached the one seam");
     assert.equal(await registry.runRunnerCommand("demo-report", []), 0, "and it dispatches through the same door");
   } finally {
@@ -149,7 +149,7 @@ test("a consented extension registers its command through the seam and answers t
 });
 
 test("a malformed descriptor degrades once and the remaining extensions still load", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const broken = {
     name: "broken",
     module: "export function register() {}",
@@ -181,7 +181,7 @@ test("a malformed descriptor degrades once and the remaining extensions still lo
 });
 
 test("an unknown or too-new contract version is a typed refusal naming the supported version", async () => {
-  const { loadExtensions, EXTENSION_CONTRACT_VERSION } = await import(src("extensions.mjs"));
+  const { loadExtensions, EXTENSION_CONTRACT_VERSION } = await import(src("extensions.ts"));
   const root = project({ consent: { enabled: true, consent: ["future", "absent"] } });
   try {
     addExtension(root, { name: "future", contractVersion: 2, module: "export function register() {}" });
@@ -204,7 +204,7 @@ test("an unknown or too-new contract version is a typed refusal naming the suppo
 });
 
 test("a registration the seam refuses is reported against its extension and the shipped surface survives", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({
     consent: { enabled: true, consent: ["shadow"] },
     extension: {
@@ -237,8 +237,8 @@ test("a refusal after a successful registration still records the commands the e
   // `surface-report` builds its owner map from `entry.commands`), so a refused
   // extension that already registered must name those commands — `commands: []`
   // beside a live `half-a` reports a surface that is not the one dispatching.
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const { hasRunnerCommand } = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const { hasRunnerCommand } = await import(src("registry.ts"));
   const root = project({
     consent: { enabled: true, consent: ["halfy"] },
     extension: {
@@ -271,7 +271,7 @@ test("the descriptor's summary and family are author metadata: the registration'
   // `help` block declares another renders the module's row and only it, and the
   // descriptor's `summary` is what the session record reports when `register()`
   // answers none of its own.
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const { helpRow } = await import(src("help.ts"));
   const descriptor = { summary: "descriptor summary", family: "sensor" };
   const root = project({
@@ -334,7 +334,7 @@ test("the descriptor's summary and family are author metadata: the registration'
 });
 
 test("discovery is deterministic: a name-ordered walk and no dependence on directory enumeration order", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({ consent: { enabled: true, consent: ["zeta", "alpha", "middle"] } });
   try {
     for (const name of ["zeta", "alpha", "middle"]) {
@@ -362,7 +362,7 @@ test("discovery is deterministic: a name-ordered walk and no dependence on direc
 });
 
 test("a descriptor that tries to write shipped bytes is refused and names the reason", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({
     consent: { enabled: true, consent: ["writer"] },
     extension: {
@@ -383,7 +383,7 @@ test("a descriptor that tries to write shipped bytes is refused and names the re
 });
 
 test("an extension that fails (a network module, a throwing register) stays visible in-session and never in shipped output", async () => {
-  const { loadExtensions, extensionsContext } = await import(src("extensions.mjs"));
+  const { loadExtensions, extensionsContext } = await import(src("extensions.ts"));
   const root = project({ consent: { enabled: true, consent: ["remote"] } });
   try {
     addExtension(root, {
@@ -406,7 +406,7 @@ test("an extension that fails (a network module, a throwing register) stays visi
 });
 
 test("consent is the project's own decision: a global extensions section grants nothing", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({ extension: { name: "demo", descriptor: { command: "demo-report" } } });
   const globalDir = mkdtempSync(join(tmpdir(), "aw-extensions-global-"));
   writeFileSync(
@@ -435,7 +435,7 @@ test("consent is the project's own decision: a global extensions section grants 
 });
 
 test("a module whose register() registers nothing degrades instead of answering loaded", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({
     consent: { enabled: true, consent: ["silent"] },
     extension: { name: "silent", descriptor: { command: "silent-report" }, module: "export function register() {}" },
@@ -453,7 +453,7 @@ test("a module whose register() registers nothing degrades instead of answering 
 });
 
 test("the consent key vocabulary is closed: an unknown member is refused with the legal set named", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({ consent: { enabled: true, consent: [], everything: true } });
   try {
     const session = await loadExtensions({ root });
@@ -467,7 +467,7 @@ test("the consent key vocabulary is closed: an unknown member is refused with th
 });
 
 test("the descriptor's own home is one directory per extension, and its module never escapes it", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({ consent: { enabled: true, consent: ["escape"] } });
   try {
     addExtension(root, {
@@ -486,7 +486,7 @@ test("the descriptor's own home is one directory per extension, and its module n
 });
 
 test("the shipped receipt is byte-identical with and without a loaded extension", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const { RUNNER_COMMANDS } = await import(src("runner-commands.ts"));
   const bare = project({ consent: consenting });
   const loaded = project({
@@ -538,7 +538,7 @@ async function captureShipped(handler, args) {
 }
 
 test("the registry is not read twice: a second load in the same process is idempotent", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
   const root = project({
     consent: { enabled: true, consent: ["demo"] },
     extension: {
@@ -556,7 +556,7 @@ test("the registry is not read twice: a second load in the same process is idemp
     assert.equal(first.extensions.find((row) => row.name === "demo").state, "loaded");
     const second = await loadExtensions({ root });
     assert.equal(second.state, "loaded", "a second load answers the cached session");
-    const registry = await import(src("registry.mjs"));
+    const registry = await import(src("registry.ts"));
     const names = registry.resolveRunnerRegistry().names.filter((name) => name === "idempotent-report");
     assert.equal(names.length, 1, "the command is registered exactly once per process");
     assert.equal(readFileSync(join(root, ".agentic-workflow", "extensions", "demo", "extension.json"), "utf8").length > 0, true);

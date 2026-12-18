@@ -4,7 +4,7 @@
  *
  * The shipped dispatch table lives in `runner-commands.ts`; the seam that
  * composes it with consent-gated extension registrations (and generates every
- * derived enumeration through the composed answer) lives in `registry.mjs`.
+ * derived enumeration through the composed answer) lives in `registry.ts`.
  * This module keeps the runner half's import surface stable for consumers —
  * `RUNNER_COMMANDS`, `isRunnerCommand` and `runRunnerCommand` keep the same
  * names, shapes and behaviors they had before the seam: without registrations
@@ -19,4 +19,4 @@ export {
   registerRunnerCommand,
   resolveRunnerRegistry,
   runRunnerCommand,
-} from "./registry.mjs";
+} from "./registry.ts";

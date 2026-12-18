@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/registry.mjs,packages/agentic-workflow/src/extensions/contract.mjs obligations=contract,failure-path,determinism
+// test-obligation: protects=packages/agentic-workflow/src/runner/registry.ts,packages/agentic-workflow/src/extensions/contract.mjs obligations=contract,failure-path,determinism
 
 /**
  * runner.extensions-factory.test.mjs — issue #859 P4 (AC-4): an extension's
@@ -50,7 +50,7 @@ const DEMO = fileURLToPath(new URL("../examples/extensions/demo/", import.meta.u
 // suite that loads several fixture trees must hand the seam back empty, or the
 // next suite inherits this one's rows.
 async function unload() {
-  const { resetExtensionsCache } = await import(src("extensions.mjs"));
+  const { resetExtensionsCache } = await import(src("extensions.ts"));
   resetExtensionsCache();
 }
 
@@ -134,8 +134,8 @@ const SECOND_TOOL = {
 };
 
 test("FAC-1 the shipped demo declares a tool and the seam renders one complete deferred-tool spec", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const registry = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const registry = await import(src("registry.ts"));
   const root = project({ consent: { enabled: true, consent: ["demo"] } });
   await fresh();
   copyDemo(root);
@@ -162,8 +162,8 @@ test("FAC-1 the shipped demo declares a tool and the seam renders one complete d
 });
 
 test("FAC-2 one factory over the seam answers two differently-shaped extensions with no per-extension change", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const registry = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const registry = await import(src("registry.ts"));
   const root = project({ consent: { enabled: true, consent: ["demo", "second"] } });
   await fresh();
   copyDemo(root);
@@ -198,8 +198,8 @@ test("FAC-2 one factory over the seam answers two differently-shaped extensions 
 });
 
 test("FAC-3 the tool surface is opt-in: a registration with no tool block publishes no tool", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const registry = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const registry = await import(src("registry.ts"));
   const root = project({ consent: { enabled: true, consent: ["plain"] } });
   await fresh();
   addExtension(root, {
@@ -223,8 +223,8 @@ test("FAC-3 the tool surface is opt-in: a registration with no tool block publis
 });
 
 test("FAC-4 a malformed tool block is a typed refusal against its own extension, naming the field", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const registry = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const registry = await import(src("registry.ts"));
   const cases = [
     { label: "no outputSchema", tool: { execute: "async () => ({ structuredContent: {} })" }, field: /outputSchema/u },
     {
@@ -272,8 +272,8 @@ test("FAC-4 a malformed tool block is a typed refusal against its own extension,
 });
 
 test("FAC-5 a throwing execute answers the published error branch instead of throwing into the caller", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const registry = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const registry = await import(src("registry.ts"));
   const { EXTENSION_TOOL_ERROR_SCHEMA } = await import(contract("contract.mjs"));
   const root = project({ consent: { enabled: true, consent: ["throws"] } });
   await fresh();
@@ -309,8 +309,8 @@ test("FAC-5 a throwing execute answers the published error branch instead of thr
 });
 
 test("FAC-6 with no extension loaded the tool surface is empty and the shipped command surface is unchanged", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const registry = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const registry = await import(src("registry.ts"));
   const { RUNNER_COMMANDS } = await import(src("runner-commands.ts"));
   const root = project({ consent: undefined });
   await fresh();
@@ -326,8 +326,8 @@ test("FAC-6 with no extension loaded the tool surface is empty and the shipped c
 });
 
 test("FAC-7 the demo's CLI door and its tool door answer the same payload — one home, two doors", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const registry = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const registry = await import(src("registry.ts"));
   const root = project({ consent: { enabled: true, consent: ["demo"] } });
   await fresh();
   copyDemo(root);
@@ -356,8 +356,8 @@ test("FAC-7 the demo's CLI door and its tool door answer the same payload — on
 });
 
 test("FAC-8 a registered command asked for --help answers its declared row, never its report", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
-  const registry = await import(src("registry.mjs"));
+  const { loadExtensions } = await import(src("extensions.ts"));
+  const registry = await import(src("registry.ts"));
   const root = project({ consent: { enabled: true, consent: ["demo"] } });
   copyDemo(root);
   await fresh();

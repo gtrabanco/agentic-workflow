@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/registry.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/registry.ts obligations=contract,failure-path
 /**
  * runner.registry.test.mjs — issue #859 P1: the universal dispatch seam.
  *
@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 const src = (rel) => new URL(`../src/runner/${rel}`, import.meta.url);
 
 test("the seam resolves the shipped table untouched, in table order", async () => {
-  const registry = await import(src("registry.mjs"));
+  const registry = await import(src("registry.ts"));
   const { RUNNER_COMMANDS } = await import(src("cli.ts"));
   const resolved = registry.resolveRunnerRegistry();
   assert.deepEqual(resolved.names, Object.keys(RUNNER_COMMANDS), "the shipped order is the resolution order");
@@ -32,7 +32,7 @@ test("the seam resolves the shipped table untouched, in table order", async () =
 });
 
 test("a registered extension command composes after the shipped names and dispatches through the same door", async () => {
-  const registry = await import(src("registry.mjs"));
+  const registry = await import(src("registry.ts"));
   const { runRunnerCommand, RUNNER_COMMANDS } = await import(src("cli.ts"));
   const before = registry.resolveRunnerRegistry().names;
   registry.registerRunnerCommand({
@@ -49,7 +49,7 @@ test("a registered extension command composes after the shipped names and dispat
 });
 
 test("a registration colliding with a shipped command is a typed refusal naming both owners", async () => {
-  const registry = await import(src("registry.mjs"));
+  const registry = await import(src("registry.ts"));
   assert.throws(
     () =>
       registry.registerRunnerCommand({
@@ -69,7 +69,7 @@ test("a registration colliding with a shipped command is a typed refusal naming 
 });
 
 test("a registration colliding with a registered command names both owners", async () => {
-  const registry = await import(src("registry.mjs"));
+  const registry = await import(src("registry.ts"));
   registry.registerRunnerCommand({
     source: "first-extension",
     name: "registry-first",
@@ -95,7 +95,7 @@ test("a registration colliding with a registered command names both owners", asy
 });
 
 test("a malformed registration is refused before any state moves", async () => {
-  const registry = await import(src("registry.mjs"));
+  const registry = await import(src("registry.ts"));
   const names = registry.resolveRunnerRegistry().names.length;
   for (const spec of [
     { source: "broken-extension", name: "registry-broken", command: undefined, help: { summary: "no handler", family: "tooling" } },
@@ -114,7 +114,7 @@ test("a malformed registration is refused before any state moves", async () => {
 });
 
 test("the dispatch door hands a registered command its own owner, so an extension never guesses", async () => {
-  const registry = await import(src("registry.mjs"));
+  const registry = await import(src("registry.ts"));
   let seen = null;
   registry.registerRunnerCommand({
     source: "owner-context-extension",
