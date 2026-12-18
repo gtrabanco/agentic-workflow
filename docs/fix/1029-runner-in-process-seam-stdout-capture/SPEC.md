@@ -415,6 +415,24 @@ REVIEW-VERDICT: PASS
   Report-notes (informational, no cycle): (1) the receipt-run first attempt failed `doc.docops` stderr strict-equality under pool load — green solo (3/3) and on the second producer run (`checks: 20 passed, 0 failed`); same load class #1036's solo-retry rows carry — filed here, not a unit finding since the effect predates this diff (its last touching commit is 26f1b802b, unit 840); (2) the gate's dependency advisory table carries one CRITICAL row (`ws` GHSA-37g9-w4hg-h9qr) — report-only per the gate's own VERDICT, no dependency added or updated by this unit; (3) the `uh3` chain item is carried: the phase plan pinned before P0's mutator, the phase-zero parenthetical respected (the red observation ran with the guard neutralized and restored byte-identical), and this full review pass is the tier's owed ceremony.
   Spot check: the F36 harness re-run at HEAD 5/5 `installed_before_foreign_write=true` (the write provably lands inside the window; probe deleted after).
 
+- **R2 (review run)** — 2026-12-18, HEAD `b571a4119`, the relay's leg-1 fresh-context coherence review (checklist (a)–(d) of `REVIEW.md` over the whole relay result, English error-string pass and prose re-read included):
+
+  (a) Log evidence ↔ diff: every named commit resolves (`e1c2f7e42`, `55cb73ead`, `9bf8131c7`, `fad4ac498`, `c477ef11b`, `88dd4e472`, `c62f33791`, `87577b597`); the footprint matches the unit's declared scope — no `src/` product byte, no schema file, no stderr-channel or writer-driver surface; the tier's `destructive` signal rides the sensor suite, whose only code-adjacent changes are the timeout declarations the #807 correction sanctioned, and no assertion was weakened.
+  (b) Decisions ↔ plan ↔ ACs: D2 (the surviving matrix, the subset stays deleted — `test scripts/portability-subset.json -e` false re-verified) and D3 (the classifier's `high` tier) reconcile with the SPEC tables and the ACs; the integration table's six delivered rows each have their surface present in the diff.
+  (c) Evidence re-run E2–E9, G1–G2: F36 green (exit 0, 1 pass / 92 filtered); the three seam suites 267/267 on bun and 267/267 on node (5+169+93); the ancestry receipts, `rg -c "never captured"` ≥1 per home, `journal aggregate --check` (`ok`, checked 127), `docs-generate --check` (PASS), `roadmap check` (PASS, 0 violations) and `lint-changeset` (`ok`) all re-derived this leg.
+  (d) `ac-hash:` re-derives exactly (`scaffold-contract authoring` → `ACCEPTANCE MATCH`, digest equal to `4a4dc361…`).
+
+  Prose re-read: the four homes carry one rule in one shape (the crate README's seam section, TEST_ECONOMY's seam section, template/AGENTS's testing-philosophy clause, template TEST_ECONOMY's pin); the F36 case's comments, assertions and error strings are accurate English; INV-002's stale line numbers name the right `if (customIo)` install block (the guard commit has since reflowed the function above it — a line-number drift, not a content drift; the block is at `bin/agentic-workflow.mjs:789-806` today).
+
+```
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 2 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
+  Report-notes (informational, no cycle): (1) the E9 diff-guard receipt (38 lines / 1 file) was a phase-time point receipt — at the same stale base the full branch now reads BREACH (184 lines / 14 files, the accumulated prose + state + allowlist commits); the AC6 terminal evidence is the gate, re-run this leg at HEAD `b571a4119` · `local-gate: PASS — 16 step(s) in 265s` (same report-only 180 s wall advisory, top suite doc.structure 81.8 s) — no unit surface breached anything; (2) cosmetic: the crate README's seam section drops a capital on "spawned consumers" — report-note only under REVIEW.md's wording rule.
+
 ## Next
 
 Open the PR closing #1029, then the receipt stage → `/audit-pr` hand-off; settle the Fixes row to `done · [#PR](url)` at merge (P5).
