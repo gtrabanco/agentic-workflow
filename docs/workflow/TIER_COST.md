@@ -169,6 +169,16 @@ bun scripts/tier-cost.mjs compare --ledger docs/workflow/TIER_COST.md
 The reader stops at the first line of the table that is not a row, so the samples
 table has to be last for the same reason the writer appends there.
 
+**The review-composition economy fold's after-samples (#972, #825/#827/#826).**
+Three of the fold's acceptance criteria are measured, never claimed: the
+per-review token cost after the two ceremony passes retire (AC3, against the
+12.2M/53-session baseline #825 cites), the first `size_tier:small` compressed
+lane's cost (AC6, against the 817/816 baselines), and the first quoted one-shot
+run (AC9, baseline 777-combined at 0.57M). Each row lands here only once its
+sample exists — the sink writes it, never a hand — and the aggregation belongs
+to #812's ceremony re-measure. Until then the unit doc's `## Future` and
+`## Evidence` carry the open posture, and no figure is invented.
+
 **What `aggregate` and `compare` project.** The row has carried
 `cache_read_tokens`/`cache_write_tokens` since `tier-cost@2`; the comparison
 started projecting them under issue #631, so every risk tier and every size tier
