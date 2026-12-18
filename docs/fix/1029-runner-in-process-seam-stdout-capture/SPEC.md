@@ -379,9 +379,41 @@ Append-only; kinds are the closed set in `log-kind@1`.
   Verify 7eb737dec's guard lands with #1025, then (a) add a seam regression case pinning "a foreign write inside the window is never captured" to the sensor suite, (b) re-run #1008's R6 portability subset with the guard in place. No schema change; risk standard; single surface (`bin/agentic-workflow.mjs` + 2 consumer suites).
   ```
 
+- **P0** — 2026-12-18 06:35, the F36 seam case landed red-first at `e1c2f7e42` — observed red against the pre-guard shape (the guard predicate neutralized from bac99cbfd's lineage shape): `bun test -t "F36" packages/agentic-workflow/test/workflow-status-sensor.test.mjs` · 1 fail / 0 pass — `the foreign write is never captured into the machine receipt` (assert on `captured.includes("foreign-reporter-frame")`), then the guard bytes restored byte-identical (`git status --short packages/agentic-workflow/bin/` empty).
+- **E2** — 2026-12-18, `bun test -t "F36" packages/agentic-workflow/test/workflow-status-sensor.test.mjs` (pre-guard shape) · exit 1 · 1 fail — the exact red commit named above; D-probe record: the same case shape observed `parse=CORRUPT` 5/5 against the pre-guard bin and `parse=CLEAN` 3/3 at HEAD during the design pass (PE-005).
+- **E3 (AC2 green)** — 2026-12-18, `bun test -t "F36" packages/agentic-workflow/test/workflow-status-sensor.test.mjs` (guarded HEAD) · exit 0 · 1 pass / 92 filtered — justifies: the seam contract's foreign-write isolation (a timer-scheduled write inside the window lands on the real stdout and never enters the captured receipt; strict parse in both directions).
+- **E4 (AC3)** — 2026-12-18, bun leg `bun test test/workflow-status-sensor.test.mjs test/phase-lint.test.mjs test/cli.seam.test.mjs` · exit 0 · **267 pass / 0 fail** across three runs (79 s, 89 s, 117 s — 266 baseline +1); node leg `node --test` same three files · exit 0 · **267 pass / 0 fail** (132 s).
+- **E5 (AC1)** — 2026-12-18, `git merge-base --is-ancestor 7eb737dec main` · exit 0; `git merge-base --is-ancestor d155b9ee6 main` · exit 0; `rg -c "seamWriteContext" packages/agentic-workflow/bin/agentic-workflow.mjs` → 4; `rg -n 'entry = "bin/agentic-workflow.mjs"' scripts/compile-surface.mjs` → line 98 — the guard landed, the compile surface compiles the same bin (PE-001, PE-006, PE-009 — O1).
+- **E6 (AC4)** — 2026-12-18, P2 prose at `55cb73ead` + the two template/drift corrections (`9bf8131c7`, `fad4ac498`, `c477ef11b`); `rg -c "never captured"` → README 1, TEST_ECONOMY 1, template/AGENTS 1, template TEST_ECONOMY 1; `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` · exit 0 · `{"ok":true,"checked":126}`; `tests/test-economy-product.test.mjs` 6 pass / 0 fail.
+- **E7 (AC5)** — 2026-12-18, the surviving-matrix reconciliation: `test scripts/portability-subset.json -e` → false (the subset stays deleted, D2); TEST_ECONOMY § In-process CLI seam states the reconciliation (bun + the guide's node fallback; restoring the subset is a decision of its own unit); the three suites' readouts are E4's — bun 267/267, node 267/267 (O3).
+- **E8** — 2026-12-18, `bun packages/agentic-workflow/bin/agentic-workflow.mjs residual-classify --inventory --base cc55fc3a2` · exit 0 · `{"contract":"residual-classify-inventory@1","base":"cc55fc3a2","rows":[]}` — strictly additive: no added surface without its consumer; the Retirements answer stands.
+- **E9** — 2026-12-18, `runner diff-guard --base cc55fc3a2 --unit 1029` · exit 0 · `DIFF-GUARD PASS — 1029 · Lines: 38 (+37/-1) · Files: 1 (limit 8)` (after the test commits; the prose commits are docs).
+- **G1 (AC6)** — 2026-12-18 07:41, `bun scripts/local-gate.mjs --skip-network --jobs auto` · exit 0 · `local-gate: PASS — 16 step(s) in 479s`; stderr advisory `over the 180s wall this run (479s)` — report-only, the wall's own tail names the slowest suites (box load from a concurrent session's push gate; the #1036 solo-retry rows carried two suites green).
+- **G2** — 2026-12-18, `bun run test` in `packages/agentic-workflow` · exit 0 · 204 suite(s) PASS (one doc.structure TEST-TIMEOUT solo retry green — the allowlist row's own mechanism); red-first neighbor `bun scripts/red-first.mjs` · exit 0 · `46 pair(s) · 0 finding(s) · verdict: PASS`.
+
+**Gate repairs named (all pre-existing debt, fixed at their owners, none by weakening a test):**
+- `tests/reading-coverage.test.mjs` unrowed-in-scope refusal — the new pre-spec file joined `docs/pre-spec/`; rowed it full-read in the 646 second-read ledger (`46246f7db`), as every prior unit did at the same repair.
+- `tests/scaffold-guide.test.mjs` T6 (no dated repository internal in copied text) — my new template prose cited `issue #1029`; reworded without the citation (`9bf8131c7`, `c477ef11b`).
+- `scripts/invocation-drift.mjs` node-command-literal — the TEST_ECONOMY seam note spelled `node --test` without an adjacent fallback declaration; reworded to the declared-fallback shape (`fad4ac498`); the drift gate's own sanctioned forms untouched (verdict PASS).
+- `P3/AC6` in-file timeout declaration (`88dd4e472`) — the sensor case runs six sequential spawns and crossed bun's fixed 5 s standalone default on a loaded box (observed 5.03–5.09 s kills, zero assertion failures, full-file runs green); the same sanctioned declaration the #807 correction (bac99cbfd) landed for the two real-timeout cases, and this suite's allowlist row already carries. No assertion touched.
+
+- **P1** — 2026-12-18 06:40, the green verification: the guarded bytes are HEAD-carried (no product-byte commit in this unit — E5's lineage evidence), the F36 case green (E3) and the three suites on both runtimes (E4); `55cb73ead` then landed the contract prose (E6).
+- **P3** — 2026-12-18 07:05, release intent + state surfaces at `c62f33791`: the changeset (`bun scripts/lint-changeset.mjs` · exit 0 · `ok`), the Fixes row `planned` via `roadmap fixrow` CAS (840e67ed → 2fe41378), `docs-generate` regenerated and `--check` exit 0 (`verdict: PASS`, 3 files), `roadmap check` exit 0 (`verdict: PASS`, violations 0), the residual inventory E8.
+- **P4** — 2026-12-18 07:50, full verification: crate suite G2 (204 suites, exit 0) and the repository gate G1 (16 steps, exit 0) — AC6's terminal evidence; three owner fixes landed along the way (all recorded above).
+
+- **R1 (review run)** — 2026-12-18 09:20, HEAD `c477ef11b`, full-tier delivery verdict:
+  ```
+  REVIEW-VERDICT: PASS
+  - Findings: 0 material, 3 report-notes
+  - Evidence reproduced: yes (E3/E4/E5 re-run in-session; E6's rg counts re-run)
+  - AC integrity: unchanged from triage (ac-hash 4a4dc361… matches the frozen section)
+  ```
+  Report-notes (informational, no cycle): (1) the receipt-run first attempt failed `doc.docops` stderr strict-equality under pool load — green solo (3/3) and on the second producer run (`checks: 20 passed, 0 failed`); same load class #1036's solo-retry rows carry — filed here, not a unit finding since the effect predates this diff (its last touching commit is 26f1b802b, unit 840); (2) the gate's dependency advisory table carries one CRITICAL row (`ws` GHSA-37g9-w4hg-h9qr) — report-only per the gate's own VERDICT, no dependency added or updated by this unit; (3) the `uh3` chain item is carried: the phase plan pinned before P0's mutator, the phase-zero parenthetical respected (the red observation ran with the guard neutralized and restored byte-identical), and this full review pass is the tier's owed ceremony.
+  Spot check: the F36 harness re-run at HEAD 5/5 `installed_before_foreign_write=true` (the write provably lands inside the window; probe deleted after).
+
 ## Next
 
-`/execute-phase 1029-runner-in-process-seam-stdout-capture P0 (tier: cheap)` — the phase plan is cut, the pre-spec and sources are frozen; P0 lands the red commit.
+Open the PR closing #1029, then the receipt stage → `/audit-pr` hand-off; settle the Fixes row to `done · [#PR](url)` at merge (P5).
 
 ## References
 
