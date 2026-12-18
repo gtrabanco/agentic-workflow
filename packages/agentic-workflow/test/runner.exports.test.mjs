@@ -51,7 +51,7 @@ const MAP = {
   "./dependency/versions": { types: "src/dependency/versions.d.mts", runtime: "src/dependency/versions.mjs" },
   "./doc/config": { types: "src/doc/config.d.mts", runtime: "src/doc/config.ts" },
   "./doc/embeddings": { types: "src/doc/embeddings.d.mts", runtime: "src/doc/embeddings.mjs" },
-  "./doc/retrieval": { types: "src/doc/retrieval.d.mts", runtime: "src/doc/retrieval.mjs" },
+  "./doc/retrieval": { types: "src/doc/retrieval.d.mts", runtime: "src/doc/retrieval.ts" },
   "./doc/section-locator": { types: "src/doc/section-locator.d.mts", runtime: "src/doc/section-locator.ts" },
   "./extensions/contract": { types: "src/extensions/contract.d.mts", runtime: "src/extensions/contract.mjs" },
   "./guard/git-identity": { types: "src/guard/git-identity.d.mts", runtime: "src/guard/git-identity.ts" },

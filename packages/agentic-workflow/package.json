@@ -44,8 +44,8 @@
     },
     "./doc/retrieval": {
       "types": "./src/doc/retrieval.d.mts",
-      "import": "./src/doc/retrieval.mjs",
-      "require": "./src/doc/retrieval.mjs"
+      "import": "./src/doc/retrieval.ts",
+      "require": "./src/doc/retrieval.ts"
     },
     "./doc/section-locator": {
       "types": "./src/doc/section-locator.d.mts",

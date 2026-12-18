@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/doc/embeddings.mjs,packages/agentic-workflow/src/doc/retrieval.mjs,packages/agentic-workflow/src/doc/sync.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/doc/embeddings.mjs,packages/agentic-workflow/src/doc/retrieval.ts,packages/agentic-workflow/src/doc/sync.ts obligations=contract,failure-path,boundary
 /**
  * The embed lease (issue #718 S5): one pass owns the store's pending set.
  *
@@ -18,10 +18,10 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { embedPendingChunks } from "../src/doc/embeddings.mjs";
-import { syncIndex } from "../src/doc/sync.mjs";
+import { syncIndex } from "../src/doc/sync.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 import { storePath } from "../src/doc/store.ts";
-import { runDocOp } from "../src/doc/retrieval.mjs";
+import { runDocOp } from "../src/doc/retrieval.ts";
 
 const GIT = ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"];
 

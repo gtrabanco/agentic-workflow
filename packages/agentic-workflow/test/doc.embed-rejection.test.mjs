@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { embedPendingChunks, makeOpenAIProvider } from "../src/doc/embeddings.mjs";
-import { syncIndex } from "../src/doc/sync.mjs";
+import { syncIndex } from "../src/doc/sync.ts";
 import { storePath } from "../src/doc/store.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 

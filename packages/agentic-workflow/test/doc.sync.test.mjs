@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { syncIndex, ensureFresh, storedManifest, storeStats, CHUNKER_VERSION } from "../src/doc/sync.mjs";
+import { syncIndex, ensureFresh, storedManifest, storeStats, CHUNKER_VERSION } from "../src/doc/sync.ts";
 import { storePath, storePresent, manifestExportPath } from "../src/doc/store.ts";
 import { canonicalJson } from "../src/doc/manifest.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";

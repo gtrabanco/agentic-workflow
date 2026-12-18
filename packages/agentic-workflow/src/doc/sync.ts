@@ -32,12 +32,50 @@
 
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import type { Database } from "bun:sqlite";
 import { openDatabase } from "./sqlite.ts";
 import { storePath, storePresent, manifestExportPath } from "./store.ts";
 import { loadConfig } from "./config.ts";
 import { collectManifest, canonicalJson } from "./manifest.ts";
+import type { ManifestDoc } from "./manifest.ts";
 import { scanChunks } from "./chunks.ts";
 import { heartbeatLease, LeaseLostError } from "./embeddings.mjs";
+
+/** One per-file progress report the scan forwards to the caller's channel. */
+type ProgressCallback = (done: number, total: number, path: string) => void;
+
+/** The options `syncIndex`, `ensureFresh` and `rebuildIndex` accept. */
+export interface SyncOptions {
+  exclusions?: readonly string[] | null;
+  leaseOwner?: string | null;
+  onProgress?: ProgressCallback;
+  maxChunkChars?: number;
+}
+
+/** The counts one sync pass answers. */
+export interface SyncResult {
+  filesScanned: number;
+  filesChanged: number;
+  filesDeleted: number;
+  chunks: number;
+  truncated: number;
+}
+
+/** The freshness answer: whether the store was fresh and whether a pass ran. */
+export interface FreshnessResult {
+  fresh: boolean;
+  synced: boolean;
+}
+
+/** A rebuild answers the sync counts plus the rebuild marker. */
+export interface RebuildResult extends SyncResult {
+  rebuilt: true;
+}
+
+/** A stored manifest row's shape when read back from the `meta` table. */
+interface StoredManifest {
+  files?: Record<string, { sha256?: string }>;
+}
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS chunks (
@@ -63,10 +101,10 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 /** Read the manifest persisted in the store's meta table (null if absent). */
-export function storedManifest(db) {
+export function storedManifest(db: Database): ManifestDoc | null {
   try {
     const row = db.prepare("select value from meta where key = 'manifest'").get();
-    return row ? JSON.parse(row.value) : null;
+    return row ? JSON.parse(String(row.value)) : null;
   } catch {
     return null;
   }
@@ -82,30 +120,30 @@ export function storedManifest(db) {
 export const CHUNKER_VERSION = 5; // bumped for D21: exclusion filtering reshapes the corpus
 
 /** The chunker version stamped in this store, or null when it carries none. */
-function storedChunkerVersion(db) {
+function storedChunkerVersion(db: Database): string | null {
   try {
     const row = db.prepare("select value from meta where key = 'chunker'").get();
-    return row ? row.value : null;
+    return row ? String(row.value) : null;
   } catch {
     return null;
   }
 }
 
 /** The chunk limit this store was chunked under, or null when it carries none. */
-function storedChunkLimit(db) {
+function storedChunkLimit(db: Database): string | null {
   try {
     const row = db.prepare("select value from meta where key = 'chunk_limit'").get();
-    return row ? row.value : null;
+    return row ? String(row.value) : null;
   } catch {
     return null;
   }
 }
 
 /** Counts for `--status`: `{files, chunks}` over the store at `root`. */
-export async function storeStats(root) {
+export async function storeStats(root: string): Promise<{ files: number; chunks: number }> {
   const { db } = await openDatabase(storePath(root));
-  const files = db.prepare("select count(distinct path) as n from chunks").get().n;
-  const chunks = db.prepare("select count(*) as n from chunks").get().n;
+  const files = Number(db.prepare("select count(distinct path) as n from chunks").get()?.n ?? 0);
+  const chunks = Number(db.prepare("select count(*) as n from chunks").get()?.n ?? 0);
   db.close();
   return { files, chunks };
 }
@@ -132,7 +170,7 @@ export async function storeStats(root) {
  * the new owner, and the loss surfaces as `LeaseLostError` for the caller to
  * answer with its declared cause.
  */
-export async function syncIndex(root, opts = {}) {
+export async function syncIndex(root: string, opts: SyncOptions = {}): Promise<SyncResult> {
   const exclusions = opts.exclusions;
   const leaseOwner = opts.leaseOwner ?? null;
   const onProgress = typeof opts.onProgress === "function" ? opts.onProgress : null;
@@ -156,7 +194,7 @@ export async function syncIndex(root, opts = {}) {
   const maxChunkChars = opts.maxChunkChars ?? (previousLimit === null ? 0 : Number(previousLimit));
   const sameChunker =
     storedChunkerVersion(db) === String(CHUNKER_VERSION) && previousLimit === String(maxChunkChars);
-  const oldFiles = stored?.files ?? {};
+  const oldFiles: Record<string, { sha256?: string }> = stored?.files ?? {};
   const changed = [];
   const deleted = [];
   for (const [path, info] of Object.entries(manifest.files)) {
@@ -178,7 +216,7 @@ export async function syncIndex(root, opts = {}) {
   // non-ENOENT errors out of the pass).
   const total = changed.length + deleted.length;
   let processed = 0;
-  const report = (path) => {
+  const report = (path: string): void => {
     if (onProgress !== null || leaseOwner !== null) {
       processed += 1;
       beat();
@@ -204,7 +242,7 @@ export async function syncIndex(root, opts = {}) {
           insert.run(c.id, c.path, c.section, c.lines[0], c.lines[1], JSON.stringify(c.meta), c.body);
         }
       } catch (e) {
-        if (e.code === "ENOENT") {
+        if ((e as NodeJS.ErrnoException).code === "ENOENT") {
           // File deleted in working tree but not yet committed → reap
           // (AC11: treat as deletion).
           reap.run(path);
@@ -252,7 +290,7 @@ export async function syncIndex(root, opts = {}) {
  * store; stale or missing ⇒ inline incremental sync before answering.
  * Returns `{fresh, synced}`.
  */
-export async function ensureFresh(root, opts = {}) {
+export async function ensureFresh(root: string, opts: SyncOptions = {}): Promise<FreshnessResult> {
   const current = collectManifest(root, { exclusions: opts.exclusions });
   if (storePresent(root)) {
     const { db } = await openDatabase(storePath(root));
@@ -272,7 +310,7 @@ export async function ensureFresh(root, opts = {}) {
  * manifest export) and resync from scratch. Returns the fresh sync counts
  * with `rebuilt: true`.
  */
-export async function rebuildIndex(root, opts = {}) {
+export async function rebuildIndex(root: string, opts: SyncOptions = {}): Promise<RebuildResult> {
   const base = storePath(root);
   rmSync(base, { force: true });
   rmSync(`${base}-wal`, { force: true });

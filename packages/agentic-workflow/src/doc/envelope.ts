@@ -127,7 +127,7 @@ export interface EnvelopeInput {
   command: string;
   results?: ResultRow[];
   degradations?: string[];
-  store?: Record<string, unknown> | null;
+  store?: unknown;
   ok?: boolean;
 }
 
@@ -137,7 +137,7 @@ export interface DocEnvelope {
   command: string;
   results: ResultRow[];
   degradations: string[];
-  store: Record<string, unknown> | null;
+  store: unknown;
 }
 
 /** The input to `buildResultRow`: everything but the frozen key order. */

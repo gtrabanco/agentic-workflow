@@ -32,9 +32,10 @@
  */
 
 import { buildEnvelope } from "./envelope.ts";
+import type { DocEnvelope } from "./envelope.ts";
 import { storePath } from "./store.ts";
-import { syncIndex, rebuildIndex } from "./sync.mjs";
-import { queryIndex, statusIndex, storeValue } from "./query.mjs";
+import { syncIndex, rebuildIndex } from "./sync.ts";
+import { queryIndex, statusIndex, storeValue } from "./query.ts";
 import { loadConfig, effectiveChunkLimit } from "./config.ts";
 import { resolveEmbedConfig, embedPendingChunks, embeddingStats, resolvePacing, openEmbedLease, resolveTransport, LeaseLostError } from "./embeddings.mjs";
 import { NO_FEEDBACK } from "../feedback/index.mjs";
@@ -42,15 +43,80 @@ import { NO_FEEDBACK } from "../feedback/index.mjs";
 /** How many failure shapes and chunk locators the envelope repeats before summarising. */
 const REJECTION_DETAIL_LIMIT = 10;
 
+/** One chunk the provider refused, as the rejection detail names it. */
+export interface RejectedChunk {
+  path: string;
+  section?: string | null;
+}
+
+/** One refused request: the provider's status, its message and the chunks it cost. */
+export interface RejectedEntry {
+  status?: number | null;
+  message: string;
+  chunks: RejectedChunk[];
+}
+
+/** The additive `store.rejected` record the envelope carries. */
+export interface RejectionRecord {
+  count: number;
+  failures: { status: number | null; message: string }[];
+  chunks: string[];
+  omitted: number;
+}
+
+/** One thing the embed pass answers: what it embedded, what it declared, what it refused. */
+export interface EmbedPassResult {
+  embedded: number;
+  degradations: string[];
+  rejected: RejectionRecord | null;
+}
+
+/** The input to `embedPass`: the resolved transport, the pacing and the lease owner. */
+export interface EmbedPassOptions {
+  transport: unknown;
+  declareKeywordOnly: boolean;
+  onProgress?: (done: number, total: number) => void;
+  pacing?: unknown;
+  leaseOwner?: string;
+}
+
+/** The context `runDocOp` accepts from its caller. */
+export interface DocOpContext {
+  rootDir?: string;
+  embedder?: unknown;
+  feedback?: unknown;
+}
+
+/** The `grammar` shape `runDocOp` reads: the parse result of `parseDocArgs`. */
+export interface DocOpGrammar {
+  op: string | null;
+  query?: string | null;
+  since?: string | null;
+  until?: string | null;
+  file?: string | null;
+  mode?: string;
+}
+
+/** The async answer of a doc operation: always one canonical envelope. */
+export type DocOpResult = Promise<DocEnvelope>;
+
+/** The `feedback` channel shape this module calls. */
+interface FeedbackChannel {
+  start(): void;
+  stage<T>(name: string, fn: () => T | Promise<T>): T | Promise<T>;
+  progress(event: { done: number; total: number; unit: string; detail?: string }): void;
+  detail(text: string): void;
+}
+
 /**
  * The additive `store.rejected` record: what the provider said, and which chunks
  * it cost. `count` is the whole truth (every skipped chunk); `failures` and
  * `chunks` are the bounded detail an operator reads first, with `omitted` naming
  * how much did not fit — never a silent truncation.
  */
-function rejectionRecord(rejected) {
-  const failures = [];
-  const chunks = [];
+function rejectionRecord(rejected: RejectedEntry[]): RejectionRecord {
+  const failures: { key: string; status: number | null; message: string }[] = [];
+  const chunks: string[] = [];
   let count = 0;
   for (const entry of rejected) {
     count += entry.chunks.length;
@@ -86,8 +152,8 @@ function rejectionRecord(rejected) {
  * scan (issue #718, the pre-scan fence), so this call heartbeats it and never
  * re-acquires or releases it.
  */
-async function embedPass(root, { transport, declareKeywordOnly, onProgress, pacing, leaseOwner }) {
-  const provider = transport;
+async function embedPass(root: string, { transport, declareKeywordOnly, onProgress, pacing, leaseOwner }: EmbedPassOptions): Promise<EmbedPassResult> {
+  const provider = transport as unknown as { model: string; embed: (texts: string[]) => Promise<number[][]> } | null;
   if (provider === null) {
     // AC17's root: keyword-only is a declared state, never a silent one. A
     // `--rebuild` is the documented escape hatch (a model or limit change), and a
@@ -96,7 +162,15 @@ async function embedPass(root, { transport, declareKeywordOnly, onProgress, paci
     return { embedded: 0, degradations: declareKeywordOnly ? ["unavailable-embeddings-not-configured"] : [], rejected: null };
   }
   try {
-    const result = await embedPendingChunks(root, provider, { onProgress, pacing, leaseOwner });
+    const result = (await embedPendingChunks(root, provider as unknown as Parameters<typeof embedPendingChunks>[1], { onProgress, pacing, leaseOwner } as unknown as Parameters<typeof embedPendingChunks>[2])) as unknown as {
+      embedded: number;
+      calls?: number;
+      model?: string;
+      rejected?: RejectedEntry[];
+      skipped?: boolean;
+      leaseHeld?: boolean;
+      reason?: string;
+    };
     if (result.leaseHeld === true) {
       // Another pass owns the store's pending set (issue #718 S5): this run spent
       // nothing, the chunks stay pending, and the cause is declared instead of
@@ -107,10 +181,11 @@ async function embedPass(root, { transport, declareKeywordOnly, onProgress, paci
       // Model mismatch: keep the frozen key and declare the cause (AC18, D3).
       return { embedded: 0, degradations: ["embeddings-model-mismatch"], rejected: null };
     }
+    const rejectedRows = result.rejected ?? [];
     return {
       embedded: result.embedded,
-      degradations: result.rejected.length > 0 ? ["embeddings-request-rejected"] : [],
-      rejected: result.rejected.length > 0 ? rejectionRecord(result.rejected) : null,
+      degradations: rejectedRows.length > 0 ? ["embeddings-request-rejected"] : [],
+      rejected: rejectedRows.length > 0 ? rejectionRecord(rejectedRows) : null,
     };
   } catch {
     // A retryable failure that never recovered, or a transport error: the
@@ -126,11 +201,11 @@ async function embedPass(root, { transport, declareKeywordOnly, onProgress, paci
  * exercise the write path without a network). Returns the canonical envelope
  * (async: the engines are async).
  */
-export async function runDocOp(grammar, ctx = {}) {
+export async function runDocOp(grammar: DocOpGrammar, ctx: DocOpContext = {}): Promise<DocEnvelope> {
   const root = ctx.rootDir ?? process.cwd();
   // Issue #424: the channel a CLI hands in. Absent, every call is a no-op, so
   // an embedded caller (the pi package's renderer, a suite) keeps its silence.
-  const feedback = ctx.feedback ?? NO_FEEDBACK;
+  const feedback = (ctx.feedback ?? NO_FEEDBACK) as FeedbackChannel;
 
   if (grammar.op === "sync" || grammar.op === "rebuild") {
     const cfg = loadConfig(root);
@@ -162,7 +237,7 @@ export async function runDocOp(grammar, ctx = {}) {
     // The fenced answer, shared by the pre-scan acquisition and the mid-scan loss
     // (review F1): one shape, so a pass that took no part in the store never reads
     // as a healthy one.
-    const fencedEnvelope = async (detail) => {
+    const fencedEnvelope = async (detail: string): Promise<DocEnvelope> => {
       feedback.start();
       // One open answers the record, the pending count and the pin; an absent
       // store keeps the shape the caller always read (review-change fix/718 cycle 1).
@@ -194,7 +269,7 @@ export async function runDocOp(grammar, ctx = {}) {
             ? rebuildIndex(root, {
                 maxChunkChars,
                 exclusions,
-                onProgress: (done, total, path) => feedback.progress({ done, total, unit: "files", detail: path }),
+                onProgress: (done: number, total: number, path: string) => feedback.progress({ done, total, unit: "files", detail: path }),
               })
             : syncIndex(root, {
                 maxChunkChars,
@@ -203,7 +278,7 @@ export async function runDocOp(grammar, ctx = {}) {
                 // once per reaped or re-chunked file (PE-019), and stops the scan
                 // the moment another pass owns the row (review F1).
                 leaseOwner: lease?.owner,
-                onProgress: (done, total, path) => feedback.progress({ done, total, unit: "files", detail: path }),
+                onProgress: (done: number, total: number, path: string) => feedback.progress({ done, total, unit: "files", detail: path }),
               }),
         );
       } catch (error) {
@@ -240,7 +315,7 @@ export async function runDocOp(grammar, ctx = {}) {
       // added to the frozen contract.
       const stats = await feedback.stage("stats", () => embeddingStats(root));
       const record = { path: storePath(root), present: true, files: r.filesScanned, chunks: r.chunks, pending: stats.pending, model: stats.model };
-      const withRejection = (value) => (pass.rejected === null ? value : { ...value, rejected: pass.rejected });
+      const withRejection = (value: Record<string, unknown>): Record<string, unknown> => (pass.rejected === null ? value : { ...value, rejected: pass.rejected });
       const store =
         grammar.op === "sync"
           ? withRejection({
@@ -270,7 +345,7 @@ export async function runDocOp(grammar, ctx = {}) {
     feedback.start();
     return queryIndex(
       root,
-      grammar.query,
+      grammar.query ?? "",
       { since: grammar.since, until: grammar.until, file: grammar.file },
       // An absent mode is forwarded as absent so the query path resolves it at
       // run time (issue #443 S2, D2) — never defaulted here.

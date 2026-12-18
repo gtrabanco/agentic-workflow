@@ -20,7 +20,7 @@ import { execFileSync } from "node:child_process";
 import { encodeVector, decodeVector, VECTOR_TAG } from "../src/doc/embeddings.mjs";
 import { resolveEmbedConfig, makeOpenAIProvider } from "../src/doc/embeddings.mjs";
 import { embedPendingChunks, storedEmbeddingModel, resolvePacing, DEFAULT_PACING } from "../src/doc/embeddings.mjs";
-import { syncIndex } from "../src/doc/sync.mjs";
+import { syncIndex } from "../src/doc/sync.ts";
 import { storePath } from "../src/doc/store.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 
@@ -193,7 +193,7 @@ describe("embeddings write path", () => {
   });
 
   it("a store rebuilt under the new model embeds everything under it", async () => {
-    const { rebuildIndex } = await import("../src/doc/sync.mjs");
+    const { rebuildIndex } = await import("../src/doc/sync.ts");
     const e3 = mockEmbedder("mock-3");
     await rebuildIndex(root);
     const r = await embedPendingChunks(root, e3);
@@ -632,7 +632,7 @@ describe("keyword-only paths (issue #816)", () => {
   });
 
   it("the journal stays keyword-findable through FTS (the corpus keeps it)", async () => {
-    const { queryIndex } = await import("../src/doc/query.mjs");
+    const { queryIndex } = await import("../src/doc/query.ts");
     const e = mockEmbedder("mock-816");
     const envelope = await queryIndex(kwRoot, "brief", {}, { embedder: e });
     deepStrictEqual(envelope.degradations, [], "auto-mode resolves hybrid — keyword-only paths are not pending");

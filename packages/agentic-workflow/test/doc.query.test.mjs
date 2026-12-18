@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 import { spawnSync, execFileSync } from "node:child_process";
 
 import { parseDocArgs } from "../src/doc/grammar.ts";
-import { queryIndex, parseLogEntry } from "../src/doc/query.mjs";
-import { syncIndex, storeStats, ensureFresh } from "../src/doc/sync.mjs";
+import { queryIndex, parseLogEntry } from "../src/doc/query.ts";
+import { syncIndex, storeStats, ensureFresh } from "../src/doc/sync.ts";
 import { storePath, storePresent } from "../src/doc/store.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 import { validateEnvelope } from "../src/doc/envelope.ts";
@@ -212,7 +212,7 @@ describe("doc status + rebuild", () => {
   });
 
   it("rebuild produces an equivalent store", async () => {
-    const { rebuildIndex } = await import("../src/doc/sync.mjs");
+    const { rebuildIndex } = await import("../src/doc/sync.ts");
     const before = await storeStats(root);
     const r = await rebuildIndex(root);
     ok(r.rebuilt === true);

@@ -1302,7 +1302,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "doc": {
         const { join } = await import("node:path");
         const { parseDocArgs } = await import("../src/doc/grammar.ts");
-        const { runDocOp } = await import("../src/doc/retrieval.mjs");
+        const { runDocOp } = await import("../src/doc/retrieval.ts");
         const { SectionLocatorError } = await import("../src/doc/section-locator.ts");
         let grammar;
         try {

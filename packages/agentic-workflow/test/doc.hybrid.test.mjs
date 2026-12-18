@@ -18,7 +18,7 @@
  * vectorTopK (column-minimal fetch, bounded top-K) behind these cases.
  */
 
-// test-obligation: protects=packages/agentic-workflow/src/doc/query.mjs,packages/agentic-workflow/src/doc/embeddings.mjs obligations=contract,boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/doc/query.ts,packages/agentic-workflow/src/doc/embeddings.mjs obligations=contract,boundary,failure-path
 
 import { describe, it, before, after } from "node:test";
 import { strictEqual, deepStrictEqual, ok, throws } from "node:assert";
@@ -28,12 +28,12 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { parseDocArgs } from "../src/doc/grammar.ts";
-import { queryIndex } from "../src/doc/query.mjs";
-import { syncIndex } from "../src/doc/sync.mjs";
+import { queryIndex } from "../src/doc/query.ts";
+import { syncIndex } from "../src/doc/sync.ts";
 import { embedPendingChunks, encodeVector, decodeVector } from "../src/doc/embeddings.mjs";
 import { openDatabase } from "../src/doc/sqlite.ts";
 import { storePath } from "../src/doc/store.ts";
-import { runDocOp } from "../src/doc/retrieval.mjs";
+import { runDocOp } from "../src/doc/retrieval.ts";
 
 let root;
 
@@ -811,7 +811,7 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
     ok(expected.length === POOL, `baseline answers ${expected.length}, wanted the pinned pool ${POOL}`);
     // Dynamic: the seam is P3's export — red on the missing name, never a
     // link-time failure that kills the file.
-    const { vectorTopK } = await import("../src/doc/query.mjs");
+    const { vectorTopK } = await import("../src/doc/query.ts");
     const { db } = await openDatabase(storePath(s1root));
     try {
       const got = await vectorTopK(db, qv, POOL);
@@ -823,7 +823,7 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
   });
 
   it("S1: the scan statement fetches the vector alone — no path/section/lines/meta/body columns per scanned row (fetch-column minimality)", async () => {
-    const { vectorTopK } = await import("../src/doc/query.mjs");
+    const { vectorTopK } = await import("../src/doc/query.ts");
     const { db } = await openDatabase(storePath(s1root));
     try {
       const statements = instrumented(db);
@@ -840,7 +840,7 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
   });
 
   it("S1: the funnel's rows still carry every key the fused path consumes (consumed row shape unchanged)", async () => {
-    const { vectorTopK } = await import("../src/doc/query.mjs");
+    const { vectorTopK } = await import("../src/doc/query.ts");
     const { db } = await openDatabase(storePath(s1root));
     try {
       const got = await vectorTopK(db, s1VectorOf(QUERY), POOL);
