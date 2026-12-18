@@ -1,0 +1,6 @@
+## 2026-12-18T12:21:08Z — feat/748-progressive-loading-second-pass — narrative
+- **Commits:** 51 (`4a938bac…ddf8d733`)
+- **Files:** 23 files
+- **Summary:** Relay leg 1 of 748-progressive-loading-second-pass: executed phase P1 (fold-findings slimming, delete-row split) — created skills/fold-findings/references/FOLD_DELETE.md (24 lines moved verbatim), reduced the SKILL.md section to a one-hop pointer, and regenerated the stale docs/generated/units.md projection. fold-findings measures 7,463 est / 479 lines / 4 refs (was 7,722 / 496 / 3); all P1 validators green. Dispatched leg 2.
+- **Decisions:** Respected the triage-recorded 15-leg plan (one leg per phase) instead of packing P2+P3 into this leg — the packet's recorded leg count stays coherent. Recorded honestly that local-gate fails version-parity-content at this head (expected: skills/ changed, changeset lands at P11) and that tests/perf-benchmarks.test.mjs fails identically at HEAD (pre-existing environment issue) — neither caused by this leg.
+- **Next:** Leg 2 (session 01a287b9-972f-756c-8884-cfc7182a4005) runs P2 of docs/features/748-progressive-loading-second-pass/SPEC.md: create references/FOLD_CLAIMS.md holding the claim-evidence loop detail moved from the fold-findings body, named one hop. Baton: .agentic-workflow/relays/748-progressive-loading-second-pass/.
