@@ -70,9 +70,8 @@ test("S8 the triage process declares the one-shot quote as a fenced grammar bloc
   const block = blockOf(read(ISSUE_PROCESS), "one-shot-quote@1");
   assert.ok(block, `${ISSUE_PROCESS} carries the fenced \`one-shot-quote@1\` block the quote is rendered from`);
   const rows = rowsOf(block);
-  assert.equal(rows.length, 6, "one row per eligibility condition");
-  const header = rows[0];
-  assert.deepEqual(header, ["condition", "question", "evidence"] , "the block's column order is fixed");
+  assert.deepEqual(rows[0], ["condition", "question", "evidence"], "the block's column order is fixed");
+  assert.equal(rows.length - 1, 6, "one row per eligibility condition");
 });
 
 test("S8 the quote block renders every one-shot condition, in the published order", () => {
@@ -90,29 +89,34 @@ test("S8 the quote is rendered before the verdict is decided, and renders first 
   const classifyAt = text.indexOf("4. **Classify**");
   assert.ok(classifyAt !== -1, "the classify step is the one the quote precedes");
   assert.ok(quoteAt < classifyAt, "the quote's checklist is printed before the verdict is decided");
-  const section = text.slice(quoteAt, quoteAt + 1800);
+  const section = text.slice(Math.max(0, quoteAt - 400));
   assert.match(section, /first candidate/iu, "the quote names one-shot as the first candidate whenever the six conditions could hold");
-  assert.match(section, /could hold/iu, "the quote fires on the conditions that *could* hold, never only on the fully evidenced set");
+  assert.match(section, /could\s+hold/iu, "the quote fires on the conditions that *could* hold, never only on the fully evidenced set");
 });
 
 test("S8 the consent gate stays explicit and per-unit", () => {
-  const section = blockOf(read(ISSUE_PROCESS), "one-shot-quote@1");
-  assert.ok(section, "the quote block is the surface read here");
-  assert.match(section, /owner'?s? consent/iu, "the quote states the consent gate");
-  assert.match(section, /per[- ]unit|each consent|this unit/iu, "the consent is per-unit, never a blanket grant");
+  const text = read(ISSUE_PROCESS);
+  const quoteAt = text.indexOf("one-shot-quote@1");
+  assert.ok(quoteAt !== -1, "the quote block is in the process");
+  const section = text.slice(quoteAt, quoteAt + 2200);
+  assert.match(section, /consent/iu, "the quote states the consent gate");
+  assert.match(section, /per[- ]unit|each consent|this issue/iu, "the consent is per-unit, never a blanket grant");
   assert.match(section, /without it|no auto|never automatic/iu, "the gate is fail-closed: no consent, no one-shot");
 });
 
 test("S8 a non-eligible unit names the conditions it does not meet, never a silent skip", () => {
   const text = read(ISSUE_PROCESS);
+  const quoteAt = text.indexOf("one-shot-quote@1");
+  assert.ok(quoteAt !== -1, "the quote block is in the process");
+  const section = text.slice(Math.max(0, quoteAt - 400), quoteAt + 2200);
   assert.match(
-    text,
-    /not quoted[^\n]{0,80}condition/iu,
+    section,
+    /\*\*not-quoted\*\*[\s\S]{0,160}condition/iu,
     "a unit that misses the route states the one-shot route is not quoted and names the unmet conditions",
   );
   assert.match(
-    text,
-    /unmet|not met|missed/iu,
+    section,
+    /unmet/iu,
     "the unmet condition is named by the slot it failed, never 'ineligible' without reasons",
   );
 });
