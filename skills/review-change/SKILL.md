@@ -40,9 +40,9 @@ For a final PR review, the turn is incomplete until this additional box passes:
 ```
 
 When the receipt emitter runs, it also records the affecting-path scope
-manifest (fix/286) so a foreign-only commit after the review (a session-log or
-toolstate commit on a shared checkout) does not void the receipt at the merge
-gate — pass `--scope-base main` (the unit's base ref) and the runtime derives
+manifest (fix/286) so a foreign-only commit after the review (a session-log,
+journal-fragment or toolstate commit on a shared checkout) does not void the
+receipt at the merge gate — pass `--scope-base main` (the unit's base ref) and the runtime derives
 the manifest itself; never hand-assemble a digest. A receipt without a scope
 manifest stays head-bound (legacy semantics).
 

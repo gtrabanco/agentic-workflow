@@ -108,6 +108,12 @@ typecheck command | <the type-check command, or none>
   assertion to gain speed.
 - Load each subcommand's module lazily when it is dispatched, keeping the closed
   command table, order, help and enumeration parity contracts unchanged.
+- The seam's stdout capture is scoped to its own async context: a foreign write
+  inside the seam's window is **never captured** — the shipped rule's guard is
+  this contract's pin — and the captured bytes stay identical to a spawned run's, because
+  a spawned child never sees the host's stdout traffic either. Pin the rule by
+  regression (a timer-scheduled foreign write inside the window, then strict
+  parse/stdout assertions in both directions).
 - Any file- or socket-mutating path introduced by the change runs in scratch
   first; side effects on the live tree are disclosed and cleaned.
 

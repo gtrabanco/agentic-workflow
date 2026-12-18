@@ -164,8 +164,10 @@ runner forge-read pr <N> --comments
   voiding, apply the scope-aware judge (fix/286, #182 AC 3/9): a receipt that
   recorded a scope manifest (`scope=<64-hex>` in the marker) stays **current**
   when the head delta (receipt sha → head, `git diff --name-only`) touches only
-  non-affecting paths — the closed classes (session log `docs/LOGS.md`, agent
-  toolstate/memory `.engram/`, `.pi/`, `.serena/`) are owned by
+  non-affecting paths — the closed classes (session log `docs/LOGS.md`, the
+  ceremony-journal surfaces `.agentic-workflow/journal/` and
+  `.agentic-workflow/relays/`, agent toolstate/memory `.engram/`, `.pi/`,
+  `.serena/`) are owned by
   `runner scope-manifest`; any path matching no named class is affecting.
   Run `runner review-receipt verify --pr <N>` — it computes the delta
   locally and answers `current` (exit 0) or `stale` (exit 4, naming the

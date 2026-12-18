@@ -168,6 +168,7 @@ docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structu
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-30-lane-scope-guards.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 745's own pre-spec, read at its unit-lane cut)
 docs/pre-spec/2026-12-17-972-review-composition-economy-fold.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (this unit's own pre-spec, read end-to-end at its elicitation cut)
+docs/pre-spec/2026-12-18-1029-runner-in-process-seam-stdout-capture.md | 2-rarely | full | read end-to-end this session (unit 1029's own pre-spec, written and checked at its elicitation cut: ELICITATION CHECK PASS, 5 rows, 0 questions); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
 docs/pre-spec/2026-12-18-748-progressive-loading-second-pass.md | 2-rarely | full | read end-to-end this session (unit 748's own pre-spec; the reading-coverage gate named it unrowed at the unit's P2 gate repair)
 docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md | 2-rarely | full | read end-to-end this session (issue #905's own pre-spec, written at its route cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)

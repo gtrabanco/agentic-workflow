@@ -73,6 +73,19 @@ binds `process.argv`/`process.exitCode`. The runner command table
 dispatch, keeping the closed table, order, help and enumeration contracts
 unchanged. The in-process seam is pinned by `test/cli.seam.test.mjs`.
 
+The capture is **async-context scoped** (issue #1029, commit 7eb737dec; owner: `packages/agentic-workflow/README.md` § The in-process seam's isolation rule): a
+write issued inside the run's own window is routed to the caller's sink; a
+foreign write — the host's own stdout traffic (the node test-runner
+reporter frames of the fallback runtime included) — passes to the real stdout untouched and is **never
+captured** into the machine receipt, exactly as a spawned child never sees
+it. The F36 case in `test/workflow-status-sensor.test.mjs` pins both
+directions red-first; spawn-based consumers (the pi tools) never shared the
+window and need nothing from the guard. The runtime-matrix contract in §
+Runtime-matrix dedup runs the seam consumers on bun and the guide's manual
+node fallback runtime (the `node --test` per-file fallback, the declared
+fallback) — the matrix this guard protects — never the deleted
+declared subset (restoring one is a decision of its own unit).
+
 Measured cold start of `runner resolve --json` (three runs, same host):
 137–147 ms after the change; the issue's pre-fold measurement was ~237 ms on
 this checkout with the eager graph. The heavy `phase-lint` suite standalone

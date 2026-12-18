@@ -49,6 +49,18 @@ import path from "node:path";
 import process from "node:process";
 
 /**
+ * Extensions that name data or config, never a runnable test. The location
+ * convention (`tests/`) would otherwise read a fixture or corpus file under
+ * the test tree as a suite, and no runner executes a data file. Fail-closed
+ * direction: a wrongly named suite breaks the gate that consumes it, while a
+ * wrongly excluded test only widens the run back to the full suite.
+ */
+const DATA_EXTENSIONS = new Set([
+  ".json", ".jsonc", ".json5", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf",
+  ".csv", ".tsv", ".xml", ".lock",
+]);
+
+/**
  * Extensions with no executable effect. Everything else is `executable` — the
  * fail-closed direction, because a data or config file a test reads can move
  * behaviour, while a rendered document cannot.
@@ -152,9 +164,16 @@ export function classifyPath(relativePath) {
   return INERT_EXTENSIONS.has(extension) ? "inert" : "executable";
 }
 
-/** Whether a path belongs to the test corpus by one of the declared conventions. */
+/**
+ * Whether a path belongs to the test corpus by one of the declared conventions.
+ * A file no runner can execute — prose, an asset, or a data/config format — is
+ * a fixture, never a suite, even under a test directory where the location
+ * convention would otherwise name it.
+ */
 export function isTestFile(relativePath) {
   const normalized = normalize(relativePath);
+  const extension = path.posix.extname(normalized).toLowerCase();
+  if (INERT_EXTENSIONS.has(extension) || DATA_EXTENSIONS.has(extension)) return false;
   return TEST_FILE_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
