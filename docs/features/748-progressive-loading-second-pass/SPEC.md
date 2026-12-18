@@ -397,6 +397,40 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   PASS (14 phases, fingerprint fd94dc21). Manifest: the execute-phase ceilings
   (5,868 / 436) carry headroom over the measured 5,327 / 392; no re-pin needed
   (P10 finishes the manifest pass).
+- **E16** — 2026-12-18, Phase P8 landed: `skills/log-session/references/JOURNAL.md`
+  created (75 lines) holding the writer-command detail — the render invocation,
+  the two carriers (`docs/LOGS.md` append vs the fragment writer), the
+  `--supersedes` stale-entry recipe and the `session-close close` contract,
+  moved verbatim out of the body (D2 row 7), and `skills/log-session/SKILL.md`
+  Process step 4 gained its one-hop pointer so the reference is reachable
+  (the checker refuses an unreachable reference). Commit `81fb47375`. The 646
+  reading ledger gained the file's row.
+  `runner skill-context --skill log-session` · exit 0 · 3,337 est / 249 lines /
+  1 ref (was 3,286 / 246 / 0; baseline E4 3,286 / 246) — the pointer added 51 est
+  of its own, so the body sits just above the baseline until P9's move cuts it.
+  `bun test packages/agentic-workflow/test/session-close.test.mjs
+  packages/agentic-workflow/test/log.render.test.mjs
+  packages/agentic-workflow/test/log.publish.test.mjs` · exit 0 (58 pass) · `bun
+  test packages/agentic-workflow/test/journal.surfaces.test.mjs
+  packages/agentic-workflow/test/journal.write.test.mjs
+  packages/agentic-workflow/test/review-loop-discipline.test.mjs` · exit 0 (52
+  pass) · `bun test packages/agentic-workflow/test/doc-discipline.test.mjs
+  tests/invocation-drift.test.mjs
+  packages/agentic-workflow/test/promise-coherence.test.mjs
+  packages/agentic-workflow/test/check-skill-context.test.mjs
+  packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` · exit 0 (85 pass) ·
+  `bun scripts/skill-lint.mjs --skill log-session` · verdict PASS · `bun
+  scripts/reading-coverage.mjs` · verdict covered (326 files, 0 findings) ·
+  `runner skill-context` · exit 0 PASS over 39 skills · `runner skill-context
+  --routes --json` · exit 0 failures [] · `runner skill-context --documents` ·
+  exit 0 PASS · `runner docs-generate --check` · exit 0 PASS · `runner unit-doc
+  748-progressive-loading-second-pass validate` · ok:true · `runner phase-lint`
+  PASS (14 phases, fingerprint fd94dc21). Manifest: the log-session ceilings
+  (3,452 / 269) carry headroom over the measured 3,337 / 249, and JOURNAL.md at
+  75 lines sits under the default reference ceilings (2,200 / 280); no re-pin
+  needed (P10 finishes the manifest pass). `bun scripts/local-gate.mjs` still
+  fails `version-parity-content` (changeset lands at P11) and the pre-existing
+  `tests/perf-benchmarks.test.mjs` env failure.
 
 ## Next
 
