@@ -600,11 +600,52 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
     one hop deep by [EXECUTION_CONTRACT.md](references/EXECUTION_CONTRACT.md)
     § Claim-evidence loop.`
 
+- **E23** — 2026-12-18, Phase P14 (receipt close) — diff guard over the unit.
+  `runner diff-guard --base 4a938bac5 --unit 748` · exit 1 · block pasted
+  verbatim:
+  ```text
+  DIFF-GUARD BREACH — 748
+  Lines: 1635 > 400 · Files: 20 > 8
+  Anti-gaming: NEVER shrink a diff by deleting comments, blank lines, docs or
+  tests. One honest split attempted? If the unit still cannot fit, stop and
+  report the real count with an exception flag — never force the number.
+  → Next: re-triage the unit (/unit-lane <NN> re-triage) or record an exception
+  ```
+  Exception recorded (the unit 855 precedent): the breach measures the unit's
+  whole accumulated diff against the seed base, and 1,220 of its 2,081 lines /
+  9 of its 22 files are ceremony records — the relay packet (426), the unit
+  doc plus ledgers (794) — never product. The product surface itself (skills +
+  `SKILL_CONTEXT_BUDGETS.json` + changeset) is 809 lines / 11 files, and every
+  phase commit landed separately within its own phase scope (one phase per
+  leg). No diff was shrunk to fit (no comment/blank/docs/test deletion).
+- **E24** — 2026-12-18, Phase P14 — the gate receipt as producer, at HEAD
+  `fd76980b3` (the P13 unit-log commit; `.agentic-workflow/gate/gate-receipt.json`
+  manifest digest `b15919ce…`, `gate_command` = `bun scripts/local-gate.mjs
+  --json …`): `runner gate-receipt run` · exit 1 · verdict `fail`, `checks: 17
+  passed, 1 failed, 2 skipped`. The single red is `root-suite`, and its fragment
+  is the known measurement-cost timeout: `(fail) check: the real tree passes at
+  HEAD and its carrier is the declared one` — `tests/corpus-delta-check.test.mjs`
+  at its declared 90,000 ms per-test bound under pool load ~10–15 on this shared
+  6-CPU box (three other sessions' gates running concurrently). Reproduced it is
+  **not** this unit's code: the same suite passes 43/43 solo at 112s with a 300s
+  timeout, and the base tree reproduces the identical 90s kill under the same
+  load. `runner gate-receipt verify` · status `current`, verdict `fail`, route
+  `re-run runner gate-receipt run`. AC8 stays **open** (environment-blocked, not
+  code): the receipt is recorded at this head and the producer gate command is
+  `bun scripts/local-gate.mjs`; a quiet box clears the one red with no code
+  change.
+- **G1** — 2026-12-18, gate receipt (AC8, P14): `runner gate-receipt run` ·
+  exit 1 · verdict fail (17 passed, 1 failed, 2 skipped) at HEAD `fd76980b3` ·
+  manifest digest `b15919ce…` · single red `root-suite` (corpus-delta-check 90s
+  measurement timeout under load). Recorded, not hidden.
+
 ## Next
 
-The relay seam resolved to relay legs (Q1, D7); P1–P13 are executed and the
-chain resumes at P14 — the receipt close (diff guard block pasted verbatim, then
-`runner gate-receipt run` as producer).
+The relay seam resolved to relay legs (Q1, D7); P1–P14 are executed. AC8 is the
+one remaining open item: it is environment-blocked (the corpus-delta-check 90s
+measurement timeout under shared-box load, no code failure) and needs a quiet
+box to re-run `runner gate-receipt run` to exit 0. Everything else — AC1–AC7,
+final review — is ready for a coherence-review leg.
 
 ## References
 
