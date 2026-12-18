@@ -37,7 +37,7 @@ test("the support closure loads from inside the published tree", async () => {
   const profile = await import(src("ceremony-profile.ts"));
   assert.equal(typeof profile.readCeremonyProfile, "function");
 
-  const route = await import(src("unit-route.mjs"));
+  const route = await import(src("unit-route.ts"));
   assert.equal(typeof route.run, "function", "the router exposes its CLI entry");
 });
 
@@ -110,13 +110,13 @@ test("the dispatch table is the whole surface and a foreign name is refused", as
 
 test("every sensor exposes its entry and none of them executes on import", async () => {
   const sensors = [
-    ["phase-lint", "phase-lint.mjs"],
+    ["phase-lint", "phase-lint.ts"],
     ["diff-guard", "diff-guard.ts"],
     ["workflow-status", "workflow-status.mjs"],
-    ["pre-execution-snapshot", "pre-execution-snapshot.mjs"],
-    ["needs-input", "needs-input.mjs"],
+    ["pre-execution-snapshot", "pre-execution-snapshot.ts"],
+    ["needs-input", "needs-input.ts"],
     ["ledger-provenance", "ledger-provenance.ts"],
-    ["quality-metrics", "quality-metrics.mjs"],
+    ["quality-metrics", "quality-metrics.ts"],
   ];
   for (const [name, file] of sensors) {
     // Importing is the whole assertion: a module that ran itself at import time
