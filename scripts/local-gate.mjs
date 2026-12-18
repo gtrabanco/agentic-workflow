@@ -106,7 +106,7 @@ export const PRE_PUSH_BUDGET_RECEIPT = "scripts/pre-push-budget.json";
  * from the four-worker cap under the existing timeout/memory watchdogs. */
 export const DEFAULT_JOBS_CAP = 6;
 
-const TYPECHECK_PACKAGES = ["packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
+const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
 
 /** R8: type-check the TS packages with `bun check --incremental` (faster than tsc; a
  * cold run costs the full check once, then only what a change affects). The cache

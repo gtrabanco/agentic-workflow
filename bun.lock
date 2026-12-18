@@ -16,6 +16,10 @@
         "mdast-util-from-markdown": "2.1.0",
         "typebox": "1.4.9",
       },
+      "devDependencies": {
+        "@types/node": "26.6.12",
+        "typescript": "7",
+      },
     },
     "packages/agentic-workflow-schema": {
       "name": "@gtrabanco/agentic-workflow-schema",

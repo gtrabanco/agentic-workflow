@@ -1,7 +1,7 @@
 {
   "name": "@gtrabanco/agentic-workflow",
   "version": "5.0.3",
-  "description": "Deterministic runner for the agentic-workflow lane: file services (agwo edit), sensors, guards and receipts. Pinned pure-JS dependencies, no native deps, no build step.",
+  "description": "Deterministic runner for the agentic-workflow lane: file services (agwo edit), sensors, guards and receipts. Pinned pure-JS dependencies, no native deps; strict TypeScript sources compiled with tsc to dist/ (JS + declarations).",
   "license": "MIT",
   "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
   "repository": {
@@ -165,6 +165,8 @@
     "bun": ">=1.4"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "bun run --cwd ../agentic-workflow-schema build && bun ../../scripts/run-root-suite.mjs --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
     "build:compile": "bun scripts/build-compile.mjs",
     "bundle:template": "bun scripts/bundle-template.mjs",
@@ -183,5 +185,9 @@
     "@gtrabanco/agentic-workflow-schema": "5.0.3",
     "mdast-util-from-markdown": "2.1.0",
     "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7"
   }
 }

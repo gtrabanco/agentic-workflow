@@ -5,7 +5,8 @@ created it as the vehicle the roadmap mandated (rows 37/38/42/45, declined 43):
 the first producer feature creates the crate, later producers land their scripts
 as subcommands of it.
 
-- **Shipped via `@gtrabanco/pi-agentic-workflow` (the pi package), two pinned pure-JS dependencies, no native deps, no build step.**
+- **Shipped via `@gtrabanco/pi-agentic-workflow` (the pi package), two pinned pure-JS dependencies, no native deps; strict TypeScript compiled with `tsc` to `dist/` (JS + declarations).**
+  `bun run build` runs `tsc -p tsconfig.build.json` over `src/` — the crate's type gate is `bun check --incremental` (local gate's `typecheck` step).
   Repository tooling runs with bun first and node as the guaranteed fallback
   (`AGENTS.md` §Verification); `typebox` is exact-pinned and carries the `doc`
   entry point's envelope validation, and `mdast-util-from-markdown` is

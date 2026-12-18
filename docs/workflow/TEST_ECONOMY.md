@@ -132,8 +132,8 @@ real regression still does. The wall advisory stays report-only.
 
 ## Typecheck (R8)
 
-A `typecheck` gate step runs `bun check` in the three TS packages
-(`agentic-workflow-schema`, `pi-agentic-workflow`, `pi-nan-agentic-workflow`);
+A `typecheck` gate step runs `bun check` in the four TS packages
+(`agentic-workflow`, `agentic-workflow-schema`, `pi-agentic-workflow`, `pi-nan-agentic-workflow`);
 it depends on `workspace-install` and `schema-build`, is test-bearing, and is
 skipped on an empty-impact push like the suites.
 

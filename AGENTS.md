@@ -317,6 +317,8 @@ This repo has no application build. "Green" means:
   is forwarded verbatim (unit 100). CI needs no workflow edit — the manual
   `root-suite.yml` delegates to this script, so the node leg parallelizes the
   same way.
+- If `packages/agentic-workflow/` was touched: `bun run test` passes there and the
+  crate's `typecheck` script exits 0.
 - If `packages/agentic-workflow-schema/` was touched: `bun run test` passes
   there, and any change to the envelope schema in
   `skills/orchestration-envelope/SKILL.md` is mirrored in the package (types +
@@ -371,6 +373,8 @@ skills running in user projects resolve bun-else-node at invocation
 runtime leg is deleted — no `test:node` script, no node-compat gate step, no
 bun→node spawn resolution; `runner resolve` answers the installed binary first,
 then the package-installer fallback set (owner: `runner-contract/references/RUNNER.md`).
+**The crate is typed**: strict TS, type-checked by the gate's `typecheck` step and
+built to `dist/` by `bun run --cwd packages/agentic-workflow build` (unit 1045, D2).
 The shebangs stay `#!/usr/bin/env node` — the portable
 fallback, since a shebang cannot express "bun else node". **The suite's bun-first
 rule extends to the gate.** Per file, tests are bun-first —
@@ -598,6 +602,7 @@ step | kind | side
 skill-lint | the authoring lint — reports, never repairs (the train stamps versions; there is no bump writer) | n/a
 bun run bundle:skills | generator (stages the pack-time skill bundle at `packages/pi-agentic-workflow/skills/`; gitignored and removed by `postpack`, so it is build output, never a committed mirror) | before
 bun run build (packages/agentic-workflow-schema) | generator (`tsc`, emits `dist/`) | before
+bun run build (packages/agentic-workflow) | generator (`tsc`, emits `dist/`) | before
 generate-pre-execution-schemas.mjs | generator (writes the two `pre-execution-*.schema.json` projections) | before
 generate-verification-schemas.mjs | generator (writes the verification schema projections) | before
 generate-pre-execution-schemas.mjs --check | check-only (drift report, `bun run check:pre-execution-schemas`) | after

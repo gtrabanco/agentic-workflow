@@ -5,5 +5,7 @@
 # in package.json and must ship in the tarball.
 #
 # Keep in sync with .gitignore, minus `template/`.
+# Keep in sync with .gitignore, minus `template/` and `dist/` (both ship by
+# name in the `files` whitelist; npm never re-excludes what `files` names).
 node_modules/
 package-lock.json
