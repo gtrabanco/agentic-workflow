@@ -61,8 +61,9 @@ question: **(0) provenance** (search the repo's own docs and record where) →
 stop with the questions carried in it. The dispatcher needs a unit folder, and
 consent gaps usually precede any unit — so the run first writes a scratch one
 (`SPEC.md` + `decisions.md` in a `mktemp` directory, deleted after the paste)
-and runs the dispatcher against that. Grammar and exit codes:
-`orchestration-envelope`'s `references/TURN_CONTRACT.md` §Open questions.
+and runs the dispatcher against that. The question shape and its dispatch order
+are owned by `orchestration-envelope`'s `references/TURN_CONTRACT.md`
+§Open questions; this skill points at it and never restates it.
 `[target-dir]` is optional — absent means the current directory, recorded.
 
 ### Consent-round grammar — one item, one question
@@ -170,50 +171,34 @@ loads exactly upgrade and skips bootstrap plus portability.
 ## Charter — what the project is, asked before the substrate
 
 The consent gates protect **bytes**; the charter captures **what the bytes are
-for**. Before the scaffold is adapted, run the two-layer owner interrogation
+for**. Before the scaffold is adapted, run the two-layer owner interrogation —
 owned by [bootstrap discovery](references/BOOTSTRAP_DISCOVERY.md) §Charter
 interview and written per [bootstrap write](references/BOOTSTRAP_WRITE.md)
 step 4:
 
-- **Identity layer — blocking, never guessed** (project kind, users,
-  deployment, license, ceremony-profile seed): an unanswered identity question
+- **Identity layer — blocking, never guessed:** an unanswered identity question
   is not a default — it halts through the same `open-questions@1` flow §Consent
-  uses.
-- **Domain layer — open-with-defaults** (tests/gate, dependency, docs, tooling,
-  data/PII, i18n): unanswered items are recorded as **dated assumptions**,
-  surfaced by the first unit that needs them, never re-asked, never silent
-  defaults.
+  uses (the layer's questions and its ceremony-profile seed: BOOTSTRAP_DISCOVERY
+  §Charter interview).
+- **Domain layer — open-with-defaults:** unanswered items are recorded as
+  **dated assumptions**, surfaced by the first unit that needs them, never
+  re-asked, never silent defaults.
 - **Content rule + landing:** decisions, policies and commands — never
   derivable-from-code description — in the agent guide's `## Project charter`
   section plus the registered criteria catalogue; coverage computed by
   `audit-docs` (check 16), never policed here.
 - **Layer 3 — objectives and engineering posture, open-with-defaults:** asked
   immediately after the domain layer, from the bank
-  [engineering interview](references/ENGINEERING_INTERVIEW.md): what the repo is
-  for, who it serves, the team's shape, what it optimizes for, how much
-  automation it wants, where the project is in its arc right now — the dated
-  **Active objective** and the next one after it — and which **Standing
-  requirements** bind every unit without exception, plus the six technical
-  areas (testing, boundaries,
-  dependencies, production verification, decision records, API posture). Every
-  question earns its place only with two answers that change workflow behaviour
-  and the condition that asks it. The answers land in the guide's layer-3 slots
-  through the deterministic writer — `runner charter state`
-  before asking, `charter land` to write (a slot the project already
-  filled is `kept`, never overwritten; an unanswered slot with a bank default
-  lands as `assumed <YYYY-MM-DD> — <value>`, while a `none — <why>` default is
-  never stamped and stays an open question), and `charter check` validates the
-  bank, including that every declared boundary records `machine: <mechanism>`
-  or `prose-only`.
+  [engineering interview](references/ENGINEERING_INTERVIEW.md), whose questions,
+  their landing through the deterministic writer and the `charter check`
+  validation are owned by
+  [bootstrap discovery](references/BOOTSTRAP_DISCOVERY.md) §Charter interview and
+  [bootstrap write](references/BOOTSTRAP_WRITE.md) step 4.
 - **Layer 3's answers materialize — never stay prose (unit 557, issue #564):**
   every `prose-only` boundary the interview records is an item the write step
   settles as a scaffolded rule, a filed target-forge issue, or a recorded
   decline — one consent question each, and a `no` writes nothing and leaves a
-  residual. The feature map (`docs/workflow/FEATURE_MAP.md`) is seeded from the
-  discovery evidence, and the `Evidence driver` answer is what an artifact
-  criterion records its digest with. Owner of the round:
-  [materialization](references/MATERIALIZATION.md); the check that keeps it true
-  is `runner materialize check`, run by `audit-docs` check 17.
+  residual. Owner of the round: [materialization](references/MATERIALIZATION.md).
 
 ## Substrate coverage gate — the answers must land
 
@@ -254,23 +239,18 @@ surfaces at emission; run it before the unit doc's first commit.
 
 ## Guardrails
 
-- **Seam hooks are consent-gated and opt-in per seam (issue #413).** The pi
-  extension runs project-declared commands at workflow seams only after two
-  gates, both explicit: init-workspace's consent marker, and the per-seam
-  `"enabled": true` flag in the project's own `.pi/hooks.json`. On an explicit
-  yes to "enable workflow seam hooks for this project?", write the consent
-  entry into the global store the extension reads —
+- **Seam hooks are consent-gated and opt-in per seam (issue #413).** On an
+  explicit yes to "enable workflow seam hooks for this project?", write the
+  consent entry into the global store the extension reads —
   `<agentDir>/seam-hooks-consent.json`, a `projects` map keyed by the
   project's absolute path, `{ "consented": true, "consentedAt": <ISO date> }`
-  — and create nothing else. `<agentDir>` is pi's global agent directory:
-  `getAgentDir()` in the extension, `~/.pi/agent` on a default install (the
-  directory holding the unified config files — the `agentic-workflow` and
-  `pi-agentic-workflow` stems (`.json`/`.jsonc`/`.json5`); `~/.claude` is not it). Never write or edit `.pi/hooks.json` (the
-  developer's declarations, not this skill's), never add the consent entry
-  without the project's absolute path, and a no writes nothing. The
-  dispatcher's own contract — config form, seam vocabulary, refusal grammar —
-  is owned by `@gtrabanco/pi-agentic-workflow`'s README; this skill never
-  restates it.
+  — and create nothing else; `<agentDir>` is pi's global agent directory
+  (`~/.pi/agent` on a default install, never `~/.claude`). Never write or edit
+  `.pi/hooks.json` (the developer's declarations, not this skill's), never add
+  the consent entry without the project's absolute path, and a no writes
+  nothing. The two gates, the config form, the seam vocabulary and the refusal
+  grammar are owned by `@gtrabanco/pi-agentic-workflow`'s README; this skill
+  never restates them.
 - **The session-log fragment carrier is opt-in, off by default (issue #405).**
   The template ships the documentation (`template/.agentic-workflow/journal.md`)
   and the CI example (`*.yml.example`) — never the carrier directory itself, so
@@ -335,12 +315,8 @@ surfaces at emission; run it before the unit doc's first commit.
   is committed; `project.local.yml` and `cache` stay local. Never write
   `.serena/` config, install the tool, register an MCP server or touch the
   global `serena_config.yml` (`trusted_project_path_patterns`) without an
-  explicit yes — [SERENA](references/SERENA.md) owns the single question and
-  the fixed provisioning report. LSP never verifies documents — false positives
-  happen when a file type's server is not listed (markdown/yaml/json are never
-  auto-detected), a listed server that fails to start must be removed (one
-  failure disables every server in the project), and LSP evidence stays
-  TypeScript/JavaScript-only. Document verification is a script's job.
+  explicit yes — [SERENA](references/SERENA.md) owns the single question, the
+  fixed provisioning report and the LSP-verification limits.
 - **Engram provisioning is ask-first, never assumed (feature 66).** Detect the
   `engram` binary, ask before writing any host MCP config, write the absolute
   path with the exact `mcp --tools=agent` argv, and report exactly what was
@@ -427,29 +403,17 @@ surfaces at emission; run it before the unit doc's first commit.
 
 The adaptive lane replaces the fixed pipeline with a single-unit-document model.
 Every NEW unit produces one `SPEC.md` under `docs/features/<NN>-<slug>/`, cut in
-the **`spec-by-reference`** shape the template ships: `Specs` (numbered `S#`, each
-quoting the requester's words verbatim), Impact, Non-goals, Future cost,
-Applicable tests, Known pre-existing issues, `Tasks` (each bullet linked to the
-`S#` it delivers), `Findings` (OPEN rows only), `Log` (append-only; `L1` is the
-request verbatim), Next, References. A unit opened before this shape keeps the
-legacy 14-section shape — Objective, Why, User outcome, Acceptance criteria,
-Impact, Non-goals, Future cost, Applicable tests, Known pre-existing issues,
-Tasks, Evidence, Progress log, Next, References — and is never rewritten to
-migrate.
+the **`spec-by-reference`** shape the two unit-doc templates ship
+(`docs/features/_TEMPLATE/SPEC.md`, `docs/fix/_TEMPLATE/SPEC.md`) — their
+section list, the `Tasks` link grammar and the `Findings` carrier are owned by
+those templates. A unit opened before this shape keeps the legacy 14-section
+shape and is never rewritten to migrate.
 
-Conventions written into the project's AGENTS.md:
-
-- **Triage**: the lane conductor (`/unit-lane` / `workflow-status`) returns a
-  deterministic ordered list of steps (research, design, plan, implement,
-  tests, evidence, review, docs, release).
-- **Guards**: `runner diff-guard` measures `git diff --stat` at boundaries;
-  overflow → mandatory re-triage. Anti-gaming: "NEVER shrink a diff by deleting
-  comments, blank lines, docs or tests."
-- **Evidence rows**: one per AC — what was run, exit/digest, output (≤2 lines),
-  verified-by. Verified, not claimed.
-- **Progress log**: dated entries (`YYYY-MM-DD HH:MM`) per step taken.
-- **Commit format**: `type(scope): description` (conventional commits).
-- **Roadmap status**: `idea → defined → planned → in-progress → done`.
+The lane conventions written into the project's AGENTS.md — triage, the
+diff-guard boundary, evidence rows, progress log, commit format, roadmap
+status — are owned by
+[docs/workflow/WORKFLOW_CONVENTIONS.md](../../template/docs/workflow/WORKFLOW_CONVENTIONS.md)
+§Adaptive lane; this skill points at it and never restates it.
 
 These are written by bootstrap (fresh) and upgrade mode (additive-only for pre-
 lane installs). A pre-lane project gets only: the lane conventions section in

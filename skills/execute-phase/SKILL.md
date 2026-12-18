@@ -181,49 +181,19 @@ owned by `phase-contract`, so a file missing from it is never out of scope
 propagation.
 
 **Orchestrate path** (only when the unit or the operator declares it, issue
-#260): the step dispatches instead of executing in-orchestrator — freeze the
-delegate brief (exact files, exact gate command, exact expected values,
-`expected_duration` + resource requirements, the model from
-`runner resolve-passes`), pass `resources admit` before spawning,
-then verify by running the gate and reading the diff — never by trusting the
-subagent's summary. [Orchestrate](../unit-lane/references/ORCHESTRATE.md)
-owns the contract; a refused admission or an unresolvable model degrades
-inline, stated in the report.
+#260): the step dispatches instead of executing in-orchestrator — the delegate
+brief, `resources admit`, the model resolution and the verify-by-running rule
+are owned one hop deep by
+[ORCHESTRATE.md](../unit-lane/references/ORCHESTRATE.md); a refused admission or
+an unresolvable model degrades inline, stated in the report.
 
 ### 5. Claim-evidence loop (S5 — before post-step)
 
-Before running post-step, verify every claim the step's repair introduces. This
-is the repairer-owned verification that prevents the unit 79 F50-class failure
-(closed gate-green with an unreproduced figure "170" without re-deriving via
-`git diff --numstat`).
-
-1. **Claim ledger.** Enumerate every claim: each new figure, cross-reference,
-   "X is now Y"; in code: each behavior the step declares.
-2. **Mandatory reproduction.** Re-derive the figure with the command, resolve
-   the reference with grep, reproduce the behavior. Paste command + observed
-   output into the claim table — never type the expected result by hand.
-3. **Loop until green.** red → repair → re-run, *inside the same turn*, until
-   every claim verifies.
-4. **Admission rule.** If no command can verify the sentence, it is not a
-   claim, it is an opinion, and it does not get written.
-
-Output:
-
-```
-| claim | command | output | status |
-|---|---|---|---|
-| <claim> | `<command>` | `<observed output>` | ✓ |
-```
-
-The row shape is published grammar (`evidence-row@1` in
-`@gtrabanco/agentic-workflow-schema`), so a row missing its command, its
-observed output or a ✓/✗ verdict is a shape violation rather than a style nit.
-
-**Bounded checkpoint (S13/S14).** The claim-evidence loop is only paid if it is
-cheap: `runner test-route --check <changed path>` names the minimal
-suite a path needs, so an intermediate verification costs seconds instead of the
-full gate. An unmatched path answers `route: full-suite` — never fewer tests —
-and the full gate stays what the merge gate and CI run.
+Before running post-step, run the claim-evidence loop over every claim the
+step's repair introduces: the claim ledger, mandatory reproduction,
+loop-until-green, the admission rule, the row shape (`evidence-row@1`) and the
+bounded checkpoint are owned one hop deep by
+[EXECUTION_CONTRACT.md](references/EXECUTION_CONTRACT.md) § Claim-evidence loop.
 
 ### 6. Post-step
 
@@ -246,13 +216,12 @@ and the full gate stays what the merge gate and CI run.
    not an assertion (S5: mandatory reproduction extends to doc artifacts).
 4. **Progress log**: append a dated entry —
    `YYYY-MM-DD HH:MM — <what was done> → <commit sha> — next: <what is next>`.
-5. **Memory boundary** — this step is a phase transition. Follow
-   [the memory protocol](../unit-lane/references/MEMORY.md): before the first
-   memory read run `runner memory probe` once and record its verdict
-   in Evidence; after the step, save the phase id, what it changed, its Evidence
-   outcome and any discovery under `topic_key: "unit/<NN-slug>/doc"`, an explicit
-   `project` and explicit session attribution (§5). A `degraded` verdict is
-   recorded and the mirror marked pending — it never blocks the step.
+5. **Memory boundary** — this step is a phase transition: the probe verdict
+   recorded in Evidence, the boundary save's payload, its topic key and the
+   degradation rule are owned by
+   [the memory protocol](../unit-lane/references/MEMORY.md) (§1–§5, §7). A
+   `degraded` verdict is recorded and the mirror marked pending — it never blocks
+   the step.
 6. **Commit**: `git add <changed files>` then `git commit -m "<type>(<scope>):
    <step-summary>"` — run it, paste the SHA.
 
@@ -262,7 +231,8 @@ After each step: run the project's verification gate (type-check + tests + build
 
 - **Gate green** → proceed.
 - **Gate red** → record exit code + failing test names in the Progress log, repair
-  the same step, retry. Default `--max-attempts 3` (user value overrides).
+  the same step, retry. Default `--max-attempts 3` (user value overrides); never
+  commit red (see Guardrails).
 - **Exhausted** → STOP with:
 
   ```text
@@ -308,12 +278,11 @@ PR: <url>
 
 ### 9. Descope guard
 
-Before creating **any** issue while executing: classify with the descope test.
-A descope (moving an acceptance criterion or task out of scope) requires
-**explicit user approval first**, then record in the unit doc's
-`## References` section (not a follow-up issue) as:
-`- <YYYY-MM-DD> — descoped: "<criterion>" — approved by user`.
-An issue may never be the first record of a descope.
+Before creating **any** issue while executing: classify with the descope test —
+a descope requires **explicit user approval first**, then the dated `## References`
+row; the test's two classes, the row format and the linked-amendment rule are
+owned one hop deep by [DESCOPE.md](references/DESCOPE.md). An issue may never be
+the first record of a descope.
 
 ## Required references
 
