@@ -39,3 +39,39 @@ fold-findings` exit 0 → 7,138 est / 450 lines / 5 refs (was 7,463 / 479 / 4),
 phase-lint` PASS. `bun scripts/local-gate.mjs` at this head still fails
 `version-parity-content` (changeset lands at P11) and `tests/perf-benchmarks.test.mjs`
 fails identically at HEAD (pre-existing, environment). Evidence E10. Next: leg 3.
+
+## Leg 3 (P3)
+
+2026-12-18 — P3 executed (fold-findings body reduction + dedup): Step 0's
+findings-carrier schema detail (both carrier grammars and the `VERDICT: BLOCKED`
+reconstruction recipe) and the four guardrail procedure paragraphs — re-review
+skip default inversion (S9), net narration diff ≤ 0 (S10), defect identity by
+mechanism (S4), per-file review state (S16) — moved verbatim into
+`skills/fold-findings/references/FOLD_PROCESS.md` (new `§Findings carrier` and
+`§Guardrail procedure` sections, body keeps one-hop pointers); the in-body
+`swept: /…/ → expected <n> in <glob>` block plus its bounds narration deduped to
+its owner, `sweep-declaration@1` in `skills/execute-phase/references/FOLDING.md`
+(D2 rows 1–3), the binding sentence and the one-line declaration template kept.
+Suite-pinned REPAIR-RECEIPT / freeze-batch / closing-block / decision-input
+blocks byte-in-place (D1). Move-only + owner-backed dedup, zero function change.
+Commit `c60a8beb2`.
+
+En route: moving ~30 lines into FOLD_PROCESS.md pushed the reference to 4,065
+est against its 3,473 ceiling, so the manifest's `fold-findings` row was
+re-pinned early by the manifest's own arithmetic — `mainEstimateMax`
+8,495 → 6,995, `mainLinesMax` 546 → 442, `referenceEstimateMax` 3,473 → 4,472,
+new `referenceLinesMax` 262, both sources declared. P10 finishes the manifest
+pass (the other three skills).
+
+Checks: `runner skill-context --skill fold-findings` exit 0 → 6,359 est / 402
+lines / 5 refs (was 7,138 / 450 / 5; baseline 7,722 / 496); `rg -c "swept: /"
+skills/fold-findings/SKILL.md` exit 1 (0 hits — the P3 negative-capability pin);
+`bun test packages/agentic-workflow/test/review-loop-discipline.test.mjs
+tests/invocation-drift.test.mjs` exit 0 (13 pass); `runner skill-context` exit 0
+PASS over 39 skills; `--routes --json` exit 0; `bun test
+packages/agentic-workflow/test/check-skill-context.test.mjs` exit 0; `bun
+scripts/skill-lint.mjs --skill fold-findings` verdict PASS; `runner unit-doc`
+validate ok:true; `runner phase-lint` PASS; `runner docs-generate --check` PASS.
+`bun scripts/local-gate.mjs` still red on `version-parity-content` (changeset
+lands at P11) plus the pre-existing `tests/perf-benchmarks.test.mjs` env failure.
+Evidence E11. Next: leg 4.
