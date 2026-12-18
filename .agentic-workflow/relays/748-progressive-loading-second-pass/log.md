@@ -13,3 +13,7 @@ leg. Seed commits: `4a938bac5` (unit doc + ledgers + decisions + roadmap planned
 Checks: `relay check` tiers leg 1 resolve PASS (cheap → nan/deepseek-v4-flash
 via commands.execute-phase; strong → glm-5.3-flash via commands.review-change);
 `relay budget` 608 est / 46 lines vs 1200/120 PASS.
+
+## Leg 1 (P1)
+
+2026-12-18 — P1 executed (fold-findings delete-row split): `skills/fold-findings/references/FOLD_DELETE.md` created with the `fix-now (delete)` row's three bounding rules moved verbatim (24 lines), and `skills/fold-findings/SKILL.md`'s section reduced to a one-hop pointer. Move-only, zero function change. Commit `ecafcf975`. Also regenerated `docs/generated/units.md` (stale at HEAD — the 748 row was missing; `runner docs-generate --check` PASS after). Checks: `runner skill-context --skill fold-findings` exit 0 → 7,463 est / 479 lines / 4 refs (was 7,722 / 496 / 3; ceilings unchanged), `bun test packages/agentic-workflow/test/review-loop-discipline.test.mjs` exit 0, `runner docs-generate --check` exit 0 PASS, `runner phase-lint` PASS. `bun scripts/local-gate.mjs` at this head fails `version-parity-content` (skills/ changed, 5.0.3 unchanged) — the changeset at P11 clears it per plan; `tests/perf-benchmarks.test.mjs` fails identically at HEAD (pre-existing, environment) and `tests/local-gate.test.mjs`'s three failures are caused solely by `version-parity-content` being red on a working tree, not by this leg. Evidence `E9` in the unit doc. Next: leg 2.
