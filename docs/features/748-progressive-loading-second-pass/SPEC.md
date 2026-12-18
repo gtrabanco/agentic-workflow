@@ -655,12 +655,46 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   fingerprint `fd94dc21`, changeset lint exit 0, package references resolve).
   No blocker remains to AC1–AC8.
 
+- **R1** — 2026-12-18, leg 15 — the relay's fresh-context final coherence review of the whole slimming result, at HEAD `875519f935b9725b9871ecd0383393ed6f989c9f`:
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 2 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
+  - What the review did (checklist a–d of RELAY.md §Coherence review, run at
+    the head the PR opens with): (a) the log/Progress entries match the diff —
+    the 44-commit range since `424c5f969` is the four slimmed skills, the five
+    reference files (three new, two grown), the manifest re-base, the changeset,
+    the unit doc and packet, with no unrecorded substantive change; (b) D1's
+    suite lock map, D2's restatement ledger and D3's new reference files hold
+    against the tree — the suite-pinned blocks stay byte-in-place; (c) the
+    Evidence rows reproduce at this head: `runner skill-context` over the four
+    targets 6,359 / 7,573 / 5,327 / 2,755 est (all strictly under the E4
+    baselines 7,722 / 8,197 / 5,725 / 3,286), `--routes --json` failures [],
+    `runner unit-doc 748-progressive-loading-second-pass validate` ok:true
+    (violations []), `runner scaffold-contract authoring` ACCEPTANCE MATCH /
+    SCAFFOLD OK, `runner phase-lint` PASS (14 phases, fingerprint `fd94dc21`),
+    `runner relay check` PASS (`85b569c2f9beb235`); (d) the AC-section hash
+    re-derived with the owner `sectionText` slice rule equals the `ac-hash:`
+    frontmatter line — untouched since triage.
+  - Report-notes (class `workflow`, report-only): (a) the baton's leg-14 note
+    stands — the in-repo 5.0.3 crate answered `gate-receipt run` while the
+    installed canary no-ops, so close evidence came from the default-jobs run
+    (verdict `pass`, 20/20 checks at `e8096eec4`); (b) the ~60% reduction target
+    is not reached per skill (17.7% / 7.6% / 7.0% / 16.2%) — the achievable ratio
+    is capped by the suite-pinned contract blocks (D1), recorded per AC1 as
+    measured, never forced past the pins.
+
 ## Next
 
 P1–P14 executed; AC1–AC8 all satisfied — AC8 closed at leg 14 (G2: gate
-receipt `pass`, 20 checks, current at `e8096eec4`). The coherence-review leg
-(leg 14) found no blocker. Remaining lane closure steps (non-code): docs step
-per LANE_FLOW, then PR against `main` per the lane's delivery steps.
+receipt `pass`, 20 checks, current at `e8096eec4`). The coherence review R1
+PASSED at leg 15 (0 material, 2 report-notes, evidence reproduced, AC integrity
+unchanged). Remaining: the lane's close-out ladder — PR against `main`,
+push, the review-change receipt at the PR head, then `runner relay closeout`.
 
 ## References
 
