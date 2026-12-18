@@ -1502,7 +1502,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       // ── provision — the ask-first tool bootstrap (issue #269, remaining P1 scope) ──
       case "provision": {
         const { resolve } = await import("node:path");
-        const { validate } = await import("../src/edit/UnitDoc.mjs");
+        const { validate } = await import("../src/edit/UnitDoc.ts");
         const { provisionRg, realOps } = await import("../src/provision/rg.mjs");
         const { provisionPermissions } = await import("../src/provision/permissions.mjs");
         const { ConfigError, createConfigApi } = await import("../src/config/api.mjs");
@@ -1673,7 +1673,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "journal": {
         const { readFileSync } = await import("node:fs");
         const { resolve } = await import("node:path");
-        const { validate } = await import("../src/edit/UnitDoc.mjs");
+        const { validate } = await import("../src/edit/UnitDoc.ts");
         const { JournalAggregateError, aggregateJournal, checkJournal, isCiRun } = await import("../src/journal/aggregate.mjs");
         const { FragmentError, JOURNAL_DIR, fragmentName } = await import("../src/journal/fragment.mjs");
         const { JournalWriteError, WRITE_REFUSALS, parseWriteArgs, writeJournal } = await import("../src/journal/write.mjs");
@@ -1870,7 +1870,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "unit-doc": {
         const { readFileSync, existsSync } = await import("node:fs");
         const { join, resolve, dirname, relative } = await import("node:path");
-        const { create, setSection, evidence_addRow, progress_logEntry, validate } = await import("../src/edit/UnitDoc.mjs");
+        const { create, setSection, evidence_addRow, progress_logEntry, validate } = await import("../src/edit/UnitDoc.ts");
         const { obligationsVerdict, planOutputsPresent } = await import("../src/unit-lineage/index.mjs");
         const { stampFile } = await import("../src/edit/Provenance.ts");
         const { formatFenceViolation, readUnitDocs, unitFenceViolations } = await import("../src/edit/Fences.ts");
@@ -1991,7 +1991,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "roadmap": {
         const { readFileSync } = await import("node:fs");
         const { join, resolve, basename, dirname } = await import("node:path");
-        const { create } = await import("../src/edit/UnitDoc.mjs");
+        const { create } = await import("../src/edit/UnitDoc.ts");
         const { rowUpsert, annotate: roadmapAnnotate, checkUnitDoc, checkIndexTable, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } = await import("../src/edit/Roadmap.ts");
         const { readShared } = await import("../src/writer/driver.mjs");
         // `rowUpsert`/`annotate` take a table path first: a bare first positional is
@@ -2298,7 +2298,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       // ── config — the unified config CLI (issue #427) ──
       case "config": {
         const { join } = await import("node:path");
-        const { validate } = await import("../src/edit/UnitDoc.mjs");
+        const { validate } = await import("../src/edit/UnitDoc.ts");
         const { ConfigError, createConfigApi } = await import("../src/config/api.mjs");
         const { discoverConfigExtensions } = await import("../src/config/discovery.mjs");
         const { flags, positional } = parseConfigArgs(restArgs);

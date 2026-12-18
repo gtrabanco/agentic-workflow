@@ -10,7 +10,7 @@
  *
  *   packages/agentic-workflow-schema/src/pre-execution.ts  the constant (owner)
  *   packages/agentic-workflow/src/edit/schema.ts          the SDK's duplicate
- *   packages/agentic-workflow/src/edit/UnitDoc.mjs         the producer's skeleton
+ *   packages/agentic-workflow/src/edit/UnitDoc.ts         the producer's skeleton
  *   docs/{features,fix}/_TEMPLATE/SPEC.md                  the human templates
  *
  * Since issue #643 the SDK carries no list of its own: it imports the owner's
@@ -68,7 +68,7 @@ function headings(text) {
 
 const OWNER_FILE = "packages/agentic-workflow-schema/src/pre-execution.ts";
 const SDK_FILE = "packages/agentic-workflow/src/edit/schema.ts";
-const PRODUCER_FILE = "packages/agentic-workflow/src/edit/UnitDoc.mjs";
+const PRODUCER_FILE = "packages/agentic-workflow/src/edit/UnitDoc.ts";
 const ROUTER_FILE = "packages/agentic-workflow/src/runner/unit-route.ts";
 
 const owner = () => listAfter(read(OWNER_FILE), "UNIT_DOC_REQUIRED_SECTIONS = Object.freeze(", OWNER_FILE);

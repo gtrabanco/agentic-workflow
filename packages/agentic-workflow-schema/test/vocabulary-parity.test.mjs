@@ -196,7 +196,7 @@ test("every prose copy of the Future-status set carries exactly the canonical to
   const copies = [
     "docs/features/_TEMPLATE/SPEC.md",
     "docs/fix/_TEMPLATE/SPEC.md",
-    "packages/agentic-workflow/src/edit/UnitDoc.mjs",
+    "packages/agentic-workflow/src/edit/UnitDoc.ts",
   ];
   for (const copy of copies) {
     const text = read(copy);
@@ -283,7 +283,7 @@ test("#361 both grammar rows are published by the four templates and the UnitDoc
     assert.match(text, /\| id \| S# \/ file:line \| axis \| severity \| impact \| class \| route \|/,
       `${template}: the seven-column header carries the impact cell`);
   }
-  const skeleton = read("packages/agentic-workflow/src/edit/UnitDoc.mjs");
+  const skeleton = read("packages/agentic-workflow/src/edit/UnitDoc.ts");
   assert.match(skeleton, /\| id \| S# \/ file:line \| axis \| severity \| impact \| class \| route \|/,
     "the UnitDoc skeleton writes the same seven-column header");
 });

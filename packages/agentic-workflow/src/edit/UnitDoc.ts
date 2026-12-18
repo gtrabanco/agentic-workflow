@@ -24,6 +24,40 @@ import {
 } from "./schema.ts";
 import { stampDocument } from "./Provenance.ts";
 
+/** The receipt every unit-doc writer answers. */
+export interface UnitDocReceipt {
+  service: string;
+  op: string;
+  path: string;
+  schema: string;
+  before: string;
+  after: string;
+  ok: boolean;
+}
+
+/** The verdict `validate` answers. */
+export interface UnitDocValidation {
+  ok: boolean;
+  violations: string[];
+}
+
+/** The column values of an evidence row. */
+export interface EvidenceRowInput {
+  ac?: string;
+  command?: string;
+  exitDigest?: string;
+  output?: string;
+  verifiedBy?: string;
+}
+
+/** The fields of a progress-log entry. */
+export interface ProgressEntryInput {
+  ts?: string;
+  what?: string;
+  ref?: string;
+  next?: string;
+}
+
 // ── Canonical skeletons matching docs/{features,fix}/_TEMPLATE/SPEC.md ────
 // The legacy shape is emitted by `create`; the re-cut shape by
 // `createSpecByReference`. Neither is derived from the other: a skeleton is a
@@ -223,11 +257,11 @@ Issues, roadmap rows, related material. The PR closes absorbed issues via \`Clos
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-function sha256(text) {
+function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-function shaPrefix(hex) {
+function shaPrefix(hex: string): string {
   return hex.slice(0, 8);
 }
 
@@ -235,7 +269,7 @@ function shaPrefix(hex) {
  * Write content to a temporary file, then atomically rename to the target.
  * Returns the full write path on success.
  */
-function atomicWrite(targetPath, content) {
+function atomicWrite(targetPath: string, content: string): string {
   const dir = dirname(targetPath);
   const tmp = join(dir, `.${Math.random().toString(36).slice(2)}.tmp`);
   writeFileSync(tmp, content, "utf8");
@@ -246,7 +280,15 @@ function atomicWrite(targetPath, content) {
 /**
  * Build a receipt object from operation parameters.
  */
-function makeReceipt(service, op, path, schema, before, after, ok) {
+function makeReceipt(
+  service: string,
+  op: string,
+  path: string,
+  schema: string,
+  before: string,
+  after: string,
+  ok: boolean,
+): UnitDocReceipt {
   return { service, op, path, schema, before, after, ok };
 }
 
@@ -259,7 +301,7 @@ function makeReceipt(service, op, path, schema, before, after, ok) {
  *
  * Returns { ok: true, receipt } on success.
  */
-export function create(dir, slug) {
+export function create(dir: string, slug: string): UnitDocReceipt {
   // dir is the feature directory (e.g. docs/features/61-test-slug)
   // slug is the kebab-case name (e.g. 61-test-slug) — unit doc writes to dir/SPEC.md
   if (!existsSync(dir)) {
@@ -298,11 +340,11 @@ export function create(dir, slug) {
  *
  * Returns a receipt.  Throws on unknown section.
  */
-export function setSection(doc, name, body) {
+export function setSection(doc: string, name: string, body: string): UnitDocReceipt {
   // Every accepted shape is addressable: the legacy list plus the re-cut list
   // covers settled's sections too (#308, #651) — a migrated document sets its
   // own sections and a legacy one keeps its own.
-  const addressable = [...new Set([...UNIT_DOC_SECTIONS, ...UNIT_DOC_SPEC_REF_SECTIONS])];
+  const addressable: string[] = [...new Set([...UNIT_DOC_SECTIONS, ...UNIT_DOC_SPEC_REF_SECTIONS])];
   if (!addressable.includes(name)) {
     throw new Error(`Unknown section "${name}"; allowed: ${addressable.join(", ")}`);
   }
@@ -337,7 +379,7 @@ export function setSection(doc, name, body) {
  *
  * Returns { ok: true, receipt } on success.
  */
-export function createSpecByReference(dir, slug) {
+export function createSpecByReference(dir: string, slug: string): UnitDocReceipt {
   if (!existsSync(dir)) {
     throw new Error(`Directory does not exist: ${dir}`);
   }
@@ -371,7 +413,7 @@ export function createSpecByReference(dir, slug) {
  *
  * Returns a receipt.  The row is appended before the Evidence closing fence.
  */
-export function evidence_addRow(doc, { ac, command, exitDigest, output, verifiedBy }) {
+export function evidence_addRow(doc: string, { ac, command, exitDigest, output, verifiedBy }: EvidenceRowInput): UnitDocReceipt {
   const content = readFileSync(doc, "utf8");
   const beforeHash = sha256(content);
 
@@ -426,7 +468,7 @@ export function evidence_addRow(doc, { ac, command, exitDigest, output, verified
  *
  * Returns a receipt.  Throws if the format doesn't match.
  */
-export function progress_logEntry(doc, { ts, what, ref, next }) {
+export function progress_logEntry(doc: string, { ts, what, ref, next }: ProgressEntryInput): UnitDocReceipt {
   const content = readFileSync(doc, "utf8");
   const beforeHash = sha256(content);
 
@@ -465,11 +507,11 @@ export function progress_logEntry(doc, { ts, what, ref, next }) {
  * Returns { ok, violations[] } where violations are strings describing
  * missing/duplicated/misordered sections.
  */
-export function validate(text) {
-  const violations = [];
+export function validate(text: string): UnitDocValidation {
+  const violations: string[] = [];
 
   // Extract all ## headings in order
-  const foundHeadings = [];
+  const foundHeadings: string[] = [];
   const lines = text.split("\n");
   for (const line of lines) {
     const m = line.match(/^## (.+)$/);
@@ -490,7 +532,7 @@ export function validate(text) {
   }
 
   // Check for duplicated sections
-  const seen = new Set();
+  const seen = new Set<string>();
   for (const h of foundHeadings) {
     if (seen.has(h)) {
       violations.push(`Duplicate section: ${h}`);
@@ -518,11 +560,11 @@ export function validate(text) {
   // source. A shared section is evidence of no migration, so it is tolerated;
   // a section only one other carrier requires is the half-migration signal.
   if (shape !== null) {
-    const carrierCount = (section) =>
-      Object.values(UNIT_DOC_SECTION_SHAPES).filter((sections) => sections.includes(section)).length;
+    const carrierCount = (section: string): number =>
+      Object.values(UNIT_DOC_SECTION_SHAPES).filter((sections) => (sections as readonly string[]).includes(section)).length;
     const foreign = Object.entries(UNIT_DOC_SECTION_SHAPES)
       .filter(([name]) => name !== shape)
-      .flatMap(([, sections]) => sections)
+      .flatMap(([, sections]) => sections as readonly string[])
       .filter((section) => !required.includes(section) && foundHeadings.includes(section) && carrierCount(section) < 2);
     for (const section of new Set(foreign)) {
       violations.push(`Half-migrated section: ${section} belongs to the other accepted shape`);

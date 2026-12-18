@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
 // ── SDK imports ──────────────────────────────────────────────────────────
-import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
+import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.ts";
 import { rowUpsert, annotate, fixRowUpsert, rowRemove, fixRowRemove, findRow } from "../src/edit/Roadmap.ts";
 import { readShared } from "../src/writer/driver.mjs";
 import { rowAdd } from "../src/edit/Changelog.ts";

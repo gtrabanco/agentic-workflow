@@ -43,7 +43,7 @@ import {
   toolVersions,
   validateProvenance,
 } from "../src/edit/Provenance.ts";
-import { createSpecByReference, setSection, validate } from "../src/edit/UnitDoc.mjs";
+import { createSpecByReference, setSection, validate } from "../src/edit/UnitDoc.ts";
 import { verifyUnitDoc } from "../src/verify/Verify.mjs";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));

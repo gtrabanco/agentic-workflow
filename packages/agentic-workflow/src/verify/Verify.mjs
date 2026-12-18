@@ -67,7 +67,7 @@ import { join, dirname } from "node:path";
 
 import { LOG_KIND_TOKENS } from "@gtrabanco/agentic-workflow-schema";
 
-import { validate as validateShape } from "../edit/UnitDoc.mjs";
+import { validate as validateShape } from "../edit/UnitDoc.ts";
 import { resolveUnitDocShape, EVIDENCE_COLUMNS, PROGRESS_ENTRY_REGEX } from "../edit/schema.ts";
 import { consumedFenceViolations, formatFenceViolation, unitFenceViolations } from "../edit/Fences.ts";
 import { DOC_FORMAT_GRAMMARS, deriveFormat, parseProvenance, readProvenance, validateProvenance } from "../edit/Provenance.ts";

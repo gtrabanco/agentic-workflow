@@ -26,7 +26,7 @@ import {
   resolveUnitDocShape,
   unitDocSectionsFor,
 } from "../src/edit/schema.ts";
-import { validate } from "../src/edit/UnitDoc.mjs";
+import { validate } from "../src/edit/UnitDoc.ts";
 import { verifyUnitDoc } from "../src/verify/Verify.mjs";
 import { assessUnit } from "../src/retention/retention.mjs";
 
