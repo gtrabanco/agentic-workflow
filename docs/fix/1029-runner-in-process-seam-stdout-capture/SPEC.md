@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: small
-ac-hash: 3df8d41da11bb7784b850975789355fd8d971a124ee9b8098a4c9ff82558c07e
+ac-hash: 4a4dc361fd22027e5473b62ea28979dea2fe500d1b2f525fcd3403c29e34e2dd
 roadmap_summary: the seam's guarded writer is pinned as its own named rule — a foreign stdout write inside the seam window is never captured, verified by both seam consumers over the surviving runtime matrix.
 ---
 
@@ -106,10 +106,10 @@ research.md | kept
   reconciles to the surviving matrix — the full corpus once under bun plus the
   guide's manual per-file `node --test` fallback — and the new regression pin is
   what protects that fallback path from the defect's recurrence.
-- **The blended-model writer escort** (`packages/pi-agentic-workflow/README.md`
-  in-process seam entry): the `--json-only` guidance extends only to stdout paths;
-  a plain-text stderr channel stays a valid interleaving-free route, so the rule
-  does not pessimize text-mode consumers (issue #363's layered stderr).
+- **The spawn-based consumers' scope note**: the pi package's tools spawn the
+  runner as a child (issue #858's rule — never an in-process call), so this
+  capture defect never applied to them; TEST_ECONOMY's seam section states that
+  boundary instead of inventing a pi-side prose anchor.
 - **The published artifact**: the crate ships the bin directory
   (`packages/agentic-workflow/package.json` `files`), so the prose rule lands in
   the shipped README beside the skill surfaces that cite `runner <subcommand>`.
@@ -132,7 +132,7 @@ research.md | kept
 | `test/workflow-status-sensor.test.mjs` | the F36 seam regression case (foreign write never captured), red-first landed in its own commit | delivered in P1 |
 | `docs/workflow/TEST_ECONOMY.md` § In-process CLI seam | the guarded-writer note (who it protects, how `AsyncLocalStorage` scopes the capture) | delivered in P2 |
 | `template/AGENTS.md` testing-philosophy citation | the seam contract's isolation clause inherited by copying projects | delivered in P2 |
-| `packages/pi-agentic-workflow/README.md` blended-model writer escort | the stderr-channel note beside the `--json-only` seam entry | delivered in P2 |
+| spawn-based consumers (pi tools) | the scope note in TEST_ECONOMY's seam section: children never shared the seam's capture window (issue #858), so nothing changes for them | delivered in P2 |
 | R6 runtime matrix | reconciled to the surviving bun-only matrix (the declared subset is deleted by #1011, not re-run — S3's honest resolution) | delivered in P3 |
 | `.changeset/1029-runner-in-process-seam-stdout-capture.md` | release intent the version-parity content gate requires | delivered in P3 |
 
@@ -235,8 +235,9 @@ none — the issue's own scope is the continuation; nothing else was deferred.
 
 - The seam-writer rule is a contract: the AOT-era test layer migration is its
   own re-cut, never a silent swap of the blocked technique.
-- The blended-model writer in pi carries its stderr-channel escort: any future
-  capture-model change must keep the plain-text stderr route valid.
+- A future consumer that calls the seam in-process (not spawned) inherits the
+  rule automatically: any capture-model change keeps foreign writes outside the
+  receipt (the F36 case re-runs as that consumer's regression pin).
 - The `uh3` chain (review contract item): an AOT phase-zero test mutation
   declares and records it before the phase runs — never as a silent pin swap.
 
@@ -275,15 +276,14 @@ suites' own readers — no schema byte changes).
   `bun test packages/agentic-workflow/test/workflow-status-sensor.test.mjs packages/agentic-workflow/test/phase-lint.test.mjs packages/agentic-workflow/test/cli.seam.test.mjs` exits 0)
   (Implements: S1, S2)
   - Relevant files: packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/test/workflow-status-sensor.test.mjs
-- P2 — Contract prose: the crate README's seam paragraph gains the isolation
-  rule (spawned child vs in-process seam), TEST_ECONOMY's seam section gains
-  the guarded-writer note, template/AGENTS's testing-philosophy citation
-  gains the isolation clause, and the pi README's blended-writer entry gains
-  the stderr-channel escort (validator: `bun test packages/agentic-workflow/test/cli.docs-sync.test.mjs` exits 0 AND
-  `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0)
+- P2 — Contract prose: the three carriers are one concern — the seam contract's
+  isolation rule printed where each consumer looks for it (the crate README's
+  workflow-status section, TEST_ECONOMY's seam section, template/AGENTS's
+  testing-philosophy citation — one rule, one wording, three render sites)
+  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 AND
+  `rg -c "never captured" packages/agentic-workflow/README.md docs/workflow/TEST_ECONOMY.md template/AGENTS.md` reports ≥ 1 for each file)
   (Implements: S4)
-  - Relevant files: packages/agentic-workflow/README.md, docs/workflow/TEST_ECONOMY.md,
-    template/AGENTS.md, packages/pi-agentic-workflow/README.md
+  - Relevant files: packages/agentic-workflow/README.md, docs/workflow/TEST_ECONOMY.md, template/AGENTS.md
 - P3 — Release intent and state surfaces: the changeset (pin, declarative
   non-user-facing narration), the Fixes row settled through the roadmap writer
   (status `in-progress` at cut, `done · [#N](pr-url)` at release settle), the
@@ -336,7 +336,7 @@ suites' own readers — no schema byte changes).
 - **AC1 (S1)** — the guard's landing is verified on main-lineage: `git merge-base --is-ancestor 7eb737dec main` exits 0, the guard's bytes are present at HEAD (`rg -c "seamWriteContext" packages/agentic-workflow/bin/agentic-workflow.mjs` ≥ 1), and the compile surface still compiles the same bin entry (`rg -n 'entry = "bin/agentic-workflow.mjs"' scripts/compile-surface.mjs` matches) — recorded as E rows.
 - **AC2 (S2)** — the F36 seam regression case exists in the sensor suite and pins the rule both directions: on the guarded bin a timer-scheduled foreign write inside the seam window is never captured (strict `JSON.parse(captured stdout)` succeeds, captured bytes contain no `foreign` marker), and the case's own evidence records the pre-guard red run (5/5 `parse=CORRUPT`) — red-first respected: `bun test -t "F36" packages/agentic-workflow/test/workflow-status-sensor.test.mjs` exits 0 at the green commit.
 - **AC3 (S2)** — the two seam consumers and the seam contract suite stay green on both runtimes with the case in place: `bun test packages/agentic-workflow/test/workflow-status-sensor.test.mjs packages/agentic-workflow/test/phase-lint.test.mjs packages/agentic-workflow/test/cli.seam.test.mjs` exits 0 (bun leg) and the same three files under `node --test` exit 0 (node leg).
-- **AC4 (S4)** — the contract prose carries the isolation rule at its declared homes: the crate README's seam paragraph names the rule (a foreign write is never captured), `docs/workflow/TEST_ECONOMY.md`'s seam section carries the guarded-writer note, `template/AGENTS.md`'s testing-philosophy citation carries the clause, and the pi package README's blended-writer entry carries the stderr-channel escort — `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 and the prose anchors are verifiable by `rg`.
+- **AC4 (S4)** — the contract prose carries the isolation rule at its declared homes: the crate README's workflow-status section names the rule (a foreign write is never captured), `docs/workflow/TEST_ECONOMY.md`'s seam section carries the guarded-writer note plus the spawn-consumers scope note, and `template/AGENTS.md`'s testing-philosophy citation carries the clause — `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 and `rg -c "never captured" packages/agentic-workflow/README.md docs/workflow/TEST_ECONOMY.md template/AGENTS.md` reports ≥ 1 per file.
 - **AC5 (S3)** — the runtime-matrix reconciliation is recorded: the unit doc's Evidence carries the surviving-matrix re-run readout (bun + node legs of the three suites with pass counts), TEST_ECONOMY's seam section states the reconciliation (the declared subset stays deleted, restoring it is a deliberate decision of its own unit), and no portability-subset file is restored (`test scripts/portability-subset.json -e` false).
 - **AC6 (S1, unit delivery)** — the unit ships its state surfaces: `.changeset/1029-runner-in-process-seam-stdout-capture.md` passes `bun scripts/lint-changeset.mjs`, the Fixes row is settled through the roadmap writer (`roadmap check docs/fix/1029-runner-in-process-seam-stdout-capture/SPEC.md` exit 0), `docs-generate --check` exits 0, and `bun scripts/local-gate.mjs --skip-network --jobs auto` exits 0 (the repository gate, final head).
 
@@ -389,7 +389,6 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - Issue [#1008](https://github.com/gtrabanco/agentic-workflow/issues/1008) — the seam's owner (R3), closed; the depth-provenance receipt
 - Issue [#1011](https://github.com/gtrabanco/agentic-workflow/issues/1011) — the AOT binary rewrite; the supersession fact this unit reconciles (PE-006) and the subset deletion this unit inherits (PE-003)
 - PR [#1025](https://github.com/gtrabanco/agentic-workflow/pull/1025) — the carrier (d155b9ee6) that landed the guard unshielded
-- Issue [#363](https://github.com/gtrabanco/agentic-workflow/issues/363) — the blended-model writer whose layered stderr escort carries S4's pi-side note
 - `docs/workflow/TEST_ECONOMY.md` — the test economy's seam section (the prose surface P2 updates)
 - `docs/pre-spec/2026-12-18-1029-runner-in-process-seam-stdout-capture.md` — the pre-spec (ELICITATION CHECK PASS, 5 rows, 0 questions)
 

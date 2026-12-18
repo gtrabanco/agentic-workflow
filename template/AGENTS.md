@@ -378,7 +378,10 @@ unmatched, refused or unreadable route runs the full gate; an empty impact
 verdict skips only test-bearing steps), the declared runtime portability subset
 (full corpus on the preferred runtime, declared subset on the fallback), audited
 concurrency, coverage baseline/clamp, the stderr wall report and the dedicated
-type-check step. The workflow's test-integrity rules (no weakened, deleted or
+type-check step. An in-process CLI seam's stdout capture is scoped to its own
+async context: a foreign write inside the seam's window is never captured
+(issue #1029) — the same bytes a spawned run answers. The workflow's
+test-integrity rules (no weakened, deleted or
 skipped assertion; obligation tags; justification line; deletion authority) are
 owned by its tests reference.
 
