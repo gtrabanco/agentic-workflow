@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/test-budget/index.mjs,packages/agentic-workflow/src/runner/help.ts,packages/agentic-workflow/README.md obligations=contract,failure-path,boundary,convention
+// test-obligation: protects=packages/agentic-workflow/src/test-budget/index.ts,packages/agentic-workflow/src/runner/help.ts,packages/agentic-workflow/README.md obligations=contract,failure-path,boundary,convention
 
 /**
  * test-budget.test.mjs — the test-economy ladder's corpus (unit 840, D1 option
@@ -35,7 +35,7 @@ const {
   trendRows,
   formatVerdict,
   formatTrend,
-} = await import(src("index.mjs"));
+} = await import(src("index.ts"));
 
 /* ─────────────────────────── the published ladder ──────────────────────── */
 

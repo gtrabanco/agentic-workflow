@@ -41,13 +41,13 @@ import path from "node:path";
 import process from "node:process";
 
 import { createFeedback } from "../feedback/index.mjs";
-import { classifyPath } from "../test-impact/index.mjs";
+import { classifyPath } from "../test-impact/index.ts";
 
 /** The ladder's three owner-set ceilings, in order. Published, frozen, fixed. */
-export const LADDER_CEILINGS = Object.freeze([10, 15, 20]);
+export const LADDER_CEILINGS: readonly number[] = Object.freeze([10, 15, 20]);
 
 /** The residency classes a surface key is derived from — the tree's own two. */
-export const RESIDENCY_CLASSES = Object.freeze(["packages", "scripts", "tests"]);
+export const RESIDENCY_CLASSES: readonly string[] = Object.freeze(["packages", "scripts", "tests"]);
 
 /** A path whose change counts as added production/test LOC under the ladder. */
 const PRODUCTION = "production";
@@ -61,7 +61,7 @@ const TEST_FILE = /\.(test|spec)\.[A-Za-z0-9]+$/u;
 const PACKAGE_TEST_DIR = /^(packages\/[^/]+)\/test\//u;
 const PACKAGE_SOURCE_DIR = /^(packages\/[^/]+)\/src\//u;
 
-const normalize = (value) => String(value).replace(/\\/g, "/").replace(/^\.\//u, "");
+const normalize = (value: string): string => String(value).replace(/\\/g, "/").replace(/^\.\//u, "");
 
 /**
  * The scope rule: what a change path counts as under the ladder (S6).
@@ -74,7 +74,9 @@ const normalize = (value) => String(value).replace(/\\/g, "/").replace(/^\.\//u,
  *                keeps the structural/gate scripts (the dated exception).
  * `inert`      — prose, assets and everything else the ladder never measures.
  */
-export function classifyChangePath(relativePath) {
+export type ChangeKind = "production" | "test" | "gate-script" | "inert";
+
+export function classifyChangePath(relativePath: string): ChangeKind {
   const candidate = normalize(relativePath);
   if (candidate.startsWith("scripts/")) return GATE_SCRIPT;
   if (candidate.startsWith("tests/")) return GATE_SCRIPT;
@@ -92,13 +94,13 @@ export function classifyChangePath(relativePath) {
  * `scripts/` file shares the scripts surface; a package's `test/` directory
  * names its own key when asked directly (the tree's own vocabulary).
  */
-export function surfaceOfPath(relativePath) {
+export function surfaceOfPath(relativePath: string): string | null {
   const candidate = normalize(relativePath);
   const testDir = PACKAGE_TEST_DIR.exec(candidate);
   if (testDir) return `${testDir[1]}/test`;
   const source = PACKAGE_SOURCE_DIR.exec(candidate);
   if (source) return source[1];
-  if (/^packages\/[^/]+\/bin\//u.test(candidate)) return /^(packages\/[^/]+)\//u.exec(candidate)[1];
+  if (/^packages\/[^/]+\/bin\//u.test(candidate)) return /^(packages\/[^/]+)\//u.exec(candidate)![1];
   if (candidate.startsWith("scripts/")) return "scripts";
   if (candidate.startsWith("tests/")) return "tests";
   if (TEST_FILE.test(candidate)) return path.posix.dirname(candidate);
@@ -106,7 +108,7 @@ export function surfaceOfPath(relativePath) {
 }
 
 /** The surface a package's own sources and tests share (the trend's row key). */
-const packageSurface = (candidate) => {
+const packageSurface = (candidate: string): string | null => {
   const source = PACKAGE_SOURCE_DIR.exec(candidate);
   if (source) return source[1];
   const testDir = PACKAGE_TEST_DIR.exec(candidate);
@@ -118,23 +120,43 @@ const packageSurface = (candidate) => {
   return null;
 };
 
+/** The per-unit verdict's answer: the ratio, the ceiling and any finding. */
+export interface UnitVerdict {
+  verdict: string;
+  ratio: number | null;
+  ceiling: number | null;
+  addedProduction: number;
+  addedTest: number;
+  finding: { class: string; axis: string; severity: string; ratio: number; ceiling: number; message: string } | null;
+  reason: string;
+}
+
+/** One trend row: a surface's line counts and its worsening trend entries. */
+export interface TrendRow {
+  surface: string;
+  production: number | null;
+  test: number;
+  ratio: number | null;
+  trendRows: { before: number; after: number }[];
+}
+
 /** The ceiling a ratio sits under, or the highest declared one when past it. */
-function ceilingFor(ratioPercent) {
+function ceilingFor(ratioPercent: number): number {
   for (const ceiling of LADDER_CEILINGS) {
     if (ratioPercent <= ceiling) return ceiling;
   }
   return LADDER_CEILINGS[LADDER_CEILINGS.length - 1];
 }
 
-const percent = (ratio) => Number((ratio * 100).toFixed(4));
-const fmtPercent = (ratio) => `${percent(ratio).toFixed(2)}%`;
+const percent = (ratio: number): number => Number((ratio * 100).toFixed(4));
+const fmtPercent = (ratio: number): string => `${percent(ratio).toFixed(2)}%`;
 
 /**
  * The per-unit verdict over a unit's change rows (`{ path, added, deleted }`):
  * added test LOC as a share of added production LOC, the ceiling it sits under
  * and the finding when it is over the ladder.
  */
-export function unitVerdict(changes) {
+export function unitVerdict(changes: readonly { path: string; added?: number; deleted?: number }[] | null | undefined): UnitVerdict {
   let addedProduction = 0;
   let addedTest = 0;
   for (const change of changes ?? []) {
@@ -187,8 +209,8 @@ export function unitVerdict(changes) {
  * against the baseline a caller hands in — a unit that improves fires no row
  * (silence is the success state, S5a).
  */
-export function trendRows(tree, baseline = {}) {
-  const totals = new Map();
+export function trendRows(tree: Record<string, number>, baseline: Record<string, { baselineTestLines?: number }> = {}): TrendRow[] {
+  const totals = new Map<string, { production: number; test: number; holdsProduction: boolean }>();
   for (const [relativePath, lines] of Object.entries(tree)) {
     const candidate = normalize(relativePath);
     const surface = packageSurface(candidate);
@@ -203,13 +225,13 @@ export function trendRows(tree, baseline = {}) {
     }
     totals.set(surface, entry);
   }
-  const rows = [];
+  const rows: TrendRow[] = [];
   for (const [surface, entry] of totals) {
     const ratio = entry.holdsProduction && entry.production > 0 ? entry.test / entry.production : null;
     const previous = baseline?.[surface];
     const trendRowsForSurface = [];
     if (ratio !== null && previous && Number.isFinite(previous.baselineTestLines) && entry.production > 0) {
-      const before = previous.baselineTestLines / entry.production;
+      const before = Number(previous.baselineTestLines) / entry.production;
       if (ratio > before) trendRowsForSurface.push({ before, after: ratio });
     }
     rows.push({
@@ -224,7 +246,7 @@ export function trendRows(tree, baseline = {}) {
 }
 
 /** The fixed `TEST BUDGET —` verdict block (stdout's machine receipt). */
-export function formatVerdict(verdict) {
+export function formatVerdict(verdict: UnitVerdict): string {
   const ratio = verdict.ratio === null ? "—" : fmtPercent(verdict.ratio);
   const ceiling = verdict.ceiling === null ? "—" : `${verdict.ceiling}%`;
   const lines = [
@@ -240,7 +262,7 @@ export function formatVerdict(verdict) {
 }
 
 /** The fixed `TEST BUDGET TREND —` trend block (stdout's machine receipt). */
-export function formatTrend(rows) {
+export function formatTrend(rows: readonly TrendRow[]): string {
   const lines = [`TEST BUDGET TREND — ${rows.length} surface(s)`];
   for (const row of rows) {
     const production = row.production === null ? "—" : String(row.production);
@@ -266,13 +288,22 @@ scripts/ are exempt — the sibling-suite law keeps them.
 Fail closed: no path in scope, a bare --base, or a missing input exits 1.
 `;
 
-function refuse(reason) {
+function refuse(reason: string): 1 {
   process.stderr.write(`TEST BUDGET — error\n${reason}\n`);
   return 1;
 }
 
-function parseArgs(argv) {
-  const options = { base: null, paths: [], trend: false, json: false, help: false };
+interface BudgetOptions {
+  base: string | null;
+  paths: string[];
+  trend: boolean;
+  json: boolean;
+  help: boolean;
+  error?: string;
+}
+
+function parseArgs(argv: readonly string[]): BudgetOptions {
+  const options: BudgetOptions = { base: null, paths: [], trend: false, json: false, help: false };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === "--help" || argument === "-h") {
@@ -289,7 +320,7 @@ function parseArgs(argv) {
     }
     if (argument === "--base") {
       const value = argv[index + 1];
-      if (!value || value.startsWith("-")) return { error: "--base requires a revision" };
+      if (!value || value.startsWith("-")) return { base: null, paths: [], trend: false, json: false, help: false, error: "--base requires a revision" };
       options.base = value;
       index += 1;
       continue;
@@ -300,24 +331,26 @@ function parseArgs(argv) {
         options.paths.push(...argv[next].split(",").map((entry) => entry.trim()).filter(Boolean));
         consumed += 1;
       }
-      if (consumed === 0) return { error: "--paths requires at least one path" };
+      if (consumed === 0) return { base: null, paths: [], trend: false, json: false, help: false, error: "--paths requires at least one path" };
       index += consumed;
       continue;
     }
-    if (argument.startsWith("-")) return { error: `unknown argument: ${argument}` };
+    if (argument.startsWith("-")) return { base: null, paths: [], trend: false, json: false, help: false, error: `unknown argument: ${argument}` };
     options.paths.push(...argument.split(",").map((entry) => entry.trim()).filter(Boolean));
   }
   return options;
 }
 
 /** `git diff --numstat` rows over the base, as `{ path, added, deleted }`. */
-function numstatChanges(root, base, filter) {
+interface ChangeRow { path: string; added: number; deleted: number }
+
+function numstatChanges(root: string, base: string, filter: readonly string[] | null): ChangeRow[] | null {
   const result = spawnSync("git", ["-C", root, "diff", "--numstat", "--no-color", base], {
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
   });
   if (result.error || result.status !== 0) return null;
-  const rows = [];
+  const rows: ChangeRow[] = [];
   for (const line of result.stdout.split("\n")) {
     if (!line.trim()) continue;
     const parts = line.split("\t");
@@ -332,9 +365,9 @@ function numstatChanges(root, base, filter) {
 }
 
 /** Every line count under `root` for the trend: a path → its line count. */
-function countLines(root, filter) {
-  const found = [];
-  const walk = (directory) => {
+function countLines(root: string, filter: readonly string[]): Record<string, number> {
+  const found: [string, number][] = [];
+  const walk = (directory: string): void => {
     let entries;
     try {
       entries = fs.readdirSync(directory, { withFileTypes: true });
@@ -365,7 +398,7 @@ function countLines(root, filter) {
   return Object.fromEntries(found);
 }
 
-export function main(argv = process.argv.slice(2), context = {}) {
+export function main(argv: string[] = process.argv.slice(2), context: { root?: string; feedback?: { stage: (label: string, fn: () => unknown) => unknown; done: (note: string) => void }; baseline?: Record<string, { baselineTestLines?: number }> } = {}): number {
   const options = parseArgs(argv);
   if (options.error) return refuse(options.error);
   if (options.help) {
@@ -376,7 +409,7 @@ export function main(argv = process.argv.slice(2), context = {}) {
   const feedback = context.feedback ?? createFeedback({ subject: "agentic-workflow test-budget" });
 
   if (options.trend) {
-    const tree = feedback.stage("counting lines per surface", () => countLines(root, options.paths.map(normalize)));
+    const tree = feedback.stage("counting lines per surface", () => countLines(root, options.paths.map(normalize))) as Record<string, number>;
     const rows = trendRows(tree, context.baseline ?? {});
     process.stdout.write(options.json ? `${JSON.stringify({ contract: "test-budget-trend@1", rows }, null, 2)}\n` : formatTrend(rows));
     feedback.done(`${rows.length} surface(s)`);
@@ -400,7 +433,7 @@ export function main(argv = process.argv.slice(2), context = {}) {
         return null;
       }
       return { path: candidate, added, deleted: 0 };
-    }).filter(Boolean);
+    }).filter((row): row is ChangeRow => row !== null);
     if (changes.length === 0) return refuse("no path in scope: every --paths entry is unreadable");
   }
 
