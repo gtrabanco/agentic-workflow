@@ -110,3 +110,42 @@ docs-generate --check` exit 0 PASS; `runner unit-doc` validate ok:true; `runner
 phase-lint` PASS; `bun scripts/local-gate.mjs` still red on
 `version-parity-content` (changeset lands at P11) plus the pre-existing
 `tests/perf-benchmarks.test.mjs` env failure. Evidence E12. Next: leg 5.
+
+## Leg 5 (P5)
+
+2026-12-18 — P5 executed (init-workspace charter + guardrails condense): the
+§Charter section in `skills/init-workspace/SKILL.md` condensed to its two owner
+pointers — the identity-layer question list and its ceremony-profile seed now
+name `references/BOOTSTRAP_DISCOVERY.md` §Charter interview, the layer-3
+question list (objectives, Active objective, Standing requirements, the six
+technical areas) and the deterministic writer (`charter state` / `charter land`
+/ `charter check`) now name `BOOTSTRAP_DISCOVERY.md` §Charter interview +
+`BOOTSTRAP_WRITE.md` step 4, and the materialization bullet drops the
+feature-map/`Evidence driver` restatement (`MATERIALIZATION.md` + `audit-docs`
+check 17 own it, D2 row 5). The seam-hooks guardrail bullet drops the two-gate
+narration (`@gtrabanco/pi-agentic-workflow` README owns it, D2 row 6); the
+Serena guardrail bullet drops the LSP-verification limits (`SERENA.md` owns
+them, D2 row 6); §Consent's dispatch sentence now names `TURN_CONTRACT.md`
+§Open questions as the owner of question shape + dispatch order (D2 row 6).
+Move-only + owner-backed dedup, zero function change; the suite-pinned literals
+(journal.surfaces triple, promise-coherence zero-prerequisite) stayed
+byte-in-place. Commit `471141f92` (skill) + `1df887209` (unit-log E13).
+
+Checks: `runner skill-context --skill init-workspace` exit 0 → 7,573 est / 484
+lines / 10 refs (was 8,007 / 508 / 10; baseline 8,197 / 520) — AC1 target
+beaten for this skill; `bun test packages/agentic-workflow/test/charter.test.mjs
+packages/agentic-workflow/test/needs-input.test.mjs
+packages/agentic-workflow/test/substrate.test.mjs` exit 0 (100 pass); `bun test
+packages/agentic-workflow/test/journal.surfaces.test.mjs` exit 0 (14 pass);
+`bun test packages/agentic-workflow/test/promise-coherence.test.mjs` exit 0 (47
+pass); `bun test packages/agentic-workflow/test/doc-discipline.test.mjs
+tests/invocation-drift.test.mjs` exit 0 (34 pass); `bun scripts/skill-lint.mjs
+--skill init-workspace` verdict PASS; `runner skill-context` exit 0 PASS over 39
+skills; `runner skill-context --routes --json` exit 0 failures []; `runner
+docs-generate --check` exit 0 PASS; `runner unit-doc … validate` ok:true; `runner
+phase-lint` SPEC.md PASS (14 phases, fingerprint fd94dc21). Manifest: the
+init-workspace ceilings (8,928 / 568) carry headroom over the measured 7,573 /
+484, so no re-pin was needed (P10 finishes the manifest pass). `bun
+scripts/local-gate.mjs` still red on `version-parity-content` (changeset lands
+at P11) plus the pre-existing `tests/perf-benchmarks.test.mjs` env failure.
+Evidence E13. Next: leg 6.
