@@ -248,10 +248,11 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
 - **E7** — 2026-12-18, `elicitation` — pre-spec written (`docs/pre-spec/2026-12-18-1052-init-workspace-fresh-default.md`), `questions: none`; design D1–D8 derive from the suite lock map, the owner surfaces and the sweep's semantics; no ask earned beyond the relay seam (asked once, §Next).
 - **E8** — 2026-12-18, `runner unit-doc 1052-init-workspace-fresh-default validate` · first run ok:false (obligation ledger header cells — the parser's first header cell is the reserved `obligation-id`, mine read `id`) → header fixed → ok:true, violations []. `runner scaffold-contract authoring docs/features/1052-init-workspace-fresh-default/SPEC.md --workspace .` · ACCEPTANCE MATCH · verdict SCAFFOLD OK (ac-hash computed with the crate's own `sectionText` slice rule: 98182ce4ded11f48). `runner phase-lint` — three plan-shape lint repairs en route (the prose compound `merge/adapt/abort` read as three file targets; the word `scaffold` matches the creation-verb fence — reworded as "installed workflow substrate"), never a gate dodge; final verdict PASS, 11 phases (P1–P11), fingerprint 9963e29d.
 - **E9** — 2026-12-18, `runner unit-route --triage 1052-init-workspace-fresh-default` · exit 0 · the step list pasted verbatim into ## Triaged steps (research, design, plan, implement, evidence, review, docs, release; tests skipped: tests n/a; Fused design+plan; relay bootstrap-needed, seam ask, legs 12).
+- **E10** — 2026-12-18, relay bootstrap: owner answered **relay legs** at the seam (ask_user c1bd39fe); packet `.agentic-workflow/relays/1052-init-workspace-fresh-default/` created (charter = pointer to the unit doc + ac-hash; baton State: Active, Legs none→1, Phase P1; log Leg 0 bootstrap). `runner relay check` → FAIL once (log lacked a leg entry) → Leg 0 added → PASS (fingerprint 921f2a52). `runner relay budget` → 366 est / 17 lines, PASS (ceiling 1200/120). `runner relay tiers` → execute legs `cheap → nan/deepseek-v4-flash` (thinking off), coherence-review `strong → qdiv0/unlimited:z.ai/glm-5.3-flash` (thinking high); `transport: pi-web (auto: bridge present)`.
 
 ## Next
 
-Await the owner's relay-legs-vs-inline answer (D6), then run phase P1.
+Dispatch relay leg 1 (phase P1) — the owner chose relay legs at the seam (D6, E10); the conductor's inline hand-off is superseded by the packet.
 
 ## References
 

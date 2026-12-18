@@ -76,11 +76,7 @@ Append-only `open-questions@1` + decisions. Dated rows.
   (199c1e338) moves to `in-progress` when the triage lands (already run) and
   stays there through the phases; set `done` at the release step with the PR
   link.
-- **D6 — Relay seam (2026-12-18).** The triage printed
-  `relay: bootstrap-needed` with `relay-seam: ask`; per
-  [RELAY.md](../../skills/unit-lane/references/RELAY.md) §Bootstrap the owner
-  decides relay legs vs inline before P1 — the question is asked once in §Next
-  and stays open until answered; nothing here defaults it.
+- **D6 — Relay seam (2026-12-18, resolved).** The triage printed `relay: bootstrap-needed` with `relay-seam: ask`; per [RELAY.md](../../../skills/unit-lane/references/RELAY.md) §Bootstrap the owner decides relay legs vs inline before P1. The owner answered **relay legs** (ask_user c1bd39fe-bd2a-49c1-9e2b-9d16c751b376, 2026-12-18): the packet is bootstrapped, the baton is Active, and leg 1 dispatches as the turn's final operational action.
 - **D7 — Measurement protocol (2026-12-18).** `runner skill-context` is the
   one estimator for every number this unit prints (est/lines/refs), re-run at
   each phase boundary that moves bytes; the guard-rail corpus's own budget
