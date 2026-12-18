@@ -7,18 +7,18 @@
 ## Specs
 
 **S1 — a release body must be readable.**
-> El cuerpo de las releases con el nuevo publish.yml es una castaña y no se puede leer nada bien
+> The body of the releases with the new publish.yml is a mess and nothing can be read properly (owner, translated from Spanish)
 
 **S2 — a canary must show what it adds, and the stable body must carry each change once.**
-> Entiendo que cuando publique la versión estable en el cuerpo se añade todo lo que fui añadiendo en todas las versiones canary?
+> I understand that when the stable version is published the body adds everything I was adding across all the canary versions? (owner, translated from Spanish)
 >
-> Y una duda: Si lanzo otra versión canary mostrará todos los changesets de nuevo o mostrará solo los cambios entre versiones canary?
+> And one doubt: if I release another canary version, will it show all the changesets again or only the changes between canary versions? (owner, translated from Spanish)
 
 **S3 — the body states how to install, how to switch channels, and whether an uninstall is involved.**
-> Y en el template añade como instalar y actualizar. Es decir si es una versión canary el @canary por si quiere probarla explicando los pasos a seguir. Explica brevemente como desinstalar la versión canary y pasar al canal estable cuando se publique una versión estable. No sé si es necesario desinstalar realmente (stable o canary) o basta con cambiar el canal en la @, es decir si estoy en @canary, quizás basta con ejecutar `pi install npm:@gtrabanco/pi-agentic-workflow@latest` y si estoy en latest y quiero probar un canary con lo mismo pero acabando en @canary.
+> And in the template, add how to install and update. That is, for a canary version the @canary tag, in case someone wants to try it, explaining the steps to follow. Briefly explain how to uninstall the canary version and switch to the stable channel when a stable version is published. I don't know whether a real uninstall is actually necessary (stable or canary) or whether changing the channel at the @ is enough — that is, if I am on @canary, perhaps running `pi install npm:@gtrabanco/pi-agentic-workflow@latest` suffices, and if I am on latest and want to try a canary, the same but ending in @canary. (owner, translated from Spanish)
 
 **S4 — keep the generated change list, as other projects do.**
-> Lo que suelan hacer otros proyectos.
+> Whatever other projects usually do. (owner, translated from Spanish)
 
 ## Impact
 

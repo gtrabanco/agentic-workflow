@@ -73,7 +73,7 @@ none
 
 ## Tasks
 
-- P1 — Add a "Dead references" section to `docs/features/27-pi-agentic-workflow/TASKS.md` annotating the broken `[Versión en español](README.es.md)` markdown link at line 62 and the text references to `README.es.md` at lines 58, 61, 71 (validator: `grep -c "Dead references:" docs/features/27-pi-agentic-workflow/TASKS.md` → ≥1)
+- P1 — Add a "Dead references" section to `docs/features/27-pi-agentic-workflow/TASKS.md` annotating the broken `[Spanish version](README.es.md)` markdown link at line 62 and the text references to `README.es.md` at lines 58, 61, 71 (validator: `grep -c "Dead references:" docs/features/27-pi-agentic-workflow/TASKS.md` → ≥1)
   (Implements: S1)
   - Relevant files: docs/features/27-pi-agentic-workflow/TASKS.md
 
@@ -81,7 +81,7 @@ none
   (Implements: S1)
   - Relevant files: docs/features/59-executable-continuations/progress.md
 
-- P3 — Add a "Dead references" section to `docs/features/38-workflow-status-sensor-script/review-findings.md` annotating the broken `[Versión en español](MIGRATION.es.md)` and `[English version](MIGRATION.md)` references at VF-36 line 104 and the MIGRATION.es.md text reference at line 61 (validator: `grep -c "Dead references:" docs/features/38-workflow-status-sensor-script/review-findings.md` → ≥1)
+- P3 — Add a "Dead references" section to `docs/features/38-workflow-status-sensor-script/review-findings.md` annotating the broken `[Spanish version](MIGRATION.es.md)` and `[English version](MIGRATION.md)` references at VF-36 line 104 and the MIGRATION.es.md text reference at line 61 (validator: `grep -c "Dead references:" docs/features/38-workflow-status-sensor-script/review-findings.md` → ≥1)
   (Implements: S1)
   - Relevant files: docs/features/38-workflow-status-sensor-script/review-findings.md
 
@@ -102,7 +102,7 @@ none
 
 ### Planning evidence
 
-- PE-001 — TASKS.md line 62 contains a markdown link `[Versión en español](README.es.md)` that is a dead reference (the target file `README.es.md` under `packages/pi-agentic-workflow/` was deleted by the English-only decision).
+- PE-001 — TASKS.md line 62 contains a markdown link `[Spanish version](README.es.md)` that is a dead reference (the target file `README.es.md` under `packages/pi-agentic-workflow/` was deleted by the English-only decision).
   authority-kind: direct-read
   claim: the markdown link is dead
   source: `rg '\]\(README\.es\.md\)' docs/features/27-pi-agentic-workflow/TASKS.md` at HEAD

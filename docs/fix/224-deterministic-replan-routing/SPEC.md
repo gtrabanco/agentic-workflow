@@ -94,11 +94,11 @@ into `findings.fix_now[]`.
 ## Detected in
 
 Operator report while closing unit 37-phase-lint-script, 2026-09-15, filed as
-`#224`: "cuando hay un finding que exige replan si ejecuto plan-feature o
-plan-fix no detecta el finding que exige replan… no tenemos en la carga
-progresiva este escenario contemplado… además plan-feature y plan-fix carga todo
-el proyecto cuando con una explicación del finding y lo que tiene que
-replanificar posiblemente con leer un puñado de ficheros podría ser suficiente".
+`#224`: "when there is a finding that demands a replan, if I run plan-feature or
+plan-fix it does not detect the finding that demands replan… we do not have this
+scenario contemplated in the progressive load… besides, plan-feature and plan-fix
+load the whole project when, with an explanation of the finding and what needs
+to be replanned, possibly reading a handful of files, might be enough" (owner, translated from Spanish).
 The operator's directive for the repair: the load decision, the route decision
 and the selection of the finding are taken deterministically by code.
 

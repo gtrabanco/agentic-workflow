@@ -1398,17 +1398,7 @@ instruction REPAIR §4 records). Engineering half: no Engineering byte moved;
 
 ### `31-spec-14` (2026-09-18) — review-findings closure batch (F8 + F10, product owner)
 
-User-commissioned repair batch (2026-09-18), commissioned as: "Cierra los
-hallazgos F8 y F10 del ledger (clase fix-now, owning stage product). (F8) la
-ruta wording-only no puede certificar un movimiento del propio manifiesto
-congelado: la exención se rechaza cuando entre los bound artifacts movidos está
-ACCEPTANCE.md, y el fingerprint registrado deja de ser condición suficiente por
-sí solo; actualiza AC4 y el diseño E6. (F10) el salto de re-review declarado en
-POLICY §3 y en los OUTPUT de review-spec/review-plan se mantiene (D-31-3);
-amplía el conjunto declarado de AC13 (y el removal set de AC7) para incluir
-plan-feature/SKILL.md, plan-fix/SKILL.md, ship-roadmap ADVANCE.md y
-replan-findings PHASE_APPEND.md, de modo que esas superficies y REPAIR.md
-§1/§3 declaren que un batch wording-only registrado salta la re-review."
+User-commissioned repair batch (2026-09-18), commissioned as: "Close findings F8 and F10 from the ledger (class fix-now, owning stage product). (F8) the wording-only route cannot certify a movement of the frozen manifest itself: the exemption is rejected when the moved bound artifacts include ACCEPTANCE.md, and the recorded fingerprint stops being a sufficient condition on its own; update AC4 and design E6. (F10) the re-review skip declared in POLICY §3 and in the review-spec/review-plan OUTPUTs stays (D-31-3); widen the declared set of AC13 (and AC7's removal set) to include plan-feature/SKILL.md, plan-fix/SKILL.md, ship-roadmap ADVANCE.md and replan-findings PHASE_APPEND.md, so that those surfaces and REPAIR.md §1/§3 declare that a recorded wording-only batch skips the re-review." (owner, translated from Spanish)
 Repair owner `design-feature`; the two findings are the batch (F9 stays open by
 owner choice — its route names main-sync as the alternative). Repair classes:
 
@@ -1757,11 +1747,10 @@ AC13's declared **code-carrier** group omits three paths the plan edits by
 design, so the frozen scope walk reports them as violations and AC13 can
 never pass. Repair owner: `design-feature` (a Product-half declaration — no
 plan write may amend it without inventing product intent). Commission
-(explicit user instruction, verbatim): "amendar el grupo code carriers de
-AC13 para incluir scripts/pre-execution-contract.mjs,
-scripts/workflow-status.mjs y
-scripts/workflow-status-pre-execution.test.mjs (P31-06) — una línea, sin
-tocar el resto del Product half".
+(explicit user instruction, verbatim): "amend AC13's code-carriers group to include scripts/pre-execution-contract.mjs,
+scripts/workflow-status.mjs and
+scripts/workflow-status-pre-execution.test.mjs (P31-06) — one line, without
+touching the rest of the Product half" (owner, translated from Spanish).
 
 | Finding | Class · severity | Repair | Where |
 |---|---|---|---|
@@ -1825,8 +1814,8 @@ one open row — **N31-015** (`medium`, `class: product`): AC13's declared
 `scripts/pre-execution-sensor.test.mjs`, both of which AC4 requires to carry
 `wording-only` vectors and `PLAN.md` P3 extends, so AC4 and AC13 were mutually
 unsatisfiable. Owner ruling (explicit user instruction, verbatim, refusing a
-further `design-feature` cycle): "No voy a rediseñar más arreglalo tú como un
-parche, estamos tirando billones de tokens a la basura." The human owner amends
+further `design-feature` cycle): "I will not redesign again, you fix it as a
+patch, we are throwing billions of tokens away" (owner, translated from Spanish). The human owner amends
 the governing SPEC directly (POLICY §5) and the reviewing turn applies the
 mechanical enumeration patch.
 

@@ -94,8 +94,8 @@ R2 (Docusaurus adapter contract), and R3 (missing unmerged unit/ledger) on
 | Date | Approved by | Change | Linked issue |
 | --- | --- | --- | --- |
 | 2026-08-02 | user (`Make the plan`) | Replan the current branch's progressive-resource extraction into this fix so its existing unmerged contracts, budget documentation, and review findings have one governing ledger. Remove, rather than rewrite, the feature-20 ledger hunk. | [#119](https://github.com/gtrabanco/agentic-workflow/issues/119) |
-| 2026-08-03 | user (`replan y triage-issue del disputed`) | Replan F11, F12, F13, and F15 in this unit; triage F18 as a fix-in-unit verification gap. Add fresh phases after completed P7, including a new literal Hardening & PR close-out. | [#119](https://github.com/gtrabanco/agentic-workflow/issues/119) |
-| 2026-08-03 | user (`Hazlo tú que estoy hasta la polla`) | Replan F13 and F20 after the completed P11 close-out: reconcile the close-out contract and current progressive budget, then run a fresh final Hardening & PR phase before review. | [#119](https://github.com/gtrabanco/agentic-workflow/issues/119) |
+| 2026-08-03 | user (`replan y triage-issue del disputed` — owner, translated from Spanish) | Replan F11, F12, F13, and F15 in this unit; triage F18 as a fix-in-unit verification gap. Add fresh phases after completed P7, including a new literal Hardening & PR close-out. | [#119](https://github.com/gtrabanco/agentic-workflow/issues/119) |
+| 2026-08-03 | user ("Do it yourself, I'm fed up with this" — owner, translated from Spanish) | Replan F13 and F20 after the completed P11 close-out: reconcile the close-out contract and current progressive budget, then run a fresh final Hardening & PR phase before review. | [#119](https://github.com/gtrabanco/agentic-workflow/issues/119) |
 
 ## Acceptance
 

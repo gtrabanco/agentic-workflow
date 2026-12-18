@@ -104,14 +104,14 @@ and lands the ladder-design half, which is why its own tree carries no pin move
 > Sources rule stays the snapshot's: Artificial Analysis ([sonnet vs opus decision data](https://www.morphllm.com/comparisons/claude-haiku-vs-sonnet-vs-opus), [vendor-vs-harness deltas](https://emergent.sh/learn/claude-sonnet-5-5-benchmarks)), OpenRouter per-benchmark tables, Vals AI for any independent run — vendor numbers never in a ladder decision without an independent label.
 
 **S2a — Owner correction (2026-12-12): the price answer is a posture, not a rung.**
-> En quality nos da igual el precio … Estoy pensando si tiene sentido tener un perfil "max" con los nuevos modelos Opus y demás... Porque son muy caros hasta para el perfil "best"
+> "On quality the price doesn't matter to us … I'm wondering whether it makes sense to have a "max" profile with the new Opus models and the like... Because they're very expensive even for the "best" profile" (owner, translated from Spanish)
 
 A new `max` posture carries the cost-no-object rung; `quality` stays the
 best *sustainable* posture. Measured: `max` is ~13,260 credits a unit against
 `quality`'s ~1,030, so the contract is named instead of implied.
 
 **S4a — Owner correction: the family rule binds the rungs.**
-> Has tenido en cuenta que el modelo para planificar no puede ser el mismo que para implementar y el de jucio/review no puede ser el mismo que implementó?
+> "Have you taken into account that the model used for planning cannot be the same as the one used for implementation, and that the judgment/review one cannot be the same one that implemented?" (owner, translated from Spanish)
 
 The ladders now satisfy both rules by construction (`ELICITATION.md`
 §Cross-family elicitation and `ADVERSARIAL_SETUP.md`): `max` executes on
@@ -120,16 +120,16 @@ review chain; `quality` executes on Moonshot and plans/reviews on GLM; the
 DeepSeek postures plan/review on GLM (economy's merge gate on Xiaomi).
 
 **S5a — Owner correction: an alternative is only an alternative if it is unlimited.**
-> solo tiene sentido ofrecer una alternativa si es ilimitada
+> "an alternative only makes sense if it is unlimited" (owner, translated from Spanish)
 
 Every chain ends on a no-counter model; `deepseek-v4-pro` takes no rung at all
 (a dearer paid fallback 402s with the pool it was meant to escape).
 
 **S5b — Owner correction: the merge gate and the breadth rows split, and the cheap rows are free.**
-> mimo … como audit-pr y como unit-lane es un fallo o es a proposito? … Yo dejaría mimo en audit-pr y pondría glm 5.3 flash en unit lane y product-audit
-> triage-issue tiene más sentido que sea qwen4-35b-a3b en todos los modelos
-> No veo nada asignado para batch-scheduler, asignale qwen4-35b-a3b
-> En sin clasificar metemos modelos ilimitados … dejamos solo ese
+> "mimo … both as audit-pr and as unit-lane — is that a bug or intentional? … I'd leave mimo on audit-pr and put glm 5.3 flash on unit lane and product-audit" (owner, translated from Spanish)
+> "it makes more sense for triage-issue to be qwen4-35b-a3b on all models" (owner, translated from Spanish)
+> "I don't see anything assigned for batch-scheduler, assign it qwen4-35b-a3b" (owner, translated from Spanish)
+> "In the unclassified ones let's put unlimited models … we leave just that one" (owner, translated from Spanish)
 
 `audit-pr` keeps economy's independent Xiaomi reviewer; `product-audit` and
 `unit-lane` lead the GLM planner. `triage-issue`, `batch-scheduler`, the three
@@ -137,15 +137,15 @@ mechanical rows and the unclassified route run `qwen4-35b-a3b` alone with
 `thinking: off`; a spawned strength-sensitive class resolves its command row.
 
 **S5c — Owner correction: thinking is data.**
-> Hay que definir el thinking también, no puede ser inherit
+> "The thinking must also be defined; it can't be inherit" (owner, translated from Spanish)
 
 Every route declares `off`, `medium` or `high`, chosen so no model in its chain
 clamps it (the per-model ladder is the provider's exported fact).
 
 **S6a — Owner decision: the fleet record and the rungs are different sets.**
-> La corrección del lote 2 de #905 aterrizó antes y dejó registrada la flota;
-> este keep-both es la decisión de esta unidad: el registro y las rungs son
-> conjuntos distintos.
+> "The #905 batch-2 correction landed first and recorded the fleet;
+> this keep-both is this unit's decision: the record and the rungs are
+> different sets." (owner, translated from Spanish)
 
 Issue #905's correction batch 2 landed first and recorded the four December
 billed members in `NAN_MODELS` (18), deferring every rung to this unit. The
@@ -154,7 +154,7 @@ answers for every billed member), and the ladders plus the snapshot's
 `routing` cells are this unit's decision.
 
 **S8a — Owner decision: the pin moves here, to the latest release.**
-> actualiza el pin a la última versión que creo que es 1.10.1 y ya el cambio más profundo se hará en 939 (tools y cualquier otro cambio) aquí solo el pin
+> "update the pin to the latest version, which I think is 1.10.1, and the deeper change will be done in 939 (tools and any other change); here only the pin" (owner, translated from Spanish)
 
 `@gtrabanco/pi-nan-provider` 1.9.2 → **1.10.1** in the manifest and the
 lockfile; the capability record regenerates at that pin.

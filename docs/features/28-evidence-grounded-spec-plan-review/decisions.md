@@ -330,8 +330,7 @@
 ## Replan decisions (2026-09-01 — finding F3, #146 flow-integrity amendment)
 
 - **D33 — F1–F6 stay inside unit 28 as P9–P16 instead of being cut into
-  `Depends on:`-chained features (explicit user decision 2026-09-01: "Sí — es
-  replan de la 28").** The scaffold rule's own remedy for a plan past about five
+  `Depends on:`-chained features (explicit owner decision 2026-09-01, translated from Spanish: "Yes — it is a replan of 28").** The scaffold rule's own remedy for a plan past about five
   phases is to split it into chained features, and the unit is now at sixteen
   phases, so this decision buys cohesion at a real price. The case for staying:
   #146 is the governing source and states the six items are "normative for the

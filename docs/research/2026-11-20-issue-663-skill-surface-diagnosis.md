@@ -11,8 +11,9 @@ pass did not verify, and section 6 summarizes the log review the owner asked for
 
 ## 1. Interview record (owner answers, 2026-11-20)
 
-1. **Is the 30-skill surface a problem?** — *“Necesito asesoría y research,
-   diagnóstico y revisión de logs por tu parte para poder decidir.”* The owner
+1. **Is the 30-skill surface a problem?** — *"I need advice and research,
+   diagnosis and log review from you in order to decide."* (translated from
+   Spanish) The owner
    wants an evidence-based consultation before deciding; this note is that.
 2. **Good-enough outcome** — reduce content that is redundant, copied or
    obsolete; reduce skills to minimum expression while doing the same; convert
@@ -23,7 +24,7 @@ pass did not verify, and section 6 summarizes the log review the owner asked for
    and plan for approval. Open proposal: rename the full-flow skill to
    something like `/flow` and split a design+plan entry like `define-unit`.
 5. **Review pack** — undecided; the owner wants reviews adaptable by the user
-   (“solo un método”) and questions whether fixed axes like accessibility make
+   (“only one method”, owner, translated from Spanish) and questions whether fixed axes like accessibility make
    sense as shipped skills.
 6. **Axis discoverability** — discovering each review axis individually is
    material.

@@ -120,8 +120,8 @@ skills happens in the follow-up PRs the issue itself defers.
 
 ## Future
 
-- **2026-11-24 · open** — Owner (D1): "si en el futuro creamos un binario con
-  bun build y distribuimos el binario completo" — promote the single-CLI
+- **2026-11-24 · open** — Owner (D1): "if in the future we create a binary with
+  bun build and distribute the complete binary" (translated from Spanish) — promote the single-CLI
   modules to a compiled binary (`bun build --compile scripts/ceremony.mjs`)
   and/or distribute the CLI alongside the skills that need it. Deferred: the
   module layout (`scripts/ceremony/*.mjs`, one entry) is cut precisely so this
@@ -748,8 +748,8 @@ All deterministic, all fixed input/output, all verifiable with exit code and JSO
 
 - **D1** — 2026-11-24, owner decision (answer to the delivery question, S3):
   the CLI lives at `scripts/ceremony.mjs` as **one** CLI — a local, unpublished
-  own-package was the owner's first instinct ("parece la mejor solución pero
-  sin publicar dicho paquete") but is discarded ("descartaría esta opción")
+  own-package was the owner's first instinct ("it seems the best solution but
+  without publishing that package" — owner, translated from Spanish) but is discarded ("I would discard this option")
   so the scripts stay distributable with the necessary skills; a future
   compiled binary via `bun build` is recorded under Future, not built here.
   Package-vs-scripts resolved: **scripts/**.

@@ -397,10 +397,10 @@ it has open work. No triage block reorders the frozen task list.
   changeset and the regenerated projection landed · 3f721446.
 - **P3** — 2026-11-09, the session journal fragment landed
   (`.agentic-workflow/journal/20261109T155402Z-feat-284-unattended-durability-narrative-local.md`).
-- **L4** — 2026-11-09, the owner's amendment, verbatim: "Hazlo aunque sea
-  experimental. Cuando acabes commit y push y crea la PR. El worktree está
-  corrupto, copia los cambios y haz un backup de ellos y repara el worktree si,
-  y solo si, es necesario para poder hacer commit y push"
+- **L4** — 2026-11-09, the owner's amendment, verbatim (translated from Spanish): "Do it even if it is
+  experimental. When you finish, commit and push and create the PR. The worktree is
+  corrupt, copy the changes, make a backup of them and repair the worktree if,
+  and only if, it is necessary to be able to commit and push"
 - **D5** — 2026-11-09, the unit's scope is extended by that amendment: P2 (the
   Pi Durable spike) is cut as P13–P15 and AC-S10/AC-S11, with one obligation per
   new phase. The verdict is `REJECT` (defer) on the evidence in

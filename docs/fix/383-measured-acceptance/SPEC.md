@@ -19,10 +19,10 @@
 > A deterministic sensor that, per unit, records **tokens** and **wall-clock** alongside the tier the unit recorded, and aggregates by tier (`prose | small | large` and `passive | standard | high`).
 
 **S4a — Correction: wall-clock leaves the scope; time is measured at turn boundaries or not at all.**
-> Ya pero el precio en tiempo puede ser muy falso, por ejemplo un bash script que se quedo esperando y nunca hizo nada, esto ha pasado varias veces. O que yo tarde días en ejecutar el siguiente paso en un desarrollo y aparecerá la fecha como 3 días cuando la realidad es que pudo tardar 3 minutos ejecutandose y simplemente yo estuve 3 días fuera ya que para un llm no pasa el tiempo, esto deberían ser gates de pi-agentic-workflow si queremos medir metricas como tiempo y tokens.
+> Yet the time price can be very false — for example a bash script that sat waiting and never did anything, this has happened several times. Or me taking days to execute the next step in a development and the date showing 3 days when in reality it may only have taken 3 minutes to run and I was simply away for 3 days, since no time passes for an LLM; these should be gates of pi-agentic-workflow if we want to measure metrics such as time and tokens. (owner, translated from Spanish)
 
 **S4b — Correction: the session accumulator is born in this unit, and #394 consumes it.**
-> dentro de #383: #394 solo escribe el log; el acumulador nace en #383 y #394 lo reutiliza después
+> within #383: #394 only writes the log; the accumulator is born in #383 and #394 reuses it afterwards (owner, translated from Spanish)
 
 **S5 — The comparison, with its limits stated rather than smoothed.**
 > A before/after comparison over **≥3 real units**, with the honest limits stated: a `passive` unit measures less *because* it opens no unit doc, so the comparison must report **phases skipped** and **tokens of the turn**, never a synthesised single number.
@@ -214,8 +214,8 @@ The owner decides at triage whether wall-clock is in scope at all or tokens + ph
 *Automated written using an AI.*
 
   ```
-- **L2** — 2026-11-03, owner correction on S4, verbatim (es): *"Ya pero el precio en tiempo puede ser muy falso, por ejemplo un bash script que se quedo esperando y nunca hizo nada, esto ha pasado varias veces. O que yo tarde días en ejecutar el siguiente paso en un desarrollo y aparecerá la fecha como 3 días cuando la realidad es que pudo tardar 3 minutos ejecutandose y simplemente yo estuve 3 días fuera ya que para un llm no pasa el tiempo, esto deberían ser gates de pi-agentic-workflow si queremos medir metricas como tiempo y tokens."* → recorded as S4a.
-- **L3** — 2026-11-03, owner answer to the scope question, verbatim (es): *"dentro de #383: #394 solo escribe el log; el acumulador nace en #383 y #394 lo reutiliza después"* → recorded as S4b.
+- **L2** — 2026-11-03, owner correction on S4, verbatim (translated from Spanish): *"Yet the time price can be very false — for example a bash script that sat waiting and never did anything, this has happened several times. Or me taking days to execute the next step in a development and the date showing 3 days when in reality it may only have taken 3 minutes to run and I was simply away for 3 days, since no time passes for an LLM; these should be gates of pi-agentic-workflow if we want to measure metrics such as time and tokens."* → recorded as S4a.
+- **L3** — 2026-11-03, owner answer to the scope question, verbatim (translated from Spanish): *"within #383: #394 only writes the log; the accumulator is born in #383 and #394 reuses it afterwards"* → recorded as S4b.
 - **E1** — 2026-11-03, `bun scripts/ceremony.mjs tier plan` · exit 0 · `totals 128 · recorded 1 · by_tier {passive 1, standard 0, high 0}` — the corpus precondition of S6 fails at the cut head.
 - **E2** — 2026-11-03, `bun scripts/ceremony.mjs tier classify --paths "docs/fix/383-measured-acceptance/SPEC.md,scripts/tier-cost.mjs,scripts/tier-cost.test.mjs,packages/pi-agentic-workflow/src/extension/index.ts,packages/pi-agentic-workflow/src/session-telemetry.ts,packages/pi-agentic-workflow/package.json,AGENTS.md,skills/pre-execution-review/references/LEDGERS.md"` · exit 0 · `tier: standard · reason_kind: executable-content · signals: []`.
 - **E3** — 2026-11-03, `rg -c 'tier-cost|TIER_COST' scripts packages skills -g '!node_modules'` · exit 1 (no matches) · no prior instrument to supersede, so `## Retirements` states a reason rather than a task.

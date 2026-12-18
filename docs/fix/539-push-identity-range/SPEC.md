@@ -575,13 +575,13 @@ authoritative step list.
   scripts/local-gate.mjs` · exit 1 · `FAILED at root-suite` — the same red step
   (fail-fast also cut in-flight suites short under that load); the steps this
   change moves are green in E10.
-- **L5** — 2026-11-14, the owner's follow-up, verbatim:
+- **L5** — 2026-11-14, the owner's follow-up, translated from Spanish:
   ```
-  Arregla Advisory 1
+  Fix Advisory 1
   ```
   ```
-  Arreglarlo ahora tendría consecuencias en alguna otra parte? Qué motivos hay para no hacerlo y que motivos hay para arreglarlo ahora?
-  Asegurate de que no rompe nada en otro sitio
+  Would fixing it now have consequences somewhere else? What are the reasons not to do it, and what are the reasons to fix it now?
+  Make sure it doesn't break anything elsewhere
   ```
   The advisory-1 batch (owner-directed scope beyond the two blockers): the three
   surviving old-shorthand leads — `scripts/push-identity-check.mjs`'s header
@@ -613,9 +613,9 @@ authoritative step list.
   the declared 134`) — same signature, nothing widened; `bun
   scripts/run-root-suite.mjs` · exit 1 · 109 PASS · 2 FAIL — the E9 base reds
   only.
-- **L6** — 2026-11-14, the owner's instruction and bypass decision, verbatim:
+- **L6** — 2026-11-14, the owner's instruction and bypass decision, translated from Spanish:
   ```
-  Okey, si todo sale bien, arreglalo, si te has encontrado más findings en el camino haz triage, estima el alcance igual que has hecho antes y si tiene sentido arreglar arreglalo. Cuidado con no romper el contrato de lo que realmente tenías que hacer y no te vayas a hacer "otras cosas" o acabes borrando features que no tocar borrar o acabes borrando parte de lo que te he pedido que hagas.
+  Okay, if everything goes well, fix it; if you've hit more findings along the way, triage them, estimate the scope the same way you did before, and if it makes sense to fix them, fix them. Be careful not to break the contract of what you were actually asked to do, and don't go off doing "other things" or end up deleting features that shouldn't be deleted, or deleting part of what I asked you to do.
   ```
   ```
   fragment-fix: … Answered: selected bypass

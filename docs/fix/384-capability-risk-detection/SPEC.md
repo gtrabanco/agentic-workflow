@@ -28,7 +28,7 @@ correction is its own id (`S1a`, …) and never rewrites the line it corrects.
 > this unit replaces its weakest half and gives the `passive` tier somewhere to write.
 
 **S2 — The owner's objection to an operation-name list.**
-> entonces necesitamos otro enfoque? Es posible en lugar de una lista?
+> then do we need another approach? Is it possible without a list? (owner, translated from Spanish)
 
 **S3 — The chosen shape: capability, not spelling.**
 > The chosen shape is to detect what a file **can do** — its imports and its effects — rather than
@@ -36,9 +36,9 @@ correction is its own id (`S1a`, …) and never rewrites the line it corrects.
 > by its capability, not missed by its spelling.
 
 **S4 — The hard constraint: no guard may paralise ordinary work.**
-> los guards no pueden paralizar el trabajo tampoco y habría que verificar que no introducimos
-> ningún bug. La última vez que metimos guards no se podía hacer ni un fold-findings, ni
-> log-session
+> the guards must not paralyse work either, and we would have to verify that we introduce
+> no bug. Last time we added guards you could not even run a fold-findings, nor
+> log-session (owner, translated from Spanish)
 
 **S5 — The analyser informs a tier, never blocks a command.**
 > So: the analyser **informs a tier, never blocks a command**. `fold-findings`, `log-session` and every
@@ -48,8 +48,8 @@ correction is its own id (`S1a`, …) and never rewrites the line it corrects.
 > `docs/passive/<id>.md` is the passive unit's record (grammar `passive-record@1` in
 > `skills/execute-phase/references/risk-tiers.md`). The owner's rule:
 >
-> > la búsqueda (usando ripgrep?), edición, borrado, añadir o cualquier otra tarea exige cli si es un
-> > fichero "estándar" parte de la ceremonia
+> > searching (using ripgrep?), editing, deleting, adding or any other task demands the cli if it is a
+> > "standard" file that is part of the ceremony (owner, translated from Spanish)
 
 **S7 — Written by the CLI, never by hand, so two passive units cannot collide.**
 > So the file is written by `ceremony passive add|read|list` — never `echo`, `sed -i` or a hand edit —

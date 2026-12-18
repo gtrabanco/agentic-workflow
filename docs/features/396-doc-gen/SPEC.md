@@ -46,7 +46,7 @@ The request is issue [#396](https://github.com/gtrabanco/agentic-workflow/issues
 > `init-workspace` carries the choice: a project initialized with a format gets that format's output; an existing project is offered it additively and with consent.
 
 **S9 — The sensor's cycle failure is repaired in this unit, not in a separate PR.**
-> arreglalo en esta unidad, no hace falta una nueva pr para ese fix
+> "fix it in this unit; a new PR is not needed for that fix" (owner, translated from Spanish)
 
 The failure it answers, as reported in the same exchange: `scripts/workflow-status.mjs`
 dies with `Maximum call stack size exceeded` under both runtimes, on unmodified
@@ -54,7 +54,7 @@ dies with `Maximum call stack size exceeded` under both runtimes, on unmodified
 and the roadmap declared rows 98 ↔ 100 as mutual dependencies.
 
 **S10 — Clear the pending blocker and integrate `main` without rewriting history.**
-> Arregla lo que está pendiente y cuando acabes sin romper el historial de git resuelve el conflicto que hay en la PR, trata de evitar forzar el push de historial si es posible y si lo tienes que hacer hazlo tratando de preservar toda la historia de commits
+> "Fix what is pending and, when you finish, without breaking git history resolve the conflict in the PR; try to avoid force-pushing history if possible, and if you must do it, do it trying to preserve all the commit history" (owner, translated from Spanish)
 
 What was pending when it was issued: the `pre-push` hook runs
 `bun scripts/local-gate.mjs`, whose spawned suites inherited the hook's `GIT_DIR`
@@ -418,7 +418,7 @@ proves it. Frozen at cut.
 - **G10** — 2026-11-04, after `P15`: `bun scripts/roadmap-settle.mjs` · exit 0 · 131 unit docs, 0 violations; `bun scripts/docs-generate.mjs --check` · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned`.
 - **G11** — 2026-11-04, `bun scripts/run-root-suite.mjs` · exit 0 · `1543 pass · 1 skip · 0 fail` (1544 tests); the same script under `node` (CI's form): `1545 pass · 0 fail · 1 skip`.
 - **P8** — 2026-11-04, `S9` landed in this unit at the owner's instruction (`D9`): the cycle case cut red, the guard, the roadmap cell, the ledgers.
-- **L3** — 2026-11-04, the external verify's correction, verbatim: "Arregla los advisories que tenga sentido arreglar" — the verify round reported 0 blockers and three advisories against `7e0b81c9`.
+- **L3** — 2026-11-04, the external verify's correction, verbatim: "Fix the advisories that make sense to fix" (owner, translated from Spanish) — the verify round reported 0 blockers and three advisories against `7e0b81c9`.
 - **D9** — 2026-11-04, decision: of the three advisories, two are repaired and one is `n/a`. Advisory 1 (the docs step commands a generator path a skills-only tree does not have) is repaired as a reach caveat in the docs step. Advisory 3 (a legacy unit doc's first template quote surfaced as the "What it shipped" cell) is repaired in the generator. Advisory 2 (task P12's frozen validator no longer reproduces) is `n/a`: its supersession is already evidenced as `D6`, and the frozen task text is not rewritten — the Log is the append-only carrier of the supersession.
 - **P8** — 2026-11-04, the generator's one-line repair: the frozen corpus gained the legacy case alone and observed red (`64dc8858` · `20 pass · 1 fail`), then the one-line became the `> One-line:` quote — the unit-doc grammar's only declared carrier — with the title as the legacy fallback (`3ec8d1d7` · `21 pass · 0 fail` under bun and node), and the projection regenerated (`1 written · 0 deleted · 2 unchanged`; `--check` exit 0).
 - **P9** — 2026-11-04, the docs step's reach caveat: the generator is reachable where the tree carries the workflow's scripts; a skills-only tree records the pending projection instead of hand-writing a stand-in.

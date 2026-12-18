@@ -56,7 +56,7 @@ issue states them. **A later correction is appended under its own id**
 > None — nothing must merge first. Related (soft order, no blocker): #420 (`docs-generated` merge driver — this generalizes its pattern to file classes), and the journal driver contract in `packages/agentic-workflow/README.md` (the contract shape this driver mirrors).
 
 **S8 — owner direction 2026-11-11 (correction, verbatim).**
-> Arregla #2 y #3 en esta unidad, no crees ramas nuevas ni PRs nuevas. Y: anota en 507 y en la PR 513, añade la 513 como bloqueada por 512.
+> "Fix #2 and #3 in this unit; do not create new branches or new PRs. And: note it on 507 and on PR 513; set PR 513 as blocked by 512." (owner, translated from Spanish)
 
 **S7 — Open questions / risks (issue, verbatim).**
 > - Merge-driver config is per-checkout (`--install`), a git limitation already documented in #420 — the arming step must be documented beside `--install-hook`.
@@ -233,9 +233,9 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 - **L3** — 2026-11-11, owner direction, verbatim (correction to the delivered unit):
   ```
-  Arregla #2 y #3 en esta unidad, no crees ramas nuevas ni PRs nuevas.
-  Anota en 507 y en la PR 513, añade la PR 513 como bloqueada por 512.
-  ```
+  "Fix #2 and #3 in this unit; do not create new branches or new PRs.
+  Note it on 507 and on PR 513; set PR 513 as blocked by 512."
+  ``` (owner, translated from Spanish)
 - **D4** — 2026-11-11 (authority: L3), owner decision: the triage-routed resident findings land inside this unit (no new branches/PRs); #507 `blocked-by` #498 set natively (GraphQL `addBlockedBy`) + coordination comments on #507 and PR #513 — PR #513 rebases on this branch after merge and owns the arming/template residual. The triage homed the phase-lint x feature-docs finding on **#352** (the crate migration deletes `scripts/phase-lint.mjs`; the rule-semantics decision belongs there) — recorded, not implemented.
 - **E8** — 2026-11-11, `node scripts/run-root-suite.mjs` at the integration head: exit 0, **103 PASS / 0 FAIL** — the base-attributed 494 red is cleared (main's registration survived the merge). Supersedes the previous exit-1 wording pinned by find F3 (stale in the good direction; O6/O11 cells swept, see O17).
 - **E9** — 2026-11-11, route floors: the residue fix's +estimate re-red the eight `execute-phase:*` routes (the B3 batch pinned exact floors = zero headroom); each re-based to the checker's demanded floor with a declared growth source (commit `aa9b8af6`), then `bun scripts/check-skill-context.mjs --routes`: exit 0, PASS 14 routes.

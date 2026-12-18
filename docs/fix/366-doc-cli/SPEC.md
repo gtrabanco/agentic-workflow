@@ -56,8 +56,8 @@ the issue's own words are the requirement text.
 **S10 — Anchor restoration (issue "Summary", closing sentence).**
 > This issue restores the anchor so the defined unit can be planned.
 
-**S11 — Fix the recommended findings (owner correction request, 2026-11-07).**
-> arregla los findings recomendados
+**S11 — Fix the recommended findings (owner correction request, 2026-11-07, translated from Spanish).**
+> fix the recommended findings
 
 The referent is the `fix-now` set of this unit's external verification receipt
 ([`external-verify.md`](external-verify.md), 2026-11-07): **B1** (the index/read
@@ -68,7 +68,7 @@ function as B3) and **A5** (the `D4`/`PE-011` premise that produced B2).
 `A4` (`ignore` in that triage) is not in the set.
 
 **S12 — Fix `A1` too (owner override, 2026-11-07).**
-> también A1
+> also A1 (owner, translated from Spanish)
 
 `A1` was triaged `report-only` — a 50 ms `F99` bound failing in
 `packages/agentic-workflow-schema`, untouched by this unit. The owner overrides
@@ -83,8 +83,8 @@ shrinks.
 relative path is derived from the cwd rather than from the piped document) is
 recorded as a dated `## Future` row with its re-trigger, not repaired here.
 
-**S14 — Fix the open findings (owner request, 2026-11-07).**
-> arregla los findings
+**S14 — Fix the open findings (owner request, 2026-11-07, translated from Spanish).**
+> fix the findings
 
 **Assumption A-1 (stated, not inferred silently):** "los findings" is the set the
 previous handoff left open and unrepaired — **A6** (the retrieval scanner reads
@@ -95,8 +95,8 @@ in the previous turn** (`anota A3 en ##Future`; `A4` was `ignore` in the triage
 that turn confirmed). The six rows the previous batch already repaired
 (B1, B2, B3, A2, A5, A1) are closed in `## Findings`, not repaired twice.
 
-**S15 — Fix A7 (owner request, 2026-11-07).**
-> Arregla A7
+**S15 — Fix A7 (owner request, 2026-11-07, translated from Spanish).**
+> fix A7
 
 `A7` is the remaining scanner disagreement: the chunker and the markdown tree
 classify the same document differently. The repair is **one heading scanner for
@@ -129,8 +129,8 @@ naming the fold commit, so a fold is never a row that silently vanished.
 Publish the branch: `origin/feat/366-doc-cli` must carry this unit's head, so PR
 #453 shows the delivered commits instead of the stale `ef63162d` anchor.
 
-**S19 — Prove the release cut (owner request, 2026-11-07).**
-> Arregla 3
+**S19 — Prove the release cut (owner request, 2026-11-07, translated from Spanish).**
+> fix 3
 
 Item 3 of the handoff was "the release": this unit ships a `.changeset/` intent
 and `scripts/release.mjs` stamps the versions at cut time — the repository's own
@@ -138,8 +138,8 @@ rule is that no `package.json` bump enters the PR (feature 40). "Fixing" it mean
 proving the cut: the read-only `plan` mode must list this change-set with the
 declared bumps and the train must resolve without a missing package.
 
-**S20 — `doc edit` text spellings (owner request, 2026-11-07).**
-> Arregla 4
+**S20 — `doc edit` text spellings (owner request, 2026-11-07, translated from Spanish).**
+> fix 4
 
 The first `## Future` row: issue #192's `--set` / `--append` spellings over the
 same splice primitive. `--set <text|->` replaces the located section with the
@@ -148,16 +148,16 @@ mutually exclusive with `--replacement`, and every existing `edit` behaviour
 (refusals before any write, byte-losslessness outside the range, `--dry-run`,
 `--json`) is unchanged.
 
-**S21 — `A3`: a path-qualified id on stdin (owner request, 2026-11-07).**
-> Arregla 4
+**S21 — `A3`: a path-qualified id on stdin (owner request, 2026-11-07, translated from Spanish).**
+> fix 4
 
 The second `## Future` row: `doc read --file - --section <full D5 id>` answers
 `NO_MATCH`, which names the symptom and not the cause. It must refuse by name —
 a `path#slug` id carries a document path, and a piped document has none — while
 the title and bare-slug selectors keep working on stdin.
 
-**S22 — Journal writer refuses a name that contradicts its bytes (owner request, 2026-11-07).**
-> Arregla 5
+**S22 — Journal writer refuses a name that contradicts its bytes (owner request, 2026-11-07, translated from Spanish).**
+> fix 5
 
 The standing finding from the 440 session, second occurrence in this unit: a
 committed journal fragment whose filename contradicted its own header (and its
@@ -777,7 +777,8 @@ OPEN rows only; appended by reviewers.
   triage classified B1/B2/B3 (+A2, A5) `fix-now`, A1 `report-only`, A3
   `proposal`, A4 `ignore`. The owner's correction request, verbatim:
   ```
-  arregla los findings recomendados y también A1, anota A3 en ##Future
+  fix the recommended findings and also A1; note A3 in ##Future
+  (owner, translated from Spanish)
   ```
   Resolution: `proceed` — the state (a `NEEDS-DECISION` receipt on this unit's
   head, ledgers present, P1–P8 delivered) supports one correction batch on the

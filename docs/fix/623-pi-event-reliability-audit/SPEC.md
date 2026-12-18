@@ -27,35 +27,35 @@ The five requirements below are the issue's own `## Specs` block, verbatim.
 The plan-time decision that shapes their implementation (the S4 route) is
 recorded under **S6**.
 
-**S1 — Inventariar todos los `pi.on()` registrations y su evento objetivo.**
-> Listar cada llamada a `pi.on()` en `packages/pi-agentic-workflow/src/extension/`, `packages/agentic-workflow-schema/`, `scripts/`, y `skills/` — con el nombre del evento, el archivo, la línea, y qué hace el handler.
+**S1 — Inventory every `pi.on()` registration and its target event.**
+> List every `pi.on()` call in `packages/pi-agentic-workflow/src/extension/`, `packages/agentic-workflow-schema/`, `scripts/`, and `skills/` — with the event name, the file, the line, and what the handler does.
 
-**S2 — Documentar la confiabilidad de cada evento de Pi por entorno.**
-> Para cada evento de Pi escuchado (`session_start`, `session_shutdown`, `turn_start`, `turn_end`, `tool_execution_end`, `session_before_compact`, `compaction`, `resources_discover`, `agent_before_settle`, etc.):
-> - `pi-web` (web): ¿se dispara? ¿en qué circunstancias?
-> - `pi-tui` (terminal): ¿se dispara?
-> - `CI / headless`: ¿se dispara?
-> - Indicar qué eventos son **confiables** (siempre se disparan) y cuáles **no son confiables** (pueden no dispararse)
+**S2 — Document each Pi event's reliability per environment.**
+> For each Pi event listened to (`session_start`, `session_shutdown`, `turn_start`, `turn_end`, `tool_execution_end`, `session_before_compact`, `compaction`, `resources_discover`, `agent_before_settle`, etc.):
+> - `pi-web` (web): does it fire? Under what circumstances?
+> - `pi-tui` (terminal): does it fire?
+> - `CI / headless`: does it fire?
+> - State which events are **reliable** (always fire) and which are **unreliable** (may not fire)
 
-**S3 — Identificar cada listener que produce un efecto observable (flush, write, publish) basado en eventos no fiables.**
-> Un "efecto observable" es cualquier cosa que el usuario espera que ocurra:
-> - Telemetry flush a ledger/JSONL
-> - Auto-log-session write a LOGS.md
-> - Qualquer persistencia de estado que dependa de un evento de Pi
-> - Cleanup de recursos que no se ejecute por evento no disparado
+**S3 — Identify every listener producing an observable effect (flush, write, publish) from unreliable events.**
+> An "observable effect" is anything the user expects to happen:
+> - Telemetry flush to ledger/JSONL
+> - Auto-log-session write to LOGS.md
+> - Any state persistence depending on a Pi event
+> - Resource cleanup that never runs because the event did not fire
 >
-> Para cada uno, documentar el problema, el impacto, y la recomendación.
+> For each, document the problem, the impact, and the recommendation.
 
-**S4 — Remediación de los listeners identificadas como problemáticos.**
-> Para cada listener que produzca un efecto observable basado en un evento no fiable:
-> - Opción A: Mover el flush/write a un evento más fiable (ej: `turn_end` con debounce)
-> - Opción B: Añadir un mecanismo de fallback (flush periódico por intervalo de tiempo)
-> - Opción C: Si no es remediado, documentar la limitación como known-issue y añadir un warning visible
+**S4 — Remediate the listeners identified as problematic.**
+> For each listener producing an observable effect from an unreliable event:
+> - Option A: move the flush/write to a more reliable event (e.g. `turn_end` with debounce)
+> - Option B: add a fallback mechanism (periodic time-interval flush)
+> - Option C: if not remediated, document the limitation as a known-issue and add a visible warning
 >
-> Priorizar por impacto: telemetry > auto-log-session > otros.
+> Prioritize by impact: telemetry > auto-log-session > others.
 
-**S5 — No cambiar el contrato de eventos de Pi.**
-> `session_shutdown` sigue existiendo tal cual. No se cambia la API de Pi, solo se adapta el código para no depender exclusivamente de eventos no fiables.
+**S5 — Do not change Pi's event contract.**
+> `session_shutdown` keeps existing as is. Pi's API is not changed — the code only adapts so it does not rely exclusively on unreliable events.
 
 **S6 — Pi event reliability matrix and the emission-boundary decision (plan-time design).**
 > Owner-decided during this unit's planning: the 37-event catalogue was
@@ -104,11 +104,11 @@ the conflict is reported in this unit's handoff rather than repaired here.
 
 ## Impact
 
-- `packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts` — **ya confirmado**: flush solo en `session_shutdown`, pierde muestras en pi-web
-- `packages/pi-agentic-workflow/src/extension/auto-log-session-wiring.ts` — **ya confirmado**: write solo en `session_shutdown`, no escribe en pi-web
-- Otros wiring en `packages/pi-agentic-workflow/src/extension/` — **por auditar**
-- Skills que registren listeners — **por auditar**
-- Scripts que simulen eventos para testing — **por auditar**
+- `packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts` — **already confirmed**: flush only on `session_shutdown`, drops samples in pi-web
+- `packages/pi-agentic-workflow/src/extension/auto-log-session-wiring.ts` — **already confirmed**: write only on `session_shutdown`, does not write in pi-web
+- Other wiring in `packages/pi-agentic-workflow/src/extension/` — **to be audited**
+- Skills that register listeners — **to be audited**
+- Scripts that simulate events for testing — **to be audited**
 
 Beyond the issue's Impact: the decided route leaves `TELEMETRY_SAMPLE_FIELDS`
 and the ledger's `tier-cost@N` column contract **unchanged** (no schema bump
@@ -118,12 +118,12 @@ per session; the report names this to the stream's readers.
 
 ## Surfaces
 
-- `packages/pi-agentic-workflow/src/extension/` — todos los wiring
-- `packages/pi-agentic-workflow/src/` — cualquier otro código que use eventos de Pi
-- `skills/` — skills que registren listeners (ej: `unit-lane`, `execute-phase`, etc.)
-- `scripts/` — scripts de testing/CI que simulen eventos
-- `packages/agentic-workflow-schema/src/` — por auditar
-- `docs/workflow/CONFIG.md` — documentación de telemetry y logSession
+- `packages/pi-agentic-workflow/src/extension/` — all the wiring
+- `packages/pi-agentic-workflow/src/` — any other code using Pi events
+- `skills/` — skills registering listeners (e.g. `unit-lane`, `execute-phase`, etc.)
+- `scripts/` — testing/CI scripts simulating events
+- `packages/agentic-workflow-schema/src/` — to audit
+- `docs/workflow/CONFIG.md` — telemetry and logSession documentation
 - `docs/features/394-auto-log-session/` — spec de log-session
 - `docs/features/494-telemetry-by-turn/` — spec de telemetry
 
@@ -135,9 +135,9 @@ orphaned.
 
 ## Non-goals
 
-- No se cambia el contrato de eventos de Pi (los eventos de Pi existen tal cual, no los creamos ni modificamos)
-- No se reescribe el spec de ninguna feature (solo se documenta el problema y se corrige el código)
-- No se cambia el comportamiento de las features, solo se hace que funcionen correctamente en más entornos
+- Pi's event contract is not changed (Pi's events exist as they are — we neither create nor modify them)
+- No feature's spec is rewritten (only the problem is documented and the code fixed)
+- Feature behaviour is not changed — features only come to work correctly in more environments
 
 ## Risk tier
 
@@ -148,9 +148,9 @@ tier.
 
 ## Future
 
-- Considerar añadir un "event reliability matrix" a la documentación de Pi extensions
-- Evaluar si Pi debería exponer un evento "idle" o "between_turns" que sea confiable en pi-web para flusos periódicos
-- Feature futura: auto-flush por tiempo (cada N segundos) además de por evento
+- Consider adding an "event reliability matrix" to the Pi extensions documentation
+- Evaluate whether Pi should expose a reliable "idle" or "between_turns" event in pi-web for periodic flushes
+- Future feature: time-based auto-flush (every N seconds) in addition to per-event
 
 ## Future cost
 
@@ -236,41 +236,41 @@ its validator runs in the foreground.
 - **L1** — 2026-06-30, the issue, verbatim (the nested fence the planning
   commit left is repaired here; the quoted text is byte-identical):
   ```
-  No hay datos de telemetría en absoluto. Ni el ledger ni el JSONL tienen muestra alguna...
+  There is no telemetry data at all. Neither the ledger nor the JSONL has any sample...
 
-  Las JSONL de sesión de Pi no contienen muestras de telemetría del workflow — contienen los transcripts completos, que son otra cosa.
+  Pi's session JSONL files do not contain workflow telemetry samples — they contain the full transcripts, which are a different thing.
 
-  El sistema de telemetría del workflow no guarda en esos transcripts — escribe sus muestras compactas en:
-  .pi/.telemetry/sessions.jsonl (dentro del proyecto)
-  Y esa ruta nunca se creó (ni siquiera el directorio existe).
+  The workflow's telemetry system does not write to those transcripts — it writes its compact samples to:
+  .pi/.telemetry/sessions.jsonl (inside the project)
+  And that path was never created (not even the directory exists).
 
-  ¿Por qué no hay muestras?
-  Las sesiones que ves (~/.pi/agent/sessions/...jsonl) son de Pi, del sistema que las ejecuta. El agentic-workflow telementry es un sink independiente que:
-  1. Se activa cuando telemetry.enabled es true
-  2. Escribe al sink JSONL (.pi/.telemetry/sessions.jsonl) al cerrar la sesión (flush)
-  3. Escribe al sink ledger (TIER_COST.md) como fila de tabla
+  Why are there no samples?
+  The sessions you see (~/.pi/agent/sessions/...jsonl) belong to Pi, the system that runs them. agentic-workflow telemetry is an independent sink that:
+  1. Activates when telemetry.enabled is true
+  2. Writes to the JSONL sink (.pi/.telemetry/sessions.jsonl) when the session closes (flush)
+  3. Writes to the ledger sink (TIER_COST.md) as a table row
 
-  Si ni el JSONL ni el ledger tienen filas, significa que nunca se disparó el flush
+  If neither the JSONL nor the ledger has rows, the flush never fired
 
-  session_shutdown se dispara solo cuando la sesión de Pi se termina definitivamente (no vuelve a responder)
+  session_shutdown fires only when the Pi session ends definitively (it will not respond again)
 
-  En pi-web, las sesiones permanecen vivas entre prompts. Se mandan mensajes, se responde, se vuelve a idle, se espera el siguiente prompt... pero la sesión no se cierra. Por tanto:
-  - Envías un prompt / el modelo responde → No escribe telemetría — se acumula en memoria
-  - La sesión se pone idle / timeout → No — sigue viva en memoria
-  - La sesión se cierra (shutdown/archivo) → Sí — flush a JSONL + ledger
+  In pi-web, sessions stay alive between prompts. Messages are sent, responses come back, the session returns to idle, the next prompt is awaited... but the session does not close. Therefore:
+  - Send a prompt / the model responds → No telemetry write — it accumulates in memory
+  - The session goes idle / times out → No — it stays alive in memory
+  - The session closes (shutdown/file) → Yes — flush to JSONL + ledger
 
-  La inmensa mayoría de interacciones con Pi-web pierden la telemetría acumulada porque flush() nunca se llama.
+  The vast majority of pi-web interactions lose the accumulated telemetry because flush() is never called.
 
-  El wiring de auto-log-session tiene el mismo problema: la escritura al LOGS.md solo ocurre en session_shutdown. Si la sesión de Pi-web nunca se cierra, el marker se crea y queda flotando en memoria, pero publishAll() nunca se ejecuta.
+  The auto-log-session wiring has the same problem: the write to LOGS.md only happens on session_shutdown. If the pi-web session never closes, the marker is created and floats in memory, but publishAll() never runs.
   ```
   (The five `E` lines that followed inside this block were the issue's own
   reproduction notes; they are kept verbatim above and are not the unit's
   evidence runs — the unit's runs restart the numbering below.)
-- **E1** — 2026-06-30, `find ~/.pi/agent/sessions/ --name "*.jsonl" | wc -l` · 150+ session transcripts, 0 samples · Las JSONL de transcript existen pero no contienen muestras de telemetría del workflow
+- **E1** — 2026-06-30, `find ~/.pi/agent/sessions/ --name "*.jsonl" | wc -l` · 150+ session transcripts, 0 samples · The transcript JSONLs exist but carry no workflow telemetry samples
 - **E2** — 2026-06-30, `bun scripts/telemetry-report.mjs --ledger docs/workflow/TIER_COST.md` · exit 0 · 0 samples
 - **E3** — 2026-06-30, `grep -n "session_shutdown" packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts` · line 142 · `pi.on("session_shutdown", () => { accumulator?.flush();`
 - **E4** — 2026-06-30, `grep -n "session_shutdown" packages/pi-agentic-workflow/src/extension/auto-log-session-wiring.ts` · line 97 · `pi.on("session_shutdown", (event) => {`
-- **E5** — 2026-06-30, `grep -rn "pi.on(" packages/pi-agentic-workflow/src/extension/` · multiple matches · El problema puede estar en otros listeners además de session_shutdown
+- **E5** — 2026-06-30, `grep -rn "pi.on(" packages/pi-agentic-workflow/src/extension/` · multiple matches · The problem may live in other listeners besides session_shutdown
   ```
 - **E1** — `rg -n 'pi\.on\(' packages/pi-agentic-workflow/src/extension/` · exit 0 · 14 live registrations: `index.ts` (7), `telemetry-wiring.ts` (5), `auto-log-session-wiring.ts` (2).
 - **E2** — `rg -n 'pi\.on\(' skills/ scripts/ packages/pi-agentic-workflow/scripts/ packages/agentic-workflow-schema/src/ --glob '!*.test.mjs'` · exit 0 · only `packages/pi-agentic-workflow/scripts/mutation-check.mjs` string matches; no live registration outside the extension directory.
@@ -336,4 +336,4 @@ None.
 
 ## Regression scope
 
-- `n/a` — se añade auditoría y documentación, se corrige comportamiento que no funciona en pi-web. No se modifica comportamiento existente en pi-tui/CLI que funcione correctamente. El `session_shutdown` se mantiene como fallback, por lo que las sesiones CLI bien cerradas siguen funcionando igual.
+- `n/a` — audit and documentation are added; behaviour that does not work in pi-web is corrected. Existing pi-tui/CLI behaviour that works is not modified. `session_shutdown` remains as a fallback, so well-closed CLI sessions keep working the same.

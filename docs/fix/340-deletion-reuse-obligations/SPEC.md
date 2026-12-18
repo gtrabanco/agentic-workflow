@@ -56,8 +56,8 @@ the issue states them.
   in #260's body or comments — searched both).
 - **Delivery strategy** — single PR, work-unit commits (owner option A).
 - **Unused-code sweep scope (S1/S3)** — code **and** skill prose, per the
-  owner guidance the issue itself quotes ("código… y por código también hablo
-  de prosa en skills").
+  owner guidance the issue itself quotes ("code… and by code I also mean
+  prose in skills" — translated from Spanish).
 
 ## Acceptance criteria
 

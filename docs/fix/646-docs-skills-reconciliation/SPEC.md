@@ -367,7 +367,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   ```
   Apply to this repository: issue #646
   ```
-  plus the correction: `Ha habido un merge nuevo que está en origin/main, añadelo y revisa por si tienes que replanificar`.
+  plus the correction: `There is a new merge sitting in origin/main, add it and review whether you have to replan` (translated from Spanish).
 - **L2** — the issue: [#646](https://github.com/gtrabanco/agentic-workflow/issues/646) —
   `NEW FEATURE: docs + skills reconciliation — REPOSITORY_STATE freshness contract, unowned-duplicate removal, synthesis pass, cache-aware progressive loading, second full read`, including `## Amendment 2`. Quoted per requirement in `## Specs`; the body is not re-pasted because it is unedited in the forge.
 - **D1** — owner decision (`#646` `## Non-goals`): the product-vs-dogfooding boundary holds — this unit edits `docs/**`, `skills/**`, `template/`, `scripts/` and the guide's map/layout/carve-out lines only; AGENTS.md reduction stays #645's.

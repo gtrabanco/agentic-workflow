@@ -3,66 +3,65 @@ title: Settings crash when model list exceeds 24 options — need provider-first
 labels: bug, ui, pi-agentic-workflow
 ---
 
-## Resumen
+## Summary
 
-Cuando se abre `/agentic-workflow-settings` y hay más de **24 modelos** en el
-registro vivo de Pi, el diálogo de selección de modelo falla con el error:
+When `/agentic-workflow-settings` is opened and Pi's live model registry holds
+more than **24 models**, the model selection dialog fails with the error:
 
 ```
 Settings could not be opened: A select dialog must not offer more than 24 options
 ```
 
-Esto ocurre en cualquier operación que requiera elegir un modelo: override de
-comando, ruta por defecto, bulk apply, etc.
+This happens in any operation that requires choosing a model: command override,
+default route, bulk apply, etc.
 
-## Causa raíz
+## Root cause
 
-En `src/settings/console.ts`, la función `pickModelEntry()` pasa toda la lista
-de modelos directamente a `deps.ui.select()`:
+In `src/settings/console.ts`, the function `pickModelEntry()` passes the entire
+model list directly to `deps.ui.select()`:
 
 ```typescript
-// línea 269
+// line 269
 answer = await deps.ui.select(prompts.modelPicked(target), [...deps.models, TYPED]);
 ```
 
-Pi tiene un límite duro de **24 opciones** por diálogo select. Cuando el registro
-de modelos (con todos los providers y modelos registrados) supera ese número, la
-llamada falla.
+Pi has a hard limit of **24 options** per select dialog. When the model registry
+(with all registered providers and models) exceeds that number, the call fails.
 
-El mismo problema existe para la selección de comandos en `pickCommand()` (línea
-363) y `pickCommandsMulti()` (línea 382).
+The same problem exists for command selection in `pickCommand()` (line
+363) and `pickCommandsMulti()` (line 382).
 
-## Comportamiento actual
+## Current behavior
 
-1. El usuario abre `/agentic-workflow-settings`.
-2. Selecciona "Set a command override" o cualquier opción que pida un modelo.
-3. Pi muestra el error y **no permite continuar** — la consola de settings se
-   bloquea.
+1. The user opens `/agentic-workflow-settings`.
+2. Selects "Set a command override" or any option that requests a model.
+3. Pi shows the error and **does not allow continuing** — the settings console
+   becomes unusable.
 
-## Comportamiento esperado
+## Expected behavior
 
-Cuando la lista de modelos supere las 24 opciones, la selección debe dividirse en
-**dos pasos**:
+When the model list exceeds 24 options, selection must be split into
+**two steps**:
 
-1. **Paso 1** — Mostrar los providers únicos (extraídos de `provider/modelId`),
-   siempre ≤ 24 porque el registro de providers de Pi es pequeño.
-2. **Paso 2** — Tras elegir un provider, mostrar solo los modelos de ese provider.
+1. **Step 1** — Show the unique providers (extracted from `provider/modelId`),
+   always ≤ 24 because Pi's provider registry is small.
+2. **Step 2** — After choosing a provider, show only that provider's models.
 
-Si la lista es ≤ 24, el flujo de un solo paso se mantiene igual (sin cambios).
+If the list is ≤ 24, the single-step flow stays unchanged.
 
-El botón "Type another reference…" se mantiene como última opción en cada
-diálogo.
+The "Type another reference…" button stays as the last option in every
+dialog.
 
-## Archivos afectados
+## Affected files
 
-- `packages/pi-agentic-workflow/src/settings/console.ts` — funciones
+- `packages/pi-agentic-workflow/src/settings/console.ts` — functions
   `pickModelEntry()`, `pickCommand()`, `pickCommandsMulti()`
-- `packages/pi-agentic-workflow/test/settings-console.test.mjs` — tests nuevos
+- `packages/pi-agentic-workflow/test/settings-console.test.mjs` — new tests
 
-## Pruebas
+## Tests
 
-- Test con > 24 modelos → primer diálogo muestra providers, segundo muestra
-  modelos del provider elegido.
-- Test con ≤ 24 modelos → flujo de un solo paso preservado.
-- Test con > 24 comandos → selector de comandos también acotado.
-- Todos los tests existentes deben seguir pasando (sin regresión).
+- Test with > 24 models → first dialog shows providers, second shows the
+  chosen provider's models.
+- Test with ≤ 24 models → single-step flow preserved.
+- Test with > 24 commands → command selector bounded too.
+- All existing tests must keep passing (no regression).

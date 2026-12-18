@@ -53,7 +53,7 @@ const RULES = Object.freeze({
 
 /**
  * Text files template/ ships. Hidden files are included on purpose: a
- * source-repo citation hidden from rg我不想 default no-ignore view
+ * source-repo citation hidden from rg's default no-ignore view (the marker string embeds CJK characters on purpose — a multibyte fixture literal, not prose)
  * (`template/.gitattributes` taught the registry lesson) is exactly the drift
  * this sweep exists to catch.
  */

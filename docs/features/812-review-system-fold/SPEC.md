@@ -160,7 +160,7 @@ negative-capability pin:
 - Nothing auto-runs adversarial review; the human consent gate stays everywhere; the N>3-not-recommended and ≥1-inclusion synthesis rules stay untouched (S8).
 - The `never fabricated` clause stays binding — degraded receipts and hand-written stubs remain invalid (S9).
 - The recall eval never edits the shipped review skill (S4).
-- The folded slices' own non-goals are inherited wholesale (the issue's re-agrupación paragraph).
+- The folded slices' own non-goals are inherited wholesale (the issue's re-grouping paragraph).
 - #1002's slice A gates are that unit's work — this unit cross-references them, never re-implements them (S6's amendment).
 
 ## Risk tier

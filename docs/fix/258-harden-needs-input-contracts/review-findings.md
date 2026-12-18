@@ -687,10 +687,9 @@ LOOP CAP REACHED — 258-harden-needs-input-contracts
 
 ### User decision — `execute-phase` never interviews (2026-10-19, human-owner)
 
-Recorded verbatim from the owner's reply to cycle 10: «execute-phase no debería
-preguntar nada, eso solo debería ocurrir en fase de diseño o planificación» —
-y «un execute-phase sin fase ya estaba decidido que debería hacer: implementar
-todas las fases del tirón».
+Recorded verbatim from the owner's reply to cycle 10 (translated from Spanish): "execute-phase should not ask anything, that should only happen at the design or planning stage" —
+and "an execute-phase with no phase was already decided to do: implement
+all phases in one go".
 
 Three decisions, each settling a row:
 
@@ -801,8 +800,8 @@ superseded, so unit 258 cannot absorb this by folding: its ACs must be re-cut.
 
 ### Scope decision — widen upward, not narrow (2026-10-19, human-owner)
 
-The owner's ruling: «en vez de recortar AC1-AC3 … hay que ampliar el scope de
-este fix para arreglarlo y que funcione como se pretende». Accepted, and the
+The owner's ruling: "instead of cutting AC1-AC3 … the scope of
+this fix has to be widened to fix it and make it work as intended" (translated from Spanish). Accepted, and the
 decisive reason is testability: today deleting an entire `Needs-input guard`
 leaves the whole gate green (verified by mutation in this cycle), so a prose
 contract cannot be regressed against. Widening **into a deterministic producer**

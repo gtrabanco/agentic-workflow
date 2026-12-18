@@ -49,7 +49,7 @@ and the owner's routing answer to the resolution question:
 > selected a-then-b
 
 **S2 — New verdict `one-shot`.**
-> **New verdict `one-shot`** (the #307 Layer-1 organic route): work that is small, understood, and meets deterministic eligibility (single surface, no pending design decision, no contract consumed by others, existing validator, resumable-from-diff, reversible) runs inline with the gate only + owner consent — not as a unit. 今天 the router cannot decide "this is not even a unit".
+> **New verdict `one-shot`** (the #307 Layer-1 organic route): work that is small, understood, and meets deterministic eligibility (single surface, no pending design decision, no contract consumed by others, existing validator, resumable-from-diff, reversible) runs inline with the gate only + owner consent — not as a unit. As of this unit's date the router cannot decide "this is not even a unit".
 
 **S3 — New verdict `remove`.**
 > **New verdict `remove`** (#307 note 11): the deletion decision is a triage verdict over measurements — inputs are the deterministic `residual-classify` states (#438: orphan is the only retire-legitimate state; scaffold/half-built adjust it), the ARW code-net ratio (#437 band), and the impact sweep. The verdict carries its inputs as receipts; no measured verdict, no removal.

@@ -39,7 +39,7 @@ commands from the repo root.
       `### Updating an existing install`.
 - [x] Same recommendation in `README.es.md`: `grep -q "init-workspace" README.es.md`
       exits 0; wording is the ES translation — `read-verified` — `README.es.md`
-      `### Actualizar una instalación existente`.
+      `### Updating an existing install` (the Spanish reference's heading is since retired with the bilingual docs).
 - [x] Same recommendation in `docs/workflow/MIGRATION.md` (dated note).
       `read-verified` — `docs/workflow/MIGRATION.md`, 2026-07-10 entry.
 - [x] Harden the four failure edges in `skills/init-workspace/SKILL.md`
