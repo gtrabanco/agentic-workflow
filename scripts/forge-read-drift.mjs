@@ -44,7 +44,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { findForgeReads } from "../packages/agentic-workflow/src/forge-read/grammar.mjs";
+import { findForgeReads } from "../packages/agentic-workflow/src/forge-read/grammar.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 

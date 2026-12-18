@@ -33,9 +33,10 @@ import { crateEntryLine } from "../crate-entry.ts";
 
 import { findOnPath } from "../doctor/probes.ts";
 
-import { FORGE_VIEW_TARGETS, classifyForgeArgs } from "./grammar.mjs";
+import { FORGE_VIEW_TARGETS, classifyForgeArgs } from "./grammar.ts";
 
-import { REAL_GH_ENV, readForge, renderForgeRead } from "./index.mjs";
+import { REAL_GH_ENV, readForge, renderForgeRead } from "./index.ts";
+import type { ForgeReadContext, ForgeReadEnvelope, ForgeReadIo, SpawnFn, SpawnResultLike } from "./index.ts";
 
 /** Re-exported for the shim's own callers: the read module owns the name. */
 export { REAL_GH_ENV };
@@ -49,7 +50,7 @@ export const SHIM_NAME = "gh";
 /** The crate's own bin, so the default trampoline needs no download. */
 const CRATE_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
 /** A single-quoted shell word, safe for any path. */
-function shellQuote(value) {
+function shellQuote(value: unknown): string {
   return `'${String(value).replace(/'/gu, `'\\''`)}'`;
 }
 
@@ -57,7 +58,7 @@ function shellQuote(value) {
  * The command the trampoline spawns: the documented override when it is set,
  * otherwise the crate's own bin under this process's runtime.
  */
-export function defaultRunner({ env = process.env, execPath = process.execPath } = {}) {
+export function defaultRunner({ env = process.env, execPath = process.execPath }: { env?: NodeJS.ProcessEnv; execPath?: string } = {}): string {
   const override = String(env.AGENTIC_WORKFLOW_RUNNER ?? "").trim();
   if (override !== "") return override;
   // The crate entry for this process: the binary answers itself when embedded,
@@ -70,8 +71,8 @@ export function defaultRunner({ env = process.env, execPath = process.execPath }
  * owns, so a `gh` command that is not a `view` of one of them never leaves the
  * shell.
  */
-export function shimSource({ ghPath, runner }) {
-  const targets = FORGE_VIEW_TARGETS.join("|");
+export function shimSource({ ghPath, runner }: { ghPath: string; runner: string }): string {
+  const targets = (FORGE_VIEW_TARGETS as readonly string[]).join("|");
   return [
     "#!/bin/sh",
     `${SHIM_MARKER} — written by \`agentic-workflow forge-read shim install\`; do not edit.`,
@@ -92,16 +93,31 @@ export function shimSource({ ghPath, runner }) {
 }
 
 /** PATH entries with one directory removed — how the real binary is found. */
-function pathWithout(dir, env) {
+function pathWithout(dir: string, env: NodeJS.ProcessEnv): string {
   const entries = String(env.PATH ?? "").split(path.delimiter).filter(Boolean);
   return entries.filter((entry) => path.resolve(entry) !== path.resolve(dir)).join(path.delimiter);
 }
 
 /** The real `gh` — the one the shim stands in front of. */
-export function resolveRealGh({ dir, env = process.env } = {}) {
+export function resolveRealGh({ dir, env = process.env }: { dir: string; env?: NodeJS.ProcessEnv }): string | null {
   const configured = String(env[REAL_GH_ENV] ?? "").trim();
   if (configured !== "") return configured;
   return findOnPath(SHIM_NAME, { env: { ...env, PATH: pathWithout(dir, env) } });
+}
+
+/** A shim install receipt: the installed path or a refused class. */
+export type ShimInstallReceipt =
+  | { ok: true; path: string; ghPath: string; runner: string; created: boolean }
+  | { ok: false; code: string; detail: string };
+
+/** What `installShim` accepts: the directory, the resolved gh, and the write seams. */
+export interface InstallShimInput {
+  dir?: unknown;
+  ghPath?: string | null;
+  runner?: string;
+  env?: NodeJS.ProcessEnv;
+  writeFile?: typeof fs.writeFileSync;
+  mkdirSync?: typeof fs.mkdirSync;
 }
 
 /**
@@ -110,7 +126,7 @@ export function resolveRealGh({ dir, env = process.env } = {}) {
  *
  * @returns {{ok: true, path: string, ghPath: string, runner: string, created: boolean} | {ok: false, code: string, detail: string}}
  */
-export function installShim({ dir, ghPath, runner, env = process.env, writeFile = fs.writeFileSync, mkdirSync = fs.mkdirSync }) {
+export function installShim({ dir, ghPath, runner, env = process.env, writeFile = fs.writeFileSync, mkdirSync = fs.mkdirSync }: InstallShimInput): ShimInstallReceipt {
   if (typeof dir !== "string" || dir.trim() === "") {
     return { ok: false, code: "usage", detail: "shim install requires --dir <directory on the session PATH>" };
   }
@@ -130,10 +146,18 @@ export function installShim({ dir, ghPath, runner, env = process.env, writeFile 
   return { ok: true, path: target, ghPath: real, runner: command, created };
 }
 
+/** The read directory's shim state: installed or not, and what it points at. */
+export interface ShimState {
+  installed: boolean;
+  path: string;
+  ghPath: string | null;
+  runner: string | null;
+}
+
 /** Read a directory's shim state — installed or not, and what it points at. */
-export function shimState({ dir }) {
+export function shimState({ dir }: { dir: string }): ShimState {
   const target = path.join(dir, SHIM_NAME);
-  let text;
+  let text: string;
   try {
     text = fs.readFileSync(target, "utf8");
   } catch {
@@ -145,7 +169,7 @@ export function shimState({ dir }) {
 }
 
 /** The real binary this process should proxy to, or a named refusal. */
-function realGhFor({ io, env = process.env, spawn = spawnSync }) {
+function realGhFor({ io, env = process.env, spawn = spawnSync }: { io: ForgeReadIo; env?: NodeJS.ProcessEnv; spawn?: SpawnFn }): { real: string; spawn: SpawnFn } | null {
   const configured = String(env[REAL_GH_ENV] ?? "").trim();
   const real = configured !== "" ? configured : findOnPath(SHIM_NAME, { env });
   if (real === null || real === undefined || real === "") {
@@ -156,24 +180,25 @@ function realGhFor({ io, env = process.env, spawn = spawnSync }) {
 }
 
 /** Proxy one command to the real binary, forwarding both streams and the code. */
-function proxy(argv, { io, spawn = spawnSync, env = process.env }) {
+function proxy(argv: string[], { io, spawn = spawnSync, env = process.env }: { io: ForgeReadIo; spawn?: SpawnFn; env?: NodeJS.ProcessEnv }): number {
   const target = realGhFor({ io, env, spawn });
   if (target === null) return 2;
-  const result = spawn(target.real, argv, { encoding: "utf8", env, maxBuffer: 32 * 1024 * 1024 });
+  const run = target.spawn;
+  const result = run(target.real, argv, { encoding: "utf8", env, maxBuffer: 32 * 1024 * 1024 });
   if (result?.error !== undefined && result?.error !== null) {
     io.stderr(`FORGE-READ REFUSAL — ${result.error.code === "ENOENT" ? "unavailable-forge-missing-cli" : "unavailable-forge-no-network"}\n  ${result.error.message ?? result.error}\n`);
     return 2;
   }
-  if (result.stdout !== undefined && result.stdout !== "") io.stdout(result.stdout);
-  if (result.stderr !== undefined && result.stderr !== "") io.stderr(result.stderr);
+  if (result.stdout !== undefined && result.stdout !== "") io.stdout(String(result.stdout));
+  if (result.stderr !== undefined && result.stderr !== "") io.stderr(String(result.stderr));
   return typeof result.status === "number" ? result.status : 1;
 }
 
 /** The number a bare `gh pr view` means: the PR of the current branch. */
-function currentPullRequest({ io, spawn, env }) {
+function currentPullRequest({ io, spawn, env }: { io: ForgeReadIo; spawn?: SpawnFn; env?: NodeJS.ProcessEnv }): number | null {
   const target = realGhFor({ io, env, spawn });
   if (target === null) return null;
-  const result = spawn(target.real, ["pr", "view", "--json", "number", "--jq", ".number"], { encoding: "utf8", env });
+  const result = target.spawn(target.real, ["pr", "view", "--json", "number", "--jq", ".number"], { encoding: "utf8", env });
   const number = Number.parseInt(String(result?.stdout ?? "").trim(), 10);
   return Number.isInteger(number) && number > 0 ? number : null;
 }
@@ -185,9 +210,9 @@ function currentPullRequest({ io, spawn, env }) {
  * @param {{ io?: object, transport?: object, spawn?: Function, env?: object, projectDir?: string }} [context]
  * @returns {number} the exit code the session sees
  */
-export function runShim(argv, context = {}) {
-  const io = context.io ?? { stdout: (text) => process.stdout.write(text), stderr: (text) => process.stderr.write(text) };
-  const args = Array.isArray(argv) ? argv.map(String) : [];
+export function runShim(argv: unknown, context: ForgeReadContext = {}): number {
+  const io: ForgeReadIo = context.io ?? { stdout: (text) => process.stdout.write(text), stderr: (text) => process.stderr.write(text) };
+  const args = Array.isArray(argv) ? (argv as unknown[]).map(String) : [];
   const env = context.env ?? process.env;
   const decision = classifyForgeArgs(args);
   if (decision.kind !== "content") return proxy(args, { io, spawn: context.spawn, env });
@@ -198,7 +223,7 @@ export function runShim(argv, context = {}) {
     return 2;
   }
   const outcome = readForge({
-    target: decision.target,
+    target: decision.target as string,
     number,
     comments: decision.comments,
     reviews: decision.reviews,
@@ -209,7 +234,7 @@ export function runShim(argv, context = {}) {
     io.stderr(`FORGE-READ REFUSAL — ${outcome.refusal.code}\n  ${outcome.refusal.detail}\n`);
     return 2;
   }
-  io.stdout(`${renderForgeRead(outcome.envelope)}\n`);
+  io.stdout(`${renderForgeRead(outcome.envelope as unknown as ForgeReadEnvelope)}\n`);
   return 0;
 }
 
@@ -219,12 +244,12 @@ const USAGE = "usage: agentic-workflow forge-read shim <install --dir <dir> [--g
  * The `shim` operations: `install` (the one writer), `check` (read-only state)
  * and `exec` (the trampoline's target).
  */
-export async function runShimCommand(args, context = {}) {
-  const io = context.io ?? { stdout: (text) => process.stdout.write(text), stderr: (text) => process.stderr.write(text) };
-  const argv = Array.isArray(args) ? [...args] : [];
+export async function runShimCommand(args: unknown, context: ForgeReadContext = {}): Promise<number> {
+  const io: ForgeReadIo = context.io ?? { stdout: (text) => process.stdout.write(text), stderr: (text) => process.stderr.write(text) };
+  const argv: string[] = Array.isArray(args) ? [...(args as string[])] : [];
   const op = argv[0];
-  const flags = {};
-  const rest = [];
+  const flags: { json?: boolean; dir?: string; gh?: string; runner?: string; [key: string]: boolean | string | undefined } = {};
+  const rest: string[] = [];
   for (let index = 1; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--") {
@@ -252,7 +277,7 @@ export async function runShimCommand(args, context = {}) {
       return 2;
     }
     io.stdout(flags.json
-      ? `${JSON.stringify({ ok: true, op: "shim", ...receipt })}\n`
+      ? `${JSON.stringify({ ok: receipt.ok, op: "shim", path: receipt.path, ghPath: receipt.ghPath, runner: receipt.runner, created: receipt.created })}\n`
       : `SHIM INSTALLED — ${receipt.path}\n  real gh: ${receipt.ghPath}\n  runner:  ${receipt.runner}\n  ${receipt.created ? "written" : "rewritten (idempotent)"}\n`);
     return 0;
   }

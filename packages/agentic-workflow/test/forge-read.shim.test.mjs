@@ -29,16 +29,16 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { FORGE_VIEW_TARGETS } from "../src/forge-read/grammar.mjs";
+import { FORGE_VIEW_TARGETS } from "../src/forge-read/grammar.ts";
 import { CONTENT_GUARD_POLICY } from "../src/content-guard.ts";
-import { REAL_GH_ENV } from "../src/forge-read/index.mjs";
+import { REAL_GH_ENV } from "../src/forge-read/index.ts";
 import {
   SHIM_MARKER,
   installShim,
   runShim,
   shimSource,
   shimState,
-} from "../src/forge-read/shim.mjs";
+} from "../src/forge-read/shim.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 
@@ -245,7 +245,7 @@ test("the generated trampoline is the only surface: no second classifier lives i
 });
 
 test("the `shim` operations are reachable through the one CLI entry point", async () => {
-  const { run } = await import("../src/forge-read/index.mjs");
+  const { run } = await import("../src/forge-read/index.ts");
   const { dir, stub, shimDir } = scratch();
   try {
     const installed = capture();

@@ -56,6 +56,26 @@ export const FORGE_VIEW_TARGETS = Object.freeze(["issue", "pr"]);
 /** What the classifier can answer. `elided` fails closed, `other` passes through. */
 export const FORGE_READ_KINDS = Object.freeze(["content", "metadata", "elided", "other"]);
 
+/** What the classifier can answer. `elided` fails closed, `other` passes through. */
+export type ForgeReadKind = "content" | "metadata" | "elided" | "other";
+
+/** The classifier's per-command decision. */
+export interface ForgeReadDecision {
+  kind: ForgeReadKind;
+  reason: string;
+  target: string | null;
+  number: number | null;
+  comments: boolean;
+  reviews: boolean;
+  fields: string[];
+}
+
+/** One classified forge read a Markdown document orders. */
+export interface ForgeReadOccurrence extends ForgeReadDecision {
+  command: string;
+  line: number;
+}
+
 /** Ties a decision to the rule that produced it, so a refusal can name itself. */
 export const FORGE_READ_REASONS = Object.freeze([
   "content-field",
@@ -79,7 +99,7 @@ const DANGLING_JSON = /(?:^|\s)--json=?$/u;
  * One token's worth of punctuation, trimmed so a field list that ends a sentence
  * still parses: `--json state,` and `--json state.` are the same request.
  */
-function trimToken(token) {
+function trimToken(token: string): string {
   return token.replace(/[,.;:]+$/u, "");
 }
 
@@ -89,7 +109,7 @@ function trimToken(token) {
  * @param {string} text
  * @returns {string[]} the tokens *after* `gh`, or `[]` when the text is not a gh command
  */
-export function forgeArgv(text) {
+export function forgeArgv(text: unknown): string[] {
   const tokens = String(text ?? "")
     .split(/\s+/u)
     .map(trimToken)
@@ -99,7 +119,7 @@ export function forgeArgv(text) {
 }
 
 /** The number a view names: the first positional that is all digits. */
-function numberIn(rest) {
+function numberIn(rest: string[]): number | null {
   for (const token of rest) {
     if (/^\d+$/u.test(token)) return Number.parseInt(token, 10);
   }
@@ -107,7 +127,7 @@ function numberIn(rest) {
 }
 
 /** The `--json` value: `--json a,b` or `--json=a,b`. */
-function jsonValue(rest) {
+function jsonValue(rest: string[]): string | null {
   for (let index = 0; index < rest.length; index += 1) {
     const token = rest[index];
     if (token.startsWith("--json=")) return token.slice("--json=".length);
@@ -117,12 +137,12 @@ function jsonValue(rest) {
 }
 
 /** Whether any requested field can carry third-party text. */
-function contentFields(fieldList) {
+function contentFields(fieldList: unknown): string[] {
   const fields = String(fieldList ?? "")
     .split(",")
     .map((field) => field.trim())
     .filter((field) => field !== "");
-  return fields.filter((field) => FORGE_CONTENT_FIELDS.includes(field));
+  return fields.filter((field) => (FORGE_CONTENT_FIELDS as readonly string[]).includes(field));
 }
 
 /**
@@ -132,11 +152,11 @@ function contentFields(fieldList) {
  * @param {string[]} argv the arguments *after* `gh`
  * @returns {{kind: "content"|"metadata"|"elided"|"other", reason: string, target: string|null, number: number|null, comments: boolean, reviews: boolean, fields: string[]}}
  */
-export function classifyForgeArgs(argv) {
+export function classifyForgeArgs(argv: unknown): ForgeReadDecision {
   const rest = Array.isArray(argv) ? argv.map((value) => trimToken(String(value))) : [];
-  const base = { kind: "other", reason: "not-a-view-command", target: null, number: null, comments: false, reviews: false, fields: [] };
+  const base: ForgeReadDecision = { kind: "other", reason: "not-a-view-command", target: null, number: null, comments: false, reviews: false, fields: [] };
   const target = rest[0];
-  if (!FORGE_VIEW_TARGETS.includes(target) || rest[1] !== "view") return base;
+  if (!(FORGE_VIEW_TARGETS as readonly string[]).includes(target) || rest[1] !== "view") return base;
   const view = { ...base, target, number: numberIn(rest.slice(2)) };
   const args = rest.slice(2);
   if (args.includes("--web") || args.includes("-w")) return { ...view, kind: "other", reason: "web-open" };
@@ -161,7 +181,7 @@ export function classifyForgeArgs(argv) {
 }
 
 /** 1-based line of an offset in a document. */
-function lineAt(text, offset) {
+function lineAt(text: string, offset: number): number {
   return text.slice(0, offset).split("\n").length;
 }
 
@@ -173,9 +193,9 @@ function lineAt(text, offset) {
  * @param {string} text
  * @returns {Array<{command: string, line: number, kind: string, reason: string, target: string|null, number: number|null, comments: boolean, reviews: boolean, fields: string[]}>}
  */
-export function findForgeReads(text) {
+export function findForgeReads(text: unknown): ForgeReadOccurrence[] {
   const source = typeof text === "string" ? text : "";
-  const reads = [];
+  const reads: ForgeReadOccurrence[] = [];
   for (const match of source.matchAll(OCCURRENCE)) {
     const start = match.index ?? 0;
     let end = start;

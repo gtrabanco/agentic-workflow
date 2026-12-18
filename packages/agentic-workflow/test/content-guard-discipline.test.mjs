@@ -66,7 +66,7 @@ const SEAMS = [
     why: "the sensor's forge collection: issue titles reach the workflow-status envelope",
   },
   {
-    file: "packages/agentic-workflow/src/forge-read/index.mjs",
+    file: "packages/agentic-workflow/src/forge-read/index.ts",
     entry: "readForge",
     readers: ["readForge"],
     why: "the guarded forge read (issue #612): issue and PR titles, bodies and threads reach a model through this delivery",

@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/shipped-resource.ts,packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/ceremony/unit.ts,packages/agentic-workflow/src/runner/ceremony/plan.ts,packages/agentic-workflow/src/audit-pr-gate/index.mjs,packages/agentic-workflow/src/unit-lineage/index.mjs,packages/agentic-workflow/src/promise-coherence/index.mjs,packages/agentic-workflow/src/forge-read/shim.mjs,packages/agentic-workflow/src/doctor/checks.ts obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/shipped-resource.ts,packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/ceremony/unit.ts,packages/agentic-workflow/src/runner/ceremony/plan.ts,packages/agentic-workflow/src/audit-pr-gate/index.mjs,packages/agentic-workflow/src/unit-lineage/index.mjs,packages/agentic-workflow/src/promise-coherence/index.mjs,packages/agentic-workflow/src/forge-read/shim.ts,packages/agentic-workflow/src/doctor/checks.ts obligations=boundary,failure-path
 
 /**
  * aot-compiled-parity.test.mjs — unit 1011, the compiled-mode parity of the

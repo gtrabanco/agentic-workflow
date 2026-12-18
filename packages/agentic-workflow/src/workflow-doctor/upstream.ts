@@ -18,7 +18,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 
 import { requireForgeCli } from "../forge.mjs";
-import { createGhTransport, readForge } from "../forge-read/index.mjs";
+import { createGhTransport, readForge } from "../forge-read/index.ts";
 
 import { sanitizeClass } from "./redact.ts";
 import {

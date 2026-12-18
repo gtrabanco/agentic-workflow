@@ -29,12 +29,12 @@ import {
   classifyForgeArgs,
   findForgeReads,
   forgeArgv,
-} from "../src/forge-read/grammar.mjs";
+} from "../src/forge-read/grammar.ts";
 import {
   CONTENT_GUARD_POLICY,
   guardForgeContent,
 } from "../src/content-guard.ts";
-import { readForge, renderForgeRead, run } from "../src/forge-read/index.mjs";
+import { readForge, renderForgeRead, run } from "../src/forge-read/index.ts";
 
 const OWNER_POLICY = { ...CONTENT_GUARD_POLICY };
 

@@ -29,12 +29,95 @@ import {
   guardForgeContent,
   readContentGuardPolicy,
 } from "../content-guard.ts";
+import type { ContentGuardPolicy } from "../content-guard.ts";
 
-import { FORGE_READ_CONTRACT } from "./grammar.mjs";
+import { FORGE_READ_CONTRACT } from "./grammar.ts";
 
-/**
- * The variable the ad-hoc shim exports so this transport spawns the binary it
- * stands in front of. Owned here because every transport consumer reads it.
+/** The transport's failure answer: a published refusal class and its one-line detail. */
+export interface TransportFailure {
+  ok: false;
+  code: string;
+  detail: string;
+}
+
+/** One `gh api` object read: parsed JSON or a failure. */
+export interface ObjectRead {
+  ok: boolean;
+  code?: string;
+  detail?: string;
+  data?: unknown;
+}
+
+/** One paginated `gh api` list read: the row objects or a failure. */
+export interface ListRead {
+  ok: boolean;
+  code?: string;
+  detail?: string;
+  data?: unknown[];
+}
+
+/** The transport seam a `readForge` call drives — the REST one, or a suite's stand-in. */
+export interface ForgeReadTransport {
+  kind?: string;
+  readObject(path: string): ObjectRead;
+  readList(path: string): ListRead;
+}
+
+/** The minimal spawn result the transport inspects. */
+export interface SpawnResultLike {
+  status?: number | null;
+  signal?: string | null;
+  stdout?: string | Buffer | null;
+  stderr?: string | Buffer | null;
+  error?: { code?: string; message?: string } | undefined | null;
+}
+
+/** The injectable spawn seam the transport and the shim drive (node's spawnSync fits it). */
+export type SpawnFn = (command: string, args: string[], options?: Record<string, unknown>) => SpawnResultLike;
+
+/** The options `createGhTransport` accepts. */
+export interface GhTransportOptions {
+  bin?: string;
+  cwd?: string;
+  timeoutMs?: number;
+  spawn?: SpawnFn;
+}
+
+/** The input `readForge` accepts: one issue or PR read plus its policy and transport. */
+export interface ReadForgeInput {
+  target?: string;
+  number?: number;
+  comments?: boolean;
+  reviews?: boolean;
+  policy?: unknown;
+  transport?: ForgeReadTransport;
+  projectDir?: string;
+  degradations?: string[];
+}
+
+/** The outcome of one guarded read: the envelope or the refusal. */
+export type ReadForgeOutcome =
+  | { ok: true; envelope: Record<string, unknown> }
+  | { ok: false; refusal: { code: string; detail: string } };
+
+/** The io seam a `run` call writes through. */
+export interface ForgeReadIo {
+  stdout(text: string): void;
+  stderr(text: string): void;
+}
+
+/** The context `run` accepts — the CLI's injectable seams. */
+export interface ForgeReadContext {
+  io?: ForgeReadIo;
+  transport?: ForgeReadTransport;
+  policy?: unknown;
+  projectDir?: string;
+  spawn?: SpawnFn;
+  env?: Record<string, string | undefined>;
+}
+
+/** The variable the ad-hoc shim exports so this transport spawns the binary it
+ *  stands in front of. Owned here because every transport consumer reads it.
  */
 export const REAL_GH_ENV = "AGENTIC_WORKFLOW_REAL_GH";
 
@@ -63,7 +146,7 @@ const METADATA_KEYS = Object.freeze([
 /* --------------------------------------------------------------- transport */
 
 /** Classify one failed spawn or one non-zero exit into a published refusal class. */
-function failureOf(result) {
+function failureOf(result: SpawnResultLike | undefined | null): TransportFailure {
   const error = result?.error;
   if (error?.code === "ENOENT") {
     return { ok: false, code: "unavailable-forge-missing-cli", detail: "the forge CLI was not found on PATH" };
@@ -78,11 +161,11 @@ function failureOf(result) {
   return {
     ok: false,
     code: "unavailable-forge-no-network",
-    detail: firstLine(stderr) || (error === undefined ? "the forge read failed" : String(error.message ?? error)),
+    detail: firstLine(stderr) || (error === undefined || error === null ? "the forge read failed" : String(error.message ?? error)),
   };
 }
 
-function firstLine(text) {
+function firstLine(text: unknown): string {
   return String(text).trim().split("\n")[0] ?? "";
 }
 
@@ -99,15 +182,15 @@ export function createGhTransport({
   bin = String(process.env[REAL_GH_ENV] ?? "").trim() || "gh",
   cwd = process.cwd(),
   timeoutMs = 30_000,
-  spawn = spawnSync,
-} = {}) {
-  const run = (args) => {
+  spawn = spawnSync as unknown as SpawnFn,
+}: GhTransportOptions = {}): ForgeReadTransport {
+  const run = (args: string[]): { ok: true; stdout: string } | TransportFailure => {
     const result = spawn(bin, args, { cwd, encoding: "utf8", timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024 });
     if (result?.error !== undefined && result?.error !== null) return failureOf(result);
     if (result?.status !== 0) return failureOf(result);
     return { ok: true, stdout: String(result.stdout ?? "") };
   };
-  const parse = (text, label) => {
+  const parse = (text: string, label: string): { ok: true; data: unknown } | TransportFailure => {
     try {
       return { ok: true, data: JSON.parse(text) };
     } catch {
@@ -116,14 +199,14 @@ export function createGhTransport({
   };
   return {
     kind: "gh-rest",
-    readObject(path) {
+    readObject(path: string): ObjectRead {
       const result = run(["api", path]);
       return result.ok ? parse(result.stdout, "an object") : result;
     },
-    readList(path) {
+    readList(path: string): ListRead {
       const result = run(["api", "--paginate", path, "--jq", ".[] | @json"]);
       if (!result.ok) return result;
-      const data = [];
+      const data: unknown[] = [];
       for (const line of result.stdout.split("\n")) {
         const trimmed = line.trim();
         if (trimmed === "") continue;
@@ -138,12 +221,61 @@ export function createGhTransport({
 
 /* ------------------------------------------------------------------- read */
 
+/** One guarded field row as the envelope carries it: the guard decision minus its raw text. */
+export interface ForgeReadField {
+  source: string;
+  id: string;
+  author: string | null;
+  association: string | null;
+  verdict: "allowed" | "excluded";
+  reason: string;
+  matchedBy: string;
+  fenced: string | null;
+  removals: Array<{ kind: string; count: number }>;
+  removedChars: number;
+  escaped: number;
+  degradations: string[];
+  [key: string]: unknown;
+}
+
+/** The guarded read's envelope. */
+export interface ForgeReadEnvelope {
+  contract: string;
+  target: string;
+  number: number;
+  transport: string;
+  url: string | null;
+  metadata: Record<string, unknown>;
+  policy: { state: string; trustedRoles: string[]; allowLogins: string[]; denyLogins: string[] };
+  fields: ForgeReadField[];
+  summary: { total: number; delivered: number; excluded: number; stripped: number };
+  degradations: string[];
+}
+
+/** A forge payload object (issue, PR, comment, review) as the REST read hands it. */
+interface ForgePayload {
+  title?: unknown;
+  body?: unknown;
+  html_url?: unknown;
+  state?: unknown;
+  labels?: unknown;
+  draft?: unknown;
+  merged?: unknown;
+  mergeable_state?: unknown;
+  author_association?: unknown;
+  head?: { sha?: unknown; ref?: unknown };
+  base?: { ref?: unknown };
+  user?: { login?: unknown };
+  id?: unknown;
+  [key: string]: unknown;
+}
+
 /** The metadata a caller needs, in `METADATA_KEYS` order, absent keys dropped. */
-function metadataOf(target, detail) {
+function metadataOf(target: string | undefined, detail: ForgePayload | undefined): Record<string, unknown> {
   const labels = Array.isArray(detail?.labels)
     ? detail.labels.map((label) => (typeof label === "string" ? label : label?.name)).filter((name) => typeof name === "string")
     : [];
-  const raw = {
+  const raw: Record<string, unknown> = {
     state: typeof detail?.state === "string" ? detail.state : undefined,
     labels,
     headRefOid: target === "pr" ? detail?.head?.sha : undefined,
@@ -170,27 +302,29 @@ export function readForge({
   transport,
   projectDir = process.cwd(),
   degradations = [],
-} = {}) {
+}: ReadForgeInput = {}): ReadForgeOutcome {
   const route = transport ?? createGhTransport({ cwd: projectDir });
-  const resolved = policy === undefined ? readContentGuardPolicy({ projectDir }) : { policy, degradations: [] };
-  const effective = resolved.policy ?? CONTENT_GUARD_POLICY;
+  const resolved: { policy: unknown; degradations: string[] } = policy === undefined
+    ? readContentGuardPolicy({ projectDir })
+    : { policy, degradations: [] };
+  const effective = (resolved.policy ?? CONTENT_GUARD_POLICY) as ContentGuardPolicy;
   const declared = [...degradations, ...(resolved.degradations ?? [])];
 
   const detailPath = target === "pr"
     ? `repos/{owner}/{repo}/pulls/${number}`
     : `repos/{owner}/{repo}/issues/${number}`;
   const detail = route.readObject(detailPath);
-  if (!detail.ok) return { ok: false, refusal: { code: detail.code, detail: detail.detail } };
+  if (!detail.ok) return { ok: false, refusal: { code: detail.code as string, detail: detail.detail as string } };
 
-  const payload = detail.data ?? {};
-  const fields = [];
-  const push = (decision) => {
+  const payload = (detail.data ?? {}) as ForgePayload;
+  const fields: ForgeReadField[] = [];
+  const push = (decision: ReturnType<typeof guardForgeContent>): ForgeReadField => {
     // The fence is the delivery: the guard's sanitized `text` is dropped here so
     // an envelope consumer has no unfenced door to read through.
     const { contract: _contract, text: _text, ...field } = decision;
-    fields.push(field);
+    fields.push(field as ForgeReadField);
     declared.push(...field.degradations);
-    return field;
+    return field as ForgeReadField;
   };
 
   push(guardForgeContent({
@@ -212,8 +346,9 @@ export function readForge({
 
   if (comments) {
     const thread = route.readList(`repos/{owner}/{repo}/issues/${number}/comments?per_page=100`);
-    if (!thread.ok) return { ok: false, refusal: { code: thread.code, detail: thread.detail } };
-    for (const comment of thread.data) {
+    if (!thread.ok) return { ok: false, refusal: { code: thread.code as string, detail: thread.detail as string } };
+    for (const row of thread.data ?? []) {
+      const comment = row as ForgePayload;
       push(guardForgeContent({
         source: `${target}-comment`,
         id: String(comment?.id ?? ""),
@@ -231,8 +366,9 @@ export function readForge({
       route.readList(`repos/{owner}/{repo}/pulls/${number}/comments?per_page=100`),
     ];
     for (const thread of threads) {
-      if (!thread.ok) return { ok: false, refusal: { code: thread.code, detail: thread.detail } };
-      for (const review of thread.data) {
+      if (!thread.ok) return { ok: false, refusal: { code: thread.code as string, detail: thread.detail as string } };
+      for (const row of thread.data ?? []) {
+        const review = row as ForgePayload;
         push(guardForgeContent({
           source: "review-comment",
           id: String(review?.id ?? ""),
@@ -251,13 +387,13 @@ export function readForge({
     ok: true,
     envelope: {
       contract: FORGE_READ_CONTRACT,
-      target,
-      number,
+      target: target as string,
+      number: number as number,
       transport: route.kind ?? "unknown",
       url: typeof payload.html_url === "string" ? payload.html_url : null,
       metadata: metadataOf(target, payload),
       policy: {
-        state: effective.state ?? "unknown",
+        state: (effective.state as string | undefined) ?? "unknown",
         trustedRoles: [...(effective.trustedRoles ?? [])],
         allowLogins: [...(effective.allowLogins ?? [])],
         denyLogins: [...(effective.denyLogins ?? [])],
@@ -277,7 +413,7 @@ export function readForge({
 /* ----------------------------------------------------------------- render */
 
 /** `labels=a,b` — a list cell, `-` when empty, so the line never misaligns. */
-function cell(value) {
+function cell(value: unknown): string {
   if (value === undefined || value === null) return "-";
   if (Array.isArray(value)) return value.length === 0 ? "-" : value.join(",");
   return String(value);
@@ -288,8 +424,8 @@ function cell(value) {
  * block per admitted field with its stripping declared beneath it, then one line
  * per exclusion. A reader never sees third-party text without its fence.
  */
-export function renderForgeRead(envelope) {
-  const lines = [];
+export function renderForgeRead(envelope: ForgeReadEnvelope): string {
+  const lines: string[] = [];
   lines.push(
     `FORGE READ — ${envelope.target} ${envelope.number} · transport ${envelope.transport}`
     + ` · ${envelope.summary.total} field(s) · ${envelope.summary.excluded} excluded · ${envelope.summary.stripped} stripped`,
@@ -300,7 +436,7 @@ export function renderForgeRead(envelope) {
   lines.push(`policy: ${envelope.policy.state} · trusted ${envelope.policy.trustedRoles.join(", ") || "none"}`);
   for (const field of envelope.fields) {
     if (field.verdict !== "allowed") continue;
-    lines.push(field.fenced);
+    lines.push(field.fenced as string);
     if (field.removals.length > 0) {
       const removals = field.removals.map((removal) => `${removal.kind}×${removal.count}`).join(" · ");
       lines.push(`stripped: ${field.source} · ${removals}`);
@@ -319,7 +455,7 @@ export function renderForgeRead(envelope) {
 /* -------------------------------------------------------------------- CLI */
 
 /** A usage refusal: the named fault, then the grammar a caller copies. */
-function refuse(io, message) {
+function refuse(io: ForgeReadIo, message: string): number {
   io.stderr(`FORGE-READ REFUSAL — ${message}\n${USAGE}\n`);
   return 2;
 }
@@ -332,20 +468,20 @@ function refuse(io, message) {
  * @param {{ io?: {stdout: (text: string) => void, stderr: (text: string) => void}, transport?: object, policy?: object, projectDir?: string }} [context]
  * @returns {Promise<number>}
  */
-export async function run(args, context = {}) {
-  const io = context.io ?? {
+export async function run(args: unknown, context: ForgeReadContext = {}): Promise<number> {
+  const io: ForgeReadIo = context.io ?? {
     stdout: (text) => process.stdout.write(text),
     stderr: (text) => process.stderr.write(text),
   };
-  const argv = Array.isArray(args) ? [...args] : [];
+  const argv: string[] = Array.isArray(args) ? [...(args as string[])] : [];
   if (argv[0] === "shim") {
     // Loaded on demand: the guarded read is the hot path, the shim is not, and a
     // static edge would be a cycle (the shim reads this module's `readForge`).
-    const { runShimCommand } = await import("./shim.mjs");
+    const { runShimCommand } = await import("./shim.ts");
     return runShimCommand(argv.slice(1), { ...context, io });
   }
 
-  const positional = [];
+  const positional: string[] = [];
   let json = false;
   let comments = false;
   let reviews = false;
@@ -379,6 +515,6 @@ export async function run(args, context = {}) {
     io.stderr(`FORGE-READ REFUSAL — ${outcome.refusal.code}\n  ${outcome.refusal.detail}\n  No content was delivered: a read that could not reach the forge is not an empty answer.\n`);
     return 2;
   }
-  io.stdout(json ? `${JSON.stringify(outcome.envelope, null, 2)}\n` : `${renderForgeRead(outcome.envelope)}\n`);
+  io.stdout(json ? `${JSON.stringify(outcome.envelope, null, 2)}\n` : `${renderForgeRead(outcome.envelope as unknown as ForgeReadEnvelope)}\n`);
   return 0;
 }
