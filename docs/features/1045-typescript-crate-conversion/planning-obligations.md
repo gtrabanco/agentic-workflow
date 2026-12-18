@@ -1,6 +1,6 @@
 # Planning obligations — 1045-typescript-crate-conversion
 
-| id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1 (owner comment 7829402373) | zero first-party JS remains in the six surfaces | P1–P16 | the census re-run per phase | executor | frontier census → 0 | Evidence row per phase census | planned |
 | O2 | S2 | strict: true everywhere converted; no `any` w/o decision row | P3–P16 | tsconfig + conversion edits | executor | `bun check` per package exits 0 | typecheck gate output | planned |

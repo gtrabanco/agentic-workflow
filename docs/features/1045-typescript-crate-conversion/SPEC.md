@@ -238,7 +238,14 @@ Induced from the owner's scenario "a contributor opens the crate and reads typed
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim.
+```text
+TRIAGE — 1045-typescript-crate-conversion (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+```
 
 ## Findings
 

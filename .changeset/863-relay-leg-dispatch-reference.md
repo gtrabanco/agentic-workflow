@@ -13,7 +13,7 @@ one leg at bootstrap, one after a lane restart that never re-ran `tiers`. The
 reference now reaches the call mechanically, through three surfaces that cannot
 disagree.
 
-**The crate.** `packages/agentic-workflow/src/relay/dispatch.mjs` is the one
+**The crate.** `packages/agentic-workflow/src/relay/dispatch.ts` is the one
 owner of "pending leg → concrete reference": the baton's phase cursor names the
 leg (`Phase: P<n>` is an execution leg, `Phase: done` is the coherence review,
 `Complete`/`Needs help`/unreadable owes none), the catalog's `relay.legs` +
