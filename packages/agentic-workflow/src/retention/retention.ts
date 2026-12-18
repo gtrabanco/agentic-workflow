@@ -68,7 +68,108 @@ export {
 import { createConfigApi } from "../config/api.mjs";
 import { parseProvenance, deriveFormat, headingsOf, stampDocument } from "../edit/Provenance.ts";
 import { splitSections } from "../runner/unit-doc-phases.ts";
+import type { Section } from "../runner/unit-doc-phases.ts";
 import { readRoadmapIndex, roadmapTableRows } from "../index-document.mjs";
+
+/** The settle projection's answer: the settled text and what left, or a refusal. */
+export type SettleResult =
+  | { ok: true; text: string; removed: string[] }
+  | { ok: false; reason: string; errors: string[] };
+
+/** The assessment input: one unit's text, status, files and review state. */
+export interface AssessUnitInput {
+  unit: string;
+  text: string;
+  status: string | null;
+  files: string[];
+  dirty?: boolean;
+  reviewFindings?: string | null;
+}
+
+/** One unit's retention assessment: its state, blocked reason and file split. */
+export interface RetentionRow {
+  unit: string;
+  status: string | null;
+  shape: string | null;
+  format: string | null;
+  state: string;
+  eligible: boolean;
+  reason: string;
+  writable: boolean;
+  blocked: string | null;
+  trim: string[];
+  kept: string[];
+  unclassified: string[];
+  age_days?: number;
+  offered?: boolean;
+  [key: string]: unknown;
+}
+
+/** The options every retention entry shares: where, the config and the clock. */
+export interface RetentionOptions {
+  root: string;
+  config?: Record<string, unknown>;
+  now?: Date;
+}
+
+/** The archive options: which unit, whether all eligible, and dry-run. */
+export interface ArchiveRetentionOptions extends RetentionOptions {
+  only?: string | null;
+  allEligible?: boolean;
+  dryRun?: boolean;
+}
+
+/** The retention plan: the rows, the candidate lists and the summary counts. */
+export interface RetentionPlan {
+  contract: string;
+  dry_run: boolean;
+  mode: string;
+  archive_dir: string;
+  trim_allowed: boolean;
+  rows: RetentionRow[];
+  eligible: RetentionRow[];
+  offered: RetentionRow[];
+  out_of_scope: RetentionRow[];
+  summary: Record<string, number>;
+}
+
+/** The archive receipt: what was archived, refused, degraded and hooked. */
+export interface ArchiveReceipt {
+  ok: boolean;
+  contract: string;
+  dry_run: boolean;
+  plan: RetentionPlan;
+  archived: string[];
+  refused: { unit: string; reason: string }[];
+  degradations: string[];
+  hooks: Record<string, unknown>[];
+  would_archive?: string[];
+}
+
+/** One archived file's manifest row: its relative path and content digest. */
+export interface RetentionArchiveFile {
+  path: string;
+  contentHash: string;
+}
+
+/** The retention archive manifest (`doc-retention-archive@1`). */
+export interface RetentionArchiveManifest {
+  contract: string;
+  unit: string;
+  settled_at: string;
+  source_revision: string;
+  spec_digest: string;
+  files: RetentionArchiveFile[];
+  [key: string]: unknown;
+}
+
+/** The restore receipt: what came back, or the refusal naming why not. */
+export interface RestoreReceipt {
+  ok: boolean;
+  unit?: string;
+  restored: string[];
+  refused: { unit: string; reason: string; detail?: string }[];
+}
 
 /** The sections a settle removes outright. */
 export const SETTLED_TRIM_SECTIONS = Object.freeze(["Tasks", "Findings", "Applicable tests", "Next"]);
@@ -82,7 +183,7 @@ export const ARCHIVE_MANIFEST = "manifest.json";
 /** The archived-bytes directory name inside a unit's archive directory. */
 export const ARCHIVE_FILES_DIR = "files";
 
-const isDir = (path) => {
+const isDir = (path: string): boolean => {
   try {
     return statSync(path).isDirectory();
   } catch {
@@ -90,19 +191,19 @@ const isDir = (path) => {
   }
 };
 
-const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const sha256 = (bytes: Parameters<typeof createHash>["0"] extends never ? never : string | Buffer): string => createHash("sha256").update(bytes).digest("hex");
 
-const digestOf = (text) => `sha256:${sha256(text)}`;
+const digestOf = (text: string | Buffer): string => `sha256:${sha256(text)}`;
 
-const shortDigest = (text) => sha256(text).slice(0, 12);
+const shortDigest = (text: string): string => sha256(text).slice(0, 12);
 
-const isGitRepo = (root) => {
+const isGitRepo = (root: string): boolean => {
   const result = spawnSync("git", ["-C", root, "rev-parse", "--is-inside-work-tree"], { encoding: "utf8" });
   return result.status === 0 && result.stdout.trim() === "true";
 };
 
 /** The folder's uncommitted paths, or `[]` when git cannot answer (a tarball). */
-function dirtyPaths(root, dir) {
+function dirtyPaths(root: string, dir: string): string[] {
   if (!isGitRepo(root)) return [];
   const result = spawnSync("git", ["-C", root, "status", "--porcelain", "--", dir], { encoding: "utf8" });
   if (result.status !== 0) return [];
@@ -110,7 +211,7 @@ function dirtyPaths(root, dir) {
 }
 
 /** True when `rel` is ignored by git, or by `.gitignore` when there is no repo. */
-export function isArchiveIgnored(root, rel) {
+export function isArchiveIgnored(root: string, rel: string): boolean {
   const clean = rel.replace(/^\.\//u, "").replace(/\/+$/u, "");
   if (isGitRepo(root)) {
     // Probe a path INSIDE the directory: a `dir/` pattern matches its contents
@@ -136,7 +237,7 @@ export function isArchiveIgnored(root, rel) {
  * evidence table recorded, their exit status, and a digest of the bytes that left
  * the carrier — so the receipt is reproducible without the table.
  */
-function evidenceDigestLine(evidenceBody, { settledAt }) {
+function evidenceDigestLine(evidenceBody: string, { settledAt }: { settledAt: string }): string {
   const rows = evidenceBody
     .split("\n")
     .map((line) => line.trim())
@@ -153,7 +254,7 @@ function evidenceDigestLine(evidenceBody, { settledAt }) {
   return `- **E1** — ${date}, the evidence table collapsed at settle — ${rows.length} row(s): ${detail} — carrier digest \`sha256:${shortDigest(evidenceBody)}\`.`;
 }
 
-const appendToSection = (raw, line) => `${raw.replace(/\n+$/u, "")}\n${line}\n\n`;
+const appendToSection = (raw: string, line: string): string => `${raw.replace(/\n+$/u, "")}\n${line}\n\n`;
 
 /**
  * The settle projection (S3). Pure: the caller supplies the text and gets the
@@ -166,8 +267,8 @@ const appendToSection = (raw, line) => `${raw.replace(/\n+$/u, "")}\n${line}\n\n
  *
  * @returns {{ ok: true, text: string, removed: string[] } | { ok: false, reason: string, errors: string[] }}
  */
-export function settleUnitDoc(text, { settledAt = new Date().toISOString() } = {}) {
-  const fail = (reason, errors = [reason]) => ({ ok: false, reason, errors });
+export function settleUnitDoc(text: string, { settledAt = new Date().toISOString() }: { settledAt?: string } = {}): SettleResult {
+  const fail = (reason: string, errors: string[] = [reason]): SettleResult => ({ ok: false, reason, errors });
   const parsed = parseProvenance(text);
   if (parsed.errors.length > 0) return fail("stamp-invalid", parsed.errors);
   if (parsed.value === null) return fail("unstamped");
@@ -181,8 +282,8 @@ export function settleUnitDoc(text, { settledAt = new Date().toISOString() } = {
   if (derived !== "unit-doc@2") return fail("unknown-carrier");
 
   const { preamble, sections } = splitSections(text);
-  const removed = [];
-  const kept = [];
+  const removed: string[] = [];
+  const kept: Section[] = [];
   let logIndex = -1;
   sections.forEach((section, index) => {
     if (SETTLED_TRIM_SECTIONS.includes(section.heading) || section.heading === SETTLED_EVIDENCE_SECTION) {
@@ -220,7 +321,7 @@ export function settleUnitDoc(text, { settledAt = new Date().toISOString() } = {
 /* -------------------------------------------------------------- the assessment */
 
 /** True when a legacy `review-findings.md` still carries an unfoleded row. */
-function hasOpenFindings(text) {
+function hasOpenFindings(text: unknown): boolean {
   if (typeof text !== "string") return false;
   const rows = text
     .split("\n")
@@ -246,15 +347,15 @@ function hasOpenFindings(text) {
  *
  * @param {{ unit: string, text: string, status: string | null, files: string[], dirty?: boolean, reviewFindings?: string | null }} input
  */
-export function assessUnit({ unit, text, status, files, dirty = false, reviewFindings = null }) {
+export function assessUnit({ unit, text, status, files, dirty = false, reviewFindings = null }: AssessUnitInput): RetentionRow {
   const shape = shapeOf(text);
   const parsed = parseProvenance(text);
-  const format = parsed.value === null ? null : parsed.value.format;
+  const format = parsed.value === null ? null : parsed.value.format ?? null;
   const present = [...files].sort();
   const openFindings = present.includes("review-findings.md") && hasOpenFindings(reviewFindings);
-  const verdict = classifyUnitRetention({ status, shape, format, dirty, openFindings });
-  const trim = present.filter((name) => UNIT_DOC_TRIM_FILES.includes(name));
-  const kept = present.filter((name) => UNIT_DOC_KEEP_FILES.includes(name));
+  const verdict = classifyUnitRetention({ status, shape, format, dirty, openFindings } as Parameters<typeof classifyUnitRetention>[0]);
+  const trim = present.filter((name) => (UNIT_DOC_TRIM_FILES as readonly string[]).includes(name));
+  const kept = present.filter((name) => (UNIT_DOC_KEEP_FILES as readonly string[]).includes(name));
   const unclassified = present.filter((name) => !trim.includes(name) && !kept.includes(name));
   const blocked = unclassified.length > 0 && verdict.state === "eligible" ? "unclassified-file" : null;
   return {
@@ -274,7 +375,7 @@ export function assessUnit({ unit, text, status, files, dirty = false, reviewFin
 }
 
 /** The accepted shape a document's headings satisfy, or null. */
-function shapeOf(text) {
+function shapeOf(text: string): string | null {
   const derived = deriveFormat(headingsOf(text));
   if (derived === "unit-doc@1") return "legacy";
   if (derived === "unit-doc@2") return "spec-by-reference";
@@ -285,8 +386,8 @@ function shapeOf(text) {
 /* ------------------------------------------------------------------ the report */
 
 /** The unit folders of a repository: `docs/features/<id>` and `docs/fix/<id>`. */
-export function unitDirs(root) {
-  const out = [];
+export function unitDirs(root: string): string[] {
+  const out: string[] = [];
   for (const kind of ["features", "fix"]) {
     const base = join(root, "docs", kind);
     if (!isDir(base)) continue;
@@ -299,8 +400,8 @@ export function unitDirs(root) {
 }
 
 /** The roadmap and fix-index statuses, keyed by repo-relative unit folder. */
-function statusByUnit(root) {
-  const map = new Map();
+function statusByUnit(root: string): Map<string, string | null> {
+  const map = new Map<string, string | null>();
   const index = readRoadmapIndex(root);
   if (index === null) return map;
   for (const cells of roadmapTableRows(index.text, "feature")) {
@@ -317,10 +418,10 @@ function statusByUnit(root) {
   return map;
 }
 
-const statusToken = (cell) => (/^([a-z][a-z-]*)/iu.exec(String(cell ?? "").replace(/`/gu, "").trim())?.[1] ?? "").toLowerCase() || null;
+const statusToken = (cell: unknown): string | null => (/^([a-z][a-z-]*)/iu.exec(String(cell ?? "").replace(/`/gu, "").trim())?.[1] ?? "").toLowerCase() || null;
 
 /** The last dated `## Log` entry's day count from `now`, or 0 when undated. */
-export function logAgeDays(text, now = new Date()) {
+export function logAgeDays(text: string, now: Date = new Date()): number {
   const dates = [...text.matchAll(/^- \*\*[LDRFEVPG]\d+\*\* — (\d{4}-\d{2}-\d{2})/gmu)].map((match) => match[1]);
   if (dates.length === 0) return 0;
   const last = dates.sort().at(-1);
@@ -334,9 +435,9 @@ export function logAgeDays(text, now = new Date()) {
  * candidate list, and the documents that are out of scope forever — reported
  * visibly, never skipped (S5).
  */
-export function planRetention({ root, config = DOC_RETENTION_DEFAULTS, now = new Date() } = {}) {
+export function planRetention({ root, config = DOC_RETENTION_DEFAULTS, now = new Date() }: RetentionOptions = { root: "." }): RetentionPlan {
   const statuses = statusByUnit(root);
-  const rows = [];
+  const rows: RetentionRow[] = [];
   for (const unit of unitDirs(root)) {
     const abs = join(root, unit);
     const specPath = join(abs, "SPEC.md");
@@ -352,16 +453,16 @@ export function planRetention({ root, config = DOC_RETENTION_DEFAULTS, now = new
       reviewFindings: existsSync(findingsPath) ? readFileSync(findingsPath, "utf8") : null,
     });
     row.age_days = logAgeDays(text, now);
-    row.offered = row.writable && row.age_days >= (config.pendingTrimAfterDays ?? 0);
+    row.offered = row.writable && row.age_days >= Number(config.pendingTrimAfterDays ?? 0);
     rows.push(row);
   }
-  const summary = {};
+  const summary: Record<string, number> = {};
   for (const row of rows) summary[row.state] = (summary[row.state] ?? 0) + 1;
   return {
     contract: "doc-retention-plan@1",
     dry_run: true,
-    mode: config.mode ?? DOC_RETENTION_DEFAULTS.mode,
-    archive_dir: config.archiveDir ?? DOC_RETENTION_DEFAULTS.archiveDir,
+    mode: String(config.mode ?? DOC_RETENTION_DEFAULTS.mode),
+    archive_dir: String(config.archiveDir ?? DOC_RETENTION_DEFAULTS.archiveDir),
     trim_allowed: (config.mode ?? DOC_RETENTION_DEFAULTS.mode) === "archive",
     rows,
     eligible: rows.filter((row) => row.writable),
@@ -373,12 +474,12 @@ export function planRetention({ root, config = DOC_RETENTION_DEFAULTS, now = new
 
 /* ------------------------------------------------------------------- the write */
 
-const archiveDirOf = (root, config) => resolve(root, config.archiveDir ?? DOC_RETENTION_DEFAULTS.archiveDir);
+const archiveDirOf = (root: string, config: Record<string, unknown>): string => resolve(root, String(config.archiveDir ?? DOC_RETENTION_DEFAULTS.archiveDir));
 
-const unitBase = (unit) => unit.split("/").pop();
+const unitBase = (unit: string): string => unit.split("/").pop() as string;
 
 /** The refusal a precondition produces, in evaluation order. */
-function precondition({ root, row, config, plan }) {
+function precondition({ root, row, config, plan }: { root: string; row: RetentionRow | undefined; config: Record<string, unknown>; plan: RetentionPlan }): string | null {
   // The unit's own answer comes first: "your unit is not a candidate" is more
   // useful than the policy's posture, and a refusal names one thing.
   if (row === undefined) return "unknown-unit";
@@ -392,14 +493,14 @@ function precondition({ root, row, config, plan }) {
 }
 
 /** Write one unit's archive into a staging directory, then rename it into place. */
-function stageArchive({ root, config, row, settledAt }) {
+function stageArchive({ root, config, row, settledAt }: { root: string; config: Record<string, unknown>; row: RetentionRow; settledAt: string }): { ok: boolean; target?: string; manifest?: unknown; reason?: string; errors?: string[] } {
   const archiveRoot = archiveDirOf(root, config);
   mkdirSync(archiveRoot, { recursive: true });
   const staging = join(archiveRoot, `.staging-${unitBase(row.unit)}-${process.pid}-${Date.now()}`);
   const filesDir = join(staging, ARCHIVE_FILES_DIR);
   mkdirSync(filesDir, { recursive: true });
   const unitAbs = join(root, row.unit);
-  const files = [];
+  const files: { path: string; contentHash: string }[] = [];
   for (const name of row.trim) {
     const bytes = readFileSync(join(unitAbs, name));
     writeFileSync(join(filesDir, name), bytes);
@@ -415,10 +516,10 @@ function stageArchive({ root, config, row, settledAt }) {
     spec_digest: specDigest,
     files,
   };
-  const validation = validateRetentionArchive(manifest);
+  const validation = validateRetentionArchive(manifest as Parameters<typeof validateRetentionArchive>[0]);
   if (!validation.valid) {
     rmSync(staging, { recursive: true, force: true });
-    return { ok: false, reason: "manifest-invalid", errors: validation.errors };
+    return { ok: false, reason: "manifest-invalid", errors: [...validation.errors] };
   }
   writeFileSync(join(staging, ARCHIVE_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
   const target = join(archiveRoot, unitBase(row.unit));
@@ -426,14 +527,14 @@ function stageArchive({ root, config, row, settledAt }) {
   return { ok: true, target, manifest };
 }
 
-function headRevision(root) {
+function headRevision(root: string): string {
   const result = spawnSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" });
   const value = result.status === 0 ? result.stdout.trim() : "";
   return /^[0-9a-f]{7,40}$/u.test(value) ? value : "0".repeat(40);
 }
 
 /** Run the project-declared seam hook (decision D6). Never throws. */
-function runSeamHook({ root, config, unit, archive }) {
+function runSeamHook({ root, config, unit, archive }: { root: string; config: Record<string, unknown>; unit: string; archive: string }): { ran: boolean; exit: number | null; command?: string; stderr?: string } {
   const hook = config.seamHook;
   if (typeof hook !== "string" || hook.trim() === "") return { ran: false, exit: null };
   const [command, ...args] = hook.trim().split(/\s+/u);
@@ -449,7 +550,7 @@ function runSeamHook({ root, config, unit, archive }) {
  * `doc archive` (S5). Every precondition is evaluated over the whole plan first,
  * so a refusal moves no byte; then each target is archived, settled and trimmed.
  */
-export function archiveRetention({ root, config = DOC_RETENTION_DEFAULTS, only = null, allEligible = false, dryRun = false, now = new Date() } = {}) {
+export function archiveRetention({ root, config = DOC_RETENTION_DEFAULTS, only = null, allEligible = false, dryRun = false, now = new Date() }: ArchiveRetentionOptions = { root: "." }): ArchiveReceipt {
   const plan = planRetention({ root, config, now });
   const rows = only === null ? plan.rows : plan.rows.filter((row) => row.unit === only);
   const targets = only !== null
@@ -464,17 +565,17 @@ export function archiveRetention({ root, config = DOC_RETENTION_DEFAULTS, only =
 
   if (dryRun) {
     const wouldArchive = decisions.filter((entry) => entry.reason === null).map((entry) => entry.row.unit);
-    const refused = decisions.filter((entry) => entry.reason !== null).map((entry) => ({ unit: entry.row.unit, reason: entry.reason }));
+    const refused = decisions.filter((entry) => entry.reason !== null).map((entry) => ({ unit: entry.row.unit, reason: String(entry.reason) }));
     if (only !== null && decisions.length === 1 && decisions[0].reason !== null) {
       return { ok: false, contract: "doc-retention-archive-receipt@1", dry_run: true, plan, archived: [], refused, degradations: [], hooks: [] };
     }
     return { ok: true, contract: "doc-retention-archive-receipt@1", dry_run: true, plan, archived: [], would_archive: wouldArchive, refused, degradations: [], hooks: [] };
   }
 
-  const archived = [];
-  const refused = [];
-  const degradations = [];
-  const hooks = [];
+  const archived: string[] = [];
+  const refused: { unit: string; reason: string }[] = [];
+  const degradations: string[] = [];
+  const hooks: Record<string, unknown>[] = [];
   for (const { row, reason } of decisions) {
     if (reason !== null) {
       refused.push({ unit: row.unit, reason });
@@ -483,21 +584,21 @@ export function archiveRetention({ root, config = DOC_RETENTION_DEFAULTS, only =
     const settledAt = now.toISOString();
     const staged = stageArchive({ root, config, row, settledAt });
     if (!staged.ok) {
-      refused.push({ unit: row.unit, reason: staged.reason });
+      refused.push({ unit: row.unit, reason: String(staged.reason) });
       continue;
     }
     const specPath = join(root, row.unit, "SPEC.md");
     const settled = settleUnitDoc(readFileSync(specPath, "utf8"), { settledAt });
     if (!settled.ok) {
       // The archive is durable; nothing was deleted. Report and move on.
-      rmSync(staged.target, { recursive: true, force: true });
+      rmSync(staged.target as string, { recursive: true, force: true });
       refused.push({ unit: row.unit, reason: settled.reason });
       continue;
     }
     writeAtomic(specPath, settled.text);
     for (const name of row.trim) rmSync(join(root, row.unit, name), { force: true });
     archived.push(row.unit);
-    const hook = runSeamHook({ root, config, unit: row.unit, archive: staged.target });
+    const hook = runSeamHook({ root, config, unit: row.unit, archive: staged.target as string });
     if (hook.ran) {
       hooks.push({ unit: row.unit, ...hook });
       if (hook.exit !== 0) {
@@ -517,7 +618,7 @@ export function archiveRetention({ root, config = DOC_RETENTION_DEFAULTS, only =
   };
 }
 
-function writeAtomic(path, content) {
+function writeAtomic(path: string, content: string): void {
   const temporary = join(dirname(path), `.${path.split(sep).pop()}.retention.tmp`);
   writeFileSync(temporary, content);
   renameSync(temporary, path);
@@ -531,25 +632,25 @@ function writeAtomic(path, content) {
  * document, and a file whose on-disk bytes differ is a conflict, never a silent
  * overwrite.
  */
-export function restoreRetention({ root, config = DOC_RETENTION_DEFAULTS, unit } = {}) {
+export function restoreRetention({ root, config = DOC_RETENTION_DEFAULTS, unit }: { root: string; config?: Record<string, unknown>; unit: string }): RestoreReceipt {
   const archiveRoot = archiveDirOf(root, config);
   const target = join(archiveRoot, unitBase(unit));
   const manifestPath = join(target, ARCHIVE_MANIFEST);
   if (!existsSync(manifestPath)) {
     return { ok: false, restored: [], refused: [{ unit, reason: "archive-missing" }] };
   }
-  let manifest;
+  let manifest: RetentionArchiveManifest;
   try {
-    manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as RetentionArchiveManifest;
   } catch (error) {
-    return { ok: false, restored: [], refused: [{ unit, reason: "manifest-invalid", detail: error.message }] };
+    return { ok: false, restored: [], refused: [{ unit, reason: "manifest-invalid", detail: (error as Error).message }] };
   }
-  const validation = validateRetentionArchive(manifest);
+  const validation = validateRetentionArchive(manifest as Parameters<typeof validateRetentionArchive>[0]);
   if (!validation.valid) {
     return { ok: false, restored: [], refused: [{ unit, reason: "manifest-invalid", detail: validation.errors.join("; ") }] };
   }
   const unitAbs = join(root, manifest.unit);
-  const verified = [];
+  const verified: { row: { path: string; contentHash: string }; bytes: Buffer; destination: string }[] = [];
   for (const row of manifest.files) {
     const archived = join(target, ARCHIVE_FILES_DIR, row.path);
     if (!existsSync(archived)) return { ok: false, restored: [], refused: [{ unit, reason: "archive-incomplete", detail: row.path }] };
@@ -563,7 +664,7 @@ export function restoreRetention({ root, config = DOC_RETENTION_DEFAULTS, unit }
     }
     verified.push({ row, bytes, destination });
   }
-  const restored = [];
+  const restored: string[] = [];
   for (const { row, bytes, destination } of verified) {
     mkdirSync(dirname(destination), { recursive: true });
     writeFileSync(destination, bytes);
@@ -582,12 +683,12 @@ export function restoreRetention({ root, config = DOC_RETENTION_DEFAULTS, unit }
  * "absent". A config the resolver refuses degrades to the shipped defaults —
  * detection still reports, and `keep-all` is the safe posture.
  */
-export function readRetentionConfig({ root } = {}) {
+export function readRetentionConfig({ root }: { root?: string } = {}): Record<string, unknown> {
   const fallback = { ...DOC_RETENTION_DEFAULTS, degradations: [] };
   try {
-    const { value } = createConfigApi({ projectDir: root }).get("resolved", ["docRetention"]);
+    const { value } = createConfigApi({ projectDir: root }).get("resolved", ["docRetention"]) as { value: Record<string, unknown> };
     return { ...DOC_RETENTION_DEFAULTS, ...value, degradations: [] };
   } catch (error) {
-    return { ...fallback, degradations: [`docRetention: ${error.message}`] };
+    return { ...fallback, degradations: [`docRetention: ${(error as Error).message}`] };
   }
 }

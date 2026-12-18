@@ -28,7 +28,7 @@ import {
 } from "../src/edit/schema.ts";
 import { validate } from "../src/edit/UnitDoc.ts";
 import { verifyUnitDoc } from "../src/verify/Verify.mjs";
-import { assessUnit } from "../src/retention/retention.mjs";
+import { assessUnit } from "../src/retention/retention.ts";
 
 const STAMP = (format, grammars) => `\`\`\`text
 doc-provenance@1

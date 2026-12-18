@@ -29,7 +29,7 @@ import {
   planRetention,
   restoreRetention,
   settleUnitDoc,
-} from "../src/retention/retention.mjs";
+} from "../src/retention/retention.ts";
 
 import { newRepo, commitFile, git } from "./fixtures.mjs";
 

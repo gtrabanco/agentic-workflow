@@ -77,7 +77,7 @@ import { collectAssociations, guardForgeContent, readContentGuardPolicy } from "
 // Issue #651: the retention projection. The carrier/stamp half is the schema
 // package's predicate, shared with `doc archive`, so the sensor and the write
 // path cannot disagree about which unit is a candidate.
-import { assessUnit, logAgeDays, readRetentionConfig } from "../../retention/retention.mjs";
+import { assessUnit, logAgeDays, readRetentionConfig } from "../../retention/retention.ts";
 
 // ---------------------------------------------------------------------------
 // Shared shapes the sensor threads between its own readers.
