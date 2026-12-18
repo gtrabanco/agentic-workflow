@@ -1505,9 +1505,9 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { validate } = await import("../src/edit/UnitDoc.ts");
         const { provisionRg, realOps } = await import("../src/provision/rg.mjs");
         const { provisionPermissions } = await import("../src/provision/permissions.mjs");
-        const { ConfigError, createConfigApi } = await import("../src/config/api.mjs");
-        const { configPathFor, readConfigDocument, scopeDirectories } = await import("../src/config/store.mjs");
-        const { discoverConfigExtensions } = await import("../src/config/discovery.mjs");
+        const { ConfigError, createConfigApi } = await import("../src/config/api.ts");
+        const { configPathFor, readConfigDocument, scopeDirectories } = await import("../src/config/store.ts");
+        const { discoverConfigExtensions } = await import("../src/config/discovery.ts");
         const tool = rawArgs[0];
         if (!tool || tool.startsWith("--")) {
           process.stderr.write("usage: agentic-workflow provision <rg|permissions> [--yes|--write] [--dir <root>] [--scope project|global] [--json]\n");
@@ -2299,8 +2299,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "config": {
         const { join } = await import("node:path");
         const { validate } = await import("../src/edit/UnitDoc.ts");
-        const { ConfigError, createConfigApi } = await import("../src/config/api.mjs");
-        const { discoverConfigExtensions } = await import("../src/config/discovery.mjs");
+        const { ConfigError, createConfigApi } = await import("../src/config/api.ts");
+        const { discoverConfigExtensions } = await import("../src/config/discovery.ts");
         const { flags, positional } = parseConfigArgs(restArgs);
         const op = positional[0] ?? "help";
         if (flags.help || op === "help") {
@@ -2370,7 +2370,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
             else console.log(`CONFIG reset ${result.path.join(".")} — ${result.file}`);
           } else if (op === "default") {
-            const { materializeConfig } = await import("../src/config/materialize.mjs");
+            const { materializeConfig } = await import("../src/config/materialize.ts");
             const result = feedback.stage("materialize the config defaults", () => materializeConfig({
               projectDir: flags.projectDir,
               globalDir: flags.globalDir,

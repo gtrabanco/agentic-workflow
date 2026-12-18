@@ -30,7 +30,7 @@ import process from "node:process";
 import { UNIT_DOC_SECTION_SHAPES, normalizeRelaySeam } from "@gtrabanco/agentic-workflow-schema";
 
 import { readShippedResource } from "../shipped-resource.ts";
-import { createConfigApi } from "../config/api.mjs";
+import { createConfigApi } from "../config/api.ts";
 
 import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, sectionBounds } from "./unit-doc-phases.ts";
 import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.ts";

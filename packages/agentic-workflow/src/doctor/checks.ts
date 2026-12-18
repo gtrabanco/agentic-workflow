@@ -21,9 +21,9 @@ import { fileURLToPath } from "node:url";
 
 import { BASE_CONFIG_SECTIONS, configFileCandidates, effectiveSections } from "@gtrabanco/agentic-workflow-schema";
 
-import { discoverConfigExtensions } from "../config/discovery.mjs";
-import { divergenceForText } from "../config/materialize.mjs";
-import { sectionFiles } from "../config/store.mjs";
+import { discoverConfigExtensions } from "../config/discovery.ts";
+import { divergenceForText } from "../config/materialize.ts";
+import { sectionFiles } from "../config/store.ts";
 import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.ts";
 import { readShippedResource } from "../shipped-resource.ts";
 import { crateEntryRest } from "../crate-entry.mjs";
@@ -497,8 +497,8 @@ export const CHECK_PROBES: readonly CheckProbe[] = Object.freeze([
     // materialization would change.
     id: "config-files",
     probe: (ops) => {
-      const discovered = discoverConfigExtensions({ projectDir: ops.root } as unknown as Parameters<typeof discoverConfigExtensions>[0]);
-      const selected = effectiveSections(BASE_CONFIG_SECTIONS, discovered.extensions.map((entry: { descriptor: never }) => entry.descriptor));
+      const discovered = discoverConfigExtensions({ projectDir: ops.root });
+      const selected = effectiveSections(BASE_CONFIG_SECTIONS, discovered.extensions.map((entry) => entry.descriptor) as Parameters<typeof effectiveSections>[1]);
       const files = sectionFiles(selected.sections).map((stem: string) => {
         // The stem resolves over the doctor's own seam (#740 S2): the first
         // candidate that exists wins silently, and an absent pair is reported at

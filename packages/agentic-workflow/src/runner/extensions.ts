@@ -40,8 +40,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createConfigApi } from "../config/api.mjs";
-import { BASE_CONFIG_STEM, PROJECT_CONFIG_DIR, configPathFor } from "../config/store.mjs";
+import { createConfigApi } from "../config/api.ts";
+import { BASE_CONFIG_STEM, PROJECT_CONFIG_DIR, configPathFor } from "../config/store.ts";
 import {
   EXTENSION_CONTRACT_VERSION,
   EXTENSION_DESCRIPTOR_FILE,

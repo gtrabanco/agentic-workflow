@@ -1,4 +1,4 @@
-// store.mjs — where the unified config files live and how one is read/written.
+// store.ts — where the unified config files live and how one is read/written.
 //
 // Two scopes, one file per extension section. The host owns the directories;
 // this module never hardcodes a home: the CLI passes them, and the Pi adapter
@@ -17,19 +17,59 @@ import {
   stringifyJsoncValue,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { ConfigError } from "./errors.mjs";
+import { ConfigError } from "./errors.ts";
 
 const PROJECT_CONFIG_DIR = ".pi";
 
+/** Where the two scopes resolve: `globalDir` or `PI_CODING_AGENT_DIR` or `~/.pi/agent`. */
+export interface ScopeDirectories {
+  project: string;
+  global: string;
+}
+
+/** The input `scopeDirectories` accepts. */
+export interface ScopeDirectoriesInput {
+  projectDir?: string;
+  globalDir?: string;
+  env?: Record<string, string | undefined>;
+}
+
+/** One config section as the store consumes it: the file it lives in and its path. */
+export interface StoreSection {
+  file: string;
+  path: readonly string[];
+}
+
+/** One validation issue from a read: `{path, message}`. */
+export interface ConfigReadIssue {
+  path: string;
+  message: string;
+}
+
+/** One config document read: absent is an empty document, present-but-broken is an issue. */
+export interface ConfigDocumentRead {
+  exists: boolean;
+  value: unknown;
+  issues: ConfigReadIssue[];
+}
+
+/** Every file a section set names: the documents keyed by file name, plus their resolved paths. */
+export interface ScopeDocuments {
+  dir: string;
+  documents: Record<string, unknown>;
+  paths: Record<string, string>;
+  issues: ConfigReadIssue[];
+}
+
 /** The two scope directories, resolved once. */
-export function scopeDirectories({ projectDir = process.cwd(), globalDir, env = process.env } = {}) {
+export function scopeDirectories({ projectDir = process.cwd(), globalDir, env = process.env }: ScopeDirectoriesInput = {}): ScopeDirectories {
   return {
     project: join(projectDir, PROJECT_CONFIG_DIR),
     global: globalDir ?? env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"),
   };
 }
 
-export function sectionFiles(sections) {
+export function sectionFiles(sections: readonly StoreSection[]): string[] {
   return [...new Set(sections.map((section) => section.file))];
 }
 
@@ -39,18 +79,18 @@ export function sectionFiles(sections) {
  * (#740 S2/S3). Writes land on whatever this answered, so a `.jsonc` operator
  * file is never renamed.
  */
-export function configPathFor(dir, stem) {
-  return join(dir, resolveConfigFileName(stem, (fileName) => existsSync(join(dir, fileName))));
+export function configPathFor(dir: string, stem: string): string {
+  return join(dir, resolveConfigFileName(stem, (fileName: string) => existsSync(join(dir, fileName))));
 }
 
 /** Read one file: absent is an empty document, present-but-broken is an issue. */
-export function readConfigDocument(path) {
+export function readConfigDocument(path: string): ConfigDocumentRead {
   if (!existsSync(path)) return { exists: false, value: undefined, issues: [] };
-  let text;
+  let text: string;
   try {
     text = readFileSync(path, "utf8");
   } catch (error) {
-    return { exists: true, value: undefined, issues: [{ path, message: `cannot read the file (${error.code ?? "read error"})` }] };
+    return { exists: true, value: undefined, issues: [{ path, message: `cannot read the file (${(error as { code?: string }).code ?? "read error"})` }] };
   }
   const parsed = parseJsonc(text);
   if (!parsed.ok) {
@@ -64,10 +104,10 @@ export function readConfigDocument(path) {
 }
 
 /** Read every file a section set names, keyed by file name. */
-export function readScopeDocuments(dir, sections) {
-  const documents = {};
-  const paths = {};
-  const issues = [];
+export function readScopeDocuments(dir: string, sections: readonly StoreSection[]): ScopeDocuments {
+  const documents: Record<string, unknown> = {};
+  const paths: Record<string, string> = {};
+  const issues: ConfigReadIssue[] = [];
   for (const file of sectionFiles(sections)) {
     const path = configPathFor(dir, file);
     paths[file] = path;
@@ -86,7 +126,7 @@ export function readScopeDocuments(dir, sections) {
  * read refusing a file this tool wrote itself. `materialize` calls it while
  * planning, so its all-or-nothing promise survives a hypothetical render bug.
  */
-export function assertConfigRender(path, text) {
+export function assertConfigRender(path: string, text: string): void {
   const parsed = parseJsonc(text);
   if (parsed.ok) return;
   const message = `line ${parsed.error.line}:${parsed.error.column}: ${parsed.error.message}`;
@@ -94,7 +134,7 @@ export function assertConfigRender(path, text) {
 }
 
 /** Atomic write: a crash never leaves a half-written config an operator must repair. */
-function writeAtomic(path, text) {
+function writeAtomic(path: string, text: string): void {
   assertConfigRender(path, text);
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.${process.pid}.${Date.now()}.tmp`;
@@ -102,11 +142,11 @@ function writeAtomic(path, text) {
   renameSync(temporary, path);
 }
 
-export function writeConfigDocument(path, value) {
+export function writeConfigDocument(path: string, value: unknown): void {
   writeAtomic(path, stringifyJsoncValue(value));
 }
 
-export function writeConfigText(path, text) {
+export function writeConfigText(path: string, text: string): void {
   writeAtomic(path, text);
 }
 

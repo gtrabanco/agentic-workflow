@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/config/materialize.mjs obligations=config-materialization,merge,backup,idempotency,extension-discovery,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/config/materialize.ts obligations=config-materialization,merge,backup,idempotency,extension-discovery,failure-path
 //
 // config-materialize.test.mjs — the `config default` engine (issue #600).
 //
@@ -15,8 +15,8 @@ import test from "node:test";
 
 import { BASE_CONFIG_SECTIONS, parseJsonc, resolveConfigDocuments } from "@gtrabanco/agentic-workflow-schema";
 
-import { configDivergence, materializeConfig, renderConfigFile } from "../src/config/materialize.mjs";
-import { readConfigDocument } from "../src/config/store.mjs";
+import { configDivergence, materializeConfig, renderConfigFile } from "../src/config/materialize.ts";
+import { readConfigDocument } from "../src/config/store.ts";
 
 const AT = new Date("2026-11-21T01:30:00Z");
 

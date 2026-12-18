@@ -29,7 +29,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { createConfigApi } from "../config/api.mjs";
+import { createConfigApi } from "../config/api.ts";
 
 /** One lane-vocabulary entry: a path token list and whether it is a family tree. */
 export interface SurfaceEntry {

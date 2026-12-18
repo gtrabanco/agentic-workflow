@@ -1,5 +1,5 @@
 /**
- * api.d.mts — the type projection of `config/api.mjs`, the programmatic
+ * api.d.mts — the type projection of `config/api.ts`, the programmatic
  * config-API surface `docs/workflow/CONFIG.md` documents (issue #859 P3).
  *
  * Same rule as every twin: a projection of what the module exports, compared

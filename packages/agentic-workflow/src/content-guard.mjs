@@ -26,7 +26,7 @@ import {
   resolveConfigDocuments,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { readScopeDocuments, scopeDirectories } from "./config/store.mjs";
+import { readScopeDocuments, scopeDirectories } from "./config/store.ts";
 
 /** The shipped strictest policy: trusted roles only, no exception list. */
 export const DEFAULT_CONTENT_GUARD_POLICY = Object.freeze({

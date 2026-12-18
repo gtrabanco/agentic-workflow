@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/config/store.mjs obligations=failure-path,contract
+// test-obligation: protects=packages/agentic-workflow/src/config/store.ts obligations=failure-path,contract
 
 // config-writer-guard.test.mjs — the config writer refuses bytes that do not parse (issue #915 S3).
 //
@@ -16,8 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { createConfigApi, renderInitTemplate } from "../src/config/api.mjs";
-import { readConfigDocument, writeConfigDocument, writeConfigText } from "../src/config/store.mjs";
+import { createConfigApi, renderInitTemplate } from "../src/config/api.ts";
+import { readConfigDocument, writeConfigDocument, writeConfigText } from "../src/config/store.ts";
 
 /** One throwaway project root, removed by the caller. */
 function scratch() {
@@ -32,7 +32,7 @@ test("W1: a text that does not parse is refused, typed, and the file keeps its b
     writeConfigDocument(file, { onSettle: "restore" });
     const before = readFileSync(file, "utf8");
 
-    const { ConfigError } = await import("../src/config/errors.mjs");
+    const { ConfigError } = await import("../src/config/errors.ts");
     assert.throws(
       () => writeConfigText(file, '{\n  "onSettle": "restore"\n'),
       (error) => error instanceof ConfigError && error.code === "RENDER" && /does not parse/u.test(error.message),

@@ -1,4 +1,4 @@
-// materialize.mjs — the `config default` engine (issue #600).
+// materialize.ts — the `config default` engine (issue #600).
 //
 // The unified config resolves defaults in code, so a fresh file shows only what
 // the operator wrote. This service makes the shipped defaults *explicit*: every
@@ -25,10 +25,87 @@ import {
   validateSectionValue,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { ConfigError } from "./errors.mjs";
-import { schemaTypeName } from "./api.mjs";
-import { discoverConfigExtensions } from "./discovery.mjs";
-import { assertConfigRender, readScopeDocuments, scopeDirectories, sectionFiles, writeConfigText } from "./store.mjs";
+import type { ConfigSectionSpec, ConfigExtensionDescriptor, JsonSchema } from "@gtrabanco/agentic-workflow-schema";
+import { ConfigError } from "./errors.ts";
+import { schemaTypeName } from "./api.ts";
+import { discoverConfigExtensions } from "./discovery.ts";
+import { assertConfigRender, readScopeDocuments, scopeDirectories, sectionFiles, writeConfigText } from "./store.ts";
+
+/** The options `materializeConfig` accepts: the scope roots, env, scope, backup and extensions. */
+export interface MaterializeOptions {
+  projectDir?: string;
+  globalDir?: string;
+  env?: Record<string, string | undefined>;
+  scope?: string;
+  backup?: boolean;
+  extensions?: readonly ConfigExtensionDescriptor[] | undefined;
+  now?: Date;
+}
+
+/** The options `configDivergence` accepts. */
+export interface DivergenceOptions {
+  projectDir?: string;
+  globalDir?: string;
+  env?: Record<string, string | undefined>;
+  scope?: string;
+  extensions?: readonly ConfigExtensionDescriptor[] | undefined;
+}
+
+/** One file's receipt from `materializeConfig`. */
+export interface MaterializeFileReceipt {
+  scope: string;
+  file: string;
+  path: string;
+  existed: boolean;
+  written: boolean;
+  backup: string | null;
+  materialized: string[];
+  removed: string[];
+}
+
+/** The `config default` engine's receipt. */
+export interface MaterializeReceipt {
+  contract: string;
+  scope: string;
+  files: MaterializeFileReceipt[];
+}
+
+/** One file's divergence report. */
+export interface DivergenceFileReport {
+  scope: string;
+  file: string;
+  path: string;
+  exists: boolean;
+  missing: string[];
+  removed: string[];
+  converged: boolean;
+  error?: string;
+}
+
+/** The read-only divergence report. */
+export interface DivergenceReport {
+  contract: string;
+  scope: string;
+  files: DivergenceFileReport[];
+}
+
+/** The planner's mutable report: the materialized paths and the removed keys. */
+interface PlanReport {
+  materialized: string[];
+  removed: string[];
+}
+
+/** One planned file: the value, the report and the planned text. */
+interface PlannedFile {
+  scope: string;
+  file: string;
+  path: string;
+  existed: boolean;
+  before: string | undefined;
+  text: string;
+  materialized: string[];
+  removed: string[];
+}
 
 /** The receipt's fixed contract id. */
 export const MATERIALIZE_CONTRACT_ID = "config-materialize@1";
@@ -37,15 +114,15 @@ export const DIVERGENCE_CONTRACT_ID = "config-divergence@1";
 
 const SCOPES = new Set(["global", "project", "both"]);
 
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, any> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The schema branch that declares an object's keys, or `undefined`. */
-function objectBranch(schema) {
+function objectBranch(schema: JsonSchema | undefined): JsonSchema | undefined {
   if (schema?.properties !== undefined) return schema;
-  return schema?.anyOf?.find((branch) => branch.type === "object" && branch.properties !== undefined);
+  return (schema?.anyOf as JsonSchema[] | undefined)?.find((branch) => branch.type === "object" && branch.properties !== undefined);
 }
 
-const declaredProperties = (schema) => objectBranch(schema)?.properties;
+const declaredProperties = (schema: JsonSchema | undefined): Record<string, JsonSchema> | undefined => objectBranch(schema)?.properties as Record<string, JsonSchema> | undefined;
 
 /**
  * Plan one schema node: every `undefined` value gains its default (recursing over
@@ -53,7 +130,7 @@ const declaredProperties = (schema) => objectBranch(schema)?.properties;
  * is returned untouched, and a key the schema does not declare is dropped when
  * the branch refuses extra keys — reported either way.
  */
-function planNode(schema, defaultValue, current, path, report) {
+function planNode(schema: JsonSchema, defaultValue: unknown, current: unknown, path: string, report: PlanReport): unknown {
   const properties = declaredProperties(schema);
   if (current === undefined) {
     if (defaultValue === undefined) return undefined;
@@ -68,12 +145,12 @@ function planNode(schema, defaultValue, current, path, report) {
   }
   if (properties === undefined || !isRecord(current)) return current;
 
-  const next = {};
+  const next: Record<string, any> = {};
   for (const [key, child] of Object.entries(properties)) {
-    const value = planNode(child, defaultValue?.[key], current[key], `${path}.${key}`, report);
+    const value = planNode(child, (defaultValue as Record<string, unknown> | undefined)?.[key], current[key], `${path}.${key}`, report);
     if (value !== undefined) next[key] = value;
   }
-  const additional = objectBranch(schema).additionalProperties;
+  const additional = objectBranch(schema)?.additionalProperties;
   for (const [key, value] of Object.entries(current)) {
     if (properties[key] !== undefined) continue;
     if (additional === false) report.removed.push(`${path}.${key}`);
@@ -83,14 +160,14 @@ function planNode(schema, defaultValue, current, path, report) {
 }
 
 /** Plan a whole file: base sections in registry order, or one extension root. */
-function planFile(fileSections, document) {
-  const report = { materialized: [], removed: [] };
-  const before = isRecord(document) ? document : {};
+function planFile(fileSections: readonly ConfigSectionSpec[], document: unknown): { value: unknown } & PlanReport {
+  const report: PlanReport = { materialized: [], removed: [] };
+  const before: Record<string, any> = isRecord(document) ? document : {};
   if (fileSections.length === 1 && fileSections[0].path.length === 0) {
     const section = fileSections[0];
     return { value: planNode(section.schema, section.defaults, before, section.key, report), ...report };
   }
-  const value = {};
+  const value: Record<string, unknown> = {};
   for (const section of fileSections) {
     const planned = planNode(section.schema, section.defaults, before[section.key], section.key, report);
     if (planned !== undefined) value[section.key] = planned;
@@ -102,9 +179,9 @@ function planFile(fileSections, document) {
 }
 
 /** Where a defined value sits inside a planned document (base or extension root). */
-function sectionValue(document, section) {
+function sectionValue(document: unknown, section: ConfigSectionSpec): unknown {
   if (section.path.length === 0) return document;
-  return document?.[section.key];
+  return (document as Record<string, unknown> | null | undefined)?.[section.key];
 }
 
 /**
@@ -112,7 +189,7 @@ function sectionValue(document, section) {
  * the new options a materialization would add, `removed` the keys the schema no
  * longer declares, and `converged` is the two empty lists.
  */
-export function divergenceForFile(fileSections, document) {
+export function divergenceForFile(fileSections: readonly ConfigSectionSpec[], document: unknown): { missing: string[]; removed: string[]; converged: boolean } {
   const planned = planFile(fileSections, document);
   return {
     missing: planned.materialized,
@@ -121,12 +198,12 @@ export function divergenceForFile(fileSections, document) {
   };
 }
 
-function timestamp(date) {
+function timestamp(date: Date): string {
   return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/u, "Z");
 }
 
 /** A free backup name beside the file, never overwriting an earlier one. */
-function backupPathFor(path, date) {
+function backupPathFor(path: string, date: Date): string {
   const base = `${path}.bak-${timestamp(date)}`;
   if (!existsSync(base)) return base;
   for (let index = 2; ; index += 1) {
@@ -147,32 +224,32 @@ const HEADER = [
   "// =========================================================================",
 ];
 
-const pad = (width) => " ".repeat(width);
+const pad = (width: number): string => " ".repeat(width);
 
 /** `type` + shipped default, the two facts every materialized comment carries. */
-function annotation(schema, defaultValue) {
+function annotation(schema: JsonSchema | undefined, defaultValue: unknown): string {
   const type = schema === undefined ? "unknown" : schemaTypeName(schema);
   const shipped = defaultValue === undefined ? "no shipped default — set it only when you use it" : JSON.stringify(defaultValue);
   return `type: ${type} · shipped default: ${shipped}`;
 }
 
-function commentBlock(indent, label, schema, defaultValue, fallback) {
+function commentBlock(indent: number, label: string, schema: JsonSchema | undefined, defaultValue: unknown, fallback: string): string[] {
   const description = typeof schema?.description === "string" && schema.description !== "" ? schema.description : fallback;
   return [`${pad(indent)}// ${label} — ${description}`, `${pad(indent)}// ${annotation(schema, defaultValue)}`];
 }
 
 /** A leaf or free-form value: compact JSON, or a re-indented block when long. */
-function renderLeaf(indent, value) {
+function renderLeaf(indent: number, value: unknown): string {
   const compact = JSON.stringify(value);
   if (compact.length <= 96) return compact;
   return JSON.stringify(value, null, 2).split("\n").join(`\n${pad(indent)}`);
 }
 
 /** The declared children of a value that is not an object: documented, not written. */
-function commentOnlyChildren(schema, defaultValue, labelBase, indent, fallback) {
+function commentOnlyChildren(schema: JsonSchema | undefined, defaultValue: unknown, labelBase: string, indent: number, fallback: string): string[] {
   const properties = declaredProperties(schema);
   if (properties === undefined) return [];
-  const lines = [];
+  const lines: string[] = [];
   for (const [key, child] of Object.entries(properties)) {
     const label = `${labelBase}.${key}`;
     const childDefault = isRecord(defaultValue) ? defaultValue[key] : undefined;
@@ -183,7 +260,7 @@ function commentOnlyChildren(schema, defaultValue, labelBase, indent, fallback) 
 }
 
 /** One value entry: an object with declared keys nests, anything else is a leaf. */
-function renderEntry(indent, label, key, value, schema, defaultValue, fallback) {
+function renderEntry(indent: number, label: string, key: string, value: unknown, schema: JsonSchema | undefined, defaultValue: unknown, fallback: string): { text: string; hasValue: boolean } {
   const properties = declaredProperties(schema);
   const lines = commentBlock(indent, label, schema, defaultValue, fallback);
   if (properties === undefined || !isRecord(value)) {
@@ -198,7 +275,7 @@ function renderEntry(indent, label, key, value, schema, defaultValue, fallback) 
 }
 
 /** A comma after a value block only when a later value block follows it. */
-function joinBlocks(blocks) {
+function joinBlocks(blocks: readonly { text: string; hasValue: boolean }[]): string {
   return blocks
     .map((block, index) => block.text + (block.hasValue && blocks.slice(index + 1).some((candidate) => candidate.hasValue) ? "," : ""))
     .join("\n");
@@ -209,9 +286,9 @@ function joinBlocks(blocks) {
  * allows. An entry that only documents an option (no shipped default, not set)
  * carries no JSON token and never earns a comma.
  */
-function renderBody(indent, properties, value, defaultValue, labelBase, fallback) {
+function renderBody(indent: number, properties: Record<string, JsonSchema>, value: Record<string, unknown>, defaultValue: unknown, labelBase: string, fallback: string): { text: string; hasValue: boolean }[] {
   const extra = Object.keys(value).filter((key) => properties[key] === undefined);
-  const blocks = [];
+  const blocks: { text: string; hasValue: boolean }[] = [];
   for (const key of [...Object.keys(properties), ...extra]) {
     const childSchema = properties[key];
     const childDefault = isRecord(defaultValue) ? defaultValue[key] : undefined;
@@ -231,11 +308,11 @@ function renderBody(indent, properties, value, defaultValue, labelBase, fallback
  * The commented file: `sections` are the sections that own one file (the base
  * file's registry sections, or a single extension root).
  */
-export function renderConfigFile(sections, document) {
-  const blocks = [];
+export function renderConfigFile(sections: readonly ConfigSectionSpec[], document: unknown): string {
+  const blocks: { text: string; hasValue: boolean }[] = [];
   if (sections.length === 1 && sections[0].path.length === 0) {
     const section = sections[0];
-    blocks.push(...renderBody(2, declaredProperties(section.schema) ?? {}, document, section.defaults, section.key, section.description));
+    blocks.push(...renderBody(2, declaredProperties(section.schema) ?? {}, document as Record<string, unknown>, section.defaults, section.key, section.description));
   } else {
     for (const section of sections) {
       blocks.push(renderEntry(2, section.key, section.key, sectionValue(document, section), section.schema, section.defaults, section.description));
@@ -244,17 +321,17 @@ export function renderConfigFile(sections, document) {
   return `${[...HEADER, "{", joinBlocks(blocks), "}"].join("\n")}\n`;
 }
 
-function resolveSections({ projectDir, globalDir, extensions }) {
+function resolveSections({ projectDir, globalDir, extensions }: { projectDir: string; globalDir?: string; extensions?: readonly ConfigExtensionDescriptor[] | undefined }): ConfigSectionSpec[] {
   const discovered = extensions === undefined
     ? discoverConfigExtensions({ projectDir, globalDir })
     : { extensions: [], issues: [] };
-  const descriptors = extensions ?? discovered.extensions.map((entry) => entry.descriptor ?? entry);
+  const descriptors = extensions ?? (discovered.extensions.map((entry) => entry.descriptor) as ConfigExtensionDescriptor[]);
   const selected = effectiveSections(BASE_CONFIG_SECTIONS, descriptors);
   if (selected.issues.length > 0) throw new ConfigError("SCHEMA", "the config schema registry is inconsistent", selected.issues);
   return selected.sections;
 }
 
-function validateFile(fileSections, document) {
+function validateFile(fileSections: readonly ConfigSectionSpec[], document: unknown): void {
   for (const section of fileSections) {
     const value = sectionValue(document, section);
     if (value === undefined) continue;
@@ -282,7 +359,7 @@ export function materializeConfig({
   backup = true,
   extensions = undefined,
   now = new Date(),
-} = {}) {
+}: MaterializeOptions = {}): MaterializeReceipt {
   if (!SCOPES.has(scope)) throw new ConfigError("SCOPE", `unknown scope "${scope}" (allowed: global, project, both)`);
   const sections = resolveSections({ projectDir, globalDir, extensions });
   const directories = scopeDirectories({ projectDir, globalDir, env });
@@ -291,9 +368,9 @@ export function materializeConfig({
   // the first byte moves, so a refusal in any scope leaves every file intact —
   // the message's `nothing was written` and the README's "before any byte
   // moves" hold across scopes, not merely per file (external-verify B1).
-  const planned = [];
+  const planned: PlannedFile[] = [];
   for (const current of scopes) {
-    const read = readScopeDocuments(directories[current], sections);
+    const read = readScopeDocuments(directories[current as "global" | "project"], sections);
     if (read.issues.length > 0) {
       throw new ConfigError("PARSE", `the ${current} config is not valid — nothing was written`, read.issues);
     }
@@ -312,7 +389,7 @@ export function materializeConfig({
       planned.push({ scope: current, file, path, existed, before, text, materialized, removed });
     }
   }
-  const files = [];
+  const files: MaterializeFileReceipt[] = [];
   for (const item of planned) {
     const written = item.text !== item.before;
     let backupPath = null;
@@ -346,14 +423,14 @@ export function configDivergence({
   env = process.env,
   scope = "project",
   extensions = undefined,
-} = {}) {
+}: DivergenceOptions = {}): DivergenceReport {
   if (!SCOPES.has(scope)) throw new ConfigError("SCOPE", `unknown scope "${scope}" (allowed: global, project, both)`);
   const sections = resolveSections({ projectDir, globalDir, extensions });
   const directories = scopeDirectories({ projectDir, globalDir, env });
   const scopes = scope === "both" ? ["global", "project"] : [scope];
-  const files = [];
+  const files: DivergenceFileReport[] = [];
   for (const current of scopes) {
-    const read = readScopeDocuments(directories[current], sections);
+    const read = readScopeDocuments(directories[current as "global" | "project"], sections);
     for (const file of sectionFiles(sections)) {
       const fileSections = sections.filter((section) => section.file === file);
       const path = read.paths[file];
@@ -374,7 +451,7 @@ export function configDivergence({
 }
 
 /** The parse + plan pair a host that reads the bytes itself (the doctor) reuses. */
-export function divergenceForText(fileSections, text) {
+export function divergenceForText(fileSections: readonly ConfigSectionSpec[], text: string): { exists: boolean; error?: string; missing: string[]; removed: string[]; converged: boolean } {
   const parsed = parseJsonc(text);
   if (!parsed.ok) {
     return {

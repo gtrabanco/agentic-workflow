@@ -19,13 +19,13 @@
     "./bin/agentic-workflow.mjs": "./bin/agentic-workflow.mjs",
     "./config/api": {
       "types": "./src/config/api.d.mts",
-      "import": "./src/config/api.mjs",
-      "require": "./src/config/api.mjs"
+      "import": "./src/config/api.ts",
+      "require": "./src/config/api.ts"
     },
     "./config/materialize": {
       "types": "./src/config/materialize.d.mts",
-      "import": "./src/config/materialize.mjs",
-      "require": "./src/config/materialize.mjs"
+      "import": "./src/config/materialize.ts",
+      "require": "./src/config/materialize.ts"
     },
     "./dependency/versions": {
       "types": "./src/dependency/versions.d.mts",

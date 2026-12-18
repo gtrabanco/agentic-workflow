@@ -35,7 +35,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { createConfigApi } from "../config/api.mjs";
+import { createConfigApi } from "../config/api.ts";
 import { obligationsVerdict } from "../unit-lineage/index.mjs";
 import { RELAY_LEG_KINDS, RELAY_PACKET_ROOT, legReferenceOf, pendingLegReference, refusalOf, referenceCells, resolveTransport } from "./dispatch.ts";
 import type { LegReference } from "./dispatch.ts";

@@ -1,4 +1,4 @@
-// api.mjs — the config API the CLI and any tool share (issue #427 S6/S7).
+// api.ts — the config API the CLI and any tool share (issue #427 S6/S7).
 //
 // The API knows the schema, never a hand-written field list: `get`/`set`/`list`
 // resolve a dotted path against the registered sections, validate before every
@@ -18,12 +18,61 @@ import {
 
 import { existsSync } from "node:fs";
 
-import { ConfigError } from "./errors.mjs";
-import { scopeDirectories, readScopeDocuments, writeConfigDocument, writeConfigText, configPathFor } from "./store.mjs";
+import type { ConfigDocuments, ConfigExtensionDescriptor, ConfigSectionSpec as ConfigSection } from "@gtrabanco/agentic-workflow-schema";
+import { ConfigError } from "./errors.ts";
+import { scopeDirectories, readScopeDocuments, writeConfigDocument, writeConfigText, configPathFor } from "./store.ts";
+import type { ConfigReadIssue, ScopeDirectories } from "./store.ts";
 
 // The API's published surface keeps the name it always had; the class's home is
-// `errors.mjs` so the writer can raise the same refusal without a cycle.
+// `errors.ts` so the writer can raise the same refusal without a cycle.
 export { ConfigError };
+
+/** A schema node the API validates against: an object/anyOf branch with optional properties. */
+type SchemaNode = Record<string, any>;
+
+/** The listing row `config list` renders for one declared node. */
+export interface ConfigListNode {
+  path: string;
+  type: string;
+  writable: boolean;
+  defaultValue: unknown;
+  description: string;
+  category?: string;
+}
+
+/** The resolved config document the API reads: `config` keyed by section key. */
+type ResolvedDocuments = Record<string, unknown>;
+
+/** What `createConfigApi` accepts: the two scope roots, the env and any extension keys. */
+export interface ConfigApiOptions {
+  projectDir?: string;
+  globalDir?: string;
+  env?: Record<string, string | undefined>;
+  extensions?: string[];
+}
+
+/** The operations the unified config publishes as a library — the same shapes the CLI mirrors. */
+export interface ConfigApi {
+  paths: ScopeDirectories;
+  sections: ConfigSection[];
+  schema(options?: { merged?: boolean }): unknown;
+  get(scope: string, path: string[]): { scope: string; path: string[]; section: string; value: unknown };
+  set(scope: string, path: string[], value: unknown): { scope: string; path: string[]; section: string; value: unknown; file: string };
+  list(options?: { scope?: string; category?: string }): ConfigListNode[];
+  showResolved(): { ok: boolean; config: Record<string, unknown>; issues: unknown[]; sources: ScopeDirectories };
+  validate(
+    scope: string,
+    options?: { sanitize?: boolean; noWarnUnknown?: boolean },
+  ): { scope: string; ok: boolean; issues: ConfigReadIssue[]; sanitized: boolean }[];
+  reset(scope: string, path: string[]): { scope: string; path: string[]; section: string; file: string };
+  init(scope: string): { scope: string; path: string; created: boolean };
+}
+
+/** The located section and the remaining path inside it. */
+interface LocatedPath {
+  section: ConfigSection;
+  rest: string[];
+}
 
 const SCOPES = new Set(["global", "project"]);
 
@@ -35,11 +84,11 @@ const SCOPES = new Set(["global", "project"]);
  * issues come from the schema package's own `validateJsonSchema`, so the
  * refusal message has one owner.
  */
-function nonFiniteIssues(document) {
-  const issues = [];
-  const walk = (value, path) => {
+function nonFiniteIssues(document: unknown): ConfigReadIssue[] {
+  const issues: ConfigReadIssue[] = [];
+  const walk = (value: unknown, path: string): void => {
     if (typeof value === "number" && !Number.isFinite(value)) {
-      issues.push(...validateJsonSchema({}, value, path));
+      issues.push(...(validateJsonSchema({}, value, path) as ConfigReadIssue[]));
       return;
     }
     if (Array.isArray(value)) {
@@ -55,19 +104,19 @@ function nonFiniteIssues(document) {
 }
 
 /** The read issues that belong to the file a write targets (D6): a broken file of the other stem never blocks this write. */
-function fileReadIssues(read, path) {
+function fileReadIssues(read: { issues: ConfigReadIssue[] }, path: string): ConfigReadIssue[] {
   return read.issues.filter((issue) => issue.path === path);
 }
 
-function isRecord(value) {
+function isRecord(value: unknown): value is Record<string, any> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function clone(value) {
-  return value === undefined ? undefined : structuredClone(value);
+function clone<T>(value: T): T {
+  return (value === undefined ? undefined : structuredClone(value)) as T;
 }
 
-function deepGet(value, path) {
+function deepGet(value: unknown, path: readonly string[]): unknown {
   let cursor = value;
   for (const key of path) {
     if (!isRecord(cursor)) return undefined;
@@ -76,9 +125,9 @@ function deepGet(value, path) {
   return cursor;
 }
 
-function deepSet(value, path, next) {
+function deepSet(value: unknown, path: readonly string[], next: unknown): unknown {
   if (path.length === 0) return clone(next);
-  const root = isRecord(value) ? clone(value) : {};
+  const root: Record<string, any> = isRecord(value) ? clone(value) : {};
   let cursor = root;
   for (let index = 0; index < path.length - 1; index += 1) {
     const key = path[index];
@@ -89,7 +138,7 @@ function deepSet(value, path, next) {
   return root;
 }
 
-function deepDelete(value, path) {
+function deepDelete(value: unknown, path: readonly string[]): unknown {
   if (!isRecord(value) || path.length === 0) return value;
   const root = clone(value);
   let cursor = root;
@@ -103,14 +152,14 @@ function deepDelete(value, path) {
 }
 
 /** The type a node reports — one spelling for `config list` and the materialized comment. */
-export function schemaTypeName(schema) {
+export function schemaTypeName(schema: SchemaNode): string {
   if (schema.type !== undefined) return Array.isArray(schema.type) ? schema.type.join("|") : schema.type;
-  if (schema.anyOf !== undefined) return schema.anyOf.map(schemaTypeName).join("|");
-  if (schema.oneOf !== undefined) return schema.oneOf.map(schemaTypeName).join("|");
+  if (schema.anyOf !== undefined) return (schema.anyOf as SchemaNode[]).map((branch) => schemaTypeName(branch)).join("|");
+  if (schema.oneOf !== undefined) return (schema.oneOf as SchemaNode[]).map((branch) => schemaTypeName(branch)).join("|");
   return "object";
 }
 
-function walkSchema(schema, path, defaultValue, category, out) {
+function walkSchema(schema: SchemaNode, path: string, defaultValue: unknown, category: string | undefined, out: ConfigListNode[]): void {
   out.push({
     path,
     type: schemaTypeName(schema),
@@ -119,24 +168,25 @@ function walkSchema(schema, path, defaultValue, category, out) {
     description: schema.description ?? "",
     category,
   });
-  const objectSchema = schema.properties !== undefined
+  const objectSchema: SchemaNode | undefined = schema.properties !== undefined
     ? schema
-    : schema.anyOf?.find((branch) => branch.type === "object" && branch.properties !== undefined);
+    : (schema.anyOf as SchemaNode[] | undefined)?.find((branch) => branch.type === "object" && branch.properties !== undefined);
   if (objectSchema?.properties === undefined) return;
-  for (const [key, child] of Object.entries(objectSchema.properties)) {
-    walkSchema(child, `${path}.${key}`, defaultValue?.[key], category, out);
+  for (const [key, child] of Object.entries(objectSchema.properties as Record<string, SchemaNode>)) {
+    walkSchema(child, `${path}.${key}`, (defaultValue as Record<string, unknown> | undefined)?.[key], category, out);
   }
 }
 
-export function createConfigApi({ projectDir = process.cwd(), globalDir, env = process.env, extensions = [] } = {}) {
+export function createConfigApi({ projectDir = process.cwd(), globalDir, env = process.env, extensions = [] }: ConfigApiOptions = {}): ConfigApi {
+  const extensionDescriptors = extensions as unknown as readonly ConfigExtensionDescriptor[];
   const directories = scopeDirectories({ projectDir, globalDir, env });
-  const selected = effectiveSections(BASE_CONFIG_SECTIONS, extensions);
+  const selected = effectiveSections(BASE_CONFIG_SECTIONS, extensionDescriptors);
   if (selected.issues.length > 0) throw new ConfigError("SCHEMA", "the config schema registry is inconsistent", selected.issues);
-  const sections = selected.sections;
+  const sections = selected.sections as unknown as ConfigSection[];
 
-  const readScope = (scope) => {
+  const readScope = (scope: string) => {
     if (!SCOPES.has(scope)) throw new ConfigError("SCOPE", `unknown scope "${scope}" (allowed: global, project)`);
-    return readScopeDocuments(directories[scope], sections);
+    return readScopeDocuments((directories as unknown as Record<string, string>)[scope], sections);
   };
 
   const resolveAll = () => {
@@ -144,21 +194,21 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
     const project = readScope("project");
     const resolved = resolveConfigDocuments({
       sections: BASE_CONFIG_SECTIONS,
-      extensions,
-      global: global.documents,
-      project: project.documents,
+      extensions: extensionDescriptors,
+      global: global.documents as ConfigDocuments,
+      project: project.documents as ConfigDocuments,
     });
     const issues = [...global.issues, ...project.issues, ...resolved.issues];
     return { resolved, issues, global, project };
   };
 
-  const locate = (path) => {
+  const locate = (path: string[]): LocatedPath => {
     if (!Array.isArray(path) || path.length === 0) throw new ConfigError("PATH", "a config path is required");
     const [head, ...rest] = path;
     const byKey = sections.find((section) => section.key === head);
     if (byKey) return { section: byKey, rest };
     const candidates = sections.filter((section) => section.schema.properties?.[head] !== undefined
-      || section.schema.anyOf?.some((branch) => branch.properties?.[head] !== undefined));
+      || section.schema.anyOf?.some((branch: SchemaNode) => branch.properties?.[head] !== undefined));
     if (candidates.length === 1) return { section: candidates[0], rest: path };
     if (candidates.length > 1) {
       throw new ConfigError("AMBIGUOUS", `"${head}" belongs to several sections: ${candidates.map((section) => section.key).join(", ")}; prefix the section key`);
@@ -166,16 +216,16 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
     throw new ConfigError("UNKNOWN", `unknown config path "${path.join(".")}"`);
   };
 
-  const rawSectionValue = (documents, section) => deepGet(documents[section.file], section.path) ?? {};
+  const rawSectionValue = (documents: Record<string, unknown>, section: ConfigSection): unknown => deepGet(documents[section.file], section.path) ?? {};
 
-  const resolveScopeOnly = (scope) => {
+  const resolveScopeOnly = (scope: string) => {
     const only = readScope(scope);
-    const empty = { documents: {} };
+    const empty = { documents: {} as Record<string, unknown> };
     const resolved = resolveConfigDocuments({
       sections: BASE_CONFIG_SECTIONS,
-      extensions,
-      global: scope === "global" ? only.documents : empty.documents,
-      project: scope === "project" ? only.documents : empty.documents,
+      extensions: extensionDescriptors,
+      global: (scope === "global" ? only.documents : empty.documents) as ConfigDocuments,
+      project: (scope === "project" ? only.documents : empty.documents) as ConfigDocuments,
     });
     return { resolved, issues: [...only.issues, ...resolved.issues], read: only };
   };
@@ -183,8 +233,8 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
   return {
     paths: directories,
     sections,
-    schema({ merged = false } = {}) {
-      return merged ? composeConfigSchema(BASE_CONFIG_SECTIONS, extensions) : composeConfigSchema(BASE_CONFIG_SECTIONS);
+    schema({ merged = false }: { merged?: boolean } = {}) {
+      return merged ? composeConfigSchema(BASE_CONFIG_SECTIONS, extensionDescriptors) : composeConfigSchema(BASE_CONFIG_SECTIONS);
     },
     get(scope, path) {
       if (scope === "resolved") {
@@ -224,9 +274,9 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
       writeConfigDocument(target, updated);
       return { scope, path, section: section.key, value: next, file: read.paths[section.file] };
     },
-    list({ scope = "resolved", category } = {}) {
-      const effective = scope === "resolved" ? resolveAll().resolved.config : resolveScopeOnly(scope).resolved.config;
-      const nodes = [];
+    list({ scope = "resolved", category }: { scope?: string; category?: string } = {}) {
+      const effective = (scope === "resolved" ? resolveAll().resolved.config : resolveScopeOnly(scope).resolved.config) as ResolvedDocuments;
+      const nodes: ConfigListNode[] = [];
       for (const section of sections) {
         if (category !== undefined && section.category !== category) continue;
         walkSchema(section.schema, section.key, section.defaults, section.category, nodes);
@@ -238,16 +288,16 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
     },
     showResolved() {
       const { resolved, issues } = resolveAll();
-      return { ok: issues.length === 0, config: resolved.config, issues, sources: { global: directories.global, project: directories.project } };
+      return { ok: issues.length === 0, config: resolved.config as ResolvedDocuments, issues, sources: { global: directories.global, project: directories.project } };
     },
-    validate(scope, { sanitize = false, noWarnUnknown = false } = {}) {
-      const results = [];
+    validate(scope: string, { sanitize = false, noWarnUnknown = false }: { sanitize?: boolean; noWarnUnknown?: boolean } = {}) {
+      const results: { scope: string; ok: boolean; issues: ConfigReadIssue[]; sanitized: boolean }[] = [];
       const scopes = scope === "both" ? ["global", "project"] : [scope];
       for (const current of scopes) {
         const read = readScope(current);
         const issues = [...read.issues];
         let changed = false;
-        const changedFiles = new Set();
+        const changedFiles = new Set<string>();
         for (const section of sections) {
           const value = deepGet(read.documents[section.file], section.path);
           if (value === undefined) continue;
@@ -282,7 +332,7 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
       }
       return results;
     },
-    reset(scope, path) {
+    reset(scope: string, path: string[]) {
       if (!SCOPES.has(scope)) throw new ConfigError("SCOPE", `unknown scope "${scope}" (allowed: global, project)`);
       const { section, rest } = locate(path);
       const read = readScope(scope);
@@ -290,7 +340,7 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
       const readIssues = fileReadIssues(read, target);
       if (readIssues.length > 0) throw new ConfigError("INVALID", "the config file is not valid", readIssues);
       const document = clone(read.documents[section.file]) ?? {};
-      let updated;
+      let updated: unknown;
       if (rest.length === 0) {
         updated = section.path.length === 0 ? {} : deepDelete(document, section.path);
       } else {
@@ -301,9 +351,9 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
       writeConfigDocument(target, updated);
       return { scope, path, section: section.key, file: read.paths[section.file] };
     },
-    init(scope) {
+    init(scope: string) {
       if (!SCOPES.has(scope)) throw new ConfigError("SCOPE", `unknown scope "${scope}" (allowed: global, project)`);
-      const path = configPathFor(directories[scope], BASE_CONFIG_STEM);
+      const path = configPathFor((directories as unknown as Record<string, string>)[scope], BASE_CONFIG_STEM);
       // A present-but-broken file is evidence, not scratch: never overwrite it.
       if (existsSync(path)) {
         throw new ConfigError("EXISTS", `refusing to overwrite ${path}; edit it or remove it first`);
@@ -315,7 +365,7 @@ export function createConfigApi({ projectDir = process.cwd(), globalDir, env = p
 }
 
 /** The `init` template: every section documented, nothing enabled by surprise. */
-export function renderInitTemplate() {
+export function renderInitTemplate(): string {
   const lines = [
     "// =========================================================================",
     "// agentic-workflow config",
