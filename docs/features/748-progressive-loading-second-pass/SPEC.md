@@ -1,0 +1,333 @@
+---
+type: feature
+scope: medium
+ac-hash: e2e3941d43ded1031f1a35aecda7166f13d1c5eff5a5ff4b17bba6a3f68effb3
+# roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
+---
+
+# 748 — progressive loading, second pass
+
+> One-line: slim the four fattest skill entrypoints by moving mass behind `references/` — move-only byte relocation plus owner-backed restatement removal, zero function change.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"glm5.3-flash"}}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+Requirements cut from forge-read issue #748 (owner request, verbatim quotes; the
+read ran through `runner forge-read issue 748`, exit 0, on 2026-12-18).
+
+**S1 — Slim `fold-findings`.**
+> "A **second progressive-loading pass** over the four fattest entrypoints: same contract, zero function change, level-2 mass moved behind `references/`." (fold-findings is the first of the four target rows; 6,882 est tokens measured in the issue body, 7,722 re-measured on this tree at creation.)
+
+**S2 — Slim `init-workspace`.**
+> "their procedure detail lives in the always-loaded body with *less* behind references than smaller skills keep there" — init-workspace is "one of the two anti-patterns" (7,402 est in the issue, 8,197 re-measured here); "`Unit document conventions` (33 lines) duplicates the unit-doc template and can become a named pointer".
+
+**S3 — Slim `execute-phase`.**
+> same pass goal, third target row (5,606 est in the issue, 5,725 re-measured here).
+
+**S4 — Slim `log-session`.**
+> same pass goal, fourth target row (3,175 est in the issue, 3,286 re-measured here); it is the entrypoint keeping 0 references behind it.
+
+**S5 — Re-pin the context budgets.**
+> "Budget re-pins in `SKILL_CONTEXT_BUDGETS.json`; the checker's PASS line must keep naming 33 skills with lowered totals."
+
+**S6 — Land a changeset.**
+> "`.changeset/`." (an intent file covering the slimming release)
+
+**S7 — Non-negotiables binding every requirement.**
+> "1. Every moved line keeps exactly one owner; the body names the reference one hop deep, never a link chain. 2. Total function surface unchanged: any statement dropped outright must name an existing owner surface (IR11) or not be dropped. 3. `check-skill-context.mjs` PASS both before and after, with the four targets strictly lower and no other skill higher."
+
+## Impact
+
+- **Consumers of the deliverables:** agent sessions that load the four entrypoints (the 33-skill installs); the staged pi package bundle (`packages/pi-agentic-workflow/skills/`, rebuilt at test/pack time — must be re-staged so parity suites read the slimmed tree); `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (ceilings move down).
+- **What this unit consumes:** the suite lock map recorded in this folder's `decisions.md` (which body literals are suite-pinned and immovable); the owner surfaces of every deduped restatement (issue #748 names templates, LEDGERS.md, TESTS.md; the sweep carried each one further: `FOLDING.md`, `BOOTSTRAP_DISCOVERY.md`/`BOOTSTRAP_WRITE.md`, `TURN_CONTRACT.md`).
+- **What stops being true:** the four SKILL.md bodies stop carrying the moved sections; `runner skill-context` totals for the four skills drop; the manifest's skill ceilings drop with them.
+- **Ask-before-touching:** `skills/execute-phase/references/EXECUTION_CONTRACT.md` and `skills/fold-findings/references/FOLD_PROCESS.md` grow (moved bytes inbound) — both carry reference ceilings in the manifest that re-pin in the same change.
+
+## Surfaces
+
+- `skills/fold-findings`
+- `skills/init-workspace`
+- `skills/execute-phase`
+- `skills/log-session`
+- `docs/workflow/TIER_COST.md`
+- `skills/audit-docs` (cross-reference checks)
+
+The last two resolve as verification-only surfaces (D5): no TIER_COST sample row
+is rewritten by this unit (its rows are dated campaign measurements), and
+audit-docs is the drift protection the issue names, run — not edited.
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `docs/workflow/SKILL_CONTEXT_BUDGETS.json` | ceilings re-pinned with declared sources (S5) | P5 |
+| staged pi package skills bundle | re-staged by the crate's test/build step so parity reads the slimmed tree | P6 |
+| `skills/audit-docs` cross-reference checks | run as drift protection over the moved pointers | P6 |
+| `docs/workflow/TIER_COST.md` | no edit — its rows are dated campaign measurements, none cites the four entrypoints' token totals | n/a — the surface appears in #748 §Surfaces as a verification target only (D5) |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| docs-language (IR9, English-only committed artifacts) | every touched file | edit-time rule; `doc-discipline.test.mjs` (docs-language) validates |
+| skill context budgets | the four skills + grown references | AC2/AC5; `runner skill-context` validates |
+
+The charter's `Standing requirements` slot: the slot carries no standing list for
+this repo beyond the boundary rows recorded in `## Project charter`
+(`AGENTS.md`); no additional row applies. Nothing here builds a UI, ships a
+network surface, or touches production data (`n/a` rows collapsed into the two
+above).
+
+## Retirements
+
+Strictly additive on files, subtractive on prose, with each deletion owner-backed
+(D2):
+
+- `skills/fold-findings/SKILL.md` sweep-declaration restatement → owner
+  `skills/execute-phase/references/FOLDING.md` (`sweep-declaration@1`, the
+  normative-surfaces owner). Negative-capability pin: `rg -c "swept: /" skills/fold-findings/SKILL.md` → 0 after P1.
+- `skills/init-workspace/SKILL.md` unit-document-conventions detail → owner the
+  unit-doc templates (`docs/features/_TEMPLATE/SPEC.md` +
+  `docs/fix/_TEMPLATE/SPEC.md`). Pin: `rg -c "fourteen fixed sections|14 sections" skills/init-workspace/SKILL.md` → 0 after P2.
+- `skills/init-workspace/SKILL.md` charter-round restatement detail → owners
+  `skills/init-workspace/references/BOOTSTRAP_DISCOVERY.md` §Charter interview +
+  `references/BOOTSTRAP_WRITE.md` step 4. Pin inside P2's validator.
+- `skills/log-session/SKILL.md` writer-command detail → its new landing
+  `skills/log-session/references/JOURNAL.md` (move-only; the body keeps the
+  invocation one-liners).
+- No retirement applies to `execute-phase` beyond the claim-loop detail move
+  (move-only, no deletion); an empty remainder states its reason: the file's fat
+  is suite-locked contract blocks (turn contract, gates, closing blocks), which
+  must stay.
+
+## Non-goals
+
+From #748, verbatim:
+
+- No wording/behavior change of any contract (this unit is byte-relocation +
+  pointerization, not a rewrite — the GOLDEN_FIXTURE question stays
+  `prose-only, empty test impact`).
+- No review-* set change, no template change, no package code change.
+
+Plus: no suite edit of any kind (IR3 — the suite pins recorded in decisions.md
+D1 decide which sections stay in-body); no skill `version:` bumps (the train
+stamps them at cut); no new gate, detector or script.
+
+## Risk tier
+
+Computed, never chosen — `runner ceremony tier classify` on the unit's declared
+paths, run 2026-12-18 (Evidence E2):
+
+- **Tier** — `standard` · **Task Size** — understood / contained / resumable-from-diff (`task_size.ceremony = unit-doc`, `verification = gates`)
+- **Named high-risk item** — none — not a high-tier unit (`signals: []`)
+
+## Future
+
+none — the request deferred nothing; the ~60% ratio shortfall (if the suite pins
+hold it above target) is recorded in decisions.md D4, never as a Future row (it
+is a standing constraint, not deferred work).
+
+## Future cost
+
+- The manifest's skill ceilings for the four targets sit at their new lower
+  values; every future growth to these four bodies pays a declared re-basis with
+  its source named (binds future units touching these files).
+- The moved procedure blocks live one hop deep; a future editor of a moved rule
+  edits the reference, not the body (binds future fold/log/bootstrap editors).
+
+## Applicable tests
+
+n/a — no tests step for this unit
+
+(prose-only change; the issue's own verdict — "the GOLDEN_FIXTURE question stays
+`prose-only, empty test impact`". The suites that read the four files stay
+green as implement-phase validators: `review-loop-discipline`, `journal.surfaces`,
+`relevant-files`, `risk-tier-ceremony`, `doc-discipline`, `normative-drift`,
+`skill-lint`, `invocation-drift`, `promise-coherence`, `check-skill-context`.)
+
+## Known pre-existing issues
+
+- Engram `session-ambiguity` degraded (`ambiguous_active_runtime_sessions` 1
+  finding + `sync_target_closed_space` 20 findings; HTTP/mcp-runner/binary/
+  sync-staleness/instance-id all ok) — `runner memory probe` exit 0, verdict
+  `degraded`. **Affects** this unit's memory boundaries only: saves proceed
+  under the degraded-not-blocking rule, the mirror marked pending. Does not
+  affect the change itself.
+- bun pin: `.bun-version` requires 1.5.0; this worktree provisioned bun 1.5.0
+  canary (`bun upgrade --canary`) to satisfy `runner setup-env --check` — the
+  same channel CI cites (188b1b98c). **Does not affect** the change (toolchain
+  only).
+
+## Acceptance criteria
+
+Induced from forge-read issue #748 §Acceptance criteria, §Non-negotiables and
+§In scope, on the owner scenario "an agent session loads one of the four
+entrypoints and pays fewer always-loaded tokens for the same contract":
+
+- **AC1** — Strictly-lower targets: after the pass, `runner skill-context`
+  reports each of the four entrypoints strictly lower than its 2026-12-18
+  baseline (fold-findings 7,722 · init-workspace 8,197 · execute-phase 5,725 ·
+  log-session 3,286 est tokens). The ~60% reduction is the issue's declared
+  target this measurement records, never a gate — the achievable ratio per skill
+  is capped by the suite-pinned contract blocks (D1) and each resulting ratio is
+  recorded in Evidence.
+- **AC2** — No regression elsewhere: `runner skill-context` exits 0 over every
+  discoverable skill (the PASS line keeps naming all skills), with no other
+  skill's estimate higher than its pre-pass value.
+- **AC3** — One landing, one hop: every moved block lands in exactly one
+  `references/` file — the new `skills/fold-findings/references/FOLD_DELETE.md`,
+  `skills/fold-findings/references/FOLD_CLAIMS.md`,
+  `skills/log-session/references/JOURNAL.md`, plus the grown
+  `FOLD_PROCESS.md`/`EXECUTION_CONTRACT.md` — each named by its body's
+  progressive-loading route or step pointer exactly once, and every moved
+  procedure reachable from the body in ≤1 hop.
+- **AC4** — Zero function change: every moved section keeps its procedure
+  observable elsewhere at equal strength; restatement removals only where an
+  owner surface exists (each removal row recorded in decisions.md D2); the
+  reading suites (listed in Applicable tests) stay green.
+- **AC5** — Honest re-pin: `docs/workflow/SKILL_CONTEXT_BUDGETS.json` re-pins the
+  four skills' ceilings downward and any grown reference's ceiling with the
+  growth/shrink source declared in its `sources`; `runner skill-context` and
+  `runner skill-context --routes --json` report zero failures, and
+  `runner skill-context --documents` stays PASS.
+- **AC6** — Dry-run route check: the fold queue, the bootstrap route, the
+  upgrade route and the log route each reach their moved procedure through the
+  named reference — quoted as route blocks in Evidence — without loading the
+  whole body.
+- **AC7** — `.changeset/` intent file present for the slimming;
+  `bun scripts/lint-changeset.mjs` exits 0.
+- **AC8** — Project gate green at close: `bun scripts/local-gate.mjs` exit 0,
+  run as the producer in the receipt stage.
+
+## Tasks
+
+- P1 — Slim `fold-findings` (delete-row split): create `references/FOLD_DELETE.md` holding the fix-now (delete) row moved from the body, then name it one hop from the body (validator: `runner skill-context --skill fold-findings` exit 0; `bun test packages/agentic-workflow/test/review-loop-discipline.test.mjs` exits 0)
+  (Implements: S1, S7)
+  - Relevant files: skills/fold-findings/SKILL.md, skills/fold-findings/references/FOLD_DELETE.md
+- P2 — Slim `fold-findings` (claims split): create `references/FOLD_CLAIMS.md` holding the claim-evidence loop detail moved from the body, named one hop (validator: `bun test packages/agentic-workflow/test/review-loop-discipline.test.mjs` exits 0)
+  (Implements: S1, S7)
+  - Relevant files: skills/fold-findings/references/FOLD_CLAIMS.md
+- P3 — Slim `fold-findings` (body reduction + dedup): move Step 0's findings-carrier schema detail and the six guardrail narration paragraphs (sweep inversion, net narration, defect identity, per-file review state) into `references/FOLD_PROCESS.md`; dedup the in-body sweep-declaration restatement to its `FOLDING.md` owner pointer (D2 rows 1–3); leave the suite-pinned REPAIR-RECEIPT, freeze-batch, closing-block and decision-input blocks byte-in-place (D1) (validator: `runner skill-context --skill fold-findings` main estimate < 7,722; `rg -c "swept: /" skills/fold-findings/SKILL.md` exits 1 — the negative-capability pin; `bun test tests/invocation-drift.test.mjs` exits 0)
+  (Implements: S1, S7)
+  - Relevant files: skills/fold-findings/SKILL.md, skills/fold-findings/references/FOLD_PROCESS.md, skills/execute-phase/references/FOLDING.md
+- P4 — Slim `init-workspace` (conventions pointer): turn `Unit document conventions` into a named pointer to the two unit-doc templates (`docs/features/_TEMPLATE/SPEC.md`, `docs/fix/_TEMPLATE/SPEC.md`), keeping the lane-history sentence and the consent-rule rows the suites pin byte-in-place (D1) (validator: `runner skill-context --skill init-workspace` main estimate < 8,197; `bun test packages/agentic-workflow/test/journal.surfaces.test.mjs` exits 0)
+  (Implements: S2, S7)
+  - Relevant files: skills/init-workspace/SKILL.md
+- P5 — Slim `init-workspace` (charter + guardrails condense): condense the §Charter restatement to the two owner references (BOOTSTRAP_DISCOVERY §Charter interview, BOOTSTRAP_WRITE step 4) keeping the blocking-identity rule one hop; condense consent/seam/journal/secrets/permission-layer guardrail bullets to their owner pointers where the owner exists; trim §Consent's duplicated dispatch order to the canonical TURN_CONTRACT pointer (validator: `runner skill-context --skill init-workspace` exit 0; `bun test packages/agentic-workflow/test/charter.test.mjs packages/agentic-workflow/test/needs-input.test.mjs packages/agentic-workflow/test/substrate.test.mjs` exit 0)
+  (Implements: S2, S7)
+  - Relevant files: skills/init-workspace/SKILL.md
+- P6 — Slim `execute-phase` (claim-loop split): move the claim-evidence loop detail (ledger, reproduction, loop, admission rule, row shape) to `references/EXECUTION_CONTRACT.md`, the body keeping the S5 pointer (validator: `runner skill-context --skill execute-phase` main estimate < 5,725; `bun test packages/agentic-workflow/test/relevant-files.test.mjs` exits 0)
+  (Implements: S3, S7)
+  - Relevant files: skills/execute-phase/SKILL.md, skills/execute-phase/references/EXECUTION_CONTRACT.md
+- P7 — Slim `execute-phase` (pointer condense): condense the orchestrate-path paragraph to its `ORCHESTRATE.md` owner pointer and the memory-boundary post-step to the MEMORY.md protocol pointer; trim descope and red-gate prose to the owner references; keep the suite-pinned tokens (`runner relevant-files`, read set, forward-propagation, `phase-contract`, `references/risk-tiers.md`) byte-in-place (validator: `runner skill-context --skill execute-phase` exit 0; `bun test tests/risk-tier-ceremony.test.mjs` exits 0)
+  (Implements: S3, S7)
+  - Relevant files: skills/execute-phase/SKILL.md
+- P8 — Create `skills/log-session/references/JOURNAL.md` holding the writer-command detail the P9 reduction moves out of the body (validator: `bun test packages/agentic-workflow/test/session-close.test.mjs packages/agentic-workflow/test/log.render.test.mjs packages/agentic-workflow/test/log.publish.test.mjs` exit 0)
+  (Implements: S4, S7)
+  - Relevant files: skills/log-session/references/JOURNAL.md
+- P9 — Reduce the `log-session` body: move Process steps 2–5's writer-command detail (render flags, fragment-carrier invocation, staleness `--supersedes` recipe, session-close contract) into `references/JOURNAL.md` (P8's file) and keep the two-doors flow, the status-words-verified rule, the invocation one-liners, the JOURNAL.md pointer and the closing block (validator: `runner skill-context --skill log-session` main estimate < 3,286; `bun test packages/agentic-workflow/test/journal.surfaces.test.mjs` exits 0)
+  (Implements: S4, S7)
+  - Relevant files: skills/log-session/SKILL.md
+- P10 — Re-pin `docs/workflow/SKILL_CONTEXT_BUDGETS.json`: four skill ceilings to
+  the measured new totals with the shrink source declared; FOLD_PROCESS and
+  EXECUTION_CONTRACT reference ceilings re-pinned for the moved bytes in; routes
+  re-checked and re-pinned if any `--routes --json` failure appears (validator: `runner skill-context` exit 0 PASS over all skills with no other skill higher; `runner skill-context --routes --json` failures empty; `bun test packages/agentic-workflow/test/check-skill-context.test.mjs` exits 0)
+  (Implements: S5, S7)
+  - Relevant files: docs/workflow/SKILL_CONTEXT_BUDGETS.json
+- P11 — Write `.changeset/748-progressive-loading-second-pass.md` covering the slimming release (validator: `bun scripts/lint-changeset.mjs` exits 0)
+  (Implements: S6, S7)
+  - Relevant files: .changeset/748-progressive-loading-second-pass.md
+- P12 — Drift-protection sweep: run the cross-reference/drift checks over the changed trees (`runner docs-generate --check`, `bun scripts/skill-lint.mjs`, `bun test tests/reading-coverage.test.mjs` for touched rows, staged-bundle parity `bun test packages/agentic-workflow/test/skill-parity.test.mjs` after re-staging, `runner skill-context --documents`) (validator: `runner docs-generate --check` exits 0; named suites exit 0)
+  (Implements: S7)
+  - Relevant files: docs/features/748-progressive-loading-second-pass/SPEC.md
+- P13 — Verification close: full `runner skill-context` PASS scan (AC1/AC2 numbers into Evidence) and the four route dry-run quotes (AC6) pasted into Evidence (validator: `runner skill-context` exit 0 over all skills)
+  (Implements: S7)
+  - Relevant files: docs/features/748-progressive-loading-second-pass/SPEC.md
+- P14 — Receipt close: diff guard over the unit pasted verbatim (a breach re-triages, recording an exception), then the gate receipt as producer (AC8) (validator: `runner gate-receipt run` exit 0; `runner diff-guard --base <first-unit-commit> --unit 748` block pasted)
+  (Implements: S7)
+  - Relevant files: docs/features/748-progressive-loading-second-pass/SPEC.md
+
+### Planning evidence
+
+Ledger frozen as the unit folder's `planning-evidence.md` (M unit — the sizing
+rule's separate-file home; never both).
+
+### Obligations
+
+Ledger frozen as the unit folder's `planning-obligations.md` (M unit — never
+both).
+
+## Triaged steps
+
+(pasted verbatim after the filled-doc triage run — see Evidence)
+
+## Findings
+
+OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@1`).
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-18, the request, verbatim:
+  ```
+  REFACTOR: second progressive-loading pass — slim the four fattest entrypoints (fold-findings 6.9k, init-workspace 7.4k, execute-phase 5.6k, log-session 3.2k est. tokens) by moving mass behind references, zero function change
+  ```
+- **E1** — 2026-12-18, `runner setup-env --check` · exit 1 first run (serena-cache, schema-dist, pi-crate-modules, dogfooding-vehicle missing in the fresh worktree; bun 1.4.4 behind the 1.5.0 pin) → `bun install` + `bun upgrade --canary` (1.5.0) + `runner setup-env` · exit 0 → re-check · exit 0 PASS (vehicle armed to this worktree's bin).
+- **E2** — 2026-12-18, `runner ceremony tier classify --paths skills/fold-findings,skills/init-workspace,skills/execute-phase,skills/log-session` · exit 0 · tier `standard`, reason `executable-content`, `signals: []`, task_size understood/contained/resumable, ceremony `unit-doc` — the Risk tier section's verdict.
+- **E3** — 2026-12-18, `runner memory probe` · exit 0 · `degraded` (session-ambiguity: `ambiguous_active_runtime_sessions` 1 finding + `sync_target_closed_space` 20 findings; all other checks ok) — recorded, said once, row in Known pre-existing issues.
+- **E4** — 2026-12-18, `runner skill-context --skill fold-findings --skill init-workspace --skill execute-phase --skill log-session` · exit 0 · fold-findings 7,722 est / 496 lines / 3 refs · init-workspace 8,197 / 520 / 10 · execute-phase 5,725 / 423 / 9 · log-session 3,286 / 246 / 0 — the AC1 baselines (issue body's 2026-11-27 numbers: 6,882 / 7,402 / 5,606 / 3,175 — the tree has grown since).
+- **E5** — 2026-12-18, `elicitation` — pre-spec written
+  (`docs/pre-spec/2026-12-18-748-progressive-loading-second-pass.md`), `questions: none`; the design step's D1–D5 derive from the suite lock map and owner surfaces, no ask earned beyond the relay seam (whose question is asked once, routed to the owner).
+- **E6** — 2026-12-18, `runner scaffold-contract authoring <unit-doc>` · first run verdict SCAFFOLD DEFECT (ac-hash stale — my first hash summed a different section slice) → re-computed with the crate's own `sectionText` slice rule · ACCEPTANCE MATCH · SCAFFOLD OK.
+- **E7** — 2026-12-18, `runner unit-doc 748-progressive-loading-second-pass validate` · ok:true, violations [] (after the obligations ledger statuses moved `open → planned` per LEDGERS.md §2's closed vocabulary).
+- **E8** — 2026-12-18, `runner phase-lint <unit-doc>` · verdict PASS, 14 phases (P1–P14), fingerprint `fd94dc2128cd75d989d04c165dc600a29766d61d97b49a84a634fbe7a63b4b31`. En route: three lint repairs, all plan-shape, never gate-dodging — P-numbers must be bare (`P1a` is unparseable by `UNIT_DOC_BULLET`), one atomic concern per phase (P8's file creation split from P9's move), and no standalone `or` in task text (P14's branch wording).
+
+## Next
+
+The relay seam: `relay: bootstrap-needed` + `relay-seam: ask` — the owner is
+asked relay legs vs inline execution for P1–P14, and the lane resumes on the
+answer. The research/design/plan steps are complete in-line (the fused pass
+E2–E8: the design is the suite lock map D1 + the move ledger D2; the plan is the
+14-phase cut), so the first execution hand-off is P1.
+
+## References
+
+- Issue: [#748](https://github.com/gtrabanco/agentic-workflow/issues/748)
+- Pre-spec: `docs/pre-spec/2026-12-18-748-progressive-loading-second-pass.md`
+- Soft-order related: #646 (the general IR11 restatement sweep — no dependency;
+  this pass relieves the same pressure manually), #717 (surfaces reclassification)
+- Model this pass replicates: `skills/unit-lane` (5,589 est tokens, 14 references / 2,109 lines behind it — the in-repo progressive-loading shape)
