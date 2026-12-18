@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gitRoot } from "../root.ts";
 import { out, fail, block, onlyFlags, parseFlags, resolveUnit, listUnits, git } from "../lib.ts";
-import { rowUpsert, fixRowUpsert, rowRemove, fixRowRemove, issueKeyInCell, isComposedDoneStatus } from "../../edit/Roadmap.mjs";
+import { rowUpsert, fixRowUpsert, rowRemove, fixRowRemove, issueKeyInCell, isComposedDoneStatus } from "../../edit/Roadmap.ts";
 import { ROADMAP_DOCUMENT, ROADMAP_FEATURES_HEADING, ROADMAP_FIXES_HEADING, roadmapSection, roadmapTableRows } from "../../index-document.mjs";
 
 /** The closed status vocabulary a row's cell opens with. The fixes table's
@@ -127,7 +127,7 @@ export function roadmap(op: string, argv: string[]): unknown {
       try {
         receipt = unit.type === "fix"
           ? fixRowUpsert(roadmapPath(), {
-            issue: flags.issue ?? nn,
+            issue: (flags.issue ?? nn) as string | number | null | undefined,
             // The row's key link is its identity (issue #925): a url this route
             // derives from the unit's own number is a declaration the operator
             // never made, and handing it to the writer on an update is what
@@ -137,16 +137,16 @@ export function roadmap(op: string, argv: string[]): unknown {
             keyLinkBase: "https://github.com/gtrabanco/agentic-workflow/issues",
             topic: String(flags.slug).replace(/^\d+-/u, ""),
             status: statusCell,
-            notes: flags.summary,
-            expected,
+            notes: flags.summary as string | undefined,
+            expected: expected as string | undefined,
           })
           : rowUpsert(roadmapPath(), {
             nn,
             slug: String(flags.slug).replace(/^\d+-/u, ""),
             status: statusCell,
-            dependsOn: flags["depends-on"],
-            description: flags.summary,
-            expected,
+            dependsOn: flags["depends-on"] as string | undefined,
+            description: flags.summary as string | undefined,
+            expected: expected as string | undefined,
           });
       } catch (err) {
         const error = err as { name?: string; reason?: string; message?: string };
@@ -169,8 +169,8 @@ export function roadmap(op: string, argv: string[]): unknown {
       let receipt: { ok: boolean };
       try {
         receipt = unit.type === "fix"
-          ? fixRowRemove(roadmapPath(), { issue: flags.issue ?? nn, expected })
-          : rowRemove(roadmapPath(), { nn, expected });
+          ? fixRowRemove(roadmapPath(), { issue: (flags.issue ?? nn) as string | number | undefined, expected: expected as string | undefined })
+          : rowRemove(roadmapPath(), { nn, expected: expected as string | undefined });
       } catch (err) {
         const error = err as { name?: string; reason?: string; message?: string };
         if (error?.name === "WriterError") block({ check: "row-remove", reason: error.reason, detail: error.message });
@@ -193,7 +193,7 @@ export function roadmap(op: string, argv: string[]): unknown {
         if (url === null || !cell.startsWith("in-progress")) continue;
         const nn = row.nn ?? row[1];
         const slug = String(row.slug ?? row[2]);
-        next = rowUpsert(next, { nn, slug, status: `done · [#${url[1]}](${url[0]})`, dependsOn: String(row.dependsOn ?? row[5] ?? "—"), description: String(row.summary ?? row[4] ?? ""), expected: undefined }) as unknown as string;
+        next = rowUpsert(next, { nn: nn as string, slug, status: `done · [#${url[1]}](${url[0]})`, dependsOn: String(row.dependsOn ?? row[5] ?? "—"), description: String(row.summary ?? row[4] ?? ""), expected: undefined }) as unknown as string;
         settled.push({ nn, slug, pr: url[0] });
       }
       if (settled.length > 0) write(typeof next === "string" ? next : (next as unknown as { text: string }).text);

@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkUnitDoc } from "../src/edit/Roadmap.mjs";
+import { checkUnitDoc } from "../src/edit/Roadmap.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 const REPO = fileURLToPath(new URL("../../..", import.meta.url));

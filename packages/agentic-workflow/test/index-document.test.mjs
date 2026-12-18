@@ -237,7 +237,7 @@ test("O5/R4: the closed window refuses the pre-move path with a moved pointer, n
 
 test("O9/R5: the two tables never leak into each other's parsers", async () => {
   const roadmapTableRows = await crate("roadmapTableRows");
-  const { checkUnitDoc } = await import("../src/edit/Roadmap.mjs");
+  const { checkUnitDoc } = await import("../src/edit/Roadmap.ts");
   assert.equal(unitRows(roadmapTableRows(CONSOLIDATED, "feature")).length, 1, "the Features table has one row");
   assert.equal(unitRows(roadmapTableRows(CONSOLIDATED, "fix")).length, 1, "the Fixes table has one row");
 
@@ -284,7 +284,7 @@ test("O8: every live reader and writer goes through the published constant", () 
     "packages/agentic-workflow/src/roadmap-settle/index.mjs",
     "packages/agentic-workflow/src/runner/ceremony/unit.ts",
     "packages/agentic-workflow/bin/agentic-workflow.mjs",
-    "packages/agentic-workflow/src/edit/Roadmap.mjs",
+    "packages/agentic-workflow/src/edit/Roadmap.ts",
   ];
   for (const file of consumers) {
     const text = read(file);

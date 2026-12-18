@@ -32,7 +32,7 @@ import {
   OUTCOME,
   sensedDirtyFrom,
 } from "../scripts/unit-cycle.mjs";
-import { checkUnitDoc } from "../packages/agentic-workflow/src/edit/Roadmap.mjs";
+import { checkUnitDoc } from "../packages/agentic-workflow/src/edit/Roadmap.ts";
 
 // ---------------------------------------------------------------------------
 // decide() — the state machine, one case per transition

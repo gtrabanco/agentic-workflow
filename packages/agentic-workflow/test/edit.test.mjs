@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 
 // ── SDK imports ──────────────────────────────────────────────────────────
 import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
-import { rowUpsert, annotate, fixRowUpsert, rowRemove, fixRowRemove, findRow } from "../src/edit/Roadmap.mjs";
+import { rowUpsert, annotate, fixRowUpsert, rowRemove, fixRowRemove, findRow } from "../src/edit/Roadmap.ts";
 import { readShared } from "../src/writer/driver.mjs";
 import { rowAdd } from "../src/edit/Changelog.ts";
 import { ceilingRebase } from "../src/edit/Budgets.ts";

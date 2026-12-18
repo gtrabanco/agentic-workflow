@@ -13,7 +13,7 @@
  * This gate mechanizes the inverse invariant offline: a unit doc that
  * carries a PR URL must have its index row reading `done · [#N](<same
  * url>)`. The comparison itself is the crate's `checkUnitDoc`
- * (`edit/Roadmap.mjs`) — this module is the wiring, it carries no second copy
+ * (`edit/Roadmap.ts`) — this module is the wiring, it carries no second copy
  * of the grammar.
  *
  * Usage:
@@ -50,7 +50,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { checkIndexTable, checkUnitDoc, ROADMAP_CHECK_CODES } from "../edit/Roadmap.mjs";
+import { checkIndexTable, checkUnitDoc, ROADMAP_CHECK_CODES } from "../edit/Roadmap.ts";
 import { ROADMAP_DOCUMENT, readFixIndexTable, readRoadmapIndex } from "../index-document.mjs";
 
 const USAGE = `usage: agentic-workflow roadmap-settle [--root <dir>] [--json]`;

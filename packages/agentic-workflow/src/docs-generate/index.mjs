@@ -251,7 +251,7 @@ const slugOf = (id) => id.replace(/^\d+-/, "");
  * The roadmap table's row identity: the leading digits of a cell, unpadded.
  *
  * The first column is the row's authoritative key — the crate's typed writer
- * matches `| <nn> |` exactly (`edit/Roadmap.mjs`'s `nnRowIndexes`), so this
+ * matches `| <nn> |` exactly (`edit/Roadmap.ts`'s `nnRowIndexes`), so this
  * emitter resolves rows the same way. Reading any other cell as the key is the
  * collision fix #790 repairs: two folders of one kind can share a stem (a
  * decision unit and the follow-up it spawned do, by design), and a stem is not

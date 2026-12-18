@@ -23,6 +23,105 @@ import { createHash } from "node:crypto";
 import { roadmapTableRows, roadmapTableRowsWithLines, ROADMAP_FIXES_HEADING } from "../index-document.mjs";
 import { writeShared, WriterError } from "../writer/driver.mjs";
 
+/** The receipt every roadmap writer answers. */
+export interface RoadmapReceipt {
+  service: string;
+  op: string;
+  path: string;
+  schema: string;
+  before: string;
+  after: string;
+  ok: boolean;
+}
+
+/** One splice edit the shared writer driver applies. */
+interface SpliceEdit {
+  start: number;
+  end: number;
+  replacement: string;
+}
+
+/** A writer refusal value (the driver's `{ ok: false, … }` shape). */
+interface WriterRefusalValue {
+  ok: false;
+  reason: string;
+  detail?: string;
+  op?: string;
+  path?: string;
+}
+
+/** One declared splice result the applier answers. */
+interface WriterEditPlan {
+  ok: true;
+  edits: SpliceEdit[];
+}
+
+/** The applier's answer: a declared splice or a refusal. */
+type ApplierResult = WriterEditPlan | WriterRefusalValue;
+
+/** One cell parse of a roadmap row (`findRow`). */
+export interface RoadmapRow {
+  nn: string;
+  slug: string;
+  status: string;
+  dependsOn: string;
+  description: string;
+  line: string;
+}
+
+/** One violation of the roadmap check vocabulary. */
+export interface RoadmapViolation {
+  code: string;
+  line: number;
+  detail: string;
+}
+
+/** One parsed index row (`parseIndexRows`). */
+interface IndexRow {
+  status: string;
+  slug: string;
+}
+
+/** One PR URL found on a unit doc's own lifecycle surface. */
+interface OwnPrUrl {
+  pr: number;
+  url: string;
+  line: number;
+  where: string;
+}
+
+/** The `## Fixes` table shape resolved from a document. */
+interface FixTableShapeOk {
+  ok: true;
+  lines: string[];
+  offsets: number[];
+  total: number;
+  end: number;
+  sepIdx: number;
+  columns: string[];
+  keyColumn: number;
+}
+
+type FixTableShape = FixTableShapeOk | WriterRefusalValue;
+
+type RowKind = "feature" | "fix";
+
+type RoadmapCell = string | undefined | null;
+
+/** The driver's successful write answer (`writeShared`). */
+interface WriteSharedOk {
+  ok: true;
+  op: string;
+  path: string;
+  before: string;
+  after: string;
+  expected?: string;
+  edits: number;
+  changed: boolean;
+}
+
+type WriteSharedResult = WriteSharedOk | WriterRefusalValue;
+
 /**
  * The separator rule matches the table that exists in this repository
  * (`|----|------|…`), not only the literal `|---|` — issue #316 found the
@@ -30,21 +129,29 @@ import { writeShared, WriterError } from "../writer/driver.mjs";
  */
 const SEPARATOR_RE = /^\s*\|[-: |]+\|?\s*$/;
 
-function isSeparatorLine(line) {
+function isSeparatorLine(line: string): boolean {
   return SEPARATOR_RE.test(line) && (line.match(/-/g) || []).length >= 3;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-function sha256(text) {
+function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-function shaPrefix(hex) {
+function shaPrefix(hex: string): string {
   return hex.slice(0, 8);
 }
 
-function makeReceipt(service, op, path, schema, before, after, ok) {
+function makeReceipt(
+  service: string,
+  op: string,
+  path: string,
+  schema: string,
+  before: string,
+  after: string,
+  ok: boolean,
+): RoadmapReceipt {
   return { service, op, path, schema, before, after, ok };
 }
 
@@ -53,8 +160,8 @@ function makeReceipt(service, op, path, schema, before, after, ok) {
  * own detail — the exact text the pre-driver writers threw, so the CLI's
  * `EDIT REFUSAL — <message>` output is unchanged.
  */
-function throwRefusal(result) {
-  const error = new WriterError(result.reason, result);
+function throwRefusal(result: WriterRefusalValue): never {
+  const error = new WriterError(result.reason, result as unknown as Record<string, unknown>);
   error.message = result.detail ?? result.reason;
   throw error;
 }
@@ -64,9 +171,9 @@ function throwRefusal(result) {
  * of lines[i] inside content — the map a splice edit needs to name a line's
  * byte range without touching any other byte.
  */
-function lineOffsets(content) {
+function lineOffsets(content: string): { lines: string[]; offsets: number[]; total: number } {
   const lines = content.split("\n");
-  const offsets = new Array(lines.length);
+  const offsets: number[] = new Array(lines.length);
   let cursor = 0;
   for (let i = 0; i < lines.length; i += 1) {
     offsets[i] = cursor;
@@ -80,7 +187,7 @@ function lineOffsets(content) {
  * separator's own newline when there is one, or appended to the document
  * (with its leading newline) when the separator is the last line.
  */
-function insertAfterLineEdit(lines, offsets, total, sepIdx, replacement) {
+function insertAfterLineEdit(lines: string[], offsets: number[], total: number, sepIdx: number, replacement: string): SpliceEdit {
   const afterNewline = offsets[sepIdx] + lines[sepIdx].length + 1;
   if (sepIdx === lines.length - 1 && afterNewline > total) {
     return { start: total, end: total, replacement: `\n${replacement}` };
@@ -91,7 +198,7 @@ function insertAfterLineEdit(lines, offsets, total, sepIdx, replacement) {
 /** The splice edits that delete whole line indexes: each consumes its own
  *  newline so the table stays contiguous, and a final line without one ends
  *  at the document's last byte. */
-function deleteLineEdits(lines, offsets, total, indexes) {
+function deleteLineEdits(lines: string[], offsets: number[], total: number, indexes: number[]): SpliceEdit[] {
   return indexes.map((i) => ({
     start: offsets[i],
     end: Math.min(offsets[i] + lines[i].length + 1, total),
@@ -105,8 +212,8 @@ function deleteLineEdits(lines, offsets, total, indexes) {
  * NN-lookup family — upsert, read and annotate must never disagree, and a bare
  * `| N |` row under another header is a different key's row (issue #514 P12).
  */
-function nnRowIndexes(lines, nn, headerIdx) {
-  const matches = [];
+function nnRowIndexes(lines: string[], nn: string, headerIdx: number): number[] {
+  const matches: number[] = [];
   for (let i = headerIdx === -1 ? 0 : headerIdx; i < lines.length; i += 1) {
     if (headerIdx !== -1 && !/^\s*\|/.test(lines[i])) break;
     if (/^\| (\d+) \|/.test(lines[i]) && lines[i].trim().startsWith(`| ${nn} |`)) matches.push(i);
@@ -116,7 +223,7 @@ function nnRowIndexes(lines, nn, headerIdx) {
 
 /** The splice declaration for `rowUpsert`: locate the row (or the insert
  * position) and declare that one range — never the whole content. */
-function rowUpsertEdits(content, { nn, slug, status, dependsOn, description }) {
+function rowUpsertEdits(content: string, { nn, slug, status, dependsOn, description }: { nn: string; slug?: string; status?: string; dependsOn?: string; description?: string }): ApplierResult {
   const { lines, offsets, total } = lineOffsets(content);
 
   const headerIdx = lines.findIndex((l) => l.includes("| NN |"));
@@ -138,8 +245,8 @@ function rowUpsertEdits(content, { nn, slug, status, dependsOn, description }) {
    * (issue #921 — the same data-loss class #925 reported for the fixes table).
    * A create has no row to preserve, so an absent argument stays empty.
    */
-  const composeRow = (existing = []) => {
-    const cell = (value, index) => (value === undefined ? existing[index] ?? "" : value || "");
+  const composeRow = (existing: string[] = []): string => {
+    const cell = (value: string | undefined, index: number): string => (value === undefined ? existing[index] ?? "" : value || "");
     return `| ${cell(nn, 0)} | ${cell(slug, 1)} | ${cell(status, 2)} | ${cell(dependsOn, 3)} | ${cell(description, 4)} |`;
   };
 
@@ -181,8 +288,15 @@ function rowUpsertEdits(content, { nn, slug, status, dependsOn, description }) {
  *
  * Returns a receipt.
  */
-export function rowUpsert(table, { nn, slug, status, dependsOn, description, expected }) {
-  const result = writeShared({ path: table, expected, apply: (content) => rowUpsertEdits(content, { nn, slug, status, dependsOn, description }) });
+export function rowUpsert(
+  table: string,
+  { nn, slug, status, dependsOn, description, expected }: { nn: string; slug?: string; status?: string; dependsOn?: string; description?: string; expected?: string },
+): RoadmapReceipt {
+  const result = writeShared({
+    path: table,
+    expected,
+    apply: (content: string) => rowUpsertEdits(content, { nn, slug, status, dependsOn, description }),
+  }) as WriteSharedResult;
   if (!result.ok) throwRefusal(result);
 
   // Validate: check column count by counting pipe separators
@@ -214,12 +328,12 @@ export function rowUpsert(table, { nn, slug, status, dependsOn, description, exp
  *
  * Returns a receipt.
  */
-export function rowRemove(table, { nn, expected } = {}) {
+export function rowRemove(table: string, { nn, expected }: { nn?: string | number; expected?: string } = {}): RoadmapReceipt {
   const key = String(nn ?? "").trim();
   const result = writeShared({
     path: table,
     expected,
-    apply: (content) => {
+    apply: (content: string) => {
       if (key === "") return { ok: false, reason: "invalid-document", detail: "Roadmap row key (nn) is required" };
       const { lines, offsets, total } = lineOffsets(content);
       const headerIdx = lines.findIndex((l) => l.includes("| NN |"));
@@ -232,7 +346,7 @@ export function rowRemove(table, { nn, expected } = {}) {
       }
       return { ok: true, edits: deleteLineEdits(lines, offsets, total, matches) };
     },
-  });
+  }) as WriteSharedResult;
   if (!result.ok) throwRefusal(result);
 
   const content = readFileSync(table, "utf8");
@@ -269,7 +383,7 @@ export function rowRemove(table, { nn, expected } = {}) {
  * the absent depends column answers `""`. A document without a `## Fixes`
  * heading answers null exactly as before (D7).
  */
-export function findRow(table, nn) {
+export function findRow(table: string, nn: string): RoadmapRow | null {
   const content = readFileSync(table, "utf8");
   const lines = content.split("\n");
   const matches = nnRowIndexes(lines, nn, lines.findIndex((l) => l.includes("| NN |")));
@@ -294,14 +408,14 @@ export function findRow(table, nn) {
  * under the writer's own rules answers null, never a refusal: reading is never
  * an error for an absent row.
  */
-function findFixRow(content, nn) {
+function findFixRow(content: string, nn: string): RoadmapRow | null {
   const shape = fixTableShape(content);
   if (!shape.ok) return null;
   const { lines, sepIdx, end, columns, keyColumn } = shape;
   for (let i = sepIdx + 1; i < end && /^\s*\|/.test(lines[i]); i += 1) {
     const cells = rowCells(lines[i]);
     if (issueKeyInCell(cells[keyColumn] ?? "") !== nn) continue;
-    const values = {};
+    const values: Record<string, string> = {};
     for (let c = 0; c < columns.length; c += 1) {
       const bound = FIX_COLUMN_VALUES[headerWord(columns[c])];
       if (bound !== undefined) values[bound] = cells[c] ?? "";
@@ -339,10 +453,10 @@ export const ROADMAP_CHECK_CODES = Object.freeze([
 ]);
 
 /** First cell's unit number: roadmap rows carry it bare, fix-index rows link it. */
-function rowNumber(cell) {
+function rowNumber(cell: string): string | null {
   if (/^\d+$/.test(cell)) return cell;
   const m = /issues\/(\d+)|#(\d+)/.exec(cell);
-  return m ? m[1] ?? m[2] : null;
+  return m ? m[1] ?? m[2] ?? null : null;
 }
 
 /**
@@ -351,8 +465,8 @@ function rowNumber(cell) {
  * fix check with a feature row of the same number, while a pre-319 document or
  * a caller-supplied fragment keeps its single-table meaning.
  */
-function parseIndexRows(indexText, kind) {
-  const rows = new Map();
+function parseIndexRows(indexText: string, kind: RowKind): Map<string, IndexRow> {
+  const rows = new Map<string, IndexRow>();
   for (const cells of roadmapTableRows(indexText, kind === "fix" ? "fix" : "feature")) {
     if (cells.length < 3) continue;
     const nn = rowNumber(cells[0] ?? "");
@@ -363,7 +477,7 @@ function parseIndexRows(indexText, kind) {
 }
 
 /** The status cell's bare token: the decoration (` · [#N](url)`) never carries it. */
-function statusToken(cell) {
+function statusToken(cell: string): string {
   return cell.replace(/[`*]/g, "").split("·")[0].trim();
 }
 
@@ -374,7 +488,7 @@ function statusToken(cell) {
  * the writer can express the state `pr-url-unsettled` demands (issue #926,
  * IR11). A malformed decoration is not a status.
  */
-export function isComposedDoneStatus(cell) {
+export function isComposedDoneStatus(cell: unknown): boolean {
   const parts = String(cell ?? "").replace(/[`*]/g, "").split("·");
   if (parts.length !== 2 || parts[0].trim() !== "done") return false;
   return /^\[#\d+\]\(https?:\/\/[^\s)]+\)$/u.test(parts[1].trim());
@@ -386,9 +500,9 @@ export function isComposedDoneStatus(cell) {
  * writes. URLs quoted elsewhere (cross-references in References prose) are
  * other units' PRs and are never treated as this doc's own.
  */
-function ownPrUrls(docText) {
-  const urls = [];
-  let section = null;
+function ownPrUrls(docText: string): OwnPrUrl[] {
+  const urls: OwnPrUrl[] = [];
+  let section: string | null = null;
   docText.split("\n").forEach((line, i) => {
     const heading = /^##\s+(.*)/.exec(line);
     if (heading) section = heading[1].trim();
@@ -400,7 +514,7 @@ function ownPrUrls(docText) {
         pr: Number(m[1]),
         url: m[0].replace(/[`），.]+$/, ""),
         line: i + 1,
-        where: isReferencePr ? "References" : section,
+        where: isReferencePr ? "References" : (section as string),
       });
     }
   });
@@ -417,8 +531,8 @@ function ownPrUrls(docText) {
  * code from ROADMAP_CHECK_CODES, the doc line it was detected on and a detail
  * naming the expected settle form `done · [#N](<same url>)`.
  */
-export function checkUnitDoc({ nn, slug, kind, docText, indexText }) {
-  const violations = [];
+export function checkUnitDoc({ nn, slug, kind, docText, indexText }: { nn: string | number; slug?: string; kind: RowKind; docText: string; indexText: string }): { ok: boolean; violations: RoadmapViolation[] } {
+  const violations: RoadmapViolation[] = [];
   const row = parseIndexRows(indexText, kind).get(String(nn));
   if (!row) {
     if (kind !== "fix") {
@@ -488,8 +602,8 @@ const SLUG_PLACEHOLDERS = Object.freeze(["undefined", "null", ""]);
  * Returns { ok, violations } where every violation carries a code from
  * ROADMAP_CHECK_CODES, the index document's line and a detail naming the row.
  */
-export function checkIndexTable({ indexText, kind }) {
-  const violations = [];
+export function checkIndexTable({ indexText, kind }: { indexText: string; kind: RowKind }): { ok: boolean; violations: RoadmapViolation[] } {
+  const violations: RoadmapViolation[] = [];
   const rows = roadmapTableRowsWithLines(indexText, kind === "fix" ? "fix" : "feature");
   if (rows.length < 2) return { ok: true, violations };
 
@@ -500,9 +614,9 @@ export function checkIndexTable({ indexText, kind }) {
   const slugIdx = words.findIndex((word) => SLUG_HEADERS.includes(word));
   const statusIdx = words.findIndex((word) => word === "status");
   const dataRows = rows.slice(1);
-  const clean = (cell) => String(cell ?? "").replace(/`/g, "").trim();
-  const keyOf = (cells) => rowNumber(cells[keyIdx === -1 ? 0 : keyIdx] ?? "");
-  const describe = (row) => {
+  const clean = (cell: unknown): string => String(cell ?? "").replace(/`/g, "").trim();
+  const keyOf = (cells: string[]): string | null => rowNumber(cells[keyIdx === -1 ? 0 : keyIdx] ?? "");
+  const describe = (row: { cells: string[]; line: number }): string => {
     const key = keyOf(row.cells);
     return key === null ? `the row at line ${row.line}` : `row ${key}`;
   };
@@ -547,7 +661,7 @@ export function checkIndexTable({ indexText, kind }) {
   }
 
   if (slugIdx !== -1 && kind === "feature") {
-    const bySlug = new Map();
+    const bySlug = new Map<string, Array<{ line: number; key: string | null }>>();
     for (const row of dataRows) {
       const slug = clean(row.cells[slugIdx]);
       if (SLUG_PLACEHOLDERS.includes(slug)) continue;
@@ -583,11 +697,11 @@ export function checkIndexTable({ indexText, kind }) {
  *
  * Returns a receipt.  Throws if the row is not found.
  */
-export function annotate(table, nn, note, { expected } = {}) {
+export function annotate(table: string, nn: string, note: string, { expected }: { expected?: string } = {}): RoadmapReceipt {
   const result = writeShared({
     path: table,
     expected,
-    apply: (content) => {
+    apply: (content: string) => {
       const { lines, offsets } = lineOffsets(content);
       // The reader's row: last match wins — the same scope and rule `findRow`
       // answers by, so the note lands where every reader looks.
@@ -606,7 +720,7 @@ export function annotate(table, nn, note, { expected } = {}) {
         edits: [{ start: offsets[existingRowIdx], end: offsets[existingRowIdx] + lines[existingRowIdx].length, replacement: newRow }],
       };
     },
-  });
+  }) as WriteSharedResult;
   if (!result.ok) throwRefusal(result);
 
   return makeReceipt(
@@ -624,7 +738,7 @@ export function annotate(table, nn, note, { expected } = {}) {
 const FIX_ISSUE_HEADERS = Object.freeze(["issue", "issues", "#"]);
 
 /** Header word → the writer argument whose value that column carries. */
-const FIX_COLUMN_VALUES = Object.freeze({
+const FIX_COLUMN_VALUES: Readonly<Record<string, string>> = Object.freeze({
   topic: "topic",
   summary: "topic",
   title: "topic",
@@ -634,7 +748,7 @@ const FIX_COLUMN_VALUES = Object.freeze({
 });
 
 /** A header cell as compared: emphasis and backticks dropped, case folded. */
-function headerWord(cell) {
+function headerWord(cell: string): string {
   return cell.replace(/[`*_]/g, "").trim().toLowerCase();
 }
 
@@ -643,8 +757,8 @@ function headerWord(cell) {
  *  a column boundary — the markdown cell rule this repository's own Fixes
  *  rows carry (`Folder \| Topic \| …`); a backslash-escaped backslash before
  *  a pipe (`\\|`) leaves that pipe a delimiter. */
-function rowCells(line) {
-  const parts = [];
+function rowCells(line: string): string[] {
+  const parts: string[] = [];
   let current = "";
   for (let i = 0; i < line.length; i += 1) {
     const ch = line[i];
@@ -668,7 +782,7 @@ function rowCells(line) {
  * The one locator a reader of the `## Fixes` table keys by, so a `check` cannot
  * answer `row-missing` for a row the writer finds.
  */
-export function issueKeyInCell(cell) {
+export function issueKeyInCell(cell: string): string | null {
   const linked = /\[#(\d+)\]/.exec(cell);
   if (linked) return linked[1];
   const bare = /^(\d+)$/.exec(cell.trim());
@@ -676,7 +790,7 @@ export function issueKeyInCell(cell) {
 }
 
 /** The refusal every reader of the shape answers with. */
-function shapeRefusal(detail) {
+function shapeRefusal(detail: string): WriterRefusalValue {
   return { ok: false, reason: "invalid-document", detail };
 }
 
@@ -686,7 +800,7 @@ function shapeRefusal(detail) {
  * the rows. Every constraint a shape can miss is a refusal that names it — a
  * table that exists is never reported as missing (issue #684 extension, S4).
  */
-function fixTableShape(content) {
+function fixTableShape(content: string): FixTableShape {
   const { lines, offsets, total } = lineOffsets(content);
   const fixesIdx = lines.findIndex((l) => l.trim() === `## ${ROADMAP_FIXES_HEADING}`);
   if (fixesIdx === -1) {
@@ -743,7 +857,10 @@ function fixTableShape(content) {
  * names no url keeps the row's own cell, and a caller that declares
  * `keyLinkBase` is composing the cell for a **create** only.
  */
-function fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, notes }) {
+function fixRowUpsertEdits(
+  content: string,
+  { issue, url, keyLinkBase, topic, status, notes }: { issue?: string | number | null; url?: string; keyLinkBase?: string; topic?: string; status?: string; notes?: string },
+): ApplierResult {
   // The key cell is the row's identity, so a payload that cannot name a real
   // issue number is refused before the table shape is even consulted: the old
   // create arm composed `[#undefined](url)` and returned a failing receipt
@@ -760,14 +877,14 @@ function fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, no
   const shape = fixTableShape(content);
   if (!shape.ok) return shape;
   const { lines, offsets, total, end, sepIdx, columns, keyColumn } = shape;
-  const values = { topic, status, notes };
+  const values: Record<string, string | undefined> = { topic, status, notes };
   // An explicit url is the caller declaring the key; a keyLinkBase composes one
   // from the issue number when the row is created. Neither is a licence to
   // repoint an existing row (issue #925 S4).
   const declaredKey = url !== undefined ? `[#${issueNumber}](${url})` : undefined;
   const createdKey = declaredKey
     ?? (keyLinkBase === undefined ? issueNumber : `[#${issueNumber}](${String(keyLinkBase).replace(/\/+$/u, "")}/${issueNumber})`);
-  const rowLine = (existing, existingKeyCell) =>
+  const rowLine = (existing: string[], existingKeyCell?: string): string =>
     `| ${columns
       .map((cell, i) => {
         if (i === keyColumn) return existingKeyCell ?? existing[i] ?? createdKey;
@@ -822,8 +939,15 @@ function fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, no
  * Returns a receipt. Throws a WriterError naming the exact constraint a missing
  * or malformed `## Fixes` table failed.
  */
-export function fixRowUpsert(table, { issue, url, keyLinkBase, topic, status, notes, expected }) {
-  const result = writeShared({ path: table, expected, apply: (content) => fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, notes }) });
+export function fixRowUpsert(
+  table: string,
+  { issue, url, keyLinkBase, topic, status, notes, expected }: { issue?: string | number | null; url?: string; keyLinkBase?: string; topic?: string; status?: string; notes?: string; expected?: string },
+): RoadmapReceipt {
+  const result = writeShared({
+    path: table,
+    expected,
+    apply: (content: string) => fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, notes }),
+  }) as WriteSharedResult;
   if (!result.ok) throwRefusal(result);
 
   // The post-state is judged by the same shape rule that wrote it: the row is
@@ -864,12 +988,12 @@ export function fixRowUpsert(table, { issue, url, keyLinkBase, topic, status, no
  *
  * Returns a receipt.
  */
-export function fixRowRemove(table, { issue, expected } = {}) {
+export function fixRowRemove(table: string, { issue, expected }: { issue?: string | number; expected?: string } = {}): RoadmapReceipt {
   const key = String(issue ?? "").trim();
   const result = writeShared({
     path: table,
     expected,
-    apply: (content) => {
+    apply: (content: string) => {
       if (key === "") return shapeRefusal("Roadmap Fixes row key (issue) is required");
       const shape = fixTableShape(content);
       if (!shape.ok) return shape;
@@ -884,13 +1008,13 @@ export function fixRowRemove(table, { issue, expected } = {}) {
       }
       return { ok: true, edits: deleteLineEdits(lines, offsets, total, matches) };
     },
-  });
+  }) as WriteSharedResult;
   if (!result.ok) throwRefusal(result);
 
   const content = readFileSync(table, "utf8");
   const written = fixTableShape(content);
   let ok = written.ok;
-  if (ok) {
+  if (written.ok) {
     for (let i = written.sepIdx + 1; i < written.end && /^\s*\|/.test(written.lines[i]); i += 1) {
       const cells = rowCells(written.lines[i]);
       if (issueKeyInCell(cells[written.keyColumn] ?? "") === key) {

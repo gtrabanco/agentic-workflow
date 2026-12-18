@@ -1992,7 +1992,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { readFileSync } = await import("node:fs");
         const { join, resolve, basename, dirname } = await import("node:path");
         const { create } = await import("../src/edit/UnitDoc.mjs");
-        const { rowUpsert, annotate: roadmapAnnotate, checkUnitDoc, checkIndexTable, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } = await import("../src/edit/Roadmap.mjs");
+        const { rowUpsert, annotate: roadmapAnnotate, checkUnitDoc, checkIndexTable, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } = await import("../src/edit/Roadmap.ts");
         const { readShared } = await import("../src/writer/driver.mjs");
         // `rowUpsert`/`annotate` take a table path first: a bare first positional is
         // a missing path, never a filename. Resolving the subcommand word would make
