@@ -218,3 +218,43 @@ exit 0 PASS; `runner unit-doc … validate` ok:true; `runner phase-lint` PASS (1
 phases, fingerprint fd94dc21); `bun scripts/local-gate.mjs` still red on
 `version-parity-content` (changeset at P11) plus the pre-existing
 `tests/perf-benchmarks.test.mjs` env failure. Evidence E15. Next: leg 8.
+
+## Leg 8 (P8)
+
+2026-12-18 — P8 executed (log-session writer split):
+`skills/log-session/references/JOURNAL.md` created (75 lines) with the
+writer-command detail moved verbatim out of the body — the `session-close
+render` invocation, the two carriers (`docs/LOGS.md` append vs the fragment
+writer with its `already registered`/one-per-kind rules and the grammar owner
+citation), the `--supersedes` stale-entry correction recipe and the
+`session-close close` contract. `skills/log-session/SKILL.md` Process step 4
+gained its one-hop pointer (`references/JOURNAL.md`) so the reference is
+reachable — the skill-context checker fails an unreachable reference. Move-only,
+zero function change (D2 row 7). Commits `81fb47375` (skill + reference + 646
+ledger row) and `03595aeff` (unit-log E16).
+
+The body sits at 3,337 est / 249 lines / 1 ref (was 3,286 / 246 / 0; baseline
+E4 3,286 / 246) — the pointer added 51 est and P9's move is what cuts it back
+under the baseline; no AC1 claim is made for log-session yet.
+
+Checks: `runner skill-context --skill log-session` exit 0 → 3,337 / 249 / 1;
+`bun test packages/agentic-workflow/test/session-close.test.mjs
+packages/agentic-workflow/test/log.render.test.mjs
+packages/agentic-workflow/test/log.publish.test.mjs` exit 0 (58 pass); `bun test
+packages/agentic-workflow/test/journal.surfaces.test.mjs
+packages/agentic-workflow/test/journal.write.test.mjs
+packages/agentic-workflow/test/review-loop-discipline.test.mjs` exit 0 (52
+pass); `bun test packages/agentic-workflow/test/doc-discipline.test.mjs
+tests/invocation-drift.test.mjs
+packages/agentic-workflow/test/promise-coherence.test.mjs
+packages/agentic-workflow/test/check-skill-context.test.mjs
+packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` exit 0 (85 pass);
+`bun scripts/skill-lint.mjs --skill log-session` verdict PASS;
+`bun scripts/reading-coverage.mjs` verdict covered (326 in scope, 0 findings);
+`runner skill-context` exit 0 PASS over 39 skills; `runner skill-context
+--routes --json` exit 0 failures []; `runner skill-context --documents` exit 0
+PASS; `runner docs-generate --check` exit 0 PASS; `runner unit-doc … validate`
+ok:true; `runner phase-lint` PASS (14 phases, fingerprint fd94dc21); `bun
+scripts/local-gate.mjs` still red on `version-parity-content` (changeset at
+P11) plus the pre-existing `tests/perf-benchmarks.test.mjs` env failure.
+Evidence E16. Next: leg 9.
