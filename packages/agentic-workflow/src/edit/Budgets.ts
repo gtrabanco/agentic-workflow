@@ -10,15 +10,23 @@ import { createHash } from "node:crypto";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-function sha256(text) {
+function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-function shaPrefix(hex) {
+function shaPrefix(hex: string): string {
   return hex.slice(0, 8);
 }
 
-function makeReceipt(service, op, path, schema, before, after, ok) {
+function makeReceipt(
+  service: string,
+  op: string,
+  path: string,
+  schema: string,
+  before: string,
+  after: string,
+  ok: boolean,
+): { service: string; op: string; path: string; schema: string; before: string; after: string; ok: boolean } {
   return { service, op, path, schema, before, after, ok };
 }
 
@@ -46,11 +54,27 @@ function makeReceipt(service, op, path, schema, before, after, ok) {
  *
  * For SDK callers that want throw semantics on shrink: check receipt.ok === false.
  */
-export function ceilingRebase(budgetFile, route, estimateMax, linesMax, growthSource, { routeEstimateMax, routeLinesMax } = {}) {
+interface BudgetRoute {
+  estimateMax?: number;
+  linesMax?: number;
+  routeEstimateMax?: number;
+  routeLinesMax?: number;
+  sources?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export function ceilingRebase(
+  budgetFile: string,
+  route: string,
+  estimateMax: number | undefined,
+  linesMax: number | undefined,
+  growthSource: string | undefined,
+  { routeEstimateMax, routeLinesMax }: { routeEstimateMax?: number; routeLinesMax?: number } = {},
+) {
   const content = readFileSync(budgetFile, "utf8");
   const beforeHash = sha256(content);
 
-  const data = JSON.parse(content);
+  const data = JSON.parse(content) as { routes?: Record<string, BudgetRoute> };
   const routeData = data.routes?.[route];
 
   if (!routeData) {

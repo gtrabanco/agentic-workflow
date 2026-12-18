@@ -4,7 +4,7 @@
  * A deterministic check of one unit document against the frozen schemas,
  * distinct from the `edit` writer CLI (the writer composes; the verifier
  * only reads and fails closed). Consumes the unit-doc schema constants through
- * `src/edit/schema.mjs`, which re-exports the schema package's published shapes
+ * `src/edit/schema.ts`, which re-exports the schema package's published shapes
  * (owner: `vocabulary-residency@1`) — never an LSP and never a model.
  *
  * Checks, by doc shape:
@@ -68,7 +68,7 @@ import { join, dirname } from "node:path";
 import { LOG_KIND_TOKENS } from "@gtrabanco/agentic-workflow-schema";
 
 import { validate as validateShape } from "../edit/UnitDoc.mjs";
-import { resolveUnitDocShape, EVIDENCE_COLUMNS, PROGRESS_ENTRY_REGEX } from "../edit/schema.mjs";
+import { resolveUnitDocShape, EVIDENCE_COLUMNS, PROGRESS_ENTRY_REGEX } from "../edit/schema.ts";
 import { consumedFenceViolations, formatFenceViolation, unitFenceViolations } from "../edit/Fences.mjs";
 import { DOC_FORMAT_GRAMMARS, deriveFormat, parseProvenance, readProvenance, validateProvenance } from "../edit/Provenance.mjs";
 

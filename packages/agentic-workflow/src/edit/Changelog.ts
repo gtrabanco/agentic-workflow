@@ -14,15 +14,23 @@ import { createHash } from "node:crypto";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-function sha256(text) {
+function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-function shaPrefix(hex) {
+function shaPrefix(hex: string): string {
   return hex.slice(0, 8);
 }
 
-function makeReceipt(service, op, path, schema, before, after, ok) {
+function makeReceipt(
+  service: string,
+  op: string,
+  path: string,
+  schema: string,
+  before: string,
+  after: string,
+  ok: boolean,
+): { service: string; op: string; path: string; schema: string; before: string; after: string; ok: boolean } {
   return { service, op, path, schema, before, after, ok };
 }
 
@@ -38,14 +46,18 @@ function makeReceipt(service, op, path, schema, before, after, ok) {
  *
  * Returns a receipt.  Throws if the section is not found.
  */
-export function rowAdd(table, sectionName, { version, date, type, what }) {
+export function rowAdd(
+  table: string,
+  sectionName: string,
+  { version, date, type, what }: { version?: string; date?: string; type?: string; what?: string },
+) {
   const content = readFileSync(table, "utf8");
   const beforeHash = sha256(content);
   const lines = content.split("\n");
 
   // Find the section heading and insert the new row below its table header
   let inserted = false;
-  const newLines = [];
+  const newLines: string[] = [];
 
   for (let i = 0; i < lines.length; i++) {
     newLines.push(lines[i]);

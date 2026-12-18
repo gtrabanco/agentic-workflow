@@ -45,7 +45,7 @@ export const PROGRESS_ENTRY_REGEX = PROGRESS_ENTRY_PATTERN;
 export const CHANGELOG_SECTION_REGEX = CHANGELOG_SECTION_PATTERN;
 
 /** The accepted shape a set of headings satisfies, or `null` when it satisfies neither. */
-export function resolveUnitDocShape(headings) {
+export function resolveUnitDocShape(headings: readonly string[]): string | null {
   for (const [name, sections] of Object.entries(UNIT_DOC_SECTION_SHAPES)) {
     if (sections.every((section) => headings.includes(section))) return name;
   }
@@ -53,8 +53,8 @@ export function resolveUnitDocShape(headings) {
 }
 
 /** The section list of a resolved shape, defaulting to the legacy list. */
-export function unitDocSectionsFor(shape) {
-  return shape === null ? UNIT_DOC_SECTIONS : UNIT_DOC_SECTION_SHAPES[shape];
+export function unitDocSectionsFor(shape: string | null): readonly string[] {
+  return shape === null ? UNIT_DOC_SECTIONS : (UNIT_DOC_SECTION_SHAPES as Record<string, readonly string[]>)[shape];
 }
 
 // ── Receipt templates per operation kind ─────────────────────────────────

@@ -2223,7 +2223,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       // ── changelog ────────────────────────────────────────────────────────
       case "changelog": {
         const { join, resolve } = await import("node:path");
-        const { rowAdd } = await import("../src/edit/Changelog.mjs");
+        const { rowAdd } = await import("../src/edit/Changelog.ts");
         const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "CHANGELOG.md");
         const data = rawArgs[1] ? JSON.parse(rawArgs[1]) : {};
 
@@ -2243,7 +2243,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       // ── budgets ──────────────────────────────────────────────────────────
       case "budgets": {
         const { join, resolve } = await import("node:path");
-        const { ceilingRebase } = await import("../src/edit/Budgets.mjs");
+        const { ceilingRebase } = await import("../src/edit/Budgets.ts");
         const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "budgets.json");
         const data = rawArgs[1] ? JSON.parse(rawArgs[1]) : {};
         const { version, date, type, what, section, skill } = {};

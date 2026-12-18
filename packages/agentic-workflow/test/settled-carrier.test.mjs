@@ -25,7 +25,7 @@ import {
   UNIT_DOC_SPEC_REF_SECTIONS,
   resolveUnitDocShape,
   unitDocSectionsFor,
-} from "../src/edit/schema.mjs";
+} from "../src/edit/schema.ts";
 import { validate } from "../src/edit/UnitDoc.mjs";
 import { verifyUnitDoc } from "../src/verify/Verify.mjs";
 import { assessUnit } from "../src/retention/retention.mjs";

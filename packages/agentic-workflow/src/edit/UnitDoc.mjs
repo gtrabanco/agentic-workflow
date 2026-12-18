@@ -21,7 +21,7 @@ import {
   PROGRESS_ENTRY_REGEX,
   resolveUnitDocShape,
   unitDocSectionsFor,
-} from "./schema.mjs";
+} from "./schema.ts";
 import { stampDocument } from "./Provenance.mjs";
 
 // ── Canonical skeletons matching docs/{features,fix}/_TEMPLATE/SPEC.md ────

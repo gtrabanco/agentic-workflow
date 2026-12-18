@@ -25,7 +25,7 @@ import {
   FINDING_CODES as FINDING_CODES_MJS,
   OUTCOMES as OUTCOMES_MJS,
 } from "../../agentic-workflow/src/materialize/materialize.mjs";
-import { UNIT_DOC_SECTION_SHAPES } from "../../agentic-workflow/src/edit/schema.mjs";
+import { UNIT_DOC_SECTION_SHAPES } from "../../agentic-workflow/src/edit/schema.ts";
 import {
   ROADMAP_FEATURES_HEADING,
   ROADMAP_FIXES_HEADING,

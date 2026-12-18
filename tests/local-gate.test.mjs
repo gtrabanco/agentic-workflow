@@ -516,7 +516,7 @@ test("the dist producer and every step that reads or rebuilds dist depend on sch
   // step started before workspace-install linked the workspace on a clean
   // checkout, and its dist before schema-build's tsc emitted it.
   // dependency-advisories spawns the same crate bin — observed red in CI (run
-  // 44894795525): its import chain reaches src/edit/schema.mjs and died on the
+  // 44894795525): its import chain reaches src/edit/schema.ts and died on the
   // missing dist (ERR_MODULE_NOT_FOUND, dist/index.js) while schema-build was
   // still compiling.
   for (const consumer of ["typecheck", "crate-suite-bun", "root-suite", "pi-compat-guard", "journal-carrier-check", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {

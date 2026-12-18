@@ -25,7 +25,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { ceilingRebase } from "../src/edit/Budgets.mjs";
+import { ceilingRebase } from "../src/edit/Budgets.ts";
 
 function scratch() {
   const dir = mkdtempSync(join(tmpdir(), "aw-budgets-routes-"));

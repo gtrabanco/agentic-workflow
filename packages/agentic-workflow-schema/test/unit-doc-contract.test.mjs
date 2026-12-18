@@ -9,7 +9,7 @@
  * of them writes is rejected by another:
  *
  *   packages/agentic-workflow-schema/src/pre-execution.ts  the constant (owner)
- *   packages/agentic-workflow/src/edit/schema.mjs          the SDK's duplicate
+ *   packages/agentic-workflow/src/edit/schema.ts          the SDK's duplicate
  *   packages/agentic-workflow/src/edit/UnitDoc.mjs         the producer's skeleton
  *   docs/{features,fix}/_TEMPLATE/SPEC.md                  the human templates
  *
@@ -67,7 +67,7 @@ function headings(text) {
 }
 
 const OWNER_FILE = "packages/agentic-workflow-schema/src/pre-execution.ts";
-const SDK_FILE = "packages/agentic-workflow/src/edit/schema.mjs";
+const SDK_FILE = "packages/agentic-workflow/src/edit/schema.ts";
 const PRODUCER_FILE = "packages/agentic-workflow/src/edit/UnitDoc.mjs";
 const ROUTER_FILE = "packages/agentic-workflow/src/runner/unit-route.ts";
 
