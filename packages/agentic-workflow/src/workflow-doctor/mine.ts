@@ -1,5 +1,5 @@
 /**
- * mine.mjs — the ceremony-failure history miner (issue #703 S4/S14a).
+ * mine.ts — the ceremony-failure history miner (issue #703 S4/S14a).
  *
  * The corpora are the project's own durable record, and this module **joins**
  * them instead of re-parsing anything:
@@ -19,7 +19,7 @@
  *
  *   * **it never decides.** A non-zero exit includes the red-first receipt a
  *     green unit is required to record, so the miner emits a candidate and the
- *     rubric (the skill's table, `bundle.mjs`'s validation) is where an expected
+ *     rubric (the skill's table, `bundle.ts`'s validation) is where an expected
  *     red exits the report. That separation is what keeps a 400-row corpus an
  *     eight-row lookup instead of a weighing.
  *   * **the anchor is real.** Every row carries a repository-relative
@@ -45,7 +45,7 @@ import {
   DoctorRefusal,
   MARKER_KINDS,
   MINE_CONTRACT,
-} from "./vocabulary.mjs";
+} from "./vocabulary.ts";
 
 /** The unit homes, in the order their rows are read. */
 export const UNIT_HOMES = Object.freeze(["docs/fix", "docs/features"]);
@@ -55,16 +55,95 @@ const EXIT = /\bexit\s+(\d+)\b/u;
 /** An `R` line whose verdict is a failure — the `log-kind@1` receipt row. */
 const FAILING_VERDICT = /\bREVIEW[- ]FAIL\b|\bverdict\s+FAIL\b|\bBLOCKED\b/u;
 
+/** One mined row — the journal-corpus row plus the miner's own cells. */
+export interface MineRow {
+  kind: string;
+  unit: string | null;
+  token: string | null;
+  handle: string;
+  anchor: string | null;
+  detail: string;
+  /** Set by `buildMine` when the row joins the corpus by its own anchor. */
+  provenance?: string;
+  joined?: string | null;
+  axis?: string | null;
+  klass?: string | null;
+  reason?: string | null;
+  class?: string;
+  [key: string]: unknown;
+}
+
+/** One unit doc the mine read. */
+export interface MineUnit {
+  path: string;
+  unit: string;
+  log: boolean;
+  created_by: unknown;
+}
+
+/** One `## Log` line as `parseLog` spells it. */
+interface LogLine {
+  kind: string;
+  token: string;
+  body: string;
+}
+
+/** One unit doc the miner discovered. */
+interface UnitDoc {
+  unit: string;
+  home: string;
+  file: string;
+  rel: string;
+}
+
+/** One journal corpus the miner was handed (or read). */
+interface JournalCorpus {
+  log?: { present?: boolean; entries?: number } | null;
+  fragments?: { present?: boolean; files?: number } | null;
+  rows: MineRow[];
+  signals: { sessions: { unit: string; sessions: number }[] } & Record<string, unknown>;
+}
+
+/** The result of reading one unit doc's `## Log`. */
+interface RowsOfUnitResult {
+  rows: MineRow[];
+  hasLog: boolean;
+}
+
+/** The options `buildMine` takes. */
+export interface BuildMineOptions {
+  foldBudget?: number;
+  cycleBudget?: number;
+  journal?: JournalCorpus;
+}
+
+/** The `workflow-doctor-mine@1` envelope. */
+export interface MineReceipt {
+  contract: string;
+  root: string;
+  carriers: {
+    log: { path: string; present: boolean; entries: number };
+    fragments: { path: string; present: boolean; files: number };
+    units: MineUnit[];
+  };
+  budgets: { folds: number; cycles: number };
+  kinds: string[];
+  rows: MineRow[];
+  groups: { kind: string; count: number; rows: string[] }[];
+  totals: { rows: number; units: number };
+  verdict: string;
+}
+
 /**
  * The line a log token sits on: the token's own bullet. This is an index over
  * lines the shared reader already parsed, not a second grammar — `parseLog`
  * supplies the token, and this finds the line it came from.
  *
- * @param {string} text
- * @param {string} token e.g. `G1`
- * @returns {number|null} 1-based line number
+ * @param text the unit doc text
+ * @param token e.g. `G1`
+ * @returns 1-based line number
  */
-export function lineOfToken(text, token) {
+export function lineOfToken(text: string, token: string): number | null {
   const needle = `**${token}**`;
   const lines = String(text ?? "").split("\n");
   for (let index = 0; index < lines.length; index += 1) {
@@ -76,8 +155,8 @@ export function lineOfToken(text, token) {
 }
 
 /** Every unit doc under the two homes, in a stable order. */
-function unitDocs(root) {
-  const docs = [];
+function unitDocs(root: string): UnitDoc[] {
+  const docs: UnitDoc[] = [];
   for (const home of UNIT_HOMES) {
     const dir = path.join(root, home);
     if (!fs.existsSync(dir)) continue;
@@ -91,10 +170,14 @@ function unitDocs(root) {
 }
 
 /** The rows one unit doc contributes: line events, then the two aggregates. */
-function rowsOfUnit(doc, text, { foldBudget, cycleBudget }) {
-  const { lines, present } = parseLog(text);
+function rowsOfUnit(
+  doc: UnitDoc,
+  text: string,
+  { foldBudget, cycleBudget }: { foldBudget: number; cycleBudget: number },
+): RowsOfUnitResult {
+  const { lines, present } = parseLog(text) as { lines: LogLine[]; present: boolean };
   if (!present) return { rows: [], hasLog: false };
-  const rows = [];
+  const rows: MineRow[] = [];
   let folded = 0;
   let cycles = 0;
 
@@ -152,15 +235,15 @@ function rowsOfUnit(doc, text, { foldBudget, cycleBudget }) {
 }
 
 /** The rows the journal carrier contributes: corrections, refutations, rework. */
-function rowsOfJournal(corpus) {
-  const rows = [];
+function rowsOfJournal(corpus: JournalCorpus): MineRow[] {
+  const rows: MineRow[] = [];
   for (const row of corpus.rows) {
     rows.push({
       kind: row.kind === "refuted" ? "refuted-finding" : "correction",
       unit: row.unit ?? null,
       token: null,
       handle: row.kind === "refuted" ? "jn:refuted" : "jn:correction",
-      anchor: row.provenance,
+      anchor: row.provenance ?? null,
       detail: row.kind === "refuted" ? "a finding the record refutes" : "a correcting journal line",
     });
   }
@@ -179,7 +262,7 @@ function rowsOfJournal(corpus) {
 }
 
 /** The render order: the published kind order, then unit, token and anchor. */
-function orderRows(rows) {
+function orderRows(rows: MineRow[]): MineRow[] {
   const rank = new Map(MARKER_KINDS.map((kind, index) => [kind, index]));
   return rows.slice().sort((left, right) => {
     const kind = (rank.get(left.kind) ?? 0) - (rank.get(right.kind) ?? 0);
@@ -195,19 +278,19 @@ function orderRows(rows) {
 /**
  * Build the mine receipt for one project.
  *
- * @param {string} root the project root
- * @param {{foldBudget?: number, cycleBudget?: number, journal?: object}} [options]
- * @returns {object} the `workflow-doctor-mine@1` envelope
+ * @param root the project root
+ * @param options
+ * @returns the `workflow-doctor-mine@1` envelope
  */
-export function buildMine(root, options = {}) {
+export function buildMine(root: string, options: BuildMineOptions = {}): MineReceipt {
   const projectDir = path.resolve(root);
-  const foldBudget = Number.isInteger(options.foldBudget) ? options.foldBudget : DEFAULT_FOLD_BUDGET;
-  const cycleBudget = Number.isInteger(options.cycleBudget) ? options.cycleBudget : DEFAULT_CYCLE_BUDGET;
+  const foldBudget = Number.isInteger(options.foldBudget) ? (options.foldBudget as number) : DEFAULT_FOLD_BUDGET;
+  const cycleBudget = Number.isInteger(options.cycleBudget) ? (options.cycleBudget as number) : DEFAULT_CYCLE_BUDGET;
 
-  const corpus = options.journal ?? buildJournalCorpus(projectDir);
+  const corpus = options.journal ?? (buildJournalCorpus(projectDir) as unknown as JournalCorpus);
   const docs = unitDocs(projectDir);
-  const units = [];
-  const rows = [...rowsOfJournal(corpus)];
+  const units: MineUnit[] = [];
+  const rows: MineRow[] = [...rowsOfJournal(corpus)];
 
   for (const doc of docs) {
     const text = fs.readFileSync(doc.file, "utf8");
@@ -257,7 +340,7 @@ export function buildMine(root, options = {}) {
 }
 
 /** The fixed human block: header, carriers, one line per group, the verdict. */
-export function renderMine(receipt) {
+export function renderMine(receipt: MineReceipt): string {
   const lines = [
     `WORKFLOW DOCTOR MINE — ${receipt.totals.rows} row(s) · ${receipt.totals.units} unit(s) · contract ${receipt.contract}`,
   ];

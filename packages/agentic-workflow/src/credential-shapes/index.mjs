@@ -25,7 +25,7 @@
  *    suite pins it to the scanner twice: the kind set equals the scanner's
  *    `RULES`, and every fixture the scanner flags is clean after this pass. A
  *    shape added to one side without the other fails a suite instead of drifting
- *    into a gap. (`src/workflow-doctor/redact.mjs` records the same fact for its
+ *    into a gap. (`src/workflow-doctor/redact.ts` records the same fact for its
  *    own profile — its `PE-012`.)
  *  - **The writer's payload floor is stricter than the scanner's.** The scanner
  *    judges a payload on twelve characters plus entropy, because it must not

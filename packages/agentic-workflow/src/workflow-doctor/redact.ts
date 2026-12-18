@@ -1,8 +1,8 @@
 /**
- * redact.mjs — the bundle's redaction profile (issue #703 S7/S12).
+ * redact.ts — the bundle's redaction profile (issue #703 S7/S12).
  *
  * The profile is an **allowlist plus three transforms**, not a filter: only the
- * fields `bundle.mjs` names reach the receipt (the runner version and pin, the
+ * fields `bundle.ts` names reach the receipt (the runner version and pin, the
  * installed skill count, the doctor summary, the ceremony profile and tier, the
  * unit-doc slug, the log token, the class slug, the reason and the model's
  * defect sentence). Paths are normalized to the unit-doc slug anchor before they
@@ -22,7 +22,7 @@
  */
 
 /** The secret shapes that refuse a bundle outright. Ordered: first match wins. */
-export const SECRET_SHAPES = Object.freeze([
+export const SECRET_SHAPES: readonly { kind: string; re: RegExp }[] = Object.freeze([
   { kind: "private-key", re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/u },
   { kind: "github-token", re: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/u },
   { kind: "aws-access-key", re: /\bAKIA[0-9A-Z]{16}\b/u },
@@ -35,7 +35,7 @@ export const SECRET_SHAPES = Object.freeze([
 ]);
 
 /** The shapes that are redacted instead of refused, with their placeholder. */
-const REPLACEMENTS = Object.freeze([
+const REPLACEMENTS: readonly { kind: string; re: RegExp }[] = Object.freeze([
   { kind: "email", re: /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/gu },
   { kind: "absolute-path", re: /(?:^|[\s"'(])\/(?:[\w.-]+\/)+[\w.-]+/gu },
   { kind: "windows-path", re: /\b[A-Za-z]:\\[^\s"'()]+/gu },
@@ -45,11 +45,8 @@ const REPLACEMENTS = Object.freeze([
 /**
  * The kind of secret shape `text` carries, or `null`. The first match wins, so
  * a private key is reported as one even when it also matches a looser shape.
- *
- * @param {string} text
- * @returns {string|null}
  */
-export function secretShape(text) {
+export function secretShape(text: unknown): string | null {
   const value = String(text ?? "");
   for (const shape of SECRET_SHAPES) {
     if (shape.re.test(value)) return shape.kind;
@@ -57,15 +54,22 @@ export function secretShape(text) {
   return null;
 }
 
-/**
- * Apply the replacement half of the profile.
- *
- * @param {string} text
- * @returns {{text: string, redactions: {kind: string, count: number}[]}}
- */
-export function sanitizeText(text) {
+/** One counted replacement kind. */
+export interface RedactionCount {
+  kind: string;
+  count: number;
+}
+
+/** The sanitized text and the replacements it counted. */
+export interface SanitizedText {
+  text: string;
+  redactions: RedactionCount[];
+}
+
+/** Apply the replacement half of the profile. */
+export function sanitizeText(text: unknown): SanitizedText {
   let value = String(text ?? "");
-  const counts = new Map();
+  const counts = new Map<string, number>();
   for (const { kind, re } of REPLACEMENTS) {
     value = value.replace(re, (match) => {
       counts.set(kind, (counts.get(kind) ?? 0) + 1);
@@ -84,11 +88,8 @@ export function sanitizeText(text) {
  * The class slug the bundle may carry: lower-case, digits and hyphens, bounded.
  * A slug is the one model-chosen identifier, so its shape is enforced rather
  * than trusted.
- *
- * @param {string} value
- * @returns {string}
  */
-export function sanitizeClass(value) {
+export function sanitizeClass(value: unknown): string {
   return String(value ?? "")
     .toLowerCase()
     .replace(/[^a-z0-9-]+/gu, "-")
@@ -99,10 +100,7 @@ export function sanitizeClass(value) {
 /**
  * The redacted anchor for one mined row: `unit:<slug> <handle>`. The row's
  * internal `anchor` (a repository path) is never part of the result.
- *
- * @param {{unit: string|null, handle: string}} row
- * @returns {string}
  */
-export function redactedAnchor(row) {
+export function redactedAnchor(row: { unit: string | null; handle: string }): string {
   return `unit:${row.unit ?? "unknown"} ${row.handle}`;
 }

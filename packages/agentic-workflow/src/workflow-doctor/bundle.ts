@@ -1,5 +1,5 @@
 /**
- * bundle.mjs — the triage contract and the anonymized bundle (issue #703 S6–S8).
+ * bundle.ts — the triage contract and the anonymized bundle (issue #703 S6–S8).
  *
  * The model's only discretionary work is applying the rubric: it reads the mine
  * receipt, picks one verdict per class from the skill's table, and writes one
@@ -30,19 +30,90 @@ import {
   MAX_CLASS_EVIDENCE,
   REPORT_REASONS,
   VERDICTS,
-} from "./vocabulary.mjs";
-import { redactedAnchor, sanitizeClass, sanitizeText, secretShape } from "./redact.mjs";
+} from "./vocabulary.ts";
+import { redactedAnchor, sanitizeClass, sanitizeText, secretShape } from "./redact.ts";
 
 /** The fields a triage class may carry — anything else is a typo, refused. */
-const CLASS_FIELDS = Object.freeze(["class", "verdict", "reason", "defect", "rows"]);
+const CLASS_FIELDS: readonly string[] = Object.freeze(["class", "verdict", "reason", "defect", "rows"]);
 
-const isBlank = (value) => value === undefined || value === null || String(value).trim() === "";
+const isBlank = (value: unknown): boolean => value === undefined || value === null || String(value).trim() === "";
+
+/** One validated triage class. */
+export interface TriageClass {
+  class: string;
+  verdict: string;
+  reason: string;
+  defect: string | null;
+  rows: unknown[];
+}
+
+/** The parsed triage file. */
+export interface ParsedTriage {
+  classes: TriageClass[];
+}
+
+/** One report class of the bundle. */
+export interface BundleClass {
+  class: string;
+  verdict: string;
+  reason: string;
+  defect: string;
+  occurrences: number;
+  evidence: string[];
+}
+
+/** One discarded class of the bundle. */
+export interface DiscardedClass {
+  class: string;
+  reason: string;
+  occurrences: number;
+}
+
+/** The mine receipt's shape `buildBundle` reads. */
+export interface MineInput {
+  contract?: string | null;
+  rows: Record<string, unknown>[];
+  totals?: { units?: number } | null;
+  carriers?: { units?: { unit: string; created_by?: unknown }[] } | null;
+}
+
+/** The doctor envelope's summary cells the bundle reads (`doctor@1`). */
+export interface DoctorSummary {
+  ok?: unknown;
+  missing?: unknown;
+  advisories?: unknown;
+  [key: string]: unknown;
+}
+
+/** The battery cells the bundle may carry, all allowlisted (`S12`). */
+export interface BatteryCells {
+  runner: Record<string, unknown> | null;
+  skills: Record<string, unknown> | null;
+  doctor: { contract: unknown; verdict: unknown; summary: DoctorSummary | null } | null;
+  ceremony: Record<string, unknown> | null;
+}
+
+/** The structured bundle `route` consumes and `renderBundle` prints. */
+export interface BundleReceipt {
+  contract: string;
+  corpus: { rows: number; units: number; mine: string | null };
+  provenance: { unit: string; created_by: unknown }[];
+  runner: Record<string, unknown> | null;
+  skills: Record<string, unknown> | null;
+  doctor: { contract: unknown; verdict: unknown; summary: DoctorSummary | null } | null;
+  ceremony: Record<string, unknown> | null;
+  classes: BundleClass[];
+  discarded: DiscardedClass[];
+  redactions: number;
+  unclassified: number;
+  totals: { report: number; discard: number; rows: number };
+}
 
 /**
  * Validate one model-authored text field: a secret refuses, everything else is
  * redacted at render time. The refusal names the field, never the value.
  */
-function checkField(field, value) {
+function checkField(field: string, value: unknown): void {
   const shape = secretShape(String(value ?? ""));
   if (shape !== null) {
     throw new DoctorRefusal("secret-shaped-value", `the ${field} field carries a ${shape}; a bundle never carries a credential`);
@@ -52,12 +123,9 @@ function checkField(field, value) {
 /**
  * Validate the triage file and return the classes it declares, unchanged apart
  * from the shape checks.
- *
- * @param {unknown} triage
- * @returns {{classes: object[]}}
  */
-export function parseTriage(triage) {
-  const value = typeof triage === "string" ? JSON.parse(triage) : triage;
+export function parseTriage(triage: unknown): ParsedTriage {
+  const value = (typeof triage === "string" ? JSON.parse(triage) : triage) as Record<string, unknown>;
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new DoctorRefusal("malformed-triage", "the triage file must be a JSON object carrying a `classes` array");
   }
@@ -66,8 +134,9 @@ export function parseTriage(triage) {
     throw new DoctorRefusal("malformed-triage", "the triage file carries no `classes` array");
   }
 
-  const seen = new Set();
-  const parsed = classes.map((entry, index) => {
+  const seen = new Set<string>();
+  const parsed = classes.map((raw, index) => {
+    const entry = raw as Record<string, unknown>;
     if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
       throw new DoctorRefusal("malformed-triage", `class ${index + 1} is not an object`);
     }
@@ -88,7 +157,7 @@ export function parseTriage(triage) {
     if (seen.has(slug)) throw new DoctorRefusal("duplicate-class", `the class "${slug}" is declared twice`);
     seen.add(slug);
 
-    if (!VERDICTS.includes(entry.verdict)) {
+    if (!(VERDICTS as readonly unknown[]).includes(entry.verdict)) {
       throw new DoctorRefusal(
         "unknown-verdict",
         `class "${slug}" carries the verdict "${entry.verdict ?? ""}"; the rubric accepts ${VERDICTS.join(", ")}`,
@@ -98,18 +167,18 @@ export function parseTriage(triage) {
       throw new DoctorRefusal("missing-reason", `class "${slug}" states no reason; the rubric's reason column is required`);
     }
     const reason = String(entry.reason).trim();
-    const legal = entry.verdict === "report" ? REPORT_REASONS : DISCARD_REASONS;
+    const legal: readonly string[] = entry.verdict === "report" ? REPORT_REASONS : DISCARD_REASONS;
     if (!legal.includes(reason)) {
-      const other = entry.verdict === "report" ? DISCARD_REASONS : REPORT_REASONS;
+      const other: readonly string[] = entry.verdict === "report" ? DISCARD_REASONS : REPORT_REASONS;
       if (other.includes(reason)) {
         throw new DoctorRefusal(
           "reason-verdict-mismatch",
-          `the reason "${reason}" belongs to a ${entry.verdict === "report" ? "discard" : "report"} class, not a ${entry.verdict} one`,
+          `the reason "${reason}" belongs to a ${entry.verdict === "report" ? "discard" : "report"} class, not a ${String(entry.verdict)} one`,
         );
       }
       throw new DoctorRefusal(
         "unknown-reason",
-        `class "${slug}" carries the reason "${reason}"; ${entry.verdict} accepts ${legal.join(", ")}`,
+        `class "${slug}" carries the reason "${reason}"; ${String(entry.verdict)} accepts ${legal.join(", ")}`,
       );
     }
 
@@ -135,47 +204,55 @@ export function parseTriage(triage) {
     if (entry.verdict === "report" && isBlank(entry.defect)) {
       throw new DoctorRefusal("report-without-defect", `class "${slug}" reports a defect and states no defect shape`);
     }
-    return { class: slug, verdict: entry.verdict, reason, defect: isBlank(entry.defect) ? null : String(entry.defect).trim(), rows };
+    return {
+      class: slug,
+      verdict: entry.verdict as string,
+      reason,
+      defect: isBlank(entry.defect) ? null : String(entry.defect).trim(),
+      rows,
+    };
   });
 
   return { classes: parsed };
 }
 
 /** The battery cells the bundle may carry, all allowlisted (`S12`). */
-function batteryCells(battery) {
+function batteryCells(battery: Record<string, unknown> | null | undefined): BatteryCells {
   if (battery === null || battery === undefined) {
     return { runner: null, skills: null, doctor: null, ceremony: null };
   }
-  const doctor = battery.doctor ?? null;
+  const doctor = (battery.doctor ?? null) as Record<string, unknown> | null;
   return {
-    runner: battery.runner ?? null,
-    skills: battery.skills ?? null,
-    doctor: doctor === null ? null : { contract: doctor.contract ?? null, verdict: doctor.verdict ?? null, summary: doctor.summary ?? null },
-    ceremony: battery.ceremony ?? null,
+    runner: (battery.runner ?? null) as Record<string, unknown> | null,
+    skills: (battery.skills ?? null) as Record<string, unknown> | null,
+    doctor: doctor === null
+      ? null
+      : { contract: doctor.contract ?? null, verdict: doctor.verdict ?? null, summary: (doctor.summary ?? null) as DoctorSummary | null },
+    ceremony: (battery.ceremony ?? null) as Record<string, unknown> | null,
   };
 }
 
 /**
  * Build the structured bundle `route` consumes and `renderBundle` prints.
- *
- * @param {{mine: object, triage: unknown, battery?: object}} input
- * @returns {object}
  */
-export function buildBundle({ mine, triage, battery = null }) {
+export function buildBundle(
+  { mine, triage, battery = null }:
+  { mine: MineInput; triage: unknown; battery?: Record<string, unknown> | null },
+): BundleReceipt {
   if (mine === null || typeof mine !== "object" || !Array.isArray(mine.rows)) {
     throw new DoctorRefusal("malformed-mine", "bundle needs a mine receipt carrying a `rows` array");
   }
   const parsed = parseTriage(triage);
   const byId = new Map(mine.rows.map((row) => [row.id, row]));
   let redactions = 0;
-  const classes = [];
-  const discarded = [];
+  const classes: BundleClass[] = [];
+  const discarded: DiscardedClass[] = [];
 
   for (const entry of parsed.classes) {
     const cited = entry.rows.map((id) => {
       const row = byId.get(String(id));
       if (row === undefined) {
-        throw new DoctorRefusal("unknown-row", `class "${entry.class}" cites ${id}, which this mine receipt does not carry`);
+        throw new DoctorRefusal("unknown-row", `class "${entry.class}" cites ${String(id)}, which this mine receipt does not carry`);
       }
       return row;
     });
@@ -192,7 +269,7 @@ export function buildBundle({ mine, triage, battery = null }) {
       reason: entry.reason,
       defect: clean.text,
       occurrences,
-      evidence: cited.map((row) => redactedAnchor(row)),
+      evidence: cited.map((row) => redactedAnchor({ unit: row.unit as string | null, handle: String(row.handle) })),
     });
   }
 
@@ -226,18 +303,16 @@ export function buildBundle({ mine, triage, battery = null }) {
 }
 
 /** One cell of the header, or `n/a` with its reason. */
-const cell = (value, fallback) => (value === null || value === undefined || value === "" ? fallback : String(value));
+const cell = (value: unknown, fallback: string): string =>
+  (value === null || value === undefined || value === "" ? fallback : String(value));
 
 /**
  * The fixed receipt: the contract line, the allowlisted header cells, one
  * section per report class, the discarded table, the counts and the consent
  * line. Every byte is derived from the structured bundle, so `--json` and the
  * markdown can never disagree.
- *
- * @param {object} bundle
- * @returns {string}
  */
-export function renderBundle(bundle) {
+export function renderBundle(bundle: BundleReceipt): string {
   const lines = [
     `WORKFLOW DOCTOR BUNDLE — contract ${bundle.contract} · ${bundle.totals.report} report class(es) · ${bundle.totals.discard} discarded · ${bundle.unclassified} unclassified row(s)`,
     `corpus: ${bundle.corpus.rows} mined row(s) · ${bundle.corpus.units} unit(s)${bundle.corpus.mine === null ? "" : ` · ${bundle.corpus.mine}`}`,
@@ -260,11 +335,11 @@ export function renderBundle(bundle) {
   lines.push(
     bundle.doctor === null
       ? "doctor: n/a — no battery receipt attached"
-      : `doctor: ${cell(bundle.doctor.verdict, "unknown")} · ok ${cell(bundle.doctor.summary?.ok, 0)}`
-        + ` · missing ${cell(bundle.doctor.summary?.missing, 0)} · advisories ${cell(bundle.doctor.summary?.advisories, 0)}`,
+      : `doctor: ${cell(bundle.doctor.verdict, "unknown")} · ok ${cell(bundle.doctor.summary?.ok as unknown, "0")}`
+        + ` · missing ${cell(bundle.doctor.summary?.missing as unknown, "0")} · advisories ${cell(bundle.doctor.summary?.advisories as unknown, "0")}`,
   );
-  const adoption = bundle.ceremony?.adoption ?? null;
-  const profile = adoption === null ? "none" : Object.entries(adoption).map(([piece, value]) => `${piece}:${value}`).join(",");
+  const adoption = (bundle.ceremony?.adoption ?? null) as Record<string, unknown> | null;
+  const profile = adoption === null ? "none" : Object.entries(adoption).map(([piece, value]) => `${piece}:${String(value)}`).join(",");
   lines.push(`ceremony: profile ${profile} · unit tier ${cell(bundle.ceremony?.tier, "none")}`);
 
   bundle.classes.forEach((entry, index) => {

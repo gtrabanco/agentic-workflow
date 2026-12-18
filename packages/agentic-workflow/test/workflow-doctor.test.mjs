@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/workflow-doctor/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/workflow-doctor/index.ts obligations=contract,failure-path,boundary
 
 /**
  * workflow-doctor.test.mjs — the ceremony-failure doctor's sibling suite (issue #703).
@@ -56,12 +56,12 @@ import {
   REPORT_REASONS,
   ROUTE_CONTRACT,
   VERDICTS,
-} from "../src/workflow-doctor/vocabulary.mjs";
-import { buildMine, renderMine } from "../src/workflow-doctor/mine.mjs";
-import { buildBundle, renderBundle } from "../src/workflow-doctor/bundle.mjs";
-import { buildBattery, renderBattery } from "../src/workflow-doctor/battery.mjs";
-import { buildRoute, publishReceipt, renderRoute } from "../src/workflow-doctor/upstream.mjs";
-import { main } from "../src/workflow-doctor/index.mjs";
+} from "../src/workflow-doctor/vocabulary.ts";
+import { buildMine, renderMine } from "../src/workflow-doctor/mine.ts";
+import { buildBundle, renderBundle } from "../src/workflow-doctor/bundle.ts";
+import { buildBattery, renderBattery } from "../src/workflow-doctor/battery.ts";
+import { buildRoute, publishReceipt, renderRoute } from "../src/workflow-doctor/upstream.ts";
+import { main } from "../src/workflow-doctor/index.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 // The crate version the battery reports comes from its manifest, so the fixture

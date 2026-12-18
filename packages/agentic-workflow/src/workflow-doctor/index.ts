@@ -1,5 +1,5 @@
 /**
- * index.mjs — the `workflow-doctor` command's grammar and dispatch (issue #703).
+ * index.ts — the `workflow-doctor` command's grammar and dispatch (issue #703).
  *
  * One closed family, five ops, one exit contract:
  *
@@ -22,10 +22,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { buildBundle, renderBundle } from "./bundle.mjs";
-import { buildMine, renderMine } from "./mine.mjs";
-import { buildRoute, publishReceipt, renderPublish, renderRoute } from "./upstream.mjs";
-import { COMMAND, DoctorRefusal, OPS, USAGE } from "./vocabulary.mjs";
+import { buildBundle, renderBundle } from "./bundle.ts";
+import { buildMine, renderMine } from "./mine.ts";
+import { buildRoute, publishReceipt, renderPublish, renderRoute } from "./upstream.ts";
+import { COMMAND, DoctorRefusal, OPS, USAGE } from "./vocabulary.ts";
+import type { BundleReceipt } from "./bundle.ts";
+import type { MineReceipt } from "./mine.ts";
+import type { PublishReceipt, RouteReceipt } from "./upstream.ts";
+import type { BatteryReceipt } from "./battery.ts";
 
 /** The refusals that describe the world, not the command line. */
 const STATE_REFUSALS = new Set([
@@ -39,7 +43,7 @@ const STATE_REFUSALS = new Set([
 ]);
 
 /** The flags each op accepts, spelled as the CLI takes them; every op also takes `--json`. */
-const FLAGS = Object.freeze({
+const FLAGS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   mine: Object.freeze(["--root", "--json", "--fold-budget", "--cycle-budget"]),
   battery: Object.freeze(["--root", "--json", "--unit", "--skills-root"]),
   bundle: Object.freeze(["--root", "--json", "--mine", "--triage", "--battery"]),
@@ -66,21 +70,56 @@ const VALUED = new Set([
   "--forge",
 ]);
 
+/** The parsed flag bag one op received: a value, a boolean, or an accumulated list. */
+export interface Flags {
+  root?: string;
+  json?: boolean;
+  unit?: string;
+  "skills-root"?: string;
+  "fold-budget"?: string;
+  "cycle-budget"?: string;
+  mine?: string;
+  triage?: string;
+  battery?: string;
+  bundle?: string;
+  candidate?: string[];
+  search?: string[];
+  issue?: string;
+  "new-title"?: string;
+  repo?: string;
+  forge?: string;
+  yes?: boolean;
+  [key: string]: string | boolean | string[] | undefined;
+}
+
+/** The options `main` takes; a host may inject the seams the bin already owns. */
+export interface MainOptions {
+  root?: string;
+  spawn?: typeof import("node:child_process").spawnSync;
+  doctor?: () => Promise<Record<string, unknown>>;
+  transport?: import("./upstream.ts").GhTransport;
+  projectDir?: string;
+}
+
+/** One receipt the command may emit. */
+type Receipt = MineReceipt | BundleReceipt | RouteReceipt | PublishReceipt | BatteryReceipt;
+
 /**
  * Parse one op's argv. A repeated `--candidate`/`--search` accumulates; a
  * repeated single-value flag is refused rather than last-write-wins.
  */
-function parseFlags(op, argv) {
-  const flags = {};
+function parseFlags(op: string, argv: string[]): Flags {
+  const flags: Flags = {};
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (!flag.startsWith("--")) {
       throw new DoctorRefusal("unknown-argument", `unexpected argument "${flag}"; ${COMMAND} ${op} takes flags only`);
     }
-    if (!FLAGS[op].includes(flag)) {
+    const allowed = FLAGS[op] ?? [];
+    if (!allowed.includes(flag)) {
       throw new DoctorRefusal(
         "unknown-flag",
-        `${COMMAND} ${op} does not take ${flag}; it accepts ${FLAGS[op].join(", ")}`,
+        `${COMMAND} ${op} does not take ${flag}; it accepts ${allowed.join(", ")}`,
       );
     }
     const name = flag.slice(2);
@@ -94,7 +133,7 @@ function parseFlags(op, argv) {
     }
     index += 1;
     if (name === "candidate" || name === "search") {
-      flags[name] = [...(flags[name] ?? []), value];
+      flags[name] = [...((flags[name] as string[] | undefined) ?? []), value];
     } else if (flags[name] !== undefined) {
       throw new DoctorRefusal("duplicate-flag", `${flag} was given twice`);
     } else {
@@ -105,22 +144,22 @@ function parseFlags(op, argv) {
 }
 
 /** Read a JSON file, refusing a path that is absent or not JSON. */
-function readJson(file, what) {
+function readJson(file: string, what: string): unknown {
   if (!fs.existsSync(file)) throw new DoctorRefusal(`missing-${what}`, `${file} does not exist`);
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
   } catch (error) {
-    throw new DoctorRefusal(`malformed-${what}`, `${file} is not JSON: ${error.message}`);
+    throw new DoctorRefusal(`malformed-${what}`, `${file} is not JSON: ${(error as { message?: string }).message ?? String(error)}`);
   }
 }
 
 /** `--json` prints the envelope, otherwise the fixed block. */
-function emit(flags, envelope, render) {
-  process.stdout.write(`${flags.json === true ? JSON.stringify(envelope, null, 2) : render(envelope)}\n`);
+function emit(flags: Flags, envelope: Receipt, render: (receipt: never) => string): void {
+  process.stdout.write(`${flags.json === true ? JSON.stringify(envelope, null, 2) : render(envelope as never)}\n`);
 }
 
 /** The integer a budget flag carries, or the given default. */
-function budgetOf(value, fallback, name) {
+function budgetOf(value: string | undefined, fallback: number | undefined, name: string): number | undefined {
   if (value === undefined) return fallback;
   const number = Number.parseInt(String(value), 10);
   if (!Number.isInteger(number) || number < 0) throw new DoctorRefusal("malformed-flag", `--${name} needs a non-negative integer`);
@@ -130,19 +169,15 @@ function budgetOf(value, fallback, name) {
 /**
  * The command's entry point. Returns the exit code, or a promise of it for the
  * async op (`battery`), exactly as the bin's dispatch expects.
- *
- * @param {string[]} [argv]
- * @param {{root?: string, spawn?: Function, doctor?: Function, transport?: object, projectDir?: string}} [options]
- * @returns {number|Promise<number>}
  */
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: MainOptions = {}): number | Promise<number> {
   const [op, ...rest] = argv;
 
   if (op === undefined) {
     process.stderr.write(`WORKFLOW-DOCTOR REFUSAL — missing-operation: ${COMMAND} needs one of ${OPS.join(", ")}\n${USAGE}\n`);
     return 2;
   }
-  if (!OPS.includes(op)) {
+  if (!(OPS as readonly string[]).includes(op)) {
     const candidates = OPS.filter((name) => name.startsWith(op.slice(0, 1)) || name.includes(op));
     process.stderr.write(
       `WORKFLOW-DOCTOR REFUSAL — unknown-operation: "${op}" is not an op; ${COMMAND} accepts ${OPS.join(", ")}`
@@ -169,12 +204,12 @@ export function main(argv = process.argv.slice(2), options = {}) {
       // modules read the crate manifest at import time — so it is imported here
       // rather than at module load: the other four ops cost nothing for it, and a
       // host that mirrors this graph without the manifest still runs them.
-      return import("./battery.mjs")
+      return import("./battery.ts")
         .then(async ({ buildBattery, renderBattery }) => {
           const receipt = await buildBattery(root, {
             ...(options.doctor === undefined ? {} : { doctor: options.doctor }),
             unit: flags.unit,
-            skillsRoot: flags["skills-root"] ?? null,
+            skillsRoot: (flags["skills-root"] as string | undefined) ?? null,
           });
           emit(flags, receipt, renderBattery);
           return 0;
@@ -186,7 +221,11 @@ export function main(argv = process.argv.slice(2), options = {}) {
       if (flags.triage === undefined) throw new DoctorRefusal("missing-triage", "bundle needs --triage <file>");
       const mine = flags.mine === undefined ? buildMine(root) : readJson(flags.mine, "mine");
       const battery = flags.battery === undefined ? null : readJson(flags.battery, "battery");
-      const bundle = buildBundle({ mine, triage: readJson(flags.triage, "triage"), battery });
+      const bundle = buildBundle({
+        mine: mine as never,
+        triage: readJson(flags.triage, "triage"),
+        battery: battery as never,
+      });
       emit(flags, bundle, renderBundle);
       return 0;
     }
@@ -195,10 +234,10 @@ export function main(argv = process.argv.slice(2), options = {}) {
       if (flags.bundle === undefined) throw new DoctorRefusal("missing-bundle-flag", "route needs --bundle <file>");
       const bundle = readJson(flags.bundle, "bundle");
       const receipt = buildRoute({
-        bundle,
+        bundle: bundle as never,
         transport: options.transport,
-        candidate: flags.candidate ?? [],
-        search: flags.search ?? [],
+        candidate: (flags.candidate as string[] | undefined) ?? [],
+        search: (flags.search as string[] | undefined) ?? [],
         projectDir: root,
       });
       emit(flags, receipt, renderRoute);
@@ -208,10 +247,10 @@ export function main(argv = process.argv.slice(2), options = {}) {
     if (flags.bundle === undefined) throw new DoctorRefusal("missing-bundle-flag", "publish needs --bundle <file>");
     const receipt = publishReceipt({
       bundleFile: path.resolve(flags.bundle),
-      issue: flags.issue ?? null,
-      newTitle: flags["new-title"] ?? null,
-      repo: flags.repo ?? null,
-      forge: flags.forge ?? "default",
+      issue: (flags.issue as string | undefined) ?? null,
+      newTitle: (flags["new-title"] as string | undefined) ?? null,
+      repo: (flags.repo as string | undefined) ?? null,
+      forge: (flags.forge as string | undefined) ?? "default",
       yes: flags.yes === true,
       ...(options.spawn === undefined ? {} : { spawn: options.spawn }),
     });
@@ -223,7 +262,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
 }
 
 /** One refusal path for both the synchronous ops and the battery's promise. */
-function refuseWith(error) {
+function refuseWith(error: unknown): number {
   if (!(error instanceof DoctorRefusal)) throw error;
   process.stderr.write(`WORKFLOW-DOCTOR REFUSAL — ${error.refusal}: ${error.message}\n`);
   return STATE_REFUSALS.has(error.refusal) ? 1 : 2;

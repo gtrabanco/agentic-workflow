@@ -1,5 +1,5 @@
 /**
- * upstream.mjs — the route and the consent-gated publication (issue #703 S8/S13).
+ * upstream.ts — the route and the consent-gated publication (issue #703 S8/S13).
  *
  * The `S13` decision is the shape: the upstream searcher is not a new surface —
  * it drives the already-shipped guarded forge transport. Candidate numbers come
@@ -20,7 +20,7 @@ import fs from "node:fs";
 import { requireForgeCli } from "../forge.mjs";
 import { createGhTransport, readForge } from "../forge-read/index.mjs";
 
-import { sanitizeClass } from "./redact.mjs";
+import { sanitizeClass } from "./redact.ts";
 import {
   BUNDLE_CONTRACT,
   DoctorRefusal,
@@ -28,7 +28,7 @@ import {
   MIN_MATCH,
   PUBLISH_CONTRACT,
   ROUTE_CONTRACT,
-} from "./vocabulary.mjs";
+} from "./vocabulary.ts";
 
 /** The forges `publish` can reach. The upstream tracker is GitHub today (`D8`). */
 export const SUPPORTED_FORGES = Object.freeze(["default", "github"]);
@@ -41,8 +41,82 @@ const MAX_WORDS = 10;
 /** The consent line every route receipt carries, verbatim. */
 const CONSENT = "filing requires explicit user consent — show the bundle, then run `runner workflow-doctor publish --issue <n> --bundle <file> --yes`";
 
+/** One report class the route reads (the bundle's own shape). */
+export interface RouteClassInput {
+  class: string;
+  defect?: unknown;
+  [key: string]: unknown;
+}
+
+/** The bundle shape `buildRoute` reads. */
+export interface BundleInput {
+  classes: RouteClassInput[];
+  [key: string]: unknown;
+}
+
+/** The transport seam `buildRoute` drives (`createGhTransport`'s shape). */
+export interface GhTransport {
+  kind?: string;
+  readObject(path: string): { ok: true; data?: unknown } | { ok: false; code: string; detail: string };
+  readList(path: string): { ok: true; data?: unknown[] } | { ok: false; code: string; detail: string };
+}
+
+/** One matched class in the route receipt. */
+export interface RouteClassResult {
+  class: string;
+  action: "existing-issue" | "new-issue";
+  issue: number | null;
+  score: number;
+  matched: string[];
+}
+
+/** One candidate the forge refused to read for a named reason. */
+export interface RouteDegradation {
+  issue: number;
+  code: string;
+  detail: string;
+}
+
+/** The `workflow-doctor-route@1` envelope. */
+export interface RouteReceipt {
+  contract: string;
+  candidates: number[];
+  classes: RouteClassResult[];
+  degradations: RouteDegradation[];
+  consent: string;
+}
+
+/** The `buildRoute` options. */
+export interface BuildRouteInput {
+  bundle: BundleInput;
+  transport?: GhTransport | null;
+  candidate?: string[];
+  search?: string[];
+  projectDir?: string;
+}
+
+/** The `publishReceipt` options. */
+export interface PublishInput {
+  bundleFile: string;
+  issue?: number | string | null;
+  newTitle?: string | null;
+  repo?: string | null;
+  forge?: string;
+  yes?: boolean;
+  spawn?: typeof spawnSync;
+  env?: Record<string, string | undefined>;
+}
+
+/** The `workflow-doctor-publish@1` receipt. */
+export interface PublishReceipt {
+  contract: string;
+  action: "create-issue" | "append-evidence";
+  target: { issue: number | null; repo: string | null };
+  posted: boolean;
+}
+
 /** The tokens a report class matches a candidate's guarded text against. */
-function tokensOf(entry) {
+function tokensOf(entry: RouteClassInput): string[] {
   const words = String(entry.defect ?? "")
     .toLowerCase()
     .split(/[^a-z0-9-]+/u)
@@ -52,8 +126,10 @@ function tokensOf(entry) {
 }
 
 /** The candidate numbers: the explicit list plus every search answer's numbers. */
-function candidatesOf({ candidate, search, transport }) {
-  const numbers = new Set();
+function candidatesOf(
+  { candidate, search, transport }: { candidate: string[]; search: string[]; transport: GhTransport },
+): number[] {
+  const numbers = new Set<number>();
   for (const value of candidate) {
     const number = Number.parseInt(String(value), 10);
     if (Number.isInteger(number) && number > 0) numbers.add(number);
@@ -62,7 +138,7 @@ function candidatesOf({ candidate, search, transport }) {
     const result = transport.readList(`search/issues?q=${encodeURIComponent(String(query))}&per_page=20`);
     if (!result.ok) throw new DoctorRefusal(result.code, result.detail);
     for (const row of result.data ?? []) {
-      const number = Number.parseInt(String(row?.number ?? ""), 10);
+      const number = Number.parseInt(String((row as Record<string, unknown> | null)?.number ?? ""), 10);
       if (Number.isInteger(number) && number > 0) numbers.add(number);
     }
   }
@@ -70,8 +146,17 @@ function candidatesOf({ candidate, search, transport }) {
 }
 
 /** The guarded text of one candidate, lower-cased for matching. */
-function guardedText({ number, transport, projectDir }) {
-  const read = readForge({ target: "issue", number, transport, projectDir });
+function guardedText(
+  { number, transport, projectDir }: { number: number; transport: GhTransport; projectDir: string },
+): string {
+  const read = readForge({
+    target: "issue",
+    number,
+    transport,
+    projectDir,
+  } as unknown as Parameters<typeof readForge>[0]) as unknown as
+    | { ok: true; envelope: { fields: { verdict: string; fenced: string }[] } }
+    | { ok: false; refusal: { code: string; detail: string } };
   if (read.ok === false) throw new DoctorRefusal(read.refusal.code, read.refusal.detail);
   return read.envelope.fields
     .filter((field) => field.verdict === "allowed")
@@ -92,18 +177,17 @@ const MISSING = /\b404\b|not found|does not exist/iu;
 
 /**
  * Match every report class against the candidate issues.
- *
- * @param {{bundle: object, transport?: object, candidate?: string[], search?: string[], projectDir?: string}} input
- * @returns {object} the `workflow-doctor-route@1` envelope
  */
-export function buildRoute({ bundle, transport = null, candidate = [], search = [], projectDir = process.cwd() } = {}) {
+export function buildRoute(
+  { bundle, transport = null, candidate = [], search = [], projectDir = process.cwd() }: BuildRouteInput,
+): RouteReceipt {
   if (bundle === null || typeof bundle !== "object" || !Array.isArray(bundle.classes)) {
     throw new DoctorRefusal("malformed-bundle", "route needs a bundle receipt carrying a `classes` array");
   }
-  const channel = transport ?? createGhTransport({ cwd: projectDir });
+  const channel = (transport ?? createGhTransport({ cwd: projectDir })) as GhTransport;
   const numbers = candidatesOf({ candidate, search, transport: channel });
-  const texts = new Map();
-  const degradations = [];
+  const texts = new Map<number, string>();
+  const degradations: RouteDegradation[] = [];
   for (const number of numbers) {
     try {
       texts.set(number, guardedText({ number, transport: channel, projectDir }));
@@ -115,7 +199,7 @@ export function buildRoute({ bundle, transport = null, candidate = [], search = 
 
   const classes = bundle.classes.map((entry) => {
     const tokens = tokensOf(entry);
-    let best = { issue: null, score: 0, matched: [] };
+    let best: { issue: number | null; score: number; matched: string[] } = { issue: null, score: 0, matched: [] };
     for (const number of numbers) {
       const text = texts.get(number);
       if (text === undefined) continue;
@@ -131,14 +215,14 @@ export function buildRoute({ bundle, transport = null, candidate = [], search = 
       issue: covered ? best.issue : null,
       score: covered ? best.score : 0,
       matched: covered ? best.matched : [],
-    };
+    } as RouteClassResult;
   });
 
   return { contract: ROUTE_CONTRACT, candidates: numbers, classes, degradations, consent: CONSENT };
 }
 
 /** The fixed route block: one line per class, then the consent the filing needs. */
-export function renderRoute(receipt) {
+export function renderRoute(receipt: RouteReceipt): string {
   const lines = [
     `WORKFLOW DOCTOR ROUTE — ${receipt.candidates.length} candidate(s) · ${receipt.classes.length} report class(es) · contract ${receipt.contract}`,
   ];
@@ -155,7 +239,9 @@ export function renderRoute(receipt) {
 }
 
 /** The one forge argv this command runs, per action. */
-function argvFor({ action, issue, repo, title }) {
+function argvFor(
+  { action, issue, repo, title }: { action: string; issue: number | string | null; repo: string | null; title: string },
+): string[] {
   const scope = repo === null ? [] : ["--repo", repo];
   if (action === "create") return ["issue", "create", ...scope, "--title", title, "--body-file", "-"];
   return ["issue", "comment", String(issue), ...scope, "--body-file", "-"];
@@ -163,10 +249,6 @@ function argvFor({ action, issue, repo, title }) {
 
 /**
  * Publish the bundle upstream — the command's only write.
- *
- * @param {{bundleFile: string, issue?: number|string|null, newTitle?: string|null, repo?: string|null,
- *          forge?: string, yes?: boolean, spawn?: Function, env?: object}} input
- * @returns {object} the `workflow-doctor-publish@1` receipt
  */
 export function publishReceipt({
   bundleFile,
@@ -177,7 +259,7 @@ export function publishReceipt({
   yes = false,
   spawn = spawnSync,
   env = process.env,
-} = {}) {
+}: PublishInput): PublishReceipt {
   if (yes !== true) {
     throw new DoctorRefusal(
       "consent-required",
@@ -205,7 +287,9 @@ export function publishReceipt({
     throw new DoctorRefusal("malformed-bundle", `the file does not carry the ${BUNDLE_CONTRACT} receipt`);
   }
 
-  const required = requireForgeCli(forge === "default" ? "default" : forge, { env });
+  const required = requireForgeCli(forge === "default" ? "default" : forge, { env }) as
+    | { ok: true; cli: string }
+    | { ok: false; message: string };
   if (required.ok === false) throw new DoctorRefusal("unavailable-forge-missing-cli", required.message);
 
   const action = create ? "create" : "comment";
@@ -214,11 +298,12 @@ export function publishReceipt({
   try {
     result = spawn(required.cli, args, { encoding: "utf8", input: body });
   } catch (error) {
-    throw new DoctorRefusal("forge-write-failed", `the forge CLI could not run: ${error?.message ?? String(error)}`);
+    throw new DoctorRefusal("forge-write-failed", `the forge CLI could not run: ${(error as { message?: string } | null)?.message ?? String(error)}`);
   }
-  if (result?.error !== undefined && result?.error !== null) {
-    const code = result.error.code === "ENOENT" ? "unavailable-forge-missing-cli" : "forge-write-failed";
-    throw new DoctorRefusal(code, `the forge CLI could not run: ${result.error.message ?? result.error}`);
+  const failed = result?.error as { code?: string; message?: string } | undefined;
+  if (failed !== undefined && failed !== null) {
+    const code = failed.code === "ENOENT" ? "unavailable-forge-missing-cli" : "forge-write-failed";
+    throw new DoctorRefusal(code, `the forge CLI could not run: ${failed.message ?? String(failed)}`);
   }
   if (result?.status !== 0) {
     const detail = String(result?.stderr ?? "").trim().split("\n")[0] ?? "";
@@ -234,7 +319,7 @@ export function publishReceipt({
 }
 
 /** The fixed publication block. */
-export function renderPublish(receipt) {
+export function renderPublish(receipt: PublishReceipt): string {
   const target = receipt.action === "create-issue" ? "a new issue" : `issue #${receipt.target.issue}`;
   return [
     `WORKFLOW DOCTOR PUBLISH — ${receipt.action} · contract ${receipt.contract}`,

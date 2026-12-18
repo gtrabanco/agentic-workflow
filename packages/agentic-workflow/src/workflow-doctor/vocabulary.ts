@@ -1,5 +1,5 @@
 /**
- * vocabulary.mjs — the ceremony doctor's contract ids and closed sets (issue #703).
+ * vocabulary.ts — the ceremony doctor's contract ids and closed sets (issue #703).
  *
  * Five contracts, one command family and four closed value sets. The sets are
  * **runner-internal** on purpose: the `normative-surfaces@1` rows that declare
@@ -105,11 +105,10 @@ export const USAGE = `usage: agentic-workflow ${COMMAND} <${OPS.join("|")}> [fla
  * reads. A refusal never prints a receipt.
  */
 export class DoctorRefusal extends Error {
-  /**
-   * @param {string} refusal the closed refusal token
-   * @param {string} message the human sentence
-   */
-  constructor(refusal, message) {
+  /** the closed refusal token */
+  refusal: string;
+
+  constructor(refusal: string, message: string) {
     super(message);
     this.name = "DoctorRefusal";
     this.refusal = refusal;
