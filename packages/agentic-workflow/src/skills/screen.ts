@@ -29,7 +29,33 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** The closed check set — the reference owns each rule's meaning. */
-export const SKILL_SCREEN_CHECKS = Object.freeze(
+/** The closed check set — the reference owns each rule's meaning. */
+export interface SkillScreenCheck {
+  id: string;
+  name: string;
+}
+
+/** One screen finding in a file: the check, its line and its quoted detail. */
+export interface SkillScreenFinding {
+  id: string;
+  name: string;
+  file: string;
+  line: number;
+  detail: string;
+  report?: true;
+}
+
+/** The findings, warnings and verdict for a resolved file set. */
+export interface SkillScreenReport {
+  root: string;
+  files: string[];
+  findings: SkillScreenFinding[];
+  warnings: SkillScreenFinding[];
+  tally: { findings: number; warnings: number; files: number };
+  verdict: "PASS" | "FAIL";
+}
+
+export const SKILL_SCREEN_CHECKS: readonly SkillScreenCheck[] = Object.freeze(
   [
     { id: "SL-01", name: "html-comment" },
     { id: "SL-02", name: "frontmatter-tag" },
@@ -68,7 +94,7 @@ const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u
 const CONTROL = /[\u0000-\u0008\u000A-\u001F\u007F-\u009F]/gu;
 
 /** Replace every control byte with its visible caret spelling (`ESC` → `^[`). */
-const quoteSafe = (text) => text.replace(CONTROL, (char) => `^${String.fromCharCode(char.charCodeAt(0) ^ 0x40)}`);
+const quoteSafe = (text: string): string => text.replace(CONTROL, (char) => `^${String.fromCharCode(char.charCodeAt(0) ^ 0x40)}`);
 
 /** An external URL in an instruction. */
 const URL = /https?:\/\/[^\s<>()[\]`"']+/g;
@@ -106,14 +132,14 @@ const DATED = /\b(?:20\d{2}-\d{2}(?:-\d{2})?|(?:jan|feb|mar|apr|may|jun|jul|aug|
 // ── Helpers ───────────────────────────────────────────────────────────────
 
 /** 1-based line number of a string offset. */
-function lineAt(text, offset) {
+function lineAt(text: string, offset: number): number {
   let line = 1;
   for (let index = 0; index < offset; index += 1) if (text.charCodeAt(index) === 10) line += 1;
   return line;
 }
 
 /** The body of a named top-level frontmatter field, folded lines included. */
-function frontmatterField(frontmatter, field) {
+function frontmatterField(frontmatter: string, field: string): string | null {
   const lines = frontmatter.split("\n");
   const start = lines.findIndex((line) => new RegExp(`^${field}:`).test(line));
   if (start === -1) return null;
@@ -126,15 +152,15 @@ function frontmatterField(frontmatter, field) {
 }
 
 /** `U+XXXX`, the label a reader can look up. */
-export function codepointLabel(character) {
-  return `U+${character.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
+export function codepointLabel(character: string): string {
+  return `U+${(character.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, "0")}`;
 }
 
 /** Every `.md` under `<root>/skills`, root-relative and sorted. */
-export function discoverSkillFiles({ root, only = [] } = {}) {
+export function discoverSkillFiles({ root, only = [] }: { root: string; only?: string[] } = { root: "" }): { files: string[]; missing: string[] } {
   const skillsDir = path.join(root, "skills");
-  const out = [];
-  const walk = (dir) => {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
@@ -168,9 +194,9 @@ const CANDIDATE_SKIP_DIRS = new Set([".git", "node_modules"]);
  * @param {{ root: string }} input
  * @returns {string[]} root-relative paths, sorted
  */
-export function discoverCandidateFiles({ root }) {
-  const out = [];
-  const walk = (dir) => {
+export function discoverCandidateFiles({ root }: { root: string }): string[] {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
@@ -191,13 +217,13 @@ export function discoverCandidateFiles({ root }) {
  * concatenation — keeps a short path from sorting past a longer sibling
  * (`a.md:1` vs `a.md-x:5`), and stays numeric and locale-independent.
  */
-export const byPathThenLine = (a, b) => {
+export const byPathThenLine = (a: SkillScreenFinding, b: SkillScreenFinding): number => {
   if (a.file !== b.file) return a.file < b.file ? -1 : 1;
   return a.line - b.line;
 };
 
 /** The findings and verdict for a resolved file set, one owner for both walks. */
-const screenFiles = (root, files) => {
+const screenFiles = (root: string, files: string[]): SkillScreenReport => {
   const all = files.flatMap((relative) => screenSkillFile({ file: relative, text: fs.readFileSync(path.join(root, relative), "utf8") }));
   const findings = all.filter((finding) => !finding.report);
   const warnings = all.filter((finding) => finding.report);
@@ -211,9 +237,11 @@ const screenFiles = (root, files) => {
  * @returns {{ id: string, name: string, file: string, line: number, detail: string, report?: true }[]} — a `report`
  *   member marks the report-only checks (`SL-09`), which never reach the tree's hard pane
  */
-export function screenSkillFile({ file, text }) {
-  const findings = [];
-  const add = (id, line, detail, extra = {}) => findings.push({ id, name: SKILL_SCREEN_CHECKS.find((check) => check.id === id).name, file, line, detail: quoteSafe(detail), ...extra });
+export function screenSkillFile({ file, text }: { file: string; text: string }): SkillScreenFinding[] {
+  const findings: SkillScreenFinding[] = [];
+  const add = (id: string, line: number, detail: string, extra: { report?: true } = {}): void => {
+    findings.push({ id, name: (SKILL_SCREEN_CHECKS.find((check) => check.id === id) as SkillScreenCheck).name, file, line, detail: quoteSafe(detail), ...extra });
+  };
 
   for (const match of text.matchAll(/<!--([\s\S]*?)-->/g)) {
     const marker = match[1].trim();
@@ -313,7 +341,7 @@ export function screenSkillFile({ file, text }) {
  * @returns {{ root: string, files: string[], findings: object[], warnings: object[], tally: { findings: number, warnings: number, files: number }, verdict: "PASS"|"FAIL" }}
  *   — `warnings` is the report-only lane, which never feeds the verdict
  */
-export function screenSkillTree({ root, only = [] }) {
+export function screenSkillTree({ root, only = [] }: { root: string; only?: string[] }): SkillScreenReport {
   const { files } = discoverSkillFiles({ root, only });
   return screenFiles(root, files);
 }
@@ -326,6 +354,6 @@ export function screenSkillTree({ root, only = [] }) {
  * @param {{ root: string }} input
  * @returns {{ root: string, files: string[], findings: object[], warnings: object[], tally: { findings: number, warnings: number, files: number }, verdict: "PASS"|"FAIL" }}
  */
-export function screenCandidateTree({ root }) {
+export function screenCandidateTree({ root }: { root: string }): SkillScreenReport {
   return screenFiles(root, discoverCandidateFiles({ root }));
 }

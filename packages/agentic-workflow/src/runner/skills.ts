@@ -39,14 +39,14 @@ import {
   buildDiscoveryReport,
   parseConsent,
   renderDiscovery,
-} from "../skills/discovery.mjs";
+} from "../skills/discovery.ts";
 import {
   DEFAULT_MAX_AGE_DAYS,
   SkillExtrasRefusal,
   inventoryExtras,
   registerReviewExtra,
   renderInventory,
-} from "../skills/register.mjs";
+} from "../skills/register.ts";
 
 const USAGE = "usage: agentic-workflow skills <discover|register|inventory> [flags]";
 

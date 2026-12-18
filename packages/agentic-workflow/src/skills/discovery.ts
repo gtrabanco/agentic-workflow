@@ -36,26 +36,81 @@ import {
   SKILL_SCREEN_VERDICTS,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { screenCandidateTree } from "./screen.mjs";
+import { screenCandidateTree } from "./screen.ts";
+import type { SkillScreenFinding } from "./screen.ts";
 
 /** The block this module prints, and the only contract a consumer binds. */
 export const SKILL_DISCOVERY_CONTRACT_ID = "skill-discovery@1";
+
+/** One parsed candidate's declared provenance and tree. */
+export interface DiscoveryCandidate {
+  name: string;
+  source: string;
+  author: string;
+  version: string;
+  license: string;
+  tree: string;
+}
+
+/** One candidate's screen row in the report. */
+export interface CandidateScreen {
+  verdict: string;
+  files: number;
+  findings: SkillScreenFinding[];
+}
+
+/** One candidate's full evaluation row. */
+export interface CandidateRow {
+  name: string;
+  source: string;
+  pin: string;
+  author: string;
+  license: string;
+  tree: string;
+  provenance: string;
+  provenanceMissing: string[];
+  screen: CandidateScreen;
+  excludedReason: string | null;
+  consent: string;
+  decision: string;
+  installCommand: string | null;
+}
+
+/** The report's summary counts. */
+export interface DiscoverySummary {
+  candidates: number;
+  screened: number;
+  excluded: number;
+  consented: number;
+  installable: number;
+  blocked: number;
+}
+
+/** The whole `skill-discovery@1` report. */
+export interface DiscoveryReport {
+  contract: string;
+  root: string;
+  candidates: CandidateRow[];
+  summary: DiscoverySummary;
+  verdict: string;
+  exitCode: number;
+}
 
 /** A candidate's screen outcome and its consent record — the schema package's
  *  published consts (owner: `vocabulary-residency@1`). */
 export { SKILL_CONSENT_ANSWERS, SKILL_SCREEN_VERDICTS };
 
 /** Where a candidate ends up: installable, skipped, or refused despite a yes. */
-export const SKILL_CANDIDATE_DECISIONS = Object.freeze(["install", "skip", "blocked"]);
+export const SKILL_CANDIDATE_DECISIONS: readonly string[] = Object.freeze(["install", "skip", "blocked"]);
 
 /** The provenance cells a candidate must declare — the issue's four basics. */
-const PROVENANCE_CELLS = Object.freeze(["source", "author", "version", "license"]);
+const PROVENANCE_CELLS = Object.freeze(["source", "author", "version", "license"]) as readonly (keyof DiscoveryCandidate)[];
 
 /** A refusal the caller reports as `SKILLS REFUSAL — <message>` (exit 2). */
 export class SkillDiscoveryRefusal extends Error {}
 
-const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-const text = (value) => (typeof value === "string" ? value.trim() : "");
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 /**
  * Parse a candidates manifest (`{ candidates: [...] }`).
@@ -66,10 +121,10 @@ const text = (value) => (typeof value === "string" ? value.trim() : "");
  * @param {unknown} payload
  * @returns {{ name: string, source: string, author: string, version: string, license: string, tree: string }[]}
  */
-export function parseCandidates(payload) {
+export function parseCandidates(payload: unknown): DiscoveryCandidate[] {
   if (!isObject(payload)) throw new SkillDiscoveryRefusal("the candidates manifest is not an object");
   if (!Array.isArray(payload.candidates)) throw new SkillDiscoveryRefusal("the candidates manifest carries no `candidates` array");
-  return payload.candidates.map((candidate, index) => {
+  return payload.candidates.map((candidate: unknown, index: number) => {
     if (!isObject(candidate)) throw new SkillDiscoveryRefusal(`candidate ${index + 1} is not an object`);
     const name = text(candidate.name);
     const tree = text(candidate.tree);
@@ -91,12 +146,12 @@ export function parseCandidates(payload) {
  * @param {unknown} payload
  * @returns {Record<string, "yes"|"no">}
  */
-export function parseConsent(payload) {
+export function parseConsent(payload: unknown): Record<string, "yes" | "no"> {
   if (payload === undefined || payload === null) return {};
   if (!isObject(payload)) throw new SkillDiscoveryRefusal("the consent file is not an object");
   const consent = payload.consent ?? {};
   if (!isObject(consent)) throw new SkillDiscoveryRefusal("the consent file carries no `consent` object");
-  const out = {};
+  const out: Record<string, "yes" | "no"> = {};
   for (const [name, answer] of Object.entries(consent)) {
     const value = text(answer);
     if (value !== "yes" && value !== "no") throw new SkillDiscoveryRefusal(`consent for ${name} is "${value}": it must be "yes" or "no"`);
@@ -106,13 +161,13 @@ export function parseConsent(payload) {
 }
 
 /** The install command, as text — the documented source form, never executed. */
-export const installCommandFor = (source) => `npx skills add ${source}`;
+export const installCommandFor = (source: string): string => `npx skills add ${source}`;
 
 /** The candidate's tree, resolved against the project root it was declared in. */
-const resolveTree = (root, tree) => (path.isAbsolute(tree) ? tree : path.resolve(root, tree));
+const resolveTree = (root: string, tree: string): string => (path.isAbsolute(tree) ? tree : path.resolve(root, tree));
 
 /** Whether a path is a readable directory. */
-const isDirectory = (target) => {
+const isDirectory = (target: string): boolean => {
   try {
     return fs.statSync(target).isDirectory();
   } catch {
@@ -125,13 +180,13 @@ const isDirectory = (target) => {
  * consent record, and decide.
  * @param {{ candidate: ReturnType<typeof parseCandidates>[number], consent?: "yes"|"no", root: string }} input
  */
-export function evaluateCandidate({ candidate, consent = "pending", root }) {
+export function evaluateCandidate({ candidate, consent = "pending", root }: { candidate: DiscoveryCandidate; consent?: string; root: string }): CandidateRow {
   const tree = resolveTree(root, candidate.tree);
   const missing = PROVENANCE_CELLS.filter((cell) => candidate[cell] === "");
   const provenance = missing.length === 0 ? "complete" : "incomplete";
 
-  let screen;
-  let excludedReason = null;
+  let screen: CandidateScreen;
+  let excludedReason: string | null = null;
   if (!isDirectory(tree)) {
     screen = { verdict: "excluded", files: 0, findings: [] };
     excludedReason = "tree-unreadable";
@@ -177,11 +232,11 @@ export function evaluateCandidate({ candidate, consent = "pending", root }) {
  * project root the candidates' trees resolve against.
  * @param {{ payload: unknown, consent?: unknown, root: string }} input
  */
-export function buildDiscoveryReport({ payload, consent, root }) {
+export function buildDiscoveryReport({ payload, consent, root }: { payload: unknown; consent?: unknown; root: string }): DiscoveryReport {
   const candidates = parseCandidates(payload);
   const answers = consent === undefined ? {} : parseConsent({ consent });
   const rows = candidates.map((candidate) => evaluateCandidate({ candidate, consent: answers[candidate.name] ?? "pending", root }));
-  const count = (predicate) => rows.filter(predicate).length;
+  const count = (predicate: (row: CandidateRow) => boolean): number => rows.filter(predicate).length;
   const summary = {
     candidates: rows.length,
     screened: count((row) => row.screen.verdict === "screened"),
@@ -198,7 +253,7 @@ export function buildDiscoveryReport({ payload, consent, root }) {
  * The fixed text block a caller prints (and a reviewer re-runs).
  * @param {ReturnType<typeof buildDiscoveryReport>} report
  */
-export function renderDiscovery(report) {
+export function renderDiscovery(report: DiscoveryReport): string {
   const { summary } = report;
   const lines = [
     `${report.contract} — ${summary.candidates} candidate(s) · screened ${summary.screened} · excluded ${summary.excluded} · consented ${summary.consented}`,

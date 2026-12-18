@@ -1244,8 +1244,8 @@ every row `ok` · 1 a decay state. Every refusal is exit 2 with
 
 ### The discovery envelope — `skill-discovery@1`
 
-The engine is `src/skills/screen.mjs` (the nine `skill-lint` checks, one owner)
-plus `src/skills/discovery.mjs` (provenance, consent, decision). The block below
+The engine is `src/skills/screen.ts` (the nine `skill-lint` checks, one owner)
+plus `src/skills/discovery.ts` (provenance, consent, decision). The block below
 is the whole report; `--json` prints the same fields as JSON.
 
 ```text

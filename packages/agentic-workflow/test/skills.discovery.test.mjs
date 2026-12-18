@@ -26,7 +26,7 @@ import {
   parseCandidates,
   parseConsent,
   renderDiscovery,
-} from "../src/skills/discovery.mjs";
+} from "../src/skills/discovery.ts";
 import { cleanup, tempTree, treeDigest, writeCandidates, writeConsent, writeSkill } from "./skills.fixtures.mjs";
 
 const cleanCandidate = (tree, overrides = {}) => ({

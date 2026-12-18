@@ -378,7 +378,7 @@ test("the shipped skills tree passes the sweep (S12, O11)", () => {
 
 /**
  * A skill whose report is larger than a POSIX pipe buffer (64 KiB): `SL-09` is
- * line-based and uncapped (owner: `packages/agentic-workflow/src/skills/screen.mjs`),
+ * line-based and uncapped (owner: `packages/agentic-workflow/src/skills/screen.ts`),
  * so one anchorless rule sentence per line yields one `REPORT` line each. The
  * shipped tree already crosses that size; a fixture makes it a fixed, offline
  * measurement instead of a number that moves with every skill edit.

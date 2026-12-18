@@ -20,7 +20,7 @@ import {
   inventoryExtras,
   parseReviewExtras,
   registerReviewExtra,
-} from "../src/skills/register.mjs";
+} from "../src/skills/register.ts";
 import { GUIDE_WITHOUT_NOTE } from "./skills.fixtures.mjs";
 
 const ROW = {

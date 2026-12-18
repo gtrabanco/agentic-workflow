@@ -22,11 +22,36 @@ import { SKILL_EXTRA_STATES } from "@gtrabanco/agentic-workflow-schema";
 /** The block this module writes, and the only contract a consumer binds. */
 export const REVIEW_EXTRAS_CONTRACT_ID = "review-extras@1";
 
+/** One row of a `review-extras@1` block. */
+export interface ReviewExtraRow {
+  name: string;
+  source: string;
+  pin: string;
+  installed: string;
+  axis: string;
+}
+
+/** One inventory row: the extra plus its decay state. */
+export interface ReviewExtraInventoryRow extends ReviewExtraRow {
+  ageDays: number | null;
+  state: string;
+}
+
+/** The inventory report. */
+export interface ReviewExtrasInventory {
+  rows: ReviewExtraInventoryRow[];
+  summary: { rows: number; ok: number; unpinned: number; stale: number; incomplete: number };
+  verdict: "pass" | "attention";
+}
+
 /** The note's heading — the one place an installed extra is recorded. */
 export const REVIEW_EXTRAS_HEADING = "Optional review extras";
 
-/** The block's column order, frozen: a new column is a grammar change. */
-export const REVIEW_EXTRAS_COLUMNS = Object.freeze(["name", "source", "pin", "installed", "axis"]);
+/** The block's column names, frozen: a new column is a grammar change. */
+export const REVIEW_EXTRAS_COLUMNS = Object.freeze(["name", "source", "pin", "installed", "axis"] as const);
+
+/** One column name of a `review-extras@1` row. */
+export type ReviewExtraColumn = (typeof REVIEW_EXTRAS_COLUMNS)[number];
 
 /** Where a registered row stands — the schema package's published const. */
 export { SKILL_EXTRA_STATES };
@@ -48,7 +73,7 @@ const NOTE_PROSE =
   "External review skills this project installed. Each row names where it came from, the version it is pinned to, when it was installed and the review axis it covers — the workflow ships its own review pack, so these run **in addition**, never as a dependency. `agentic-workflow skills inventory --guide AGENTS.md` reads this block and reports a row that has gone unpinned, stale or incomplete.";
 
 /** True for a real calendar date in `YYYY-MM-DD`. */
-export function isIsoDate(value) {
+export function isIsoDate(value: unknown): boolean {
   const match = ISO_DATE.exec(typeof value === "string" ? value.trim() : "");
   if (match === null) return false;
   const [, year, month, day] = match.map(Number);
@@ -57,8 +82,8 @@ export function isIsoDate(value) {
 }
 
 /** Whole days from `from` to `to`, both `YYYY-MM-DD` (UTC, no clock read). */
-const daysBetween = (from, to) => {
-  const at = (value) => {
+const daysBetween = (from: string, to: string): number => {
+  const at = (value: string): number => {
     const [year, month, day] = value.split("-").map(Number);
     return Date.UTC(year, month - 1, day);
   };
@@ -66,7 +91,7 @@ const daysBetween = (from, to) => {
 };
 
 /** One markdown cell: no pipe, no newline, trimmed. */
-const cell = (value) => (typeof value === "string" ? value.replace(/\r?\n/g, " ").trim() : "");
+const cell = (value: unknown): string => (typeof value === "string" ? value.replace(/\r?\n/g, " ").trim() : "");
 
 /**
  * The `review-extras@1` block inside one guide, or `null` when the guide carries
@@ -75,9 +100,9 @@ const cell = (value) => (typeof value === "string" ? value.replace(/\r?\n/g, " "
  * @param {string} text
  * @returns {{ markerLine: number, headerLine: number, rows: object[], lastRowLine: number } | null}
  */
-function findBlock(text) {
+function findBlock(text: string): { rows: ReviewExtraRow[]; closeLine: number } | null {
   const lines = text.split("\n");
-  let fence = null;
+  let fence: string | null = null;
   let start = -1;
   for (let index = 0; index < lines.length; index += 1) {
     const trimmed = lines[index].trim();
@@ -96,12 +121,12 @@ function findBlock(text) {
         if (header !== REVIEW_EXTRAS_COLUMNS.join(" | ")) {
           throw new SkillExtrasRefusal(`the ${REVIEW_EXTRAS_CONTRACT_ID} block's header is "${header}", not "${REVIEW_EXTRAS_COLUMNS.join(" | ")}"`);
         }
-        const rows = body.slice(2).map((line) => {
+        const rows = body.slice(2).map((line): ReviewExtraRow => {
           const cells = line.split("|").map((value) => value.trim());
           if (cells.length !== REVIEW_EXTRAS_COLUMNS.length) {
             throw new SkillExtrasRefusal(`the ${REVIEW_EXTRAS_CONTRACT_ID} row "${line}" carries ${cells.length} cells, not ${REVIEW_EXTRAS_COLUMNS.length}`);
           }
-          return Object.fromEntries(REVIEW_EXTRAS_COLUMNS.map((column, at) => [column, cells[at]]));
+          return Object.fromEntries(REVIEW_EXTRAS_COLUMNS.map((column, at) => [column, cells[at]])) as unknown as ReviewExtraRow;
         });
         return { rows, closeLine: index };
       }
@@ -117,7 +142,7 @@ function findBlock(text) {
  * @param {string} guideText
  * @returns {{ present: boolean, note: boolean, rows: object[] }}
  */
-export function parseReviewExtras(guideText) {
+export function parseReviewExtras(guideText: unknown): { present: boolean; note: boolean; rows: ReviewExtraRow[] } {
   const text = typeof guideText === "string" ? guideText : "";
   const note = new RegExp(`^#{2,4} ${REVIEW_EXTRAS_HEADING}$`, "mu").test(text);
   const block = findBlock(text);
@@ -125,7 +150,7 @@ export function parseReviewExtras(guideText) {
 }
 
 /** The block's own bytes, ready to splice into a note. */
-function renderBlock(rows) {
+function renderBlock(rows: ReviewExtraRow[]): string[] {
   return [
     "```text",
     REVIEW_EXTRAS_CONTRACT_ID,
@@ -136,8 +161,8 @@ function renderBlock(rows) {
 }
 
 /** Validate one registration row, refusing before any byte could move. */
-function validatedRow(input) {
-  const row = Object.fromEntries(REVIEW_EXTRAS_COLUMNS.map((column) => [column, cell(input[column])]));
+function validatedRow(input: Record<string, unknown>): ReviewExtraRow {
+  const row = Object.fromEntries(REVIEW_EXTRAS_COLUMNS.map((column) => [column, cell(input[column])])) as unknown as ReviewExtraRow;
   for (const column of REVIEW_EXTRAS_COLUMNS) {
     if (row[column] === "") throw new SkillExtrasRefusal(`the registration carries no ${column}`);
     if (row[column].includes("|")) throw new SkillExtrasRefusal(`the ${column} cell carries a pipe: "${row[column]}"`);
@@ -156,7 +181,7 @@ function validatedRow(input) {
  * @param {{ guideText: string, name: string, source: string, pin: string, installed: string, axis: string }} input
  * @returns {{ text: string, changed: "created"|"appended" }}
  */
-export function registerReviewExtra({ guideText, ...row }) {
+export function registerReviewExtra({ guideText, ...row }: { guideText?: unknown; [key: string]: unknown }): { text: string; changed: "created" | "appended" } {
   const text = typeof guideText === "string" ? guideText : "";
   const entry = validatedRow(row);
   const parsed = parseReviewExtras(text);
@@ -201,19 +226,19 @@ export function registerReviewExtra({ guideText, ...row }) {
  * @param {{ guideText: string, asOf: string, maxAgeDays?: number }} input
  * @returns {{ rows: object[], summary: object, verdict: "pass"|"attention" }}
  */
-export function inventoryExtras({ guideText, asOf, maxAgeDays = DEFAULT_MAX_AGE_DAYS }) {
+export function inventoryExtras({ guideText, asOf, maxAgeDays = DEFAULT_MAX_AGE_DAYS }: { guideText?: unknown; asOf: unknown; maxAgeDays?: number }): ReviewExtrasInventory {
   if (!isIsoDate(asOf)) throw new SkillExtrasRefusal(`--as-of "${asOf}" is not a calendar day (YYYY-MM-DD)`);
   if (!Number.isInteger(maxAgeDays) || maxAgeDays < 1) throw new SkillExtrasRefusal(`the max age "${maxAgeDays}" is not a positive whole number of days`);
 
-  const rows = parseReviewExtras(guideText).rows.map((row) => {
+  const rows: ReviewExtraInventoryRow[] = parseReviewExtras(guideText).rows.map((row) => {
     const incomplete = REVIEW_EXTRAS_COLUMNS.some((column) => row[column] === "") || !isIsoDate(row.installed);
     if (incomplete) return { ...row, ageDays: null, state: "incomplete" };
-    const ageDays = daysBetween(row.installed, asOf);
+    const ageDays = daysBetween(row.installed, asOf as string);
     const state = UNPINNED_PIN.test(row.pin) ? "unpinned" : ageDays > maxAgeDays ? "stale" : "ok";
     return { ...row, ageDays, state };
   });
 
-  const count = (state) => rows.filter((row) => row.state === state).length;
+  const count = (state: string): number => rows.filter((row) => row.state === state).length;
   const summary = {
     rows: rows.length,
     ok: count("ok"),
@@ -229,7 +254,7 @@ export function inventoryExtras({ guideText, asOf, maxAgeDays = DEFAULT_MAX_AGE_
  * @param {ReturnType<typeof inventoryExtras>} report
  * @param {{ asOf: string, maxAgeDays: number }} window
  */
-export function renderInventory(report, window) {
+export function renderInventory(report: ReviewExtrasInventory, window: { asOf: string; maxAgeDays: number }): string {
   const lines = [`${REVIEW_EXTRAS_CONTRACT_ID} — ${report.summary.rows} row(s) · as-of ${window.asOf} · max-age ${window.maxAgeDays} day(s)`];
   for (const row of report.rows) {
     lines.push(`${row.name} — ${row.state}`);

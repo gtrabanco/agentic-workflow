@@ -11,7 +11,7 @@
  * allowances and the smells this repository deliberately does not adopt.
  *
  * Since issue #591 the checks themselves live in the crate
- * (`packages/agentic-workflow/src/skills/screen.mjs`), because the discovery route
+ * (`packages/agentic-workflow/src/skills/screen.ts`), because the discovery route
  * screens a candidate's tree with the very same code a target project installs.
  * This file is the repository's CLI over that engine: it owns the argv, the
  * block and the exit codes, and the engine owns what a finding is.
@@ -57,7 +57,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { SKILL_SCREEN_CHECKS, byPathThenLine, discoverSkillFiles, screenSkillTree } from "../packages/agentic-workflow/src/skills/screen.mjs";
+import { SKILL_SCREEN_CHECKS, byPathThenLine, discoverSkillFiles, screenSkillTree } from "../packages/agentic-workflow/src/skills/screen.ts";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 

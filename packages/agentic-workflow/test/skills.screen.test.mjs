@@ -1,6 +1,6 @@
 /**
  * skills.screen.test.mjs — issue #591 S3: the seven `skill-lint` checks have one
- * owner and it is now the crate's `src/skills/screen.mjs`.
+ * owner and it is now the crate's `src/skills/screen.ts`.
  *
  * The screen is the discovery route's whole mechanical half, so its contract is
  * pinned here rather than inferred from the report a caller prints: the closed
@@ -18,7 +18,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import { SKILL_SCREEN_CHECKS, discoverSkillFiles, screenSkillFile, screenSkillTree } from "../src/skills/screen.mjs";
+import { SKILL_SCREEN_CHECKS, discoverSkillFiles, screenSkillFile, screenSkillTree } from "../src/skills/screen.ts";
 import { REPO_ROOT, cleanup, tempTree, writeSkill } from "./skills.fixtures.mjs";
 
 test("the check set is closed at nine, SL-01…SL-09", () => {
