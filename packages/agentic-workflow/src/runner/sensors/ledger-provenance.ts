@@ -48,7 +48,7 @@ const COMMIT_TOKEN_RE = /\b[0-9a-f]{7,40}\b/g;
  * short-sha cap is 12, and a 40-char full SHA always has at least one
  * non-decimal hex digit in practice).
  */
-const isPossibleSHA = (s) =>
+const isPossibleSHA = (s: string): boolean =>
   (s.length >= 7 && s.length <= 12) || s.length === 40;
 const ROW_RE = /^\|\s*(F\d+)\s*\|/;
 /**
@@ -59,6 +59,67 @@ const ROW_RE = /^\|\s*(F\d+)\s*\|/;
  */
 const CELL_RE = /(?<!\\)\|/;
 
+/** One schema-parsed ledger row: the cells the recount reads. */
+interface LedgerRow {
+  file: string;
+  route: string;
+  folded: string;
+  cell: string;
+}
+
+
+/** One row in the collapsed (unit-doc) carrier's recount. */
+interface DocReportEntry {
+  id: string;
+  status: string;
+  carrier: string;
+  fold: string | null;
+  evidence: string;
+}
+
+/** One row reported by the recount. */
+interface ReportEntry {
+  id: string;
+  folded: string | null;
+  status: string | null;
+  fold: string | null;
+  flip: string | null;
+  evidence: string | null;
+  cited?: string[];
+  token?: string;
+  tickedIn?: string;
+}
+
+/** A line the row schema refused, with its reason. */
+interface RejectedRow {
+  id: string;
+  reason: string;
+}
+
+/** One branch commit that names a finding id. */
+interface NamedCommit {
+  sha: string;
+  recordsOnly: boolean;
+}
+
+/** A ranked candidate commit for an uncited fold. */
+interface RankedCommit extends NamedCommit {
+  score: number;
+}
+
+/** The parsed ledger snapshot the recount walks. */
+interface RowSnapshot {
+  rows: Map<string, LedgerRow>;
+  rejected: RejectedRow[];
+  counted: number;
+}
+
+/** Git invocation option bag for `execFileSync`. */
+type GitRunOptions = Parameters<typeof execFileSync>[2];
+
+const isFoldedCell = (cell: unknown): boolean =>
+  typeof cell === "string" && (/^\s*yes\b/.test(cell) || /·\s*(fold|ticked)\s+[0-9a-f]{7,40}\b/.test(cell));
+
 /**
  * The command body. Split out of the module scope so the bin can import this
  * module without it executing: the body reads git, prints, and may rewrite the
@@ -66,7 +127,7 @@ const CELL_RE = /(?<!\\)\|/;
  *
  * @param {string[]} argv arguments after `agentic-workflow ledger-provenance`
  */
-function cli(argv) {
+function cli(argv: string[]): number | undefined {
   const args = argv;
   const target = args.find((arg) => !arg.startsWith("--"));
   if (!target) {
@@ -78,9 +139,9 @@ function cli(argv) {
   const checkOnly = args.includes("--check");
   const annotate = args.includes("--annotate");
 
-  const run = (rest, opts = {}) =>
-    execFileSync("git", rest, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, ...opts });
-  const git = (...rest) => {
+  const run = (rest: string[], opts: GitRunOptions = {}): string =>
+    String(execFileSync("git", rest, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, ...opts }));
+  const git = (...rest: string[]): string => {
     try {
       return run(rest);
     } catch (err) {
@@ -91,12 +152,12 @@ function cli(argv) {
       // Expected failures (merge-base not-ancestor, rev-parse of a
       // false-positive token) are handled by the caller; we only log
       // so the problem is visible, never set exitCode here.
-      process.stderr.write(`GIT ERROR: ${err.message}\n`);
+      process.stderr.write(`GIT ERROR: ${(err as Error).message}\n`);
       return "";
     }
   };
   /** `git merge-base --is-ancestor` prints nothing: only the exit status answers. */
-  const isAncestor = (a, b) => {
+  const isAncestor = (a: string | undefined, b: string | undefined): boolean => {
     if (!a || !b) return false;
     try {
       run(["merge-base", "--is-ancestor", a, b], { stdio: ["ignore", "ignore", "ignore"] });
@@ -106,8 +167,8 @@ function cli(argv) {
     }
   };
 
-  const topRoot = git("rev-parse", "--show-toplevel").trim();
-  const short = (sha) => sha.slice(0, 7);
+  const topRoot: string = git("rev-parse", "--show-toplevel").trim();
+  const short = (sha: string): string => sha.slice(0, 7);
   // A closed pipe (`| head`) is how a human reads the report, not an error.
   for (const stream of [process.stdout, process.stderr])
     stream.on("error", (error) => {
@@ -115,7 +176,7 @@ function cli(argv) {
     });
 
   /** Repo-relative path: `git show <sha>:<abs>` is invalid, `<sha>:<rel>` is not. */
-  const repoRelative = (absolute) => {
+  const repoRelative = (absolute: string): string => {
     const rel = relative(topRoot || process.cwd(), absolute).split("\\").join("/");
     return rel && !rel.startsWith("..") ? rel : absolute;
   };
@@ -134,9 +195,9 @@ function cli(argv) {
    * `counted === rows.size + rejected.length` is asserted by the caller, so a future
    * branch in this parser cannot skip a line without failing the recount.
    */
-  function parseRows(text) {
-    const rows = new Map();
-    const rejected = [];
+  function parseRows(text: string): RowSnapshot {
+    const rows = new Map<string, LedgerRow>();
+    const rejected: RejectedRow[] = [];
     let counted = 0;
     for (const line of text.split("\n")) {
       const match = ROW_RE.exec(line);
@@ -169,25 +230,25 @@ function cli(argv) {
   }
 
   /** Paths the row cites, with `:line` ranges and prose stripped. */
-  function citedPaths(row) {
+  function citedPaths(row: LedgerRow): string[] {
     const stripped = row.file.replace(/:\d[\d,-]*/g, " ");
     const found = stripped.match(/[\w][\w./-]*\.[A-Za-z]{1,4}(?![\w])/g) ?? [];
     return [...new Set(found.map((path) => path.replace(/\/+$/, "")))];
   }
 
   /** A row cites `src/index.ts`; a commit lists `packages/…/src/index.ts`. */
-  const fileMatches = (file, path) =>
+  const fileMatches = (file: string, path: string): boolean =>
     file === path || file.endsWith(`/${path}`) || basename(file) === path;
 
-  const touches = (files, paths) => paths.some((path) => files.some((file) => fileMatches(file, path)));
+  const touches = (files: string[], paths: string[]): boolean => paths.some((path) => files.some((file) => fileMatches(file, path)));
 
   /**
    * Finding ids a subject names, with `F13-F23` / `F1–F12` ranges expanded (the
    * branch writes folds as `fold F43+F44+F45+F53+F54` and as a range, and one
    * commit uses an en dash).
    */
-  function idsInSubject(subject) {
-    const ids = new Set();
+  function idsInSubject(subject: string): Set<string> {
+    const ids = new Set<string>();
     for (const m of subject.matchAll(/F\d+/g)) ids.add(m[0]);
     for (const m of subject.matchAll(/F(\d+)\s*[-\u2013\u2014]\s*F?(\d+)/g)) {
       const [from, to] = [+m[1], +m[2]];
@@ -196,13 +257,13 @@ function cli(argv) {
     return ids;
   }
 
-  const messageCache = new Map();
-  const messageOf = (sha) => {
+  const messageCache = new Map<string, string>();
+  const messageOf = (sha: string): string => {
     if (!messageCache.has(sha)) messageCache.set(sha, git("log", "-1", "--format=%B", sha));
-    return messageCache.get(sha);
+    return messageCache.get(sha) ?? "";
   };
   /** Commits name the ids they fold in the subject OR the body (`P15` close-outs). */
-  const namesId = (sha, id) => idsInSubject(messageOf(sha)).has(id);
+  const namesId = (sha: string, id: string): boolean => idsInSubject(messageOf(sha)).has(id);
   /**
    * Ids the commit's own SUBJECT claims, on the fold subjects this repo writes
    * (`fix(36): fold F72-F75 — …`, `chore(x): fold F9 — …`). A body-only mention
@@ -210,8 +271,8 @@ function cli(argv) {
    * tying a citation to one of those let a commit that merely discussed a finding
    * pass the recount for it (F80).
    */
-  const subjectCache = new Map();
-  const foldSubjectIds = (sha) => {
+  const subjectCache = new Map<string, Set<string>>();
+  const foldSubjectIds = (sha: string): Set<string> => {
     // PERF (cycle 10): one `git log -1` process per tied citation cost 15x the old
     // recount (509 child processes on an 81-row ledger). The walk already caches every
     // commit message, so the subject is its first line — memoised, zero processes.
@@ -221,23 +282,23 @@ function cli(argv) {
     // (F31, F6)` as often as `… fold F43+…`. Requiring the literal word `fold` here read
     // 31 genuinely-folded rows as never folded; what must not count is the commit that
     // only RECORDED the row open, which the caller excludes by its introduction commit.
-    if (subjectCache.has(sha)) return subjectCache.get(sha);
-    const message = messageCache.has(sha) ? messageCache.get(sha) : git("log", "-1", "--format=%B", sha);
+    if (subjectCache.has(sha)) return subjectCache.get(sha) as Set<string>;
+    const message = messageCache.has(sha) ? (messageCache.get(sha) as string) : git("log", "-1", "--format=%B", sha);
     messageCache.set(sha, message);
     const subject = message.split("\n")[0] ?? "";
     subjectCache.set(sha, idsInSubject(subject));
-    return subjectCache.get(sha);
+    return subjectCache.get(sha) as Set<string>;
   };
 
-  const filesCache = new Map();
-  function filesOf(sha) {
+  const filesCache = new Map<string, string[]>();
+  function filesOf(sha: string): string[] {
     if (!filesCache.has(sha)) filesCache.set(sha, git("show", "--pretty=", "--name-only", sha).split("\n").filter(Boolean));
-    return filesCache.get(sha);
+    return filesCache.get(sha) as string[];
   }
 
   /** Tokens in the row that resolve to commits reachable from HEAD. */
-  function verifiedTokens(text) {
-    const out = [];
+  function verifiedTokens(text: string): string[] {
+    const out: string[] = [];
     for (const token of text.match(COMMIT_TOKEN_RE) ?? []) {
       if (!isPossibleSHA(token)) continue;
       const full = git("rev-parse", "--verify", "--quiet", `${token}^{commit}`).trim();
@@ -299,12 +360,12 @@ function cli(argv) {
    * (F80 — the silent pass this tool exists to prevent).
    */
   const FOLD_MARK_RE = /·\s*(fold|ticked)\s+([0-9a-f]{7,40})\b/g;
-  const foldMarker = (cell) => {
-    const marks = [...(cell ?? "").matchAll(FOLD_MARK_RE)].map((m) => m[2]);
-    return marks.length ? marks.at(-1) : null;
+  const foldMarker = (cell: unknown): string | null => {
+    const marks = [...String(cell ?? "").matchAll(FOLD_MARK_RE)].map((m) => m[2]);
+    return marks.length ? (marks.at(-1) ?? null) : null;
   };
   /** A folded cell either reads exactly `yes` or carries the annotator's marker. */
-  const isFolded = (cell) => typeof cell === "string" && (/^\s*yes\b/.test(cell) || foldMarker(cell) !== null);
+  const isFolded = isFoldedCell;
 
   /**
    * The collapsed carrier's recount. Each `## Log` folded-finding line must name a
@@ -313,13 +374,13 @@ function cli(argv) {
    * A `## Findings` row is OPEN by definition and pays no proof: it is the work, not
    * the receipt. `--check` exits 1 unless every folded line is proven.
    */
-  function runDocRecount({ rel: docRel, text, asJson: json, checkOnly: check }) {
+  function runDocRecount({ rel: docRel, text, asJson: json, checkOnly: check }: { rel: string; text: string; asJson: boolean; checkOnly: boolean }): void {
     const logBounds = sectionBounds(text, "Log");
     const findingsBounds = sectionBounds(text, "Findings");
     const logBody = logBounds === null ? "" : text.slice(logBounds[0], logBounds[1]);
     const findingsBody = findingsBounds === null ? "" : text.slice(findingsBounds[0], findingsBounds[1]);
 
-    const report = [];
+    const report: DocReportEntry[] = [];
     let openRows = 0;
     for (const line of findingsBody.split("\n")) {
       const cells = line.split(CELL_RE).slice(1, -1).map((cell) => cell.trim());
@@ -349,7 +410,7 @@ function cli(argv) {
       // receipt whenever the proving commit came first (F47 — the mirror of F36,
       // which demoted on prose citations in the legacy ledger).
       const proof = cited.find((candidate) => claimed.some((id) => foldSubjectIds(candidate).has(id)));
-      const sha = proof ?? cited.at(-1);
+      const sha = proof ?? cited.at(-1) ?? "";
       const claims = claimed.filter((id) => foldSubjectIds(sha).has(id));
       if (claims.length === 0) {
         report.push({
@@ -370,7 +431,7 @@ function cli(argv) {
       });
     }
 
-    const buckets = report.reduce((acc, e) => ({ ...acc, [e.status]: (acc[e.status] ?? 0) + 1 }), {});
+    const buckets = report.reduce<Record<string, number>>((acc, e) => ({ ...acc, [String(e.status)]: (acc[String(e.status)] ?? 0) + 1 }), {});
     const needsWork = report.filter((e) => e.status !== "proven-cited" && e.status !== "open");
     if (json) process.stdout.write(JSON.stringify({ carrier: "unit-doc", rows: report }, null, 2) + "\n");
     else {
@@ -388,9 +449,9 @@ function cli(argv) {
   }
 
   // --- 1. flip + introduction detection: walk every historical version ---------
-  const flips = new Map();
-  const introduced = new Map();
-  let previous = new Map();
+  const flips = new Map<string, { sha: string }>();
+  const introduced = new Map<string, { sha: string; folded: string }>();
+  let previous = new Map<string, LedgerRow>();
   for (const sha of git("log", "--reverse", "--format=%H", "--", rel).split("\n").filter(Boolean)) {
     // Historical snapshots are read for flips only; a malformed row in history is
     // invisible to flip detection, which fails closed (the row reports UNPROVEN), and
@@ -415,7 +476,7 @@ function cli(argv) {
   // the full history regardless of merge-base position.
   const head = git("rev-parse", "HEAD").trim();
   const since = "HEAD";
-  const namedById = new Map();
+  const namedById = new Map<string, NamedCommit[]>();
   for (const record of git("log", "--reverse", `--format=%x00%H%x1f%B`, since).split("\0")) {
     const [sha, message] = record.split("\x1f");
     if (!/^[0-9a-f]{40}$/.test(sha ?? "") || !message) continue;
@@ -423,18 +484,18 @@ function cli(argv) {
     for (const id of idsInSubject(message)) {
       if (!current.has(id)) continue;
       if (!namedById.has(id)) namedById.set(id, []);
-      namedById.get(id).push({
+      namedById.get(id)!.push({
         sha,
         // A commit that records the row open proves nothing on its own.
-        recordsOnly: introduced.get(id)?.sha === sha && !isFolded(introduced.get(id).folded),
+        recordsOnly: introduced.get(id)?.sha === sha && !isFolded(introduced.get(id)?.folded),
       });
     }
   }
 
   // --- 3. classify every row ---------------------------------------------------
-  const report = [];
+  const report: ReportEntry[] = [];
   for (const [id, row] of current) {
-    const entry = { id, folded: row.folded, status: null, fold: null, flip: null, evidence: null };
+    const entry: ReportEntry = { id, folded: row.folded, status: null, fold: null, flip: null, evidence: null };
     if (!isFolded(row.folded)) {
       entry.status = "open";
       report.push(entry);
@@ -460,13 +521,13 @@ function cli(argv) {
     // (known-issues.md: the recount must test for a fold citation, not for any hex token).
     const recordsTheRow = introduced.get(id);
     const tieable = cited.filter((sha) => {
-      if (sha === flip?.sha) return true;
+      if (flip && sha === flip.sha) return true;
       if (recordsTheRow?.sha === sha && !isFolded(recordsTheRow.folded)) return false;
       return foldSubjectIds(sha).has(id);
     });
     if (tieable.length) {
       entry.status = "proven-cited";
-      entry.fold = short(tieable.includes(flip?.sha) ? flip.sha : tieable.at(-1));
+      entry.fold = short(flip && tieable.includes(flip.sha) ? flip.sha : (tieable.at(-1) ?? ""));
       entry.evidence = "row cites a commit that resolves and matches its message or surface";
       report.push(entry);
       continue;
@@ -507,17 +568,17 @@ function cli(argv) {
     // commit itself when the row's surface IS the ledger. A commit that merely
     // recorded the row open never qualifies: it proves the finding existed, not that
     // anyone fixed it.
-    const rank = (c) => {
+    const rank = (c: NamedCommit): number => {
       const files = filesOf(c.sha).filter((file) => file !== rel);
       if (!files.length && c.recordsOnly) return 0; // recorded the row, changed nothing
       if (touches(files, nonLedger)) return 3; // owns a surface the row cites
       if (files.length) return 2; // claims the id beside a real change
       // Only the commit that ticked the row claims it: for a docs or forge-only row
       // — its surface IS the ledger, or a PR body — that commit is the fold record.
-      if (c.sha === flip?.sha && namesId(c.sha, id)) return 1;
+      if (flip && c.sha === flip.sha && namesId(c.sha, id)) return 1;
       return 0;
     };
-    const ranked = (namedById.get(id) ?? [])
+    const ranked: RankedCommit[] = (namedById.get(id) ?? [])
       .map((c) => ({ ...c, score: rank(c) }))
       // Nothing that landed after the tick can be the fold the tick attested.
       .filter((c) => c.score > 0 && (!flip || isAncestor(c.sha, flip.sha)))
@@ -560,9 +621,9 @@ function cli(argv) {
       evidence: drop.reason,
     });
   }
-  const buckets = report.reduce((acc, e) => ({ ...acc, [e.status]: (acc[e.status] ?? 0) + 1 }), {});
+  const buckets = report.reduce<Record<string, number>>((acc, e) => ({ ...acc, [String(e.status)]: (acc[String(e.status)] ?? 0) + 1 }), {});
   const needsWork = report.filter(
-    (e) => !["proven-cited", "recovered", "recovered-by-message", "open", "reference"].includes(e.status),
+    (e) => !["proven-cited", "recovered", "recovered-by-message", "open", "reference"].includes(String(e.status)),
   );
 
   if (asJson) process.stdout.write(JSON.stringify(report, null, 2) + "\n");
@@ -576,7 +637,7 @@ function cli(argv) {
   }
 
   if (annotate) {
-    const byId = new Map(report.map((e) => [e.id, e]));
+    const byId = new Map<string, ReportEntry>(report.map((e) => [e.id, e]));
     const original = readFileSync(ledger, "utf8").split("\n");
     const out = original.map((rawLine) => {
       const match = ROW_RE.exec(rawLine);
@@ -593,10 +654,10 @@ function cli(argv) {
       // `open` or now `proven-cited`, the note is the last thing that happened to it and
       // stripping it would make the next run re-strip and the run after re-write.
       const stale = /\s*·\s*REOPENED — provenance unproven:[^|]*(?=\s*\|)/.exec(line);
-      const reopening = entry && !["open", "proven-cited", "unparsed"].includes(entry.status) && !entry.token;
+      const reopening = entry && !["open", "proven-cited", "unparsed"].includes(String(entry.status)) && !entry.token;
       if (stale && reopening) {
         // remove exactly the note and the padding it owns — never the row's own text
-        line = line.slice(0, stale.index) + line.slice(stale.index + stale[0].length);
+        line = line.slice(0, stale.index ?? 0) + line.slice((stale.index ?? 0) + stale[0].length);
         line = line.replace(/\s*\|\s*$/, " |");
       }
       // An `unparsed` row is not annotatable: writing a token into a line the schema
@@ -646,12 +707,12 @@ function cli(argv) {
       // A2: three defects with three remedies were collapsed into one
       // "lack a verified commit token" line, so a reader could not tell a re-point
       // from a re-annotation from an arity repair. One line per cause.
-      const byStatus = new Map();
+      const byStatus = new Map<string, ReportEntry[]>();
       for (const entry of needsWork) {
-        if (!byStatus.has(entry.status)) byStatus.set(entry.status, []);
-        byStatus.get(entry.status).push(entry);
+        if (!byStatus.has(String(entry.status))) byStatus.set(String(entry.status), []);
+        byStatus.get(String(entry.status))!.push(entry);
       }
-      const REPAIR = {
+      const REPAIR: Record<string, string> = {
         dangling: "cite a commit outside HEAD's history — re-point the marker at the commit that folded the row",
         "cited-unverified": "cite a reachable commit whose subject does not claim the row — cite the commit that folded it",
         unproven: "are ticked with no commit behind them — cite the fold or re-open them",
@@ -668,6 +729,7 @@ function cli(argv) {
     }
     process.stdout.write("CHECK PASS: every folded row names a verified commit\n");
   }
+  return undefined;
 }
 
 /**
@@ -676,7 +738,7 @@ function cli(argv) {
  *
  * @param {string[]} argv
  */
-export function run(argv) {
+export function run(argv: string[]): number | undefined {
   const code = cli(argv);
   return typeof code === "number" ? code : undefined;
 }

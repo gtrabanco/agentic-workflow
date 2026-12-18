@@ -189,10 +189,10 @@ test("S10 — an unstable reproducer is never persisted as-is", () => {
   const rescoped = validateRecord(record("record-unstable-rescoped"), diff("diff-review-state"));
   assert.deepEqual(rescoped.violations, [], "a re-scoped misattribution is accepted");
   const surviving = rescoped.findings[0];
-  assert.equal(surviving.destination, "persist scripts/ledger-provenance.mjs:117",
+  assert.equal(surviving.destination, "persist scripts/ledger-provenance.ts:117",
     "the re-scoped location is what persists");
   assert.match(formatReport(rescoped),
-    /^\| F1 \| scripts\/review-state\.mjs:19 \| confirm \| supporting \| unstable → scripts\/ledger-provenance\.mjs:117 \| keep \| persist scripts\/ledger-provenance\.mjs:117 \|$/m,
+    /^\| F1 \| scripts\/review-state\.mjs:19 \| confirm \| supporting \| unstable → scripts\/ledger-provenance\.ts:117 \| keep \| persist scripts\/ledger-provenance\.ts:117 \|$/m,
     "the report states where the finding was found and where it persists");
 });
 

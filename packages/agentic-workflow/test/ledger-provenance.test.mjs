@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/ledger-provenance.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/ledger-provenance.ts obligations=contract,failure-path
 
 /**
  * F106 / P20 — the ledger recount must be mechanical, never asserted.
@@ -23,7 +23,7 @@ const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url
 /** The runner's subcommand this corpus exercises. */
 const SUB = "ledger-provenance";
 /** The module whose own source two cases read, installed from the crate. */
-const MODULE = fileURLToPath(new URL("../src/runner/sensors/ledger-provenance.mjs", import.meta.url));
+const MODULE = fileURLToPath(new URL("../src/runner/sensors/ledger-provenance.ts", import.meta.url));
 const LEDGER = "docs/review-findings.md";
 const HEADER = "| id | file:line | axis | severity | class | route | folded |\n| --- | --- | --- | --- | --- | --- | --- |\n";
 const CELL_RE = /(?<!\\)\|/;

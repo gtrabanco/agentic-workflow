@@ -1,6 +1,6 @@
 # Seeded fixture — finding-mark@1 exclusion (fix #161, O7)
 
-Seeds the property `scripts/ledger-provenance.mjs` must keep: the annotator's
+Seeds the property `scripts/ledger-provenance.ts` must keep: the annotator's
 row pattern matches `| F<n> |` ids only, so a `finding-mark@1` row (a `VF-` id)
 is invisible to the recount, to `--check`, and to `--annotate`. The `F90x` ids
 are deliberately outside the ranges real ledgers use, so no branch commit can

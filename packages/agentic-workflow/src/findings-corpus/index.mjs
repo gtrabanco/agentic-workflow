@@ -6,7 +6,7 @@
  *
  *   legacy     `docs/<kind>/<unit>/review-findings.md` — seven-column rows,
  *              `REVIEW-RAN` marks and the `· fold <sha>` annotation that
- *              `ledger-provenance.mjs` writes;
+ *              `ledger-provenance.ts` writes;
  *   migrated   the unit doc's `## Findings` table plus its `## Log` `F`/`R`/`V`
  *              lines (`skills/pre-execution-review/references/LEDGERS.md`).
  *

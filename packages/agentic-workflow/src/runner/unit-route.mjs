@@ -150,7 +150,7 @@ function cellsOf(line) {
  * vocabularies let the same ledger row answer `execute` here and `fold` there.
  *
  * The ledger annotates a closed cell with its provenance — `yes · fold <sha>`
- * (`ledger-provenance.mjs`) or `yes ↳ folded by <sha>` — so the comparison is on
+ * (`ledger-provenance.ts`) or `yes ↳ folded by <sha>` — so the comparison is on
  * the cell's leading token, never on the whole cell (F30: the annotated spellings
  * made merged units read as open, which routed them to the fold and the planner).
  */

@@ -13,7 +13,7 @@
       "evidence_kind": "supporting",
       "evidence": "attempted to falsify with an empty state file; the guard returns null and the caller still throws, so the claim holds",
       "stability": "unstable",
-      "scope": "rescoped:scripts/ledger-provenance.mjs:117",
+      "scope": "rescoped:scripts/ledger-provenance.ts:117",
       "reflector": {
         "verdict": "keep",
         "reason": "the cited line is one this diff adds"

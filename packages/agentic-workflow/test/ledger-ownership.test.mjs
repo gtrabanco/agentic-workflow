@@ -61,7 +61,7 @@ const MAP_REL = "skills/pre-execution-review/references/LEDGERS.md";
 // Feature 61 P8b: the fix-template LEDGERS.md is retired; the unit doc carries
 // its evidence sections. The map still declares the ledger rows, but there is
 // no separate template file to validate — the ownership map is the sole source.
-const PROVENANCE_REL = "packages/agentic-workflow/src/runner/sensors/ledger-provenance.mjs";
+const PROVENANCE_REL = "packages/agentic-workflow/src/runner/sensors/ledger-provenance.ts";
 
 const MARKER = "ledger-ownership@1";
 const MAP_COLUMNS = ["truth-class", "ledger", "owner", "annotator", "annotator-token", "validator"];
@@ -271,7 +271,7 @@ function ownerCellFailures(who, cell, knownSkills) {
 
 /**
  * The annotator's real emission set, read from its source rather than a magic
- * constant. `packages/agentic-workflow/src/runner/sensors/ledger-provenance.mjs`
+ * constant. `packages/agentic-workflow/src/runner/sensors/ledger-provenance.ts`
  * chooses its marker word from the score
  * ladder (`entry.token = chosen.score === 1 ? "ticked" : "fold"`), appends it in the
  * `--annotate` branch (`cells[6] = \` ${route} · ${entry.token} …\``), and re-opens an
@@ -308,8 +308,8 @@ function annotatorFailures(who, annotator, tokens, sources) {
   // The annotator is a module that writes the ledger. It is a repository script
   // or, since feature 91, a module of the runner tree the crate publishes — the
   // two homes a writer can have; anything else is a declaration defect.
-  if (!/^(scripts\/[\w./-]+\.mjs|packages\/[\w-]+\/src\/runner\/[\w./-]+\.mjs)$/.test(annotator)) {
-    failures.push(`${who}: annotator "${annotator}" is neither a scripts/*.mjs nor a runner module path`);
+  if (!/^(scripts\/[\w./-]+\.mjs|packages\/[\w-]+\/src\/runner\/[\w./-]+\.(?:mjs|ts))$/.test(annotator)) {
+    failures.push(`${who}: annotator "${annotator}" is neither a scripts/*.mjs nor a runner module path (.mjs or .ts)`);
   }
   if (!tokens.length) failures.push(`${who}: a declared annotator must name every token it may append`);
   const emitted = annotatorEmissionSet(sources, annotator, failures, who);
@@ -550,7 +550,7 @@ function scannedScripts(base) {
   for (const dir of dirs) {
     if (!fs.existsSync(dir)) continue;
     for (const entry of fs.readdirSync(dir).sort()) {
-      if (!entry.endsWith(".mjs") || entry.endsWith(".test.mjs")) continue;
+      if (!(entry.endsWith(".mjs") || entry.endsWith(".ts")) || entry.endsWith(".test.mjs") || entry.endsWith(".test.ts")) continue;
       const rel = path.relative(base, path.join(dir, entry)).split(path.sep).join("/");
       found[rel] = fs.readFileSync(path.join(dir, entry), "utf8");
     }
