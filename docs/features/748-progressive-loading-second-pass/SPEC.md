@@ -431,6 +431,40 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   needed (P10 finishes the manifest pass). `bun scripts/local-gate.mjs` still
   fails `version-parity-content` (changeset lands at P11) and the pre-existing
   `tests/perf-benchmarks.test.mjs` env failure.
+- **E17** — 2026-12-18, Phase P9 landed: `skills/log-session/SKILL.md`'s
+  Process steps 4–5 reduced to the two-doors flow plus the one-hop pointer —
+  the render invocation block, the fragment-writer invocation block, the
+  `already registered` refusal narration, the `--supersedes` stale-entry recipe
+  and the `session-close close` refusal/exit narration now live in
+  `references/JOURNAL.md` (P8's file, which already carried them), while the
+  body keeps the rule that the writer is the sanctioned door, the grammar owner
+  names (`journal-fragment-grammar@1` + `journal-write-grammar@1` in
+  `@gtrabanco/agentic-workflow`'s README), the `--decisions`/`--next` omission
+  rule, the `exit 0/2/1` one-liner and the never-`git add -A` boundary. The
+  three suite-pinned assertions on the body survive (`--supersedes`,
+  `stale entry`, `journal write`, the grammar id, `@gtrabanco/agentic-workflow`).
+  Commit `7a9fcafc4`. `runner skill-context --skill log-session` · exit 0 ·
+  2,755 est / 203 lines / 1 ref (was 3,337 / 249 / 1; baseline E4 3,286 / 246)
+  — AC1 target beaten for this skill. `bun test
+  packages/agentic-workflow/test/journal.surfaces.test.mjs
+  packages/agentic-workflow/test/journal.write.test.mjs
+  packages/agentic-workflow/test/session-close.test.mjs
+  packages/agentic-workflow/test/review-loop-discipline.test.mjs` · exit 0 (82
+  pass) · `bun test packages/agentic-workflow/test/doc-discipline.test.mjs
+  tests/invocation-drift.test.mjs
+  packages/agentic-workflow/test/promise-coherence.test.mjs
+  packages/agentic-workflow/test/check-skill-context.test.mjs
+  packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` · exit 0 (85 pass) ·
+  `bun scripts/skill-lint.mjs --skill log-session` · verdict PASS (12 SL-09
+  report-only warnings, all on JOURNAL.md prose that carries rules without
+  anchors) · `bun scripts/reading-coverage.mjs` · verdict covered (326 files, 0
+  findings) · `runner skill-context` · exit 0 PASS over 39 skills · `runner
+  skill-context --routes --json` · exit 0 failures [] · `runner skill-context
+  --documents` · exit 0 PASS (9 budgeted documents) · `runner docs-generate
+  --check` · exit 0 PASS · `runner unit-doc 748-progressive-loading-second-pass
+  validate` · ok:true · `runner phase-lint` · PASS (14 phases, fingerprint
+  fd94dc21). Manifest: the log-session ceilings (3,452 / 269) carry headroom
+  over the measured 2,755 / 203 — P10 does the re-pin.
 
 ## Next
 
