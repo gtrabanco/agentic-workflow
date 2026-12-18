@@ -1305,24 +1305,39 @@ test("F36: a foreign write inside the seam window is never captured (issue #1029
   });
   const out = [];
   const err = [];
+  const real = [];
   const runCli = await loadSeam();
-  const pending = runCli(
-    ["workflow-status"],
-    {
-      cwd: fixture.dir,
-      stdout: { write: (chunk) => { out.push(String(chunk)); return true; } },
-      stderr: { write: (chunk) => { err.push(String(chunk)); return true; } },
-      env: { ...process.env },
-    },
-  );
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  process.stdout.write("foreign-reporter-frame\n");
-  const status = await pending;
-  assert.equal(status, 0, err.join(""));
-  const captured = out.join("");
-  assert.ok(!captured.includes("foreign-reporter-frame"), "the foreign write is never captured into the machine receipt");
-  const envelope = parseEnvelope(captured);
-  assert.equal(envelope.skill, "workflow-status", "the captured receipt stays byte-clean JSON");
+  // Direction 1's observer: the seam captures process.stdout.write as
+  // `originalOut` at install, so anything the guard routes to the real stdout
+  // lands here, not in the fixture sink — the only way to tell "never captured"
+  // apart from "swallowed by a capture-model that took every write".
+  const realWrite = process.stdout.write;
+  process.stdout.write = (chunk, encoding, callback) => {
+    real.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+    return realWrite.call(process.stdout, chunk, encoding, callback);
+  };
+  try {
+    const pending = runCli(
+      ["workflow-status"],
+      {
+        cwd: fixture.dir,
+        stdout: { write: (chunk) => { out.push(String(chunk)); return true; } },
+        stderr: { write: (chunk) => { err.push(String(chunk)); return true; } },
+        env: { ...process.env },
+      },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.stdout.write("foreign-reporter-frame\n");
+    const status = await pending;
+    assert.equal(status, 0, err.join(""));
+    const captured = out.join("");
+    assert.ok(!captured.includes("foreign-reporter-frame"), "the foreign write is never captured into the machine receipt");
+    assert.ok(real.join("").includes("foreign-reporter-frame"), "the foreign write reached the real stdout inside the window, not a capture sink");
+    const envelope = parseEnvelope(captured);
+    assert.equal(envelope.skill, "workflow-status", "the captured receipt stays byte-clean JSON");
+  } finally {
+    process.stdout.write = realWrite;
+  }
 });
 
 test("F27: dependencies.build_order and blocked_units[].build_order are one derivation", async () => {

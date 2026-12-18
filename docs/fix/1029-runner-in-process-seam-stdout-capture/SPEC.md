@@ -363,8 +363,6 @@ material finding.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | S2 · packages/agentic-workflow/test/workflow-status-sensor.test.mjs:1316 | review-code | WARNING | blocking | source | fold |
-| F2 | S4 · docs/workflow/TEST_ECONOMY.md:76 | review-code | SUGGESTION | report-only | workflow | product owner — workflow scaffold (IR11 restatement correction) |
 
 ## Log
 

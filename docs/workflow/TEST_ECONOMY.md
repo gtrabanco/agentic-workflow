@@ -73,7 +73,7 @@ binds `process.argv`/`process.exitCode`. The runner command table
 dispatch, keeping the closed table, order, help and enumeration contracts
 unchanged. The in-process seam is pinned by `test/cli.seam.test.mjs`.
 
-The capture is **async-context scoped** (issue #1029, commit 7eb737dec): a
+The capture is **async-context scoped** (issue #1029, commit 7eb737dec; owner: `packages/agentic-workflow/README.md` § The in-process seam's isolation rule): a
 write issued inside the run's own window is routed to the caller's sink; a
 foreign write — the host's own stdout traffic (the node test-runner
 reporter frames of the fallback runtime included) — passes to the real stdout untouched and is **never
