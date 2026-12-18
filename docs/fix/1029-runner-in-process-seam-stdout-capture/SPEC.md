@@ -438,10 +438,12 @@ REVIEW-VERDICT: PASS
 - **V10** — `docs/workflow/TEST_ECONOMY.md:76-86` · reviewer review-change · HEAD `e0c3bfdd37d0c3f21717d015fa195ce5f9ecc453` · recheck direct read (the seam-rule restatement cites issue #1029 + commit 7eb737dec and never names its owner surface; AGENTS.md IR11) · confirmed
 - **F3-ref** — refuted (reported with counter-evidence, never persisted): the perf pass's P3/AC6 finding — the Log's own `Gate repairs named` paragraph records "observed 5.03–5.09 s kills, zero assertion failures, full-file runs green" plus the #807 correction (bac99cbfd) sanction; the measurement is cited, the widen is measured, not taste.
 - **F4-ref** — refuted: the verify pass's E-a reading that F36 "pins BOTH directions" per AC2 — AC2's directions are capture-absence + strict-parse JSON and the case asserts both; the defect F1 records is against the *comment's* wider two-direction claim (real-stdout untouched), not AC2's pair.
+- **F1** — 2026-12-18, folded · fold 8b3539b79 in `packages/agentic-workflow/test/workflow-status-sensor.test.mjs` — the F36 case now asserts both directions the rule states: capture-absence stays, and a pre-seam `process.stdout.write` wrapper observes the guard's `originalOut` path, so the case asserts the foreign write reached the real stdout inside the window (red against a capture-everything guard, green at the shipped guard; `bun test -t "F36"` exits 0).
+- **F2** — 2026-12-18, folded (owner-ordered) · fold 8b3539b79 in `docs/workflow/TEST_ECONOMY.md` — the seam-rule restatement names its owner: `packages/agentic-workflow/README.md` § The in-process seam's isolation rule (IR11).
 
 ## Next
 
-The fold cycle: `/fold-findings` repairs F1 (test:1316 — the F36 pin's real-stdout direction) and F2 routes to the workflow scaffold's owner; then re-run `/review-change` on the changed HEAD (cycle 2 of 2), and only a clean table earns the SHA-bound `review-change:pass` receipt → `/audit-pr`. `stale` Fixes row to `done · [#1048](url)` at merge (P5, the roadmap writer).
+F1 + F2 folded at `8b3539b79`; re-run `/review-change` on the changed HEAD (cycle 2 of 2 — a clean table earns the SHA-bound `review-change:pass` receipt) → `/audit-pr`; settle the Fixes row to `done · [#1048](url)` at merge (P5, the roadmap writer).
 
 ## References
 

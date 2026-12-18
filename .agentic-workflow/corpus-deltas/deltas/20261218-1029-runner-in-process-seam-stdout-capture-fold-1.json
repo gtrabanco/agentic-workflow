@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1029-runner-in-process-seam-stdout-capture",
+  "event": "fold",
+  "before": "d9eb78a1e",
+  "after": "8b3539b79",
+  "counts": {
+    "findings": -2,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "The fold of F1 (review-code WARNING: F36 pins both directions — the real-stdout direction asserted via a pre-seam process.stdout.write observer) and F2 (TEST_ECONOMY names the rule's owner, IR11) deletes the two OPEN rows from the unit doc's ## Findings table and appends their ## Log F lines; the fix commit 8b3539b79 carries both repairs."
+}
