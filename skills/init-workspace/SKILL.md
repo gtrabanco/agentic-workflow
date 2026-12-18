@@ -427,29 +427,17 @@ surfaces at emission; run it before the unit doc's first commit.
 
 The adaptive lane replaces the fixed pipeline with a single-unit-document model.
 Every NEW unit produces one `SPEC.md` under `docs/features/<NN>-<slug>/`, cut in
-the **`spec-by-reference`** shape the template ships: `Specs` (numbered `S#`, each
-quoting the requester's words verbatim), Impact, Non-goals, Future cost,
-Applicable tests, Known pre-existing issues, `Tasks` (each bullet linked to the
-`S#` it delivers), `Findings` (OPEN rows only), `Log` (append-only; `L1` is the
-request verbatim), Next, References. A unit opened before this shape keeps the
-legacy 14-section shape — Objective, Why, User outcome, Acceptance criteria,
-Impact, Non-goals, Future cost, Applicable tests, Known pre-existing issues,
-Tasks, Evidence, Progress log, Next, References — and is never rewritten to
-migrate.
+the **`spec-by-reference`** shape the two unit-doc templates ship
+(`docs/features/_TEMPLATE/SPEC.md`, `docs/fix/_TEMPLATE/SPEC.md`) — their
+section list, the `Tasks` link grammar and the `Findings` carrier are owned by
+those templates. A unit opened before this shape keeps the legacy 14-section
+shape and is never rewritten to migrate.
 
-Conventions written into the project's AGENTS.md:
-
-- **Triage**: the lane conductor (`/unit-lane` / `workflow-status`) returns a
-  deterministic ordered list of steps (research, design, plan, implement,
-  tests, evidence, review, docs, release).
-- **Guards**: `runner diff-guard` measures `git diff --stat` at boundaries;
-  overflow → mandatory re-triage. Anti-gaming: "NEVER shrink a diff by deleting
-  comments, blank lines, docs or tests."
-- **Evidence rows**: one per AC — what was run, exit/digest, output (≤2 lines),
-  verified-by. Verified, not claimed.
-- **Progress log**: dated entries (`YYYY-MM-DD HH:MM`) per step taken.
-- **Commit format**: `type(scope): description` (conventional commits).
-- **Roadmap status**: `idea → defined → planned → in-progress → done`.
+The lane conventions written into the project's AGENTS.md — triage, the
+diff-guard boundary, evidence rows, progress log, commit format, roadmap
+status — are owned by
+[docs/workflow/WORKFLOW_CONVENTIONS.md](../../template/docs/workflow/WORKFLOW_CONVENTIONS.md)
+§Adaptive lane; this skill points at it and never restates it.
 
 These are written by bootstrap (fresh) and upgrade mode (additive-only for pre-
 lane installs). A pre-lane project gets only: the lane conventions section in
