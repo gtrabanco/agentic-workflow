@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "972-review-composition-economy-fold",
+  "event": "review",
+  "before": "ac13b3a16339e2921656d9dde986f0e2f43267d9",
+  "after": "92fcb966bdd5c8ac1ced18cdacd23a9161f061ed",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The relay's fresh-context final coherence review (R1, REVIEW-VERDICT: PASS) added its review mark to the unit doc's ## Log, moving reviewMarks by one and findings by zero."
+}
