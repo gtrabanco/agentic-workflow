@@ -117,7 +117,7 @@ expensive-to-decide item the cost table in `skills/unit-lane/references/DESIGN.m
   `open-questions@1` block published by
   `skills/orchestration-envelope/references/TURN_CONTRACT.md`, with its search
   receipt and its researched options; the block's column set is imported from the
-  crate's reader (`packages/agentic-workflow/src/runner/sensors/needs-input.mjs`),
+  crate's reader (`packages/agentic-workflow/src/runner/sensors/needs-input.ts`),
   so the layer cannot drift from the mechanism that consumes it.
 - **Boundary.** Design-tier questions — scope, architecture, data model,
   deployment, security — stay `DESIGN.md`'s batched ask. This layer asks only

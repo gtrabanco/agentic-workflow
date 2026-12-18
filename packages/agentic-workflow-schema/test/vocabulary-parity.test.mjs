@@ -354,7 +354,7 @@ test("#361 decision-required survives as the false-negative escalation and the f
 });
 
 test("#361 the sensor projects every ladder token onto the envelope's unchanged enum", async () => {
-  const { SEVERITY_VOCABULARY } = await import("../../agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const { SEVERITY_VOCABULARY } = await import("../../agentic-workflow/src/runner/sensors/workflow-status.ts");
   const projection = new Map([["BLOCKER", "high"], ["CRITICAL", "high"], ["WARNING", "med"], ["SUGGESTION", "low"]]);
   for (const [token, envelope] of projection) {
     assert.equal(SEVERITY_VOCABULARY.get(token), envelope, `the ladder token '${token}' projects to '${envelope}'`);
@@ -631,7 +631,7 @@ test("#643 the residency receipt classifies every runner const (class 3 stays, c
 // ---------------------------------------------------------------------------
 
 test("#643 audit seed 1 — the severity projection is a projection, not a second ladder", async () => {
-  const { SEVERITY_VOCABULARY } = await import("../../agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const { SEVERITY_VOCABULARY } = await import("../../agentic-workflow/src/runner/sensors/workflow-status.ts");
   const envelopeSeverities = new Set(["high", "med", "low"]);
   for (const [token, projected] of SEVERITY_VOCABULARY) {
     assert.ok(envelopeSeverities.has(projected), `${token} projects onto an envelope severity, never a new one`);

@@ -16,7 +16,7 @@
  * `@gtrabanco/agentic-workflow-schema`: a published build can be older than the
  * source under review, and a contract test that silently checks last release's
  * semantics is a false green. The shipped sensor
- * (`packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.mjs`)
+ * (`packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.ts`)
  * imports the package directly instead: inside a consumer repository the host's
  * own installed schema is what it senses with.
  */

@@ -44,6 +44,7 @@ import { deriveReviewLoopCycles } from "./pre-execution-contract.ts";
 // vocabularies let the same ledger row answer `route: execute` from the router and
 // `/fold-findings` from the sensor (#224 fold F13/F2/F15).
 import { isOpen, isMarkRow, routeOfRow, sanitize, findingsRows, flattenCell } from "../unit-route.ts";
+import type { LedgerRow } from "../unit-route.ts";
 import { readCarrier, parseCarrierBody } from "../findings-carrier.ts";
 // Shared section parser (fence-aware, issue #308 F28) — avoids re-defining
 // sectionBounds (fence-blind) in workflow-status and ledger-provenance. The
@@ -77,6 +78,304 @@ import { collectAssociations, guardForgeContent, readContentGuardPolicy } from "
 // package's predicate, shared with `doc archive`, so the sensor and the write
 // path cannot disagree about which unit is a candidate.
 import { assessUnit, logAgeDays, readRetentionConfig } from "../../retention/retention.mjs";
+
+// ---------------------------------------------------------------------------
+// Shared shapes the sensor threads between its own readers.
+// ---------------------------------------------------------------------------
+
+/** One named degradation the envelope reports instead of a silent omission. */
+export interface Degradation {
+  source: string;
+  code: string;
+  detail: string;
+}
+
+/** A bounded subprocess answer: the shell/dispatcher contract, never a throw. */
+export interface ShellResult {
+  ok: boolean;
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  missing: boolean;
+  timedOut: boolean;
+  malformed?: boolean;
+  failure?: ShellResult;
+}
+
+/** The one forge dimension's shared wall-clock budget (F19). */
+export interface ForgeBudget {
+  remaining: number;
+  exhausted: boolean;
+}
+
+/** A linked PR on a roadmap/fix row. */
+export interface UnitPr {
+  number: number;
+  url: string | null;
+}
+
+/** One roadmap or fix-index row as the parser emits it. */
+export interface Unit {
+  kind: "feature" | "fix";
+  nn?: string;
+  issue?: number;
+  slug: string;
+  id: string;
+  status: string;
+  rawStatus: string;
+  statusUnknown: boolean;
+  pr: UnitPr | null;
+  deps: string[];
+}
+
+/** One `## Log`/`## Findings` carrier defect the reader names. */
+export interface CarrierDefect {
+  code: string;
+  detail: string;
+}
+
+/** One open findings row the sensor projects. */
+export interface FindingRow {
+  id: string;
+  file: string;
+  axis: string;
+  severity: string;
+  klass: string;
+  route: string;
+}
+
+/** A forge issue row (after the title guard). */
+export interface ForgeIssue {
+  number: number;
+  title: string;
+  labels?: Array<{ name: string } | string>;
+}
+
+/** A forge PR row (after the title guard). */
+export interface ForgePr {
+  number: number;
+  headRefName?: string;
+  title?: string;
+  statusCheckRollup?: unknown;
+}
+
+/** A raw forge PR row the title guard maps (`number` is the join key). */
+export interface ForgePrRow {
+  number: number;
+  title?: unknown;
+  [key: string]: unknown;
+}
+
+/** A raw forge issue row the title guard maps. */
+export interface ForgeIssueRow {
+  number: number;
+  title?: unknown;
+  labels?: Array<{ name: string } | string>;
+  [key: string]: unknown;
+}
+
+/** The association map value `collectAssociations` builds. */
+export interface ForgeAssociation {
+  association: string;
+  login: string;
+  pullRequest: boolean;
+}
+
+/** One forge list-read answer (REST path). */
+export interface ForgeListRead {
+  data: unknown[];
+  available: boolean;
+  failure?: ShellResult;
+  malformed?: boolean;
+}
+
+/** One GraphQL association row the eager read folds in. */
+export interface GraphQLAssociation {
+  number: number;
+  authorAssociation?: string;
+  author?: { login?: string };
+  pullRequest: boolean;
+}
+
+/** One GraphQL issue node. */
+export interface GraphQLIssue {
+  number: number;
+  title: string;
+  labels?: { nodes?: Array<{ name: string }> };
+}
+
+/** The GraphQL eager read's answer. */
+export type ForgeEagerRead =
+  | {
+      ok: true;
+      openPrs: Array<Record<string, unknown>>;
+      mergedPrs: Array<Record<string, unknown>>;
+      openIssues: Array<Record<string, unknown>>;
+      associations: GraphQLAssociation[];
+    }
+  | { ok: false; failure?: ShellResult; malformed?: boolean };
+
+/** One association entry `guardForgeTitles` reads. */
+export interface GuardAssociation {
+  association: string;
+  login: string;
+  pullRequest: boolean;
+}
+
+/** One urgency issue row. */
+export interface UrgentIssue {
+  number: number;
+  title: string;
+  label: string;
+}
+
+/** One retention assessment row plus the identity the sensor adds. */
+export type RetentionAssessed = ReturnType<typeof assessUnit> & { id?: string; age_days?: number; offered?: boolean };
+
+/** The schema runtime the sensor imports by name. */
+export type SchemaRuntime = typeof schemaRuntime;
+
+/** The continuation projection's answer shape. */
+export interface ContinuationResult {
+  ok: boolean;
+  refusal?: string;
+  continuation?: unknown;
+}
+
+/** The retention continuation row's own shape. */
+export interface PendingTrimRow {
+  unit: string;
+  id?: string;
+  state: string;
+  reason: string | null;
+  command: string;
+  files: string[];
+}
+
+/** The forge state `readForgeState` answers. */
+export interface ForgeState {
+  openPrs: ForgePr[];
+  mergedPrs: ForgePr[];
+  openIssues: ForgeIssue[];
+  observations: string[];
+  available: boolean;
+  degradations: Degradation[];
+}
+
+/** The git state `readGitState` answers. */
+export interface GitState {
+  branch: string;
+  dirty: boolean;
+  dirtyFiles: string[];
+  ahead: number;
+  observations: string[];
+  porcelain: string;
+  degradations: Degradation[];
+}
+
+/** The repository state `readRepositoryState` answers. */
+export interface RepositoryState {
+  status: string;
+  snapshot_id: string | null;
+  source_revision: string | null;
+}
+
+/** One phase-progress read. */
+export interface PhaseProgress {
+  current: string;
+  total: number;
+  completed: number;
+  remaining: number;
+}
+
+/** One unit's review mark. */
+export interface ReviewMark {
+  sha: string | null;
+  current: boolean;
+}
+
+/** One dependency-closure result. */
+export interface DependencySet {
+  blockers: Array<{ kind: string; id: string; scope: string; detail: string }>;
+  observations: string[];
+  merged: Set<string>;
+  unmet: string[];
+  buildOrder: string[];
+  directDeps: (unit: Unit) => Array<string | undefined>;
+  unmetFor: (unit: Unit) => string[];
+  byId: Map<string, Unit>;
+}
+
+/** The branch-facts entry `branchUpstreamFacts` builds. */
+export interface UpstreamFact {
+  upstream: string | null;
+  ahead: number;
+  gone: boolean;
+}
+
+/** One crash-recovery branch row. */
+export interface CrashBranch {
+  branch: string;
+  evidence: string;
+  verdict: string;
+  resume_command: string | null;
+}
+
+/** The crash-recovery block `readCrashRecovery` answers. */
+export interface CrashRecovery {
+  verdict: string;
+  branches: CrashBranch[];
+}
+
+/** The hint-envelope read `loadHint` answers. */
+export interface HintInfo {
+  provided: boolean;
+  code?: string;
+  hint?: { state?: string; next?: { recommended?: string } };
+}
+
+/** The hint guard's answer. */
+export interface HintGuard {
+  degradations: Degradation[];
+  observations: string[];
+}
+
+/** One `next` recommendation the resolver emits. */
+export interface NextResolution {
+  recommended: string;
+  alternatives: string[];
+  tier: string;
+  kind: string;
+  reason: string;
+  candidate_count: number;
+  suggested?: unknown[];
+  continuation?: unknown;
+}
+
+/** One retention assessment row. */
+export interface RetentionRow {
+  unit: string;
+  id: string;
+  state: string;
+  reason: string | null;
+  trim: string[];
+  writable: boolean;
+  age_days?: number;
+  offered: boolean;
+}
+
+/** One receipt-shaped row the projections carry. */
+export interface ReceiptRow {
+  unit: string;
+  unitDir: string;
+  stage: string;
+  label: string;
+  verdict: string;
+  boundDigest: string | null;
+  observedDigest: string | null;
+  recommended: string;
+  reason: string;
+}
 
 /** The sensor's own checkout — owns the schema runtime and the snapshot verifier. */
 /** The repository being sensed. Read at dispatch time, not import time: the
@@ -152,32 +451,33 @@ Options:
 // ---------------------------------------------------------------------------
 
 /** Run a command, bounded, and return a structured result. Never throws. */
-function shell(command, args, { cwd = PROJECT(), timeout = COMMAND_TIMEOUT_MS } = {}) {
+function shell(command: string, args: string[], { cwd = PROJECT(), timeout = COMMAND_TIMEOUT_MS }: { cwd?: string; timeout?: number } = {}): ShellResult {
   const result = spawnSync(command, args, {
     cwd,
     encoding: "utf8",
     timeout,
     maxBuffer: 16 * 1024 * 1024,
   });
-  const timedOut = result.error?.code === "ETIMEDOUT" || result.signal === "SIGTERM";
+  const err = result.error as (NodeJS.ErrnoException & { code?: string }) | undefined;
+  const timedOut = err?.code === "ETIMEDOUT" || result.signal === "SIGTERM";
   return {
     ok: result.status === 0,
     status: result.status,
     stdout: (result.stdout ?? "").trim(),
     stderr: (result.stderr ?? "").trim(),
-    missing: result.error?.code === "ENOENT",
+    missing: err?.code === "ENOENT",
     timedOut,
   };
 }
 
 /** `git` in the sensed repository. Returns the trimmed stdout, or null. */
-const git = (...args) => {
+const git = (...args: string[]): string | null => {
   const result = shell("git", args);
   return result.ok ? result.stdout : null;
 };
 
 /** One forge dimension's shared wall-clock budget (F19) — see `FORGE_DIMENSION_MS`. */
-function forgeBudget() {
+function forgeBudget(): ForgeBudget {
   return { remaining: FORGE_DIMENSION_MS, exhausted: false };
 }
 
@@ -187,7 +487,7 @@ function forgeBudget() {
  * answers a synthetic timeout (`timedOut: true`, no spawn), so the caller's
  * existing degradation path names it `unavailable-forge-timeout`.
  */
-function ghBounded(budget, ...args) {
+function ghBounded(budget: ForgeBudget, ...args: string[]): ShellResult {
   if (budget.remaining <= 0) {
     budget.exhausted = true;
     return { ok: false, status: null, stdout: "", stderr: "", missing: false, timedOut: true };
@@ -211,7 +511,7 @@ function ghBounded(budget, ...args) {
  * path is therefore re-checked against the resolved root; a path that cannot be
  * resolved (absent) reads as absent, never as an escape hatch.
  */
-function projectPath(rel) {
+function projectPath(rel: unknown): string | null {
   if (typeof rel !== "string") return null;
   const abs = path.resolve(PROJECT(), rel);
   const prefix = PROJECT().endsWith(path.sep) ? PROJECT() : `${PROJECT()}${path.sep}`;
@@ -226,7 +526,7 @@ function projectPath(rel) {
 }
 
 /** Read a file under the sensed repository, or null when absent (or outside it). */
-function readProject(rel) {
+function readProject(rel: string): string | null {
   const abs = projectPath(rel);
   if (abs === null) return null;
   try {
@@ -242,8 +542,8 @@ function readProject(rel) {
  * the version of the contract its own runtime holds, which is the only value a
  * caller can act on: a checkout's `src/` may be ahead of the module in memory.
  */
-let schemaManifest = null;
-function schemaPackageManifest() {
+let schemaManifest: Record<string, unknown> | null = null;
+function schemaPackageManifest(): Record<string, unknown> {
   if (schemaManifest !== null) return schemaManifest;
   try {
     // `import.meta.resolve` answers the specifier this module actually loads
@@ -254,14 +554,14 @@ function schemaPackageManifest() {
   } catch {
     schemaManifest = {};
   }
-  return schemaManifest;
+  return schemaManifest as Record<string, unknown>;
 }
 
 // ---------------------------------------------------------------------------
 // Step 0 — Normalized Repository State
 // ---------------------------------------------------------------------------
 
-function readRepositoryState() {
+function readRepositoryState(): RepositoryState {
   const text = readProject("docs/workflow/REPOSITORY_STATE.md");
   if (text === null) {
     return { status: "missing", snapshot_id: null, source_revision: null };
@@ -271,12 +571,12 @@ function readRepositoryState() {
   // Reading only the colon shape parsed every table-form ledger — this repository's
   // own frozen ledger and the shipped template — as `draft`, which blocked the whole
   // run on the substrate the sensor was shipped with.
-  const field = (label) => {
+  const field = (label: string): string | null => {
     const colon = new RegExp(`^\\s*\\*{0,2}${label}\\*{0,2}\\s*:\\s*(.+)$`, "m").exec(text)?.[1];
     if (colon) return colon;
     return new RegExp(`^\\s*\\|\\s*\\*{0,2}${label}\\*{0,2}\\s*\\|\\s*(.*?)\\s*\\|\\s*$`, "m").exec(text)?.[1] ?? null;
   };
-  const clean = (value) => value?.replace(/[`*]/g, "").replace(/\s*\([^)]*\)\s*$/, "").trim() || null;
+  const clean = (value: string | null | undefined): string | null => value?.replace(/[`*]/g, "").replace(/\s*\([^)]*\)\s*$/, "").trim() || null;
   const declared = (clean(field("Status")) ?? "draft").toLowerCase();
   return {
     status: declared,
@@ -293,8 +593,8 @@ const NRS_BLOCKING = new Set(["draft", "contradicted", "resolved"]);
 // Step 1 — Git state
 // ---------------------------------------------------------------------------
 
-function readGitState() {
-  const degradations = [];
+function readGitState(): GitState {
+  const degradations: Degradation[] = [];
   const branchProbe = shell("git", ["branch", "--show-current"]);
   if (branchProbe.missing) {
     degradations.push({ source: "git", code: "unavailable-git-missing", detail: "the git binary was not found on PATH" });
@@ -313,9 +613,9 @@ function readGitState() {
   // Issue #727: a pending machine-owned ledger row (`machine-ledger-commit@1`,
   // LEDGERS.md) is not dirt this sensor reports — its writer is machinery, and a
   // model told it is uncommitted would commit what the policy forbids it to.
-  const dirtyFiles = foreignStatusPaths(lines.filter((line) => line && !line.startsWith("## ")).join("\n"));
+  const dirtyFiles: string[] = foreignStatusPaths(lines.filter((line) => line && !line.startsWith("## ")).join("\n"));
   const ahead = /\[ahead (\d+)/.exec(header)?.[1];
-  const observations = [];
+  const observations: string[] = [];
   if (dirtyFiles.length > 0) {
     observations.push(`${dirtyFiles.length} uncommitted change(s) on ${branch || "(detached)"}`);
   }
@@ -347,7 +647,7 @@ const FORGE_READS = {
  * command that answered cleanly but whose stdout is not the expected JSON list is
  * a `malformed-answer`, never `no-network` — the real cause stays visible (F29).
  */
-const degradationFor = (failure = {}, malformed = false) => {
+const degradationFor = (failure: Partial<ShellResult> = {}, malformed = false): string => {
   if (malformed) return "unavailable-forge-malformed-answer";
   if (failure.missing) return "unavailable-forge-missing-cli";
   if (failure.timedOut) return "unavailable-forge-timeout";
@@ -355,17 +655,17 @@ const degradationFor = (failure = {}, malformed = false) => {
   return "unavailable-forge-no-network";
 };
 
-function readForgeState(budget = forgeBudget()) {
-  const observations = [];
-  const degradations = [];
+function readForgeState(budget: ForgeBudget = forgeBudget()): ForgeState {
+  const observations: string[] = [];
+  const degradations: Degradation[] = [];
 
-  const readList = (key) => {
+  const readList = (key: keyof typeof FORGE_READS): ForgeListRead => {
     const result = ghBounded(budget, ...FORGE_READS[key]);
     if (!result.ok) return { data: [], available: false, failure: result };
     // A clean exit with unparsable stdout is its own cause; a well-formed
     // non-array is not a usable list at all. Both degrade by name rather than
     // throwing a later `.map` into a fatal exit (F29/F30).
-    let parsed;
+    let parsed: unknown;
     try {
       parsed = JSON.parse(result.stdout);
     } catch {
@@ -392,25 +692,25 @@ function readForgeState(budget = forgeBudget()) {
   }
   const eager = readForgeEagerGraphQL(budget);
   if (eager.ok) {
-    const associations = new Map(eager.associations.map((row) => [row.number, {
+    const associations = new Map<number, GuardAssociation>(eager.associations.map((row) => [row.number, {
       association: row.authorAssociation ?? "NONE",
       login: row.author?.login ?? "",
       pullRequest: Boolean(row.pullRequest),
     }]));
     return {
-      openPrs: guardForgeTitles(eager.openPrs, {
+      openPrs: guardForgeTitles(eager.openPrs as unknown as ForgePrRow[], {
         source: "pr-title",
         associations,
         policy: policy.policy,
         degradations,
-      }),
-      mergedPrs: eager.mergedPrs,
-      openIssues: guardForgeTitles(eager.openIssues, {
+      }) as unknown as ForgePr[],
+      mergedPrs: eager.mergedPrs as unknown as ForgePr[],
+      openIssues: guardForgeTitles(eager.openIssues as unknown as ForgeIssueRow[], {
         source: "issue-title",
         associations,
         policy: policy.policy,
         degradations,
-      }),
+      }) as unknown as ForgeIssue[],
       observations,
       available: true,
       degradations,
@@ -439,21 +739,22 @@ function readForgeState(budget = forgeBudget()) {
   // The author association arrives over one paginated REST call: the pinned `gh`
   // has no `authorAssociation` JSON field, and `--paginate` walks the pages inside
   // a single child process bounded by the same forge budget.
+  const associationArgs: Record<string, unknown> = {
+    owner: "{owner}",
+    name: "{repo}",
+    spawn: (args: string[]) => {
+      const result = ghBounded(budget, ...args);
+      return {
+        status: result.status,
+        stdout: result.stdout,
+        stderr: result.stderr,
+        error: result.missing ? { code: "ENOENT" } : result.timedOut ? { code: "ETIMEDOUT" } : undefined,
+      };
+    },
+  };
   const associations = openIssues.data.length === 0
-    ? { associations: new Map(), degradation: null }
-    : collectAssociations({
-        owner: "{owner}",
-        name: "{repo}",
-        spawn: (args) => {
-          const result = ghBounded(budget, ...args);
-          return {
-            status: result.status,
-            stdout: result.stdout,
-            stderr: result.stderr,
-            error: result.missing ? { code: "ENOENT" } : result.timedOut ? { code: "ETIMEDOUT" } : undefined,
-          };
-        },
-      });
+    ? { associations: new Map<number, GuardAssociation>(), degradation: null as string | null }
+    : (collectAssociations(associationArgs) as { associations: Map<number, GuardAssociation>; degradation: string | null });
   if (associations.degradation !== null) {
     degradations.push({
       source: "content-guard",
@@ -462,19 +763,19 @@ function readForgeState(budget = forgeBudget()) {
     });
   }
   return {
-    openPrs: guardForgeTitles(first.data, {
+    openPrs: guardForgeTitles(first.data as unknown as ForgePrRow[], {
       source: "pr-title",
       associations: associations.associations,
       policy: policy.policy,
       degradations,
-    }),
-    mergedPrs: mergedPrs.data,
-    openIssues: guardForgeTitles(openIssues.data, {
+    }) as unknown as ForgePr[],
+    mergedPrs: mergedPrs.data as unknown as ForgePr[],
+    openIssues: guardForgeTitles(openIssues.data as unknown as ForgeIssueRow[], {
       source: "issue-title",
       associations: associations.associations,
       policy: policy.policy,
       degradations,
-    }),
+    }) as unknown as ForgeIssue[],
     observations,
     available: true,
     degradations,
@@ -505,20 +806,23 @@ const FORGE_GRAPHQL = [
   "}",
 ].join(" ");
 
-function readForgeEagerGraphQL(budget) {
+function readForgeEagerGraphQL(budget: ForgeBudget): ForgeEagerRead {
   // `-F` (typed) is what expands gh's `{owner}`/`{repo}` placeholders — `-f`
   // passes them as literal strings and GitHub answers NOT_FOUND.
   const result = ghBounded(budget, "api", "graphql", "-f", `query=${FORGE_GRAPHQL}`, "-F", "owner={owner}", "-F", "name={repo}");
   if (!result.ok) return { ok: false, failure: result };
-  let parsed;
+  let parsed: { data?: { repository?: Record<string, unknown> } } | null;
   try {
-    parsed = JSON.parse(result.stdout);
+    parsed = JSON.parse(result.stdout) as { data?: { repository?: Record<string, unknown> } };
   } catch {
     return { ok: false, malformed: true };
   }
   const repository = parsed?.data?.repository;
-  if (repository === null || typeof repository !== "object") return { ok: false, malformed: true };
-  const nodes = (block) => (Array.isArray(block?.nodes) ? block.nodes : null);
+  if (repository === null || typeof repository !== "object" || repository === undefined) return { ok: false, malformed: true };
+  const nodes = (block: unknown): unknown[] | null => {
+    const nodes_ = (block as { nodes?: unknown } | null | undefined)?.nodes;
+    return Array.isArray(nodes_) ? nodes_ : null;
+  };
   const openPrs = nodes(repository.openPrs);
   const mergedPrs = nodes(repository.mergedPrs);
   const openIssues = nodes(repository.openIssues);
@@ -528,27 +832,25 @@ function readForgeEagerGraphQL(budget) {
   }
   // The GraphQL labels shape (`labels: {nodes: [{name}]}`) folds into the flat
   // `{name}` list the REST answer carried, so every consumer reads one shape.
-  // The GraphQL labels shape (`labels: {nodes: [{name}]}`) folds into the flat
-  // `{name}` list the REST answer carried, so every consumer reads one shape.
   // The PR rows ride the `openPrs` block (Issue has no `pullRequest` field), so
   // their author associations join the issues' association list here.
   return {
     ok: true,
-    openPrs,
-    mergedPrs,
-    openIssues: openIssues.map((issue) => ({
+    openPrs: openPrs as Array<Record<string, unknown>>,
+    mergedPrs: mergedPrs as Array<Record<string, unknown>>,
+    openIssues: (openIssues as GraphQLIssue[]).map((issue) => ({
       ...issue,
-      labels: Array.isArray(issue?.labels?.nodes) ? issue.labels.nodes : [],
+      labels: Array.isArray(issue?.labels?.nodes) ? issue.labels!.nodes : [],
     })),
     associations: [
-      ...associations.map((row) => ({ ...row, pullRequest: false })),
-      ...openPrs.map((pr) => ({
-        number: pr.number,
-        authorAssociation: pr.authorAssociation,
-        author: pr.author,
+      ...(associations as Array<Record<string, unknown>>).map((row) => ({ ...row, pullRequest: false })),
+      ...(openPrs as Array<Record<string, unknown>>).map((pr) => ({
+        number: pr.number as number,
+        authorAssociation: pr.authorAssociation as string | undefined,
+        author: pr.author as { login?: string } | undefined,
         pullRequest: true,
       })),
-    ],
+    ] as GraphQLAssociation[],
   };
 }
 
@@ -558,7 +860,22 @@ function readForgeEagerGraphQL(budget) {
  * excluded title is never silently dropped, a stripped one never silently
  * rewritten.
  */
-function guardForgeTitles(items, { source, associations, policy, degradations = [] }) {
+/** One row the title guard maps: a forge PR/issue row's join key and title. */
+export interface ForgeTitleRow {
+  number: number;
+  title?: unknown;
+  [key: string]: unknown;
+}
+
+function guardForgeTitles(
+  items: ForgeTitleRow[],
+  { source, associations, policy, degradations = [] }: {
+    source: string;
+    associations: Map<number, GuardAssociation>;
+    policy: ReturnType<typeof readContentGuardPolicy>["policy"];
+    degradations?: Degradation[];
+  },
+): ForgeTitleRow[] {
   return items.map((item) => {
     const author = associations.get(item.number) ?? null;
     const decision = guardForgeContent({
@@ -568,7 +885,7 @@ function guardForgeTitles(items, { source, associations, policy, degradations = 
       association: author?.association ?? null,
       text: typeof item.title === "string" ? item.title : "",
       policy,
-    });
+    } as Parameters<typeof guardForgeContent>[0]);
     if (decision.verdict !== "allowed" || decision.removals.length > 0) {
       degradations.push({
         source: "content-guard",
@@ -584,8 +901,8 @@ function guardForgeTitles(items, { source, associations, policy, degradations = 
 // Step 3 — Urgency (labels-only) + the in-flight unit's interruptibility facts
 // ---------------------------------------------------------------------------
 
-function readUrgency(issues) {
-  const issues_ = [];
+function readUrgency(issues: ForgeIssue[]): UrgentIssue[] {
+  const issues_: UrgentIssue[] = [];
   for (const issue of issues) {
     const names = (issue.labels ?? []).map((label) => (typeof label === "string" ? label : label.name));
     const label = names.includes("urgent") ? "urgent" : names.includes("fix-next") ? "fix-next" : null;
@@ -604,13 +921,21 @@ function readUrgency(issues) {
  * literal pipe (prose, a code fragment), and splitting on it misaligned every column
  * after it — the fix-now projection then read prose fragments as its severity/axis.
  */
-const cellsOf = (line) => line
+const cellsOf = (line: string): string[] => line
   .replace(/\\\|/g, "\u0000")
   .split("|")
   .map((cell) => cell.replace(/\u0000/g, "|").trim());
 
+/** The status cell's parsed shape. */
+export interface ParsedStatus {
+  status: string;
+  raw: string;
+  unknown: boolean;
+  pr: UnitPr | null;
+}
+
 /** Parse one status cell into `{status, raw, unknown, pr}`. */
-function parseStatus(cell, allowed = FIVE_STATES) {
+function parseStatus(cell: string, allowed: readonly string[] = FIVE_STATES): ParsedStatus {
   const raw = cell.replace(/`/g, "").trim();
   const prMatch = raw.match(/\[(?:PR )?#(\d+)(?: open)?\]\((https?:\/\/[^)]+)\)/) ?? raw.match(/\[PR #(\d+) open\]/);
   const token = raw.match(/^([a-z][a-z-]*)/i)?.[1]?.toLowerCase() ?? raw.toLowerCase();
@@ -619,8 +944,8 @@ function parseStatus(cell, allowed = FIVE_STATES) {
   return { status: "idea", raw, unknown: true, pr };
 }
 
-function parseRoadmap(text) {
-  const units = [];
+function parseRoadmap(text: string | null): Unit[] {
+  const units: Unit[] = [];
   if (!text) return units;
   for (const line of text.split("\n")) {
     if (!line.trimStart().startsWith("|")) continue;
@@ -646,8 +971,8 @@ function parseRoadmap(text) {
   return units;
 }
 
-function parseFixIndex(text) {
-  const units = [];
+function parseFixIndex(text: string | null): Unit[] {
+  const units: Unit[] = [];
   if (!text) return units;
   for (const line of text.split("\n")) {
     if (!line.trimStart().startsWith("|")) continue;
@@ -689,7 +1014,7 @@ function parseFixIndex(text) {
  * observations so the echo stays declared; the PR-494 class (a CLOSED-unmerged
  * outside-window PR read as merged) is the recorded, accepted degradation.
  */
-function makeMergeResolver(forge) {
+function makeMergeResolver(forge: ForgeState): (unit: Unit) => boolean {
   const openNumbers = new Set((forge.openPrs ?? []).map((pr) => pr.number));
   const recentMerged = new Set((forge.mergedPrs ?? []).map((pr) => pr.number));
   let noted = false;
@@ -700,7 +1025,7 @@ function makeMergeResolver(forge) {
       "merge state outside the recent-merge window resolved optimistically merged — the authoritative all-states read is windowed away (975 S2/D3)",
     );
   };
-  return (unit) => {
+  return (unit: Unit) => {
     if (unit.status !== "done") return false;
     if (!unit.pr) return true;
     if (openNumbers.has(unit.pr.number)) return false;
@@ -710,8 +1035,8 @@ function makeMergeResolver(forge) {
   };
 }
 
-const byNumber = (units) => {
-  const map = new Map();
+const byNumber = (units: Unit[]): Map<string, Unit> => {
+  const map = new Map<string, Unit>();
   for (const unit of units) {
     if (unit.kind === "feature") map.set(String(Number(unit.nn)), unit);
   }
@@ -719,29 +1044,29 @@ const byNumber = (units) => {
 };
 
 /** Step 5 — transitive dependency closure + substrate inconsistencies. */
-function computeDependencies(units, mergeResolver) {
+function computeDependencies(units: Unit[], mergeResolver: (unit: Unit) => boolean): DependencySet {
   const featureByNumber = byNumber(units);
-  const byId = new Map(units.map((unit) => [unit.id, unit]));
+  const byId = new Map(units.map((unit) => [unit.id, unit] as [string, Unit]));
   const merged = new Set(units.filter((unit) => mergeResolver(unit)).map((unit) => unit.id));
-  const blockers = [];
-  const observations = [];
+  const blockers: Array<{ kind: string; id: string; scope: string; detail: string }> = [];
+  const observations: string[] = [];
 
-  const directDeps = (unit) => unit.deps
+  const directDeps = (unit: Unit): Array<string | undefined> => unit.deps
     .map((dep) => featureByNumber.get(String(Number(dep)))?.id)
     .filter(Boolean);
 
-  const unmetFor = (unit) => directDeps(unit).filter((depId) => !merged.has(depId));
+  const unmetFor = (unit: Unit): string[] => (directDeps(unit) as string[]).filter((depId) => !merged.has(depId));
 
   // Cycle detection over the direct edges.
-  const visiting = new Set();
-  const visited = new Set();
-  const cycleNodes = new Set();
-  const visit = (unit) => {
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const cycleNodes = new Set<string>();
+  const visit = (unit: Unit) => {
     if (visiting.has(unit.id)) { cycleNodes.add(unit.id); return; }
     if (visited.has(unit.id)) return;
     visiting.add(unit.id);
     for (const depId of directDeps(unit)) {
-      const dep = byId.get(depId);
+      const dep = depId ? byId.get(depId) : undefined;
       if (dep) visit(dep);
     }
     visiting.delete(unit.id);
@@ -766,8 +1091,8 @@ function computeDependencies(units, mergeResolver) {
     }
   }
 
-  const unmet = [];
-  const buildOrder = [];
+  const unmet: string[] = [];
+  const buildOrder: string[] = [];
   // One derivation (F27): the per-unit chain helper is the single source for both
   // `dependencies.build_order` (the deduped union) and `blocked_units[id].build_order`
   // (the same chain), so the two projections can never diverge again.
@@ -799,12 +1124,12 @@ function computeDependencies(units, mergeResolver) {
  * The newest receipt block for a stage, or null — the contract module's parser, so
  * the sensor and the verifier can never disagree about the grammar (F25).
  */
-function newestReceipt(progressText, stage) {
-  return parseReceipts(progressText).filter((receipt) => receipt.stage === stage).pop() ?? null;
+function newestReceipt(progressText: string | null, stage: string) {
+  return parseReceipts(progressText ?? "").filter((receipt) => receipt.stage === stage).pop() ?? null;
 }
 
 /** The regular files of one unit folder (issue #651's matrix classification). */
-function unitFiles(dir) {
+function unitFiles(dir: string): string[] {
   const abs = path.join(PROJECT(), dir);
   try {
     return fs
@@ -816,7 +1141,7 @@ function unitFiles(dir) {
   }
 }
 
-function unitDirFor(unit) {
+function unitDirFor(unit: Unit): string | null {
   const slug = String(unit.slug ?? "");
   if (!SAFE_SEGMENT.test(slug)) return null;
   return unit.kind === "fix" ? `docs/fix/${unit.issue}-${slug}` : `docs/features/${unit.id}`;
@@ -827,7 +1152,7 @@ function unitDirFor(unit) {
  *  (retired pre-execution receipt sensing — SAFE_SEGMENT kept for unitDirFor) */
 const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
-function recommendedFor(label, unit) {
+function recommendedFor(label: string, unit: Unit): string {
   return `/unit-lane ${unit.id}`;
 }
 
@@ -835,17 +1160,17 @@ function recommendedFor(label, unit) {
 // Step 7-9 — phase progress, review marks, fix-now fold ledger
 // ---------------------------------------------------------------------------
 
-function readPhaseProgress(unitDir) {
+function readPhaseProgress(unitDir: string): PhaseProgress | null {
   const tasks = readProject(path.join(unitDir, "TASKS.md")) ?? readProject(path.join(unitDir, "SPEC.md"));
   if (!tasks) return null;
   // Fence-aware phase reader (unit 84, issue #315 S3 pin): a fenced block
   // inside a phase body never truncates it and never counts a checkbox — the
   // fence-blind level-2 splits this replaces are the F37/F38/F39 class.
   const lines = tasks.split(/\r?\n/);
-  const fenced = new Array(lines.length).fill(false);
-  const boundaries = [];
-  const phaseStarts = [];
-  let fence = null;
+  const fenced: boolean[] = new Array(lines.length).fill(false);
+  const boundaries: number[] = [];
+  const phaseStarts: Array<{ phase: string; index: number }> = [];
+  let fence: ReturnType<typeof openFence> = null;
   lines.forEach((line, index) => {
     const trimmed = line.trim();
     const opened = openFence(trimmed);
@@ -864,14 +1189,14 @@ function readPhaseProgress(unitDir) {
     if (heading !== null) phaseStarts.push({ phase: heading[1], index });
   });
   if (phaseStarts.length === 0) return null;
-  const boxes = [];
+  const boxes: boolean[] = [];
   lines.forEach((line, index) => {
     if (fenced[index]) return;
     const box = /^\s*-\s*\[( |x|X)\]/.exec(line);
     if (box !== null) boxes.push(box[1].toLowerCase() === "x");
   });
   const done = boxes.filter(Boolean).length;
-  const sectionOf = (phase) => {
+  const sectionOf = (phase: string): string => {
     const start = phaseStarts.find((entry) => entry.phase === phase);
     if (start === undefined) return "";
     const next = boundaries.find((index) => index > start.index);
@@ -882,7 +1207,7 @@ function readPhaseProgress(unitDir) {
     }
     return body.join("\n");
   };
-  const current = phaseStarts.map((entry) => entry.phase).find((phase) => /^\s*-\s*\[ \]/m.test(sectionOf(phase))) ?? phaseStarts.at(-1).phase;
+  const current = phaseStarts.map((entry) => entry.phase).find((phase) => /^\s*-\s*\[ \]/m.test(sectionOf(phase))) ?? (phaseStarts.at(-1) as { phase: string }).phase;
   // `tasks_from_boundary`: the unticked boxes left in the current phase — the fact
   // `detail.urgent.interruptibility` publishes as a count, never as `null`.
   const remaining = [...sectionOf(current).matchAll(/^\s*-\s*\[ \]/gm)].length;
@@ -900,7 +1225,7 @@ const REVIEW_STAGE_ARTIFACTS = Object.fromEntries(
   Object.entries(STAGE_ARTIFACTS).map(([stage, rows]) => [stage, rows.map((row) => row.file)]),
 );
 const REVIEW_CONTEXT_PATHS = CONTEXT_SOURCES.map((source) => source.file);
-const boundPathsFor = (unitDir, stage) => [
+const boundPathsFor = (unitDir: string, stage: string): string[] => [
   ...(REVIEW_STAGE_ARTIFACTS[stage] ?? REVIEW_STAGE_ARTIFACTS.plan).map((file) => `${unitDir}/${file}`),
   ...REVIEW_CONTEXT_PATHS,
 ];
@@ -936,15 +1261,16 @@ const boundPathsFor = (unitDir, stage) => [
  * re-derivation rejects; the sensor publishes an advisory alternative, never
  * a verdict.
  */
-function readRepairContinuationSignal(budget, forge, units) {
-  const observations = [];
-  const degradations = [];
-  const continuations = [];
+function readRepairContinuationSignal(budget: ForgeBudget, forge: ForgeState, units: Unit[]): { continuations: string[]; observations: string[]; degradations: Degradation[] } {
+  const observations: string[] = [];
+  const degradations: Degradation[] = [];
+  const continuations: string[] = [];
   for (const unit of units) {
     if (unit.status !== "done" || !unit.pr) continue;
-    if (!(forge.openPrs ?? []).some((pr) => pr.number === unit.pr.number)) continue;
-    const label = `PR #${unit.pr.number}`;
-    const headRead = ghBounded(budget, "pr", "view", String(unit.pr.number), "--json", "headRefOid");
+    const unitPr = unit.pr;
+    if (!(forge.openPrs ?? []).some((pr) => pr.number === unitPr.number)) continue;
+    const label = `PR #${unitPr.number}`;
+    const headRead = ghBounded(budget, "pr", "view", String(unitPr.number), "--json", "headRefOid");
     if (!headRead.ok) {
       degradations.push({
         source: "forge",
@@ -953,7 +1279,7 @@ function readRepairContinuationSignal(budget, forge, units) {
       });
       continue;
     }
-    let head = null;
+    let head: unknown = null;
     try { head = JSON.parse(headRead.stdout)?.headRefOid ?? null; } catch { head = null; }
     if (typeof head !== "string" || head.length !== 40) {
       degradations.push({
@@ -965,7 +1291,7 @@ function readRepairContinuationSignal(budget, forge, units) {
     }
     const granted = [];
     for (const route of CURRENCY_ROUTES) {
-      if (repairCurrencyPresent(budget, forge, unit, head, route, degradations)) granted.push(route);
+      if (repairCurrencyPresent(budget, forge, unit, head as string, route, degradations)) granted.push(route);
     }
     if (granted.length > 0) {
       observations.push(`${label}'s marker (${granted.join(" | ")}) grants merge currency at the head — /audit-pr joins /review-change as continuations`);
@@ -979,12 +1305,12 @@ function readRepairContinuationSignal(budget, forge, units) {
  *  doc qualifier. It lives off any `--json` field-list line — feature 38's
  *  A:7 scan is scoped to those (F28), where GitHub's qualifier word is the
  *  scanner's token, never a forge text read. */
-const markerSearchText = (head, route) => `sha=${head} route=${route} open=0 in:comments`;
+const markerSearchText = (head: string, route: string): string => `sha=${head} route=${route} open=0 in:comments`;
 
 /** True when the forge search proves a head-naming currency marker on `unit`'s
  *  PR; `false` on absence, with any read failure recorded as a degradation,
  *  so one muted false keeps the signal honest. */
-function repairCurrencyPresent(budget, forge, unit, head, route, degradations) {
+function repairCurrencyPresent(budget: ForgeBudget, forge: ForgeState, unit: Unit, head: string, route: string, degradations: Degradation[]): boolean {
   const found = ghBounded(
     budget, "pr", "list", "--state", "open", "--limit", "1000",
     "--search", markerSearchText(head, route), "--json", "number",
@@ -994,20 +1320,20 @@ function repairCurrencyPresent(budget, forge, unit, head, route, degradations) {
       degradations.push({
         source: "forge",
         code: degradationFor(found.failure ?? {}, found.malformed),
-        detail: `PR #${unit.pr.number}'s currency-marker search failed; the audit-pr continuation signal is omitted`,
+        detail: `PR #${unit.pr?.number}'s currency-marker search failed; the audit-pr continuation signal is omitted`,
       });
     }
     return false;
   }
-  let hits = null;
+  let hits: unknown = null;
   try { hits = JSON.parse(found.stdout); } catch { hits = null; }
   if (!Array.isArray(hits)) {
     if (degradations) {
-      degradations.push({ source: "forge", code: "unavailable-forge-malformed-answer", detail: `PR #${unit.pr.number}'s currency-marker search was not the expected JSON; the continuation signal is omitted` });
+      degradations.push({ source: "forge", code: "unavailable-forge-malformed-answer", detail: `PR #${unit.pr?.number}'s currency-marker search was not the expected JSON; the continuation signal is omitted` });
     }
     return false;
   }
-  return hits.some((hit) => hit?.number === unit.pr.number);
+  return hits.some((hit) => (hit as { number?: number })?.number === unit.pr?.number);
 }
 
 /**
@@ -1017,7 +1343,7 @@ function repairCurrencyPresent(budget, forge, unit, head, route, degradations) {
  * the side file is the fallback — never both, which is what makes the collapse real.
  * The mark's row shape stays owned by `LEDGERS.md` §review-mark@1; this reads it.
  */
-function reviewMark(unitDir) {
+function reviewMark(unitDir: string): { sha: string | null; carrier: "doc" | "ledger" } | null {
   const doc = readProject(path.join(unitDir, "SPEC.md"));
   // The migrated marker is `## Findings`, the same predicate `findingsCarrier` uses:
   // a unit with the section never reads the side file, so one carrier answers for
@@ -1063,7 +1389,7 @@ function reviewMark(unitDir) {
 const ONE_SHOT_ROUTE = "/one-shot";
 
 /** The `pre-spec@1` block's `questions:` field for one pre-spec text, or null. */
-function preSpecQuestions(text) {
+function preSpecQuestions(text: unknown): string | null {
   if (typeof text !== "string") return null;
   const block = [...text.matchAll(/```[a-z]*\n([\s\S]*?)```/gu)].map((match) => match[1]).find(
     (body) => body.split("\n")[0].trim() === "pre-spec@1",
@@ -1075,8 +1401,8 @@ function preSpecQuestions(text) {
 }
 
 /** The first dedicated pre-spec under `docs/pre-spec/`, newest name, or null. */
-function newestPreSpec() {
-  let names = [];
+function newestPreSpec(): { rel: string; questions: string | null } | null {
+  let names: string[] = [];
   try {
     names = fs.readdirSync(path.join(PROJECT(), "docs", "pre-spec"), { withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
@@ -1095,7 +1421,7 @@ function newestPreSpec() {
  * named. Returns `{ quoted, observation }` — never a command the resolver's own
  * decision would be rewritten into.
  */
-function oneShotRouteSignal(sizeTier) {
+function oneShotRouteSignal(sizeTier: { size_tier?: string } | null | undefined): { quoted: boolean; observation: string } {
   const tier = sizeTier?.size_tier ?? null;
   if (tier !== "small") {
     return { quoted: false, observation: `one-shot route not quoted — size_tier is \`${tier ?? "unknown"}\`, not small` };
@@ -1111,7 +1437,7 @@ function oneShotRouteSignal(sizeTier) {
 }
 
 /** One level-2 section's body (after its heading line), or null when it is absent. */
-function sectionRange(text, name) {
+function sectionRange(text: string, name: string): [number, string] | null {
   const bounds = sectionBounds(text, name);
   if (bounds === null) return null;
   const after = text.indexOf("\n", bounds[0]) + 1;
@@ -1126,7 +1452,7 @@ function sectionRange(text, name) {
  * check over the whole document aged every mark the moment it was committed (F38's
  * class, in the new carrier): the mark's own write must not void the mark.
  */
-function docOutsideCarrierSections(text) {
+function docOutsideCarrierSections(text: string): string {
   let body = text;
   for (const name of ["Log", "Findings"]) {
     const bounds = sectionBounds(body, name);
@@ -1140,7 +1466,7 @@ function docOutsideCarrierSections(text) {
 }
 
 /** Step 8 — the durable review mark's currency (ancestor + no later bound-input edit). */
-function readReviewMark(unitDir, stage) {
+function readReviewMark(unitDir: string, stage: string): { sha: string | null; current: boolean } | null {
   const found = reviewMark(unitDir);
   if (found === null) return null;
   const { sha, carrier } = found;
@@ -1198,7 +1524,7 @@ export const SEVERITY_VOCABULARY = new Map([
  *
  * @returns {{ rows: Array<object>, carrier: "doc" | "ledger" | "none", text: string, defects: Array<object> }}
  */
-function findingsCarrier(unitDir) {
+function findingsCarrier(unitDir: string): { rows: LedgerRow[]; carrier: "doc" | "ledger" | "none"; text: string; defects: Array<{ code: string; detail: string }> } {
   const doc = readProject(path.join(unitDir, "SPEC.md"));
   const ledger = readProject(path.join(unitDir, "review-findings.md"));
   // One resolution, one defect list (issue #702 S4): the reader says which
@@ -1224,11 +1550,11 @@ function findingsCarrier(unitDir) {
  *  Mark rows (`VF-<n>`, `REVIEW-RAN`, `GATE-RAN`) carry no destination of their
  *  own, and a folded row (`folded: yes`, or its `yes · fold <sha>` annotation)
  *  is closed. */
-function rowsFromLedger(ledger) {
-  const rows = [];
+function rowsFromLedger(ledger: string): LedgerRow[] {
+  const rows: LedgerRow[] = [];
   for (const row of parseCarrierBody(ledger).rows) {
     if (row.id === undefined || isMarkRow(row.id) || !isOpen(row.folded)) continue;
-    rows.push({ id: row.id, file: row.target ?? "", axis: row.axis ?? "", severity: row.severity ?? "", klass: row.class ?? "", route: row.route ?? "" });
+    rows.push({ id: row.id, file: row.target ?? "", axis: row.axis ?? "", severity: row.severity ?? "", klass: row.class ?? "", route: row.route ?? "", folded: row.folded ?? "" });
   }
   return rows;
 }
@@ -1240,14 +1566,14 @@ function rowsFromLedger(ledger) {
  * never a restatement (the ledger's closed kind vocabulary is the owner of what a
  * kind means, `log-kind@1`).
  */
-function readLogMarks(unit, unitDir) {
+function readLogMarks(unit: Unit, unitDir: string): string[] {
   const doc = readProject(path.join(unitDir, "SPEC.md"));
   if (doc === null) return [];
   // The shared reader, not an inline copy: `parseLog` bounds `## Log` with the
   // fence-aware section reader and anchors every line on the published grammar,
   // so a fenced `## ` heading truncates nothing and prose is never a mark (F39).
-  const labels = { G: "gate run", F: "folded finding", D: "owner decision", R: "review run", V: "finding verification" };
-  const marks = [];
+  const labels: Record<string, string> = { G: "gate run", F: "folded finding", D: "owner decision", R: "review run", V: "finding verification" };
+  const marks: string[] = [];
   for (const { kind, number, body } of parseLog(doc).lines) {
     const label = labels[kind];
     if (!label) continue;
@@ -1259,18 +1585,18 @@ function readLogMarks(unit, unitDir) {
 /** A log line's words, bounded for the envelope: the router's own flatten class
  *  first (#308 cycle-3 F38 — a second, weaker copy here let control and format
  *  characters through), then this surface's 120-char observation cap. */
-function bounded(text) {
+function bounded(text: string): string {
   const flat = flattenCell(text);
   return flat.length <= 120 ? flat : `${flat.slice(0, 119)}…`;
 }
 
 /** The open rows a unit carries, from whichever carrier owns them (#308). */
-function readOpenRows(unitDir) {
+function readOpenRows(unitDir: string): LedgerRow[] {
   return findingsCarrier(unitDir).rows;
 }
 
-function readFixNow(unitDir, observations = []) {
-  const items = [];
+function readFixNow(unitDir: string, observations: string[] = []): Array<{ id: string; file: string; axis: string; severity: string; class: string; route: string; suggested_tier: string; carrier: string }> {
+  const items: Array<{ id: string; file: string; axis: string; severity: string; class: string; route: string; suggested_tier: string; carrier: string }> = [];
   const carrier = findingsCarrier(unitDir);
   // A carrier the reader could not read as current is loud, never silent: the
   // sensor's own observation channel names the defect and the grammar it found
@@ -1320,7 +1646,7 @@ function readFixNow(unitDir, observations = []) {
  * (its route outranks the fold in the route table, and decision work is not a
  * driver command), a plain fix-now row at the fold, no open row at nothing.
  */
-function readSuggestions(unit, unitDir) {
+function readSuggestions(unit: Unit, unitDir: string): Array<{ command: string; trigger: string; source_skill: string }> {
   const rows = readOpenRows(unitDir);
   const plan = rows.filter((row) => routeOfRow(row) === "replan");
   if (plan.length > 0) {
@@ -1358,15 +1684,15 @@ function readSuggestions(unit, unitDir) {
 // ---------------------------------------------------------------------------
 
 /** Worst verdict wins across the branches classified (CRASH_RECOVERY.md precedence). */
-const CRASH_RANK = { CLEAN: 0, RESUMABLE: 1, AMBIGUOUS: 2 };
+const CRASH_RANK: Record<string, number> = { CLEAN: 0, RESUMABLE: 1, AMBIGUOUS: 2 };
 
 /**
  * Per-run upstream facts for every unit branch, in one `for-each-ref` spawn (F33):
  * `%(upstream:track)` reports the ahead count and `[gone]`, so no per-branch
  * `rev-parse @{u}` + `rev-list --count` pair is needed.
  */
-function branchUpstreamFacts() {
-  const facts = new Map();
+function branchUpstreamFacts(): Map<string, UpstreamFact> {
+  const facts = new Map<string, UpstreamFact>();
   const out = git("for-each-ref", "--format=%(refname:short)%09%(upstream:short)%09%(upstream:track)", "refs/heads/feat", "refs/heads/fix") ?? "";
   for (const line of out.split("\n")) {
     if (!line.trim()) continue;
@@ -1380,14 +1706,14 @@ function branchUpstreamFacts() {
   return facts;
 }
 
-function readCrashRecovery({ gitState, units, phases }) {
+function readCrashRecovery({ gitState, units, phases }: { gitState: GitState; units: Unit[]; phases: Map<string, PhaseProgress> }): CrashRecovery {
   const branch = gitState.branch;
   const facts = branchUpstreamFacts();
-  const unpushedCache = new Map();
+  const unpushedCache = new Map<string, boolean>();
   /** One branch's upstream read, memoized per run and served by the batch (F33). */
-  const isUnpushed = (name) => {
-    if (unpushedCache.has(name)) return unpushedCache.get(name);
-    let unpushed;
+  const isUnpushed = (name: string): boolean => {
+    if (unpushedCache.has(name)) return unpushedCache.get(name) as boolean;
+    let unpushed: boolean;
     const batched = facts.get(name);
     if (batched) {
       unpushed = !batched.upstream || batched.gone || batched.ahead > 0;
@@ -1402,13 +1728,13 @@ function readCrashRecovery({ gitState, units, phases }) {
     unpushedCache.set(name, unpushed);
     return unpushed;
   };
-  const unitFor = (name) => name && units.find((candidate) => name.endsWith(candidate.id)
+  const unitFor = (name: string): Unit | undefined => name ? units.find((candidate) => name.endsWith(candidate.id)
     || name.includes(candidate.id)
     || (candidate.issue != null && name.includes(`/${candidate.issue}-`))
-    || (candidate.slug && name.includes(candidate.slug)));
+    || (candidate.slug && name.includes(candidate.slug))) : undefined;
 
   /** One branch's row: the dirty/unpushed facts plus its ledger's unique next phase. */
-  const classify = (name, unit, { dirty, dirtyFiles, unpushed }) => {
+  const classify = (name: string, unit: Unit | undefined, { dirty, dirtyFiles, unpushed }: { dirty: boolean; dirtyFiles: number; unpushed: boolean }): CrashBranch => {
     if (!dirty && !unpushed) return { branch: name, evidence: "clean tree; branch pushed", verdict: "CLEAN", resume_command: null };
     const phase = unit ? phases.get(unit.id) : null;
     if (unit && phase?.current) {
@@ -1429,7 +1755,7 @@ function readCrashRecovery({ gitState, units, phases }) {
 
   const current = branch || "—";
   const currentUnit = unitFor(branch);
-  const rows = [classify(current, currentUnit, {
+  const rows: CrashBranch[] = [classify(current, currentUnit, {
     dirty: gitState.dirty,
     dirtyFiles: gitState.dirtyFiles.length,
     // Untracked/no-upstream state is only recoverable state on a unit branch: a
@@ -1456,7 +1782,7 @@ function readCrashRecovery({ gitState, units, phases }) {
 
 const HINT_MAX_BYTES = 1024 * 1024;
 
-function loadHint(value) {
+function loadHint(value: unknown): HintInfo {
   if (value === null || value === undefined) return { provided: false };
   const trimmed = String(value).trim();
   let text = trimmed;
@@ -1475,15 +1801,15 @@ function loadHint(value) {
     }
   }
   try {
-    return { provided: true, hint: JSON.parse(text) };
+    return { provided: true, hint: JSON.parse(text) as HintInfo["hint"] };
   } catch {
     return { provided: true, code: "unavailable-hint-invalid-json" };
   }
 }
 
-function hintGuard(hintInfo, units, envelopeState, recomputedNext) {
-  const degradations = [];
-  const observations = [];
+function hintGuard(hintInfo: HintInfo, units: Unit[], envelopeState: string, recomputedNext: string): HintGuard {
+  const degradations: Degradation[] = [];
+  const observations: string[] = [];
   if (!hintInfo.provided) return { degradations, observations };
   if (hintInfo.code) {
     degradations.push({ source: "hint", code: hintInfo.code, detail: "the hint envelope could not be read" });
@@ -1492,7 +1818,7 @@ function hintGuard(hintInfo, units, envelopeState, recomputedNext) {
   }
   const hint = hintInfo.hint ?? {};
   const recommended = typeof hint?.next?.recommended === "string" ? hint.next.recommended : "";
-  const bySlug = (slug) => units.find((unit) => unit.id === slug || unit.slug === slug || unit.id.endsWith(slug));
+  const bySlug = (slug: string): Unit | undefined => units.find((unit) => unit.id === slug || unit.slug === slug || unit.id.endsWith(slug));
   // The unit lane's next-command is /unit-lane <slug> or /execute-phase <unit> P<N>.
   // We only track the defined→planned transition hint divergence (see #51).
   const planMatch = /^\/unit-lane\s+(\S+)/.exec(recommended);
@@ -1514,9 +1840,9 @@ function hintGuard(hintInfo, units, envelopeState, recomputedNext) {
 // Envelope assembly
 // ---------------------------------------------------------------------------
 
-const tierFor = (command) => TIER_MAP.get(command.split(/\s+/)[0]) ?? "cheap";
+const tierFor = (command: string): string => TIER_MAP.get(command.split(/\s+/)[0]) ?? "cheap";
 
-function summarize(units, startable, designCandidates, openPrs) {
+function summarize(units: Unit[], startable: Array<{ id: string; next: string }>, designCandidates: Array<{ id: string; status: string; next: string }>, openPrs: Array<{ number: number; unit: string | null; ci: string; merge_ready: boolean }>): string {
   const parts = [
     `${units.length} unit(s)`,
     `${startable.length} startable`,
@@ -1543,8 +1869,21 @@ function summarize(units, startable, designCandidates, openPrs) {
  * Emits `reason` (closed code from the queue level) and
  * `candidate_count` (candidates at that level). Additive — no removed fields.
  */
-function resolveNext({ nrs, state, startable, designCandidates, openPrs, untriaged, receiptRows, crash, units, forge, phases, currentBranch }) {
-  const alternatives = [];
+function resolveNext({ nrs, state, startable, designCandidates, openPrs, untriaged, receiptRows, crash, units, forge, phases, currentBranch }: {
+  nrs: RepositoryState;
+  state: string;
+  startable: Array<{ id: string; next: string }>;
+  designCandidates: Array<{ id: string; status: string; next: string }>;
+  openPrs: Array<{ number: number }>;
+  untriaged: { count: number; oldest_open: number[] };
+  receiptRows: ReceiptRow[];
+  crash: CrashRecovery;
+  units: Unit[];
+  forge: ForgeState;
+  phases: Map<string, PhaseProgress>;
+  currentBranch: string;
+}): NextResolution {
+  const alternatives: string[] = [];
 
   // Level 1 — Blocking conditions (NRS draft / contradicted / substrate blockers)
   // Keep existing behavior verbatim.
@@ -1585,7 +1924,7 @@ function resolveNext({ nrs, state, startable, designCandidates, openPrs, untriag
   });
   if (inFlightUnit) {
     const phases_ = phases.get(inFlightUnit.id);
-    let command;
+    let command: string | undefined;
     if (crash?.verdict === "RESUMABLE" && crash.branches[0]?.resume_command) {
       command = crash.branches[0].resume_command;
     } else if (phases_?.current) {
@@ -1669,8 +2008,8 @@ function resolveNext({ nrs, state, startable, designCandidates, openPrs, untriag
  * so resolveNext has its own isolated call). Returns issues with `urgent` or
  * `fix-next` labels sorted oldest first.
  */
-function readUrgencyForResolve(issues) {
-  const result = [];
+function readUrgencyForResolve(issues: ForgeIssue[] | undefined): UrgentIssue[] {
+  const result: UrgentIssue[] = [];
   for (const issue of issues ?? []) {
     const names = (issue.labels ?? []).map((label) => (typeof label === "string" ? label : label.name));
     const label = names.includes("urgent") ? "urgent" : names.includes("fix-next") ? "fix-next" : null;
@@ -1696,7 +2035,7 @@ export const CONTINUATION_CLASSES = Object.freeze([
  * status-refresh echo and the two receipt-refresh shapes are classes; every other
  * verb refuses rather than emitting a guessed continuation (Expectation-sweep 4).
  */
-function continuationClassFor(verb, label) {
+function continuationClassFor(verb: string, label: string | null): string | null {
   if (verb === "/workflow-status") return "status-refresh";
   // Feature 61 P8b: the review-spec/review-plan verbs are retired — the lane
   // conductor is the single execution verb, re-run through status-refresh.
@@ -1709,7 +2048,7 @@ function continuationClassFor(verb, label) {
  * `pending_trim` row, with its two emit-time preconditions. Returns `null` when
  * the emitter refuses, which leaves the resolver's own answer in place.
  */
-function buildRetentionContinuation({ schema, row }) {
+function buildRetentionContinuation({ schema, row }: { schema: SchemaRuntime; row: PendingTrimRow }): ContinuationResult | null {
   if (!schema || typeof schema.emitContinuation !== "function") return null;
   const result = schema.emitContinuation({
     command: row.command,
@@ -1723,7 +2062,7 @@ function buildRetentionContinuation({ schema, row }) {
 }
 
 /** The convergence field each class must advance (E-59-6 / D-59-8). */
-function convergenceForClass(kind, stage) {
+function convergenceForClass(kind: string, stage: string): string {
   return kind === "status-refresh" ? "next.recommended" : `detail.pre_execution.${stage}.label`;
 }
 
@@ -1732,7 +2071,7 @@ function convergenceForClass(kind, stage) {
  * typed refusal). The emitter is the schema package's pure function; this call
  * site only gathers the unit context and never re-decides (E-59-2/E-59-3).
  */
-function buildContinuation({ schema, next, receiptRows, forge, decisionAvailable }) {
+function buildContinuation({ schema, next, receiptRows, forge, decisionAvailable }: { schema: SchemaRuntime; next: { recommended: string }; receiptRows: ReceiptRow[]; forge: ForgeState; decisionAvailable: boolean }): ContinuationResult {
   if (!decisionAvailable) return { ok: false, refusal: "no-decision-available" };
   if (forge && forge.available === false) return { ok: false, refusal: "sensor-degraded" };
   if (!schema || typeof schema.emitContinuation !== "function") return { ok: false, refusal: "sensor-degraded" };
@@ -1740,7 +2079,7 @@ function buildContinuation({ schema, next, receiptRows, forge, decisionAvailable
   const command = next.recommended;
   const tokens = command.trim().split(/\s+/);
   const verb = tokens[0] ?? "";
-  let row = null;
+  let row: ReceiptRow | null = null;
   let stage = "plan";
   if (verb === "/unit-lane") {
     row = receiptRows.find((entry) => entry.recommended === command) ?? null;
@@ -1749,8 +2088,8 @@ function buildContinuation({ schema, next, receiptRows, forge, decisionAvailable
   const kind = continuationClassFor(verb, row?.label ?? null);
   if (kind === null) return { ok: false, refusal: "no-decision-available" };
 
-  const preconditions = [];
-  let evidence;
+  const preconditions: Array<{ id: string; check: string; satisfied: boolean }> = [];
+  let evidence: { artifact: string; digest: string } | undefined;
   if (kind === "status-refresh") {
     preconditions.push({
       id: "refresh-actionable",
@@ -1794,7 +2133,7 @@ function buildContinuation({ schema, next, receiptRows, forge, decisionAvailable
  * knows where the bytes live. Never applied to the full envelope, whose route
  * text stays byte-identical.
  */
-function compactRoute(route, carrier = "ledger") {
+function compactRoute(route: string, carrier = "ledger"): string {
   if (typeof route !== "string" || route.length < 80) return route;
   // The memo names the carrier the row was actually read from: `## Findings` in the
   // unit doc for a migrated unit, `review-findings.md` for a legacy one. The legacy
@@ -1804,19 +2143,30 @@ function compactRoute(route, carrier = "ledger") {
   return `...(${route.length} char evidence, see ${where})`;
 }
 
-function buildProjections({ units, forge, readiness, phases, marks, fixNow, observations, urgent, merged, compact }) {
-  const features = [];
-  const fixes = [];
+function buildProjections({ units, forge, readiness, phases, marks, fixNow, observations, urgent, merged, compact }: {
+  units: Unit[];
+  forge: ForgeState;
+  readiness: { unmetFor: (unit: Unit) => string[] };
+  phases: Map<string, PhaseProgress>;
+  marks: Map<string, ReviewMark>;
+  fixNow: Array<{ id: string; file: string; axis: string; severity: string; class: string; route: string; suggested_tier: string; carrier: string }>;
+  observations: string[];
+  urgent: UrgentIssue[];
+  merged: Set<string>;
+  compact: boolean;
+}): { features: unknown[]; fixes: unknown[]; fixNow: unknown[]; observations: string[]; urgent: UrgentIssue[] } {
+  const features: unknown[] = [];
+  const fixes: unknown[] = [];
   // `merged` is the resolver's own proof that a `done` row's PR shipped. In compact
   // mode those rows are the historical tail — 40 of this repository's 65 units — and
   // they are exactly what no consumer of "what can I do now" needs. A row is dropped
   // only on positive proof of merge, so an unmerged `done` row (still at the merge
   // gate) survives in both modes.
-  const hidden = (unit) => Boolean(compact && merged?.has(unit.id));
+  const hidden = (unit: Unit): boolean => Boolean(compact && merged?.has(unit.id));
   for (const unit of units) {
     const phase = phases.get(unit.id) ?? null;
     const mark = marks.get(unit.id) ?? null;
-    const entry = {
+    const entry: { id: string; status: string; deps: string[]; deps_unmet: string[]; phase: { current: string | null; total: number | null }; pr: UnitPr | null; review_pending: boolean | null; audit_pending: null; merge_ready: null } = {
       id: unit.id,
       status: unit.status,
       deps: unit.deps ?? [],
@@ -1838,8 +2188,8 @@ function buildProjections({ units, forge, readiness, phases, marks, fixNow, obse
   // guard's divergence note — and they total about a kilobyte, so "trimming" them
   // would trade a real signal for no size win. The compact win is `features` and the
   // findings' route memos, which are ten times larger and pure history.
-  const visibleFixNow = fixNow.map(({ carrier, ...finding }) =>
-    (compact ? { ...finding, route: compactRoute(finding.route, carrier) } : finding));
+  const visibleFixNow = fixNow.map(({ carrier, ...finding }: { carrier: string; [key: string]: unknown }) =>
+    (compact ? { ...finding, route: compactRoute(finding.route as string, carrier) } : finding));
   return { features, fixes, fixNow: visibleFixNow, observations, urgent };
 }
 
@@ -1847,7 +2197,7 @@ function buildProjections({ units, forge, readiness, phases, marks, fixNow, obse
 // Main
 // ---------------------------------------------------------------------------
 
-export async function buildEnvelope({ lastEnvelope = null, compact = false } = {}) {
+export async function buildEnvelope({ lastEnvelope = null, compact = false }: { lastEnvelope?: string | null; compact?: boolean } = {}): Promise<{ envelope: Record<string, unknown>; schema: SchemaRuntime; lastEnvelope: string | null }> {
   const schema = schemaRuntime;
   const nrs = readRepositoryState();
   const gitState = readGitState();
@@ -1878,13 +2228,13 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   }
 
   // Step 6 + 6a — readiness, receipt sensing, gate demotion.
-  const receiptRows = [];
-  const startable = [];
-  const designCandidates = [];
-  const blocked = {};
-  const gateBlockers = [];
+  const receiptRows: ReceiptRow[] = [];
+  const startable: Array<{ id: string; next: string }> = [];
+  const designCandidates: Array<{ id: string; status: string; next: string }> = [];
+  const blocked: Record<string, { unmet: string[]; build_order: string[] }> = {};
+  const gateBlockers: Array<{ kind: string; id: string; scope: string; detail: string }> = [];
   /** A `done` row whose linked PR is still open: a unit at the merge gate. */
-  const isOpenPr = (unit) => Boolean(unit.pr && (forge.openPrs ?? []).some((pr) => pr.number === unit.pr.number));
+  const isOpenPr = (unit: Unit): boolean => Boolean(unit.pr && (forge.openPrs ?? []).some((pr) => pr.number === unit.pr?.number));
   for (const unit of units) {
     const unmetDeps = dependencies.unmetFor(unit);
     if (unit.status === "idea") {
@@ -1943,7 +2293,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   const marks = new Map();
   const fixNow = [];
   const nextSuggested = [];
-  const retentionAssessed = [];
+  const retentionAssessed: RetentionAssessed[] = [];
   const reviewDueVerdicts = new Map();
   for (const unit of units) {
     const dir = unitDirFor(unit);
@@ -1978,7 +2328,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
         files: unitFiles(dir),
         dirty: (gitState.dirtyFiles ?? []).some((line) => line.slice(3).trim().startsWith(`${dir}/`)),
         reviewFindings: findingsText,
-      });
+      }) as RetentionAssessed;
       row.id = unit.id;
       row.age_days = logAgeDays(specText);
       retentionAssessed.push(row);
@@ -1990,7 +2340,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   // window, is a `pending_trim` row; a document with no stamp or an older
   // generation is declared out of scope rather than skipped. The config gates the
   // OFFER (the continuation), never the detection.
-  const retentionConfig = readRetentionConfig({ root: PROJECT() });
+  const retentionConfig = readRetentionConfig({ root: PROJECT() }) as { pendingTrimAfterDays?: number; mode?: string };
   const retentionRows = retentionAssessed
     .map((row) => ({
       ...row,
@@ -2090,8 +2440,9 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
       const roots = git("rev-list", "--max-parents=0", "HEAD");
       return roots ? roots.split("\n").pop() : null;
     })();
-    const scoped = base === null ? gitState.dirtyFiles.map((line) => line.slice(3).trim()) : (() => {
-      const committed = (git("diff", "--name-only", "--no-renames", base, "HEAD") ?? "").split("\n").filter(Boolean);
+    const scoped = base == null ? gitState.dirtyFiles.map((line) => line.slice(3).trim()) : (() => {
+      const baseRev: string = base;
+      const committed = (git("diff", "--name-only", "--no-renames", baseRev, "HEAD") ?? "").split("\n").filter(Boolean);
       const dirty = gitState.dirtyFiles.map((line) => line.slice(3).trim());
       return [...new Set([...committed, ...dirty])].sort();
     })();
@@ -2112,7 +2463,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   const designCandidates_ = designCandidates;
   const nextResolution = resolveNext({ nrs, state, startable, designCandidates: designCandidates_, openPrs, untriaged: { count: untriagedNumbers.length, oldest_open: untriagedNumbers.slice(0, 5) }, receiptRows, crash, units, forge, phases, currentBranch: gitState.branch });
   // The resolver's internal branch tag never ships in the envelope.
-  const next = { recommended: nextResolution.recommended, alternatives: [...nextResolution.alternatives], tier: nextResolution.tier, reason: nextResolution.reason, candidate_count: nextResolution.candidate_count };
+  const next: { recommended: string; alternatives: string[]; tier: string; reason: string; candidate_count: number; suggested?: unknown[]; continuation?: unknown } = { recommended: nextResolution.recommended, alternatives: [...nextResolution.alternatives], tier: nextResolution.tier, reason: nextResolution.reason, candidate_count: nextResolution.candidate_count };
   // Issue #822 — the merge-gate repair currency, observed from the forge like
   // every other forge fact (shared dimension budget), projected as
   // continuation commands beside the resolver's decision: `/review-change`
@@ -2147,7 +2498,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   const retentionOffer = nextResolution.kind === "fallback"
     && retentionConfig.mode === "archive"
     && pendingTrim.length > 0
-    ? buildRetentionContinuation({ schema, row: pendingTrim[0] })
+    ? buildRetentionContinuation({ schema, row: pendingTrim[0] as PendingTrimRow })
     : null;
   const continuation = retentionOffer ?? buildContinuation({
     schema,
@@ -2165,7 +2516,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
 
   const currentUnit = units.find((unit) => {
     const branch = gitState.branch;
-    return branch && (branch.endsWith(unit.id) || branch.includes(unit.id) || branch.includes(`/${unit.issue}-`));
+    return branch && (branch.endsWith(unit.id) || branch.includes(unit.id) || (unit.issue != null && branch.includes(`/${unit.issue}-`)));
   }) ?? null;
 
   /**
@@ -2189,7 +2540,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
    * `done` row shipped, else `none`. A hardcoded `open` told every consumer that a
    * merged PR was still open (F23).
    */
-  const prStateFor = (unit) => {
+  const prStateFor = (unit: Unit | null): string => {
     if (!unit?.pr) return "none";
     if (isOpenPr(unit)) return "open";
     return mergeResolver(unit) ? "merged" : "none";
@@ -2270,17 +2621,17 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   return { envelope, schema, lastEnvelope };
 }
 
-function dependencyBuildOrder(unit, dependencies) {
-  const order = [];
+function dependencyBuildOrder(unit: Unit, dependencies: { directDeps: (unit: Unit) => Array<string | undefined>; byId?: Map<string, Unit>; unmetFor: (unit: Unit) => string[] }): string[] {
+  const order: string[] = [];
   // The unit itself is marked before the walk starts, and each dependency is
   // marked before the recursion: `seen` is the cycle guard. Marking after the
   // recursive call (the pre-#396 shape) let a declared cycle A -> B -> A re-enter
   // A and overflow the stack, so the sensor died instead of reporting the
   // planning defect `computeDependencies` already detects.
   const seen = new Set([unit.id]);
-  const walk = (current) => {
+  const walk = (current: Unit): void => {
     for (const depId of dependencies.directDeps(current)) {
-      if (seen.has(depId)) continue;
+      if (!depId || seen.has(depId)) continue;
       seen.add(depId);
       const dep = dependencies.byId?.get(depId);
       if (dep && dependencies.unmetFor(dep).length > 0) walk(dep);
@@ -2292,8 +2643,8 @@ function dependencyBuildOrder(unit, dependencies) {
   return order;
 }
 
-function ciOf(pr) {
-  const rollup = pr.statusCheckRollup ?? [];
+function ciOf(pr: ForgePr): string {
+  const rollup = pr.statusCheckRollup;
   if (!Array.isArray(rollup) || rollup.length === 0) return "none";
   if (rollup.some((check) => ["FAILURE", "ERROR", "CANCELLED"].includes(check.conclusion) || check.state === "FAILURE")) return "red";
   if (rollup.some((check) => ["PENDING", "IN_PROGRESS", "QUEUED"].includes(check.status) || check.state === "PENDING")) return "pending";
@@ -2304,8 +2655,15 @@ function ciOf(pr) {
 // CLI
 // ---------------------------------------------------------------------------
 
-function parseArgs(argv) {
-  const opts = { jsonOnly: false, lastEnvelope: null, compact: false };
+/** The parsed CLI flags. */
+export type ParsedArgs =
+  | { help: true; version?: undefined; error?: undefined; opts?: undefined }
+  | { version: true; help?: undefined; error?: undefined; opts?: undefined }
+  | { error: string; help?: undefined; version?: undefined; opts?: undefined }
+  | { opts: { jsonOnly: boolean; lastEnvelope: string | null; compact: boolean }; help?: undefined; version?: undefined; error?: undefined };
+
+function parseArgs(argv: string[]): ParsedArgs {
+  const opts = { jsonOnly: false, lastEnvelope: null as string | null, compact: false };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === "--help" || token === "-h") return { help: true };
@@ -2324,7 +2682,7 @@ function parseArgs(argv) {
   return { opts };
 }
 
-async function main(argv = process.argv.slice(2)) {
+async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
   const parsed = parseArgs(argv);
   if (parsed.help) {
     process.stdout.write(USAGE);
@@ -2340,9 +2698,10 @@ async function main(argv = process.argv.slice(2)) {
     return FATAL_EXIT_CODE;
   }
 
+  const parsedOpts = parsed.opts as { jsonOnly: boolean; lastEnvelope: string | null; compact: boolean };
   const { envelope, schema } = await buildEnvelope({
-    lastEnvelope: parsed.opts.lastEnvelope,
-    compact: parsed.opts.compact,
+    lastEnvelope: parsedOpts.lastEnvelope,
+    compact: parsedOpts.compact,
   });
   const validation = schema.validateEnvelope(envelope);
   if (!validation.ok) {
@@ -2360,8 +2719,8 @@ async function main(argv = process.argv.slice(2)) {
  * @param {string[]} argv
  * @returns {Promise<number>}
  */
-export function run(argv) {
-  return main(argv).catch((error) => {
+export function run(argv: string[]): Promise<number> {
+  return main(argv).catch((error: { message?: string }) => {
     process.stderr.write(`workflow-status failed: ${error?.message ?? error}\n`);
     return FATAL_EXIT_CODE;
   });

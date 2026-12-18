@@ -1300,7 +1300,7 @@ test("#224 canonical destination vocabulary: the router publishes one closed rou
   // The sensor projects the router's class→destination mapping; neither may invent a
   // fourth destination for the same class (#224's three-contradictory-sentences defect).
   // Note: /plan-feature, /plan-fix are retired (feature 61 P8); the lane's command is /unit-lane.
-  const sensor = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const sensor = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   for (const token of ["replan-in-unit", "/fold-findings"]) {
     assert.ok(sensor.includes(token), `the sensor names the canonical token ${token}`);
   }

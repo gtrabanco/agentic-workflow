@@ -112,7 +112,7 @@ test("every sensor exposes its entry and none of them executes on import", async
   const sensors = [
     ["phase-lint", "phase-lint.ts"],
     ["diff-guard", "diff-guard.ts"],
-    ["workflow-status", "workflow-status.mjs"],
+    ["workflow-status", "workflow-status.ts"],
     ["pre-execution-snapshot", "pre-execution-snapshot.ts"],
     ["needs-input", "needs-input.ts"],
     ["ledger-provenance", "ledger-provenance.ts"],

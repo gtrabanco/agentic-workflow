@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/workflow-status.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/workflow-status.ts obligations=contract,failure-path,boundary
 
 /**
  * Feature 38 — the `workflow-status` runner subcommand, the deterministic sensor.
@@ -27,7 +27,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 /** The runner's bin: the sensor answers as its subcommand. */
 const SCRIPT = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 /** The sensor module itself, for the cases that import or read its own source. */
-const MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "workflow-status.mjs");
+const MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "workflow-status.ts");
 /** The in-process dispatch seam (issue #1008 R3): same argv grammar, same exit
  * code, same stdout/stderr bytes — without paying a child process per case. */
 let seamRun = null;
@@ -226,14 +226,14 @@ test("P1: the envelope carries every required Envelope v2 key in shape (A:2)", a
 });
 
 test("P1: the source is read-only — no mutation calls (A:3)", async () => {
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const mutation = /(createBranch|git push|gh pr (edit|merge|close|create)|gh issue (edit|close|label|create)|writeFile|fs\.write|unlink)/;
   const hits = source.split("\n").filter((line) => mutation.test(line));
   assert.deepEqual(hits, [], `mutation calls found: ${hits.join(" | ")}`);
 });
 
 test("P1: the source is headless — no interactive-prompt calls (A:22)", async () => {
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const prompt = /(readline|createInterface|process\.stdin\.(read|setRawMode)|@clack|inquirer|prompts?\(|confirm\()/;
   const hits = source.split("\n").filter((line) => prompt.test(line));
   assert.deepEqual(hits, [], `prompt calls found: ${hits.join(" | ")}`);
@@ -268,7 +268,7 @@ test("P1: an ambiguous roadmap row maps to the nearest five-state value and is n
 });
 
 test("P1: urgency comes from the labels object only — labels-only scan (A:7)", async () => {
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const forbidden = source.split("\n").filter((line) => /--json[^|]*(body|comment)/.test(line));
   assert.deepEqual(forbidden, [], `a forge --json field list requests body/comment: ${forbidden.join(" | ")}`);
   assert.ok((source.match(/labels/g) ?? []).length >= 1, "the labels-only scan path must exist");
@@ -366,7 +366,7 @@ process.exit(1);
 });
 
 test("P1: forge reads stay on explicit --json field lists (A:7/A-RV invariant)", async () => {
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const jsonLists = source.split("\n").filter((line) => line.includes("--json"));
   assert.ok(jsonLists.length >= 1, "the script must read the forge on explicit --json field lists");
   for (const line of jsonLists) {
@@ -377,7 +377,7 @@ test("P1: forge reads stay on explicit --json field lists (A:7/A-RV invariant)",
 });
 
 test("P1: the schema the sensor validates with is the pinned package it loads (A:8)", async () => {
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   // Feature 91: the sensor lives in the published crate, so it imports the
   // package by name instead of a repository loader guard — the version it prints
   // is the contract its own runtime holds, not a checkout's.
@@ -386,7 +386,7 @@ test("P1: the schema the sensor validates with is the pinned package it loads (A
 });
 
 test("P1: decideWorkflowAction() stays consumer-side — absent from the script (A:12)", async () => {
-  assert.equal((read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs").match(/decideWorkflowAction/g) ?? []).length, 0);
+  assert.equal((read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts").match(/decideWorkflowAction/g) ?? []).length, 0);
 });
 
 test("P1: --help exits 0 and prints usage; --version prints the schema package version (A:10)", async () => {
@@ -447,7 +447,7 @@ test("P1: the sensor loads with no repository dist/ in sight (A:11 case b)", asy
     path.join(tmp, "node_modules", "@gtrabanco", "agentic-workflow-schema"),
     "dir",
   );
-  const result = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(pathToFileURL(path.join(tmp, "src", "runner", "sensors", "workflow-status.mjs")).href)})`], {
+  const result = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(pathToFileURL(path.join(tmp, "src", "runner", "sensors", "workflow-status.ts")).href)})`], {
     cwd: tmp,
     encoding: "utf8",
   });
@@ -657,7 +657,7 @@ test("P2: the untriaged backlog is capped at 5 oldest and the merged list at 20 
   const envelope = parseEnvelope((await run()).stdout);
   assert.equal(envelope.detail.untriaged_issues.count, 9);
   assert.deepEqual(envelope.detail.untriaged_issues.oldest_open, [1, 2, 3, 4, 5]);
-  assert.match(read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs"), /--limit", "20"/);
+  assert.match(read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts"), /--limit", "20"/);
 });
 
 test("P2: two concurrent runs are safe and byte-identical (sensor:concurrent-action, F31)", async () => {
@@ -1017,7 +1017,7 @@ test("#822 S2: a currency-granting repair receipt at the PR head names both cont
 });
 
 test("#822 S2: a head read and a marker search stay on field lists that never request forge text (A:7 invariant holds)", async () => {
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   for (const line of source.split("\n").filter((line) => line.includes("--json"))) {
     assert.doesNotMatch(line, /body|comment/, `a forge read requests forge text: ${line.trim()}`);
   }
@@ -1280,7 +1280,7 @@ test("F30: a non-array forge answer degrades per the contract, never exits 1", a
 });
 
 test("F35: forge list reads carry --limit so the default page cannot truncate counts", async () => {
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const openPrLine = source.split("\n").find((line) => line.includes('"pr", "list", "--state", "open"'));
   const openIssueLine = source.split("\n").find((line) => line.includes('"issue", "list", "--state", "open"'));
   assert.match(openPrLine, /"--limit"/, "the open-PR read bounds its own page");
@@ -1332,7 +1332,7 @@ test("declared dependency cycle: the sensor reports it and terminates", async ()
 // and the cap logic are deleted. Lane rows always carry boundDigest: null.
 test("F20: [retired] verifier spawn cap deleted by P8b (F20)", async () => {
   // The cap constant was removed by P8b; no verifier is spawned.
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   assert.doesNotMatch(source, /PRE_EXECUTION_MAX_SENSES/, "PRE_EXECUTION_MAX_SENSES is retired");
 });
 
@@ -1506,7 +1506,7 @@ test("59: two consecutive runs emit byte-identical envelopes with no continuatio
   const porcelain = execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "status", "--porcelain"], { cwd: dir, encoding: "utf8" });
   assert.equal(porcelain.trim(), "", `the sensor wrote to the sensed tree: ${porcelain}`);
 
-  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const mutation = /(createBranch|git push|gh pr (edit|merge|close|create)|gh issue (edit|close|label|create)|writeFile|fs\.write|unlink)/;
   const hits = source.split("\n").filter((line) => mutation.test(line));
   assert.deepEqual(hits, [], `emission must stay read-only: ${hits.join(" | ")}`);

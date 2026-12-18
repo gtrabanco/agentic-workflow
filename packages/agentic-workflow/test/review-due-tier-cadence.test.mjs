@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/sensors/workflow-status.mjs,packages/agentic-workflow-schema/src/vocabularies.ts,skills/execute-phase/references/risk-tiers.md obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/sensors/workflow-status.ts,packages/agentic-workflow-schema/src/vocabularies.ts,skills/execute-phase/references/risk-tiers.md obligations=contract,failure-path,boundary
 
 /**
  * review-due-tier-cadence.test.mjs — slice #828 of unit 974: review-on-slices

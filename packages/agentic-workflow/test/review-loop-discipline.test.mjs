@@ -807,7 +807,7 @@ assert.match(unitRouteSource, /export const isMarkRow[\s\S]*?GATE-RAN/);
 // Triage 32 F31: the four mark-id enumerations name GATE-RAN alongside VF-/REVIEW-RAN,
 // so the documented contract agrees with the guard widened above.
 assert.match(unitRouteSource, /`VF-<n>` carries a finding's verification signature[\s\S]*?`GATE-RAN` a gate run's/);
-assert.match(read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs"), /Mark rows \(`VF-<n>`, `REVIEW-RAN`, `GATE-RAN`\)/);
+assert.match(read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts"), /Mark rows \(`VF-<n>`, `REVIEW-RAN`, `GATE-RAN`\)/);
 assert.match(read("skills/workflow-status/references/SENSOR_SIGNALS.md"), /`GATE-RAN` \(a gate-run mark\)/);
 // P8b: replan-findings deleted; skip its mark assertions.
 const replanFindings = safeRead("skills/replan-findings/SKILL.md");
@@ -826,7 +826,7 @@ const preExecutionSource = read("packages/agentic-workflow-schema/src/pre-execut
 const preExecutionContract = read("packages/agentic-workflow-schema/src/pre-execution-contract.ts");
 const workflowIndex = read("packages/agentic-workflow-schema/src/index.ts");
 const snapshotScript = read("packages/agentic-workflow/src/runner/sensors/pre-execution-snapshot.ts");
-const statusScript = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+const statusScript = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
 
 // 13a. The materiality predicate is a closed `medium`+ membership test, and the
 // negated `info` comparison is gone.

@@ -236,7 +236,7 @@ test("F5b the Task Size carries all three signals the issue defines, derived fro
 // ---------------------------------------------------------------------------
 
 test("F6 the same tree yields byte-identical output (the classifier is deterministic)", () => {
-  const files = { "scripts/workflow-status.mjs": "export const x = 1;\n", "docs/a.md": prose() };
+  const files = { "scripts/workflow-status.ts": "export const x = 1;\n", "docs/a.md": prose() };
   const a = JSON.stringify(classifyTier(treeOf(files)));
   const b = JSON.stringify(classifyTier(treeOf(files)));
   assert.equal(a, b, "same input → same output");

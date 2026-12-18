@@ -126,7 +126,7 @@ test("C4: the three crate sites digest through the static adapter and agree with
   for (const file of [
     "src/scope-manifest/index.mjs",
     "src/repair-receipt/index.mjs",
-    "src/runner/sensors/workflow-status.mjs",
+    "src/runner/sensors/workflow-status.ts",
   ]) {
     assert.match(read(file), /digest\.mjs/u, `${file} digests through the crate's static adapter`);
   }

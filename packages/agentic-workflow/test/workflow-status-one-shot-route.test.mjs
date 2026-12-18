@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/workflow-status.mjs,skills/workflow-status/references/SENSOR_CORE.md obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/workflow-status.ts,skills/workflow-status/references/SENSOR_CORE.md obligations=contract,failure-path,boundary
 
 /**
  * workflow-status-one-shot-route.test.mjs — unit 972 S9 (#826): the sensor

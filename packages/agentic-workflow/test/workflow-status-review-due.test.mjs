@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/workflow-status.mjs,packages/agentic-workflow/src/runner/ceremony/review.ts obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/workflow-status.ts,packages/agentic-workflow/src/runner/ceremony/review.ts obligations=contract,failure-path,boundary
 /**
  * workflow-status-review-due.test.mjs — the sensor projection of unit 753
  * (task P4, AC3): the `review_due` verdict the ceremony op computes joins the

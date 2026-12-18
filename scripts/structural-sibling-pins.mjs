@@ -44,7 +44,7 @@ export const HEADING_READER_ALLOWLIST = new Map([
     "the shared fence-aware reader owns the grammar — sectionText, sectionBounds and H2_HEADING are the one definition (#308 F28/F39); every other reader cites it",
   ],
   [
-    "packages/agentic-workflow/src/runner/sensors/workflow-status.mjs",
+    "packages/agentic-workflow/src/runner/sensors/workflow-status.ts",
     "the legacy TASKS.md phase reader is fence-aware since unit 84 (S3 pin); its remaining `^##` literal only labels boundaries inside the fence-aware walk, never bounds a section on its own",
   ],
   [
@@ -66,7 +66,7 @@ export const HEADING_READER_ALLOWLIST = new Map([
  * class (`flattenCell` / `bounded`): the sensor surfaces the carrier cells an
  * envelope emits (F38's class).
  */
-export const FLATTEN_COVERAGE_FILES = Object.freeze(["packages/agentic-workflow/src/runner/sensors/workflow-status.mjs"]);
+export const FLATTEN_COVERAGE_FILES = Object.freeze(["packages/agentic-workflow/src/runner/sensors/workflow-status.ts"]);
 
 /** The carrier-cell identifiers an echo path must not emit raw. */
 const CARRIER_CELL = /\$\{\s*(?<![.\w])(id|file|axis|severity|klass|route|body)\b/;

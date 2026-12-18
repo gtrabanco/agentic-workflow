@@ -278,7 +278,7 @@ test("F15: a row without a trailing pipe keeps its last cell, on both published 
 test("O8: every live reader and writer goes through the published constant", () => {
   const consumers = [
     "packages/agentic-workflow/src/runner/unit-route.ts",
-    "packages/agentic-workflow/src/runner/sensors/workflow-status.mjs",
+    "packages/agentic-workflow/src/runner/sensors/workflow-status.ts",
     "scripts/unit-cycle.mjs",
     "packages/agentic-workflow/src/runner/unit-doc-phases.ts",
     "packages/agentic-workflow/src/roadmap-settle/index.mjs",

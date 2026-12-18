@@ -60,7 +60,7 @@ const SEAMS = [
     why: "the planner's forge collection: issue titles and bodies reach the batch-plan envelope",
   },
   {
-    file: "packages/agentic-workflow/src/runner/sensors/workflow-status.mjs",
+    file: "packages/agentic-workflow/src/runner/sensors/workflow-status.ts",
     entry: "readForgeState",
     readers: ["guardForgeTitles"],
     why: "the sensor's forge collection: issue titles reach the workflow-status envelope",
@@ -103,18 +103,18 @@ const FORGE_FIELD_READ = /[A-Za-z0-9_$\])]\.(?:title|body)\b/gu;
 
 /* ------------------------------------------------------------------ reading */
 
-/** Every non-test `.mjs` file the discipline gate scans, repository-relative. */
+/** Every non-test `.mjs`/`.ts` file the discipline gate scans, repository-relative. */
 function scanTargets(root) {
   const targets = [];
   const scripts = path.join(root, "scripts");
   for (const name of fs.readdirSync(scripts).sort()) {
-    if (name.endsWith(".mjs") && !name.endsWith(".test.mjs")) targets.push(`scripts/${name}`);
+    if (/\.[cm]?[jt]s$/.test(name) && !/\.test\.[cm]?[jt]s$/.test(name)) targets.push(`scripts/${name}`);
   }
   const walk = (dir) => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const rel = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(rel);
-      else if (entry.name.endsWith(".mjs")) targets.push(rel);
+      else if (/\.[cm]?[jt]s$/.test(entry.name)) targets.push(rel);
     }
   };
   walk("packages/agentic-workflow/src");

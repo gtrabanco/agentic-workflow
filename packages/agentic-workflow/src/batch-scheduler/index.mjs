@@ -36,7 +36,7 @@
  *
  * Relations and surfaces are read from where they live — forge (native
  * `blocked-by` + issue bodies), `docs/ROADMAP.md`, unit docs on disk — through
- * the same shared parsers `workflow-status.mjs` uses. Nothing is re-declared
+ * the same shared parsers `workflow-status.ts` uses. Nothing is re-declared
  * here. The launch evidence is read from the same two places it really lives:
  * the local git plumbing (branches, worktrees, the diff against the trunk) and
  * one `gh pr list` (issue #509). No decision model exists anywhere in the path
