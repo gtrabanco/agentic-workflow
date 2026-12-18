@@ -113,7 +113,7 @@ test("the forge and temp modules are the declared homes, not findings", (t) => {
   // root there is the design, so the audit must not flag them.
   const result = run(["--root", dir]);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /homes: src\/forge\.mjs, src\/temp\.mjs/);
+  assert.match(result.stdout, /homes: src\/forge\.mjs, src\/temp\.ts/);
 });
 
 test("usage errors exit 2 and name the flag", () => {
