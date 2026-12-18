@@ -565,3 +565,29 @@ emission order instead of consuming it:
   validators in their own text).
 - **Next**: the audit-pr evaluate → comment step on PR #1049 at this head,
   then the owner merges.
+
+## Leg 16 — verdict posted
+
+- `audit-pr-gate evaluate --pr 1049 --head 18ad45ebb --gates-json
+  /tmp/leg16-gates.json --hygiene` → **BLOCKED (2 rows)**: `ci` failed (the
+  branch-wide publish.yml YAML parse breaker — 0 jobs, no steps ever ran,
+  content-independent; the fix `04f70ee53` sits on `feat/1046-aot-runner-ci`
+  and this branch predates it — a pre-existing environment failure the lane
+  carries disclosed, never repaired) and `closure skipped` (n-a: the unit doc
+  carries no Capability closure block — block-absent is never a blocker).
+  Every other gate passed with cited evidence; the receipt gate ran on
+  `receiptSource: repair` (currency via the ceremony repair receipt).
+- `audit-pr-gate comment --pr 1049 --head 18ad45ebb …` → posted the typed
+  `audit-pr:blocked` SHA-bound receipt at the head; re-read confirmed
+  (`action: post`, marker `18ad45ebb…`).
+- Gate-vocabulary note for the successor: the machine envelope's caller set is
+  `pass | fail | skipped | unevaluatable` — a prose `n/a` verdict must be
+  declared as `skipped` with its n-a reason, never the bare string ( refused
+  as an unknown outcome). The `closure` gate is prose-owned by the audit
+  session (02 §closure).
+- Verdict is bound to `18ad45ebb`. The blockers are (1) the owner's pre-known
+  CI breaker awaiting its `feat/1046-aot-runner-ci` merge, (2) nothing of this
+  unit's own. Repair route for the CI row is environment-side, not a fix
+  commit on this branch. After either the CI fix lands on main (integration
+  into this branch) or the owner accepts the disclosed red, re-run
+  `audit-pr-gate evaluate+comment` at the new head.
