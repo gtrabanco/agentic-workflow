@@ -13,9 +13,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { CHECK_PROBES } from "../src/doctor/checks.mjs";
-import { INVENTORY_MARKER, parseInventory } from "../src/doctor/inventory.mjs";
-import { INSTALL_ROUTES, NODE_ENGINE } from "../src/doctor/vocabulary.mjs";
+import { CHECK_PROBES } from "../src/doctor/checks.ts";
+import { INVENTORY_MARKER, parseInventory } from "../src/doctor/inventory.ts";
+import { INSTALL_ROUTES, NODE_ENGINE } from "../src/doctor/vocabulary.ts";
 
 const README = readFileSync(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
 const MANIFEST = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));

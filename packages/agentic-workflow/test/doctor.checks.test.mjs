@@ -17,8 +17,8 @@ import { fileURLToPath } from "node:url";
 
 import { BASE_CONFIG_SECTIONS } from "@gtrabanco/agentic-workflow-schema";
 
-import { DoctorRefusal, renderDoctor, runDoctor } from "../src/doctor/doctor.mjs";
-import { CHECK_PROBES, MERGE_INSTALLER_BIN } from "../src/doctor/checks.mjs";
+import { DoctorRefusal, renderDoctor, runDoctor } from "../src/doctor/doctor.ts";
+import { CHECK_PROBES, MERGE_INSTALLER_BIN } from "../src/doctor/checks.ts";
 import {
   COMPANION_PAIRINGS,
   DOCTOR_CHECK_STATUSES,
@@ -26,7 +26,7 @@ import {
   INSTALL_ROUTES,
   NODE_ENGINE,
   WIZARD_MOVES,
-} from "../src/doctor/vocabulary.mjs";
+} from "../src/doctor/vocabulary.ts";
 
 const README = readFileSync(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
 const MANIFEST = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));

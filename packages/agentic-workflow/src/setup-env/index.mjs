@@ -84,7 +84,7 @@ import {
   overrideTarget,
   overrideTokens,
   vehicleEvidence,
-} from "../doctor/vehicle.mjs";
+} from "../doctor/vehicle.ts";
 
 let REPO_ROOT = process.cwd();
 
@@ -96,7 +96,7 @@ export function setRoot(dir) {
 /**
  * The dogfooding vehicle (issue #611, S1): the local env fragment this checkout
  * is armed with, the crate bin it points at, and the decision functions the tool
- * doctor already owns (`packages/agentic-workflow/src/doctor/vehicle.mjs`). One
+ * doctor already owns (`packages/agentic-workflow/src/doctor/vehicle.ts`). One
  * implementation, two carriers — `--check` and `--doctor` can never disagree.
  */
 export const VEHICLE_FILE = path.join(".pi", "vehicle.env");
@@ -819,7 +819,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
   // module is imported, never re-implemented, so this mode and `agentic-workflow
   // doctor` can never print different evidence for the same checkout.
   if (doctor) {
-    const { renderDoctor, runDoctor } = await import("../doctor/doctor.mjs");
+    const { renderDoctor, runDoctor } = await import("../doctor/doctor.ts");
     const envelope = await runDoctor({ root: REPO_ROOT });
     process.stdout.write(json ? `${JSON.stringify(envelope, null, 2)}\n` : `${renderDoctor(envelope)}\n`);
     return envelope.exitCode;

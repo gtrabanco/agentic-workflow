@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
  *
  * @param {string} relativeToModule - the path to the resource as the caller
  *   spells it today, relative to the caller's own module URL
- *   (`../../package.json` from `src/doctor/checks.mjs`).
+ *   (`../../package.json` from `src/doctor/checks.ts`).
  * @param {{ moduleUrl?: string }} [options] - the caller's `import.meta.url`.
  * @returns {string} the file's text.
  */

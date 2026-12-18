@@ -12,7 +12,7 @@
  * Every case drives the probe through a fake `ops` (the doctor's own seam), so no
  * host binary, network endpoint or real settings file is read.
  *
- * Written red-first: `src/doctor/relay.mjs` does not exist before this suite.
+ * Written red-first: `src/doctor/relay.ts` does not exist before this suite.
  */
 
 import { test } from "node:test";
@@ -20,15 +20,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { renderDoctor, runDoctor } from "../src/doctor/doctor.mjs";
+import { renderDoctor, runDoctor } from "../src/doctor/doctor.ts";
 import {
   RELAY_BRIDGE_PROTOCOL,
   RELAY_PACKAGE,
   RELAY_SKILLS,
   evaluateRelay,
   relayEvidence,
-} from "../src/doctor/relay.mjs";
-import { DOCTOR_CHECK_STATUSES } from "../src/doctor/vocabulary.mjs";
+} from "../src/doctor/relay.ts";
+import { DOCTOR_CHECK_STATUSES } from "../src/doctor/vocabulary.ts";
 
 const README = readFileSync(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
 const ROOT = "/project";

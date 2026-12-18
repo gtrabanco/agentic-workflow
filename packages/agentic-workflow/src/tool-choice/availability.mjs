@@ -12,7 +12,7 @@
  * convention is never allowed to cost a session the fallback tool it needs.
  */
 
-import { findOnPath } from "../doctor/probes.mjs";
+import { findOnPath } from "../doctor/probes.ts";
 
 /** The preferred tools the shell-tool-choice policy forwards to. */
 export const TOOL_CHOICE_TOOLS = Object.freeze(["rg", "bun"]);

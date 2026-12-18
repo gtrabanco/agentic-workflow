@@ -31,7 +31,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { crateEntryLine } from "../crate-entry.mjs";
 
-import { findOnPath } from "../doctor/probes.mjs";
+import { findOnPath } from "../doctor/probes.ts";
 
 import { FORGE_VIEW_TARGETS, classifyForgeArgs } from "./grammar.mjs";
 

@@ -1,5 +1,5 @@
 /**
- * vehicle.mjs — the authoring checkout's own vehicle (issue #611, S2).
+ * vehicle.ts — the authoring checkout's own vehicle (issue #611, S2).
  *
  * The gap this module makes visible: a merged-but-unreleased unit is invisible to
  * an authoring session that runs the **installed** release. The override that
@@ -15,12 +15,63 @@
  * is a setup defect; anything else falls through to the ordinary classification.
  *
  * Read-only by construction: every read goes through the doctor's injected `ops`
- * seam (`probes.mjs`), and a read that cannot answer is `null` in the evidence
+ * seam (`probes.ts`), and a read that cannot answer is `null` in the evidence
  * with the row's advisory naming what could not be compared — never a guessed,
  * silent `ok`.
  */
 
 import path from "node:path";
+
+import type { HostOps } from "./probes.ts";
+
+/** A parsed canary tag: its version line, date stamp and serial. */
+export interface CanaryTag {
+  tag: string;
+  version: string;
+  date: string;
+  serial: number;
+}
+
+/** The installed pi package's manifest reading. */
+export interface InstalledPackage {
+  version: string;
+  path: string;
+}
+
+/** What the vehicle row observed — every field read through the ops seam. */
+export interface VehicleEvidence {
+  root: string;
+  source: string;
+  raw: string;
+  target: string | null;
+  targetExists: boolean;
+  targetInCheckout: boolean;
+  bin: string;
+  binPresent: boolean;
+  program: string;
+  command: string;
+  arming: string;
+  refresh: string[];
+  installed: InstalledPackage | null;
+  canary: CanaryTag | null;
+  tagsVisible: number;
+  canaryReadable: boolean;
+  behind: boolean;
+}
+
+/** The vehicle row's evaluated verdict. */
+export interface VehicleVerdict {
+  status: string;
+  advisory: string | null;
+  instruction?: string | null;
+}
+
+/** The triage route's setup-state decision. */
+export interface SetupStateDecision {
+  classification: "code-bug" | "setup-defect" | "unresolved";
+  move: string;
+  reason: string;
+}
 
 /**
  * The override's host environment key — the contract's spelling (RUNNER.md), not
@@ -43,20 +94,20 @@ export const VEHICLE_REFRESH = Object.freeze([
 ]);
 
 /** Pi's agent directory: `$PI_CODING_AGENT_DIR`, else `~/.pi/agent`. */
-export function piAgentDir(ops) {
+export function piAgentDir(ops: Pick<HostOps, "env" | "home">): string {
   const configured = String(ops.env?.PI_CODING_AGENT_DIR ?? "").trim();
   return configured !== "" ? configured : path.join(ops.home, ".pi", "agent");
 }
 
 /** A canary tag's parts, or `null` when the tag carries no canary stamp. */
-export function parseCanaryTag(tag) {
+export function parseCanaryTag(tag: unknown): CanaryTag | null {
   const match = /^v?(\d+)\.(\d+)\.(\d+)-canary\.(\d{8})\.(\d+)$/u.exec(String(tag ?? "").trim());
   if (match === null) return null;
-  return { tag: String(tag).trim(), version: `${match[1]}.${match[2]}.${match[3]}`, date: match[4], serial: Number(match[5]) };
+  return { tag: String(tag).trim(), version: `${match[1]}.${match[2]}.${match[3]}`, date: match[4] as string, serial: Number(match[5]) };
 }
 
 /** Numeric semver compare, then the canary stamp — `1.10` is above `1.4`. */
-function compareVersion(left, right) {
+function compareVersion(left: string | null | undefined, right: string | null | undefined): number {
   const a = String(left ?? "").split(".").map((part) => Number.parseInt(part, 10) || 0);
   const b = String(right ?? "").split(".").map((part) => Number.parseInt(part, 10) || 0);
   for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
@@ -69,7 +120,7 @@ function compareVersion(left, right) {
  * The newest of two canary tags. A tag may arrive parsed or raw; anything that is
  * not a canary is `null` and never wins a comparison.
  */
-export function compareCanaryTag(left, right) {
+export function compareCanaryTag(left: string | CanaryTag | null, right: string | CanaryTag | null): number {
   const a = typeof left === "string" ? parseCanaryTag(left) : left;
   const b = typeof right === "string" ? parseCanaryTag(right) : right;
   if (a === null) return b === null ? 0 : -1;
@@ -81,7 +132,7 @@ export function compareCanaryTag(left, right) {
 }
 
 /** The override's tokens: one command, tokenised on whitespace (RUNNER.md's shape). */
-export function overrideTokens(raw) {
+export function overrideTokens(raw: unknown): string[] {
   const value = String(raw ?? "").trim();
   return value === "" ? [] : value.split(/\s+/u);
 }
@@ -91,7 +142,7 @@ export function overrideTokens(raw) {
  * absolute path or ends in `.mjs`. A value that names no path (`bunx …`) is an
  * override applied to a release, which the evaluator reports as `stale`.
  */
-export function overrideTarget(tokens) {
+export function overrideTarget(tokens: readonly string[]): string | null {
   for (const token of tokens) {
     if (token.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(token) || token.endsWith(".mjs")) return token;
   }
@@ -99,14 +150,14 @@ export function overrideTarget(tokens) {
 }
 
 /** Whether a resolved path lives inside the observed checkout. */
-function insideCheckout(root, candidate) {
+function insideCheckout(root: string, candidate: string): boolean {
   const resolved = path.resolve(candidate);
   const base = path.resolve(root);
   return resolved === base || resolved.startsWith(`${base}${path.sep}`);
 }
 
 /** The installed pi package's manifest version, or `null` when unreadable. */
-function installedPackage(ops) {
+function installedPackage(ops: HostOps): InstalledPackage | null {
   const manifest = path.join(piAgentDir(ops), "npm", "node_modules", ...INSTALLED_PACKAGE.split("/"), "package.json");
   try {
     const parsed = JSON.parse(ops.readText(manifest) ?? "null");
@@ -118,14 +169,14 @@ function installedPackage(ops) {
 }
 
 /** The newest canary tag the checkout can see, and how many it saw. */
-function newestCanary(ops) {
+function newestCanary(ops: HostOps): { canary: CanaryTag | null; tagsVisible: number; readable: boolean } {
   const listed = ops.git(ops.root, ["tag", "--list", CANARY_TAG_PATTERN]);
   if (listed.status !== 0) return { canary: null, tagsVisible: 0, readable: false };
   const tags = String(listed.stdout ?? "")
     .split("\n")
     .map((tag) => parseCanaryTag(tag))
-    .filter((tag) => tag !== null);
-  const newest = tags.reduce((best, tag) => (best === null || compareCanaryTag(tag, best) > 0 ? tag : best), null);
+    .filter((tag): tag is CanaryTag => tag !== null);
+  const newest = tags.reduce<CanaryTag | null>((best, tag) => (best === null || compareCanaryTag(tag, best) > 0 ? tag : best), null);
   return { canary: newest, tagsVisible: tags.length, readable: true };
 }
 
@@ -134,7 +185,7 @@ function newestCanary(ops) {
  * what the newest canary is. Every field is observed; nothing is inferred from a
  * version the checkout cannot read.
  */
-export function vehicleEvidence(ops) {
+export function vehicleEvidence(ops: HostOps): VehicleEvidence {
   const tokens = overrideTokens(ops.env?.[VEHICLE_OVERRIDE]);
   const target = overrideTarget(tokens);
   const bin = path.join(ops.root, VEHICLE_TARGET);
@@ -175,7 +226,7 @@ export function vehicleEvidence(ops) {
 }
 
 /** The sentence that names what to run, without repeating the arming line. */
-function refreshNote(evidence) {
+function refreshNote(evidence: VehicleEvidence): string {
   return `run \`${evidence.refresh[0]}\` then \`${evidence.refresh[1]}\``;
 }
 
@@ -187,7 +238,7 @@ function refreshNote(evidence) {
  * worktree), an armed value that does not reach this checkout is `stale` (the
  * vehicle in force is a release), and an unset override is `unarmed`.
  */
-export function evaluateVehicle(evidence) {
+export function evaluateVehicle(evidence: VehicleEvidence): VehicleVerdict {
   if (!evidence.binPresent) {
     return { status: "not-applicable", advisory: null, instruction: null };
   }
@@ -208,7 +259,7 @@ export function evaluateVehicle(evidence) {
       };
     }
     const behind = evidence.behind
-      ? `the installed package (${evidence.installed.version}) is behind the newest canary tag (${evidence.canary.tag}); the working tree is the newer half, so the next post-merge session runs ${refreshNote(evidence)}`
+      ? `the installed package (${evidence.installed!.version}) is behind the newest canary tag (${evidence.canary!.tag}); the working tree is the newer half, so the next post-merge session runs ${refreshNote(evidence)}`
       : null;
     const unreadable = evidence.canary === null ? "no canary tag is visible in this checkout, so staleness cannot be compared — run `git fetch --tags`" : null;
     const advisory = [behind, unreadable].filter(Boolean).join(" · ");
@@ -219,7 +270,7 @@ export function evaluateVehicle(evidence) {
   if (evidence.installed) facts.push(`installed ${evidence.installed.version}`);
   if (evidence.canary) facts.push(`newest canary ${evidence.canary.tag}`);
   const behind = evidence.behind
-    ? `the installed package (${evidence.installed.version}) is behind the newest canary tag (${evidence.canary.tag}), so a merged-but-unreleased unit is invisible to this session`
+    ? `the installed package (${evidence.installed!.version}) is behind the newest canary tag (${evidence.canary!.tag}), so a merged-but-unreleased unit is invisible to this session`
     : null;
   const unreadable =
     evidence.canary === null
@@ -245,7 +296,7 @@ export function evaluateVehicle(evidence) {
  * a vehicle that cannot be read proves nothing, so it stays `unresolved` and falls
  * through to the ordinary classification.
  */
-export function classifySetupState({ vehicleStatus, subcommandInTree }) {
+export function classifySetupState({ vehicleStatus, subcommandInTree }: { vehicleStatus: string; subcommandInTree?: boolean }): SetupStateDecision {
   if (subcommandInTree !== true) {
     return {
       classification: "code-bug",

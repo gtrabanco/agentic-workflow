@@ -1,5 +1,5 @@
 /**
- * vocabulary.mjs — the doctor's published vocabularies (issue #537 S5).
+ * vocabulary.ts — the doctor's published vocabularies (issue #537 S5).
  *
  * Three closed sets and the curated companion↔core pair. The three sets are the
  * schema package's published consts (owner: `vocabulary-residency@1`), re-exported
@@ -10,7 +10,7 @@
  * Nothing here is a second copy of a documented fact: the *declarative* half of
  * every surface (what it is, why it exists, whether it is required, how it is
  * detected, its alternative and its install route) lives in the crate README's
- * `tool-inventory@1` block, which `inventory.mjs` reads. This module owns only
+ * `tool-inventory@1` block, which `inventory.ts` reads. This module owns only
  * the closed value sets and the one maintainer-curated pairing.
  */
 
@@ -56,7 +56,16 @@ export const GH_PR_EDIT_FLOOR = "2.73.0";
  * The measured entry is this repository's live pair on 2026-11-14: companion
  * `gentle-engram@0.8.0` against core `engram@3.7.1` (binary and served).
  */
-export const COMPANION_PAIRINGS = Object.freeze([
+export interface CompanionPairing {
+  companion: string;
+  companionLine: string;
+  core: string;
+  coreLine: string;
+  owner: string;
+  source: string;
+}
+
+export const COMPANION_PAIRINGS: readonly CompanionPairing[] = Object.freeze([
   Object.freeze({
     companion: "gentle-engram",
     companionLine: "0.8",

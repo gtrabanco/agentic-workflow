@@ -1,10 +1,10 @@
 /**
- * inventory.mjs — the documented tool inventory (issue #537 S8).
+ * inventory.ts — the documented tool inventory (issue #537 S8).
  *
  * The crate README is the single declaration of every default third-party tool:
  * what it is, why the workflow needs it, whether it is required or optional, how
  * it is detected, what the alternative is, and which install route it takes. The
- * code (`checks.mjs`) owns only the probes, keyed by the same ids, so neither a
+ * code (`checks.ts`) owns only the probes, keyed by the same ids, so neither a
  * documented tool without a probe nor a probe without a documented row can ship
  * (`doctor.inventory.test.mjs` refuses either half alone).
  *
@@ -27,6 +27,32 @@ export const INVENTORY_COLUMNS = Object.freeze([
   "install-route",
 ]);
 
+/** One documented row of the `tool-inventory@1` table. */
+export interface InventoryRow {
+  id: string;
+  what: string;
+  why: string;
+  requirement: string;
+  "detected-by": string;
+  alternative: string;
+  "install-route": string;
+  [column: string]: string;
+}
+
+/** One parse complaint, with the line it surfaced on (0 = the block itself). */
+export interface InventoryError {
+  message: string;
+  line: number;
+}
+
+/** The parsed document: the marker, the header columns and the rows it declared. */
+export interface InventoryDocument {
+  marker: string | null;
+  columns: string[];
+  rows: InventoryRow[];
+  errors: InventoryError[];
+}
+
 /** Where the declaration lives, relative to the package root. */
 export const INVENTORY_SOURCE = "packages/agentic-workflow/README.md";
 
@@ -39,16 +65,16 @@ const SLUG = /^[a-z0-9][a-z0-9-]*$/u;
  * @param {string} text
  * @returns {{marker: string|null, columns: string[], rows: object[], errors: {message:string, line:number}[]}}
  */
-export function parseInventory(text) {
-  const errors = [];
-  const rows = [];
-  const seen = new Set();
+export function parseInventory(text: string): InventoryDocument {
+  const errors: InventoryError[] = [];
+  const rows: InventoryRow[] = [];
+  const seen = new Set<string>();
   const lines = String(text ?? "").split("\n");
 
-  let fence = null;
+  let fence: string | null = null;
   let inBlock = false;
   let skipMarker = false;
-  let header = null;
+  let header: string[] | null = null;
   let blockLine = 0;
 
   for (let index = 0; index < lines.length; index += 1) {
@@ -81,7 +107,7 @@ export function parseInventory(text) {
         errors.push({ message: `inventory row \`${cells[0] ?? "?"}\` has ${cells.length} cells, expected ${INVENTORY_COLUMNS.length}`, line: index + 1 });
         continue;
       }
-      const row = {};
+      const row = {} as InventoryRow;
       INVENTORY_COLUMNS.forEach((column, at) => {
         row[column] = cells[at];
       });

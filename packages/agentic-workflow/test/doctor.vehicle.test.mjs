@@ -11,7 +11,7 @@
  * Read-only by construction: the module is handed a fake `ops`, the same seam
  * `doctor.checks.test.mjs` uses, and nothing here touches the machine.
  *
- * Written red-first (P2): `src/doctor/vehicle.mjs` does not exist before this
+ * Written red-first (P2): `src/doctor/vehicle.ts` does not exist before this
  * suite.
  */
 
@@ -20,8 +20,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { runDoctor, renderDoctor } from "../src/doctor/doctor.mjs";
-import { CHECK_PROBES } from "../src/doctor/checks.mjs";
+import { runDoctor, renderDoctor } from "../src/doctor/doctor.ts";
+import { CHECK_PROBES } from "../src/doctor/checks.ts";
 import {
   VEHICLE_OVERRIDE,
   classifySetupState,
@@ -29,10 +29,10 @@ import {
   evaluateVehicle,
   parseCanaryTag,
   vehicleEvidence,
-} from "../src/doctor/vehicle.mjs";
+} from "../src/doctor/vehicle.ts";
 
 const README = readFileSync(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
-const VEHICLE_SOURCE = readFileSync(fileURLToPath(new URL("../src/doctor/vehicle.mjs", import.meta.url)), "utf8");
+const VEHICLE_SOURCE = readFileSync(fileURLToPath(new URL("../src/doctor/vehicle.ts", import.meta.url)), "utf8");
 
 const ROOT = "/project";
 const HOME = "/home/agent";

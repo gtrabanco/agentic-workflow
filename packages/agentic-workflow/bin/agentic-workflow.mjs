@@ -1416,8 +1416,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         // command, and a suite that spawns the bin dozens of times pays the import
         // cost per spawn (measured: +60ms each). The lazy load keeps every other
         // subcommand's startup exactly what it was.
-        const { DoctorRefusal, renderDoctor, runDoctor } = await import("../src/doctor/doctor.mjs");
-        const { planSetup, realSetupOps, renderSetup, runSetup } = await import("../src/doctor/wizard.mjs");
+        const { DoctorRefusal, renderDoctor, runDoctor } = await import("../src/doctor/doctor.ts");
+        const { planSetup, realSetupOps, renderSetup, runSetup } = await import("../src/doctor/wizard.ts");
         const flags = { root: process.cwd(), json: false, yes: new Set(), dryRun: false, check: null };
         for (let i = 0; i < restArgs.length; i++) {
           const arg = restArgs[i];

@@ -136,7 +136,7 @@ test("C4: the three crate sites digest through the static adapter and agree with
 
 test("C5: readShippedResource answers the source-relative path and falls back to the bundle name", async () => {
   const { readShippedResource } = await import("../src/shipped-resource.mjs");
-  const moduleUrl = new URL("../src/doctor/checks.mjs", import.meta.url).href;
+  const moduleUrl = new URL("../src/doctor/checks.ts", import.meta.url).href;
   const text = readShippedResource("../../package.json", { moduleUrl });
   assert.equal(JSON.parse(text).name, "@gtrabanco/agentic-workflow", "source mode answers the crate manifest");
 
@@ -149,7 +149,7 @@ test("C5: readShippedResource answers the source-relative path and falls back to
 });
 
 test("C5: the crate reads its catalog, crate version and README through the shipped-resource helper", () => {
-  for (const file of ["src/doctor/doctor.mjs", "src/doctor/checks.mjs", "src/runner/resolve.ts", "src/runner/unit-route.ts"]) {
+  for (const file of ["src/doctor/doctor.ts", "src/doctor/checks.ts", "src/runner/resolve.ts", "src/runner/unit-route.ts"]) {
     assert.match(read(file), /shipped-resource\.mjs/u, `${file} routes its shipped resource through the helper`);
   }
 });

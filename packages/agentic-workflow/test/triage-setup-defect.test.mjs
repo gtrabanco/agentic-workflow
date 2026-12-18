@@ -1,4 +1,4 @@
-// test-obligation: protects=skills/triage-issue/references/ISSUE_PROCESS.md,packages/agentic-workflow/src/doctor/vehicle.mjs obligations=contract,failure-path
+// test-obligation: protects=skills/triage-issue/references/ISSUE_PROCESS.md,packages/agentic-workflow/src/doctor/vehicle.ts obligations=contract,failure-path
 
 /**
  * triage-setup-defect.test.mjs — the triage route for a setup state (issue #611, S3).
@@ -16,7 +16,7 @@
  *     `dogfooding-vehicle` row) instead of restating the override;
  *  2. the `setup-defect-route@1` table is machine-readable and its four rows
  *     classify exactly what the shipped decision table
- *     (`classifySetupState`, `packages/agentic-workflow/src/doctor/vehicle.mjs`)
+ *     (`classifySetupState`, `packages/agentic-workflow/src/doctor/vehicle.ts`)
  *     answers — the prose and the code cannot drift apart;
  *  3. the route ends on a **published** verdict (`wontfix`): the triage
  *     vocabulary is closed, and a new one is not this rule's to invent.
@@ -31,7 +31,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { classifySetupState } from "../src/doctor/vehicle.mjs";
+import { classifySetupState } from "../src/doctor/vehicle.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (relative) => readFileSync(path.join(ROOT, relative), "utf8");

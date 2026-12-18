@@ -1,9 +1,9 @@
 /**
- * doctor.mjs — the tool doctor (issue #537 S2/S4).
+ * doctor.ts — the tool doctor (issue #537 S2/S4).
  *
  * One read-only run over the documented inventory: read each surface with the
  * probe its id names, turn the evidence into a status, derive the wizard's move,
- * and print one envelope. The twin of `resources/detect.mjs` — own contract id,
+ * and print one envelope. The twin of `resources/detect.ts` — own contract id,
  * injectable probes, zero dependencies, and nothing here writes.
  *
  * The inventory comes from the crate README (`tool-inventory@1`), never from a
@@ -14,11 +14,14 @@
 
 import { readFileSync } from "node:fs";
 
-import { CHECK_PROBES } from "./checks.mjs";
+import { CHECK_PROBES } from "./checks.ts";
 import { readShippedResource } from "../shipped-resource.mjs";
-import { INVENTORY_SOURCE, parseInventory } from "./inventory.mjs";
-import { realOps } from "./probes.mjs";
-import { DOCTOR_CHECK_STATUSES, DOCTOR_CONTRACT_ID } from "./vocabulary.mjs";
+import { INVENTORY_SOURCE, parseInventory } from "./inventory.ts";
+import { realOps } from "./probes.ts";
+import type { HostOps, RealOpsOptions } from "./probes.ts";
+import type { InventoryRow } from "./inventory.ts";
+import { DOCTOR_CHECK_STATUSES, DOCTOR_CONTRACT_ID } from "./vocabulary.ts";
+import type { DoctorVerdict, PlannedAction } from "./relay.ts";
 
 /**
  * The bound `engram` server's default endpoint. `ENGRAM_URL` overrides it; the
@@ -30,7 +33,8 @@ export const DEFAULT_ENGRAM_URL = "http://127.0.0.1:7437";
 
 /** A checker refusal: exit 2, stdout empty, nothing written. */
 export class DoctorRefusal extends Error {
-  constructor(code, message) {
+  code: string;
+  constructor(code: string, message: string) {
     super(message);
     this.name = "DoctorRefusal";
     this.code = code;
@@ -38,12 +42,12 @@ export class DoctorRefusal extends Error {
 }
 
 /** The shipped crate README — the documented inventory's home. */
-export function shippedInventoryText() {
+export function shippedInventoryText(): string {
   return readShippedResource("../../README.md", { moduleUrl: import.meta.url });
 }
 
 /** The human label per published status. */
-export const STATUS_LABELS = Object.freeze({
+export const STATUS_LABELS: Readonly<Record<string, string>> = Object.freeze({
   ok: "ok",
   missing: "MISS",
   mismatch: "MISMATCH",
@@ -55,8 +59,72 @@ export const STATUS_LABELS = Object.freeze({
 /** The binaries whose `--version` the checker reads, probed once and together. */
 const PROBED_BINARIES = Object.freeze(["bun", "rg", "git", "gh", "serena", "engram", "pi"]);
 
+/** The evaluated row's evidence — the probe's own bag, printed verbatim. */
+export type DoctorEvidence = Record<string, any>;
+
+/** One row of the doctor envelope. */
+export interface DoctorRow {
+  id: string;
+  requirement: string;
+  route: string | undefined;
+  what: string;
+  why: string;
+  detectedBy: string;
+  alternative: string;
+  status: string;
+  move: string;
+  advisory: string | null;
+  instruction: string | null;
+  action: Partial<PlannedAction> | null;
+  evidence: DoctorEvidence;
+}
+
+/** The tally every envelope carries. */
+export interface DoctorSummary {
+  ok: number;
+  missing: number;
+  mismatch: number;
+  unarmed: number;
+  unreachable: number;
+  notApplicable: number;
+  advisories: number;
+}
+
+/** The doctor's machine envelope, `doctor@1`. */
+export interface DoctorEnvelope {
+  contract: string;
+  host: { platform: string; arch: string; node: string; root: string };
+  inventory: { source: string; rows: number; check: string | null };
+  rows: DoctorRow[];
+  summary: DoctorSummary;
+  verdict: string;
+  exitCode: number;
+}
+
+/** What `runDoctor` accepts: the ops seam, the observed root, a fixture text, a row filter. */
+export interface RunDoctorOptions extends RealOpsOptions {
+  ops?: HostOps | null;
+  root?: string;
+  inventoryText?: string | null;
+  check?: string | null;
+}
+
+/** The shared facts a run computes once: the ops seam, a version reader, the engram answers. */
+export interface DoctorContext {
+  ops: HostOps;
+  version: (name: string) => string | null;
+  engram: {
+    path: string | null;
+    version: string | null;
+    url: string;
+    reachable: boolean;
+    status: string | null;
+    served: string | null;
+  };
+}
+
 /** The row's closed status is the summary's key; `n/a` keeps its hyphen out. */
-const summaryKey = (status) => (status === "not-applicable" ? "notApplicable" : status);
+const summaryKey = (status: string): keyof DoctorSummary => (status === "not-applicable" ? "notApplicable" : (status as keyof DoctorSummary));
 
 /**
  * The move is derived from the evaluated row, never declared twice: a healthy or
@@ -64,7 +132,7 @@ const summaryKey = (status) => (status === "not-applicable" ? "notApplicable" : 
  * `ask-consent-write`, a row with an operator command is `instruct-only`, and a
  * row with neither is `residual`.
  */
-export function moveFor({ status, action, instruction }) {
+export function moveFor({ status, action, instruction }: { status: string; action?: unknown; instruction?: unknown }): string {
   if (status === "ok" || status === "not-applicable") return "report-only";
   if (action) return "ask-consent-write";
   if (instruction) return "instruct-only";
@@ -72,16 +140,16 @@ export function moveFor({ status, action, instruction }) {
 }
 
 /** The advisory a reader can act on: the sentence, plus the exact command. */
-function withCommand(advisory, instruction) {
+function withCommand(advisory: string | null, instruction: string | null): string | null {
   if (!advisory) return null;
   if (!instruction || advisory.includes(instruction)) return advisory;
   return `${advisory} — run: ${instruction}`;
 }
 
 /** A compact, evidence-only detail line for the human block. */
-function describe(row) {
-  const evidence = row.evidence ?? {};
-  const bits = [];
+function describe(row: DoctorRow): string {
+  const evidence: DoctorEvidence = row.evidence ?? {};
+  const bits: string[] = [];
   if (evidence.path) bits.push(evidence.path);
   if (evidence.version) bits.push(`version ${evidence.version}`);
   if (evidence.pin) bits.push(`pin ${evidence.pin}`);
@@ -138,7 +206,7 @@ function describe(row) {
  * verdict. Every line is derived from the envelope, so `--json` and the block can
  * never disagree.
  */
-export function renderDoctor(envelope) {
+export function renderDoctor(envelope: DoctorEnvelope): string {
   const lines = [`DOCTOR — tool doctor (${envelope.contract}) · ${envelope.rows.length} surface${envelope.rows.length === 1 ? "" : "s"} · ${envelope.host.platform}/${envelope.host.arch}`];
   for (const row of envelope.rows) {
     const label = STATUS_LABELS[row.status] ?? row.status;
@@ -173,8 +241,8 @@ export function renderDoctor(envelope) {
  * The documented↔probed bijection is checked over the whole document whatever the
  * filter is: a drift is a drift, and a narrowed run must not hide one.
  */
-export async function runDoctor({ ops = null, root, inventoryText = null, check = null } = {}) {
-  const o = ops ?? realOps({ root });
+export async function runDoctor({ ops = null, root, inventoryText = null, check = null }: RunDoctorOptions = {}): Promise<DoctorEnvelope> {
+  const o: HostOps = ops ?? realOps({ root });
   const text = inventoryText ?? shippedInventoryText();
   const parsed = parseInventory(text);
 
@@ -188,7 +256,7 @@ export async function runDoctor({ ops = null, root, inventoryText = null, check 
   const unprobed = documented.filter((id) => !probed.includes(id));
   const undocumented = probed.filter((id) => !documented.includes(id));
   if (unprobed.length > 0 || undocumented.length > 0) {
-    const parts = [];
+    const parts: string[] = [];
     if (unprobed.length > 0) parts.push(`documented without a probe: ${unprobed.join(", ")}`);
     if (undocumented.length > 0) parts.push(`probed without a documented row: ${undocumented.join(", ")}`);
     throw new DoctorRefusal("inventory-drift", `${INVENTORY_SOURCE}: ${parts.join("; ")}`);
@@ -205,23 +273,20 @@ export async function runDoctor({ ops = null, root, inventoryText = null, check 
   // what its server answers. A second read would let the pair disagree with
   // itself. A narrowed run (`--check`) pays only for what its selection declares
   // it reads (`probe.needs`), so one row costs one probe — issue #705.
-  const needs = new Set(
-    CHECK_PROBES.filter((probe) => selected.some((row) => row.id === probe.id)).flatMap((probe) => probe.needs ?? []),
-  );
+  const needs = new Set(CHECK_PROBES.filter((probe) => selected.some((row) => row.id === probe.id)).flatMap((probe) => probe.needs ?? []));
   const engramUrl = String(o.env?.ENGRAM_URL ?? "").trim() || DEFAULT_ENGRAM_URL;
   const health = needs.has("engram") ? await o.httpJson(`${engramUrl}/health`) : { ok: false, body: null };
   // Every version in one concurrent pass on a full run: the sum of these probes
   // is seconds of wall time, the slowest one is what a run pays. A narrowed run
   // resolves the few it actually reads, memoized, in the same shape.
-  const versions =
-    check === null && typeof o.versionMany === "function" ? await o.versionMany([...PROBED_BINARIES]) : null;
-  const single = new Map();
-  const versionOf = (name) => {
-    if (versions && versions.has(name)) return versions.get(name);
+  const versions = check === null && typeof o.versionMany === "function" ? await o.versionMany([...PROBED_BINARIES]) : null;
+  const single = new Map<string, string | null>();
+  const versionOf = (name: string): string | null => {
+    if (versions && versions.has(name)) return versions.get(name) ?? null;
     if (!single.has(name)) single.set(name, o.version(name));
-    return single.get(name);
+    return single.get(name) ?? null;
   };
-  const ctx = {
+  const ctx: DoctorContext = {
     ops: o,
     version: versionOf,
     engram: {
@@ -234,15 +299,15 @@ export async function runDoctor({ ops = null, root, inventoryText = null, check 
     },
   };
 
-  const rows = selected.map((documented) => {
-    const probe = CHECK_PROBES.find((candidate) => candidate.id === documented.id);
+  const rows: DoctorRow[] = selected.map((documented: InventoryRow) => {
+    const probe = CHECK_PROBES.find((candidate) => candidate.id === documented.id)!;
     const evidence = probe.probe(o, ctx);
-    const verdict = probe.evaluate(evidence, ctx) ?? {};
+    const verdict: DoctorVerdict = probe.evaluate(evidence, ctx) ?? {};
     const status = verdict.status ?? "missing";
-    if (!DOCTOR_CHECK_STATUSES.includes(status)) {
+    if (!(DOCTOR_CHECK_STATUSES as readonly string[]).includes(status)) {
       throw new DoctorRefusal("unknown-status", `${documented.id}: the probe answered the unpublished status "${status}"`);
     }
-    const row = {
+    const row: DoctorRow = {
       id: documented.id,
       requirement: documented.requirement,
       route: documented["install-route"],
@@ -263,7 +328,7 @@ export async function runDoctor({ ops = null, root, inventoryText = null, check 
     return row;
   });
 
-  const summary = {
+  const summary: DoctorSummary = {
     ok: 0,
     missing: 0,
     mismatch: 0,

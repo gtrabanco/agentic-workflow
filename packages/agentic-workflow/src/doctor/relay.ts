@@ -1,5 +1,5 @@
 /**
- * relay.mjs — the doctor's Relay dispatch capability row (issue #705).
+ * relay.ts — the doctor's Relay dispatch capability row (issue #705).
  *
  * The question the row answers is the one the lane used to learn at the
  * hand-off: can this session chain Relay legs? The issue's own scope decision
@@ -29,7 +29,8 @@ import {
   piWebPresent,
   sessiondEndpoint,
 } from "../runner/pi-web.ts";
-import { piAgentDir } from "./vehicle.mjs";
+import { piAgentDir } from "./vehicle.ts";
+import type { HostOps } from "./probes.ts";
 
 /** The package that owns the `relay` and `relay-runner` skills. */
 export const RELAY_PACKAGE = "@jmfederico/pi-relay";
@@ -42,9 +43,51 @@ export const SHIPPED_RELAY_SEGMENTS = Object.freeze(["dist", "pi-packages", "rel
 /** The per-phase route the lane owns when Relay is not available. */
 export const DEGRADATION_ROUTE = "→ Next: /execute-phase <NN-slug> P<k>";
 
+/** One `packages` declaration Pi reads from a settings file. */
+interface PackageSource {
+  source: string;
+  settingsPath: string;
+}
+
+/** The relay row's evidence — every field read from the host through `ops`. */
+export interface RelayEvidence {
+  piWeb: { present: boolean };
+  sessiond: { kind: string; path: string | null; endpoint: string; present: boolean | null };
+  package: {
+    name: string;
+    declared: boolean;
+    source: string | null;
+    path: string | null;
+    version: string | null;
+    declaredSkills: string[] | null;
+    skills: Record<string, boolean>;
+  };
+  embedded: { path: string | null; present: boolean; version: string | null };
+  bridge: { protocol: string; observable: boolean; owner: string };
+  degradation: string;
+}
+
+/** One evaluated doctor row: the published status plus the optional serves. */
+export interface DoctorVerdict {
+  status: string;
+  advisory: string | null;
+  instruction?: string | null;
+  action?: Partial<PlannedAction> | null;
+}
+
+/** The installer an `ask-consent-write` row carries (mirrors the wizard's action shape). */
+export interface PlannedAction {
+  id: string;
+  program: string;
+  args: string[];
+  cwd: string;
+  display: string;
+  label: string;
+}
+
 /** The `packages` declarations of both settings files Pi loads packages from. */
-function packageSources(ops, agentDir) {
-  const sources = [];
+function packageSources(ops: HostOps, agentDir: string): PackageSource[] {
+  const sources: PackageSource[] = [];
   for (const settingsPath of [path.join(agentDir, "settings.json"), path.join(ops.root, ".pi", "settings.json")]) {
     const text = ops.readText(settingsPath);
     if (!text) continue;
@@ -69,7 +112,7 @@ function packageSources(ops, agentDir) {
  * read, so it resolves to `null` and is reported as unreadable rather than
  * guessed.
  */
-function resolveSource(agentDir, source) {
+function resolveSource(agentDir: string, source: string): string | null {
   if (source.startsWith("npm:")) {
     const spec = source.slice("npm:".length);
     const at = spec.lastIndexOf("@");
@@ -81,7 +124,7 @@ function resolveSource(agentDir, source) {
 }
 
 /** A package manifest read through the seam, or `null` when it is absent/malformed. */
-function readManifest(ops, dir) {
+function readManifest(ops: HostOps, dir: string): any {
   try {
     const parsed = JSON.parse(ops.readText(path.join(dir, "package.json")) ?? "null");
     return parsed && typeof parsed === "object" ? parsed : null;
@@ -96,7 +139,7 @@ function readManifest(ops, dir) {
  * shipped packages that way), or a pi-web package beside the resolved `pi`
  * binary in the two layouts a global install leaves. Never a hard-coded path.
  */
-function distributionRoots(ops, sources, agentDir) {
+function distributionRoots(ops: HostOps, sources: PackageSource[], agentDir: string): string[] {
   const roots = [];
   for (const { source } of sources) {
     const dir = resolveSource(agentDir, source);
@@ -120,11 +163,11 @@ function distributionRoots(ops, sources, agentDir) {
  * The capability evidence. Every field is something this process read; the
  * bridge half states what it is and who owns it.
  */
-export function relayEvidence(ops) {
+export function relayEvidence(ops: HostOps): RelayEvidence {
   const agentDir = piAgentDir(ops);
   const sources = packageSources(ops, agentDir);
 
-  let declared = null;
+  let declared: { source: string; dir: string; manifest: any } | null = null;
   for (const { source } of sources) {
     const dir = resolveSource(agentDir, source);
     if (dir === null) continue;
@@ -135,14 +178,14 @@ export function relayEvidence(ops) {
     }
   }
 
-  const declaredSkillDirs = Array.isArray(declared?.manifest?.pi?.skills) ? declared.manifest.pi.skills : null;
-  const skillDirs = (declaredSkillDirs ?? []).map((relative) => path.join(declared.dir, relative));
-  const skills = {};
+  const declaredSkillDirs = Array.isArray(declared?.manifest?.pi?.skills) ? (declared.manifest.pi.skills as string[]) : null;
+  const skillDirs = (declaredSkillDirs ?? []).map((relative) => path.join((declared as { dir: string }).dir, relative));
+  const skills: Record<string, boolean> = {};
   for (const name of RELAY_SKILLS) {
     skills[name] = skillDirs.some((dir) => ops.exists(path.join(dir, name, "SKILL.md")));
   }
 
-  let embedded = { path: null, present: false, version: null };
+  let embedded: { path: string | null; present: boolean; version: string | null } = { path: null, present: false, version: null };
   for (const root of distributionRoots(ops, sources, agentDir)) {
     const candidate = path.join(root, ...SHIPPED_RELAY_SEGMENTS);
     const manifest = readManifest(ops, candidate);
@@ -163,7 +206,7 @@ export function relayEvidence(ops) {
       endpoint: endpoint.endpoint,
       // A TCP endpoint is not a file: `null` means "not observable here", which
       // is never the same answer as "absent".
-      present: endpoint.kind === "socket" ? ops.exists(endpoint.path) : null,
+      present: endpoint.kind === "socket" ? ops.exists(endpoint.path as string) : null,
     },
     package: {
       name: RELAY_PACKAGE,
@@ -181,7 +224,7 @@ export function relayEvidence(ops) {
 }
 
 /** The missing halves, phrased as what a reader can do next. */
-function absentSkillsAdvisory(evidence, absent) {
+function absentSkillsAdvisory(evidence: RelayEvidence, absent: string[]): string {
   const declared = evidence.package.declaredSkills;
   const declaredText = declared === null ? "it declares no `pi.skills` entry" : `its \`pi.skills\` entry is ${declared.join(", ")}`;
   return `${RELAY_PACKAGE} is registered at ${evidence.package.path} but ${declaredText}, so ${absent.join(" and ")} cannot start — a Relay leg needs both ${RELAY_SKILLS.join(" and ")}; ${DEGRADATION_ROUTE} until the package ships them`;
@@ -193,7 +236,7 @@ function absentSkillsAdvisory(evidence, absent) {
  * chain a leg at all, a session whose daemon does not answer cannot dispatch,
  * and only then does the package matter.
  */
-export function evaluateRelay(evidence) {
+export function evaluateRelay(evidence: RelayEvidence): DoctorVerdict {
   if (!evidence.piWeb.present) {
     // The by-design route, not a defect: Relay is an enhancement of the seam.
     return { status: "not-applicable", advisory: null, instruction: null };
