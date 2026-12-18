@@ -455,3 +455,49 @@ review, blockers none.
 
 Next: leg 15 = the close-out leg (LANE_FLOW docs step + PR against `main`),
 then `relay closeout` and stop.
+
+## Leg 15 (P15 — close-out: docs step, PR, receipt, closeout ladder)
+
+2026-12-18 — Leg 15 = the lane's close-out leg. Slice chosen: run the docs
+step, open the PR against `main`, post the review receipt at the PR head, close
+the obligations ledger, and finish the relay ladder.
+
+Docs step (LANE_FLOW docs, surface = the four slimmed skills): `runner
+docs-generate --check` exit 0 (3 files · 0 missing · 0 stale · 0 orphaned);
+no README in the range names a superseded surface (the range touches no
+package README and no checklist entry it would stale); `docs/workflow/FEATURE_MAP.md`
+untouched — this pass adds, changes and removes no user-facing flow. Docs step
+is clean with no edit owed.
+
+Coherence review R1 (fresh-context, at HEAD `875519f93`): checklist a–d from
+RELAY.md §Coherence review — R1 recorded in the unit doc `## Log` (`REVIEW-VERDICT:
+PASS`, 0 material, 2 report-notes: the in-repo-crate receipt route stands; the
+~60% targets are capped by D1's suite pins and reported as measured). ac-hash
+re-derived = frontmatter, untouched since triage. Commit `81076beb0`. The R1
+mark moved the findings corpus (reviewMarks 246 → 247) — declared a `corpus-delta@1`
+review event at `.agentic-workflow/corpus-deltas/deltas/20261218-748-progressive-loading-second-pass-review-1.json`
+(`before` 875519f93 → `after` 81076beb0, findings 0 / reviewMarks +1, count
+verified `corpus-delta-check --base origin/main` PASS, swept 46 commits),
+commit `6ef4d046f`.
+
+Obligations: the close stage refused OB1–OB8 `planned` (`unit-lineage --stage
+close` LINEAGE BLOCKED, `relay obligations` open 8); flipped all eight to
+`verified` on their recorded evidence rows, commit `608db0c3b` — `unit-lineage
+--stage close` LINEAGE OK (obligations closed 8), `relay obligations` verdict
+PASS open 0.
+
+Gate: `bun scripts/local-gate.mjs --push-base origin/main` exit 0 — `local-gate:
+PASS — 23 step(s) in 587s` at the head that opens the PR (an earlier run exited
+1 only on the undeclared corpus delta, fixed by the delta commit above). Branch
+pushed (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, the gate had just run green at
+this head), PR #1049 opened against `main` with `Closes #748` and the unit doc
+as the verification record.
+
+Review receipt: `runner review-receipt emit --pr 1049 --head 608db0c3b … --scope-base main`
+exit 0 — contract-v1 REVIEW-PASS receipt posted at the PR head (scope manifest
+`sha256:c61d8f03…`); `review-receipt verify --pr 1049` current. Recorded on the
+baton's `Review:` line.
+
+Relay ladder: `runner relay check` PASS, `runner relay closeout` → receipt
+current, precondition met, `→ Next: /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1049`.
+Baton `State: Complete`, `Legs: 15 → 15`, `Phase: done`. No successor leg.
