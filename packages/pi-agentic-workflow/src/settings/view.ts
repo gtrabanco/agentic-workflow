@@ -7,6 +7,7 @@ import { describeConfigProblem } from "../config/health.js";
 import { effectiveProfileOrder } from "../config/profiles.js";
 import { getProviderPresets } from "../config/presets.js";
 import type { LoadedConfig } from "../config/load.js";
+import type { ProfileDemotion } from "../routing/state.js";
 /** The label for the unqualified route, so `default` is never mistaken for a command name. */
 export const DEFAULT_ROUTE = "the default route";
 
@@ -23,7 +24,7 @@ export function routePath(target: string): string {
 export function renderMergedConfig(
   loaded: LoadedConfig,
   commands: readonly string[],
-  opts?: { providerAvailable?: (provider: string) => boolean },
+  opts?: { providerAvailable?: (provider: string) => boolean; demotion?: ProfileDemotion },
 ): string[] {
   const order = effectiveProfileOrder(loaded.config, {
     providerAvailable: opts?.providerAvailable ?? (() => false),
@@ -48,6 +49,7 @@ export function renderMergedConfig(
     `  profiles: ${order.join(" → ")}`,
     `  active profile: ${order[0] ?? "default"}`,
     `  recommended models: ${loaded.config.recommendedModels ? "on" : "off"}${hint}`,
+    ...(opts?.demotion ? [demotionLine(loaded.config, opts.demotion)] : []),
     ...configLines(loaded.config, commands),
     ...problems(loaded.problems),
   ];
@@ -66,7 +68,16 @@ function configLines(config: EffectiveConfig, commands: readonly string[]): stri
         ]),
     `  when a configured model is unavailable: ${config.onUnavailableRoute}`,
     `  after a routed command settles: ${config.onSettle}`,
+    `  profile demotion persistence: ${config.profileFallback.persist ? "on" : "off (in-memory only)"}`,
   ];
+}
+
+function demotionLine(config: EffectiveConfig, demotion: ProfileDemotion): string {
+  const at = Date.parse(demotion.at);
+  const expires = Number.isFinite(at)
+    ? new Date(at + config.profileFallback.retryAfterSeconds * 1000).toISOString()
+    : "unknown";
+  return `  profile demotion: ${demotion.profile} · since ${demotion.at} · expires ${expires}`;
 }
 
 function route(value: Route): string {

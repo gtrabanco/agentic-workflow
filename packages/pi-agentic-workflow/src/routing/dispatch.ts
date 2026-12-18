@@ -14,7 +14,7 @@ import type {
   WorkflowCommand,
 } from "./types.js";
 import { modelRefKey } from "./types.js";
-import type { ProfileStateStore } from "./state.js";
+import type { ProfileDemotion, ProfileStateStore } from "./state.js";
 
 /**
  * Routed dispatch — the `idle → routing → dispatched → settled → restored`
@@ -99,6 +99,10 @@ export interface Router<M extends ModelRef = ModelRef> {
    * back exactly as `settle()` would. Returns false when nothing was in flight.
    */
   undoInFlight(ctx: InvocationContext<M>): Promise<boolean>;
+  /** The active profile demotion (persisted or in-memory), visible in the console. */
+  profileDemotion(): ProfileDemotion | undefined;
+  /** Clear the active demotion from both memory and the state store. */
+  clearProfileDemotion(): boolean;
 }
 
 /**
@@ -154,6 +158,14 @@ export function createRouter<M extends ModelRef = ModelRef>({
     clear: (): true => true,
   };
   const nowFn = now ?? Date.now;
+  // Issue #1032: `profileFallback.persist: false` keeps the demotion in this
+  // router's memory only; the state file is neither read nor written for it.
+  let memoryDemotion: ProfileDemotion | undefined;
+  const recordDemotion = (profile: string, persisted: boolean): boolean => {
+    if (persisted) return ps.record(profile);
+    memoryDemotion = { profile, at: new Date(nowFn()).toISOString() };
+    return true;
+  };
 
   const refuse = (ctx: InvocationContext<M>, reason: RefusalReason, message: string): DispatchOutcome => {
     ctx.notify(message, "error");
@@ -184,6 +196,13 @@ export function createRouter<M extends ModelRef = ModelRef>({
     },
 
     inFlight: () => pending !== undefined,
+
+    profileDemotion: () => memoryDemotion ?? ps.demotion(),
+
+    clearProfileDemotion: () => {
+      memoryDemotion = undefined;
+      return ps.clear();
+    },
 
     async undoInFlight(ctx): Promise<boolean> {
       const turn = pending;
@@ -264,16 +283,23 @@ export function createRouter<M extends ModelRef = ModelRef>({
       const fallbackCfg = loaded.config.profileFallback;
 
       // Demotion window — only when applyTo is "flow".
+      const demotionPersisted = fallbackCfg.persist !== false;
       const chainOpts = { providerAvailable: (provider: string) => {
         const available = ctx.availableModels;
         return available && available().some((m) => m.provider === provider);
       } };
-      let demotion = fallbackCfg.applyTo === "flow" ? ps.demotion() : undefined;
+      let demotion = fallbackCfg.applyTo === "flow"
+        ? (demotionPersisted ? ps.demotion() : memoryDemotion)
+        : undefined;
+      const clearActiveDemotion = (): void => {
+        if (demotionPersisted) ps.clear();
+        else memoryDemotion = undefined;
+      };
       if (demotion) {
         const age = nowFn() - Date.parse(demotion.at);
         const windowMs = fallbackCfg.retryAfterSeconds * 1000;
         if (!Number.isFinite(age) || age >= windowMs) {
-          ps.clear();
+          clearActiveDemotion();
           demotion = undefined;
         }
       }
@@ -284,16 +310,27 @@ export function createRouter<M extends ModelRef = ModelRef>({
       let demotionStart = startIndex;
       if (demotion && demotionStart < 0) {
         // The demoted profile is no longer in the order — drop the stale record.
-        ps.clear();
+        clearActiveDemotion();
         demotion = undefined;
         demotionStart = -1;
       }
 
       const candidates = resolveProfileChain(loaded.config, command.name, chainOpts);
-      const considered = demotionStart > 0 ? candidates.filter((c) => order.indexOf(c.profile) >= demotionStart) : candidates;
-
-      // Find the preferred candidate (first with a declared model).
-      const preferred = considered.find((c) => c.declared.model);
+      // Issue #1032: a demotion reorders inherited routes only. An explicit
+      // user per-command route before the demotion boundary is always probed
+      // first; if it fails the demotion baseline still decides the switch so
+      // the failed route never thrashes the profile switch.
+      const explicitBeforeDemotion = demotionStart > 0
+        ? candidates.filter((c) => c.explicitModel && order.indexOf(c.profile) < demotionStart)
+        : [];
+      const demotedCandidates = demotionStart > 0
+        ? candidates.filter((c) => order.indexOf(c.profile) >= demotionStart)
+        : candidates;
+      const considered = demotionStart > 0
+        ? [...explicitBeforeDemotion, ...demotedCandidates]
+        : candidates;
+      const demotionBaselinePreferred = demotedCandidates.find((c) => c.declared.model);
+      const explicitPreferred = explicitBeforeDemotion.find((c) => c.declared.model);
 
       // Model resolution: first candidate with a declared, usable model.
       let chosen: ProfileCandidate | undefined;
@@ -333,6 +370,10 @@ export function createRouter<M extends ModelRef = ModelRef>({
         reasons.push(`${c.profile}: all models in [${tried}] unavailable`);
       }
 
+      // Preferred baseline: an explicit route that succeeds is the preference;
+      // a failed one leaves the demotion baseline preferred, as before #1032.
+      let preferred = demotionStart > 0 ? demotionBaselinePreferred : candidates.find((c) => c.declared.model);
+
       // Thinking: the first candidate that declares thinking, else "inherit".
       const thinkingCandidate = considered.find((c) => c.declared.thinking);
       const routeThinking = thinkingCandidate?.route.thinking ?? "inherit";
@@ -367,10 +408,14 @@ export function createRouter<M extends ModelRef = ModelRef>({
         );
       }
 
+      if (demotionStart > 0 && chosen && explicitBeforeDemotion.includes(chosen) && explicitPreferred) {
+        preferred = explicitPreferred;
+      }
+
       let profileSwitched: { from: string; to: string } | undefined;
       if (chosen && preferred && chosen.profile !== preferred.profile) {
         profileSwitched = { from: preferred.profile, to: chosen.profile };
-        if (fallbackCfg.applyTo === "flow") ps.record(chosen.profile);
+        if (fallbackCfg.applyTo === "flow") recordDemotion(chosen.profile, demotionPersisted);
       }
 
       // AC10 restart: when onProfileSwitch === "restart" AND applyTo === "flow",
