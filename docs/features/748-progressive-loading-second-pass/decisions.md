@@ -122,13 +122,23 @@ Append-only `open-questions@1` + decisions. Dated rows.
   close as PR/roadmap settle). The full ladder runs; no step is silently skipped.
 - **D7 — Relay seam (2026-12-18).** The triage's relay line routes the execution
   hand-off through Relay (`relay: bootstrap-needed`, seam `ask`, legs: phases +
-  1 coherence-review leg). Per §4 and §RELAY's bootstrap the
+  1 coherence-review leg). The owner answered **relay legs** at the ask (2026-12-18):
+  the packet `.agentic-workflow/relays/748-progressive-loading-second-pass/` is
+  the chain's carrier — one leg per phase under `execute-phase`'s contract, the
+  coherence review a fresh leg, and the last leg runs the receipt boundary
+  (`runner relay closeout`). Per §4 and §RELAY's bootstrap the
   owner is asked relay-vs-inline and the lane stops for the answer; on "relay"
   the packet is created and leg 1 dispatched; on "inline" the hand-off prints
   `/execute-phase 748-progressive-loading-second-pass P1 (tier: cheap)`.
 
 ## Open questions
 
-- Q1 — (2026-12-18, unit-lane) relay legs vs inline execution for P1–P14? Routed
-  to the owner at the relay seam (`relay: bootstrap-needed`, seam `ask`). Status:
-  OPEN — asked with the unit doc's triage block; the lane resumes on the answer.
+- **Q1** — (2026-12-18, unit-lane) relay legs vs inline execution for P1–P14?
+  Routed to the owner at the relay seam (`relay: bootstrap-needed`, seam `ask`).
+  **RESOLVED 2026-12-18: the owner answered `relay`** (ask form
+  f95a1811-c344-4887-989f-4d3f59331bbc). Packet
+  `.agentic-workflow/relays/748-progressive-loading-second-pass/` booted
+  (`State: Active`, `Legs: none → 1`, `Phase: P1`; commit `7bac60be9`; `relay
+  check` PASS fingerprint `4d4766e32135b04e`; `relay budget` 608/1200 est PASS),
+  and leg 1 dispatches as the turn's final action. No open question remains; the
+  relay chain owns execution from here (D7).
