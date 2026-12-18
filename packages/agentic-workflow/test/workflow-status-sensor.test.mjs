@@ -1163,7 +1163,7 @@ test("F24/F25: the sensor imports the contract's tables and parser, never re-dec
   const source = fs.readFileSync(MODULE, "utf8");
   assert.match(
     source,
-    /import \{ STAGE_ARTIFACTS, CONTEXT_SOURCES, parseReceipts \} from "\.\/pre-execution-contract\.mjs"/,
+    /import \{ STAGE_ARTIFACTS, CONTEXT_SOURCES, parseReceipts \} from "\.\/pre-execution-contract\.ts"/,
     "the sensor reads the shared contract module",
   );
   assert.doesNotMatch(source, /REVIEW_STAGE_ARTIFACTS = \{\s*\n\s*spec: \[/, "no hand-mirrored stage artifact table (F24)");

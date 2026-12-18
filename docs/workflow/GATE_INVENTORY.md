@@ -134,7 +134,7 @@ relay-status-grammar | the Relay baton carries the closed state set and its leg,
 relay-closeout-grammar | the close-out ladder publishes its receipt, precondition and `→ Next:` line as one tested block, refused when the shape drifts | script | packages/agentic-workflow/test/relay-packet-check.test.mjs | - | relay-closeout@1 is published on the relay contract and its rows resolve | relay-closeout-grammar | 2 | 3 | 3 | script | - | -
 relay-dispatch-grammar | the pending leg's dispatch reference is published as one tested block: the packet prints `dispatch:` with the leg, tier, model, thinking and route, `unresolved — <reason>` when the route holds no reference, and the packet verdict is untouched either way (issue #863) | script | packages/agentic-workflow/test/relay-packet-check.test.mjs | - | relay-dispatch@1 is published on the relay contract and its rows resolve | relay-dispatch-grammar | 2 | 3 | 3 | script | - | -
 phase-lint-rules | the eight phase grammar rules, refused at the first breach | cli | packages/agentic-workflow/src/runner/sensors/phase-lint.mjs | - | lintPlan | - | 2 | 3 | 2 | cli | judgment-needed | skills/phase-contract/SKILL.md#-
-diff-guard-unit-size | a unit's aggregate diff stays inside the declared bound | cli | packages/agentic-workflow/src/runner/sensors/diff-guard.mjs | - | formatBreach | - | 2 | 2 | 2 | cli | judgment-needed | skills/execute-phase/references/FOLDING.md#-
+diff-guard-unit-size | a unit's aggregate diff stays inside the declared bound | cli | packages/agentic-workflow/src/runner/sensors/diff-guard.ts | - | formatBreach | - | 2 | 2 | 2 | cli | judgment-needed | skills/execute-phase/references/FOLDING.md#-
 test-impact-verdict | the test set is derived from the touched symbols | cli | packages/agentic-workflow/src/test-impact/index.mjs | - | TEST IMPACT — | test-impact-verdict | 2 | 2 | 2 | cli | judgment-needed | skills/execute-phase/references/TEST_IMPACT.md#-
 promise-coherence-claims | every executable claim in a document reproduces | cli | packages/agentic-workflow/src/promise-coherence/index.mjs | - | CLAIM_KINDS | fold-citation-grammar | 3 | 3 | 2 | cli | judgment-needed | skills/execute-phase/references/FOLDING.md#-
 sweep-declarations | a fold declares its survivor sweep and the gate re-runs it | cli | packages/agentic-workflow/src/promise-coherence/index.mjs | - | sweep-mismatch | sweep-declaration-grammar | 2 | 2 | 2 | cli | judgment-needed | skills/execute-phase/references/FOLDING.md#-
@@ -199,7 +199,7 @@ prose-gate-retriage@1
 gate_class | disposition | owner | note
 commit-format | machine-owner | packages/agentic-workflow/src/runner/ceremony/docs.ts | evidence via the gate receipt
 phase-lint-rules | machine-owner | packages/agentic-workflow/src/runner/sensors/phase-lint.mjs | evidence via the gate receipt
-diff-guard-unit-size | machine-owner | packages/agentic-workflow/src/runner/sensors/diff-guard.mjs | evidence via the gate receipt
+diff-guard-unit-size | machine-owner | packages/agentic-workflow/src/runner/sensors/diff-guard.ts | evidence via the gate receipt
 docs-language | machine-owner | packages/agentic-workflow/test/doc-discipline.test.mjs | evidence via the gate receipt
 normalizer-order | machine-owner | tests/pre-execution-quality.test.mjs | evidence via the gate receipt
 unit-doc-contract | machine-owner | packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs | evidence via the gate receipt
