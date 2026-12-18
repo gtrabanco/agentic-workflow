@@ -85,7 +85,8 @@ function makeFixture({ roadmapRows = [], issues = [], extraFiles = {}, smallChan
   write(ROADMAP_DOCUMENT, indexDocument(roadmapRows));
   write("docs/workflow/REPOSITORY_STATE.md", FROZEN_NRS);
   for (const [rel, content] of Object.entries(extraFiles)) write(rel, content);
-  if (preSpec) {
+  const extraPreSpec = Object.keys(extraFiles).some((rel) => rel.startsWith("docs/pre-spec/"));
+  if (preSpec && !extraPreSpec) {
     write("docs/pre-spec/2026-12-17-one-shot-fixture.md", [
       "# Pre-spec — one-shot-fixture (id: 2026-12-17-one-shot-fixture)",
       "",
