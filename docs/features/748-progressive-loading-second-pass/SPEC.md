@@ -500,12 +500,29 @@ OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@
   ok:true, violations [] · `runner phase-lint` · PASS (14 phases, fingerprint
   fd94dc21).
 
+- **E19** — 2026-12-18, Phase P11 landed: `.changeset/748-progressive-loading-second-pass.md`
+  written — the slimming release intent, `"@gtrabanco/agentic-workflow": minor` +
+  `"@gtrabanco/pi-agentic-workflow": minor` (the skills are that package's content
+  source, so one package entry covers all four slims per D-440-5b). Body covers
+  all four entrypoints (fold-findings FOLD_DELETE/FOLD_CLAIMS/FOLD_PROCESS split
+  + sweep-declaration pointer, init-workspace template pointer + §Charter and
+  guardrail owner pointers, execute-phase EXECUTION_CONTRACT move + orchestrate/
+  memory/descope trims, log-session JOURNAL.md writer-command move) and the
+  manifest re-base, naming the suite-pinned blocks that stay byte-in-place.
+  Commit `74949fdd9`. `bun scripts/lint-changeset.mjs` · exit 0 (every intent
+  file `ok`, the new one included) · `bun scripts/version-parity-gate.mjs
+  --content` · exit 0 · VERDICT PASS (changeset-intent route taken for
+  `@gtrabanco/pi-agentic-workflow`, the pre-existing `version-parity-content`
+  gate failure cleared). Every cited repo path resolves.
+
 ## Next
 
-The relay seam resolved to relay legs (Q1, D7); P1–P10 are executed and the chain
-resumes at P11 — the `.changeset/748-progressive-loading-second-pass.md` intent
-file (validator: `bun scripts/lint-changeset.mjs` exits 0) — then P12's drift
-sweep, P13's AC1/AC2/AC6 evidence close and P14's receipt.
+The relay seam resolved to relay legs (Q1, D7); P1–P11 are executed and the chain
+resumes at P12 — the drift-protection sweep (`runner docs-generate --check`,
+`bun scripts/skill-lint.mjs`, `bun test tests/reading-coverage.test.mjs`,
+`bun test packages/agentic-workflow/test/skill-parity.test.mjs` after re-staging,
+`runner skill-context --documents`) — then P13's AC1/AC2/AC6 evidence close and
+P14's receipt.
 
 ## References
 
