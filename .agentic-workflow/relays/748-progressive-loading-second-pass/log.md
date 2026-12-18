@@ -185,3 +185,36 @@ ok:true; `runner phase-lint` PASS (14 phases, fingerprint fd94dc21);
 `bun scripts/local-gate.mjs` still red on `version-parity-content` (changeset
 lands at P11) plus the pre-existing `tests/perf-benchmarks.test.mjs` env
 failure. Evidence E14. Next: leg 7.
+
+## Leg 7 (P7)
+
+2026-12-18 — P7 executed (execute-phase pointer condense): four restatements in
+`skills/execute-phase/SKILL.md` condensed to their owners (D2 row 9) — the
+Orchestrate path paragraph → `skills/unit-lane/references/ORCHESTRATE.md` (delegate
+brief, `resources admit`, model resolution, verify-by-running), the post-step
+memory boundary → `skills/unit-lane/references/MEMORY.md` §1–§5/§7 (probe verdict,
+payload, topic key, degradation), the descope guard →
+`skills/execute-phase/references/DESCOPE.md` (two classes, dated `## References`
+row, linked-amendment rule); the red-gate prose kept its exit-code/failing-test
+recording and `--max-attempts 3` default. Owner-backed dedup, zero function
+change; suite-pinned tokens byte-in-place. Commits `b35a4c9e1` (skill) and
+`14f850291` (unit-log E15).
+
+Checks: `runner skill-context --skill execute-phase` exit 0 → 5,327 est / 392
+lines / 9 refs (was 5,418 / 396 / 9; baseline 5,725 / 423) — AC1 target beaten;
+`bun test tests/risk-tier-ceremony.test.mjs` exit 0 (19 pass); `bun test
+packages/agentic-workflow/test/relevant-files.test.mjs
+tests/risk-tier-ceremony.test.mjs` exit 0 (29 pass); `bun test
+packages/agentic-workflow/test/doc-discipline.test.mjs
+tests/invocation-drift.test.mjs
+packages/agentic-workflow/test/promise-coherence.test.mjs
+packages/agentic-workflow/test/staged-verification-consumers.test.mjs
+packages/agentic-workflow/test/ceremony-profile.test.mjs` exit 0 (98 pass); `bun
+test tests/reading-coverage.test.mjs` exit 0 (6 pass); `bun
+scripts/skill-lint.mjs --skill execute-phase` verdict PASS; `runner skill-context`
+exit 0 PASS over 39 skills; `runner skill-context --routes --json` exit 0 failures
+[]; `runner skill-context --documents` exit 0 PASS; `runner docs-generate --check`
+exit 0 PASS; `runner unit-doc … validate` ok:true; `runner phase-lint` PASS (14
+phases, fingerprint fd94dc21); `bun scripts/local-gate.mjs` still red on
+`version-parity-content` (changeset at P11) plus the pre-existing
+`tests/perf-benchmarks.test.mjs` env failure. Evidence E15. Next: leg 8.
