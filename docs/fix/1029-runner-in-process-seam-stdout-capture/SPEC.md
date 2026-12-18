@@ -357,12 +357,14 @@ relay-next: create .agentic-workflow/relays/1029-runner-in-process-seam-stdout-c
 
 ## Findings
 
-No OPEN row: this unit runs the owner's local lane with a recorded D1
-(relay declined); the review step is the unit's own REVIEW-VERDICT plus the
-full-tier `review-change` pass its recorded tier owes.
+OPEN rows only, appended by the full-tier `review-change` pass (R3) through the
+refuse-on-write writer; the unit's own lane review (R1) ran in-session with no
+material finding.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S2 · packages/agentic-workflow/test/workflow-status-sensor.test.mjs:1316 | review-code | WARNING | blocking | source | fold |
+| F2 | S4 · docs/workflow/TEST_ECONOMY.md:76 | review-code | SUGGESTION | report-only | workflow | product owner — workflow scaffold (IR11 restatement correction) |
 
 ## Log
 
@@ -433,9 +435,15 @@ REVIEW-VERDICT: PASS
 
   Report-notes (informational, no cycle): (1) the E9 diff-guard receipt (38 lines / 1 file) was a phase-time point receipt — at the same stale base the full branch now reads BREACH (184 lines / 14 files, the accumulated prose + state + allowlist commits); the AC6 terminal evidence is the gate, re-run this leg at HEAD `b571a4119` · `local-gate: PASS — 16 step(s) in 265s` (same report-only 180 s wall advisory, top suite doc.structure 81.8 s) — no unit surface breached anything; (2) cosmetic: the crate README's seam section drops a capital on "spawned consumers" — report-note only under REVIEW.md's wording rule.
 
+- **R3 (review run)** — 2026-12-18, review-change at `HEAD e0c3bfdd37d0c3f21717d015fa195ce5f9ecc453`, the full-tier review pass the receipt stage was waiting for (cycle 1 of 2, fresh isolated reviewer contexts per the `review-topology@1` receipt: mode isolated, tier high; `runner resolve-passes` answered `source: floor · spawn: inline` for every pass — the declared degrade, recorded rather than collapsed). Scope: branch diff vs `main` (16 files, +626/−6). Axes run: `review-code`, `review-security`, `review-verify`, `review-perf`. Skipped with reasons: `review-design`/`review-a11y`/`review-seo` (no UI, no web surface in the diff) and `review-brand` (no product copy changed). Frozen acceptance re-derived a match (`ac-hash 4a4dc361…`); coverage: AC1–AC6 each met by their cited E rows, re-run in-session (F36 green, 267/267 on bun and node, the structural checks green). Verdict `REVIEW-FAIL`: 1 fix-now row (F1) + 1 workflow report-only row (F2) persisted below; 1 refuted candidate (the perf pass's "no measurement cited for P3/AC6's 60s bound" — the Log's gate-repairs paragraph cites the observed 5.03–5.09 s kills and the #807 sanction) and 3 report-notes. The producer gate was re-run as the persist step's producer and answered red on the corpus pin (the uncommitted rows' +2 unaccounted) — a `REVIEW-FAIL` writes no GATE-RAN pass mark and claims no currency (the 859 R4/D26 precedent); the fold's producer run is the next gate run. Gate receipt on disk: verdict fail, 17 passed / 1 failed / 2 skipped (the corpus pin leg), manifest 55a4e88bb3943d1aaefbbb8a722dcae87592e38054ceb760b571d293bb9aa7c9.
+- **V9** — `packages/agentic-workflow/test/workflow-status-sensor.test.mjs:1291-1324` · reviewer review-change · HEAD `e0c3bfdd37d0c3f21717d015fa195ce5f9ecc453` · recheck direct read against the shipped seam contract (the F36 comment defines direction 1 as "the foreign bytes land on the real stdout untouched", test:1296-1297; the assertions at :1321-1324 observe only capture-absence + strict parse; `bin/agentic-workflow.mjs:772-775`'s guard routes in-window writes to the sink and out-window writes to real stdout, so a capture-model change that swallows foreign writes entirely passes F36 while violating the pinned rule's real-stdout clause) · confirmed
+- **V10** — `docs/workflow/TEST_ECONOMY.md:76-86` · reviewer review-change · HEAD `e0c3bfdd37d0c3f21717d015fa195ce5f9ecc453` · recheck direct read (the seam-rule restatement cites issue #1029 + commit 7eb737dec and never names its owner surface; AGENTS.md IR11) · confirmed
+- **F3-ref** — refuted (reported with counter-evidence, never persisted): the perf pass's P3/AC6 finding — the Log's own `Gate repairs named` paragraph records "observed 5.03–5.09 s kills, zero assertion failures, full-file runs green" plus the #807 correction (bac99cbfd) sanction; the measurement is cited, the widen is measured, not taste.
+- **F4-ref** — refuted: the verify pass's E-a reading that F36 "pins BOTH directions" per AC2 — AC2's directions are capture-absence + strict-parse JSON and the case asserts both; the defect F1 records is against the *comment's* wider two-direction claim (real-stdout untouched), not AC2's pair.
+
 ## Next
 
-Open the PR closing #1029, then the receipt stage → `/audit-pr` hand-off; settle the Fixes row to `done · [#PR](url)` at merge (P5).
+The fold cycle: `/fold-findings` repairs F1 (test:1316 — the F36 pin's real-stdout direction) and F2 routes to the workflow scaffold's owner; then re-run `/review-change` on the changed HEAD (cycle 2 of 2), and only a clean table earns the SHA-bound `review-change:pass` receipt → `/audit-pr`. `stale` Fixes row to `done · [#1048](url)` at merge (P5, the roadmap writer).
 
 ## References
 
