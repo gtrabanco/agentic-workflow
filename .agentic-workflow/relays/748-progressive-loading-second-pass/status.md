@@ -43,9 +43,16 @@ ladder in emission order, ending at the merge gate:
 5. `docs-generate --check` PASS; `relay obligations` open 0; `unit-lineage
    --stage close` LINEAGE OK.
 
-Remaining after this packet commit + emit + audit: the owner's merge of PR
-#1049 (the settle write flips the roadmap row then). No open AC, no obligations
-open, receipt ladder current at `248814bec`.
+Leg 16's audit verdict is POSTED: BLOCKED (2 rows) at `91b4111b7` — (1) `ci`
+failed: the branch-wide publish.yml YAML parse breaker (0 jobs, no steps ran,
+content-independent; fix `04f70ee53` lands with `feat/1046-aot-runner-ci`, this
+branch predates it — the pre-existing red the lane discloses, never repairs);(2) `closure` skipped (n-a: no Capability closure block — never a blocker by
+02 §closure). All twelve other gates passed with cited evidence; receipt
+currency via the ceremony repair receipt at `18ad45ebb`. The typed
+`audit-pr:blocked` SHA-bound receipt is posted on the PR.
+Remaining: the owner's integration of main (carrying the YAML fix) or his
+accept of the disclosed red as the D25 precedent allows, then a re-audit at
+the new head; the merge and the roadmap settle write are his.
 
 Checks: `gate-receipt verify` current · `repair-receipt verify` currency:true ·
 `review-receipt verify` current (repairJudge) · `roadmap check` PASS ·
