@@ -15,12 +15,12 @@
 
 import { join } from "node:path";
 import { VECTOR_TAG } from "./embeddings.mjs";
-import { openDatabase } from "./sqlite.mjs";
-import { storePath, storePresent } from "./store.mjs";
+import { openDatabase } from "./sqlite.ts";
+import { storePath, storePresent } from "./store.ts";
 import { ensureFresh } from "./sync.mjs";
 import { storedEmbeddingModel, resolveEmbedConfig, embeddingStats, resolvePacing, storeStatsOn, resolveKeywordOnly, pacedProvider } from "./embeddings.mjs";
 import { buildEnvelope, buildResultRow } from "./envelope.ts";
-import { loadConfig } from "./config.mjs";
+import { loadConfig } from "./config.ts";
 
 const LOGS_PATH = "docs/LOGS.md";
 const MAX_RESULTS = 20;

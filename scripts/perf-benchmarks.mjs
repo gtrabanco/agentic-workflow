@@ -44,7 +44,7 @@ import path from "node:path";
 import process from "node:process";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-import { storePath } from "../packages/agentic-workflow/src/doc/store.mjs";
+import { storePath } from "../packages/agentic-workflow/src/doc/store.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CATALOGUE = path.join(ROOT, "skills", "performance-patterns", "references", "PATTERNS.md");
@@ -128,7 +128,7 @@ const RRF_K = 60;
 const VECTOR_TAG = "awkvec-f32le1";
 
 /** The live store the fixture measures, or null when no store is present. The
- *  path comes from the crate's own resolver (`storePath` in `src/doc/store.mjs`),
+ *  path comes from the crate's own resolver (`storePath` in `src/doc/store.ts`),
  *  never a literal here: the store location has one owner, and the entry-point
  *  single-store guard (unit 65 AC25) sees no second copy of it in this script. */
 function resolveDimFunnelStore() {

@@ -21,8 +21,8 @@ import { encodeVector, decodeVector, VECTOR_TAG } from "../src/doc/embeddings.mj
 import { resolveEmbedConfig, makeOpenAIProvider } from "../src/doc/embeddings.mjs";
 import { embedPendingChunks, storedEmbeddingModel, resolvePacing, DEFAULT_PACING } from "../src/doc/embeddings.mjs";
 import { syncIndex } from "../src/doc/sync.mjs";
-import { storePath } from "../src/doc/store.mjs";
-import { openDatabase } from "../src/doc/sqlite.mjs";
+import { storePath } from "../src/doc/store.ts";
+import { openDatabase } from "../src/doc/sqlite.ts";
 
 let root;
 
@@ -621,7 +621,7 @@ describe("keyword-only paths (issue #816)", () => {
     for (const row of others) ok(row.embedding !== null, "non-keyword-only chunks were embedded");
 
     const { resolveKeywordOnly, storeStatsOn } = await import("../src/doc/embeddings.mjs");
-    const { loadConfig } = await import("../src/doc/config.mjs");
+    const { loadConfig } = await import("../src/doc/config.ts");
     const resolved = resolveKeywordOnly(loadConfig(kwRoot).index.keyword_only);
     deepStrictEqual(resolved, ["docs/LOGS.md"], "absent config resolves to the shipped default");
     const filtered = storeStatsOn(db, null, resolved);

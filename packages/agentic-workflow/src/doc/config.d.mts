@@ -1,12 +1,12 @@
 /**
- * Types for `config.mjs` — the committed `index.json` surface (issue #541 S3).
+ * Types for `config.ts` — the committed `index.json` surface (issue #541 S3).
  *
  * A TypeScript consumer (the pi package's provider-preset materializer) gets the
  * *shape* here and the *judgment* from the module itself: the crate owns the
  * schema, so no outside package may restate these keys.
  */
 
-/** The `provider.pacing` knobs (names owned by `DEFAULT_PACING` in `config.mjs`). */
+/** The `provider.pacing` knobs (names owned by `DEFAULT_PACING` in `config.ts`). */
 export interface PacingConfig {
   batchSize?: number;
   requestsPerMinute?: number;

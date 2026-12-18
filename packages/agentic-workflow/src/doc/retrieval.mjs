@@ -32,10 +32,10 @@
  */
 
 import { buildEnvelope } from "./envelope.ts";
-import { storePath } from "./store.mjs";
+import { storePath } from "./store.ts";
 import { syncIndex, rebuildIndex } from "./sync.mjs";
 import { queryIndex, statusIndex, storeValue } from "./query.mjs";
-import { loadConfig, effectiveChunkLimit } from "./config.mjs";
+import { loadConfig, effectiveChunkLimit } from "./config.ts";
 import { resolveEmbedConfig, embedPendingChunks, embeddingStats, resolvePacing, openEmbedLease, resolveTransport, LeaseLostError } from "./embeddings.mjs";
 import { NO_FEEDBACK } from "../feedback/index.mjs";
 

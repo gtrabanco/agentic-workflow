@@ -23,7 +23,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-import { canonicalJson, corpusFiles } from "./manifest.mjs";
+import { canonicalJson, corpusFiles } from "./manifest.ts";
 import { leadingFrontmatterEnd, parseFrontmatter } from "./chunks.ts";
 import type { FrontmatterMeta } from "./chunks.ts";
 import { sectionsWithIds } from "./docops.ts";

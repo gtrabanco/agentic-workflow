@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/doc/sqlite.mjs,packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/writer/shared-merge.mjs,packages/agentic-workflow/src/telemetry/merge-install.mjs,packages/agentic-workflow/src/docs-generated-merge/index.mjs obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/doc/sqlite.ts,packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/writer/shared-merge.mjs,packages/agentic-workflow/src/telemetry/merge-install.mjs,packages/agentic-workflow/src/docs-generated-merge/index.mjs obligations=boundary,failure-path
 
 /**
  * aot-compiled-surface.test.mjs — unit 1011 P2 (S2/S3/S7): the compiled surface
@@ -41,14 +41,14 @@ const read = (relative) => fs.readFileSync(path.join(CRATE, relative), "utf8");
 /* ------------------------------------------- C1: the sqlite adapter is bun-only */
 
 test("C1: the sqlite adapter carries no node:sqlite branch and no runtimeName export", () => {
-  const source = read("src/doc/sqlite.mjs");
+  const source = read("src/doc/sqlite.ts");
   assert.equal(/node:sqlite/u.test(source), false, "the node:sqlite branch is deleted (IR6: no compat leg)");
   assert.equal(/runtimeName/u.test(source), false, "runtimeName() is deleted with the dual-runtime leg");
   assert.match(source, /bun:sqlite/u, "the bun adapter is the one path left");
 });
 
 test("C1: openDatabase answers a bun handle for :memory: and runs FTS5", async () => {
-  const { openDatabase } = await import("../src/doc/sqlite.mjs");
+  const { openDatabase } = await import("../src/doc/sqlite.ts");
   const { db, kind } = await openDatabase(":memory:");
   assert.equal(kind, "bun", "the compiled surface is bun-only");
   db.exec("create virtual table t using fts5(doc)");

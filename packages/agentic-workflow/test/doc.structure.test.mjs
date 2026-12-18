@@ -20,7 +20,7 @@ import { after, describe, it } from "node:test";
 
 import { buildDocIndex, collectDocIndex } from "../src/doc/structure.ts";
 import { validateDocIndex } from "../src/doc/structure-schema.ts";
-import { canonicalJson, corpusFiles } from "../src/doc/manifest.mjs";
+import { canonicalJson, corpusFiles } from "../src/doc/manifest.ts";
 import { scanChunks } from "../src/doc/chunks.ts";
 import { sectionsWithIds } from "../src/doc/docops.ts";
 import { parseUnitDocPhases } from "../src/runner/unit-doc-phases.ts";

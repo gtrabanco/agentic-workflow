@@ -44,14 +44,56 @@
 
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
-import { DEFAULT_EXCLUSIONS } from "./manifest.mjs";
+import { DEFAULT_EXCLUSIONS } from "./manifest.ts";
+
+/** The `provider.pacing` knobs (names owned by `DEFAULT_PACING`). */
+export interface PacingConfig {
+  batchSize?: number;
+  requestsPerMinute?: number;
+  maxAttempts?: number;
+  baseDelayMs?: number;
+  maxDelayMs?: number;
+  fetchTimeoutMs?: number;
+}
+
+/** The `provider` block: an OpenAI-compatible endpoint, or `null` for keyword-only. */
+export interface ProviderConfig {
+  baseUrl?: string;
+  model?: string;
+  envVar?: string;
+  chunk_limit?: number;
+  max_request_chars?: number;
+  pacing?: PacingConfig;
+}
+
+/** The `store.share` block (D20): one user-level store shared by a repo's worktrees. */
+export interface StoreShareConfig {
+  enabled?: boolean;
+  base_dir?: string;
+}
+
+/** The whole committed config: `.agentic-workflow/index.json`. */
+export interface IndexConfig {
+  version?: number;
+  store?: { path?: string; share?: StoreShareConfig };
+  provider?: ProviderConfig | null;
+  index?: { excludes?: string[] | null; keyword_only?: string[] | null };
+}
+
+/** The resolution inputs `resolveMaxRequestChars` / `effectiveChunkLimit` accept. */
+export interface ChunkLimitInputs {
+  config?: IndexConfig;
+  providerConfigured?: boolean;
+  env?: Record<string, string | undefined>;
+  cli?: { maxRequestChars?: number | string };
+}
 
 /** Who consumes it: `embeddings.mjs`'s `resolveKeywordOnly` (the only reader).
  *  The shipped keyword-only default (issue #816): the session journal is every
  *  install's highest-churn corpus (log-session appends at every session), so it
  *  stays keyword-findable while its chunks never re-embed. An explicit
  *  `index.keyword_only` array replaces it entirely; `[]` disables. */
-export const DEFAULT_KEYWORD_ONLY = Object.freeze(["docs/LOGS.md"]);
+export const DEFAULT_KEYWORD_ONLY: readonly string[] = Object.freeze(["docs/LOGS.md"]);
 
 export const CONFIG_VERSION = 1;
 
@@ -82,7 +124,7 @@ export const DEFAULT_MAX_REQUEST_CHARS = 90000;
  * validation below and the resolver in `embeddings.mjs` both iterate this
  * object, so a new knob is added once.
  */
-export const DEFAULT_PACING = Object.freeze({
+export const DEFAULT_PACING: Readonly<Required<PacingConfig>> = Object.freeze({
   batchSize: 32,
   requestsPerMinute: 60,
   maxAttempts: 3,
@@ -95,7 +137,7 @@ export const DEFAULT_PACING = Object.freeze({
 export const MAX_REQUEST_CHARS_ENV = "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS";
 
 /** A positive integer, or a refusal naming where the value came from. */
-function positiveInteger(value, name, hint) {
+function positiveInteger(value: unknown, name: string, hint?: string): number {
   const parsed = typeof value === "number" ? value : Number(String(value).trim());
   if (!Number.isInteger(parsed) || parsed <= 0) {
     throw new Error(
@@ -110,7 +152,7 @@ function positiveInteger(value, name, hint) {
  * shipped default. Validated once, so no caller can pack a request against a
  * `NaN`.
  */
-export function resolveMaxRequestChars({ config = {}, env = {}, cli = {} } = {}) {
+export function resolveMaxRequestChars({ config = {}, env = {}, cli = {} }: ChunkLimitInputs = {}): number {
   const raw =
     cli.maxRequestChars ?? env[MAX_REQUEST_CHARS_ENV] ?? config.provider?.max_request_chars ?? DEFAULT_MAX_REQUEST_CHARS;
   return positiveInteger(raw, `maxRequestChars`, `set provider.max_request_chars in index.json or ${MAX_REQUEST_CHARS_ENV}`);
@@ -121,13 +163,13 @@ export function resolveMaxRequestChars({ config = {}, env = {}, cli = {} } = {})
  * always wins; otherwise a configured provider gets the request budget (no chunk
  * it could not send) and the keyword-only path keeps `0 = unlimited`.
  */
-export function effectiveChunkLimit({ config = {}, providerConfigured = false, env = {}, cli = {} } = {}) {
+export function effectiveChunkLimit({ config = {}, providerConfigured = false, env = {}, cli = {} }: ChunkLimitInputs = {}): number {
   const explicit = config.provider?.chunk_limit;
   if (explicit !== undefined) return explicit;
   return providerConfigured ? resolveMaxRequestChars({ config, env, cli }) : 0;
 }
 
-export const DEFAULT_CONFIG = Object.freeze({
+export const DEFAULT_CONFIG: Readonly<IndexConfig> = Object.freeze({
   version: CONFIG_VERSION,
   store: Object.freeze({ path: ".agentic-workflow/index/index.db" }),
   // D10 provider surface: null ⇒ keyword-only. When configured: an
@@ -138,7 +180,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   index: Object.freeze({ excludes: null, keyword_only: null }),
 });
 
-export function configPath(root) {
+export function configPath(root: string): string {
   return join(root, ".agentic-workflow", "index.json");
 }
 
@@ -148,8 +190,8 @@ export function configPath(root) {
  * exist yet, but its intermediate directories do — and an intermediate
  * symlink escaping the repository must be caught before any write.
  */
-function realpathDeepest(p) {
-  const tail = [];
+function realpathDeepest(p: string): string {
+  const tail: string[] = [];
   let cur = p;
   while (!existsSync(cur)) {
     const parent = dirname(cur);
@@ -175,7 +217,7 @@ function realpathDeepest(p) {
  * D20: when `store.share.enabled` is true, the check is skipped — the shared
  * store is explicitly stored in a user-level directory outside the repo.
  */
-function containStorePath(root, candidate, shareEnabled) {
+function containStorePath(root: string, candidate: string, shareEnabled: boolean | undefined): void {
   if (shareEnabled) return; // shared mode: no containment needed
   const anchoredRoot = realpathDeepest(resolve(root));
   const workflowRoot = join(anchoredRoot, ".agentic-workflow");
@@ -193,7 +235,7 @@ function containStorePath(root, candidate, shareEnabled) {
  * empty string resolves as "not configured" at runtime, which would turn a
  * typo into a silent keyword-only store.
  */
-function nonEmptyString(value, name) {
+function nonEmptyString(value: unknown, name: string): string {
   if (typeof value !== "string" || value.trim() === "") {
     throw new Error(`index.json ${name} must be a non-empty string (got ${JSON.stringify(value)})`);
   }
@@ -206,22 +248,23 @@ function nonEmptyString(value, name) {
  * accepted non-object. Every present value is checked; an unknown key is left
  * alone (the block is open, as it always has been).
  */
-export function validateProviderConfig(provider) {
+export function validateProviderConfig(provider?: ProviderConfig | null): void {
   if (provider === undefined || provider === null) return;
   if (typeof provider !== "object" || Array.isArray(provider)) {
     throw new Error(`index.json provider must be an object (got ${JSON.stringify(provider)})`);
   }
+  const block = provider as Record<string, unknown>;
 
   for (const field of ["baseUrl", "model", "envVar"]) {
-    if (provider[field] !== undefined) nonEmptyString(provider[field], `provider.${field}`);
+    if (block[field] !== undefined) nonEmptyString(block[field], `provider.${field}`);
   }
 
   // provider.chunk_limit: optional positive integer
-  if (provider.chunk_limit !== undefined) {
-    const num = Number(provider.chunk_limit);
+  if (block.chunk_limit !== undefined) {
+    const num = Number(block.chunk_limit);
     if (!Number.isInteger(num) || num <= 0) {
       throw new Error(
-        `index.json provider.chunk_limit must be a positive integer (got ${JSON.stringify(provider.chunk_limit)})`,
+        `index.json provider.chunk_limit must be a positive integer (got ${JSON.stringify(block.chunk_limit)})`,
       );
     }
   }
@@ -229,17 +272,17 @@ export function validateProviderConfig(provider) {
   // provider.max_request_chars: optional positive integer, and a chunk_limit may
   // never exceed it — a chunk larger than a whole request could never be sent
   // (fix #540 S5: fail closed at config load, never at the provider's 400).
-  if (provider.max_request_chars !== undefined) {
+  if (block.max_request_chars !== undefined) {
     positiveInteger(
-      provider.max_request_chars,
+      block.max_request_chars,
       "index.json provider.max_request_chars",
       `it is the most text one embed request may carry, default ${DEFAULT_MAX_REQUEST_CHARS}`,
     );
   }
-  const budget = provider.max_request_chars ?? DEFAULT_MAX_REQUEST_CHARS;
-  if (provider.chunk_limit !== undefined && Number(provider.chunk_limit) > Number(budget)) {
+  const budget = (block.max_request_chars as number | undefined) ?? DEFAULT_MAX_REQUEST_CHARS;
+  if (block.chunk_limit !== undefined && Number(block.chunk_limit) > Number(budget)) {
     throw new Error(
-      `index.json provider.chunk_limit (${provider.chunk_limit}) must not exceed provider.max_request_chars ` +
+      `index.json provider.chunk_limit (${block.chunk_limit}) must not exceed provider.max_request_chars ` +
         `(${budget}): a chunk that large could never be sent in one request — lower chunk_limit or raise max_request_chars`,
     );
   }
@@ -248,13 +291,15 @@ export function validateProviderConfig(provider) {
   // (issue #541 S3). Validated here rather than only where it is resolved, so a
   // preset's value is refused before it is written and a hand edit reports the
   // problem on every command, not just on a sync.
-  if (provider.pacing !== undefined) {
-    if (typeof provider.pacing !== "object" || provider.pacing === null || Array.isArray(provider.pacing)) {
-      throw new Error(`index.json provider.pacing must be an object (got ${JSON.stringify(provider.pacing)})`);
+  if (block.pacing !== undefined) {
+    const pacing = block.pacing;
+    if (typeof pacing !== "object" || pacing === null || Array.isArray(pacing)) {
+      throw new Error(`index.json provider.pacing must be an object (got ${JSON.stringify(pacing)})`);
     }
     for (const name of Object.keys(DEFAULT_PACING)) {
-      if (provider.pacing[name] === undefined) continue;
-      positiveInteger(provider.pacing[name], `index.json provider.pacing.${name}`);
+      const knob = (pacing as Record<string, unknown>)[name];
+      if (knob === undefined) continue;
+      positiveInteger(knob, `index.json provider.pacing.${name}`);
     }
   }
 }
@@ -264,17 +309,18 @@ export function validateProviderConfig(provider) {
  * D21 (file exclusion). Throws on invalid shapes — a named usage error, never
  * a silent guess.
  */
-function validateConfig(parsed) {
+function validateConfig(parsed: IndexConfig): void {
   // store.share: optional object with enabled (boolean) and base_dir (string)
   if (parsed.store?.share !== undefined) {
-    if (typeof parsed.store.share !== "object" || parsed.store.share === null || Array.isArray(parsed.store.share)) {
+    const share = parsed.store.share as Record<string, unknown>;
+    if (typeof share !== "object" || share === null || Array.isArray(share)) {
       throw new Error(`index.json store.share must be an object (got ${JSON.stringify(parsed.store.share)})`);
     }
-    if (parsed.store.share.enabled !== undefined && typeof parsed.store.share.enabled !== "boolean") {
-      throw new Error(`index.json store.share.enabled must be a boolean (got ${JSON.stringify(parsed.store.share.enabled)})`);
+    if (share.enabled !== undefined && typeof share.enabled !== "boolean") {
+      throw new Error(`index.json store.share.enabled must be a boolean (got ${JSON.stringify(share.enabled)})`);
     }
-    if (parsed.store.share.base_dir !== undefined && typeof parsed.store.share.base_dir !== "string") {
-      throw new Error(`index.json store.share.base_dir must be a string (got ${JSON.stringify(parsed.store.share.base_dir)})`);
+    if (share.base_dir !== undefined && typeof share.base_dir !== "string") {
+      throw new Error(`index.json store.share.base_dir must be a string (got ${JSON.stringify(share.base_dir)})`);
     }
   }
 
@@ -287,7 +333,7 @@ function validateConfig(parsed) {
 /** One string-array field's rules, in the key-naming shape the loader and the
  *  export hand back identically (issue #816 added the second field; the
  *  messages were frozen by the excludes suite and stay byte-identical). */
-function validateStringArrayField(value, key) {
+function validateStringArrayField(value: unknown, key: string): void {
   if (value === undefined || value === null) return;
   if (!Array.isArray(value)) {
     throw new Error(`index.json ${key} must be an array or null (got ${JSON.stringify(value)})`);
@@ -310,25 +356,26 @@ function validateStringArrayField(value, key) {
  * the judgment: a candidate the loader would refuse must be refused here, before
  * anything is written.
  */
-export function validateIndexConfigObject(root, parsed) {
+export function validateIndexConfigObject(root: string, parsed: unknown): IndexConfig {
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error(`index.json must be a JSON object (${configPath(root)})`);
   }
-  if (parsed.version !== undefined && parsed.version !== CONFIG_VERSION) {
-    throw new Error(`index.json version ${parsed.version} is not supported (expected ${CONFIG_VERSION})`);
+  const candidate = parsed as IndexConfig;
+  if (candidate.version !== undefined && candidate.version !== CONFIG_VERSION) {
+    throw new Error(`index.json version ${candidate.version} is not supported (expected ${CONFIG_VERSION})`);
   }
 
-  validateConfig(parsed);
+  validateConfig(candidate);
 
-  const merged = { ...structuredClone(DEFAULT_CONFIG), ...parsed };
+  const merged: IndexConfig = { ...structuredClone(DEFAULT_CONFIG), ...candidate };
   // D21: resolve the exclusion list — null/absent ⇒ shipped defaults.
-  merged.index = { ...merged.index, excludes: merged.index?.excludes ?? DEFAULT_EXCLUSIONS };
+  merged.index = { ...merged.index, excludes: merged.index?.excludes ?? [...DEFAULT_EXCLUSIONS] };
   // Issue #816: resolve the keyword-only list — null/absent ⇒ shipped default;
   // an explicit array replaces it entirely; [] disables.
-  merged.index.keyword_only = merged.index?.keyword_only ?? DEFAULT_KEYWORD_ONLY;
+  merged.index.keyword_only = merged.index?.keyword_only ?? [...DEFAULT_KEYWORD_ONLY];
   // storePath() falls back to the default when `store.path` is falsy —
   // contain exactly the path that will be used.
-  containStorePath(root, merged.store?.path || DEFAULT_CONFIG.store.path, merged.store?.share?.enabled);
+  containStorePath(root, merged.store?.path || DEFAULT_CONFIG.store!.path!, merged.store?.share?.enabled);
   return merged;
 }
 
@@ -342,21 +389,21 @@ export function validateIndexConfigObject(root, parsed) {
  * D21: the merged config's `index.excludes` resolves to the shipped defaults
  * when null/absent, and to the user's array when one is configured.
  */
-export function loadConfig(root) {
+export function loadConfig(root: string): IndexConfig {
   const path = configPath(root);
   if (!existsSync(path)) {
     // F50: the absent-config branch is NOT a containment bypass — the merged
     // default store path runs through the same check, so a symlinked
     // `.agentic-workflow` fails closed even with no index.json on disk.
-    const merged = structuredClone(DEFAULT_CONFIG);
-    containStorePath(root, merged.store.path, merged.store?.share?.enabled);
+    const merged = structuredClone(DEFAULT_CONFIG) as IndexConfig;
+    containStorePath(root, merged.store!.path!, merged.store?.share?.enabled);
     return merged;
   }
-  let parsed;
+  let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
-    throw new Error(`index.json is not valid JSON (${path}): ${error.message}`);
+    throw new Error(`index.json is not valid JSON (${path}): ${(error as Error).message}`);
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error(`index.json must be a JSON object (${path})`);

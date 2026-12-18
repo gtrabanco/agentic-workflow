@@ -34,8 +34,8 @@
     },
     "./doc/config": {
       "types": "./src/doc/config.d.mts",
-      "import": "./src/doc/config.mjs",
-      "require": "./src/doc/config.mjs"
+      "import": "./src/doc/config.ts",
+      "require": "./src/doc/config.ts"
     },
     "./doc/embeddings": {
       "types": "./src/doc/embeddings.d.mts",

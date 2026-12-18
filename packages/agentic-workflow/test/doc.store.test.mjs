@@ -22,13 +22,13 @@ import {
   storePresent,
   ensureStore,
   MANIFEST_EXPORT_NAME,
-} from "../src/doc/store.mjs";
+} from "../src/doc/store.ts";
 import {
   buildManifest,
   canonicalJson,
   manifestHash,
   collectManifest,
-} from "../src/doc/manifest.mjs";
+} from "../src/doc/manifest.ts";
 import {
   loadConfig,
   configPath,
@@ -37,8 +37,8 @@ import {
   effectiveChunkLimit,
   resolveMaxRequestChars,
   validateIndexConfigObject,
-} from "../src/doc/config.mjs";
-import { openDatabase } from "../src/doc/sqlite.mjs";
+} from "../src/doc/config.ts";
+import { openDatabase } from "../src/doc/sqlite.ts";
 
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = join(PACKAGE_ROOT, "..", "..");

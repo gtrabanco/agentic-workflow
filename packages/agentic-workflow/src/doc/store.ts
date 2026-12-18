@@ -16,9 +16,9 @@
 
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { openDatabase } from "./sqlite.mjs";
-import { loadConfig } from "./config.mjs";
-import { repoId } from "./manifest.mjs";
+import { openDatabase } from "./sqlite.ts";
+import { loadConfig } from "./config.ts";
+import { repoId } from "./manifest.ts";
 
 export const MANIFEST_EXPORT_NAME = "manifest.json";
 
@@ -30,7 +30,7 @@ const DEFAULT_STORE_DIR = join(".agentic-workflow", "index");
  * when set, `$HOME/.local/share` as the XDG fallback, and the current directory
  * as the last resort (the caller's own fallback logic decides then).
  */
-function defaultSharedBase() {
+function defaultSharedBase(): string {
   const env = process.env || {};
   if (env.XDG_DATA_HOME) return env.XDG_DATA_HOME;
   if (env.HOME) return join(env.HOME, ".local", "share");
@@ -42,7 +42,7 @@ function defaultSharedBase() {
  * Returns `null` when the repo ID is unavailable (the caller falls back to the
  * local store path).
  */
-function resolveSharedStorePath(baseDir, id) {
+function resolveSharedStorePath(baseDir: string | undefined, id: string | null): string | null {
   if (!id) return null;
   const base = baseDir ?? defaultSharedBase();
   return join(base, "agentic-workflow", id, "index.db");
@@ -59,7 +59,7 @@ function resolveSharedStorePath(baseDir, id) {
  * Otherwise: `config.store.path` when present, else the default
  * (`.agentic-workflow/index/index.db`).
  */
-export function storePath(root) {
+export function storePath(root: string): string {
   const cfg = loadConfig(root);
 
   if (cfg.store?.share?.enabled === true) {
@@ -82,11 +82,11 @@ export function storePath(root) {
  * the default gitignored index dir. AC12's byte-for-byte assertion runs over
  * that export, never over SQLite page bytes.
  */
-export function manifestExportPath(root) {
+export function manifestExportPath(root: string): string {
   return join(dirname(storePath(root)), MANIFEST_EXPORT_NAME);
 }
 
-export function storePresent(root) {
+export function storePresent(root: string): boolean {
   return existsSync(storePath(root));
 }
 
@@ -94,7 +94,7 @@ export function storePresent(root) {
  * Create the store if absent. Idempotent: an existing store is left exactly
  * as it is (P4's sync engine owns its schema migration).
  */
-export async function ensureStore(root) {
+export async function ensureStore(root: string): Promise<string> {
   if (storePresent(root)) return storePath(root);
   const { db } = await openDatabase(storePath(root));
   db.close();

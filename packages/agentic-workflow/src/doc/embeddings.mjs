@@ -43,9 +43,9 @@ export const VECTOR_TAG = "awkvec-f32le1";
 
 import { randomUUID } from "node:crypto";
 
-import { openDatabase } from "./sqlite.mjs";
-import { storePath } from "./store.mjs";
-import { DEFAULT_KEYWORD_ONLY, loadConfig, resolveMaxRequestChars, DEFAULT_PACING } from "./config.mjs";
+import { openDatabase } from "./sqlite.ts";
+import { storePath } from "./store.ts";
+import { DEFAULT_KEYWORD_ONLY, loadConfig, resolveMaxRequestChars, DEFAULT_PACING } from "./config.ts";
 
 /** Re-exported from the config owner (issue #541): the pacing defaults are the
  *  shipped values of a config key, and the validation that reads them lives

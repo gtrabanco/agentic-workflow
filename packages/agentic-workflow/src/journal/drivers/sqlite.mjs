@@ -8,7 +8,7 @@
  *
  *  - **The doc index's store is not this store.** Feature 65 pins that only
  *    its entry point opens `.agentic-workflow/index/`; this driver reuses the
- *    runtime adapter (`doc/sqlite.mjs`, bun-only since unit 1011) but owns a
+ *    runtime adapter (`doc/sqlite.ts`, bun-only since unit 1011) but owns a
  *    different database at `.agentic-workflow/journal-store/entries.db`.
  *  - **The carrier directory is not its home.** The aggregator refuses any
  *    carrier file whose name is not a fragment (fix/405 D9), so a database
@@ -27,7 +27,7 @@
 
 import path from "node:path";
 
-import { openDatabase } from "../../doc/sqlite.mjs";
+import { openDatabase } from "../../doc/sqlite.ts";
 import { normalizeEntry } from "../entry.mjs";
 import { DriverError, matchesPredicate, normalizePredicate, renderEntryBlock } from "../driver.mjs";
 

@@ -12,12 +12,18 @@ import { dirname } from "node:path";
 
 import { Database } from "bun:sqlite";
 
+/** The runtime's SQLite handle, tagged with the implementation that owns it. */
+export interface OpenDatabase {
+  db: Database;
+  kind: "bun";
+}
+
 /**
  * Open (creating if needed) the SQLite database at `path`. For `:memory:` no
  * directory creation happens. Returns `{ db, kind }` where `kind` is `"bun"`
  * and `db` is the raw runtime database handle.
  */
-export async function openDatabase(path) {
+export async function openDatabase(path: string): Promise<OpenDatabase> {
   if (path !== ":memory:") {
     mkdirSync(dirname(path), { recursive: true });
   }

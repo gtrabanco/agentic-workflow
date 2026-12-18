@@ -19,8 +19,8 @@ import { execFileSync } from "node:child_process";
 
 import { embedPendingChunks } from "../src/doc/embeddings.mjs";
 import { syncIndex } from "../src/doc/sync.mjs";
-import { openDatabase } from "../src/doc/sqlite.mjs";
-import { storePath } from "../src/doc/store.mjs";
+import { openDatabase } from "../src/doc/sqlite.ts";
+import { storePath } from "../src/doc/store.ts";
 import { runDocOp } from "../src/doc/retrieval.mjs";
 
 const GIT = ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"];

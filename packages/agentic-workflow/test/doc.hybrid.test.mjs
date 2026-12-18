@@ -31,8 +31,8 @@ import { parseDocArgs } from "../src/doc/grammar.ts";
 import { queryIndex } from "../src/doc/query.mjs";
 import { syncIndex } from "../src/doc/sync.mjs";
 import { embedPendingChunks, encodeVector, decodeVector } from "../src/doc/embeddings.mjs";
-import { openDatabase } from "../src/doc/sqlite.mjs";
-import { storePath } from "../src/doc/store.mjs";
+import { openDatabase } from "../src/doc/sqlite.ts";
+import { storePath } from "../src/doc/store.ts";
 import { runDocOp } from "../src/doc/retrieval.mjs";
 
 let root;

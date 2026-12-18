@@ -32,10 +32,10 @@
 
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { openDatabase } from "./sqlite.mjs";
-import { storePath, storePresent, manifestExportPath } from "./store.mjs";
-import { loadConfig } from "./config.mjs";
-import { collectManifest, canonicalJson } from "./manifest.mjs";
+import { openDatabase } from "./sqlite.ts";
+import { storePath, storePresent, manifestExportPath } from "./store.ts";
+import { loadConfig } from "./config.ts";
+import { collectManifest, canonicalJson } from "./manifest.ts";
 import { scanChunks } from "./chunks.ts";
 import { heartbeatLease, LeaseLostError } from "./embeddings.mjs";
 

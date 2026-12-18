@@ -16,9 +16,9 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { syncIndex, ensureFresh, storedManifest, storeStats, CHUNKER_VERSION } from "../src/doc/sync.mjs";
-import { storePath, storePresent, manifestExportPath } from "../src/doc/store.mjs";
-import { canonicalJson } from "../src/doc/manifest.mjs";
-import { openDatabase } from "../src/doc/sqlite.mjs";
+import { storePath, storePresent, manifestExportPath } from "../src/doc/store.ts";
+import { canonicalJson } from "../src/doc/manifest.ts";
+import { openDatabase } from "../src/doc/sqlite.ts";
 
 let root;
 const A_MD = ["# Alpha", "alpha body"].join("\n");
