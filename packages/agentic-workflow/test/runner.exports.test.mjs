@@ -48,7 +48,7 @@ const MAP = {
   "./package.json": { runtime: "package.json" },
   "./config/api": { types: "src/config/api.d.mts", runtime: "src/config/api.ts" },
   "./config/materialize": { types: "src/config/materialize.d.mts", runtime: "src/config/materialize.ts" },
-  "./dependency/versions": { types: "src/dependency/versions.d.mts", runtime: "src/dependency/versions.mjs" },
+  "./dependency/versions": { types: "src/dependency/versions.d.mts", runtime: "src/dependency/versions.ts" },
   "./doc/config": { types: "src/doc/config.d.mts", runtime: "src/doc/config.ts" },
   "./doc/embeddings": { types: "src/doc/embeddings.d.mts", runtime: "src/doc/embeddings.ts" },
   "./doc/retrieval": { types: "src/doc/retrieval.d.mts", runtime: "src/doc/retrieval.ts" },
@@ -71,7 +71,7 @@ const MAP = {
   "./telemetry/export": { types: "src/telemetry/export.d.mts", runtime: "src/telemetry/export.ts" },
   "./telemetry/reconstruct": { types: "src/telemetry/reconstruct.d.mts", runtime: "src/telemetry/reconstruct.ts" },
   "./telemetry/index": { types: "src/telemetry/index.d.mts", runtime: "src/telemetry/index.ts" },
-  "./tool-choice/availability": { types: "src/tool-choice/availability.d.mts", runtime: "src/tool-choice/availability.mjs" },
+  "./tool-choice/availability": { types: "src/tool-choice/availability.d.mts", runtime: "src/tool-choice/availability.ts" },
   "./tool-choice/policy": { types: "src/tool-choice/policy.d.mts", runtime: "src/tool-choice/policy.mjs" },
   "./unit-lineage": { types: "src/unit-lineage/index.d.mts", runtime: "src/unit-lineage/index.mjs" },
 };

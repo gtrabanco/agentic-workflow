@@ -100,7 +100,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 
 // The lock reader is the crate's (issue #553): the shipped dependency advisory
 // pass reads a target project's lock with the same rule this watch uses.
-import { lockFileFor, parseLock, resolvedVersion } from "../packages/agentic-workflow/src/dependency/lock.mjs";
+import { lockFileFor, parseLock, resolvedVersion } from "../packages/agentic-workflow/src/dependency/lock.ts";
 
 export { lockFileFor, parseLock, resolvedVersion };
 const REPO = "gtrabanco/agentic-workflow";

@@ -11,20 +11,37 @@
 import fs from "node:fs";
 import path from "node:path";
 
+/** The lockfile's parsed shape — only the `packages` map is read. */
+export interface ParsedLock {
+  packages?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 /** Parse a lock's JSON (a trailing comma is tolerated). */
-export function parseLock(text) {
-  return JSON.parse(String(text).replace(/,(\s*[}\]])/g, "$1"));
+export function parseLock(text: string): ParsedLock {
+  return JSON.parse(String(text).replace(/,(\s*[}\]])/g, "$1")) as ParsedLock;
+}
+
+/** The lock-lookup scope: the workspace root and an optional package dir. */
+export interface LockScope {
+  root?: string;
+  dir?: string;
 }
 
 /**
  * The lock that governs `dir`: the workspace root's (one lock for every member)
  * or the package's own in a repository that has no workspace root.
  */
-export function lockFileFor({ root = process.cwd(), dir = "" }) {
+export function lockFileFor({ root = process.cwd(), dir = "" }: LockScope = {}): string | null {
   for (const candidate of [path.join(root, "bun.lock"), path.join(root, dir, "bun.lock")]) {
     if (fs.existsSync(candidate)) return candidate;
   }
   return null;
+}
+
+/** The version lookup: the scope plus the dependency to resolve. */
+export interface ResolvedVersionInput extends LockScope {
+  dependency: string;
 }
 
 /**
@@ -33,7 +50,7 @@ export function lockFileFor({ root = process.cwd(), dir = "" }) {
  * dependency the lock does not carry is not a silent pass either: the caller
  * reports that it cannot tell whether the pin has moved.
  */
-export function resolvedVersion({ root = process.cwd(), dir = "", dependency }) {
+export function resolvedVersion({ root = process.cwd(), dir = "", dependency }: ResolvedVersionInput): string | null {
   const file = lockFileFor({ root, dir });
   if (!file) return null;
   const entry = parseLock(fs.readFileSync(file, "utf8")).packages?.[dependency];

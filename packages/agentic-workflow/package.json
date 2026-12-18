@@ -29,8 +29,8 @@
     },
     "./dependency/versions": {
       "types": "./src/dependency/versions.d.mts",
-      "import": "./src/dependency/versions.mjs",
-      "require": "./src/dependency/versions.mjs"
+      "import": "./src/dependency/versions.ts",
+      "require": "./src/dependency/versions.ts"
     },
     "./doc/config": {
       "types": "./src/doc/config.d.mts",
@@ -141,8 +141,8 @@
     },
     "./tool-choice/availability": {
       "types": "./src/tool-choice/availability.d.mts",
-      "import": "./src/tool-choice/availability.mjs",
-      "require": "./src/tool-choice/availability.mjs"
+      "import": "./src/tool-choice/availability.ts",
+      "require": "./src/tool-choice/availability.ts"
     },
     "./tool-choice/policy": {
       "types": "./src/tool-choice/policy.d.mts",

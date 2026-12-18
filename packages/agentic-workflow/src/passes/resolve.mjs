@@ -25,7 +25,7 @@
  * involvement and reusable by any agent.
  */
 
-import { PASS_NAMES, PASS_DEFAULT_NAME } from "./names.mjs";
+import { PASS_NAMES, PASS_DEFAULT_NAME } from "./names.ts";
 
 /** The receipt's fixed contract id (same `<name>@<n>` shape as the other
  *  crate receipts). */

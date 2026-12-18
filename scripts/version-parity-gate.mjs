@@ -67,7 +67,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { packageDirs, parseSemver, semverGt } from "../packages/agentic-workflow/src/dependency/versions.mjs";
+import { packageDirs, parseSemver, semverGt } from "../packages/agentic-workflow/src/dependency/versions.ts";
 
 // This gate and the shipped dependency advisory pass read ONE rule (issue #553):
 // the comparison lives in the crate and is re-exported here for the suites and

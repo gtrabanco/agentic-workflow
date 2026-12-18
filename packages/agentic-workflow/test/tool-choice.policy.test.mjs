@@ -28,7 +28,7 @@ import {
   forwardNodeSegment,
   splitCommandSegments,
 } from "../src/tool-choice/policy.mjs";
-import { TOOL_CHOICE_TOOLS, resolveToolChoiceAvailability } from "../src/tool-choice/availability.mjs";
+import { TOOL_CHOICE_TOOLS, resolveToolChoiceAvailability } from "../src/tool-choice/availability.ts";
 
 const CORPUS = JSON.parse(
   readFileSync(new URL("./fixtures/tool-choice-corpus.json", import.meta.url), "utf8"),
@@ -229,18 +229,18 @@ test("F18 — the forwarded command keeps every non-violating segment byte for b
 });
 
 test("F19 — each type projection declares exactly its module's exports", async () => {
-  for (const name of ["policy", "availability"]) {
+  for (const [name, ext] of [["policy", "mjs"], ["availability", "ts"]]) {
     const source = readFileSync(new URL(`../src/tool-choice/${name}.d.mts`, import.meta.url), "utf8");
     const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/gu)].map((match) => match[1]);
-    const module = await import(`../src/tool-choice/${name}.mjs`);
+    const module = await import(`../src/tool-choice/${name}.${ext}`);
     const runtime = Object.keys(module).filter((key) => key !== "default");
-    assert.deepEqual(declared.sort(), runtime.sort(), `${name}.d.mts and ${name}.mjs export different names`);
+    assert.deepEqual(declared.sort(), runtime.sort(), `${name}.d.mts and ${name}.${ext} export different names`);
   }
   // The dependency advisory pass's comparison (issue #553) is imported by the pi
   // package's durable-subagents shim (issue #755), so its projection is pinned here too.
   const declared = [...readFileSync(new URL("../src/dependency/versions.d.mts", import.meta.url), "utf8")
     .matchAll(/export declare (?:const|function|interface) (\w+)/gu)].map((match) => match[1]);
-  const module = await import("../src/dependency/versions.mjs");
+  const module = await import("../src/dependency/versions.ts");
   assert.deepEqual(declared.sort(), Object.keys(module).sort(), "versions.d.mts and versions.mjs export different names");
 });
 

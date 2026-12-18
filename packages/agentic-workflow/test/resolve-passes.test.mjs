@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PASS_NAMES } from "../src/passes/names.mjs";
+import { PASS_NAMES } from "../src/passes/names.ts";
 import { resolvePasses, PassesError, PASS_TABLE_CONTRACT_ID } from "../src/passes/resolve.mjs";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));

@@ -3,8 +3,6 @@
  * (issue #201). The crate imports the const rather than restating it (owner:
  * `vocabulary-residency@1` in docs/architecture/ARCHITECTURAL_INVARIANTS.md), so
  * extending the published list needs no second edit here.
- *
- * @type {readonly string[]}
  */
 export { PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
 

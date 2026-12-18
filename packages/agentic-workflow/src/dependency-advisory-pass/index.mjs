@@ -48,8 +48,8 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { parseLock } from "../dependency/lock.mjs";
-import { packageDirs, semverGt } from "../dependency/versions.mjs";
+import { parseLock } from "../dependency/lock.ts";
+import { packageDirs, semverGt } from "../dependency/versions.ts";
 
 let REPO_ROOT = process.cwd();
 
