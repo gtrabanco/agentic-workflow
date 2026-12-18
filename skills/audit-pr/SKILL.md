@@ -52,7 +52,12 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   fold over an unchanged acceptance blob and a green gate is merge currency,
   never a re-review (issue #698 S4/S5)
 ✓ Gate evidence: `runner gate-receipt verify` answered `current` +
-  `pass` (missing/stale/invalid → BLOCKER, route `runner gate-receipt run`)
+  `pass` (missing/stale/invalid → BLOCKER, route `runner gate-receipt run`); a
+  `missing` receipt whose unit recorded the declared absence (`gate-producer@1`
+  `absent` — a `## Log` `G` line with no `manifest <sha>` slot naming "no
+  handshake gate") is `n-a: no handshake gate declared (absence recorded at
+  <unit>/<phase>)`, never a blocker; `degraded` and hand-written stubs stay
+  invalid
 ✓ Terminal hygiene was read from state, not assumed: tree clean, branch pushed,
   PR not a draft (`runner audit-pr-gate hygiene --pr <N> --apply`)
 ✓ Upstream lineage was re-verified (current plan receipt + parent spec receipt,

@@ -247,7 +247,7 @@ export function gateReport(gates = {}) {
     const reason = value !== null && typeof value === "object" ? value.reason : undefined;
     if (stated === undefined || stated === null || stated === "") {
       report[name] = { outcome: "unevaluatable", reason: "not-evaluated" };
-    } else if (stated === "pass" || stated === "fail" || stated === "skipped") {
+    } else if (stated === "pass" || stated === "fail" || stated === "skipped" || stated === "n/a") {
       report[name] = { outcome: stated, ...(reason ? { reason } : {}) };
     } else if (stated === "unevaluatable") {
       report[name] = { outcome: "unevaluatable", reason: typeof reason === "string" && reason !== "" ? reason : "reported" };
@@ -319,7 +319,7 @@ export function auditVerdict({ comments, headSha, gates = {}, changedPaths, repa
   if (repairJudge && report["gate-receipt"]?.outcome === "fail") {
     report["gate-receipt"] = { outcome: "pass", reason: "repair receipt gate currency" };
   }
-  const blocking = GATE_NAMES.filter((name) => report[name].outcome !== "pass");
+  const blocking = GATE_NAMES.filter((name) => report[name].outcome !== "pass" && report[name].outcome !== "n/a");
   if (blocking.length > 0) {
     return {
       verdict: "BLOCKED",
@@ -500,19 +500,71 @@ function aheadCount() {
 }
 
 /**
- * The `gate-receipt` gate's own truth (issue #409, split by issue #702):
+ * The declared gate absence recorded in the governing unit doc (issue #954,
+ * `gate-producer@1`'s `absent` row): when the project has no handshake gate the
+ * producer runs its declared gate command directly and records a `## Log` `G`
+ * line carrying **no** `manifest <sha>` slot that names the absence. This is the
+ * one record that lets the receipt gate answer `n/a` instead of blocking on a
+ * `missing` receipt — an unrecorded absence is never invented here, and a line
+ * that carries a manifest slot (a real receipt run) is not an absence.
+ *
+ * Returns `{ unit, phase }` where `phase` is the absence wording the mark
+ * states, or `null` when no absence is on record.
+ */
+export function declaredGateAbsence({ root = process.cwd(), unit = null } = {}) {
+  const docPath = resolveUnitDocPath(root, unit);
+  if (docPath === null) return null;
+  const section = sectionText(fs.readFileSync(docPath, "utf8"), "Log");
+  if (section === null) return null;
+  const slug = path.basename(path.dirname(docPath));
+  // A G entry runs from its `- **G<n>**` bullet to the next entry bullet or the
+  // next heading — the same entry rule the ledger reader uses, so a wrapped
+  // mark is still this mark's.
+  const entries = [];
+  let current = null;
+  for (const line of section.split("\n")) {
+    if (/^\s*[-*+]\s+\*\*[A-Z]+\d+[a-z]?\*\*/.test(line) || /^#{1,6}\s/.test(line)) {
+      if (current !== null) entries.push(current);
+      current = /^- \*\*G\d+[a-z]?\*\*/.test(line.trim()) ? [line] : null;
+      continue;
+    }
+    if (current !== null) current.push(line);
+  }
+  if (current !== null) entries.push(current);
+  for (const body of entries) {
+    const text = body.join("\n");
+    // A mark with a manifest slot is a real receipt run, never an absence.
+    if (/\bmanifest\s+[0-9a-f]{40,}\b/iu.test(text)) continue;
+    // The absence is named in the mark's own wording (gate-producer@1 absent).
+    const named = /no handshake gate\b/iu.exec(text);
+    if (!named) continue;
+    const phase = text.slice(named.index).replace(/["`]/gu, "").trim().split("\n")[0].replace(/[.;\s]+$/u, "");
+    return { unit: slug, phase };
+  }
+  return null;
+}
+
+/**
+ * The `gate-receipt` gate's own truth (issue #409, split by issue #702, plus the
+ * declared-absence branch of issue #954):
  *
  * - the judge answered and the receipt is current + passing → `pass`;
+ * - the judge answered `missing` and the unit records the declared absence →
+ *   `n/a` with the declared-absence reason (never a blocker, never a fabricated
+ *   receipt — `degraded`/`invalid`/`stale-manifest` stay `fail`);
  * - the judge answered anything else → `fail`, naming the freshness status it
- *   reported (`missing`, `stale-manifest`, `invalid`) — a missing receipt is a
- *   genuinely failed gate;
+ *   reported (`missing`, `stale-manifest`, `invalid`) — a missing receipt
+ *   without a recorded absence is a genuinely failed gate;
  * - the judge could not be read at all (no output, not JSON) → `unevaluatable`,
  *   because nothing about the gate's content was observed.
  */
-export function receiptGateOutcome(result) {
+export function receiptGateOutcome(result, { absence = null } = {}) {
   try {
     const report = JSON.parse(result.stdout ?? "");
     if (report.status === "current" && report.verdict === "pass") return { outcome: "pass" };
+    if (report.status === "missing" && absence) {
+      return { outcome: "n/a", reason: `no handshake gate declared (absence recorded at ${absence.unit}/${absence.phase})` };
+    }
     return { outcome: "fail", reason: typeof report.status === "string" && report.status !== "" ? report.status : "receipt-not-current" };
   } catch {
     return { outcome: "unevaluatable", reason: "judge-unreadable" };
@@ -529,13 +581,16 @@ export function receiptGateOutcome(result) {
  * `status: current` + `verdict: pass` never passes: a judged miss is a `fail`
  * with its status, and an unreadable judge is `unevaluatable`.
  */
-export function gateReceiptGate({ receipt = null, root = process.cwd() } = {}) {
+export function gateReceiptGate({ receipt = null, root = process.cwd(), unit = null } = {}) {
   // The judge is this package's own bin (issue #553): `--root` names the project
   // whose receipt is being read, so a receipt is judged in the tree it signs.
   const argv = ["gate-receipt", "verify", "--json", "--root", root];
   if (receipt) argv.push("--receipt", receipt);
   const result = spawnCrateEntry(argv, { spawn: spawnSync, options: { encoding: "utf8" }, binPath: BIN });
-  return receiptGateOutcome(result);
+  // Issue #954: a `missing` receipt whose unit recorded the declared absence
+  // answers `n/a`, not a blocker — the record, never an invented one.
+  const absence = declaredGateAbsence({ root, unit });
+  return receiptGateOutcome(result, { absence });
 }
 
 async function repairJudgeAt({ comments, head, root }) {
@@ -673,7 +728,7 @@ async function dispatch(argv, options) {
   // The receipt gate is read from the machine envelope unless the caller
   // supplied it explicitly; an absent one fails closed like a failed gate.
   if (!Object.hasOwn(gates, "gate-receipt")) {
-    gates["gate-receipt"] = gateReceiptGate({ receipt: opts.receipt ?? null });
+    gates["gate-receipt"] = gateReceiptGate({ receipt: opts.receipt ?? null, unit: opts.unit ?? null });
   }
 
   if (command === "evaluate") {

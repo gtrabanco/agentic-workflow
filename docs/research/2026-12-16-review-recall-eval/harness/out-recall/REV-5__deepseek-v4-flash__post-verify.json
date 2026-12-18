@@ -1,0 +1,30 @@
+{
+ "id": "REV-5",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 1826,
+ "usage": {
+  "completion_tokens": 187,
+  "prompt_tokens": 4236,
+  "total_tokens": 4423,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 4096
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-nan-agentic-workflow/test/model-facts.test.mjs",
+   "line": null,
+   "title": "Pin-drift materiality test deleted with no replacement",
+   "detail": "The diff removes the only test covering the `pin-drift` verdict: `assert.equal(drifted.verdict.status, \"pin-drift\", ...)` and its `recordedCellsByRelease` fixture. The remaining materiality tests exercise only `identical`, `immaterial`, `unexported`, and `material`; nothing in the file now asserts `pin-drift` or passes `recordedCellsByRelease`. The suite header still claims it owns \"the materiality rule\" and \"the provenance every cell inherits\", so the branch drops coverage of a documented defect class (the #942 wrong-attribution case) without any replacement assertion.",
+   "severity": "med",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/pi-nan-agentic-workflow/test/model-facts.test.mjs\",\"line\":null,\"title\":\"Pin-drift materiality test deleted with no replacement\",\"detail\":\"The diff removes the only test covering the `pin-drift` verdict: `assert.equal(drifted.verdict.status, \\\"pin-drift\\\", ...)` and its `recordedCellsByRelease` fixture. The remaining materiality tests exercise only `identical`, `immaterial`, `unexported`, and `material`; nothing in the file now asserts `pin-drift` or passes `recordedCellsByRelease`. The suite header still claims it owns \\\"the materiality rule\\\" and \\\"the provenance every cell inherits\\\", so the branch drops coverage of a documented defect class (the #942 wrong-attribution case) without any replacement assertion.\",\"severity\":\"med\",\"axis\":\"verify\"}]"
+}

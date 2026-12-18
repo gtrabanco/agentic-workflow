@@ -113,6 +113,33 @@ test("pi-web present: triage names the bootstrap, the unit doc, leg 1 and the le
   assert.match(next, /3 = 2 phases \+ 1 coherence review/, "S13: leg count = phase count + review legs");
 });
 
+test("pi-web present: the bootstrap relay-next names the close-out final duty before State: Complete (issue #1016)", () => {
+  const result = run(["--triage", "20-relay-unit"]);
+  assert.equal(result.status, 0, result.stderr);
+  const next = field(result.stdout, "relay-next");
+  assert.ok(next, result.stdout);
+  assert.match(next, /Closes #/, "the PR closes the issue");
+  assert.match(next, /unit doc as verification record/, "the unit doc is the verification record");
+  assert.match(next, /\/review-change/, "the receipt is posted through /review-change");
+  assert.match(next, /Review: receipt current at <40-hex>\[ · pr <url>\]/, "the baton records the current receipt");
+  assert.match(next, /runner relay check 20-relay-unit/, "the leg runs the packet check");
+  assert.match(next, /before writing `State: Complete`/, "the finish line precedes State: Complete");
+});
+
+test("pi-web present: the draft relay-next also names the close-out final duty (issue #1016)", () => {
+  const root = withProjectConfig(tree(), { relay: { seam: "ask" } });
+  const result = run(["--triage", "22-packet-draft-unit"], { root });
+  assert.equal(result.status, 0, result.stderr);
+  const next = field(result.stdout, "relay-next");
+  assert.ok(next, result.stdout);
+  assert.match(next, /Closes #/);
+  assert.match(next, /unit doc as verification record/);
+  assert.match(next, /\/review-change/);
+  assert.match(next, /Review: receipt current at <40-hex>\[ · pr <url>\]/);
+  assert.match(next, /runner relay check 22-packet-draft-unit/);
+  assert.match(next, /before writing `State: Complete`/);
+});
+
 test("pi-web present: bootstrap-needed mandates the ask and the stop (issue #722 S1)", () => {
   const root = withProjectConfig(tree(), { relay: { seam: "ask" } });
   const result = run(["--triage", "20-relay-unit"], { root });
@@ -424,4 +451,16 @@ test("the hand-off summaries name the seam's ask before Relay legs", () => {
     assert.match(text, /first asks the owner/, `${file} orders the question before the hand-off`);
     assert.match(text, /`references\/RELAY\.md` §Bootstrap/, `${file} cites the seam's owner`);
   }
+});
+
+test("RELAY.md §Receipt boundary publishes the final duty and the Complete-transition gate (issue #1016)", () => {
+  const relayDoc = repoFile("skills/unit-lane/references/RELAY.md");
+  assert.match(relayDoc, /Closes #N/, "the close-out final duty names the PR close line");
+  assert.match(relayDoc, /unit doc as verification record/, "the unit doc is the verification record");
+  assert.match(relayDoc, /Review: receipt current at <40-hex>\[ · pr <url>\]/, "the baton records the current receipt");
+  assert.match(relayDoc, /runner relay check <unit>/, "the leg runs the packet check to PASS");
+  assert.match(relayDoc, /State: Complete/, "the finish line precedes State: Complete");
+  assert.match(relayDoc, /Complete transition/i, "the contract names the transition gate");
+  const bootstrap = sectionBody(relayDoc, "Bootstrap");
+  assert.match(bootstrap, /final duty|close-out/i, "the §Bootstrap relay-next wording names the final duty");
 });

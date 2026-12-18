@@ -593,6 +593,16 @@ test("check CO1: a Complete baton with no current receipt is refused, naming the
   assert.match(result.stdout, /no current review receipt/i);
 });
 
+test("check CO1b: a Complete baton whose Review line carries a coherence verdict is refused with the existing receipt fault (issue #1016)", () => {
+  const root = completeTree("attempted 2 of at most 3 — **APPROVED** at 0c184a4b6000000000000000000000000000000a");
+  const result = run(["check", UNIT], { root });
+  assert.equal(result.status, 1, result.stdout);
+  assert.equal(line(result.stdout, "state"), "Complete");
+  assert.equal(line(result.stdout, "verdict"), "FAIL");
+  assert.match(result.stdout, /a Complete verdict carries no current review receipt/);
+  assert.match(result.stdout, /coherence verdict is evidence, not a receipt/);
+});
+
 test("check CO2: a Complete baton with no Review line at all is refused — silence is never current", () => {
   const root = completeTree(null);
   const result = run(["check", UNIT], { root });
@@ -763,4 +773,30 @@ test("closeout CO14: a current receipt that records no PR url is not routable to
   assert.equal(line(result.stdout, "precondition"), "none — the Review line records no PR url");
   assert.match(result.stdout, /^→ Next: \/review-change 20-relay-unit$/m);
   assert.doesNotMatch(result.stdout, /\/audit-pr /);
+});
+
+/* ------------------------------------------- the Complete transition gate */
+
+/**
+ * Issue #1016: the transition that writes `State: Complete` runs the packet
+ * gate over the proposed baton, so a faulting packet is refused at the moment
+ * it happens with the existing fault vocabulary.
+ */
+test("check CO15: the Complete transition gate runs the packet check over the proposed baton (issue #1016)", async () => {
+  const { completeTransitionFaults } = await import("../src/relay/complete.mjs");
+  const root = tree();
+  const batonPath = path.join(root, PACKET, "status.md");
+  const active = fs.readFileSync(batonPath, "utf8");
+  const withState = (text, state) => text.replace(/^State: .*$/m, `State: ${state}`);
+  const bad = `${withState(active, "Complete")}\nReview: attempted 2 of at most 3 — **APPROVED** at ${SHA}\n`;
+  const faults = completeTransitionFaults({ workspace: root, packet: PACKET, statusText: bad });
+  assert.ok(Array.isArray(faults), "the gate returns the fault list");
+  assert.ok(faults.some((fault) => fault.includes("a Complete verdict carries no current review receipt")), `faults: ${faults.join(" | ")}`);
+  assert.ok(faults.some((fault) => fault.includes("coherence verdict is evidence, not a receipt")), "the existing wording is the receipt surface");
+  assert.deepEqual(completeTransitionFaults({ workspace: root, packet: PACKET, statusText: active }), [], "a non-Complete proposed status is never asked");
+  const good = `${withState(active, "Complete")}\nReview: receipt current at ${SHA} · pr https://github.com/o/r/pull/1016\n`;
+  assert.deepEqual(completeTransitionFaults({ workspace: root, packet: PACKET, statusText: good }), [], "a current receipt clears the transition");
+  const badCursor = good.replace(/^Legs: .*$/m, "Legs: bad-cursor");
+  const cursorFaults = completeTransitionFaults({ workspace: root, packet: PACKET, statusText: badCursor });
+  assert.ok(cursorFaults.some((fault) => fault.includes("leg cursor")), `a malformed cursor keeps its existing fault: ${cursorFaults.join(" | ")}`);
 });

@@ -1,0 +1,34 @@
+# sources.md — 812-review-system-fold
+
+<!-- One row per claim (shape owned by skills/unit-lane/references/DESIGN.md
+     § Stage 1). INV-* = the design pass's claims; CLAIM-* = the plan pass's
+     delta claims. A claim row with an empty source is a defect. -->
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| INV-001 | The fold absorbs 8 closed slices plus the issue comment's proposed slice 8 (capability-keyed ceremony profiles) | `runner forge-read issue 812 --comments` (E4) | version-pinned doc | confirmed |
+| INV-002 | The issue comment 2026-12-15 is the cycle's measured input: per-piece cost datapoint, #1002 slice A cross-reference for slice 6, slice-8 proposal, slice-4 control set | issue 812 comment 7742523646 (E4) | version-pinned doc | confirmed |
+| INV-003 | `model` is a non-nullable telemetry sample field the re-measure report can group by | `packages/agentic-workflow-schema/src/telemetry.ts:110` (TELEMETRY_SAMPLE_FIELDS) | repository | confirmed |
+| INV-004 | Gate receipts carry `duration_ms` per check and whole-run (the report's cost join surface) | `packages/agentic-workflow-schema/src/gate-receipt.ts:146,154` | repository | confirmed |
+| INV-005 | `CEREMONY_PROFILE_PIECES` is the closed per-piece vocabulary; `ceremony-profile@1` (#436) is the extension point slice 8 extends | `packages/agentic-workflow-schema/src/ceremony-profile.ts:53` | repository | confirmed |
+| INV-006 | `profileFallback` is a pi-package config mechanism (feature 63) slice 8's 402 branch rides | `packages/pi-agentic-workflow/src/config/types.ts:320` | repository | confirmed |
+| INV-007 | `receiptGateOutcome` is the audit-pr-gate truth function where the declared-absence branch lands: `missing` → `fail` unconditionally today | `packages/agentic-workflow/src/audit-pr-gate/index.mjs:509` (`missing`/`stale-manifest`/`invalid` all fail; `unevaluatable` for an unreadable judge) | repository | confirmed |
+| INV-008 | `GATE_VERIFY_EXITS.missing = 3` is the freshness status the branch consults | `packages/agentic-workflow/src/gate-receipt/index.mjs:66` | repository | confirmed |
+| INV-009 | `gate-producer@1`'s `absent` row is the producer-side contract the merge consumer never reads | `pre-execution-review/references/LEDGERS.md:356-363` | version-pinned doc | confirmed |
+| INV-010 | The #954 observation is live on gtrabanco/rqe.es PR #3 (gate receipt `status: missing`, exit 3, handshake-less project) | issue #954 §What happens (E4) | version-pinned doc | confirmed |
+| INV-011 | The A/B harness is reusable per its README recipe (one config entry + gt rows, three scripts, CSV out) | `docs/research/2026-11-28-review-on-slices-ab/harness/README.md` | repository | confirmed |
+| INV-012 | `ADVERSARIAL_RECOMMENDATION.md` states "opt-in — Default OFF" and surfaces the recommendation as a report line only — the surface S8 edits | `skills/review-change/references/ADVERSARIAL_RECOMMENDATION.md:3-9` | repository | confirmed |
+| INV-013 | `RISK_TIER_KINDS = [passive, standard, high]` is the published vocabulary S8 binds to | `packages/agentic-workflow-schema/src/vocabularies.ts:69` | repository | confirmed |
+| INV-014 | The 9 reverts + the REVIEW-FAIL records (LOGS.md:47 unit 78; unit SPECs 79, 859, 718, 727) are the real recall corpus; the empty-corpus decline does not fire | `git log --grep='^Revert "'` → 9; `rg REVIEW-FAIL docs/` hits | repository | confirmed |
+| INV-015 | `findings-corpus` lives in the crate (`packages/agentic-workflow/src/findings-corpus/index.mjs`), not `scripts/` — the issue's surface line is corrected; the corpus is machine-readable (1215 findings, 236 review marks, 7 repeat classes) | `runner findings-corpus` run 2026-12-16 (exit 0) + `rg -l findings-corpus packages/agentic-workflow/src/` | repository | confirmed |
+| INV-016 | `ISSUE_PROCESS.md` step 7 already fixes the per-issue verdict shape ("fixed verdict format — batch runs repeat it") — the per-block grammar's seed | `skills/triage-issue/references/ISSUE_PROCESS.md:229` | version-pinned doc | confirmed |
+| INV-017 | The design-tier questions (D1–D7) are the issues' own framing, never this lane's inventions — they route to the design step's batched ask | issue #812 + each slice's "design decides; IR10" lines (E4) | version-pinned doc | confirmed |
+| INV-018 | Charter `Active objective` and `Standing requirements` slots are `slot absent` — the headlight read degrades; the n/a skip route applies, no cross-unit obligation invented | `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` → exit 1, both `slot absent` | repository | confirmed |
+| INV-019 | NAN_API_KEY is present in the session env — the A/B harness's caller runs un-degraded | `run-reviews.mjs:18` reads `process.env.NAN_API_KEY`; env check 2026-12-16 | repository | confirmed |
+| INV-020 | #748 (the second progressive-loading pass) is OPEN — S2's sequencing check resolves as "in flight, sequence after, never interleave" | `gh issue view 748` → state OPEN | repository | confirmed |
+| INV-021 | The workflow's own guide is this repo's charter substrate; its `## Project charter` section carries the ceremony-profile seed (five pieces, dated 2026-11-28) the report joins | AGENTS.md §Project charter (ceremony-profile seed paragraph) | repository | confirmed |
+| INV-022 | The sibling fold units (974, 976) establish the fold lane's shape: one pre-spec, one SPEC, slices as S# rows, landing order proposed at pre-spec, confirmed at design | `docs/pre-spec/2026-12-15-974-review-loop-bounds-fold.md`, `docs/features/976-telemetry-corpus-fold/SPEC.md` | repository | confirmed |
+| INV-023 | The TIER_COST ledger's machine grammar is `tier-cost@2` in `docs/workflow/TIER_COST.md` (with `@3` published in the crate README) — the report reads the committed one | `docs/workflow/TIER_COST.md:12-13` | repository | confirmed |
+| INV-024 | No open PRs; sibling worktrees feat-865 (batch-scheduler planner) and feat-963 (relay crate ownership) touch disjoint surfaces — no lane collision | `gh pr list --state open` → empty; `git worktree list`; roadmap rows 865/963 | repository | confirmed |
+| INV-025 | The one-shot route is disqualified (ANY-02 is satisfied — reversible — but the size and the nine design questions exceed one-shot's six conditions regardless) | `skills/triage-issue/references/ISSUE_PROCESS.md` (one-shot conditions) + this unit's scope: large | inferred | inferred |
+| INV-026 | The re-measure report's declared per-piece costs live in the guide's charter/ceremony section (the issue's own scope words); the telemetry carries durations/tokens, not dollars — a cost dimension is a candidate `not-measured` row | issue 812 §Scope 1 (E4) + `packages/agentic-workflow-schema/src/gate-receipt.ts` (duration/token fields only, no currency field) | repository | confirmed |

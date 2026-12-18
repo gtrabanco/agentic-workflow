@@ -204,3 +204,26 @@ published contract or package version. Size is the only gate — a `security` or
 `package` row is never "too expensive to fold now".
 Re-runs are **separate review invocations** and not in-session steps:
 `/review-change` is invoked by the user in a fresh turn.
+
+## Judge immunity — the self-supervising diff (`self-supervising-diff@1`)
+
+The rules, vocabularies and scripts that **judge** a change must be read from a
+revision the change cannot modify. The set of *supervisory surfaces* is declared
+in code (`packages/agentic-workflow/src/self-supervising-diff/index.mjs`) and is
+self-verifying — a stale path or an empty glob fails the check — so it can never
+rot silently. This section is the contract's prose home; the list itself lives in
+code, never here (IR11).
+
+Before the finders run, run the detector over the reviewed range:
+
+```text
+runner self-supervising-diff --base <merge-base> --head <reviewed-sha> [--json]
+```
+
+A diff touching a declared supervisory surface emits the **mandatory typed
+finding** itself — `axis: self-supervising-diff`, `CRITICAL · blocking · source`,
+routed `decision-required` — deterministically, from the changed bytes. Emit,
+don't render: the model is never asked to produce it, and the finding is never
+folded, dismissed, or reclassified by the review; the **owner** decides whether
+the change to the yardsticks stands. Exit 0 (clean) / 1 (a finding, or a stale
+surface) / 2 (usage).

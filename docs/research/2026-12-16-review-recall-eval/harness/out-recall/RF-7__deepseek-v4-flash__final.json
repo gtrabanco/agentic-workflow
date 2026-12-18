@@ -1,0 +1,150 @@
+{
+ "id": "RF-7",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 11831,
+ "usage": {
+  "completion_tokens": 3224,
+  "prompt_tokens": 54326,
+  "total_tokens": 57550,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 54272
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "isForeignEntry exempts a rename whose source is empty/blank",
+   "detail": "`isForeignEntry` returns `entry.renamed && !isMachineLedgerExempt(entryPath(entry.target))` when `entry.path === \"\"`. A porcelain line whose source cell is empty (e.g. `R   -> docs/LOGS.md`, or a line shorter than 3 chars where `rest` is empty) yields `path === \"\"` and `renamed === true`, so the entry is judged solely by its target: a rename into an exempt ledger path is reported as NOT foreign, contradicting the documented rule 'a rename out of an ordinary file into a ledger path is still a foreign change'. The `entry.path === \"\"` guard was meant to drop blank lines but instead makes an unparseable rename exempt.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "porcelainEntry treats a quoted rename source as non-rename",
+   "detail": "`const renamed = (code === \"R\" || code === \"C\") && !rest.startsWith('\"');` — git C-quotes the whole `old -> new` cell when either path needs quoting, so a real rename whose source contains a space/quote (e.g. `R  \"a b.txt\" -> docs/LOGS.md`) has `rest.startsWith('\"')` and is classified `renamed: false`. `entryPath(rest)` then cUnquotes the entire `\"a b.txt\" -> docs/LOGS.md` string as one path, so the entry is judged by a mangled path and the rename-both-sides rule never applies. The comment claims 'a quoted path is git's C-quoting, never a rename', which is false for R/C lines.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "cUnquote mis-handles a trailing backslash and non-escape chars",
+   "detail": "In `cUnquote`, when `body[index] === \"\\\\\"` and the next char is not an octal digit, `escaped` is taken and `index += 1`; for an unknown escape the code pushes `escaped` (dropping the backslash) — git only emits `\\\\`, `\\\"`, `\\t`, `\\n`, `\\r`, `\\b`, `\\f`, `\\v`, `\\NNN`, so this is mostly benign, but a quoted path ending in a lone `\\\\` at the last index pushes `Buffer.from(\"\", \"utf8\")` and silently drops the byte rather than preserving it. Low impact but the reader claims to resolve 'exactly as core.quotePath wrote them'.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "evictDeadLock: a stale lock with a live pid returns locked without retake, but a non-stale lock with a dead pid also returns locked",
+   "detail": "`evictDeadLock` only evicts when `stale && !lockHolderAlive`. If the lock is fresh (`!stale`) but its recorded pid is already dead (writer crashed milliseconds ago), the function returns `{ ok: false, reason: \"another writer holds the lock\" }` and the row waits for the next cycle even though no holder exists. The doc comment says 'a stale lock is evicted only once its pid is provably dead' — the converse (dead pid, fresh mtime) is not handled, so a crashed writer blocks commits for the full LOCK_STALE_MS window.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "releaseLock reads the lock file and compares pid, but a takeover's lock written with a different pid is left — correct — yet a lock file that is unreadable is silently left behind",
+   "detail": "`releaseLock` catches all errors and returns; if `readFileSync` fails for a reason other than ENOENT (e.g. EACCES), the lock this writer created is never removed and every later cycle answers `locked` until LOCK_STALE_MS. Minor, but the comment 'Already released: removing nothing is the whole job' overstates the catch.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/ceremony/tier.mjs",
+   "line": null,
+   "title": "tier scopePaths filters dirty paths with isMachineLedgerExempt but does not handle renames or quoted paths",
+   "detail": "`scopePaths` maps `line.slice(3).trim()` and filters with `isMachineLedgerExempt(path)`. For a rename line `R  old -> new` the raw cell is `old -> new`, which is not a ledger path, so a rename into a ledger stays in scope (fine), but a rename out of a ledger also stays in scope (fine) — however a quoted path `\"docs/LOGS.md\"` (git quotes when needed) is passed with quotes to `isMachineLedgerExempt`, which calls `entryPath` and unquotes it, so that works. The real gap: the committed range `git diff --name-only --no-renames` is not filtered at all, so a committed machine-ledger row still enters the tier scope, contradicting the comment 'a pending machine-owned ledger row ... is not a high-risk edit' only for pending rows — acceptable, but the asymmetry is undocumented.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/lib.mjs",
+   "line": null,
+   "title": "cleanCheck filters with isMachineLedgerExempt(d.file.trim()) but does not apply the both-sides rename rule",
+   "detail": "`cleanCheck` maps `{ index: l[0], working: l[1], file: l.slice(3) }` and filters `!isMachineLedgerExempt(d.file.trim())`. For a rename `R  notes.txt -> docs/LOGS.md`, `d.file` is `notes.txt -> docs/LOGS.md`, which is not exempt, so the rename stays dirty (correct). For `R  docs/LOGS.md -> notes.txt`, `d.file` is `docs/LOGS.md -> notes.txt`, also not exempt (correct). But for a quoted rename `R  \"docs/LOGS.md\" -> \"notes.txt\"`, `d.file` is `\"docs/LOGS.md\" -> \"notes.txt\"` — `entryPath` sees it does not start with `\"`? It does start with `\"`, so `cUnquote` is called on the whole string including ` -> `, producing a mangled path that is not exempt, so it stays dirty (correct by accident). The inconsistency with `foreignPorcelainLines` (which uses `porcelainEntry`) means two readers of the same porcelain disagree on quoted renames.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/sensors/workflow-status.mjs",
+   "line": null,
+   "title": "readGitState joins filtered lines and re-splits, losing the header handling for a single-line status",
+   "detail": "`const dirtyFiles = foreignStatusPaths(lines.filter((line) => line && !line.startsWith(\"## \")).join(\"\\n\"));` — `foreignStatusPaths` itself filters `!line.startsWith(\"## \")`, so the pre-filter is redundant but harmless. However `lines` is `status.split(\"\\n\")` where `status` is `git(...) ?? \"\"` and `git` returns trimmed stdout, so a status whose first line is a dirty entry (no `## ` header because `-b` was passed but the repo is unborn) has its leading space trimmed by `git`'s `.trim()`, shifting the first entry's status column and path by one character — the same defect the `-b` header was added to avoid, now reintroduced when the header is absent.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/auto-log-session.ts",
+   "line": null,
+   "title": "collectFiles rename handling uses `rest.indexOf(\" -> \")` without guarding -1",
+   "detail": "`const path = renamed ? rest.slice(rest.indexOf(\" -> \") + \" -> \".length) : rest;` — if `renamed` is true (line[0] is R/C and rest does not start with `\"`) but `rest` contains no ` -> ` (malformed or a copy line with a quoted source), `indexOf` returns -1 and `rest.slice(-1 + 4)` = `rest.slice(3)`, silently dropping the first 3 characters of the path. The machine-ledger reader guards this with `porcelainEntry`; this consumer re-derives the split and can mangle a path.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/auto-log-session.ts",
+   "line": null,
+   "title": "collectFiles filters exempt paths only from the porcelain half, not from the committed range",
+   "detail": "The `git diff --name-only ${startSha}..HEAD` loop calls `add(line)` with no `isMachineLedgerExempt` filter, while the porcelain loop filters exempt paths. A session that committed a machine-ledger row (e.g. via the gate prelude or teardown) still lists `docs/workflow/TIER_COST.md` in its session files, contradicting the comment 'the machine-owned ledger class ... is not this session's work'. The test AM-10 only exercises `startSha: null`, so the committed-range path is untested.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": null,
+   "title": "Assertion is a tautology: JSON.parse(quiet.out) deepEqual JSON.parse(quiet.out)",
+   "detail": "`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \"stdout stays the envelope\");` compares a value to itself and can never fail. The intended check (that stdout is valid JSON envelope) is already covered by the next line, but the tautological assertion is dead weight and misleads a reader into thinking a shape check exists.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": null,
+   "title": "Lock eviction test uses a pid that may be reused by the OS",
+   "detail": "`const dead = spawnSync(process.execPath, [\"-e\", \"process.exit(0)\"], ...)` then writes `dead.pid` into the lock and asserts eviction. On a busy host the pid can be recycled between the child's exit and `lockHolderAlive`'s `process.kill(pid, 0)`, making the test flaky (it would see the pid alive and answer `locked`). The test does not retry or pick a provably-unused pid.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": null,
+   "title": "No test covers the quoted-rename case the new porcelainEntry claims to handle",
+   "detail": "The new tests cover `?? \"evil -> docs/LOGS.md\"` and `R  notes.txt -> docs/LOGS.md`, but not a git-quoted rename (`R  \"a b.txt\" -> docs/LOGS.md`), which is exactly the case where `porcelainEntry`'s `!rest.startsWith('\"')` guard misclassifies a real rename as non-rename. The regression suite therefore does not pin the behaviour the comment asserts.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "scripts/local-gate.mjs",
+   "line": null,
+   "title": "Progress counter now prints [dispatched/total] where total includes preludes, so the last pooled step prints [N-1/N]",
+   "detail": "`total` is the count of all selected steps including preludes (the prelude is reported separately as `[prelude]`), while `dispatched` counts only pooled steps. With one prelude and one pooled step, the pooled step prints `[1/2]` and the run never reaches `[2/2]`. The fix removed the `[0/N]` symptom but the numerator still cannot reach `total` when preludes exist; the test only asserts `[1/1]` for a run with one prelude and one pooled step, which passes because `total` there is 1? — the test uses `--only machine-ledger-commit,log-immutability` and asserts `[1/1]`, implying `total` excludes the prelude, but the code's `total` is computed from the selected step list which includes the prelude. Either the test is wrong or the counter is still off.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "skills/pre-execution-review/references/LEDGERS.md",
+   "line": null,
+   "title": "Consumer list claims `runner clean-check` and `ceremony tier` run `isMachineLedgerExempt`, but they re-derive porcelain parsing",
+   "detail": "The block states the read-only surfaces 'run the same filter (`isMachineLedgerExempt`) rather than a porcelain test of their own'. `tier.mjs` and `lib.mjs` do call `isMachineLedgerExempt`, but they pass `line.slice(3).trim()` — a raw porcelain cell — rather than the parsed path from `porcelainEntry`, so for quoted or renamed entries they do not run 'the same filter' as `foreignPorcelainLines`. The doc overstates parity.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/727-machine-ledger-commits/SPEC.md",
+   "line": null,
+   "title": "Log claims F1–F8 folded with regression cases, but the F1 quoted-rename case has no case",
+   "detail": "The fold entry says 'one correction per root cause, each with its regression case' and names F1's `porcelainEntry` as the one reader. The test suite adds cases for the ` -> ` spoof and C-quoting, but no case for a git-quoted rename (`R  \"a b.txt\" -> docs/LOGS.md`), which the new `!rest.startsWith('\"')` guard misclassifies. The claim 'each with its regression case' is not met for that branch.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"isForeignEntry exempts a rename whose source is empty/blank\",\"detail\":\"`isForeignEntry` returns `entry.renamed && !isMachineLedgerExempt(entryPath(entry.target))` when `entry.path === \\\"\\\"`. A porcelain line whose source cell is empty (e.g. `R   -> docs/LOGS.md`, or a line shorter than 3 chars where `rest` is empty) yields `path === \\\"\\\"` and `renamed === true`, so the entry is judged solely by its target: a rename into an exempt ledger path is reported as NOT foreign, contradicting the documented rule 'a rename out of an ordinary file into a ledger path is still a foreign change'. The `entry.path === \\\"\\\"` guard was meant to drop blank lines but instead makes an unparseable rename exempt.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"porcelainEntry treats a quoted rename source as non-rename\",\"detail\":\"`const renamed = (code === \\\"R\\\" || code === \\\"C\\\") && !rest.startsWith('\\\"');` — git C-quotes the whole `old -> new` cell when either path needs quoting, so a real rename whose source contains a space/quote (e.g. `R  \\\"a b.txt\\\" -> docs/LOGS.md`) has `rest.startsWith('\\\"')` and is classified `renamed: false`. `entryPath(rest)` then cUnquotes the entire `\\\"a b.txt\\\" -> docs/LOGS.md` string as one path, so the entry is judged by a mangled path and the rename-both-sides rule never applies. The comment claims 'a quoted path is git's C-quoting, never a rename', which is false for R/C lines.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"cUnquote mis-handles a trailing backslash and non-escape chars\",\"detail\":\"In `cUnquote`, when `body[index] === \\\"\\\\\\\\\\\"` and the next char is not an octal digit, `escaped` is taken and `index += 1`; for an unknown escape the code pushes `escaped` (dropping the backslash) — git only emits `\\\\\\\\`, `\\\\\\\"`, `\\\\t`, `\\\\n`, `\\\\r`, `\\\\b`, `\\\\f`, `\\\\v`, `\\\\NNN`, so this is mostly benign, but a quoted path ending in a lone `\\\\\\\\` at the last index pushes `Buffer.from(\\\"\\\", \\\"utf8\\\")` and silently drops the byte rather than preserving it. Low impact but the reader claims to resolve 'exactly as core.quotePath wrote them'.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"evictDeadLock: a stale lock with a live pid returns locked without retake, but a non-stale lock with a dead pid also returns locked\",\"detail\":\"`evictDeadLock` only evicts when `stale && !lockHolderAlive`. If the lock is fresh (`!stale`) but its recorded pid is already dead (writer crashed milliseconds ago), the function returns `{ ok: false, reason: \\\"another writer holds the lock\\\" }` and the row waits for the next cycle even though no holder exists. The doc comment says 'a stale lock is evicted only once its pid is provably dead' — the converse (dead pid, fresh mtime) is not handled, so a crashed writer blocks commits for the full LOCK_STALE_MS window.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"releaseLock reads the lock file and compares pid, but a takeover's lock written with a different pid is left — correct — yet a lock file that is unreadable is silently left behind\",\"detail\":\"`releaseLock` catches all errors and returns; if `readFileSync` fails for a reason other than ENOENT (e.g. EACCES), the lock this writer created is never removed and every later cycle answers `locked` until LOCK_STALE_MS. Minor, but the comment 'Already released: removing nothing is the whole job' overstates the catch.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/runner/ceremony/tier.mjs\",\"line\":null,\"title\":\"tier scopePaths filters dirty paths with isMachineLedgerExempt but does not handle renames or quoted paths\",\"detail\":\"`scopePaths` maps `line.slice(3).trim()` and filters with `isMachineLedgerExempt(path)`. For a rename line `R  old -> new` the raw cell is `old -> new`, which is not a ledger path, so a rename into a ledger stays in scope (fine), but a rename out of a ledger also stays in scope (fine) — however a quoted path `\\\"docs/LOGS.md\\\"` (git quotes when needed) is passed with quotes to `isMachineLedgerExempt`, which calls `entryPath` and unquotes it, so that works. The real gap: the committed range `git diff --name-only --no-renames` is not filtered at all, so a committed machine-ledger row still enters the tier scope, contradicting the comment 'a pending machine-owned ledger row ... is not a high-risk edit' only for pending rows — acceptable, but the asymmetry is undocumented.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/runner/lib.mjs\",\"line\":null,\"title\":\"cleanCheck filters with isMachineLedgerExempt(d.file.trim()) but does not apply the both-sides rename rule\",\"detail\":\"`cleanCheck` maps `{ index: l[0], working: l[1], file: l.slice(3) }` and filters `!isMachineLedgerExempt(d.file.trim())`. For a rename `R  notes.txt -> docs/LOGS.md`, `d.file` is `notes.txt -> docs/LOGS.md`, which is not exempt, so the rename stays dirty (correct). For `R  docs/LOGS.md -> notes.txt`, `d.file` is `docs/LOGS.md -> notes.txt`, also not exempt (correct). But for a quoted rename `R  \\\"docs/LOGS.md\\\" -> \\\"notes.txt\\\"`, `d.file` is `\\\"docs/LOGS.md\\\" -> \\\"notes.txt\\\"` — `entryPath` sees it does not start with `\\\"`? It does start with `\\\"`, so `cUnquote` is called on the whole string including ` -> `, producing a mangled path that is not exempt, so it stays dirty (correct by accident). The inconsistency with `foreignPorcelainLines` (which uses `porcelainEntry`) means two readers of the same porcelain disagree on quoted renames.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/runner/sensors/workflow-status.mjs\",\"line\":null,\"title\":\"readGitState joins filtered lines and re-splits, losing the header handling for a single-line status\",\"detail\":\"`const dirtyFiles = foreignStatusPaths(lines.filter((line) => line && !line.startsWith(\\\"## \\\")).join(\\\"\\\\n\\\"));` — `foreignStatusPaths` itself filters `!line.startsWith(\\\"## \\\")`, so the pre-filter is redundant but harmless. However `lines` is `status.split(\\\"\\\\n\\\")` where `status` is `git(...) ?? \\\"\\\"` and `git` returns trimmed stdout, so a status whose first line is a dirty entry (no `## ` header because `-b` was passed but the repo is unborn) has its leading space trimmed by `git`'s `.trim()`, shifting the first entry's status column and path by one character — the same defect the `-b` header was added to avoid, now reintroduced when the header is absent.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/auto-log-session.ts\",\"line\":null,\"title\":\"collectFiles rename handling uses `rest.indexOf(\\\" -> \\\")` without guarding -1\",\"detail\":\"`const path = renamed ? rest.slice(rest.indexOf(\\\" -> \\\") + \\\" -> \\\".length) : rest;` — if `renamed` is true (line[0] is R/C and rest does not start with `\\\"`) but `rest` contains no ` -> ` (malformed or a copy line with a quoted source), `indexOf` returns -1 and `rest.slice(-1 + 4)` = `rest.slice(3)`, silently dropping the first 3 characters of the path. The machine-ledger reader guards this with `porcelainEntry`; this consumer re-derives the split and can mangle a path.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/auto-log-session.ts\",\"line\":null,\"title\":\"collectFiles filters exempt paths only from the porcelain half, not from the committed range\",\"detail\":\"The `git diff --name-only ${startSha}..HEAD` loop calls `add(line)` with no `isMachineLedgerExempt` filter, while the porcelain loop filters exempt paths. A session that committed a machine-ledger row (e.g. via the gate prelude or teardown) still lists `docs/workflow/TIER_COST.md` in its session files, contradicting the comment 'the machine-owned ledger class ... is not this session's work'. The test AM-10 only exercises `startSha: null`, so the committed-range path is untested.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":null,\"title\":\"Assertion is a tautology: JSON.parse(quiet.out) deepEqual JSON.parse(quiet.out)\",\"detail\":\"`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \\\"stdout stays the envelope\\\");` compares a value to itself and can never fail. The intended check (that stdout is valid JSON envelope) is already covered by the next line, but the tautological assertion is dead weight and misleads a reader into thinking a shape check exists.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":null,\"title\":\"Lock eviction test uses a pid that may be reused by the OS\",\"detail\":\"`const dead = spawnSync(process.execPath, [\\\"-e\\\", \\\"process.exit(0)\\\"], ...)` then writes `dead.pid` into the lock and asserts eviction. On a busy host the pid can be recycled between the child's exit and `lockHolderAlive`'s `process.kill(pid, 0)`, making the test flaky (it would see the pid alive and answer `locked`). The test does not retry or pick a provably-unused pid.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":null,\"title\":\"No test covers the quoted-rename case the new porcelainEntry claims to handle\",\"detail\":\"The new tests cover `?? \\\"evil -> docs/LOGS.md\\\"` and `R  notes.txt -> docs/LOGS.md`, but not a git-quoted rename (`R  \\\"a b.txt\\\" -> docs/LOGS.md`), which is exactly the case where `porcelainEntry`'s `!rest.startsWith('\\\"')` guard misclassifies a real rename as non-rename. The regression suite therefore does not pin the behaviour the comment asserts.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"scripts/local-gate.mjs\",\"line\":null,\"title\":\"Progress counter now prints [dispatched/total] where total includes preludes, so the last pooled step prints [N-1/N]\",\"detail\":\"`total` is the count of all selected steps including preludes (the prelude is reported separately as `[prelude]`), while `dispatched` counts only pooled steps. With one prelude and one pooled step, the pooled step prints `[1/2]` and the run never reaches `[2/2]`. The fix removed the `[0/N]` symptom but the numerator still cannot reach `total` when preludes exist; the test only asserts `[1/1]` for a run with one prelude and one pooled step, which passes because `total` there is 1? — the test uses `--only machine-ledger-commit,log-immutability` and asserts `[1/1]`, implying `total` excludes the prelude, but the code's `total` is computed from the selected step list which includes the prelude. Either the test is wrong or the counter is still off.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"skills/pre-execution-review/references/LEDGERS.md\",\"line\":null,\"title\":\"Consumer list claims `runner clean-check` and `ceremony tier` run `isMachineLedgerExempt`, but they re-derive porcelain parsing\",\"detail\":\"The block states the read-only surfaces 'run the same filter (`isMachineLedgerExempt`) rather than a porcelain test of their own'. `tier.mjs` and `lib.mjs` do call `isMachineLedgerExempt`, but they pass `line.slice(3).trim()` — a raw porcelain cell — rather than the parsed path from `porcelainEntry`, so for quoted or renamed entries they do not run 'the same filter' as `foreignPorcelainLines`. The doc overstates parity.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/fix/727-machine-ledger-commits/SPEC.md\",\"line\":null,\"title\":\"Log claims F1–F8 folded with regression cases, but the F1 quoted-rename case has no case\",\"detail\":\"The fold entry says 'one correction per root cause, each with its regression case' and names F1's `porcelainEntry` as the one reader. The test suite adds cases for the ` -> ` spoof and C-quoting, but no case for a git-quoted rename (`R  \\\"a b.txt\\\" -> docs/LOGS.md`), which the new `!rest.startsWith('\\\"')` guard misclassifies. The claim 'each with its regression case' is not met for that branch.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

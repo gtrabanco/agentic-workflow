@@ -262,6 +262,23 @@ const firstMatch = (text, patterns) => {
   return null;
 };
 
+function validateDocumentText(text, document, faults) {
+  const bytes = Buffer.from(text, "utf8");
+  if (bytes.length === 0) {
+    faults.push(`${document} must contain saved text`);
+    return null;
+  }
+  if (bytes.length > PACKET_DOCUMENT_MAX_BYTES) {
+    faults.push(`${document} must be at most ${PACKET_DOCUMENT_MAX_BYTES} bytes`);
+    return null;
+  }
+  if (text.trim() === "" || text.includes("\0")) {
+    faults.push(`${document} must contain saved text`);
+    return null;
+  }
+  return text;
+}
+
 function readDocument(absolute, document, faults) {
   if (!fs.existsSync(absolute)) {
     faults.push(`${document} is missing`);
@@ -288,11 +305,7 @@ function readDocument(absolute, document, faults) {
     faults.push(`${document} must be UTF-8 text`);
     return null;
   }
-  if (text.trim() === "" || text.includes("\0")) {
-    faults.push(`${document} must contain saved text`);
-    return null;
-  }
-  return text;
+  return validateDocumentText(text, document, faults);
 }
 
 /**
@@ -305,6 +318,7 @@ function readDocument(absolute, document, faults) {
  */
 function dispatchLineOf({ baton, catalogPath, globalText, projectText }) {
   if (baton === null || baton.state === null) return "none — no readable baton state";
+  if (typeof catalogPath !== "string" || catalogPath === "") return "unresolved — the catalog path is absent";
   let catalog;
   try {
     catalog = readManifest(catalogPath, "the catalog");
@@ -322,7 +336,16 @@ function dispatchLineOf({ baton, catalogPath, globalText, projectText }) {
   }
 }
 
-export function checkPacket({ workspace, unit, packet, catalogPath, globalText = null, projectText = null, env = process.env }) {
+export function checkPacket({
+  workspace,
+  unit,
+  packet,
+  catalogPath = null,
+  globalText = null,
+  projectText = null,
+  env = process.env,
+  statusText = null,
+}) {
   const faults = [];
   const packetExists = fs.existsSync(packet.absolute);
   if (!packetExists) {
@@ -337,7 +360,10 @@ export function checkPacket({ workspace, unit, packet, catalogPath, globalText =
       const absolute = path.join(packet.absolute, document);
       const optional = PACKET_OPTIONAL_DOCUMENTS.includes(document);
       if (optional && !fs.existsSync(absolute)) continue;
-      const text = readDocument(absolute, document, faults);
+      const text =
+        document === "status.md" && typeof statusText === "string"
+          ? validateDocumentText(statusText, document, faults)
+          : readDocument(absolute, document, faults);
       if (text !== null) documents[document] = text;
     }
   }
@@ -409,7 +435,7 @@ export function checkPacket({ workspace, unit, packet, catalogPath, globalText =
   ];
   if (faults.length > 0) lines.push("faults:", ...faults.map((fault) => `  - ${fault}`));
   lines.push(`fingerprint: ${sha256(bytes).slice(0, 16)}`);
-  return { lines, exit: faults.length === 0 ? 0 : 1 };
+  return { lines, exit: faults.length === 0 ? 0 : 1, faults };
 }
 
 /* -------------------------------------------------------------------- budget */

@@ -1,0 +1,94 @@
+{
+ "id": "RF-1",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 29042,
+ "usage": {
+  "completion_tokens": 3911,
+  "prompt_tokens": 47556,
+  "total_tokens": 51467,
+  "completion_tokens_details": {
+   "reasoning_tokens": 2489
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 47488
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": 6,
+   "title": "Unit number 78 vs folder/commands 79",
+   "detail": "SPEC title is '# 78 — spec-by-reference' and decisions.md A1 records 'unit number `78`, slug `spec-by-reference` (roadmap's highest row is 77)', but the folder, every command and the PR use 79 (`bun scripts/unit-route.mjs --triage 79-spec-by-reference`, BRIEF title 'unit 78' beside path docs/features/79-spec-by-reference/). decisions.md A2 even retriages '79-spec-by-reference' two lines after A1 fixes the number as 78. review-findings F41 confirms main already merged `docs/features/78-unit-cycle` (PR #314), so 78 is taken and the recorded assumption is false against the tree.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": 330,
+   "title": "Open high findings (F41–F43) contradict the recorded PASS verdict",
+   "detail": "F41 (mergeability, high, folded: no): main already merged 78-unit-cycle so 'this folder, its 63 in-tree references and roadmap row 78 all collide … the receipt at this head is void at the new head'; F42 (verify, high, folded: no): dependency-pin-drift gate FAIL (pi pins schema 4.6.0, registry published 4.7.0) and 'no workflow run exists for this head'; F43 (traceability, high, folded: no). Yet SPEC.md '## Next'/'## Review verdict' and review-findings cycle 5/6 record 'REVIEW-VERDICT: PASS', '0 material', 'the fold queue is empty' — three open high rows are unmentioned in the verdict blocks.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "Two different sha256 digests both claimed 'byte-identical'",
+   "detail": "Evidence table: 'AC integrity — `## Acceptance criteria` sha256 at `15ab46a1` … | unchanged | `d8ea4523b3e6873e` · 53 lines, byte-identical' and later cycle-4 row '| unchanged | `de9aea6898468b0d` · 52 lines, byte-identical (the earlier … was a different extraction variant)'. Byte-identical content cannot yield two digests and two line counts; the parenthetical concedes the extraction is non-deterministic, so the 'byte-identical' AC-integrity gate is not actually reproducible as recorded.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "SPEC verdict/Progress log stale vs review-findings cycles 5–6",
+   "detail": "SPEC '## Review verdict' and Progress log end at cycle 4, reviewed head `56f8ea254f12…`; review-findings.md carries cycle 5 (head `a775c112…`, verdict REVIEW-FAIL then fold) and cycle 6 (head `b6f45995a5…`, PASS). The unit doc a reviewer reads first names a different reviewed head and cycle than the ledger that supersedes it, with no pointer in SPEC to the later heads.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": 30,
+   "title": "F9 counts five exports as 'four new exports'",
+   "detail": "Row F9: 'publish four new exports (`UNIT_DOC_SPEC_REF_SECTIONS`, `UNIT_DOC_SECTION_SHAPES`, `UnitDocShape`, `resolveUnitDocShape`, `unitDocSectionsFor`)' — five identifiers listed for a claimed count of four; the receipt's own arithmetic is wrong.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "Heading-diff count contradicts itself (six vs five)",
+   "detail": "Progress log P2: 'The two shapes differ in exactly six headings (`Specs` replaces `Objective`/`Why`/`User outcome`/`Acceptance criteria`; `Findings`/`Log` replace `Evidence`/`Progress log`)' — that is 4 replaced + 2 replaced = 6 headings touched but the section-set delta (3 added, 2 removed) is 5, which is what F23 records ('the two lists differ in five headings (three added, two replaced, two removed)'). The two shipped statements disagree on the same fact.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "AC7 Evidence row still cites the superseded carrier",
+   "detail": "Evidence row: 'AC7 | owner review … answer recorded as `D4` in `## Progress log`'. F7 folded exactly this defect ('record `D4` as a `decision` row … or re-cut AC7/O2 to the carrier actually used') and decisions.md now carries a D4 decision row whose own text says 'the acceptance first landed as a Progress-log `D4` line … which is why this row is appended now'. The AC7 Evidence cell was never re-cut to the decision row, so the table attests the pre-fix carrier.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/planning-evidence.md",
+   "line": 41,
+   "title": "PE-013 cites wrong owner decisions for AC7",
+   "detail": "PE-013 (owner reviews the converted corpus before workflow docs move) lists authority 'owner answers `D1`, `D2`' — D1 is the section-set strategy and D2 the unit sizing; the corpus acceptance is Q4/D4 (per decisions.md and the AC7 Evidence row). The obligation's provenance points at decisions that do not decide it.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "Phase-lint box count drifts between evidence rows",
+   "detail": "Evidence records 'P1–P6 `PASS (6/6)`', later 'P1–P7 `PASS (6/6)`' (7 phases against a 6/6 per-phase figure), and the review step 'phase-lint PASS (7/7)'. The same validator on the same doc reports (6/6) and (7/7) at different rows with no explanation of which count is the box set.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":6,\"title\":\"Unit number 78 vs folder/commands 79\",\"detail\":\"SPEC title is '# 78 — spec-by-reference' and decisions.md A1 records 'unit number `78`, slug `spec-by-reference` (roadmap's highest row is 77)', but the folder, every command and the PR use 79 (`bun scripts/unit-route.mjs --triage 79-spec-by-reference`, BRIEF title 'unit 78' beside path docs/features/79-spec-by-reference/). decisions.md A2 even retriages '79-spec-by-reference' two lines after A1 fixes the number as 78. review-findings F41 confirms main already merged `docs/features/78-unit-cycle` (PR #314), so 78 is taken and the recorded assumption is false against the tree.\",\"severity\":\"high\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":330,\"title\":\"Open high findings (F41–F43) contradict the recorded PASS verdict\",\"detail\":\"F41 (mergeability, high, folded: no): main already merged 78-unit-cycle so 'this folder, its 63 in-tree references and roadmap row 78 all collide … the receipt at this head is void at the new head'; F42 (verify, high, folded: no): dependency-pin-drift gate FAIL (pi pins schema 4.6.0, registry published 4.7.0) and 'no workflow run exists for this head'; F43 (traceability, high, folded: no). Yet SPEC.md '## Next'/'## Review verdict' and review-findings cycle 5/6 record 'REVIEW-VERDICT: PASS', '0 material', 'the fold queue is empty' — three open high rows are unmentioned in the verdict blocks.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"Two different sha256 digests both claimed 'byte-identical'\",\"detail\":\"Evidence table: 'AC integrity — `## Acceptance criteria` sha256 at `15ab46a1` … | unchanged | `d8ea4523b3e6873e` · 53 lines, byte-identical' and later cycle-4 row '| unchanged | `de9aea6898468b0d` · 52 lines, byte-identical (the earlier … was a different extraction variant)'. Byte-identical content cannot yield two digests and two line counts; the parenthetical concedes the extraction is non-deterministic, so the 'byte-identical' AC-integrity gate is not actually reproducible as recorded.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"SPEC verdict/Progress log stale vs review-findings cycles 5–6\",\"detail\":\"SPEC '## Review verdict' and Progress log end at cycle 4, reviewed head `56f8ea254f12…`; review-findings.md carries cycle 5 (head `a775c112…`, verdict REVIEW-FAIL then fold) and cycle 6 (head `b6f45995a5…`, PASS). The unit doc a reviewer reads first names a different reviewed head and cycle than the ledger that supersedes it, with no pointer in SPEC to the later heads.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":30,\"title\":\"F9 counts five exports as 'four new exports'\",\"detail\":\"Row F9: 'publish four new exports (`UNIT_DOC_SPEC_REF_SECTIONS`, `UNIT_DOC_SECTION_SHAPES`, `UnitDocShape`, `resolveUnitDocShape`, `unitDocSectionsFor`)' — five identifiers listed for a claimed count of four; the receipt's own arithmetic is wrong.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"Heading-diff count contradicts itself (six vs five)\",\"detail\":\"Progress log P2: 'The two shapes differ in exactly six headings (`Specs` replaces `Objective`/`Why`/`User outcome`/`Acceptance criteria`; `Findings`/`Log` replace `Evidence`/`Progress log`)' — that is 4 replaced + 2 replaced = 6 headings touched but the section-set delta (3 added, 2 removed) is 5, which is what F23 records ('the two lists differ in five headings (three added, two replaced, two removed)'). The two shipped statements disagree on the same fact.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"AC7 Evidence row still cites the superseded carrier\",\"detail\":\"Evidence row: 'AC7 | owner review … answer recorded as `D4` in `## Progress log`'. F7 folded exactly this defect ('record `D4` as a `decision` row … or re-cut AC7/O2 to the carrier actually used') and decisions.md now carries a D4 decision row whose own text says 'the acceptance first landed as a Progress-log `D4` line … which is why this row is appended now'. The AC7 Evidence cell was never re-cut to the decision row, so the table attests the pre-fix carrier.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/planning-evidence.md\",\"line\":41,\"title\":\"PE-013 cites wrong owner decisions for AC7\",\"detail\":\"PE-013 (owner reviews the converted corpus before workflow docs move) lists authority 'owner answers `D1`, `D2`' — D1 is the section-set strategy and D2 the unit sizing; the corpus acceptance is Q4/D4 (per decisions.md and the AC7 Evidence row). The obligation's provenance points at decisions that do not decide it.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"Phase-lint box count drifts between evidence rows\",\"detail\":\"Evidence records 'P1–P6 `PASS (6/6)`', later 'P1–P7 `PASS (6/6)`' (7 phases against a 6/6 per-phase figure), and the review step 'phase-lint PASS (7/7)'. The same validator on the same doc reports (6/6) and (7/7) at different rows with no explanation of which count is the box set.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

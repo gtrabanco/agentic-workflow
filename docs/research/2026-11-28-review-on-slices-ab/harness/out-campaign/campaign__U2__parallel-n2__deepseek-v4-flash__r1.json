@@ -1,0 +1,360 @@
+{
+ "id": "campaign__U2__parallel-n2__deepseek-v4-flash__r1",
+ "unit": "U2",
+ "job": "parallel-n2",
+ "model": "deepseek-v4-flash",
+ "run": 1,
+ "ms": 24283,
+ "usage": {
+  "completion_tokens": 6694,
+  "prompt_tokens": 171937,
+  "total_tokens": 178631,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 171776
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "Router's `rows:` line lists every open row, not the selected ones",
+   "detail": "`main()` computes `selected` per route but `print()` is called with `rows: rowIds` where `rowIds = rows.map((row) => row.id)` — every open row, not the selected subset. The replan contract (`skills/replan-findings/SKILL.md` §Bounded intake: \"The `rows:` line names the findings … Read exactly those rows\") and `PHASE_APPEND.md` (\"For every finding the router's `rows:` line selected\") treat that line as the selection. On the unit-10 fixture (F1 fold, F2 replan, F3 decision) the router prints `rows: F1 F2 F3` with `route: replan`, so the planner is told to append phases for a fold row and a decision row. The test at `scripts/unit-route.test.mjs` AC1 asserts exactly this (`assert.equal(rowLine(result.stdout), \"F1 F2 F3\")`), pinning the defect.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`read-set` is built from the selected rows but `rows:`/`open-rows` disagree with it",
+   "detail": "`readSetFor(unit.dir, selected, base)` uses `selected`, while the printed `rows:` uses all open rows and `open-rows: ${openCount}` uses `rows.length`. The block therefore reports a read set derived from one row set and a row list from another; a consumer following `rows:` reads paths the router deliberately excluded (e.g. the folded-row path `docs/LOGS.md` is excluded from the read set but its row id is still listed).",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`routeOfRow` matches `plan owner`/`plan-owner` in the class cell, misrouting non-replan rows",
+   "detail": "`PLAN_ROUTE = /replan[- ]in[- ]unit|owned by plan|plan owner|plan-owner/i` is tested against both `klass` and `route`. A row whose class is `fix-now` and whose route text merely mentions the plan owner (e.g. `fold: plan owner re-cuts the phase`) routes to `replan`; conversely a `decision-required` row whose route text says `plan owner` wins over `decision` because replan is checked first. The same regex is duplicated in `scripts/workflow-status.mjs` (`PLAN_ROUTE`), so the two surfaces can drift independently despite the SPEC's \"the router owns the class→destination decision\".",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`citedPaths` sanitizes before existence check, so a truncated path can be tested against the filesystem",
+   "detail": "`const candidate = sanitize(raw.replace(...))` truncates at 160 chars and flattens control chars *before* `exists(candidate)`/`isDir(candidate)`. A long cited path is silently truncated to a different (possibly existing) path, and the printed read set can name a file the ledger never cited. The sanitizer is meant for output, not for path resolution.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`fixIndexIssues`/`fixIndexStatus`/`roadmapStatus` split table rows on raw `|`, breaking escaped cells",
+   "detail": "`cellsOf` (which handles `\\|`) is used for the ledger, but `roadmapStatus`, `fixIndexStatus` and `fixIndexIssues` use `line.split(\"|\")`. A roadmap or fix-index cell containing an escaped pipe shifts the columns, so `cells[3]` is no longer the status and `cells[1]` no longer the issue link — the router then reports `absent`/`unknown` status or misses a tracked issue. The sensor's own ledger reader was fixed for exactly this class (CHANGELOG 3.4.0: \"`\\|`-escaped ledger cells keep their columns\").",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`isOpen` treats an empty `folded` cell as closed, silently dropping rows",
+   "detail": "`isOpen` returns false for `value === \"\"`. A ledger row with a blank `folded` cell (a malformed or partially written row) is dropped from `openRows` instead of failing closed, so a unit with an open replan row whose `folded` cell is empty routes to `execute` — the exact silent-success failure mode the SPEC's S8/AC3 fail-closed contract forbids.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": null,
+   "title": "`readSuggestions` duplicates the router's class→destination regex instead of consuming the router",
+   "detail": "`PLAN_ROUTE` is re-declared in `workflow-status.mjs` and `readSuggestions` re-implements the class→destination decision (`plan.length > 0` → planner, else fold). The SPEC (Decision 1, PE-006) and `SENSOR_SIGNALS.md` state \"the same class→destination decision `scripts/unit-route.mjs` owns\"; the sensor never invokes the router, so the two can disagree (e.g. a `decision-required` row: the router answers `decision`, the sensor emits `/fold-findings`).",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": null,
+   "title": "`readSuggestions` emits `/fold-findings` for a decision-required row",
+   "detail": "`readSuggestions` only special-cases plan-owned rows; any other open row (including `decision-required`) yields `{command: \"/fold-findings\"}`. The router's closed table answers `decision` for that row and `fold-findings`'s own freeze-batch rule says a `decision-required` row folds nothing. The sensor's `next.suggested` therefore contradicts both the router and the fold contract.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": null,
+   "title": "`readOpenRows` drops `VF-` rows but `readFixNow` previously relied on them being filtered by severity",
+   "detail": "`readOpenRows` now skips `VF-` rows before `readFixNow` sees them. `VF-` rows carry `severity: confirmed` (not in `SEVERITY_VOCABULARY`), so previously they produced a named observation (\"row outside the enum\") per the 3.4.0 contract (\"with a named note for a row outside it\"). That observation is now silently lost for every ledger with a `VF-` row, changing the envelope's `workflow_observations` output without a changelog note.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.test.mjs",
+   "line": null,
+   "title": "AC4 determinism/read-only test runs against the live repo, not a fixture",
+   "detail": "`run([\"224-deterministic-replan-routing\"], { root: null })` points the router at the real repository and asserts `git status --porcelain` is unchanged. The test depends on the unit folder existing in the checkout and on the working tree being clean; in a dirty tree or a shallow clone the assertion fails for reasons unrelated to the router. AC4's contract is about the router's behaviour, which the fixture tree already exercises.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/SPEC.md",
+   "line": null,
+   "title": "SPEC claims `rows:` lists the selected rows; the router lists all open rows",
+   "detail": "SPEC AC5: \"the router answers `replan` and lists the plan-routed row ids without being told any id\"; `replan-findings/SKILL.md`: \"The `rows:` line names the findings … Read exactly those rows\"; `PHASE_APPEND.md`: \"For every finding the router's `rows:` line selected\". The implementation prints every open row id (`rows: F1 F2 F3` on the unit-10 fixture, pinned by the AC1 test), so the documented contract and the code disagree.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/SPEC.md",
+   "line": null,
+   "title": "SPEC says the router's `read-set` is derived from the selected rows only; the printed `rows:` is not",
+   "detail": "AC2: \"The bounded read set is derived from the selected rows only\". The code derives the read set from `selected` but prints `rows:` from all open rows, so a consumer cannot tell which rows the read set corresponds to; the SPEC's own AC1/AC5 wording (\"lists the plan-routed row ids\") is not what the block emits.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/progress.md",
+   "line": null,
+   "title": "P1 receipt claims the read set excludes folded-row paths, but `rows:` still lists them",
+   "detail": "P1 gotcha: \"the read set keeps only paths that exist under the root, so a path cited by a FOLDED row (F89 → `docs/LOGS.md`) is provably absent from the replan set.\" True for `read-set`, but the same block's `rows:` line lists F89 (a folded row is excluded by `isOpen`, so F89 is not in `rows` — however F80/F84/F87, which are folded, are also excluded; the open fold rows F83/F85/F88/F90/F92 are listed alongside the replan rows). The receipt's claim that the block is bounded to the replan selection is not what the output shows.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/replan-findings/SKILL.md",
+   "line": null,
+   "title": "Contract tells the planner to read exactly the `rows:` line, which includes non-replan rows",
+   "detail": "\"The `rows:` line names the findings; there is no need to be told an id and no need to parse the ledger's other rows. Read exactly those rows.\" On a mixed ledger the router prints all open ids (fold + decision + replan), so following the contract makes the planner read and append phases for rows that are not plan-owned — contradicting the same file's guardrail \"Never widen the scope past the selected rows\".",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/replan-findings/references/PHASE_APPEND.md",
+   "line": null,
+   "title": "Append contract keys off `rows:` as the selection",
+   "detail": "\"For every finding the router's `rows:` line selected, append one or more phases\". The router's `rows:` is every open row, not the selected subset, so the append contract instructs phases for fold/decision rows.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/plan-feature/references/ROUTING.md",
+   "line": null,
+   "title": "Replan exemption says `route: replan` skips the STOP, but the router's `next:` names the planner only for the unit kind",
+   "detail": "The exemption text says \"A `route: replan` line means the unit carries an open finding whose frozen route is the plan owner: skip the STOP and load the replan contract\". The router's `route: replan` fires on `PLAN_ROUTE` matching the *class* or *route* cell, including a `fix-now` row whose route text mentions \"plan owner\" — so the exemption can fire for a row that is not plan-owned.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/plan-fix/SKILL.md",
+   "line": null,
+   "title": "`plan-fix` progressive-loading item 7 runs the router with `<N>` but the router resolves by unit folder, not issue number",
+   "detail": "Item 7: \"Only when `node scripts/unit-route.mjs <N>` prints `route: replan` for the target unit\". `plan-fix`'s input is issue numbers; the router's numeric token matches a unit folder prefix (`docs/fix/<N>-<topic>`), and for an issue with no unit folder it answers `plan-from-issue` (exit 0) rather than `replan`. The documented invocation therefore cannot produce `route: replan` for a fix unit whose folder is named by issue number only if the folder exists — and for a multi-issue unit the primary number is the lowest, not the token passed.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/fold-findings/SKILL.md",
+   "line": null,
+   "title": "Freeze-batch `→ Next:` names the router but the router answers `decision` for a decision-required row",
+   "detail": "The freeze-batch branch fires on \"any row whose frozen class is `replan-in-unit` or `decision-required`\" and routes to `node scripts/unit-route.mjs <unit>`, \"whose `route: replan` line names the planner\". For a batch whose only frozen row is `decision-required`, the router prints `route: decision` and `next: decision required — stop and surface to the user`, not a planner. The skill's text asserts a `route: replan` line that will not exist.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/fold-findings/references/FOLD_PROCESS.md",
+   "line": null,
+   "title": "Same freeze-batch/decision-required mismatch in the reference",
+   "detail": "The batch-class table row for `frozen (replan present)` says the loop \"routes to `node scripts/unit-route.mjs <unit>`, whose `route: replan` line names the planner\" — but the condition includes `decision-required`, for which the router emits `route: decision`.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/review-change/references/PERSIST_AND_DECIDE.md",
+   "line": null,
+   "title": "`→ Next:` sub-bullet says the router \"prints `route: replan`\" for any replan-in-unit or plan-owned finding",
+   "detail": "The sub-bullet is emitted whenever a finding is routed `replan-in-unit` or owned by plan, and states the router \"prints `route: replan` and names the planner\". A plan-owned finding whose ledger row is `decision-required` (or whose route cell does not match `PLAN_ROUTE`) makes the router print `route: decision`/`fold`/`execute`, so the emitted recommendation asserts an output the router will not produce.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/review-implementation/references/CLASSIFY.md",
+   "line": null,
+   "title": "`plan`-owner hand-off asserts `route: replan` unconditionally",
+   "detail": "The owning-stage table row for `plan` says \"run `node scripts/unit-route.mjs <unit>` → `route: replan`\". The router only answers `replan` when an open row's class/route matches `PLAN_ROUTE`; a plan-owned finding recorded with a different route cell (e.g. `fold into phase`) yields `fold`, so the documented hand-off fails.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/triage-issue/references/REVIEW_FINDING_PROCESS.md",
+   "line": null,
+   "title": "Triage process says the router's `route: replan` line names the planner and the fresh `/review-plan`",
+   "detail": "The router's `next:` line names only the planner command (`/plan-feature <unit>` or `/plan-fix <n>`); it never names `/review-plan`. The doc attributes the `/review-plan` step to the router's line, which the code does not emit.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/REVIEW_AND_CLASSIFY.md",
+   "line": null,
+   "title": "Tutorial says the router's `route: replan` line names the planner for a feature/fix",
+   "detail": "\"run `node scripts/unit-route.mjs <unit>`; its `route: replan` line names the planner (`/plan-feature` for a feature, `/plan-fix` for a fix)\". The router's `route:` line is just `route: replan`; the planner is on the `next:` line. The same misattribution appears in the ES sibling and in `FEATURE_WORKFLOW.md`/`PORTABLE_PROMPT.md`.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/SKILLS.md",
+   "line": null,
+   "title": "Internal-step count bumped to 19 but the enumerated list still sums to 18",
+   "detail": "The header now reads \"19 user-facing skills + 19 internal steps\" and the parenthetical enumerates: two planning steps, two evidence owners, `review-implementation`, `planning-preflight`, `phase-contract`, `verification-contract`, the 9-skill review pack = 2+2+1+1+1+1+9 = 17, plus `replan-findings` = 18. The count and the enumeration disagree (the ES sibling has the same text).",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": null,
+   "title": "Route ceilings re-based to `ceil(measured × 1.10)` contradict the declared 10% headroom rule",
+   "detail": "The `sources` note says \"ceiling = ceil(measured x 1.10)\", but the previous ceilings were already at the declared headroom; raising them to `ceil(measured × 1.10)` after growth means the new ceiling is 10% above the *new* measurement, not the declared headroom over the baseline. The SPEC's Rules section states the budget rule as the manifest's defaults; the re-base is disclosed in progress.md but the JSON's own note presents it as the rule rather than an exception.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "scripts/normative-drift.test.mjs",
+   "line": null,
+   "title": "New #224 drift test asserts token presence, not the class→destination mapping",
+   "detail": "The test only checks that `scripts/workflow-status.mjs` and `scripts/unit-route.mjs` each contain the strings `/plan-feature`, `/plan-fix`, `/fold-findings` and that the router's `ROUTES` array equals the five names. It does not assert that the sensor's class→destination decision matches the router's (the SPEC's stated purpose: \"neither may invent a fourth destination for the same class\"). A sensor that routes `decision-required` to `/fold-findings` (as it does) passes this test.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.test.mjs",
+   "line": null,
+   "title": "AC12 sanitizer test asserts the long id is truncated but not that the route cell is never echoed",
+   "detail": "The test asserts `!result.stdout.includes(\"rm -rf\")` and that the long id is truncated, but the router never echoes the route cell at all (only ids, route name, paths), so the assertion passes trivially and does not pin the sanitizer over the route cell. The SPEC's AC12 says \"echoed ids and paths pass one sanitizer\" — the test does not exercise a long *path* through the sanitizer.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/ACCEPTANCE.md",
+   "line": null,
+   "title": "AC5 validator claims the router \"lists the plan-routed row ids\" but the test asserts all open ids",
+   "detail": "AC5: \"the router answers `replan` and lists the plan-routed row ids without being told any id\". The test (`AC5: the unit-37 fixture answers replan and lists the plan-routed ids`) asserts `rowLine === \"F83 F85 F88 F90 F92\"` — those are the open rows, and the fixture's open rows are exactly the plan-routed ones, so the test cannot distinguish \"selected\" from \"all open\". On the mixed unit-10 fixture the router lists F1 (fold) and F3 (decision) too.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/SPEC.md",
+   "line": null,
+   "title": "SPEC's `## Status` records the ACCEPTANCE blob but the manifest was re-frozen after the recorded blob",
+   "detail": "`## Status` records `0dd2747222ce25617ffcf6eae851035a215d6504` as the acceptance manifest blob at planning time; the progress receipt for cycle 2 records `b6dc545edf96e99a6d0081eadac298124c7ac592` for the artrev-0002 re-freeze and cycle 3 records `0dd27472…` again. The SPEC's Status line names only the final blob, so the intermediate re-freeze is not traceable from the SPEC itself (it is in progress.md).",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/progress.md",
+   "line": null,
+   "title": "P8 receipt says the route ceilings were raised to `ceil(measured × 1.10)` but the JSON shows ceilings above that",
+   "detail": "P8: \"Each ceiling was raised to `ceil(measured × 1.10)`\". The JSON's `plan-feature:issue` ceiling is 11572 with a note \"ceiling = ceil(measured x 1.10)\"; if measured is 10520, ceil(10520×1.10)=11572 — consistent. However `plan-feature:scoped` is 9077 and `plan-fix:issue` 27091; the receipt does not record the measured values, so the claim is unverifiable from the material.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`resolveUnit` matches a bare number against folder prefix only, so `plan-fix 224` cannot resolve a fix unit by issue number when the folder is named differently",
+   "detail": "`resolveUnit` for a numeric token filters `folder.number === clean`. A fix unit folder is `docs/fix/<primary>-<topic>` where primary is the lowest merged issue; a multi-issue unit invoked by a non-primary issue number resolves to no folder and falls through to `plan-from-issue` (if the issue is in the fix index) or `unknown unit` (exit 1). The documented `node scripts/unit-route.mjs <N>` invocation in `plan-fix/SKILL.md` therefore fails for non-primary issues.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`main` filters empty argv entries, so `node scripts/unit-route.mjs \"\"` is treated as no argument",
+   "detail": "`argv.slice(2).filter((arg) => arg !== \"\")` silently drops an empty-string argument, so `unit-route.mjs \"\"` exits 1 with the usage message rather than reporting an unknown unit. Minor, but the AC3 contract says an unknown unit exits 1 with `unknown unit: …`; the empty token takes the usage path instead.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`fingerprint` hashes `readSet` (full list) but the printed block shows a capped list",
+   "detail": "`record = { unit, status, route, rows, readSet }` hashes the full `readSet`, while the printed `read-set (N):` shows only the first 12 plus a remainder line. Two runs with different remainder contents but the same first 12 produce different fingerprints with identical visible output — the fingerprint is not reproducible from the printed block, contradicting the \"deterministic decision fingerprint over the exact inputs the answer used\" comment.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`citedPaths` regex `PATH_RE` matches version-like and URL-like tokens, then filters by existence",
+   "detail": "`PATH_RE = /[A-Za-z0-9_.@-]+(?:\\/[A-Za-z0-9_.@-]+)+/g` matches `docs/features/37-phase-lint-script/PLAN.md:27` (the `:27` is stripped by the trailing-punctuation replace only for `.,;:)\\]` — `:` is included, so `PLAN.md:27` becomes `PLAN.md`), but also matches `https://…` (filtered by `includes(\"://\")`) and `a/b` fragments inside prose. The existence filter bounds the output, but a prose fragment that happens to name an existing file is added to the read set.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": null,
+   "title": "`readSuggestions` uses `unit.issue` for fix units but `unit.id` for features; the fix unit's `issue` field may be undefined",
+   "detail": "`const command = unit.kind === \"fix\" ? `/plan-fix ${unit.issue}` : `/plan-feature ${unit.id}`;` — the sensor's unit objects for fix units carry `issue` (per the test fixture `docs/fix/91-alpha` → `/plan-fix 91`), but if a fix unit is constructed without `issue` the command becomes `/plan-fix undefined`. The test only covers the fixture path.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "skills/review-change/SKILL.md",
+   "line": null,
+   "title": "Relationship section still says `replan-in-unit` adds user-confirmed phases without naming the router",
+   "detail": "The Relationship section: \"`replan-in-unit` adds user-confirmed phases, and independent work becomes proposals.\" The unit's own AC7 census requires every routing surface to name the router; this sentence is a routing surface that was not converged (the diff only bumped the version in this file).",
+   "severity": "low",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/review-change/references/OUTPUT_AND_GUARDRAILS.md",
+   "line": null,
+   "title": "Routing bullet says the planner re-cuts the plan \"on this branch\" but the router's `next:` names `/plan-feature <unit>` which is docs-only and does not branch",
+   "detail": "`plan-feature` is \"Docs only — no code, no branch\" (its own SKILL.md). The routing text says \"The planner re-cuts the plan on this branch\", which is true for the SPEC edit but the planner's own contract says it never creates a branch; the wording is ambiguous about whether the planner is expected to switch branches.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/FEATURE_WORKFLOW.md",
+   "line": null,
+   "title": "Tutorial says `replan-in-unit` runs the router whose `route: replan` line names the planner",
+   "detail": "\"`replan-in-unit` runs `node scripts/unit-route.mjs <unit>`, whose `route: replan` line names the planner\". The `route:` line is `route: replan`; the planner is on `next:`. Same misattribution as REVIEW_AND_CLASSIFY.md.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/PORTABLE_PROMPT.md",
+   "line": null,
+   "title": "Portable prompt says the planner its `route: replan` line names appends phases",
+   "detail": "\"replan-in-unit runs `node scripts/unit-route.mjs <unit>` so the planner its `route: replan` line names appends user-confirmed phases\". The router's `route:` line does not name a planner; `next:` does.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/plan-feature/SKILL.md",
+   "line": null,
+   "title": "Progressive-loading item 4 says the replan contract \"owns the exemption\" but the exemption is in ROUTING.md",
+   "detail": "Item 4: \"load the replan contract; it owns the exemption.\" The exemption (skip the STOP) is defined in `references/ROUTING.md` (\"Replan exemption — the router runs first\"), not in `replan-findings/SKILL.md`, which only says the router decides whether the contract loads. The pointer is inverted.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/plan-fix/SKILL.md",
+   "line": null,
+   "title": "Progressive-loading item 7 says the router runs for the target unit but `plan-fix`'s input is issue numbers",
+   "detail": "Item 7: \"Only when `node scripts/unit-route.mjs <N>` prints `route: replan` for the target unit\". `plan-fix` takes issue numbers; the router's numeric token resolves a unit folder prefix, so for a fresh issue with no folder the router answers `plan-from-issue`, not `replan`. The item is only reachable when a unit folder already exists, which the skill's own input contract does not state.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`openRows` requires `cells.length >= 7` after slicing, so a row with a trailing empty cell is dropped",
+   "detail": "`cellsOf(line).slice(1, -1)` drops the leading and trailing pipe cells; a well-formed 7-column row yields 7 cells, but a row with an escaped trailing pipe or a missing final cell yields 6 and is silently skipped (`cells.length < 7`). A malformed open row is therefore invisible to the router rather than failing closed.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"Router's `rows:` line lists every open row, not the selected ones\",\"detail\":\"`main()` computes `selected` per route but `print()` is called with `rows: rowIds` where `rowIds = rows.map((row) => row.id)` — every open row, not the selected subset. The replan contract (`skills/replan-findings/SKILL.md` §Bounded intake: \\\"The `rows:` line names the findings … Read exactly those rows\\\") and `PHASE_APPEND.md` (\\\"For every finding the router's `rows:` line selected\\\") treat that line as the selection. On the unit-10 fixture (F1 fold, F2 replan, F3 decision) the router prints `rows: F1 F2 F3` with `route: replan`, so the planner is told to append phases for a fold row and a decision row. The test at `scripts/unit-route.test.mjs` AC1 asserts exactly this (`assert.equal(rowLine(result.stdout), \\\"F1 F2 F3\\\")`), pinning the defect.\",\"severity\":\"high\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`read-set` is built from the selected rows but `rows:`/`open-rows` disagree with it\",\"detail\":\"`readSetFor(unit.dir, selected, base)` uses `selected`, while the printed `rows:` uses all open rows and `open-rows: ${openCount}` uses `rows.length`. The block therefore reports a read set derived from one row set and a row list from another; a consumer following `rows:` reads paths the router deliberately excluded (e.g. the folded-row path `docs/LOGS.md` is excluded from the read set but its row id is still listed).\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`routeOfRow` matches `plan owner`/`plan-owner` in the class cell, misrouting non-replan rows\",\"detail\":\"`PLAN_ROUTE = /replan[- ]in[- ]unit|owned by plan|plan owner|plan-owner/i` is tested against both `klass` and `route`. A row whose class is `fix-now` and whose route text merely mentions the plan owner (e.g. `fold: plan owner re-cuts the phase`) routes to `replan`; conversely a `decision-required` row whose route text says `plan owner` wins over `decision` because replan is checked first. The same regex is duplicated in `scripts/workflow-status.mjs` (`PLAN_ROUTE`), so the two surfaces can drift independently despite the SPEC's \\\"the router owns the class→destination decision\\\".\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`citedPaths` sanitizes before existence check, so a truncated path can be tested against the filesystem\",\"detail\":\"`const candidate = sanitize(raw.replace(...))` truncates at 160 chars and flattens control chars *before* `exists(candidate)`/`isDir(candidate)`. A long cited path is silently truncated to a different (possibly existing) path, and the printed read set can name a file the ledger never cited. The sanitizer is meant for output, not for path resolution.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`fixIndexIssues`/`fixIndexStatus`/`roadmapStatus` split table rows on raw `|`, breaking escaped cells\",\"detail\":\"`cellsOf` (which handles `\\\\|`) is used for the ledger, but `roadmapStatus`, `fixIndexStatus` and `fixIndexIssues` use `line.split(\\\"|\\\")`. A roadmap or fix-index cell containing an escaped pipe shifts the columns, so `cells[3]` is no longer the status and `cells[1]` no longer the issue link — the router then reports `absent`/`unknown` status or misses a tracked issue. The sensor's own ledger reader was fixed for exactly this class (CHANGELOG 3.4.0: \\\"`\\\\|`-escaped ledger cells keep their columns\\\").\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`isOpen` treats an empty `folded` cell as closed, silently dropping rows\",\"detail\":\"`isOpen` returns false for `value === \\\"\\\"`. A ledger row with a blank `folded` cell (a malformed or partially written row) is dropped from `openRows` instead of failing closed, so a unit with an open replan row whose `folded` cell is empty routes to `execute` — the exact silent-success failure mode the SPEC's S8/AC3 fail-closed contract forbids.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":null,\"title\":\"`readSuggestions` duplicates the router's class→destination regex instead of consuming the router\",\"detail\":\"`PLAN_ROUTE` is re-declared in `workflow-status.mjs` and `readSuggestions` re-implements the class→destination decision (`plan.length > 0` → planner, else fold). The SPEC (Decision 1, PE-006) and `SENSOR_SIGNALS.md` state \\\"the same class→destination decision `scripts/unit-route.mjs` owns\\\"; the sensor never invokes the router, so the two can disagree (e.g. a `decision-required` row: the router answers `decision`, the sensor emits `/fold-findings`).\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":null,\"title\":\"`readSuggestions` emits `/fold-findings` for a decision-required row\",\"detail\":\"`readSuggestions` only special-cases plan-owned rows; any other open row (including `decision-required`) yields `{command: \\\"/fold-findings\\\"}`. The router's closed table answers `decision` for that row and `fold-findings`'s own freeze-batch rule says a `decision-required` row folds nothing. The sensor's `next.suggested` therefore contradicts both the router and the fold contract.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":null,\"title\":\"`readOpenRows` drops `VF-` rows but `readFixNow` previously relied on them being filtered by severity\",\"detail\":\"`readOpenRows` now skips `VF-` rows before `readFixNow` sees them. `VF-` rows carry `severity: confirmed` (not in `SEVERITY_VOCABULARY`), so previously they produced a named observation (\\\"row outside the enum\\\") per the 3.4.0 contract (\\\"with a named note for a row outside it\\\"). That observation is now silently lost for every ledger with a `VF-` row, changing the envelope's `workflow_observations` output without a changelog note.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.test.mjs\",\"line\":null,\"title\":\"AC4 determinism/read-only test runs against the live repo, not a fixture\",\"detail\":\"`run([\\\"224-deterministic-replan-routing\\\"], { root: null })` points the router at the real repository and asserts `git status --porcelain` is unchanged. The test depends on the unit folder existing in the checkout and on the working tree being clean; in a dirty tree or a shallow clone the assertion fails for reasons unrelated to the router. AC4's contract is about the router's behaviour, which the fixture tree already exercises.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/SPEC.md\",\"line\":null,\"title\":\"SPEC claims `rows:` lists the selected rows; the router lists all open rows\",\"detail\":\"SPEC AC5: \\\"the router answers `replan` and lists the plan-routed row ids without being told any id\\\"; `replan-findings/SKILL.md`: \\\"The `rows:` line names the findings … Read exactly those rows\\\"; `PHASE_APPEND.md`: \\\"For every finding the router's `rows:` line selected\\\". The implementation prints every open row id (`rows: F1 F2 F3` on the unit-10 fixture, pinned by the AC1 test), so the documented contract and the code disagree.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/SPEC.md\",\"line\":null,\"title\":\"SPEC says the router's `read-set` is derived from the selected rows only; the printed `rows:` is not\",\"detail\":\"AC2: \\\"The bounded read set is derived from the selected rows only\\\". The code derives the read set from `selected` but prints `rows:` from all open rows, so a consumer cannot tell which rows the read set corresponds to; the SPEC's own AC1/AC5 wording (\\\"lists the plan-routed row ids\\\") is not what the block emits.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/progress.md\",\"line\":null,\"title\":\"P1 receipt claims the read set excludes folded-row paths, but `rows:` still lists them\",\"detail\":\"P1 gotcha: \\\"the read set keeps only paths that exist under the root, so a path cited by a FOLDED row (F89 → `docs/LOGS.md`) is provably absent from the replan set.\\\" True for `read-set`, but the same block's `rows:` line lists F89 (a folded row is excluded by `isOpen`, so F89 is not in `rows` — however F80/F84/F87, which are folded, are also excluded; the open fold rows F83/F85/F88/F90/F92 are listed alongside the replan rows). The receipt's claim that the block is bounded to the replan selection is not what the output shows.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"skills/replan-findings/SKILL.md\",\"line\":null,\"title\":\"Contract tells the planner to read exactly the `rows:` line, which includes non-replan rows\",\"detail\":\"\\\"The `rows:` line names the findings; there is no need to be told an id and no need to parse the ledger's other rows. Read exactly those rows.\\\" On a mixed ledger the router prints all open ids (fold + decision + replan), so following the contract makes the planner read and append phases for rows that are not plan-owned — contradicting the same file's guardrail \\\"Never widen the scope past the selected rows\\\".\",\"severity\":\"med\",\"axis\":\"usage-docs\"},{\"file\":\"skills/replan-findings/references/PHASE_APPEND.md\",\"line\":null,\"title\":\"Append contract keys off `rows:` as the selection\",\"detail\":\"\\\"For every finding the router's `rows:` line selected, append one or more phases\\\". The router's `rows:` is every open row, not the selected subset, so the append contract instructs phases for fold/decision rows.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},{\"file\":\"skills/plan-feature/references/ROUTING.md\",\"line\":null,\"title\":\"Replan exemption says `route: replan` skips the STOP, but the router's `next:` names the planner only for the unit kind\",\"detail\":\"The exemption text says \\\"A `route: replan` line means the unit carries an open finding whose frozen route is the plan owner: skip the STOP and load the replan contract\\\". The router's `route: replan` fires on `PLAN_ROUTE` matching the *class* or *route* cell, including a `fix-now` row whose route text mentions \\\"plan owner\\\" — so the exemption can fire for a row that is not plan-owned.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"skills/plan-fix/SKILL.md\",\"line\":null,\"title\":\"`plan-fix` progressive-loading item 7 runs the router with `<N>` but the router resolves by unit folder, not issue number\",\"detail\":\"Item 7: \\\"Only when `node scripts/unit-route.mjs <N>` prints `route: replan` for the target unit\\\". `plan-fix`'s input is issue numbers; the router's numeric token matches a unit folder prefix (`docs/fix/<N>-<topic>`), and for an issue with no unit folder it answers `plan-from-issue` (exit 0) rather than `replan`. The documented invocation therefore cannot produce `route: replan` for a fix unit whose folder is named by issue number only if the folder exists — and for a multi-issue unit the primary number is the lowest, not the token passed.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"skills/fold-findings/SKILL.md\",\"line\":null,\"title\":\"Freeze-batch `→ Next:` names the router but the router answers `decision` for a decision-required row\",\"detail\":\"The freeze-batch branch fires on \\\"any row whose frozen class is `replan-in-unit` or `decision-required`\\\" and routes to `node scripts/unit-route.mjs <unit>`, \\\"whose `route: replan` line names the planner\\\". For a batch whose only frozen row is `decision-required`, the router prints `route: decision` and `next: decision required — stop and surface to the user`, not a planner. The skill's text asserts a `route: replan` line that will not exist.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/fold-findings/references/FOLD_PROCESS.md\",\"line\":null,\"title\":\"Same freeze-batch/decision-required mismatch in the reference\",\"detail\":\"The batch-class table row for `frozen (replan present)` says the loop \\\"routes to `node scripts/unit-route.mjs <unit>`, whose `route: replan` line names the planner\\\" — but the condition includes `decision-required`, for which the router emits `route: decision`.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/review-change/references/PERSIST_AND_DECIDE.md\",\"line\":null,\"title\":\"`→ Next:` sub-bullet says the router \\\"prints `route: replan`\\\" for any replan-in-unit or plan-owned finding\",\"detail\":\"The sub-bullet is emitted whenever a finding is routed `replan-in-unit` or owned by plan, and states the router \\\"prints `route: replan` and names the planner\\\". A plan-owned finding whose ledger row is `decision-required` (or whose route cell does not match `PLAN_ROUTE`) makes the router print `route: decision`/`fold`/`execute`, so the emitted recommendation asserts an output the router will not produce.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},{\"file\":\"skills/review-implementation/references/CLASSIFY.md\",\"line\":null,\"title\":\"`plan`-owner hand-off asserts `route: replan` unconditionally\",\"detail\":\"The owning-stage table row for `plan` says \\\"run `node scripts/unit-route.mjs <unit>` → `route: replan`\\\". The router only answers `replan` when an open row's class/route matches `PLAN_ROUTE`; a plan-owned finding recorded with a different route cell (e.g. `fold into phase`) yields `fold`, so the documented hand-off fails.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"skills/triage-issue/references/REVIEW_FINDING_PROCESS.md\",\"line\":null,\"title\":\"Triage process says the router's `route: replan` line names the planner and the fresh `/review-plan`\",\"detail\":\"The router's `next:` line names only the planner command (`/plan-feature <unit>` or `/plan-fix <n>`); it never names `/review-plan`. The doc attributes the `/review-plan` step to the router's line, which the code does not emit.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/REVIEW_AND_CLASSIFY.md\",\"line\":null,\"title\":\"Tutorial says the router's `route: replan` line names the planner for a feature/fix\",\"detail\":\"\\\"run `node scripts/unit-route.mjs <unit>`; its `route: replan` line names the planner (`/plan-feature` for a feature, `/plan-fix` for a fix)\\\". The router's `route:` line is just `route: replan`; the planner is on the `next:` line. The same misattribution appears in the ES sibling and in `FEATURE_WORKFLOW.md`/`PORTABLE_PROMPT.md`.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/SKILLS.md\",\"line\":null,\"title\":\"Internal-step count bumped to 19 but the enumerated list still sums to 18\",\"detail\":\"The header now reads \\\"19 user-facing skills + 19 internal steps\\\" and the parenthetical enumerates: two planning steps, two evidence owners, `review-implementation`, `planning-preflight`, `phase-contract`, `verification-contract`, the 9-skill review pack = 2+2+1+1+1+1+9 = 17, plus `replan-findings` = 18. The count and the enumeration disagree (the ES sibling has the same text).\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":null,\"title\":\"Route ceilings re-based to `ceil(measured × 1.10)` contradict the declared 10% headroom rule\",\"detail\":\"The `sources` note says \\\"ceiling = ceil(measured x 1.10)\\\", but the previous ceilings were already at the declared headroom; raising them to `ceil(measured × 1.10)` after growth means the new ceiling is 10% above the *new* measurement, not the declared headroom over the baseline. The SPEC's Rules section states the budget rule as the manifest's defaults; the re-base is disclosed in progress.md but the JSON's own note presents it as the rule rather than an exception.\",\"severity\":\"low\",\"axis\":\"perf\"},{\"file\":\"scripts/normative-drift.test.mjs\",\"line\":null,\"title\":\"New #224 drift test asserts token presence, not the class→destination mapping\",\"detail\":\"The test only checks that `scripts/workflow-status.mjs` and `scripts/unit-route.mjs` each contain the strings `/plan-feature`, `/plan-fix`, `/fold-findings` and that the router's `ROUTES` array equals the five names. It does not assert that the sensor's class→destination decision matches the router's (the SPEC's stated purpose: \\\"neither may invent a fourth destination for the same class\\\"). A sensor that routes `decision-required` to `/fold-findings` (as it does) passes this test.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.test.mjs\",\"line\":null,\"title\":\"AC12 sanitizer test asserts the long id is truncated but not that the route cell is never echoed\",\"detail\":\"The test asserts `!result.stdout.includes(\\\"rm -rf\\\")` and that the long id is truncated, but the router never echoes the route cell at all (only ids, route name, paths), so the assertion passes trivially and does not pin the sanitizer over the route cell. The SPEC's AC12 says \\\"echoed ids and paths pass one sanitizer\\\" — the test does not exercise a long *path* through the sanitizer.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/ACCEPTANCE.md\",\"line\":null,\"title\":\"AC5 validator claims the router \\\"lists the plan-routed row ids\\\" but the test asserts all open ids\",\"detail\":\"AC5: \\\"the router answers `replan` and lists the plan-routed row ids without being told any id\\\". The test (`AC5: the unit-37 fixture answers replan and lists the plan-routed ids`) asserts `rowLine === \\\"F83 F85 F88 F90 F92\\\"` — those are the open rows, and the fixture's open rows are exactly the plan-routed ones, so the test cannot distinguish \\\"selected\\\" from \\\"all open\\\". On the mixed unit-10 fixture the router lists F1 (fold) and F3 (decision) too.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/SPEC.md\",\"line\":null,\"title\":\"SPEC's `## Status` records the ACCEPTANCE blob but the manifest was re-frozen after the recorded blob\",\"detail\":\"`## Status` records `0dd2747222ce25617ffcf6eae851035a215d6504` as the acceptance manifest blob at planning time; the progress receipt for cycle 2 records `b6dc545edf96e99a6d0081eadac298124c7ac592` for the artrev-0002 re-freeze and cycle 3 records `0dd27472…` again. The SPEC's Status line names only the final blob, so the intermediate re-freeze is not traceable from the SPEC itself (it is in progress.md).\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/progress.md\",\"line\":null,\"title\":\"P8 receipt says the route ceilings were raised to `ceil(measured × 1.10)` but the JSON shows ceilings above that\",\"detail\":\"P8: \\\"Each ceiling was raised to `ceil(measured × 1.10)`\\\". The JSON's `plan-feature:issue` ceiling is 11572 with a note \\\"ceiling = ceil(measured x 1.10)\\\"; if measured is 10520, ceil(10520×1.10)=11572 — consistent. However `plan-feature:scoped` is 9077 and `plan-fix:issue` 27091; the receipt does not record the measured values, so the claim is unverifiable from the material.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`resolveUnit` matches a bare number against folder prefix only, so `plan-fix 224` cannot resolve a fix unit by issue number when the folder is named differently\",\"detail\":\"`resolveUnit` for a numeric token filters `folder.number === clean`. A fix unit folder is `docs/fix/<primary>-<topic>` where primary is the lowest merged issue; a multi-issue unit invoked by a non-primary issue number resolves to no folder and falls through to `plan-from-issue` (if the issue is in the fix index) or `unknown unit` (exit 1). The documented `node scripts/unit-route.mjs <N>` invocation in `plan-fix/SKILL.md` therefore fails for non-primary issues.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`main` filters empty argv entries, so `node scripts/unit-route.mjs \\\"\\\"` is treated as no argument\",\"detail\":\"`argv.slice(2).filter((arg) => arg !== \\\"\\\")` silently drops an empty-string argument, so `unit-route.mjs \\\"\\\"` exits 1 with the usage message rather than reporting an unknown unit. Minor, but the AC3 contract says an unknown unit exits 1 with `unknown unit: …`; the empty token takes the usage path instead.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`fingerprint` hashes `readSet` (full list) but the printed block shows a capped list\",\"detail\":\"`record = { unit, status, route, rows, readSet }` hashes the full `readSet`, while the printed `read-set (N):` shows only the first 12 plus a remainder line. Two runs with different remainder contents but the same first 12 produce different fingerprints with identical visible output — the fingerprint is not reproducible from the printed block, contradicting the \\\"deterministic decision fingerprint over the exact inputs the answer used\\\" comment.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`citedPaths` regex `PATH_RE` matches version-like and URL-like tokens, then filters by existence\",\"detail\":\"`PATH_RE = /[A-Za-z0-9_.@-]+(?:\\\\/[A-Za-z0-9_.@-]+)+/g` matches `docs/features/37-phase-lint-script/PLAN.md:27` (the `:27` is stripped by the trailing-punctuation replace only for `.,;:)\\\\]` — `:` is included, so `PLAN.md:27` becomes `PLAN.md`), but also matches `https://…` (filtered by `includes(\\\"://\\\")`) and `a/b` fragments inside prose. The existence filter bounds the output, but a prose fragment that happens to name an existing file is added to the read set.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":null,\"title\":\"`readSuggestions` uses `unit.issue` for fix units but `unit.id` for features; the fix unit's `issue` field may be undefined\",\"detail\":\"`const command = unit.kind === \\\"fix\\\" ? `/plan-fix ${unit.issue}` : `/plan-feature ${unit.id}`;` — the sensor's unit objects for fix units carry `issue` (per the test fixture `docs/fix/91-alpha` → `/plan-fix 91`), but if a fix unit is constructed without `issue` the command becomes `/plan-fix undefined`. The test only covers the fixture path.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"skills/review-change/SKILL.md\",\"line\":null,\"title\":\"Relationship section still says `replan-in-unit` adds user-confirmed phases without naming the router\",\"detail\":\"The Relationship section: \\\"`replan-in-unit` adds user-confirmed phases, and independent work becomes proposals.\\\" The unit's own AC7 census requires every routing surface to name the router; this sentence is a routing surface that was not converged (the diff only bumped the version in this file).\",\"severity\":\"low\",\"axis\":\"workflow\"},{\"file\":\"skills/review-change/references/OUTPUT_AND_GUARDRAILS.md\",\"line\":null,\"title\":\"Routing bullet says the planner re-cuts the plan \\\"on this branch\\\" but the router's `next:` names `/plan-feature <unit>` which is docs-only and does not branch\",\"detail\":\"`plan-feature` is \\\"Docs only — no code, no branch\\\" (its own SKILL.md). The routing text says \\\"The planner re-cuts the plan on this branch\\\", which is true for the SPEC edit but the planner's own contract says it never creates a branch; the wording is ambiguous about whether the planner is expected to switch branches.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/FEATURE_WORKFLOW.md\",\"line\":null,\"title\":\"Tutorial says `replan-in-unit` runs the router whose `route: replan` line names the planner\",\"detail\":\"\\\"`replan-in-unit` runs `node scripts/unit-route.mjs <unit>`, whose `route: replan` line names the planner\\\". The `route:` line is `route: replan`; the planner is on `next:`. Same misattribution as REVIEW_AND_CLASSIFY.md.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/PORTABLE_PROMPT.md\",\"line\":null,\"title\":\"Portable prompt says the planner its `route: replan` line names appends phases\",\"detail\":\"\\\"replan-in-unit runs `node scripts/unit-route.mjs <unit>` so the planner its `route: replan` line names appends user-confirmed phases\\\". The router's `route:` line does not name a planner; `next:` does.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"skills/plan-feature/SKILL.md\",\"line\":null,\"title\":\"Progressive-loading item 4 says the replan contract \\\"owns the exemption\\\" but the exemption is in ROUTING.md\",\"detail\":\"Item 4: \\\"load the replan contract; it owns the exemption.\\\" The exemption (skip the STOP) is defined in `references/ROUTING.md` (\\\"Replan exemption — the router runs first\\\"), not in `replan-findings/SKILL.md`, which only says the router decides whether the contract loads. The pointer is inverted.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"skills/plan-fix/SKILL.md\",\"line\":null,\"title\":\"Progressive-loading item 7 says the router runs for the target unit but `plan-fix`'s input is issue numbers\",\"detail\":\"Item 7: \\\"Only when `node scripts/unit-route.mjs <N>` prints `route: replan` for the target unit\\\". `plan-fix` takes issue numbers; the router's numeric token resolves a unit folder prefix, so for a fresh issue with no folder the router answers `plan-from-issue`, not `replan`. The item is only reachable when a unit folder already exists, which the skill's own input contract does not state.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`openRows` requires `cells.length >= 7` after slicing, so a row with a trailing empty cell is dropped\",\"detail\":\"`cellsOf(line).slice(1, -1)` drops the leading and trailing pipe cells; a well-formed 7-column row yields 7 cells, but a row with an escaped trailing pipe or a missing final cell yields 6 and is silently skipped (`cells.length < 7`). A malformed open row is therefore invisible to the router rather than failing closed.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

@@ -1,0 +1,62 @@
+{
+ "id": "RF-4",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 55862,
+ "usage": {
+  "completion_tokens": 6958,
+  "prompt_tokens": 44166,
+  "total_tokens": 51124,
+  "completion_tokens_details": {
+   "reasoning_tokens": 6068
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 44160
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/doc/sync.mjs",
+   "line": 218,
+   "title": "Lease loss after COMMIT reports a rollback that never happened",
+   "detail": "beat() is called immediately after db.exec(\"COMMIT\") and can throw LeaseLostError once the scan's chunk rows are already durable. runDocOp's catch (retrieval.mjs) then answers fencedEnvelope(\"embed: lease lost mid-scan — the scan rolled back, no spend\") with lastSync {files_scanned: 0, files_changed: 0, embedded: 0} — but the writes committed, so the envelope contradicts the store it describes: rows exist while the receipt claims none were written. The rollback in the catch path is a no-op ('the transaction may already be rolled back' — here it was already committed, not rolled back).",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": 100,
+   "title": "embedPass discards the landed work its own contract says it reports",
+   "detail": "embeddings.mjs states the lost-lease answer carries 'what it had already landed' ('answers {leaseHeld: true} with what had landed'; catch comment: 'report the declared cause with what landed'). embedPendingChunks does return {embedded, calls, ..., leaseHeld: true}, but embedPass maps result.leaseHeld === true to a hardcoded `{ embedded: 0, degradations: [\"unavailable-embeddings-lease-held\"], rejected: null }` — the embedded count and rejection detail are dropped. A pass that lost its lease after landing N rows and paying for them reports embedded: 0 in the envelope's lastSync, hiding real spend and real store state; the two halves of the same feature contradict each other.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/embeddings.mjs",
+   "line": 230,
+   "title": "Lease TTL formula does not cover the gaps between heartbeats it claims to",
+   "detail": "leaseTtlMs is `pacing.fetchTimeoutMs * pacing.maxAttempts + 60_000` and its comment says it covers 'one request's worst case — every attempt's fetch timeout'. But heartbeatLease runs once per attempt (top of the retry loop in `request`), so the real worst gap between two heartbeats is one fetch timeout plus the exponential-backoff sleep (baseDelayMs..maxDelayMs) plus the pace interval — none of which the formula counts. A maxDelayMs above the 60 s slack lets a live, healthy pass's row expire and be taken over mid-flight, recreating exactly the double-spend F1 was folded to fix; the comment's stated coverage and the actual heartbeat cadence disagree.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": 165,
+   "title": "fencedEnvelope comment claims the absent-store shape is kept while the code adds keys to it",
+   "detail": "The comment says 'an absent store keeps the shape the caller always read (review-change fix/718 cycle 1)', but for an absent store storeValue returns {path, present:false, files:0, chunks:0} and fencedEnvelope then spreads in `pending: storeRecord.pending ?? 0`, `model: storeRecord.model ?? null` and a full `lastSync` object — three key families the pre-change absent-store record never carried. The stated invariant and the emitted bytes contradict.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/sync.mjs",
+   "line": 243,
+   "title": "Error path can close an already-closed store connection",
+   "detail": "On the success path syncIndex calls db.close() before writeFileSync(manifestExportPath...). If that write (or the storeStats read) throws, control enters the catch which calls db.exec(\"ROLLBACK\") and then db.close() again on the connection the success path already closed — a second close on a closed handle. The catch was written for the mid-transaction LeaseLostError path and assumes the connection is still open; the COMMIT-then-fail path breaks that assumption.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"packages/agentic-workflow/src/doc/sync.mjs\",\"line\":218,\"title\":\"Lease loss after COMMIT reports a rollback that never happened\",\"detail\":\"beat() is called immediately after db.exec(\\\"COMMIT\\\") and can throw LeaseLostError once the scan's chunk rows are already durable. runDocOp's catch (retrieval.mjs) then answers fencedEnvelope(\\\"embed: lease lost mid-scan — the scan rolled back, no spend\\\") with lastSync {files_scanned: 0, files_changed: 0, embedded: 0} — but the writes committed, so the envelope contradicts the store it describes: rows exist while the receipt claims none were written. The rollback in the catch path is a no-op ('the transaction may already be rolled back' — here it was already committed, not rolled back).\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/doc/retrieval.mjs\",\"line\":100,\"title\":\"embedPass discards the landed work its own contract says it reports\",\"detail\":\"embeddings.mjs states the lost-lease answer carries 'what it had already landed' ('answers {leaseHeld: true} with what had landed'; catch comment: 'report the declared cause with what landed'). embedPendingChunks does return {embedded, calls, ..., leaseHeld: true}, but embedPass maps result.leaseHeld === true to a hardcoded `{ embedded: 0, degradations: [\\\"unavailable-embeddings-lease-held\\\"], rejected: null }` — the embedded count and rejection detail are dropped. A pass that lost its lease after landing N rows and paying for them reports embedded: 0 in the envelope's lastSync, hiding real spend and real store state; the two halves of the same feature contradict each other.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/doc/embeddings.mjs\",\"line\":230,\"title\":\"Lease TTL formula does not cover the gaps between heartbeats it claims to\",\"detail\":\"leaseTtlMs is `pacing.fetchTimeoutMs * pacing.maxAttempts + 60_000` and its comment says it covers 'one request's worst case — every attempt's fetch timeout'. But heartbeatLease runs once per attempt (top of the retry loop in `request`), so the real worst gap between two heartbeats is one fetch timeout plus the exponential-backoff sleep (baseDelayMs..maxDelayMs) plus the pace interval — none of which the formula counts. A maxDelayMs above the 60 s slack lets a live, healthy pass's row expire and be taken over mid-flight, recreating exactly the double-spend F1 was folded to fix; the comment's stated coverage and the actual heartbeat cadence disagree.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/doc/retrieval.mjs\",\"line\":165,\"title\":\"fencedEnvelope comment claims the absent-store shape is kept while the code adds keys to it\",\"detail\":\"The comment says 'an absent store keeps the shape the caller always read (review-change fix/718 cycle 1)', but for an absent store storeValue returns {path, present:false, files:0, chunks:0} and fencedEnvelope then spreads in `pending: storeRecord.pending ?? 0`, `model: storeRecord.model ?? null` and a full `lastSync` object — three key families the pre-change absent-store record never carried. The stated invariant and the emitted bytes contradict.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/doc/sync.mjs\",\"line\":243,\"title\":\"Error path can close an already-closed store connection\",\"detail\":\"On the success path syncIndex calls db.close() before writeFileSync(manifestExportPath...). If that write (or the storeStats read) throws, control enters the catch which calls db.exec(\\\"ROLLBACK\\\") and then db.close() again on the connection the success path already closed — a second close on a closed handle. The catch was written for the mid-transaction LeaseLostError path and assumes the connection is still open; the COMMIT-then-fail path breaks that assumption.\",\"severity\":\"low\",\"axis\":\"code\"}\n]"
+}

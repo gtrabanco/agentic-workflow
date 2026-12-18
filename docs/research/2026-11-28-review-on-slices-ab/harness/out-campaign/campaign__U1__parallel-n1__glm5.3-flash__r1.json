@@ -1,0 +1,104 @@
+{
+ "id": "campaign__U1__parallel-n1__glm5.3-flash__r1",
+ "unit": "U1",
+ "job": "parallel-n1",
+ "model": "glm5.3-flash",
+ "run": 1,
+ "ms": 40574,
+ "usage": {
+  "completion_tokens": 3315,
+  "prompt_tokens": 32397,
+  "total_tokens": 35712,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1999
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "P6 marked done in progress log but unticked, and 'root suite pass' with 115 failures",
+   "detail": "Tasks list shows `- [ ] P6 — Verification` unchecked and Status says \"planned → in-progress (P1-P5 implemented)\", yet the Progress log entry claims \"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update...) ... Commit b0c5ec67\". A suite with 115 failures is not a pass, and the log records P6 work the task list and status line deny.",
+   "severity": "high",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "Evidence AC5 contradicts progress log",
+   "detail": "Evidence row AC5 records \"Exit / digest: 0\" and \"28 skills PASS\" for the root suites, while the Progress log for the same verification records \"115 failures\". The two receipts for the same gate contradict each other.",
+   "severity": "high",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 67,
+   "title": "`## Process` section header deleted",
+   "detail": "The diff replaces the `## Process` heading with `## Needs-input guard` (`-## Process` / `+## Needs-input guard`), so steps `### 1. Verify triage currency` … `### 8. Descope guard` now sit structurally under the Needs-input guard section with no Process parent heading. The guard section also ends with the optional-input list immediately before `### 1.`, making the numbered steps read as children of the guard.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "skills/init-workspace/SKILL.md",
+   "line": 41,
+   "title": "target-dir halt contradicts cwd fallback and the SPEC audit",
+   "detail": "The guard says `<target-dir>` is required and blank → re-ask once → \"emit `→ Next: init-workspace requires manual input — cannot proceed` and stop\", then immediately adds \"Cwd is used as a fallback only.\" — the halt and the fallback are mutually exclusive. The SPEC's Input audit I1 classifies target-dir as \"No issue (defaults to cwd)\" with post-fix \"No change — cwd is an acceptable default here\", contradicting the shipped halt. Step 0 also still says \"(`[target-dir]`, default cwd)\".",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/unit-lane/references/DESIGN.md",
+   "line": 3,
+   "title": "DESIGN.md guard contradicts SPEC input audit on 'Decide for me'",
+   "detail": "DESIGN.md's new guard declares \"**\\\"Decide for me\\\"** and vague scope/acceptance criteria inputs are **required**\" with halt on blank, but the SPEC's Input audit U4 classifies \"Decide for me\" as optional: \"User selects it → lane chooses and records the choice. No issue. | No change.\" The shipped reference contradicts the unit's own recorded classification.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "AC1's 'confirmed file targets' guard never shipped",
+   "detail": "SPEC AC1 obligates: \"`execute-phase` body names the required-input fields (confirmed phase, confirmed file targets)\". The shipped guard lists only `<NN-slug>` as required; `P<k>` and `--max-attempts` are listed optional and no file-targets input point appears anywhere in the skill or the Input audit (E1–E3). Evidence row AC1 is marked pass regardless.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": 288,
+   "title": "Corrupted bold/paren in edited 5.1.0 and 1.5.0 rows",
+   "detail": "The edit moved text but dropped the closing `):`: the row now reads \"**Breaking (issue #291 / unit 73 P4: the closing hand-off names one phase…\" (execute-phase 5.1.0) and \"**Breaking (issue #291 / unit 73 P3: execution hands off one phase per turn…\" (unit-lane 1.5.0) — unbalanced parenthesis and the bold marker no longer closes where the original `**Breaking (…):` did.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": 701,
+   "title": "Stray `|` inside init-workspace 3.3.0 row breaks the table cell",
+   "detail": "The edited row reads \"**Retrieval-index scaffold + hooks are consent-gated (feature 65 P8, AC22):|**\" — a pipe was inserted before the closing `**`, splitting the markdown table cell mid-phrase (original was \"…AC22):**\").",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 17,
+   "title": "README fix plan still promises golden-fixture smoke test that SPEC rules out",
+   "detail": "The #258 row's fix plan says \"smoke-test with golden fixture, manual verification per skill\", while the SPEC's Non-goals state \"No golden-fixture interactive-path test — the fixture does not exercise interactive input\". The index row contradicts the shipped plan.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": 103,
+   "title": "unit-lane entry uses `mainReason` key, not the `mainSources` shape every other re-basis uses",
+   "detail": "Every other per-skill ceiling entry declares its reason under `mainSources` (an object of named re-bases); the new unit-lane entry uses a bare `mainReason` string. If the schema/consumer keys on `mainSources`, the declared-reason contract for this ceiling is not in the established shape.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"P6 marked done in progress log but unticked, and 'root suite pass' with 115 failures\",\"detail\":\"Tasks list shows `- [ ] P6 — Verification` unchecked and Status says \\\"planned → in-progress (P1-P5 implemented)\\\", yet the Progress log entry claims \\\"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update...) ... Commit b0c5ec67\\\". A suite with 115 failures is not a pass, and the log records P6 work the task list and status line deny.\",\"severity\":\"high\",\"axis\":\"spec-drift\"},\n{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"Evidence AC5 contradicts progress log\",\"detail\":\"Evidence row AC5 records \\\"Exit / digest: 0\\\" and \\\"28 skills PASS\\\" for the root suites, while the Progress log for the same verification records \\\"115 failures\\\". The two receipts for the same gate contradict each other.\",\"severity\":\"high\",\"axis\":\"spec-drift\"},\n{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":67,\"title\":\"`## Process` section header deleted\",\"detail\":\"The diff replaces the `## Process` heading with `## Needs-input guard` (`-## Process` / `+## Needs-input guard`), so steps `### 1. Verify triage currency` … `### 8. Descope guard` now sit structurally under the Needs-input guard section with no Process parent heading. The guard section also ends with the optional-input list immediately before `### 1.`, making the numbered steps read as children of the guard.\",\"severity\":\"med\",\"axis\":\"code\"},\n{\"file\":\"skills/init-workspace/SKILL.md\",\"line\":41,\"title\":\"target-dir halt contradicts cwd fallback and the SPEC audit\",\"detail\":\"The guard says `<target-dir>` is required and blank → re-ask once → \\\"emit `→ Next: init-workspace requires manual input — cannot proceed` and stop\\\", then immediately adds \\\"Cwd is used as a fallback only.\\\" — the halt and the fallback are mutually exclusive. The SPEC's Input audit I1 classifies target-dir as \\\"No issue (defaults to cwd)\\\" with post-fix \\\"No change — cwd is an acceptable default here\\\", contradicting the shipped halt. Step 0 also still says \\\"(`[target-dir]`, default cwd)\\\".\",\"severity\":\"med\",\"axis\":\"usage-docs\"},\n{\"file\":\"skills/unit-lane/references/DESIGN.md\",\"line\":3,\"title\":\"DESIGN.md guard contradicts SPEC input audit on 'Decide for me'\",\"detail\":\"DESIGN.md's new guard declares \\\"**\\\\\\\"Decide for me\\\\\\\"** and vague scope/acceptance criteria inputs are **required**\\\" with halt on blank, but the SPEC's Input audit U4 classifies \\\"Decide for me\\\" as optional: \\\"User selects it → lane chooses and records the choice. No issue. | No change.\\\" The shipped reference contradicts the unit's own recorded classification.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"AC1's 'confirmed file targets' guard never shipped\",\"detail\":\"SPEC AC1 obligates: \\\"`execute-phase` body names the required-input fields (confirmed phase, confirmed file targets)\\\". The shipped guard lists only `<NN-slug>` as required; `P<k>` and `--max-attempts` are listed optional and no file-targets input point appears anywhere in the skill or the Input audit (E1–E3). Evidence row AC1 is marked pass regardless.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n{\"file\":\"CHANGELOG.md\",\"line\":288,\"title\":\"Corrupted bold/paren in edited 5.1.0 and 1.5.0 rows\",\"detail\":\"The edit moved text but dropped the closing `):`: the row now reads \\\"**Breaking (issue #291 / unit 73 P4: the closing hand-off names one phase…\\\" (execute-phase 5.1.0) and \\\"**Breaking (issue #291 / unit 73 P3: execution hands off one phase per turn…\\\" (unit-lane 1.5.0) — unbalanced parenthesis and the bold marker no longer closes where the original `**Breaking (…):` did.\",\"severity\":\"low\",\"axis\":\"code\"},\n{\"file\":\"CHANGELOG.md\",\"line\":701,\"title\":\"Stray `|` inside init-workspace 3.3.0 row breaks the table cell\",\"detail\":\"The edited row reads \\\"**Retrieval-index scaffold + hooks are consent-gated (feature 65 P8, AC22):|**\\\" — a pipe was inserted before the closing `**`, splitting the markdown table cell mid-phrase (original was \\\"…AC22):**\\\").\",\"severity\":\"low\",\"axis\":\"code\"},\n{\"file\":\"docs/fix/README.md\",\"line\":17,\"title\":\"README fix plan still promises golden-fixture smoke test that SPEC rules out\",\"detail\":\"The #258 row's fix plan says \\\"smoke-test with golden fixture, manual verification per skill\\\", while the SPEC's Non-goals state \\\"No golden-fixture interactive-path test — the fixture does not exercise interactive input\\\". The index row contradicts the shipped plan.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},\n{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":103,\"title\":\"unit-lane entry uses `mainReason` key, not the `mainSources` shape every other re-basis uses\",\"detail\":\"Every other per-skill ceiling entry declares its reason under `mainSources` (an object of named re-bases); the new unit-lane entry uses a bare `mainReason` string. If the schema/consumer keys on `mainSources`, the declared-reason contract for this ceiling is not in the established shape.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

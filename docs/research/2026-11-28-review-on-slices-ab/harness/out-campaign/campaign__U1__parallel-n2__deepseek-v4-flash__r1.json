@@ -1,0 +1,96 @@
+{
+ "id": "campaign__U1__parallel-n2__deepseek-v4-flash__r1",
+ "unit": "U1",
+ "job": "parallel-n2",
+ "model": "deepseek-v4-flash",
+ "run": 1,
+ "ms": 4729,
+ "usage": {
+  "completion_tokens": 1238,
+  "prompt_tokens": 33088,
+  "total_tokens": 34326,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 33024
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "SPEC claims root suites pass while Progress log records 115 failures",
+   "detail": "AC5 requires `node --test scripts/*.test.mjs` exit 0 and the Evidence row for AC5 records exit 0 / '28 skills PASS', but the Progress log entry for the same P6 step says 'root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update; normative-drift passes)'. A run with 115 failures cannot be exit 0; the receipt contradicts itself.",
+   "severity": "high",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "Obligations table skips O4 and statuses stay 'planned' after implementation",
+   "detail": "The Obligations table lists O1, O2, O3, O5, O6 — O4 is absent (the Progress log admits 'O1–O6 minus O4 folded into O1–O3'), yet every obligation row still reads `status: planned` while the Tasks section marks P1–P5 `[x]` and the Progress log claims P1–P5 implemented. The ledger's status column contradicts the recorded state.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "AC1 requires 'confirmed file targets' but execute-phase guard names only <NN-slug>",
+   "detail": "AC1 states execute-phase must name the required-input fields '(confirmed phase, confirmed file targets)' and the guard must cover them. The shipped `## Needs-input guard` in skills/execute-phase/SKILL.md lists only `<NN-slug>` as required; `P<k>` is explicitly optional and file targets are never mentioned. The AC is not satisfied by the code it claims to verify.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/init-workspace/SKILL.md",
+   "line": null,
+   "title": "<target-dir> declared required yet cwd fallback contradicts the halt rule",
+   "detail": "The Needs-input guard says `<target-dir>` is 'required. If blank: re-ask once ... If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.' The last sentence contradicts the halt: if cwd is an acceptable fallback, the skill must not stop. The SPEC's own Input audit (I1) classifies `<target-dir>` as 'No change — cwd is an acceptable default here', contradicting the guard text.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/unit-lane/references/DESIGN.md",
+   "line": null,
+   "title": "DESIGN.md guard classifies 'Decide for me' as required, contradicting the SPEC audit",
+   "detail": "The new guard says '\"Decide for me\" and vague scope/acceptance criteria inputs are required and must be answered concretely by the user', but the SPEC Input audit row U4 classifies '\"Decide for me\" in the gap interview (DESIGN.md)' as `optional` with 'No change'. The reference and the unit's own audit disagree on the classification.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": null,
+   "title": "unit-lane ceiling re-based with mainReason instead of mainSources",
+   "detail": "Every other skill entry declares its re-basis under `mainSources` (a map of source→reason, e.g. execute-phase, init-workspace, review-change). The new unit-lane entry uses `mainReason` (a string) and omits `mainSources`, so the declared-source shape the file itself establishes is not followed.",
+   "severity": "low",
+   "axis": "workflow"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": null,
+   "title": "Malformed markdown in the 3.3.0 init-workspace row",
+   "detail": "The 3.3.0 row now reads `**Retrieval-index scaffold + hooks are consent-gated (feature 65 P8, AC22):|**` — a stray `|` was inserted inside the bold span, breaking the table cell's bold markup and the sentence.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": null,
+   "title": "5.1.0 and 1.5.0 rows lost their closing parenthesis",
+   "detail": "The 5.1.0 execute-phase row now reads `**Breaking (issue #291 / unit 73 P4: the closing hand-off ...` and the 1.5.0 unit-lane row `**Breaking (issue #291 / unit 73 P3: execution hands off ...` — the `)` after `P4`/`P3` was dropped when the rows were re-emitted, leaving unbalanced parentheses in both historical rows.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": null,
+   "title": "Row still says 'smoke-test with golden fixture' while SPEC declares it a non-goal",
+   "detail": "The #258 row's Notes retain 'smoke-test with golden fixture' in the fix plan, but the unit's SPEC lists 'No golden-fixture interactive-path test' as a non-goal and PE-004 records that the fixture does not exercise interactive input. The index row advertises a step the unit explicitly declined.",
+   "severity": "low",
+   "axis": "spec-drift"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"SPEC claims root suites pass while Progress log records 115 failures\",\"detail\":\"AC5 requires `node --test scripts/*.test.mjs` exit 0 and the Evidence row for AC5 records exit 0 / '28 skills PASS', but the Progress log entry for the same P6 step says 'root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update; normative-drift passes)'. A run with 115 failures cannot be exit 0; the receipt contradicts itself.\",\"severity\":\"high\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"Obligations table skips O4 and statuses stay 'planned' after implementation\",\"detail\":\"The Obligations table lists O1, O2, O3, O5, O6 — O4 is absent (the Progress log admits 'O1–O6 minus O4 folded into O1–O3'), yet every obligation row still reads `status: planned` while the Tasks section marks P1–P5 `[x]` and the Progress log claims P1–P5 implemented. The ledger's status column contradicts the recorded state.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"AC1 requires 'confirmed file targets' but execute-phase guard names only <NN-slug>\",\"detail\":\"AC1 states execute-phase must name the required-input fields '(confirmed phase, confirmed file targets)' and the guard must cover them. The shipped `## Needs-input guard` in skills/execute-phase/SKILL.md lists only `<NN-slug>` as required; `P<k>` is explicitly optional and file targets are never mentioned. The AC is not satisfied by the code it claims to verify.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"skills/init-workspace/SKILL.md\",\"line\":null,\"title\":\"<target-dir> declared required yet cwd fallback contradicts the halt rule\",\"detail\":\"The Needs-input guard says `<target-dir>` is 'required. If blank: re-ask once ... If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.' The last sentence contradicts the halt: if cwd is an acceptable fallback, the skill must not stop. The SPEC's own Input audit (I1) classifies `<target-dir>` as 'No change — cwd is an acceptable default here', contradicting the guard text.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},{\"file\":\"skills/unit-lane/references/DESIGN.md\",\"line\":null,\"title\":\"DESIGN.md guard classifies 'Decide for me' as required, contradicting the SPEC audit\",\"detail\":\"The new guard says '\\\"Decide for me\\\" and vague scope/acceptance criteria inputs are required and must be answered concretely by the user', but the SPEC Input audit row U4 classifies '\\\"Decide for me\\\" in the gap interview (DESIGN.md)' as `optional` with 'No change'. The reference and the unit's own audit disagree on the classification.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":null,\"title\":\"unit-lane ceiling re-based with mainReason instead of mainSources\",\"detail\":\"Every other skill entry declares its re-basis under `mainSources` (a map of source→reason, e.g. execute-phase, init-workspace, review-change). The new unit-lane entry uses `mainReason` (a string) and omits `mainSources`, so the declared-source shape the file itself establishes is not followed.\",\"severity\":\"low\",\"axis\":\"workflow\"},{\"file\":\"CHANGELOG.md\",\"line\":null,\"title\":\"Malformed markdown in the 3.3.0 init-workspace row\",\"detail\":\"The 3.3.0 row now reads `**Retrieval-index scaffold + hooks are consent-gated (feature 65 P8, AC22):|**` — a stray `|` was inserted inside the bold span, breaking the table cell's bold markup and the sentence.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"CHANGELOG.md\",\"line\":null,\"title\":\"5.1.0 and 1.5.0 rows lost their closing parenthesis\",\"detail\":\"The 5.1.0 execute-phase row now reads `**Breaking (issue #291 / unit 73 P4: the closing hand-off ...` and the 1.5.0 unit-lane row `**Breaking (issue #291 / unit 73 P3: execution hands off ...` — the `)` after `P4`/`P3` was dropped when the rows were re-emitted, leaving unbalanced parentheses in both historical rows.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/fix/README.md\",\"line\":null,\"title\":\"Row still says 'smoke-test with golden fixture' while SPEC declares it a non-goal\",\"detail\":\"The #258 row's Notes retain 'smoke-test with golden fixture' in the fix plan, but the unit's SPEC lists 'No golden-fixture interactive-path test' as a non-goal and PE-004 records that the fixture does not exercise interactive input. The index row advertises a step the unit explicitly declined.\",\"severity\":\"low\",\"axis\":\"spec-drift\"}]"
+}

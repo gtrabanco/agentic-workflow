@@ -115,6 +115,21 @@ of its own unit.
   package suites rely on for fixture git identity and temp roots, and the
   selectivity above already removes the duplicated runtime pass.
 
+### Timeout solo retry (issue #1036)
+
+A suite that crosses a declared wall-clock bound (`SUITE TIMEOUT`) or a
+per-test bound (`test timed out after …`) under pool load is not counted as a
+red on its first attempt: `scripts/run-root-suite.mjs` drains the worker pool
+and re-runs that suite alone once with the same declared bounds. A green solo
+run is reported `PASS <file> (N.Ns) — solo retry passed after …` and leaves the
+gate's exit status unchanged; a deterministic timeout still fails with its
+named verdict after the one retry, while assertion failures, bail kills and
+`SUITE MEMORY CAP` kills fail immediately without retrying. The retry never
+widens a bound — `scripts/test-timeout-allowlist.json` stays the only owner of
+declared bounds, with the shared 120 s suite wall and 10 s per-test default —
+so a standalone-green suite no longer blocks a push on a loaded host and a
+real regression still does. The wall advisory stays report-only.
+
 ## Typecheck (R8)
 
 A `typecheck` gate step runs `bun check` in the three TS packages

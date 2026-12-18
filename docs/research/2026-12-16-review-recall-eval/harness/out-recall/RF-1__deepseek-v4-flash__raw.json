@@ -1,0 +1,158 @@
+{
+ "id": "RF-1",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 10621,
+ "usage": {
+  "completion_tokens": 2602,
+  "prompt_tokens": 48054,
+  "total_tokens": 50656,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 256
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "Evidence table has a blank line splitting the table mid-way",
+   "detail": "In `## Evidence`, the row `| — | bun scripts/diff-guard.mjs --base main --unit 78 … | exit 1 | BREACH · Lines: 3528 > 400 …` is followed by an empty line before `| — | review fold (cycle 1): node --test scripts/*.test.mjs …`. A blank line terminates a GFM table, so every row after it (the whole cycle-1 fold, cycle-4 and cycle-6 gate rows) renders as loose pipe-text outside the table and any table-scraping reader stops at the diff-guard row.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "`## Next` pane still instructs the review-change receipt that the verdict block says is already posted",
+   "detail": "`## Next` ends with `→ next: /review-change 79-spec-by-reference — post the SHA-bound review-change:pass receipt at the settled head (its precondition — a clean review table — now exists); the ladder's audit stage follows the receipt.` while the same pane's fenced block already declares `REVIEW-VERDICT: PASS (cycle 4 …)` and the Progress log records cycle 6 as a completed delta pass. The pane is a stale instruction the next reader follows (the same defect class folded as F26).",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "`## Next` and `## Review verdict` both carry the verdict block; the pane's pointer to `review-findings.md` is the only history claim",
+   "detail": "`## Next` opens with a fenced `REVIEW-VERDICT: PASS (cycle 4 …)` block and `## Review verdict` opens with a second fenced `REVIEW-VERDICT: PASS` block for the same cycle, differing only in the header line — the duplication F35 folded is still present in the two blocks' shared content (Findings / Re-verification / AC integrity lines appear twice).",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "`## Future` row cites `decisions.md` D5 but the deferral date and the row's own status token disagree with the published vocabulary",
+   "detail": "The third `## Future` row reads `open — kept deferred 2026-10-23 — …` while the F40 fold entry in `review-findings.md` states the two rows were re-cut to `open` with the deferral dated in prose; the row still carries the `kept deferred <date>` token the fold claims to have removed, and the first row reads `open — kept deferred 2026-10-26`.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "`## Tasks` bullets carry no `(Implements: S#)` link and the doc declares no `## Specs`",
+   "detail": "`## Tasks` lists `P1`–`P7` with `(validator: …)` spans and no `(Implements: …)` link, and the document has no `## Specs` section — the shipped `phase-lint` rule `task-link-missing` is inert on this doc only because `specByReferenceFindings` returns early when `## Specs` is absent (F17, owner-decided `ignore`). The unit's own doc therefore never exercises the grammar it ships.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/decisions.md",
+   "line": null,
+   "title": "`path-protection-records@1` justification rows still promise suites the diff does not touch",
+   "detail": "The rows for `scripts/ledger-ownership.test.mjs,scripts/ledger-provenance.test.mjs` and `scripts/workflow-status-sensor.test.mjs` state both suites 'gain cases and lose none', but F8's fold recorded that only `scripts/review-loop-discipline.test.mjs` of the four named suites changed; the block was not re-cut after the fold, so three receipts still attest work the commit does not carry.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/decisions.md",
+   "line": null,
+   "title": "Assumption A4 names P5 as the wording-amendment phase while the plan and Progress log put it in P6",
+   "detail": "A4 reads `the standing \"never S1/S2\" wording in AGENTS.md and PLAN.md is amended by P5`, while `## Tasks` P6 and the Progress log's P6 entry (`AGENTS.md` keeps `S#` and `P#` apart) place the amendment in P6; `planning-evidence.md` PE-011 also says P6.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/planning-obligations.md",
+   "line": null,
+   "title": "O2's validator names a `decisions.md` decision row that only exists as D4 appended after the fact",
+   "detail": "O2 requires `decision row recording the owner's acceptance exists in decisions.md before the P2 commit`; the Progress log records that the acceptance first landed as a Progress-log `D4` line and the Evidence row, and `decisions.md` D4 states it was `appended now (#308 review, F7)`. The obligation's own validator condition was not met at the P2 commit it gates.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": null,
+   "title": "F41/F42/F43 are recorded `folded: no` with no resolution, and the ledger's own closure claim contradicts them",
+   "detail": "The cycle-4 table records F41 (rebase/renumber collision with `docs/features/78-unit-cycle`), F42 (dependency-pin-drift, `@gtrabanco/agentic-workflow-schema` pinned 4.6.0 vs registry 4.7.0) and F43 (roadmap row status) with `folded: no` and no later RESOLVED line, while the cycle-5/6 entries and the SPEC `## Next` pane report `open-rows: 0` and `REVIEW-VERDICT: PASS`. The ledger therefore carries three unresolved high-severity rows that no fold or owner decision closed.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": null,
+   "title": "Cycle-6 entry claims all 37 `folded: yes` rows re-verified while F41–F43 remain `folded: no`",
+   "detail": "The cycle-6 paragraph states `All 37 folded: yes rows re-verified fixed at their cited constructs (two isolated passes: F1–F26 23/23, F27–F40 14/14)` — 23+14 = 37 — but the ledger's own tables show F41, F42 and F43 as `folded: no` rows added in the same cycle-4 batch, so the count and the pass claim omit three rows that were never folded.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": null,
+   "title": "Cycle-5 entry reports `AC4 109/109` while the cycle-4 and cycle-6 gate rows report `105/105` and `114/114`",
+   "detail": "The cycle-5 paragraph reads `AC4 109/109`, the cycle-4 outcomes paragraph reads `AC4 105/105`, and the cycle-1 fold evidence row reads `114 tests · 114 pass`; the same suite is reported at three different counts across the ledger with no explanation of which head each belongs to.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": null,
+   "title": "Cycle-5 entry cites `main tip b659bf63` and `merge-base 01151e6b` while the cycle-4 entry cites `main advanced (feature 66 merged, pi 0.31.0)`",
+   "detail": "The cycle-5 paragraph states `main tip b659bf63 is ahead of merge-base 01151e6b` and the cycle-4 paragraph states `main advanced (feature 66 merged, pi 0.31.0)`; the two entries describe different main tips for the same branch without reconciling which head the parity and merge-tree checks ran against.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/BRIEF.md",
+   "line": null,
+   "title": "Brief's mechanical-check list cites `775/775 at 39e2aa3a` while the ledger's final head reports 828/828",
+   "detail": "`## What a reviewer can check, mechanically` ends with `node --test scripts/*.test.mjs — 775/775 at 39e2aa3a`, a pre-implementation head; the ledger's cycle-6 gate rows report `828 tests · 828 pass` at `b6f45995`. A reviewer following the brief re-runs a stale count against a head that no longer exists.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/BRIEF.md",
+   "line": null,
+   "title": "Brief says the unit's own doc stays in the current shape until its next touch, but the doc's `## Future` rows were re-cut in this branch",
+   "detail": "`## What this unit deliberately does not do` and assumption A3 state the unit's own doc stays in the current shape; the Progress log's cycle-5 fold entry records F40 re-cutting the two `## Future` rows' status tokens in `SPEC.md` — a shape edit to the doc the brief says is untouched.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/sources.md",
+   "line": null,
+   "title": "INV-006 still lists `no schema-package break` as a confirmed non-goal",
+   "detail": "`INV-006 | Non-goals: … no schema-package break | #308 §Non-goals | confirmed` contradicts `decisions.md` D1, which amends that non-goal and ships the mirrored schema-package change in this PR; the provenance row was never re-cut to the amended state.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/sources.md",
+   "line": null,
+   "title": "CLAIM-012 says the owner review gates the start of P3 while the plan and obligations gate P2",
+   "detail": "`CLAIM-012 | … the owner review gates the start of P3` conflicts with `## Tasks` P2 (`Entry gate: AC7 owner acceptance recorded (O2)`) and `planning-obligations.md` O2 (`phase P2 | section contract phase entry gate`).",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/planning-evidence.md",
+   "line": null,
+   "title": "PE-009 cites a 1,151-line findings ledger while the SPEC's Known pre-existing issues cites 1,208 lines",
+   "detail": "PE-009 reads `a 1,151-line findings ledger` for `fix/258`; `SPEC.md` `## Known pre-existing issues` reads `fix/258's 1,208-line ledger`. Two provenance rows state different sizes for the same file.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"Evidence table has a blank line splitting the table mid-way\",\"detail\":\"In `## Evidence`, the row `| — | bun scripts/diff-guard.mjs --base main --unit 78 … | exit 1 | BREACH · Lines: 3528 > 400 …` is followed by an empty line before `| — | review fold (cycle 1): node --test scripts/*.test.mjs …`. A blank line terminates a GFM table, so every row after it (the whole cycle-1 fold, cycle-4 and cycle-6 gate rows) renders as loose pipe-text outside the table and any table-scraping reader stops at the diff-guard row.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"`## Next` pane still instructs the review-change receipt that the verdict block says is already posted\",\"detail\":\"`## Next` ends with `→ next: /review-change 79-spec-by-reference — post the SHA-bound review-change:pass receipt at the settled head (its precondition — a clean review table — now exists); the ladder's audit stage follows the receipt.` while the same pane's fenced block already declares `REVIEW-VERDICT: PASS (cycle 4 …)` and the Progress log records cycle 6 as a completed delta pass. The pane is a stale instruction the next reader follows (the same defect class folded as F26).\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"`## Next` and `## Review verdict` both carry the verdict block; the pane's pointer to `review-findings.md` is the only history claim\",\"detail\":\"`## Next` opens with a fenced `REVIEW-VERDICT: PASS (cycle 4 …)` block and `## Review verdict` opens with a second fenced `REVIEW-VERDICT: PASS` block for the same cycle, differing only in the header line — the duplication F35 folded is still present in the two blocks' shared content (Findings / Re-verification / AC integrity lines appear twice).\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"`## Future` row cites `decisions.md` D5 but the deferral date and the row's own status token disagree with the published vocabulary\",\"detail\":\"The third `## Future` row reads `open — kept deferred 2026-10-23 — …` while the F40 fold entry in `review-findings.md` states the two rows were re-cut to `open` with the deferral dated in prose; the row still carries the `kept deferred <date>` token the fold claims to have removed, and the first row reads `open — kept deferred 2026-10-26`.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"`## Tasks` bullets carry no `(Implements: S#)` link and the doc declares no `## Specs`\",\"detail\":\"`## Tasks` lists `P1`–`P7` with `(validator: …)` spans and no `(Implements: …)` link, and the document has no `## Specs` section — the shipped `phase-lint` rule `task-link-missing` is inert on this doc only because `specByReferenceFindings` returns early when `## Specs` is absent (F17, owner-decided `ignore`). The unit's own doc therefore never exercises the grammar it ships.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/decisions.md\",\"line\":null,\"title\":\"`path-protection-records@1` justification rows still promise suites the diff does not touch\",\"detail\":\"The rows for `scripts/ledger-ownership.test.mjs,scripts/ledger-provenance.test.mjs` and `scripts/workflow-status-sensor.test.mjs` state both suites 'gain cases and lose none', but F8's fold recorded that only `scripts/review-loop-discipline.test.mjs` of the four named suites changed; the block was not re-cut after the fold, so three receipts still attest work the commit does not carry.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/decisions.md\",\"line\":null,\"title\":\"Assumption A4 names P5 as the wording-amendment phase while the plan and Progress log put it in P6\",\"detail\":\"A4 reads `the standing \\\"never S1/S2\\\" wording in AGENTS.md and PLAN.md is amended by P5`, while `## Tasks` P6 and the Progress log's P6 entry (`AGENTS.md` keeps `S#` and `P#` apart) place the amendment in P6; `planning-evidence.md` PE-011 also says P6.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/planning-obligations.md\",\"line\":null,\"title\":\"O2's validator names a `decisions.md` decision row that only exists as D4 appended after the fact\",\"detail\":\"O2 requires `decision row recording the owner's acceptance exists in decisions.md before the P2 commit`; the Progress log records that the acceptance first landed as a Progress-log `D4` line and the Evidence row, and `decisions.md` D4 states it was `appended now (#308 review, F7)`. The obligation's own validator condition was not met at the P2 commit it gates.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":null,\"title\":\"F41/F42/F43 are recorded `folded: no` with no resolution, and the ledger's own closure claim contradicts them\",\"detail\":\"The cycle-4 table records F41 (rebase/renumber collision with `docs/features/78-unit-cycle`), F42 (dependency-pin-drift, `@gtrabanco/agentic-workflow-schema` pinned 4.6.0 vs registry 4.7.0) and F43 (roadmap row status) with `folded: no` and no later RESOLVED line, while the cycle-5/6 entries and the SPEC `## Next` pane report `open-rows: 0` and `REVIEW-VERDICT: PASS`. The ledger therefore carries three unresolved high-severity rows that no fold or owner decision closed.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":null,\"title\":\"Cycle-6 entry claims all 37 `folded: yes` rows re-verified while F41–F43 remain `folded: no`\",\"detail\":\"The cycle-6 paragraph states `All 37 folded: yes rows re-verified fixed at their cited constructs (two isolated passes: F1–F26 23/23, F27–F40 14/14)` — 23+14 = 37 — but the ledger's own tables show F41, F42 and F43 as `folded: no` rows added in the same cycle-4 batch, so the count and the pass claim omit three rows that were never folded.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":null,\"title\":\"Cycle-5 entry reports `AC4 109/109` while the cycle-4 and cycle-6 gate rows report `105/105` and `114/114`\",\"detail\":\"The cycle-5 paragraph reads `AC4 109/109`, the cycle-4 outcomes paragraph reads `AC4 105/105`, and the cycle-1 fold evidence row reads `114 tests · 114 pass`; the same suite is reported at three different counts across the ledger with no explanation of which head each belongs to.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":null,\"title\":\"Cycle-5 entry cites `main tip b659bf63` and `merge-base 01151e6b` while the cycle-4 entry cites `main advanced (feature 66 merged, pi 0.31.0)`\",\"detail\":\"The cycle-5 paragraph states `main tip b659bf63 is ahead of merge-base 01151e6b` and the cycle-4 paragraph states `main advanced (feature 66 merged, pi 0.31.0)`; the two entries describe different main tips for the same branch without reconciling which head the parity and merge-tree checks ran against.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/BRIEF.md\",\"line\":null,\"title\":\"Brief's mechanical-check list cites `775/775 at 39e2aa3a` while the ledger's final head reports 828/828\",\"detail\":\"`## What a reviewer can check, mechanically` ends with `node --test scripts/*.test.mjs — 775/775 at 39e2aa3a`, a pre-implementation head; the ledger's cycle-6 gate rows report `828 tests · 828 pass` at `b6f45995`. A reviewer following the brief re-runs a stale count against a head that no longer exists.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/BRIEF.md\",\"line\":null,\"title\":\"Brief says the unit's own doc stays in the current shape until its next touch, but the doc's `## Future` rows were re-cut in this branch\",\"detail\":\"`## What this unit deliberately does not do` and assumption A3 state the unit's own doc stays in the current shape; the Progress log's cycle-5 fold entry records F40 re-cutting the two `## Future` rows' status tokens in `SPEC.md` — a shape edit to the doc the brief says is untouched.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/sources.md\",\"line\":null,\"title\":\"INV-006 still lists `no schema-package break` as a confirmed non-goal\",\"detail\":\"`INV-006 | Non-goals: … no schema-package break | #308 §Non-goals | confirmed` contradicts `decisions.md` D1, which amends that non-goal and ships the mirrored schema-package change in this PR; the provenance row was never re-cut to the amended state.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/sources.md\",\"line\":null,\"title\":\"CLAIM-012 says the owner review gates the start of P3 while the plan and obligations gate P2\",\"detail\":\"`CLAIM-012 | … the owner review gates the start of P3` conflicts with `## Tasks` P2 (`Entry gate: AC7 owner acceptance recorded (O2)`) and `planning-obligations.md` O2 (`phase P2 | section contract phase entry gate`).\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/planning-evidence.md\",\"line\":null,\"title\":\"PE-009 cites a 1,151-line findings ledger while the SPEC's Known pre-existing issues cites 1,208 lines\",\"detail\":\"PE-009 reads `a 1,151-line findings ledger` for `fix/258`; `SPEC.md` `## Known pre-existing issues` reads `fix/258's 1,208-line ledger`. Two provenance rows state different sizes for the same file.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

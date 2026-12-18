@@ -1,0 +1,104 @@
+{
+ "id": "campaign__U1__parallel-n2__glm5.3-flash__r1",
+ "unit": "U1",
+ "job": "parallel-n2",
+ "model": "glm5.3-flash",
+ "run": 1,
+ "ms": 48462,
+ "usage": {
+  "completion_tokens": 3967,
+  "prompt_tokens": 32397,
+  "total_tokens": 36364,
+  "completion_tokens_details": {
+   "reasoning_tokens": 2410
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 32384
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "Evidence AC5 claims exit 0 while progress log records 115 failures",
+   "detail": "Evidence table row AC5: \"Root suites: grep validators all pass; context budgets pass after unit-lane ceiling bump | 0\" — but the Progress log records \"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update...)\". 115 failures is not exit 0, and AC5's SPEC text (\"Root suites pass: node --test scripts/*.test.mjs — exit 0\") is contradicted by the recorded state. Additionally P6's checkbox is unticked and Status says \"P1-P5 implemented\" while the progress log claims P6 was run and committed (b0c5ec67).",
+   "severity": "high",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 67,
+   "title": "Needs-input guard replaced the ## Process heading, orphaning steps 1–8",
+   "detail": "The diff removes `## Process` and inserts `## Needs-input guard` in its place, so the numbered subsections `### 1. Verify triage currency` … `### 8. Descope guard` now structurally sit under the Needs-input guard section instead of a Process section. The guard section also ends with the optional-inputs list and then immediately continues into `### 1.`, making the guard appear to own the whole execution process.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 67,
+   "title": "AC1's required inputs (confirmed phase, confirmed file targets) never implemented",
+   "detail": "SPEC AC1: \"execute-phase body names the required-input fields (confirmed phase, confirmed file targets) and states the guard\". The shipped guard lists only `<NN-slug>` as required; no \"confirmed phase\" or \"confirmed file targets\" input appears anywhere in the skill or the Input audit (E1–E3 cover slug, P<k>, --max-attempts only). The AC as written is not satisfied by the delivered text.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/init-workspace/SKILL.md",
+   "line": 41,
+   "title": "target-dir guard contradicts itself and the SPEC's input audit",
+   "detail": "The guard says `<target-dir>` is \"required. If blank: re-ask once... If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.\" — halt-on-blank and a cwd fallback cannot both hold, and the SPEC's Input audit I1 says the post-fix behavior is \"No change — cwd is an acceptable default here.\" Three mutually inconsistent statements about the same input.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/unit-lane/references/DESIGN.md",
+   "line": 3,
+   "title": "DESIGN.md guard classifies \"Decide for me\" as required, contradicting SPEC audit U4",
+   "detail": "DESIGN.md: \"**\\\"Decide for me\\\"** and vague scope/acceptance criteria inputs are **required** and must be answered concretely by the user\". But SPEC Input audit U4 classifies \"Decide for me\" as optional (\"User selects it → lane chooses and records the choice. No issue. | No change.\"), and the interview mechanics say \"Decide for me\" is an offered slot option the lane then chooses under. The reference now demands concrete user answers for an input the unit explicitly decided needs no change.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": 289,
+   "title": "Corrupted markdown bold/table in re-based 5.1.0, 1.5.0 and 3.3.0 rows",
+   "detail": "The moved rows broke their bold markers: execute-phase 5.1.0 now reads \"**Breaking (issue #291 / unit 73 P4: the closing hand-off...\" (the closing `):**` was absorbed into the sentence, leaving `**` unclosed so the whole row renders bold); unit-lane 1.5.0 has the same `**Breaking (issue #291 / unit 73 P3: execution...` break; init-workspace 3.3.0 reads \"consent-gated (feature 65 P8, AC22):|**\" — the `**` lands after the table pipe, corrupting the cell.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "P5 and O5 declare different validators for the same obligation",
+   "detail": "Task P5's validator is `grep -cE \"^(\\|.*258|.*harden-needs-input)\" CHANGELOG.md` ≥ 3 while obligation O5's validator is `grep -cE \"258\" CHANGELOG.md` ≥ 3, and Evidence AC6 reports \"grep '258' CHANGELOG.md = 4\" — the O5 validator was never the one the task cut, so the recorded evidence does not verify the declared validator.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/features/ROADMAP.md",
+   "line": 78,
+   "title": "Unexplained deletion of the fix/258 absorbed-gap note from row 68",
+   "detail": "The diff removes the entire \"**Absorbed gap (2026-10-18, observed on feat/36 and fix/258 after unit 73's per-phase hand-off contract):** ... the topology change is the fix, so no patch on the hand-off contract\" passage from roadmap row 68. This unit's scope is needs-input guards, not row 68, and no SPEC task, obligation, or changelog row declares or justifies editing ROADMAP.md row 68 — an undocumented out-of-scope deletion of a recorded observation about this very branch.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": 103,
+   "title": "unit-lane entry uses mainReason key while every other per-skill entry uses mainSources",
+   "detail": "All other per-skill ceiling entries carry their declared reason under `mainSources` (e.g. execute-phase, fold-findings, audit-pr); the new unit-lane entry uses `mainReason`. If the schema/consumer keys on `mainSources` for the declared-reason rule (\"ceiling re-based ... reason declared\" appears in every other entry), the unit-lane re-basis's reason may not be recognized by whatever validates that rule.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 18,
+   "title": "README fix-plan note still promises golden-fixture smoke test that SPEC rules out",
+   "detail": "The #258 row's Notes still read \"smoke-test with golden fixture, manual verification per skill\" while the SPEC's Non-goals state \"No golden-fixture interactive-path test — the fixture does not exercise interactive input\". The index row advertises a plan step the unit explicitly descoped.",
+   "severity": "low",
+   "axis": "usage-docs"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"Evidence AC5 claims exit 0 while progress log records 115 failures\",\"detail\":\"Evidence table row AC5: \\\"Root suites: grep validators all pass; context budgets pass after unit-lane ceiling bump | 0\\\" — but the Progress log records \\\"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update...)\\\". 115 failures is not exit 0, and AC5's SPEC text (\\\"Root suites pass: node --test scripts/*.test.mjs — exit 0\\\") is contradicted by the recorded state. Additionally P6's checkbox is unticked and Status says \\\"P1-P5 implemented\\\" while the progress log claims P6 was run and committed (b0c5ec67).\",\"severity\":\"high\",\"axis\":\"spec-drift\"},\n{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":67,\"title\":\"Needs-input guard replaced the ## Process heading, orphaning steps 1–8\",\"detail\":\"The diff removes `## Process` and inserts `## Needs-input guard` in its place, so the numbered subsections `### 1. Verify triage currency` … `### 8. Descope guard` now structurally sit under the Needs-input guard section instead of a Process section. The guard section also ends with the optional-inputs list and then immediately continues into `### 1.`, making the guard appear to own the whole execution process.\",\"severity\":\"med\",\"axis\":\"code\"},\n{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":67,\"title\":\"AC1's required inputs (confirmed phase, confirmed file targets) never implemented\",\"detail\":\"SPEC AC1: \\\"execute-phase body names the required-input fields (confirmed phase, confirmed file targets) and states the guard\\\". The shipped guard lists only `<NN-slug>` as required; no \\\"confirmed phase\\\" or \\\"confirmed file targets\\\" input appears anywhere in the skill or the Input audit (E1–E3 cover slug, P<k>, --max-attempts only). The AC as written is not satisfied by the delivered text.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n{\"file\":\"skills/init-workspace/SKILL.md\",\"line\":41,\"title\":\"target-dir guard contradicts itself and the SPEC's input audit\",\"detail\":\"The guard says `<target-dir>` is \\\"required. If blank: re-ask once... If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.\\\" — halt-on-blank and a cwd fallback cannot both hold, and the SPEC's Input audit I1 says the post-fix behavior is \\\"No change — cwd is an acceptable default here.\\\" Three mutually inconsistent statements about the same input.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},\n{\"file\":\"skills/unit-lane/references/DESIGN.md\",\"line\":3,\"title\":\"DESIGN.md guard classifies \\\"Decide for me\\\" as required, contradicting SPEC audit U4\",\"detail\":\"DESIGN.md: \\\"**\\\\\\\"Decide for me\\\\\\\"** and vague scope/acceptance criteria inputs are **required** and must be answered concretely by the user\\\". But SPEC Input audit U4 classifies \\\"Decide for me\\\" as optional (\\\"User selects it → lane chooses and records the choice. No issue. | No change.\\\"), and the interview mechanics say \\\"Decide for me\\\" is an offered slot option the lane then chooses under. The reference now demands concrete user answers for an input the unit explicitly decided needs no change.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n{\"file\":\"CHANGELOG.md\",\"line\":289,\"title\":\"Corrupted markdown bold/table in re-based 5.1.0, 1.5.0 and 3.3.0 rows\",\"detail\":\"The moved rows broke their bold markers: execute-phase 5.1.0 now reads \\\"**Breaking (issue #291 / unit 73 P4: the closing hand-off...\\\" (the closing `):**` was absorbed into the sentence, leaving `**` unclosed so the whole row renders bold); unit-lane 1.5.0 has the same `**Breaking (issue #291 / unit 73 P3: execution...` break; init-workspace 3.3.0 reads \\\"consent-gated (feature 65 P8, AC22):|**\\\" — the `**` lands after the table pipe, corrupting the cell.\",\"severity\":\"low\",\"axis\":\"code\"},\n{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"P5 and O5 declare different validators for the same obligation\",\"detail\":\"Task P5's validator is `grep -cE \\\"^(\\\\|.*258|.*harden-needs-input)\\\" CHANGELOG.md` ≥ 3 while obligation O5's validator is `grep -cE \\\"258\\\" CHANGELOG.md` ≥ 3, and Evidence AC6 reports \\\"grep '258' CHANGELOG.md = 4\\\" — the O5 validator was never the one the task cut, so the recorded evidence does not verify the declared validator.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},\n{\"file\":\"docs/features/ROADMAP.md\",\"line\":78,\"title\":\"Unexplained deletion of the fix/258 absorbed-gap note from row 68\",\"detail\":\"The diff removes the entire \\\"**Absorbed gap (2026-10-18, observed on feat/36 and fix/258 after unit 73's per-phase hand-off contract):** ... the topology change is the fix, so no patch on the hand-off contract\\\" passage from roadmap row 68. This unit's scope is needs-input guards, not row 68, and no SPEC task, obligation, or changelog row declares or justifies editing ROADMAP.md row 68 — an undocumented out-of-scope deletion of a recorded observation about this very branch.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},\n{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":103,\"title\":\"unit-lane entry uses mainReason key while every other per-skill entry uses mainSources\",\"detail\":\"All other per-skill ceiling entries carry their declared reason under `mainSources` (e.g. execute-phase, fold-findings, audit-pr); the new unit-lane entry uses `mainReason`. If the schema/consumer keys on `mainSources` for the declared-reason rule (\\\"ceiling re-based ... reason declared\\\" appears in every other entry), the unit-lane re-basis's reason may not be recognized by whatever validates that rule.\",\"severity\":\"low\",\"axis\":\"perf\"},\n{\"file\":\"docs/fix/README.md\",\"line\":18,\"title\":\"README fix-plan note still promises golden-fixture smoke test that SPEC rules out\",\"detail\":\"The #258 row's Notes still read \\\"smoke-test with golden fixture, manual verification per skill\\\" while the SPEC's Non-goals state \\\"No golden-fixture interactive-path test — the fixture does not exercise interactive input\\\". The index row advertises a plan step the unit explicitly descoped.\",\"severity\":\"low\",\"axis\":\"usage-docs\"}]"
+}

@@ -164,6 +164,17 @@ template is a residual, never clobbered. An install that predates this
    other class keys arm in the same loop; the shared-driver suite pins them
    all) — an already-armed checkout reports `unchanged` and is never rewritten.
    Leave honest placeholders where the user skipped.
+   A missing **gate-receipt handshake script** (issue #954) is offered the same
+   additive way: a project whose `AGENTS.md` `gate receipt` line reads `none` or
+   names no script that writes `local-gate-result@1` is asked — one yes/no
+   question — whether to emit `scripts/local-gate.<ext>` speaking the
+   `--json <path>` handshake and to amend that line in §Commands; a yes writes
+   the script in the project's own stack flavour, a no writes nothing and keeps
+   the recorded absence (`gate receipt | none`), and an existing owner-written
+   script is never overwritten — it is named in the guide and reported as a
+   residual. The shape and the bootstrap-side wording are owned by
+   [BOOTSTRAP_WRITE](BOOTSTRAP_WRITE.md) step 17; upgrade mode never restates
+   the six-field producer rule.
 7. **Retire the legacy `CLAUDE.md` — only with an explicit yes, never as a side
    effect.** Older releases of this workflow wrote the guide as `CLAUDE.md`;
    current ones write `AGENTS.md`, and current Claude Code reads `AGENTS.md`.

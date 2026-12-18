@@ -1,0 +1,10 @@
+# External verify — fix/1035-annotate-ledger-repair
+
+EXTERNAL VERIFY — base: c9e83e0f3459b152c49264b463cf051ec27a8a37 · head: a85e23f48 (2026-12-17)
+Blockers: 1 — docs/fix/1035-ledger-repair-88db-demote/SPEC.md:200 (Obligations table, O2 validator cell): the stated validator `test "$(wc -l < docs/fix/1035-ledger-repair-88db-demote/reproof-evidence.md)" -eq 58` exits 1 at head (file is 73 lines; 58 counts table rows = 56 evidence + header + separator) and has never been green at any commit on this branch — the file was born 73 lines at 60c020d27 (under `docs/fix/1035-annotate-ledger-repair/reproof-evidence.md`, renamed unchanged into the unit dir by 3d7c8e2f1; `git ls-tree 60c020d27 docs/fix/1035-ledger-repair-88db-demote/` is empty, so the recorded path answers `fatal: path exists on disk, but not in '60c020d27'`). Obligation substance reproduces (56 evidence rows, ancestor-check OK) but the obligation row is `verified` on a validator that fails as written — obligations-closure blocker. Smallest action: /aw-apply one-line SPEC correction making the validator match the file it reads (line count 73 or table-row count 58), and record that 60c020d27 carried the table under the branch-slug path that 3d7c8e2f1 renamed.
+Advisories: 0
+Known: 0
+Sibling sweep: clean — no live ledger row outside the eight repaired files asserts the old truth; 28's `known-issues.md:251`/`progress.md:1080` describe the sensor's note mechanism (historical prose, not row state); out-of-scope ledgers (55/60/166/214/286) are named in SPEC Non-goals as upstream state.
+Completeness: S1–S4 resolved via P1–P4, validators re-run green here (ledger-provenance --check ×8 CHECK PASS; edit.test.mjs 56/0; findings-corpus.test.mjs 18/0; roadmap check PASS 0 violations; unit-doc validate ok:true; local-gate --skip-network PASS 19 steps / 374s; `[#undefined]` reproducer refused exit 2, ROADMAP byte-identical pre-refusal, scratch only). Open ids: none beyond the O2 blocker.
+Spot check: `bun test packages/agentic-workflow/test/edit.test.mjs` → 56 pass / 0 fail = E2 as reported · match
+Verdict: NEEDS-DECISION (O2 validator literal — one line)

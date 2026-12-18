@@ -154,6 +154,8 @@ test("every published refusal is reachable — the vocabulary carries no phantom
     "unknown-adoption": "ceremony-profile@1\ndocs-step: always",
     "unknown-review-surface": "ceremony-profile@1\nreview-passes: a11y, smell",
     "empty-review-passes": "ceremony-profile@1\nreview-passes:",
+    "unknown-capability": "ceremony-profile@1\nmodel-capability: colossal",
+    "empty-capability": "ceremony-profile@1\nreviewer-capability: ",
   };
   const produced = new Set();
   for (const [reason, body] of Object.entries(corpus)) {

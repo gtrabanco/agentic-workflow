@@ -1,0 +1,152 @@
+{
+ "id": "campaign__U2__mono-solo__deepseek-v4-flash__r1",
+ "unit": "U2",
+ "job": "mono-solo",
+ "model": "deepseek-v4-flash",
+ "run": 1,
+ "ms": 10630,
+ "usage": {
+  "completion_tokens": 2702,
+  "prompt_tokens": 171937,
+  "total_tokens": 174639,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 171776
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "Router's `rows:` line lists every open row, not the selected ones",
+   "detail": "`main()` computes `selected` per route but `print()` is called with `rows: rowIds` where `rowIds = rows.map((row) => row.id)` — every open row, including fold/decision rows. The replan contract (`skills/replan-findings/SKILL.md` §Bounded intake: \"The `rows:` line names the findings … Read exactly those rows\") and `PHASE_APPEND.md` (\"For every finding the router's `rows:` line selected, append one or more phases\") treat that line as the selected set. On the unit-10 fixture the router prints `rows: F1 F2 F3` while only F2 is plan-routed, so the planner would append phases for a plain fix-now row and a decision-required row. The test `AC1: replan wins over a co-resident fold and decision row` asserts `rowLine === \"F1 F2 F3\"`, pinning the wrong behaviour.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`citedPaths` reads the route cell, so the bounded read set is not derived from the selected rows' file:line",
+   "detail": "`citedPaths` builds `text = `${row.file} ${row.route} ${row.klass}`` and runs `PATH_RE`/`BARE_FILE_RE` over it. The route cell is free prose (e.g. F92's route names `docs/features/38-workflow-status-sensor-script/{PLAN.md:29,TASKS.md:55}`), so paths mentioned only in prose enter the read set, contradicting AC2 (\"each cited repository path\") and the SPEC's claim that the set is derived from the selected rows' citations. The fixture `40-cited-paths` encodes this: F1's route cell says \"cites src/file-7.txt and src/file-8.txt and src/file-9.txt\" and the test expects count 23 = 3 unit surfaces + 20 files, i.e. the prose-cited files are counted.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`isOpen` treats an empty `folded` cell as closed, silently dropping malformed rows",
+   "detail": "`isOpen` returns false for `value === \"\"`, so a ledger row whose `folded` cell is blank (or a row with fewer than 7 cells, skipped by `cells.length < 7`) is silently ignored rather than reported. The router's contract is fail-closed (\"never guesses\"), and the sensor's `readOpenRows` has the same shape. A truncated ledger row therefore yields `route: execute` for a unit that actually carries an open finding — the exact silent-failure mode the SPEC's Observability section names.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`fixIndexStatus`/`roadmapStatus` split on `|` without the escaped-pipe cell parser",
+   "detail": "`cellsOf` exists and is used for the ledger, but `roadmapStatus` and `fixIndexStatus` use `line.split(\"|\")`. A roadmap or fix-index cell containing an escaped `\\|` (the ledger contract explicitly supports it, and `workflow-status.mjs` was repaired for exactly this in 3.4.0) shifts the columns, so `cells[3]` is not the status and the router prints a wrong `status:` line.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": null,
+   "title": "`readSuggestions` emits a planner suggestion for a `decision-required` row",
+   "detail": "`readSuggestions` filters only on `PLAN_ROUTE`; if a unit has no plan-routed row but has a `decision-required` row, `rows.length > 0` falls through to `{command: \"/fold-findings\"}`. The router (`routeOfRow`) routes that same ledger to `decision`, and `SENSOR_SIGNALS.md` step 13 says the class→destination decision is the router's. The sensor therefore contradicts the router for the decision class, and the test suite pins only replan/fold/none.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/review-change/SKILL.md",
+   "line": null,
+   "title": "Relationship section still says `replan-in-unit` adds phases without the router",
+   "detail": "The Relationship section reads \"`replan-in-unit` adds user-confirmed phases, and independent work becomes proposals\" — the pre-fix sentence. AC7's census requires every routing surface to name `node scripts/unit-route.mjs`; this file is not in the 14-file grep list, so the validator passes while the contradiction the unit exists to remove survives in the skill's own relationship block.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/fold-findings/SKILL.md",
+   "line": null,
+   "title": "`→ Next:` REPLAN branch still sends the operator straight to `/execute-phase`",
+   "detail": "The Done-when block still prints `· any REPLAN (<F1> + <F2> + …) → confirm all proposed SPEC phases, then /execute-phase on this same branch`, while the closing-block table in the same file was changed to `node scripts/unit-route.mjs <unit>` → planner → `/review-plan` → `/execute-phase`. Two contradictory hand-offs in one skill; the unchanged line is the one a model reading the Done-when block will emit.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/triage-issue/references/REVIEW_FINDING_PROCESS.md",
+   "line": null,
+   "title": "Step 4 still tells the user to run `/execute-phase` directly after a replan",
+   "detail": "Step 4: \"After a replan, ask the user to continue manually with `/execute-phase <unit> P<n>` (or the fix equivalent)\" — no planner, no fresh `/review-plan`, contradicting step 3 of the same file (\"the fresh `/review-plan <unit>` that must pass before execution\") and the unit's canonical destination.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/review-change/references/PERSIST_AND_DECIDE.md",
+   "line": null,
+   "title": "REVIEW-FAIL `→ Next:` block is malformed: the two-cycle-cap paragraph is spliced inside the fenced block",
+   "detail": "In the `Decision: REVIEW-FAIL` block, the paragraph \"The two-cycle cap scopes the **review→fold loop on source findings** only …\" is inserted between the `adversarial recommendation` sub-bullet and the orphaned `(yes: <which box fired>; no: omit this line)` line, inside the literal block the skill says to emit verbatim. A model copying the block emits prose and a dangling placeholder as part of the `→ Next:` output.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/SPEC.md",
+   "line": null,
+   "title": "SPEC `## Status` records the ACCEPTANCE blob from artrev-0003 while the manifest text says re-frozen by 0002 and 0003",
+   "detail": "`## Status` says the blob `0dd2747222ce25617ffcf6eae851035a215d6504` was \"re-frozen by the repair batches, `fix-224-artrev-0002` and `fix-224-artrev-0003`\", but the progress receipts record `4e22637d…` at cycle 1, `b6dc545e…` at cycle 2 (artrev-0002) and `0dd27472…` only at cycle 3 (artrev-0003). The recorded blob is the 0003 one; the sentence attributes it to both batches.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/SPEC.md",
+   "line": null,
+   "title": "ACCEPTANCE.md header says AC13 was added by artrev-0003 but the manifest's own frozen date/status line is unchanged",
+   "detail": "`ACCEPTANCE.md` states \"Re-frozen again by `fix-224-artrev-0003` … AC13 added\" while the `Status: frozen` line and the `Frozen 2026-09-15 by plan-fix` sentence still describe the original freeze; the manifest carries no revision label, so the blob recorded in the SPEC cannot be tied to the manifest text by the document itself.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/workflow/SKILLS.md",
+   "line": null,
+   "title": "Internal-step count raised to 19 but the enumerated list still sums to 18",
+   "detail": "The header now reads \"19 user-facing skills + 19 internal steps\" and the parenthetical enumerates: 2 planning steps + 2 evidence owners + review-implementation + planning-preflight + phase-contract + verification-contract + 9 review-pack skills = 18, with `replan-findings` added only in the table below. The count and the enumeration disagree in both EN and ES.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/PORTABLE_PROMPT.md",
+   "line": null,
+   "title": "Portable prompt still says `plan-feature` prints `execute-phase NN P1` as the next step",
+   "detail": "The prompt's `plan-feature` entry says \"then ensure the roadmap entry and print the next step: `execute-phase NN P1`\", contradicting the 5.0.0 breaking hand-off (`→ Next: /review-plan <NN>`) that the same repo's CHANGELOG declares and that `plan-feature/SKILL.md` enforces. The unit edited this file for the replan sentence but left the stale hand-off.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/PORTABLE_PROMPT.es.md",
+   "line": null,
+   "title": "Spanish portable prompt mixes untranslated English into the literal prompt block",
+   "detail": "The diff inserts English text (\"runs `node scripts/unit-route.mjs <unit>` so the planner its `route: replan` line names appends user-confirmed phases\") into the Spanish file's prompt block, while the surrounding sentence is Spanish (\"on failure recomienda el camino manual\"). The file's own note says the prompt block is deliberately untranslated, so the mixed-language sentence is a copy defect rather than a translation choice.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": null,
+   "title": "Route ceilings re-based to `ceil(measured × 1.10)` contradict the declared 10% headroom rule",
+   "detail": "The `sources` notes say \"ceiling = ceil(measured x 1.10)\", i.e. the ceiling is set to the maximum allowed headroom rather than leaving headroom. The repo's declared rule (cited in the CHANGELOG rows for fix #162: \"Route ceilings re-based at the declared headroom\") is that the ceiling sits at the declared headroom above the measured value; setting the ceiling equal to measured×1.10 leaves zero headroom for the next edit and makes the next growth a re-base again.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "scripts/unit-route.test.mjs",
+   "line": null,
+   "title": "AC4 determinism/read-only tests run against the live repo, not a fixture",
+   "detail": "`run([\"224-deterministic-replan-routing\"], { root: null })` points the router at the real checkout and asserts `git status --porcelain` is unchanged. The test therefore depends on the unit's own docs/fix folder existing and on the working tree being clean; in a dirty tree (the normal state during execution) the before/after comparison still passes but the test exercises the live ledger rather than a fixture, and the AC4 claim \"two consecutive runs print byte-identical stdout\" is only checked for one unit.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"Router's `rows:` line lists every open row, not the selected ones\",\"detail\":\"`main()` computes `selected` per route but `print()` is called with `rows: rowIds` where `rowIds = rows.map((row) => row.id)` — every open row, including fold/decision rows. The replan contract (`skills/replan-findings/SKILL.md` §Bounded intake: \\\"The `rows:` line names the findings … Read exactly those rows\\\") and `PHASE_APPEND.md` (\\\"For every finding the router's `rows:` line selected, append one or more phases\\\") treat that line as the selected set. On the unit-10 fixture the router prints `rows: F1 F2 F3` while only F2 is plan-routed, so the planner would append phases for a plain fix-now row and a decision-required row. The test `AC1: replan wins over a co-resident fold and decision row` asserts `rowLine === \\\"F1 F2 F3\\\"`, pinning the wrong behaviour.\",\"severity\":\"high\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`citedPaths` reads the route cell, so the bounded read set is not derived from the selected rows' file:line\",\"detail\":\"`citedPaths` builds `text = `${row.file} ${row.route} ${row.klass}`` and runs `PATH_RE`/`BARE_FILE_RE` over it. The route cell is free prose (e.g. F92's route names `docs/features/38-workflow-status-sensor-script/{PLAN.md:29,TASKS.md:55}`), so paths mentioned only in prose enter the read set, contradicting AC2 (\\\"each cited repository path\\\") and the SPEC's claim that the set is derived from the selected rows' citations. The fixture `40-cited-paths` encodes this: F1's route cell says \\\"cites src/file-7.txt and src/file-8.txt and src/file-9.txt\\\" and the test expects count 23 = 3 unit surfaces + 20 files, i.e. the prose-cited files are counted.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`isOpen` treats an empty `folded` cell as closed, silently dropping malformed rows\",\"detail\":\"`isOpen` returns false for `value === \\\"\\\"`, so a ledger row whose `folded` cell is blank (or a row with fewer than 7 cells, skipped by `cells.length < 7`) is silently ignored rather than reported. The router's contract is fail-closed (\\\"never guesses\\\"), and the sensor's `readOpenRows` has the same shape. A truncated ledger row therefore yields `route: execute` for a unit that actually carries an open finding — the exact silent-failure mode the SPEC's Observability section names.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`fixIndexStatus`/`roadmapStatus` split on `|` without the escaped-pipe cell parser\",\"detail\":\"`cellsOf` exists and is used for the ledger, but `roadmapStatus` and `fixIndexStatus` use `line.split(\\\"|\\\")`. A roadmap or fix-index cell containing an escaped `\\\\|` (the ledger contract explicitly supports it, and `workflow-status.mjs` was repaired for exactly this in 3.4.0) shifts the columns, so `cells[3]` is not the status and the router prints a wrong `status:` line.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":null,\"title\":\"`readSuggestions` emits a planner suggestion for a `decision-required` row\",\"detail\":\"`readSuggestions` filters only on `PLAN_ROUTE`; if a unit has no plan-routed row but has a `decision-required` row, `rows.length > 0` falls through to `{command: \\\"/fold-findings\\\"}`. The router (`routeOfRow`) routes that same ledger to `decision`, and `SENSOR_SIGNALS.md` step 13 says the class→destination decision is the router's. The sensor therefore contradicts the router for the decision class, and the test suite pins only replan/fold/none.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/review-change/SKILL.md\",\"line\":null,\"title\":\"Relationship section still says `replan-in-unit` adds phases without the router\",\"detail\":\"The Relationship section reads \\\"`replan-in-unit` adds user-confirmed phases, and independent work becomes proposals\\\" — the pre-fix sentence. AC7's census requires every routing surface to name `node scripts/unit-route.mjs`; this file is not in the 14-file grep list, so the validator passes while the contradiction the unit exists to remove survives in the skill's own relationship block.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/fold-findings/SKILL.md\",\"line\":null,\"title\":\"`→ Next:` REPLAN branch still sends the operator straight to `/execute-phase`\",\"detail\":\"The Done-when block still prints `· any REPLAN (<F1> + <F2> + …) → confirm all proposed SPEC phases, then /execute-phase on this same branch`, while the closing-block table in the same file was changed to `node scripts/unit-route.mjs <unit>` → planner → `/review-plan` → `/execute-phase`. Two contradictory hand-offs in one skill; the unchanged line is the one a model reading the Done-when block will emit.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/triage-issue/references/REVIEW_FINDING_PROCESS.md\",\"line\":null,\"title\":\"Step 4 still tells the user to run `/execute-phase` directly after a replan\",\"detail\":\"Step 4: \\\"After a replan, ask the user to continue manually with `/execute-phase <unit> P<n>` (or the fix equivalent)\\\" — no planner, no fresh `/review-plan`, contradicting step 3 of the same file (\\\"the fresh `/review-plan <unit>` that must pass before execution\\\") and the unit's canonical destination.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/review-change/references/PERSIST_AND_DECIDE.md\",\"line\":null,\"title\":\"REVIEW-FAIL `→ Next:` block is malformed: the two-cycle-cap paragraph is spliced inside the fenced block\",\"detail\":\"In the `Decision: REVIEW-FAIL` block, the paragraph \\\"The two-cycle cap scopes the **review→fold loop on source findings** only …\\\" is inserted between the `adversarial recommendation` sub-bullet and the orphaned `(yes: <which box fired>; no: omit this line)` line, inside the literal block the skill says to emit verbatim. A model copying the block emits prose and a dangling placeholder as part of the `→ Next:` output.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/SPEC.md\",\"line\":null,\"title\":\"SPEC `## Status` records the ACCEPTANCE blob from artrev-0003 while the manifest text says re-frozen by 0002 and 0003\",\"detail\":\"`## Status` says the blob `0dd2747222ce25617ffcf6eae851035a215d6504` was \\\"re-frozen by the repair batches, `fix-224-artrev-0002` and `fix-224-artrev-0003`\\\", but the progress receipts record `4e22637d…` at cycle 1, `b6dc545e…` at cycle 2 (artrev-0002) and `0dd27472…` only at cycle 3 (artrev-0003). The recorded blob is the 0003 one; the sentence attributes it to both batches.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/SPEC.md\",\"line\":null,\"title\":\"ACCEPTANCE.md header says AC13 was added by artrev-0003 but the manifest's own frozen date/status line is unchanged\",\"detail\":\"`ACCEPTANCE.md` states \\\"Re-frozen again by `fix-224-artrev-0003` … AC13 added\\\" while the `Status: frozen` line and the `Frozen 2026-09-15 by plan-fix` sentence still describe the original freeze; the manifest carries no revision label, so the blob recorded in the SPEC cannot be tied to the manifest text by the document itself.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"docs/workflow/SKILLS.md\",\"line\":null,\"title\":\"Internal-step count raised to 19 but the enumerated list still sums to 18\",\"detail\":\"The header now reads \\\"19 user-facing skills + 19 internal steps\\\" and the parenthetical enumerates: 2 planning steps + 2 evidence owners + review-implementation + planning-preflight + phase-contract + verification-contract + 9 review-pack skills = 18, with `replan-findings` added only in the table below. The count and the enumeration disagree in both EN and ES.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/PORTABLE_PROMPT.md\",\"line\":null,\"title\":\"Portable prompt still says `plan-feature` prints `execute-phase NN P1` as the next step\",\"detail\":\"The prompt's `plan-feature` entry says \\\"then ensure the roadmap entry and print the next step: `execute-phase NN P1`\\\", contradicting the 5.0.0 breaking hand-off (`→ Next: /review-plan <NN>`) that the same repo's CHANGELOG declares and that `plan-feature/SKILL.md` enforces. The unit edited this file for the replan sentence but left the stale hand-off.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/PORTABLE_PROMPT.es.md\",\"line\":null,\"title\":\"Spanish portable prompt mixes untranslated English into the literal prompt block\",\"detail\":\"The diff inserts English text (\\\"runs `node scripts/unit-route.mjs <unit>` so the planner its `route: replan` line names appends user-confirmed phases\\\") into the Spanish file's prompt block, while the surrounding sentence is Spanish (\\\"on failure recomienda el camino manual\\\"). The file's own note says the prompt block is deliberately untranslated, so the mixed-language sentence is a copy defect rather than a translation choice.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":null,\"title\":\"Route ceilings re-based to `ceil(measured × 1.10)` contradict the declared 10% headroom rule\",\"detail\":\"The `sources` notes say \\\"ceiling = ceil(measured x 1.10)\\\", i.e. the ceiling is set to the maximum allowed headroom rather than leaving headroom. The repo's declared rule (cited in the CHANGELOG rows for fix #162: \\\"Route ceilings re-based at the declared headroom\\\") is that the ceiling sits at the declared headroom above the measured value; setting the ceiling equal to measured×1.10 leaves zero headroom for the next edit and makes the next growth a re-base again.\",\"severity\":\"low\",\"axis\":\"perf\"},{\"file\":\"scripts/unit-route.test.mjs\",\"line\":null,\"title\":\"AC4 determinism/read-only tests run against the live repo, not a fixture\",\"detail\":\"`run([\\\"224-deterministic-replan-routing\\\"], { root: null })` points the router at the real checkout and asserts `git status --porcelain` is unchanged. The test therefore depends on the unit's own docs/fix folder existing and on the working tree being clean; in a dirty tree (the normal state during execution) the before/after comparison still passes but the test exercises the live ledger rather than a fixture, and the AC4 claim \\\"two consecutive runs print byte-identical stdout\\\" is only checked for one unit.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

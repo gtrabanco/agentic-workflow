@@ -1,0 +1,46 @@
+{
+ "id": "RF-6",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 2614,
+ "usage": {
+  "completion_tokens": 571,
+  "prompt_tokens": 6524,
+  "total_tokens": 7095,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-agentic-workflow/README.md",
+   "line": null,
+   "title": "Install note drops the --skills-root precedence and the sensors it names",
+   "detail": "The diff deletes the sentence \"the crate's sensors (the `workflow-doctor` battery among them) read that declaration instead of guessing where skills live, so a consumer's tree layout is never assumed. An `--skills-root <dir>` you pass explicitly always outranks it.\" and replaces it with \"published once per session as `AGENTIC_WORKFLOW_SKILLS_ROOT`, so the crate's sensors resolve it by declaration, never a guessed layout.\" The journal and SPEC F2 both claim the declare surface is \"flag + env\" and that the env key is \"owned by the README's new workflow-doctor-battery@1 block\"; the README now documents neither the `--skills-root` flag nor its precedence over the env var, so the documented declare surface is incomplete relative to the shipped resolver.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/703-workflow-doctor/SPEC.md",
+   "line": null,
+   "title": "G3 gate evidence claims a HEAD that the journal's commit range does not contain",
+   "detail": "G3 records `HEAD 3cd96fbaf` for the gate run, while the journal entry states the unit's commits are `c292b049…3cd96fba` (21 commits) and lists the fix as `7ed663c4f` with docs as `3cd96fbaf+G3`. The gate is attributed to a commit that the journal describes as the docs commit landing after the gated bytes (\"Docs-only over the gated bytes after it\"), so the recorded HEAD and the claim that the gate covers the fix bytes contradict each other.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": null,
+   "title": "Journal file count and commit count disagree with the unit's own evidence",
+   "detail": "The journal header says \"**Files:** 49 files\" and \"**Commits:** 21 (`c292b049…3cd96fba`)\", while the Next line says \"Owner reviews the three commits (ffe6bea36 red, 7ed663c4f fix, 3cd96fbaf+G3 docs)\" — three named commits against a 21-commit range, and the review boundary presents 3 changed files. The counts are unverifiable from the diff and mutually inconsistent as written.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/pi-agentic-workflow/README.md\",\"line\":null,\"title\":\"Install note drops the --skills-root precedence and the sensors it names\",\"detail\":\"The diff deletes the sentence \\\"the crate's sensors (the `workflow-doctor` battery among them) read that declaration instead of guessing where skills live, so a consumer's tree layout is never assumed. An `--skills-root <dir>` you pass explicitly always outranks it.\\\" and replaces it with \\\"published once per session as `AGENTIC_WORKFLOW_SKILLS_ROOT`, so the crate's sensors resolve it by declaration, never a guessed layout.\\\" The journal and SPEC F2 both claim the declare surface is \\\"flag + env\\\" and that the env key is \\\"owned by the README's new workflow-doctor-battery@1 block\\\"; the README now documents neither the `--skills-root` flag nor its precedence over the env var, so the documented declare surface is incomplete relative to the shipped resolver.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"docs/fix/703-workflow-doctor/SPEC.md\",\"line\":null,\"title\":\"G3 gate evidence claims a HEAD that the journal's commit range does not contain\",\"detail\":\"G3 records `HEAD 3cd96fbaf` for the gate run, while the journal entry states the unit's commits are `c292b049…3cd96fba` (21 commits) and lists the fix as `7ed663c4f` with docs as `3cd96fbaf+G3`. The gate is attributed to a commit that the journal describes as the docs commit landing after the gated bytes (\\\"Docs-only over the gated bytes after it\\\"), so the recorded HEAD and the claim that the gate covers the fix bytes contradict each other.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":null,\"title\":\"Journal file count and commit count disagree with the unit's own evidence\",\"detail\":\"The journal header says \\\"**Files:** 49 files\\\" and \\\"**Commits:** 21 (`c292b049…3cd96fba`)\\\", while the Next line says \\\"Owner reviews the three commits (ffe6bea36 red, 7ed663c4f fix, 3cd96fbaf+G3 docs)\\\" — three named commits against a 21-commit range, and the review boundary presents 3 changed files. The counts are unverifiable from the diff and mutually inconsistent as written.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

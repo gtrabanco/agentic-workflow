@@ -1,0 +1,150 @@
+{
+ "id": "REV-6",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 11483,
+ "usage": {
+  "completion_tokens": 2820,
+  "prompt_tokens": 90247,
+  "total_tokens": 93067,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 90112
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "--prune under a scope still runs the policy gate on foreign PRUNABLE findings",
+   "detail": "In main(), the live-skip loop was narrowed to the run's own scope (G-B), but the very next block still reads `if (first.findings.some((finding) => finding.code === \"PRUNABLE\"))` — and `first.findings` only ever contains in-scope findings, so that is fine; however the prune loop below iterates `first.findings` and the `skipped` push for live reports now filters `report.foreign === true` only when `options.scopes.length > 0`. A scoped run whose scope matches nothing (the new SCOPE report) has `scopes.length > 0` and zero findings, so `--prune` prints no SKIP and no PRUNED — consistent. The real defect: the correction doc's advisory-3 disposition claims the policy gate 'has nothing to refuse' for a foreign PRUNABLE, but the gate is still invoked whenever any own PRUNABLE exists, and the `GATE` line is printed even when the only prunable entries are foreign — the report-only contract is not reflected in the gate's own output.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "scopeMatchers treats a non-existent relative path token as a ref, silently",
+   "detail": "`const looksLikePath = token.startsWith(\"/\") || token.startsWith(\".\"); if (looksLikePath || fs.existsSync(path.resolve(root, token)))` — a scope token like `wts/own` (a relative path that does not exist at audit time, e.g. a vanished worktree directory) falls through to the ref branch and becomes `refs/heads/wts/own` with flat `.worktrees/wts-own`, so a path scope naming a PRUNABLE (vanished) worktree can never match it and instead emits a misleading `SCOPE: matched no worktree` for a ref the operator never named.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "unmatchedScopes reports a token as unmatched even when it matched a worktree that produced no signature",
+   "detail": "`unmatchedScopes(matchers, entries)` iterates all entries, so a scope naming a healthy worktree is matched — fine. But the SCOPE report is pushed into `reports` unconditionally, and in `--json` the report carries `path: token` where token for a ref is the branch name without `refs/heads/` while for a path it is the absolute resolved path — two different shapes in the same `reports[]` array, and the text line prints `REPORT <token> — SCOPE` where `<token>` for a path is an absolute path, inconsistent with every other report line which uses the repo-relative `rel`.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "emit() drops the `foreign` flag from the JSON report for non-live foreign findings",
+   "detail": "In the scoped branch, the final `reports.push({ path: rel, code: finding.code, detail: `${finding.detail} · foreign to the audited scope`, foreign: true })` sets `foreign`, but the JSON serializer maps only `{ path, code, detail, session }` — `foreign` is never emitted, so a `--json` consumer cannot distinguish a foreign report from an in-scope report-only one (e.g. OUTSIDE) without string-matching the detail suffix.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/worktree-session.ts",
+   "line": null,
+   "title": "stampPath spawns git twice per turn_start with no caching",
+   "detail": "`stampWorktreeSessionFor` runs on every `turn_start`; each call invokes `stampPath` → two `execFileSync(\"git\", [\"rev-parse\", ...])` spawns (git-dir and git-common-dir), plus a third `rev-parse` in the `file === null` branch. On a primary checkout (the common case for most sessions) every turn pays two synchronous git spawns just to answer `primary-checkout`. The resolved stamp path is invariant for the life of the session and could be memoized per cwd.",
+   "severity": "med",
+   "axis": "perf"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/worktree-session.ts",
+   "line": null,
+   "title": "temporary file name uses process.pid, not the injected deps.pid, and is not cleaned on rename failure of a stale temp",
+   "detail": "`const temporary = `${file}.${process.pid}.tmp`;` — the writer accepts `deps.pid` for the stamp payload but the temp name always uses the real `process.pid`, so two concurrent writers in the same process (or a test injecting a pid) collide on the same temp path; and the `catch` only removes `temporary` after a failed write/rename, leaving a `.tmp` file behind if the process dies between writeFile and rename (the comment claims 'a crash leaves the previous one intact' but does not mention the orphaned temp).",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/worktree-session.ts",
+   "line": null,
+   "title": "stamp file is written with default mode and no size/ownership check on read",
+   "detail": "`fs.writeFileSync(target, text)` uses the process umask; the stamp contains the host session id and hostname and lives in `.git/worktrees/<name>/aw-session.json`, which is world-readable on a shared box. The guard's `sessionStamps` reads and `JSON.parse`s the file with no size bound, so a large or hostile file in the admin dir is parsed wholesale on every audit.",
+   "severity": "low",
+   "axis": "security"
+  },
+  {
+   "file": "scripts/local-gate.mjs",
+   "line": null,
+   "title": "hook body builds refs_flag by unquoted word-splitting of pushed_refs",
+   "detail": "`pushed_refs=\"$pushed_refs $local_ref\"` then `for pushed_ref in $pushed_refs; do refs_flag=\"$refs_flag --push-ref $pushed_ref\"; done` — the ref names are interpolated unquoted into `refs_flag` and then expanded unquoted in the `exec bun ... $refs_flag` line. A ref name containing whitespace or glob characters (legal in git refs, e.g. a branch with a space is disallowed but `*`/`?` are not) would be word-split or glob-expanded by the shell, corrupting the argv the gate receives.",
+   "severity": "med",
+   "axis": "security"
+  },
+  {
+   "file": "scripts/local-gate.mjs",
+   "line": null,
+   "title": "stepArgv appends --scope <root> for every worktreeScope step even when root is a primary checkout",
+   "detail": "`if (step.worktreeScope === true) { for (const ref of pushRefs) argv.push(\"--scope\", ref); argv.push(\"--scope\", root); }` — when the gate runs from the primary checkout, `--scope <root>` names the primary checkout, which the guard never audits (entries.slice(1)), so the token matches no worktree and now emits a `REPORT <root> — SCOPE: matched no worktree` line on every push from main. The correction batch's own disclosure turns a normal main-branch push into a spurious SCOPE report.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/workflow/WORKTREES.md",
+   "line": null,
+   "title": "Prose claims the push gate scopes to 'the checkout the gate runs in' but the guard never audits the primary checkout",
+   "detail": "The table row says the push gate judges 'the pushed refs' worktrees … plus the checkout the gate runs in', and the guard's `--scope <root>` is passed for that purpose; but `audit()` iterates `entries.slice(1)` and the primary checkout is never a finding, so when the gate runs from the primary checkout the scope token matches nothing and (post-correction) prints `SCOPE: matched no worktree`. The documented contract and the emitted output contradict each other.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/SPEC.md",
+   "line": null,
+   "title": "SPEC's Next section still points at P1's receipt after the unit is done",
+   "detail": "`## Next` reads 'P1's receipt: `scaffold-contract authoring` on this document, then the RED slice.' — the unit is at PR #957 with all obligations verified and the roadmap row settled to done; the Next section was never advanced past P1, contradicting the Log (P1–P9, E1–E14) and the roadmap row.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/SPEC.md",
+   "line": null,
+   "title": "Obligation O12 names `ceremony roadmap row-upsert` as the writer while the Log records the file-scoped `roadmap <file> fixrow` writer",
+   "detail": "O12's validator/implementation text says 'the fix row lands through `ceremony roadmap row-upsert`', but Known pre-existing issue 4 and the journal narrative record that `ceremony roadmap fixrow` is `unknown-op` in this pin and the row was settled through `agentic-workflow roadmap <file> fixrow <json> --expect <revision>` (issue #498). The obligation row names a writer the unit's own evidence says does not exist.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/external-verify.md",
+   "line": null,
+   "title": "Receipt records head 772d14647 and roadmap status in-progress, both superseded by the branch tip",
+   "detail": "The receipt's header pins `head: 772d14647722d464d1daad0ce69b7799705f29df` and its Receipt notes say 'the roadmap row reads `in-progress`', while the branch tip has the correction batch (E8–E14) and the roadmap row now reads `done · [#957]`. The receipt is the delta baseline the next run reads, so a stale head/status there misstates the verified state.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/planning-correction-913-verify-advisories.md",
+   "line": null,
+   "title": "C-AC1 claims an unmatched scope exits 1 on real findings, but the guard exits 0",
+   "detail": "C-AC1 says 'prints `REPORT <token> — SCOPE: matched no worktree` and exits 1 on the real findings (never a silent PASS)'. The shipped test `#913a a scope token that matches nothing is reported, never silent` asserts `scoped.status === 0` and `verdict: PASS` (the foreign STALE is report-only), and the guard's verdict is computed from `remaining.length === 0`. The acceptance criterion contradicts the implemented and tested behaviour.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "scripts/test-timeout-allowlist.json",
+   "line": null,
+   "title": "Allowlist row's measured text claims 'node-leg green under the hostile embedding env (1348/0)' for a corpus suite that does not run the node leg",
+   "detail": "The 2026-12-14 re-measure entry appends 'node-leg green under the hostile embedding env (1348/0)' to the `scripts/corpus-delta-check.test.mjs` row's `measured` field. 1348/0 is the pi package's node leg (SPEC known-issue 1), not this suite's measurement; the row's own discipline is that every number is a measurement of this case.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/ROADMAP.md",
+   "line": null,
+   "title": "#913 row settled to done pre-merge while the legend defines done as built+PR open, but the row's own text says the merge retires it",
+   "detail": "The row reads `done · [#957]` and the journal says 'the owner's merge on PR #957 retires the row (a row removal has no writer — #926)'. The roadmap header states 'Every fix folder … is registered in `## Fixes` while its work is open' and 'fix rows stay owner-managed end to end (the lifecycle below removes them post-merge)'. Settling to done before merge while the row must be removed post-merge leaves a done row that the lifecycle says should not exist yet.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"--prune under a scope still runs the policy gate on foreign PRUNABLE findings\",\"detail\":\"In main(), the live-skip loop was narrowed to the run's own scope (G-B), but the very next block still reads `if (first.findings.some((finding) => finding.code === \\\"PRUNABLE\\\"))` — and `first.findings` only ever contains in-scope findings, so that is fine; however the prune loop below iterates `first.findings` and the `skipped` push for live reports now filters `report.foreign === true` only when `options.scopes.length > 0`. A scoped run whose scope matches nothing (the new SCOPE report) has `scopes.length > 0` and zero findings, so `--prune` prints no SKIP and no PRUNED — consistent. The real defect: the correction doc's advisory-3 disposition claims the policy gate 'has nothing to refuse' for a foreign PRUNABLE, but the gate is still invoked whenever any own PRUNABLE exists, and the `GATE` line is printed even when the only prunable entries are foreign — the report-only contract is not reflected in the gate's own output.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"scopeMatchers treats a non-existent relative path token as a ref, silently\",\"detail\":\"`const looksLikePath = token.startsWith(\\\"/\\\") || token.startsWith(\\\".\\\"); if (looksLikePath || fs.existsSync(path.resolve(root, token)))` — a scope token like `wts/own` (a relative path that does not exist at audit time, e.g. a vanished worktree directory) falls through to the ref branch and becomes `refs/heads/wts/own` with flat `.worktrees/wts-own`, so a path scope naming a PRUNABLE (vanished) worktree can never match it and instead emits a misleading `SCOPE: matched no worktree` for a ref the operator never named.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"unmatchedScopes reports a token as unmatched even when it matched a worktree that produced no signature\",\"detail\":\"`unmatchedScopes(matchers, entries)` iterates all entries, so a scope naming a healthy worktree is matched — fine. But the SCOPE report is pushed into `reports` unconditionally, and in `--json` the report carries `path: token` where token for a ref is the branch name without `refs/heads/` while for a path it is the absolute resolved path — two different shapes in the same `reports[]` array, and the text line prints `REPORT <token> — SCOPE` where `<token>` for a path is an absolute path, inconsistent with every other report line which uses the repo-relative `rel`.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"emit() drops the `foreign` flag from the JSON report for non-live foreign findings\",\"detail\":\"In the scoped branch, the final `reports.push({ path: rel, code: finding.code, detail: `${finding.detail} · foreign to the audited scope`, foreign: true })` sets `foreign`, but the JSON serializer maps only `{ path, code, detail, session }` — `foreign` is never emitted, so a `--json` consumer cannot distinguish a foreign report from an in-scope report-only one (e.g. OUTSIDE) without string-matching the detail suffix.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/worktree-session.ts\",\"line\":null,\"title\":\"stampPath spawns git twice per turn_start with no caching\",\"detail\":\"`stampWorktreeSessionFor` runs on every `turn_start`; each call invokes `stampPath` → two `execFileSync(\\\"git\\\", [\\\"rev-parse\\\", ...])` spawns (git-dir and git-common-dir), plus a third `rev-parse` in the `file === null` branch. On a primary checkout (the common case for most sessions) every turn pays two synchronous git spawns just to answer `primary-checkout`. The resolved stamp path is invariant for the life of the session and could be memoized per cwd.\",\"severity\":\"med\",\"axis\":\"perf\"},{\"file\":\"packages/pi-agentic-workflow/src/worktree-session.ts\",\"line\":null,\"title\":\"temporary file name uses process.pid, not the injected deps.pid, and is not cleaned on rename failure of a stale temp\",\"detail\":\"`const temporary = `${file}.${process.pid}.tmp`;` — the writer accepts `deps.pid` for the stamp payload but the temp name always uses the real `process.pid`, so two concurrent writers in the same process (or a test injecting a pid) collide on the same temp path; and the `catch` only removes `temporary` after a failed write/rename, leaving a `.tmp` file behind if the process dies between writeFile and rename (the comment claims 'a crash leaves the previous one intact' but does not mention the orphaned temp).\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/worktree-session.ts\",\"line\":null,\"title\":\"stamp file is written with default mode and no size/ownership check on read\",\"detail\":\"`fs.writeFileSync(target, text)` uses the process umask; the stamp contains the host session id and hostname and lives in `.git/worktrees/<name>/aw-session.json`, which is world-readable on a shared box. The guard's `sessionStamps` reads and `JSON.parse`s the file with no size bound, so a large or hostile file in the admin dir is parsed wholesale on every audit.\",\"severity\":\"low\",\"axis\":\"security\"},{\"file\":\"scripts/local-gate.mjs\",\"line\":null,\"title\":\"hook body builds refs_flag by unquoted word-splitting of pushed_refs\",\"detail\":\"`pushed_refs=\\\"$pushed_refs $local_ref\\\"` then `for pushed_ref in $pushed_refs; do refs_flag=\\\"$refs_flag --push-ref $pushed_ref\\\"; done` — the ref names are interpolated unquoted into `refs_flag` and then expanded unquoted in the `exec bun ... $refs_flag` line. A ref name containing whitespace or glob characters (legal in git refs, e.g. a branch with a space is disallowed but `*`/`?` are not) would be word-split or glob-expanded by the shell, corrupting the argv the gate receives.\",\"severity\":\"med\",\"axis\":\"security\"},{\"file\":\"scripts/local-gate.mjs\",\"line\":null,\"title\":\"stepArgv appends --scope <root> for every worktreeScope step even when root is a primary checkout\",\"detail\":\"`if (step.worktreeScope === true) { for (const ref of pushRefs) argv.push(\\\"--scope\\\", ref); argv.push(\\\"--scope\\\", root); }` — when the gate runs from the primary checkout, `--scope <root>` names the primary checkout, which the guard never audits (entries.slice(1)), so the token matches no worktree and now emits a `REPORT <root> — SCOPE: matched no worktree` line on every push from main. The correction batch's own disclosure turns a normal main-branch push into a spurious SCOPE report.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/workflow/WORKTREES.md\",\"line\":null,\"title\":\"Prose claims the push gate scopes to 'the checkout the gate runs in' but the guard never audits the primary checkout\",\"detail\":\"The table row says the push gate judges 'the pushed refs' worktrees … plus the checkout the gate runs in', and the guard's `--scope <root>` is passed for that purpose; but `audit()` iterates `entries.slice(1)` and the primary checkout is never a finding, so when the gate runs from the primary checkout the scope token matches nothing and (post-correction) prints `SCOPE: matched no worktree`. The documented contract and the emitted output contradict each other.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/SPEC.md\",\"line\":null,\"title\":\"SPEC's Next section still points at P1's receipt after the unit is done\",\"detail\":\"`## Next` reads 'P1's receipt: `scaffold-contract authoring` on this document, then the RED slice.' — the unit is at PR #957 with all obligations verified and the roadmap row settled to done; the Next section was never advanced past P1, contradicting the Log (P1–P9, E1–E14) and the roadmap row.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/SPEC.md\",\"line\":null,\"title\":\"Obligation O12 names `ceremony roadmap row-upsert` as the writer while the Log records the file-scoped `roadmap <file> fixrow` writer\",\"detail\":\"O12's validator/implementation text says 'the fix row lands through `ceremony roadmap row-upsert`', but Known pre-existing issue 4 and the journal narrative record that `ceremony roadmap fixrow` is `unknown-op` in this pin and the row was settled through `agentic-workflow roadmap <file> fixrow <json> --expect <revision>` (issue #498). The obligation row names a writer the unit's own evidence says does not exist.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/external-verify.md\",\"line\":null,\"title\":\"Receipt records head 772d14647 and roadmap status in-progress, both superseded by the branch tip\",\"detail\":\"The receipt's header pins `head: 772d14647722d464d1daad0ce69b7799705f29df` and its Receipt notes say 'the roadmap row reads `in-progress`', while the branch tip has the correction batch (E8–E14) and the roadmap row now reads `done · [#957]`. The receipt is the delta baseline the next run reads, so a stale head/status there misstates the verified state.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/planning-correction-913-verify-advisories.md\",\"line\":null,\"title\":\"C-AC1 claims an unmatched scope exits 1 on real findings, but the guard exits 0\",\"detail\":\"C-AC1 says 'prints `REPORT <token> — SCOPE: matched no worktree` and exits 1 on the real findings (never a silent PASS)'. The shipped test `#913a a scope token that matches nothing is reported, never silent` asserts `scoped.status === 0` and `verdict: PASS` (the foreign STALE is report-only), and the guard's verdict is computed from `remaining.length === 0`. The acceptance criterion contradicts the implemented and tested behaviour.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"scripts/test-timeout-allowlist.json\",\"line\":null,\"title\":\"Allowlist row's measured text claims 'node-leg green under the hostile embedding env (1348/0)' for a corpus suite that does not run the node leg\",\"detail\":\"The 2026-12-14 re-measure entry appends 'node-leg green under the hostile embedding env (1348/0)' to the `scripts/corpus-delta-check.test.mjs` row's `measured` field. 1348/0 is the pi package's node leg (SPEC known-issue 1), not this suite's measurement; the row's own discipline is that every number is a measurement of this case.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/ROADMAP.md\",\"line\":null,\"title\":\"#913 row settled to done pre-merge while the legend defines done as built+PR open, but the row's own text says the merge retires it\",\"detail\":\"The row reads `done · [#957]` and the journal says 'the owner's merge on PR #957 retires the row (a row removal has no writer — #926)'. The roadmap header states 'Every fix folder … is registered in `## Fixes` while its work is open' and 'fix rows stay owner-managed end to end (the lifecycle below removes them post-merge)'. Settling to done before merge while the row must be removed post-merge leaves a done row that the lifecycle says should not exist yet.\",\"severity\":\"low\",\"axis\":\"design\"}]"
+}

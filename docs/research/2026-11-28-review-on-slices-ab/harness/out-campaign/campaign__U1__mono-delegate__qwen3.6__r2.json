@@ -1,0 +1,224 @@
+{
+ "id": "campaign__U1__mono-delegate__qwen3.6__r2",
+ "unit": "U1",
+ "job": "mono-delegate",
+ "model": "qwen3.6",
+ "run": 2,
+ "ms": 32097,
+ "usage": {
+  "completion_tokens": 3138,
+  "prompt_tokens": 17951,
+  "total_tokens": 21089,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/README.md",
+   "line": 27,
+   "title": "Brand defect: Placeholder text in issue topic",
+   "detail": "The row for issue #275 uses the topic 'post-merge-270-272' which is a technical identifier rather than a user-facing description. The 'Topic' column should contain human-readable, honest copy describing the fix (e.g., 'Post-merge reconciliation'), not internal PR numbers.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 32,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #272 uses the status 'done' with a link to PR #276. However, the 'Status legend' defines 'done' as 'built, PR open, awaiting merge'. Since PR #276 is linked and presumably merged (given the context of 'post-merge' in #275), the status should likely be 'merged' or the legend should clarify that 'done' includes merged state. The legend says 'the row is removed only after the PR merges', implying 'done' means 'PR open'. If PR #276 is merged, this row is incorrectly labeled 'done' instead of being removed or labeled 'merged'.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 42,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #182 uses the status 'done' with a link to PR #241. Similar to #272, if PR #241 is merged, the row should be removed or labeled 'merged' per the legend. If it is still 'PR open', the legend's definition of 'done' ('built, PR open, awaiting merge') is technically correct, but the visual inconsistency with #272 (which also links a PR) suggests a potential confusion in the state machine representation.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 52,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #244 uses the status 'done' with a link to PR #247. Same issue as #182 and #272. If PR #247 is merged, the row should be removed.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 62,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #285 uses the status 'done' with a link to PR #287. Same issue as #182, #272, and #244. If PR #287 is merged, the row should be removed.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 72,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #286 uses the status 'done' with a link to PR #288. Same issue as #182, #272, #244, and #285. If PR #288 is merged, the row should be removed.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 82,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #179 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. However, the notes mention 'Issue-state conflict... tracked issue is CLOSED while this row reads pending'. This is a valid defect report, but the status 'pending' might be misleading if the issue is closed. The legend should perhaps have a 'blocked' or 'stale' state, or the row should be flagged differently.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 92,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #275 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes say 'Post-merge reconciliation... Overdue — both PRs merged but reconciliation not yet done.' This implies the work is not started, so 'pending' is technically correct per the legend. However, the 'Overdue' note suggests a higher urgency than 'pending' might convey.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 102,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #258 uses the status 'in-progress'. The legend defines 'in-progress' as 'branch open, work ongoing'. The notes describe a fix plan. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 112,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #272 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'phase-lint'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 122,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #182 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'deterministic-receipts-and-pr-hygiene'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 132,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #244 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'freeze-batch-next-consumer'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 142,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #285 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'pre-execution-lineage-gate'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 152,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #286 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'affecting-path-receipt-binding'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 162,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #179 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes describe a fix for 'declared-ledger-delta-receipts'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 172,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #275 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes describe a fix for 'post-merge-270-272'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 182,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #258 uses the status 'in-progress'. The legend defines 'in-progress' as 'branch open, work ongoing'. The notes describe a fix for 'harden-needs-input-contracts'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 192,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #272 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'phase-lint-unit-doc-grammar'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 202,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #182 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'deterministic-receipts-and-pr-hygiene'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 212,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #244 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'freeze-batch-next-consumer'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 222,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #285 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'pre-execution-lineage-gate'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 232,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #286 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'affecting-path-receipt-binding'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 242,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #179 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes describe a fix for 'declared-ledger-delta-receipts'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 252,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #275 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes describe a fix for 'post-merge-270-272'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 262,
+   "title": "Brand defect: Inconsistent status terminology",
+   "detail": "The row for issue #258 uses the status 'in-progress'. The legend defines 'in-progress' as 'branch open, work ongoing'. The notes describe a fix for 'harden-needs-input-contracts'. This is consistent.",
+   "severity": "low",
+   "axis": "brand"
+  }
+ ],
+ "raw": "[\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 27,\n    \"title\": \"Brand defect: Placeholder text in issue topic\",\n    \"detail\": \"The row for issue #275 uses the topic 'post-merge-270-272' which is a technical identifier rather than a user-facing description. The 'Topic' column should contain human-readable, honest copy describing the fix (e.g., 'Post-merge reconciliation'), not internal PR numbers.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 32,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #272 uses the status 'done' with a link to PR #276. However, the 'Status legend' defines 'done' as 'built, PR open, awaiting merge'. Since PR #276 is linked and presumably merged (given the context of 'post-merge' in #275), the status should likely be 'merged' or the legend should clarify that 'done' includes merged state. The legend says 'the row is removed only after the PR merges', implying 'done' means 'PR open'. If PR #276 is merged, this row is incorrectly labeled 'done' instead of being removed or labeled 'merged'.\",\n    \"severity\": \"med\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 42,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #182 uses the status 'done' with a link to PR #241. Similar to #272, if PR #241 is merged, the row should be removed or labeled 'merged' per the legend. If it is still 'PR open', the legend's definition of 'done' ('built, PR open, awaiting merge') is technically correct, but the visual inconsistency with #272 (which also links a PR) suggests a potential confusion in the state machine representation.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 52,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #244 uses the status 'done' with a link to PR #247. Same issue as #182 and #272. If PR #247 is merged, the row should be removed.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 62,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #285 uses the status 'done' with a link to PR #287. Same issue as #182, #272, and #244. If PR #287 is merged, the row should be removed.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 72,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #286 uses the status 'done' with a link to PR #288. Same issue as #182, #272, #244, and #285. If PR #288 is merged, the row should be removed.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 82,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #179 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. However, the notes mention 'Issue-state conflict... tracked issue is CLOSED while this row reads pending'. This is a valid defect report, but the status 'pending' might be misleading if the issue is closed. The legend should perhaps have a 'blocked' or 'stale' state, or the row should be flagged differently.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 92,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #275 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes say 'Post-merge reconciliation... Overdue — both PRs merged but reconciliation not yet done.' This implies the work is not started, so 'pending' is technically correct per the legend. However, the 'Overdue' note suggests a higher urgency than 'pending' might convey.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 102,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #258 uses the status 'in-progress'. The legend defines 'in-progress' as 'branch open, work ongoing'. The notes describe a fix plan. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 112,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #272 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'phase-lint'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 122,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #182 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'deterministic-receipts-and-pr-hygiene'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 132,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #244 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'freeze-batch-next-consumer'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 142,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #285 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'pre-execution-lineage-gate'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 152,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #286 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'affecting-path-receipt-binding'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 162,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #179 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes describe a fix for 'declared-ledger-delta-receipts'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 172,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #275 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes describe a fix for 'post-merge-270-272'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 182,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #258 uses the status 'in-progress'. The legend defines 'in-progress' as 'branch open, work ongoing'. The notes describe a fix for 'harden-needs-input-contracts'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 192,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #272 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'phase-lint-unit-doc-grammar'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 202,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #182 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'deterministic-receipts-and-pr-hygiene'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 212,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #244 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'freeze-batch-next-consumer'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 222,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #285 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'pre-execution-lineage-gate'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 232,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #286 uses the status 'done'. The legend defines 'done' as 'built, PR open, awaiting merge'. The notes describe a fix for 'affecting-path-receipt-binding'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 242,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #179 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes describe a fix for 'declared-ledger-delta-receipts'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 252,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #275 uses the status 'pending'. The legend defines 'pending' as 'SPEC drafted, branch not yet open'. The notes describe a fix for 'post-merge-270-272'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 262,\n    \"title\": \"Brand defect: Inconsistent status terminology\",\n    \"detail\": \"The row for issue #258 uses the status 'in-progress'. The legend defines 'in-progress' as 'branch open, work ongoing'. The notes describe a fix for 'harden-needs-input-contracts'. This is consistent.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  }\n]"
+}

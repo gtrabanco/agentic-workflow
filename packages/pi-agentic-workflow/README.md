@@ -700,6 +700,9 @@ set of routes, and you can define as many as you like under `profiles`:
     the stage under the fallback profile instead.
   - `retryAfterSeconds`: how long a `flow` demotion lasts before the preferred
     profile is probed again (default `86400`, one day).
+  - `onCreditLimit`: `"fall-to-next"` (default) makes a 402
+    `model_credit_limit_reached` mid-turn fall to the next profile in the chain
+    instead of killing the run; `"stop"` keeps the run fatal.
 - **Rotation.** `/agentic-workflow-settings` is scope → profile → routes: pick the
   scope, pick the profile to edit, then edit its routes. `Rotate the active profile`
   moves a profile to the front of `profileOrder` and clears any recorded demotion.
@@ -957,6 +960,15 @@ handover prompt and the metadata, and dispatches on `relay.transport`
 (`auto` probing the bridge, the consented extension transports and the subagent
 manager). The `tool_call` seam above stays the route for foreign packets and
 for pi-relay's own `dispatch_relay`.
+
+Since issue #1016 a relay cannot silently complete without its forge closure:
+the handover prompt names the close-out final duty (push, PR with `Closes #N`
+and the unit doc as verification record, `/review-change` receipt current at the
+PR head, `runner relay check <unit>` PASS before `State: Complete`), and the
+same `tool_call` handler guards the `Complete` transition — a `write`/`edit` that
+would leave `.agentic-workflow/relays/<slug>/status.md` at `State: Complete` runs
+the crate's packet gate (`@gtrabanco/agentic-workflow/relay/complete`) and is
+refused with the existing `relay check` fault wording while any fault remains.
 
 ## Shell-tool choice, enforced at the tool call (issue #610)
 

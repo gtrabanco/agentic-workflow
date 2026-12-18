@@ -1,0 +1,54 @@
+{
+ "id": "RF-3",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 15095,
+ "usage": {
+  "completion_tokens": 1942,
+  "prompt_tokens": 8416,
+  "total_tokens": 10358,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1233
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": null,
+   "title": "O10 'digestMatches: true' is invalidated by this very diff",
+   "detail": "O10's validator pins `node scripts/pre-execution-snapshot.mjs verify ... → exit 0 printing \"current\": true, \"digestMatches\": true`, and progress.md's preflight record repeats `current: true, digestMatches: true`. But the snapshot binds the whole-file `spec` row (progress notes: SPEC.md bound 'through the whole-file spec row'), and this same branch diff rewrites SPEC.md bytes (O9–O14 rows flipped to `verified`, eight close-out checklist boxes ticked). After those byte edits the recorded digest can no longer match at the tip, so the 'verified' status of O10 asserts a state the diff itself supersedes; the validator was not re-run at the terminal head.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": null,
+   "title": "Pi package version contradiction: scope says 0.11.0, O14/progress say 0.11.1",
+   "detail": "SPEC scope item 6 declares 'version bumps (... pi package 0.11.0)', and the plan receipt records 'versions match (... pi 0.11.0)'. Yet O14's evidence cell requires 'the 0.11.1 row' and progress.md P10 reconciles 'O14 the P9 parity + 0.11.1 row'. Two contradicting version numbers for the same package between the SPEC's own scope section and its obligation/evidence rows.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": 322,
+   "title": "Pending-docs check is self-referential, not evidence of an empty tree",
+   "detail": "P10 claims 'Pending-docs check (`git status --porcelain -- docs/`): empty after this close-out commit; the phase receipts and SPEC ticks ride it.' The checklist item it satisfies requires the command to return empty, but at the moment the check was run the SPEC ticks and the P10 progress entries themselves were uncommitted dirty paths in docs/ — the very foreign dirty paths this unit's own goal (session-close, review-change workspace precondition) exists to refuse. The recorded 'empty' can only be true after a commit that post-dates the check, so the ticked box is not backed by an executable observation.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 7,
+   "title": "SPEC header still says fix-index status 'pending' while O9 is flipped to verified",
+   "detail": "Header: 'Registered in `docs/fix/README.md` (`pending`)'. The same diff flips O9 to `verified` ('The fix-index row flips to `done` with the PR link after the PR opens') and progress.md P10 confirms the row 'already reads `done` · [#241]'. The header's status claim now contradicts the unit's own verified O9 evidence in the same file.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":null,\"title\":\"O10 'digestMatches: true' is invalidated by this very diff\",\"detail\":\"O10's validator pins `node scripts/pre-execution-snapshot.mjs verify ... → exit 0 printing \\\"current\\\": true, \\\"digestMatches\\\": true`, and progress.md's preflight record repeats `current: true, digestMatches: true`. But the snapshot binds the whole-file `spec` row (progress notes: SPEC.md bound 'through the whole-file spec row'), and this same branch diff rewrites SPEC.md bytes (O9–O14 rows flipped to `verified`, eight close-out checklist boxes ticked). After those byte edits the recorded digest can no longer match at the tip, so the 'verified' status of O10 asserts a state the diff itself supersedes; the validator was not re-run at the terminal head.\",\"severity\":\"high\",\"axis\":\"verify\"},\n  {\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":null,\"title\":\"Pi package version contradiction: scope says 0.11.0, O14/progress say 0.11.1\",\"detail\":\"SPEC scope item 6 declares 'version bumps (... pi package 0.11.0)', and the plan receipt records 'versions match (... pi 0.11.0)'. Yet O14's evidence cell requires 'the 0.11.1 row' and progress.md P10 reconciles 'O14 the P9 parity + 0.11.1 row'. Two contradicting version numbers for the same package between the SPEC's own scope section and its obligation/evidence rows.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":322,\"title\":\"Pending-docs check is self-referential, not evidence of an empty tree\",\"detail\":\"P10 claims 'Pending-docs check (`git status --porcelain -- docs/`): empty after this close-out commit; the phase receipts and SPEC ticks ride it.' The checklist item it satisfies requires the command to return empty, but at the moment the check was run the SPEC ticks and the P10 progress entries themselves were uncommitted dirty paths in docs/ — the very foreign dirty paths this unit's own goal (session-close, review-change workspace precondition) exists to refuse. The recorded 'empty' can only be true after a commit that post-dates the check, so the ticked box is not backed by an executable observation.\",\"severity\":\"low\",\"axis\":\"verify\"},\n  {\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":7,\"title\":\"SPEC header still says fix-index status 'pending' while O9 is flipped to verified\",\"detail\":\"Header: 'Registered in `docs/fix/README.md` (`pending`)'. The same diff flips O9 to `verified` ('The fix-index row flips to `done` with the PR link after the PR opens') and progress.md P10 confirms the row 'already reads `done` · [#241]'. The header's status claim now contradicts the unit's own verified O9 evidence in the same file.\",\"severity\":\"low\",\"axis\":\"verify\"}\n]"
+}

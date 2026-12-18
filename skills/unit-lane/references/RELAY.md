@@ -158,7 +158,12 @@ The router prints the same instruction at the hand-off (`relay: bootstrap-needed
 or `relay: draft`, plus a `relay-seam:` line carrying the resolved default and a
 `relay-next:` line). The bootstrap line names the packet path, the unit doc, both
 answers, the stop and leg `"1"`; the draft line names the answers, the stop and
-the approval step that precedes leg `"1"`.
+the approval step that precedes leg `"1"`. On the relay branches both lines also
+name the **final duty** the coherence-review leg's close-out half owes before
+writing `State: Complete`: push the branch, open the PR with `Closes #N` and the
+unit doc as verification record, post the `/review-change` receipt at the PR
+head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run
+`runner relay check <unit>` to PASS (issue #1016).
 
 ## The seam's default — `relay.seam`
 
@@ -268,6 +273,17 @@ running the lane's close-out ladder, and never records "awaiting owner decision"
 in place of it. Coherence PASS is a *state of the evidence*; a receipt current at
 the PR head is a *state of the receipt*. Two states, two names, never one word
 for both.
+
+That final duty is carried where the leg executes: the `relay-next:` seeding
+names it, the dispatch tool's one handover prompt repeats it, and the Complete transition
+itself runs the packet gate — a `write`/`edit` leaving the packet's
+`status.md` at `State: Complete` while any `relay check` fault remains is
+refused with the existing fault wording and the repair command, so a faulting
+packet cannot reach `State: Complete` and wait for a later audit. The duty is:
+push the branch, open the PR with `Closes #N` and the unit doc as verification
+record, post the `/review-change` receipt at the PR head, record
+`Review: receipt current at <40-hex>[ · pr <url>]`, and run
+`runner relay check <unit>` to PASS before writing `State: Complete`.
 
 ```sh
 runner relay closeout <unit>   # the ladder: the receipt verdict + the → Next: block

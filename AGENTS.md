@@ -32,7 +32,7 @@ docs/design/             design notes (REDESIGN.md)
 docs/research/           research notes and their evidence
 docs/CAPABILITIES.md     the capability inventory (roles + cross-cutting subsystems)
 docs/audits/             product-audit's carrier — one dated file per audit
-.agentic-workflow/       this repo's own workflow state: the journal fragment carrier (journal.md, journal/), the index and hooks
+.agentic-workflow/       this repo's own workflow state: journal carrier, index, hooks
 docs/LOGS.md             the session journal (`log-session` writes it)
 docs/features/_TEMPLATE  feature SPEC template
 docs/fix/                fix SPEC template + one folder per fix unit
@@ -149,17 +149,17 @@ IR11-one-owner-per-rule | a rule, contract or vocabulary names the surface that 
 IR12-stderr-only | a command's progress goes to stderr while stdout and the envelope stay the machine receipt | docs/workflow/FEEDBACK.md#The invariants (never trade one away) | materialized: packages/agentic-workflow/test/feedback.test.mjs
 IR13-no-secrets | no secret-shaped value enters the tree, and a benign shape is answered by a narrow allowlist entry rather than by silence | template/AGENTS.md#Inviolable rules | materialized: secret-scan
 IR14-tool-choice | the preferred tool is re-checked every turn and the documented fallback is never assumed absent | docs/workflow/SETUP.md#The toolchain, per tool | materialized: invocation-drift
+IR15-judge-immunity | the rules, vocabularies and scripts that judge a change are read from a revision the change cannot modify: a diff touching a declared supervisory surface emits a named, mandatory typed finding itself | skills/review-change/references/REVIEW_PROCESS.md#Judge immunity — the self-supervising diff (`self-supervising-diff@1`) | materialized: self-supervising-diff
 ```
 
 ## Working rules
 
 - **Docs language is English-only (permanent).** Every committed artifact is in
-  English, regardless of the language the work was requested in; reply to the user
-  in the user's language. Owner decision 2026-10-27 (issue
-  [#232](https://github.com/gtrabanco/agentic-workflow/issues/232)): bilingualism is
-  a rendering concern of the project's web layer (#295), never a committed
-  artifact — do **not** create a `.es.md` sibling, add a language-switcher link, or
-  translate a package surface.
+  English; reply to the user in the user's language. Owner decision 2026-10-27
+  (issue [#232](https://github.com/gtrabanco/agentic-workflow/issues/232)):
+  bilingualism is a rendering concern of the project's web layer (#295), never a
+  committed artifact — do **not** create a `.es.md` sibling, add a
+  language-switcher link, or translate a package surface.
 - **Vendored third-party code carries its provenance.** Code copied from a third
   party — into a package's `src/`, a script, or a skill reference — keeps a header
   naming the **source URL, the author, the version copied, and the license name**.
@@ -338,12 +338,13 @@ on the same bytes (`schema-build`'s dist and every step that reads or rebuilds
 it); with bail — the default — the first red stops the dispatch, in-flight
 steps finish, and dependents of the red never run (`--no-bail` keeps going and
 skips a failed step's transitive dependents instead). `--install-hook` writes a
-`pre-push` hook
-that runs the offline subset, so a push never waits on the registry. That hook
-also spends the push range before running it: it passes the pushed ref's remote tip —
-the merge-base for a single new branch — as `--push-base`, and a `test-impact` verdict of `empty` (no executable
-path changed — prose and assets only) skips the code-side test steps while the live-tree readers still run (issue #940); a `targeted`
-verdict, a refusal or an absent script runs the full gate, never a silent skip. A push that sends no ref update — an up-to-date branch, a dry run — or only deletions publishes nothing, so the hook exits 0 before any range step instead of inventing a merge-base range; several publishable refs, or a ref git cannot prove a base for, leaves the base unproven and the range-bound steps stay dropped. A checkout carrying the old hook reinstalls it with `bun scripts/local-gate.mjs --install-hook` (which asks git where the hooks live, so it works from a worktree, where `.git` is a file); the installed hook passes `--jobs auto` (load-sized, overridable with `AGENTIC_WORKFLOW_GATE_JOBS`), so a push never claims the whole box while other sessions work.
+`pre-push` hook that runs the offline subset and spends the push range first
+(`--push-base`; a `test-impact` verdict of `empty` — prose and assets only —
+skips the code-side test steps, issue #940; no ref update or deletions only
+publish nothing and exit 0 before any range step; an unprovable base leaves the
+range-bound steps dropped). A checkout carrying the old hook reinstalls it with
+`bun scripts/local-gate.mjs --install-hook` (works from a worktree); the installed
+hook passes `--jobs auto` (load-sized, `AGENTIC_WORKFLOW_GATE_JOBS` overrides).
 The shared-document classes (issue #498, plus #630's telemetry class) arm the
 same way: `.gitattributes` names each class's paths, `runner shared-merge
 --install` writes the driver config a clone never inherits, and arming is optional —
