@@ -2,7 +2,7 @@
 
 State: Active
 Legs: 10 → 11
-Phase: F1–F4 folded, gate green at the folded head — the integration leg next
+Phase: P8
 Location: branch `feat/1011-aot-runner-binary` @ dd34770e3
 Progress: P1–P8 executed and committed (legs 1–8); leg 9 ran the coherence
 review (REVIEW-FAIL, F1–F4); **leg 10 folded F1–F4** and the gate is green at the
