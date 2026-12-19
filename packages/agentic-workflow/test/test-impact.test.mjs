@@ -133,7 +133,7 @@ test("the test-file patterns the hint ships are the ones it reads (S4, PE-010)",
   for (const name of ["tests/x.test.mjs", "src/x.spec.ts", "test_x.py", "x_test.go", "x_spec.rb", "FooTest.java"]) {
     assert.equal(isTestFile(name), true, `${name} is a test file`);
   }
-  for (const name of ["scripts/x.mjs", "docs/SPEC.md", "src/testing-notes.md", "test/fixtures/tool-choice-corpus.json", "tests/data.json"]) {
+  for (const name of ["scripts/x.mjs", "docs/SPEC.md", "src/testing-notes.md", "test/fixtures/tool-choice-corpus.json", "tests/data.json", "test/fixtures/tool-choice-corpus.mjs", "tests/helpers/session.mjs"]) {
     assert.equal(isTestFile(name), false, `${name} is not a test file`);
   }
 });
@@ -248,6 +248,22 @@ test("a data file under a test directory is a fixture, never a named suite (S4, 
     assert.equal(result.status, 0, result.stderr);
     assert.equal(fieldOf(result.stdout, "verdict"), "targeted", "the changed JSON is executable, so the verdict stands");
     assert.deepEqual(suitesOf(result.stdout), ["test/budgets.test.mjs"], "the fixture that mentions the path is data, never a suite");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a code fixture under a test directory is a fixture, never a named suite (S1)", () => {
+  const root = fixture({
+    "docs/workflow/budgets.json": "{\n  \"ceilings\": 4\n}\n",
+    "test/budgets.test.mjs": "test(\"budgets\", () => {\n  assert.ok(true); // reads docs/workflow/budgets.json\n});\n",
+    "test/fixtures/tool-choice-corpus.mjs": "export const sample = \"bun scripts/check.mjs docs/workflow/budgets.json\";\n",
+  });
+  try {
+    const result = run(["--paths", "docs/workflow/budgets.json"], { cwd: root });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fieldOf(result.stdout, "verdict"), "targeted", "the changed JSON is executable, so the verdict stands");
+    assert.deepEqual(suitesOf(result.stdout), ["test/budgets.test.mjs"], "a code fixture is not a suite merely because it lives under test/");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
