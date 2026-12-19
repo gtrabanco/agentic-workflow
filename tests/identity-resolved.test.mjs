@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/identity-resolved.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/identity-resolved.ts obligations=contract,failure-path
 
 /**
  * identity-resolved.test.mjs — the suite-borne identity verification gate
@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const SCRIPT = path.join(ROOT, "scripts", "identity-resolved.mjs");
+const SCRIPT = path.join(ROOT, "scripts", "identity-resolved.ts");
 
 const APPROVED = { name: "Fixture Human", email: "human@example.com" };
 const LEAK = { name: "t", email: "t@example.test" };

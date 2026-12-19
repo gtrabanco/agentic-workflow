@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * identity-resolved.mjs — Layer 3: verify, in the suite, that a commit made in
+ * identity-resolved.ts — Layer 3: verify, in the suite, that a commit made in
  * this checkout would carry the identity the project approved (issue #763 S4).
  *
  * The profile (`gitIdentity.approved`) was consulted at commit time by the
@@ -28,7 +28,7 @@
  *       as "no profile").
  *
  * Usage
- *   bun scripts/identity-resolved.mjs [--root <dir>] [--help]
+ *   bun scripts/identity-resolved.ts [--root <dir>] [--help]
  */
 
 import path from "node:path";
@@ -52,13 +52,13 @@ const ROLES = Object.freeze([
   { role: "committer", variable: "GIT_COMMITTER_IDENT", key: "user.name", emailKey: "user.email" },
 ]);
 
-function query(root, args) {
+function query(root: string, args: string[]): string | null {
   // The suite runner injects its own throwaway identity through `GIT_CONFIG_COUNT`
   // / `GIT_CONFIG_KEY_n` / `GIT_CONFIG_VALUE_n` so a fixture commits without
   // touching the operator's configuration. That injection is the runner's, never
   // the project's, so this gate clears it and judges the configuration a real
   // commit in this checkout would resolve (issue #763 S4).
-  const env = { ...process.env };
+  const env: NodeJS.ProcessEnv = { ...process.env };
   const count = Number(env.GIT_CONFIG_COUNT ?? 0);
   for (let index = 0; index < count; index += 1) {
     delete env[`GIT_CONFIG_KEY_${index}`];
@@ -76,10 +76,10 @@ function query(root, args) {
  * the last non-empty line is what a commit would use — and its origin is the file
  * to repair when it is wrong. `null` means git could not answer.
  */
-export function effectiveSetting(root, key) {
+export function effectiveSetting(root: string, key: string): { value: string; origin: string } | null {
   const listing = query(root, ["config", "--show-origin", "--get-all", key]);
   if (listing === null) return null;
-  const lines = listing.split("\n").filter((line) => line.trim() !== "");
+  const lines = listing.split("\n").filter((line: string) => line.trim() !== "");
   if (lines.length === 0) return { value: "", origin: "none" };
   const last = lines[lines.length - 1];
   const tab = last.indexOf("\t");
@@ -88,28 +88,28 @@ export function effectiveSetting(root, key) {
 }
 
 /** The identity git resolves for one role via `git var`, or null when it refuses. */
-export function varIdentity(root, variable) {
+export function varIdentity(root: string, variable: string): { name: string; email: string } | null {
   const line = query(root, ["var", variable]);
   if (line === null) return null;
   return parseIdent(line);
 }
 
-function renderSkipped(reason) {
+function renderSkipped(reason: string): string {
   return `IDENTITY RESOLVED — skipped: ${reason}\n`;
 }
 
-function usage(message) {
+function usage(message: string): number {
   process.stderr.write(`identity-resolved: ${message}\n`);
-  process.stderr.write("usage: bun scripts/identity-resolved.mjs [--root <dir>] [--help]  (node fallback, same argv)\n");
+  process.stderr.write("usage: bun scripts/identity-resolved.ts [--root <dir>] [--help]  (node fallback, same argv)\n");
   return 2;
 }
 
-export function main(argv) {
+export function main(argv: string[]): number {
   let root = process.cwd();
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--help") {
-      process.stdout.write("usage: bun scripts/identity-resolved.mjs [--root <dir>]\n\n  Verifies that the identity a commit would carry here is the project's approved profile.\n");
+      process.stdout.write("usage: bun scripts/identity-resolved.ts [--root <dir>]\n\n  Verifies that the identity a commit would carry here is the project's approved profile.\n");
       return 0;
     }
     if (arg === "--root") {
@@ -126,10 +126,10 @@ export function main(argv) {
   try {
     profile = resolveIdentityProfile({ root });
   } catch (error) {
-    process.stderr.write(`IDENTITY RESOLVED — config error: ${error.message}\n`);
+    process.stderr.write(`IDENTITY RESOLVED — config error: ${(error as Error).message}\n`);
     return 2;
   }
-  if (!ENFORCE_VALUES.includes(profile.enforce)) {
+  if (!(ENFORCE_VALUES as readonly string[]).includes(profile.enforce)) {
     process.stderr.write(`IDENTITY RESOLVED — config error: gitIdentity.enforce "${profile.enforce}" is not one of ${[...ENFORCE_VALUES].join(", ")}\n`);
     return 2;
   }
@@ -145,7 +145,7 @@ export function main(argv) {
     process.stdout.write(renderSkipped("no approved identity profile"));
     return 0;
   }
-  if (!COMMIT_ENFORCING.includes(profile.enforce)) {
+  if (!(COMMIT_ENFORCING as readonly string[]).includes(profile.enforce)) {
     process.stdout.write(renderSkipped(`gitIdentity.enforce is "${profile.enforce}" (this gate judges the commit half only)`));
     return 0;
   }
@@ -164,7 +164,7 @@ export function main(argv) {
   }
   const configured = { name: name.value, email: email.value };
 
-  const offenders = [];
+  const offenders: Array<{ source: string; actual: { name: string; email: string } }> = [];
   if (!identityMatches(configured, approved)) offenders.push({ source: "git config", actual: configured });
 
   // The fallback S4 names: what git actually resolves for a commit must agree.

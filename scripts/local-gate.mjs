@@ -413,7 +413,7 @@ export const STEPS = [
     id: "identity-resolved",
     title: "Resolved commit identity matches the approved profile (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/identity-resolved.mjs"],
+    argv: [NODE, "scripts/identity-resolved.ts"],
     // Not `tests:` on purpose: a prose-only push is exactly the push whose commits
     // can carry a misconfigured identity, and the suite is where that is cheapest
     // to catch. A project with no approved profile reports `skipped` and passes.
