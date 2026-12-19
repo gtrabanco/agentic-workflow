@@ -1,5 +1,5 @@
 /**
- * quality-metrics.collect.test.mjs — the collector's corpus (feature 558,
+ * quality-metrics.collect.test.ts — the collector's corpus (feature 558,
  * issue #565, unit docs/features/558-quality-sensor/).
  *
  * Two layers, one contract:
@@ -36,45 +36,69 @@ import {
   revertTargetOf,
 } from "../src/runner/sensors/quality-metrics.ts";
 import { commitFile, git, newRepo } from "./fixtures.ts";
+import type {
+  CommitSample,
+  CorpusRead,
+  CreatedPull,
+  ForgeRead,
+  GitCommit,
+  GitRead,
+  PullRow,
+  QualitySources,
+} from "../src/runner/sensors/quality-metrics.ts";
+
+/** The collector options `collectQualityMetrics` accepts beyond the defaults. */
+interface CollectOptions {
+  repo?: string;
+  windowDays?: number;
+  until?: string;
+}
+
+/** The read seam overrides the suites hand `sources`. */
+interface SourceOverrides {
+  readGit?: () => GitRead;
+  readForge?: () => ForgeRead;
+  readCorpus?: () => CorpusRead;
+}
 
 const UNTIL = "2026-11-16T00:00:00.000Z";
 const SINCE = "2026-08-18T00:00:00.000Z";
 const HEAD = "a".repeat(40);
 
 /** An instant inside the window, `hour` hours after it started plus `day` days. */
-const at = (day, hour = 0) => new Date(Date.parse(SINCE) + (day * 24 + hour) * 3_600_000).toISOString();
+const at = (day: number, hour = 0): string => new Date(Date.parse(SINCE) + (day * 24 + hour) * 3_600_000).toISOString();
 
-const commit = (oid, { at: instant = at(1), subject = "chore: work", body = "" } = {}) => ({
+const commit = (oid: string, { at: instant = at(1), subject = "chore: work", body = "" }: { at?: string; subject?: string; body?: string } = {}): GitCommit => ({
   oid,
   committed_at: instant,
   subject,
   body,
 });
 
-const revertOf = (oid, target, instant = at(2)) =>
+const revertOf = (oid: string, target: string, instant = at(2)): GitCommit =>
   commit(oid, { at: instant, subject: `Revert "feat: ${target.slice(0, 7)}"`, body: `This reverts commit ${target}.` });
 
-const pull = (number, { createdAt = at(10), mergedAt = at(12), mergeCommit = `m${number}`.padEnd(40, "0") } = {}) => ({
+const pull = (number: number, { createdAt = at(10), mergedAt = at(12), mergeCommit = `m${number}`.padEnd(40, "0") }: { createdAt?: string | null; mergedAt?: string | null; mergeCommit?: string | null } = {}): PullRow => ({
   number,
   created_at: createdAt,
   merged_at: mergedAt,
   merge_commit: mergeCommit,
 });
 
-const sample = (number, { mergedAt = at(12), firstCommitAt = at(2) } = {}) => ({
+const sample = (number: number, { mergedAt = at(12), firstCommitAt = at(2) }: { mergedAt?: string | null; firstCommitAt?: string | null } = {}): CommitSample => ({
   number,
   merged_at: mergedAt,
   first_commit_at: firstCommitAt,
 });
 
-const createdPull = (number, { createdAt = at(10), firstReviewAt = null } = {}) => ({
+const createdPull = (number: number, { createdAt = at(10), firstReviewAt = null }: { createdAt?: string | null; firstReviewAt?: string | null } = {}): CreatedPull => ({
   number,
   created_at: createdAt,
   first_review_at: firstReviewAt,
 });
 
 /** The default fake sources: an empty-but-readable project. */
-const sources = (overrides = {}) => ({
+const sources = (overrides: SourceOverrides = {}): QualitySources => ({
   readGit: () => ({ ok: true, head: HEAD, commits: [], coverage: "complete" }),
   readForge: () => ({
     ok: true,
@@ -89,11 +113,11 @@ const sources = (overrides = {}) => ({
   ...overrides,
 });
 
-const collect = (overrides, options = {}) =>
+const collect = (overrides: SourceOverrides, options: CollectOptions = {}) =>
   collectQualityMetrics({ repo: "/fixture", until: UNTIL, windowDays: DEFAULT_WINDOW_DAYS, sources: sources(overrides), ...options });
 
 /** Every document this collector produces must satisfy its own contract. */
-const collectValid = (overrides, options) => {
+const collectValid = (overrides: SourceOverrides, options: CollectOptions = {}) => {
   const document = collect(overrides, options);
   const validation = validateQualityMetrics(document);
   assert.equal(validation.ok, true, validation.errors.join(" · "));
@@ -517,10 +541,10 @@ test("an absent corpus is unavailable, never zero escaped defects", () => {
 // ---------------------------------------------------------------------------
 
 test("every forge failure code degrades the four forge rows and nothing else", () => {
-  const gitSide = { ok: true, head: HEAD, coverage: "complete", commits: [commit("1".repeat(40))] };
+  const gitSide: GitRead = { ok: true, head: HEAD, coverage: "complete", commits: [commit("1".repeat(40))] };
   for (const code of ["unavailable-forge-missing-cli", "unavailable-forge-timeout", "unavailable-forge-auth", "unavailable-forge-no-network", "unavailable-forge-malformed-answer"]) {
     const document = collectValid({ readGit: () => gitSide, readForge: () => ({ ok: false, code }) });
-    for (const name of ["change_failure_rate", "lead_time_for_change", "pr_volume", "review_latency"]) {
+    for (const name of ["change_failure_rate", "lead_time_for_change", "pr_volume", "review_latency"] as const) {
       const row = document.metrics[name];
       assert.equal(row.confidence, "unavailable", `${name} degrades on ${code}`);
       assert.equal(row.value, null, `${name} carries no value on ${code}`);
@@ -560,7 +584,7 @@ test("degraded is deduplicated and ordered, so two runs agree", () => {
 });
 
 test("the same sources and the same window produce byte-identical documents", () => {
-  const overrides = {
+  const overrides: SourceOverrides = {
     readGit: () => ({ ok: true, head: HEAD, coverage: "complete", commits: [revertOf("1".repeat(40), "e".repeat(40)), commit("2".repeat(40))] }),
     readForge: () => ({
       ok: true,
@@ -662,7 +686,7 @@ test("the git reader refuses a directory that is not a repository", () => {
 test("the corpus reader counts the open rows of the unit docs it can see", () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "qm-corpus-"));
   try {
-    const doc = (slug, rows) => {
+    const doc = (slug: string, rows: string[]) => {
       const dir = path.join(root, "docs", "features", slug);
       mkdirSync(dir, { recursive: true });
       writeFileSync(
