@@ -1,5 +1,5 @@
 /**
- * runner.sensors.test.mjs — issue #352 P2/O1: the six sensors answer as the
+ * runner.sensors.test.ts — issue #352 P2/O1: the six sensors answer as the
  * runner's subcommands with their own exit contracts, and none of them writes.
  *
  * The deep corpora live beside their modules (the root suites re-aimed at this
@@ -7,7 +7,7 @@
  * and the fixed block, plus the read-only property all six share.
  */
 
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -19,19 +19,20 @@ import { createSpecByReference } from "../src/edit/UnitDoc.ts";
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 /** Run a subcommand; returns { code, stdout, stderr }. */
-function run(cwd, ...args) {
+function run(cwd: string, ...args: string[]): { code: number; stdout: string; stderr: string } {
   try {
     return { code: 0, stdout: execFileSync(process.execPath, [BIN, ...args], { cwd, encoding: "utf8" }), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", stderr: error.stderr ?? "" };
+    const failure = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: failure.status ?? 1, stdout: failure.stdout ?? "", stderr: failure.stderr ?? "" };
   }
 }
 
 /** A throwaway project with one fix unit and a plan file. */
-function makeRepo(t) {
+function makeRepo(t: TestContext): { root: string; write: (rel: string, text: string) => void; git: (...args: string[]) => string } {
   const root = mkdtempSync(join(tmpdir(), "runner-sensors-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string): void => {
     const abs = join(root, rel);
     mkdirSync(join(abs, ".."), { recursive: true });
     writeFileSync(abs, text);
@@ -42,7 +43,7 @@ function makeRepo(t) {
   // then lint a document the grammar itself produced.
   createSpecByReference(join(root, "docs/fix/77-toy"), "77-toy");
   const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
-  const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
+  const git = (...args: string[]): string => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
   git("init", "-q", "-b", "main");
     git("add", "-A");
   git("commit", "-qm", "chore(77): fixture");

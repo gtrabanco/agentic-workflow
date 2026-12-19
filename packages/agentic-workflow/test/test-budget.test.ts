@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/test-budget/index.ts,packages/agentic-workflow/src/runner/help.ts,packages/agentic-workflow/README.md obligations=contract,failure-path,boundary,convention
 
 /**
- * test-budget.test.mjs — the test-economy ladder's corpus (unit 840, D1 option
+ * test-budget.test.ts — the test-economy ladder's corpus (unit 840, D1 option
  * C: the ladder is measured by the crate service `runner test-budget`).
  *
  * One case per obligation the ladder owes, in the unit's own words (S5, S5a,
@@ -23,8 +23,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 
-const src = (rel) => new URL(`../src/test-budget/${rel}`, import.meta.url);
+const src = (rel: string): string => fileURLToPath(new URL(`../src/test-budget/${rel}`, import.meta.url));
+
+const module = (await import(src("index.ts"))) as typeof import("../src/test-budget/index.ts");
 
 const {
   LADDER_CEILINGS,
@@ -35,7 +38,7 @@ const {
   trendRows,
   formatVerdict,
   formatTrend,
-} = await import(src("index.ts"));
+} = module;
 
 /* ─────────────────────────── the published ladder ──────────────────────── */
 
@@ -46,7 +49,7 @@ test("the ladder publishes its three owner-set ceilings, in order, frozen", () =
 
 /* ───────────────────────── the per-unit ceiling verdict ────────────────── */
 
-const change = (addedProduction, addedTest) => [
+const change = (addedProduction: number, addedTest: number) => [
   { path: "packages/agentic-workflow/src/new-service/index.mjs", added: addedProduction, deleted: 0 },
   { path: "packages/agentic-workflow/test/new-service.test.mjs", added: addedTest, deleted: 0 },
 ];
@@ -94,12 +97,12 @@ test("at 20% — explicitly justified — the ceiling is the highest declared on
 test("over every ceiling is a fix-now finding: the verdict names its class, axis, ratio and ceiling", () => {
   const verdict = unitVerdict(change(100, 45));
   assert.equal(verdict.verdict, "over");
-  assert.equal(verdict.finding.class, "fix-now");
-  assert.equal(verdict.finding.axis, "test-budget");
-  assert.equal(verdict.finding.ratio, 0.45);
-  assert.equal(verdict.finding.ceiling, 20);
-  assert.match(verdict.finding.message, /45\.00%/u, "the finding names the measured ratio");
-  assert.match(verdict.finding.message, /20%/u, "the finding names the ceiling it exceeded");
+  assert.equal(verdict.finding!.class, "fix-now");
+  assert.equal(verdict.finding!.axis, "test-budget");
+  assert.equal(verdict.finding!.ratio, 0.45);
+  assert.equal(verdict.finding!.ceiling, 20);
+  assert.match(verdict.finding!.message, /45\.00%/u, "the finding names the measured ratio");
+  assert.match(verdict.finding!.message, /20%/u, "the finding names the ceiling it exceeded");
 });
 
 /* ───────────────────────────── the trend table ─────────────────────────── */
@@ -119,15 +122,15 @@ test("the trend table reports one row per surface that has a ratio, sorted by su
     "docs/features/x/SPEC.md": 400,
   };
   const rows = trendRows(tree);
-  assert.deepEqual(rows.map((row) => row.surface), ["packages/agentic-workflow", "tests"]);
-  const workflow = rows.find((row) => row.surface === "packages/agentic-workflow");
-  assert.equal(workflow.ratio, 0.2);
-  assert.equal(workflow.production, 1000);
-  assert.equal(workflow.test, 200);
-  const scripts = rows.find((row) => row.surface === "tests");
-  assert.equal(scripts.production, null, "a surface with no production code has no ratio");
-  assert.equal(scripts.test, 500);
-  assert.equal(scripts.ratio, null);
+  assert.deepEqual(rows.map((row: { surface: string }) => row.surface), ["packages/agentic-workflow", "tests"]);
+  const workflow = rows.find((row: { surface: string }) => row.surface === "packages/agentic-workflow");
+  assert.equal(workflow!.ratio, 0.2);
+  assert.equal(workflow!.production, 1000);
+  assert.equal(workflow!.test, 200);
+  const scripts = rows.find((row: { surface: string }) => row.surface === "tests");
+  assert.equal(scripts!.production, null, "a surface with no production code has no ratio");
+  assert.equal(scripts!.test, 500);
+  assert.equal(scripts!.ratio, null);
 });
 
 test("a unit that improves its surface's ratio gets no trend row", () => {
@@ -141,9 +144,9 @@ test("a unit that improves its surface's ratio gets no trend row", () => {
       "packages/agentic-workflow": { baselineTestLines: 300 },
     },
   );
-  const workflow = rows.find((row) => row.surface === "packages/agentic-workflow");
-  assert.equal(workflow.ratio, 0.29);
-  assert.deepEqual(workflow.trendRows, [], "improving the ratio fires no row — silence is the success state");
+  const workflow = rows.find((row: { surface: string }) => row.surface === "packages/agentic-workflow");
+  assert.equal(workflow!.ratio, 0.29);
+  assert.deepEqual(workflow!.trendRows, [], "improving the ratio fires no row — silence is the success state");
 });
 
 test("a unit that worsens its surface's ratio fires one trend row naming before and after", () => {
@@ -156,11 +159,11 @@ test("a unit that worsens its surface's ratio fires one trend row naming before 
       "packages/agentic-workflow": { baselineTestLines: 300 },
     },
   );
-  const workflow = rows.find((row) => row.surface === "packages/agentic-workflow");
-  assert.equal(workflow.ratio, 0.34);
-  assert.equal(workflow.trendRows.length, 1);
-  assert.equal(workflow.trendRows[0].before, 0.3);
-  assert.equal(workflow.trendRows[0].after, 0.34);
+  const workflow = rows.find((row: { surface: string }) => row.surface === "packages/agentic-workflow");
+  assert.equal(workflow!.ratio, 0.34);
+  assert.equal(workflow!.trendRows.length, 1);
+  assert.equal(workflow!.trendRows[0].before, 0.3);
+  assert.equal(workflow!.trendRows[0].after, 0.34);
 });
 
 /* ─────────────────────────────── the scope rule ────────────────────────── */

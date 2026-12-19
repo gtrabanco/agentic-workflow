@@ -3,7 +3,7 @@
   "decision": "issue #1008 R5 — --concurrent is enabled only on suites whose shared-state audit is recorded here; a suite not listed runs sequentially.",
   "suites": [
     {
-      "path": "packages/agentic-workflow/test/test-budget.test.mjs",
+      "path": "packages/agentic-workflow/test/test-budget.test.ts",
       "audit": "pure measurement cases: each reads its own inputs and asserts pure functions; no module-level mutable state and no shared fixture directory"
     },
     {

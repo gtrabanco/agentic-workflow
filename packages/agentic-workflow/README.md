@@ -32,7 +32,7 @@ consumer imports a mapped subpath at the pin
 (`@gtrabanco/agentic-workflow/config/api`), never a path into `src/`, and a
 specifier the map does not declare does not resolve — a wrong import fails at
 load time instead of reading whatever bytes a checkout happens to carry.
-`test/runner.exports.test.mjs` pins the map: the key set is a closed
+`test/runner.exports.test.ts` pins the map: the key set is a closed
 enumeration, every mapped file exists, every typed pair names the `.d.ts` the
 build emits to `dist/`, and no consumer imports the crate through `src/`.
 

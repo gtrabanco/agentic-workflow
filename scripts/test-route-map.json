@@ -275,7 +275,7 @@
       "suites": [
         "tests/local-gate.test.mjs",
         "tests/run-root-suite.test.mjs",
-        "packages/agentic-workflow/test/test-budget.test.mjs"
+        "packages/agentic-workflow/test/test-budget.test.ts"
       ]
     }
   ]

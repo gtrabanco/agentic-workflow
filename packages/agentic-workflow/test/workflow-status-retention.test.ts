@@ -1,5 +1,5 @@
 /**
- * workflow-status-retention.test.mjs — the sensor's retention projection
+ * workflow-status-retention.test.ts — the sensor's retention projection
  * (issue #651, S8).
  *
  * The sensor is where retention-debt becomes visible: a proved-merged unit whose
@@ -11,7 +11,7 @@
  * it.
  */
 
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -95,10 +95,10 @@ none
 
 const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
 
-function fixture(t, mode) {
+function fixture(t: TestContext, mode: string): string {
   const root = mkdtempSync(join(tmpdir(), "aw-retention-sensor-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string): void => {
     const abs = join(root, rel);
     mkdirSync(join(abs, ".."), { recursive: true });
     writeFileSync(abs, text);
@@ -126,14 +126,14 @@ function fixture(t, mode) {
   write("docs/features/44-open/SPEC.md", SPEC);
   write(".pi/agentic-workflow.json", JSON.stringify({ docRetention: { mode } }));
   write(".gitignore", ".agentic-workflow/\n");
-  const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
+  const git = (...args: string[]): string => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
   git("init", "-q", "-b", "main");
   git("add", "-A");
   git("commit", "-qm", "chore(651): fixture");
   return root;
 }
 
-const envelopeOf = (root) => {
+const envelopeOf = (root: string) => {
   const stdout = execFileSync(process.execPath, [BIN, "workflow-status", "--json-only"], { cwd: root, encoding: "utf8" });
   return JSON.parse(stdout);
 };
@@ -142,12 +142,12 @@ test("the sensor reports every candidate and every out-of-scope document", (t) =
   const root = fixture(t, "archive");
   const envelope = envelopeOf(root);
   assert.ok(envelope.detail.retention, "detail.retention is present");
-  assert.deepEqual(envelope.detail.retention.pending_trim.map((row) => row.unit), ["docs/features/42-example"]);
+  assert.deepEqual(envelope.detail.retention.pending_trim.map((row: { unit: string }) => row.unit), ["docs/features/42-example"]);
   const [pending] = envelope.detail.retention.pending_trim;
   assert.equal(pending.state, "eligible");
   assert.deepEqual(pending.files, ["progress.md"]);
   assert.match(pending.command, /^agentic-workflow doc archive --unit docs\/features\/42-example$/u);
-  assert.deepEqual(envelope.detail.retention.out_of_scope.map((row) => [row.unit, row.state]), [
+  assert.deepEqual(envelope.detail.retention.out_of_scope.map((row: { unit: string; state: string }) => [row.unit, row.state]), [
     ["docs/features/43-ancient", "unstamped"],
   ]);
 });
@@ -164,7 +164,7 @@ test("the archive command reaches next.continuation only on the nothing-to-do fa
 test("keep-all still reports the rows and withholds the offer", (t) => {
   const root = fixture(t, "keep-all");
   const envelope = envelopeOf(root);
-  assert.deepEqual(envelope.detail.retention.pending_trim.map((row) => row.unit), ["docs/features/42-example"]);
+  assert.deepEqual(envelope.detail.retention.pending_trim.map((row: { unit: string }) => row.unit), ["docs/features/42-example"]);
   const argv = envelope.next.continuation?.argv?.join(" ") ?? "";
   assert.doesNotMatch(argv, /doc archive/u, "the trim step is not offered while the project keeps everything");
 });

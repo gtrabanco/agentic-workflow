@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.ts,packages/agentic-workflow/src/runner/registry.ts obligations=contract,distribution-contract
 /**
- * runner.exports.test.mjs — issue #859 P3: the versioned, typed library surface.
+ * runner.exports.test.ts — issue #859 P3: the versioned, typed library surface.
  *
  * The crate has shipped code for years, but no declared surface: an external
  * consumer had only a deep, unversioned import path into whatever bytes the
@@ -44,7 +44,12 @@ const pkg = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"));
  * condition answers with; `types`, when present, is the tsc-emitted declaration
  * in `dist/` (built by `bun run build`; the crate suite builds first).
  */
-const MAP = {
+interface MapEntry {
+  types?: string;
+  runtime: string;
+}
+
+const MAP: Record<string, MapEntry> = {
   ".": { types: "dist/index.d.ts", runtime: "src/index.ts" },
   "./bin/agentic-workflow.ts": { runtime: "bin/agentic-workflow.ts" },
   "./package.json": { runtime: "package.json" },
@@ -97,7 +102,7 @@ const ROOT_NAMES = Object.freeze([
 ]);
 
 /** Read a target through the map the same way a resolver would. */
-function mapTarget(key, condition) {
+function mapTarget(key: string, condition: string): string | undefined {
   const entry = pkg.exports[key];
   if (typeof entry === "string") return condition === "import" ? entry : undefined;
   return entry?.[condition];
@@ -145,7 +150,7 @@ test("EXP-4 the types twins project their modules: names agree or the pair has d
       ...[...twinSource.matchAll(/export \{([^}]+)\}/gu)].flatMap((m) =>
         m[1].split(",").map((part) => part.split(/\s+as\s+/)[0].trim())),
     ].filter((name) => name.length > 0);
-    const runtime = Object.keys(await import(join(PKG_DIR, spec.runtime))).filter((key) => key !== "default");
+    const runtime = Object.keys(await import(join(PKG_DIR, spec.runtime))).filter((name: string) => name !== "default");
     assert.deepEqual(declared.sort(), runtime.sort(), `${key} (${spec.types} vs ${spec.runtime}) export different names`);
   }
 });
@@ -153,7 +158,7 @@ test("EXP-4 the types twins project their modules: names agree or the pair has d
 test("EXP-5 the root barrel publishes exactly the pinned public names", async () => {
   const root = pkg.exports["."];
   assert.ok(root, "the map answers no bare-package entry");
-  const runtime = Object.keys(await import(join(PKG_DIR, mapTarget(".", "import")))).filter((key) => key !== "default");
+  const runtime = Object.keys(await import(join(PKG_DIR, mapTarget(".", "import") as string))).filter((name: string) => name !== "default");
   assert.deepEqual(runtime.sort(), [...ROOT_NAMES].sort());
 });
 

@@ -2,7 +2,7 @@
 // test-obligation: protects=docs/features/_TEMPLATE/SPEC.md,docs/fix/_TEMPLATE/SPEC.md obligations=convention,contract
 
 /**
- * spec-by-reference.test.mjs — the migration corpus (issue #308).
+ * spec-by-reference.test.ts — the migration corpus (issue #308).
  *
  * Two corpora, both committed and both read here:
  *
@@ -37,17 +37,17 @@ const TREE = path.join(CORPUS, "tree");
 const LINTER = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const ROUTER = LINTER;
 
-const read = (file) => fs.readFileSync(file, "utf8");
-const convertedDoc = () => read(path.join(CONVERTED, "SPEC.md"));
+const read = (file: string): string => fs.readFileSync(file, "utf8");
+const convertedDoc = (): string => read(path.join(CONVERTED, "SPEC.md"));
 
 /** Run the linter on one document; `{ status, stdout, stderr }`. */
-const lint = (file) => {
+const lint = (file: string) => {
   const result = spawnSync(process.execPath, [LINTER, "phase-lint", file], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
 
 /** Run the router against the fixture tree; `{ status, stdout, stderr }`. */
-const route = (args) => {
+const route = (args: string[]) => {
   const result = spawnSync(process.execPath, [ROUTER, "unit-route", ...args], {
     encoding: "utf8",
     env: { ...process.env, UNIT_ROUTE_REPO: TREE },
@@ -56,8 +56,8 @@ const route = (args) => {
 };
 
 /** `Phase-lint:` lines of one phase, keyed by phase number. */
-const phaseLines = (stdout) => {
-  const out = new Map();
+const phaseLines = (stdout: string): Map<number, string> => {
+  const out = new Map<number, string>();
   for (const line of stdout.split("\n")) {
     const m = /^(P\d+) Phase-lint: .*$/.exec(line);
     if (m) out.set(Number(m[1].slice(1)), line);
@@ -66,14 +66,14 @@ const phaseLines = (stdout) => {
 };
 
 /** Every `S#` heading a document declares in its `## Specs` section. */
-const specIds = (text) => [...text.matchAll(/^\*\*(S\d+[a-z]?) —/gm)].map((m) => m[1]);
+const specIds = (text: string): string[] => [...text.matchAll(/^\*\*(S\d+[a-z]?) —/gm)].map((m) => m[1]);
 
 /** The `(Implements: S1, S2)` links of a document's `## Tasks` section. */
-const taskLinks = (text) => {
+const taskLinks = (text: string): string[][] => {
   const start = text.indexOf("\n## Tasks");
   const end = text.indexOf("\n## ", start + 1);
   const body = text.slice(start, end === -1 ? undefined : end);
-  return [...body.matchAll(/\(Implements: ([^)]+)\)/g)].map((m) => m[1].split(",").map((s) => s.trim()));
+  return [...body.matchAll(/\(Implements: ([^)]+)\)/g)].map((m) => m[1].split(",").map((s: string) => s.trim()));
 };
 
 // ---------------------------------------------------------------------------
@@ -103,7 +103,7 @@ test("#308 every S# quotes the owner verbatim, and corrections sit under their o
     if (!/^\*\*S\d+[a-z]? —/.test(line)) continue;
     const close = text.indexOf("\n**S", text.indexOf(line) + line.length);
     const block = text.slice(text.indexOf(line) + line.length, close === -1 ? undefined : close);
-    assert.match(block, /^> /m, `S${line.match(/S\d+/)[0]} at line ${index + 1} carries no quoted requirement`);
+    assert.match(block, /^> /m, `S${line.match(/S\d+/)?.[0]} at line ${index + 1} carries no quoted requirement`);
   }
   assert.match(text, /^\*\*S1a —[^\n]*\n> «[^\n]*»/m, "the 2026-10-19 owner correction is quoted verbatim under S1a");
   const original = /^\*\*S1 —[^\n]*\n> ([^\n]*)$/m.exec(text);
@@ -128,7 +128,7 @@ test("#308 L1 is the original request verbatim and every later log line carries 
 test("#308 the corpus keeps the owner-review input beside the conversion", () => {
   const request = read(path.join(CONVERTED, "REQUEST.md"));
   assert.match(request, /## `## Objective`, verbatim/, "the request record names each converted section");
-  const objective = /## `## Objective`, verbatim\n\n```\n([\s\S]*?)```/.exec(request)[1].trim();
+  const objective = /## `## Objective`, verbatim\n\n```\n([\s\S]*?)```/.exec(request)![1].trim();
   const doc = convertedDoc();
   assert.ok(doc.includes(objective.split("\n")[0].trim()), "the converted S# quotes the request's own first line");
 });
