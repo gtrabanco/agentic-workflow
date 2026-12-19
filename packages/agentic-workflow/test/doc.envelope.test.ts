@@ -75,7 +75,7 @@ describe("doc grammar", () => {
 
   // Issue #366 supersedes the by-name refusal: a positional first token now
   // parses into the half-A branch (the full read/edit/index coverage lives in
-  // test/doc.docops.test.mjs; this pin keeps the retrieval grammar's border).
+  // test/doc.docops.test.ts; this pin keeps the retrieval grammar's border).
   it("dispatches a positional first token to the half-A branch (issue #366)", () => {
     const parsed = parseDocArgs(["read", "--file", "x"]);
     strictEqual("branch" in parsed && parsed.branch, "docop");

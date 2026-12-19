@@ -21,6 +21,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 
 import { parseDocArgs } from "../src/doc/grammar.ts";
+import type { DocArgs, DocopArgs } from "../src/doc/grammar.ts";
 
 const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "doc366-a-"));
@@ -29,7 +30,7 @@ after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 
 let counter = 0;
 /** A fresh fixture file per case, so no case can observe another's write. */
-function fixture(markdown) {
+function fixture(markdown: string): string {
   counter += 1;
   const file = path.join(ROOT, `fixture-${counter}.md`);
   fs.writeFileSync(file, markdown, "utf8");
@@ -77,21 +78,28 @@ const UNIQUE_DOC = [
 ].join("\n");
 
 /** The Objective section spans until the next root heading — fence included. */
-function objectiveSection(markdown) {
+function objectiveSection(markdown: string): string {
   return markdown.slice(markdown.indexOf("## Objective"), markdown.indexOf("## Next 步骤 🚀"));
 }
-function tailSection(markdown) {
+function tailSection(markdown: string): string {
   return markdown.slice(markdown.indexOf("## Next 步骤 🚀"));
 }
 
-function run(args, { stdin, cwd = ROOT } = {}) {
+interface RunOptions {
+  stdin?: string;
+  cwd?: string;
+}
+
+const docop = (parsed: DocArgs): DocopArgs => parsed as DocopArgs;
+
+function run(args: string[], { stdin, cwd = ROOT }: RunOptions = {}): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", input: stdin, cwd });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 describe("doc positional grammar (S2)", () => {
   it("parses `read --file <path> --section <ref>` into the docop branch", () => {
-    const parsed = parseDocArgs(["read", "--file", "a.md", "--section", "Objective"]);
+    const parsed = docop(parseDocArgs(["read", "--file", "a.md", "--section", "Objective"]));
     assert.equal(parsed.branch, "docop");
     assert.equal(parsed.op, "read");
     assert.equal(parsed.file, "a.md");
@@ -100,7 +108,7 @@ describe("doc positional grammar (S2)", () => {
   });
 
   it("parses `read` without --section (whole-document read)", () => {
-    const parsed = parseDocArgs(["read", "--file", "-"]);
+    const parsed = docop(parseDocArgs(["read", "--file", "-"]));
     assert.equal(parsed.branch, "docop");
     assert.equal(parsed.op, "read");
     assert.equal(parsed.file, "-");
@@ -108,39 +116,39 @@ describe("doc positional grammar (S2)", () => {
   });
 
   it("accepts --json on the docop branch", () => {
-    assert.equal(parseDocArgs(["read", "--file", "a.md", "--json"]).json, true);
+    assert.equal(docop(parseDocArgs(["read", "--file", "a.md", "--json"])).json, true);
   });
 
   it("parses `edit --file --section --replacement` with --dry-run optional", () => {
-    const parsed = parseDocArgs(["edit", "--file", "a.md", "--section", "Objective", "--replacement", "b.md"]);
+    const parsed = docop(parseDocArgs(["edit", "--file", "a.md", "--section", "Objective", "--replacement", "b.md"]));
     assert.equal(parsed.branch, "docop");
     assert.equal(parsed.op, "edit");
     assert.equal(parsed.dryRun, false);
-    const dry = parseDocArgs(["edit", "--file", "a.md", "--section", "Objective", "--replacement", "-", "--dry-run"]);
+    const dry = docop(parseDocArgs(["edit", "--file", "a.md", "--section", "Objective", "--replacement", "-", "--dry-run"]));
     assert.equal(dry.dryRun, true);
     assert.equal(dry.replacement, "-");
   });
 
   it("parses `index` with an optional --out", () => {
-    assert.equal(parseDocArgs(["index"]).op, "index");
-    assert.equal(parseDocArgs(["index", "--out", "idx.json"]).out, "idx.json");
+    assert.equal(docop(parseDocArgs(["index"])).op, "index");
+    assert.equal(docop(parseDocArgs(["index", "--out", "idx.json"])).out, "idx.json");
   });
 
   it("refuses an unknown positional op as a usage error", () => {
-    assert.throws(() => parseDocArgs(["watch"]), (e) => e.code === "USAGE" && /read \| edit \| index/.test(e.message));
+    assert.throws(() => parseDocArgs(["watch"]), (e: { code?: string; message?: string }) => e.code === "USAGE" && /read \| edit \| index/.test(e.message!));
   });
 
   it("refuses a retrieval flag after a positional op as a usage error", () => {
-    assert.throws(() => parseDocArgs(["read", "--sync"]), (e) => e.code === "USAGE");
-    assert.throws(() => parseDocArgs(["index", "--query", "x"]), (e) => e.code === "USAGE");
+    assert.throws(() => parseDocArgs(["read", "--sync"]), (e: { code?: string; message?: string }) => e.code === "USAGE");
+    assert.throws(() => parseDocArgs(["index", "--query", "x"]), (e: { code?: string; message?: string }) => e.code === "USAGE");
   });
 
   it("refuses malformed invocations as usage errors", () => {
-    assert.throws(() => parseDocArgs(["edit"]), (e) => e.code === "USAGE" && /--file is required/.test(e.message));
-    assert.throws(() => parseDocArgs(["edit", "--file", "-"]), (e) => e.code === "USAGE" && /--file -/.test(e.message), "edit refuses a stdin document");
-    assert.throws(() => parseDocArgs(["edit", "--file", "a", "--section", "x"]), (e) => e.code === "USAGE" && /--replacement/.test(e.message));
-    assert.throws(() => parseDocArgs(["index", "--out"]), (e) => e.code === "USAGE");
-    assert.throws(() => parseDocArgs(["read", "--file"]), (e) => e.code === "USAGE");
+    assert.throws(() => parseDocArgs(["edit"]), (e: { code?: string; message?: string }) => e.code === "USAGE" && /--file is required/.test(e.message!));
+    assert.throws(() => parseDocArgs(["edit", "--file", "-"]), (e: { code?: string; message?: string }) => e.code === "USAGE" && /--file -/.test(e.message!), "edit refuses a stdin document");
+    assert.throws(() => parseDocArgs(["edit", "--file", "a", "--section", "x"]), (e: { code?: string; message?: string }) => e.code === "USAGE" && /--replacement/.test(e.message!));
+    assert.throws(() => parseDocArgs(["index", "--out"]), (e: { code?: string; message?: string }) => e.code === "USAGE");
+    assert.throws(() => parseDocArgs(["read", "--file"]), (e: { code?: string; message?: string }) => e.code === "USAGE");
   });
 });
 
@@ -380,10 +388,10 @@ describe("retrieval branch unchanged (S8)", () => {
       [["--query", "term"], "query"],
       [["--status"], "status"],
       [["--rebuild"], "rebuild"],
-    ]) {
+    ] as Array<[string[], string]>) {
       const parsed = parseDocArgs(argv);
       assert.equal(parsed.op, op, `retrieval op ${op} must keep parsing`);
-      assert.equal(parsed.branch, undefined);
+      assert.equal((parsed as { branch?: string }).branch, undefined);
     }
   });
 
