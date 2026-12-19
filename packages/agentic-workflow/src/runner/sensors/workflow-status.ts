@@ -62,12 +62,12 @@ import { classifyTier, taskSizeOf, sizeTierOf } from "../risk-tiers.ts";
 import { reviewDueVerdict } from "../ceremony/review.ts";
 import { splitSections } from "../lib.ts";
 // Issue #822 — the fold's REPAIR-RECEIPT marker grammar and the routes that
-// grant merge currency are owned by one module (../repair-receipt/index.mjs):
+// grant merge currency are owned by one module (../repair-receipt/index.ts):
 // the sensor imports the parser and the route set and never re-derives either.
 // The currency *judgment* itself stays the merge gate's (audit-pr's
 // judgeRepair); this surface only observes a current currency route at the
 // PR head and projects the continuation commands the envelope already carries.
-import { CURRENCY_ROUTES } from "../../repair-receipt/index.mjs";
+import { CURRENCY_ROUTES } from "../../repair-receipt/index.ts";
 import { foreignStatusPaths } from "../../machine-ledger/index.ts";
 // Issue #470 — forge text is third-party content. The guard runs in this
 // collection step, so every consumer of `forge.openIssues`/`forge.openPrs` reads

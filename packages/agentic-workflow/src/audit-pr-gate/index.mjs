@@ -46,7 +46,7 @@ const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.
 import { judgeReceipt, latestReceipt, receiptStatus } from "../review-receipt/index.mjs";
 import { changedPathsBetween } from "../scope-manifest/index.ts";
 import { foreignPorcelainLines } from "../machine-ledger/index.ts";
-import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-receipt/index.mjs";
+import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-receipt/index.ts";
 
 export const AUDIT_CONTRACT = "v1";
 export const AUDIT_MARKER_RE = /<!-- audit-pr:merge-ready sha=([0-9a-f]{40}) -->/;

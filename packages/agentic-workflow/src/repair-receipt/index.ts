@@ -78,8 +78,162 @@ export const REPAIR_MARKER_RE = new RegExp(
   "u",
 );
 
+/** One parsed repair receipt. */
+export interface RepairReceipt {
+  sha: string;
+  unit: string;
+  reviewed: string;
+  scope: string;
+  classKind: string;
+  route: string;
+  ac: string;
+  gate: string;
+  open: number;
+}
+
+/** One PR comment the receipt reader scans. */
+export interface CommentLike {
+  body?: string;
+}
+
+/** The path-protection checkpoint facts the receipt carries. */
+export interface PathGuardFacts {
+  verdict: string;
+  reason: string | null;
+  phase: string | null;
+  freezeAfter: string;
+  freeze: boolean;
+  offenders: Array<{ path: string; operation: string; reason: string }>;
+  checked: number;
+}
+
+/** The `renderRepairBody` input. */
+export interface RenderRepairBodyInput {
+  sha: string;
+  unit: string;
+  reviewed: string;
+  scope: string;
+  classKind: string;
+  route: string;
+  ac: string;
+  gate: string;
+  open: number;
+  repairs?: string[];
+  pathGuard?: PathGuardFacts | null;
+}
+
+/** The derived route input. */
+export interface DeriveRouteInput {
+  classKind?: string | null;
+  openBlocking?: number;
+  freeze?: string | null;
+  acMatch?: boolean;
+  gateOk?: boolean;
+}
+
+/** The facts a consumer re-derives at the head. */
+export interface RepairFacts {
+  unit: string;
+  classKind: string | null;
+  paths: string[];
+  openBlocking: number;
+  freeze: string | null;
+  pathGuard: PathGuardFacts;
+  acMatch: boolean;
+  acHash: string;
+  gateOk: boolean;
+  gateStalePaths: string[];
+  gateDigest: string;
+  scope: string;
+  headSha: string;
+}
+
+/** The `judgeRepair` input. */
+export interface JudgeRepairInput {
+  marker: RepairReceipt | null;
+  headSha: string;
+  derived: RepairFacts;
+}
+
+/** The judgment a consumer reads. */
+export interface RepairJudgement {
+  current: boolean;
+  currency: boolean;
+  route: string;
+  reason: string;
+}
+
+/** The gate currency facts. */
+export interface GateFacts {
+  gateOk: boolean;
+  digest: string;
+  status: string;
+  verdict: string;
+  stalePaths: string[];
+  changedPaths: string[];
+}
+
+/** The `pathGuardFacts` input. */
+export interface PathGuardFactsInput {
+  root: string;
+  unitDir: string;
+  reviewed: string;
+  docText: string;
+}
+
+/** The `collectRepairFacts` input. */
+export interface CollectRepairFactsInput {
+  root?: string;
+  unit: string;
+  reviewed: string;
+  head?: string | null;
+}
+
+/** The `collectRepairFacts` result. */
+export interface CollectedRepairFacts {
+  derived: RepairFacts;
+  paths: string[];
+  acceptance: { state: string; declared: string | null; computed?: string };
+  gate: GateFacts;
+}
+
+/** The prepared opts a `main` call carries. */
+export interface RepairReceiptOptions {
+  root?: string;
+}
+
+interface ParsedArgs {
+  _: string[];
+  [flag: string]: string | string[] | boolean | undefined;
+}
+
+/* ------------------------------------------------------------------ facts */
+
+/** One git runner rooted at a directory; `null` when git cannot answer. */
+function gitAt(root: string): (...args: string[]) => Buffer | null {
+  return (...args: string[]) => {
+    const result = spawnSync("git", args, { cwd: root, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
+    return result.status === 0 ? (result.stdout as Buffer) : null;
+  };
+}
+
+function gitLine(run: (...args: string[]) => Buffer | null, ...args: string[]): string | null {
+  const out = run(...args);
+  return out === null ? null : out.toString("utf8").trim();
+}
+
+/** The newest repair marker in comment order (the forge returns oldest-first). */
+export function latestRepairReceipt(comments: unknown): RepairReceipt | null {
+  const list: CommentLike[] = Array.isArray(comments) ? comments : [];
+  for (let index = list.length - 1; index >= 0; index -= 1) {
+    const receipt = parseRepairReceipt(list[index]?.body);
+    if (receipt !== null) return receipt;
+  }
+  return null;
+}
+
 /** Parse one comment body into the receipt fields, or `null`. */
-export function parseRepairReceipt(body) {
+export function parseRepairReceipt(body: unknown): RepairReceipt | null {
   if (typeof body !== "string") return null;
   const match = REPAIR_MARKER_RE.exec(body);
   if (match === null) return null;
@@ -96,20 +250,11 @@ export function parseRepairReceipt(body) {
   };
 }
 
-/** The newest repair marker in comment order (the forge returns oldest-first). */
-export function latestRepairReceipt(comments) {
-  const list = Array.isArray(comments) ? comments : [];
-  for (let index = list.length - 1; index >= 0; index -= 1) {
-    const receipt = parseRepairReceipt(list[index]?.body);
-    if (receipt !== null) return receipt;
-  }
-  return null;
-}
-
 /** The delta's digest: the reviewed head and the sorted changed paths, never
  *  the head itself — the same reason the scope manifest does not bind its head. */
-export function repairScopeDigest({ reviewed, head = null, paths }) {
-  void head;
+export function repairScopeDigest(input: { reviewed: string; head?: string | null; paths: string[] }): string {
+  const { reviewed, paths } = input;
+  void input.head;
   return sha256HexSync(JSON.stringify({
     contract: "repair-scope@1",
     reviewed,
@@ -118,7 +263,7 @@ export function repairScopeDigest({ reviewed, head = null, paths }) {
 }
 
 /** One line per route, for the receipt body and the refusal pointer. */
-const ROUTE_OWNER = Object.freeze({
+const ROUTE_OWNER: Readonly<Record<string, string>> = Object.freeze({
   "RE-REVIEW-SKIPPED": "no re-review; the head is merge currency",
   "RE-REVIEW-OPTIONAL": "no re-review by default; the consumer may record a re-review",
   "RE-REVIEW-REQUIRED": "the delta is not provably ceremony-only — re-review in delta mode",
@@ -128,24 +273,25 @@ const ROUTE_OWNER = Object.freeze({
 });
 
 /** The quoted checkpoint line, in the one shape both readers print. */
-export function renderPathGuardLine(pathGuard) {
+export function renderPathGuardLine(pathGuard: PathGuardFacts | null | undefined): string {
   if (!pathGuard || pathGuard.verdict === "n/a") {
-    const why = pathGuard?.detail ?? "the unit doc declares no phase to check at";
+    const why = pathGuard?.reason ?? (pathGuard as { detail?: string } | null | undefined)?.detail ?? "the unit doc declares no phase to check at";
     return `- Path guard: n/a — ${why}`;
   }
   return `- Path guard: \`PATH-GUARD ${pathGuard.verdict} — ${pathGuard.reason}\` at \`${pathGuard.phase}\` · freeze-after \`${pathGuard.freezeAfter}\``;
 }
 
 /** The fixed receipt body. */
-export function renderRepairBody({ sha, unit, reviewed, scope, classKind, route, ac, gate, open, repairs = [], pathGuard = null }) {
+export function renderRepairBody(input: RenderRepairBodyInput): string {
+  const { sha, unit, reviewed, scope, classKind, route, ac, gate, open, repairs = [], pathGuard = null } = input;
   if (!new RegExp(`^${HEX40}$`, "u").test(String(sha ?? ""))) throw new Error("sha must be a 40-hex commit");
   if (!new RegExp(`^${HEX40}$`, "u").test(String(reviewed ?? ""))) throw new Error("reviewed must be a 40-hex commit");
   if (!new RegExp(`^${HEX64}$`, "u").test(String(scope ?? ""))) throw new Error("scope must be a 64-hex digest");
   if (!new RegExp(`^${HEX64}$`, "u").test(String(ac ?? ""))) throw new Error("ac must be a 64-hex digest");
   if (!new RegExp(`^${HEX64}$`, "u").test(String(gate ?? ""))) throw new Error("gate must be a 64-hex digest");
   if (!new RegExp(`^${UNIT_SLUG}$`, "u").test(String(unit ?? ""))) throw new Error(`unit must be a unit slug (${UNIT_SLUG})`);
-  if (!REPAIR_CLASSES.includes(classKind)) throw new Error(`class must be one of: ${REPAIR_CLASSES.join(" | ")}`);
-  if (!REPAIR_ROUTES.includes(route)) throw new Error(`route must be one of: ${REPAIR_ROUTES.join(" | ")}`);
+  if (!(REPAIR_CLASSES as readonly string[]).includes(classKind)) throw new Error(`class must be one of: ${REPAIR_CLASSES.join(" | ")}`);
+  if (!(REPAIR_ROUTES as readonly string[]).includes(route)) throw new Error(`route must be one of: ${REPAIR_ROUTES.join(" | ")}`);
   const openCount = Number(open);
   if (!Number.isInteger(openCount) || openCount < 0) throw new Error("open must be a non-negative integer");
   const repaired = repairs.length > 0 ? repairs.join(" + ") : "none";
@@ -172,10 +318,11 @@ export function renderRepairBody({ sha, unit, reviewed, scope, classKind, route,
  * delta carries a path a consumer would call behaviour-bearing, and no receipt
  * may claim it as a repair.
  */
-export function classifyDelta(paths) {
+export function classifyDelta(paths: unknown): string | null {
   if (!Array.isArray(paths) || paths.length === 0) return null;
-  if (paths.every((rel) => isCeremonyBookkeeping(rel))) return "ceremony";
-  const docsOnly = paths.every((rel) => rel.endsWith(".md")
+  const list = paths as string[];
+  if (list.every((rel) => isCeremonyBookkeeping(rel))) return "ceremony";
+  const docsOnly = list.every((rel) => rel.endsWith(".md")
     && !rel.startsWith("packages/")
     && !rel.startsWith("scripts/")
     && !rel.startsWith("template/")
@@ -189,11 +336,11 @@ export function classifyDelta(paths) {
  * continuation, or never reached the repair at all), then every currency gate,
  * then the class's own default.
  */
-export function deriveRoute({ classKind, openBlocking = 0, freeze = null, acMatch = false, gateOk = false } = {}) {
+export function deriveRoute({ classKind, openBlocking = 0, freeze = null, acMatch = false, gateOk = false }: DeriveRouteInput = {}): string {
   if (freeze === "replan") return "REPLAN-ROUTE";
   if (freeze === "product") return "PRODUCT-ROUTE";
   if (freeze === "path-guard") return "PATH-PROTECTION-ROUTE";
-  if (classKind === null || !REPAIR_CLASSES.includes(classKind)) return "RE-REVIEW-REQUIRED";
+  if (classKind === null || classKind === undefined || !(REPAIR_CLASSES as readonly string[]).includes(classKind)) return "RE-REVIEW-REQUIRED";
   if (Number(openBlocking) > 0 || !acMatch || !gateOk) return "RE-REVIEW-REQUIRED";
   return classKind === "docs-only" ? "RE-REVIEW-OPTIONAL" : "RE-REVIEW-SKIPPED";
 }
@@ -206,9 +353,9 @@ export function deriveRoute({ classKind, openBlocking = 0, freeze = null, acMatc
  * of the two that grant it. Anything else reports the route the facts support,
  * so the consumer routes from evidence rather than from the marker's wish.
  */
-export function judgeRepair({ marker, headSha, derived }) {
+export function judgeRepair({ marker, headSha, derived }: JudgeRepairInput): RepairJudgement {
   const route = deriveRoute(derived);
-  const reasons = [];
+  const reasons: string[] = [];
   if (!marker) {
     return { current: false, currency: false, route, reason: "no repair receipt in the PR comments" };
   }
@@ -221,7 +368,7 @@ export function judgeRepair({ marker, headSha, derived }) {
   if (marker.open !== derived.openBlocking) reasons.push(`receipt says ${marker.open} open blocker(s), the carrier has ${derived.openBlocking}`);
   if (marker.route !== route) reasons.push(`receipt route ${marker.route}, facts derive ${route}`);
   const current = reasons.length === 0;
-  const currency = current && CURRENCY_ROUTES.includes(route);
+  const currency = current && (CURRENCY_ROUTES as readonly string[]).includes(route);
   return {
     current,
     currency,
@@ -234,29 +381,14 @@ export function judgeRepair({ marker, headSha, derived }) {
   };
 }
 
-/* ------------------------------------------------------------------ facts */
-
-/** One git runner rooted at a directory; `null` when git cannot answer. */
-function gitAt(root) {
-  return (...args) => {
-    const result = spawnSync("git", args, { cwd: root, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
-    return result.status === 0 ? result.stdout : null;
-  };
-}
-
-function gitLine(run, ...args) {
-  const out = run(...args);
-  return out === null ? null : out.toString("utf8").trim();
-}
-
 /** Is `ancestor` reachable from `head`? A non-zero answer is a refusal, not a guess. */
-export function isAncestor(root, ancestor, head) {
+export function isAncestor(root: string, ancestor: string, head: string): boolean {
   const run = spawnSync("git", ["merge-base", "--is-ancestor", ancestor, head], { cwd: root, encoding: "utf8" });
   return run.status === 0;
 }
 
 /** The unit's carrier paths, or `null` when neither home holds the doc. */
-export function unitDocAt(root, unit) {
+export function unitDocAt(root: string, unit: string): { dir: string; specPath: string } | null {
   for (const home of ["docs/fix", "docs/features"]) {
     const dir = path.join(root, home, unit);
     const spec = path.join(dir, "SPEC.md");
@@ -266,7 +398,7 @@ export function unitDocAt(root, unit) {
 }
 
 /** The open rows: `BLOCKER`/`CRITICAL` count and the freeze route a row declares. */
-export function findingsFacts(root, unit) {
+export function findingsFacts(root: string, unit: string): { openBlocking: number; freeze: string | null; docText: string } {
   const located = unitDocAt(root, unit);
   if (located === null) throw new Error(`unit not found: ${unit} (no docs/fix or docs/features folder carries a SPEC.md)`);
   const docText = fs.readFileSync(located.specPath, "utf8");
@@ -279,7 +411,7 @@ export function findingsFacts(root, unit) {
     ledgerPath: path.relative(root, legacyPath),
   });
   let openBlocking = 0;
-  let freeze = null;
+  let freeze: string | null = null;
   for (const row of carrier.rows) {
     const folded = carrier.carrier === "legacy" && String(row.folded ?? "").trim() === "yes";
     if (folded) continue;
@@ -292,16 +424,21 @@ export function findingsFacts(root, unit) {
 }
 
 /** The gate's currency: current + pass, or stale only over ceremony bookkeeping. */
-export async function gateFacts(root) {
-  const judge = await judgeGateReceipt({ root });
-  let digest;
+export async function gateFacts(root: string): Promise<GateFacts> {
+  const judge = await judgeGateReceipt({ root }) as {
+    status: string;
+    verdict: string;
+    receiptVerdict?: string;
+    changedPaths?: string[];
+  };
+  let digest: string;
   try {
     digest = sha256HexSync(fs.readFileSync(path.resolve(root, GATE_RECEIPT_PATH), "utf8"));
   } catch {
     digest = sha256HexSync("missing-gate-receipt");
   }
   let gateOk = false;
-  let stalePaths = [];
+  let stalePaths: string[] = [];
   if (judge.status === "current" && judge.verdict === "pass") {
     gateOk = true;
   } else if (judge.status === "stale" && judge.receiptVerdict === "pass") {
@@ -332,14 +469,34 @@ export async function gateFacts(root) {
  * degraded set freezes the batch (`foldFreezes`), which is what turns a
  * protected edit into `PATH-PROTECTION-ROUTE`.
  */
-export function pathGuardFacts({ root, unitDir, reviewed, docText }) {
+export function pathGuardFacts({ root, unitDir, reviewed, docText }: PathGuardFactsInput): PathGuardFacts {
   const phase = foldPhaseFor(docText);
-  if (phase === null) return uncheckedPathGuard();
+  if (phase === null) {
+    const un = uncheckedPathGuard();
+    return {
+      verdict: un.verdict,
+      reason: un.reason,
+      phase: un.phase,
+      freezeAfter: un.freezeAfter,
+      freeze: foldFreezes(un),
+      offenders: un.offenders,
+      checked: un.checked,
+    };
+  }
   let result;
   try {
     result = runPathGuard({ root, unit: unitDir, phase, base: reviewed });
   } catch (error) {
-    return uncheckedPathGuard(`the checkpoint could not run — ${error instanceof Error ? error.message : String(error)}`);
+    const un = uncheckedPathGuard(`the checkpoint could not run — ${error instanceof Error ? error.message : String(error)}`);
+    return {
+      verdict: un.verdict,
+      reason: un.reason,
+      phase: un.phase,
+      freezeAfter: un.freezeAfter,
+      freeze: foldFreezes(un),
+      offenders: un.offenders,
+      checked: un.checked,
+    };
   }
   return {
     verdict: result.verdict,
@@ -357,7 +514,7 @@ export function pathGuardFacts({ root, unitDir, reviewed, docText }) {
  * repository fact it cannot read (an unresolvable head, a missing unit); a
  * fact that is merely false is a `false` in the returned object.
  */
-export async function collectRepairFacts({ root = process.cwd(), unit, reviewed, head = null }) {
+export async function collectRepairFacts({ root = process.cwd(), unit, reviewed, head = null }: CollectRepairFactsInput): Promise<CollectedRepairFacts> {
   const run = gitAt(root);
   const headSha = head ?? gitLine(run, "rev-parse", "HEAD");
   if (!headSha || !new RegExp(`^${HEX40}$`, "u").test(headSha)) throw new Error("HEAD is not a readable 40-hex commit");
@@ -371,8 +528,8 @@ export async function collectRepairFacts({ root = process.cwd(), unit, reviewed,
   const acceptance = acceptanceState(docText);
   const gate = await gateFacts(root);
   const located = unitDocAt(root, unit);
-  const pathGuard = pathGuardFacts({ root, unitDir: located.dir, reviewed, docText });
-  const derived = {
+  const pathGuard = pathGuardFacts({ root, unitDir: located!.dir, reviewed, docText });
+  const derived: RepairFacts = {
     unit,
     classKind,
     paths,
@@ -407,14 +564,14 @@ const USAGE = `usage: repair-receipt <command> [options]
 
 const VALUE_FLAGS = new Set(["--unit", "--reviewed", "--pr", "--repairs", "--repo", "--root", "--comments-json", "--head"]);
 const BOOLEAN_FLAGS = new Set(["--dry-run"]);
-const FLAG_ALIASES = { "-R": "--repo" };
+const FLAG_ALIASES: Readonly<Record<string, string>> = { "-R": "--repo" };
 
-function parseArgs(argv) {
-  const opts = { _: [] };
+function parseArgs(argv: string[]): ParsedArgs {
+  const opts: ParsedArgs = { _: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
     if (!token.startsWith("-") || token === "-") {
-      opts._.push(token);
+      (opts._ as string[]).push(token);
       continue;
     }
     const eq = token.indexOf("=");
@@ -434,33 +591,37 @@ function parseArgs(argv) {
   return opts;
 }
 
-function gh(args, { input } = {}) {
+function gh(args: string[], { input }: { input?: string } = {}): string {
   const result = spawnSync("gh", args, { encoding: "utf8", input });
   if (result.error) throw new Error(`gh not runnable: ${result.error.message}`);
   if (result.status !== 0) throw new Error(`gh ${args.join(" ")} failed (${result.status}): ${(result.stderr || "").trim()}`);
   return result.stdout;
 }
 
-function ghJson(args) {
+function ghJson(args: string[]): Record<string, unknown> {
   const out = gh(args).trim();
   return out ? JSON.parse(out) : {};
 }
 
-function forgePr(pr, { repo }) {
+function forgePr(pr: string, { repo }: { repo?: string }): { head: string; number: number; comments: CommentLike[] } {
   const scope = repo ? ["-R", repo] : [];
   const meta = ghJson(["pr", "view", String(pr), "--json", "headRefOid,number", ...scope]);
   const { comments } = ghJson(["pr", "view", String(pr), "--json", "comments", ...scope]);
-  return { head: meta.headRefOid, number: meta.number ?? Number(pr), comments: comments ?? [] };
+  return {
+    head: meta.headRefOid as string,
+    number: (meta.number as number | undefined) ?? Number(pr),
+    comments: (comments as CommentLike[] | undefined) ?? [],
+  };
 }
 
-function readComments(opts) {
+function readComments(opts: ParsedArgs): CommentLike[] | null {
   if (!opts["comments-json"]) return null;
-  const raw = opts["comments-json"] === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(opts["comments-json"], "utf8");
+  const raw = opts["comments-json"] === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(opts["comments-json"] as string, "utf8");
   const parsed = JSON.parse(raw);
   return Array.isArray(parsed) ? parsed : (parsed.comments ?? []);
 }
 
-async function dispatch(argv, options) {
+async function dispatch(argv: string[], options: RepairReceiptOptions): Promise<void> {
   const command = argv[0];
   if (!command || command === "--help" || command === "-h") {
     process.stdout.write(USAGE);
@@ -468,21 +629,27 @@ async function dispatch(argv, options) {
   }
   if (!["emit", "verify"].includes(command)) throw new Error(`unknown command "${command}"\n\n${USAGE}`);
   const opts = parseArgs(argv.slice(1));
-  const root = path.resolve(opts.root ?? options.root ?? process.cwd());
-  const repo = opts.repo;
+  const root = path.resolve((opts.root as string | undefined) ?? options.root ?? process.cwd());
+  const repo = opts.repo as string | undefined;
 
   if (command === "emit") {
     if (!opts.unit) throw new Error("--unit is required (the unit slug whose carrier the receipt reads)");
     if (!opts.reviewed) throw new Error("--reviewed is required (the reviewed head the repair follows)");
     if (!opts.pr && !opts.dryRun) throw new Error("emit needs --pr <N> or --dry-run");
-    const facts = await collectRepairFacts({ root, unit: opts.unit, reviewed: opts.reviewed });
+    const facts = await collectRepairFacts({ root, unit: opts.unit as string, reviewed: opts.reviewed as string });
     const { derived } = facts;
-    const route = deriveRoute(derived);
+    const route = deriveRoute({
+      classKind: derived.classKind,
+      openBlocking: derived.openBlocking,
+      freeze: derived.freeze,
+      acMatch: derived.acMatch,
+      gateOk: derived.gateOk,
+    });
     const repairs = opts.repairs ? String(opts.repairs).split(",").map((cell) => cell.trim()).filter(Boolean) : [];
     const body = renderRepairBody({
       sha: derived.headSha,
       unit: derived.unit,
-      reviewed: opts.reviewed,
+      reviewed: opts.reviewed as string,
       scope: derived.scope,
       classKind: derived.classKind ?? "ceremony",
       route,
@@ -496,14 +663,14 @@ async function dispatch(argv, options) {
       process.stdout.write(body);
       return;
     }
-    const before = forgePr(opts.pr, { repo });
+    const before = forgePr(opts.pr as string, { repo });
     if (before.head !== derived.headSha) {
       throw new Error(`the PR head is ${before.head} but the receipt was derived at ${derived.headSha}: bookkeeping landed after the derivation — re-run emit at the PR head`);
     }
     const existing = latestRepairReceipt(before.comments);
     const posted = !(existing && existing.sha === derived.headSha && existing.route === route && existing.scope === derived.scope);
     if (posted) gh(["pr", "comment", String(before.number), "--body-file", "-", ...(repo ? ["-R", repo] : [])], { input: body });
-    const after = forgePr(opts.pr, { repo });
+    const after = forgePr(opts.pr as string, { repo });
     const marker = latestRepairReceipt(after.comments);
     if (!marker || marker.sha !== derived.headSha) throw new Error(`the repair receipt did not land at ${derived.headSha}`);
     process.stdout.write(`${JSON.stringify({
@@ -513,7 +680,7 @@ async function dispatch(argv, options) {
       reviewed: opts.reviewed,
       class: derived.classKind,
       route,
-      currency: CURRENCY_ROUTES.includes(route),
+      currency: (CURRENCY_ROUTES as readonly string[]).includes(route),
       posted,
       marker,
     }, null, 2)}\n`);
@@ -524,10 +691,10 @@ async function dispatch(argv, options) {
   if (opts.head !== undefined && !new RegExp(`^${HEX40}$`, "u").test(String(opts.head))) throw new Error("--head must be a 40-hex commit SHA");
   const inline = readComments(opts);
   if (!inline && !opts.pr) throw new Error(`verify needs --pr or --comments-json\n\n${USAGE}`);
-  const forge = inline ? null : forgePr(opts.pr, { repo });
-  const head = opts.head ?? forge?.head;
+  const forge = inline ? null : forgePr(opts.pr as string, { repo });
+  const head = (opts.head as string | undefined) ?? forge?.head;
   if (!new RegExp(`^${HEX40}$`, "u").test(String(head ?? ""))) throw new Error("--head is required when it cannot be read from the PR");
-  const marker = latestRepairReceipt(inline ?? forge.comments);
+  const marker = latestRepairReceipt(inline ?? forge!.comments);
   if (!marker) {
     process.stdout.write(`${JSON.stringify({ contract: REPAIR_CONTRACT, current: false, currency: false, status: "absent", head, route: "RE-REVIEW-REQUIRED", reason: "no repair receipt in the PR comments" }, null, 2)}\n`);
     process.exitCode = 3;
@@ -535,15 +702,15 @@ async function dispatch(argv, options) {
   }
   // Re-derive at the judged head from the marker's own reviewed head and unit;
   // a marker naming an unreadable unit is evidence of nothing, not an error path.
-  let facts;
+  let facts: CollectedRepairFacts;
   try {
     facts = await collectRepairFacts({ root, unit: marker.unit, reviewed: marker.reviewed, head });
   } catch (error) {
-    process.stdout.write(`${JSON.stringify({ contract: REPAIR_CONTRACT, current: false, currency: false, status: "stale", head, marker, route: "RE-REVIEW-REQUIRED", reason: error.message }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ contract: REPAIR_CONTRACT, current: false, currency: false, status: "stale", head, marker, route: "RE-REVIEW-REQUIRED", reason: (error as Error).message }, null, 2)}\n`);
     process.exitCode = 4;
     return;
   }
-  const judged = judgeRepair({ marker, headSha: head, derived: facts.derived });
+  const judged = judgeRepair({ marker, headSha: head as string, derived: facts.derived });
   const report = {
     contract: REPAIR_CONTRACT,
     status: judged.currency ? "current" : "stale",
@@ -559,15 +726,15 @@ async function dispatch(argv, options) {
     openBlocking: facts.derived.openBlocking,
     pathGuard: facts.derived.pathGuard,
     paths: facts.paths,
-    mergeBase: mergeBase(gitAt(root), marker.reviewed, head),
+    mergeBase: mergeBase(gitAt(root), marker.reviewed, head as string),
   };
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   process.exitCode = judged.currency ? 0 : 4;
 }
 
 /** The command's entry: a git, forge or filesystem failure is a named refusal. */
-export function main(argv = process.argv.slice(2), options = {}) {
-  return dispatch(argv, options).catch((error) => {
+export function main(argv: string[] = process.argv.slice(2), options: RepairReceiptOptions = {}): Promise<void | number> {
+  return dispatch(argv, options).catch((error: Error) => {
     process.stderr.write(`repair-receipt: ${error.message}\n`);
     return 1;
   });

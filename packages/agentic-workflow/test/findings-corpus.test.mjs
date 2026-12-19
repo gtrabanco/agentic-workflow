@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/findings-corpus/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/findings-corpus/index.ts obligations=contract,failure-path
 
 /**
  * findings-corpus.test.mjs — the reader's contract (issue #437, S2/S3/S4/S6/S10).
@@ -40,7 +40,7 @@ import {
   parseMigratedCarrier,
   phaseOfAxis,
   severityBandOf,
-} from "../src/findings-corpus/index.mjs";
+} from "../src/findings-corpus/index.ts";
 import { COUNTERS, expectationFrom, readCarrier } from "../../../scripts/corpus-delta-check.mjs";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the

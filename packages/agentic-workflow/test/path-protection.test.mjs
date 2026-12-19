@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 
 import { PATH_GUARD_REASONS, PATH_GLOB_MAX_LENGTH, parsePathPolicy, pathMatchesGlob } from "../src/path-policy.ts";
 import { FOLD_DEGRADED_REASONS, foldPhaseFor } from "../src/path-guard.ts";
-import { REPAIR_ROUTES } from "../src/repair-receipt/index.mjs";
+import { REPAIR_ROUTES } from "../src/repair-receipt/index.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CLI = path.join(repoRoot, "packages/agentic-workflow/bin/path-guard.mjs");

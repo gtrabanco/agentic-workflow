@@ -76,16 +76,128 @@ export const REVIEW_CITATION_SCOPE = Object.freeze([
   "documentation-currency",
 ]);
 
-const OUTCOME_ORDER = Object.freeze({ rerun: 0, pass: 1 });
+const OUTCOME_ORDER: Readonly<Record<string, number>> = Object.freeze({ rerun: 0, pass: 1 });
+
+/** One row of the inventory block — the columns this module reads. */
+export interface InventoryRow {
+  "gate-id": string;
+  carrier: string;
+  rederive: string;
+  [column: string]: string | number;
+}
+
+/** The parsed `prose-gate-inventory@1` block (the shape `parseInventory` returns). */
+export interface InventoryParse {
+  rows: InventoryRow[];
+  directives: Record<string, string>;
+  errors: Array<{ gate: string; reason: string; detail: string }>;
+}
+
+/** The citation class of one inventory row. */
+export interface CitationClass {
+  gate_class: string;
+  carrier: string;
+  evidence: "gate-receipt" | "prose-only";
+  owner?: string;
+}
+
+/** The receipt judgment a citation row reads (the `judgeGateReceipt` shape). */
+export interface GateJudgement {
+  status?: string;
+  verdict?: string;
+  consumed?: boolean;
+  blockers?: string[];
+  route?: string | null;
+}
+
+/** The judgment plus the receipt's manifest digest when one exists. */
+export interface JudgedReceipt extends GateJudgement {
+  digest?: string | null;
+}
+
+/** One class's citation row. */
+export interface CitationRow {
+  gate_class: string;
+  evidence: string;
+  outcome: string;
+  fresh: string;
+  digest: string | null;
+  detail: string;
+}
+
+/** One re-run finding the report folds into the synthesized table. */
+export interface CitationRerunFinding {
+  gate_class: string;
+  finding: string;
+  axis: string;
+  severity: string;
+  impact: string;
+  route: string;
+  evidence: string;
+  detail: string;
+}
+
+/** The unknown-class refusal a report returns instead of rows. */
+export interface CitationRefusal {
+  refused: "unknown-gate-class";
+  unknown: string[];
+  inventory: string[];
+}
+
+/** The citation report over one class set. */
+export interface CitationReport {
+  contract: string;
+  verdict: "pass" | "fail";
+  rows: CitationRow[];
+  reruns: CitationRerunFinding[];
+}
+
+/** The `buildCitationReport` input. */
+export interface BuildCitationInput {
+  classes?: readonly CitationClass[];
+  inventory?: readonly string[];
+  judge?: (classRow: CitationClass) => Promise<JudgedReceipt> | JudgedReceipt;
+}
+
+/** One recorded re-triage disposition (`prose-gate-retriage@1` row). */
+export interface RetriageRow {
+  gate_class: string;
+  disposition: string;
+  owner: string;
+  note: string;
+}
+
+/** One violation of the re-triage contract. */
+export interface RetriageError {
+  gate_class: string;
+  reason: string;
+  detail: string;
+}
+
+/** The re-triage sweep report (unit 972, S3 / #825 AC3). */
+export interface RetriageReport {
+  contract: string;
+  verdict: "pass" | "fail";
+  rows: RetriageRow[];
+  errors: RetriageError[];
+}
+
+/** The `retriageReport` input. */
+export interface RetriageInput {
+  reportRows?: RetriageRow[];
+}
+
+/** The `main`/`cite` options. */
+export interface ReviewCitationOptions {
+  root?: string;
+}
 
 /**
  * The citation class of one inventory row: its evidence kind comes from the
  * row's own `carrier`, its owner from the row's `rederive` home when it stays
  * prose-only. Nothing is invented when the inventory answers.
- *
- * @param {{ "gate-id": string, carrier: string, rederive: string }} row
  */
-export function classOfRow(row) {
+export function classOfRow(row: InventoryRow): CitationClass {
   return {
     gate_class: row["gate-id"],
     carrier: row.carrier,
@@ -97,12 +209,8 @@ export function classOfRow(row) {
 /**
  * One class's citation row. `judged` is the receipt judgment (`judgeGateReceipt`'s
  * shape plus the receipt's `manifest.digest` when one exists).
- *
- * @param {{ gate_class: string, evidence: string, owner?: string }} classRow
- * @param {{ status?: string, verdict?: string, consumed?: boolean, blockers?: string[],
- *           route?: string|null, digest?: string | null }} judged
  */
-export function citationRow(classRow, judged) {
+export function citationRow(classRow: CitationClass, judged: JudgedReceipt): CitationRow {
   if (classRow.evidence === "prose-only") {
     return {
       gate_class: classRow.gate_class,
@@ -144,27 +252,24 @@ export function citationRow(classRow, judged) {
  * cite a receipt fixture without touching the project root; when absent the
  * real `judgeGateReceipt` answers at `root`, the one freshness rule the merge
  * gate reads.
- *
- * @param {{ classes?: readonly object[], inventory?: string[],
- *           judge?: (classRow: object) => Promise<object> | object }} input
  */
-export async function buildCitationReport(input) {
-  const classes = input.classes ?? REVIEW_CITATION_CLASSES;
+export async function buildCitationReport(input: BuildCitationInput): Promise<CitationReport | CitationRefusal> {
+  const classes = input.classes ?? reviewCitationClasses(process.cwd());
   const inventory = input.inventory;
   if (Array.isArray(inventory)) {
     const unknown = classes
       .filter((entry) => !inventory.includes(entry.gate_class))
       .map((entry) => entry.gate_class);
-    if (unknown.length > 0) return { refused: "unknown-gate-class", unknown, inventory };
+    if (unknown.length > 0) return { refused: "unknown-gate-class", unknown, inventory: [...inventory] };
   }
   const judge = input.judge ?? (() => judgeGateReceipt());
-  const rows = [];
+  const rows: CitationRow[] = [];
   for (const entry of classes) {
     const judged = entry.evidence === "gate-receipt" ? await judge(entry) : {};
     rows.push(citationRow(entry, judged));
   }
   rows.sort((left, right) => {
-    const order = OUTCOME_ORDER[left.outcome] - OUTCOME_ORDER[right.outcome];
+    const order = (OUTCOME_ORDER[left.outcome] ?? 0) - (OUTCOME_ORDER[right.outcome] ?? 0);
     return order !== 0 ? order : left.gate_class.localeCompare(right.gate_class);
   });
   const reruns = rows.filter((row) => row.outcome === "rerun");
@@ -186,14 +291,14 @@ export async function buildCitationReport(input) {
 }
 
 /** The inventory rows the citation scope resolves to, from the tree's own block. */
-export function inventoryRows(root) {
+export function inventoryRows(root: string): InventoryRow[] {
   const text = fs.readFileSync(path.join(root, INVENTORY_REL), "utf8");
-  return parseInventory(text).rows;
+  return (parseInventory(text) as InventoryParse).rows;
 }
 
 /** The gate ids the repository's own inventory declares — the set a citation
  *  class resolves against, through the inventory's one parser. */
-export function inventoryGateIds(root) {
+export function inventoryGateIds(root: string): string[] {
   return inventoryRows(root).map((row) => row["gate-id"]);
 }
 
@@ -203,9 +308,9 @@ export function inventoryGateIds(root) {
  * here and surfaces as the `unknown-gate-class` refusal at `main`, never a
  * silently invented class.
  */
-export function reviewCitationClasses(root) {
+export function reviewCitationClasses(root: string): CitationClass[] {
   const rows = new Map(inventoryRows(root).map((row) => [row["gate-id"], row]));
-  return REVIEW_CITATION_SCOPE.filter((id) => rows.has(id)).map((id) => classOfRow(rows.get(id)));
+  return REVIEW_CITATION_SCOPE.filter((id) => rows.has(id)).map((id) => classOfRow(rows.get(id)!));
 }
 
 /**
@@ -218,13 +323,13 @@ export function reviewCitationClasses(root) {
  * rows; when absent the `prose-gate-retriage@1` block in `INVENTORY_REL` is
  * read through `parseRetriage`.
  */
-export function retriageReport(root, input = {}) {
-  const rows = inventoryRows(root).map((row) => row);
+export function retriageReport(root: string, input: RetriageInput = {}): RetriageReport {
+  const rows = inventoryRows(root);
   const byId = new Map(rows.map((row) => [row["gate-id"], row]));
-  const classes = REVIEW_CITATION_SCOPE.map((id) => classOfRow(byId.get(id)));
+  const classes = REVIEW_CITATION_SCOPE.map((id) => classOfRow(byId.get(id)!));
   const reportRows = input.reportRows ?? parseRetriage(root);
   const reported = new Map(reportRows.map((row) => [row.gate_class, row]));
-  const errors = [];
+  const errors: RetriageError[] = [];
 
   for (const entry of classes) {
     const row = reported.get(entry.gate_class);
@@ -236,7 +341,7 @@ export function retriageReport(root, input = {}) {
       });
       continue;
     }
-    if (!RETRIAGE_DISPOSITIONS.includes(row.disposition)) {
+    if (!(RETRIAGE_DISPOSITIONS as readonly string[]).includes(row.disposition)) {
       errors.push({
         gate_class: entry.gate_class,
         reason: "invalid-disposition",
@@ -280,12 +385,12 @@ export function retriageReport(root, input = {}) {
 /** Parse the `prose-gate-retriage@1` fenced block out of `INVENTORY_REL`.
  *  The block's column order is closed and declared here (the grammar's one
  *  home); a malformed row is reported, never silently skipped. */
-export function parseRetriage(root) {
+export function parseRetriage(root: string): RetriageRow[] {
   const text = fs.readFileSync(path.join(root, INVENTORY_REL), "utf8");
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.trim() === RETRIAGE_CONTRACT);
   if (start === -1) return [];
-  const rows = [];
+  const rows: RetriageRow[] = [];
   let headerSeen = false;
   for (let index = start + 1; index < lines.length; index += 1) {
     const trimmed = lines[index].trim();
@@ -313,7 +418,7 @@ export const RETRIAGE_COLUMNS = Object.freeze(["gate_class", "disposition", "own
 
 /** The receipt's manifest digest, read from the on-disk receipt when one exists
  *  (`judgeGateReceipt` does not return it); `null` otherwise. */
-export function readReceiptDigest(root) {
+export function readReceiptDigest(root: string): string | null {
   try {
     const document = JSON.parse(fs.readFileSync(path.join(root, GATE_RECEIPT_PATH), "utf8"));
     return typeof document?.manifest?.digest === "string" ? document.manifest.digest : null;
@@ -327,17 +432,17 @@ export function readReceiptDigest(root) {
  * `review-citation --repo <dir> [--slug <unit>]`. A `missing` receipt is a
  * `re-run` finding, never a silent pass — the degradation the AC names.
  */
-export async function main(argv, { root = process.cwd() } = {}) {
+export async function main(argv: string[], { root = process.cwd() }: ReviewCitationOptions = {}): Promise<null> {
   const flags = parseFlags(argv ?? [], ["repo", "slug"], []);
   onlyFlags(flags, ["repo"]);
   const repoRoot = path.resolve(String(flags.repo ?? root));
-  let classes;
-  let inventory;
+  let classes: CitationClass[] = [];
+  let inventory: string[] = [];
   try {
     inventory = inventoryGateIds(repoRoot);
     classes = reviewCitationClasses(repoRoot);
   } catch (error) {
-    fail("inventory-unreadable", { path: INVENTORY_REL, detail: error?.message ?? String(error) });
+    fail("inventory-unreadable", { path: INVENTORY_REL, detail: (error as Error | undefined)?.message ?? String(error) });
   }
   const report = await buildCitationReport({
     classes,
@@ -347,7 +452,7 @@ export async function main(argv, { root = process.cwd() } = {}) {
       return { ...judged, digest: readReceiptDigest(repoRoot) };
     },
   });
-  if (report.refused === "unknown-gate-class") {
+  if ("refused" in report) {
     fail("unknown-gate-class", { classes: report.unknown, inventory: report.inventory });
   }
   out({ slug: flags.slug ?? null, ...report });
@@ -356,6 +461,6 @@ export async function main(argv, { root = process.cwd() } = {}) {
 
 /** The `ceremony review cite` handler: one op on the existing `review` object —
  *  no new ceremony object, no new top-level subcommand. */
-export async function cite(argv, { root = process.cwd() } = {}) {
+export async function cite(argv: string[], { root = process.cwd() }: ReviewCitationOptions = {}): Promise<void> {
   await main(argv, { root });
 }

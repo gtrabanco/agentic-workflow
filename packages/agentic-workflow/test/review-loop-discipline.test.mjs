@@ -16,7 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { REPAIR_ROUTES } from "../src/repair-receipt/index.mjs";
+import { REPAIR_ROUTES } from "../src/repair-receipt/index.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");

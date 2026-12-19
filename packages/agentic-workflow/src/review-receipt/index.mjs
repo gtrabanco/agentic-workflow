@@ -31,7 +31,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-receipt/index.mjs";
+import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-receipt/index.ts";
 
 // The closed non-affecting vocabulary has one owner (fix/286): the scope-manifest
 // runtime. This consumer imports the matcher, it never re-states the classes.

@@ -72,7 +72,7 @@
    (`docs/workflow/GATE_INVENTORY.md`), never a second list here: a
    `script`/`cli` carrier cites the receipt, a `prose` carrier is `prose-only`.
    The citation contract is `review-citation@1`
-   (`packages/agentic-workflow/src/review-citation/index.mjs`).
+   (`packages/agentic-workflow/src/review-citation/index.ts`).
 
    Two structural checks that are **not** the retired axes still run here:
    - **Frozen acceptance (structural).** Locate the acceptance artifact — legacy

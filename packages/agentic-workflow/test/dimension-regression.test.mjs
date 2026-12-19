@@ -108,7 +108,7 @@ test("the closed surface set follows the producers into the crate (issue #553)",
   assert.ok(isDimensionSurface("skills/review-code/SKILL.md"));
   // The producer moved into the crate (issue #553): the module directory is the
   // surface now, and the repository shim beside it is not one.
-  assert.ok(isDimensionSurface("packages/agentic-workflow/src/findings-corpus/index.mjs"));
+  assert.ok(isDimensionSurface("packages/agentic-workflow/src/findings-corpus/index.ts"));
   assert.equal(isDimensionSurface("scripts/findings-corpus.mjs"), false);
   assert.equal(isDimensionSurface("docs/LOGS.md"), false);
 });

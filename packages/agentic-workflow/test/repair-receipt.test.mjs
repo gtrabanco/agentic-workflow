@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/repair-receipt/index.mjs,packages/agentic-workflow/src/repair-receipt/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/repair-receipt/index.ts,packages/agentic-workflow/src/repair-receipt/index.ts obligations=contract,failure-path,boundary
 /**
  * repair-receipt.test.mjs — issue #698: the fold's REPAIR-RECEIPT becomes a
  * machine-consumable currency, and every failing condition fails closed.
@@ -38,7 +38,7 @@ import {
   deriveRoute,
   judgeRepair,
   repairScopeDigest,
-} from "../src/repair-receipt/index.mjs";
+} from "../src/repair-receipt/index.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 /** The crate's entry and the subcommand this suite judges (issue #858). */
@@ -331,7 +331,7 @@ test("emit posts one typed marker per verdict at the head", () => {
 test("the facts re-derive end to end: ceremony repair is currency, a source delta is not", async () => {
   const { sectionText } = await import("../src/runner/unit-doc-phases.ts");
   const { buildManifest, assembleReceipt, GATE_RECEIPT_PATH } = await import("../src/gate-receipt/index.mjs");
-  const { collectRepairFacts } = await import("../src/repair-receipt/index.mjs");
+  const { collectRepairFacts } = await import("../src/repair-receipt/index.ts");
   const crypto = await import("node:crypto");
 
   const cwd = mkdtempSync(join(tmpdir(), "repair-facts-"));
@@ -415,7 +415,7 @@ test("the facts re-derive end to end: ceremony repair is currency, a source delt
 });
 
 test("the facts derive the path checkpoint at the unit's last declared phase (issue #880)", async () => {
-  const { collectRepairFacts } = await import("../src/repair-receipt/index.mjs");
+  const { collectRepairFacts } = await import("../src/repair-receipt/index.ts");
   const { sectionText } = await import("../src/runner/unit-doc-phases.ts");
   const { buildManifest, assembleReceipt, GATE_RECEIPT_PATH } = await import("../src/gate-receipt/index.mjs");
   const crypto = await import("node:crypto");

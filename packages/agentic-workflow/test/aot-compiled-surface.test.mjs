@@ -125,7 +125,7 @@ test("C4: the three crate sites digest through the static adapter and agree with
   assert.equal(sha256HexSync("abc"), reference);
   for (const file of [
     "src/scope-manifest/index.ts",
-    "src/repair-receipt/index.mjs",
+    "src/repair-receipt/index.ts",
     "src/runner/sensors/workflow-status.ts",
   ]) {
     assert.match(read(file), /digest\.ts/u, `${file} digests through the crate's static adapter`);

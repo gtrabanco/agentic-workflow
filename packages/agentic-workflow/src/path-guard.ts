@@ -245,7 +245,7 @@ export function foldPhaseFor(docText: string): string | null {
   return `P${Math.max(...phases.map((phase) => phase.number))}`;
 }
 
-export function foldFreezes(result: { verdict?: string; reason?: string } | null | undefined): boolean {
+export function foldFreezes(result: { verdict?: string; reason?: string | null } | null | undefined): boolean {
   if (!result || result.verdict !== "fail") return false;
   return !(FOLD_DEGRADED_REASONS as readonly string[]).includes(result.reason ?? "");
 }

@@ -28,7 +28,7 @@ import { PRE_EXECUTION_FINDING_CLASSES, PASS_NAMES } from "@gtrabanco/agentic-wo
 import { recordedTier } from "./tier.ts";
 import { BUDGET_CONTRACT } from "../../correction-budget/index.ts";
 import { shippedResourcePath } from "../../shipped-resource.ts";
-import { main as citeMain } from "../../review-citation/index.mjs";
+import { main as citeMain } from "../../review-citation/index.ts";
 
 /** The published class/route vocabularies a classified finding must satisfy.
  *  The class set has one owner (issue #315, `IR1`): this module imports the

@@ -63,7 +63,7 @@ const BELOW_FLOOR_TOKENS = new Set(["suggestion", "low", "minor", "info", "trivi
 
 /** `axis → phase` for the axes the corpus carries. `null` means the map does not
  *  know the axis: reported `unmapped`, never guessed (decision D8). */
-const AXIS_PHASE = Object.freeze({
+const AXIS_PHASE: Readonly<Record<string, string>> = Object.freeze({
   code: "gate",
   correctness: "gate",
   verify: "gate",
@@ -87,7 +87,7 @@ const AXIS_PHASE = Object.freeze({
 /** Where an attributed phase's migration proposal lands. Exported because the
  *  journal carrier (issue #616) attributes its classes through this same map;
  *  a second copy would let one class propose two different inventory rows. */
-export const PHASE_DESTINATION = Object.freeze({
+export const PHASE_DESTINATION: Readonly<Record<string, string>> = Object.freeze({
   triage: "docs/workflow/GATE_INVENTORY.md (carrier: prose — the triage checklist row)",
   design: "docs/workflow/GATE_INVENTORY.md (carrier: cli — a design-time reader)",
   plan: "docs/workflow/GATE_INVENTORY.md (carrier: script — the plan validators)",
@@ -107,17 +107,177 @@ const LOG_FOLD = /^-\s*\*\*F(\d+)\*\*.*?·\s*fold\s+([0-9a-f]{7,40})/;
 const LOG_REVIEW = /^-\s*\*\*R\d+\*\*/;
 const LOG_FINDING = /^-\s*\*\*V\d+\*\*/;
 
-function fail(code, message) {
+/** One normalized finding row in the corpus. */
+export interface CorpusFinding {
+  unit: string;
+  carrier: string;
+  id: string;
+  carrierId: string;
+  provenance: string;
+  digest: string;
+  target: string;
+  path: string;
+  axis: string;
+  axisRaw: string;
+  severity: string;
+  band: string;
+  impact?: string;
+  klass: string;
+  routeHead: string;
+  folded: boolean;
+  foldSha: string | null;
+  cycle: number;
+  verified: boolean;
+  /** Annotated by `admit`: `admitted` or `annotated`, plus the reason. */
+  status?: string;
+  reason?: string;
+}
+
+/** One unparsable ledger row. */
+export interface UnparsableRow {
+  file: string;
+  line: number;
+  reason: string;
+}
+
+/** One carrier-grammar defect (a side ledger holding the doc carrier's header). */
+export interface CarrierDefectRow {
+  file: string;
+  unit: string;
+  code: string;
+  grammar?: string | null;
+  expected?: string;
+  [key: string]: unknown;
+}
+
+/** One unit directory entry the reader understands. */
+export interface DiscoveredUnit {
+  unit: string;
+  kind: string;
+  dir: string;
+  spec: string;
+  legacy: string;
+  hasSpec: boolean;
+  hasLedger: boolean;
+}
+
+/** A resolved fold commit: its full sha and the diff's paths (null unreadable). */
+export interface FoldResolution {
+  sha: string;
+  paths: string[] | null;
+}
+
+/** A fold resolver: the annotation's sha → commit + touched paths. */
+export type FoldResolver = ((row: CorpusFinding) => FoldResolution | null) & {
+  warm?: (shas: string[]) => void;
+};
+
+/** The parse result of one carrier file. */
+export interface ParsedCarrierText {
+  findings: CorpusFinding[];
+  reviewMarks: number;
+  verifiedMarks: number;
+  unparsable: UnparsableRow[];
+  defects: CarrierDefectRow[];
+  migratedRows?: number;
+}
+
+/** The `parse{Legacy,Migrated}Carrier` input. */
+export interface ParseCarrierInput {
+  file: string;
+  unit: string;
+}
+
+/** The `admit` input. */
+export interface AdmitInput {
+  minRecurrence?: number;
+  resolveFold?: FoldResolver;
+}
+
+/** The `attribute` input. */
+export interface AttributeInput {
+  threshold?: number;
+}
+
+/** One attributed recurring class. */
+export interface AttributedClass {
+  klass: string;
+  axis: string;
+  n: number;
+  units: number;
+  phase: string;
+  proposal: string | null;
+  examples: string[];
+}
+
+/** one unit's ARW ratio row. */
+export interface ArwRow {
+  unit: string;
+  eliminations: number;
+  surfaces: string[];
+  ratio: number | null;
+}
+
+/** One unit's findings-per-cycle stat. */
+export interface PerUnitStat {
+  unit: string;
+  findings: number;
+  cycles: number;
+  perCycle: number;
+}
+
+/** The `buildCorpus` input. */
+export interface BuildCorpusInput {
+  resolveFold?: FoldResolver;
+  minRecurrence?: number;
+  threshold?: number;
+  files?: Map<string, string>;
+  memo?: Map<string, Map<string, unknown>>;
+}
+
+/** The whole corpus plus every reading the CLI prints. */
+export interface Corpus {
+  contract: string;
+  units: DiscoveredUnit[];
+  findings: CorpusFinding[];
+  unparsable: UnparsableRow[];
+  defects: CarrierDefectRow[];
+  legacyLedgers: number;
+  migratedCarriers: number;
+  reviewMarks: number;
+  foldAnnotated: number;
+  admitted: CorpusFinding[];
+  annotated: number;
+  classes: AttributedClass[];
+  arw: ArwRow[];
+  arwBand: string;
+  arwMeasuredUnits: number;
+  repoArw: number | null;
+  findingsPerCycle: number;
+  perUnit: PerUnitStat[];
+}
+
+/** The `main` options. */
+export interface FindingsCorpusOptions {
+  root?: string;
+}
+
+type ParsedArgs =
+  | { help: true }
+  | { error: string }
+  | { opts: { repo: string | null; json: boolean; minRecurrence: number; threshold: number } };
+
+function fail(code: number, message: string): never {
   process.stderr.write(`findings-corpus: ${message}\n`);
   process.exit(code);
 }
 
 /** The stable 12-hex provenance digest of the bytes a row was parsed from. */
-export function digestOf(text) {
+export function digestOf(text: unknown): string {
   return createHash("sha256").update(String(text), "utf8").digest("hex").slice(0, 12);
 }
 
-export function severityBandOf(token) {
+export function severityBandOf(token: unknown): string {
   const value = String(token ?? "").trim().toLowerCase();
   if (BLOCKER_TOKENS.has(value)) return "blocker";
   if (MATERIAL_TOKENS.has(value)) return "material";
@@ -127,7 +287,7 @@ export function severityBandOf(token) {
 
 /** The first axis token: legacy cells carry free text (`code / spec-drift`,
  *  `correctness + verify`), and the first named axis is the axis that found it. */
-export function primaryAxisOf(cell) {
+export function primaryAxisOf(cell: unknown): string {
   const first = String(cell ?? "")
     .split(/[+,/]/)
     .map((part) => part.trim().toLowerCase())
@@ -135,34 +295,34 @@ export function primaryAxisOf(cell) {
   return first ?? "unclassified";
 }
 
-export function phaseOfAxis(axis) {
+export function phaseOfAxis(axis: unknown): string | null {
   return AXIS_PHASE[String(axis ?? "").toLowerCase()] ?? null;
 }
 
 /** The path a finding names: `file:line`, `file:line-range`, or a fenced path. */
-function pathOfTarget(cell) {
+function pathOfTarget(cell: unknown): string {
   const raw = String(cell ?? "").replace(/`/g, "").trim();
-  const afterArrow = raw.includes(" · ") ? raw.split(" · ").pop() : raw;
+  const afterArrow = raw.includes(" · ") ? (raw.split(" · ").pop() as string) : raw;
   const candidate = afterArrow.split(/\s+/)[0];
   const withoutLine = candidate.replace(/:\d+(-\d+)?$/, "");
   return withoutLine.replace(/[,;]+$/, "");
 }
 
-function isCodeSurface(relPath) {
+function isCodeSurface(relPath: string): boolean {
   if (!relPath) return false;
   if (relPath.startsWith("docs/")) return false;
   if (LOCKFILES.test(relPath)) return false;
   return true;
 }
 
-function cellOf(line) {
+function cellOf(line: string): string[] {
   return line.split("|").slice(1, -1).map((cell) => cell.trim());
 }
 
 /** Column map from a table's own header row: `<normalized name> -> index`. */
-function columnsOf(headerLine) {
+function columnsOf(headerLine: string): Record<string, number | undefined> {
   const cells = rowCells(headerLine);
-  const map = {};
+  const map: Record<string, number> = {};
   cells.forEach((cell, index) => {
     const name = cell.toLowerCase();
     if (/^id$/.test(name)) map.id = index;
@@ -184,10 +344,10 @@ function columnsOf(headerLine) {
  * table only when its own header names a `file:line` column; every other block
  * is prose and is never counted as a finding.
  */
-export function parseLegacyLedger(text, { file, unit }) {
-  const findings = [];
-  const unparsable = [];
-  const defects = [];
+export function parseLegacyLedger(text: unknown, { file, unit }: ParseCarrierInput): ParsedCarrierText {
+  const findings: CorpusFinding[] = [];
+  const unparsable: UnparsableRow[] = [];
+  const defects: CarrierDefectRow[] = [];
   let reviewMarks = 0;
   let verifiedMarks = 0;
   let malformed = 0;
@@ -256,13 +416,13 @@ export function parseLegacyLedger(text, { file, unit }) {
 }
 
 /** Parse a migrated unit doc: its `## Findings` table and its `## Log` marks. */
-export function parseMigratedCarrier(text, { file, unit }) {
+export function parseMigratedCarrier(text: unknown, { file, unit }: ParseCarrierInput): ParsedCarrierText {
   const source = String(text);
   const lines = source.split("\n");
-  const findings = [];
-  const unparsable = [];
-  const defects = [];
-  const foldByFinding = new Map();
+  const findings: CorpusFinding[] = [];
+  const unparsable: UnparsableRow[] = [];
+  const defects: CarrierDefectRow[] = [];
+  const foldByFinding = new Map<string, string>();
   let reviewMarks = 0;
   let verifiedMarks = 0;
   let cycle = 1;
@@ -270,7 +430,7 @@ export function parseMigratedCarrier(text, { file, unit }) {
   // The one fence-aware reader owns section bounds (#308 F28/F39); this parser
   // never searches for a heading itself.
   const range = sectionBounds(source, "Findings");
-  const lineOf = (offset) => source.slice(0, offset).split("\n").length - 1;
+  const lineOf = (offset: number): number => source.slice(0, offset).split("\n").length - 1;
   // A settled carrier (issue #651) has no `## Findings` — the settle trims it —
   // but its `## Log` still carries the one-line `F`/`R`/`V` marks. The section
   // bounds are read once and the marks below are scanned whether the table is
@@ -278,7 +438,7 @@ export function parseMigratedCarrier(text, { file, unit }) {
   const startLine = range === null ? 0 : lineOf(range[0]);
   const endLine = range === null ? -1 : lineOf(range[1]);
 
-  let columns = null;
+  let columns: Record<string, number | undefined> | null = null;
   for (let index = startLine + 1; index < endLine; index += 1) {
     const line = lines[index];
     if (!line.startsWith("|")) {
@@ -298,7 +458,7 @@ export function parseMigratedCarrier(text, { file, unit }) {
     if (columns.target === undefined || columns.id === undefined) continue;
     if (!/^\|\s*F\d+\s*\|/.test(line)) continue;
     const cells = rowCells(line);
-    const pick = (key) => (columns[key] === undefined ? "" : cells[columns[key]] ?? "");
+    const pick = (key: string): string => (columns![key] === undefined ? "" : cells[columns![key]!] ?? "");
     const severity = pick("severity");
     findings.push({
       unit,
@@ -368,18 +528,18 @@ export function parseMigratedCarrier(text, { file, unit }) {
 export const CORPUS_UNIT_FILES = Object.freeze(["SPEC.md", "review-findings.md"]);
 
 /** `docs/features/<unit>/<one of CORPUS_UNIT_FILES>`, the same under `docs/fix`. */
-export function isCorpusPath(relPath) {
+export function isCorpusPath(relPath: unknown): boolean {
   const parts = String(relPath ?? "").split("/");
   return (
     parts.length === 4 &&
     parts[0] === "docs" &&
     (parts[1] === "features" || parts[1] === "fix") &&
-    CORPUS_UNIT_FILES.includes(parts[3])
+    (CORPUS_UNIT_FILES as readonly string[]).includes(parts[3])
   );
 }
 
 /** One unit's carrier paths, from where the unit lives. */
-function unitEntry(root, kind, unit) {
+function unitEntry(root: string, kind: string, unit: string): DiscoveredUnit {
   const dir = path.join(root, "docs", kind, unit);
   return {
     unit,
@@ -387,6 +547,8 @@ function unitEntry(root, kind, unit) {
     dir,
     spec: path.join(dir, "SPEC.md"),
     legacy: path.join(dir, "review-findings.md"),
+    hasSpec: false,
+    hasLedger: false,
   };
 }
 
@@ -396,9 +558,9 @@ function unitEntry(root, kind, unit) {
  * commit it read out of git objects. The predicate is `isCorpusPath` on both
  * sides: one owner for the shape, never a second copy of it.
  */
-export function discoverUnits(root, files) {
+export function discoverUnits(root: string, files?: Map<string, string>): DiscoveredUnit[] {
   if (files !== undefined) {
-    const found = new Map();
+    const found = new Map<string, DiscoveredUnit>();
     for (const rel of [...files.keys()].sort()) {
       if (!isCorpusPath(rel)) continue;
       const [, kind, unit, name] = rel.split("/");
@@ -409,7 +571,7 @@ export function discoverUnits(root, files) {
     }
     return [...found.values()];
   }
-  const units = [];
+  const units: DiscoveredUnit[] = [];
   for (const kind of ["features", "fix"]) {
     const dir = path.join(root, "docs", kind);
     if (!fs.existsSync(dir)) continue;
@@ -430,12 +592,12 @@ export function discoverUnits(root, files) {
  * The history is read once (`git log --format=%H --name-only`) instead of once
  * per annotation: a corpus of 229 annotations over 118 commits would otherwise
  * cost 236 subprocesses, and the reader runs on every push. */
-export function makeGitFoldResolver(root) {
-  const history = new Map();
-  const byShort = new Map();
+export function makeGitFoldResolver(root: string): FoldResolver {
+  const history = new Map<string, string[]>();
+  const byShort = new Map<string, string>();
 
-  const ingest = (text) => {
-    let current = null;
+  const ingest = (text: string): void => {
+    let current: string | null = null;
     for (const line of String(text).split("\n")) {
       if (line.startsWith("\u0000")) {
         current = line.slice(1).trim();
@@ -444,14 +606,14 @@ export function makeGitFoldResolver(root) {
         continue;
       }
       const rel = line.trim();
-      if (current && rel) history.get(current).push(rel);
+      if (current && rel) history.get(current)!.push(rel);
     }
   };
 
   /** Two subprocesses for every annotation: resolve the abbreviations in one
    *  `cat-file --batch-check` (one unprovable short sha must not fail the rest),
    *  then read only those commits with `--no-walk`. */
-  const warm = (shas) => {
+  const warm = (shas: string[]): void => {
     const pending = [...new Set(shas)].filter((sha) => sha && !byShort.has(sha.slice(0, 7)));
     if (pending.length === 0) return;
     const check = spawnSync("git", ["-C", root, "cat-file", "--batch-check"], {
@@ -460,7 +622,7 @@ export function makeGitFoldResolver(root) {
       maxBuffer: 64 * 1024 * 1024,
     });
     if (check.status !== 0) return;
-    const full = [];
+    const full: string[] = [];
     for (const line of check.stdout.split("\n")) {
       const parts = line.trim().split(/\s+/);
       if (parts.length >= 3 && parts[1] === "commit") full.push(parts[0]);
@@ -474,9 +636,9 @@ export function makeGitFoldResolver(root) {
     if (show.status === 0) ingest(show.stdout);
   };
 
-  const resolver = (row) => {
+  const resolver = ((row: CorpusFinding): FoldResolution | null => {
     if (!row.foldSha) return null;
-    let full = history.has(row.foldSha) ? row.foldSha : byShort.get(row.foldSha.slice(0, 7)) ?? null;
+    let full: string | null = history.has(row.foldSha) ? row.foldSha : byShort.get(row.foldSha.slice(0, 7)) ?? null;
     if (!full) {
       const resolved = spawnSync("git", ["-C", root, "rev-parse", "--verify", "--quiet", `${row.foldSha}^{commit}`], {
         encoding: "utf8",
@@ -490,7 +652,7 @@ export function makeGitFoldResolver(root) {
       byShort.set(full.slice(0, 7), full);
     }
     return { sha: full, paths: history.get(full) ?? null };
-  };
+  }) as FoldResolver;
   resolver.warm = warm;
   return resolver;
 }
@@ -500,21 +662,21 @@ export function makeGitFoldResolver(root) {
  *   1. targeted-repair-resolution — the fold commit touches the named path;
  *   2. stability-under-unrelated-changes — the pair recurs across units.
  */
-export function admit(rows, { minRecurrence = DEFAULT_MIN_RECURRENCE, resolveFold = () => null } = {}) {
-  const unitsByClass = new Map();
+export function admit(rows: CorpusFinding[], { minRecurrence = DEFAULT_MIN_RECURRENCE, resolveFold = () => null }: AdmitInput = {}): CorpusFinding[] {
+  const unitsByClass = new Map<string, Set<string>>();
   for (const row of rows) {
     const key = `${row.klass}×${row.axis}`;
     if (!unitsByClass.has(key)) unitsByClass.set(key, new Set());
-    unitsByClass.get(key).add(row.unit);
+    unitsByClass.get(key)!.add(row.unit);
   }
 
   return rows.map((row) => {
     const key = `${row.klass}×${row.axis}`;
-    const unitCount = unitsByClass.get(key).size;
+    const unitCount = unitsByClass.get(key)!.size;
     const recurrencePass = unitCount >= minRecurrence;
 
     let repairPass = false;
-    const gateReasons = [];
+    const gateReasons: string[] = [];
     if (!row.folded || !row.foldSha) {
       gateReasons.push("no fold commit recorded");
     } else {
@@ -540,15 +702,15 @@ export function admit(rows, { minRecurrence = DEFAULT_MIN_RECURRENCE, resolveFol
 
 /** Group admitted rows by `class × axis` and name the phase that should have
  *  caught each recurring class, with the inventory row its migration feeds. */
-export function attribute(rows, { threshold = DEFAULT_THRESHOLD } = {}) {
-  const groups = new Map();
+export function attribute(rows: CorpusFinding[], { threshold = DEFAULT_THRESHOLD }: AttributeInput = {}): AttributedClass[] {
+  const groups = new Map<string, { klass: string; axis: string; n: number; units: Set<string>; examples: string[] }>();
   for (const row of rows) {
     if (row.status !== "admitted") continue;
     const key = `${row.klass}×${row.axis}`;
     if (!groups.has(key)) {
       groups.set(key, { klass: row.klass, axis: row.axis, n: 0, units: new Set(), examples: [] });
     }
-    const group = groups.get(key);
+    const group = groups.get(key)!;
     group.n += 1;
     group.units.add(row.unit);
     if (group.examples.length < 3) group.examples.push(row.provenance);
@@ -571,11 +733,11 @@ export function attribute(rows, { threshold = DEFAULT_THRESHOLD } = {}) {
     .sort((a, b) => b.n - a.n || a.axis.localeCompare(b.axis));
 }
 
-export function arwBand(measuredUnits) {
+export function arwBand(measuredUnits: number): string {
   return measuredUnits >= 3 ? "measured" : "insufficient-corpus";
 }
 
-function round2(value) {
+function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
@@ -583,14 +745,14 @@ function round2(value) {
  * Read the whole tree and return the corpus plus every reading the CLI prints.
  * Pure apart from `resolveFold` and the file reads; writes nothing.
  */
-export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DEFAULT_MIN_RECURRENCE, threshold = DEFAULT_THRESHOLD, files, memo } = {}) {
+export function buildCorpus(root: string, { resolveFold = () => null, minRecurrence = DEFAULT_MIN_RECURRENCE, threshold = DEFAULT_THRESHOLD, files, memo }: BuildCorpusInput = {}): Corpus {
   const units = discoverUnits(root, files);
   // `files` hands the reader the bytes it would otherwise open: the same
   // parsers, the same answers, no checkout behind them. Nothing outside
   // `docs/features` and `docs/fix`'s unit files is ever read, which is why a
   // caller can measure a commit from git objects and get the corpus that commit
   // carries.
-  const readText = (file) =>
+  const readText = (file: string): string =>
     files === undefined ? fs.readFileSync(file, "utf8") : files.get(path.relative(root, file).split(path.sep).join("/")) ?? "";
   // One unit file's parse is a pure function of its bytes, so a caller that
   // measures many versions of one corpus — a sweep over a branch — hands a
@@ -599,7 +761,7 @@ export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DE
   // file that did not move, so a hit costs one map lookup and no digest. Nothing
   // downstream mutates a parse result (`admit` copies every row it annotates),
   // so the memo is safe to share between measurements.
-  const reuse = (kind, rel, text, produce) => {
+  const reuse = <T>(kind: string, rel: string, text: string, produce: () => T): T => {
     if (memo === undefined) return produce();
     const scope = `${kind}\u0000${rel}`;
     let seen = memo.get(scope);
@@ -607,15 +769,15 @@ export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DE
       seen = new Map();
       memo.set(scope, seen);
     }
-    if (seen.has(text)) return seen.get(text);
+    if (seen.has(text)) return seen.get(text) as T;
     const value = produce();
     seen.set(text, value);
     return value;
   };
-  const findings = [];
-  const unparsable = [];
-  const defects = [];
-  const marksByUnit = new Map();
+  const findings: CorpusFinding[] = [];
+  const unparsable: UnparsableRow[] = [];
+  const defects: CarrierDefectRow[] = [];
+  const marksByUnit = new Map<string, number>();
   let legacyLedgers = 0;
   let migratedCarriers = 0;
   let reviewMarks = 0;
@@ -660,7 +822,7 @@ export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DE
   }
 
   if (typeof resolveFold.warm === "function") {
-    resolveFold.warm(findings.map((row) => row.foldSha).filter(Boolean));
+    resolveFold.warm(findings.map((row) => row.foldSha).filter(Boolean) as string[]);
   }
   const rows = admit(findings, { minRecurrence, resolveFold });
   const admitted = rows.filter((row) => row.status === "admitted");
@@ -673,12 +835,12 @@ export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DE
   // commits repaired, and the denominator is the distinct code surfaces those
   // commits touched — not the paths the findings name, which would inflate the
   // ratio by construction (planning-evidence PE-014).
-  const perUnit = new Map();
+  const perUnit = new Map<string, { unit: string; findings: number; cycles: number; eliminated: number; surfaces: Set<string> }>();
   for (const row of rows) {
     if (!perUnit.has(row.unit)) {
       perUnit.set(row.unit, { unit: row.unit, findings: 0, cycles: 0, eliminated: 0, surfaces: new Set() });
     }
-    const stat = perUnit.get(row.unit);
+    const stat = perUnit.get(row.unit)!;
     stat.findings += 1;
     stat.cycles = Math.max(stat.cycles, row.cycle || 1, marksByUnit.get(row.unit) || 0);
     if (row.status === "admitted") stat.eliminated += 1;
@@ -694,7 +856,7 @@ export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DE
   }
   const totalCycles = [...perUnit.values()].reduce((sum, stat) => sum + stat.cycles, 0);
 
-  const arw = [...perUnit.values()]
+  const arw: ArwRow[] = [...perUnit.values()]
     .map((stat) => {
       const surfaces = [...stat.surfaces].sort();
       const ratio = surfaces.length === 0 ? null : round2(stat.eliminated / surfaces.length);
@@ -731,7 +893,7 @@ export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DE
   };
 }
 
-function block(corpus) {
+function block(corpus: Corpus): string {
   const lines = [
     CORPUS_CONTRACT,
     `units | ${corpus.units.length}`,
@@ -777,8 +939,8 @@ function block(corpus) {
 
 const USAGE = "usage: agentic-workflow findings-corpus [--repo <dir>] [--json] [--min-recurrence <n>] [--threshold <n>]";
 
-function parseArgs(argv) {
-  const opts = { repo: null, json: false, minRecurrence: DEFAULT_MIN_RECURRENCE, threshold: DEFAULT_THRESHOLD };
+function parseArgs(argv: string[]): ParsedArgs {
+  const opts = { repo: null as string | null, json: false, minRecurrence: DEFAULT_MIN_RECURRENCE, threshold: DEFAULT_THRESHOLD };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--json") opts.json = true;
@@ -794,13 +956,13 @@ function parseArgs(argv) {
   return { opts };
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: FindingsCorpusOptions = {}): void {
   const parsed = parseArgs(argv);
-  if (parsed.help) {
+  if ("help" in parsed) {
     process.stdout.write(`${USAGE}\n`);
     return;
   }
-  if (parsed.error) fail(2, `${parsed.error}\n${USAGE}`);
+  if ("error" in parsed) fail(2, `${parsed.error}\n${USAGE}`);
 
   const root = parsed.opts.repo
     ? path.resolve(parsed.opts.repo)

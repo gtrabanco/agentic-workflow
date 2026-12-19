@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/review-citation/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/review-citation/index.ts obligations=contract,failure-path
 
 /**
  * review-citation.test.mjs — unit 972 P1 (slice 1 / #825 AC1 + AC2): the gate
@@ -39,7 +39,7 @@ import {
   readReceiptDigest,
   retriageReport,
   reviewCitationClasses,
-} from "../src/review-citation/index.mjs";
+} from "../src/review-citation/index.ts";
 import { judgeGateReceipt, assembleReceipt, buildManifest } from "../src/gate-receipt/index.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

@@ -29,7 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { buildCorpus, makeGitFoldResolver, parseLegacyLedger, parseMigratedCarrier } from "../findings-corpus/index.mjs";
+import { buildCorpus, makeGitFoldResolver, parseLegacyLedger, parseMigratedCarrier } from "../findings-corpus/index.ts";
 
 export const BUDGET_CONTRACT = "correction-budget@1";
 export const MAX_BUDGET = 3;
@@ -106,7 +106,7 @@ export function measureBatchSize(
   repo: string,
   { resolveFold }: { resolveFold?: (row: CorrectionBudgetRow) => { sha?: string; paths?: string[] } | null } = {},
 ): MeasuredBatch {
-  const resolver = resolveFold ?? (makeGitFoldResolver(repo) as (row: CorrectionBudgetRow) => { sha?: string; paths?: string[] } | null);
+  const resolver = resolveFold ?? (makeGitFoldResolver(repo) as unknown as (row: CorrectionBudgetRow) => { sha?: string; paths?: string[] } | null);
   const corpus = buildCorpus(repo, { resolveFold: resolver } as unknown as Parameters<typeof buildCorpus>[1]) as unknown as { findings: CorrectionBudgetRow[] };
   const perCommit = new Map<string, number>();
   for (const row of corpus.findings) {
@@ -130,11 +130,11 @@ export function openRowsOf(unitDir: string): CorrectionBudgetRow[] | null {
   const spec = path.join(unitDir, "SPEC.md");
   const unit = path.basename(unitDir);
   if (fs.existsSync(legacy)) {
-    const parsed = parseLegacyLedger(fs.readFileSync(legacy, "utf8"), { file: legacy, unit }) as { findings: CorrectionBudgetRow[] };
+    const parsed = parseLegacyLedger(fs.readFileSync(legacy, "utf8"), { file: legacy, unit }) as unknown as { findings: CorrectionBudgetRow[] };
     return parsed.findings.filter((row) => !row.folded);
   }
   if (fs.existsSync(spec)) {
-    const parsed = parseMigratedCarrier(fs.readFileSync(spec, "utf8"), { file: spec, unit }) as { findings: CorrectionBudgetRow[] };
+    const parsed = parseMigratedCarrier(fs.readFileSync(spec, "utf8"), { file: spec, unit }) as unknown as { findings: CorrectionBudgetRow[] };
     return parsed.findings.filter((row) => !row.folded);
   }
   return null;

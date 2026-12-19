@@ -37,7 +37,7 @@
  *     head sum. Every commit is measured, so the dip is refused where it
  *     happened and the refusal names that commit.
  *
- * The scanner is `packages/agentic-workflow/src/findings-corpus/index.mjs`, the
+ * The scanner is `packages/agentic-workflow/src/findings-corpus/index.ts`, the
  * same module the pin test and the repository's `findings-corpus` command use:
  * one reader, never a second copy of the grammar. Read-only; it writes nothing.
  *
@@ -56,7 +56,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 
-import { buildCorpus, digestOf, isCorpusPath } from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
+import { buildCorpus, digestOf, isCorpusPath } from "../packages/agentic-workflow/src/findings-corpus/index.ts";
 
 export const CORPUS_DELTA_CONTRACT = "corpus-delta@1";
 export const CARRIER = ".agentic-workflow/corpus-deltas";
@@ -624,7 +624,7 @@ const MEASURE_CACHE_CONTRACT = "corpus-measurements@1";
 /** The corpus reader's own source: every number in the cache is this code's
  *  answer, so a reader this code is not retires them (see `scannerDigest`). */
 const READER_SOURCE_ROOT = "../packages/agentic-workflow/src";
-const READER_ENTRY = "../packages/agentic-workflow/src/findings-corpus/index.mjs";
+const READER_ENTRY = "../packages/agentic-workflow/src/findings-corpus/index.ts";
 let readerDigest = null;
 
 /**

@@ -50,7 +50,7 @@ import process from "node:process";
 
 
 import { closesFence, openFence } from "../runner/unit-doc-phases.ts";
-import { PHASE_DESTINATION, buildCorpus, digestOf, phaseOfAxis } from "../findings-corpus/index.mjs";
+import { PHASE_DESTINATION, buildCorpus, digestOf, phaseOfAxis } from "../findings-corpus/index.ts";
 
 export const JOURNAL_CORPUS_CONTRACT = "journal-corpus@1";
 /** The aggregated journal, relative to the project root. */

@@ -214,7 +214,7 @@ test("the ceremony-bookkeeping class is closed and named", async () => {
     "packages/agentic-workflow/src/core.mjs",
     "skills/fold-findings/SKILL.md",
     "template/docs/features/_TEMPLATE/SPEC.md",
-    "packages/agentic-workflow/src/repair-receipt/index.mjs",
+    "packages/agentic-workflow/src/repair-receipt/index.ts",
   ]) {
     assert.equal(mod.isCeremonyBookkeeping(pathname), false, `${pathname} is not bookkeeping`);
   }

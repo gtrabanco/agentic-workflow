@@ -190,7 +190,7 @@ disposition per citation-scope class: a `machine-owner` disposition names the
 file that answers for the class (the inventory row's own pin — a receipt-citing
 class), and a `prose-only` disposition names the durable re-derivation owner the
 row records. The citation step's re-triage report
-(`packages/agentic-workflow/src/review-citation/index.mjs` `retriageReport`) reads
+(`packages/agentic-workflow/src/review-citation/index.ts` `retriageReport`) reads
 this block and refuses a class with no row or a disposition that disagrees with
 the inventory row's carrier.
 
