@@ -369,6 +369,8 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **G1** — 2026-12-19, HEAD `de627f323`, `bun scripts/local-gate.mjs --jobs 2` · exit 0 · `local-gate: PASS — 20 step(s) in 884s` (root suite includes `tests/perf-benchmarks.test.mjs` under the node leg: PASS) — justifies P5/O2/O3/O4 at the code head.
 - **P5** — 2026-12-19, verification and docs state at `de627f323`: full gate PASS; roadmap row and generated projection written only through `runner docs-generate`; journal fragment still to be written through `runner journal write` and the PR opened.
 
+- **E5** — 2026-12-19, handoff state: `gh pr create` opened PR [#1059](https://github.com/gtrabanco/agentic-workflow/pull/1059) against `main` with `Closes #1058`; `runner journal write --kind narrative` landed `.agentic-workflow/journal/20261219T022712Z-fix-1058-remote-gate-perf-benchmarks-narrative-local.md`; `runner session-close close` · exit 0 · clean commit `66005bec2`; docs-only push pre-push gate · exit 0 · `local-gate: PASS — 15 step(s) in 15s`.
+
 ## Next
 
 Owner external verification of this unit's PR (no merge, no self-approval).
