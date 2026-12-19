@@ -678,7 +678,7 @@ test("Existing: envelope structure carries new fields", () => {
 });
 
 test("Existing: the emitted envelope is a valid Envelope v2 document", async () => {
-  const { loadSchemaRuntime } = (await import("../../../scripts/schema-runtime.mjs")) as unknown as {
+  const { loadSchemaRuntime } = (await import("../../../scripts/schema-runtime.ts")) as unknown as {
     loadSchemaRuntime: () => {
       validateEnvelope: (envelope: unknown) => { ok: boolean; errors?: string[] };
     };

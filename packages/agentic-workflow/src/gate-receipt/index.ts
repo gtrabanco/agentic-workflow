@@ -596,7 +596,7 @@ export async function main(argv: string[] = process.argv.slice(2), context: { ro
 
 /**
  * The published schema runtime. Inside the crate the package is the dependency
- * (issue #553): the rebuild-then-load dance `scripts/schema-runtime.mjs` exists
+ * (issue #553): the rebuild-then-load dance `scripts/schema-runtime.ts` exists
  * for a root test that must never read a stale installed build, and a shipped
  * command always reads what it ships with.
  */

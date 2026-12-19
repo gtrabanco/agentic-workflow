@@ -43,7 +43,7 @@ const diff = (name: string): string => fs.readFileSync(fixture(`${name}.patch`),
 const codes = (result: { violations: Array<{ code: string }> }): string[] => result.violations.map((violation) => violation.code);
 
 /** The published machine, read from the built package — never a hand-kept list. */
-const runtime = await import("../../../scripts/schema-runtime.mjs").then((module) => module.loadSchemaRuntime());
+const runtime = await import("../../../scripts/schema-runtime.ts").then((module) => module.loadSchemaRuntime());
 
 const HEAD = "c8b64d0b7a1f4c2e9d3b5a6f8c0e2d4b6a8c1e3f";
 

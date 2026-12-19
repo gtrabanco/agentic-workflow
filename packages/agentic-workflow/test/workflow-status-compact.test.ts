@@ -36,7 +36,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 /** The runner's bin: the sensor answers as its subcommand. */
 const SCRIPT = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
-const { loadSchemaRuntime } = await import("../../../scripts/schema-runtime.mjs");
+const { loadSchemaRuntime } = await import("../../../scripts/schema-runtime.ts");
 const { validateEnvelope } = await loadSchemaRuntime();
 
 // ---------------------------------------------------------------------------

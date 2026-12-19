@@ -19,7 +19,7 @@
  * can drift apart (F25). The shape lives here once.
  *
  * Dependency-free on purpose: the sensor's contract is "no external dependency
- * beyond the built schema package" — `scripts/schema-runtime.mjs` owns that
+ * beyond the built schema package" — `scripts/schema-runtime.ts` owns that
  * loader — so nothing here may import the schema or any other package.
  */
 

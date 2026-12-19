@@ -13,7 +13,7 @@
  * output goes to stdout only, and diagnostics go to stderr.
  *
  * The envelope vocabulary is consumed through the repository's established
- * loader (`./schema-runtime.mjs`), which imports the built local package by
+ * loader (`./schema-runtime.ts`), which imports the built local package by
  * explicit path and fails with a named precondition when `dist/` is missing.
  */
 

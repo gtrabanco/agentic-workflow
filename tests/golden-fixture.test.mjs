@@ -6,7 +6,7 @@
  * `docs/workflow/GOLDEN_FIXTURE.md`. It asserts the committed toy trees under
  * `scripts/fixtures/golden-fixture/` by running the real tools at their CLI
  * boundary: the `phase-lint` runner subcommand (both verdicts) and
- * `scripts/schema-runtime.mjs` (the envelope contract), plus the run-log Result
+ * `scripts/schema-runtime.ts` (the envelope contract), plus the run-log Result
  * grammar, the doc's cross-references, and the audit-target trap invariants.
  *
  * Every fixture path is resolved against the fixture root, so the AC4 tamper case
@@ -27,7 +27,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { loadSchemaRuntime } from "../scripts/schema-runtime.mjs";
+import { loadSchemaRuntime } from "../scripts/schema-runtime.ts";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const FIXTURE_DIR = path.join(REPO, "scripts", "fixtures", "golden-fixture");
@@ -318,7 +318,7 @@ test("AC2: the non-atomic toy plan lints BLOCKED with a box-<n> finding token", 
   assert.equal(result.ok, true, result.message);
 });
 
-test("AC3(b): the envelope samples validate in both directions through scripts/schema-runtime.mjs", () => {
+test("AC3(b): the envelope samples validate in both directions through scripts/schema-runtime.ts", () => {
   const result = envelopeValidity(FIXTURE_DIR);
   assert.equal(result.ok, true, result.message);
 });

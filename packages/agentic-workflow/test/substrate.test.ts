@@ -32,7 +32,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { schemaRuntimePath } from "../../../scripts/schema-runtime.mjs";
+import { schemaRuntimePath } from "../../../scripts/schema-runtime.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { schemaRuntimePath } from "../../../scripts/schema-runtime.mjs";
+import { schemaRuntimePath } from "../../../scripts/schema-runtime.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (relative: string): string => readFileSync(path.join(ROOT, relative), "utf8");

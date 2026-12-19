@@ -35,7 +35,7 @@ const loadSeam = async () => { seamRun ??= (await import(SCRIPT)).run; return se
 const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 /** The built schema runtime — the same loader the script must consume (A:8). */
-const { loadSchemaRuntime } = await import("../../../scripts/schema-runtime.mjs");
+const { loadSchemaRuntime } = await import("../../../scripts/schema-runtime.ts");
 import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 const { validateEnvelope, sha256HexSync } = await loadSchemaRuntime();
 /** `validateEnvelope` narrowed to the diagnostic shape the assertions print. */
@@ -453,7 +453,7 @@ test("P1: the sensor loads with no repository dist/ in sight (A:11 case b)", asy
   // Feature 91 moved the sensor into the published crate: the schema it
   // validates with is the installed package, so a checkout without a built
   // `dist/` is not the sensor's precondition any more — the repository guard that
-  // named it (`scripts/schema-runtime.mjs`) serves the root suites only.
+  // named it (`scripts/schema-runtime.ts`) serves the root suites only.
   const tmp = mkTmp("workflow-status-nodist-");
   mirrorSensorGraph(tmp);
   // A consumer has the schema installed; what it does not have is this

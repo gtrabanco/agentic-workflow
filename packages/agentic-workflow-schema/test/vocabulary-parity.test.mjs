@@ -17,7 +17,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { schemaRuntimePath } from "../../../scripts/schema-runtime.mjs";
+import { schemaRuntimePath } from "../../../scripts/schema-runtime.ts";
 import { CLAIM_KINDS, REASON_CODES } from "../../agentic-workflow/src/promise-coherence/index.ts";
 import { LOG_KINDS } from "../../agentic-workflow/src/runner/unit-doc-phases.ts";
 import {

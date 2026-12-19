@@ -30,7 +30,7 @@ import path from "node:path";
 import { test as nodeTest } from "node:test";
 import type { TestContext } from "node:test";
 
-import { loadSchemaRuntime } from "../../../scripts/schema-runtime.mjs";
+import { loadSchemaRuntime } from "../../../scripts/schema-runtime.ts";
 import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 import { fileURLToPath } from "node:url";
 
@@ -41,7 +41,7 @@ const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-
 /** The module whose own source one case reads, installed from the crate. */
 const SENSOR_MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "pre-execution-snapshot.ts");
 // Built runtime, with an actionable error instead of ERR_MODULE_NOT_FOUND when
-// the gitignored dist/ has not been produced yet (see scripts/schema-runtime.mjs).
+// the gitignored dist/ has not been produced yet (see scripts/schema-runtime.ts).
 const schema = await loadSchemaRuntime();
 const { PRE_EXECUTION_FRESHNESS_CODES, buildPreExecutionArtifactSnapshot, digestPreExecutionArtifactSnapshot } = schema;
 

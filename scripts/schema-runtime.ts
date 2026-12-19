@@ -29,7 +29,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const distEntry = path.join(repoRoot, "packages", "agentic-workflow-schema", "dist", "index.js");
 
 /** Absolute specifier of the runtime a root test loads. */
-export const schemaRuntimePath = distEntry;
+export const schemaRuntimePath: string = distEntry;
 
 // Checked at module scope, not inside `loadSchemaRuntime()`: a test file imports
 // this module *before* the fixture and CLI modules that also need `dist/`, and
@@ -48,10 +48,7 @@ if (!fs.existsSync(distEntry)) {
   );
 }
 
-/**
- * Import the built schema package.
- * @returns {Promise<typeof import("../packages/agentic-workflow-schema/dist/index.js")>}
- */
-export async function loadSchemaRuntime() {
+/** Import the built schema package. */
+export async function loadSchemaRuntime(): Promise<typeof import("../packages/agentic-workflow-schema/dist/index.js")> {
   return import(distEntry);
 }

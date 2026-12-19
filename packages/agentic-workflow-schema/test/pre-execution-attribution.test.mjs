@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { loadSchemaRuntime } from "../../../scripts/schema-runtime.mjs";
+import { loadSchemaRuntime } from "../../../scripts/schema-runtime.ts";
 
 const {
   PRE_EXECUTION_FRESHNESS_CODES,
@@ -28,7 +28,7 @@ const {
 } = await loadSchemaRuntime();
 // Dynamic on purpose: this fixture imports `dist/` itself, and a *static* import
 // of it fails during module resolution — before any guard could name the build
-// step (see scripts/schema-runtime.mjs).
+// step (see scripts/schema-runtime.ts).
 const { PARENT, SHA1, planInput, specInput, toySpec } = await import(
   "./fixtures/pre-execution-documents.mjs"
 );

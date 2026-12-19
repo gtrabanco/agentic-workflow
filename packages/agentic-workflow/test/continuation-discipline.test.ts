@@ -38,7 +38,7 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { loadSchemaRuntime } from "../../../scripts/schema-runtime.mjs";
+import { loadSchemaRuntime } from "../../../scripts/schema-runtime.ts";
 import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
