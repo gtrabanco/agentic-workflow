@@ -1620,7 +1620,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       // ── memory — bounded memory-substrate health probe (unit 66, P1) ────
       case "memory": {    const op = rawArgs[0];
         const { join } = await import("node:path");
-        const { runProbe } = await import("../src/memory/probe.mjs");
+        const { runProbe } = await import("../src/memory/probe.ts");
         if (op !== "probe") refuse(`memory requires the \`probe\` operation, got "${op ?? ""}"`);
         const report = await runProbe();
         if (parsed.json) {

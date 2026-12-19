@@ -53,6 +53,70 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+/** One check's answer. */
+export interface ProbeCheckResult {
+  id: string;
+  status: "ok" | "failed";
+  reason?: string;
+  detail: string;
+}
+
+/** The bounded child-process result. */
+export interface BoundedRunResult {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  spawnError: Error | null;
+}
+
+/** The `runBounded` options. */
+export interface BoundedRunOptions {
+  timeoutMs: number;
+  stdin?: string | null;
+  env?: Record<string, string> | null;
+}
+
+/** The injected process runner. */
+export type RunImpl = (command: string, args: string[], options: BoundedRunOptions) => Promise<BoundedRunResult>;
+
+/** The injected fetch. */
+export type FetchImpl = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+
+/** One `doctor --check` answer. */
+export interface DoctorAnswer {
+  checkId: string;
+  ok?: true;
+  reason?: string;
+  detail?: string;
+  structural?: boolean;
+}
+
+/** The probe result. */
+export interface ProbeResult {
+  schema: string;
+  verdict: "ok" | "degraded";
+  checks: ProbeCheckResult[];
+  degraded: string[];
+  ceilingHit: boolean;
+}
+
+/** The `runProbe` injectable dependencies. */
+export interface ProbeDeps {
+  fetchImpl?: FetchImpl;
+  runImpl?: RunImpl;
+  timeoutMs?: number;
+  totalTimeoutMs?: number;
+  env?: Record<string, string | undefined>;
+}
+
+/** The resolved probe dependencies. */
+interface ResolvedDeps {
+  fetchImpl: FetchImpl;
+  runImpl: RunImpl;
+  env: Record<string, string | undefined>;
+}
+
 export const PROBE_SCHEMA = "memory-probe@1";
 
 /** Per-check timeout bounds (ms), and the ceiling over the whole probe. */
@@ -89,11 +153,11 @@ const CHECK_IDS = Object.freeze([
   "instance-id",
 ]);
 
-function pass(id, detail) {
+function pass(id: string, detail: string): ProbeCheckResult {
   return { id, status: "ok", detail };
 }
 
-function fail(id, reason, detail) {
+function fail(id: string, reason: string, detail: string): ProbeCheckResult {
   return { id, status: "failed", reason, detail };
 }
 
@@ -107,11 +171,11 @@ function fail(id, reason, detail) {
  * to avoid. `env` overrides are merged over the parent environment for this
  * child only — the probe never mutates `process.env`.
  */
-function runBounded(command, args, { timeoutMs, stdin = null, env = null } = {}) {
-  return new Promise((resolve) => {
+function runBounded(command: string, args: string[], { timeoutMs, stdin = null, env = null }: BoundedRunOptions): Promise<BoundedRunResult> {
+  return new Promise<BoundedRunResult>((resolve) => {
     let settled = false;
-    let child;
-    const done = (result) => {
+    let child: import("node:child_process").ChildProcess;
+    const done = (result: BoundedRunResult): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -133,17 +197,17 @@ function runBounded(command, args, { timeoutMs, stdin = null, env = null } = {})
         stdio: ["pipe", "pipe", "pipe"],
         ...(env ? { env: { ...process.env, ...env } } : {}),
       });
-    } catch (error) {
-      done({ code: null, stdout: "", stderr: "", timedOut: false, spawnError: error });
+      } catch (error) {
+      done({ code: null, stdout: "", stderr: "", timedOut: false, spawnError: error as Error });
       return;
     }
 
     let stdout = "";
     let stderr = "";
-    child.stdout?.on("data", (chunk) => (stdout += chunk));
-    child.stderr?.on("data", (chunk) => (stderr += chunk));
-    child.on("error", (error) => done({ code: null, stdout, stderr, timedOut: false, spawnError: error }));
-    child.on("close", (code) => done({ code, stdout, stderr, timedOut: false, spawnError: null }));
+    child.stdout?.on("data", (chunk: string | Buffer) => (stdout += chunk));
+    child.stderr?.on("data", (chunk: string | Buffer) => (stderr += chunk));
+    child.on("error", (error: Error) => done({ code: null, stdout, stderr, timedOut: false, spawnError: error }));
+    child.on("close", (code: number | null) => done({ code, stdout, stderr, timedOut: false, spawnError: null }));
 
     if (child.stdin) {
       child.stdin.on("error", () => {
@@ -155,7 +219,7 @@ function runBounded(command, args, { timeoutMs, stdin = null, env = null } = {})
 }
 
 /** First JSON object found in a text stream (doctor/mcp may pad with noise). */
-function firstJsonObject(text) {
+function firstJsonObject(text: string): Record<string, any> | null {
   const start = text.indexOf("{");
   if (start === -1) return null;
   let depth = 0;
@@ -186,13 +250,13 @@ function firstJsonObject(text) {
 }
 
 /** `engram sync --status` reports pending work as a fixed text block. */
-export function parseSyncStatus(text) {
+export function parseSyncStatus(text: string): { parsed: boolean; pending: number | null } {
   const match = text.match(/Pending import:\s*(\d+)/i);
   if (!match) return { parsed: false, pending: null };
   return { parsed: true, pending: Number(match[1]) };
 }
 
-async function checkHttpHealth(fetchImpl, timeoutMs) {
+async function checkHttpHealth(fetchImpl: FetchImpl, timeoutMs: number): Promise<ProbeCheckResult> {
   const id = "http-health";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -208,14 +272,15 @@ async function checkHttpHealth(fetchImpl, timeoutMs) {
     if (body?.status !== "ok") return fail(id, "http-unhealthy", `status ${body?.status ?? "missing"}`);
     return pass(id, `engram ${body?.version ?? "unknown"} answering`);
   } catch (error) {
-    if (error?.name === "AbortError") return fail(id, "timeout", `no HTTP answer within ${timeoutMs} ms`);
-    return fail(id, "http-unreachable", error?.message ?? String(error));
+    const err = error as Error & { name?: string };
+    if (err?.name === "AbortError") return fail(id, "timeout", `no HTTP answer within ${timeoutMs} ms`);
+    return fail(id, "http-unreachable", err?.message ?? String(error));
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function checkMcpRunner(runImpl, timeoutMs) {
+async function checkMcpRunner(runImpl: RunImpl, timeoutMs: number): Promise<ProbeCheckResult> {
   const id = "mcp-runner";
   const result = await runImpl(ENGRAM_BIN, RUNNER_ARGS, {
     timeoutMs,
@@ -231,7 +296,7 @@ async function checkMcpRunner(runImpl, timeoutMs) {
   return pass(id, `${info.name} ${info.version ?? "unknown"} initialized`);
 }
 
-async function checkBinaryVersion(runImpl, timeoutMs) {
+async function checkBinaryVersion(runImpl: RunImpl, timeoutMs: number): Promise<ProbeCheckResult> {
   const id = "binary-version";
   const result = await runImpl(ENGRAM_BIN, ["--version"], { timeoutMs });
   if (result.spawnError) return fail(id, "binary-missing", result.spawnError.message);
@@ -242,7 +307,7 @@ async function checkBinaryVersion(runImpl, timeoutMs) {
   return pass(id, `engram ${match[0]}`);
 }
 
-async function checkSyncStaleness(runImpl, timeoutMs) {
+async function checkSyncStaleness(runImpl: RunImpl, timeoutMs: number): Promise<ProbeCheckResult> {
   const id = "sync-staleness";
   const result = await runImpl(ENGRAM_BIN, ["sync", "--status"], { timeoutMs });
   if (result.spawnError) return fail(id, "binary-missing", result.spawnError.message);
@@ -255,18 +320,18 @@ async function checkSyncStaleness(runImpl, timeoutMs) {
   }
   const parsed = parseSyncStatus(`${result.stdout ?? ""}\n${result.stderr ?? ""}`);
   if (!parsed.parsed) return fail(id, "sync-unreadable", "no pending-import line in the status block");
-  if (parsed.pending > 0) return fail(id, "sync-pending", `${parsed.pending} pending import(s)`);
+  if ((parsed.pending as number) > 0) return fail(id, "sync-pending", `${parsed.pending} pending import(s)`);
   return pass(id, "no pending import work");
 }
 
 /** One check-scoped `engram doctor --json --check <id>` answer, classified. */
-async function askDoctor(runImpl, checkId, timeoutMs) {
+async function askDoctor(runImpl: RunImpl, checkId: string, timeoutMs: number): Promise<DoctorAnswer> {
   const result = await runImpl(ENGRAM_BIN, ["doctor", "--json", "--check", checkId], { timeoutMs });
   if (result.spawnError) return { checkId, reason: "binary-missing", detail: result.spawnError.message, structural: true };
   if (result.timedOut) return { checkId, reason: "timeout", detail: `no answer within ${timeoutMs} ms`, structural: true };
   const report = firstJsonObject(result.stdout ?? "");
   if (!report) return { checkId, reason: "doctor-unreadable", detail: "no JSON report", structural: true };
-  const entry = (report.checks ?? []).find((c) => c.check_id === checkId) ?? report.checks?.[0];
+  const entry = (report.checks ?? []).find((c: { check_id?: string }) => c.check_id === checkId) ?? report.checks?.[0];
   if (!entry) return { checkId, reason: "doctor-unreadable", detail: "report carries no check", structural: true };
   if (entry.result !== "ok") {
     return { checkId, reason: `doctor-${entry.result}`, detail: entry.message ?? entry.result, structural: false };
@@ -279,7 +344,7 @@ async function askDoctor(runImpl, checkId, timeoutMs) {
  * An `error` outranks a `blocked` target, which outranks a `warning`; a check
  * that could not be answered at all outranks any finding (see the caller).
  */
-const RESULT_RANK = { error: 3, blocked: 2, warning: 1 };
+const RESULT_RANK: Readonly<Record<string, number>> = { error: 3, blocked: 2, warning: 1 };
 
 /**
  * B2 (issue #566) — the capability, not the version: presence and any version
@@ -293,16 +358,16 @@ const RESULT_RANK = { error: 3, blocked: 2, warning: 1 };
  * a hard incompatibility; a non-zero or empty answer fails with a reason and
  * detail that name the unmet `instance-id` capability.
  */
-async function checkInstanceId(runImpl, timeoutMs, env) {
+async function checkInstanceId(runImpl: RunImpl, timeoutMs: number, env: Record<string, string | undefined>): Promise<ProbeCheckResult> {
   const id = "instance-id";
   if (typeof env?.ENGRAM_URL === "string" && env.ENGRAM_URL !== "") {
     return pass(id, `remote runtime authoritative (${env.ENGRAM_URL}) — local instance-id not judged`);
   }
-  let dir;
+  let dir: string;
   try {
     dir = mkdtempSync(join(tmpdir(), "aw-memory-probe-"));
   } catch (error) {
-    return fail(id, "probe-error", `temp ENGRAM_DATA_DIR unavailable: ${error?.message ?? String(error)}`);
+    return fail(id, "probe-error", `temp ENGRAM_DATA_DIR unavailable: ${(error as Error)?.message ?? String(error)}`);
   }
   try {
     const result = await runImpl(ENGRAM_BIN, ["instance-id"], {
@@ -326,7 +391,7 @@ async function checkInstanceId(runImpl, timeoutMs, env) {
   }
 }
 
-async function checkSessionAmbiguity(runImpl, timeoutMs) {
+async function checkSessionAmbiguity(runImpl: RunImpl, timeoutMs: number): Promise<ProbeCheckResult> {
   const id = "session-ambiguity";
   // Both scoped checks are asked, every time, and in parallel: each is bounded
   // on its own, so pairing them costs no extra wall time, and an answer is
@@ -337,10 +402,10 @@ async function checkSessionAmbiguity(runImpl, timeoutMs) {
   // A check that could not be answered at all says more about the layer than a
   // finding does, so a structural failure leads the reason code; otherwise the
   // most severe finding leads, and every finding is listed in the detail.
-  const severity = (failure) => (failure.structural ? 4 : RESULT_RANK[failure.reason.replace("doctor-", "")] ?? 0);
+  const severity = (failure: DoctorAnswer): number => (failure.structural ? 4 : RESULT_RANK[(failure.reason as string).replace("doctor-", "")] ?? 0);
   const leading = failures.reduce((best, current) => (severity(current) > severity(best) ? current : best));
   const detail = failures.map((failure) => `${failure.checkId}: ${failure.detail}`).join(" · ");
-  return fail(id, leading.reason, detail);
+  return fail(id, leading.reason as string, detail);
 }
 
 /**
@@ -348,12 +413,18 @@ async function checkSessionAmbiguity(runImpl, timeoutMs) {
  * by the plan (P1) and never the full sweep: the first makes a write's session
  * attribution unreliable, the second says a sync target cannot be reached.
  */
-const DOCTOR_CHECKS = Object.freeze(["ambiguous_active_runtime_sessions", "sync_target_closed_space"]);
+const DOCTOR_CHECKS: readonly string[] = Object.freeze(["ambiguous_active_runtime_sessions", "sync_target_closed_space"]);
 
 /** The detail a check carries when the ceiling, not its own bound, stopped it. */
 const CEILING_DETAIL = "probe ceiling reached before this check answered";
 
-const CHECKS = [
+interface ProbeCheck {
+  id: string;
+  timeout: number;
+  run: (deps: ResolvedDeps, ms: number) => Promise<ProbeCheckResult>;
+}
+
+const CHECKS: readonly ProbeCheck[] = [
   { id: "http-health", timeout: PROBE_TIMEOUTS.httpHealth, run: (deps, ms) => checkHttpHealth(deps.fetchImpl, ms) },
   { id: "mcp-runner", timeout: PROBE_TIMEOUTS.mcpRunner, run: (deps, ms) => checkMcpRunner(deps.runImpl, ms) },
   { id: "binary-version", timeout: PROBE_TIMEOUTS.binaryVersion, run: (deps, ms) => checkBinaryVersion(deps.runImpl, ms) },
@@ -378,23 +449,23 @@ const CHECKS = [
  * set reads (`ENGRAM_URL` authority) — defaults to `process.env`, and tests
  * inject an empty object to pin the local-judged path.
  */
-export async function runProbe({ fetchImpl, runImpl, timeoutMs, totalTimeoutMs, env } = {}) {
-  const deps = {
-    fetchImpl: fetchImpl ?? ((url, init) => fetch(url, init)),
-    runImpl: runImpl ?? ((command, args, opts) => runBounded(command, args, opts)),
-    env: env ?? process.env,
+export async function runProbe({ fetchImpl, runImpl, timeoutMs, totalTimeoutMs, env }: ProbeDeps = {}): Promise<ProbeResult> {
+  const deps: ResolvedDeps = {
+    fetchImpl: fetchImpl ?? ((url: string, init?: { signal?: AbortSignal }) => fetch(url, init)),
+    runImpl: runImpl ?? ((command: string, args: string[], opts: BoundedRunOptions) => runBounded(command, args, opts)),
+    env: (env as Record<string, string | undefined>) ?? process.env,
   };
   const perCheck = timeoutMs ?? null;
   const ceiling = totalTimeoutMs ?? PROBE_TIMEOUTS.total;
   const startedAt = Date.now();
   const remaining = () => ceiling - (Date.now() - startedAt);
 
-  const answers = new Array(CHECKS.length).fill(null);
+  const answers: Array<ProbeCheckResult | null> = new Array(CHECKS.length).fill(null);
   let stopped = false;
   // Set when the ceiling — not a check's own bound — is what ran out. Tracked
   // directly instead of read back out of a detail string, so the wording of a
   // failure can never change what `ceilingHit` reports.
-  let ceilingConstrained = false;
+  let ceilingConstrained: boolean = false;
   const launched = CHECKS.map(async (check, index) => {
     const budget = perCheck ?? check.timeout;
     const left = remaining();
@@ -407,11 +478,11 @@ export async function runProbe({ fetchImpl, runImpl, timeoutMs, totalTimeoutMs, 
     // the ceiling running out is reported as the ceiling, not as a hung check.
     const bound = Math.min(budget, left);
     const clamped = bound < budget;
-    let entry;
+    let entry: ProbeCheckResult;
     try {
       entry = await check.run(deps, bound);
     } catch (error) {
-      entry = fail(check.id, "probe-error", error?.message ?? String(error));
+      entry = fail(check.id, "probe-error", (error as Error)?.message ?? String(error));
     }
     if (stopped) return;
     if (clamped && entry.status === "failed" && entry.reason === "timeout") {
@@ -422,8 +493,8 @@ export async function runProbe({ fetchImpl, runImpl, timeoutMs, totalTimeoutMs, 
   });
 
   const left = Math.max(remaining(), 0);
-  let timer = null;
-  const ceilingFired = await new Promise((resolve) => {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const ceilingFired = await new Promise<boolean>((resolve) => {
     timer = setTimeout(() => {
       stopped = true;
       resolve(true);
@@ -432,8 +503,8 @@ export async function runProbe({ fetchImpl, runImpl, timeoutMs, totalTimeoutMs, 
   });
   if (timer) clearTimeout(timer);
 
-  const results = CHECKS.map((check, index) => {
-    if (answers[index] !== null) return answers[index];
+  const results: ProbeCheckResult[] = CHECKS.map((check, index) => {
+    if (answers[index] !== null) return answers[index] as ProbeCheckResult;
     // The ceiling fired while this check was still outstanding: its dependency
     // ignored the bound it was given, and the probe answers for it.
     ceilingConstrained = true;
@@ -445,7 +516,7 @@ export async function runProbe({ fetchImpl, runImpl, timeoutMs, totalTimeoutMs, 
     verdict: degraded.length === 0 ? "ok" : "degraded",
     checks: results,
     degraded,
-    ceilingHit: ceilingFired === true || ceilingConstrained === true,
+    ceilingHit: ceilingFired === true || ceilingConstrained,
   };
 }
 

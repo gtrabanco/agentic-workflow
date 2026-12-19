@@ -21,7 +21,7 @@
 import { describe, it } from "node:test";
 import { strictEqual, deepStrictEqual, ok } from "node:assert";
 
-import { runProbe, parseSyncStatus, PROBE_SCHEMA, PROBE_TIMEOUTS, CHECK_IDS } from "../src/memory/probe.mjs";
+import { runProbe, parseSyncStatus, PROBE_SCHEMA, PROBE_TIMEOUTS, CHECK_IDS } from "../src/memory/probe.ts";
 
 /* ── fake side effects ─────────────────────────────────────────────────── */
 
