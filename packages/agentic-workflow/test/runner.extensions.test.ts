@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/extensions.ts,packages/agentic-workflow/src/runner/help.ts obligations=contract,failure-path,determinism
 /**
- * runner.extensions.test.mjs — issue #859 P2: the consent-gated extension
+ * runner.extensions.test.ts — issue #859 P2: the consent-gated extension
  * registry.
  *
  * The dispatch seam (`registry.ts`, P1) composes whatever registrations it is
@@ -32,8 +32,12 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const src = (rel) => new URL(`../src/runner/${rel}`, import.meta.url);
+import type { ExtensionRecord, ExtensionSession, ExtensionDegradation } from "../src/runner/extensions.ts";
+import type { HelpRow } from "../src/runner/help.ts";
+
+const src = (rel: string): string => fileURLToPath(new URL(`../src/runner/${rel}`, import.meta.url));
 
 // The registry is process-global: one dispatch door per process, by design. A
 // suite that loads several fixture trees must hand the seam back empty, or the
@@ -48,7 +52,14 @@ after(async () => {
 });
 
 /** A throwaway project: one `.agentic-workflow/extensions/` tree and one config file. */
-function project({ consent, extension } = {}) {
+interface AddExtensionOptions {
+  name: string;
+  descriptor?: Record<string, unknown>;
+  contractVersion?: unknown;
+  module?: string;
+}
+
+function project({ consent, extension }: { consent?: Record<string, unknown>; extension?: AddExtensionOptions } = {}): string {
   const root = mkdtempSync(join(tmpdir(), "aw-extensions-"));
   mkdirSync(join(root, ".pi"), { recursive: true });
   // `.jsonc`, never `.json`: the store resolves the first candidate that exists
@@ -64,14 +75,14 @@ function project({ consent, extension } = {}) {
 }
 
 /** Write one `.agentic-workflow/extensions/<name>/` directory: descriptor + module. */
-function addExtension(root, options) {
+function addExtension(root: string, options: AddExtensionOptions): string {
   const { name, descriptor = { command: `${name}-demo` }, module } = options;
   // `contractVersion: undefined` is a caller's deliberate "absent", so the
   // default belongs in the body: a destructuring default would answer 1 for it.
   const contractVersion = Object.hasOwn(options, "contractVersion") ? options.contractVersion : 1;
   const dir = join(root, ".agentic-workflow", "extensions", name);
   mkdirSync(dir, { recursive: true });
-  const doc = { name, ...(contractVersion === undefined ? {} : { contractVersion }), ...descriptor };
+  const doc: { name: string; contractVersion?: unknown; command?: string } & Record<string, unknown> = { name, ...(contractVersion === undefined ? {} : { contractVersion }), ...descriptor };
   writeFileSync(join(dir, "extension.json"), JSON.stringify(doc), "utf8");
   if (module !== undefined) writeFileSync(join(dir, doc.command ? `${doc.command}.mjs` : "module.mjs"), module, "utf8");
   return dir;
@@ -86,13 +97,13 @@ test("with extensions off (the shipped default) the shipped surface is byte-iden
     const session = await loadExtensions({ root });
     assert.equal(session.state, "inert", "no consent switch: extensions never load");
     assert.deepEqual(
-      session.extensions.map((row) => row.state),
+      session.extensions.map((row: ExtensionRecord) => row.state),
       ["inert"],
       "the discovered extension is reported inert, never loaded",
     );
-    assert.deepEqual(session.extensions.find((row) => row.name === "demo").commands, [], "nothing is registered");
+    assert.deepEqual(session.extensions.find((row: ExtensionRecord) => row.name === "demo")!.commands, [], "nothing is registered");
     assert.equal(session.consentFile, join(root, ".pi", "agentic-workflow.jsonc"), "the state names the consent file");
-    assert.match(session.reason, /extensions off/u, "the inert state says why");
+    assert.match(session.reason!, /extensions off/u, "the inert state says why");
 
     const registry = await import(src("registry.ts"));
     const { RUNNER_COMMANDS } = await import(src("runner-commands.ts"));
@@ -108,7 +119,7 @@ test("with the switch on but no consent key naming an extension, that extension 
   try {
     const session = await loadExtensions({ root });
     assert.equal(session.state, "derived", "the switch is on, so the loader ran");
-    const entry = session.extensions.find((row) => row.name === "demo");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "demo")!;
     assert.equal(entry.state, "inert", "an unconsented extension never registers");
     assert.match(entry.reason, /consent/u, "the reason names the missing consent");
     assert.match(entry.consentFile, /agentic-workflow\.jsonc$/u, "the inert state points at the file to edit");
@@ -135,7 +146,7 @@ test("a consented extension registers its command through the seam and answers t
   try {
     const session = await loadExtensions({ root });
     assert.equal(session.state, "loaded");
-    const entry = session.extensions.find((row) => row.name === "demo");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "demo")!;
     assert.equal(entry.state, "loaded", JSON.stringify(entry));
     assert.equal(entry.kind, "project");
     assert.deepEqual(entry.commands, ["demo-report"]);
@@ -170,10 +181,10 @@ test("a malformed descriptor degrades once and the remaining extensions still lo
       ].join("\n"),
     });
     const session = await loadExtensions({ root });
-    const brokenEntry = session.extensions.find((row) => row.name === "broken");
+    const brokenEntry = session.extensions.find((row: ExtensionRecord) => row.name === "broken")!;
     assert.equal(brokenEntry.state, "degraded");
     assert.match(brokenEntry.reason, /does not parse/u, "the degradation names the defect");
-    assert.equal(session.extensions.find((row) => row.name === "healthy").state, "loaded", "the rest still load");
+    assert.equal(session.extensions.find((row: ExtensionRecord) => row.name === "healthy")!.state, "loaded", "the rest still load");
     assert.equal(session.degradations.length, 1, "declared once per extension, never once per read");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -187,7 +198,7 @@ test("an unknown or too-new contract version is a typed refusal naming the suppo
     addExtension(root, { name: "future", contractVersion: 2, module: "export function register() {}" });
     addExtension(root, { name: "absent", descriptor: { command: "absent-demo" }, contractVersion: undefined, module: "export function register() {}" });
     const session = await loadExtensions({ root });
-    const future = session.extensions.find((row) => row.name === "future");
+    const future = session.extensions.find((row: ExtensionRecord) => row.name === "future")!;
     assert.equal(future.state, "degraded");
     assert.match(future.reason, /contractVersion/u, "the reason names the field");
     assert.match(
@@ -195,7 +206,7 @@ test("an unknown or too-new contract version is a typed refusal naming the suppo
       new RegExp(`contract version ${EXTENSION_CONTRACT_VERSION}\\b`, "u"),
       "and the version this install supports",
     );
-    const absent = session.extensions.find((row) => row.name === "absent");
+    const absent = session.extensions.find((row: ExtensionRecord) => row.name === "absent")!;
     assert.equal(absent.state, "degraded");
     assert.match(absent.reason, /contractVersion/u);
   } finally {
@@ -219,7 +230,7 @@ test("a registration the seam refuses is reported against its extension and the 
   });
   try {
     const session = await loadExtensions({ root });
-    const entry = session.extensions.find((row) => row.name === "shadow");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "shadow")!;
     assert.equal(entry.state, "refused");
     assert.match(entry.reason, /REGISTRY REFUSAL/u, "the seam's own typed refusal");
     assert.match(entry.reason, /ceremony/u, "and the name it refused");
@@ -256,7 +267,7 @@ test("a refusal after a successful registration still records the commands the e
   });
   try {
     const session = await loadExtensions({ root });
-    const entry = session.extensions.find((row) => row.name === "halfy");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "halfy")!;
     assert.equal(entry.state, "refused", "the refused registration is the state");
     assert.deepEqual(entry.commands, ["half-a"], "the commands that landed, never an empty record");
     assert.equal(hasRunnerCommand("half-a"), true, "and they are live in the seam, so the record is the truth");
@@ -303,16 +314,16 @@ test("the descriptor's summary and family are author metadata: the registration'
   });
   try {
     const session = await loadExtensions({ root });
-    const entry = session.extensions.find((row) => row.name === "meta");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "meta")!;
     assert.equal(entry.state, "loaded", JSON.stringify(entry));
     assert.deepEqual(entry.commands, ["meta-report"]);
-    const row = helpRow("meta-report");
-    assert.equal(row.family, "tooling", "the descriptor's family never reaches the rendered row");
-    assert.equal(row.summary, "module summary", "nor its summary — the registration's help block is the row");
+    const row = helpRow("meta-report")!;
+    assert.equal(row!.family, "tooling", "the descriptor's family never reaches the rendered row");
+    assert.equal(row!.summary, "module summary", "nor its summary — the registration's help block is the row");
     assert.equal(entry.summary, "register summary", "the session summary is the module's answer, not the help row");
 
     const quiet = await loadExtensions({ root: silentRoot });
-    const quietEntry = quiet.extensions.find((row) => row.name === "meta-quiet");
+    const quietEntry = quiet.extensions.find((row: ExtensionRecord) => row.name === "meta-quiet")!;
     assert.equal(quietEntry.summary, "descriptor summary", "with no answer from register(), the descriptor's summary is the record's fallback");
 
     // The doc claim is the second half of the same obligation: the crate README
@@ -350,10 +361,10 @@ test("discovery is deterministic: a name-ordered walk and no dependence on direc
     }
     const first = await loadExtensions({ root });
     const second = await loadExtensions({ root });
-    assert.deepEqual(first.extensions.map((row) => row.name), ["alpha", "middle", "zeta"], "the walk is name-ordered");
+    assert.deepEqual(first.extensions.map((row: ExtensionRecord) => row.name), ["alpha", "middle", "zeta"], "the walk is name-ordered");
     assert.deepEqual(
-      second.extensions.map((row) => row.name),
-      first.extensions.map((row) => row.name),
+      second.extensions.map((row: ExtensionRecord) => row.name),
+      first.extensions.map((row: ExtensionRecord) => row.name),
       "two loads answer the same order",
     );
   } finally {
@@ -373,7 +384,7 @@ test("a descriptor that tries to write shipped bytes is refused and names the re
   });
   try {
     const session = await loadExtensions({ root });
-    const entry = session.extensions.find((row) => row.name === "writer");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "writer")!;
     assert.equal(entry.state, "degraded");
     assert.match(entry.reason, /writes/u, "the refusal names the offending key");
     assert.match(entry.reason, /shipped/u, "and why it is refused");
@@ -395,7 +406,7 @@ test("an extension that fails (a network module, a throwing register) stays visi
       ].join("\n"),
     });
     const session = await loadExtensions({ root });
-    const entry = session.extensions.find((row) => row.name === "remote");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "remote")!;
     assert.equal(entry.state, "failed", "the extension's own failure is its own state");
     assert.match(entry.reason, /example\.invalid|fetch/u, "the reason carries the failure");
     const context = extensionsContext(session);
@@ -418,7 +429,7 @@ test("consent is the project's own decision: a global extensions section grants 
   process.env.PI_CODING_AGENT_DIR = globalDir;
   try {
     const session = await loadExtensions({ root });
-    const entry = session.extensions.find((row) => row.name === "demo");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "demo")!;
     assert.equal(entry.state, "inert", "the global scope is not the project's consent");
     assert.equal(session.state, "inert", "the session never reports a grant the project did not give");
     assert.equal(
@@ -442,7 +453,7 @@ test("a module whose register() registers nothing degrades instead of answering 
   });
   try {
     const session = await loadExtensions({ root });
-    const entry = session.extensions.find((row) => row.name === "silent");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "silent")!;
     assert.equal(entry.state, "degraded", "a descriptor promise nobody keeps is not a loaded extension");
     assert.deepEqual(entry.commands, [], "nothing registered");
     assert.match(entry.reason, /silent-report/u, "the degradation names the command the descriptor promises");
@@ -476,7 +487,7 @@ test("the descriptor's own home is one directory per extension, and its module n
       module: "export function register() {}",
     });
     const session = await loadExtensions({ root });
-    const entry = session.extensions.find((row) => row.name === "escape");
+    const entry = session.extensions.find((row: ExtensionRecord) => row.name === "escape")!;
     assert.equal(entry.state, "degraded");
     assert.match(entry.reason, /module/u, "the refusal names the field");
     assert.match(entry.reason, /directory/u, "and the rule it broke");
@@ -515,9 +526,9 @@ test("the shipped receipt is byte-identical with and without a loaded extension"
 });
 
 /** Run one shipped handler, capturing what it writes to stdout/stderr. */
-async function captureShipped(handler, args) {
-  const out = [];
-  const err = [];
+async function captureShipped(handler: (args: string[], context: object) => unknown, args: string[]): Promise<string> {
+  const out: string[] = [];
+  const err: string[] = [];
   const originalOut = process.stdout.write;
   const originalErr = process.stderr.write;
   process.stdout.write = (chunk) => {
@@ -553,11 +564,11 @@ test("the registry is not read twice: a second load in the same process is idemp
   });
   try {
     const first = await loadExtensions({ root });
-    assert.equal(first.extensions.find((row) => row.name === "demo").state, "loaded");
+    assert.equal(first.extensions.find((row: ExtensionRecord) => row.name === "demo")!.state, "loaded");
     const second = await loadExtensions({ root });
     assert.equal(second.state, "loaded", "a second load answers the cached session");
     const registry = await import(src("registry.ts"));
-    const names = registry.resolveRunnerRegistry().names.filter((name) => name === "idempotent-report");
+    const names = registry.resolveRunnerRegistry().names.filter((name: string) => name === "idempotent-report");
     assert.equal(names.length, 1, "the command is registered exactly once per process");
     assert.equal(readFileSync(join(root, ".agentic-workflow", "extensions", "demo", "extension.json"), "utf8").length > 0, true);
   } finally {
