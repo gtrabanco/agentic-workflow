@@ -222,7 +222,7 @@ Committed shared state — the scripts verify it, they never rewrite it:
 - `.serena/memories/` — Serena's project memories.
 - `.engram/` — Engram's project config and store (`config.json`,
   `manifest.json`, `chunks/`). **Byte-identical after any script run** — the
-  guarantee is a test (`setup-env.test.mjs`), not prose: no script step
+  guarantee is a test (`setup-env.test.ts`), not prose: no script step
   targets `.engram/` and no `engram setup` / `pi-engram init` / `serena init`
   runs, because all three write config this repo owns.
 
