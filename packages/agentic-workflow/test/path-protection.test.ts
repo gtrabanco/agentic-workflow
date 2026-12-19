@@ -30,16 +30,16 @@ const CLI = path.join(repoRoot, "packages/agentic-workflow/bin/path-guard.ts");
 const UNIT = "docs/features/60-path-protection-guards";
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
 
-const DIRS = new Set();
+const DIRS = new Set<string>();
 after(() => {
   for (const dir of DIRS) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-function git(dir, ...args) {
+function git(dir: string, ...args: string[]): string {
   return execFileSync("git", [...GIT_CONFIG, "-C", dir, ...args], { encoding: "utf8" }).trimEnd();
 }
 
-function commit(dir, rel, content) {
+function commit(dir: string, rel: string, content: string): void {
   const target = path.join(dir, rel);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, content);
@@ -47,17 +47,26 @@ function commit(dir, rel, content) {
   git(dir, "commit", "-q", "-m", `add ${rel}`);
 }
 
-function declaration({ freezeAfter = "P4", rows = [] } = {}) {
+interface DeclarationOptions {
+  freezeAfter?: string;
+  rows?: string[];
+}
+
+function declaration({ freezeAfter = "P4", rows = [] }: DeclarationOptions = {}): string {
   const body = rows.length > 0 ? rows.join("\n") : "created | tests/** | the declared test set";
   return `\`\`\`text\npath-protection-plan@1\nfreeze-after: ${freezeAfter}\nkind | path | justification\n${body}\n\`\`\`\n`;
 }
 
-function recordsBlock(rows) {
+function recordsBlock(rows: string[]): string {
   return `\`\`\`text\npath-protection-records@1\nkind | paths | phase | date | authority | justification\n${rows.join("\n")}\n\`\`\`\n`;
 }
 
 /** A throwaway repo with a committed unit declaration and optional policy config. */
-function fixture(name, { freezeAfter = "P4", rows = [], config = undefined } = {}) {
+interface FixtureOptions extends DeclarationOptions {
+  config?: string;
+}
+
+function fixture(name: string, { freezeAfter = "P4", rows = [], config = undefined }: FixtureOptions = {}): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `path-guard-disc-${name}-`));
   DIRS.add(dir);
   git(dir, "init", "-q", "-b", "feat/unit");
@@ -67,12 +76,12 @@ function fixture(name, { freezeAfter = "P4", rows = [], config = undefined } = {
   return dir;
 }
 
-function run(dir, args, { unit = UNIT } = {}) {
+function run(dir: string, args: string[], { unit = UNIT }: { unit?: string } = {}): { code: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [CLI, "--unit", unit, ...args], { cwd: dir, encoding: "utf8" });
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-function reasonOf(stdout) {
+function reasonOf(stdout: string): string | undefined {
   return /^PATH-GUARD \w+ — (\S+)$/m.exec(stdout)?.[1];
 }
 
@@ -95,7 +104,7 @@ test("a dirty protected modification exits 1 with a closed reason", () => {
   const result = run(dir, ["--phase", "P1"]);
   assert.equal(result.code, 1);
   assert.equal(reasonOf(result.stdout), "protected-modification");
-  assert.equal(PATH_GUARD_REASONS.includes(reasonOf(result.stdout)), true);
+  assert.equal(PATH_GUARD_REASONS.includes(reasonOf(result.stdout)!), true);
   assert.match(result.stdout, /^offenders: tests\/a\.mjs:modify:protected-modification$/m);
 });
 
@@ -354,18 +363,18 @@ test("the policy config is protected at all times, in every phase", () => {
 /* --------------------------------------------- fold-findings checkpoint (880) */
 
 /** The fold's contract, read as text: the block below is what the gate parses. */
-function foldProcessText() {
+function foldProcessText(): string {
   return fs.readFileSync(path.join(repoRoot, "skills", "fold-findings", "references", "FOLD_PROCESS.md"), "utf8");
 }
 
 /** The `fold-path-checkpoint@1` block's body lines, or null when it is absent. */
-function foldCheckpointBlock(text) {
+function foldCheckpointBlock(text: string): string[] | null {
   const marker = "fold-path-checkpoint@1";
   const at = text.indexOf(marker);
   if (at === -1) return null;
   const close = text.indexOf("```", at);
   if (close === -1) return null;
-  return text.slice(at + marker.length, close).split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  return text.slice(at + marker.length, close).split("\n").map((line: string) => line.trim()).filter((line: string) => line !== "");
 }
 
 test("fold-path-checkpoint — the fold's contract declares the checkpoint, its phase meaning and the total reason map", () => {
@@ -373,30 +382,30 @@ test("fold-path-checkpoint — the fold's contract declares the checkpoint, its 
   assert.ok(body, "FOLD_PROCESS.md declares a fold-path-checkpoint@1 block");
 
   // The invocation: the unit dir, the fold's phase label and the batch's own base.
-  const checkpoint = body.find((line) => line.startsWith("# checkpoint:"));
+  const checkpoint = body.find((line: string) => line.startsWith("# checkpoint:"));
   assert.ok(checkpoint, "the block names the checkpoint invocation");
   for (const token of ["path-guard", "--unit <unit-dir>", "--phase <P<n>>", "--base <batch base>"]) {
     assert.ok(checkpoint.includes(token), `the checkpoint invocation carries ${token}`);
   }
 
   // One declared meaning for the label, so two runs over one batch agree.
-  const phaseRule = body.find((line) => line.startsWith("# phase:"));
+  const phaseRule = body.find((line: string) => line.startsWith("# phase:"));
   assert.ok(phaseRule, "the block declares what the fold's phase label means");
   assert.match(phaseRule, /last declared phase/, "the label is the unit doc's last declared phase");
 
   // The reason map is total: every published reason is ordered, and each row's
   // batch cell answers a value the receipt can carry.
-  assert.equal(body.filter((line) => line.startsWith("reason | batch")).length, 1, "the map opens with its header row");
-  const rows = body.filter((line) => /^[a-z-]+ \| /.test(line) && !line.startsWith("reason |")).map((line) => line.split("|")[0].trim());
+  assert.equal(body.filter((line: string) => line.startsWith("reason | batch")).length, 1, "the map opens with its header row");
+  const rows = body.filter((line: string) => /^[a-z-]+ \| /.test(line) && !line.startsWith("reason |")).map((line: string) => line.split("|")[0]!.trim());
   assert.deepEqual(rows.sort(), [...PATH_GUARD_REASONS].sort(), "the map orders every published reason exactly once");
   for (const reason of FOLD_DEGRADED_REASONS) {
-    const row = body.find((line) => line.startsWith(`${reason} |`));
-    assert.match(row, /degraded/, `${reason} degrades the checkpoint, never freezes it`);
+    const row = body.find((line: string) => line.startsWith(`${reason} |`));
+    assert.match(row!, /degraded/, `${reason} degrades the checkpoint, never freezes it`);
   }
   for (const reason of ["protected-modification", "approval-required", "undeclared-test", "unmatched-record"]) {
-    const row = body.find((line) => line.startsWith(`${reason} |`));
-    assert.match(row, /frozen \(path guard fail\)/, `${reason} freezes the batch`);
-    assert.match(row, /PATH-PROTECTION-ROUTE/, `${reason} names its route`);
+    const row = body.find((line: string) => line.startsWith(`${reason} |`));
+    assert.match(row!, /frozen \(path guard fail\)/, `${reason} freezes the batch`);
+    assert.match(row!, /PATH-PROTECTION-ROUTE/, `${reason} names its route`);
   }
   assert.ok(REPAIR_ROUTES.includes("PATH-PROTECTION-ROUTE"), "the route the block names is in the receipt's closed set");
 });
