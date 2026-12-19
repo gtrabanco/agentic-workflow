@@ -26,7 +26,7 @@
     "measured": "5093/5406/5288ms standalone under load, 4040ms idle, 2026-12-11 at 5ee6e2548 (bun); the node leg 21.0-23.1s whole-suite, and the base a91802bb6 CLI alone 8.1-9.8s on the same box — the per-test budget must survive a loaded host | 10088ms killed at the 10s default in a 4-worker root-suite run at 79c264312 2026-12-11 with concurrent sessions on the box; 10/10 green standalone the same day, and green in the push-gate run minutes later"
   },
   {
-    "path": "packages/agentic-workflow/test/setup-env.test.mjs",
+    "path": "packages/agentic-workflow/test/setup-env.test.ts",
     "timeoutMs": 30000,
     "reason": "the file's two subprocess cases spawn the real provisioner: the .engram/ byte-identity case runs the crate entry's `setup-env --check`, whose probes include `serena --version` (seconds on a cold interpreter), and the --doctor carrier runs the crate's 14-surface checker. Both are behaviour under test, not waste — the budget covers the two spawns when the root gate runs four suites wide. Measured: 13.4s for the whole file standalone, and the .engram case crossed the 10s per-test budget at 10.3s under gate load",
     "measured": "10.3s (.engram byte-identity case, gate load 4-wide) and 13.4s (whole file, standalone) under the bun leg, 2026-11-14; exceeded the previous 20000ms budget at 20066ms in a 4-worker root-suite run at b9a30ae37 2026-12-10 with other sessions' gates on the box, and 30.5s for the whole file standalone the same day — raised to 30000 with the same reason"

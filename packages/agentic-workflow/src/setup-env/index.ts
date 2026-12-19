@@ -47,7 +47,7 @@
  * What it never does: install or verify node (S11 — the user's prerequisite;
  * they need it for pi anyway), install bun without the user's yes (S11),
  * initialize, wipe or rewrite `.engram/` (committed shared state — guarded by
- * `setup-env.test.mjs`'s byte-identity test, not prose),
+ * `setup-env.test.ts`'s byte-identity test, not prose),
  * run `engram setup`, `pi-engram init` or `serena init` (all three write
  * config the repo owns), or rewrite the workspace root `package.json` (its
  * `workspaces` field is what links the packages; provisioning owns no version).

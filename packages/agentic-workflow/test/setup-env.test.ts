@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/setup-env/index.ts obligations=contract,failure-path
 
 /**
- * setup-env.test.mjs — the offline suite for the crate's `setup-env` command (issue #331,
+ * setup-env.test.ts — the offline suite for the crate's `setup-env` command (issue #331,
  * unit fix/331-authoring-setup).
  *
  * One test per requested rule (S2, S6, S7) plus the `.engram/` byte-identity
@@ -42,6 +42,7 @@ import {
   vehicleEnvFile,
   readVehicleCommand,
 } from "../src/setup-env/index.ts";
+import type { EnvState, PlanSetupResult, PlanStep, VehicleState } from "../src/setup-env/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -51,7 +52,7 @@ const CRATE_COMMAND = "setup-env";
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..", "..");
 
 /** A state where every tool is present — the idempotent baseline. */
-function fullState(overrides = {}) {
+function fullState(overrides: Partial<EnvState> = {}): EnvState {
   return {
     platform: "linux",
     home: "/home/tester",
@@ -75,7 +76,7 @@ function fullState(overrides = {}) {
 }
 
 /** The armed, in-sync vehicle this repo's own checkout has (issue #611, S1). */
-function vehicleState(overrides = {}) {
+function vehicleState(overrides: Partial<VehicleState> = {}): VehicleState {
   const bin = `/repo/${VEHICLE_TARGET}`;
   return {
     root: "/repo",
@@ -93,6 +94,7 @@ function vehicleState(overrides = {}) {
     installed: { version: "5.0.0-canary.20261118.2", path: "/home/agent/.pi/agent/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json" },
     canary: { tag: "v5.0.0-canary.20261118.2", version: "5.0.0", date: "20261118", serial: 2 },
     tagsVisible: 1,
+    canaryReadable: true,
     behind: false,
     fileCommand: `bun ${bin}`,
     ...overrides,
@@ -100,8 +102,8 @@ function vehicleState(overrides = {}) {
 }
 
 /** Every command string a plan carries, joined — what the .engram guard scans. */
-function planCommands(plan) {
-  return plan.steps.map((step) => [step.command ?? "", ...(step.detail ? [step.detail] : [])].join(" ")).join("\n");
+function planCommands(plan: PlanSetupResult): string {
+  return plan.steps.map((step: PlanStep) => [step.command ?? "", ...(((step as unknown as Record<string, unknown>).detail as string[] | undefined) ?? [])].join(" ")).join("\n");
 }
 
 /** The only plan tools allowed to name a path under .serena/ — both local, both gitignored. */
@@ -283,13 +285,13 @@ describe("committed state verification (S2)", () => {
   it("fails verification when the committed .serena/project.yml is missing", () => {
     const result = verify(fullState({ projectYml: { present: false, bytes: null } }));
     const row = result.results.find((r) => r.tool === "serena-project");
-    assert.equal(row.ok, false);
-    assert.match(row.detail, /\.serena\/project\.yml/);
+    assert.equal(row!.ok, false);
+    assert.match(row!.detail, /\.serena\/project\.yml/);
   });
 
   it("passes verification when the committed .serena/project.yml is present and non-empty", () => {
     const result = verify(fullState());
-    assert.equal(result.results.find((r) => r.tool === "serena-project").ok, true);
+    assert.equal(result.results.find((r) => r.tool === "serena-project")!.ok, true);
   });
 });
 
@@ -310,10 +312,10 @@ describe("check mode is read-only with 0/1 exits (AC2)", () => {
   it("an absent bun is a warning row that never fails the verdict (S11)", () => {
     const result = verify(fullState({ bun: { present: false, version: null } }));
     const bun = result.results.find((r) => r.tool === "bun");
-    assert.equal(bun.warn, true);
-    assert.equal(bun.ok, true);
-    assert.match(bun.detail, /optional/);
-    assert.match(bun.detail, /node is the runtime fallback/);
+    assert.equal(bun!.warn, true);
+    assert.equal(bun!.ok, true);
+    assert.match(bun!.detail, /optional/);
+    assert.match(bun!.detail, /node is the runtime fallback/);
     assert.equal(result.ok, true);
   });
 
@@ -321,9 +323,9 @@ describe("check mode is read-only with 0/1 exits (AC2)", () => {
     const result = verify(worktreeState({ bun: { present: false, version: null } }));
     for (const tool of ["schema-dist", "pi-crate-modules"]) {
       const row = result.results.find((r) => r.tool === tool);
-      assert.equal(row.warn, true, tool);
-      assert.equal(row.ok, true, tool);
-      assert.match(row.detail, /bun/, tool);
+      assert.equal(row!.warn, true, tool);
+      assert.equal(row!.ok, true, tool);
+      assert.match(row!.detail, /bun/, tool);
     }
     assert.equal(result.ok, false, "the serena-cache/override misses still fail");
   });
@@ -388,9 +390,9 @@ describe("the .engram/ protection (AC3) — guarded by a test, not prose", () =>
       // server that cannot start here (markdown/marksman, PE-014).
       const override = plan.steps.find((step) => step.tool === "serena-local-override");
       if (override) {
-        assert.match(override.target, /\.serena\/project\.local\.yml$/);
-        assert.ok(override.content.length > 0);
-        const listed = override.content
+        assert.match(override!.target!, /\.serena\/project\.local\.yml$/);
+        assert.ok(override!.content!.length > 0);
+        const listed = override!.content!
           .split("\n")
           .filter((line) => /^\s*-\s/u.test(line))
           .map((line) => line.replace(/^\s*-\s*/u, "").trim());
@@ -401,14 +403,14 @@ describe("the .engram/ protection (AC3) — guarded by a test, not prose", () =>
   });
 
   it("a real `--check` subprocess run at the repo root leaves .engram/ byte-identical", () => {
-    const hashDir = (dir) => {
+    const hashDir = (dir: string): string => {
       const entries = fs.readdirSync(dir, { recursive: true, withFileTypes: true });
       return entries
         .filter((e) => e.isFile())
-        .map((e) => {
-          const file = path.join(e.parentPath ?? e.path, e.name);
+        .map((e): string => {
+          const file = path.join((e as { parentPath?: string }).parentPath ?? (e as unknown as { path: string }).path, e.name);
           const digest = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-          return `${path.relative(dir, file)} ${digest}`;
+          return `${path.relative(dir, file)} ${digest}` as string;
         })
         .sort()
         .join("\n");
@@ -436,7 +438,7 @@ describe("the committed install commands are the documented ones (S2/S7 constant
 });
 
 describe("probeEnvironment reads the real inputs through injectable fakes", () => {
-  let tmp;
+  let tmp: string;
   before(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "setup-env-fixture-"));
     fs.mkdirSync(path.join(tmp, ".serena"), { recursive: true });
@@ -450,7 +452,7 @@ describe("probeEnvironment reads the real inputs through injectable fakes", () =
       platform: "linux",
       home: tmp,
       env: {},
-      probe: (bin, args) => {
+      probe: (bin: string, args: string[]) => {
         if (bin === "bun" && args[0] === "--version") return "1.4.4\n";
         if (bin === "uv" && args[0] === "--version") return "uv 0.12.4\n";
         if (bin === "serena" && args[0] === "--version") return "Serena 2.1.0\n";
@@ -477,7 +479,7 @@ describe("probeEnvironment reads the real inputs through injectable fakes", () =
       readPiPackageVersion: () => null,
     });
     for (const tool of ["bun", "uv", "serena", "engram", "pi", "gentleEngram"]) {
-      assert.equal(state[tool].present, false, tool);
+      assert.equal((state as unknown as Record<string, { present: boolean }>)[tool].present, false, tool);
     }
   });
 });
@@ -602,7 +604,7 @@ describe("config verification (S8, AC11)", () => {
 
 describe("the verify→fix loop converges (S8, AC10)", () => {
   it("executes every planned fix in dependency order within one pass", () => {
-    const executed = [];
+    const executed: string[] = [];
     const result = runProvision({
       state: worktreeState(),
       execute: (step) => {
@@ -617,8 +619,8 @@ describe("the verify→fix loop converges (S8, AC10)", () => {
   });
 
   it("re-probes after a fix and converges on the next pass — the loop, not a lucky first pass (AC12)", () => {
-    const executed = [];
-    const probes = [];
+    const executed: string[] = [];
+    const probes: unknown[] = [];
     let state = worktreeState();
     const result = runProvision({
       state,
@@ -647,7 +649,7 @@ describe("the verify→fix loop converges (S8, AC10)", () => {
   });
 
   it("a pass that installs a tool unlocks the next pass — PATH augmentation is what the loop relies on", () => {
-    const executed = [];
+    const executed: string[] = [];
     const result = runProvision({
       state: fullState({ bun: { present: false, version: null }, uv: { present: false, version: null }, serena: { present: false, version: null } }),
       execute: (step) => {
@@ -664,7 +666,7 @@ describe("the verify→fix loop converges (S8, AC10)", () => {
   });
 
   it("a declined bun never plans an install — only uv/serena run (S11)", () => {
-    const executed = [];
+    const executed: string[] = [];
     const result = runProvision({
       state: fullState({ bun: { present: false, version: null }, uv: { present: false, version: null }, serena: { present: false, version: null } }),
       execute: (step) => {
@@ -680,7 +682,7 @@ describe("the verify→fix loop converges (S8, AC10)", () => {
   });
 
   it("stops the pipeline naming the tool when a fix fails — later steps never run", () => {
-    const executed = [];
+    const executed: string[] = [];
     const result = runProvision({
       state: worktreeState({ bun: { present: false, version: null } }),
       bunOptIn: true,
@@ -723,7 +725,7 @@ describe("PATH augmentation after installer runs (S8)", () => {
 });
 
 describe("probeEnvironment reads the local-state and committed-config facts (S8)", () => {
-  let tmp;
+  let tmp: string;
   before(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "setup-env-amend-"));
     fs.writeFileSync(path.join(tmp, ".node-version"), "v24.21.0\n");
@@ -779,7 +781,7 @@ describe("bun pinned via .bun-version (S2a, AC13)", () => {
   it("a newer bun satisfies the pin; the pin itself verifies clean (S2b minimum)", () => {
     for (const installed of ["1.4.0", "1.4.4"]) {
       const result = verify(fullState({ bun: { present: true, version: installed }, bunPinned: "1.4.0" }));
-      const bun = result.results.find((r) => r.tool === "bun");
+      const bun = result.results.find((r) => r.tool === "bun")!;
       assert.equal(bun.ok, true, installed);
       assert.match(bun.detail, /\.bun-version/);
     }
@@ -851,15 +853,15 @@ describe(".bun-version is a minimum (S2b)", () => {
     const state = fullState({ bun: { present: true, version: "1.4.4" }, bunPinned: "1.4.0" });
     const result = verify(state);
     const bun = result.results.find((r) => r.tool === "bun");
-    assert.equal(bun.ok, true);
-    assert.match(bun.detail, /\.bun-version/);
+    assert.equal(bun!.ok, true);
+    assert.match(bun!.detail, /\.bun-version/);
     const plan = planSetup(state);
     assert.equal(plan.steps.find((s) => s.tool === "bun"), undefined);
   });
 
   it("bun behind the pin is a MISS row naming .bun-version", () => {
     const result = verify(fullState({ bun: { present: true, version: "1.3.9" }, bunPinned: "1.4.0" }));
-    const bun = result.results.find((r) => r.tool === "bun");
+    const bun = result.results.find((r) => r.tool === "bun")!;
     assert.equal(bun.ok, false);
     assert.match(bun.detail, /\.bun-version/);
     assert.match(bun.detail, /1\.4\.0/);
@@ -892,8 +894,8 @@ describe("the serena local override (S10, AC14)", () => {
   it("a checkout without the override is a MISS row in verification", () => {
     const result = verify(fullState({ serenaLocalOverridePresent: false }));
     const row = result.results.find((r) => r.tool === "serena-local-override");
-    assert.equal(row.ok, false);
-    assert.match(row.detail, /project\.local\.yml/);
+    assert.equal(row!.ok, false);
+    assert.match(row!.detail, /project\.local\.yml/);
   });
 
   it("plans the override creation when it is missing — with the safe language-server list", () => {
@@ -972,7 +974,7 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
   it("an armed, in-sync checkout plans no vehicle step and verifies green", () => {
     const plan = planSetup(fullState());
     assert.equal(plan.steps.find((step) => step.tool === "dogfooding-vehicle"), undefined);
-    const row = verify(fullState()).results.find((entry) => entry.tool === "dogfooding-vehicle");
+    const row = verify(fullState()).results.find((entry) => entry.tool === "dogfooding-vehicle")!;
     assert.ok(row.ok, "the armed row is green");
     assert.match(row.detail, /source: AGENTIC_WORKFLOW_RUNNER/u);
   });
@@ -994,13 +996,13 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
     const steps = plan.steps.filter((step) => step.tool === "dogfooding-vehicle");
     assert.equal(steps.length, 1, "a stale path is repaired");
     assert.match(steps[0].reason, /re-armed/u);
-    assert.match(steps[0].content, /bun \/repo\//u);
+    assert.match(steps[0].content!, /bun \/repo\//u);
   });
 
   it("without pi the vehicle stays opt-in: no step, and the check row warns", () => {
     const state = fullState({ pi: { present: false, version: null }, vehicle: vehicleState({ fileCommand: null }) });
     assert.equal(planSetup(state).steps.find((step) => step.tool === "dogfooding-vehicle"), undefined);
-    const row = verify(state).results.find((entry) => entry.tool === "dogfooding-vehicle");
+    const row = verify(state).results.find((entry) => entry.tool === "dogfooding-vehicle")!;
     assert.equal(row.ok, true, "a contributor without pi is never failed");
     assert.equal(row.warn, true);
     assert.match(row.detail, /opt-in/u);
@@ -1019,12 +1021,12 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
       installed: { version: "5.0.0-canary.20261113.1", path: "x" },
     });
     const row = verify({ ...rest, vehicle: unarmed }).results.find((entry) => entry.tool === "dogfooding-vehicle");
-    assert.equal(row.ok, false);
-    assert.match(row.detail, /export AGENTIC_WORKFLOW_RUNNER='/u);
-    assert.match(row.detail, /v5\.0\.0-canary\.20261118\.2/u, "the newest canary tag is named");
+    assert.equal(row!.ok, false);
+    assert.match(row!.detail, /export AGENTIC_WORKFLOW_RUNNER='/u);
+    assert.match(row!.detail, /v5\.0\.0-canary\.20261118\.2/u, "the newest canary tag is named");
     // The requirement's other half: the row reports the source it observed, so an
     // unarmed process is never described as if the override were applied.
-    assert.doesNotMatch(row.detail, /source: AGENTIC_WORKFLOW_RUNNER/u);
+    assert.doesNotMatch(row!.detail, /source: AGENTIC_WORKFLOW_RUNNER/u);
   });
 
   it("the armed command is a sourceable export with the local-file marker and the override's exact value shape", () => {
@@ -1035,7 +1037,7 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
     assert.match(text, /^export AGENTIC_WORKFLOW_RUNNER='bun \/repo\//mu);
     assert.equal(readVehicleCommand({ text }), `bun /repo/${VEHICLE_TARGET}`);
     assert.equal(readVehicleCommand({ text: "# nothing here\n" }), null);
-    assert.equal(readVehicleCommand({ text: null }), null);
+    assert.equal(readVehicleCommand({ text: null as unknown as string }), null);
   });
 
   it("probeEnvironment reads the local file and the exported value as two different facts", () => {
