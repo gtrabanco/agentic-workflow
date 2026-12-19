@@ -67,6 +67,113 @@ export const CONDITION_REFUSALS = DELIVERY_CONDITION_REFUSALS;
 /** The block's own identity, so a consumer can pin the grammar it reads. */
 export const CONTRACT_ID = "delivery-conditions@1";
 
+/** One recognisable phrasing row. */
+export interface ConditionPattern {
+  kind: string;
+  language: string;
+  phrase: string;
+  anchor: string;
+}
+
+/** One extracted condition. */
+export interface ExtractedCondition {
+  kind: string;
+  cites: number[];
+  phrase: string;
+  language: string;
+}
+
+/** One judged condition row in a report. */
+export interface ConditionRow {
+  issue: number;
+  via: string;
+  kind: string;
+  cites: number[];
+  verdict: string;
+}
+
+/** One finding or advisory row. */
+export interface FindingRow {
+  code: string;
+  issue: number;
+  via: string;
+  cites: number[];
+  detail: string;
+}
+
+/** One citation refusal row. */
+export interface RefusalRow {
+  code: string;
+  issue: number;
+  via: string;
+  cites: number[];
+  detail: string;
+}
+
+/** One forge corpus issue entry (normalized). */
+export interface CorpusIssue {
+  number: number;
+  state: string;
+  body: string;
+  comments: string[];
+}
+
+/** One roadmap row the sweep reads. */
+export interface RoadmapRow {
+  issue: number;
+  status: string;
+  notes: string;
+}
+
+/** The corpus a sweep or guard reads. */
+export interface CorpusInput {
+  issues: CorpusIssue[];
+  degradations: string[];
+  truncated: boolean;
+}
+
+/** The roadmap corpus. */
+export interface RoadmapCorpus {
+  rows: RoadmapRow[];
+  degradations: string[];
+}
+
+/** The sweep `evaluate` input. */
+export interface EvaluateInput {
+  issues?: CorpusIssue[];
+  roadmapRows?: RoadmapRow[];
+  limit?: number;
+  truncated?: boolean;
+  degradations?: string[];
+}
+
+/** The close-time guard input. */
+export interface CloseCheckInput {
+  issue: CorpusIssue;
+  states?: Record<string, string>;
+}
+
+/** The report `render` prints. */
+export interface DeliveryReport {
+  contract: string;
+  mode: string;
+  corpus: {
+    issues: number;
+    "text-units": number;
+    conditions: number;
+    findings: number;
+    advisories: number;
+    unjudged: number;
+    truncated: boolean;
+  };
+  conditions: ConditionRow[];
+  findings: FindingRow[];
+  advisories: FindingRow[];
+  refusals: RefusalRow[];
+  degradations: string[];
+  verdict: string;
+}
+
 /** The closed set of report verdicts. `PASS` alone exits 0. */
 export const VERDICTS = Object.freeze(["PASS", "VIOLATION", "UNRESOLVED"]);
 
@@ -83,7 +190,7 @@ export const DEFAULT_COMMENT_LIMIT = 600;
  * of the anchor: it is read from the clause that follows the phrase, which is
  * what makes "a condition citing no issue" observable instead of invisible.
  */
-export const CONDITION_PATTERNS = Object.freeze([
+export const CONDITION_PATTERNS: readonly ConditionPattern[] = Object.freeze([
   { kind: "covered-by", language: "en", phrase: "closed as covered by #N", anchor: "closed\\s+as\\s+covered\\s+by" },
   { kind: "covered-by", language: "en", phrase: "covered by #N", anchor: "covered\\s+by" },
   { kind: "covered-by", language: "es", phrase: "cerrada como cubierta por #N", anchor: "cerrada\\s+como\\s+cubierta\\s+por" },
@@ -120,11 +227,11 @@ const CLAUSE_BOUNDARY = /^[\s\S]*[.!?;,)\n]/u;
  * @param {string} text
  * @returns {Array<{kind: string, cites: number[], phrase: string, language: string}>}
  */
-export function extractConditions(text) {
+export function extractConditions(text: unknown): ExtractedCondition[] {
   const source = String(text ?? "");
   if (source.trim() === "") return [];
-  const seen = new Set();
-  const rows = [];
+  const seen = new Set<string>();
+  const rows: ExtractedCondition[] = [];
   for (const pattern of CONDITION_PATTERNS) {
     const matcher = new RegExp(`(?<![\\w-])(?:${pattern.anchor})(?![\\w-])`, "giu");
     for (const match of source.matchAll(matcher)) {
@@ -152,7 +259,7 @@ export function extractConditions(text) {
 /* -------------------------------------------------------------------- judge */
 
 /** The state a citation resolves to, or `null` when the corpus cannot answer. */
-const stateOf = (states, number) => states?.[number] ?? states?.[String(number)] ?? null;
+const stateOf = (states: Readonly<Record<string, string>> | undefined, number: number | string): string | null => (states as Record<string | number, string> | undefined)?.[number] ?? (states as Record<string, string> | undefined)?.[String(number)] ?? null;
 
 /**
  * Judge one condition against the cited issues' states.
@@ -160,7 +267,7 @@ const stateOf = (states, number) => states?.[number] ?? states?.[String(number)]
  * @param {{kind: string, cites: number[], citing: "OPEN"|"CLOSED", states: Record<string, string>}} input
  * @returns {string} one of `DELIVERY_CONDITION_VERDICTS`
  */
-export function judgeCondition({ kind, cites = [], citing, states = {} }) {
+export function judgeCondition({ kind, cites = [], citing, states = {} }: { kind: string; cites?: number[]; citing: string; states?: Record<string, string> }): string {
   if (!Array.isArray(cites) || cites.length === 0) return "unresolved";
   const cited = cites.map((number) => stateOf(states, number));
   if (cited.some((state) => state === null)) return "unresolved";
@@ -185,10 +292,10 @@ export function judgeCondition({ kind, cites = [], citing, states = {} }) {
 }
 
 /** The finding a stalled condition earns. */
-const findingCodeFor = (kind) => (DEPENDENCY_KINDS.has(kind) ? "covered-by-open" : "condition-stalled");
+const findingCodeFor = (kind: string): string => (DEPENDENCY_KINDS.has(kind) ? "covered-by-open" : "condition-stalled");
 
 /** The fixed sentence a finding carries — never corpus text. */
-function detailFor(code, cites) {
+function detailFor(code: string, cites: number[]): string {
   const first = cites[0];
   if (code === "covered-by-open") return `the cited #${first} is open`;
   if (code === "condition-stalled") return `the cited #${first} is closed; the recorded follow-up is due`;
@@ -200,42 +307,42 @@ function detailFor(code, cites) {
  * leads, then the rows the machine could not judge, then the consistent records.
  * The order is a rule, not an accident — the block stays byte-stable either way.
  */
-const VERDICT_ORDER = Object.freeze({ stalled: 0, unresolved: 1, pending: 2, satisfied: 3 });
+const VERDICT_ORDER: Readonly<Record<string, number>> = Object.freeze({ stalled: 0, unresolved: 1, pending: 2, satisfied: 3 });
 
-const byCondition = (a, b) =>
+const byCondition = (a: ConditionRow, b: ConditionRow): number =>
   a.issue - b.issue
   || (VERDICT_ORDER[a.verdict] ?? 9) - (VERDICT_ORDER[b.verdict] ?? 9)
   || a.kind.localeCompare(b.kind)
   || a.cites.join(",").localeCompare(b.cites.join(","))
   || a.via.localeCompare(b.via);
 
-const byCode = (a, b) => a.code.localeCompare(b.code) || a.issue - b.issue;
+const byCode = (a: FindingRow, b: FindingRow): number => a.code.localeCompare(b.code) || a.issue - b.issue;
 
 /* ----------------------------------------------------------------- the sweep */
 
 /** The text units one corpus entry records, each with where it came from. */
-function unitsOf(entry) {
-  const units = [];
+function unitsOf(entry: { body?: unknown; comments?: unknown[] }): Array<{ via: string; text: string }> {
+  const units: Array<{ via: string; text: string }> = [];
   if (typeof entry.body === "string" && entry.body.trim() !== "") units.push({ via: "body", text: entry.body });
   for (const comment of entry.comments ?? []) {
-    const text = typeof comment === "string" ? comment : comment?.body;
+    const text = typeof comment === "string" ? comment : (comment as { body?: unknown } | null | undefined)?.body;
     if (typeof text === "string" && text.trim() !== "") units.push({ via: "comment", text });
   }
   return units;
 }
 
 /** The state map a corpus yields (latest entry wins). */
-function statesOf(issues) {
-  const states = {};
+function statesOf(issues: CorpusIssue[]): Record<string, string> {
+  const states: Record<string, string> = {};
   for (const entry of issues) {
     if (typeof entry.number !== "number") continue;
-    states[entry.number] = forgeState(entry.state);
+    states[String(entry.number)] = forgeState(entry.state);
   }
   return states;
 }
 
 /** The status a roadmap row declares, mapped onto the forge's two states. */
-const rowState = (status) => (/^\s*(?:`?done`?)/u.test(String(status ?? "")) ? "CLOSED" : "OPEN");
+const rowState = (status: unknown): string => (/^\s*(?:`?done`?)/u.test(String(status ?? "")) ? "CLOSED" : "OPEN");
 
 /**
  * The sweep: every recorded condition, judged, with the ones whose follow-up came
@@ -245,14 +352,14 @@ const rowState = (status) => (/^\s*(?:`?done`?)/u.test(String(status ?? "")) ? "
  *          limit?: number, truncated?: boolean, degradations?: string[]}} input
  * @returns {object} the report `render` prints
  */
-export function evaluate({ issues = [], roadmapRows = [], limit, truncated = false, degradations = [] } = {}) {
+export function evaluate({ issues = [], roadmapRows = [], limit, truncated = false, degradations = [] }: EvaluateInput = {}): DeliveryReport {
   const states = statesOf(issues);
-  const conditions = [];
+  const conditions: ConditionRow[] = [];
   let textUnits = 0;
 
   for (const entry of issues) {
     if (typeof entry.number !== "number") continue;
-    const citing = states[entry.number];
+    const citing = states[String(entry.number)] ?? "OPEN";
     for (const unit of unitsOf(entry)) {
       textUnits += 1;
       for (const found of extractConditions(unit.text)) {
@@ -284,8 +391,8 @@ export function evaluate({ issues = [], roadmapRows = [], limit, truncated = fal
 
   conditions.sort(byCondition);
 
-  const findings = [];
-  const advisories = [];
+  const findings: FindingRow[] = [];
+  const advisories: FindingRow[] = [];
   for (const condition of conditions) {
     if (condition.cites.length === 0) {
       advisories.push({ code: "condition-uncarried", issue: condition.issue, via: condition.via, cites: [], detail: detailFor("condition-uncarried", []) });
@@ -303,8 +410,8 @@ export function evaluate({ issues = [], roadmapRows = [], limit, truncated = fal
   // collapse to their first copy — the corpus's `conditions` count stays the
   // uncollapsed source of truth. Stability is preserved: a given corpus yields
   // the same rows, collapsed the same way.
-  const dedupe = (rows) => {
-    const seen = new Set();
+  const dedupe = (rows: FindingRow[]): FindingRow[] => {
+    const seen = new Set<string>();
     return rows.filter((row) => {
       const key = JSON.stringify([row.code, row.issue, row.via, row.cites, row.detail]);
       if (seen.has(key)) return false;
@@ -319,7 +426,7 @@ export function evaluate({ issues = [], roadmapRows = [], limit, truncated = fal
   advisories.length = 0;
   advisories.push(...uniqueAdvisories);
 
-  const isTruncated = truncated === true || (Number.isInteger(limit) && issues.length >= limit);
+  const isTruncated = truncated === true || (Number.isInteger(limit) && issues.length >= (limit as number));
   const named = [...new Set(degradations.map(String))];
   if (isTruncated) named.push("corpus-truncated-at-limit");
   named.sort();
@@ -361,7 +468,7 @@ export function evaluate({ issues = [], roadmapRows = [], limit, truncated = fal
  * never reported as a pass.
  */
 const PHANTOM_HIT = /^unavailable-forge-issue-view-.*could-not-resolve/iu;
-const isForgeFailure = (code) =>
+const isForgeFailure = (code: string): boolean =>
   code === "corpus-missing-citing-issue" ||
   code === "corpus-truncated-at-limit" ||
   (/^unavailable-/u.test(code) && !PHANTOM_HIT.test(code));
@@ -374,9 +481,9 @@ const isForgeFailure = (code) =>
  * @param {{issue: object, states: Record<string, string>}} input
  * @returns {object} the report `render` prints
  */
-export function closeCheck({ issue, states = {} }) {
+export function closeCheck({ issue, states = {} }: CloseCheckInput): DeliveryReport {
   const citing = String(issue?.state ?? "OPEN").toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN";
-  const conditions = [];
+  const conditions: ConditionRow[] = [];
   let textUnits = 0;
   for (const unit of unitsOf(issue ?? {})) {
     textUnits += 1;
@@ -398,8 +505,8 @@ export function closeCheck({ issue, states = {} }) {
   }
   conditions.sort(byCondition);
 
-  const refusals = [];
-  const advisories = [];
+  const refusals: RefusalRow[] = [];
+  const advisories: FindingRow[] = [];
   for (const condition of conditions) {
     if (condition.cites.length === 0) {
       advisories.push({ code: "condition-uncarried", issue: issue.number, via: condition.via, cites: [], detail: detailFor("condition-uncarried", []) });
@@ -442,7 +549,7 @@ export function closeCheck({ issue, states = {} }) {
 /* ---------------------------------------------------------------- the render */
 
 /** The cites cell: `#12,#30`, or `none` when the condition names no issue. */
-const citesCell = (cites) => (cites.length === 0 ? "none" : cites.map((number) => `#${number}`).join(","));
+const citesCell = (cites: number[]): string => (cites.length === 0 ? "none" : cites.map((number) => `#${number}`).join(","));
 
 /**
  * The fixed block. Byte-stable for a given report: no clock, no path, no hash.
@@ -450,8 +557,8 @@ const citesCell = (cites) => (cites.length === 0 ? "none" : cites.map((number) =
  * @param {object} report
  * @returns {string}
  */
-export function render(report) {
-  const corpus = report.corpus ?? {};
+export function render(report: DeliveryReport): string {
+  const corpus = report.corpus ?? ({} as DeliveryReport["corpus"]);
   const lines = [
     `${CONTRACT_ID} ${report.mode ?? "sweep"}`,
     `corpus issues=${corpus.issues ?? 0} text-units=${corpus["text-units"] ?? 0} conditions=${corpus.conditions ?? 0}`
@@ -478,30 +585,32 @@ export function render(report) {
 /* ---------------------------------------------------------------- the corpus */
 
 /** A lowercase, hyphenated cause for a degradation code. */
-function sanitizeCause(cause) {
-  const text = String(cause?.code ?? cause?.message ?? cause ?? "unknown");
+function sanitizeCause(cause: unknown): string {
+  const asRecord = cause as { code?: unknown; message?: unknown } | null | undefined;
+  const text = String(asRecord?.code ?? asRecord?.message ?? cause ?? "unknown");
   const clean = text.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
   return (clean || "unknown").slice(0, 40);
 }
 
 /** The forge's two delivery states: CLOSED and a MERGED pull request are both delivered. */
-function forgeState(value) {
+function forgeState(value: unknown): string {
   const upper = String(value ?? "").toUpperCase();
   return upper === "CLOSED" || upper === "MERGED" ? "CLOSED" : "OPEN";
 }
 
 /** Normalize one cache entry into the corpus shape. */
-function normalizeEntry(raw) {
+function normalizeEntry(raw: unknown): CorpusIssue | null {
   if (raw === null || typeof raw !== "object") return null;
-  const number = typeof raw.number === "number" ? raw.number : Number(raw.number);
+  const record = raw as { number?: unknown; state?: unknown; body?: unknown; comments?: unknown };
+  const number = typeof record.number === "number" ? record.number : Number(record.number);
   if (!Number.isInteger(number) || number <= 0) return null;
-  const comments = Array.isArray(raw.comments) ? raw.comments : [];
+  const comments = Array.isArray(record.comments) ? record.comments : [];
   return {
     number,
-    state: forgeState(raw.state),
-    body: typeof raw.body === "string" ? raw.body : "",
+    state: forgeState(record.state),
+    body: typeof record.body === "string" ? record.body : "",
     comments: comments
-      .map((comment) => (typeof comment === "string" ? comment : typeof comment?.body === "string" ? comment.body : ""))
+      .map((comment) => (typeof comment === "string" ? comment : typeof (comment as { body?: unknown } | null)?.body === "string" ? (comment as { body: string }).body : ""))
       .filter((text) => text.trim() !== ""),
   };
 }
@@ -531,8 +640,8 @@ function normalizeEntry(raw) {
 const RETRYABLE = /(secondary rate|rate limit|HTTP 40[389]|HTTP 429|timed? ?out|ECONNRESET|ETIMEDOUT|EAI_AGAIN)/iu;
 const RETRY_BACKOFF_MS = 2000;
 
-async function runGh(ghBin, argv, { maxBuffer, timeout, cwd, backoffMs = RETRY_BACKOFF_MS } = {}) {
-  const run = () => spawnSync(ghBin, argv, { encoding: "utf8", maxBuffer, timeout, cwd });
+async function runGh(ghBin: string, argv: string[], { maxBuffer, timeout, cwd, backoffMs = RETRY_BACKOFF_MS }: { maxBuffer?: number; timeout?: number; cwd?: string; backoffMs?: number } = {}): Promise<{ error: boolean; stdout: string; stderr: string }> {
+  const run = (): ReturnType<typeof spawnSync> => spawnSync(ghBin, argv, { encoding: "utf8", maxBuffer, timeout, cwd });
   let attempt = run();
   if ((attempt.error || attempt.status !== 0) && RETRYABLE.test(String(attempt.error ?? attempt.stderr ?? ""))) {
     await new Promise((resolve) => setTimeout(resolve, backoffMs));
@@ -540,8 +649,8 @@ async function runGh(ghBin, argv, { maxBuffer, timeout, cwd, backoffMs = RETRY_B
   }
   return {
     error: Boolean(attempt.error || attempt.status !== 0),
-    stdout: attempt.stdout ?? "",
-    stderr: attempt.error ?? attempt.stderr ?? "",
+    stdout: (attempt.stdout as string) ?? "",
+    stderr: String((attempt.error as Error | undefined) ?? (attempt.stderr as string) ?? ""),
   };
 }
 
@@ -553,10 +662,10 @@ export async function readCorpus({
   commentLimit = DEFAULT_COMMENT_LIMIT,
   cwd = process.cwd(),
   retryBackoffMs = RETRY_BACKOFF_MS,
-} = {}) {
-  const degradations = [];
+}: { issuesFile?: string | null; ghBin?: string; repo?: string | null; limit?: number; commentLimit?: number; cwd?: string; retryBackoffMs?: number } = {}): Promise<CorpusInput> {
+  const degradations: string[] = [];
   if (issuesFile) {
-    let raw = null;
+    let raw: unknown = null;
     try {
       raw = JSON.parse(fs.readFileSync(issuesFile, "utf8"));
       if (!Array.isArray(raw)) throw new Error("the issues cache is not a JSON array");
@@ -564,7 +673,7 @@ export async function readCorpus({
       degradations.push(`unavailable-forge-issues-file-${sanitizeCause(cause)}`);
       return { issues: [], degradations, truncated: false };
     }
-    const issues = raw.map(normalizeEntry).filter((entry) => entry !== null);
+    const issues = (raw as unknown[]).map(normalizeEntry).filter((entry): entry is CorpusIssue => entry !== null);
     return { issues, degradations, truncated: false };
   }
 
@@ -574,21 +683,21 @@ export async function readCorpus({
     degradations.push(`unavailable-forge-issue-list-${sanitizeCause(list.stderr)}`);
     return { issues: [], degradations, truncated: false };
   }
-  let listed = [];
+  let listed: unknown = [];
   try {
     listed = JSON.parse(list.stdout);
   } catch (cause) {
     degradations.push(`unavailable-forge-issue-list-${sanitizeCause(cause)}`);
     return { issues: [], degradations, truncated: false };
   }
-  const issues = listed.map(normalizeEntry).filter((entry) => entry !== null);
+  const issues = (listed as unknown[]).map(normalizeEntry).filter((entry): entry is CorpusIssue => entry !== null);
   const truncated = issues.length >= limit;
 
   // The comment carrier: the condition that started this unit was written in a
   // comment, so a body-only sweep would have missed it. One bounded search per
   // phrasing stem, then one view per hit.
   const stems = [...new Set(CONDITION_PATTERNS.map((row) => row.phrase.replace(/\s*#N$/u, "")))];
-  const hits = new Set();
+  const hits = new Set<number>();
   for (const stem of stems) {
     // Adaptive pacing, not a contract surface: gh's search API triggers
     // secondary rate limits on bursts, which is what turned the weekly sweep
@@ -603,14 +712,14 @@ export async function readCorpus({
       }
       continue;
     }
-    let found = [];
+    let found: unknown = [];
     try {
       found = JSON.parse(search.stdout);
     } catch (cause) {
       degradations.push(`unavailable-forge-comment-scan-${sanitizeCause(cause)}`);
       continue;
     }
-    for (const hit of found) if (typeof hit.number === "number") hits.add(hit.number);
+    for (const hit of found as Array<{ number?: unknown }>) if (typeof hit.number === "number") hits.add(hit.number);
   }
   const resolved = [...hits].sort((a, b) => a - b).slice(0, commentLimit);
   for (const number of resolved) {
@@ -619,7 +728,7 @@ export async function readCorpus({
       degradations.push(`unavailable-forge-issue-view-${sanitizeCause(view.stderr)}`);
       continue;
     }
-    let entry = null;
+    let entry: CorpusIssue | null = null;
     try {
       entry = normalizeEntry(JSON.parse(view.stdout));
     } catch (cause) {
@@ -642,17 +751,17 @@ export async function readCorpus({
  * @param {string} root
  * @returns {{rows: Array<{issue: number, status: string, notes: string}>, degradations: string[]}}
  */
-export function readRoadmapCorpus(root = process.cwd()) {
+export function readRoadmapCorpus(root: string = process.cwd()): RoadmapCorpus {
   const index = readRoadmapIndex(root);
   if (index === null) return { rows: [], degradations: ["unavailable-roadmap-index-absent"] };
   const table = roadmapTableRows(index.text, "fix");
   if (table.length < 2) return { rows: [], degradations: ["unavailable-roadmap-fixes-table-absent"] };
 
   const header = table[0].map((cell) => cell.toLowerCase());
-  const keyAt = Math.max(0, header.findIndex((cell) => ["issue", "issues", "#"].includes(cell)));
+  const keyAt = Math.max(0, header.findIndex((cell) => (["issue", "issues", "#"] as readonly string[]).includes(cell)));
   const statusAt = header.indexOf("status");
   const notesAt = header.indexOf("notes");
-  const rows = [];
+  const rows: RoadmapRow[] = [];
   for (const cells of table.slice(1)) {
     const key = /\[#(\d+)\]/u.exec(cells[keyAt] ?? "") ?? /^#?(\d+)$/u.exec((cells[keyAt] ?? "").trim());
     if (key === null) continue;
@@ -672,7 +781,7 @@ const USAGE =
   + "       agentic-workflow delivery-conditions --sweep [--issues-file <json>] [--repo <owner/name>] [--root <dir>] [--limit <n>] [--json]";
 
 /** A usage error: the fixed exit 2 and the usage block, never a stack trace. */
-function usage(message) {
+function usage(message: string): number {
   process.stderr.write(`${message}\n${USAGE}\n`);
   return 2;
 }
@@ -684,10 +793,10 @@ function usage(message) {
  * @param {{root?: string, feedback?: object}} [options]
  * @returns {Promise<number|void>}
  */
-export async function main(argv = process.argv.slice(2), options = {}) {
+export async function main(argv: string[] = process.argv.slice(2), options: { root?: string; feedback?: ReturnType<typeof createFeedback> } = {}): Promise<number | void> {
   const root = options.root ?? process.cwd();
-  const args = { closeCheck: null, sweep: false, issuesFile: null, repo: null, limit: DEFAULT_LIMIT, json: false };
-  let feedbackArgs = null;
+  const args: { closeCheck: number | null; sweep: true | boolean; issuesFile: string | null; repo: string | null; limit: number; json: boolean; root?: string } = { closeCheck: null, sweep: false, issuesFile: null, repo: null, limit: DEFAULT_LIMIT, json: false };
+  let feedbackArgs: ReturnType<typeof parseFeedbackArgs> | null = null;
   try {
     feedbackArgs = parseFeedbackArgs(argv);
   } catch {
@@ -695,7 +804,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
   }
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    const value = () => {
+    const value = (): string => {
       const next = argv[index + 1];
       if (next === undefined) throw new Error(`${arg} needs a value`);
       index += 1;
@@ -712,7 +821,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
       else if (arg === "--debug" || arg === "--profile" || arg === "--quiet") continue;
       else return usage(`unknown argument: ${arg}`);
     } catch (cause) {
-      return usage(cause.message);
+      return usage((cause as Error).message);
     }
   }
 
@@ -723,7 +832,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
   }
   if (!Number.isInteger(args.limit) || args.limit <= 0) return usage("--limit needs a positive integer");
 
-  const feedback = options.feedback ?? createFeedback({ ...(feedbackArgs ?? {}), subject: "delivery-conditions" });
+  const feedback = options.feedback ?? createFeedback({ ...((feedbackArgs ?? {}) as Record<string, unknown>), subject: "delivery-conditions" } as Parameters<typeof createFeedback>[0]);
   feedback.attach();
 
   if (args.issuesFile !== null && !fs.existsSync(args.issuesFile)) {
@@ -743,7 +852,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
       degradations.push(read.issues.length === 0 ? "corpus-empty-nothing-checked" : "corpus-missing-citing-issue");
     }
     const states = statesOf(read.issues);
-    const report = issue === undefined
+    const report: DeliveryReport = issue === undefined
       ? {
         contract: CONTRACT_ID,
         mode: `close-check ${args.closeCheck}`,

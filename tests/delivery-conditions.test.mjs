@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/delivery-conditions/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/delivery-conditions/index.ts obligations=contract,failure-path,boundary
 
 /**
  * delivery-conditions.test.mjs — a delivery condition is re-checked by a machine
@@ -37,13 +37,13 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const MODULE_REL = "packages/agentic-workflow/src/delivery-conditions/index.mjs";
+const MODULE_REL = "packages/agentic-workflow/src/delivery-conditions/index.ts";
 const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");
 
 // The module is imported at the suite's head so the red commit fails on the
 // missing module — the red-first obligation names this exact failure — and every
 // later case judges the module a target project installs, never a copy.
-const dc = await import("../packages/agentic-workflow/src/delivery-conditions/index.mjs");
+const dc = await import("../packages/agentic-workflow/src/delivery-conditions/index.ts");
 
 /** One corpus entry, in the shape the guarded forge read produces. */
 const issue = (number, state, body = "", comments = []) => ({ number, state, body, comments });

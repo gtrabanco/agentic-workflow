@@ -329,7 +329,7 @@ and noticed only two consumer units after that.
 
 This section is the owner of the lifecycle and of the recognisable phrasings. The
 implementation is `judgeCondition` / `extractConditions` in
-`packages/agentic-workflow/src/delivery-conditions/index.mjs` and the vocabulary
+`packages/agentic-workflow/src/delivery-conditions/index.ts` and the vocabulary
 is `@gtrabanco/agentic-workflow-schema`'s `DELIVERY_CONDITION_*` consts; the
 `stalled-when` column below states the rule that function implements, so a change
 to one is a change to both.

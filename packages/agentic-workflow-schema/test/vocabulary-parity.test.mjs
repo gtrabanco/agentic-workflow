@@ -711,7 +711,7 @@ test("#643 the stale dependency rationale is gone from source, suites, scripts a
 test("#704 the runner's delivery-condition handles are the published sets (F22 pattern)", async () => {
   const {
     CONDITION_KINDS, CONDITION_VERDICTS, CONDITION_FINDINGS, CONDITION_REFUSALS,
-  } = await import("../../agentic-workflow/src/delivery-conditions/index.mjs");
+  } = await import("../../agentic-workflow/src/delivery-conditions/index.ts");
   assert.deepEqual([...CONDITION_KINDS], [...DELIVERY_CONDITION_KINDS]);
   assert.deepEqual([...CONDITION_VERDICTS], [...DELIVERY_CONDITION_VERDICTS]);
   assert.deepEqual([...CONDITION_FINDINGS], [...DELIVERY_CONDITION_FINDINGS]);
