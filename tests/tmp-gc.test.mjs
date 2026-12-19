@@ -83,6 +83,20 @@ test("discoverPrefixes picks up the prefixes the sources declare, deduplicated",
   }
 });
 
+test("discoverPrefixes scans a converted .ts source as well as .mjs", () => {
+  const sources = fs.mkdtempSync(path.join(tmpBase, "tmp-gc-disc-ts-"));
+  try {
+    fs.mkdirSync(path.join(sources, "scripts"), { recursive: true });
+    fs.writeFileSync(
+      path.join(sources, "scripts", "a.ts"),
+      `fs.mkdtempSync(path.join(os.tmpdir(), "ts-prefix-"));\n`,
+    );
+    assert.deepEqual(discoverPrefixes(sources), ["ts-prefix-"], "a .ts source's prefix is discovered too");
+  } finally {
+    fs.rmSync(sources, { recursive: true, force: true });
+  }
+});
+
 test("discoverPrefixes ignores string literals without a trailing dash", () => {
   const sources = fs.mkdtempSync(path.join(tmpBase, "tmp-gc-disc2-"));
   try {
