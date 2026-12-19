@@ -42,60 +42,69 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { deriveReviewLoopCycles, parseReceipts } from "../src/runner/sensors/pre-execution-contract.ts";
 
 const repoRoot = process.env.WORKFLOW_STATUS_PRE_EXECUTION_REPO
   ? path.resolve(process.env.WORKFLOW_STATUS_PRE_EXECUTION_REPO)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 const LEDGERS_REL = "skills/pre-execution-review/references/LEDGERS.md";
 const SENSOR_CORE_REL = "skills/workflow-status/references/SENSOR_CORE.md";
 const PRE_EXECUTION_REL = "skills/workflow-status/references/PRE_EXECUTION.md";
 // Feature 61 P8: fix-template LEDGERS.md retired (unit doc carries evidence).
-const TEMPLATE_RELS = [];
+const TEMPLATE_RELS: string[] = [];
 
 /** The fold ledger's fixed columns, owned by `review-change`'s PERSIST_AND_DECIDE.md. */
 const FOLD_COLUMNS = ["id", "file:line", "axis", "severity", "class", "route", "folded"];
-const COL = Object.fromEntries(FOLD_COLUMNS.map((c, i) => [c, i]));
+const COL: Record<string, number> = Object.fromEntries(FOLD_COLUMNS.map((c, i) => [c, i]));
 
-const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+const git = (cwd: string, ...args: string[]): string => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
 // --- the declared shape, read from the file that owns it ----------------------
 
-const cellsOf = (line) => line.split("|").map((cell) => cell.trim());
+const cellsOf = (line: string): string[] => line.split("|").map((cell: string) => cell.trim());
 
 /** Read the durable review mark's declared row shape out of its owner document. */
-function declareMark(ledgerText) {
+interface MarkShape {
+  columns: string[];
+  values: string[];
+  id: string;
+  folded: string;
+  shaColumn: string;
+  shaIndex: number;
+}
+
+function declareMark(ledgerText: string): MarkShape {
   const block = /```text\n(review-mark@1\n[\s\S]*?)\n```/.exec(ledgerText)?.[1];
   if (!block) {
     throw new Error(`${LEDGERS_REL} declares no review-mark@1 row shape — a clean review has nothing to write`);
   }
   const [, header, row] = block.split("\n");
-  const columns = cellsOf(header);
-  const values = cellsOf(row);
+  const columns: string[] = cellsOf(header);
+  const values: string[] = cellsOf(row);
   if (columns.join("|") !== FOLD_COLUMNS.join("|")) {
     throw new Error(`${LEDGERS_REL} declares the mark outside the fold ledger's columns: ${columns.join(" | ")}`);
   }
   if (values.length !== columns.length) throw new Error(`${LEDGERS_REL}: the mark row does not fill every column`);
-  const shaIndex = values.findIndex((v) => v.includes("<40-hex sha>"));
+  const shaIndex = values.findIndex((v: string) => v.includes("<40-hex sha>"));
   if (shaIndex === -1) throw new Error(`${LEDGERS_REL}: the mark binds no revision, so it cannot go stale`);
   return { columns, values, id: values[COL.id], folded: values[COL.folded], shaColumn: columns[shaIndex], shaIndex };
 }
 
-let mark = null;
-let shapeFault = null;
+let mark: MarkShape | null = null;
+let shapeFault: unknown = null;
 try {
   mark = declareMark(read(LEDGERS_REL));
 } catch (error) {
   shapeFault = error;
 }
 /** Every fixture-built decision needs the shape; fail the test that lacks it. */
-const requireShape = () => {
+const requireShape = (): MarkShape => {
   if (shapeFault) throw shapeFault;
-  return mark;
+  return mark!;
 };
 
 // --- the sensor's currency rule, read out of the document that orders it ------
@@ -110,7 +119,12 @@ const STEP8 = /(8\. \*\*Pending quality gates\.\*\*[\s\S]*?)9\. \*\*Fix-now fold
  * A step 8 that names neither leaves the sensor with no test to run, which is a
  * failure of this suite, not a licence to invent one here.
  */
-function declareCurrencyRule(sensorText) {
+interface CurrencyRule {
+  kind: "bound-input-ancestry" | "head-equality";
+  text: string;
+}
+
+function declareCurrencyRule(sensorText: string): CurrencyRule {
   const step8 = STEP8.exec(sensorText)?.[1];
   if (!step8) throw new Error(`${SENSOR_CORE_REL}: step 8 is gone — nothing keys the review-run proof`);
   const flat = step8.replace(/\s+/g, " ");
@@ -128,34 +142,38 @@ const currencyRule = declareCurrencyRule(read(SENSOR_CORE_REL));
 // --- fixture state: rows built from the declared shape ------------------------
 
 /** The mark row for one reviewed revision, assembled from the declared cells. */
-const markRow = (sha) => {
+const markRow = (sha: string): string => {
   const shape = requireShape();
-  return `| ${shape.values.map((cell, i) => (i === shape.shaIndex ? `HEAD ${sha}` : cell)).join(" | ")} |`;
+  return `| ${shape.values.map((cell: string, i: number) => (i === shape.shaIndex ? `HEAD ${sha}` : cell)).join(" | ")} |`;
 };
 
 /** A finding row, i.e. what a review that found something writes. */
-const findingRow = (id, file, { folded = "no", axis = "code", severity = "high", cls = "fix-now", route = "fold" } = {}) =>
+const findingRow = (
+  id: string,
+  file: string,
+  { folded = "no", axis = "code", severity = "high", cls = "fix-now", route = "fold" }: { folded?: string; axis?: string; severity?: string; cls?: string; route?: string } = {},
+): string =>
   `| ${id} | ${file} | ${axis} | ${severity} | ${cls} | ${route} | ${folded} |`;
 
 /** A unit's `review-findings.md` ledger as fixture state. */
-const foldLedger = (rows) => [
+const foldLedger = (rows: string[]): string => [
   `| ${FOLD_COLUMNS.join(" | ")} |`,
   `|${FOLD_COLUMNS.map(() => "---").join("|")}|`,
   ...rows,
 ].join("\n");
 
-const ledgerRows = (text) =>
+const ledgerRows = (text: string): string[][] =>
   text
     .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => /^\|/.test(line) && !/^\|[\s|:-]*\|?$/.test(line) && !/^\|\s*id\s*\|/.test(line))
-    .map((line) => cellsOf(line.replace(/^\||\|\s*$/g, "")));
+    .map((line: string) => line.trim())
+    .filter((line: string) => /^\|/.test(line) && !/^\|[\s|:-]*\|?$/.test(line) && !/^\|\s*id\s*\|/.test(line))
+    .map((line: string) => cellsOf(line.replace(/^\||\|\s*$/g, "")));
 
 // --- a real repository: the revisions are commits, and this file makes them ---
 
-const unitDir = (unit) => `docs/features/${unit}`;
-const LEDGER_REL = (unit) => `${unitDir(unit)}/review-findings.md`;
-const SPEC_REL = (unit) => `${unitDir(unit)}/SPEC.md`;
+const unitDir = (unit: string): string => `docs/features/${unit}`;
+const LEDGER_REL = (unit: string): string => `${unitDir(unit)}/review-findings.md`;
+const SPEC_REL = (unit: string): string => `${unitDir(unit)}/SPEC.md`;
 
 /**
  * The paths a plan-stage review binds. Not written here: `SNAPSHOT.md` names this set
@@ -166,12 +184,12 @@ const SPEC_REL = (unit) => `${unitDir(unit)}/SPEC.md`;
  * consumers are the verifier and the sensor), and a red-first run against
  * `git archive <sha>` may have no built schema to load.
  */
-function boundInputsFor(unit, snapshotSource) {
+function boundInputsFor(unit: string, snapshotSource: string): string[] {
   const plan = /plan:\s*\[([\s\S]*?)\n\s*\],/.exec(snapshotSource)?.[1];
   if (!plan) throw new Error("pre-execution-snapshot.mjs declares no plan-stage artifact table");
   const files = [...plan.matchAll(/file:\s*"([^"]+)"/g)].map((m) => m[1]);
   if (!files.length) throw new Error("the plan-stage artifact table names no file");
-  return files.map((file) => `${unitDir(unit)}/${file}`);
+  return files.map((file: string) => `${unitDir(unit)}/${file}`);
 }
 
 const SNAPSHOT_BUILDER_REL = "packages/agentic-workflow/src/runner/sensors/pre-execution-contract.ts";
@@ -182,16 +200,27 @@ const boundTable = () => read(SNAPSHOT_BUILDER_REL);
  * fold ledger the durable mark lives in. Every revision below is a commit this file
  * makes — the states under test are reachable ones.
  */
-function makeReviewRepo(t, unit = "99-toy") {
+interface ReviewRepo {
+  dir: string;
+  unit: string;
+  ledger: () => string;
+  head: () => string;
+  commitLedger: (rows: string[], message?: string) => string;
+  commitBoundChange: (message?: string) => string;
+  boundInputs: string[];
+  first: string;
+}
+
+function makeReviewRepo(t: TestContext, unit = "99-toy"): ReviewRepo {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-status-mark-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   git(dir, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "init", "-q", "-b", "main");
-  const write = (rel, text) => {
+  const write = (rel: string, text: string): void => {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text);
   };
-  const commit = (message) => {
+  const commit = (message: string): string => {
     git(dir, "add", "-A");
     git(dir, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message);
     return git(dir, "rev-parse", "HEAD");
@@ -208,12 +237,12 @@ function makeReviewRepo(t, unit = "99-toy") {
     ledger: () => fs.readFileSync(path.join(dir, LEDGER_REL(unit)), "utf8"),
     head: () => git(dir, "rev-parse", "HEAD"),
     /** The review turn's terminal act: write the rows, commit them, return the new head. */
-    commitLedger: (rows, message = "docs(review): record the review") => {
+    commitLedger: (rows: string[], message = "docs(review): record the review"): string => {
       write(LEDGER_REL(unit), foldLedger(rows));
       return commit(message);
     },
     /** A commit that moves a bound input — the only kind of commit that ages a mark. */
-    commitBoundChange: (message = "docs(spec): a bound input moved") => {
+    commitBoundChange: (message = "docs(spec): a bound input moved"): string => {
       write(SPEC_REL(unit), `# ${unit}\n\n## Goal\n\nShip the thing, and its export.\n`);
       return commit(message);
     },
@@ -226,10 +255,10 @@ function makeReviewRepo(t, unit = "99-toy") {
 // --- the sensor's own decisions, computed over that state ---------------------
 
 /** step 8's currency test, applied as the sensor's document orders it. */
-function markIsCurrent(repo, markSha) {
+function markIsCurrent(repo: ReviewRepo, markSha: string): boolean {
   const head = repo.head();
   if (currencyRule.kind === "head-equality") return markSha === head;
-  let named;
+  let named: string;
   try {
     named = git(repo.dir, "rev-parse", "--verify", "--quiet", `${markSha}^{commit}`);
   } catch {
@@ -239,9 +268,15 @@ function markIsCurrent(repo, markSha) {
 }
 
 /** step 8: does this unit carry a review mark for the state it is in now? */
-function reviewState(ledgerText, repo) {
+interface ReviewState {
+  ran: boolean;
+  reason: string;
+  marks?: number;
+}
+
+function reviewState(ledgerText: string, repo: ReviewRepo): ReviewState {
   const shape = requireShape();
-  const marks = ledgerRows(ledgerText).filter((row) => row[COL.id] === shape.id);
+  const marks = ledgerRows(ledgerText).filter((row: string[]) => row[COL.id] === shape.id);
   if (marks.length === 0) return { ran: false, reason: "no-mark" };
   const bound = /HEAD ([0-9a-f]{40})\b/.exec(marks[marks.length - 1][COL[shape.shaColumn]]);
   if (!bound) return { ran: false, reason: "malformed-mark" };
@@ -251,13 +286,23 @@ function reviewState(ledgerText, repo) {
 }
 
 /** step 9: the fix-now projection, unchanged — a mark is not a finding. */
-const fixNowItems = (ledgerText) =>
+const fixNowItems = (ledgerText: string): string[] =>
   ledgerRows(ledgerText)
-    .filter((row) => /^F\d+$/.test(row[COL.id]) && row[COL.class] === "fix-now" && row[COL.folded] === "no")
-    .map((row) => row[COL.id]);
+    .filter((row: string[]) => /^F\d+$/.test(row[COL.id]) && row[COL.class] === "fix-now" && row[COL.folded] === "no")
+    .map((row: string[]) => row[COL.id]);
 
 /** the three per-unit flags step 8 derives, with the PR audit marker it also reads */
-function qualityGates({ ledgerText, repo, auditSha = null, prHeadSha = null }) {
+function qualityGates({
+  ledgerText,
+  repo,
+  auditSha = null,
+  prHeadSha = null,
+}: {
+  ledgerText: string;
+  repo: ReviewRepo;
+  auditSha?: string | null;
+  prHeadSha?: string | null;
+}): { review_pending: boolean; audit_pending: boolean; merge_ready: boolean; reason: string } {
   const review = reviewState(ledgerText, repo);
   const auditBound = Boolean(auditSha && auditSha === prHeadSha);
   return {
@@ -270,12 +315,12 @@ function qualityGates({ ledgerText, repo, auditSha = null, prHeadSha = null }) {
 
 // --- the three AC20 states, plus the control that keeps the mark honest ------
 
-const REVIEWED = [
+const REVIEWED: string[] = [
   findingRow("F1", "skills/foo/SKILL.md:10", { folded: "yes" }),
   findingRow("F2", "skills/foo/SKILL.md:22"),
 ];
 
-test("AC20 fixture 1 — the mark a real review turn leaves is current at the head that carries it", (t) => {
+test("AC20 fixture 1 — the mark a real review turn leaves is current at the head that carries it", (t: TestContext) => {
   const shape = requireShape();
   const repo = makeReviewRepo(t);
   // The review runs at `repo.first`; its terminal act writes the mark and commits
@@ -298,7 +343,7 @@ test("AC20 fixture 1 — the mark a real review turn leaves is current at the he
   assert.match(shape.id, /^[A-Z][A-Z0-9-]+$/, "the mark id is a fixed sentinel, never a finding id");
 });
 
-test("AC20's three states are three computed answers, each created by a commit this fixture makes", (t) => {
+test("AC20's three states are three computed answers, each created by a commit this fixture makes", (t: TestContext) => {
   const repo = makeReviewRepo(t);
   // (a) markless — a findings ledger with rows, committed, no mark anywhere.
   repo.commitLedger(REVIEWED, "docs(review): the findings this review filed");
@@ -333,7 +378,7 @@ test("AC20's three states are three computed answers, each created by a commit t
   );
 });
 
-test("a mark survives its own commit because the fold ledger is not a bound input", (t) => {
+test("a mark survives its own commit because the fold ledger is not a bound input", (t: TestContext) => {
   const repo = makeReviewRepo(t);
   assert.ok(
     !repo.boundInputs.includes(LEDGER_REL(repo.unit)),
@@ -353,7 +398,7 @@ test("a mark survives its own commit because the fold ledger is not a bound inpu
   assert.equal(markIsCurrent(repo, repo.first), true, `under step 8's "${currencyRule.kind}" rule a freshly committed mark must be current`);
 });
 
-test("negative control — a mark naming a revision outside this history is stale, never review-ran", (t) => {
+test("negative control — a mark naming a revision outside this history is stale, never review-ran", (t: TestContext) => {
   const repo = makeReviewRepo(t);
   const foreign = "b4c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1";
   const ledgerText = foldLedger([...REVIEWED, markRow(foreign)]);
@@ -384,9 +429,10 @@ test("the mark's shape has one owner, and the map plus both projections name its
   // one-line pointers are the convention — so the scan looks for a second
   // *declaration*: the marker together with its column header and its row.
   const definition = "review-mark@1\nid | file:line | axis | severity | class | route | folded\nREVIEW-RAN";
-  const stated = [];
+  const stated: string[] = [];
   for (const dir of ["skills", "docs"]) {
-    for (const entry of fs.readdirSync(path.join(repoRoot, dir), { recursive: true })) {
+    const entries: string[] = fs.readdirSync(path.join(repoRoot, dir), { recursive: true }) as string[];
+    for (const entry of entries) {
       const rel = path.join(dir, entry).toString();
       if (!entry.toString().endsWith(".md") || !fs.statSync(path.join(repoRoot, rel)).isFile()) continue;
       if (read(rel).replace(/[ \t]+/g, " ").includes(definition)) stated.push(rel);
@@ -395,10 +441,10 @@ test("the mark's shape has one owner, and the map plus both projections name its
   assert.deepEqual(stated, [LEDGERS_REL], `the mark shape is defined in more than one file: ${stated.join(", ")}`);
 
   // The writer the map declares for it, in the authority and both copies.
-  const ownerCells = [LEDGERS_REL, ...TEMPLATE_RELS].map((rel) => {
+  const ownerCells = [LEDGERS_REL, ...TEMPLATE_RELS].map((rel: string) => {
     const row = read(rel)
       .split("\n")
-      .find((line) => /review-findings\.md/.test(line) && line.includes("review-change:"));
+      .find((line: string) => /review-findings\.md/.test(line) && line.includes("review-change:"))!;
     const ownerIndex = row.trim().startsWith("review-findings") ? 2 : 1;
     return cellsOf(row)[ownerIndex].replace(/\s+/g, " ").trim();
   });
@@ -412,7 +458,7 @@ test("SENSOR_CORE keys step 8 on the mark and states a currency a real review su
   const step8 = STEP8.exec(sensor)?.[1];
   assert.ok(step8, "step 8 is gone from the sensor core");
   assert.match(step8, /durable review mark/);
-  assert.match(step8, new RegExp(mark.id), "step 8 does not name the mark row it reads");
+  assert.match(step8, new RegExp(mark!.id), "step 8 does not name the mark row it reads");
   assert.match(step8, /LEDGERS\.md/, "step 8 does not cite the file that owns the mark's shape");
   // F38: the keying must be the ordering rule, its mechanical form named, and the
   // bound set cited to its owner rather than restated here.
@@ -434,7 +480,7 @@ test("PRE_EXECUTION cites step 8's currency and reports a missing mark as a gate
   requireShape();
   const doc = read(PRE_EXECUTION_REL);
   assert.match(doc, /durable review mark/);
-  assert.match(doc, new RegExp(mark.id));
+  assert.match(doc, new RegExp(mark!.id));
   assert.match(doc, /LEDGERS\.md/, "no citation of the file that owns the shape");
   // One owner per rule: the projection cites step 8's currency rule instead of
   // restating a keying, so the head-equality wording must be gone from here too.
@@ -452,7 +498,7 @@ test("PRE_EXECUTION cites step 8's currency and reports a missing mark as a gate
 // Feature 31 — the review-loop cap count the decider's refusal consumes
 // ===========================================================================
 
-const capReceipt = (stage, verdict, id) => [
+const capReceipt = (stage: string, verdict: string, id: string): string => [
   `## Pre-execution review receipt v1 — ${stage}`,
   `- Review: ${id} · Snapshot: ${"b".repeat(64)} · Verdict: ${verdict}`,
   "",
