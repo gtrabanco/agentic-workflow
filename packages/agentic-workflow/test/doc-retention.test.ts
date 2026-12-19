@@ -33,8 +33,8 @@ import {
 
 import { newRepo, commitFile, git } from "./fixtures.ts";
 
-const tmp = () => mkdtempSync(join(tmpdir(), "aw-retention-"));
-const rm = (dir) => rmSync(dir, { recursive: true, force: true });
+const tmp = (): string => mkdtempSync(join(tmpdir(), "aw-retention-"));
+const rm = (dir: string): void => rmSync(dir, { recursive: true, force: true });
 
 const SPEC_REF_HEADINGS = [
   "Specs",
@@ -50,7 +50,7 @@ const SPEC_REF_HEADINGS = [
   "References",
 ];
 
-const specRefDoc = (extra = {}) => {
+const specRefDoc = (extra: Record<string, string> = {}): string => {
   const lines = [
     "---",
     "type: feature",
@@ -139,21 +139,21 @@ const specRefDoc = (extra = {}) => {
   return lines.join("\n");
 };
 
-const root = () => {
+const root = (): string => {
   const dir = tmp();
   mkdirSync(join(dir, "docs", "features"), { recursive: true });
   writeFileSync(join(dir, ".gitignore"), ".agentic-workflow/archive/\n");
   return dir;
 };
 
-const writeUnit = (dir, unit, files) => {
+const writeUnit = (dir: string, unit: string, files: Record<string, string>): string => {
   const unitDir = join(dir, "docs", "features", unit);
   mkdirSync(unitDir, { recursive: true });
   for (const [name, content] of Object.entries(files)) writeFileSync(join(unitDir, name), content);
   return unitDir;
 };
 
-const ROADMAP = (rows) => [
+const ROADMAP = (rows: string[]): string => [
   "# Roadmap",
   "",
   "## Features",
@@ -169,11 +169,11 @@ const ROADMAP = (rows) => [
   "",
 ].join("\n");
 
-const writeRoadmap = (dir, rows) => writeFileSync(join(dir, "docs", "ROADMAP.md"), ROADMAP(rows));
+const writeRoadmap = (dir: string, rows: string[]): void => writeFileSync(join(dir, "docs", "ROADMAP.md"), ROADMAP(rows));
 
-const snapshot = (dir) => {
-  const out = [];
-  const walk = (rel) => {
+const snapshot = (dir: string): string[] => {
+  const out: string[] = [];
+  const walk = (rel: string): void => {
     const abs = join(dir, rel);
     for (const entry of readdirSync(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const child = rel === "" ? entry.name : `${rel}/${entry.name}`;
@@ -198,7 +198,7 @@ const DEFAULT_CONFIG = Object.freeze({
 
 test("the settle projection keeps the permanent record and collapses the rest", () => {
   const result = settleUnitDoc(specRefDoc({ Surfaces: "- `packages/x`", "Risk tier": "standard" }));
-  assert.equal(result.ok, true, JSON.stringify(result.errors));
+  assert.equal(result.ok, true, JSON.stringify(result.ok ? {} : result.errors));
   const text = result.text;
 
   for (const gone of ["## Tasks", "## Findings", "## Next", "## Applicable tests", "## Evidence"]) {
@@ -231,7 +231,7 @@ test("the settle projection never mistakes a fenced heading for a section, and r
     ].join("\n"),
   });
   const once = settleUnitDoc(fenced);
-  assert.equal(once.ok, true, JSON.stringify(once.errors));
+  assert.equal(once.ok, true, JSON.stringify(once.ok ? {} : once.errors));
   assert.match(once.text, /## Tasks\n  kept inside the quote/, "a fenced heading is not a section");
   const twice = settleUnitDoc(once.text);
   assert.equal(twice.ok, false);
@@ -239,7 +239,7 @@ test("the settle projection never mistakes a fenced heading for a section, and r
 });
 
 test("the settle projection refuses a document it cannot settle, by name", () => {
-  const cases = [
+  const cases: Array<[Record<string, string>, string]> = [
     [{}, "unstamped"],
     [{ format: "unit-doc@1" }, "older-format"],
     [{ format: "unit-doc@3" }, "already-settled"],
@@ -253,7 +253,7 @@ test("the settle projection refuses a document it cannot settle, by name", () =>
     }
     const result = settleUnitDoc(text);
     assert.equal(result.ok, false, `${reason} is refused`);
-    assert.equal(result.reason, reason);
+    assert.equal(result.ok ? "" : result.reason, reason);
   }
 });
 
@@ -392,7 +392,7 @@ test("the archive moves the matrix's files, writes its manifest and settles the 
     const manifest = JSON.parse(readFileSync(join(archive, "manifest.json"), "utf8"));
     assert.equal(manifest.contract, "doc-retention-archive@1");
     assert.equal(manifest.unit, "docs/features/42-example");
-    assert.deepEqual(manifest.files.map((row) => row.path).sort(), ["TASKS.md", "progress.md"]);
+    assert.deepEqual(manifest.files.map((row: { path: string }) => row.path).sort(), ["TASKS.md", "progress.md"]);
 
     const settled = readFileSync(join(unitDir, "SPEC.md"), "utf8");
     assert.match(settled, /^format: unit-doc@3$/mu);
@@ -408,7 +408,7 @@ test("the archive moves the matrix's files, writes its manifest and settles the 
 });
 
 test("the write path refuses before any byte moves, naming the reason", () => {
-  const cases = [
+  const cases: Array<{ name: string; roadmap: string[]; files: Record<string, string> }> = [
     {
       name: "not-done",
       roadmap: ["| 42 | `example` | in-progress | — | wip |"],

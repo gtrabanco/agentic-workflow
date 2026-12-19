@@ -27,19 +27,19 @@ import { DOCTOR_CHECK_STATUSES } from "../src/doctor/vocabulary.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
-function run(...args) {
+function run(...args: string[]): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 /** The same spawn with an explicit cwd and env — the carriers agree only over one root. */
-function runIn({ cwd, env = process.env }, ...args) {
+function runIn({ cwd, env = process.env }: { cwd: string; env?: NodeJS.ProcessEnv }, ...args: string[]): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8", cwd, env });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 /** The environment without a PI WEB session: the relay row's deterministic floor. */
-function withoutPiWeb() {
+function withoutPiWeb(): NodeJS.ProcessEnv {
   const env = { ...process.env };
   delete env.PI_WEB_SESSION;
   delete env.PI_WEB_SESSIOND_SOCKET;
@@ -49,9 +49,9 @@ function withoutPiWeb() {
 }
 
 /** Every file under `root` with its bytes, so a write of any kind shows up. */
-function snapshot(root) {
-  const out = {};
-  const walk = (dir, prefix) => {
+function snapshot(root: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const walk = (dir: string, prefix: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const absolute = path.join(dir, entry.name);
       const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
@@ -85,8 +85,8 @@ test("`doctor --json` prints the doctor@1 envelope with one row per documented s
     const envelope = JSON.parse(result.stdout);
     assert.equal(envelope.contract, "doctor@1");
     assert.equal(envelope.rows.length, CHECK_PROBES.length);
-    assert.deepEqual(envelope.rows.map((row) => row.id), CHECK_PROBES.map((probe) => probe.id));
-    for (const row of envelope.rows) {
+    assert.deepEqual(envelope.rows.map((row: { id: string }) => row.id), CHECK_PROBES.map((probe) => probe.id));
+    for (const row of envelope.rows as Array<{ id: string; status: string }>) {
       assert.ok(DOCTOR_CHECK_STATUSES.includes(row.status), `${row.id}: ${row.status} is published`);
       assert.equal(Object.hasOwn(row, "__proto__"), false, "no row carries a prototype key of its own");
     }
@@ -101,8 +101,8 @@ test("the exit code is the required-surface rule, recomputed from the rows", { t
   const root = scratchProject();
   try {
     const envelope = JSON.parse(run("doctor", "--json", "--root", root).stdout);
-    const broken = envelope.rows.filter((row) => row.requirement === "required" && !["ok", "not-applicable"].includes(row.status));
-    assert.equal(envelope.exitCode, broken.length > 0 ? 1 : 0, `required rows: ${broken.map((row) => row.id).join(", ") || "none broken"}`);
+    const broken = envelope.rows.filter((row: { requirement: string; status: string }) => row.requirement === "required" && !["ok", "not-applicable"].includes(row.status));
+    assert.equal(envelope.exitCode, broken.length > 0 ? 1 : 0, `required rows: ${broken.map((row: { id: string }) => row.id).join(", ") || "none broken"}`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -128,8 +128,8 @@ test("the human block is the fixed one: header, one labelled line per row, verdi
     assert.match(lines[0], /^DOCTOR — tool doctor \(doctor@1\) · \d+ surfaces/u);
     const rowLines = lines.filter((line) => /^(ok|MISS|MISMATCH|UNARMED|UNREACHABLE|N\/A)\s{2,}/u.test(line));
     assert.equal(rowLines.length, CHECK_PROBES.length, "one labelled line per surface");
-    assert.match(lines.at(-2), /^SUMMARY — ok \d+ · missing \d+ · mismatch \d+ · unarmed \d+ · unreachable \d+ · n\/a \d+ · advisories \d+$/u);
-    assert.match(lines.at(-1), /^VERDICT: (PASS|ATTENTION)/u);
+    assert.match(lines.at(-2)!, /^SUMMARY — ok \d+ · missing \d+ · mismatch \d+ · unarmed \d+ · unreachable \d+ · n\/a \d+ · advisories \d+$/u);
+    assert.match(lines.at(-1)!, /^VERDICT: (PASS|ATTENTION)/u);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -206,8 +206,8 @@ test("setup-env --doctor and doctor --json print the same relay row", { timeout:
   const root = scratchProject();
   try {
     const env = withoutPiWeb();
-    const doctor = JSON.parse(runIn({ cwd: root, env }, "doctor", "--json").stdout).rows.find((row) => row.id === "relay");
-    const carrier = JSON.parse(runIn({ cwd: root, env }, "setup-env", "--doctor", "--json").stdout).rows.find((row) => row.id === "relay");
+    const doctor = JSON.parse(runIn({ cwd: root, env }, "doctor", "--json").stdout).rows.find((row: { id: string }) => row.id === "relay");
+    const carrier = JSON.parse(runIn({ cwd: root, env }, "setup-env", "--doctor", "--json").stdout).rows.find((row: { id: string }) => row.id === "relay");
     assert.ok(doctor, "doctor prints the relay row");
     assert.deepEqual(carrier, doctor, "one checker, two carriers: the row is byte-identical");
   } finally {

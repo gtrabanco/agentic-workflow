@@ -32,8 +32,8 @@ const CRATE_COMMAND = "scope-manifest";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const script = CRATE_CLI;
 
-const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
-const commit = (root, files, message) => {
+const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
+const commit = (root: string, files: Record<string, string>, message: string): string => {
   for (const [rel, text] of Object.entries(files)) {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -45,7 +45,7 @@ const commit = (root, files, message) => {
 };
 
 /** A repo with a base commit, then a branch carrying affecting + foreign work. */
-function makeRepo(t) {
+function makeRepo(t: { after: (fn: () => void) => void }): { root: string; base: string; foreign: string; unit: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "scope-manifest-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   git(root, "init", "-q", "-b", "main");
@@ -61,11 +61,11 @@ function makeRepo(t) {
   return { root, base, foreign, unit };
 }
 
-const run = (root, args) => spawnSync(process.execPath, [script, CRATE_COMMAND, ...args], {
+const run = (root: string, args: string[]): { status: number | null; stdout: string; stderr: string } => spawnSync(process.execPath, [script, CRATE_COMMAND, ...args], {
   cwd: root, encoding: "utf8", timeout: 120000,
 });
 
-const sign = (t, { root, base, head }) => {
+const sign = (t: unknown, { root, base, head }: { root: string; base: string; head: string }): any => {
   const r = run(root, ["sign", "--base", base, "--head", head, "--root", root]);
   assert.equal(r.status, 0, `sign failed: ${r.stderr}`);
   return JSON.parse(r.stdout);
@@ -77,10 +77,10 @@ test("sign emits the affecting-path manifest: sorted bound paths, blob digests, 
   assert.equal(manifest.contract, "scope-manifest-v1");
   assert.equal(manifest.base, f.base);
   assert.equal(manifest.head, f.unit);
-  const paths = manifest.paths.map((row) => row.path);
+  const paths = manifest.paths.map((row: { path: string }) => row.path);
   assert.deepEqual(paths, [...paths].sort(), "bound paths are sorted");
   assert.deepEqual(paths, ["src/feature.ts"], "exactly the affecting delta binds — session log and toolstate/memory dirs are excluded");
-  for (const row of manifest.paths) {
+  for (const row of manifest.paths as Array<{ path: string; digest: string }>) {
     assert.match(row.digest, /^[a-f0-9]{64}$/, "per-path digest is 64-hex");
     const blob = execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "show", `${f.unit}:${row.path}`], { cwd: f.root });
     assert.equal(row.digest, createHash("sha256").update(blob).digest("hex"), "the digest is over the git blob at the head");
@@ -95,7 +95,7 @@ test("fail-closed: a path matching no named class binds even when it looks forei
   const f = makeRepo(t);
   const stray = commit(f.root, { "notes.txt": "looks foreign, is not listed\n" }, "chore: stray note");
   const manifest = sign(t, { ...f, head: stray });
-  assert.ok(manifest.paths.some((row) => row.path === "notes.txt"),
+  assert.ok(manifest.paths.some((row: { path: string }) => row.path === "notes.txt"),
     "an unlisted path is affecting — the classes are a closed list");
 });
 
@@ -159,11 +159,11 @@ test("batch cat-file --batch: exercises the single-invocation path with multiple
   assert.equal(r.status, 0, `sign failed: ${r.stderr}`);
   const manifest = JSON.parse(r.stdout);
   assert.equal(manifest.contract, "scope-manifest-v1");
-  const paths = manifest.paths.map((row) => row.path).sort();
+  const paths = manifest.paths.map((row: { path: string }) => row.path).sort();
   assert.deepEqual(paths, Object.keys(affected).sort(), "all affected paths present");
   assert.equal(paths.length, 8, "exactly 8 affected paths (batch exercise)");
   // Verify each digest is correct
-  for (const row of manifest.paths) {
+  for (const row of manifest.paths as Array<{ path: string; digest: string }>) {
     const blob = execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "show", `${head}:${row.path}`], { cwd: root });
     assert.equal(row.digest, createHash("sha256").update(blob).digest("hex"),
       `${row.path}: digest matches git blob`);
@@ -189,7 +189,7 @@ test("batch path: mixed affected + non-affecting paths", (t) => {
   const r = run(root, ["sign", "--base", base, "--head", head, "--root", root]);
   assert.equal(r.status, 0, `sign failed: ${r.stderr}`);
   const manifest = JSON.parse(r.stdout);
-  const paths = manifest.paths.map((row) => row.path);
+  const paths = manifest.paths.map((row: { path: string }) => row.path);
   assert.deepEqual(paths, ["src/one.ts", "src/two.ts"],
     "only affected paths present; non-affecting dirs excluded");
 });

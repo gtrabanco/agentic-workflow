@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { schemaRuntimePath } from "../../../scripts/schema-runtime.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (relative) => readFileSync(path.join(ROOT, relative), "utf8");
+const read = (relative: string): string => readFileSync(path.join(ROOT, relative), "utf8");
 
 const ISSUE_PROCESS = "skills/triage-issue/references/ISSUE_PROCESS.md";
 const SKILL = "skills/triage-issue/SKILL.md";
@@ -44,9 +44,9 @@ const CONDITIONS = [
 ];
 
 /** One fenced block by its marker line, de-indented like the sibling suite. */
-function blockOf(text, marker) {
+function blockOf(text: string, marker: string): string | null {
   const bodies = [...text.matchAll(/```[a-z]*\n([\s\S]*?)```/gu)].map((match) => match[1]);
-  const deindent = (body) => {
+  const deindent = (body: string): string => {
     const lines = body.split("\n");
     const indents = lines.filter((line) => line.trim() !== "").map((line) => line.length - line.trimStart().length);
     const strip = indents.length === 0 ? 0 : Math.min(...indents);
@@ -57,7 +57,7 @@ function blockOf(text, marker) {
 }
 
 /** The rows of a `|`-delimited block after its header row. */
-function rowsOf(block) {
+function rowsOf(block: string): string[][] {
   return block
     .split("\n")
     .slice(1)

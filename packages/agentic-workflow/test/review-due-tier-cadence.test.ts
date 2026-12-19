@@ -49,28 +49,36 @@ import { REVIEW_DUE_KINDS, REVIEW_DUE_REASONS } from "@gtrabanco/agentic-workflo
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
 
+interface CeremonyResult {
+  code: number;
+  stdout: string;
+  json: any;
+  stderr: string;
+}
+
 /** Run one ceremony operation in `root`; returns { code, json, stdout, stderr }. */
-function ceremony(root, ...args) {
+function ceremony(root: string, ...args: string[]): CeremonyResult {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd: root, encoding: "utf8" });
     return { code: 0, stdout, json: JSON.parse(stdout), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", json: safe(error.stdout ?? ""), stderr: error.stderr ?? "" };
+    const e = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: e.status ?? 1, stdout: e.stdout ?? "", json: safe(e.stdout ?? ""), stderr: e.stderr ?? "" };
   }
 }
 
-const safe = (text) => { try { return JSON.parse(text); } catch { return null; } };
+const safe = (text: string): any => { try { return JSON.parse(text); } catch { return null; } };
 
-const log = (entries) => ["## Log", "", ...entries].join("\n");
+const log = (entries: string[]): string => ["## Log", "", ...entries].join("\n");
 
-const tierBlock = (tier) => `## Risk tier\n\n- **Tier** — \`${tier}\`\n- **Task Size** — Understood + contained risk + resumable-from-diff\n`;
+const tierBlock = (tier: string): string => `## Risk tier\n\n- **Tier** — \`${tier}\`\n- **Task Size** — Understood + contained risk + resumable-from-diff\n`;
 
 /** A record of an escalation signal recorded AFTER the unit opened (the rerank row). */
-const rerankBlock = (tier) =>
+const rerankBlock = (tier: string): string =>
   `${tierBlock(tier)}\n## Rerank\n\n- **Signal** — a mid-lane high-risk signal found after the unit opened\n- **Tier** — \`${tier}\`\n`;
 
 /** A throwaway project carrying one feature unit whose ledger varies per case. */
-function makeRepo(t, specBody, { slug = "974-toy" } = {}) {
+function makeRepo(t: { after: (fn: () => void) => void }, specBody: string | string[], { slug = "974-toy" }: { slug?: string } = {}): string {
   const bodyText = Array.isArray(specBody) ? specBody.join("\n") : specBody;
   const root = mkdtempSync(join(tmpdir(), "review-due-cadence-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -87,16 +95,16 @@ function makeRepo(t, specBody, { slug = "974-toy" } = {}) {
 }
 
 /** A `P<n>` progress entry — the phase-boundary marker the boundary accounting reads. */
-const phase = (n) => `- **P${n}** — 2026-11-12 02:00, phase ${n} · abc123${String(n).padStart(4, "0")}.`;
+const phase = (n: number): string => `- **P${n}** — 2026-11-12 02:00, phase ${n} · abc123${String(n).padStart(4, "0")}.`;
 
 /** A `R<n>` review entry — the review mark the boundary accounting resets on. */
-const review = (n) => `- **R${n}** — HEAD abc123${String(n).padStart(4, "0")}, cycle ${n}, verdict: PASS`;
+const review = (n: number): string => `- **R${n}** — HEAD abc123${String(n).padStart(4, "0")}, cycle ${n}, verdict: PASS`;
 
 /**
  * AC-S2d: every reason and kind the receipt names is a member of the published
  * closed set — and `budget_threshold` is no longer a member of that set.
  */
-function assertTyped(receipt) {
+function assertTyped(receipt: { kind: string; reasons: string[] }): void {
   assert.ok(REVIEW_DUE_KINDS.includes(receipt.kind), `kind ${receipt.kind} is a published kind`);
   for (const reason of receipt.reasons) {
     assert.ok(REVIEW_DUE_REASONS.includes(reason), `reason ${reason} is a published reason`);

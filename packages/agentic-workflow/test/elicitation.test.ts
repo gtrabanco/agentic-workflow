@@ -39,21 +39,21 @@ const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)
 const BANK_REL = "skills/unit-lane/references/ELICITATION.md";
 const SPEC_REL = "docs/pre-spec/2026-11-17-526-elicitation-layer.md";
 
-const read = (rel) => readFileSync(path.join(REPO, rel), "utf8");
-const run = (...args) => {
+const read = (rel: string): string => readFileSync(path.join(REPO, rel), "utf8");
+const run = (...args: string[]): { status: number | null; stdout: string; stderr: string } => {
   const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
 
 /** One scratch tree per case, removed by the case that made it. */
-function scratch() {
+function scratch(): string {
   return mkdtempSync(path.join(tmpdir(), "elicitation-test-"));
 }
 
 // ── fixtures ──────────────────────────────────────────────────────────────
 
 /** A bank row as the table carries it, overridable per case. */
-const bankRow = (overrides = {}) => ({
+const bankRow = (overrides: Record<string, string> = {}): Record<string, string> => ({
   id: "FEA-01",
   shape: "feature",
   field: "user-scenario",
@@ -66,7 +66,7 @@ const bankRow = (overrides = {}) => ({
 });
 
 /** A bank document: the cell contract block plus the table after it. */
-const bankFixture = (rows) => {
+const bankFixture = (rows: Array<Record<string, string>>): string => {
   const columns = ["id", "shape", "field", "asks", "applies-when", "toggles", "default", "source"];
   const header = `| ${columns.join(" | ")} |`;
   const divider = `|${columns.map(() => "---").join("|")}|`;
@@ -88,6 +88,18 @@ const bankFixture = (rows) => {
 };
 
 /** A pre-spec document: the keyed block, the checklist table, an optional question block. */
+interface SpecFixtureInput {
+  id?: string;
+  request?: string;
+  shape?: string;
+  elicitor?: string;
+  implementer?: string;
+  sameFamily?: string | null;
+  questions?: string;
+  rows?: Array<{ field: string; value: string; provenance: string; receipt: string }>;
+  questionBlock?: string | null;
+}
+
 const specFixture = ({
   id = "2026-11-17-toy",
   request = '"make the thing do the other thing"',
@@ -98,7 +110,7 @@ const specFixture = ({
   questions = "none — the request names the actor and the observation",
   rows = [{ field: "user-scenario", value: "the operator sees a report", provenance: "request", receipt: "—" }],
   questionBlock = null,
-} = {}) => {
+}: SpecFixtureInput = {}): string => {
   const lines = [
     "# Pre-spec",
     "",
@@ -123,7 +135,7 @@ const specFixture = ({
 };
 
 /** A well-formed `open-questions@1` block with the given entries. */
-const questionBlock = (entries) =>
+const questionBlock = (entries: string[]): string =>
   [
     "```text",
     "open-questions@1",
@@ -132,7 +144,7 @@ const questionBlock = (entries) =>
     "```",
   ].join("\n");
 
-const openQuestion = (id = "Q1", overrides = {}) => {
+const openQuestion = (id = "Q1", overrides: Record<string, string> = {}): string => {
   const cells = {
     id,
     date: "2026-11-17",
@@ -147,7 +159,7 @@ const openQuestion = (id = "Q1", overrides = {}) => {
   return `| ${Object.values(cells).join(" | ")} |`;
 };
 
-const codes = (result) => result.findings.map((finding) => finding.code);
+const codes = (result: { findings: Array<{ code: string }> }): string[] => result.findings.map((finding) => finding.code);
 
 // ── 1. The bank's own cells ───────────────────────────────────────────────
 

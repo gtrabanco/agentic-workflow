@@ -26,7 +26,7 @@ import { GIT_CONFIG, git, sandboxGitEnv } from "./fixtures.ts";
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const UNTIL = "2026-11-16T00:00:00.000Z";
 
-const ghStub = (root) => {
+const ghStub = (root: string): string => {
   const dir = path.join(root, "bin");
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "gh");
@@ -61,14 +61,22 @@ const FINDINGS_TABLE = [
   "",
 ].join("\n");
 
-function fixture() {
+interface QualityFixture {
+  root: string;
+  repo: string;
+  reverted: string;
+  env: Record<string, string | undefined>;
+  cleanup: () => void;
+}
+
+function fixture(): QualityFixture {
   const root = mkdtempSync(path.join(os.tmpdir(), "qm-cli-"));
   const repo = path.join(root, "repo");
   mkdirSync(repo, { recursive: true });
 
   // The fixture's instants are pinned, never "now": the window is pinned too, and
   // a wall-clock commit would drift past its end and empty the report.
-  const gitAt = (date, ...args) => {
+  const gitAt = (date: string, ...args: string[]): string => {
     const result = spawnSync("git", [...GIT_CONFIG, "-C", repo, ...args], {
       encoding: "utf8",
       env: { ...sandboxGitEnv(), GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date },
@@ -76,11 +84,11 @@ function fixture() {
     if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
     return result.stdout.trimEnd();
   };
-  const write = (rel, content) => {
+  const write = (rel: string, content: string): void => {
     mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
     writeFileSync(path.join(repo, rel), content);
   };
-  const commit = (date, message, files) => {
+  const commit = (date: string, message: string, files: Record<string, string>): void => {
     for (const [rel, content] of Object.entries(files)) write(rel, content);
     gitAt(date, "add", "-A");
     gitAt(date, "commit", "-qm", message);
@@ -115,13 +123,13 @@ function fixture() {
   return { root, repo, reverted, env, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
-const runCli = (cwd, args, env) =>
+const runCli = (cwd: string, args: string[], env: Record<string, string | undefined>): { status: number | null; stdout: string; stderr: string } =>
   spawnSync(process.execPath, [BIN, "quality-metrics", ...args], { cwd, encoding: "utf8", env });
 
 /** Every path under `dir`, so a run's writes are provable by absence. */
-function tree(dir) {
-  const out = [];
-  const walk = (current) => {
+function tree(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (current: string): void => {
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       if (entry.name === ".git") continue;
       const full = path.join(current, entry.name);
@@ -133,7 +141,7 @@ function tree(dir) {
   return out.sort();
 }
 
-const pinned = (fixture_) => ["--until", UNTIL, "--repo", fixture_.repo];
+const pinned = (fixture_: QualityFixture): string[] => ["--until", UNTIL, "--repo", fixture_.repo];
 
 // ---------------------------------------------------------------------------
 // The happy path
