@@ -390,3 +390,12 @@ none
 | the `exit-semantics@1` block declares the shared exit 1 for REFUSAL and INSUFFICIENT-INPUT and is a registered normative surface | the same suite's contract case exits 0 and `normative-drift` exits 0 |
 | the five observed producers answer 1, 1, 1, 0, 0 against a carrier-absent target | the same suite's conformance case exits 0 |
 | the guide budget and generated projection stay current | `skill-context --documents` and `docs-generate --check` exit 0 |
+
+## Path protection
+
+```text
+path-protection-plan@1
+freeze-after: none
+kind | path | justification
+created | docs/fix/991-delivery-conditions-exit-contract/decisions.md | the unit's own decision carrier — created to hold the path-protection-records@1 justification row for the stale-count re-pin in tests/capability-inventory.test.mjs
+```

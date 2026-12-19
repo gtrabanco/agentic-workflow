@@ -256,7 +256,7 @@ test("A6 — the repair states its three outcomes: deleted candidates gone, the 
     assert.ok(subsystems.includes(name), `the project-specific row \`${name}\` is missing`);
   }
   assert.equal(roleRows(text).length, 2, "the inventory documents both roles: the owner and an agent session");
-  assert.equal(subsystems.length, 12, "nine retained candidates plus three project-specific rows");
+  assert.equal(subsystems.length, 16, "nine retained candidates, three project-specific rows, and the four audit-3 subsystem rows (relay transport, staged verification, secret scan, content guard — feature 995/db0d369a3) added to the inventory on its own obligation, never as a repair");
 });
 
 /* ------------------------------------------- B. the procedure and its probes */
