@@ -78,7 +78,7 @@ import { fileURLToPath } from "node:url";
 import { scrubGitEnv } from "./git-env.mjs";
 import { resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.mjs";
 import { loadMap as loadRouteMap, planFor as planRouteFor } from "../packages/agentic-workflow/src/test-route/index.mjs";
-import { classifyPath } from "../packages/agentic-workflow/src/test-impact/index.mjs";
+import { classifyPath, isTestFile } from "../packages/agentic-workflow/src/test-impact/index.mjs";
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUN = process.env.AGENTIC_WORKFLOW_BUN ?? "bun";
@@ -945,7 +945,7 @@ const suiteStepArgv = (runtime, pkg, timeout, suites) => [
   "--dir", `${pkg}/test`,
   "--cwd", pkg,
   "--test-timeout", String(timeout),
-  ...suites,
+  ...suites.filter((suite) => isTestFile(suite)),
 ];
 
 const SYNTHETIC_SUITE_STEPS = [
@@ -962,13 +962,16 @@ function applySuiteSelection(steps, suites, { root }) {
   const out = [];
   const skipped = [];
   const extraDeps = {};
-  const suitesUnder = (prefix) => suites.filter((suite) => suite.startsWith(prefix));
+  // A targeted verdict may name a non-suite path (a fixture that mentioned the
+  // changed file); no runner can execute it as a test, so it never reaches argv.
+  const selected = suites.filter((suite) => isTestFile(suite));
+  const suitesUnder = (prefix) => selected.filter((suite) => suite.startsWith(prefix));
   const crateSuites = suitesUnder("packages/agentic-workflow/test/");
   const schemaSuites = suitesUnder("packages/agentic-workflow-schema/test/");
   const piSuites = suitesUnder("packages/pi-agentic-workflow/test/");
   const nanSuites = suitesUnder("packages/pi-nan-agentic-workflow/test/");
   // Suites live in tests/ now (residency); keep the scripts/ form for a checkout mid-migration.
-  const rootSuites = suites.filter((suite) => /^(?:tests|scripts)\/[^/]+\.test\.mjs$/.test(suite));
+  const rootSuites = selected.filter((suite) => /^(?:tests|scripts)\/[^/]+\.test\.mjs$/.test(suite));
 
   for (const step of steps) {
     if (!step.tests) { out.push(step); continue; }
