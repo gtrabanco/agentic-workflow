@@ -52,7 +52,7 @@
  * Exit: 0 the verdict is PASS · 1 it is FAIL (a refusal or an undescribed set) ·
  * 2 a usage error. Read-only: it reads bytes and writes nothing.
  *
- * Its sibling suite is `tests/test-obligation-tags.test.mjs`.
+ * Its sibling suite is `tests/test-obligation-tags.test.ts`.
  */
 
 import fs from "node:fs";

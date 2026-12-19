@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/test-obligation-tags/index.ts obligations=contract,failure-path,convention
 
 /**
- * test-obligation-tags.test.mjs — the sibling suite of the obligation-tag gate
+ * test-obligation-tags.test.ts — the sibling suite of the obligation-tag gate
  * (issue #596, S2/S3/S4).
  *
  * The gate answers one question per root suite: *which surface does this suite
@@ -54,10 +54,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const SCRIPTS = path.join(ROOT, "tests");
 const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const COMMAND = "test-obligation-tags";
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 /** The runtime that started this suite runs the CLI too — never a second guess. */
-const run = (args, options = {}) => spawnSync(process.execPath, [CLI, COMMAND, ...args], { cwd: ROOT, encoding: "utf8", ...options });
+const run = (args: string[], options: Record<string, unknown> = {}): { status: number | null; stdout: string; stderr: string } => spawnSync(process.execPath, [CLI, COMMAND, ...args], { cwd: ROOT, encoding: "utf8", ...options }) as { status: number | null; stdout: string; stderr: string };
 
 test("the caller's root wins over the working directory (issue #553, #858)", () => {
   // `--list` prints one line per tagged suite of the tree the caller names; a
@@ -77,7 +77,7 @@ test("the caller's root wins over the working directory (issue #553, #858)", () 
 /** A throwaway tree with a `scripts/` directory, removed when the case ends. The
  *  two sources the CLI reads from the tree it inspects are seeded too, so a
  *  fixture asserts the refusals rather than the reader's inputs. */
-function makeTree(files) {
+function makeTree(files: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "tag-tree-"));
   const kinds = ["contract", "failure-path", "boundary", "distribution-contract", "fixture-support", "convention"];
   const seeded = {
@@ -85,7 +85,7 @@ function makeTree(files) {
     "skills/unit-lane/references/TESTS.md": `\`\`\`text\ntest-obligation-tag@1\nkind | shape | what it orders\n${kinds.map((kind) => `kind ${kind} | <shape> | <orders>`).join("\n")}\n\`\`\`\n`,
     ...files,
   };
-  for (const [rel, body] of Object.entries(seeded)) {
+  for (const [rel, body] of Object.entries(seeded) as Array<[string, string]>) {
     const target = path.join(root, rel);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, body);
@@ -93,7 +93,7 @@ function makeTree(files) {
   return root;
 }
 
-const suiteBody = (tag) => `${tag === null ? "" : `${tag}\n`}// a suite body\n`;
+const suiteBody = (tag: string | null) => `${tag === null ? "" : `${tag}\n`}// a suite body\n`;
 
 /* ------------------------------------------------------------------ shape */
 
@@ -214,21 +214,21 @@ test("the owner doc's block names every published obligation value, and nothing 
 /* -------------------------------------------------------------------- sweep */
 
 test("clusters: one row per protected surface, and identical obligation sets on a shared surface are the duplicate evidence", () => {
-  const entries = [
+  const entries: Array<any> = [
     { file: "tests/a.test.mjs", protects: ["scripts/a.mjs"], obligations: ["contract", "failure-path"] },
     { file: "tests/b.test.mjs", protects: ["scripts/a.mjs"], obligations: ["failure-path", "contract"] },
     { file: "tests/c.test.mjs", protects: ["scripts/c.mjs"], obligations: ["contract"] },
   ];
   const rows = clusterRows(entries, new Map());
   assert.deepEqual(rows.map((row) => row.surface), ["scripts/a.mjs", "scripts/c.mjs"]);
-  const shared = rows.find((row) => row.surface === "scripts/a.mjs");
+  const shared = rows.find((row: any) => row.surface === "scripts/a.mjs")!;
   assert.equal(shared.suites.length, 2);
   assert.equal(shared.decision, "duplicate", "same surface plus same obligations is the obligation-level duplicate candidate");
-  assert.equal(rows.find((row) => row.surface === "scripts/c.mjs").decision, "keep");
+  assert.equal(rows.find((row: any) => row.surface === "scripts/c.mjs")!.decision, "keep");
 });
 
 test("the suspect rule is declared and deterministic: cost per obligation, duplicates always, at most five measured", () => {
-  const entries = [
+  const entries: Array<any> = [
     { file: "tests/slow.test.mjs", protects: ["scripts/slow.mjs"], obligations: ["contract"] },
     { file: "tests/fast.test.mjs", protects: ["scripts/fast.mjs"], obligations: ["contract", "failure-path", "boundary", "convention"] },
     { file: "tests/dup-a.test.mjs", protects: ["scripts/dup.mjs"], obligations: ["contract"] },
@@ -236,7 +236,7 @@ test("the suspect rule is declared and deterministic: cost per obligation, dupli
   ];
   const costs = new Map([["tests/slow.test.mjs", 30], ["tests/fast.test.mjs", 1]]);
   const rows = selectSuspects(clusterRows(entries, costs));
-  const at = (surface) => rows.find((row) => row.surface === surface);
+  const at = (surface: string): any => rows.find((row: any) => row.surface === surface);
   assert.equal(at("scripts/slow.mjs").suspect, true, "30 s for one obligation is over the declared ceiling");
   assert.equal(at("scripts/slow.mjs").selected, true, "an over-ceiling cluster is measured");
   assert.equal(at("scripts/fast.mjs").suspect, false, "1 s for four obligations is under it");
@@ -244,7 +244,7 @@ test("the suspect rule is declared and deterministic: cost per obligation, dupli
   assert.equal(at("scripts/dup.mjs").suspect, true, "an obligation-level duplicate is a suspect on its declaration alone, whatever it costs");
   assert.equal(COST_PER_OBLIGATION_LIMIT > 0, true);
   assert.equal(SUSPECT_LIMIT, 5, "the sweep is never exhaustive");
-  assert.ok(rows.filter((row) => row.selected).length <= SUSPECT_LIMIT);
+  assert.ok(rows.filter((row: any) => row.selected).length <= SUSPECT_LIMIT);
 });
 
 test("the cost log the root gate already prints is the only cost input: `PASS <file> (N.Ns)` lines", () => {
@@ -340,11 +340,11 @@ test("estate: every root suite and every package suite is discovered, one row ea
       "both scopes are read, and only suites are rows",
     );
     assert.deepEqual([...new Set(scopes)].sort(), ["packages/toy", "root"]);
-    const toy = estate.find((row) => row.suite === "packages/toy/test/thing.test.mjs");
+    const toy = estate.find((row: any) => row.suite === "packages/toy/test/thing.test.mjs")!;
     assert.deepEqual(toy.surfaces, ["packages/toy/src/thing.ts"], "`../dist/x.js` names the source it was built from, never the build output");
     assert.deepEqual(toy.obligations, [], "a package suite declares no obligation value");
     assert.equal(toy.declared, false);
-    const untargeted = estate.find((row) => row.suite === "packages/toy/test/untargeted.test.mjs");
+    const untargeted = estate.find((row: any) => row.suite === "packages/toy/test/untargeted.test.mjs")!;
     assert.deepEqual(untargeted.surfaces, [], "an import that stays inside the suite's own `test/` tree protects no surface");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -352,7 +352,7 @@ test("estate: every root suite and every package suite is discovered, one row ea
 });
 
 test("estate verdicts: a dead surface deletes, an obligation duplicate merges into its cheapest survivor, cost over risk stays a suspect", () => {
-  const entries = [
+  const entries: Array<any> = [
     { suite: "tests/fast.test.mjs", scope: "root", surfaces: ["scripts/a.mjs"], obligations: ["contract"], declared: true },
     { suite: "tests/slow.test.mjs", scope: "root", surfaces: ["scripts/a.mjs"], obligations: ["contract"], declared: true },
     { suite: "tests/dead.test.mjs", scope: "root", surfaces: ["scripts/gone.mjs"], obligations: ["contract"], declared: true },
@@ -374,7 +374,7 @@ test("estate verdicts: a dead surface deletes, an obligation duplicate merges in
   });
   try {
     const rows = estateRows({ root, rows: entries, costs });
-    const at = (suite) => rows.find((row) => row.suite === suite);
+    const at = (suite: string): any => rows.find((row: any) => row.suite === suite);
     assert.equal(at("tests/dead.test.mjs").verdict, "delete");
     assert.equal(at("tests/dead.test.mjs").evidence, "dead-surface");
     assert.equal(at("tests/slow.test.mjs").verdict, "merge", "the duplicate pair keeps exactly one survivor");
@@ -426,7 +426,7 @@ test("estate: the machine document carries the same rows and tallies as the tabl
     assert.equal(parsed.scope.root, 2);
     assert.equal(parsed.scope.packages, 2);
     assert.equal(parsed.rows.length, 4);
-    const tableRows = table.stdout.split("\n").filter((line) => line.startsWith("| `"));
+    const tableRows = table.stdout.split("\n").filter((line: string) => line.startsWith("| `"));
     assert.equal(tableRows.length, parsed.rows.length, "one table row per document row");
     assert.deepEqual(Object.keys(parsed.tallies).sort(), ["delete", "keep", "merge"]);
   } finally {
@@ -440,11 +440,11 @@ test("estate: the cost column is the gate's own measurement and an absent log re
     const log = path.join(root, "root.log");
     fs.writeFileSync(log, "PASS tests/a.test.mjs (1.5s)\n");
     const rows = JSON.parse(run(["--root", root, "--estate", "--cost", log, "--json"]).stdout).rows;
-    const at = (suite) => rows.find((row) => row.suite === suite);
+    const at = (suite: string): any => rows.find((row: any) => row.suite === suite);
     assert.equal(at("tests/a.test.mjs").cost, 1.5);
     assert.equal(at("packages/toy/test/thing.test.mjs").cost, null, "a package suite's cost is per package, not invented per file");
     const unmeasured = JSON.parse(run(["--root", root, "--estate", "--json"]).stdout).rows;
-    assert.equal(unmeasured.find((row) => row.suite === "tests/a.test.mjs").cost, null);
+    assert.equal(unmeasured.find((row: any) => row.suite === "tests/a.test.mjs").cost, null);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -472,7 +472,7 @@ test("estate: the wall-clock section is the budget manifest's own rows, never a 
     );
     const report = run(["--root", root, "--estate", "--budget", budget]);
     assert.equal(report.status, 0, report.stderr);
-    const rows = report.stdout.split("\n").filter((line) => /^\| `(docs-only|script change|package change)` /.test(line));
+    const rows = report.stdout.split("\n").filter((line: string) => /^\| `(docs-only|script change|package change)` /.test(line));
     assert.equal(rows.length, 3, "one row per change class, read from the manifest");
     assert.match(rows[1], /\| 700 \| 300 \|/, "the before and after figures are the manifest's");
     assert.match(report.stdout, /budget: 480 s on fixture host/);
