@@ -33,7 +33,7 @@ const CHEAP_ROUTE = "commands.execute-phase";
 const REVIEW_ROUTE = "commands.review-change";
 const CATALOG_LABEL = "packages/agentic-workflow/src/runner/catalog.json";
 
-let scratch;
+let scratch: string;
 let copies = 0;
 
 before(() => {
@@ -45,7 +45,7 @@ after(() => {
 });
 
 /** A throwaway workspace holding one unit doc — `tiers` reads nothing else. */
-const workspace = () => {
+const workspace = (): string => {
   const root = path.join(scratch, `ws-${++copies}`);
   fs.mkdirSync(path.join(root, "docs", "features", UNIT), { recursive: true });
   fs.writeFileSync(path.join(root, "docs", "features", UNIT, "SPEC.md"), `# 798 — ${UNIT}\n`);
@@ -53,28 +53,28 @@ const workspace = () => {
 };
 
 /** One config text on disk; the CLI reads it, the module never discovers it. */
-const config = (body, name = "config") => {
+const config = (body: string | Record<string, unknown>, name = "config"): string => {
   const file = path.join(scratch, `${name}-${++copies}.json`);
   fs.writeFileSync(file, typeof body === "string" ? body : JSON.stringify(body));
   return file;
 };
 
-const routes = (value) => config({ commands: value });
+const routes = (value: Record<string, unknown>): string => config({ commands: value });
 
-const run = (args, { cwd = workspace() } = {}) =>
+const run = (args: string[], { cwd = workspace() }: { cwd?: string } = {}) =>
   spawnSync(process.execPath, [BIN, "relay", ...args], { encoding: "utf8", cwd });
 
-const line = (stdout, name) => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
+const line = (stdout: string, name: string): string | null => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
 
 /**
  * One leg's cells, parsed from the block's own shape
  * (`<leg>: tier <t> · model <ref> · thinking <level> · source <route>`), so the
  * assertions read the grammar the conductor reads.
  */
-const leg = (stdout, name) => {
+const leg = (stdout: string, name: string): Record<string, string> => {
   const value = line(stdout, name);
   assert.ok(value, `the ${name} line is missing:\n${stdout}`);
-  const fields = {};
+  const fields: Record<string, string> = {};
   for (const cell of value.split(" · ")) {
     const at = cell.indexOf(" ");
     assert.ok(at > 0, `cell "${cell}" is not \`<field> <value>\``);
@@ -123,7 +123,7 @@ test("tiers: the project file overrides per key — a project thinking keeps the
     "execute-phase": { model: "nan/qwen3.6", thinking: "low" },
     "review-change": { model: "nan/glm5.3-flash" },
   });
-  const project = routes({ "execute-phase": { thinking: "high" } }, "project");
+  const project = config({ commands: { "execute-phase": { thinking: "high" } } }, "project");
   const result = run(["tiers", UNIT, "--global", global, "--project", project]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(leg(result.stdout, "execute").model, "nan/qwen3.6");
@@ -229,7 +229,7 @@ test("the config flags apply to tiers and check, and to no other packet mode", (
 // at the restart moment that never re-runs `tiers`.
 
 /** A workspace carrying one unit doc and one packet, the shape `check` reads. */
-const packetWorkspace = (baton = "State: Active\nLegs: 2 → 3\nPhase: P3\n") => {
+const packetWorkspace = (baton: string = "State: Active\nLegs: 2 → 3\nPhase: P3\n"): string => {
   const root = workspace();
   const dir = path.join(root, ".agentic-workflow", "relays", UNIT);
   fs.mkdirSync(dir, { recursive: true });
@@ -247,7 +247,7 @@ test("dispatch: the leg kind comes from the baton's phase cursor", async () => {
   const { BATON_STATES } = await import("../src/relay/Packet.ts");
   // The pending pair is a projection of the closed state set, never a second
   // vocabulary: a state pi-web adds or removes cannot leave this module behind.
-  for (const state of PENDING_LEG_STATES) assert.ok(BATON_STATES.includes(state), `${state} is a BATON_STATE`);
+  for (const state of PENDING_LEG_STATES) assert.ok((BATON_STATES as readonly string[]).includes(state), `${state} is a BATON_STATE`);
   assert.equal(legKindOf({ state: "Active", phase: "P3" }), "execute");
   assert.equal(legKindOf({ state: "Draft — awaiting approval", phase: "P1" }), "execute");
   assert.equal(legKindOf({ state: "Active", phase: "done" }), "coherence-review");
@@ -258,11 +258,14 @@ test("dispatch: the leg kind comes from the baton's phase cursor", async () => {
 
 test("dispatch: the tier comes from the catalog's own budget_tier rows", async () => {
   const { legTiersOf } = await import("../src/relay/dispatch.ts");
-  const catalog = JSON.parse(fs.readFileSync(new URL("../src/runner/catalog.json", import.meta.url), "utf8"));
+  const catalog = JSON.parse(fs.readFileSync(new URL("../src/runner/catalog.json", import.meta.url), "utf8")) as {
+    catalog: { implement: { budget_tier: string } };
+    relay: unknown;
+  };
   assert.deepEqual(legTiersOf(catalog), { execute: "cheap", "coherence-review": "strong" });
   catalog.catalog.implement.budget_tier = "strong";
-  assert.equal(legTiersOf(catalog).execute, "strong", "the tier is read, never hardcoded");
-  delete catalog.relay;
+  assert.equal(legTiersOf(catalog)?.execute, "strong", "the tier is read, never hardcoded");
+  delete (catalog as { relay?: unknown }).relay;
   assert.equal(legTiersOf(catalog), null, "a catalog with no relay mapping resolves nothing");
 });
 
@@ -284,6 +287,7 @@ test("dispatch: pendingLegReference composes the cursor, the tier and the route"
     source: "commands.execute-phase",
   });
   const review = pendingLegReference({ baton: { state: "Active", phase: "done" }, catalog, globalText });
+  assert.ok(review, "a pending review leg resolves a reference");
   assert.equal(review.kind, "coherence-review");
   assert.equal(review.model, "anthropic/claude-opus-4-5");
   assert.equal(pendingLegReference({ baton: { state: "Complete", phase: "done" }, catalog, globalText }), null);
@@ -356,11 +360,11 @@ const OBLIGATION_HEADER =
 const OBLIGATION_SEPARATOR = "|---|---|---|---|---|---|---|---|---|";
 
 /** One ledger row in the nine-column shape, with a real evidence cell. */
-const obligationRow = (status) =>
+const obligationRow = (status: string): string =>
   `| O1 | S1 | the ledger resolves from either home | P1 | P1 | execute-phase | \`bun test\` | the gate line in \`## Log\` | ${status} |`;
 
 /** A workspace whose unit doc carries the ledger embedded in `### Obligations`. */
-const embeddedHome = (status = "verified") => {
+const embeddedHome = (status: string = "verified"): string => {
   const root = workspace();
   fs.writeFileSync(
     path.join(root, "docs", "features", UNIT, "SPEC.md"),
@@ -370,7 +374,7 @@ const embeddedHome = (status = "verified") => {
 };
 
 /** A workspace whose unit doc names the ledger in a separate file. */
-const separateHome = (status = "verified") => {
+const separateHome = (status: string = "verified"): string => {
   const root = workspace();
   fs.writeFileSync(path.join(root, "docs", "features", UNIT, "SPEC.md"), `# 798 — ${UNIT}\n`);
   fs.writeFileSync(
