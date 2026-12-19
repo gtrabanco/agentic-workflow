@@ -20,7 +20,7 @@
  * asserted byte-equal, so no carrier can drift back to the root-relative form.
  *
  * Every fixture identity is passed with `-c` and every repository locator is
- * scrubbed (`scripts/git-env.mjs`), so no case writes git configuration and no
+ * scrubbed (`scripts/git-env.ts`), so no case writes git configuration and no
  * fixture can re-initialise the caller's checkout (issue #514 S7/S9).
  */
 
@@ -32,7 +32,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { scrubGitEnv } from "../scripts/git-env.mjs";
+import { scrubGitEnv } from "../scripts/git-env.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OWNER = path.join(ROOT, "docs", "workflow", "GIT_IDENTITY_HARDENING.md");

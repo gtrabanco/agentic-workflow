@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/git-env.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/git-env.ts obligations=contract,failure-path
 
 /**
  * git-env.test.mjs — a gate step must not inherit the caller's repository.
@@ -10,7 +10,7 @@
  * caller's branch: that happened on 2026-11-05, when the local gate ran from the
  * hook and clobbered the working checkout's branch pointer.
  *
- * The scrub is one definition (`scripts/git-env.mjs`) used by both entry points
+ * The scrub is one definition (`scripts/git-env.ts`) used by both entry points
  * that spawn suites (`scripts/local-gate.mjs`, `scripts/run-root-suite.mjs`).
  * These cases pin the vocabulary and the parts it must NOT touch: `GIT_CONFIG_*`
  * is how the root gate disables commit signing, and `GIT_AUTHOR_*` is how a
@@ -20,7 +20,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { GIT_LOCATOR_VARS, GIT_TRACE_VARS, SERVICE_ENV_PREFIXES, SERVICE_ENV_EXACT, scrubServiceEnv, scrubGitEnv, scrubGitLocator } = await import("../scripts/git-env.mjs");
+const { GIT_LOCATOR_VARS, GIT_TRACE_VARS, SERVICE_ENV_PREFIXES, SERVICE_ENV_EXACT, scrubServiceEnv, scrubGitEnv, scrubGitLocator } = await import("../scripts/git-env.ts");
 
 test("every variable that points git at a repository is scrubbed", () => {
   const dirty = {
@@ -116,7 +116,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PRELOAD = path.join(REPO_ROOT, "scripts", "test-preload.mjs");
+const PRELOAD = path.join(REPO_ROOT, "scripts", "test-preload.ts");
 
 /** Every bunfig the repository ships must preload the one scrub module. */
 test("each bunfig preloads the repository-locator scrub", () => {
@@ -128,7 +128,7 @@ test("each bunfig preloads the repository-locator scrub", () => {
     found += 1;
     const text = fs.readFileSync(absolute, "utf8");
     assert.match(text, /^\[test\]$/m, `${relative} declares a [test] table`);
-    assert.match(text, /preload\s*=\s*\[[^\]]*test-preload\.mjs/, `${relative} preloads scripts/test-preload.mjs`);
+    assert.match(text, /preload\s*=\s*\[[^\]]*test-preload\.ts/, `${relative} preloads scripts/test-preload.ts`);
   }
   assert.ok(found >= 5, `every suite entry point is covered — found ${found}`);
 });

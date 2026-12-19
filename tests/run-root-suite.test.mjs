@@ -1235,7 +1235,7 @@ test("no bundle suite inherits the ambient embeddings profile: every bunfig prel
   for (const config of configs) {
     if (!existsSync(config)) continue;
     found += 1;
-    assert.match(readFileSync(config, "utf8"), /preload\s*=\s*\[[^\]]*test-preload\.mjs/, `${path.relative(root, config)} must preload scripts/test-preload.mjs — the service scrub rides that import`);
+    assert.match(readFileSync(config, "utf8"), /preload\s*=\s*\[[^\]]*test-preload\.ts/, `${path.relative(root, config)} must preload scripts/test-preload.ts — the service scrub rides that import`);
   }
   assert.ok(found >= 2, `expected the root and package bunfigs, found ${found}`);
 });

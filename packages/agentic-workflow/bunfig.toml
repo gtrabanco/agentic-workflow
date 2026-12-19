@@ -1,4 +1,4 @@
 # A package suite inherits the repository-locator scrub: one rule, one module
-# (issue #514 S9; owner: scripts/git-env.mjs).
+# (issue #514 S9; owner: scripts/git-env.ts).
 [test]
-preload = ["../../scripts/test-preload.mjs"]
+preload = ["../../scripts/test-preload.ts"]

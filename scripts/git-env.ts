@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * git-env.mjs — one definition of "the caller's repository may not reach a step".
+ * git-env.ts — one definition of "the caller's repository may not reach a step".
  *
  * `git push` exports `GIT_DIR` (and its siblings) to its `pre-push` hook. A
  * suite that spawns `git init <dir>` under that environment re-initializes the
@@ -43,12 +43,8 @@ export const GIT_LOCATOR_VARS = Object.freeze([
   "GIT_QUARANTINE_PATH",
 ]);
 
-/**
- * A copy of `env` with every repository locator removed.
- * @param {NodeJS.ProcessEnv | Record<string, string | undefined>} [env]
- * @returns {Record<string, string | undefined>}
- */
-export function scrubGitLocator(env = process.env) {
+/** A copy of `env` with every repository locator removed. */
+export function scrubGitLocator(env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env): Record<string, string | undefined> {
   const clean = { ...env };
   for (const name of GIT_LOCATOR_VARS) delete clean[name];
   return clean;
@@ -67,10 +63,8 @@ export const GIT_TRACE_VARS = Object.freeze([
  * A copy of `env` with every repository locator **and** every ambient trace
  * removed — the scrub the suite-boundary entry points use (local gate, root
  * runner, bunfig preload).
- * @param {NodeJS.ProcessEnv | Record<string, string | undefined>} [env]
- * @returns {Record<string, string | undefined>}
  */
-export function scrubGitEnv(env = process.env) {
+export function scrubGitEnv(env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env): Record<string, string | undefined> {
   const clean = scrubGitLocator(env);
   for (const name of GIT_TRACE_VARS) delete clean[name];
   return clean;
@@ -94,12 +88,8 @@ export const SERVICE_ENV_PREFIXES = Object.freeze(["AGENTIC_WORKFLOW_DOC_EMBEDDI
  */
 export const SERVICE_ENV_EXACT = Object.freeze(["NAN_API_KEY"]);
 
-/**
- * A copy of `env` with every ambient service-profile variable removed.
- * @param {NodeJS.ProcessEnv | Record<string, string | undefined>} [env]
- * @returns {Record<string, string | undefined>}
- */
-export function scrubServiceEnv(env = process.env) {
+/** A copy of `env` with every ambient service-profile variable removed. */
+export function scrubServiceEnv(env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env): Record<string, string | undefined> {
   const clean = { ...env };
   for (const name of Object.keys(clean)) {
     if (SERVICE_ENV_PREFIXES.some((prefix) => name.startsWith(prefix))) delete clean[name];

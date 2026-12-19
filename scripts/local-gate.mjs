@@ -75,7 +75,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { scrubGitEnv } from "./git-env.mjs";
+import { scrubGitEnv } from "./git-env.ts";
 import { resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.ts";
 import { loadMap as loadRouteMap, planFor as planRouteFor } from "../packages/agentic-workflow/src/test-route/index.ts";
 import { classifyPath } from "../packages/agentic-workflow/src/test-impact/index.ts";
@@ -1475,7 +1475,7 @@ function selectSteps(options) {
 /**
  * The environment a step inherits. The `pre-push` hook runs this gate with
  * `GIT_DIR` exported, and a suite that `git init`s a fixture directory under it
- * re-initializes the caller's repository instead (see `scripts/git-env.mjs`);
+ * re-initializes the caller's repository instead (see `scripts/git-env.ts`);
  * the locator variables are stripped once, here, so no fixture has to know.
  * The same call strips the caller's ambient `GIT_TRACE`/`GIT_TRACE2` too: a
  * traced push must not hand its suites a flag whose output lands in the stderr

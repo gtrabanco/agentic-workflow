@@ -7,7 +7,7 @@
 // case's expected `default-on` into `operator-environment` — a red gate that
 // blames the change instead of the host (#885 S1/S2).
 //
-// #872 scrubbed the bun leg through `scripts/test-preload.mjs` (declared by
+// #872 scrubbed the bun leg through `scripts/test-preload.ts` (declared by
 // every `bunfig.toml`), and the node fallback deliberately has no per-file
 // preload (`node --test --import …` or a clean environment), so the window
 // belongs beside the suite: this module clears the declared names for the
@@ -19,7 +19,7 @@
 // documented env-only surface (`DIRECT_ENV` in
 // `packages/agentic-workflow/src/doc/embeddings.ts`), and sweeping it keeps a
 // tuning name (pacing, fetch timeout) from reaching a verdict that never meant
-// to read it. Same rule, same owner as `scripts/git-env.mjs`
+// to read it. Same rule, same owner as `scripts/git-env.ts`
 // (`SERVICE_ENV_PREFIXES`/`SERVICE_ENV_EXACT`), which the bun-legged entry
 // points use; this is the suite-side twin of that list, kept in step the way
 // `git-sandbox.mjs` keeps its locator list in step.

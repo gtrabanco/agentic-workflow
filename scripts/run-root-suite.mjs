@@ -74,7 +74,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { scrubGitEnv, scrubServiceEnv } from "./git-env.mjs";
+import { scrubGitEnv, scrubServiceEnv } from "./git-env.ts";
 import {
   COMPILE_OUTDIR,
   HOST_TARGET,
@@ -634,7 +634,7 @@ export const FIXTURE_IDENTITY_EMAIL = "gate-fixture@example.invalid";
 
 /**
  * The environment a suite is spawned with: the caller's repository locators and
- * ambient git tracing stripped (`scripts/git-env.mjs` owns both vocabularies),
+ * ambient git tracing stripped (`scripts/git-env.ts` owns both vocabularies),
  * the gate's own `commit.gpgsign=false` layer plus the stable fixture identity
  * added, and the parent's test-runner context dropped (issue #493: with
  * `NODE_TEST_CONTEXT` set, `node --test <file>` skips the file entirely and
