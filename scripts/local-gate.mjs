@@ -451,7 +451,7 @@ export const STEPS = [
     id: "tmp-gc",
     title: "Temp GC sweep (TMPDIR, /tmp, /var/tmp — offline)",
     cwd: ".",
-    argv: [NODE, "scripts/tmp-gc.mjs"],
+    argv: [NODE, "scripts/tmp-gc.ts"],
     tests: false,
     mirrors: "no former remote job — the sweep is local-only by definition (issue #476)",
   },

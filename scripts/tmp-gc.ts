@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * tmp-gc.mjs — the runtime backstop of the temp-leak defence (issue #476).
+ * tmp-gc.ts — the runtime backstop of the temp-leak defence (issue #476).
  *
  * The static floor (`scripts/temp-hygiene.ts`) stops new leak-capable files,
  * but directories a killed runner already left behind — and the 3,532 the
@@ -14,9 +14,9 @@
  * touched; the filesystem root and the sources tree itself are refused.
  *
  * Usage
- *   node scripts/tmp-gc.mjs                       (the real sweep, /tmp + /var/tmp)
- *   node scripts/tmp-gc.mjs --dry-run             (report only)
- *   node scripts/tmp-gc.mjs --root <dir> --sources <dir> --max-age <minutes>
+ *   node scripts/tmp-gc.ts                       (the real sweep, /tmp + /var/tmp)
+ *   node scripts/tmp-gc.ts --dry-run             (report only)
+ *   node scripts/tmp-gc.ts --root <dir> --sources <dir> --max-age <minutes>
  *
  * Defaults: roots TMPDIR, /tmp and /var/tmp (deduplicated, existing ones
  * only), sources this repository, max age 360 minutes. stdout: a `tmp-gc —`
@@ -50,13 +50,13 @@ exit: 0 sweep completed · 1 a removal failed · 2 usage or safety refusal`;
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "coverage", ".git"]);
 const PREFIX_LITERAL = /tmpdir\(\)[^"'`\n]*["'`]([A-Za-z0-9][A-Za-z0-9._-]*-)["'`]/g;
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`tmp-gc: ${message}\n`);
   process.stderr.write(`${USAGE}\n`);
   process.exit(2);
 }
 
-export function parseArgs(argv) {
+export function parseArgs(argv: string[]): { root: string | null; sources: string; maxAge: number; dryRun: boolean; json: boolean } {
   let root = null;
   let sources = null;
   let maxAge = null;
@@ -94,18 +94,20 @@ export function parseArgs(argv) {
   };
 }
 
-/** Every `.mjs` file under `dir`, skipping the never-scanned directories. */
-function collectFiles(dir) {
-  const out = [];
+/** Every `.mjs` or `.ts` source file under `dir` (the converted `.ts`
+ *  scripts and suites stay in scope, unit 1045), skipping the never-scanned
+ *  directories. */
+function collectFiles(dir: string): string[] {
+  const out: string[] = [];
   if (!fs.existsSync(dir)) return out;
   const stack = [dir];
   while (stack.length > 0) {
-    const current = stack.pop();
+    const current = stack.pop() as string;
     for (const dirent of fs.readdirSync(current, { withFileTypes: true })) {
       const full = path.join(current, dirent.name);
       if (dirent.isDirectory()) {
         if (!SKIP_DIRS.has(dirent.name)) stack.push(full);
-      } else if (dirent.isFile() && dirent.name.endsWith(".mjs")) {
+      } else if (dirent.isFile() && /\.(mjs|ts)$/.test(dirent.name)) {
         out.push(full);
       }
     }
@@ -116,8 +118,8 @@ function collectFiles(dir) {
 /** The prefix allowlist: every string literal ending in a dash that a
  *  `tmpdir()` call feeds, deduplicated, sorted. A literal without a trailing
  *  dash is never a fixture prefix and never enters the allowlist. */
-export function discoverPrefixes(sourcesDir) {
-  const prefixes = new Set();
+export function discoverPrefixes(sourcesDir: string): string[] {
+  const prefixes = new Set<string>();
   const dirs = [path.join(sourcesDir, "scripts")];
   const packages = path.join(sourcesDir, "packages");
   if (fs.existsSync(packages)) {
@@ -134,29 +136,47 @@ export function discoverPrefixes(sourcesDir) {
 }
 
 /** The default roots: TMPDIR, /tmp and /var/tmp — deduplicated, existing. */
-export function defaultRoots() {
+export function defaultRoots(): string[] {
   const roots = [...new Set([process.env.TMPDIR, "/tmp", "/var/tmp"].filter(Boolean))];
-  return roots.map((root) => path.resolve(root)).filter((root) => fs.existsSync(root));
+  return roots.map((root) => path.resolve(root as string)).filter((root) => fs.existsSync(root));
+}
+
+interface SweepError {
+  full: string;
+  detail: string;
+}
+
+interface SweepResult {
+  scanned: number;
+  candidates: number;
+  removed: string[];
+  errors: SweepError[];
 }
 
 /** Sweep one root: the matching entries older than `maxAgeMs`. With `dry`
  *  the candidates are reported and nothing is written. */
-export function sweep(root, prefixes, maxAgeMs, dry, statSync = fs.lstatSync) {
-  const removed = [];
-  const errors = [];
+export function sweep(
+  root: string,
+  prefixes: string[],
+  maxAgeMs: number,
+  dry: boolean,
+  statSync: (full: string) => fs.Stats = fs.lstatSync,
+): SweepResult {
+  const removed: string[] = [];
+  const errors: SweepError[] = [];
   let candidates = 0;
   if (!fs.existsSync(root)) return { scanned: 0, candidates: 0, removed, errors };
-  let entries;
+  let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(root, { withFileTypes: true });
   } catch (error) {
-    return { scanned: 0, candidates: 0, removed, errors: [{ full: root, detail: error.message }] };
+    return { scanned: 0, candidates: 0, removed, errors: [{ full: root, detail: (error as Error).message }] };
   }
   const now = Date.now();
   for (const dirent of entries) {
     if (!prefixes.some((prefix) => dirent.name.startsWith(prefix))) continue;
     const full = path.join(root, dirent.name);
-    let mtimeMs;
+    let mtimeMs: number;
     try {
       mtimeMs = statSync(full).mtimeMs;
     } catch (error) {
@@ -165,8 +185,8 @@ export function sweep(root, prefixes, maxAgeMs, dry, statSync = fs.lstatSync) {
       // (owner amendment S9: the 2026-11-15 push red had candidates == removed
       // and still exited 1, because only this stat could produce the error;
       // the rm below already runs with force:true, which ignores ENOENT).
-      if (error.code === "ENOENT") continue;
-      errors.push({ full, detail: error.message });
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+      errors.push({ full, detail: (error as Error).message });
       continue;
     }
     if (now - mtimeMs < maxAgeMs) continue;
@@ -176,13 +196,13 @@ export function sweep(root, prefixes, maxAgeMs, dry, statSync = fs.lstatSync) {
       fs.rmSync(full, { recursive: true, force: true });
       removed.push(dirent.name);
     } catch (error) {
-      errors.push({ full, detail: error.message });
+      errors.push({ full, detail: (error as Error).message });
     }
   }
   return { scanned: entries.length, candidates, removed, errors };
 }
 
-function main(argv) {
+function main(argv: string[]): void {
   const { root, sources, maxAge, dryRun, json } = parseArgs(argv);
   if (!fs.existsSync(sources)) usage(`--sources ${sources} is not a directory`);
   const roots = root ? [root] : defaultRoots();

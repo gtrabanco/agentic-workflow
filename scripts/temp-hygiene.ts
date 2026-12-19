@@ -22,7 +22,7 @@
  * calls `mkdir`/`mkdirSync` and reads `tmpdir()`. A file is *cleaning* when
  * its text carries `rmSync(`, `tempRoot(` or `rm(`. The check is a floor,
  * not a proof: a partially-cleaned file passes it, and the runtime backstop
- * (`scripts/tmp-gc.mjs`) sweeps what any run still leaves behind. `dist/`,
+ * (`scripts/tmp-gc.ts`) sweeps what any run still leaves behind. `dist/`,
  * `node_modules/`, `build/` and `coverage/` are never scanned.
  *
  * stdout: a `temp-hygiene —` header naming the scanned and creating counts,

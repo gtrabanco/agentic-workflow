@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/tmp-gc.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/tmp-gc.ts obligations=contract,failure-path
 
 /**
- * tmp-gc.test.mjs — the fixture corpus for `scripts/tmp-gc.mjs` (issue #476).
+ * tmp-gc.test.mjs — the fixture corpus for `scripts/tmp-gc.ts` (issue #476).
  *
  * The GC is the backstop of the temp-leak defence: the static floor
  * (`scripts/temp-hygiene.ts`) stops new leak-capable files, but dirs a
@@ -31,10 +31,10 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { discoverPrefixes, sweep } from "../scripts/tmp-gc.mjs";
+import { discoverPrefixes, sweep } from "../scripts/tmp-gc.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GC = path.join(repoRoot, "scripts/tmp-gc.mjs");
+const GC = path.join(repoRoot, "scripts/tmp-gc.ts");
 const tmpBase = process.env.TMPDIR || "/var/tmp";
 
 const SOURCE_WITH_PREFIX = `const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gc-fixture-"));\n`;
