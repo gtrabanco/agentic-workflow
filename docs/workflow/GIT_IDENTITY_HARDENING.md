@@ -278,7 +278,7 @@ execFileSync("git", [...ID, "commit", "-qm", "fixture"], { cwd: root });
 ```
 
 Pin the same rule in your project with a lint over your test carriers; this
-repository's `scripts/git-config-writes.mjs` is the reference implementation.
+repository's `scripts/git-config-writes.ts` is the reference implementation.
 Strip the repository locators (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, …)
 from the environment before a suite runs — a `bunfig.toml` `[test] preload`
 reaches a single-file run as well as a full suite.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/push-identity-check.ts,scripts/git-config-writes.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/push-identity-check.ts,scripts/git-config-writes.ts obligations=contract,failure-path
 
 /**
  * identity-hook-parity.test.mjs — one contract, one implementation, two carriers, one corpus

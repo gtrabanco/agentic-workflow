@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/git-config-writes.mjs obligations=convention,contract,failure-path
+// test-obligation: protects=scripts/git-config-writes.ts obligations=convention,contract,failure-path
 
 /**
  * git-config-writes.test.mjs — the repository's `-c`-only convention for test
@@ -32,11 +32,11 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { classifyInvocation, scanSource } from "../scripts/git-config-writes.mjs";
+import { classifyInvocation, scanSource } from "../scripts/git-config-writes.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const SCRIPT = path.join(ROOT, "scripts", "git-config-writes.mjs");
+const SCRIPT = path.join(ROOT, "scripts", "git-config-writes.ts");
 const CASES = path.join(HERE, "git-config-writes.cases.txt");
 
 /** Assembled, not written: this suite is a carrier too, and the gate scans it. */

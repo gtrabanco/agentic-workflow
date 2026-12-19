@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * git-config-writes.mjs — the repository's `-c`-only convention for test
+ * git-config-writes.ts — the repository's `-c`-only convention for test
  * carriers, made mechanical (issue #514 S7).
  *
  * A fixture repository is disposable, so a suite that configures one has no
@@ -26,8 +26,8 @@
  * A false positive is repaired by rewording the suite, never by an exemption.
  *
  * Usage
- *   bun scripts/git-config-writes.mjs                # this repository
- *   bun scripts/git-config-writes.mjs --root <dir>   # another checkout
+ *   bun scripts/git-config-writes.ts                # this repository
+ *   bun scripts/git-config-writes.ts --root <dir>   # another checkout
  *   (node fallback, same argv)
  *
  * stdout: one fixed block — a `git-config-writes —` header naming the carrier
@@ -47,16 +47,49 @@ import { fileURLToPath } from "node:url";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+/** One tokenised word of a source fragment, with the line it opened on. */
+export interface Token {
+  value: string;
+  line: number;
+  /** A soft separator (`(`, `)`, `[`, `]`, `,`) carried for its bracket scope. */
+  soft?: boolean;
+}
+
+/** One classified `git config` invocation: a read, a write, or neither. */
+export type InvocationClassification =
+  | { kind: "read" }
+  | { kind: "none" }
+  | { kind: "write"; key: string | null; reason: string };
+
+/** One config-writing invocation found in a source fragment. */
+export interface SourceFinding {
+  line: number;
+  kind: "write";
+  key: string | null;
+  reason: string;
+}
+
+/** One finding with the file it was read from. */
+export interface TreeFinding extends SourceFinding {
+  path: string;
+}
+
+/** A scanned project root: its carriers and its findings. */
+export interface ScanResult {
+  carriers: string[];
+  findings: TreeFinding[];
+}
+
 /** Hard statement separators: a git invocation never spans one. */
-const HARD_SEPARATORS = new Set([";", ";;", "&&", "||", "|", "&", "\n"]);
+const HARD_SEPARATORS = new Set<string>([";", ";;", "&&", "||", "|", "&", "\n"]);
 
 /** Git's own option letters that take a value and may precede the subcommand. */
-const GIT_GLOBAL_VALUE_OPTIONS = new Set(["-c", "-C", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
+const GIT_GLOBAL_VALUE_OPTIONS = new Set<string>(["-c", "-C", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
 
 /** `git config` file/display options: skipped before the verb or key is read. */
-const CONFIG_VALUE_OPTIONS = new Set(["--file", "-f", "--blob", "--type", "--default"]);
+const CONFIG_VALUE_OPTIONS = new Set<string>(["--file", "-f", "--blob", "--type", "--default"]);
 
-const CONFIG_FLAG_OPTIONS = new Set([
+const CONFIG_FLAG_OPTIONS = new Set<string>([
   "--global",
   "--system",
   "--local",
@@ -71,7 +104,7 @@ const CONFIG_FLAG_OPTIONS = new Set([
 ]);
 
 /** Read-only subcommands and legacy flags. */
-const READ_VERBS = new Set([
+const READ_VERBS = new Set<string>([
   "get",
   "list",
   "--get",
@@ -95,12 +128,12 @@ const READ_VERBS = new Set([
  * they are dropped, which is what makes the JS array form and the shell form
  * tokenise alike.
  */
-export function tokenize(text) {
-  const tokens = [];
+export function tokenize(text: string): Token[] {
+  const tokens: Token[] = [];
   let line = 1;
   let word = "";
   let wordLine = 1;
-  let quote = null;
+  let quote: string | null = null;
   let inBlockComment = false;
 
   const flush = () => {
@@ -218,12 +251,12 @@ export function tokenize(text) {
 }
 
 /** Tokens after which a fresh `/` opens a regex literal, not a division. */
-const REGEX_PRECEDERS = new Set([
+const REGEX_PRECEDERS = new Set<string>([
   "(", "[", "{", ",", ";", ":", "=", "!", "&", "|", "?", "%", "+", "*", "-", "~", "^", "<", ">", "=>", "\n",
 ]);
 
 /** Whether a fresh `/` at this token boundary starts a regex literal. */
-function regexAllowed(tokens) {
+function regexAllowed(tokens: Token[]): boolean {
   for (let i = tokens.length - 1; i >= 0; i -= 1) {
     const value = tokens[i].value;
     if (value === "\n") return true;
@@ -235,7 +268,7 @@ function regexAllowed(tokens) {
 }
 
 /** A dotted config key (`user.email`, `commit.gpgsign`, `merge.x.driver`). */
-function isKeyShaped(token) {
+function isKeyShaped(token: string): boolean {
   return /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/u.test(token);
 }
 
@@ -247,10 +280,9 @@ function isKeyShaped(token) {
  * section). A word list that names no verb and no key is not an invocation and
  * answers `{ kind: "none" }` — the caller then ignores it.
  */
-export function classifyInvocation(input) {
+export function classifyInvocation(input: readonly unknown[]): InvocationClassification {
   const words = input[0] === "config" ? input.slice(1) : input;
   let index = 0;
-  let key = null;
   while (index < words.length) {
     const word = String(words[index] ?? "");
     if (CONFIG_VALUE_OPTIONS.has(word)) {
@@ -269,24 +301,24 @@ export function classifyInvocation(input) {
     if (word.startsWith("-")) {
       // `--unset`, `--unset-all`, `--replace-all`, `--add`, `-e`, `--edit`…: a
       // write whose target is the next non-option word (or none, for `edit`).
-      return writeResult(words, index, words[index + 1]);
+      return writeResult(index, words[index + 1]);
     }
     if (word === "set" || word === "unset" || word === "remove-section" || word === "rename-section" || word === "edit") {
-      return writeResult(words, index, word === "edit" ? null : words[index + 1]);
+      return writeResult(index, word === "edit" ? null : words[index + 1]);
     }
     if (isKeyShaped(word)) {
       // One positional prints the value — a read; git only writes configuration
       // when a value follows the key (issue #618). A flag after the key is that
       // value in git's own grammar, so it still counts as one.
       if (words.length - index < 2) return { kind: "read" };
-      return writeResult(words, index, word);
+      return writeResult(index, word);
     }
     return { kind: "none" };
   }
   return { kind: "none" };
 }
 
-function writeResult(_words, index, key) {
+function writeResult(_index: number, key: unknown): InvocationClassification {
   const target = typeof key === "string" && isKeyShaped(key) ? key : null;
   return {
     kind: "write",
@@ -296,9 +328,9 @@ function writeResult(_words, index, key) {
 }
 
 /** Partition tokens into statements on hard separators, soft separators kept. */
-function statements(tokens) {
-  const out = [];
-  let current = [];
+function statements(tokens: Token[]): Token[][] {
+  const out: Token[][] = [];
+  let current: Token[] = [];
   for (const token of tokens) {
     if (HARD_SEPARATORS.has(token.value)) {
       if (current.length > 0) out.push(current);
@@ -312,10 +344,10 @@ function statements(tokens) {
 }
 
 /** A statement as words, plus whether each word directly follows a bracket and its bracket depth. */
-function shape(statement) {
-  const words = [];
-  const afterBracket = [];
-  const depths = [];
+function shape(statement: Token[]): { words: Token[]; afterBracket: boolean[]; depths: number[] } {
+  const words: Token[] = [];
+  const afterBracket: boolean[] = [];
+  const depths: number[] = [];
   let pending = false;
   let depth = 0;
   for (const token of statement) {
@@ -346,8 +378,8 @@ function shape(statement) {
  * spells the same invocation. A `config` word that follows some other
  * subcommand (`git commit -m "config user.email"`) is text, not an invocation.
  */
-export function scanSource(text) {
-  const findings = [];
+export function scanSource(text: string): SourceFinding[] {
+  const findings: SourceFinding[] = [];
   for (const statement of statements(tokenize(text))) {
     const { words, afterBracket, depths } = shape(statement);
     const values = words.map((word) => word.value);
@@ -369,7 +401,7 @@ export function scanSource(text) {
   return findings;
 }
 
-function firstNonOption(values, start) {
+function firstNonOption(values: string[], start: number): number {
   let index = start;
   while (index < values.length) {
     const value = values[index];
@@ -387,9 +419,9 @@ function firstNonOption(values, start) {
 }
 
 /** The carriers, by pattern, relative to a project root. */
-export function carrierPaths(root) {
-  const found = [];
-  const walk = (directory, predicate) => {
+export function carrierPaths(root: string): string[] {
+  const found: string[] = [];
+  const walk = (directory: string, predicate: (name: string) => boolean): void => {
     let entries;
     try {
       entries = fs.readdirSync(directory, { withFileTypes: true });
@@ -411,7 +443,7 @@ export function carrierPaths(root) {
   for (const dir of ["scripts", "tests"]) {
     walk(path.join(root, dir), (name) => name.endsWith(".test.mjs") || name.endsWith(".test.ts"));
   }
-  let packages = [];
+  let packages: import("node:fs").Dirent[] = [];
   try {
     packages = fs.readdirSync(path.join(root, "packages"), { withFileTypes: true });
   } catch {
@@ -426,19 +458,19 @@ export function carrierPaths(root) {
 }
 
 /** Scan a project root: `{ carriers, findings }`, findings in path then line order. */
-export function scanTree(root) {
+export function scanTree(root: string): ScanResult {
   const carriers = carrierPaths(root);
-  const findings = [];
+  const findings: TreeFinding[] = [];
   for (const relative of carriers) {
     const text = fs.readFileSync(path.join(root, relative), "utf8");
     for (const finding of scanSource(text)) {
-      findings.push({ path: relative, line: finding.line, key: finding.key, reason: finding.reason });
+      findings.push({ path: relative, line: finding.line, kind: finding.kind, key: finding.key, reason: finding.reason });
     }
   }
   return { carriers, findings };
 }
 
-export function render(result) {
+export function render(result: ScanResult): string {
   const lines = [`git-config-writes — ${result.carriers.length} carriers scanned, ${result.findings.length} findings`];
   for (const finding of result.findings) {
     lines.push(`FINDING ${finding.path}:${finding.line} — ${finding.reason}; pass it per invocation with -c instead`);
@@ -448,14 +480,14 @@ export function render(result) {
   return `${lines.join("\n")}\n`;
 }
 
-function usage(message) {
+function usage(message: string): number {
   process.stderr.write(`git-config-writes: ${message}\n`);
-  process.stderr.write("usage: bun scripts/git-config-writes.mjs [--root <dir>]  (node fallback, same argv)\n");
+  process.stderr.write("usage: bun scripts/git-config-writes.ts [--root <dir>]  (node fallback, same argv)\n");
   return 2;
 }
 
-export function main(argv) {
-  let root = null;
+export function main(argv: string[]): number {
+  let root: string | null = null;
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === "--root") {
       const value = argv[index + 1];
