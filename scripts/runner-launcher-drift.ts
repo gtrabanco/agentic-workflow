@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * runner-launcher-drift.mjs — the launcher-spelling pin (issue #710, S3/S4/S8).
+ * runner-launcher-drift.ts — the launcher-spelling pin (issue #710, S3/S4/S8).
  *
  * The residue #679's verification sketch named and nobody ran: the shipped prose
  * ordered `agentic-workflow <subcommand>`, and nothing that resolves answers to
@@ -38,9 +38,9 @@
  *     that quotes the commands it ran is evidence, never an instruction.
  *
  * Usage
- *   bun scripts/runner-launcher-drift.mjs              # this checkout
- *   node scripts/runner-launcher-drift.mjs --root <dir>
- *   RUNNER_LAUNCHER_DRIFT_ROOT=<dir> node scripts/runner-launcher-drift.mjs
+ *   bun scripts/runner-launcher-drift.ts              # this checkout
+ *   node scripts/runner-launcher-drift.ts --root <dir>
+ *   RUNNER_LAUNCHER_DRIFT_ROOT=<dir> node scripts/runner-launcher-drift.ts
  *
  * Exit: 0 PASS, 1 drift or a missing surface, 2 usage error.
  */
@@ -70,7 +70,7 @@ export const CONTRACT_SECTION = "## What a skill cites";
  * Prose excluded from the scan, each with its reason. A frozen receipt quotes
  * the commands that ran; it is evidence, never an instruction.
  */
-export const EXCLUSIONS = new Map([
+export const EXCLUSIONS: ReadonlyMap<string, string> = new Map([
   [
     "docs/workflow/REPOSITORY_STATE.md",
     "frozen Normalized Repository State receipts — the F-rows quote the commands that measured the tree, evidence of what ran, never an instruction (owner: skills/resolve-repository-state)",
@@ -89,16 +89,16 @@ export const ORDERED_SET = Object.freeze(Object.keys(HELP_REGISTRY).sort());
 const ORDERED = new Set(ORDERED_SET);
 
 /** Every Markdown file under the scanned roots, repository-relative and sorted. */
-function listMarkdown(root) {
-  const files = [];
-  const walk = (dir) => {
+function listMarkdown(root: string): string[] {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
     let entries;
     try {
       entries = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
     } catch {
       return;
     }
-    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of entries.sort((a: fs.Dirent, b: fs.Dirent): number => a.name.localeCompare(b.name))) {
       const rel = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(rel);
       else if (entry.name.endsWith(".md")) files.push(rel);
@@ -114,8 +114,8 @@ function listMarkdown(root) {
  * @param {{root?: string}} [options]
  * @returns {Map<string, string>}
  */
-export function loadTree({ root = REPO_ROOT } = {}) {
-  const texts = new Map();
+export function loadTree({ root = REPO_ROOT }: { root?: string } = {}): Map<string, string> {
+  const texts = new Map<string, string>();
   for (const file of listMarkdown(root)) {
     try {
       texts.set(file, fs.readFileSync(path.join(root, file), "utf8"));
@@ -141,13 +141,13 @@ export function loadTree({ root = REPO_ROOT } = {}) {
  * @param {string | undefined} text
  * @returns {string[]}
  */
-export function sanctionedHeads(text) {
+export function sanctionedHeads(text: string | undefined): string[] {
   if (typeof text !== "string") return [];
   const start = text.indexOf(CONTRACT_SECTION);
   if (start === -1) return [];
   const next = text.indexOf("\n## ", start + CONTRACT_SECTION.length);
   const section = next === -1 ? text.slice(start) : text.slice(start, next);
-  const heads = new Set();
+  const heads = new Set<string>();
   for (const line of section.split("\n")) {
     const match = /^\s*([a-z][a-z0-9-]*)\s+<subcommand>/u.exec(line);
     if (match !== null) heads.add(match[1]);
@@ -172,12 +172,18 @@ export function sanctionedHeads(text) {
  * @param {string} text
  * @returns {Array<{line: number, text: string, kind: "fence"|"span"|"line"}>}
  */
-export function codeContexts(text) {
+export interface CodeContext {
+  line: number;
+  text: string;
+  kind: "fence" | "line" | "span";
+}
+
+export function codeContexts(text: string): CodeContext[] {
   const source = String(text);
   const lines = source.split("\n");
   const masked = [...lines];
-  const contexts = [];
-  let fence = null;
+  const contexts: CodeContext[] = [];
+  let fence: string | null = null;
   for (const [index, line] of lines.entries()) {
     const opening = /^\s*(`{3,}|~{3,})/u.exec(line);
     if (fence === null && opening !== null) {
@@ -201,7 +207,7 @@ export function codeContexts(text) {
   const prose = masked.join("\n");
   const lineStarts = [0];
   for (let at = prose.indexOf("\n"); at !== -1; at = prose.indexOf("\n", at + 1)) lineStarts.push(at + 1);
-  const lineOf = (offset) => {
+  const lineOf = (offset: number): number => {
     let low = 0;
     let high = lineStarts.length - 1;
     while (low < high) {
@@ -227,8 +233,8 @@ export function codeContexts(text) {
  * @param {string} context
  * @returns {Array<{command: string, subcommand: string}>}
  */
-export function bareLaunchers(context) {
-  const found = [];
+export function bareLaunchers(context: string): Array<{ command: string; subcommand: string }> {
+  const found: Array<{ command: string; subcommand: string }> = [];
   const text = String(context);
   for (let at = text.indexOf(BARE_LAUNCHER); at !== -1; at = text.indexOf(BARE_LAUNCHER, at + BARE_LAUNCHER.length)) {
     if (at > 0 && QUALIFIED.has(text[at - 1])) continue;
@@ -247,10 +253,30 @@ export function bareLaunchers(context) {
  * @param {{files?: Map<string, string>, exemptions?: Array<{file: string, why: string}>}} [input]
  * @returns {{findings: Array<{code: string, file: string, line: number|null, detail: string}>, checked: number, sanctioned: string[], ordered: string[], citations: number}}
  */
-export function scanLauncherDrift(input = {}) {
-  const files = input instanceof Map ? input : (input.files ?? new Map());
+export interface LauncherDriftFinding {
+  code: string;
+  file: string;
+  line: number | null;
+  detail: string;
+}
+
+export interface ScanLauncherDriftInput {
+  files?: Map<string, string>;
+  exemptions?: Array<{ file: string; why: string }>;
+}
+
+export interface LauncherDriftReport {
+  findings: LauncherDriftFinding[];
+  checked: number;
+  sanctioned: string[];
+  ordered: string[];
+  citations: number;
+}
+
+export function scanLauncherDrift(input: ScanLauncherDriftInput | Map<string, string> = {}): LauncherDriftReport {
+  const files = input instanceof Map ? input : (input.files ?? new Map<string, string>());
   const exemptions = input instanceof Map ? [] : (input.exemptions ?? []);
-  const findings = [];
+  const findings: LauncherDriftFinding[] = [];
   const checked = [...files.keys()]
     .filter((file) => SCANNED_ROOTS.some((dir) => file.startsWith(`${dir}/`)))
     .sort();
@@ -311,16 +337,15 @@ export function scanLauncherDrift(input = {}) {
 
 /* -------------------------------------------------------------------- CLI */
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`runner-launcher-drift: ${message}\n`);
-  process.stderr.write("usage: bun scripts/runner-launcher-drift.mjs [--root <dir>]\n");
+  process.stderr.write("usage: bun scripts/runner-launcher-drift.ts [--root <dir>]\n");
   process.exit(2);
 }
 
-function parseArgs(argv) {
-  let root = process.env.RUNNER_LAUNCHER_DRIFT_ROOT
-    ? path.resolve(process.env.RUNNER_LAUNCHER_DRIFT_ROOT)
-    : REPO_ROOT;
+function parseArgs(argv: readonly string[]): { root: string } {
+  const configured = process.env.RUNNER_LAUNCHER_DRIFT_ROOT;
+  let root = configured ? path.resolve(configured) : REPO_ROOT;
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === "--root") {
       const value = argv[index + 1];
@@ -334,7 +359,7 @@ function parseArgs(argv) {
   return { root };
 }
 
-function main(argv) {
+function main(argv: readonly string[]): number {
   const { root } = parseArgs(argv);
   const { findings, checked, sanctioned, ordered, citations } = scanLauncherDrift({ files: loadTree({ root }) });
   for (const finding of findings) {

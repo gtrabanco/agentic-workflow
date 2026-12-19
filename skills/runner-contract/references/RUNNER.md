@@ -67,7 +67,7 @@ eligible, at the pin above". A skill never spells a launcher and never restates
 the order: the words live here, the choice lives in code, and the two cannot
 drift apart.
 
-The ban is enforced, not remembered (issue #710): `scripts/runner-launcher-drift.mjs`
+The ban is enforced, not remembered (issue #710): `scripts/runner-launcher-drift.ts`
 reads the shipped pages under `skills/`, `template/` and `docs/workflow/`, and a
 code context that spells the scope-less launcher — a fenced line, an inline span,
 a line beginning with it — is a `bare-launcher` finding naming the file and the

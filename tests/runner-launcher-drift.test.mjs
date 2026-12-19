@@ -39,7 +39,7 @@ import {
   SCANNED_ROOTS,
   loadTree,
   scanLauncherDrift,
-} from "../scripts/runner-launcher-drift.mjs";
+} from "../scripts/runner-launcher-drift.ts";
 
 /** The contract's own declaration of the symbolic form, as the owner states it. */
 const RUNNER_CONTRACT_TEXT = [
