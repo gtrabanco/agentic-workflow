@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/findings.ts,packages/agentic-workflow/src/runner/findings-carrier.ts obligations=contract,failure-path,state-integrity
 /**
- * runner.ceremony-findings.test.mjs — issue #702: the findings carrier keeps its
+ * runner.ceremony-findings.test.ts — issue #702: the findings carrier keeps its
  * prose and its identity, and one grammar is in force.
  *
  * Every case drives the shipped CLI over a throwaway unit, and the two field
@@ -21,7 +21,7 @@
  *   AC3  the class cell resolves against the published set
  */
 
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -38,20 +38,21 @@ const TABLE_V1 = "| id | S# / file:line | axis | severity | impact | class | rou
 const TABLE_V0 = "| id | S# / file:line | axis | severity | class | route |\n|---|---|---|---|---|---|";
 const TABLE_LEDGER = "| id | file:line | axis | severity | class | route | folded |\n|---|---|---|---|---|---|---|";
 
-const ROW_V1 = (n, target = `src/a${n}.mjs:1`) =>
+const ROW_V1 = (n: number, target = `src/a${n}.mjs:1`): string =>
   `| F${n} | ${target} | code | WARNING | blocking | source | fold |`;
-const ROW_V0 = (n) => `| F${n} | src/a${n}.mjs:1 | code | WARNING | source | fold |`;
-const ROW_LEDGER = (n, folded = "no") => `| F${n} | src/a${n}.mjs:1 | code | WARNING | source | fold | ${folded} |`;
+const ROW_V0 = (n: number): string => `| F${n} | src/a${n}.mjs:1 | code | WARNING | source | fold |`;
+const ROW_LEDGER = (n: number, folded = "no"): string => `| F${n} | src/a${n}.mjs:1 | code | WARNING | source | fold | ${folded} |`;
 
-function run(cwd, ...args) {
+function run(cwd: string, ...args: string[]): { code: number; stdout: string; stderr: string } {
   try {
     return { code: 0, stdout: execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd, encoding: "utf8" }), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", stderr: error.stderr ?? "" };
+    const failure = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: failure.status ?? 1, stdout: failure.stdout ?? "", stderr: failure.stderr ?? "" };
   }
 }
 
-const json = (result) => {
+const json = (result: { stdout: string }): any => {
   try {
     return JSON.parse(result.stdout);
   } catch {
@@ -64,26 +65,26 @@ const json = (result) => {
  * case needs. `findingsBody === null` writes a doc with no `## Findings`
  * section at all — the legacy unit shape.
  */
-function makeUnit(t, { findingsBody = "", logBody = "", findingsSection = true } = {}) {
+function makeUnit(t: TestContext, { findingsBody = "", logBody = "", findingsSection = true }: { findingsBody?: string | null; logBody?: string; findingsSection?: boolean } = {}): { root: string; dir: string; spec: () => string; write: (rel: string, text: string) => void } {
   const root = mkdtempSync(join(tmpdir(), "ceremony-findings-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = join(root, "docs/fix/77-toy");
   mkdirSync(dir, { recursive: true });
-  const sections = ["# 77-toy", "", "## Specs", "", "S1 — toy.", ""];
-  if (findingsSection) sections.push("## Findings", "", findingsBody, "");
+  const sections: string[] = ["# 77-toy", "", "## Specs", "", "S1 — toy.", ""];
+  if (findingsSection) sections.push("## Findings", "", findingsBody ?? "", "");
   sections.push("## Log", "", logBody, "", "## Next", "", "none", "");
   writeFileSync(join(dir, "SPEC.md"), sections.join("\n"));
-  const spec = () => readFileSync(join(dir, "SPEC.md"), "utf8");
-  const write = (rel, text) => writeFileSync(join(dir, rel), text);
+  const spec = (): string => readFileSync(join(dir, "SPEC.md"), "utf8");
+  const write = (rel: string, text: string): void => writeFileSync(join(dir, rel), text);
   return { root, dir, spec, write };
 }
 
-const findingsOf = (text) => {
+const findingsOf = (text: string): string => {
   const start = text.indexOf("## Findings");
   const end = text.indexOf("## Log");
   return text.slice(start, end);
 };
-const logOf = (text) => text.slice(text.indexOf("## Log"), text.indexOf("## Next"));
+const logOf = (text: string): string => text.slice(text.indexOf("## Log"), text.indexOf("## Next"));
 
 test("O1 a section rewrite keeps the report-only prose under the table", (t) => {
   const prose = "Report-only record (findings-table@1 keeps this as prose): the sink was audited in fix-101 A1, no code change.";
@@ -210,7 +211,7 @@ test("O7 a superseded six-column table is read as its own grammar and refused fo
   const read = run(root, "findings", "read", "--slug", "77-toy");
   assert.equal(read.code, 0, read.stdout + read.stderr);
   assert.equal(json(read).grammar, "findings-table@0");
-  assert.deepEqual(json(read).defects.map((defect) => defect.code), ["superseded-grammar"]);
+  assert.deepEqual(json(read).defects.map((defect: { code: string }) => defect.code), ["superseded-grammar"]);
   assert.equal(json(read).findings[0].id, "F1");
   assert.equal(json(read).findings[0].target, "src/a1.mjs:1", "the row reads by its header, never by position");
 
@@ -230,7 +231,7 @@ test("O8 the legacy side ledger stays readable and is never rewritten", (t) => {
   assert.equal(json(read).carrier, "legacy");
   assert.equal(json(read).grammar, "findings-ledger@1");
   assert.deepEqual(json(read).defects, []);
-  assert.deepEqual(json(read).findings.map((row) => [row.id, row.folded]), [["F1", false], ["F2", true]], "the raw carrier answers both rows with its own folded flag — the open-row filter is the router's, not the carrier's");
+  assert.deepEqual(json(read).findings.map((row: { id: string; folded: boolean }) => [row.id, row.folded]), [["F1", false], ["F2", true]], "the raw carrier answers both rows with its own folded flag — the open-row filter is the router's, not the carrier's");
   const append = run(root, "findings", "append", "--slug", "77-toy", "--file", "src/c.mjs", "--line", "3", "--axis", "code", "--severity", "WARNING", "--impact", "blocking", "--class", "source", "--route", "fold");
   assert.equal(append.code, 1);
   assert.equal(json(append).error, "legacy-carrier-readonly");
@@ -327,5 +328,5 @@ test("the class cell resolves against the published set", (t) => {
   assert.equal(json(offSet).flag, "--class");
   // The carrier holds exactly one row per published class, in the set's order.
   const read = run(root, "findings", "read", "--slug", "77-toy");
-  assert.deepEqual(json(read).findings.map((row) => row.class), [...PRE_EXECUTION_FINDING_CLASSES]);
+  assert.deepEqual(json(read).findings.map((row: { class: string }) => row.class), [...PRE_EXECUTION_FINDING_CLASSES]);
 });
