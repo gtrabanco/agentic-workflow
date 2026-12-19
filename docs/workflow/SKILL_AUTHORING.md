@@ -199,7 +199,7 @@ skill composes on the project's behalf.
   `enforced by: <the check the project runs>`, `soft-by-design: <why no machine
   can decide it>` or `open: <where the decision is being made>` — so the review
   pack can tell an enforced law from a wish. This repository's reader for its own
-  table is `scripts/inviolable-rules.mjs`; a target project gets the section shape
+  table is `scripts/inviolable-rules.ts`; a target project gets the section shape
   and the state vocabulary, not these rows.
 - **The reduction pass is part of authoring.** When a rule is duplicated,
   contradicted or superseded, the losing copy is deleted in the change that

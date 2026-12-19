@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * inviolable-rules.mjs — the guide's laws table is a checked surface (issue #645).
+ * inviolable-rules.ts — the guide's laws table is a checked surface (issue #645).
  *
  * `AGENTS.md` §"Inviolable rules" carries one versioned block, `inviolable-rules@1`:
  *
@@ -27,7 +27,7 @@
  * tree so a law cannot claim a suite that was deleted.
  *
  * Usage
- *   bun scripts/inviolable-rules.mjs [--root <dir>] [--json]   (node fallback, same argv)
+ *   bun scripts/inviolable-rules.ts [--root <dir>] [--json]   (node fallback, same argv)
  *
  * stdout: `PASS inviolable rules: <n> rows · <m> home` (m is 1 on a passing tree),
  * or one `FAIL inviolable rules: <reason>…` line per finding and exit 1. `--json`
@@ -47,7 +47,7 @@ const MARKER = "inviolable-rules@1";
 const INVENTORY = "docs/workflow/GATE_INVENTORY.md";
 const GUIDE = "AGENTS.md";
 /** The three declared state forms and the cell grammar each one accepts. */
-const STATES = Object.freeze({
+const STATES: Readonly<Record<string, string>> = Object.freeze({
   materialized: "materialized",
   "soft-by-design": "soft-by-design",
   materializable: "materializable",
@@ -60,14 +60,29 @@ const GATE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MIN_REASON = 20;
 /** Where a laws block could live: the guide, a copied platform guide, the repo's
  *  reference trees and the packages' own guides. */
-const SWEEP_ROOTS = [".", "docs", "skills", "template", "packages"];
+const SWEEP_ROOTS: string[] = [".", "docs", "skills", "template", "packages"];
+
+/** One refusal the gate reports. */
+interface Finding {
+  reason: string;
+  subject: string | null;
+  detail: string;
+}
+
+/** The gate's verdict: row and home counts plus the failures list. */
+interface Report {
+  ok: boolean;
+  rows: number;
+  homes: number;
+  failures: Finding[];
+}
 
 const usage = `usage: inviolable-rules [--root <dir>] [--json]
 
 Reads <root>/${GUIDE}'s "${MARKER}" block and resolves every row's owner and
 state against <root>/<the tree> and <root>/${INVENTORY}.`;
 
-function refuse(message) {
+function refuse(message: string): never {
   process.stderr.write(`inviolable-rules: ${message}\n${usage}\n`);
   process.exit(2);
 }
@@ -92,17 +107,17 @@ for (let index = 0; index < argv.length; index += 1) {
   }
 }
 
-const read = (relative) => {
+const read = (relative: string): string | null => {
   try {
     return fs.readFileSync(path.join(root, relative), "utf8");
   } catch {
     return null;
   }
 };
-const exists = (relative) => fs.existsSync(path.join(root, relative));
+const exists = (relative: string): boolean => fs.existsSync(path.join(root, relative));
 
 /** The `inviolable-rules@1` block of one document: its marker line index and body rows. */
-function blockOf(text) {
+function blockOf(text: string): string[] | null {
   const lines = text.split("\n");
   for (let index = 0; index < lines.length; index += 1) {
     if (!/^```/.test(lines[index])) continue;
@@ -124,11 +139,11 @@ function blockOf(text) {
 }
 
 /** Every document under the sweep roots that carries the marker as a fence line. */
-function findHomes() {
-  const found = new Set();
-  const walk = (relative) => {
+function findHomes(): string[] {
+  const found = new Set<string>();
+  const walk = (relative: string): void => {
     const absolute = path.join(root, relative);
-    let entries;
+    let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(absolute, { withFileTypes: true });
     } catch {
@@ -147,7 +162,7 @@ function findHomes() {
       if (blockOf(text) !== null) found.add(next.split(path.sep).join("/"));
     }
   };
-  let rootEntries;
+  let rootEntries: fs.Dirent[];
   try {
     rootEntries = fs.readdirSync(root, { withFileTypes: true });
   } catch {
@@ -169,12 +184,12 @@ function findHomes() {
 }
 
 /** The gate ids the one inventory publishes, in row order. */
-function gateIds() {
+function gateIds(): Set<string> | null {
   const text = read(INVENTORY);
   if (text === null) return null;
   const fenced = /```text\n(prose-gate-inventory@1\n[\s\S]*?)```/.exec(text);
   if (!fenced) return null;
-  const ids = new Set();
+  const ids = new Set<string>();
   for (const line of fenced[1].split("\n").slice(2)) {
     if (line.trim() === "" || line.trim().startsWith("#")) continue;
     const id = line.split("|")[0].trim();
@@ -184,7 +199,7 @@ function gateIds() {
 }
 
 /** True when `<file>#block:<id>` resolves: the fenced marker is present in that file. */
-const hasBlock = (text, id) => {
+const hasBlock = (text: string, id: string): boolean => {
   const fenced = /```[a-zA-Z]*\n([^\n]*)\n[\s\S]*?```/g;
   for (const match of text.matchAll(fenced)) {
     if (match[1].trim() === id) return true;
@@ -192,10 +207,10 @@ const hasBlock = (text, id) => {
   return false;
 };
 
-const finding = (reason, subject, detail) => ({ reason, subject, detail });
+const finding = (reason: string, subject: string | null, detail: string): Finding => ({ reason, subject, detail });
 
 /** The owner cell: `<path>` or `<path>#<heading>` or `<path>#block:<id>`. */
-function ownerFailure(cell) {
+function ownerFailure(cell: string): Finding | null {
   const [relative, anchor] = cell.split("#");
   const target = relative === "this guide" ? GUIDE : relative;
   if (target.trim() === "") return finding("owner-unresolved", cell, "the cell names no path");
@@ -213,7 +228,7 @@ function ownerFailure(cell) {
 }
 
 /** The state cell: one of the three declared forms, resolved. */
-function stateFailure(id, cell, gates) {
+function stateFailure(id: string, cell: string, gates: Set<string> | null): Finding | null {
   const separator = cell.indexOf(":");
   if (separator === -1) return finding("state-shape", id, `${cell} declares no form`);
   const form = cell.slice(0, separator).trim();
@@ -228,14 +243,14 @@ function stateFailure(id, cell, gates) {
     return /^#\d+$/.test(value) ? null : finding("state-shape", id, `${value || "nothing"} — name the issue as #<n>`);
   }
   // materialized: a gate id (resolved against the inventory) or a repository path.
-  const looksLikePath = value.includes("/") || value.endsWith(".mjs") || value.endsWith(".md");
+  const looksLikePath = value.includes("/") || value.endsWith(".mjs") || value.endsWith(".md") || value.endsWith(".ts");
   if (looksLikePath) return exists(value) ? null : finding("state-unresolved", id, `${value} does not exist`);
   if (gates === null) return finding("state-unresolved", id, `${INVENTORY} is missing, so ${value} cannot be resolved`);
   if (!GATE_ID.test(value)) return finding("state-unresolved", id, `${value} is neither a gate id nor a path`);
   return gates.has(value) ? null : finding("state-unresolved", id, `${value} is not a gate of ${INVENTORY}`);
 }
 
-function check() {
+function check(): Report {
   const guideText = read(GUIDE);
   const body = guideText === null ? null : blockOf(guideText);
   if (body === null) {
@@ -246,7 +261,7 @@ function check() {
       failures: [finding("missing-block", null, `${GUIDE} carries no ${MARKER} block`)],
     };
   }
-  const failures = [];
+  const failures: Finding[] = [];
   const found = findHomes();
   for (const home of found) {
     if (home !== GUIDE) failures.push(finding("second-home", home, `${GUIDE} is the block's only home`));
@@ -257,10 +272,10 @@ function check() {
     failures.push(finding("row-shape", null, `the block header is "${header.trim()}", not "rule | statement | owner | state"`));
   }
   const gates = gateIds();
-  const seen = new Set();
+  const seen = new Set<string>();
   let rows = 0;
   for (const [index, line] of cells.entries()) {
-    const parts = line.split("|").map((cell) => cell.trim());
+    const parts: string[] = line.split("|").map((cell) => cell.trim());
     if (parts.length !== 4 || parts.some((cell) => cell === "")) {
       failures.push(finding("row-shape", null, `row ${index + 1} does not carry four non-empty cells (${line.trim().slice(0, 80)})`));
       continue;

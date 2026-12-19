@@ -123,7 +123,7 @@ The laws no session may violate — always loaded, never behind a pointer, and
 pinned by their own line count (`blockLines` in the budgets manifest) so a law
 enters by manifest edit with its reason. `owner` names the surface that owns the
 law's mechanism, never a restatement of it; `state` says how the law is enforced,
-and `bun scripts/inviolable-rules.mjs` refuses a row whose owner or state does not
+and `bun scripts/inviolable-rules.ts` refuses a row whose owner or state does not
 resolve:
 
 - `materialized: <gate-id|path>` — a gate of the [gate inventory](docs/workflow/GATE_INVENTORY.md), or the suite that pins it.

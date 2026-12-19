@@ -36,7 +36,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GATE = path.join(repoRoot, "scripts", "inviolable-rules.mjs");
+const GATE = path.join(repoRoot, "scripts", "inviolable-rules.ts");
 const MARKER = "inviolable-rules@1";
 
 /** The ids the guide must carry: issue #645 S2's seed list, split where one

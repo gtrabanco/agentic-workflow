@@ -179,7 +179,7 @@ export const SUPERVISORY_SURFACES: readonly SupervisorySurface[] = Object.freeze
   },
   {
     id: "inviolable-rules",
-    paths: ["AGENTS.md", "scripts/inviolable-rules.mjs"],
+    paths: ["AGENTS.md", "scripts/inviolable-rules.ts"],
     reason: "the guide's laws table and its validator are the laws that bind the change itself",
   },
   {

@@ -265,7 +265,7 @@ test("the authoring reference states the target-project guide's doctrine (S3)", 
   assert.match(body, /template\/AGENTS\.md/);
   assert.match(body, /init-workspace/);
   // It cites the reader instead of restating its rules (the ownership rule).
-  assert.match(body, /scripts\/inviolable-rules\.mjs/, "the doctrine names the gate that reads the section");
+  assert.match(body, /scripts\/inviolable-rules\.ts/, "the doctrine names the gate that reads the section");
 });
 
 test("the doctrine's one name is the name both guides carry (S3)", () => {
