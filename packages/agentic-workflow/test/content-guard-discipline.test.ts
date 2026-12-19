@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/content-guard.ts obligations=contract,convention
 
 /**
- * content-guard-discipline.test.mjs — the content guard's discipline gate
+ * content-guard-discipline.test.ts — the content guard's discipline gate
  * (issue #470, S9, the #444 pattern).
  *
  * The layer only holds if the sanitized path is the ONLY path a producer has:
@@ -52,7 +52,31 @@ const FORGE_FIELD_PROPERTY = /[A-Za-z0-9_$\])]\.(?:title|body)\b/u;
  * and the reader functions that touch a forge field. Every one of them must go
  * through `guardForgeContent`.
  */
-const SEAMS = [
+interface Seam {
+  file: string;
+  entry: string;
+  readers: string[];
+  why: string;
+}
+
+interface Exemption {
+  file: string;
+  why: string;
+}
+
+interface GuardFinding {
+  code: string;
+  file: string;
+  detail: string;
+}
+
+interface GuardModel {
+  targets: string[];
+  texts: Map<string, string>;
+  exempt?: Exemption[];
+}
+
+const SEAMS: Seam[] = [
   {
     file: "packages/agentic-workflow/src/batch-scheduler/index.ts",
     entry: "collectIssues",
@@ -78,7 +102,7 @@ const SEAMS = [
  * the layer, each with the reason its input can never be a model instruction.
  * A file that reads forge `title`/`body` and is neither a seam nor here fails R4.
  */
-const EXEMPT = [
+const EXEMPT: Exemption[] = [
   {
     file: "scripts/pin-watch.mjs",
     why: "compares a pinned dependency version to a version string; the title never reaches prose, a verdict or a model",
@@ -104,13 +128,13 @@ const FORGE_FIELD_READ = /[A-Za-z0-9_$\])]\.(?:title|body)\b/gu;
 /* ------------------------------------------------------------------ reading */
 
 /** Every non-test `.mjs`/`.ts` file the discipline gate scans, repository-relative. */
-function scanTargets(root) {
+function scanTargets(root: string): string[] {
   const targets = [];
   const scripts = path.join(root, "scripts");
   for (const name of fs.readdirSync(scripts).sort()) {
     if (/\.[cm]?[jt]s$/.test(name) && !/\.test\.[cm]?[jt]s$/.test(name)) targets.push(`scripts/${name}`);
   }
-  const walk = (dir) => {
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const rel = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(rel);
@@ -128,7 +152,7 @@ function scanTargets(root) {
  * close, skipping string, template and comment spans so a brace inside prose
  * never shifts the count.
  */
-function closeOf(text, start) {
+function closeOf(text: string, start: number): number {
   const open = text[start];
   const close = open === "{" ? "}" : open === "(" ? ")" : "]";
   let depth = 0;
@@ -165,7 +189,7 @@ function closeOf(text, start) {
 }
 
 /** The `[start, end)` body span of one declared function, or null. */
-function functionBody(text, name) {
+function functionBody(text: string, name: string): [number, number] | null {
   const declaration = new RegExp(`(?:^|\\n)\\s*(?:export\\s+)?(?:async\\s+)?function\\s+${name}\\s*\\(`, "u").exec(text);
   if (declaration === null) return null;
   const paren = text.indexOf("(", declaration.index + declaration[0].length - 1);
@@ -178,8 +202,8 @@ function functionBody(text, name) {
 }
 
 /** The `[start, end)` spans of every `guardForgeContent(...)` call in a body. */
-function guardCalls(text, [from, to]) {
-  const spans = [];
+function guardCalls(text: string, [from, to]: [number, number]): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
   const marker = "guardForgeContent(";
   let at = text.indexOf(marker, from);
   while (at !== -1 && at < to) {
@@ -197,13 +221,10 @@ function guardCalls(text, [from, to]) {
 /**
  * Run the four rules over a model of the tree. Pure: the live case builds the
  * model from disk, the injected cases mutate it.
- *
- * @param {{targets: string[], texts: Map<string, string>, exempt?: Array<{file: string, why: string}>}} model
- * @returns {Array<{code: string, file: string, detail: string}>}
  */
-export function scanContentGuard({ targets, texts, exempt: exemptions = EXEMPT }) {
-  const findings = [];
-  const read = (file) => texts.get(file) ?? "";
+export function scanContentGuard({ targets, texts, exempt: exemptions = EXEMPT }: GuardModel): GuardFinding[] {
+  const findings: GuardFinding[] = [];
+  const read = (file: string): string => texts.get(file) ?? "";
   const declared = new Set(SEAMS.map((seam) => seam.file));
   const exempt = new Set(exemptions.map((entry) => entry.file));
 
@@ -232,7 +253,7 @@ export function scanContentGuard({ targets, texts, exempt: exemptions = EXEMPT }
       }
       // R3 — no forge field is read outside a guard argument.
       const slice = text.slice(body[0], body[1]);
-      const relative = calls.map(([from, to]) => [from - body[0], to - body[0]]);
+      const relative = calls.map(([from, to]): [number, number] => [from - body[0], to - body[0]]);
       for (const match of slice.matchAll(FORGE_FIELD_READ)) {
         const at = match.index ?? 0;
         if (relative.some(([from, to]) => at >= from && at < to)) continue;
@@ -283,9 +304,9 @@ export function scanContentGuard({ targets, texts, exempt: exemptions = EXEMPT }
 }
 
 /** The live model: every scanned file's text, read once. */
-function liveModel() {
+function liveModel(): { targets: string[]; texts: Map<string, string> } {
   const targets = scanTargets(repoRoot);
-  const texts = new Map(targets.map((file) => [file, fs.readFileSync(path.join(repoRoot, file), "utf8")]));
+  const texts = new Map<string, string>(targets.map((file) => [file, fs.readFileSync(path.join(repoRoot, file), "utf8")]));
   return { targets, texts };
 }
 
@@ -304,17 +325,18 @@ test("the gate is not vacuous: every seam is declared and really calls the guard
   assert.equal(SEAMS.length, 3, "three seams carry forge text today: the planner, the sensor and the guarded read");
   for (const seam of SEAMS) {
     assert.ok(model.targets.includes(seam.file), `${seam.file} is scanned`);
-    const body = functionBody(model.texts.get(seam.file), seam.readers[0]);
+    const text = model.texts.get(seam.file)!;
+    const body = functionBody(text, seam.readers[0]);
     assert.ok(body !== null, `${seam.readers[0]} is readable`);
-    assert.ok(guardCalls(model.texts.get(seam.file), body).length > 0, `${seam.readers[0]} calls the guard`);
+    assert.ok(guardCalls(text, body!).length > 0, `${seam.readers[0]} calls the guard`);
   }
 });
 
 test("R2/R3 injected disagreement: a reader that stops calling the guard is refused by name", () => {
   const model = liveModel();
   const seam = SEAMS[0];
-  const text = model.texts.get(seam.file);
-  const body = functionBody(text, seam.readers[0]);
+  const text = model.texts.get(seam.file)!;
+  const body = functionBody(text, seam.readers[0])!;
   // The exact regression the rule exists for: the collection step keeps reading
   // title/body, but the guard call is gone.
   const stripped = text.slice(0, body[0]) + text.slice(body[0], body[1]).replaceAll("guardForgeContent(", "identity(") + text.slice(body[1]);
@@ -329,8 +351,8 @@ test("R2/R3 injected disagreement: a reader that stops calling the guard is refu
 test("R3 injected disagreement: a raw field read beside the guard call is refused", () => {
   const model = liveModel();
   const seam = SEAMS[0];
-  const text = model.texts.get(seam.file);
-  const body = functionBody(text, seam.readers[0]);
+  const text = model.texts.get(seam.file)!;
+  const body = functionBody(text, seam.readers[0])!;
   const injected = `${text.slice(0, body[0] + 1)}\n      const raw = i.body;\n${text.slice(body[0] + 1)}`;
   model.texts.set(seam.file, injected);
   const findings = scanContentGuard(model);
@@ -349,7 +371,7 @@ test("R4 injected disagreement: a new collector that reads forge titles fails th
   );
   const findings = scanContentGuard(model);
   assert.deepEqual(
-    findings.map((finding) => [finding.code, finding.file]),
+    findings.map((finding): [string, string] => [finding.code, finding.file]),
     [["undeclared-forge-content-producer", "scripts/new-collector.mjs"]],
     "the new producer is named, and nothing else is invented",
   );
@@ -363,7 +385,7 @@ test("R4 injected disagreement: withdrawing an exemption turns the file into a r
     exempt: EXEMPT.filter((entry) => entry.file !== withdrawn.file),
   });
   assert.deepEqual(
-    findings.map((finding) => [finding.code, finding.file]),
+    findings.map((finding): [string, string] => [finding.code, finding.file]),
     [["undeclared-forge-content-producer", withdrawn.file]],
     "the file that lost its reason is named, and nothing else is invented",
   );
@@ -383,7 +405,7 @@ test("R5 injected disagreement: a producer that reads a forge REST payload outsi
   );
   const findings = scanContentGuard(model);
   assert.deepEqual(
-    findings.map((finding) => [finding.code, finding.file]),
+    findings.map((finding): [string, string] => [finding.code, finding.file]),
     [["undeclared-forge-read-route", "scripts/rest-reader.mjs"]],
     "the REST door is named, and nothing else is invented",
   );

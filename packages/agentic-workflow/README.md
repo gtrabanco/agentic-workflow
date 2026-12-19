@@ -859,7 +859,7 @@ paginated REST call, because the pinned `gh` exposes no such field on
 `unknown-author` rather than assumed trusted.
 
 `content-guard.test.mjs` is the module's corpus, and
-`packages/agentic-workflow/test/content-guard-discipline.test.mjs` is the gate that keeps the sanitized
+`packages/agentic-workflow/test/content-guard-discipline.test.ts` is the gate that keeps the sanitized
 path the only one: a declared seam imports the guard, its readers call it, no
 forge field is read outside its arguments, and a new producer that reads a forge
 `title`/`body` field list fails until it is either routed through the guard or
