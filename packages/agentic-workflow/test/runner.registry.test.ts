@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/registry.ts obligations=contract,failure-path
 /**
- * runner.registry.test.mjs — issue #859 P1: the universal dispatch seam.
+ * runner.registry.test.ts — issue #859 P1: the universal dispatch seam.
  *
  * One seam composes the shipped `RUNNER_COMMANDS` table with the command
  * registrations an extension session records. This suite pins that seam's own
@@ -18,7 +18,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const src = (rel) => new URL(`../src/runner/${rel}`, import.meta.url);
+const src = (rel: string): string => new URL(`../src/runner/${rel}`, import.meta.url).href;
 
 test("the seam resolves the shipped table untouched, in table order", async () => {
   const registry = await import(src("registry.ts"));
@@ -119,7 +119,7 @@ test("the dispatch door hands a registered command its own owner, so an extensio
   registry.registerRunnerCommand({
     source: "owner-context-extension",
     name: "registry-owner",
-    command: (_args, context) => {
+    command: (_args: unknown, context: { extension?: string } | undefined) => {
       seen = context?.extension ?? null;
       return 0;
     },

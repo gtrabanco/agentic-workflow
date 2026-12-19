@@ -29,6 +29,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import type { HelpRegistry, ProbeRunResult } from "../src/single-repo-leaks/index.ts";
 import {
   CONTRACT,
   RESOLUTIONS,
@@ -66,7 +67,7 @@ spawnSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.i
 
 after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
-const registry = async () => (await import("../src/runner/help.ts")).HELP_REGISTRY;
+const registry = async (): Promise<HelpRegistry> => (await import("../src/runner/help.ts")).HELP_REGISTRY as unknown as HelpRegistry;
 
 /**
  * The subcommands the **shipped** CLI publishes. Observed in a directory with no
@@ -79,27 +80,27 @@ function published() {
   try {
     const result = spawnSync(process.execPath, [BIN, "help", "--json"], { encoding: "utf8", cwd: project });
     assert.equal(result.status, 0, result.stderr);
-    return JSON.parse(result.stdout).subcommands.map((entry) => entry.name).sort();
+    return JSON.parse(result.stdout).subcommands.map((entry: { name: string }) => entry.name).sort();
   } finally {
     fs.rmSync(project, { recursive: true, force: true });
   }
 }
 
-function run(argv, options = {}) {
+function run(argv: string[], options: Record<string, unknown> = {}) {
   return spawnSync(process.execPath, [BIN, ...argv], { encoding: "utf8", ...options });
 }
 
 /** The census's candidate table, parsed out of its own document. */
-function censusRows(text) {
+function censusRows(text: string) {
   const lines = String(text).split("\n");
   const head = lines.findIndex((line) => line.startsWith("| id | candidate | classification | reproducer | route |"));
   assert.notEqual(head, -1, "census.md carries the candidate table");
-  const rows = [];
+  const rows: Array<{ id: string; candidate: string; classification: string; reproducer: string; route: string }> = [];
   for (const line of lines.slice(head + 2)) {
     if (!line.startsWith("|")) break;
-    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    const cells = line.split("|").slice(1, -1).map((cell: string) => cell.trim());
     // A cell's markup is presentation: the value is what the closed set matches.
-    const plain = (cell) => cell.replace(/^`([^`]*)`$/u, "$1").trim();
+    const plain = (cell: string): string => cell.replace(/^`([^`]*)`$/u, "$1").trim();
     rows.push({ id: cells[0], candidate: cells[1], classification: plain(cells[2]), reproducer: cells[3], route: cells[4] });
   }
   return rows;
@@ -114,17 +115,17 @@ test("S2: every subcommand the CLI publishes declares its path-resolution class"
     published(),
     "the registry and the published index name the same subcommands",
   );
-  for (const row of declared.rows) assert.ok(RESOLUTIONS.includes(row.resolution), `${row.command} declares ${row.resolution}`);
+  for (const row of declared.rows) assert.ok(RESOLUTIONS.includes(row.resolution ?? ""), `${row.command} declares ${row.resolution}`);
 });
 
 test("S2: a registry entry without a declaration or with an unknown one is refused by name", () => {
   const missing = declarations({ thing: { family: "lane", summary: "x" } });
-  assert.deepEqual(missing.findings.map((finding) => finding.code), ["undeclared-command"]);
+  assert.deepEqual(missing.findings.map((finding: { code: string }) => finding.code), ["undeclared-command"]);
   const unknown = declarations({ thing: { family: "lane", resolution: "elsewhere" } });
-  assert.deepEqual(unknown.findings.map((finding) => finding.code), ["unknown-resolution"]);
+  assert.deepEqual(unknown.findings.map((finding: { code: string }) => finding.code), ["unknown-resolution"]);
   assert.match(unknown.findings[0].detail, /project\/product\/host/);
   const empty = declarations({});
-  assert.deepEqual(empty.findings.map((finding) => finding.code), ["empty-registry"]);
+  assert.deepEqual(empty.findings.map((finding: { code: string }) => finding.code), ["empty-registry"]);
 });
 
 test("S3: a read-only command on a foreign tree names no product-internal path", async () => {
@@ -143,7 +144,7 @@ test("S3: the leak rule measures resolution, not wording", () => {
     "the project's own scripts/build.mjs is not a product path",
   ].join("\n");
   const findings = productPathFindings({ command: "probe", output, root: FIXTURE, productRoot: REPO });
-  assert.deepEqual(findings.map((finding) => finding.code), ["product-path-named"]);
+  assert.deepEqual(findings.map((finding: { code: string }) => finding.code), ["product-path-named"]);
   assert.match(findings[0].detail, /packages\/agentic-workflow-schema\/src\/vocabularies\.ts/);
   assert.deepEqual(pathTokens("nothing here"), []);
 });
@@ -151,7 +152,7 @@ test("S3: the leak rule measures resolution, not wording", () => {
 test("S4: the census classifies all six candidates with a reproducer", () => {
   const rows = censusRows(fs.readFileSync(CENSUS, "utf8"));
   assert.equal(rows.length, 6, "one row per candidate");
-  assert.deepEqual(rows.map((row) => row.id), ["C1", "C2", "C3", "C4", "C5", "C6"]);
+  assert.deepEqual(rows.map((row: { id: string }) => row.id), ["C1", "C2", "C3", "C4", "C5", "C6"]);
   for (const row of rows) {
     assert.ok(CLASSIFICATIONS.includes(row.classification), `${row.id} carries a closed classification, got "${row.classification}"`);
     assert.match(row.reproducer, /`[^`]+`/, `${row.id} carries a backticked reproducer`);
@@ -160,8 +161,8 @@ test("S4: the census classifies all six candidates with a reproducer", () => {
 });
 
 test("S3: a probe that cannot run is a finding, never an executed row", () => {
-  const table = { help: { family: "tooling", resolution: "project", probe: "--help" } };
-  const shapes = [
+  const table: HelpRegistry = { help: { family: "tooling", resolution: "project", probe: "--help" } };
+  const shapes: Array<[string, ProbeRunResult]> = [
     ["a spawn the platform refused", { status: null, stdout: "", stderr: "", error: { code: "ENOENT", message: "spawn ENOENT" } }],
     ["an answer with no exit status", { status: null, stdout: "", stderr: "" }],
     ["a process a signal killed", { status: null, stdout: "", stderr: "", signal: "SIGKILL" }],
@@ -170,7 +171,7 @@ test("S3: a probe that cannot run is a finding, never an executed row", () => {
     const result = census({ registry: table, root: FIXTURE, productRoot: REPO, bin: BIN, run: () => answer });
     assert.equal(result.verdict, "FAIL", `${label} is a refusal, never a pass`);
     assert.deepEqual(result.probed, [], `${label} never counts as an executed probe`);
-    assert.deepEqual(result.findings.map((finding) => finding.code), ["probe-failed"], label);
+    assert.deepEqual(result.findings.map((finding: { code: string }) => finding.code), ["probe-failed"], label);
   }
 });
 
@@ -179,7 +180,7 @@ test("S3: a root that is not a directory refuses instead of passing", () => {
   fs.writeFileSync(file, "{}\n");
   const result = census({ registry: { help: { family: "tooling", resolution: "project", probe: "" } }, root: file, productRoot: REPO, bin: BIN });
   assert.equal(result.verdict, "REFUSED");
-  assert.deepEqual(result.findings.map((finding) => finding.code), ["missing-root"]);
+  assert.deepEqual(result.findings.map((finding: { code: string }) => finding.code), ["missing-root"]);
   assert.match(result.findings[0].detail, /not a directory/);
 });
 
@@ -198,7 +199,7 @@ test("S3: both entry routes resolve one product tree, and the fixture seeds it",
     bin: BIN,
     run: leaky,
   });
-  assert.deepEqual(result.findings.map((finding) => finding.code), ["product-path-named"], "the shipped route still detects a product path");
+  assert.deepEqual(result.findings.map((finding: { code: string }) => finding.code), ["product-path-named"], "the shipped route still detects a product path");
   const scaffolded = path.join(TMP, "scaffolded");
   assert.equal(buildFixture(scaffolded, resolveProductRoot()), true, "the fixture seeds the template scaffold from the resolved product tree");
 });
@@ -213,7 +214,7 @@ test("S3: a product tree with no template scaffold is refused by name", () => {
     run: () => ({ status: 0, stdout: "", stderr: "" }),
   });
   assert.equal(result.verdict, "REFUSED", "a tree that cannot carry the comparison is never a pass");
-  assert.deepEqual(result.findings.map((finding) => finding.code), ["product-root-missing"]);
+  assert.deepEqual(result.findings.map((finding: { code: string }) => finding.code), ["product-root-missing"]);
   assert.match(result.findings[0].detail, /template/);
 });
 
@@ -226,7 +227,7 @@ test("S10: the producer prints the receipt with zero findings and refuses a miss
   assert.equal(result.verdict, "PASS", receipt);
   const refused = census({ registry: table, root: path.join(TMP, "absent"), productRoot: REPO, bin: BIN });
   assert.equal(refused.verdict, "REFUSED");
-  assert.deepEqual(refused.findings.map((finding) => finding.code), ["missing-root"]);
+  assert.deepEqual(refused.findings.map((finding: { code: string }) => finding.code), ["missing-root"]);
   assert.equal(await main(["--bogus"]), 2);
 });
 

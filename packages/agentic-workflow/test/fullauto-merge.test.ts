@@ -1,4 +1,4 @@
-// fullauto-merge.test.mjs — the automated merge wrapper's own argv contract
+// fullauto-merge.test.ts — the automated merge wrapper's own argv contract
 // (unit 554). The preconditions and the forge matrix are the shipped corpus's
 // (template/.agentic-workflow/hooks/tests/test-fullauto-merge.sh), which drives
 // this module through the shim; this suite pins the face it exposes before any
@@ -14,9 +14,9 @@ import { tmpdir } from "node:os";
 import { main } from "../src/fullauto-merge.ts";
 
 /** Run the wrapper with both streams captured; no git, no forge, no cwd. */
-function cli(argv) {
-  const out = [];
-  const err = [];
+function cli(argv: string[]): { code: number; stdout: string; stderr: string } {
+  const out: string[] = [];
+  const err: string[] = [];
   const code = main(argv, {
     stdout: (text) => out.push(text),
     stderr: (text) => err.push(text),
@@ -81,10 +81,10 @@ test("an unknown remote is refused before any forge is asked", () => {
 // refusal — the cases prove the gate's decision without ever reaching a merge.
 
 
-function dirtFixture(tailDirty) {
+function dirtFixture(tailDirty: boolean) {
   const dir = mkdtempSync(`${tmpdir()}/fullauto-727-`);
   const id = ["-c", "user.name=T", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"];
-  const git = (args) => spawnSync("git", ["-C", dir, ...id, ...args], { encoding: "utf8" });
+  const git = (args: string[]) => spawnSync("git", ["-C", dir, ...id, ...args], { encoding: "utf8" });
   git(["init", "-q"]);
   mkdirSync(`${dir}/docs/workflow`, { recursive: true });
   writeFileSync(`${dir}/docs/workflow/TIER_COST.md`, "| unit | t |\n");
@@ -119,8 +119,8 @@ function dirtFixture(tailDirty) {
   process.env.PATH = `${bin}:${previousPath}`;
   const run = () => {
     try {
-      const out = [];
-      const err = [];
+      const out: string[] = [];
+      const err: string[] = [];
       const code = main(["--pr", "12", "--run-id", "r1"], { stdout: (t) => out.push(t), stderr: (t) => err.push(t), cwd: dir, env: { ...process.env } });
       return { code, stderr: err.join(""), stdout: out.join("") };
     } finally {
