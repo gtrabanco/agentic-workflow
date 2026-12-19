@@ -39,7 +39,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const CLI = CRATE_CLI;
 
 /** Write one throwaway tree; `tempRoot` removes it even when a case fails. */
-function tree(files) {
+function tree(files: Record<string, string>): string {
   const root = tempRoot("residual-classify-");
   for (const [rel, body] of Object.entries(files)) {
     const full = path.join(root, rel);
@@ -49,7 +49,7 @@ function tree(files) {
   return root;
 }
 
-const GUIDE = (plannedWork = "") => `# Project\n\nA guide.\n${plannedWork}`;
+const GUIDE = (plannedWork = ""): string => `# Project\n\nA guide.\n${plannedWork}`;
 
 const CHARTER = `\n## Project charter\n\n**Identity layer.** kind: library.\n\n### Planned work\n\n| Surface | Consumer | Date |\n|---|---|---|\n| \`charterSurface\` | unit:docs/features/11-planned-unit | 2026-11-11 |\n`;
 
@@ -72,7 +72,7 @@ const ROADMAP = [
   "",
 ].join("\n");
 
-const UNIT = ({ slug, tasks, extra = "" }) =>
+const UNIT = ({ slug, tasks, extra = "" }: { slug: string; tasks: string; extra?: string }): string =>
   `# fix/${slug}\n\n## Tasks\n\n${tasks}\n${extra}`;
 
 const SRC = {
@@ -82,7 +82,7 @@ const SRC = {
   "src/user.mjs": 'import { usedSurface } from "./used.mjs";\n\nexport const use = () => usedSurface();\n',
 };
 
-const base = (files = {}) =>
+const base = (files: Record<string, string> = {}): string =>
   tree({
     "AGENTS.md": GUIDE(),
     "docs/ROADMAP.md": ROADMAP,
@@ -90,7 +90,7 @@ const base = (files = {}) =>
     ...files,
   });
 
-const run = (args, cwd) => {
+const run = (args: string[], cwd: string) => {
   const result = spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { cwd, encoding: "utf8" });
   let json = null;
   try {
@@ -123,9 +123,9 @@ test("F1 — every touched command agrees with base but for the classifier", { t
   const runtime = /bun/.test(path.basename(process.execPath)) ? "bun" : "node";
   const child = { ...process.env };
   delete child.RESIDUAL_DIFF_BASE;
-  const script = (rel) => (runtime === "bun" ? ["bun", rel] : ["node", rel]);
-  const suite = (rel) => (runtime === "bun" ? ["bun", "test", rel] : ["node", "--test", rel]);
-  const runIn = (argv, cwd) => spawnSync(argv[0], argv.slice(1), { cwd, encoding: "utf8", env: child });
+  const script = (...rel: string[]): [string, ...string[]] => (runtime === "bun" ? ["bun", ...rel] : ["node", ...rel]);
+  const suite = (rel: string): [string, ...string[]] => (runtime === "bun" ? ["bun", "test", rel] : ["node", "--test", rel]);
+  const runIn = (argv: string[], cwd: string) => spawnSync(argv[0], argv.slice(1), { cwd, encoding: "utf8", env: child });
 
   for (const rel of [
     "tests/unit-doc-contract.test.mjs",
@@ -133,8 +133,8 @@ test("F1 — every touched command agrees with base but for the classifier", { t
     "tests/normative-drift.test.mjs",
     "tests/residue-dimensions.test.mjs",
   ]) {
-    const onBase = runIn(suite(rel), base).status;
-    const onHead = runIn(suite(rel), ROOT).status;
+    const onBase: number | null = runIn(suite(rel), base).status;
+    const onHead: number | null = runIn(suite(rel), ROOT).status;
     assert.equal(onHead, onBase, `${rel}: the verdict is unchanged base vs head`);
     assert.equal(onHead, 0, `${rel}: green at head`);
   }
@@ -142,9 +142,9 @@ test("F1 — every touched command agrees with base but for the classifier", { t
     ["packages/agentic-workflow/src/skill-context/index.ts"],
     ["packages/agentic-workflow/src/docs-generate/index.ts", "--check"],
     ["packages/agentic-workflow/src/roadmap-settle/index.ts"],
-  ]) {
-    const onBase = runIn(script(...args), base).status;
-    const onHead = runIn(script(...args), ROOT).status;
+  ] as Array<[string, ...string[]]>) {
+    const onBase: number | null = runIn(script(...args), base).status;
+    const onHead: number | null = runIn(script(...args), ROOT).status;
     assert.equal(onHead, onBase, `${args.join(" ")}: the verdict is unchanged base vs head`);
     assert.equal(onHead, 0, `${args.join(" ")}: green at head`);
   }
@@ -164,7 +164,7 @@ test("C1 — a live consumer in executable code classifies used and names the si
   assert.equal(r.code, 0, r.stderr);
   assert.equal(r.json.state, "used");
   assert.equal(r.json.reason, "live-consumer");
-  const live = r.json.consulted.find((row) => row.surface === "live-tree");
+  const live = r.json.consulted.find((row: any) => row.surface === "live-tree");
   assert.equal(live.result, "consumer");
   assert.ok(live.evidence.includes("src/user.mjs:3"), `the consuming line is named: ${live.evidence}`);
   // The declaration line is not a consumer: the two symbols are consumed and
@@ -178,7 +178,7 @@ test("C2 — a non-terminal roadmap row naming the target classifies andamio", (
   assert.equal(r.code, 0, r.stderr);
   assert.equal(r.json.state, "andamio");
   assert.equal(r.json.reason, "recorded-planned-consumer");
-  const row = r.json.consulted.find((sit) => sit.surface === "roadmap-rows");
+  const row = r.json.consulted.find((sit: any) => sit.surface === "roadmap-rows");
   assert.equal(row.result, "claim");
   assert.equal(row.path, "docs/ROADMAP.md");
   assert.match(row.evidence[0], /^docs\/ROADMAP\.md:7$/, "the row's own line is the receipt");
@@ -203,7 +203,7 @@ test("C4 — an open unit with an unmet task naming the target classifies half-b
   assert.equal(r.code, 0, r.stderr);
   assert.equal(r.json.state, "half-built");
   assert.equal(r.json.reason, "unmet-task");
-  const units = r.json.consulted.find((sit) => sit.surface === "open-unit-tasks");
+  const units = r.json.consulted.find((sit: any) => sit.surface === "open-unit-tasks");
   assert.equal(units.result, "unmet");
   assert.ok(units.evidence.includes("docs/features/11-planned-unit/SPEC.md:P3"), `the unmet task is named: ${units.evidence}`);
 });
@@ -212,7 +212,7 @@ test("C5 — a charter planned-work row claims; an absent charter surface claims
   const withCharter = base({ "AGENTS.md": GUIDE(CHARTER) });
   const claim = run(["charterSurface"], withCharter);
   assert.equal(claim.json.state, "andamio", "the charter row is a recorded planned consumer");
-  const charter = claim.json.consulted.find((sit) => sit.surface === "charter-planned-work");
+  const charter = claim.json.consulted.find((sit: any) => sit.surface === "charter-planned-work");
   assert.equal(charter.result, "claim");
   assert.equal(charter.path, "AGENTS.md");
 
@@ -220,7 +220,7 @@ test("C5 — a charter planned-work row claims; an absent charter surface claims
   const absent = run(["charterSurface"], bare);
   assert.equal(absent.json.state, "orphan");
   assert.equal(
-    absent.json.consulted.find((sit) => sit.surface === "charter-planned-work").result,
+    absent.json.consulted.find((sit: any) => sit.surface === "charter-planned-work").result,
     "absent",
     "a guide with no charter planned-work table is a declared absent surface, never a guess",
   );
@@ -271,7 +271,7 @@ test("H3 — a terminal feature row closes its unit: the unit's unmet task claim
   const r = run(["closedFeatureSurface"], root);
   assert.equal(r.code, 0, r.stderr);
   assert.equal(r.json.state, "orphan", "D4: a terminal row means the unit no longer claims");
-  const units = r.json.consulted.find((sit) => sit.surface === "open-unit-tasks");
+  const units = r.json.consulted.find((sit: any) => sit.surface === "open-unit-tasks");
   assert.equal(units.result, "none", `a closed unit is not consulted: ${JSON.stringify(units.evidence)}`);
 });
 
@@ -288,7 +288,7 @@ test("H4 — the fix lane closes the same way: a terminal fix row claims nothing
   const r = run(["closedFixSurface"], root);
   assert.equal(r.code, 0, r.stderr);
   assert.equal(r.json.state, "orphan", "the fix lane's own row closes the unit too");
-  const units = r.json.consulted.find((sit) => sit.surface === "open-unit-tasks");
+  const units = r.json.consulted.find((sit: any) => sit.surface === "open-unit-tasks");
   assert.equal(units.result, "none");
 });
 
@@ -301,7 +301,7 @@ test("H2 — an open unit whose naming tasks are all ticked is andamio, not half
   });
   const r = run(["tickedSurface"], root);
   assert.equal(r.json.state, "andamio");
-  assert.equal(r.json.consulted.find((sit) => sit.surface === "open-unit-tasks").result, "met");
+  assert.equal(r.json.consulted.find((sit: any) => sit.surface === "open-unit-tasks").result, "met");
 });
 
 // ── R: the receipt and the fail-closed refusal ─────────────────────────────
@@ -309,7 +309,7 @@ test("H2 — an open unit whose naming tasks are all ticked is andamio, not half
 test("R1 — every classification carries the five consult rows in the issue's order", () => {
   const r = run(["usedSurface"], base());
   assert.deepEqual(
-    r.json.consulted.map((sit) => sit.surface),
+    r.json.consulted.map((sit: any) => sit.surface),
     ["live-tree", "roadmap-rows", "open-unit-tasks", "forward-promises", "charter-planned-work"],
   );
   for (const sit of r.json.consulted) {
@@ -362,7 +362,7 @@ test("P1 — a recorded residual-promise row with a resolvable consumer claims",
   const r = run(["promisedSurface"], root);
   assert.equal(r.code, 0, r.stderr);
   assert.equal(r.json.state, "andamio");
-  const promised = r.json.consulted.find((sit) => sit.surface === "forward-promises");
+  const promised = r.json.consulted.find((sit: any) => sit.surface === "forward-promises");
   assert.equal(promised.result, "claim");
   assert.match(promised.evidence[0], /^docs\/features\/12-promising-unit\/decisions\.md:\d+$/);
 });
@@ -413,7 +413,7 @@ test("P4 — a promise consumer naming a closed unit refuses as ambiguous", () =
 
 test("I1 — --inventory lists the added surface of the change, file and symbol", () => {
   const root = tree({ "README.md": "fixture\n" });
-  const git = (...args) =>
+  const git = (...args: string[]): string =>
     execFileSync(
       "git",
       ["-c", "user.email=fixture@example.invalid", "-c", "user.name=fixture", "-c", "commit.gpgsign=false", ...args],
@@ -432,7 +432,7 @@ test("I1 — --inventory lists the added surface of the change, file and symbol"
 
   const r = run(["--inventory", "--base", baseRev], root);
   assert.equal(r.code, 0, r.stderr);
-  const rows = new Map(r.json.rows.map((row) => [row.surface, row]));
+  const rows = new Map<string, any>(r.json.rows.map((row: any) => [row.surface, row] as [string, any]));
   assert.ok(rows.has("src/added.mjs"), `the added file is a row: ${[...rows.keys()]}`);
   assert.ok(rows.has("inventedApi"), `the added export is a row: ${[...rows.keys()]}`);
   assert.equal(rows.get("src/added.mjs").kind, "file");
@@ -445,7 +445,7 @@ test("I1 — --inventory lists the added surface of the change, file and symbol"
 
 test("I2 — the inventory never hides an unclaimed addition", () => {
   const root = tree({ "README.md": "fixture\n" });
-  const git = (...args) =>
+  const git = (...args: string[]): string =>
     execFileSync(
       "git",
       ["-c", "user.email=fixture@example.invalid", "-c", "user.name=fixture", "-c", "commit.gpgsign=false", ...args],
@@ -460,7 +460,7 @@ test("I2 — the inventory never hides an unclaimed addition", () => {
   git("commit", "-q", "-m", "add");
 
   const r = run(["--inventory", "--base", baseRev], root);
-  const row = r.json.rows.find((candidate) => candidate.surface === "speculativeApi");
+  const row = r.json.rows.find((candidate: any) => candidate.surface === "speculativeApi");
   assert.ok(row, "the unclaimed export is listed");
   assert.equal(row.state, "orphan", "an additive unit's unclaimed surface is visible, not hidden");
 });
@@ -474,7 +474,7 @@ const TEMPLATES = [
   "template/docs/fix/_TEMPLATE/SPEC.md",
 ];
 
-const readRepo = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
+const readRepo = (rel: string): string => readFileSync(path.join(ROOT, rel), "utf8");
 
 test("T1 — all four templates teach the additive inventory and the orphan-only rule", () => {
   for (const rel of TEMPLATES) {
@@ -607,7 +607,7 @@ test("PF1 — a nested opener never rebinds the block that follows", () => {
   const after = run(["afterSurface"], root);
   assert.equal(after.code, 0, after.stderr);
   assert.equal(after.json.state, "andamio", "the record after the corrupt one is still its own");
-  const promised = after.json.consulted.find((sit) => sit.surface === "forward-promises");
+  const promised = after.json.consulted.find((sit: any) => sit.surface === "forward-promises");
   assert.equal(promised.result, "claim");
   assert.match(promised.evidence[0], /^docs\/features\/12-promising-unit\/decisions\.md:\d+$/);
 });
