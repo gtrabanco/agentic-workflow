@@ -35,7 +35,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const root = process.env.RESIDUE_DIMENSIONS_REPO ? path.resolve(process.env.RESIDUE_DIMENSIONS_REPO) : repoRoot;
 const isChildRun = Boolean(process.env.RESIDUE_DIMENSIONS_REPO);
 const thisFile = fileURLToPath(import.meta.url);
-const generatorFile = path.join(repoRoot, "scripts", "product-audit-residue-fixture.mjs");
+const generatorFile = path.join(repoRoot, "scripts", "product-audit-residue-fixture.ts");
 
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 const safeRead = (rel) => {
@@ -76,7 +76,7 @@ test("dimension table declares obsolete + missing docs, scoped to consumer-facin
 test("the residue sweeps section carries pass-only-if checklists and features-preserved (S4)", () => {
   assert.match(dimensions, /## Residue sweeps \(pass-only-if\)/);
   assert.match(dimensions, /features-preserved-without-it/i);
-  assert.match(dimensions, /product-audit-residue-fixture\.mjs/);
+  assert.match(dimensions, /product-audit-residue-fixture\.ts/);
 });
 
 // ── 2. Two-way unused-code classification, pinned in the classifier (S3) ────

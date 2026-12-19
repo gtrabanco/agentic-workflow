@@ -89,7 +89,7 @@ never restated or forked here.
 - ✓ every live **consumer-facing** surface with no consumer-facing doc is a finding (missing — the document-or-don't-coin residue); internal-only helpers are not findings
 - ✓ `audit-docs`' own axes were run or their result cited — this sweep adds the residue cases, never restates the coherence checks
 
-The seeded fixture (`scripts/product-audit-residue-fixture.mjs <dir>`, written
+The seeded fixture (`scripts/product-audit-residue-fixture.ts <dir>`, written
 on demand outside the repository) carries one seed per residue class — a
 duplicated grammar copy, an exported-but-unconsumed function, a doc naming a
 removed surface, a live surface with no doc — plus a clean twin: the sweeps

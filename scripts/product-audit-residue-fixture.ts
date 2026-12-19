@@ -16,7 +16,7 @@
  * seed (four findings); over `clean/`, zero findings. The trees are written on
  * demand outside the repository — never committed.
  *
- * Usage: node scripts/product-audit-residue-fixture.mjs <target-dir>
+ * Usage: node scripts/product-audit-residue-fixture.ts <target-dir>
  */
 
 import fs from "node:fs";
@@ -24,7 +24,7 @@ import path from "node:path";
 
 const target = process.argv[2];
 if (!target) {
-  console.error("usage: bun scripts/product-audit-residue-fixture.mjs <target-dir>");
+  console.error("usage: bun scripts/product-audit-residue-fixture.ts <target-dir>");
   process.exit(1);
 }
 
