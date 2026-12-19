@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * temp-hygiene.mjs — the static floor of the temp-leak defence (issue #476).
+ * temp-hygiene.ts — the static floor of the temp-leak defence (issue #476).
  *
  * The incident: 14 test files created temp dirs with zero cleanup capability,
  * so every red run leaked, until 494k files saturated `/tmp` and blocked the
@@ -10,8 +10,9 @@
  * helper `tempRoot` (`scripts/temp-root.ts`). The floor is fail-closed: no
  * cleanup signal at all is a finding, never a warning.
  *
- * What it scans, over `--root` (default: this repository), every .mjs file
- * recursively:
+ * What it scans, over `--root` (default: this repository), every .mjs and .ts
+ * file recursively (the converted `.ts` scripts and suites stay in scope,
+ * unit 1045):
  *
  *   - the `scripts` directory
  *   - every package under `packages` — its `test`, `src` and `scripts`
@@ -52,13 +53,13 @@ const TMPDIR_CALL = /\btmpdir\(\)/;
 const MKDIR_CALL = /\bmkdir(Sync)?\(/;
 const CLEANUP_SIGNAL = /\brmSync\(|\btempRoot\(|\brm\(/;
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`temp-hygiene: ${message}\n`);
   process.stderr.write(`${USAGE}\n`);
   process.exit(2);
 }
 
-export function parseArgs(argv) {
+export function parseArgs(argv: string[]): { root: string; json: boolean } {
   let root = null;
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {
@@ -75,17 +76,18 @@ export function parseArgs(argv) {
 }
 
 /** Every `.mjs` file under `dir`, skipping the never-scanned directories. */
-export function collectFiles(dir) {
-  const out = [];
+export function collectFiles(dir: string): string[] {
+  const out: string[] = [];
   if (!fs.existsSync(dir)) return out;
   const stack = [dir];
   while (stack.length > 0) {
     const current = stack.pop();
+    if (current === undefined) break;
     for (const dirent of fs.readdirSync(current, { withFileTypes: true })) {
       const full = path.join(current, dirent.name);
       if (dirent.isDirectory()) {
         if (!SKIP_DIRS.has(dirent.name)) stack.push(full);
-      } else if (dirent.isFile() && dirent.name.endsWith(".mjs")) {
+      } else if (dirent.isFile() && (dirent.name.endsWith(".mjs") || dirent.name.endsWith(".ts"))) {
         out.push(full);
       }
     }
@@ -95,7 +97,7 @@ export function collectFiles(dir) {
 
 /** The scanned scopes of a root: `scripts/`, the root `tests/` suite tree and
  *  every package's `test/`, `src/` and `scripts/`. */
-export function scopes(root) {
+export function scopes(root: string): string[] {
   const dirs = [path.join(root, "scripts"), path.join(root, "tests")];
   const packages = path.join(root, "packages");
   if (fs.existsSync(packages)) {
@@ -110,10 +112,10 @@ export function scopes(root) {
 }
 
 /** The audit itself: one `{ file, code, detail }` per leak-capable file. */
-export function audit(root) {
+export function audit(root: string): { scanned: number; creating: number; findings: { file: string; code: string; detail: string }[] } {
   const files = scopes(root).flatMap((dir) => collectFiles(dir));
-  const creating = [];
-  const findings = [];
+  const creating: string[] = [];
+  const findings: { file: string; code: string; detail: string }[] = [];
   for (const full of files) {
     const text = fs.readFileSync(full, "utf8");
     if (!MKDTEMP_CALL.test(text) && !(TMPDIR_CALL.test(text) && MKDIR_CALL.test(text))) continue;
@@ -128,7 +130,7 @@ export function audit(root) {
   return { scanned: files.length, creating: creating.length, findings };
 }
 
-function main(argv) {
+function main(argv: string[]): void {
   const { root, json } = parseArgs(argv);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) usage(`--root ${root} is not a directory`);
 

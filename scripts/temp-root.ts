@@ -12,7 +12,7 @@
  * re-raise, so a SIGTERM kill still cleans before dying.
  *
  * It is the cleanup capability the temp-hygiene floor
- * (`scripts/temp-hygiene.mjs`) names beside `rmSync`: a file that creates
+ * (`scripts/temp-hygiene.ts`) names beside `rmSync`: a file that creates
  * temp dirs through `tempRoot` satisfies the floor with no per-file
  * `try/finally` ceremony. Its sibling suite is `tests/temp-root.test.mjs`.
  */

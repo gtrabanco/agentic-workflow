@@ -30,7 +30,7 @@
  *     with an empty allowlist;
  *   - every fixture repository passes its identity per `git -c` and never
  *     writes git configuration (`tests/git-config-writes.test.mjs`), and every
- *     temp tree is removed by `t.after` (`scripts/temp-hygiene.mjs`).
+ *     temp tree is removed by `t.after` (`scripts/temp-hygiene.ts`).
  */
 
 import assert from "node:assert/strict";

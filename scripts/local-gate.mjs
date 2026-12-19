@@ -443,7 +443,7 @@ export const STEPS = [
     id: "temp-hygiene",
     title: "Temp-dir hygiene floor (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/temp-hygiene.mjs"],
+    argv: [NODE, "scripts/temp-hygiene.ts"],
     tests: false,
     mirrors: "no former remote job — the leak class never had a remote check (issue #476)",
   },

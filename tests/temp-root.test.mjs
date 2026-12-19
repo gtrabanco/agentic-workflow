@@ -14,7 +14,7 @@
  * `tempRoot("prefix-")` call creates the dir and registers it for an
  * exit-hook `rmSync` that runs even when a test fails or a runner tears the
  * process down. The suite pins the helper's behaviour, not the leak — the
- * leak class itself is pinned by `scripts/temp-hygiene.mjs`.
+ * leak class itself is pinned by `scripts/temp-hygiene.ts`.
  *
  * Usage
  *   bun test tests/temp-root.test.mjs     (the per-file bun-first rule)

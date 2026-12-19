@@ -2,7 +2,7 @@
 /**
  * tmp-gc.mjs — the runtime backstop of the temp-leak defence (issue #476).
  *
- * The static floor (`scripts/temp-hygiene.mjs`) stops new leak-capable files,
+ * The static floor (`scripts/temp-hygiene.ts`) stops new leak-capable files,
  * but directories a killed runner already left behind — and the 3,532 the
  * incident produced — only go away when something sweeps. This gate sweeps
  * the machine's temp roots for entries whose names start with a prefix the

@@ -5,7 +5,7 @@
  * tmp-gc.test.mjs — the fixture corpus for `scripts/tmp-gc.mjs` (issue #476).
  *
  * The GC is the backstop of the temp-leak defence: the static floor
- * (`scripts/temp-hygiene.mjs`) stops new leak-capable files, but dirs a
+ * (`scripts/temp-hygiene.ts`) stops new leak-capable files, but dirs a
  * killed runner already left behind — and the 3,532 the incident produced —
  * only go away when something sweeps. The GC sweeps the machine's temp roots
  * for entries whose names start with a prefix the repository's own sources

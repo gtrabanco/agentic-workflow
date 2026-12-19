@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/temp-hygiene.mjs obligations=convention,contract
+// test-obligation: protects=scripts/temp-hygiene.ts obligations=convention,contract
 
 /**
- * temp-hygiene.test.mjs — the fixture corpus for `scripts/temp-hygiene.mjs`
+ * temp-hygiene.test.mjs — the fixture corpus for `scripts/temp-hygiene.ts`
  * (issue #476).
  *
  * The gate is the static floor of the temp-leak defence: every file that
@@ -33,7 +33,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GATE = path.join(repoRoot, "scripts/temp-hygiene.mjs");
+const GATE = path.join(repoRoot, "scripts/temp-hygiene.ts");
 const tmpBase = process.env.TMPDIR || "/var/tmp";
 
 const MKDTEMP_LEAK = `import fs from "node:fs";\nimport os from "node:os";\nconst root = fs.mkdtempSync(path.join(os.tmpdir(), "leak-"));\n`;
