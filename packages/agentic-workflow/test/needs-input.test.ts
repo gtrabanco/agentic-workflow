@@ -30,7 +30,7 @@ after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 let counter = 0;
 
 /** Write a unit folder (`SPEC.md` + optional `decisions.md`) and return it. */
-function unit({ spec = null, ledger = null } = {}) {
+function unit({ spec = null, ledger = null }: { spec?: string | null; ledger?: string | null } = {}): string {
   const dir = path.join(TMP, `unit-${++counter}`);
   fs.mkdirSync(dir, { recursive: true });
   if (spec !== null) fs.writeFileSync(path.join(dir, "SPEC.md"), spec);
@@ -38,10 +38,12 @@ function unit({ spec = null, ledger = null } = {}) {
   return dir;
 }
 
+/** The CLI answer the corpus asserts on. */
+interface RunResult { status: number | null; stdout: string; stderr: string }
+
 /** Run the dispatcher; returns { status, stdout, stderr }. */
-function run(...args) {
+function run(...args: string[]): RunResult {
   const result = spawnSync(process.execPath, [BIN, SUB, ...args], { encoding: "utf8" });
-  if (result.error && result.error.code === "ENOENT") return null;
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
@@ -61,7 +63,7 @@ const SPEC = `# fix/300-example
 const HEADER = "open-questions@1\n"
   + "id | date | type | question | blocks | search-receipt | options | route\n";
 
-function ledger(...rows) {
+function ledger(...rows: string[]): string {
   return `${HEADER}${rows.join("\n")}\n`;
 }
 
@@ -70,7 +72,7 @@ const OPEN_Q1 = "Q1 | 2026-10-19 | open-question | Which unit kind is this? | P3
   + "feature (whole pipeline) | fix (plan-first pipeline) | design";
 
 /** Extract the block body between the `open-questions@1` header and the footer. */
-function body(stdout) {
+function body(stdout: string): string[] {
   const lines = stdout.split("\n");
   const startIndex = lines.findIndex((line) => line === "open-questions@1");
   return lines.slice(startIndex > -1 ? startIndex : 0);
@@ -318,7 +320,7 @@ test("a decision row maps its fields to the published per-type layout", () => {
   ));
 
   assert.equal(parsed.ok, true, JSON.stringify(parsed));
-  const decision = parsed.entries.find((entry) => entry.type === "decision");
+  const decision = parsed.entries.find((entry) => entry.type === "decision")!;
   assert.equal(decision.closes, "Q1");
   assert.equal(decision.authority, "human-owner");
   assert.equal(decision.receipt, "recorded in the chat paste");
@@ -333,7 +335,7 @@ test("a decision row's trailing scope cell is read, and leaves the tail intact (
   ));
 
   assert.equal(parsed.ok, true, JSON.stringify(parsed));
-  const decision = parsed.entries.find((entry) => entry.type === "decision");
+  const decision = parsed.entries.find((entry) => entry.type === "decision")!;
   assert.equal(decision.scope, "cross-unit");
   assert.equal(decision.chosen, "the rule");
   assert.equal(decision.discarded, "what was discarded");
@@ -346,7 +348,7 @@ test("a decision row without a scope cell keeps parsing as a legacy row (issue #
   ));
 
   assert.equal(parsed.ok, true, JSON.stringify(parsed));
-  const decision = parsed.entries.find((entry) => entry.type === "decision");
+  const decision = parsed.entries.find((entry) => entry.type === "decision")!;
   assert.equal(decision.scope, null);
   assert.equal(decision.discarded, "SQLite discarded, kept for one release");
 });
@@ -358,7 +360,7 @@ test("a discarded cell that merely looks like a scope token stays in the tail (i
   ));
 
   assert.equal(parsed.ok, true, JSON.stringify(parsed));
-  const decision = parsed.entries.find((entry) => entry.type === "decision");
+  const decision = parsed.entries.find((entry) => entry.type === "decision")!;
   assert.equal(decision.scope, "unit-only");
   assert.equal(decision.discarded, "we discarded the `cross-unit` reading");
 });
@@ -373,7 +375,7 @@ test("a tail cell outside the published vocabulary stays a legacy tail, never a 
   ));
 
   assert.equal(parsed.ok, true, JSON.stringify(parsed));
-  const decision = parsed.entries.find((entry) => entry.type === "decision");
+  const decision = parsed.entries.find((entry) => entry.type === "decision")!;
   assert.equal(decision.scope, null);
   assert.equal(decision.discarded, "feature | cross-units");
 });
@@ -568,7 +570,7 @@ const SCAFFOLD_GUIDE = `# Fixture project
  * Write a workspace root and return it. `architecture` is the architecture
  * doc's body, or `null` for a workspace that has none.
  */
-function workspaceRoot({ guide = SCAFFOLD_GUIDE, architecture = "# Architecture\n\nOne boundary.\n", declines = null } = {}) {
+function workspaceRoot({ guide = SCAFFOLD_GUIDE, architecture = "# Architecture\n\nOne boundary.\n", declines = null }: { guide?: string; architecture?: string | null; declines?: string | null } = {}): string {
   const dir = path.join(TMP, `workspace-${++counter}`);
   fs.mkdirSync(path.join(dir, "docs", "architecture"), { recursive: true });
   fs.writeFileSync(path.join(dir, "AGENTS.md"), declines === null ? guide : `${guide}${declines}`);
@@ -577,7 +579,7 @@ function workspaceRoot({ guide = SCAFFOLD_GUIDE, architecture = "# Architecture\
 }
 
 /** A unit folder inside a workspace, so discovery walks up to the marker. */
-function unitIn(root, body = SPEC, entries = null) {
+function unitIn(root: string, body = SPEC, entries: string | null = null): string {
   const dir = path.join(root, "docs", "features", `unit-${++counter}`);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "SPEC.md"), body);
@@ -586,7 +588,7 @@ function unitIn(root, body = SPEC, entries = null) {
 }
 
 /** A ledger row routed at the scaffolder, with the class it claims. */
-function substrateRow(route) {
+function substrateRow(route: string): string {
   return `Q2 | 2026-11-19 | open-question | Which architecture boundary owns the runner? | P3 cannot cut the map | `
     + "`rg -n 'architecture' docs/ AGENTS.md` → no owning doc; docs/architecture/ARCHITECTURE.md absent | "
     + `add the doc at bootstrap | add it in this unit, inventing the home | ${route}`;
