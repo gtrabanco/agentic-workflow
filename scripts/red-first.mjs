@@ -3,18 +3,25 @@
  * red-first.mjs — the deterministic half of the red-first ceremony (fix #382,
  * case rule fix #806).
  *
- * A new `scripts/<x>.mjs` + `scripts/<x>.test.mjs` pair must land as two
+ * A new `scripts/<x>.ts` + `tests/<x>.test.ts` pair must land as two
  * commits: the suite's red commit (observed failing on the missing module or
  * the failing assertion) precedes the implementation's green commit. This
  * gate reads the repository's git history and orders every tracked pair —
  * the pair-existence rule stays owned by `tests/structural-sibling-pins.test.mjs`,
- * which this gate composes beside and never replaces.
+ * which this gate composes beside and never replaces. The pair grammar is
+ * extension-agnostic since unit 1045 (D7): a suite `tests/<x>.test.<ext>` pairs
+ * with the sibling script `scripts/<x>.<ext>` of the current tree, whatever its
+ * source extension.
  *
  * The case rule (issue #806) closes the pair rule's blind spot: a commit that
  * touches a script's implementation **and** adds case lines to its sibling
  * suite proves no red run for those cases, because the suite never ran before
  * the code existed. It reads the implementation commit's own diff, counts the
  * added case lines, and emits one finding naming the suite and the commit.
+ * A case line whose only change is a source-extension rewrite of a removed
+ * line (a path literal following the conversion rename) is not a new case:
+ * the rule compares extension-normalized texts so a rename follow cannot
+ * redden the gate.
  *
  * Usage
  *   bun scripts/red-first.mjs                  (the repository this file lives in)
@@ -23,7 +30,7 @@
  *
  * Two cutoffs, both derived from this file's own history and neither stored:
  *   - the pair cutoff is the gate's own introducing commit
- *     (`git log --diff-filter=A` for `scripts/red-first.mjs`); every pair
+ *     (`git log --diff-filter=A` for the gate's own path); every pair
  *     introduced at or before it is grandfathered — the rule never reaches
  *     back into published history;
  *   - the case cutoff is the commit that introduced the case rule's marker
@@ -52,7 +59,17 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GATE_PATH = "scripts/red-first.mjs";
+/** The gate's own path inside any target repository: the script directory
+ *  plus this file's own basename, so the path follows the file's extension. */
+const GATE_PATH = `scripts/${path.basename(fileURLToPath(import.meta.url))}`;
+
+/** A source extension the conversion works on (`.mjs`/`.ts`/…), and the suite
+ *  suffix built on it — the pair grammar stays extension-agnostic (D7). */
+const SOURCE_EXT = /\.[cm]?[jt]s$/;
+const SUITE_EXT = /\.test\.[cm]?[jt]s$/;
+/** A source extension inside a path literal, with or without its regex-literal
+ *  backslash — what an extension-normalized comparison strips. */
+const EXT_REWRITE = /\\?\.[cm]?[jt]s\b/g;
 
 /**
  * The literal the case rule's bytes carry, and nothing else does: picking it out
@@ -140,13 +157,25 @@ function main(argv) {
       (line) => /^R\d+$/.test(line.split("\t")[0]) && line.split("\t").pop() === file,
     );
 
-  /** The case lines one commit adds to one suite — added lines only, never context. */
+  /** The case lines one commit adds to one suite — added lines only, never context.
+   *  A case line whose extension-normalized text equals a removed line's is a
+   *  path-literal rename follow, not a new case (D7). */
   const addedCaseLines = (sha, file) => {
     if (pureRename(sha, file)) return 0;
-    let count = 0;
+    const normalize = (text) => text.replace(EXT_REWRITE, "");
+    const removed = new Set();
+    const added = [];
     for (const line of git(["show", "--format=", "--unified=0", sha, "--", file]).split("\n")) {
-      if (!line.startsWith("+") || line.startsWith("+++")) continue;
-      if (CASE_LINE.test(line.slice(1))) count += 1;
+      if (line.startsWith("+++") || line.startsWith("---")) continue;
+      if (line.startsWith("-")) { removed.add(line.slice(1)); continue; }
+      if (line.startsWith("+")) added.push(line.slice(1));
+    }
+    const rewritten = new Set([...removed].map(normalize));
+    let count = 0;
+    for (const line of added) {
+      if (!CASE_LINE.test(line)) continue;
+      if (rewritten.has(normalize(line))) continue;
+      count += 1;
     }
     return count;
   };
@@ -188,10 +217,16 @@ function main(argv) {
   };
 
   // The suite side lives in tests/ (test residency, this unit): a gate
-  // script's suite no longer sits beside it, so the pairs join scripts/<x>.mjs
-  // with tests/<x>.test.mjs across the two trees.
+  // script's suite no longer sits beside it, so the pairs join scripts/<x>.<ext>
+  // with tests/<x>.test.<ext> across the two trees, extension-agnostic (D7).
   const tracked = new Set(lines(git(["ls-files", "--", "scripts", "tests"])));
-  const tests = [...tracked].filter((file) => file.startsWith("tests/") && file.endsWith(".test.mjs")).sort();
+  const tests = [...tracked].filter((file) => file.startsWith("tests/") && SUITE_EXT.test(file)).sort();
+  const scriptByStem = new Map();
+  for (const file of tracked) {
+    if (!file.startsWith("scripts/") || SUITE_EXT.test(file) || !SOURCE_EXT.test(file)) continue;
+    const stem = file.slice("scripts/".length).replace(SOURCE_EXT, "");
+    if (!scriptByStem.has(stem)) scriptByStem.set(stem, file);
+  }
   // One batched walk answers every introduction: adds (A) and renames (R<n>)
   // across both trees, oldest first, so a moved suite keeps its original
   // introduction (the rename chains to the old path's commit) without one
@@ -223,8 +258,8 @@ function main(argv) {
   };
   const pairs = [];
   for (const testFile of tests) {
-    const impl = "scripts/" + testFile.slice("tests/".length).replace(/\.test\.mjs$/, ".mjs");
-    if (!tracked.has(impl)) continue;
+    const impl = scriptByStem.get(testFile.slice("tests/".length).replace(SUITE_EXT, ""));
+    if (impl === undefined) continue;
     pairs.push({ impl, test: testFile, testCommit: introducedViaRenames(testFile), implCommit: firstAdd.get(impl) });
   }
 
