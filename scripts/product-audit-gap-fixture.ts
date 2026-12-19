@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Seeded coverage-gap fixture for product-audit's coverage-gap dimension
- * (issue #590 S7, the analogue of `scripts/product-audit-residue-fixture.mjs`).
+ * (issue #590 S7, the analogue of `scripts/product-audit-residue-fixture.ts`).
  *
  * Writes two deterministic twin trees into the target directory:
  *
