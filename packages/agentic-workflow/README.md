@@ -963,7 +963,7 @@ residual above.
 
 ### The sanctioned-forms pin
 
-`scripts/forge-read-drift.mjs` keeps the prose honest: it reads the shipped
+`scripts/forge-read-drift.ts` keeps the prose honest: it reads the shipped
 Markdown (`skills/`, `template/`, `docs/workflow/`) with the same classifier and
 fails on a content-bearing raw read, on a `--json` list it cannot read, on
 `gh api` in prose (the transport lives here), on an exemption with no reason, on

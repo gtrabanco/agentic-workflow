@@ -9,7 +9,7 @@
  *   - the guarded read (`./index.mjs`) — argv in, a guarded delivery out;
  *   - the ad-hoc read shim (`./shim.mjs`) — the same argv, through the same
  *     decision, so the trampoline can never disagree with the subcommand;
- *   - `scripts/forge-read-drift.mjs` — the pin that bans the raw form from the
+ *   - `scripts/forge-read-drift.ts` — the pin that bans the raw form from the
  *     shipped prose, scanning Markdown instead of argv.
  *
  * One allowlist, one classifier, no second copy — the #555/#610 pattern

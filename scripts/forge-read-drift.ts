@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * forge-read-drift.mjs — the sanctioned-forms pin (issue #612, S4).
+ * forge-read-drift.ts — the sanctioned-forms pin (issue #612, S4).
  *
  * A prose correction did not hold for the tool-choice drift (#329) because
  * nothing failed when the repository's own artifacts taught the wrong form. The
@@ -32,9 +32,9 @@
  * subcommand table, never restated here.
  *
  * Usage
- *   bun scripts/forge-read-drift.mjs              # this checkout
- *   node scripts/forge-read-drift.mjs --root <dir>
- *   FORGE_READ_DRIFT_ROOT=<dir> node scripts/forge-read-drift.mjs
+ *   bun scripts/forge-read-drift.ts              # this checkout
+ *   node scripts/forge-read-drift.ts --root <dir>
+ *   FORGE_READ_DRIFT_ROOT=<dir> node scripts/forge-read-drift.ts
  *
  * Exit: 0 PASS, 1 drift or a missing surface, 2 usage error.
  */
@@ -44,7 +44,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { findForgeReads } from "../packages/agentic-workflow/src/forge-read/grammar.ts";
+import { findForgeReads, type ForgeReadOccurrence } from "../packages/agentic-workflow/src/forge-read/grammar.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -74,16 +74,16 @@ export const TRANSPORT_EXEMPT = new Map([
 ]);
 
 /** Every Markdown file under the scanned roots, repository-relative. */
-function listMarkdown(root) {
-  const files = [];
-  const walk = (dir) => {
-    let entries;
+function listMarkdown(root: string): string[] {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
     } catch {
       return;
     }
-    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of entries.sort((a: fs.Dirent, b: fs.Dirent) => a.name.localeCompare(b.name))) {
       const rel = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(rel);
       else if (entry.name.endsWith(".md")) files.push(rel);
@@ -99,8 +99,8 @@ function listMarkdown(root) {
  * @param {{root?: string}} [options]
  * @returns {Map<string, string>}
  */
-export function loadTree({ root = REPO_ROOT } = {}) {
-  const texts = new Map();
+export function loadTree({ root = REPO_ROOT }: { root?: string } = {}): Map<string, string> {
+  const texts = new Map<string, string>();
   for (const file of listMarkdown(root)) {
     try {
       texts.set(file, fs.readFileSync(path.join(root, file), "utf8"));
@@ -119,13 +119,13 @@ export function loadTree({ root = REPO_ROOT } = {}) {
 }
 
 /** The subcommands the runner contract's table names, with their argument cells. */
-function runnerTable(text) {
+function runnerTable(text: unknown): Map<string, string> {
   if (typeof text !== "string") return new Map();
   const start = text.indexOf("## Subcommands");
   const end = text.indexOf("## Exit codes");
   if (start === -1) return new Map();
   const section = end === -1 ? text.slice(start) : text.slice(start, end);
-  const rows = new Map();
+  const rows = new Map<string, string>();
   for (const line of section.split("\n")) {
     const cell = /^\|\s*`([a-z][a-z0-9-]*)([^`]*)`/u.exec(line);
     if (cell === null) continue;
@@ -135,7 +135,7 @@ function runnerTable(text) {
 }
 
 /** 1-based line of an offset in a document. */
-const lineAt = (text, offset) => text.slice(0, offset).split("\n").length;
+const lineAt = (text: string, offset: number): number => text.slice(0, offset).split("\n").length;
 
 /**
  * Run the rules over a model of the tree. Pure: the live case builds the model
@@ -144,16 +144,39 @@ const lineAt = (text, offset) => text.slice(0, offset).split("\n").length;
  * @param {{files: Map<string, string>, exemptions?: Array<{file: string, why: string}>, transportExempt?: Array<{file: string, why: string}>}} model
  * @returns {{findings: Array<{code: string, file: string, line: number|null, detail: string}>, checked: number, sanctioned: string[], citations: number}}
  */
-export function scanForgeReadDrift(input = {}) {
+/** The exemption shape a test injects: the covered file and the reason it must name. */
+export interface ForgeReadExemption {
+  file: string;
+  why?: string;
+}
+
+/** The injected model: a bare file map, or a file map plus its exemptions. */
+export type ForgeReadDriftModel =
+  | Map<string, string>
+  | {
+      files?: Map<string, string>;
+      exemptions?: ForgeReadExemption[];
+      transportExempt?: ForgeReadExemption[];
+    };
+
+/** One finding: the rule's code, the file it names and the line when one applies. */
+export interface ForgeReadFinding {
+  code: string;
+  file: string;
+  line: number | null;
+  detail: string;
+}
+
+export function scanForgeReadDrift(input: ForgeReadDriftModel = {}): { findings: ForgeReadFinding[]; checked: number; sanctioned: string[]; citations: number } {
   // A bare `Map` is the model itself; the object form carries the injected
   // exemptions a test adds without rebuilding the file map.
-  const files = input instanceof Map ? input : (input.files ?? new Map());
+  const files = input instanceof Map ? input : (input.files ?? new Map<string, string>());
   const exemptions = input instanceof Map ? [] : (input.exemptions ?? []);
   const transportExempt = input instanceof Map ? [] : (input.transportExempt ?? []);
-  const findings = [];
-  const checked = [...files.keys()].filter((file) => SCANNED_ROOTS.some((dir) => file.startsWith(`${dir}/`))).sort();
-  const excluded = new Set([...EXCLUSIONS.keys(), ...exemptions.map((entry) => entry.file)]);
-  const transportAllowed = new Set([...TRANSPORT_EXEMPT.keys(), ...transportExempt.map((entry) => entry.file)]);
+  const findings: ForgeReadFinding[] = [];
+  const checked = [...files.keys()].filter((file: string) => SCANNED_ROOTS.some((dir: string) => file.startsWith(`${dir}/`))).sort();
+  const excluded = new Set<string>([...EXCLUSIONS.keys(), ...exemptions.map((entry: ForgeReadExemption) => entry.file)]);
+  const transportAllowed = new Set<string>([...TRANSPORT_EXEMPT.keys(), ...transportExempt.map((entry: ForgeReadExemption) => entry.file)]);
 
   for (const entry of [...exemptions, ...transportExempt]) {
     if (String(entry.why ?? "").trim() === "") {
@@ -167,7 +190,7 @@ export function scanForgeReadDrift(input = {}) {
   }
 
   const rows = runnerTable(files.get(RUNNER_CONTRACT));
-  const sanctioned = [...rows.keys()].filter((name) => name === SANCTIONED);
+  const sanctioned = [...rows.keys()].filter((name: string) => name === SANCTIONED);
   if (sanctioned.length === 0) {
     findings.push({
       code: "sanctioned-form-missing",
@@ -181,7 +204,7 @@ export function scanForgeReadDrift(input = {}) {
   for (const file of checked) {
     if (excluded.has(file)) continue;
     const text = files.get(file) ?? "";
-    for (const read of findForgeReads(text)) {
+    for (const read of findForgeReads(text) as ForgeReadOccurrence[]) {
       if (read.kind === "content") {
         findings.push({
           code: "raw-content-read",
@@ -224,7 +247,7 @@ export function scanForgeReadDrift(input = {}) {
 
 /* -------------------------------------------------------------------- CLI */
 
-function parseArgs(argv) {
+function parseArgs(argv: string[]): { root: string } | { error: string } {
   let root = process.env.FORGE_READ_DRIFT_ROOT ? path.resolve(process.env.FORGE_READ_DRIFT_ROOT) : REPO_ROOT;
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === "--root") {
@@ -239,9 +262,9 @@ function parseArgs(argv) {
   return { root };
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const parsed = parseArgs(argv);
-  if (parsed.error) {
+  if ("error" in parsed) {
     process.stderr.write(`forge-read-drift: ${parsed.error}\nusage: forge-read-drift [--root <dir>]\n`);
     return 2;
   }

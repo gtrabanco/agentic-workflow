@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/forge-read-drift.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/forge-read-drift.ts obligations=contract,failure-path
 
 /**
  * forge-read-drift.test.mjs — the sanctioned-forms pin (issue #612, S4).
@@ -31,7 +31,7 @@ import {
   SCANNED_ROOTS,
   loadTree,
   scanForgeReadDrift,
-} from "../scripts/forge-read-drift.mjs";
+} from "../scripts/forge-read-drift.ts";
 
 const RUNNER_TABLE = [
   "## Subcommands",
