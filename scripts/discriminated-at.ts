@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * discriminated-at.mjs <unit-doc>…
+ * discriminated-at.ts <unit-doc>…
  *
  * Classifies every AC-evidence row a unit doc carries by its discrimination
  * state and refuses the records that prove nothing (feature #919 S1/S2).
@@ -26,7 +26,7 @@
  * executed) is detected from the record's shape, never from the suite's size.
  *
  * Usage:
- *   bun scripts/discriminated-at.mjs docs/features/<unit>/SPEC.md
+ *   bun scripts/discriminated-at.ts docs/features/<unit>/SPEC.md
  *
  * Exit codes: 0 pass (no malformed record), 1 fail (a malformed record), 2 usage.
  * Progress goes to stderr; stdout carries only the verdict line (IR12).
@@ -50,8 +50,44 @@ const RED_GREEN = /\bred:\s*(?:exit\s*)?0\b/i;
 
 const SHA = /^[0-9a-f]{4,40}$/i;
 
+interface RowFinding {
+  code: string;
+  row: string;
+  detail: string;
+}
+
+interface ClassifiedRow {
+  id: string;
+  carrier: string;
+  state: string;
+  eligible: boolean;
+  cap: string | null;
+  redSha?: string;
+  greenSha?: string;
+  redEvidence?: string | null;
+  findings: RowFinding[];
+}
+
+type ResolveSha = (sha: string) => boolean;
+
+interface ClassificationSummary {
+  total: number;
+  present: number;
+  presentWithRed: number;
+  malformed: number;
+  advisoryCap: number;
+}
+
+interface ClassificationReport {
+  verdict: string;
+  rows: ClassifiedRow[];
+  findings: RowFinding[];
+  capped: string[];
+  summary: ClassificationSummary;
+}
+
 /** Split a markdown table row into its cells, dropping the empty ends. */
-function cells(line) {
+function cells(line: string): string[] {
   return line
     .replace(/^\s*\|/, "")
     .replace(/\|\s*$/, "")
@@ -60,12 +96,12 @@ function cells(line) {
 }
 
 /** True for the `|---|---|` separator line under a markdown table header. */
-function isSeparator(line) {
+function isSeparator(line: string): boolean {
   return /^\s*\|[\s:|-]+\|\s*$/.test(line) && line.includes("-");
 }
 
 /** Classify one already-located candidate row from its text. */
-function classifyRow(id, carrier, text, resolveSha) {
+function classifyRow(id: string, carrier: string, text: string, resolveSha: ResolveSha): ClassifiedRow {
   const head = RECORD_HEAD.test(text);
   if (!head) return { id, carrier, state: "absent", eligible: false, cap: "advisory", findings: [] };
 
@@ -82,7 +118,7 @@ function classifyRow(id, carrier, text, resolveSha) {
   }
 
   const [, redSha, greenSha] = match;
-  const findings = [];
+  const findings: RowFinding[] = [];
 
   if (!SHA.test(redSha) || !SHA.test(greenSha)) {
     findings.push({ code: "incomplete-record", row: id, detail: "a sha must be a hex revision, not a label" });
@@ -132,13 +168,13 @@ function classifyRow(id, carrier, text, resolveSha) {
  * so a lane writing it in the shape its carrier already uses is never refused
  * for the placement.
  */
-export function classifyUnitDoc(text, { resolveSha = defaultResolveSha } = {}) {
+export function classifyUnitDoc(text: string, { resolveSha = defaultResolveSha }: { resolveSha?: ResolveSha } = {}): ClassificationReport {
   const lines = text.split("\n");
-  const rows = [];
-  const findings = [];
+  const rows: ClassifiedRow[] = [];
+  const findings: RowFinding[] = [];
 
   /** Record one classified row and the findings it raised. */
-  const push = (row) => {
+  const push = (row: ClassifiedRow): void => {
     const raised = row.findings ?? [];
     rows.push({ ...row, findings: raised });
     findings.push(...raised);
@@ -217,13 +253,13 @@ export function classifyUnitDoc(text, { resolveSha = defaultResolveSha } = {}) {
 }
 
 /** Resolve a sha in the working repository, honouring git's own abbreviation. */
-function defaultResolveSha(sha) {
+function defaultResolveSha(sha: string): boolean {
   const run = spawnSync("git", ["rev-parse", "--verify", "--quiet", `${sha}^{commit}`], { encoding: "utf8" });
   return run.status === 0 && run.stdout.trim().length > 0;
 }
 
 /** The one verdict line, in the shape `test-obligation-tags` prints. */
-export function render(report) {
+export function render(report: ClassificationReport): string {
   const { verdict, findings, summary } = report;
   const reason =
     verdict === "PASS"
@@ -235,14 +271,23 @@ export function render(report) {
 }
 
 /** The CLI entry point; exported so the suite drives it instead of re-deriving. */
-export function main(argv, { stdout = (s) => process.stdout.write(s), stderr = (s) => process.stderr.write(s) } = {}) {
-  const args = argv.filter((arg) => !arg.startsWith("-"));
+export function main(
+  argv: string[],
+  { stdout = (s: string) => process.stdout.write(s), stderr = (s: string) => process.stderr.write(s) }: { stdout?: (s: string) => void; stderr?: (s: string) => void } = {},
+): number {
+  const args = argv.filter((arg: string) => !arg.startsWith("-"));
   if (args.length === 0) {
-    stderr("usage: discriminated-at.mjs <unit-doc>…\n");
+    stderr("usage: discriminated-at.ts <unit-doc>…\n");
     return 2;
   }
 
-  const merged = { verdict: "PASS", rows: [], findings: [], capped: [], summary: { total: 0, present: 0, presentWithRed: 0, malformed: 0, advisoryCap: 0 } };
+  const merged: ClassificationReport = {
+    verdict: "PASS",
+    rows: [],
+    findings: [],
+    capped: [],
+    summary: { total: 0, present: 0, presentWithRed: 0, malformed: 0, advisoryCap: 0 },
+  };
   for (const file of args) {
     let text;
     try {
@@ -255,7 +300,7 @@ export function main(argv, { stdout = (s) => process.stdout.write(s), stderr = (
     merged.rows.push(...report.rows);
     merged.findings.push(...report.findings);
     merged.capped.push(...report.capped);
-    for (const key of Object.keys(merged.summary)) merged.summary[key] += report.summary[key];
+    for (const key of Object.keys(merged.summary) as (keyof ClassificationSummary)[]) merged.summary[key] += report.summary[key];
     if (report.verdict === "FAIL") merged.verdict = "FAIL";
   }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/discriminated-at.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=scripts/discriminated-at.ts obligations=contract,failure-path,boundary
 
 /**
- * discriminated-at.test.mjs — the sibling suite for `scripts/discriminated-at.mjs`
+ * discriminated-at.test.mjs — the sibling suite for `scripts/discriminated-at.ts`
  * (feature #919 S1/S2; obligations OB4, OB5).
  *
  * The check reads one unit doc and classifies every AC-evidence row's
@@ -44,9 +44,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CHECK = path.join(ROOT, "scripts", "discriminated-at.mjs");
+const CHECK = path.join(ROOT, "scripts", "discriminated-at.ts");
 
-const { classify, classifyUnitDoc, main } = await import("../scripts/discriminated-at.mjs");
+const { classify, classifyUnitDoc, main } = await import("../scripts/discriminated-at.ts");
 
 /** Build a throwaway repo whose history is exactly the given commits (message → files). */
 function makeHistory(commits) {
