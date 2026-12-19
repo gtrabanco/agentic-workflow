@@ -32,7 +32,7 @@ const EXPECTED_CODES = [
   "ahead-of-remote",
 ];
 
-function readBlock(text, marker) {
+function readBlock(text: string, marker: string): string[] | null {
   const fence = /```[a-zA-Z]*\n([\s\S]*?)```/g;
   for (const m of text.matchAll(fence)) {
     const body = m[1].replace(/\n$/, "");
@@ -42,9 +42,9 @@ function readBlock(text, marker) {
   return null;
 }
 
-function parseFields(lines) {
-  const fields = {};
-  let current = null;
+function parseFields(lines: string[]): Record<string, string> {
+  const fields: Record<string, string> = {};
+  let current: string | null = null;
   for (const raw of lines.slice(1)) {
     const m = /^([a-z-]+):\s*(.*)$/.exec(raw.trim());
     if (m) {
@@ -60,7 +60,7 @@ function parseFields(lines) {
 const blockLines = readBlock(readFileSync(CONTRACT, "utf8"), MARKER);
 assert.ok(blockLines, `${CONTRACT} declares a fenced ${MARKER} block`);
 
-const fields = parseFields(blockLines);
+const fields = parseFields(blockLines!);
 const okLine = fields["ok-line"];
 const codes = new Set(
   (fields.codes ?? "")
@@ -79,7 +79,7 @@ test("the receipt surface is registered in the normative-surfaces table", () => 
   const guide = readFileSync(GUIDE, "utf8");
   const lines = readBlock(guide, "normative-surfaces@1");
   assert.ok(lines, "AGENTS.md declares the normative-surfaces@1 block");
-  const row = lines.find((l) => l.split("|")[0].trim() === "turn-contract-receipt");
+  const row = lines!.find((l) => l.split("|")[0].trim() === "turn-contract-receipt");
   assert.ok(row, "AGENTS.md registers the turn-contract-receipt surface");
   const cells = row.split("|").map((c) => c.trim());
   assert.equal(cells[1], "skills/orchestration-envelope/references/TURN_CONTRACT.md");
@@ -91,7 +91,7 @@ test("the receipt surface is registered in the normative-surfaces table", () => 
 const ctx = makeContext();
 test.after(() => ctx.cleanup());
 
-function assertConforms(engineName, result, label) {
+function assertConforms(engineName: string, result: { code: number | null; stdout: string }, label: string) {
   const lines = result.stdout.split("\n").filter((l) => l !== "");
   assert.equal(lines.length, 1, `${engineName} prints exactly one line for "${label}"`);
   const line = lines[0];

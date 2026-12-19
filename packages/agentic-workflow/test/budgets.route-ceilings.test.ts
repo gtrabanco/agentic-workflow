@@ -82,7 +82,7 @@ test("FINDING 2 — passing estimateMax against a route-key route refuses loudly
   try {
     assert.throws(
       () => ceilingRebase(s.path, "a:x", 2000, undefined, "growth declared"),
-      (error) => {
+      (error: Error) => {
         assert.match(error.message, /routeEstimateMax/);
         assert.match(error.message, /a:x/);
         return true;

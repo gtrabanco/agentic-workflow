@@ -71,7 +71,7 @@ gate's own per-file run is the correctness surface.
 binds `process.argv`/`process.exitCode`. The runner command table
 (`src/runner/runner-commands.mjs`) loads each subcommand module lazily on
 dispatch, keeping the closed table, order, help and enumeration contracts
-unchanged. The in-process seam is pinned by `test/cli.seam.test.mjs`.
+unchanged. The in-process seam is pinned by `test/cli.seam.test.ts`.
 
 Measured cold start of `runner resolve --json` (three runs, same host):
 137–147 ms after the change; the issue's pre-fold measurement was ~237 ms on

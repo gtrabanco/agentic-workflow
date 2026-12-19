@@ -35,7 +35,7 @@ const CRATE = path.resolve(HERE, "..");
 
 const { readGateSteps } = await import("../src/staged-verification/index.ts");
 
-let scratch;
+let scratch: string;
 before(() => {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), "aot-static-"));
 });
@@ -43,10 +43,10 @@ after(() => {
   fs.rmSync(scratch, { recursive: true, force: true });
 });
 
-function fixtureGate(body) {
+function fixtureGate(body: string): string {
   const root = fs.mkdtempSync(path.join(scratch, "gate-"));
   fs.writeFileSync(path.join(root, "fixture-gate.mjs"), body);
-  const g = (...args) => spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false", "-C", root, ...args], { encoding: "utf8" });
+  const g = (...args: string[]) => spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false", "-C", root, ...args], { encoding: "utf8" });
   g("init", "-q");
   g("add", "-A");
   g("commit", "-q", "-m", "fixture");

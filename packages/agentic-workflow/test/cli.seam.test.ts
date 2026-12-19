@@ -20,12 +20,12 @@ import { fileURLToPath } from "node:url";
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 function capture() {
-  const out = [];
-  const err = [];
+  const out: string[] = [];
+  const err: string[] = [];
   return {
     io: {
-      stdout: { write: (chunk) => { out.push(String(chunk)); return true; } },
-      stderr: { write: (chunk) => { err.push(String(chunk)); return true; } },
+      stdout: { write: (chunk: unknown) => { out.push(String(chunk)); return true; } },
+      stderr: { write: (chunk: unknown) => { err.push(String(chunk)); return true; } },
     },
     out: () => out.join(""),
     err: () => err.join(""),

@@ -16,6 +16,7 @@
  */
 
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -27,22 +28,22 @@ const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)
 const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
 
 /** A throwaway repository whose roadmap answers far past one pipe buffer. */
-function makeRepo(t, rows) {
+function makeRepo(t: TestContext, rows: number): string {
   const root = mkdtempSync(join(tmpdir(), "runner-exit-drain-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string) => {
     const abs = join(root, rel);
     mkdirSync(join(abs, ".."), { recursive: true });
     writeFileSync(abs, text);
   };
   const summary = "a summary long enough that one row passes the 64 KiB pipe buffer on its own";
-  const featureRows = [];
+  const featureRows: string[] = [];
   for (let i = 0; i < rows; i += 1) featureRows.push(`| ${1000 + i} | \`toy-${i}\` | in-progress | — | ${summary.repeat(20)} |`);
   write(
     "docs/ROADMAP.md",
     ["# Roadmap", "", "## Features", "", "| NN | Slug | Status | Depends on | Summary |", "| --- | --- | --- | --- | --- |", ...featureRows, ""].join("\n"),
   );
-  const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
+  const git = (...args: string[]) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
   git("init", "-q", "-b", "main");
   git("add", "-A");
   git("commit", "-qm", "fixture");
@@ -50,12 +51,13 @@ function makeRepo(t, rows) {
 }
 
 /** Run one ceremony operation with stdout piped, exactly as a consumer captures it. */
-function ceremonyPiped(root, ...args) {
+function ceremonyPiped(root: string, ...args: string[]): { code: number; stdout: string } {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     return { code: 0, stdout };
   } catch (error) {
-    return { code: error.status ?? error.code ?? 1, stdout: error.stdout ?? "" };
+    const err = error as { status?: number; code?: number | string; stdout?: string };
+    return { code: (err.status ?? (typeof err.code === "number" ? err.code : undefined)) ?? 1, stdout: err.stdout ?? "" };
   }
 }
 

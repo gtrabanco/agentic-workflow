@@ -77,13 +77,13 @@ describe("S3 published degradation vocabulary", () => {
   it("S3: buildEnvelope accepts the rejection key and still fails closed on an unknown value", () => {
     const env = buildEnvelope({ command: "sync", degradations: ["embeddings-request-rejected", "chunk-too-large"] });
     deepStrictEqual(env.degradations, ["embeddings-request-rejected", "chunk-too-large"]);
-    let thrown = null;
+    let thrown: Error | null = null;
     try {
       buildEnvelope({ command: "sync", degradations: ["embeddings-request-failed"] });
     } catch (error) {
-      thrown = error;
+      thrown = error as Error;
     }
     ok(thrown !== null, "an unknown degradation must throw");
-    ok(/vocabulary is closed/.test(thrown.message), thrown.message);
+    ok(/vocabulary is closed/.test(thrown!.message), thrown!.message);
   });
 });

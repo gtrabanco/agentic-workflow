@@ -17,8 +17,8 @@ const HOOKS = path.join(REPO_ROOT, "template", ".agentic-workflow", "hooks");
 
 /** The shell files a template project installs, `tests/` excluded. */
 function hookFiles() {
-  const found = [];
-  const walk = (dir) => {
+  const found: string[] = [];
+  const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.name === "tests") continue;
       const full = path.join(dir, entry.name);
@@ -41,7 +41,7 @@ const CLI_SHIMS = [
   "adapters/normalize-hook-payload.sh",
 ];
 
-const read = (relative) => readFileSync(path.join(HOOKS, relative), "utf8");
+const read = (relative: string) => readFileSync(path.join(HOOKS, relative), "utf8");
 
 test("every template hook is a shell file the inventory can read", () => {
   const files = hookFiles().map((file) => path.relative(HOOKS, file).split(path.sep).join("/"));
@@ -69,7 +69,7 @@ for (const relative of CLI_SHIMS) {
       ["the retired shell forge adapter", /forge_detect/u],
       ["the retired shell temp helper", /aw_tmpdir|aw_mktemp_file/u],
       ["a hard-coded mainline ref", /origin\/HEAD|origin\/main/u],
-    ]) {
+    ] as Array<[string, RegExp]>) {
       assert.doesNotMatch(text, forbidden[1], `${relative} must not carry ${forbidden[0]}`);
     }
   });
@@ -96,7 +96,7 @@ test("the hooks README declares the degradation and the shim shape", () => {
 
 test("no retired shell library remains in the hooks tree", () => {
   const lib = path.join(HOOKS, "lib");
-  let entries = [];
+  let entries: string[] = [];
   try {
     entries = readdirSync(lib);
   } catch {
