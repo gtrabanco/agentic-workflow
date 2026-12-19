@@ -231,7 +231,7 @@ function sessionIdOf(ctx: ExtensionContext): string | undefined {
  * Issue #913 B — record this session on the worktree it runs in.
  *
  * The push gate's worktree audit reads `<per-worktree git dir>/aw-session.json`
- * (`scripts/worktree-guard.mjs`) and treats a worktree whose recorded owner is
+ * (`scripts/worktree-guard.ts`) and treats a worktree whose recorded owner is
  * still alive as in flight: reported, never push-blocking, never pruned. Written
  * on `session_start` and refreshed on every `turn_start`, so the stamp is as
  * fresh as the work. The writer answers an outcome — a primary checkout, a path

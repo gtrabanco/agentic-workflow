@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * worktree-guard.mjs — the worktree audit (issue #476).
+ * worktree-guard.ts — the worktree audit (issue #476).
  *
  * The incident: finished sessions left worktrees behind — some detached,
  * which pi-web lists as "detached" — and they accumulated until the owner
@@ -133,19 +133,99 @@ exit: 0 pass · 1 findings · 2 usage`;
 
 const IN_PROGRESS_MARKERS = ["rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD"];
 
-function usage(message) {
+/** One parsed `git worktree list --porcelain` entry. */
+export interface WorktreeEntry {
+  path: string;
+  branch: string | null;
+  detached: boolean;
+  bare: boolean;
+  prunable: string | null;
+}
+
+/** The parsed guard argv. */
+export interface GuardArgs {
+  repo: string;
+  home: string | null;
+  prune: boolean;
+  json: boolean;
+  scopes: string[];
+  liveTtl: number;
+}
+
+/** One session stamp recorded in a worktree's admin dir. */
+export interface SessionStamp {
+  contract?: unknown;
+  host?: unknown;
+  pid?: unknown;
+  updated?: unknown;
+  session?: unknown;
+}
+
+/** A path-scope or ref-scope matcher. */
+export type ScopeMatcher =
+  | { kind: "path"; path: string }
+  | { kind: "ref"; branch: string; flat: string };
+
+/** One blocking finding. */
+export interface Finding {
+  path: string;
+  code: string;
+  detail: string;
+  branch?: string;
+  dirty?: boolean;
+}
+
+/** One report-only line. */
+export interface Report {
+  path: string;
+  code: string;
+  detail: string;
+  session?: string | null;
+  live?: boolean;
+  foreign?: boolean;
+}
+
+/** The options `audit` accepts. */
+export interface AuditOptions {
+  scopes?: string[];
+  liveTtl?: number;
+  now?: number;
+}
+
+/** The audit answer: entries, the primary worktree, the root, findings and reports. */
+export interface AuditResult {
+  entries: WorktreeEntry[];
+  primary: WorktreeEntry;
+  root: string;
+  findings: Finding[];
+  reports: Report[];
+}
+
+/** A skipped prune: the finding it answered. */
+export interface SkippedEntry {
+  path: string;
+  detail: string;
+}
+
+/** One base-ref candidate. */
+export interface BaseRef {
+  ref: string;
+  name: string;
+}
+
+function usage(message: string): never {
   process.stderr.write(`worktree-guard: ${message}\n`);
   process.stderr.write(`${USAGE}\n`);
   process.exit(2);
 }
 
-export function parseArgs(argv) {
-  let repo = null;
-  let home = null;
+export function parseArgs(argv: string[]): GuardArgs {
+  let repo: string | null = null;
+  let home: string | null = null;
   let prune = false;
   let json = false;
   let liveTtl = DEFAULT_LIVE_TTL_SECONDS;
-  const scopes = [];
+  const scopes: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--repo") {
@@ -175,16 +255,16 @@ export function parseArgs(argv) {
   return { repo: repo ?? DEFAULT_ROOT, home, prune, json, scopes, liveTtl };
 }
 
-function git(args, cwd) {
+function git(args: string[], cwd: string) {
   return spawnSync("git", args, { cwd, encoding: "utf8" });
 }
 
 /** `git worktree list --porcelain` as structured entries. */
-export function listWorktrees(repo) {
+export function listWorktrees(repo: string): WorktreeEntry[] {
   const result = git(["worktree", "list", "--porcelain"], repo);
   if (result.status !== 0) usage(`${repo} is not a git repository (${(result.stderr ?? "").trim().split("\n")[0]})`);
-  const entries = [];
-  let current = null;
+  const entries: WorktreeEntry[] = [];
+  let current: WorktreeEntry | null = null;
   for (const line of result.stdout.split("\n")) {
     if (line.startsWith("worktree ")) {
       current = { path: line.slice("worktree ".length).trim(), branch: null, detached: false, bare: false, prunable: null };
@@ -200,13 +280,13 @@ export function listWorktrees(repo) {
 
 /** Whether a git operation is in progress in `repo` (the primary checkout is
  *  legitimately detached mid-rebase). */
-function operationInProgress(repo, gitDir) {
+function operationInProgress(repo: string, gitDir: string): boolean {
   return IN_PROGRESS_MARKERS.some((marker) => fs.existsSync(path.join(gitDir, marker)));
 }
 
 /** The base ref the staleness check merges against: origin/main when it
  *  resolves, main otherwise. Returns `{ ref, name }` or null. */
-function baseRef(repo) {
+function baseRef(repo: string): BaseRef | null {
   for (const candidate of [
     { ref: "refs/remotes/origin/main", name: "origin/main" },
     { ref: "refs/heads/main", name: "main" },
@@ -217,7 +297,7 @@ function baseRef(repo) {
 }
 
 /** Whether `branchRef` is fully merged into `base` (ancestor or equal). */
-function isMerged(branchRef, base, repo) {
+function isMerged(branchRef: string, base: BaseRef, repo: string): boolean {
   return git(["merge-base", "--is-ancestor", branchRef, base.ref], repo).status === 0;
 }
 
@@ -249,7 +329,7 @@ const WORKTREE_ADMIN_FILES = new Set([
 
 /** Whether the worktree at `full` carries any human change: a tracked
  *  modification, or an untracked file that is not leaked administration. */
-function isDirty(full) {
+function isDirty(full: string): boolean {
   if (git(["diff", "--quiet", "HEAD", "--"], full).status === 1) return true;
   const others = git(["ls-files", "--others", "--exclude-standard"], full);
   if (others.status !== 0) return false;
@@ -262,20 +342,20 @@ function isDirty(full) {
 
 /** Whether the worktree at `full` lost its `.git` link file — the corruption
  *  whose symptom is the administration files bleeding into the tree. */
-function isCorrupted(full) {
+function isCorrupted(full: string): boolean {
   return fs.existsSync(full) && !fs.existsSync(path.join(full, ".git"));
 }
 
 /** The git common directory behind the calling checkout (a linked worktree
  *  resolves to the shared one): the worktree-administration namespace, the
  *  legal-home default and the relative paths all hang off it. */
-function commonDir(repo) {
+function commonDir(repo: string): string {
   return (git(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo).stdout ?? "").trim();
 }
 
 /** The main repository root behind the calling checkout — the common dir's
  *  parent — never the calling worktree. */
-function mainRepoRoot(repo) {
+function mainRepoRoot(repo: string): string {
   const common = commonDir(repo);
   return common ? path.dirname(common) : repo;
 }
@@ -289,11 +369,11 @@ function mainRepoRoot(repo) {
  * not parse, or names another contract, maps to `null`: an unreadable stamp is
  * no attribution, never an excuse (issue #913 B).
  */
-function sessionStamps(common) {
-  const stamps = new Map();
+function sessionStamps(common: string): Map<string, SessionStamp | null> {
+  const stamps = new Map<string, SessionStamp | null>();
   if (!common) return stamps;
   const adminRoot = path.join(common, "worktrees");
-  let names = [];
+  let names: string[] = [];
   try {
     names = fs.readdirSync(adminRoot);
   } catch {
@@ -301,13 +381,13 @@ function sessionStamps(common) {
   }
   for (const name of names) {
     const admin = path.join(adminRoot, name);
-    let worktree = null;
+    let worktree: string | null = null;
     try {
       worktree = path.resolve(fs.readFileSync(path.join(admin, "gitdir"), "utf8").trim().replace(/[/\\]\.git$/u, ""));
     } catch {
       continue;
     }
-    let stamp = null;
+    let stamp: SessionStamp | null = null;
     try {
       stamp = JSON.parse(fs.readFileSync(path.join(admin, "aw-session.json"), "utf8"));
     } catch {
@@ -320,22 +400,22 @@ function sessionStamps(common) {
 
 /** Whether a recorded pid is alive on this host (`EPERM` means it exists and is
  *  another user's — alive either way). */
-function pidAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
+function pidAlive(pid: unknown): boolean {
+  if (!Number.isInteger(pid) || (pid as number) <= 0) return false;
   try {
-    process.kill(pid, 0);
+    process.kill(pid as number, 0);
     return true;
   } catch (error) {
-    return error?.code === "EPERM";
+    return (error as NodeJS.ErrnoException)?.code === "EPERM";
   }
 }
 
 /** Whether `stamp` describes a session still working: its pid answers on the
  *  host it recorded, or the stamp is younger than the ttl. */
-function isLiveStamp(stamp, now, liveTtl) {
+function isLiveStamp(stamp: SessionStamp | null, now: number, liveTtl: number): boolean {
   if (stamp === null) return false;
   if (stamp.host === os.hostname() && pidAlive(stamp.pid)) return true;
-  if (liveTtl > 0 && Number.isFinite(stamp.updated) && now - stamp.updated <= liveTtl * 1000) return true;
+  if (liveTtl > 0 && Number.isFinite(stamp.updated) && now - (stamp.updated as number) <= liveTtl * 1000) return true;
   return false;
 }
 
@@ -348,7 +428,7 @@ function isLiveStamp(stamp, now, liveTtl) {
  * flat worktree name) — the second is what recognises a worktree that lost its
  * branch line mid-recreate.
  */
-function scopeMatchers(scopes, root) {
+function scopeMatchers(scopes: string[], root: string): ScopeMatcher[] {
   return scopes.map((token) => {
     const looksLikePath = token.startsWith("/") || token.startsWith(".");
     if (looksLikePath || fs.existsSync(path.resolve(root, token))) {
@@ -360,7 +440,7 @@ function scopeMatchers(scopes, root) {
 }
 
 /** Whether `entry` is inside the audited scope (every entry is, with no scope). */
-function inScope(entry, matchers) {
+function inScope(entry: WorktreeEntry, matchers: ScopeMatcher[]): boolean {
   const full = path.resolve(entry.path);
   return matchers.some((matcher) =>
     matcher.kind === "path" ? full === matcher.path : entry.branch === matcher.branch || full === matcher.flat,
@@ -371,8 +451,8 @@ function inScope(entry, matchers) {
  *  the guard that audited nothing. One `REPORT … — SCOPE` line per token keeps
  *  the answer sheet honest (external-verify 2026-12-14, advisory 1): a scope
  *  that names nothing must say so instead of silently passing. */
-function unmatchedScopes(matchers, entries) {
-  const matched = new Set();
+function unmatchedScopes(matchers: ScopeMatcher[], entries: WorktreeEntry[]): ScopeMatcher[] {
+  const matched = new Set<ScopeMatcher>();
   for (const entry of entries) {
     const full = path.resolve(entry.path);
     for (const matcher of matchers) {
@@ -386,7 +466,7 @@ function unmatchedScopes(matchers, entries) {
 
 /** The audit itself: one finding per leftover signature that blocks, plus
  *  report-only lines for states that inform without blocking. */
-export function audit(repo, home, options = {}) {
+export function audit(repo: string, home: string | null, options: AuditOptions = {}): AuditResult {
   const scopes = options.scopes ?? [];
   const liveTtl = options.liveTtl ?? DEFAULT_LIVE_TTL_SECONDS;
   const now = options.now ?? Date.now();
@@ -401,8 +481,8 @@ export function audit(repo, home, options = {}) {
   const inProgress = gitDir ? operationInProgress(root, gitDir) : false;
   const stamps = sessionStamps(common);
   const matchers = scopeMatchers(scopes, root);
-  const findings = [];
-  const reports = [];
+  const findings: Finding[] = [];
+  const reports: Report[] = [];
 
   /**
    * The blocking decision (issue #913 D2): a signature inside the audited scope
@@ -417,7 +497,7 @@ export function audit(repo, home, options = {}) {
    * foreign suffix and a live stamp is seen, but it never becomes a finding
    * (external-verify 2026-12-14, G-A).
    */
-  const emit = (entry, rel, finding, { reportOnly = false } = {}) => {
+  const emit = (entry: WorktreeEntry, rel: string, finding: Finding, { reportOnly = false }: { reportOnly?: boolean } = {}): void => {
     const stamp = stamps.get(path.resolve(entry.path)) ?? null;
     const live = isLiveStamp(stamp, now, liveTtl);
     if (matchers.length === 0) {
@@ -425,8 +505,8 @@ export function audit(repo, home, options = {}) {
         reports.push({
           path: rel,
           code: "LIVE",
-          detail: `${finding.code}: ${finding.detail} · session ${stamp.session ?? "unknown"}`,
-          session: stamp.session ?? null,
+          detail: `${finding.code}: ${finding.detail} · session ${stamp?.session ?? "unknown"}`,
+          session: (stamp?.session ?? null) as string | null,
           live: true,
         });
         return;
@@ -443,8 +523,8 @@ export function audit(repo, home, options = {}) {
       reports.push({
         path: rel,
         code: "LIVE",
-        detail: `${finding.code}: ${finding.detail} · session ${stamp.session ?? "unknown"} · foreign to the audited scope`,
-        session: stamp.session ?? null,
+        detail: `${finding.code}: ${finding.detail} · session ${stamp?.session ?? "unknown"} · foreign to the audited scope`,
+        session: (stamp?.session ?? null) as string | null,
         live: true,
         foreign: true,
       });
@@ -454,8 +534,8 @@ export function audit(repo, home, options = {}) {
       reports.push({
         path: rel,
         code: "LIVE",
-        detail: `${finding.code}: ${finding.detail} · session ${stamp.session ?? "unknown"}`,
-        session: stamp.session ?? null,
+        detail: `${finding.code}: ${finding.detail} · session ${stamp?.session ?? "unknown"}`,
+        session: (stamp?.session ?? null) as string | null,
         live: true,
       });
       return;
@@ -546,16 +626,16 @@ export function audit(repo, home, options = {}) {
   return { entries, primary, root, findings, reports };
 }
 
-function main(argv) {
+function main(argv: string[]): void {
   const { repo, home, prune, json, scopes, liveTtl } = parseArgs(argv);
   const options = { scopes, liveTtl };
   const first = audit(repo, home, options);
   const root = first.root;
-  let repaired = [];
-  let pruned = [];
-  let skipped = [];
-  let suggestions = [];
-  let gateRefused = [];
+  let repaired: Finding[] = [];
+  let pruned: Finding[] = [];
+  let skipped: SkippedEntry[] = [];
+  let suggestions: string[] = [];
+  let gateRefused: string[] = [];
 
   if (prune) {
     for (const finding of first.findings) {

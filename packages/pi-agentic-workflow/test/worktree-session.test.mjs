@@ -12,7 +12,7 @@
 // D1), and a failure is an outcome, never a throw, because the writer runs on a
 // lifecycle event that must not break the session.
 //
-// The reader is the guard's (`scripts/worktree-guard.mjs`); this suite pins the
+// The reader is the guard's (`scripts/worktree-guard.ts`); this suite pins the
 // bytes it reads, so the two halves of the contract cannot drift silently.
 
 import { test } from "node:test";

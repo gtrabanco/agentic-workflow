@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/worktree-guard.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/worktree-guard.ts obligations=contract,failure-path
 
 /**
- * worktree-guard.test.mjs — the fixture corpus for `scripts/worktree-guard.mjs`
+ * worktree-guard.test.mjs — the fixture corpus for `scripts/worktree-guard.ts`
  * (issue #476).
  *
  * The guard audits `git worktree list`: corrupted links (`CORRUPTED` — a
@@ -50,7 +50,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GUARD = path.join(repoRoot, "scripts/worktree-guard.mjs");
+const GUARD = path.join(repoRoot, "scripts/worktree-guard.ts");
 const tmpBase = process.env.TMPDIR || "/var/tmp";
 
 /** A throwaway git repository (branch main, one seed commit) plus helpers. */
