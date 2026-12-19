@@ -2,7 +2,7 @@
 // test-obligation: protects=skills/product-audit/references/AUDIT_DIMENSIONS.md obligations=convention,contract
 
 /**
- * product-audit-surplus.test.mjs — the Tests dimension's surplus direction,
+ * product-audit-surplus.test.ts — the Tests dimension's surplus direction,
  * pinned (issue #595).
  *
  * The dimension inventory named one direction only: which tests are missing. An
@@ -25,8 +25,8 @@
  * `dimension-regression`); this file pins the surplus direction and the
  * structural shape of the files it edits, never a rule another suite owns.
  *
- * Run: `bun test tests/product-audit-surplus.test.mjs`
- * (fallback `node --test tests/product-audit-surplus.test.mjs`).
+ * Run: `bun test packages/agentic-workflow/test/product-audit-surplus.test.ts`
+ * (fallback `node --test packages/agentic-workflow/test/product-audit-surplus.test.ts`).
  */
 
 import assert from "node:assert/strict";
@@ -38,7 +38,7 @@ import { fileURLToPath } from "node:url";
 import { sectionText } from "../src/runner/unit-doc-phases.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 const DIMENSIONS_REL = "skills/product-audit/references/AUDIT_DIMENSIONS.md";
 const PROCESS_REL = "skills/product-audit/references/AUDIT_PROCESS.md";
@@ -46,32 +46,36 @@ const GUIDE_REL = "AGENTS.md";
 const INVENTORY_REL = "docs/workflow/GATE_INVENTORY.md";
 const SECTION = "Test-surplus sweep (pass-only-if)";
 
-const dimensions = () => read(DIMENSIONS_REL);
-const process_ = () => read(PROCESS_REL);
+const dimensions = (): string => read(DIMENSIONS_REL);
+const process_ = (): string => read(PROCESS_REL);
 /** Prose wraps: a phrase check reads the flattened text, never a line. */
-const flat = (text) => text.replace(/\s+/g, " ");
+const flat = (text: string): string => text.replace(/\s+/g, " ");
 /** The section this unit adds, or fail loudly: a renamed heading is a real miss. */
-const sweep = () => {
+const sweep = (): string => {
   const text = sectionText(dimensions(), SECTION);
   assert.notEqual(text, null, `${DIMENSIONS_REL} no longer carries the \`## ${SECTION}\` section`);
-  return text;
+  return text!;
 };
 
+interface BlockRow {
+  [key: string]: string;
+}
+
 /** One fenced block by its marker (the first line inside the fence). */
-function blockByMarker(text, marker) {
+function blockByMarker(text: string, marker: string): { header: string[]; rows: BlockRow[]; body: string } | null {
   for (const match of text.matchAll(/```[a-zA-Z]*\n([\s\S]*?)```/g)) {
     const body = match[1].replace(/\n$/, "");
     if (body.split("\n")[0].trim() !== marker) continue;
     const lines = body.split("\n");
-    const cells = (line) => line.split("|").map((cell) => cell.trim());
+    const cells = (line: string): string[] => line.split("|").map((cell) => cell.trim());
     const header = cells(lines[1] ?? "");
-    const rows = lines
+    const rows: BlockRow[] = lines
       .slice(2)
       .filter((line) => line.trim() !== "")
       .map((line) => {
         const values = cells(line);
-        const row = {};
-        header.forEach((name, index) => {
+        const row: BlockRow = {};
+        header.forEach((name: string, index: number) => {
           row[name] = values[index] ?? "";
         });
         return row;
@@ -88,17 +92,17 @@ test("the applicability row sweeps the surplus direction and points at its secti
     .split("\n")
     .find((line) => line.trim().startsWith("| **Tests** |"));
   assert.ok(row, `${DIMENSIONS_REL} carries no \`| **Tests** |\` applicability row`);
-  assert.match(row, /surplus/i, "the Tests row still sweeps the depleted direction only");
-  assert.match(row, /Test-surplus sweep/, "the row must point at the section that defines the sweep");
+  assert.match(row!, /surplus/i, "the Tests row still sweeps the depleted direction only");
+  assert.match(row!, /Test-surplus sweep/, "the row must point at the section that defines the sweep");
 });
 
 test("regression: the depleted direction the row already swept is still named (O1)", () => {
   const row = dimensions()
     .split("\n")
     .find((line) => line.trim().startsWith("| **Tests** |"));
-  assert.match(row, /Coverage of critical paths/, "the existing coverage sweep left the row");
-  assert.match(row, /missing\/!flaky tests/, "the existing missing/flaky check left the row");
-  assert.match(row, /untested failure modes/, "the existing untested-failure-modes check left the row");
+  assert.match(row!, /Coverage of critical paths/, "the existing coverage sweep left the row");
+  assert.match(row!, /missing\/!flaky tests/, "the existing missing/flaky check left the row");
+  assert.match(row!, /untested failure modes/, "the existing untested-failure-modes check left the row");
 });
 
 // ── O2/O3 — the three checks and their evidence standards ───────────────────
@@ -205,7 +209,7 @@ test("the surface is declared in the guide and claimed by exactly one gate row (
     .filter((line) =>
       line
         .split("|")
-        .map((cell) => cell.trim())
+        .map((cell: string) => cell.trim())
         .slice(6, 7)
         .join("")
         .split(",")
