@@ -56,15 +56,24 @@ const GIT_ENV = {
 };
 
 /** Run the driver under the runtime running this suite. */
-function driver(args, cwd) {
+interface Repo {
+  dir: string;
+  run: (args: string[]) => { status: number | null; stdout: string; stderr: string };
+  write: (rel: string, text: string) => string;
+  read: (rel: string) => string;
+  commit: (message: string) => void;
+  cleanup: () => void;
+}
+
+function driver(args: string[], cwd: string): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], { cwd, encoding: "utf8" });
   return { status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
 /** A throwaway repository: `git init`, a writer, a reader and a committing run. */
-function scratch(label) {
+function scratch(label: string): Repo {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `docs-generated-merge-${label}-`));
-  const run = (args) =>
+  const run = (args: string[]) =>
     spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", ...args], {
       cwd: dir,
       encoding: "utf8",
@@ -97,7 +106,7 @@ function scratch(label) {
 }
 
 /** A repository whose projection is the only file that diverges on both sides. */
-function divergentProjection(repo) {
+function divergentProjection(repo: Repo) {
   repo.write(".gitattributes", `${PREFIX}/** merge=${DRIVER}\n`);
   repo.write(`${PREFIX}/index.md`, "Generated from 137 unit docs\n");
   repo.commit("base");
@@ -306,9 +315,9 @@ test("without the install the same merge keeps its conflict", () => {
  * fix #507 answers — before the driver covered the roadmap index the merge
  * conflicted on rows nobody author wrote against each other.
  */
-function divergentRoadmap(repo) {
-  const spec = (oneLine) => `# Unit\n\n> One-line: ${oneLine}\n\n## Specs\n\n**S1 — something.**\n> the words\n\n## Tasks\n\n- P1 — do it (validator: \`bun test x\` exits 0)\n  (Implements: S1)\n`;
-  const roadmap = (rows) =>
+function divergentRoadmap(repo: Repo) {
+  const spec = (oneLine: string) => `# Unit\n\n> One-line: ${oneLine}\n\n## Specs\n\n**S1 — something.**\n> the words\n\n## Tasks\n\n- P1 — do it (validator: \`bun test x\` exits 0)\n  (Implements: S1)\n`;
+  const roadmap = (rows: string[]) =>
     [
       "# Roadmap",
       "",

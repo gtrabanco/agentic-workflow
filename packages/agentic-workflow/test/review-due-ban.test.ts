@@ -58,7 +58,29 @@ const QUOTED_SENTENCE = `\`${HEAD_HALF}\` ${TAIL_HALF}`;
  * ceiling and — where the citation is verbatim — a citation shape. Paths are
  * repository-relative; the set mirrors the planning scan (sources.md INV-006:
  * the only sentence-shaped surface is the #566 record). */
-const ALLOWLIST = [
+interface AllowEntry {
+  path: string;
+  reason: string;
+  max: number;
+  citation?: RegExp;
+  after?: number;
+}
+
+interface Hit {
+  start: number;
+  end: number;
+  line: number;
+}
+
+interface Finding {
+  path: string;
+  kind: string;
+  line: number;
+  found?: number;
+  max?: number;
+}
+
+const ALLOWLIST: AllowEntry[] = [
   {
     path: "docs/fix/566-upstream-corrected-instruction-bugs/SPEC.md",
     reason: "the #566 record quotes the sentence verbatim exactly once, on its do-NOT-copy clause-3 line",
@@ -90,9 +112,9 @@ const KIND_COUNT = "citation-count-breach";
  * The map is normalized-index → source-index, so a hit still reports its
  * original file line.
  */
-function normalize(text) {
-  const normalized = [];
-  const map = [];
+function normalize(text: string): { normalized: string; map: number[] } {
+  const normalized: string[] = [];
+  const map: number[] = [];
   let pendingSpace = false;
   for (let source = 0; source < text.length; source += 1) {
     const ch = text[source];
@@ -116,8 +138,8 @@ function normalize(text) {
 }
 
 /** A normalized hit → {start, end, line} in the original text. */
-function locate(text, { normalized, map }) {
-  const found = [];
+function locate(text: string, { normalized, map }: { normalized: string; map: number[] }): Hit[] {
+  const found: Hit[] = [];
   for (const match of normalized.matchAll(BANNED_SENTENCE)) {
     const start = map[match.index];
     const end = map[match.index + match[0].length - 1];
@@ -131,7 +153,7 @@ function locate(text, { normalized, map }) {
  * sentence sits, never a few paragraphs back. A hit spanning lines (a reflow)
  * keeps a small forward window so a marker opening the wrapped block still
  * counts. */
-function citationWindow(text, hit, entry) {
+function citationWindow(text: string, hit: Hit, entry: AllowEntry): string {
   const lineStart = text.lastIndexOf("\n", hit.start) + 1;
   const startEnd = text.indexOf("\n", hit.end);
   const lineEnd = startEnd === -1 ? text.length : startEnd;
@@ -142,17 +164,18 @@ function citationWindow(text, hit, entry) {
 /** One file against the allowlist. Every occurrence is citation-judged and
  * the file's ceiling is applied over the whole set — a file may owe both
  * findings at once (one too many, and one shapeless). */
-function scanText(text, filePath) {
+function scanText(text: string, filePath: string): Finding[] {
   const hits = locate(text, normalize(text));
   if (hits.length === 0) return [];
   const entry = ALLOWLIST.find((row) => row.path === filePath);
   if (!entry) return hits.map((hit) => ({ path: filePath, kind: KIND_UNALLOWLISTED, line: hit.line }));
-  const findings = [];
+  const findings: Finding[] = [];
   if (hits.length > entry.max) {
     findings.push({ path: filePath, kind: KIND_COUNT, line: hits[0].line, found: hits.length, max: entry.max });
   }
-  if (entry.citation) {
-    for (const stray of hits.filter((hit) => !entry.citation.test(citationWindow(text, hit, entry)))) {
+  const citation = entry.citation;
+  if (citation) {
+    for (const stray of hits.filter((hit) => !citation.test(citationWindow(text, hit, entry)))) {
       findings.push({ path: filePath, kind: KIND_NON_CITATION, line: stray.line });
     }
   }
@@ -160,7 +183,7 @@ function scanText(text, filePath) {
 }
 
 /** The tracked set, fail-closed: git failing raises, never scans nothing. */
-function trackedFiles() {
+function trackedFiles(): string[] {
   const result = spawnSync("git", ["ls-files", "-z"], { cwd: REPO_ROOT, encoding: "buffer" });
   if (result.status !== 0 || !result.stdout) throw new Error("git ls-files failed — the scan refuses to run on an unknown tree");
   const files = result.stdout.toString("utf8").split("\u0000").filter(Boolean);
@@ -170,15 +193,15 @@ function trackedFiles() {
 
 /** Read one tracked file, text only: a file carrying a NUL byte is binary
  * (compressions, images) and out of scope for a sentence scan. */
-function readText(file) {
+function readText(file: string): string | null {
   const buffer = fs.readFileSync(path.join(REPO_ROOT, file));
   if (buffer.includes(0)) return null;
   return buffer.toString("utf8");
 }
 
 /** The whole check over the real tree: one read per tracked file. */
-function scanTree() {
-  const findings = [];
+function scanTree(): Finding[] {
+  const findings: Finding[] = [];
   for (const file of trackedFiles()) {
     const text = readText(file);
     if (text === null) continue;
@@ -203,10 +226,10 @@ test("the allowlist is narrow — the three recorded citations, each path presen
 test("the positive allowance — the #566 record keeps exactly one marker-pinned citation", () => {
   const text = readText(ALLOWLIST[0].path);
   assert.notEqual(text, null, "the #566 record must exist to carry the citation");
-  const hits = locate(text, normalize(text));
+  const hits = locate(text!, normalize(text!));
   assert.equal(hits.length, 1, "the known-bug citation stays exactly one verbatim quotation");
-  assert.match(citationWindow(text, hits[0], ALLOWLIST[0]), ALLOWLIST[0].citation, "the citation keeps its do-NOT-copy marker");
-  assert.deepEqual(scanText(text, ALLOWLIST[0].path), []);
+  assert.match(citationWindow(text!, hits[0], ALLOWLIST[0]), ALLOWLIST[0].citation!, "the citation keeps its do-NOT-copy marker");
+  assert.deepEqual(scanText(text!, ALLOWLIST[0].path), []);
 });
 
 test("the sentence is refused by name on a plain surface, raw or quote-dressed", () => {

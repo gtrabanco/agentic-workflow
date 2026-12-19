@@ -19,9 +19,9 @@ import { fileURLToPath } from "node:url";
 import { REPAIR_ROUTES } from "../src/repair-receipt/index.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(root, relative), "utf8");
 // P8b: safeRead returns null for deleted skills so the test doesn't crash.
-const safeRead = (relative) => {
+const safeRead = (relative: string): string | null => {
   const p = path.join(root, relative);
   try { return fs.readFileSync(p, "utf8"); } catch { return null; }
 };
@@ -165,7 +165,7 @@ assert.match(claudeGuide, /block:finding-mark@1/);
 // seeded fixture by running the annotator itself, not asserted from prose.
 const fixtureAbs = path.join(root, "scripts/fixtures/finding-mark-ledger.md");
 const RUNNER_BIN = path.join(root, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
-const entries = JSON.parse(
+const entries: Array<{ id: string; status: string }> = JSON.parse(
   execFileSync("node", [RUNNER_BIN, "ledger-provenance", fixtureAbs, "--json"], { encoding: "utf8" }),
 );
 assert.ok(
@@ -181,7 +181,8 @@ try {
   const checkOut = execFileSync("node", [RUNNER_BIN, "ledger-provenance", fixtureAbs, "--check"], { encoding: "utf8" });
   assert.match(checkOut, /CHECK PASS/);
 } catch (error) {
-  throw new Error(`ledger-provenance --check failed on the seeded fixture: ${error.stdout ?? error.message}`);
+  const e = error as { stdout?: string; message?: string };
+  throw new Error(`ledger-provenance --check failed on the seeded fixture: ${e.stdout ?? e.message}`);
 }
 
 // ── 9. Tests are immutable once written (fix #161, O22–O23) ────────────────
@@ -598,7 +599,7 @@ assert.match(reviewProcess, /Size is the only gate/, "the escape's gate is expec
 // IS-1: no surviving old claim in docs/workflow/ (tutorial scan) — AC-01
 let workflowDocs = "";
 try {
-  workflowDocs = execFileSync("grep", ["-rnE", "only step that ever flips|one and only ledger state transition", "docs/workflow/", "--include=*.md"], { encoding: "utf8", stderr: "inherit" }).toString();
+  workflowDocs = execFileSync("grep", ["-rnE", "only step that ever flips|one and only ledger state transition", "docs/workflow/", "--include=*.md"], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).toString();
 } catch {
   // grep returns exit 1 when no matches — that's the expected pass condition
 }
@@ -678,7 +679,7 @@ const charterScan =
   /```text\n\s*(awk '\/\^## Project charter[^\n]*?AGENTS\.md)\s+→ prints nothing\n\s*```/.exec(auditDocs)?.[1] ?? null;
 assert.ok(charterScan, "check 16 declares a fenced charter-section scan that prints nothing");
 
-const scanGuide = (guide) => {
+const scanGuide = (guide: string): string[] => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aw-charter-scan-"));
   try {
     fs.writeFileSync(path.join(dir, "AGENTS.md"), guide);
@@ -693,13 +694,13 @@ const guideLines = templateGuide.split("\n");
 const charterAt = guideLines.findIndex((line) => line.startsWith("## Project charter"));
 const afterCharter = guideLines.findIndex((line, index) => index > charterAt && line.startsWith("## "));
 assert.ok(charterAt !== -1 && afterCharter > charterAt, "the shipped template carries a bounded ## Project charter section");
-const fillSlots = (lines) => lines.map((line) => line.replace(/`<[^`]+>`/g, "`filled value`"));
+const fillSlots = (lines: string[]): string[] => lines.map((line) => line.replace(/`<[^`]+>`/g, "`filled value`"));
 const filledGuide = [
   ...guideLines.slice(0, charterAt),
   ...fillSlots(guideLines.slice(charterAt, afterCharter)),
   ...guideLines.slice(afterCharter),
 ].join("\n");
-const withSlot = (label) =>
+const withSlot = (label: string): string =>
   filledGuide
     .split("\n")
     .map((line) => (line.startsWith(`- **${label}:**`) ? `- **${label}:** \`<${label} placeholder>\`` : line))

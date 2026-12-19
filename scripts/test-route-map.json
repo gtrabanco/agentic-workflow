@@ -6,10 +6,10 @@
       "name": "review-state",
       "globs": [
         "packages/agentic-workflow/src/review-state/index.ts",
-        "packages/agentic-workflow/test/review-state.test.mjs"
+        "packages/agentic-workflow/test/review-state.test.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/review-state.test.mjs"
+        "packages/agentic-workflow/test/review-state.test.ts"
       ]
     },
     {
@@ -135,7 +135,7 @@
         "packages/agentic-workflow/test/promise-coherence.test.mjs",
         "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
         "packages/agentic-workflow/test/continuation-discipline.test.mjs",
-        "packages/agentic-workflow/test/review-loop-discipline.test.mjs"
+        "packages/agentic-workflow/test/review-loop-discipline.test.ts"
       ]
     },
     {

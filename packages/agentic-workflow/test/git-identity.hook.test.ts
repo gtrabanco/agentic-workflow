@@ -31,14 +31,14 @@ const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-
 const APPROVED = { name: "Fixture Human", email: "human@example.com" };
 const LEAK = { name: "t", email: "t@example.test" };
 
-function git(cwd, ...args) {
+function git(cwd: string, ...args: string[]): string {
   const result = spawnSync("git", [...GIT_CONFIG, "-C", cwd, ...args], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
   return result.stdout.trim();
 }
 
 /** A fixture checkout with one seed commit and an empty `.pi` directory. */
-function fixture(t) {
+function fixture(t: { after: (fn: () => void) => void }): { root: string; home: string } {
   const root = mkdtempSync(path.join(scratch, "repo-"));
   const home = mkdtempSync(path.join(scratch, "home-"));
   t.after(() => {
@@ -54,7 +54,7 @@ function fixture(t) {
 }
 
 /** Write the project profile, either as JSON or as the documented JSONC. */
-function profile(repo, section, { jsonc = false } = {}) {
+function profile(repo: { root: string }, section: { enforce: string; approved: Record<string, unknown> }, { jsonc = false }: { jsonc?: boolean } = {}): void {
   const body = jsonc
     ? ['{', '  // the approved identity', '  "gitIdentity": {', `    "enforce": "${section.enforce}",`, "    /* declared facts */", `    "approved": ${JSON.stringify(section.approved)}`, "  }", "}", ""].join("\n")
     : `${JSON.stringify({ gitIdentity: section }, null, 2)}\n`;
@@ -62,8 +62,22 @@ function profile(repo, section, { jsonc = false } = {}) {
 }
 
 /** Run the hook through the CLI face with one identity and optional git config. */
-function runHook(repo, identity, { config = {}, entry = CLI, extraArgv = [], env = {} } = {}) {
-  const configEnv = {};
+function runHook(
+  repo: { root: string; home: string },
+  identity: { name: string; email: string },
+  {
+    config = {},
+    entry = CLI,
+    extraArgv = [],
+    env = {},
+  }: {
+    config?: Record<string, string>;
+    entry?: string;
+    extraArgv?: string[];
+    env?: Record<string, string>;
+  } = {},
+): { status: number | null; stdout: string; stderr: string } {
+  const configEnv: Record<string, string> = {};
   const pairs = Object.entries(config);
   if (pairs.length > 0) {
     configEnv.GIT_CONFIG_COUNT = String(pairs.length);

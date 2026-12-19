@@ -18,20 +18,27 @@ import { createSpecByReference } from "../src/edit/UnitDoc.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
-function ceremony(cwd, ...args) {
+interface CeremonyResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function ceremony(cwd: string, ...args: string[]): CeremonyResult {
   try {
     return { code: 0, stdout: execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd, encoding: "utf8" }), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", stderr: error.stderr ?? "" };
+    const e = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: e.status ?? 1, stdout: e.stdout ?? "", stderr: e.stderr ?? "" };
   }
 }
 
-const json = (result) => { try { return JSON.parse(result.stdout); } catch { return null; } };
+const json = (result: CeremonyResult): any => { try { return JSON.parse(result.stdout); } catch { return null; } };
 
-function makeRepo(t) {
+function makeRepo(t: { after: (fn: () => void) => void }): { root: string; write: (rel: string, text: string) => void; git: (...args: string[]) => string } {
   const root = mkdtempSync(join(tmpdir(), "ceremony-p0-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string): void => {
     const abs = join(root, rel);
     mkdirSync(join(abs, ".."), { recursive: true });
     writeFileSync(abs, text);
@@ -41,7 +48,7 @@ function makeRepo(t) {
   mkdirSync(join(root, "docs/fix/77-toy"), { recursive: true });
   createSpecByReference(join(root, "docs/fix/77-toy"), "77-toy");
   const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
-  const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
+  const git = (...args: string[]): string => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
   git("init", "-q", "-b", "main");
     git("add", "-A");
   git("commit", "-qm", "chore(77): fixture");
@@ -62,7 +69,7 @@ test("workspace: status is the git porcelain, clean-check answers the same quest
   assert.deepEqual(json(dirty)["dirty-files"], ["NOTES.md"]);
 
   const status = ceremony(root, "workspace", "status");
-  assert.ok(json(status).status.some((row) => row.file === "NOTES.md"));
+  assert.ok(json(status).status.some((row: { file: string }) => row.file === "NOTES.md"));
 });
 
 test("docs: check-commit-format passes on the fixture history; phase labels are checked", (t) => {
@@ -110,7 +117,7 @@ test("unit + plan: read answers the doc, list answers the tree, plan lint delega
   assert.equal(read.code, 0, read.stdout + read.stderr);
 
   const list = ceremony(root, "unit", "list");
-  assert.ok(json(list).units.some((unit) => unit.slug === "77-toy"));
+  assert.ok(json(list).units.some((unit: { slug: string }) => unit.slug === "77-toy"));
 
   const lint = ceremony(root, "plan", "lint", "--slug", "77-toy");
   assert.ok(lint.code === 0 || lint.code === 2, "the plan answers a verdict, never a stack trace");

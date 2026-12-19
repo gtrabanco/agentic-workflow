@@ -44,11 +44,11 @@ const sessionClose = path.join(repoRoot, "packages", "agentic-workflow", "bin", 
 /** A pinned write-time second: the CLI's `--timestamp` keeps names stable. */
 const PINNED = "2026-11-08T12:30:00Z";
 
-function tmp(label) {
+function tmp(label: string): string {
   return tempRoot(`journal-write-${label}-`);
 }
 
-function newRepo(label, { carrier = true } = {}) {
+function newRepo(label: string, { carrier = true }: { carrier?: boolean } = {}): string {
   const dir = tmp(label);
   const r = spawnSync("git", ["-c", "user.name=test", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "init", "-q", "-b", "main", dir], { encoding: "utf8", env: sandboxGitEnv() });
   assert.equal(r.status, 0, r.stderr);
@@ -60,7 +60,7 @@ function newRepo(label, { carrier = true } = {}) {
   return dir;
 }
 
-function runCli(args, cwd, options = {}) {
+function runCli(args: string[], cwd: string, options: Record<string, unknown> = {}): { status: number | null; stdout: string; stderr: string } {
   return spawnSync(process.execPath, [binPath, ...args], {
     encoding: "utf8",
     cwd,
@@ -69,7 +69,7 @@ function runCli(args, cwd, options = {}) {
   });
 }
 
-const names = (dir) => fs.readdirSync(path.join(dir, JOURNAL_DIR)).sort();
+const names = (dir: string): string[] => fs.readdirSync(path.join(dir, JOURNAL_DIR)).sort();
 
 // ── write — fields in, one conforming fragment out (S1) ───────────────────
 
@@ -107,7 +107,7 @@ test("journal write: field arguments land one conforming fragment", () => {
   assert.match(body, /- \*\*Summary:\*\* Did the thing\./u);
   assert.match(body, /- \*\*Decisions:\*\* Chose the cheap route\./u);
   assert.match(body, /- \*\*Next:\*\* Run the gate\./u);
-  const parsed = parseFragmentName(receipt.name);
+  const parsed = parseFragmentName(receipt.name)!;
   assert.deepEqual(
     { branch: parsed.branch, kind: parsed.kind, sessionId: parsed.sessionId },
     { branch: "main", kind: "narrative", sessionId: "s1" },
@@ -301,7 +301,7 @@ const FACTS = {
   files: ["docs/LOGS.md"],
 };
 
-function factsFile(repo, label) {
+function factsFile(repo: string, label: string): string {
   const factsPath = path.join(repo, `facts-${label}.json`);
   fs.writeFileSync(factsPath, `${JSON.stringify(FACTS)}\n`);
   return factsPath;
@@ -400,7 +400,7 @@ test("journal write: the fallback session is not a conversation identity — unf
 // the declared link instead of guessing from bytes.
 
 /** First write of one conversation's narrative entry, at the pinned second. */
-function staleEntry(repo, session = "s1") {
+function staleEntry(repo: string, session = "s1"): string {
   const run = runCli(
     ["journal", "write", "--kind", "narrative", "--summary", "The stale entry.", "--session", session, "--timestamp", PINNED],
     repo,
@@ -648,7 +648,7 @@ test("the declared prose states the errata path — the writer's flag, the block
   assert.match(writeRow[1], /--supersedes <fragment-name>/u, "the row names the flag and its argument");
   assert.match(writeRow[1], /narrative/iu, "the row states the kind the flag applies to");
   const registered = /^already-registered \| ([^\n]+)$/mu.exec(readme);
-  assert.match(registered[1], /--supersedes/u, "the writer's refusal routes to the sanctioned path");
+  assert.match(registered![1], /--supersedes/u, "the writer's refusal routes to the sanctioned path");
   const errataRow = /^errata \| ([^\n]+)$/mu.exec(readme);
   assert.ok(errataRow, "journal-fragment-grammar@1 states the slot's chain rule");
   assert.match(errataRow[1], /immediately older/u, "the row states which fragment a correction names");

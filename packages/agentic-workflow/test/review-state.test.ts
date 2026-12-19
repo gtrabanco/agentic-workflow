@@ -33,10 +33,22 @@ const CRATE_COMMAND = "review-state";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SCRIPT = CRATE_CLI;
 
-const git = (root, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
+interface InventoryEntry {
+  path: string;
+  status: string;
+  mark?: string;
+  reason?: string;
+}
+
+interface ReviewState {
+  unit: string;
+  inventory: InventoryEntry[];
+}
+
+const git = (root: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
 
 /** A throwaway repository with two commits, so a base..head diff exists. */
-function fixture() {
+function fixture(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "review-state-"));
   git(root, "init", "-q", "-b", "main");
   fs.mkdirSync(path.join(root, "src"), { recursive: true });
@@ -51,14 +63,14 @@ function fixture() {
   return root;
 }
 
-const run = (root, ...args) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], {
+const run = (root: string, ...args: string[]): { status: number | null; stdout: string; stderr: string } => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], {
   cwd: root,
   encoding: "utf8",
   env: { ...process.env, REVIEW_STATE_REPO: root },
 });
 
-const statePath = (root) => path.join(root, ".review-state", "review-state.json");
-const readState = (root) => JSON.parse(fs.readFileSync(statePath(root), "utf8"));
+const statePath = (root: string): string => path.join(root, ".review-state", "review-state.json");
+const readState = (root: string): ReviewState => JSON.parse(fs.readFileSync(statePath(root), "utf8"));
 
 test("#318 S16: record writes the inventory and the state file is the script's", () => {
   const root = fixture();
@@ -86,10 +98,10 @@ test("#318 S16: mark records a review or a skip, and a skip without a reason is 
     const result = run(root, "mark", "--unit", "u", "--path", "src/b.mjs", "--status", "skipped", "--reason", "docs-only batch");
     assert.equal(result.status, 0, result.stderr);
     const state = readState(root);
-    const a = state.inventory.find((entry) => entry.path === "src/a.mjs");
-    const b = state.inventory.find((entry) => entry.path === "src/b.mjs");
-    assert.match(a.mark, /^reviewed@[0-9a-f]{40}$/);
-    assert.match(b.mark, /^skipped@[0-9a-f]{40}$/);
+    const a = state.inventory.find((entry) => entry.path === "src/a.mjs")!;
+    const b = state.inventory.find((entry) => entry.path === "src/b.mjs")!;
+    assert.match(a.mark!, /^reviewed@[0-9a-f]{40}$/);
+    assert.match(b.mark!, /^skipped@[0-9a-f]{40}$/);
     assert.equal(b.reason, "docs-only batch");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseDocArgs } from "../src/doc/grammar.ts";
+import { parseDocArgs, type RetrievalArgs } from "../src/doc/grammar.ts";
 import {
   buildEnvelope,
   buildResultRow,
@@ -53,7 +53,7 @@ describe("doc grammar", () => {
       file: null,
       quiet: false,
     });
-    strictEqual(parseDocArgs(["--query", "backoff"]).mode, undefined);
+    strictEqual((parseDocArgs(["--query", "backoff"]) as RetrievalArgs).mode, undefined);
   });
 
   it("parses --json-only in any position", () => {
@@ -78,7 +78,7 @@ describe("doc grammar", () => {
   // test/doc.docops.test.mjs; this pin keeps the retrieval grammar's border).
   it("dispatches a positional first token to the half-A branch (issue #366)", () => {
     const parsed = parseDocArgs(["read", "--file", "x"]);
-    strictEqual(parsed.branch, "docop");
+    strictEqual("branch" in parsed && parsed.branch, "docop");
     strictEqual(parsed.op, "read");
   });
 
@@ -206,7 +206,7 @@ describe("degradation vocabulary", () => {
 // ── CLI exit codes + single-JSON-doc contract (AC8 shape) ────────────────
 
 describe("doc CLI", () => {
-  let tmp;
+  let tmp: string;
 
   it("sets up an isolated cwd", () => {
     tmp = mkdtempSync(join(tmpdir(), "agentic-workflow-doc-"));
@@ -286,7 +286,7 @@ describe("doc CLI — runtime dual (AC27)", () => {
       strictEqual(bunRun.status, 0, bunRun.stderr);
       strictEqual(nodeRun.status, 0, nodeRun.stderr);
       // envelope identity modulo the absolute store path inside it
-      const strip = (s) => JSON.parse(s).results.map((r) => `${r.path}:${r.section}:${r.lines.join("-")}`).sort();
+      const strip = (s: string): string[] => JSON.parse(s).results.map((r: { path: string; section: string; lines: number[] }) => `${r.path}:${r.section}:${r.lines.join("-")}`).sort();
       deepStrictEqual(strip(bunRun.stdout), strip(nodeRun.stdout));
       const envA = JSON.parse(bunRun.stdout);
       const envB = JSON.parse(nodeRun.stdout);

@@ -125,7 +125,7 @@
     "measured": "5047ms killed at bun's fixed 5000ms default under a 4-worker gate with concurrent sessions on the box, 2026-12-10; 60/60 green standalone the same day with an explicit timeout"
   },
   {
-    "path": "packages/agentic-workflow/test/review-due-ban.test.mjs",
+    "path": "packages/agentic-workflow/test/review-due-ban.test.ts",
     "timeoutMs": 20000,
     "reason": "the whole-tree B3-3 scan is the behaviour under test — the tracked set is the scan domain, so the corpus growth is the cost: 3288 tracked files / 51.5 MB, and the per-char normalize walk measured 14.9s idle (the char-class classification dominates; read-only over the same bytes costs 359ms). Under pool load it crossed bun's fixed 5s default with zero assertion failures inside. 20s is 1.3x the idle measurement — a real regression (a banned copy in the tree) still fails fast inside the same scan, and the per-character characteristic is declared perf debt to fix on a proper unit, never a wall to chase",
     "measured": "12.2s standalone at 1bb6c165f (bun test -t, single case); 11.5s killed at bun's 5s default in the 6-worker root pool and 11.55s in the direct suite re-run — both under concurrent sessions on the box"

@@ -44,9 +44,20 @@ const CRATE_BIN = fileURLToPath(new URL("../bin/shared-merge.ts", import.meta.ur
 const GIT_IDENTITY = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
 
 /** A throwaway project; `git: true` makes it a checkout with one commit. */
-function project({ git = true, attributes = null, files = {} } = {}) {
+interface ProjectOptions {
+  git?: boolean;
+  attributes?: string | null;
+  files?: Record<string, string>;
+}
+
+interface Project {
+  root: string;
+  git: (args: string[]) => { status: number | null; stdout: string; stderr: string };
+}
+
+function project({ git = true, attributes = null, files = {} }: ProjectOptions = {}): Project {
   const root = tempRoot("telemetry-merge-install-");
-  const run = (args) => spawnSync("git", [...GIT_IDENTITY, ...args], { cwd: root, encoding: "utf8" });
+  const run = (args: string[]) => spawnSync("git", [...GIT_IDENTITY, ...args], { cwd: root, encoding: "utf8" });
   if (git) run(["init", "-q", "-b", "main"]);
   if (attributes !== null) fs.writeFileSync(path.join(root, ".gitattributes"), attributes, "utf8");
   for (const [rel, content] of Object.entries(files)) {
@@ -61,7 +72,7 @@ function project({ git = true, attributes = null, files = {} } = {}) {
 }
 
 /** The armed command a checkout carries for one class. */
-function armedDriver(root, cls = "telemetry") {
+function armedDriver(root: string, cls = "telemetry"): string | null {
   const answer = spawnSync("git", [...GIT_IDENTITY, "config", "--local", "--get", `merge.agentic-shared-${cls}.driver`], {
     cwd: root,
     encoding: "utf8",
@@ -82,7 +93,7 @@ test("F-630-11 — a fresh checkout gains both registry lines and the armed driv
 
   const attributes = fs.readFileSync(path.join(root, ".gitattributes"), "utf8");
   for (const line of TELEMETRY_ATTRIBUTE_LINES) assert.equal(attributes.split("\n").filter((row) => row === line).length, 1);
-  const command = armedDriver(root);
+  const command = armedDriver(root)!;
   assert.ok(command.includes("telemetry %O %A %B %L"), "the armed command keeps git's placeholders");
   assert.ok(command.includes(first.entry), "the armed command names the entry the installer resolved");
 
@@ -114,7 +125,7 @@ test("F-630-12 — an install without a `scripts/` tree arms the crate's own bin
   assert.equal(entry.path, CRATE_BIN, "no scripts/ tree: the crate bin is the entry");
   assert.equal(entry.present, true);
   installTelemetryMerge({ root });
-  assert.ok(armedDriver(root).includes("bin/shared-merge.ts"));
+  assert.ok(armedDriver(root)!.includes("bin/shared-merge.ts"));
 
   // Two branches appending one JSONL line each, merged through the armed crate
   // entry — the shape an npm-only project has.
@@ -123,7 +134,7 @@ test("F-630-12 — an install without a `scripts/` tree arms the crate's own bin
   fs.writeFileSync(store, '{"source":"pi:session=base"}\n', "utf8");
   git(["add", "-A"]);
   git(["commit", "-q", "-m", "store"]);
-  const branch = (name, line) => {
+  const branch = (name: string, line: string): string => {
     git(["checkout", "-q", "-b", name]);
     fs.appendFileSync(store, line);
     git(["add", "-A"]);
@@ -193,9 +204,9 @@ test("bin: `agentic-workflow telemetry merge-install` answers the receipt throug
 });
 
 test("main: an unknown flag is a refusal, and the module runs standalone", () => {
-  const out = [];
-  const err = [];
-  const code = main(["--nope"], { cwd: tempRoot("telemetry-merge-install-cli-"), stdout: (text) => out.push(text), stderr: (text) => err.push(text) });
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = main(["--nope"], { cwd: tempRoot("telemetry-merge-install-cli-"), stdout: (text: string) => out.push(text), stderr: (text: string) => err.push(text) });
   assert.equal(code, 2);
   assert.match(err.join(""), /unknown argument: --nope/);
   assert.deepEqual(out, []);
