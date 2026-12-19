@@ -134,7 +134,7 @@
         "packages/agentic-workflow/test/check-skill-context.test.mjs",
         "packages/agentic-workflow/test/promise-coherence.test.mjs",
         "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
-        "packages/agentic-workflow/test/continuation-discipline.test.mjs",
+        "packages/agentic-workflow/test/continuation-discipline.test.ts",
         "packages/agentic-workflow/test/review-loop-discipline.test.ts"
       ]
     },

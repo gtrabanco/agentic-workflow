@@ -46,6 +46,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const SENSOR = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const SNAPSHOT = SENSOR;
 
+import type { EnvelopeContinuation } from "../../../packages/agentic-workflow-schema/src/continuation.ts";
+
 const schema = await loadSchemaRuntime();
 const {
   deriveContinuationRendering,
@@ -55,8 +57,36 @@ const {
   sha256HexSync,
 } = schema;
 
-const FIXTURE_DIRS = new Set();
-function mkTmp(prefix) {
+/** The emitted continuation the fixture drives (schema `EnvelopeContinuation`). */
+type Continuation = EnvelopeContinuation;
+
+/** A convergence row the sensor's `detail.pre_execution` table carries. */
+interface PreExecutionRow {
+  stage: string;
+  label: string;
+}
+
+/** The emitted workflow-status envelope the sensor prints (the fields this suite reads). */
+interface StatusEnvelope {
+  next: { recommended?: string | null; continuation?: Continuation };
+  detail: { crash_recovery?: { verdict?: string }; pre_execution?: PreExecutionRow[] };
+}
+
+/** The fixture repo `makeFixture` builds. */
+interface Fixture {
+  dir: string;
+  unit: string;
+  unitDir: string;
+  write: (rel: string, content: string) => void;
+  commit: (message?: string) => string;
+  runSensor: () => { status: number | null; stdout: string; stderr: string };
+  buildStage: (stage: string, unitKind?: string, parent?: string | null) => { digest: string; snapshot: { sourceRevision: string; artifactRevisionId: string } };
+  recordReceipt: (stage: string, parent?: string | null) => { digest: string; snapshot: { sourceRevision: string; artifactRevisionId: string } };
+  readProgress: () => string;
+}
+
+const FIXTURE_DIRS = new Set<string>();
+function mkTmp(prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   FIXTURE_DIRS.add(dir);
   return dir;
@@ -80,7 +110,7 @@ const ROADMAP_HEADER = [
  */
 const FIX_SECTION_HEADER = "## Fixes\n\n| Issue | Topic | Status | Notes |\n|---|---|---|---|";
 
-const indexDocument = (featureRows, fixRows) =>
+const indexDocument = (featureRows: string[], fixRows: string[]) =>
   [ROADMAP_HEADER, ...featureRows, "", FIX_SECTION_HEADER, ...fixRows, ""].join("\n");
 
 const FROZEN_NRS = "# Normalized repository state\n\nStatus: frozen\n\nSnapshot: fix-1";
@@ -135,13 +165,13 @@ process.stderr.write("unexpected gh call: " + args + "\\n"); process.exit(1);
  * the snapshot binds, a `gh` shim, and an in-repo `scripts/` mirror so the review
  * skill's own recipe runs against the fixture.
  */
-function makeFixture({ unit = "90-alpha", status = "defined", branch = "main", extraFiles = {} } = {}) {
+function makeFixture({ unit = "90-alpha", status = "defined", branch = "main", extraFiles = {} }: { unit?: string; status?: string; branch?: string; extraFiles?: Record<string, string> } = {}): Fixture {
   const dir = mkTmp("continuation-discipline-");
   const binDir = path.join(dir, "bin");
   fs.mkdirSync(binDir, { recursive: true });
   fs.writeFileSync(path.join(binDir, "gh"), GH_SHIM, { mode: 0o755 });
 
-  const write = (rel, content) => {
+  const write = (rel: string, content: string) => {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content);
@@ -161,8 +191,8 @@ function makeFixture({ unit = "90-alpha", status = "defined", branch = "main", e
   // Every commit predates the receipt stamps below, so the impossible-timeline
   // guard never mis-flags the fixture (the same convention the verifier suite uses).
   const FIXTURE_DATE = "2026-08-30T00:00:00Z";
-  const git = (...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" }).trim();
-  const gitDated = (...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], {
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" }).trim();
+  const gitDated = (...args: string[]) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], {
     cwd: dir,
     encoding: "utf8",
     env: { ...process.env, GIT_COMMITTER_DATE: FIXTURE_DATE, GIT_AUTHOR_DATE: FIXTURE_DATE },
@@ -182,7 +212,7 @@ function makeFixture({ unit = "90-alpha", status = "defined", branch = "main", e
     timeout: 120_000,
   });
   /** Build a stage snapshot with the review skill's own recipe, rooted at the fixture. */
-  const buildStage = (stage, unitKind = "feature", parent = null) => {
+  const buildStage = (stage: string, unitKind = "feature", parent: string | null = null) => {
     const args = ["build", "--stage", stage, "--dir", unitDir, "--unit", unit, "--unit-kind", unitKind, "--root", dir];
     if (parent) args.push("--parent", parent);
     const result = spawnSync(process.execPath, [SNAPSHOT, "pre-execution-snapshot", ...args], { cwd: dir, encoding: "utf8", timeout: 120_000 });
@@ -195,7 +225,7 @@ function makeFixture({ unit = "90-alpha", status = "defined", branch = "main", e
     return fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : "";
   };
   /** The receipt block `review-spec`/`review-plan` publish; recording it IS the command's effect. */
-  const recordReceipt = (stage, parent = null) => {
+  const recordReceipt = (stage: string, parent: string | null = null) => {
     const built = buildStage(stage, "feature", parent);
     const block = `## Pre-execution review receipt v1 — ${stage}
 - Review: rs-toy-001 · Snapshot: ${built.digest} · Verdict: ${stage === "spec" ? "spec-review-pass" : "plan-review-pass"}
@@ -213,13 +243,13 @@ function makeFixture({ unit = "90-alpha", status = "defined", branch = "main", e
   return { dir, unit, unitDir, write, commit, runSensor, buildStage, recordReceipt, readProgress };
 }
 
-const envelopeOf = (result) => {
+const envelopeOf = (result: { status: number | null; stdout: string; stderr: string }): StatusEnvelope => {
   assert.equal(result.status, 0, `sensor must exit 0: ${result.stderr}`);
-  return JSON.parse(result.stdout);
+  return JSON.parse(result.stdout) as StatusEnvelope;
 };
 
 /** Read a convergence field path out of an emitted envelope (SPEC/E-59-6 vocabulary). */
-function convergenceValue(envelope, field) {
+function convergenceValue(envelope: StatusEnvelope, field: string): string | null {
   if (field === "next.recommended") return envelope.next.recommended ?? null;
   const match = /^detail\.pre_execution\.([a-z-]+)\.label$/.exec(field);
   if (match) {
@@ -235,7 +265,7 @@ function convergenceValue(envelope, field) {
  * re-runs itself, a review command builds the stage snapshot and persists the
  * receipt block, and a driver-visible repair is applied where the class names one.
  */
-function executeContinuation(fixture, continuation, { onExecuted } = {}) {
+function executeContinuation(fixture: Fixture, continuation: Continuation, { onExecuted }: { onExecuted?: () => void } = {}): StatusEnvelope {
   const [verb] = continuation.argv;
   if (verb === "/workflow-status") {
     if (onExecuted) onExecuted();
@@ -257,7 +287,7 @@ function executeContinuation(fixture, continuation, { onExecuted } = {}) {
 }
 
 /** Assert the emit-time preconditions are checkable and the evidence token verifies. */
-function assertPreconditionsCheckable(fixture, continuation) {
+function assertPreconditionsCheckable(fixture: Fixture, continuation: Continuation): void {
   assert.ok(Array.isArray(continuation.preconditions));
   for (const row of continuation.preconditions) {
     assert.equal(typeof row.id, "string");
@@ -284,14 +314,14 @@ test("class status-refresh: the emitted /workflow-status continuation parses, ch
     "scratch.txt": "dirty work\n",
   } });
   const first = envelopeOf(fixture.runSensor());
-  assert.equal(first.detail.crash_recovery.verdict, "AMBIGUOUS", "the fixture is the recovery case the class serves");
+  assert.equal(first.detail.crash_recovery!.verdict, "AMBIGUOUS", "the fixture is the recovery case the class serves");
   const continuation = first.next.continuation;
   assert.ok(continuation, "the ambiguous recovery emits a continuation");
   assert.deepEqual(continuation.argv, ["/workflow-status"]);
   assert.equal(continuation.convergence, "next.recommended");
 
   // 1. parses
-  assert.deepEqual(parseContinuationArgv(continuation.rendering), continuation.argv);
+  assert.deepEqual(parseContinuationArgv(continuation.rendering!), continuation.argv);
   // 2. checkable
   assertPreconditionsCheckable(fixture, continuation);
   assert.equal(convergenceValue(first, continuation.convergence), "/workflow-status");
@@ -309,7 +339,7 @@ test("class status-refresh: the emitted /workflow-status continuation parses, ch
     convergenceValue(first, continuation.convergence),
     "executing the status refresh must advance next.recommended",
   );
-  assert.match(convergenceValue(second, continuation.convergence), /^\/execute-phase 90 P1$/);
+  assert.match(convergenceValue(second, continuation.convergence)!, /^\/execute-phase 90 P1$/);
 });
 
 // ---------------------------------------------------------------------------
@@ -331,7 +361,7 @@ test("lane currency: a defined unit emits a /unit-lane continuation that converg
   assert.equal(continuation.convergence, "next.recommended");
 
   // 1. parses
-  assert.deepEqual(parseContinuationArgv(continuation.rendering), continuation.argv);
+  assert.deepEqual(parseContinuationArgv(continuation.rendering!), continuation.argv);
   // 2. checkable
   assertPreconditionsCheckable(fixture, continuation);
   // 3. the class is status-refresh: re-sensing advances next.recommended by
@@ -359,5 +389,5 @@ test("a forced rendering divergence fails the derivation", () => {
   const argv = ["/review-spec", "90-alpha"];
   const derived = deriveContinuationRendering(argv, "posix");
   assert.notEqual(derived, "/review-spec 91-beta");
-  assert.throws(() => deriveContinuationRendering(argv, "plan9"), /unknown continuation platform family/);
+  assert.throws(() => deriveContinuationRendering(argv, "plan9" as unknown as Parameters<typeof deriveContinuationRendering>[1]), /unknown continuation platform family/);
 });
