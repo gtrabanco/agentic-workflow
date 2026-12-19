@@ -300,7 +300,7 @@ This repo has no application build. "Green" means:
   `SKILL.md`) and its `--documents` mode (this guide plus the `docs/workflow/`
   references it indexes) are within the ceilings the same manifest declares.
 - No stack/real-project references leaked into the skills or shared docs.
-- Root suites pass: `node scripts/run-root-suite.mjs` (the same
+- Root suites pass: `node scripts/run-root-suite.ts` (the same
   `scripts/*.test.mjs`, git signing and a stable fixture identity neutralized
   for throwaway fixtures so an operator's `commit.gpgsign=true` — or a runner
   with no ambient identity — cannot fail a suite that commits nothing
@@ -380,7 +380,7 @@ fallback, since a shebang cannot express "bun else node". **The suite's bun-firs
 rule extends to the gate.** Per file, tests are bun-first —
 `bun test scripts/<file>.test.mjs`, with `node --test scripts/<file>.test.mjs` as the
 guaranteed fallback — and the whole gate runs under either runtime:
-`scripts/run-root-suite.mjs` adapts the invocation per runtime (`bun test`
+`scripts/run-root-suite.ts` adapts the invocation per runtime (`bun test`
 subcommand vs `node --test` flag), wraps every suite process in two external bounds
 — a 120s suite wall-clock killer (a suite declares its own higher bound in
   `scripts/test-timeout-allowlist.json` when load alone pushes it past the
@@ -388,8 +388,8 @@ subcommand vs `node --test` flag), wraps every suite process in two external bou
 signal-based because a microtask-starved loop never fires a runner's own timer
 (issue #493) — and the per-test budget defaults to 10s per test; a suite that
 measured above it is named, with its reason and cost, in
-`scripts/test-timeout-allowlist.json`. CI still runs `node scripts/run-root-suite.mjs`; the node-only
-carve-out issue #329 pinned is gone (`bun scripts/run-root-suite.mjs` died with
+`scripts/test-timeout-allowlist.json`. CI still runs `node scripts/run-root-suite.ts`; the node-only
+carve-out issue #329 pinned is gone (`bun scripts/run-root-suite.ts` died with
 `Cannot use test outside of the test runner`), and `scripts/invocation-drift.ts`
 pins this paragraph's facts.
 

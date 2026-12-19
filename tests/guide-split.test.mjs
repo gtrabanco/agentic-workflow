@@ -217,7 +217,7 @@ test("instruction precedence states the requester's ladder A, in order (S11)", (
 test("the runtime split is stated as measured, with the sweep that owns the rest (S14)", () => {
   const body = section(guideText(), "Verification");
   assert.match(body, /node --test/, "the suite runner is named");
-  assert.match(body, /run-root-suite\.mjs/, "the suite command is named");
+  assert.match(body, /run-root-suite\.ts/, "the suite command is named");
   assert.match(body, /Cannot use test outside of the test runner/,
     "the measured bun failure is quoted, not paraphrased");
   assert.match(body, /#329|issue #329/, "the node-to-bun sweep owns the change that would close the gap");

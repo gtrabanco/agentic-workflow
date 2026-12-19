@@ -30,7 +30,7 @@ const REPO = fileURLToPath(new URL("../../..", import.meta.url));
 // fixture injects one through the config-count channel (which reaches every
 // git the ceremony spawns, unlike the helper's per-call `-c` flags) and turns
 // gpgsign off — the same neutralization the root suite applies
-// (scripts/run-root-suite.mjs): a suite commits nothing real.
+// (scripts/run-root-suite.ts): a suite commits nothing real.
 const GIT_CONFIG_INDEX = Number(process.env.GIT_CONFIG_COUNT ?? 0);
 const GIT_ENV = {
   GIT_CONFIG_COUNT: String(GIT_CONFIG_INDEX + 3),

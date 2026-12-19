@@ -11,7 +11,7 @@
  * hook and clobbered the working checkout's branch pointer.
  *
  * The scrub is one definition (`scripts/git-env.ts`) used by both entry points
- * that spawn suites (`scripts/local-gate.mjs`, `scripts/run-root-suite.mjs`).
+ * that spawn suites (`scripts/local-gate.mjs`, `scripts/run-root-suite.ts`).
  * These cases pin the vocabulary and the parts it must NOT touch: `GIT_CONFIG_*`
  * is how the root gate disables commit signing, and `GIT_AUTHOR_*` is how a
  * fixture sets its own identity.

@@ -116,14 +116,14 @@ test("F7 — a node invocation of a package script is the same class", () => {
 test("F8 — every sanctioned node form passes untouched", () => {
   none("node --test tests/invocation-drift.test.mjs");
   none("node --test --test-timeout=10000 test/*.test.mjs");
-  none("node scripts/run-root-suite.mjs");
-  none("node scripts/run-root-suite.mjs --jobs 1");
+  none("node scripts/run-root-suite.ts");
+  none("node scripts/run-root-suite.ts --jobs 1");
   none("node scripts/update-tools.ts");
   none("node --version");
   none("node -v");
   none("node --help");
   for (const script of NODE_SANCTIONED_SCRIPTS) {
-    assert.deepEqual(BOOTSTRAP_SCRIPTS.has(script) || script === "scripts/run-root-suite.mjs", true, `${script} is a declared sanctioned script`);
+    assert.deepEqual(BOOTSTRAP_SCRIPTS.has(script) || script === "scripts/run-root-suite.ts", true, `${script} is a declared sanctioned script`);
     none(`node ${script}`);
   }
 });
@@ -181,7 +181,7 @@ test("F14 — the allowlist is one declaration, and the bootstrap set is inside 
   }
   assert.deepEqual(
     NODE_SANCTIONED_SCRIPTS.filter((script) => !BOOTSTRAP_SCRIPTS.has(script)),
-    ["scripts/run-root-suite.mjs"],
+    ["scripts/run-root-suite.ts"],
     "the only sanctioned form outside the bootstrap set is the root suite's node leg",
   );
   assert.ok(Object.isFrozen(NODE_SANCTIONED_SCRIPTS), "the published list is frozen");

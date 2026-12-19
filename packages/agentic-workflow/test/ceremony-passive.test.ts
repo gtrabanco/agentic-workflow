@@ -63,7 +63,7 @@ const addArgs = (id: string, extra: string[] = []): string[] => [
   "--id", id,
   "--paths", "docs/workflow/SETUP.md,README.md",
   "--readback", "both files read in full: prose only, no code block a runtime executes",
-  "--gate", "node scripts/run-root-suite.mjs",
+  "--gate", "node scripts/run-root-suite.ts",
   "--gate-exit", "0",
   ...extra,
 ];
@@ -123,7 +123,7 @@ test("C2 add writes the five declared fields in order, and read parses them back
   assert.equal(read.json.record.tier, "passive");
   assert.deepEqual(read.json.record.paths, ["docs/workflow/SETUP.md", "README.md"], "the scope is the list the writer recorded");
   assert.match(read.json.record.readback, /both files read in full/);
-  assert.equal(read.json.record.gate.command, "node scripts/run-root-suite.mjs");
+  assert.equal(read.json.record.gate.command, "node scripts/run-root-suite.ts");
   assert.equal(read.json.record.gate.exit, 0);
 });
 
@@ -246,6 +246,6 @@ test("C6b add is deterministic: the same facts write the same bytes, and the rec
   assert.equal(a, b, "same facts → same bytes");
   assert.doesNotMatch(a, /\d{2}:\d{2}/, "the record carries no wall-clock");
   const field = recordFields(a).find((entry) => entry.name === "gate");
-  assert.equal(field?.value, "`node scripts/run-root-suite.mjs` · exit 0",
+  assert.equal(field?.value, "`node scripts/run-root-suite.ts` · exit 0",
     "the gate field is the command and its exit, as the grammar declares it");
 });

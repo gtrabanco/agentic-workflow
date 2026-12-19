@@ -267,7 +267,7 @@ test("C5b a passive record written from the grammar parses back to exactly its f
     "- tier — passive",
     "- paths — `docs/workflow/SETUP.md`, `README.md`",
     "- readback — both files read in full: prose only, no code block a runtime executes",
-    "- gate — `node scripts/run-root-suite.mjs` · exit 0",
+    "- gate — `node scripts/run-root-suite.ts` · exit 0",
   ].join("\n");
   const fields = record.split("\n").map((line) => /^- (\w+) — (.+)$/.exec(line)).filter(Boolean).map((m) => m[1]);
   assert.deepEqual(fields, ["id", "tier", "paths", "readback", "gate"], "the record carries the grammar's five fields, in order");

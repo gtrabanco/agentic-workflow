@@ -473,7 +473,7 @@ export type SkillExtraState = (typeof SKILL_EXTRA_STATES)[number];
  *  no sanction is owed. */
 export const NODE_SANCTIONED_SCRIPTS = Object.freeze([
   "scripts/update-tools.ts",
-  "scripts/run-root-suite.mjs",
+  "scripts/run-root-suite.ts",
 ]);
 export type NodeSanctionedScript = (typeof NODE_SANCTIONED_SCRIPTS)[number];
 

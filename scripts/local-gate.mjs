@@ -294,7 +294,7 @@ export const STEPS = [
     id: "root-suite",
     title: "Root suites (tests/*.test.mjs)",
     cwd: ".",
-    argv: [process.execPath, "scripts/run-root-suite.mjs"],
+    argv: [process.execPath, "scripts/run-root-suite.ts"],
     // The pool's own fail-fast flag is the gate's run-time decision, never a
     // table constant: a `--no-bail` run must report every red instead of the
     // first one and the suites it killed beside it.
@@ -968,7 +968,7 @@ async function runStepAsync(step, root, onSpawnOutput, options = {}) {
 
 const suiteStepArgv = (runtime, pkg, timeout, suites) => [
   runtime === "bun" ? BUN : NODE,
-  "scripts/run-root-suite.mjs",
+  "scripts/run-root-suite.ts",
   "--dir", `${pkg}/test`,
   "--cwd", pkg,
   "--test-timeout", String(timeout),
@@ -1007,7 +1007,7 @@ function applySuiteSelection(steps, suites, { root }) {
     }
     if (step.id === "root-suite") {
       if (rootSuites.length === 0) { skipped.push(step); continue; }
-      out.push({ ...step, argv: [step.argv[0], "scripts/run-root-suite.mjs", ...rootSuites], selectedSuites: true });
+      out.push({ ...step, argv: [step.argv[0], "scripts/run-root-suite.ts", ...rootSuites], selectedSuites: true });
       continue;
     }
     out.push(step);

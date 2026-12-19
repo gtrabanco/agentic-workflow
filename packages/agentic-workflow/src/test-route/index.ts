@@ -1,7 +1,7 @@
 /**
  * The bounded gate — which suites a changed path must run (#318 S13/S14).
  *
- * The root gate (`run-root-suite.mjs`) is all-or-nothing by design, and it stays
+ * The root gate (`run-root-suite.ts`) is all-or-nothing by design, and it stays
  * exactly that at the merge gate and in CI. What it cannot serve is the
  * intermediate checkpoint: a repair loop that pays the full pass per iteration
  * gets skipped instead of paid, which is the failure mode S5's claim-evidence

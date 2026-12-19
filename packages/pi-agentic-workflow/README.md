@@ -997,7 +997,7 @@ On every `bash` call the extension reads the command *before* it runs and answer
 | `grep` used as search (a path operand, or a recursion flag) | blocked, with the `rg` equivalent in the reason |
 | `grep` behind a pipe (`… \| grep -v x`), or reading stdin | passes — a filter is not search |
 | `node -e …`, `node -p …`, `node <script>` | blocked, with the `bun` form in the reason |
-| `node --test …`, `node scripts/run-root-suite.mjs`, the bootstrap pair, `node --version` | passes — node is the guaranteed fallback |
+| `node --test …`, `node scripts/run-root-suite.ts`, the bootstrap pair, `node --version` | passes — node is the guaranteed fallback |
 | a `node` command naming a `scripts/…` file the project does not have (issue #696) | blocked, with no path in the reason: the repair is the pi tool surface |
 | anything else | passes |
 

@@ -516,7 +516,7 @@ function nodeReason(suggestion: string): string {
   return [
     `\`node\` is the fallback runtime (owner: ${CONVENTION_OWNER}).`,
     `Run: \`${suggestion}\`.`,
-    "The sanctioned forms — `node --test <paths>`, `node scripts/run-root-suite.mjs`, the bootstrap pair — stay untouched.",
+    "The sanctioned forms — `node --test <paths>`, `node scripts/run-root-suite.ts`, the bootstrap pair — stay untouched.",
   ].join(" ");
 }
 
@@ -553,7 +553,7 @@ function missingScriptReason(): string {
   return [
     `\`node\` is the fallback runtime (owner: ${CONVENTION_OWNER}) and the workflow script this command names is not in this project, so there is no translation to forward to.`,
     "A workflow command runs through the pi tool surface (`agentic_workflow_run`), or — outside a pi session — through the runner contract's symbolic form (`runner <subcommand>`, owner: `runner-contract/references/RUNNER.md`).",
-    "The sanctioned forms — `node --test <paths>`, `node scripts/run-root-suite.mjs`, the bootstrap pair — stay untouched.",
+    "The sanctioned forms — `node --test <paths>`, `node scripts/run-root-suite.ts`, the bootstrap pair — stay untouched.",
   ].join(" ");
 }
 

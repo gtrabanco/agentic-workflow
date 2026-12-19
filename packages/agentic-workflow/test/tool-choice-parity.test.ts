@@ -38,7 +38,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const GATE_SOURCE = fs.readFileSync(path.join(ROOT, "scripts/invocation-drift.ts"), "utf8");
 
 /** The one documented asymmetry: the root suite's CI leg is node by contract. */
-const ROOT_SUITE_LEG = "scripts/run-root-suite.mjs";
+const ROOT_SUITE_LEG = "scripts/run-root-suite.ts";
 
 test("F28 — the drift gate reads the shared allowlist, not a copy of it", () => {
   assert.equal(GATE_BOOTSTRAP_SCRIPTS, SHARED_BOOTSTRAP_SCRIPTS, "identity, not deep equality: one object, two readers");

@@ -6,7 +6,7 @@
  * whether a dev install recompiles: the bun version floor (D5), the shipped
  * resources the compiled bundle reads through `--asset` (S3), the hash marker
  * over the compile inputs (S5), and the argv both the dev hook and the
- * `build:compile` script run. `scripts/run-root-suite.mjs` consumes the dev
+ * `build:compile` script run. `scripts/run-root-suite.ts` consumes the dev
  * half; `packages/agentic-workflow/scripts/build-compile.mjs` consumes the
  * build half.
  *

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * The root gate — every `*.test.mjs`/`*.test.ts` suite tree, one command.
+ * run-root-suite.ts — the root gate, every `*.test.mjs`/`*.test.ts` suite tree,
+ * one command.
  *
  * Two environment facts a test suite must not inherit from the machine it runs
  * on, both of which turn a green gate red for reasons that have nothing to do
@@ -29,10 +30,10 @@
  * that wants to prove signing or identity behaviour can set them itself.
  *
  * Usage
- *   bun scripts/run-root-suite.mjs            # every suite, one worker per CPU
- *   bun scripts/run-root-suite.mjs --bail     # stop at the first failing suite
- *   bun scripts/run-root-suite.mjs --jobs 2   # cap the worker count
- *   bun scripts/run-root-suite.mjs <suite…>   # a subset, in the order given
+ *   bun scripts/run-root-suite.ts            # every suite, one worker per CPU
+ *   bun scripts/run-root-suite.ts --bail     # stop at the first failing suite
+ *   bun scripts/run-root-suite.ts --jobs 2   # cap the worker count
+ *   bun scripts/run-root-suite.ts <suite…>   # a subset, in the order given
  *
  * `packages/agentic-workflow-schema/dist/` is a gitignored build output and
  * `main` in that package points at it, so the contract suites read whatever
@@ -68,6 +69,7 @@
  */
 
 import { spawn, spawnSync, execFileSync } from "node:child_process";
+import type { ChildProcess, SpawnSyncReturns } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -109,9 +111,9 @@ const SCHEMA_BUILD_TIMEOUT_MS = 300_000;
 
 /** Every file under `dir` whose name matches `pattern`, relative and sorted.
  *  An absent directory is an empty list: the predicate reports what it sees. */
-function relativeTree(dir, pattern, readdir) {
-  const found = [];
-  const walk = (current, prefix) => {
+function relativeTree(dir: string, pattern: RegExp, readdir: (dir: string, options?: { withFileTypes?: boolean }) => { name: string; isDirectory?: () => boolean; isFile?: () => boolean }[]): string[] {
+  const found: string[] = [];
+  const walk = (current: string, prefix: string): void => {
     let entries;
     try {
       entries = readdir(current, { withFileTypes: true });
@@ -120,7 +122,7 @@ function relativeTree(dir, pattern, readdir) {
     }
     for (const entry of entries) {
       const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
-      if (entry.isDirectory()) walk(path.join(current, entry.name), rel);
+      if (typeof entry.isDirectory === "function" && entry.isDirectory()) walk(path.join(current, entry.name), rel);
       else if (pattern.test(entry.name)) found.push(rel);
     }
   };
@@ -142,13 +144,20 @@ function relativeTree(dir, pattern, readdir) {
  * build just left can never read as stale. An incomplete build is caught the
  * other way, by the output set, which mtimes cannot see.
  */
+type ReaddirEntry = { name: string; isDirectory?: () => boolean; isFile?: () => boolean };
+type ReaddirFn = (dir: string, options?: { withFileTypes?: boolean }) => ReaddirEntry[];
+
 export function readSchemaDistState({
   packageDir = SCHEMA_PACKAGE_DIR,
-  stat = fs.statSync,
-  readdir = fs.readdirSync,
-} = {}) {
+  stat = fs.statSync as unknown as (file: string) => { mtimeMs: number },
+  readdir = fs.readdirSync as unknown as ReaddirFn,
+}: {
+  packageDir?: string;
+  stat?: (file: string) => { mtimeMs: number };
+  readdir?: ReaddirFn;
+} = {}): SchemaDistState {
   const distDir = path.join(packageDir, "dist");
-  const mtime = (file) => {
+  const mtime = (file: string): number | null => {
     try {
       return stat(file).mtimeMs;
     } catch {
@@ -166,7 +175,9 @@ export function readSchemaDistState({
   if (unbuilt !== undefined) {
     return { status: "stale", detail: `dist/${unbuilt} is absent — the build is incomplete` };
   }
-  const outputs = relativeTree(distDir, /\.js$/, readdir).map((rel) => mtime(path.join(distDir, rel))).filter((value) => value !== null);
+  const outputs = relativeTree(distDir, /\.js$/, readdir)
+    .map((rel) => mtime(path.join(distDir, rel)))
+    .filter((value): value is number => value !== null);
   const oldestOutput = outputs.reduce((oldest, value) => Math.min(oldest, value), Number.POSITIVE_INFINITY);
   const candidates = [
     ...sources.map((rel) => ({ label: `src/${rel}`, mtime: mtime(path.join(packageDir, "src", rel)) ?? 0 })),
@@ -185,7 +196,7 @@ export function readSchemaDistState({
  * test scripts resolve theirs. Bun is never forced on a node install, and node
  * ships its own manager, so neither runtime needs a probe.
  */
-export function schemaBuildManager(execPath = process.execPath) {
+export function schemaBuildManager(execPath: string = process.execPath): string {
   return execPath.includes("bun") ? "bun" : "npm";
 }
 
@@ -201,8 +212,12 @@ export function schemaBuildManager(execPath = process.execPath) {
 export function ensureSchemaBuild({
   manager = schemaBuildManager(),
   packageDir = SCHEMA_PACKAGE_DIR,
-  spawn = spawnSync,
-} = {}) {
+  spawn = spawnSync as unknown as (command: string, args: string[], options: Record<string, unknown>) => SpawnSyncReturns<string>,
+}: {
+  manager?: string;
+  packageDir?: string;
+  spawn?: (command: string, args: string[], options: Record<string, unknown>) => SpawnSyncReturns<string>;
+} = {}): SchemaBuildResult {
   const started = Date.now();
   const result = spawn(manager, ["run", "build"], {
     cwd: packageDir,
@@ -211,10 +226,10 @@ export function ensureSchemaBuild({
     timeout: SCHEMA_BUILD_TIMEOUT_MS,
   });
   const ms = Date.now() - started;
-  if (result.error?.code === "ENOENT") {
+  if ((result.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT") {
     return { outcome: "unavailable", manager, ms, detail: `${manager} is not available on PATH (ENOENT)` };
   }
-  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
+  const output = `${String(result.stdout ?? "")}${String(result.stderr ?? "")}`.trim();
   if (result.error || result.signal || result.status !== 0) {
     return {
       outcome: "failed",
@@ -230,7 +245,10 @@ export function ensureSchemaBuild({
 
 /** The dispatch decision: a current build is left alone, anything else is
  *  rebuilt before a worker pulls a suite — the whole of issue #571's mechanism. */
-export function prepareSchemaRuntime({ state = readSchemaDistState(), build = ensureSchemaBuild } = {}) {
+export function prepareSchemaRuntime({
+  state = readSchemaDistState(),
+  build = ensureSchemaBuild,
+}: { state?: SchemaDistState; build?: typeof ensureSchemaBuild } = {}): SchemaRuntimeDecision {
   if (state.status === "fresh") return { action: "current", state };
   const result = build();
   if (result.outcome === "built") return { action: "rebuilt", state, manager: result.manager, ms: result.ms };
@@ -239,11 +257,11 @@ export function prepareSchemaRuntime({ state = readSchemaDistState(), build = en
 }
 
 /** What the decision is read back as: stderr lines, and whether the run stops. */
-export function dispatchReport(decision) {
+export function dispatchReport(decision: SchemaRuntimeDecision): { lines: string[]; stop: boolean } {
   if (decision.action === "current") return { lines: [], stop: false };
   if (decision.action === "rebuilt") {
     return {
-      lines: [`root gate: schema dist rebuilt in ${(decision.ms / 1000).toFixed(1)}s (dist/ is a build output; the contract suites read it)`],
+      lines: [`root gate: schema dist rebuilt in ${((decision.ms ?? 0) / 1000).toFixed(1)}s (dist/ is a build output; the contract suites read it)`],
       stop: false,
     };
   }
@@ -256,7 +274,7 @@ export function dispatchReport(decision) {
       stop: false,
     };
   }
-  const lines = decision.output === "" ? [] : [decision.output];
+  const lines = decision.output === "" || decision.output === undefined ? [] : [decision.output];
   lines.push(
     `root gate: the schema package does not build (${decision.manager} run build, exit ${decision.status ?? "?"}) — `
       + "the contract suites would read a dist/ that is not built from these sources",
@@ -280,7 +298,7 @@ export function runDevCompileHook({
   version = crateVersion(),
   compileState = null,
   build = null,
-} = {}) {
+}: DevCompileHookInput = {}): CompileHookResult {
   if (!devInstallGate(env).armed) return { action: "skipped", stop: false, lines: [] };
   const outfile = compileBinaryPath({ outdir, target });
   const markerPath = compileMarkerPath({ outdir, target, version });
@@ -290,7 +308,7 @@ export function runDevCompileHook({
     : compileState({ outfile, markerPath, hash });
   if (state.status === "fresh") return { action: "current", stop: false, lines: [] };
   const result = build === null
-    ? ensureCompileBuild({ target, outdir, version, spawn: spawnSync })
+    ? ensureCompileBuild({ target, outdir, version, spawn: spawnSync as unknown as Parameters<typeof ensureCompileBuild>[0]["spawn"] })
     : build({ outfile, markerPath, hash });
   if (result.outcome === "built") {
     return {
@@ -316,8 +334,8 @@ export const SUITE_SUFFIXES = Object.freeze([".test.mjs", ".test.ts"]);
 
 /** A suite file is `<name>.test.mjs` or the converted `<name>.test.ts`; a helper
  *  or a fixture under the same tree never matches. */
-export function isSuiteFile(name) {
-  return SUITE_SUFFIXES.some((suffix) => name.endsWith(suffix));
+export function isSuiteFile(name: string): boolean {
+  return SUITE_SUFFIXES.some((suffix: string) => name.endsWith(suffix));
 }
 
 /** Every suite of one tree, discovered the same way the shell glob does. The
@@ -325,7 +343,7 @@ export function isSuiteFile(name) {
  *  its own directory (issue #598 S4), never a second runner. An absolute `--dir`
  *  resolves against the repository root, and a tree that does not exist is
  *  `main`'s usage error (external-verify B2) — never an empty green run. */
-export function suites(dir = SUITE_DIR) {
+export function suites(dir: string = SUITE_DIR): string[] {
   const base = path.resolve(REPO_ROOT, dir);
   return fs
     .readdirSync(base)
@@ -339,21 +357,21 @@ export function suites(dir = SUITE_DIR) {
  *  pooled dispatch changes the process count and nothing a suite observes. Both
  *  ends resolve against the repository root, so an absolute `--dir` stays
  *  correct whatever directory the runner itself was invoked from. */
-export function relativeToCwd(file, cwd = REPO_ROOT_DIR) {
+export function relativeToCwd(file: string, cwd: string = REPO_ROOT_DIR): string {
   const spawnDir = path.resolve(REPO_ROOT, cwd);
   const target = path.resolve(REPO_ROOT, file);
   return path.relative(spawnDir, target).split(path.sep).join("/");
 }
 
 /** The default worker count: one worker per CPU, never fewer than one. */
-export function defaultJobs() {
+export function defaultJobs(): number {
   return Math.max(1, os.availableParallelism?.() ?? os.cpus().length);
 }
 
 /** `--bail`, `--jobs <n>`, the execution bounds (`--suite-timeout`,
  *  `--suite-mem-cap`) and the selected suites; everything else is a suite path. */
-export function parseArgs(argv) {
-  const parsed = {
+export function parseArgs(argv: string[]): ParsedArgs {
+  const parsed: ParsedArgs = {
     bail: false,
     jobs: null,
     selected: [],
@@ -363,14 +381,14 @@ export function parseArgs(argv) {
     suiteMemCapMb: DEFAULT_SUITE_MEM_CAP_MB,
     testTimeoutMs: DEFAULT_TEST_TIMEOUT_MS,
   };
-  const positiveInteger = (flag, value) => {
+  const positiveInteger = (flag: string, value: string | undefined): number => {
     if (value === undefined || !/^\d+$/.test(value) || Number(value) < 1) {
       throw new Error(`${flag} needs a positive integer${value === undefined ? "" : `, got ${JSON.stringify(value)}`}`);
     }
     return Number(value);
   };
   for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
+    const arg: string = argv[index];
     if (arg === "--bail") {
       parsed.bail = true;
     } else if (arg === "--jobs") {
@@ -422,7 +440,7 @@ export function parseArgs(argv) {
  * bail kills and the memory cap answer null and remain terminal on the first
  * attempt.
  */
-export function timeoutKind(result) {
+export function timeoutKind(result: SuiteSpawnResult | null | undefined): string | null {
   if (!result || (result.status ?? 1) === 0) return null;
   if (result.verdict === "SUITE TIMEOUT") return "SUITE TIMEOUT";
   const output = Buffer.isBuffer(result.output) ? result.output.toString("utf8") : String(result.output ?? "");
@@ -430,14 +448,22 @@ export function timeoutKind(result) {
   return null;
 }
 
-export async function runSuites({ suites: files, jobs, bail = false, spawnSuite, onResult, onDeferred, onRetry }) {
+export async function runSuites({
+  suites: files,
+  jobs,
+  bail = false,
+  spawnSuite,
+  onResult,
+  onDeferred,
+  onRetry,
+}: RunSuitesOptions): Promise<number> {
   const controller = new AbortController();
   const queue = [...files];
   let next = 0;
-  let firstFailure = null;
-  const deferred = [];
+  let firstFailure: SuiteSpawnResult | null = null;
+  const deferred: { file: string; result: SuiteSpawnResult; timeout: string }[] = [];
 
-  const recordFailure = (result) => {
+  const recordFailure = (result: SuiteSpawnResult): void => {
     if ((result.status ?? 1) === 0) return;
     if (firstFailure === null) {
       firstFailure = result;
@@ -445,7 +471,7 @@ export async function runSuites({ suites: files, jobs, bail = false, spawnSuite,
     }
   };
 
-  const worker = async () => {
+  const worker = async (): Promise<void> => {
     while (next < queue.length && !(bail && firstFailure)) {
       const file = queue[next];
       next += 1;
@@ -477,7 +503,7 @@ export async function runSuites({ suites: files, jobs, bail = false, spawnSuite,
     }
     onRetry?.(file, timeout);
     const retried = await spawnSuite(file, controller.signal);
-    const terminal = {
+    const terminal: SuiteSpawnResult = {
       ...retried,
       retried: true,
       retriedFrom: timeout,
@@ -487,7 +513,7 @@ export async function runSuites({ suites: files, jobs, bail = false, spawnSuite,
     recordFailure(terminal);
   }
 
-  return firstFailure ? firstFailure.status ?? 1 : 0;
+  return firstFailure === null ? 0 : (firstFailure as SuiteSpawnResult).status ?? 1;
 }
 
 /**
@@ -498,25 +524,25 @@ export async function runSuites({ suites: files, jobs, bail = false, spawnSuite,
  * `*.test.mjs` is refused — a silent no-op would re-arm exactly the trap the
  * allowlist exists to disarm.
  */
-export function readAllowlist(file = ALLOWLIST_PATH) {
-  let raw;
+export function readAllowlist(file: string = ALLOWLIST_PATH): Map<string, AllowlistEntry> {
+  let raw: string;
   try {
     raw = fs.readFileSync(file, "utf8");
   } catch (error) {
-    if (error.code === "ENOENT") return new Map();
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Map();
     throw error;
   }
-  let entries;
+  let entries: unknown;
   try {
     entries = JSON.parse(raw);
   } catch (error) {
-    throw new Error(`${path.basename(file)} is malformed: ${error.message}`);
+    throw new Error(`${path.basename(file)} is malformed: ${(error as Error).message}`);
   }
   if (!Array.isArray(entries)) {
     throw new Error(`${path.basename(file)} must hold a JSON array of entries`);
   }
-  const allowlist = new Map();
-  for (const entry of entries) {
+  const allowlist = new Map<string, AllowlistEntry>();
+  for (const entry of entries as Record<string, unknown>[]) {
     const where = `${path.basename(file)}: entry ${JSON.stringify(entry.path ?? entry)}`;
     if (typeof entry.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.(?:mjs|ts)$/u.test(entry.path)) {
       throw new Error(`${where} — path must be a tests/*.test.mjs|ts, scripts/*.test.mjs|ts or packages/*/test/*.test.mjs|ts relative path`);
@@ -524,13 +550,14 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
     if (allowlist.has(entry.path)) {
       throw new Error(`${where} — duplicate entry for ${entry.path}: one row per suite, the bound rests on its declared measured reading`);
     }
-    if (!Number.isInteger(entry.timeoutMs) || entry.timeoutMs < 1) {
+    const timeoutMs = entry.timeoutMs;
+    if (typeof timeoutMs !== "number" || !Number.isInteger(timeoutMs) || timeoutMs < 1) {
       throw new Error(`${where} — timeoutMs must be a positive integer`);
     }
-    if (entry.suiteTimeoutMs !== undefined && (!Number.isInteger(entry.suiteTimeoutMs) || entry.suiteTimeoutMs < 1)) {
+    if (entry.suiteTimeoutMs !== undefined && (typeof entry.suiteTimeoutMs !== "number" || !Number.isInteger(entry.suiteTimeoutMs) || entry.suiteTimeoutMs < 1)) {
       throw new Error(`${where} — suiteTimeoutMs, when declared, must be a positive integer`);
     }
-    if (entry.suiteMemCapMb !== undefined && (!Number.isInteger(entry.suiteMemCapMb) || entry.suiteMemCapMb < 512)) {
+    if (entry.suiteMemCapMb !== undefined && (typeof entry.suiteMemCapMb !== "number" || !Number.isInteger(entry.suiteMemCapMb) || entry.suiteMemCapMb < 512)) {
       throw new Error(`${where} — suiteMemCapMb, when declared, must be an integer of at least 512 (the shared cap is ${DEFAULT_SUITE_MEM_CAP_MB}; a lower declared bound than the default is a misread, not a tightening)`);
     }
     if (typeof entry.reason !== "string" || entry.reason.trim() === "") {
@@ -542,13 +569,13 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
     allowlist.set(
       entry.path,
       entry.suiteTimeoutMs === undefined && entry.suiteMemCapMb === undefined
-        ? { timeoutMs: entry.timeoutMs, reason: entry.reason, measured: entry.measured }
+        ? { timeoutMs: entry.timeoutMs as number, reason: entry.reason as string, measured: entry.measured as string }
         : {
-            timeoutMs: entry.timeoutMs,
-            ...(entry.suiteTimeoutMs !== undefined && { suiteTimeoutMs: entry.suiteTimeoutMs }),
-            ...(entry.suiteMemCapMb !== undefined && { suiteMemCapMb: entry.suiteMemCapMb }),
-            reason: entry.reason,
-            measured: entry.measured,
+            timeoutMs: entry.timeoutMs as number,
+            ...(entry.suiteTimeoutMs !== undefined && { suiteTimeoutMs: entry.suiteTimeoutMs as number }),
+            ...(entry.suiteMemCapMb !== undefined && { suiteMemCapMb: entry.suiteMemCapMb as number }),
+            reason: entry.reason as string,
+            measured: entry.measured as string,
           },
     );
   }
@@ -560,38 +587,37 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
  * may receive bun's `--concurrent` flag. A missing file is an empty allowlist;
  * a malformed entry is refused — an unaudited suite never silently shares state.
  */
-export function readConcurrencyAllowlist(file = CONCURRENCY_ALLOWLIST_PATH) {
-  let raw;
+export function readConcurrencyAllowlist(file: string = CONCURRENCY_ALLOWLIST_PATH): Map<string, ConcurrencyEntry> {
+  let raw: string;
   try {
     raw = fs.readFileSync(file, "utf8");
   } catch (error) {
-    if (error.code === "ENOENT") return new Map();
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Map();
     throw error;
   }
-  let parsed;
+  let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    throw new Error(`${path.basename(file)} is malformed: ${error.message}`);
+    throw new Error(`${path.basename(file)} is malformed: ${(error as Error).message}`);
   }
-  const entries = Array.isArray(parsed) ? parsed : parsed?.suites;
+  const entries = Array.isArray(parsed) ? parsed : (parsed as { suites?: unknown } | null)?.suites;
   if (!Array.isArray(entries)) throw new Error(`${path.basename(file)} must hold a suites array`);
-  const allowlist = new Map();
-  for (const entry of entries) {
+  const allowlist = new Map<string, ConcurrencyEntry>();
+  for (const entry of entries as Record<string, unknown>[]) {
     const where = `${path.basename(file)}: entry ${JSON.stringify(entry?.path ?? entry)}`;
-    if (typeof entry?.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.(?:mjs|ts)$/u.test(entry.path)) {
+    if (typeof entry?.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.(?:mjs|ts)$/u.test(entry.path as string)) {
       throw new Error(`${where} — path must be a tests/*.test.mjs|ts, scripts/*.test.mjs|ts or packages/*/test/*.test.mjs|ts relative path`);
     }
     if (typeof entry.audit !== "string" || entry.audit.trim() === "") {
       throw new Error(`${where} — audit is required; concurrency is enabled only on audited suites`);
     }
-    allowlist.set(entry.path, { audit: entry.audit });
+    allowlist.set(entry.path as string, { audit: entry.audit as string });
   }
   return allowlist;
 }
 
-/** Whether a suite is cleared for bun's `--concurrent` flag. */
-export function concurrentFor(file, allowlist) {
+export function concurrentFor(file: string, allowlist: Map<string, unknown>): boolean {
   return allowlist instanceof Map && allowlist.has(file);
 }
 
@@ -604,18 +630,18 @@ export function concurrentFor(file, allowlist) {
  *  cost the shared 1536 MB cap misjudges declares its own measured bound — the
  *  same annotated re-measure-not-widen discipline the wall-clock bound carries
  *  (issue #493). */
-export function suiteMemCapFor(file, allowlist, defaultMb = DEFAULT_SUITE_MEM_CAP_MB) {
+export function suiteMemCapFor(file: string, allowlist: Map<string, AllowlistEntry>, defaultMb: number = DEFAULT_SUITE_MEM_CAP_MB): number {
   const entry = allowlist instanceof Map ? allowlist.get(file) : undefined;
   return entry?.suiteMemCapMb ?? defaultMb;
 }
 
-export function suiteBudgetFor(file, allowlist, defaultMs = DEFAULT_SUITE_TIMEOUT_MS) {
+export function suiteBudgetFor(file: string, allowlist: Map<string, AllowlistEntry>, defaultMs: number = DEFAULT_SUITE_TIMEOUT_MS): number {
   return allowlist.get(file)?.suiteTimeoutMs ?? defaultMs;
 }
 
 /** The per-test budget a suite's runner receives: its allowlist entry's own
  *  budget, or the 10 s default. */
-export function testBudgetFor(file, allowlist, defaultMs = DEFAULT_TEST_TIMEOUT_MS) {
+export function testBudgetFor(file: string, allowlist: Map<string, AllowlistEntry>, defaultMs: number = DEFAULT_TEST_TIMEOUT_MS): number {
   return allowlist.get(file)?.timeoutMs ?? defaultMs;
 }
 
@@ -657,9 +683,105 @@ export function suiteChildEnv() {
   }));
 }
 
+export interface AllowlistEntry {
+  timeoutMs: number;
+  suiteTimeoutMs?: number;
+  suiteMemCapMb?: number;
+  reason: string;
+  measured: string;
+}
+
+export interface ConcurrencyEntry {
+  audit: string;
+}
+
+export interface SuiteSpawnResult {
+  status: number | null;
+  output: Buffer;
+  ms: number;
+  verdict: string | null;
+  retried?: boolean;
+  retriedFrom?: string;
+  firstAttemptMs?: number | null;
+  retrySkipped?: string;
+}
+
+export interface SuiteBounds {
+  suiteTimeoutMs?: number;
+  suiteMemCapMb?: number;
+  concurrent?: boolean;
+}
+
+export interface ParsedArgs {
+  bail: boolean;
+  jobs: number | null;
+  selected: string[];
+  dir: string;
+  cwd: string;
+  suiteTimeoutMs: number;
+  suiteMemCapMb: number;
+  testTimeoutMs: number;
+}
+
+export interface RunSuitesOptions {
+  suites: string[];
+  jobs?: number;
+  bail?: boolean;
+  spawnSuite: (file: string, signal: AbortSignal) => Promise<SuiteSpawnResult>;
+  onResult?: (file: string, result: SuiteSpawnResult) => void;
+  onDeferred?: (file: string, result: SuiteSpawnResult, timeout: string) => void;
+  onRetry?: (file: string, timeout: string) => void;
+}
+
+export interface SchemaDistState {
+  status: string;
+  detail: string;
+}
+
+export interface SchemaBuildResult {
+  outcome: "built" | "unavailable" | "failed";
+  manager: string;
+  ms: number;
+  output?: string;
+  status?: number | null;
+  detail?: string;
+}
+
+export interface SchemaRuntimeDecision {
+  action: "current" | "rebuilt" | "unavailable" | "failed";
+  state: SchemaDistState;
+  manager?: string;
+  ms?: number;
+  status?: number | null;
+  output?: string;
+  detail?: string;
+}
+
+export interface CompileHookResult {
+  action: string;
+  stop: boolean;
+  lines: string[];
+}
+
+export interface DevCompileHookInput {
+  env?: NodeJS.ProcessEnv;
+  target?: string | null;
+  outdir?: string;
+  version?: string;
+  compileState?: ((input: { outfile: string; markerPath: string; hash: string }) => { status: string; detail: string }) | null;
+  build?: ((input: { outfile: string; markerPath: string; hash: string }) => {
+    outcome?: string;
+    ms?: number;
+    target?: string | null;
+    detail?: string;
+    status?: number | null;
+    output?: string;
+  }) | null;
+}
+
 const childEnv = suiteChildEnv();
 
-export function argvFor(file, bail, testTimeoutMs, runtime = isBun ? "bun" : "node", concurrent = false) {
+export function argvFor(file: string, bail: boolean, testTimeoutMs: number, runtime: string = isBun ? "bun" : "node", concurrent: boolean = false): string[] {
   const budget = `--${runtime === "bun" ? "" : "test-"}timeout=${testTimeoutMs}`;
   return runtime === "bun"
     ? ["test", budget, ...(bail ? ["--bail=1"] : []), ...(concurrent ? ["--concurrent"] : []), file]
@@ -669,21 +791,21 @@ export function argvFor(file, bail, testTimeoutMs, runtime = isBun ? "bun" : "no
 /** The RSS of a process tree, in bytes — sampled portably (`ps` walks pid and
  *  ppid on Linux and macOS alike). A host where `ps` cannot answer gets an
  *  inert watchdog tick, never a broken gate. */
-export function rssOfTree(pid) {
-  let lines;
+export function rssOfTree(pid: number): number | null {
+  let lines: string;
   try {
     lines = execFileSync("ps", ["-axo", "pid=,ppid=,rss="], { encoding: "utf8" });
   } catch {
     return null;
   }
-  const rows = new Map();
+  const rows = new Map<number, { ppid: number; rssKb: number }>();
   for (const line of lines.split("\n")) {
     const match = line.trim().match(/^(\d+)\s+(\d+)\s+(\d+)$/);
     if (match) rows.set(Number(match[1]), { ppid: Number(match[2]), rssKb: Number(match[3]) });
   }
   if (!rows.has(pid)) return null;
-  let totalKb = rows.get(pid).rssKb;
-  const walk = (root) => {
+  let totalKb = rows.get(pid)!.rssKb;
+  const walk = (root: number): void => {
     for (const [rowPid, row] of rows) {
       if (row.ppid === root) {
         totalKb += row.rssKb;
@@ -697,7 +819,7 @@ export function rssOfTree(pid) {
 
 const WATCHDOG_INTERVAL_MS = 250;
 
-function spawnReal(file, bail, signal, bounds, testTimeoutMs, cwd = REPO_ROOT_DIR) {
+function spawnReal(file: string, bail: boolean, signal: AbortSignal | undefined, bounds: SuiteBounds | undefined, testTimeoutMs: number, cwd: string = REPO_ROOT_DIR): Promise<SuiteSpawnResult> {
   const suiteTimeoutMs = bounds?.suiteTimeoutMs ?? DEFAULT_SUITE_TIMEOUT_MS;
   const suiteMemCapMb = bounds?.suiteMemCapMb ?? DEFAULT_SUITE_MEM_CAP_MB;
   // `detached` gives the suite its own process group, so a bound-kill takes the
@@ -710,9 +832,9 @@ function spawnReal(file, bail, signal, bounds, testTimeoutMs, cwd = REPO_ROOT_DI
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
   });
-  const killTree = () => {
+  const killTree = (): void => {
     try {
-      process.kill(-child.pid, "SIGKILL");
+      process.kill(-(child.pid as number), "SIGKILL");
     } catch {
       try {
         child.kill("SIGKILL");
@@ -721,22 +843,22 @@ function spawnReal(file, bail, signal, bounds, testTimeoutMs, cwd = REPO_ROOT_DI
       }
     }
   };
-  const chunks = [];
+  const chunks: Buffer[] = [];
   const started = Date.now();
-  child.stdout.on("data", (chunk) => chunks.push(chunk));
-  child.stderr.on("data", (chunk) => chunks.push(chunk));
+  child.stdout?.on("data", (chunk: Buffer) => chunks.push(chunk));
+  child.stderr?.on("data", (chunk: Buffer) => chunks.push(chunk));
 
   // The bounds are external on purpose (issue #493, PE-002): a runner's own
   // timer-based timeout is dead in a microtask-starved loop, so the gate kills
   // by signal and names the verdict.
-  let verdict = null;
+  let verdict: string | null = null;
   const wallClock = setTimeout(() => {
     verdict = "SUITE TIMEOUT";
     killTree();
   }, suiteTimeoutMs);
   const watchdog = setInterval(() => {
     if (verdict) return;
-    const rss = rssOfTree(child.pid);
+    const rss = rssOfTree(child.pid as number);
     if (rss !== null && rss > suiteMemCapMb * 1024 * 1024) {
       verdict = "SUITE MEMORY CAP";
       killTree();
@@ -745,7 +867,7 @@ function spawnReal(file, bail, signal, bounds, testTimeoutMs, cwd = REPO_ROOT_DI
   signal?.addEventListener("abort", killTree, { once: true });
 
   return new Promise((resolve) => {
-    child.on("close", (status) => {
+    child.on("close", (status: number | null) => {
       clearTimeout(wallClock);
       clearInterval(watchdog);
       // A SIGKILL from the bail abort leaves status null: that suite is
@@ -766,14 +888,14 @@ function spawnReal(file, bail, signal, bounds, testTimeoutMs, cwd = REPO_ROOT_DI
 
 /** The one usage line every CLI refusal prints. */
 const USAGE =
-  "usage: bun scripts/run-root-suite.mjs [--bail] [--jobs <n>] [--dir <dir>] [--cwd <dir>] [--test-timeout <s>] [--suite-timeout <s>] [--suite-mem-cap <mb>] [<suite…>]\n";
+  "usage: bun scripts/run-root-suite.ts [--bail] [--jobs <n>] [--dir <dir>] [--cwd <dir>] [--test-timeout <s>] [--suite-timeout <s>] [--suite-mem-cap <mb>] [<suite…>]\n";
 
-async function main(argv) {
-  let parsed;
+async function main(argv: string[]): Promise<number> {
+  let parsed: ParsedArgs;
   try {
     parsed = parseArgs(argv);
   } catch (error) {
-    process.stderr.write(`root gate: ${error.message}\n`);
+    process.stderr.write(`root gate: ${(error as Error).message}\n`);
     process.stderr.write(USAGE);
     return 2;
   }
@@ -793,13 +915,13 @@ async function main(argv) {
     process.stderr.write(USAGE);
     return 2;
   }
-  let allowlist;
-  let concurrencyAllowlist;
+  let allowlist: Map<string, AllowlistEntry>;
+  let concurrencyAllowlist: Map<string, ConcurrencyEntry>;
   try {
     allowlist = readAllowlist();
     concurrencyAllowlist = readConcurrencyAllowlist();
   } catch (error) {
-    process.stderr.write(`root gate: ${error.message}\n`);
+    process.stderr.write(`root gate: ${(error as Error).message}\n`);
     return 2;
   }
   // Before a worker pulls anything (issue #571): the contract suites import a
@@ -813,7 +935,7 @@ async function main(argv) {
   for (const line of compileHook.lines) process.stderr.write(`${line}\n`);
   const selected = parsed.selected.length > 0 ? parsed.selected : suites(parsed.dir);
   const jobs = parsed.jobs ?? Math.max(1, Math.min(defaultJobs(), selected.length));
-  const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`;
+  const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
 
   // The tree segment names non-default trees only: the default invocation's
   // header stays byte-identical to the base gate's machine receipt
@@ -827,7 +949,7 @@ async function main(argv) {
     suites: selected,
     jobs,
     bail: parsed.bail,
-    spawnSuite: (file, signal) =>
+    spawnSuite: (file: string, signal: AbortSignal) =>
       spawnReal(
         file,
         parsed.bail,
@@ -841,10 +963,10 @@ async function main(argv) {
         testBudgetFor(file, allowlist, parsed.testTimeoutMs),
         parsed.cwd,
       ),
-    onRetry: (file, timeout) => {
+    onRetry: (file: string, timeout: string) => {
       process.stderr.write(`root gate: ${file} hit ${timeout} under pool load — retrying alone once after the pool drains\n`);
     },
-    onResult: (file, result) => {
+    onResult: (file: string, result: SuiteSpawnResult) => {
       if ((result.status ?? 1) === 0) {
         const retryNote = result.retried ? ` — solo retry passed after ${result.retriedFrom}` : "";
         process.stdout.write(`PASS ${file} (${seconds(result.ms)})${retryNote}\n`);

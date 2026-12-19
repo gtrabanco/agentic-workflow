@@ -47,7 +47,7 @@ test("F21 — a node-as-default command is blocked with the bun equivalent, and 
 test("F22 — sanctioned forms and filters pass untouched in block mode", () => {
   const commands = [
     "node --test tests/x.test.mjs",
-    "node scripts/run-root-suite.mjs --jobs 1",
+    "node scripts/run-root-suite.ts --jobs 1",
     "rg -l foo . | grep -v bar",
     "ls -la && git status --porcelain",
   ];

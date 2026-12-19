@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/run-root-suite.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=scripts/run-root-suite.ts obligations=contract,failure-path,boundary
 
 /**
- * run-root-suite.test.mjs — the sibling suite of `scripts/run-root-suite.mjs`.
+ * run-root-suite.test.mjs — the sibling suite of `scripts/run-root-suite.ts`.
  *
  * The root gate is the slowest step a contributor waits on, so its contract is
  * a bounded worker pool, not one sequential process: the suites are distributed
@@ -44,11 +44,11 @@ import {
   suiteBudgetFor,
   suiteMemCapFor,
   testBudgetFor,
-} from "../scripts/run-root-suite.mjs";
+} from "../scripts/run-root-suite.ts";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(ROOT, "scripts", "run-root-suite.mjs");
+const SCRIPT = path.join(ROOT, "scripts", "run-root-suite.ts");
 
 /**
  * A scripted per-suite spawn: each named suite resolves with its step's status
@@ -395,7 +395,7 @@ test("testBudgetFor: an allowlisted suite gets its own budget, everything else t
 });
 
 test("suiteBudgetFor: an allowlisted suite gets its own wall-clock bound, everything else the shared 120s default", async () => {
-  const { suiteBudgetFor } = await import("../scripts/run-root-suite.mjs");
+  const { suiteBudgetFor } = await import("../scripts/run-root-suite.ts");
   const allowlist = new Map([
     ["tests/slow.test.mjs", { timeoutMs: 60_000, reason: "r", measured: "m" }],
     ["packages/pkg/test/heavy.test.mjs", { timeoutMs: 10_000, suiteTimeoutMs: 240_000, reason: "r", measured: "m" }],
@@ -459,7 +459,7 @@ test("S14: the load-inflated sensor suite carries its declared budget in the shi
 test("the suite spawned by the runner inherits no ambient git tracing (owner-routed S15)", async () => {
   // Imported here rather than at the top so this case fails on its own evidence
   // while the S14 case above still reports its budget assertion.
-  const { suiteChildEnv } = await import("../scripts/run-root-suite.mjs");
+  const { suiteChildEnv } = await import("../scripts/run-root-suite.ts");
   assert.equal(typeof suiteChildEnv, "function", "the runner publishes its suite-env builder");
   const saved = { ...process.env };
   try {
@@ -492,7 +492,7 @@ test("the suite spawned by the runner inherits no ambient git tracing (owner-rou
 // memory cap keep failing on the first run.
 
 test("timeoutKind: only the two timeout shapes classify, never assertions or the memory cap", async () => {
-  const { timeoutKind } = await import("../scripts/run-root-suite.mjs");
+  const { timeoutKind } = await import("../scripts/run-root-suite.ts");
   assert.equal(typeof timeoutKind, "function", "timeoutKind is exported for the retry contract");
   assert.equal(
     timeoutKind({ status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) }),
@@ -1207,7 +1207,7 @@ test("--dir and --cwd refuse an empty value at parse time", () => {
 });
 
 test("the suite spawned by the runner inherits no ambient embeddings profile (issue #872)", async () => {
-  const { suiteChildEnv } = await import("../scripts/run-root-suite.mjs");
+  const { suiteChildEnv } = await import("../scripts/run-root-suite.ts");
   const saved = { ...process.env };
   try {
     process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL = "https://embed.example.test";

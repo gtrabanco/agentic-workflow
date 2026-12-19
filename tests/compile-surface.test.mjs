@@ -9,7 +9,7 @@
  * `--asset` list the compiled bundle's shipped-resource reads resolve
  * (S3 — a missing asset is a runtime ENOENT inside the binary), and the
  * hash marker that decides whether a dev install recompiles. The dev hook
- * itself lives in `run-root-suite.mjs` and is pinned in its sibling suite.
+ * itself lives in `run-root-suite.ts` and is pinned in its sibling suite.
  *
  * Every case runs against throwaway roots: nothing of this repository is
  * touched and no compiler is invoked.

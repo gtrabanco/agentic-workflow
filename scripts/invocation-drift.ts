@@ -72,7 +72,7 @@ export const TURN_BOX =
 const SUITE_CARVE_OUT = [
   "bun test scripts/<file>.test.mjs",
   "node --test scripts/<file>.test.mjs",
-  "node scripts/run-root-suite.mjs",
+  "node scripts/run-root-suite.ts",
   "under either runtime",
   "wraps every suite process in two external bounds",
   "the per-test budget defaults to 10s per test",

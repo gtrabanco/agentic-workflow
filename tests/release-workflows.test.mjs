@@ -370,7 +370,7 @@ test("publish jobs chain in dependency order: pi waits for schema AND crate (D-4
 });
 
 // The crate-publish gate must run the suite the way its contract runs it:
-// the package's own `bun run test` (via scripts/run-root-suite.mjs), which
+// the package's own `bun run test` (via scripts/run-root-suite.ts), which
 // injects the fixture identity the machine-ledger/telemetry suites commit
 // with — the Actions runner resolves no identity, so a direct `bun test test/`
 // there is red in the exact shape it was on publish run 46712738110.
@@ -558,7 +558,7 @@ test("every former remote check survives as a step of the local gate", () => {
     "machine-ledger-commit",
     "dependency-advisories",
   ], "a check that disappears with the job that carried it is the defect this list prevents");
-  for (const needle of ["--frozen-lockfile", "run-root-suite.mjs", "version-parity-gate.ts", "--content", "--pins", "dependency-advisory-pass"]) {
+  for (const needle of ["--frozen-lockfile", "run-root-suite.ts", "version-parity-gate.ts", "--content", "--pins", "dependency-advisory-pass"]) {
     assert.ok(local.includes(needle), `${LOCAL_GATE} still runs ${needle}`);
   }
 });
