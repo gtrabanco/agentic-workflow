@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/pi-durable-spike.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/pi-durable-spike.ts obligations=contract,failure-path
 
 // pi-durable-spike.test.mjs — issue #284 P2, the offline half of the spike.
 //
@@ -24,7 +24,7 @@ const {
   renderReceipt,
   loadPiDurable,
   SPIKE_CONTRACT_ID,
-} = await import("../scripts/pi-durable-spike.mjs");
+} = await import("../scripts/pi-durable-spike.ts");
 
 test("SP1: the argv contract — stages collect, the kill knobs parse, unknown flags refuse", () => {
   const parsed = parseSpikeArgs(["--dir", "/tmp/x", "--stage", "a", "--stage", "b", "--kill-after", "1", "--kill-during", "b", "--json"]);
@@ -97,7 +97,7 @@ test("SP6: with a scratch substrate installed, a killed lane resumes without re-
     return;
   }
   const dir = mkdtempSync(join(tmpdir(), "aw-spike-lane-"));
-  const script = new URL("./pi-durable-spike.mjs", import.meta.url).pathname;
+  const script = new URL("./pi-durable-spike.ts", import.meta.url).pathname;
   const lane = ["--dir", dir, "--stage", "s1", "--stage", "s2", "--stage", "s3"];
   const run = (extra) => spawnSync(process.execPath, [script, ...lane, ...extra], {
     encoding: "utf8",

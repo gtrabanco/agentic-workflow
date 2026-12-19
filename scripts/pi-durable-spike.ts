@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * pi-durable-spike.mjs — issue #284 P2: a conductor lane as durable tasks.
+ * pi-durable-spike.ts — issue #284 P2: a conductor lane as durable tasks.
  *
  * The spike asks one question: if every `sensor → decide → invoke` stage is a
  * durable task whose commit is the stage receipt, what survives process death
@@ -21,7 +21,7 @@
  * A refusal is a first-class result — the package is explicitly experimental.
  *
  * Usage:
- *   bun scripts/pi-durable-spike.mjs --dir <store-dir> --stage <name> [--stage …]
+ *   bun scripts/pi-durable-spike.ts --dir <store-dir> --stage <name> [--stage …]
  *        [--kill-after <n>] [--json]
  *
  * stdout: the lane ledger's summary, or the `pi-durable-spike@1` receipt with
@@ -39,12 +39,67 @@ import process from "node:process";
 export const SPIKE_CONTRACT_ID = "pi-durable-spike@1";
 export const LEDGER_FILE = "ledger.jsonl";
 
+/** The parsed spike argv. */
+export interface SpikeArgs {
+  dir: string | null;
+  stages: string[];
+  killAfter: number | null;
+  killDuring: string | null;
+  json: boolean;
+}
+
+/** The lane plan: how many stages are done, which is next, and whether the lane finished. */
+export interface LanePlan {
+  done: number;
+  next: string | null;
+  complete: boolean;
+}
+
+/** The ledger summary: phase invocations per stage. */
+export interface LedgerSummary {
+  phases: number;
+  per_stage: Record<string, number>;
+  reexecuted: string[];
+  pids: unknown[];
+}
+
+/** The fixed receipt the spike prints. */
+export interface SpikeReceipt {
+  contract: string;
+  substrate: string;
+  store: string | null;
+  stages: string[];
+  phases: number;
+  per_stage: Record<string, number>;
+  reexecuted: string[];
+  pids: unknown[];
+}
+
+/** The pi-durable module surface the spike calls (experimental third party). */
+type PiDurableModule = any;
+
+/** The per-stage input shape. */
+interface StageInput {
+  stage: string;
+}
+
+/** One lane document entry. */
+interface LaneEntry {
+  name: string;
+  taskId: string;
+}
+
+/** The conversation-backed lane document. */
+interface LaneDoc {
+  stages: LaneEntry[];
+}
+
 /** Refusal the CLI and the suite both read; a missing substrate is never faked. */
 export class SpikeRefusal extends Error {}
 
 /** Parse the spike's argv. Unknown flags are a refusal, never a silent default. */
-export function parseSpikeArgs(argv) {
-  const args = { dir: null, stages: [], killAfter: null, killDuring: null, json: false };
+export function parseSpikeArgs(argv: string[]): SpikeArgs {
+  const args: SpikeArgs = { dir: null, stages: [], killAfter: null, killDuring: null, json: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--json") { args.json = true; continue; }
@@ -71,7 +126,7 @@ export function parseSpikeArgs(argv) {
 }
 
 /** How many stages are committed, and which one is next (deterministic, pure). */
-export function planLane(stages, recorded) {
+export function planLane(stages: string[], recorded: string[]): LanePlan {
   const done = recorded.filter((entry) => stages.includes(entry)).length;
   return {
     done,
@@ -81,9 +136,9 @@ export function planLane(stages, recorded) {
 }
 
 /** Count phase invocations per stage from the ledger's JSONL lines. */
-export function summarizeLedger(text, stages) {
+export function summarizeLedger(text: string, stages: string[]): LedgerSummary {
   const lines = text.split("\n").filter(Boolean);
-  const invocations = [];
+  const invocations: Array<{ stage: string; pid?: unknown }> = [];
   for (const line of lines) {
     try {
       const parsed = JSON.parse(line);
@@ -92,7 +147,7 @@ export function summarizeLedger(text, stages) {
       // a torn last line is a killed write, not an invocation
     }
   }
-  const perStage = Object.fromEntries(stages.map((stage) => [stage, 0]));
+  const perStage: Record<string, number> = Object.fromEntries(stages.map((stage) => [stage, 0]));
   for (const entry of invocations) {
     if (entry.stage in perStage) perStage[entry.stage]++;
   }
@@ -105,7 +160,7 @@ export function summarizeLedger(text, stages) {
 }
 
 /** The fixed receipt shape the spike report carries. */
-export function renderReceipt({ stages, ledger, store, substrate }) {
+export function renderReceipt({ stages, ledger, store, substrate }: { stages: string[]; ledger: LedgerSummary; store: string | null; substrate: string }): SpikeReceipt {
   return {
     contract: SPIKE_CONTRACT_ID,
     substrate,
@@ -123,20 +178,20 @@ export function renderReceipt({ stages, ledger, store, substrate }) {
  * install), then a local resolution from this repository. Never a silent
  * fallback — an absent substrate is a refusal with the install line in it.
  */
-export async function loadPiDurable(env = process.env) {
-  const candidates = [];
+export async function loadPiDurable(env: NodeJS.ProcessEnv = process.env): Promise<PiDurableModule> {
+  const candidates: string[] = [];
   if (env.PI_DURABLE_DIR) {
     const dir = resolve(env.PI_DURABLE_DIR);
     candidates.push(pathToFileURL(join(dir, "node_modules", "@earendil-works", "pi-durable", "dist", "index.js")).href);
     candidates.push(join(dir, "dist", "index.js"));
   }
   candidates.push("@earendil-works/pi-durable");
-  let lastError = null;
+  let lastError: Error | null = null;
   for (const specifier of candidates) {
     try {
       return await import(specifier);
     } catch (error) {
-      lastError = error;
+      lastError = error as Error;
     }
   }
   throw new SpikeRefusal(
@@ -146,19 +201,19 @@ export async function loadPiDurable(env = process.env) {
 }
 
 /** Append one ledger line inside the store dir. */
-function appendLedger(dir, entry) {
+function appendLedger(dir: string, entry: Record<string, unknown>): void {
   mkdirSync(dir, { recursive: true });
   appendFileSync(join(dir, LEDGER_FILE), `${JSON.stringify(entry)}\n`, "utf8");
 }
 
 /** The stage task: one phase, one commit, one receipt. */
-function defineStageTask(durable, dir, stages, killDuring) {
+function defineStageTask(durable: PiDurableModule, dir: string, stages: string[], killDuring: string | null): unknown {
   return durable.defineTask({
     name: "conductor.stage",
     version: 1,
-    initial: (input) => ({ phase: "run", stage: input.stage }),
+    initial: (input: StageInput) => ({ phase: "run", stage: input.stage }),
     phases: {
-      run: async (task, runtime, context) => {
+      run: async (task: { input: StageInput; invocation: unknown }, runtime: PiDurableModule, context: unknown) => {
         appendLedger(dir, {
           stage: task.input.stage,
           pid: process.pid,
@@ -182,7 +237,7 @@ function defineStageTask(durable, dir, stages, killDuring) {
         );
       },
     },
-    abort: (_task, runtime, context) =>
+    abort: (_task: unknown, runtime: PiDurableModule, context: unknown) =>
       runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context),
   });
 }
@@ -192,13 +247,14 @@ function defineStageTask(durable, dir, stages, killDuring) {
  * `killAfter` SIGKILLs the process right after that many committed stages —
  * the death the spike measures, not a simulated one.
  */
-export async function runLane(args, env = process.env) {
-  const durable = await loadPiDurable(env);
+export async function runLane(args: SpikeArgs, env: NodeJS.ProcessEnv = process.env): Promise<{ receipt: SpikeReceipt; resumed: boolean }> {
+  const dir = args.dir as string;
+  const durable: PiDurableModule = await loadPiDurable(env);
   const context = (await import(resolveChord(env))).BACKGROUND_CONTEXT;
   const models = await import(resolvePiAiModels(env));
-  const storageModule = await import(resolvePiDurableSub(env, "storage/jsonl/node.js"));
-  const storage = await storageModule.openNodeJsonlStorage(join(args.dir, "store"), context);
-  const Stage = defineStageTask(durable, args.dir, args.stages, args.killDuring);
+  const storageModule: PiDurableModule = await import(resolvePiDurableSub(env, "storage/jsonl/node.js"));
+  const storage = await storageModule.openNodeJsonlStorage(join(dir, "store"), context);
+  const Stage = defineStageTask(durable, dir, args.stages, args.killDuring);
   const registry = durable.createRegistry();
   registry.install({ name: "conductor-spike", tasks: [Stage] });
   const Lane = durable.defineDoc({
@@ -220,27 +276,28 @@ export async function runLane(args, env = process.env) {
   harness.resume();
 
   let lane = await harness.snapshot(Lane, root.id, context);
-  const resumed = (lane?.stages?.length ?? 0) > 0;
+  const resumed = ((lane as LaneDoc | null)?.stages?.length ?? 0) > 0;
 
   for (;;) {
-    const recorded = (lane?.stages ?? []).map((entry) => entry.name);
+    const recorded: string[] = ((lane as LaneDoc | null)?.stages ?? []).map((entry: LaneEntry) => entry.name);
     const plan = planLane(args.stages, recorded);
     if (plan.complete) break;
-    const stage = plan.next;
-    const taskId = await root.commit(async (tx) => {
+    const stage = plan.next as string;
+    const taskId = await root.commit(async (tx: PiDurableModule) => {
       const doc = await tx.doc(Lane, root.id);
       const id = await tx.createTask(Stage, { stage }, { ownership: { kind: "conversation" } });
       doc.stages.push({ name: stage, taskId: id });
       return id;
     }, context);
-    const settled = await harness.waitForTask(taskId, context);
+    const settled: PiDurableModule = await harness.waitForTask(taskId, context);
     const outcome = settled?.state?.status === "terminal" ? settled.state.outcome?.status : null;
     if (outcome !== "completed") {
       await harness.close(context);
       throw new SpikeRefusal(`stage ${stage} did not complete (${outcome ?? settled?.state?.status ?? "unknown"})`);
     }
     lane = await harness.snapshot(Lane, root.id, context);
-    if (args.killAfter !== null && lane.stages.length >= args.killAfter && lane.stages.length < args.stages.length) {
+    const laneStages: LaneEntry[] = (lane as LaneDoc | null)?.stages ?? [];
+    if (args.killAfter !== null && laneStages.length >= args.killAfter && laneStages.length < args.stages.length) {
       await harness.close(context);
       // The kill lands after the commit and before the next stage: exactly the
       // window the supervisor restart re-opens at a step boundary.
@@ -249,7 +306,7 @@ export async function runLane(args, env = process.env) {
   }
 
   await harness.close(context);
-  const ledgerPath = join(args.dir, LEDGER_FILE);
+  const ledgerPath = join(dir, LEDGER_FILE);
   const ledger = summarizeLedger(existsSync(ledgerPath) ? readFileSync(ledgerPath, "utf8") : "", args.stages);
   const receipt = renderReceipt({
     stages: args.stages,
@@ -261,19 +318,19 @@ export async function runLane(args, env = process.env) {
 }
 
 /** A subpath of the scratch install's pi-durable, resolved without a package manager. */
-function resolvePiDurableSub(env, relative) {
+function resolvePiDurableSub(env: NodeJS.ProcessEnv, relative: string): string {
   const base = env.PI_DURABLE_DIR ? join(env.PI_DURABLE_DIR, "node_modules") : "node_modules";
   return join(base, "@earendil-works", "pi-durable", "dist", relative);
 }
 
 /** chord's context module lives beside pi-durable in the same scratch install. */
-function resolveChord(env) {
+function resolveChord(env: NodeJS.ProcessEnv): string {
   const base = env.PI_DURABLE_DIR ? join(env.PI_DURABLE_DIR, "node_modules") : "node_modules";
   return join(base, "@earendil-works", "chord", "dist", "context", "index.js");
 }
 
 /** pi-ai's models module, same install. */
-function resolvePiAiModels(env) {
+function resolvePiAiModels(env: NodeJS.ProcessEnv): string {
   const base = env.PI_DURABLE_DIR ? join(env.PI_DURABLE_DIR, "node_modules") : "node_modules";
   return join(base, "@earendil-works", "pi-ai", "dist", "models.js");
 }
