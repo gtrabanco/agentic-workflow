@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/review-citation/index.ts obligations=contract,failure-path
 
 /**
- * review-citation.test.mjs — unit 972 P1 (slice 1 / #825 AC1 + AC2): the gate
+ * review-citation.test.ts — unit 972 P1 (slice 1 / #825 AC1 + AC2): the gate
  * citation step the two retired ceremony passes fold into.
  *
  * The acceptance this suite judges:
@@ -40,11 +40,15 @@ import {
   retriageReport,
   reviewCitationClasses,
 } from "../src/review-citation/index.ts";
+import type { CitationClass, CitationRefusal, CitationReport, JudgedReceipt, RetriageRow } from "../src/review-citation/index.ts";
 import { judgeGateReceipt, assembleReceipt, buildManifest } from "../src/gate-receipt/index.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-const currentJudged = (digest = "digest-fixture") => ({
+/** A fixture judgment (the shape `judge` returns); `changedPaths` is the stale fixture's extra field. */
+type FixtureJudgement = JudgedReceipt & { changedPaths?: string[] };
+
+const currentJudged = (digest = "digest-fixture"): FixtureJudgement => ({
   status: "current",
   verdict: "pass",
   consumed: true,
@@ -53,7 +57,7 @@ const currentJudged = (digest = "digest-fixture") => ({
   digest,
 });
 
-const staleJudged = (changed = "scripts/local-gate.mjs") => ({
+const staleJudged = (changed = "scripts/local-gate.mjs"): FixtureJudgement => ({
   status: "stale",
   verdict: "fail",
   consumed: false,
@@ -63,7 +67,7 @@ const staleJudged = (changed = "scripts/local-gate.mjs") => ({
   digest: "digest-old",
 });
 
-const missingJudged = () => ({
+const missingJudged = (): FixtureJudgement => ({
   status: "missing",
   verdict: "fail",
   consumed: false,
@@ -73,11 +77,23 @@ const missingJudged = () => ({
   digest: null,
 });
 
+/** A fixture class: these fixtures omit `carrier` (the inventory row's carrier is not read on the judge path). */
+const citationClass = (entry: Omit<CitationClass, "carrier"> & { carrier?: string }): CitationClass => ({
+  carrier: "script",
+  ...entry,
+});
+
+/** Narrow the `buildCitationReport` union to its report arm (the refusal arm is asserted separately). */
+const asReport = (result: CitationReport | CitationRefusal): CitationReport => {
+  assert.ok(!("refused" in result), `expected a CitationReport, got refusal ${JSON.stringify(result)}`);
+  return result as CitationReport;
+};
+
 test("a current green receipt folds as a pass row carrying the receipt digest as evidence", async () => {
-  const report = await buildCitationReport({
-    classes: [{ gate_class: "commit-format", evidence: "gate-receipt" }],
+  const report = asReport(await buildCitationReport({
+    classes: [citationClass({ gate_class: "commit-format", evidence: "gate-receipt" })],
     judge: () => currentJudged("sha256-fixture-digest"),
-  });
+  }));
   assert.equal(report.contract, REVIEW_CITATION_CONTRACT);
   assert.equal(report.verdict, "pass");
   const row = report.rows[0];
@@ -88,10 +104,10 @@ test("a current green receipt folds as a pass row carrying the receipt digest as
 });
 
 test("AC2 — a stale receipt produces a re-run finding, never a silent pass", async () => {
-  const report = await buildCitationReport({
-    classes: [{ gate_class: "commit-format", evidence: "gate-receipt" }],
+  const report = asReport(await buildCitationReport({
+    classes: [citationClass({ gate_class: "commit-format", evidence: "gate-receipt" })],
     judge: () => staleJudged("scripts/local-gate.mjs"),
-  });
+  }));
   assert.equal(report.verdict, "fail");
   assert.equal(report.rows[0].outcome, "rerun");
   assert.equal(report.rows[0].fresh, "stale");
@@ -103,10 +119,10 @@ test("AC2 — a stale receipt produces a re-run finding, never a silent pass", a
 });
 
 test("AC2 — a missing receipt is a re-run finding, not an absent row", async () => {
-  const report = await buildCitationReport({
-    classes: [{ gate_class: "commit-format", evidence: "gate-receipt" }],
+  const report = asReport(await buildCitationReport({
+    classes: [citationClass({ gate_class: "commit-format", evidence: "gate-receipt" })],
     judge: () => missingJudged(),
-  });
+  }));
   assert.equal(report.verdict, "fail");
   assert.equal(report.rows[0].outcome, "rerun");
   assert.equal(report.rows[0].fresh, "missing");
@@ -114,12 +130,12 @@ test("AC2 — a missing receipt is a re-run finding, not an absent row", async (
 });
 
 test("AC1 — a prose-only class is declared with its owner, not passed off as a receipt", async () => {
-  const report = await buildCitationReport({
-    classes: [{ gate_class: "ask-dont-infer", evidence: "prose-only", owner: "skills/unit-lane/references/DESIGN.md#block:ask-dont-infer@1" }],
+  const report = asReport(await buildCitationReport({
+    classes: [citationClass({ gate_class: "ask-dont-infer", evidence: "prose-only", owner: "skills/unit-lane/references/DESIGN.md#block:ask-dont-infer@1" })],
     judge: () => {
       throw new Error("prose-only classes never consult the receipt");
     },
-  });
+  }));
   assert.equal(report.verdict, "pass");
   assert.equal(report.rows[0].outcome, "pass");
   assert.equal(report.rows[0].fresh, "prose-only");
@@ -128,12 +144,13 @@ test("AC1 — a prose-only class is declared with its owner, not passed off as a
 
 test("a class the inventory does not declare is refused (no invented gates)", async () => {
   const report = await buildCitationReport({
-    classes: [{ gate_class: "phantom-gate", evidence: "gate-receipt" }],
+    classes: [citationClass({ gate_class: "phantom-gate", evidence: "gate-receipt" })],
     inventory: ["commit-format", "docs-language"],
     judge: () => currentJudged(),
   });
-  assert.equal(report.refused, "unknown-gate-class");
-  assert.deepEqual(report.unknown, ["phantom-gate"]);
+  assert.ok("refused" in report, "an unknown gate class is a refusal, not a report");
+  assert.equal((report as CitationRefusal).refused, "unknown-gate-class");
+  assert.deepEqual((report as CitationRefusal).unknown, ["phantom-gate"]);
 });
 
 test("the citation scope resolves entirely against this repo's own gate inventory", () => {
@@ -151,28 +168,28 @@ test("each citation class takes its evidence kind from the inventory row's carri
   assert.equal(proseClass.evidence, "prose-only");
   assert.equal(proseClass.owner, proseRow.rederive);
   const scriptRow = rows.find((row) => row.carrier !== "prose" && REVIEW_CITATION_SCOPE.includes(row["gate-id"]));
-  assert.equal(classOfRow(scriptRow).evidence, "gate-receipt");
+  assert.equal(classOfRow(scriptRow!).evidence, "gate-receipt");
 });
 
 test("the outcome vocabulary is closed and every built row stays inside it", async () => {
-  const report = await buildCitationReport({
+  const report = asReport(await buildCitationReport({
     classes: [
-      { gate_class: "commit-format", evidence: "gate-receipt" },
-      { gate_class: "ask-dont-infer", evidence: "prose-only", owner: "DESIGN.md" },
+      citationClass({ gate_class: "commit-format", evidence: "gate-receipt" }),
+      citationClass({ gate_class: "ask-dont-infer", evidence: "prose-only", owner: "DESIGN.md" }),
     ],
     judge: () => currentJudged(),
-  });
+  }));
   for (const row of report.rows) assert.ok(REVIEW_CITATION_OUTCOMES.includes(row.outcome));
 });
 
 test("rerun rows sort ahead of pass rows, so a blocker is never buried", async () => {
-  const report = await buildCitationReport({
+  const report = asReport(await buildCitationReport({
     classes: [
-      { gate_class: "docs-language", evidence: "gate-receipt" },
-      { gate_class: "commit-format", evidence: "gate-receipt" },
+      citationClass({ gate_class: "docs-language", evidence: "gate-receipt" }),
+      citationClass({ gate_class: "commit-format", evidence: "gate-receipt" }),
     ],
     judge: (entry) => (entry.gate_class === "docs-language" ? staleJudged() : currentJudged()),
-  });
+  }));
   assert.equal(report.rows[0].gate_class, "docs-language");
   assert.equal(report.rows[0].outcome, "rerun");
 });
@@ -201,20 +218,20 @@ test("the live judge path folds a real current receipt as pass and a stale one a
       JSON.stringify(receipt),
     );
     const fresh = await judgeGateReceipt({ root: dir });
-    const reportFresh = await buildCitationReport({
-      classes: [{ gate_class: "commit-format", evidence: "gate-receipt" }],
+    const reportFresh = asReport(await buildCitationReport({
+      classes: [citationClass({ gate_class: "commit-format", evidence: "gate-receipt" })],
       judge: async () => ({ ...fresh, digest: readReceiptDigest(dir) }),
-    });
+    }));
     assert.equal(reportFresh.verdict, "pass", "a freshly assembled current receipt folds as pass");
     assert.equal(reportFresh.rows[0].digest, receipt.manifest.digest);
 
     // Mutate a signed byte: the receipt is now stale and must route to re-run.
     fs.writeFileSync(path.join(dir, "scripts/local-gate.mjs"), "// gate changed\n");
     const stale = await judgeGateReceipt({ root: dir });
-    const reportStale = await buildCitationReport({
-      classes: [{ gate_class: "commit-format", evidence: "gate-receipt" }],
+    const reportStale = asReport(await buildCitationReport({
+      classes: [citationClass({ gate_class: "commit-format", evidence: "gate-receipt" })],
       judge: async () => ({ ...stale, digest: readReceiptDigest(dir) }),
-    });
+    }));
     assert.equal(reportStale.verdict, "fail");
     assert.equal(reportStale.reruns.length, 1, "a mutated signed byte yields a re-run finding");
   } finally {
@@ -234,12 +251,12 @@ test("reviewCitationClasses builds one class per in-scope inventory row", () => 
 // --- P3 (slice 1 / #825 S3): the prose-gate-inventory re-triage -------------
 
 /** Read the machine-checked re-triage sweep report out of the inventory doc. */
-const retriageRows = () => {
+const retriageRows = (): string[] => {
   const text = fs.readFileSync(path.join(repoRoot, "docs", "workflow", "GATE_INVENTORY.md"), "utf8");
   const lines = text.split("\n");
   const marker = lines.findIndex((line) => line.trim() === RETRIAGE_CONTRACT);
   assert.ok(marker > 0 && lines[marker - 1].trim() === "```text", `GATE_INVENTORY.md carries the ${RETRIAGE_CONTRACT} fenced block`);
-  const rows = [];
+  const rows: string[] = [];
   for (let index = marker + 1; index < lines.length; index += 1) {
     const trimmed = lines[index].trim();
     if (trimmed.startsWith("```")) break;
@@ -256,7 +273,7 @@ test("P3 — the re-triage reports one disposition per in-scope class, never a s
   assert.deepEqual(report.errors, []);
   assert.equal(report.rows.length, REVIEW_CITATION_SCOPE.length, "every citation-scope class carries a disposition");
   for (const row of report.rows) {
-    assert.ok(RETRIAGE_DISPOSITIONS.includes(row.disposition), `${row.gate_class}: disposition in the closed set`);
+    assert.ok((RETRIAGE_DISPOSITIONS as readonly string[]).includes(row.disposition), `${row.gate_class}: disposition in the closed set`);
     assert.ok(row.gate_class.length > 0);
   }
 });
@@ -267,6 +284,7 @@ test("P3 — a script/cli carrier's disposition names its machine owner; a prose
   const classes = reviewCitationClasses(repoRoot);
   for (const entry of classes) {
     const row = byId.get(entry.gate_class);
+    assert.ok(row, `${entry.gate_class} carries a re-triage disposition`);
     if (entry.evidence === "gate-receipt") {
       assert.equal(row.disposition, "machine-owner", `${entry.gate_class} cites the gate receipt (a machine owner)`);
       assert.ok(row.owner.length > 0, `${entry.gate_class} names the machine that answers for it`);
@@ -280,7 +298,7 @@ test("P3 — a script/cli carrier's disposition names its machine owner; a prose
 test("P3 — the sweep report names exactly the remaining prose-only checks, each with its disposition, and no class is skipped", () => {
   const rows = retriageRows();
   const header = rows.shift();
-  assert.match(header, /^gate_class \| disposition \| owner \| note$/u, "the re-triage block keeps its closed column order");
+  assert.match(header!, /^gate_class \| disposition \| owner \| note$/u, "the re-triage block keeps its closed column order");
   const reported = new Set(rows.map((line) => line.split("|")[0].trim()));
   for (const gateClass of REVIEW_CITATION_SCOPE) {
     assert.ok(reported.has(gateClass), `${gateClass} is reported by the re-triage sweep`);
@@ -298,7 +316,7 @@ test("P3 — a disposition that disagrees with the inventory row's carrier is re
   const rows = inventoryRows(repoRoot);
   const proseRow = rows.find((row) => row.carrier === "prose" && REVIEW_CITATION_SCOPE.includes(row["gate-id"]));
   assert.ok(proseRow, "the scope includes at least one prose-only class");
-  const forged = [{ gate_class: proseRow["gate-id"], disposition: "machine-owner", owner: "forged", note: "forged" }];
+  const forged: RetriageRow[] = [{ gate_class: proseRow["gate-id"], disposition: "machine-owner", owner: "forged", note: "forged" }];
   const report = retriageReport(repoRoot, { reportRows: forged });
   assert.equal(report.verdict, "fail");
   assert.ok(report.errors.some((error) => error.reason === "disposition-mismatch"), "a prose row cannot claim a machine owner");
