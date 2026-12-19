@@ -30,17 +30,17 @@ import {
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(here, "..", "bin", "path-guard.ts");
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
-const TMP = [];
+const TMP: string[] = [];
 
 test.after(() => {
   for (const dir of TMP) rmSync(dir, { recursive: true, force: true });
 });
 
-function git(dir, ...args) {
+function git(dir: string, ...args: string[]): string {
   return execFileSync("git", [...GIT_CONFIG, "-C", dir, ...args], { encoding: "utf8" }).trimEnd();
 }
 
-function repo(name) {
+function repo(name: string): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), `path-guard-run-${name}-`));
   TMP.push(dir);
   execFileSync("git", ["init", "-q", "-b", "feat/unit", dir]);
@@ -48,13 +48,13 @@ function repo(name) {
   return dir;
 }
 
-function write(dir, rel, content) {
+function write(dir: string, rel: string, content: string): void {
   const target = path.join(dir, rel);
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, content);
 }
 
-function commitAll(dir, message) {
+function commitAll(dir: string, message: string): string {
   git(dir, "add", "-A");
   git(dir, "commit", "-qm", message);
   return git(dir, "rev-parse", "HEAD");
@@ -63,7 +63,7 @@ function commitAll(dir, message) {
 const UNIT = "docs/fix/880-toy-unit";
 
 /** A unit doc: a plan declaration frozen after P4 and phases declared out of order. */
-function unitDoc({ freezeAfter = "P4", tasks = ["P1", "P2", "P7", "P4"], body = "" } = {}) {
+function unitDoc({ freezeAfter = "P4", tasks = ["P1", "P2", "P7", "P4"], body = "" }: { freezeAfter?: string; tasks?: string[]; body?: string } = {}): string {
   const bullets = tasks.map((phase) => `- ${phase} — a phase of the plan (validator: \`true\` exits 0)\n  (Implements: S1)`).join("\n");
   return [
     "# fix/880-toy-unit",
@@ -85,7 +85,7 @@ function unitDoc({ freezeAfter = "P4", tasks = ["P1", "P2", "P7", "P4"], body = 
   ].join("\n");
 }
 
-function records(rowLines) {
+function records(rowLines: string[]): string {
   return [
     "```text",
     "path-protection-records@1",
@@ -97,7 +97,7 @@ function records(rowLines) {
 }
 
 /** A fixture whose reviewed head carries the unit doc; returns { dir, base, unitDir }. */
-function fixture(name, { freezeAfter = "P4", tasks, recordsText = null } = {}) {
+function fixture(name: string, { freezeAfter = "P4", tasks, recordsText = null }: { freezeAfter?: string; tasks?: string[]; recordsText?: string | null } = {}): { dir: string; base: string; unitDir: string } {
   const dir = repo(name);
   const unitDir = path.join(dir, UNIT);
   write(dir, `${UNIT}/SPEC.md`, unitDoc({ freezeAfter, tasks }));
@@ -135,7 +135,7 @@ test("the changed-path set unions the dirty tree with the base range and maps ea
   assert.deepEqual(keys, [...new Set(keys)]);
 });
 
-function rmSyncWorktree(dir, rel) {
+function rmSyncWorktree(dir: string, rel: string): void {
   execFileSync("git", ["-C", dir, "rm", "-q", "--", rel], { encoding: "utf8" });
 }
 
@@ -208,7 +208,7 @@ test("the 896 reproducer: a row in a second records block answers the checkpoint
   const { dir, base, unitDir } = fixture("896", { tasks: ["P1", "P2", "P7", "P4"] });
   const testFile = "packages/toy/test/case.test.mjs";
   write(dir, testFile, "test('a', () => { strengthened; });\n");
-  const row = (kind, authority, why) => `${kind} | ${testFile} | P7 | 2026-12-09 | ${authority} | ${why}`;
+  const row = (kind: string, authority: string, why: string): string => `${kind} | ${testFile} | P7 | 2026-12-09 | ${authority} | ${why}`;
   const justificationRow = row("justification", "execute-phase", "the review's assertion is repaired in place");
   const approvalRow = row("approval", "human-owner", "owner's answer to ask deadbeef: approve the fold");
 
@@ -263,7 +263,7 @@ test("a unit outside the repository root is refused, never evaluated", () => {
   write(outside, "SPEC.md", unitDoc());
   assert.throws(
     () => runPathGuard({ root: dir, unit: outside, phase: "P1", base: "" }),
-    (error) => error instanceof PathGuardRefusal && error.code === "usage" && /inside the repository/.test(error.message),
+    (error: unknown) => error instanceof PathGuardRefusal && error.code === "usage" && /inside the repository/.test(error.message),
   );
 });
 
@@ -271,7 +271,7 @@ test("an unresolvable base refuses instead of reading as an empty change list", 
   const { dir, unitDir } = fixture("bad-base");
   assert.throws(
     () => runPathGuard({ root: dir, unit: unitDir, phase: "P1", base: "0".repeat(40) }),
-    (error) => error instanceof PathGuardRefusal && error.code === "usage" && /unknown base ref/.test(error.message),
+    (error: unknown) => error instanceof PathGuardRefusal && error.code === "usage" && /unknown base ref/.test(error.message),
   );
 });
 
