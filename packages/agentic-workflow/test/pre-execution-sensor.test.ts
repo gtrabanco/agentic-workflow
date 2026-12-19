@@ -27,11 +27,14 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test as nodeTest } from "node:test";
+import type { TestContext } from "node:test";
 
 import { loadSchemaRuntime } from "../../../scripts/schema-runtime.mjs";
 import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 import { fileURLToPath } from "node:url";
+
+const test = nodeTest;
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
@@ -42,10 +45,10 @@ const SENSOR_MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src",
 const schema = await loadSchemaRuntime();
 const { PRE_EXECUTION_FRESHNESS_CODES, buildPreExecutionArtifactSnapshot, digestPreExecutionArtifactSnapshot } = schema;
 
-const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
+const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
 
 /** A unit doc the `spec-product-v1` selector accepts (14-section, feature 61 + #305). */
-const specText = (objective = "Ship the thing.") => `# Toy unit
+const specText = (objective: string = "Ship the thing."): string => `# Toy unit
 
 ## Objective
 
@@ -113,10 +116,21 @@ const UNIT_DIR = "docs/features/99-toy";
  * One fresh repository: planning artifacts, the four bound context files, and one
  * deliberately UNBOUND path (`src/code.ts`) that every RS3(b) test edits.
  */
-function makeRepo(t, { unitKind = "feature", dir = UNIT_DIR, unit = "99-toy" } = {}) {
+interface Fixture {
+  root: string;
+  write: (rel: string, text: string) => void;
+  commit: (message: string) => string;
+  run: (...args: string[]) => { status: number | null; stdout: string; stderr: string };
+  build: (...args: string[]) => { digest: string; snapshot: any; result: { status: number | null; stdout: string; stderr: string } };
+  unitKind: string;
+  dir: string;
+  unit: string;
+}
+
+function makeRepo(t: TestContext, { unitKind = "feature", dir = UNIT_DIR, unit = "99-toy" }: { unitKind?: string; dir?: string; unit?: string } = {}): Fixture {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "pre-exec-sensor-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string) => {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text);
@@ -139,22 +153,22 @@ function makeRepo(t, { unitKind = "feature", dir = UNIT_DIR, unit = "99-toy" } =
   // revision's commit date) never mis-flags the fixture as back-dated — the
   // fixture's own assertion is that the commit predates the review it enables.
   const FIXTURE_DATE = "2026-08-30T00:00:00Z";
-  const gitDate = (...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], {
+  const gitDate = (...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], {
     cwd: root, encoding: "utf8",
     env: { ...process.env, GIT_COMMITTER_DATE: FIXTURE_DATE, GIT_AUTHOR_DATE: FIXTURE_DATE },
   }).trim();
-  const commit = (message) => {
+  const commit = (message: string): string => {
     gitDate("add", "-A", "--", ".");
     gitDate("commit", "-qm", message);
     return gitDate("rev-parse", "HEAD");
   };
   commit("planning artifacts frozen");
-  const run = (...args) =>
+  const run = (...args: string[]) =>
     spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], {
       cwd: root, encoding: "utf8", timeout: 120000,
     });
   /** `build` and parse the JSON snapshot the CLI printed (digest on line 1). */
-  const build = (...args) => {
+  const build = (...args: string[]) => {
     const r = run("build", ...args);
     assert.equal(r.status, 0, `build failed: ${r.stderr}`);
     const [observedDigest, ...rest] = r.stdout.split("\n");
@@ -164,7 +178,19 @@ function makeRepo(t, { unitKind = "feature", dir = UNIT_DIR, unit = "99-toy" } =
 }
 
 /** The receipt block format `review-spec`/`review-plan` publish (OUTPUT.md). */
-function receiptBlock({ stage, unit, unitKind, digest, sourceRevision, artifactRevision, parent, policy = "v1", verdict }) {
+interface ReceiptBlockInput {
+  stage: string;
+  unit: string;
+  unitKind: string;
+  digest: string;
+  sourceRevision: string;
+  artifactRevision: string;
+  parent: string;
+  policy?: string;
+  verdict: string;
+}
+
+function receiptBlock({ stage, unit, unitKind, digest, sourceRevision, artifactRevision, parent, policy = "v1", verdict }: ReceiptBlockInput): string {
   const parentLine = stage === "spec"
     ? `- Unit: ${unit} · Stage: ${stage} · Parent: null`
     : `- Unit: ${unit} · Stage: ${stage} · Unit kind: ${unitKind}\n- Parent SPEC snapshot: ${parent} · Parent Product receipt: rs-toy-001`;
@@ -179,8 +205,15 @@ ${parentLine}
 `;
 }
 
+interface RecordReceiptOptions {
+  stage?: string;
+  unitKind?: string;
+  policy?: string;
+  parent?: string;
+}
+
 /** Record the current bytes as a PASS receipt for `stage` and commit that write. */
-function recordReceipt(f, { stage = "spec", unitKind = "feature", policy = "v1", parent } = {}) {
+function recordReceipt(f: Fixture, { stage = "spec", unitKind = "feature", policy = "v1", parent }: RecordReceiptOptions = {}): { digest: string; snapshot: any; result: any; commit: string } {
   const args = ["--stage", stage, "--dir", f.dir, "--unit", f.unit, "--unit-kind", unitKind];
   if (parent) args.push("--parent", parent);
   const built = f.build(...args);
@@ -197,8 +230,8 @@ function recordReceipt(f, { stage = "spec", unitKind = "feature", policy = "v1",
   return { ...built, commit };
 }
 
-const verify = (f, stage, extra = []) => f.run("verify", "--stage", stage, "--dir", f.dir, "--unit", f.unit, ...extra);
-const report = (result) => JSON.parse(result.stdout);
+const verify = (f: Fixture, stage: string, extra: string[] = []) => f.run("verify", "--stage", stage, "--dir", f.dir, "--unit", f.unit, ...extra);
+const report = (result: { stdout: string }): any => JSON.parse(result.stdout);
 
 // ---------------------------------------------------------------------------
 // RS3(b) — HEAD-defaulted identity must not decide whether a receipt is current
@@ -391,8 +424,16 @@ test("RS13: the report keeps every key the consumers already read", (t) => {
 // Feature 31 — the recorded wording-only route
 // ---------------------------------------------------------------------------
 
+interface DeterminationBlockInput {
+  stage: string;
+  id: string;
+  revision: string;
+  fingerprint: string;
+  unchanged?: string;
+}
+
 /** The determination block the repair turn records in the unbound `progress.md`. */
-function determinationBlock({ stage, id, revision, fingerprint, unchanged = "yes" }) {
+function determinationBlock({ stage, id, revision, fingerprint, unchanged = "yes" }: DeterminationBlockInput): string {
   return `## Wording-only determination v1 — ${stage}
 - Determination: ${id}
 - Artifact revision: ${revision}
@@ -402,7 +443,7 @@ function determinationBlock({ stage, id, revision, fingerprint, unchanged = "yes
 }
 
 /** Append a wording-only determination to the unit's unbound progress ledger. */
-const recordDetermination = (f, { stage, id, revision, fingerprint, unchanged }) => {
+const recordDetermination = (f: Fixture, { stage, id, revision, fingerprint, unchanged }: DeterminationBlockInput): string => {
   const progressPath = `${f.dir}/progress.md`;
   const previous = fs.existsSync(path.join(f.root, progressPath))
     ? fs.readFileSync(path.join(f.root, progressPath), "utf8") : "";
@@ -629,6 +670,6 @@ test("the sensor prints only published codes and refuses to invent a snapshot", 
     artifactRevisionId: "rev-1", files: [{ kind: "spec", path: "docs/toy/SPEC.md", content: specText() }],
   });
   assert.equal(reviewedOnly.ok, true);
-  const digest = await digestPreExecutionArtifactSnapshot(reviewedOnly.snapshot);
+  const digest = await digestPreExecutionArtifactSnapshot(reviewedOnly.snapshot!);
   assert.match(digest, /^[a-f0-9]{64}$/);
 });
