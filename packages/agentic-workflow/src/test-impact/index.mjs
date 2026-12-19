@@ -73,16 +73,17 @@ const INERT_EXTENSIONS = new Set([
 ]);
 
 /**
- * The test-file conventions this hint reads (PE-010 owns the row). A project
- * naming its tests differently gets `no candidate test file matched` and falls
- * back to its own gate — the hint never guesses a wider set.
+ * The test-file conventions this hint reads (PE-010 owns the row). A file is a
+ * candidate by its test-file naming, never by its directory alone: a fixture or
+ * helper under `test/` is data or support code, not a suite. A project naming
+ * its tests differently gets `no candidate test file matched` and falls back to
+ * its own gate — the hint never guesses a wider set.
  */
 const TEST_FILE_PATTERNS = [
   /\.(test|spec)\.[A-Za-z0-9]+$/,          // x.test.mjs · x.spec.ts
   /(^|\/)test_[^/]+$/,                     // test_x.py
   /_(test|spec)\.[A-Za-z0-9]+$/,           // x_test.go · x_spec.rb
   /(Test|Tests|IT)\.[A-Za-z0-9]+$/,        // FooTest.java · FooTests.cs
-  /(^|\/)(tests?|__tests__|spec)\//,       // tests/x.py
 ];
 
 /** Directories never scanned for candidate suites: build output and dependencies. */
