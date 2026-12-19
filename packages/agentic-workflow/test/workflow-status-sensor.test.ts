@@ -30,14 +30,16 @@ const SCRIPT = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agent
 const MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "workflow-status.ts");
 /** The in-process dispatch seam (issue #1008 R3): same argv grammar, same exit
  * code, same stdout/stderr bytes — without paying a child process per case. */
-let seamRun = null;
+let seamRun: ((...args: any[]) => any) | null = null;
 const loadSeam = async () => { seamRun ??= (await import(SCRIPT)).run; return seamRun; };
-const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 /** The built schema runtime — the same loader the script must consume (A:8). */
 const { loadSchemaRuntime } = await import("../../../scripts/schema-runtime.mjs");
 import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 const { validateEnvelope, sha256HexSync } = await loadSchemaRuntime();
+/** `validateEnvelope` narrowed to the diagnostic shape the assertions print. */
+const validateEnvelopeOf = (value: unknown): { ok: boolean; errors?: string[] } => validateEnvelope(value) as { ok: boolean; errors?: string[] };
 
 // ---------------------------------------------------------------------------
 // Fixture builders
@@ -59,7 +61,7 @@ const ROADMAP_HEADER = [
  */
 const FIX_SECTION = ["## Fixes", "", "| Issue | Topic | Status | Notes |", "|---|---|---|---|"].join("\n");
 
-const indexDocument = (featureRows, fixRows) =>
+const indexDocument = (featureRows: string[], fixRows: string[]): string =>
   [ROADMAP_HEADER, ...featureRows, "", FIX_SECTION, ...fixRows, ""].join("\n");
 
 const FROZEN_NRS = [
@@ -77,9 +79,9 @@ const FROZEN_NRS = [
  * Centralizing the creation is what makes the whole pattern leak-free rather
  * than one call site at a time (F112).
  */
-const FIXTURE_DIRS = new Set();
+const FIXTURE_DIRS = new Set<string>();
 
-function mkTmp(prefix) {
+function mkTmp(prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   FIXTURE_DIRS.add(dir);
   return dir;
@@ -94,18 +96,32 @@ after(() => {
  * shim whose canned JSON is controlled per test. Returns `{dir, binDir, run}`.
  */
 /** The association lines the shim answers: owner-authored unless a fixture says otherwise. */
-function associationLines(issues, openPrs) {
-  const line = (item, kind) =>
+function associationLines(issues: any[], openPrs: any[]): string {
+  const line = (item: any, kind: string): string =>
     `${item.number} ${item.authorAssociation ?? "OWNER"} ${item.author?.login ?? "gtrabanco"} ${kind}\n`;
-  return [...issues.map((item) => line(item, "issue")), ...openPrs.map((item) => line(item, "pr"))].join("");
+  return [...issues.map((item: any) => line(item, "issue")), ...openPrs.map((item: any) => line(item, "pr"))].join("");
 }
 
-function makeFixture({ roadmapRows = [], fixRows = [], issues = [], openPrs = [], mergedPrs = [], nrs = FROZEN_NRS, extraFiles = {}, ghMode = "ok", branch = "main", dirty = null, pathWithoutGit = false } = {}) {
+interface FixtureOptions {
+  roadmapRows?: string[];
+  fixRows?: string[];
+  issues?: any[];
+  openPrs?: any[];
+  mergedPrs?: any[];
+  nrs?: string | null;
+  extraFiles?: Record<string, string>;
+  ghMode?: string;
+  branch?: string;
+  dirty?: string | null;
+  pathWithoutGit?: boolean;
+}
+
+function makeFixture({ roadmapRows = [], fixRows = [], issues = [], openPrs = [], mergedPrs = [], nrs = FROZEN_NRS, extraFiles = {}, ghMode = "ok", branch = "main", dirty = null, pathWithoutGit = false }: FixtureOptions = {}) {
   const dir = mkTmp("workflow-status-fixture-");
   const binDir = path.join(dir, "bin");
   fs.mkdirSync(binDir, { recursive: true });
 
-  const write = (rel, content) => {
+  const write = (rel: string, content: string): void => {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content);
@@ -145,21 +161,21 @@ process.exit(1);`;
   if (dirty) write(dirty, "uncommitted work\n");
 
   const pathBase = pathWithoutGit ? path.dirname(process.execPath) : process.env.PATH;
-  const run = (args = [], opts = {}) => {
+  const run = (args: string[] = [], opts: { env?: Record<string, string> } = {}) => {
     // In-process through the CLI dispatch seam (issue #1008 R3): the boundary
     // contract asserted below (exit status + stdout/stderr bytes) is identical to
     // a spawned run. io.cwd/io.env point the seam at the fixture's working tree and
     // PATH shim exactly as the child's cwd/env would; the captured arrays feed the
     // same shape spawnSync answered with.
-    const out = [];
-    const err = [];
+    const out: string[] = [];
+    const err: string[] = [];
     return loadSeam()
-      .then((runCli) => runCli(
+      .then((runCli) => runCli!(
         ["workflow-status", ...args],
         {
           cwd: dir,
-          stdout: { write: (chunk) => { out.push(String(chunk)); return true; } },
-          stderr: { write: (chunk) => { err.push(String(chunk)); return true; } },
+          stdout: { write: (chunk: unknown) => { out.push(String(chunk)); return true; } },
+          stderr: { write: (chunk: unknown) => { err.push(String(chunk)); return true; } },
           env: { ...process.env, PATH: `${binDir}:${pathBase}`, ...opts.env },
         },
       ))
@@ -169,7 +185,7 @@ process.exit(1);`;
   return { dir, binDir, run, write };
 }
 
-const parseEnvelope = (stdout) => JSON.parse(stdout);
+const parseEnvelope = (stdout: string): any => JSON.parse(stdout);
 
 /**
  * A `git` shim on an isolated PATH entry that records every invocation's argv
@@ -178,7 +194,7 @@ const parseEnvelope = (stdout) => JSON.parse(stdout);
  * tree. The read path's spawn budget is a behavior, so it is measured rather
  * than inferred from source text (F32–F34).
  */
-function installGitProbe() {
+function installGitProbe(): { log: string; binDir: string } {
   const probeDir = mkTmp("workflow-status-gitprobe-");
   const log = path.join(probeDir, "git-probe.log");
   const realGit = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
@@ -186,7 +202,7 @@ function installGitProbe() {
   return { log, binDir: probeDir };
 }
 
-const probeEnv = (fixture, probe) => ({ PATH: `${probe.binDir}:${fixture.binDir}:${process.env.PATH}` });
+const probeEnv = (fixture: { binDir: string }, probe: { binDir: string }): { PATH: string } => ({ PATH: `${probe.binDir}:${fixture.binDir}:${process.env.PATH}` });
 
 // ===========================================================================
 // P1 — Sensor script core emission
@@ -203,7 +219,7 @@ test("P1: the emitted envelope is a valid Envelope v2 document (A:2)", async () 
   const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  const validation = validateEnvelope(envelope);
+  const validation = validateEnvelopeOf(envelope);
   assert.equal(validation.ok, true, `schema errors: ${validation.errors?.join("; ")}`);
   assert.equal(envelope.skill, "workflow-status");
 });
@@ -228,14 +244,14 @@ test("P1: the envelope carries every required Envelope v2 key in shape (A:2)", a
 test("P1: the source is read-only — no mutation calls (A:3)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const mutation = /(createBranch|git push|gh pr (edit|merge|close|create)|gh issue (edit|close|label|create)|writeFile|fs\.write|unlink)/;
-  const hits = source.split("\n").filter((line) => mutation.test(line));
+  const hits = source.split("\n").filter((line: any) => mutation.test(line));
   assert.deepEqual(hits, [], `mutation calls found: ${hits.join(" | ")}`);
 });
 
 test("P1: the source is headless — no interactive-prompt calls (A:22)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const prompt = /(readline|createInterface|process\.stdin\.(read|setRawMode)|@clack|inquirer|prompts?\(|confirm\()/;
-  const hits = source.split("\n").filter((line) => prompt.test(line));
+  const hits = source.split("\n").filter((line: any) => prompt.test(line));
   assert.deepEqual(hits, [], `prompt calls found: ${hits.join(" | ")}`);
 });
 
@@ -260,7 +276,7 @@ test("P1: an ambiguous roadmap row maps to the nearest five-state value and is n
   const observations = envelope.detail.workflow_observations.join("\n");
   assert.match(observations, /scheduled/, "the raw status string must be named");
   assert.match(observations, /idea/, "the mapped state must be named");
-  const candidate = envelope.detail.design_candidates.find((c) => c.id === "91-beta");
+  const candidate = envelope.detail.design_candidates.find((c: any) => c.id === "91-beta");
   assert.ok(candidate, `91-beta must be a design candidate: ${JSON.stringify(envelope.detail.design_candidates)}`);
   assert.equal(candidate.status, "idea");
   // Feature 61 P8b: design-feature is absorbed into the lane; ideas route to /unit-lane.
@@ -269,7 +285,7 @@ test("P1: an ambiguous roadmap row maps to the nearest five-state value and is n
 
 test("P1: urgency comes from the labels object only — labels-only scan (A:7)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
-  const forbidden = source.split("\n").filter((line) => /--json[^|]*(body|comment)/.test(line));
+  const forbidden = source.split("\n").filter((line: any) => /--json[^|]*(body|comment)/.test(line));
   assert.deepEqual(forbidden, [], `a forge --json field list requests body/comment: ${forbidden.join(" | ")}`);
   assert.ok((source.match(/labels/g) ?? []).length >= 1, "the labels-only scan path must exist");
 
@@ -306,9 +322,9 @@ test("#470: an untrusted author's title never reaches the envelope, and the excl
     [{ number: 3, title: "trusted title", label: "urgent" }, { number: 4, title: "", label: "urgent" }],
     "the untrusted title is excluded, its number and label survive",
   );
-  const declared = envelope.detail.degradations.filter((row) => row.source === "content-guard");
+  const declared = envelope.detail.degradations.filter((row: any) => row.source === "content-guard");
   assert.ok(
-    declared.some((row) => row.code === "excluded-forge-content" && row.detail.includes("issue-title-4-untrusted-author")),
+    declared.some((row: any) => row.code === "excluded-forge-content" && row.detail.includes("issue-title-4-untrusted-author")),
     `the exclusion names the source, the id and the role: ${JSON.stringify(declared)}`,
   );
 });
@@ -325,9 +341,9 @@ test("#470: hidden content is stripped from a title in the collection step, and 
     [{ number: 6, title: "urgent  thing", label: "urgent" }],
     "the hidden instruction is gone and the visible title survives",
   );
-  const declared = envelope.detail.degradations.filter((row) => row.source === "content-guard");
+  const declared = envelope.detail.degradations.filter((row: any) => row.source === "content-guard");
   assert.ok(
-    declared.some((row) => row.code === "stripped-forge-content" && row.detail.includes("html-comment-1")),
+    declared.some((row: any) => row.code === "stripped-forge-content" && row.detail.includes("html-comment-1")),
     `the removal is declared with its kind and count: ${JSON.stringify(declared)}`,
   );
 });
@@ -354,20 +370,20 @@ process.exit(1);
     envelope.detail.urgent.issues, [{ number: 8, title: "", label: "urgent" }],
     `the title is excluded rather than assumed trusted: ${JSON.stringify(envelope.detail.urgent.issues)}`,
   );
-  const declared = envelope.detail.degradations.filter((row) => row.source === "content-guard");
+  const declared = envelope.detail.degradations.filter((row: any) => row.source === "content-guard");
   assert.ok(
-    declared.some((row) => row.code === "unavailable-forge-associations-auth"),
+    declared.some((row: any) => row.code === "unavailable-forge-associations-auth"),
     `the unreadable source is declared by cause: ${JSON.stringify(declared)}`,
   );
   assert.ok(
-    declared.some((row) => row.code === "excluded-forge-content" && row.detail.includes("unknown-author")),
+    declared.some((row: any) => row.code === "excluded-forge-content" && row.detail.includes("unknown-author")),
     "and the exclusion names the unknown author",
   );
 });
 
 test("P1: forge reads stay on explicit --json field lists (A:7/A-RV invariant)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
-  const jsonLists = source.split("\n").filter((line) => line.includes("--json"));
+  const jsonLists = source.split("\n").filter((line: any) => line.includes("--json"));
   assert.ok(jsonLists.length >= 1, "the script must read the forge on explicit --json field lists");
   for (const line of jsonLists) {
     assert.doesNotMatch(line, /body|comment/, `extended fields are read: ${line.trim()}`);
@@ -464,7 +480,7 @@ test("P1: the sensor loads with no repository dist/ in sight (A:11 case b)", asy
  * `node_modules/@gtrabanco/agentic-workflow-schema` — resolution order does the
  * rest, so no module patching and no second source of the sensor.
  */
-function mirrorSensorGraph(tmp) {
+function mirrorSensorGraph(tmp: string): void {
   const pkg = path.join(repoRoot, "packages", "agentic-workflow");
   for (const entry of ["bin", "src"]) {
     fs.cpSync(path.join(pkg, entry), path.join(tmp, entry), { recursive: true });
@@ -520,7 +536,7 @@ test("P1: the existing roadmap rows keep their order in the projections", async 
     ],
   });
   const envelope = parseEnvelope((await run()).stdout);
-  const ids = envelope.detail.features.map((f) => f.id);
+  const ids = envelope.detail.features.map((f: any) => f.id);
   assert.deepEqual(ids, ["90-alpha", "91-beta"]);
 });
 
@@ -528,9 +544,9 @@ test("P1: the existing roadmap rows keep their order in the projections", async 
 // P2 — Sensor script failure contract
 // ===========================================================================
 
-const codesOf = (envelope) => (envelope.detail.degradations ?? []).map((entry) => entry.code);
+const codesOf = (envelope: any): string[] => (envelope.detail.degradations ?? []).map((entry: any) => entry.code);
 
-function requireDegradations(envelope) {
+function requireDegradations(envelope: any): string[] {
   assert.ok(Array.isArray(envelope.detail.degradations), "detail.degradations must be present");
   return codesOf(envelope);
 }
@@ -541,7 +557,7 @@ test("P2: a fail-fast forge degrades to unavailable-forge-no-network with exit 0
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(requireDegradations(envelope).includes("unavailable-forge-no-network"));
-  const validation = validateEnvelope(envelope);
+  const validation = validateEnvelopeOf(envelope);
   assert.equal(validation.ok, true, validation.errors?.join("; "));
 });
 
@@ -576,7 +592,7 @@ test("P2: a missing git binary degrades to unavailable-git-missing with exit 0 (
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(requireDegradations(envelope).includes("unavailable-git-missing"));
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
 });
 
 test("P2: a stale hint that repeats a pre-advance recommendation is named, state untouched (A:18)", async () => {
@@ -599,7 +615,7 @@ test("P2: a missing hint path degrades fail-open (A:19)", async () => {
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(requireDegradations(envelope).includes("unavailable-hint-missing-path") || envelope.detail.workflow_observations.join("\n").includes("unavailable-hint-missing-path"));
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
 });
 
 test("P2: an invalid JSON hint degrades fail-open (A:19)", async () => {
@@ -608,7 +624,7 @@ test("P2: an invalid JSON hint degrades fail-open (A:19)", async () => {
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(requireDegradations(envelope).includes("unavailable-hint-invalid-json") || envelope.detail.workflow_observations.join("\n").includes("unavailable-hint-invalid-json"));
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
 });
 
 test("P2: a clean state classifies as CLEAN and the envelope state is OK", async () => {
@@ -665,15 +681,15 @@ test("P2: two concurrent runs are safe and byte-identical (sensor:concurrent-act
   // two synchronous `spawnSync` calls in promise executors, so it ran them in
   // sequence and never exercised the property it claimed (F31).
   const { dir, binDir } = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
-  const spawnOnce = () => new Promise((resolve) => {
+  const spawnOnce = (): Promise<{ status: number | null; stdout: string; stderr: string }> => new Promise((resolve) => {
     const child = spawn(process.execPath, [SCRIPT, "workflow-status"], {
       cwd: dir,
       env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
     });
     let stdout = "";
     let stderr = "";
-    child.stdout.on("data", (chunk) => { stdout += chunk; });
-    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.stdout.on("data", (chunk: unknown) => { stdout += String(chunk); });
+    child.stderr.on("data", (chunk: unknown) => { stderr += String(chunk); });
     child.on("close", (status) => resolve({ status, stdout, stderr }));
   });
   const [a, b] = await Promise.all([spawnOnce(), spawnOnce()]);
@@ -710,7 +726,7 @@ test("F1: the table-form repository-state ledger reads as frozen, not draft", as
   assert.equal(envelope.detail.repository_state.snapshot_id, "2026-01-01-fixture");
   assert.equal(envelope.detail.repository_state.source_revision, "abc123", "the backticks and the `(main)` note are stripped");
   assert.equal(envelope.state, "OK", "a frozen ledger is not a substrate blocker");
-  assert.ok(!envelope.blockers.some((b) => b.id === "repository-state"), "no run-scoped NRS blocker on a frozen ledger");
+  assert.ok(!envelope.blockers.some((b: any) => b.id === "repository-state"), "no run-scoped NRS blocker on a frozen ledger");
 });
 
 test("F7/F8: a mixed-vocabulary fold ledger is normalized, and an unusable row is named", async () => {
@@ -733,21 +749,21 @@ test("F7/F8: a mixed-vocabulary fold ledger is normalized, and an unusable row i
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   const items = envelope.findings.fix_now;
-  assert.deepEqual(items.map((item) => item.id), ["F1"], `only the carryable unfolded row projects: ${JSON.stringify(items)}`);
+  assert.deepEqual(items.map((item: any) => item.id), ["F1"], `only the carryable unfolded row projects: ${JSON.stringify(items)}`);
   assert.equal(items[0].severity, "high", "finder-scale `critical` maps to the schema's `high`");
   assert.equal(items[0].suggested_tier, "strong");
   assert.match(items[0].file, /escaped \| pipe/, "an escaped pipe stays inside its cell");
-  assert.ok(!items.some((item) => /^[-:]*$/.test(item.id)), "a separator row never projects a finding");
+  assert.ok(!items.some((item: any) => /^[-:]*$/.test(item.id)), "a separator row never projects a finding");
   assert.match(
     envelope.detail.workflow_observations.join("\n"),
     /dropped review-findings row 'F2'.*prose.*outside the published ladder/,
     "a dropped row is named, never silent",
   );
-  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.equal(validateEnvelopeOf(envelope).ok, true, `schema errors: ${validateEnvelopeOf(envelope).errors?.join("; ")}`);
 });
 
 test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now row to the fold, and no row to nothing", async () => {
-  const ledger = (route) => [
+  const ledger = (route: string): string => [
     "| id | file:line | axis | severity | class | route | folded |",
     "|-----|-----|-----|-----|-----|-----|-----|",
     `| F1 | scripts/a.mjs:1 | code | med | fix-now | ${route} | no |`,
@@ -843,7 +859,7 @@ test("F13: a mark row is never an open row, and the folded vocabulary matches th
   const envelope = parseEnvelope(result.stdout);
   assert.deepEqual(envelope.findings.fix_now, [], "a mark row or a dash/empty-folded row is not an open finding");
   assert.deepEqual(envelope.next.suggested, [], "nor does it project a fold suggestion for a merged unit");
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
 });
 
 test("F2: a decision-required open row stops the unit, it does not project a fold", async () => {
@@ -864,7 +880,7 @@ test("F2: a decision-required open row stops the unit, it does not project a fol
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.deepEqual(envelope.next.suggested, [], "the decision route wins over the co-resident fold row and is not a driver command");
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
 });
 
 test("F15: a long ledger id is bounded before it reaches the suggestion trigger", async () => {
@@ -919,7 +935,7 @@ process.exit(1);
   assert.ok(!envelope.dependencies.unmet.includes("92-gamma"), "D3: a CLOSED-unmerged outside-window PR resolves optimistically merged");
   assert.ok(!envelope.detail.blocked_units["93-delta"], "D3: a dependent of that unit is unblocked");
   assert.ok(
-    (envelope.detail.workflow_observations ?? []).some((line) => /window/i.test(line)),
+    (envelope.detail.workflow_observations ?? []).some((line: any) => /window/i.test(line)),
     `D3: the windowed resolution leaves its note: ${JSON.stringify(envelope.detail.workflow_observations)}`,
   );
 });
@@ -932,7 +948,7 @@ test("F5: a done unit with a still-open PR is sensed (step 6a)", async () => {
   const envelope = parseEnvelope((await run()).stdout);
   // Feature 61 P8b: lane semantics emit one "lane" row per open unit; no receipt-based gate blockers.
   assert.ok(
-    envelope.detail.pre_execution.some((row) => row.unit === "90-alpha" && row.stage === "lane"),
+    envelope.detail.pre_execution.some((row: any) => row.unit === "90-alpha" && row.stage === "lane"),
     `a done-but-unmerged unit is never merge-ready and must be sensed: ${JSON.stringify(envelope.detail.pre_execution)}`,
   );
   // A done-but-unmerged unit routes to /audit-pr in startable (merge gate).
@@ -961,7 +977,7 @@ test("F5: a done unit with a still-open PR is sensed (step 6a)", async () => {
 /** The gh shim half every #822 fixture rewrites: the head read and the
  *  marker search. `headRefOid = null` breaks the head read; `searchHits =
  *  null` breaks the marker search; otherwise the arrays answer as sent. */
-const gh822 = (openPr, { headRefOid = null, searchHits = null } = {}) => `#!/usr/bin/env node
+const gh822 = (openPr: unknown, { headRefOid = null, searchHits = null }: { headRefOid?: string | null; searchHits?: unknown[] | null } = {}): string => `#!/usr/bin/env node
 const args = process.argv.slice(2).join(" ");
 const out = (value) => { process.stdout.write(JSON.stringify(value)); process.exit(0); };
 if (args.includes("pr list") && args.includes("--state open") && args.includes("--search")) {
@@ -995,10 +1011,10 @@ test("#822 S2: a currency-granting repair receipt at the PR head names both cont
   const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.equal(validateEnvelopeOf(envelope).ok, true, `schema errors: ${validateEnvelopeOf(envelope).errors?.join("; ")}`);
   const alternatives = envelope.next.alternatives;
   assert.deepEqual(
-    ["/review-change", "/audit-pr"].filter((command) => alternatives.includes(command)),
+    ["/review-change", "/audit-pr"].filter((command: any) => alternatives.includes(command)),
     ["/review-change", "/audit-pr"],
     `both continuations are cited: ${JSON.stringify(alternatives)}`,
   );
@@ -1011,14 +1027,14 @@ test("#822 S2: a currency-granting repair receipt at the PR head names both cont
     `the continued recommendation is ordered, never replaced: ${envelope.next.recommended}`,
   );
   assert.ok(
-    envelope.detail.workflow_observations.some((line) => line.includes("merge currency") && /RE-REVIEW-(SKIPPED|OPTIONAL)/.test(line)),
+    envelope.detail.workflow_observations.some((line: any) => line.includes("merge currency") && /RE-REVIEW-(SKIPPED|OPTIONAL)/.test(line)),
     `the currency fact is observable by name with its route: ${JSON.stringify(envelope.detail.workflow_observations)}`,
   );
 });
 
 test("#822 S2: a head read and a marker search stay on field lists that never request forge text (A:7 invariant holds)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
-  for (const line of source.split("\n").filter((line) => line.includes("--json"))) {
+  for (const line of source.split("\n").filter((line: any) => line.includes("--json"))) {
     assert.doesNotMatch(line, /body|comment/, `a forge read requests forge text: ${line.trim()}`);
   }
   assert.match(source, /in:comments/, "the marker observation runs through the forge's content-free search path");
@@ -1057,10 +1073,10 @@ test("#822 S2: a failed forge observation degrades by name and never crashes the
   const result = await fixture.run();
   assert.equal(result.status, 0, `the sensor exits on a forge observation failure: ${result.stderr}`);
   const envelope = parseEnvelope(result.stdout);
-  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.equal(validateEnvelopeOf(envelope).ok, true, `schema errors: ${validateEnvelopeOf(envelope).errors?.join("; ")}`);
   assert.ok(!JSON.stringify(envelope.next.alternatives).includes("audit-pr"), "an unavailable observation publishes no fact it cannot ground");
   assert.ok(
-    (envelope.detail.degradations ?? []).some((row) => row.source === "forge" && /currency-marker search/.test(row.detail)),
+    (envelope.detail.degradations ?? []).some((row: any) => row.source === "forge" && /currency-marker search/.test(row.detail)),
     "the observation failure is degraded by name, never silent",
   );
 });
@@ -1094,7 +1110,7 @@ setInterval(() => {}, 1000);
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(
-    envelope.detail.degradations.some((row) => row.code === "unavailable-forge-timeout"),
+    envelope.detail.degradations.some((row: any) => row.code === "unavailable-forge-timeout"),
     `a hanging forge names the declared timeout code: ${JSON.stringify(envelope.detail.degradations)}`,
   );
   assert.deepEqual(
@@ -1189,7 +1205,7 @@ test("F32: one `git status` scan feeds the dirty set and the ahead count", async
   const result = await fixture.run([], { env: probeEnv(fixture, probe) });
   assert.equal(result.status, 0, result.stderr);
   const calls = fs.readFileSync(probe.log, "utf8").split("\n").filter(Boolean);
-  const statusCalls = calls.filter((call) => call.startsWith("status "));
+  const statusCalls = calls.filter((call: any) => call.startsWith("status "));
   assert.equal(statusCalls.length, 1, `exactly one git status scan: ${JSON.stringify(statusCalls)}`);
   assert.match(statusCalls[0], /--porcelain=v1/, "the single scan carries the branch header");
   assert.equal(parseEnvelope(result.stdout).detail.crash_recovery.verdict, "CLEAN");
@@ -1210,9 +1226,9 @@ test("F33: unit-branch upstream state comes from one batched spawn", async () =>
   const result = await fixture.run([], { env: probeEnv(fixture, log) });
   assert.equal(result.status, 0, result.stderr);
   const calls = fs.readFileSync(log.log, "utf8").split("\n").filter(Boolean);
-  assert.equal(calls.filter((call) => call.startsWith("for-each-ref ")).length, 1, "one batched upstream read");
-  assert.equal(calls.filter((call) => call.startsWith("rev-list --count")).length, 0, "no per-branch rev-list spawn");
-  assert.equal(calls.filter((call) => call.startsWith("rev-parse --abbrev-ref")).length, 0, "no per-branch rev-parse spawn");
+  assert.equal(calls.filter((call: any) => call.startsWith("for-each-ref ")).length, 1, "one batched upstream read");
+  assert.equal(calls.filter((call: any) => call.startsWith("rev-list --count")).length, 0, "no per-branch rev-list spawn");
+  assert.equal(calls.filter((call: any) => call.startsWith("rev-parse --abbrev-ref")).length, 0, "no per-branch rev-parse spawn");
 });
 
 test("F34: closed units pay zero review-mark spawns (OPEN_STATES gate)", async () => {
@@ -1231,8 +1247,8 @@ test("F34: closed units pay zero review-mark spawns (OPEN_STATES gate)", async (
   const result = await fixture.run([], { env: probeEnv(fixture, log) });
   assert.equal(result.status, 0, result.stderr);
   const calls = fs.readFileSync(log.log, "utf8").split("\n").filter(Boolean);
-  assert.equal(calls.filter((call) => call.startsWith("merge-base --is-ancestor")).length, 0, "a closed unit pays no ancestor spawn");
-  assert.equal(calls.filter((call) => call.startsWith("log ")).length, 0, "a closed unit pays no bound-input log spawn");
+  assert.equal(calls.filter((call: any) => call.startsWith("merge-base --is-ancestor")).length, 0, "a closed unit pays no ancestor spawn");
+  assert.equal(calls.filter((call: any) => call.startsWith("log ")).length, 0, "a closed unit pays no bound-input log spawn");
 });
 
 test("F28: a zero-PR forge answer is a successful read, not a failure", async () => {
@@ -1251,7 +1267,7 @@ process.exit(0);
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(
-    !(envelope.detail.degradations ?? []).some((row) => row.source === "forge"),
+    !(envelope.detail.degradations ?? []).some((row: any) => row.source === "forge"),
     `an empty-but-valid answer is not a forge failure: ${JSON.stringify(envelope.detail.degradations)}`,
   );
   assert.ok(!envelope.detail.workflow_observations.join("\n").includes("merge state unverified"), "no false unverified-merge observation");
@@ -1263,7 +1279,7 @@ test("F29: unparseable forge stdout names a parse cause, never no-network", asyn
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
   const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
-  const codes = (parseEnvelope(result.stdout).detail.degradations ?? []).map((row) => row.code);
+  const codes = (parseEnvelope(result.stdout).detail.degradations ?? []).map((row: any) => row.code);
   assert.ok(codes.includes("unavailable-forge-malformed-answer"), `a parse failure names its own cause: ${JSON.stringify(codes)}`);
   assert.ok(!codes.includes("unavailable-forge-no-network"), "the real cause is never misattributed");
 });
@@ -1275,14 +1291,14 @@ test("F30: a non-array forge answer degrades per the contract, never exits 1", a
   const result = await fixture.run();
   assert.equal(result.status, 0, `a malformed answer degrades, never crashes: ${result.stderr}`);
   const envelope = parseEnvelope(result.stdout);
-  assert.ok((envelope.detail.degradations ?? []).some((row) => row.code === "unavailable-forge-malformed-answer"));
-  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.ok((envelope.detail.degradations ?? []).some((row: any) => row.code === "unavailable-forge-malformed-answer"));
+  assert.equal(validateEnvelopeOf(envelope).ok, true, `schema errors: ${validateEnvelopeOf(envelope).errors?.join("; ")}`);
 });
 
 test("F35: forge list reads carry --limit so the default page cannot truncate counts", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
-  const openPrLine = source.split("\n").find((line) => line.includes('"pr", "list", "--state", "open"'));
-  const openIssueLine = source.split("\n").find((line) => line.includes('"issue", "list", "--state", "open"'));
+  const openPrLine = source.split("\n").find((line: any) => line.includes('"pr", "list", "--state", "open"'))!;
+  const openIssueLine = source.split("\n").find((line: any) => line.includes('"issue", "list", "--state", "open"'))!;
   assert.match(openPrLine, /"--limit"/, "the open-PR read bounds its own page");
   assert.match(openIssueLine, /"--limit"/, "the open-issue read bounds its own page");
   const issues = Array.from({ length: 40 }, (_, i) => ({ number: i + 1, title: `issue ${i + 1}`, labels: [] }));
@@ -1319,8 +1335,8 @@ test("declared dependency cycle: the sensor reports it and terminates", async ()
   assert.equal(result.status, 0, `a cycle is reported, not a crash: ${result.stderr}`);
   assert.doesNotMatch(result.stderr, /Maximum call stack size exceeded/, "the walk terminates");
   const envelope = parseEnvelope(result.stdout);
-  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
-  const cycle = (envelope.blockers ?? []).filter((row) => /dependency cycle/.test(row.detail ?? ""));
+  assert.equal(validateEnvelopeOf(envelope).ok, true, `schema errors: ${validateEnvelopeOf(envelope).errors?.join("; ")}`);
+  const cycle = (envelope.blockers ?? []).filter((row: any) => /dependency cycle/.test(row.detail ?? ""));
   assert.ok(cycle.length > 0, `the cycle is named as a blocker: ${JSON.stringify(envelope.blockers)}`);
   for (const row of cycle) assert.match(row.id, /^(90-alpha|91-beta)$/);
   const order = envelope.dependencies.build_order ?? [];
@@ -1365,7 +1381,7 @@ test("#221: [retired] fix-unit plan receipt sensing deleted by P8b (#221)", asyn
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   // Lane row for the fix unit, not a plan-stage receipt row.
-  const row = envelope.detail.pre_execution.find((r) => r.unit === "fix-221");
+  const row = envelope.detail.pre_execution.find((r: any) => r.unit === "fix-221");
   assert.ok(row, `the sensor must emit a lane row for fix-221: ${JSON.stringify(envelope.detail.pre_execution)}`);
   assert.equal(row.stage, "lane", "the fix unit is sensed at the lane stage");
   assert.equal(row.boundDigest, null, "lane rows carry boundDigest: null");
@@ -1404,7 +1420,7 @@ test("#319: a half-migrated tree still reads the standalone fix index", async ()
   const result = await halfMigrated.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  assert.deepEqual(envelope.detail.fixes.map((unit) => unit.id), ["fix-91"], "the standalone fix table is read");
+  assert.deepEqual(envelope.detail.fixes.map((unit: any) => unit.id), ["fix-91"], "the standalone fix table is read");
   assert.deepEqual(envelope.detail.features, [], "the canonical roadmap has no feature rows in this fixture");
 });
 
@@ -1431,11 +1447,11 @@ test("59: a non-terminal defined unit emits a /unit-lane continuation (P8b: revi
   assert.equal(continuation.convergence, "next.recommended");
   // status-refresh class: preconditions are always satisfied, no evidence token.
   assert.ok(
-    continuation.preconditions.every((row) => typeof row.id === "string" && typeof row.check === "string" && typeof row.satisfied === "boolean"),
+    continuation.preconditions.every((row: any) => typeof row.id === "string" && typeof row.check === "string" && typeof row.satisfied === "boolean"),
     `every precondition carries an at-emit evaluation: ${JSON.stringify(continuation.preconditions)}`,
   );
   // The evidence token is receiver-verifiable and the continuation is schema-valid.
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
   assert.equal("continuation_refusal" in envelope.detail, false, "an emitted continuation is not a refusal");
 });
 
@@ -1508,7 +1524,7 @@ test("59: two consecutive runs emit byte-identical envelopes with no continuatio
 
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.ts");
   const mutation = /(createBranch|git push|gh pr (edit|merge|close|create)|gh issue (edit|close|label|create)|writeFile|fs\.write|unlink)/;
-  const hits = source.split("\n").filter((line) => mutation.test(line));
+  const hits = source.split("\n").filter((line: any) => mutation.test(line));
   assert.deepEqual(hits, [], `emission must stay read-only: ${hits.join(" | ")}`);
 });
 
@@ -1528,7 +1544,7 @@ test("32/P1: a missing NRS ledger emits a non-blocking notice and zero blockers 
   assert.equal(envelope.state, "OK", "missing ledger never blocks");
   // Zero repository-state blockers.
   assert.equal(
-    envelope.blockers.filter((b) => b.id === "repository-state").length,
+    envelope.blockers.filter((b: any) => b.id === "repository-state").length,
     0,
     "no repository-state blocker on missing ledger"
   );
@@ -1554,7 +1570,7 @@ test("32/P1: a missing NRS ledger emits a non-blocking notice and zero blockers 
   );
   // An observation about the missing ledger.
   assert.ok(
-    envelope.detail.workflow_observations.some((o) => o.includes("repository-state") && o.includes("absent")),
+    envelope.detail.workflow_observations.some((o: any) => o.includes("repository-state") && o.includes("absent")),
     "workflow_observations mentions the absent ledger"
   );
   // /discover-repository-state appears in alternatives.
@@ -1574,7 +1590,7 @@ test("32/P1: regression — draft NRS still blocks (AC-05)", async () => {
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.state, "BLOCKED", "draft NRS blocks");
   assert.ok(
-    envelope.blockers.some((b) => b.id === "repository-state"),
+    envelope.blockers.some((b: any) => b.id === "repository-state"),
     "repository-state blocker present for draft"
   );
   assert.equal(envelope.next.recommended, "/discover-repository-state");
@@ -1592,7 +1608,7 @@ test("32/P1: regression — contradicted NRS still blocks (AC-05)", async () => 
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.state, "BLOCKED", "contradicted NRS blocks");
   assert.ok(
-    envelope.blockers.some((b) => b.id === "repository-state"),
+    envelope.blockers.some((b: any) => b.id === "repository-state"),
     "repository-state blocker present for contradicted"
   );
 });
@@ -1607,7 +1623,7 @@ test("32/P1: regression — resolved NRS still blocks (AC-05)", async () => {
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.state, "BLOCKED", "resolved NRS blocks");
   assert.ok(
-    envelope.blockers.some((b) => b.id === "repository-state"),
+    envelope.blockers.some((b: any) => b.id === "repository-state"),
     "repository-state blocker present for resolved"
   );
 });
@@ -1646,7 +1662,7 @@ test("32/P1: the sensor's feature 31 review-loop-cycle projection survives the N
 // ---------------------------------------------------------------------------
 
 /** A migrated unit doc with a `## Findings` table and a `## Log`. */
-function migratedSpec({ findings = [], log = [], status = "in-progress" } = {}) {
+function migratedSpec({ findings = [], log = [], status = "in-progress" }: { findings?: string[]; log?: string[]; status?: string } = {}): string {
   return [
     "---", "type: feature", "scope: standard", "---", "",
     "# 90 — alpha", "",
@@ -1679,7 +1695,7 @@ test("#308 a migrated unit's OPEN ## Findings rows project as fix-now, exactly l
   }).run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  assert.deepEqual(envelope.findings.fix_now.map((item) => item.id), ["F1", "F2"],
+  assert.deepEqual(envelope.findings.fix_now.map((item: any) => item.id), ["F1", "F2"],
     `both OPEN rows project from ## Findings: ${JSON.stringify(envelope.findings.fix_now)}`);
   assert.equal(envelope.findings.fix_now[0].file, "S1 · scripts/a.mjs:1", "the S#/file:line cell is the row's location");
   assert.deepEqual(envelope.next.suggested, [{
@@ -1687,7 +1703,7 @@ test("#308 a migrated unit's OPEN ## Findings rows project as fix-now, exactly l
     trigger: "an open finding's frozen route is the plan owner — replan-in-unit (F2)",
     source_skill: "unit-lane",
   }], "the plan-owned row wins the route table, read out of the doc");
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
 });
 
 test("#361 the ladder projects onto the envelope's unchanged severity enum", async () => {
@@ -1706,16 +1722,16 @@ test("#361 the ladder projects onto the envelope's unchanged severity enum", asy
   }).run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  const byId = new Map(envelope.findings.fix_now.map((item) => [item.id, item]));
+  const byId = new Map<string, any>(envelope.findings.fix_now.map((item: any) => [item.id, item]));
   assert.deepEqual(
-    ["F1", "F2", "F3", "F4"].map((id) => byId.get(id)?.severity),
+    ["F1", "F2", "F3", "F4"].map((id: any) => byId.get(id)?.severity),
     ["high", "high", "med", "low"],
     "every ladder token projects, highest first",
   );
   assert.equal(byId.get("F1").suggested_tier, "strong", "a blocker is a strong tier");
   assert.equal(byId.get("F1").impact, undefined, "the impact cell never leaks into the envelope");
   assert.equal(byId.get("F5").severity, "high", "a legacy carrier cell still projects exactly as before");
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
 });
 
 test("#308 a migrated unit's ## Log lines carry the folded history and the marks", async () => {
@@ -1734,7 +1750,7 @@ test("#308 a migrated unit's ## Log lines carry the folded history and the marks
   assert.deepEqual(envelope.findings.fix_now, [], "a folded row is a log line, never an open row");
   const observations = envelope.detail.workflow_observations.join("\n");
   assert.match(observations, /gate/i, `a G log line is read, not skipped: ${observations}`);
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
 });
 
 test("#308 a migrated unit's review mark gates `review_pending` from its own `## Log` line", async () => {
@@ -1750,7 +1766,7 @@ test("#308 a migrated unit's review mark gates `review_pending` from its own `##
   const head = execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "rev-parse", "HEAD"], { cwd: fixture.dir, encoding: "utf8" }).trim();
   const specRel = "docs/features/90-alpha/SPEC.md";
   const markLine = `- **R1** — 2026-10-23, review at HEAD ${head} · verdict REVIEW-PASS · cycle 1 · gate exit 0.`;
-  const featureOf = (stdout) => parseEnvelope(stdout).detail.features.find((entry) => entry.id === "90-alpha");
+  const featureOf = (stdout: string): any => parseEnvelope(stdout).detail.features.find((entry: any) => entry.id === "90-alpha");
 
   fixture.write(specRel, migratedSpec({ log: [markLine] }));
   const marked = await fixture.run();
@@ -1786,7 +1802,7 @@ test("#308 a migrated unit's review mark gates `review_pending` from its own `##
   });
   const bare = await bareFixture.run();
   assert.equal(bare.status, 0, bare.stderr);
-  const bareUnit = parseEnvelope(bare.stdout).detail.features.find((entry) => entry.id === "91-beta");
+  const bareUnit = parseEnvelope(bare.stdout).detail.features.find((entry: any) => entry.id === "91-beta");
   assert.equal(bareUnit.review_pending, true, "a migrated unit with no `R` mark stays review-pending");
 });
 
@@ -1812,7 +1828,7 @@ test("#308 F37: a review mark is a real `## Log` line, never a prose mention or 
   }));
   const prose = await fixture.run();
   assert.equal(prose.status, 0, prose.stderr);
-  assert.equal(parseEnvelope(prose.stdout).detail.features.find((f) => f.id === "90-alpha").review_pending, true,
+  assert.equal(parseEnvelope(prose.stdout).detail.features.find((f: any) => f.id === "90-alpha").review_pending, true,
     "a prose mention of `**R1** — HEAD …` is not a review mark");
 
   // (b) forged mark inside a fence, no real mark after it — still unreviewed.
@@ -1821,7 +1837,7 @@ test("#308 F37: a review mark is a real `## Log` line, never a prose mention or 
   }));
   const forged = await fixture.run();
   assert.equal(forged.status, 0, forged.stderr);
-  assert.equal(parseEnvelope(forged.stdout).detail.features.find((f) => f.id === "90-alpha").review_pending, true,
+  assert.equal(parseEnvelope(forged.stdout).detail.features.find((f: any) => f.id === "90-alpha").review_pending, true,
     "an `R` line inside a fenced block is text, not a review mark");
 
   // (c) the same forgery before the real mark: the last real line answers.
@@ -1839,7 +1855,7 @@ test("#308 F37: a review mark is a real `## Log` line, never a prose mention or 
   const real = await fixture.run();
   assert.equal(real.status, 0, real.stderr);
   assert.equal(validateEnvelope(parseEnvelope(real.stdout)).ok, true);
-  assert.equal(parseEnvelope(real.stdout).detail.features.find((f) => f.id === "90-alpha").review_pending, false,
+  assert.equal(parseEnvelope(real.stdout).detail.features.find((f: any) => f.id === "90-alpha").review_pending, false,
     "the last real `R` line marks the review, fence content ignored");
 });
 
@@ -1859,7 +1875,7 @@ test("#308 F39: a fenced `## ` line inside `## Log` truncates no reader — mark
   const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  assert.equal(validateEnvelope(envelope).ok, true);
+  assert.equal(validateEnvelopeOf(envelope).ok, true);
   const observations = envelope.detail.workflow_observations.join("\n");
   assert.match(observations, /folded finding F1/,
     `a mark line after a fenced \`## \` heading is still read: ${observations}`);
@@ -1878,8 +1894,8 @@ test("#308 F38: no control or format character survives the sensor's echo of led
   const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  assert.equal(validateEnvelope(envelope).ok, true, JSON.stringify(envelope.validate?.errors ?? ""));
-  const item = envelope.findings.fix_now.find((f) => f.id === "F1");
+  assert.equal(validateEnvelopeOf(envelope).ok, true, JSON.stringify(envelope.validate?.errors ?? ""));
+  const item = envelope.findings.fix_now.find((f: any) => f.id === "F1");
   assert.ok(item, `the zero-width-prefixed id projects flattened: ${JSON.stringify(envelope.findings.fix_now)}`);
   const json = JSON.stringify(envelope);
   for (const ch of ["\u0000-\u001f", "\u200b", "\u2028", "\u202e", "\u0085"]) {
@@ -1937,8 +1953,8 @@ test("#308 F45 a `## Findings` heading quoted inside a fence does not make a leg
   const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  const unit = envelope.detail.features.find((entry) => entry.id === "92-gamma");
-  assert.deepEqual(envelope.findings.fix_now.map((item) => item.id), ["F1"],
+  const unit = envelope.detail.features.find((entry: any) => entry.id === "92-gamma");
+  assert.deepEqual(envelope.findings.fix_now.map((item: any) => item.id), ["F1"],
     `the legacy ledger still owns the rows: ${JSON.stringify(envelope.findings.fix_now)}`);
   assert.equal(unit.review_pending, false,
     `the ledger's current REVIEW-RAN still counts: ${JSON.stringify(unit)}`);
@@ -1950,11 +1966,11 @@ test("P1/fix #921: a fix row at pending is read with its own status, not mapped 
   const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  const fix = envelope.detail.fixes.find((entry) => entry.id === "fix-91");
+  const fix = envelope.detail.fixes.find((entry: any) => entry.id === "fix-91");
   assert.ok(fix, `the fix must be projected: ${JSON.stringify(envelope.detail.fixes)}`);
   assert.equal(fix.status, "pending");
   assert.equal(envelope.detail.workflow_observations.join("\n").includes("nearest five-state"), false);
-  assert.equal(envelope.detail.design_candidates.some((c) => c.id === "fix-91"), false);
+  assert.equal(envelope.detail.design_candidates.some((c: any) => c.id === "fix-91"), false);
   assert.equal(envelope.detail.startable_now.includes("fix-91"), false);
 });
 
@@ -1965,7 +1981,7 @@ test("P1/fix #921: the unknown-status fallback still names the raw token", async
   const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  assert.equal(envelope.detail.fixes.find((entry) => entry.id === "fix-92").status, "idea");
+  assert.equal(envelope.detail.fixes.find((entry: any) => entry.id === "fix-92").status, "idea");
   assert.match(envelope.detail.workflow_observations.join("\n"), /scheduled/);
 });
 
@@ -1982,7 +1998,7 @@ test("P1/fix #921: the unknown-status fallback still names the raw token", async
 // REST argv the shim refuses, so the envelope carries no forge facts.
 
 /** A `gh` shim answering `api graphql` alone; any other argv fails loudly. */
-const GRAPHQL_ONLY_SHIM = (payload) => `#!/usr/bin/env node
+const GRAPHQL_ONLY_SHIM = (payload: unknown): string => `#!/usr/bin/env node
 const args = process.argv.slice(2).join(" ");
 if (args.includes("api graphql")) { process.stdout.write(JSON.stringify(${JSON.stringify(payload)})); process.exit(0); }
 process.stderr.write("unexpected gh call: " + args + "\\n");
@@ -1990,7 +2006,7 @@ process.exit(1);
 `;
 
 /** A `gh` shim answering `api graphql` and logging every argv — the census. */
-const GRAPHQL_CENSUS_SHIM = (payload, logPath) => `#!/usr/bin/env node
+const GRAPHQL_CENSUS_SHIM = (payload: unknown, logPath: string): string => `#!/usr/bin/env node
 const fs = require("node:fs");
 fs.appendFileSync(${JSON.stringify(logPath)}, process.argv.slice(2).join(" ") + "\\n");
 const args = process.argv.slice(2).join(" ");
@@ -2001,7 +2017,7 @@ process.exit(1);
 
 /** The GraphQL eager-read payload: open PRs, the recent-merged window, open
  *  issues (labels as nodes), and the association block folded into one answer. */
-const graphqlEager = ({ openPrs = [], mergedPrs = [], openIssues = [], associations = [] } = {}) => ({
+const graphqlEager = ({ openPrs = [], mergedPrs = [], openIssues = [], associations = [] }: { openPrs?: any[]; mergedPrs?: any[]; openIssues?: any[]; associations?: any[] } = {}) => ({
   data: {
     repository: {
       openPrs: { nodes: openPrs },
@@ -2024,14 +2040,14 @@ test("S2: the eager forge dimension answers through one GraphQL call — the RES
   const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.equal(validateEnvelopeOf(envelope).ok, true, `schema errors: ${validateEnvelopeOf(envelope).errors?.join("; ")}`);
   assert.deepEqual(
     envelope.detail.urgent.issues,
     [{ number: 3, title: "urgent thing", label: "urgent" }],
     `the GraphQL answer publishes the urgent fact and the author association survived the fold: ${JSON.stringify(envelope.detail.urgent)}`,
   );
   assert.ok(
-    envelope.detail.open_prs.some((pr) => pr.number === 901),
+    envelope.detail.open_prs.some((pr: any) => pr.number === 901),
     `the GraphQL answer publishes the same open-PR fact: ${JSON.stringify(envelope.detail.open_prs)}`,
   );
 });
@@ -2048,9 +2064,9 @@ process.exit(1);
   const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
-  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.equal(validateEnvelopeOf(envelope).ok, true, `schema errors: ${validateEnvelopeOf(envelope).errors?.join("; ")}`);
   assert.ok(
-    envelope.detail.degradations.some((row) => row.source === "forge" && /^unavailable-forge-/.test(row.code)),
+    envelope.detail.degradations.some((row: any) => row.source === "forge" && /^unavailable-forge-/.test(row.code)),
     `the eager GraphQL failure names a declared forge degradation: ${JSON.stringify(envelope.detail.degradations)}`,
   );
 });
@@ -2071,7 +2087,7 @@ test("S2: the lazy allPrStates read is windowed — an outside-window done PR re
   const envelope = parseEnvelope(result.stdout);
   const argv = fs.readFileSync(log, "utf8").split("\n").filter(Boolean);
   assert.ok(
-    !argv.some((line) => line.includes("--state all")),
+    !argv.some((line: any) => line.includes("--state all")),
     `the outside-window authoritative read must be gone: ${JSON.stringify(argv)}`,
   );
   assert.ok(
@@ -2083,7 +2099,7 @@ test("S2: the lazy allPrStates read is windowed — an outside-window done PR re
     `a dependent of that unit is unblocked: ${JSON.stringify(envelope.dependencies.unmet)}`,
   );
   assert.ok(
-    (envelope.detail.workflow_observations ?? []).some((line) => /window/i.test(line)),
+    (envelope.detail.workflow_observations ?? []).some((line: any) => /window/i.test(line)),
     `the windowed resolution leaves its note (D3): ${JSON.stringify(envelope.detail.workflow_observations)}`,
   );
 });

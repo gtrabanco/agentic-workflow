@@ -786,9 +786,9 @@ assert.match(ledgers, /review-change:review-gate-ran-marks.*execute-phase:gate-r
 assert.match(ledgers, /execute-phase:gate-ran-marks/);
 assert.match(ledgers, /review-change:review-gate-ran-marks/);
 // Byte-equal owner cells: only the live LEDGERS row exists now.
-const liveRow = ledgers.match(/review-findings.*?\|.*?scripts\/ledger-provenance/m);
+const liveRow = ledgers.match(/review-findings.*?\|.*?packages\/agentic-workflow\/test\/ledger-provenance\.test\.ts/m);
 assert.ok(liveRow, "live review-findings row exists");
-assert.match(liveRow[0], /scripts\/ledger-provenance/);
+assert.match(liveRow[0], /packages\/agentic-workflow\/test\/ledger-provenance\.test\.ts/);
 
 // P4 Task 4: GATE-RAN in EXECUTION_CONTRACT.md and FOLDING.md.
 assert.match(read("skills/execute-phase/references/EXECUTION_CONTRACT.md"), /gate-ran@1|GATE-RAN\s*\|/);
