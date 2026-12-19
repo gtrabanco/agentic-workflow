@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/rigidity-review.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/rigidity-review.ts obligations=contract,failure-path
 
 /**
  * rigidity-review.test.mjs — the gate step that audits the guards themselves
@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const SCRIPT = path.join(ROOT, "scripts", "rigidity-review.mjs");
+const SCRIPT = path.join(ROOT, "scripts", "rigidity-review.ts");
 
 /** A copy of the two trees the inventory reads, in a throwaway directory. */
 function sandbox(t) {

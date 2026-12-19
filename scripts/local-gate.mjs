@@ -473,7 +473,7 @@ export const STEPS = [
     id: "rigidity-review",
     title: "Guard rigidity audit: no hardcoded forge, temp root or mainline ref (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/rigidity-review.mjs"],
+    argv: [NODE, "scripts/rigidity-review.ts"],
     tests: false,
     mirrors: "no former remote job — the audit reads the guards this repository ships (issue #546)",
   },

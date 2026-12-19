@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * rigidity-review.mjs — the gate step that audits the guards themselves
+ * rigidity-review.ts — the gate step that audits the guards themselves
  * (issue #546 S10).
  *
  * The guards this workflow ships lost their flexibility one literal at a time: a
@@ -18,7 +18,7 @@
  * rules exempt (until unit 554 they were the hooks' `lib/*.sh`).
  *
  * Usage
- *   bun scripts/rigidity-review.mjs [--root <dir>]
+ *   bun scripts/rigidity-review.ts [--root <dir>]
  *   (node fallback, same argv)
  *
  * stdout, ok:    `RIGIDITY-REVIEW — ok: <n> guard file(s), <m> rule(s)` then
@@ -48,7 +48,7 @@ const HOOKS = path.join("template", ".agentic-workflow", "hooks");
  * one ("`gh`, `glab` or `gt`") and a variable holding one (`"$cli" pr merge`) are
  * never findings — only a hardcoded binary in command position is.
  */
-export const RULES = Object.freeze({
+export const RULES: Readonly<Record<string, RegExp>> = Object.freeze({
   "hardcoded-forge-cli": /\b(?:gh|glab|gt|tea|hub|d2)[ \t]+(?:pr|mr|api|repo|release|issue|merge)\b/u,
   "hardcoded-temp-fallback": /\$\{TMPDIR:-\/tmp\}|\bmktemp\b[^\n]*\/tmp|["']\/tmp\//u,
   "hardcoded-remote": /refs\/remotes\/origin\/|origin\/HEAD|origin\/main/u,
@@ -64,7 +64,13 @@ const RULES_ALL = ["hardcoded-forge-cli", "hardcoded-temp-fallback", "hardcoded-
  * the rules it must keep. A file that is not here fails the coverage rule, which
  * is the whole point — the audit reaches a new guard the day it lands.
  */
-export const INVENTORY = Object.freeze([
+export interface GuardEntry {
+  path: string;
+  rules: readonly string[];
+  note?: string;
+}
+
+export const INVENTORY: readonly GuardEntry[] = Object.freeze([
   { path: `${HOOKS}/guard-command.sh`, rules: RULES_ALL },
   { path: `${HOOKS}/fullauto-merge.sh`, rules: RULES_ALL },
   { path: `${HOOKS}/git-identity-check.sh`, rules: RULES_ALL },
@@ -82,17 +88,24 @@ export const INVENTORY = Object.freeze([
   { path: "scripts/local-gate.mjs", rules: ["hardcoded-temp-fallback", "hardcoded-forge-cli"] },
 ]);
 
-function usage(message) {
+export interface Finding {
+  path: string;
+  rule: string;
+  detail: string;
+  line?: number;
+}
+
+function usage(message: string): number {
   process.stderr.write(`rigidity-review: ${message}\n`);
-  process.stderr.write("usage: bun scripts/rigidity-review.mjs [--root <dir>]  (node fallback, same argv)\n");
+  process.stderr.write("usage: bun scripts/rigidity-review.ts [--root <dir>]  (node fallback, same argv)\n");
   return 2;
 }
 
 /** Every shell file under the hooks tree that is not a suite or a library. */
-function hookShellFiles(root) {
+function hookShellFiles(root: string): string[] {
   const base = path.join(root, HOOKS);
-  const found = [];
-  const walk = (dir) => {
+  const found: string[] = [];
+  const walk = (dir: string): void => {
     let entries;
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -113,8 +126,8 @@ function hookShellFiles(root) {
   return found.sort();
 }
 
-export function audit({ root = DEFAULT_ROOT, inventory = INVENTORY } = {}) {
-  const findings = [];
+export function audit({ root = DEFAULT_ROOT, inventory = INVENTORY }: { root?: string; inventory?: readonly GuardEntry[] } = {}): Finding[] {
+  const findings: Finding[] = [];
   for (const entry of inventory) {
     const full = path.join(root, entry.path);
     if (!fs.existsSync(full)) {
@@ -143,7 +156,7 @@ export function audit({ root = DEFAULT_ROOT, inventory = INVENTORY } = {}) {
   return findings;
 }
 
-export function renderFindings(findings, { files }) {
+export function renderFindings(findings: readonly Finding[], { files }: { files: number }): string {
   const lines = [`RIGIDITY-REVIEW — failed: ${findings.length} finding(s) in ${files} guard file(s)`];
   for (const finding of findings) {
     const at = finding.line === undefined ? finding.path : `${finding.path}:${finding.line}`;
@@ -152,7 +165,7 @@ export function renderFindings(findings, { files }) {
   return `${lines.join("\n")}\n`;
 }
 
-export function renderOk({ files, rules }) {
+export function renderOk({ files, rules }: { files: number; rules: number }): string {
   return [
     `RIGIDITY-REVIEW — ok: ${files} guard file(s), ${rules} rule(s)`,
     `homes: ${HOMES.join(", ")}`,
@@ -160,7 +173,7 @@ export function renderOk({ files, rules }) {
   ].join("\n");
 }
 
-export function main(argv) {
+export function main(argv: readonly string[]): number {
   let root = DEFAULT_ROOT;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
