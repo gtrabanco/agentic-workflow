@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/residual-classify/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/residual-classify/index.ts obligations=contract,failure-path
 
 /**
  * residual-classify.test.mjs — the red-first sibling suite of
@@ -28,7 +28,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
-import { parsePromises } from "../src/residual-classify/index.mjs";
+import { parsePromises } from "../src/residual-classify/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -151,7 +151,7 @@ test("F1 — every touched command agrees with base but for the classifier", { t
 
   const atBase = runIn(suite("tests/residual-classify.test.mjs"), base);
   assert.notEqual(atBase.status, 0, "at base the sibling suite must fail — the module is absent");
-  const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/residual-classify/index.mjs')"], { cwd: base, encoding: "utf8" });
+  const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/residual-classify/index.ts')"], { cwd: base, encoding: "utf8" });
   assert.notEqual(probe.status, 0, "at base the module does not resolve");
   assert.ok(existsSync(CRATE_CLI), "at head it does");
 });

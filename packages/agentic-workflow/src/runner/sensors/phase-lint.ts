@@ -75,7 +75,7 @@ import {
 // `residual-promise@1` parser the classifier owns (feat 745, decision D3) — a
 // shared import, never a second grammar: an unparseable promise block is the
 // same quarantine both readers report.
-import { parsePromises, PROMISE_CONTRACT_ID } from "../../residual-classify/index.mjs";
+import { parsePromises, PROMISE_CONTRACT_ID } from "../../residual-classify/index.ts";
 
 // Local binding for internal callers.
 const parseUnitDocPhases = _parseUnitDocPhases;

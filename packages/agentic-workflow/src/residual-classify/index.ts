@@ -91,6 +91,52 @@ export const CONSULT_ORDER = Object.freeze([
   "charter-planned-work",
 ]);
 
+/** One consulted surface's verdict. */
+export interface ConsultedRow {
+  surface: string;
+  path: string;
+  result: string;
+  evidence: string[];
+  detail?: string;
+}
+
+/** The roadmap index read (features/fixes rows by kind). */
+interface RoadmapIndex {
+  absent: boolean;
+  text: string;
+  features: string[][];
+  fixes: string[][];
+  unreadable?: boolean;
+}
+
+/** One unit folder. */
+export interface UnitFolder {
+  kind: string;
+  dir: string;
+  slug: string;
+  spec: string;
+  decisions: string;
+  hasSpec: boolean;
+}
+
+/** One parsed promise row. */
+export interface PromiseRow {
+  line: number;
+  surface: string;
+  consumer: string;
+  date: string;
+  owner: string;
+}
+
+/** The classified document `classify` returns. */
+export interface ResidualDocument {
+  contract: string;
+  target: string;
+  state: string;
+  reason: string;
+  consulted: ConsultedRow[];
+}
+
 /** The closed state vocabulary. */
 export const STATES = Object.freeze(["used", "andamio", "half-built", "orphan", "ambiguous"]);
 
@@ -129,29 +175,29 @@ const NON_CONSUMER_GLOBS = Object.freeze([
  * `def x`, `class x`, `const x =`. A target that only ever appears this way
  * has no consumer (the difference `used` and `orphan` turn on).
  */
-const DECLARATION_PATTERNS = [
+const DECLARATION_PATTERNS: Array<(target: string) => RegExp> = [
   (target) => new RegExp(`\\b(?:export\\s+)?(?:async\\s+)?(?:function|class|const|let|var|interface|type|enum)\\s+${target}\\b`),
   (target) => new RegExp(`\\bdef\\s+${target}\\b`),
 ];
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Whether a text names the target as a token (never as a longer identifier). */
-export function mentions(text, target) {
+export function mentions(text: string, target: string): boolean {
   const pattern = new RegExp(`(^|[^\\w$])${escapeRegExp(target)}([^\\w$]|$)`);
   return pattern.test(text);
 }
 
-const stripTicks = (cell) => String(cell ?? "").replace(/`/g, "").trim();
+const stripTicks = (cell: unknown): string => String(cell ?? "").replace(/`/g, "").trim();
 
-function isDeclaration(content, target) {
+function isDeclaration(content: string, target: string): boolean {
   return DECLARATION_PATTERNS.some((build) => build(escapeRegExp(target)).test(content));
 }
 
-function run(bin, args, cwd) {
+function run(bin: string, args: string[], cwd: string): { status: number | null; stdout: string; missing: boolean } {
   try {
     const result = spawnSync(bin, args, { cwd, encoding: "utf8" });
-    return { status: result.status, stdout: result.stdout ?? "", missing: result.error?.code === "ENOENT" };
+    return { status: result.status, stdout: result.stdout ?? "", missing: (result.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT" };
   } catch {
     return { status: 2, stdout: "", missing: true };
   }
@@ -164,7 +210,7 @@ function run(bin, args, cwd) {
  * fallback (a project without rg still classifies), never a documentation
  * mention. Evidence is the first five sorted `path:line` sites.
  */
-export function liveTreeConsumers(target, { root = process.cwd(), rgBin = "rg", grepBin = "grep" } = {}) {
+export function liveTreeConsumers(target: string, { root = process.cwd(), rgBin = "rg", grepBin = "grep" }: { root?: string; rgBin?: string; grepBin?: string } = {}): ConsultedRow {
   const isPath = target.includes("/");
   let result = run(
     rgBin,
@@ -182,7 +228,7 @@ export function liveTreeConsumers(target, { root = process.cwd(), rgBin = "rg", 
   if (result.status === 1) return { surface: "live-tree", path: ".", result: "none", evidence: [] };
   if (result.status !== 0) return { surface: "live-tree", path: ".", result: "unreadable", evidence: [], detail: "unreadable-live-tree" };
 
-  const hits = [];
+  const hits: Array<{ file: string; line: number }> = [];
   for (const line of result.stdout.split("\n")) {
     const match = /^(.*?):(\d+):(.*)$/.exec(line);
     if (match === null) continue;
@@ -203,7 +249,7 @@ export function liveTreeConsumers(target, { root = process.cwd(), rgBin = "rg", 
 
 /* ---------------------------------------------------------------- roadmap */
 
-function readIndex(root) {
+function readIndex(root: string): RoadmapIndex {
   try {
     const index = readRoadmapIndex(root);
     if (index === null) return { absent: true, text: "", features: [], fixes: [] };
@@ -219,7 +265,7 @@ function readIndex(root) {
 }
 
 /** The line one row occupies in the roadmap: `tableCells` equality is the key. */
-function rowLine(text, cells) {
+function rowLine(text: string, cells: string[]): number {
   const lines = text.split("\n");
   for (let number = 1; number <= lines.length; number += 1) {
     const found = tableCells(lines[number - 1]);
@@ -228,11 +274,11 @@ function rowLine(text, cells) {
   return 0;
 }
 
-const rowIsOpen = (cells) => !TERMINAL_STATUS.test(stripTicks(cells[2]));
+const rowIsOpen = (cells: string[]): boolean => !TERMINAL_STATUS.test(stripTicks(cells[2]));
 
-function roadmapSurfaces(index, target) {
+function roadmapSurfaces(index: RoadmapIndex, target: string): Array<{ kind: string; cells: string[]; open: boolean }> {
   const claims = [];
-  for (const [kind, rows] of [["feature", index.features], ["fix", index.fixes]]) {
+  for (const [kind, rows] of [["feature", index.features], ["fix", index.fixes]] as Array<[string, string[][]]>) {
     for (const cells of rows) {
       const searched = kind === "feature" ? cells.filter((_, position) => position !== 3) : cells;
       const names = searched.some((cell) => mentions(cell, target));
@@ -243,7 +289,7 @@ function roadmapSurfaces(index, target) {
   return claims;
 }
 
-function roadmapConsult(index, target) {
+function roadmapConsult(index: RoadmapIndex, target: string): ConsultedRow {
   const base = { surface: "roadmap-rows", path: ROADMAP_DOCUMENT };
   if (index.absent) return { ...base, result: "absent", evidence: [] };
   const declaresTables = roadmapSection(index.text, "Features") !== null || roadmapSection(index.text, "Fixes") !== null;
@@ -263,11 +309,11 @@ function roadmapConsult(index, target) {
 
 /** Every unit folder: a directory under docs/features or docs/fix carrying a
  *  SPEC.md (a cut unit) or a decisions.md (a claim/promise ledger). */
-export function unitFolders(root = process.cwd()) {
-  const units = [];
+export function unitFolders(root: string = process.cwd()): UnitFolder[] {
+  const units: UnitFolder[] = [];
   for (const kind of UNIT_KINDS) {
     const base = path.join(root, "docs", kind);
-    let entries;
+    let entries: import("node:fs").Dirent[];
     try {
       entries = fs.readdirSync(base, { withFileTypes: true });
     } catch {
@@ -298,25 +344,25 @@ export function unitFolders(root = process.cwd()) {
  * being cut); a unit whose row is terminal is closed and its tasks are no
  * longer a plan claim.
  */
-function unitIsOpen(unit, index) {
+function unitIsOpen(unit: UnitFolder, index: RoadmapIndex): boolean {
   const rows = unit.kind === "features" ? index.features : index.fixes;
   const row = rows.find((cells) => stripTicks(cells[1]) === unit.slug);
   if (row === undefined) return true;
   return rowIsOpen(row);
 }
 
-function unitConsult(units, index, target, root) {
+function unitConsult(units: UnitFolder[], index: RoadmapIndex, target: string, root: string): ConsultedRow {
   const base = {
     surface: "open-unit-tasks",
     path: "docs/features/*/SPEC.md, docs/fix/*/SPEC.md",
   };
   if (units.length === 0) return { ...base, result: "absent", evidence: [] };
-  const unmet = [];
-  const met = [];
+  const unmet: string[] = [];
+  const met: string[] = [];
   for (const unit of units) {
     if (!unit.hasSpec) continue;
     if (!unitIsOpen(unit, index)) continue;
-    let text;
+    let text: string;
     try {
       text = fs.readFileSync(path.join(root, unit.spec), "utf8");
     } catch {
@@ -346,9 +392,9 @@ function unitConsult(units, index, target, root) {
  * on a promise block is a quarantine row like any other — the channel the
  * planned-consumer cell already refuses through — and never a silent drop.
  */
-export function parsePromises(text) {
-  const rows = [];
-  const quarantined = [];
+export function parsePromises(text: string): { rows: PromiseRow[]; quarantined: Array<{ line: number; reason: string }> } {
+  const rows: PromiseRow[] = [];
+  const quarantined: Array<{ line: number; reason: string }> = [];
   const { blocks, violations } = readFencedBlocks(text);
   for (const violation of violations) {
     if (violation.contract !== PROMISE_CONTRACT_ID) continue;
@@ -383,7 +429,7 @@ export function parsePromises(text) {
 }
 
 /** Resolve a promise consumer offline: `unit:<folder>` or `row:<NN>`. */
-function resolveConsumer(consumer, units, index) {
+function resolveConsumer(consumer: string, units: UnitFolder[], index: RoadmapIndex): string | null {
   const unitShape = /^unit:(.+)$/.exec(consumer);
   if (unitShape !== null) {
     const wanted = unitShape[1].replace(/\/+$/, "");
@@ -405,16 +451,16 @@ function resolveConsumer(consumer, units, index) {
   return null;
 }
 
-function promiseConsult(units, index, target, root) {
+function promiseConsult(units: UnitFolder[], index: RoadmapIndex, target: string, root: string): ConsultedRow {
   const base = { surface: "forward-promises", path: "docs/features/*/decisions.md, docs/fix/*/decisions.md" };
   let present = false;
-  const claims = [];
-  const refusals = [];
+  const claims: string[] = [];
+  const refusals: string[] = [];
   for (const unit of units) {
     const file = path.join(root, unit.decisions);
     if (!fs.existsSync(file)) continue;
     present = true;
-    let text;
+    let text: string;
     try {
       text = fs.readFileSync(file, "utf8");
     } catch {
@@ -444,9 +490,9 @@ function promiseConsult(units, index, target, root) {
  * charter section is bounded by the shared fence-aware reader (the `## `
  * grammar's one owner), so this script carries no heading scan of its own.
  */
-function charterConsult(target, root) {
+function charterConsult(target: string, root: string): ConsultedRow {
   const base = { surface: "charter-planned-work", path: "AGENTS.md" };
-  let text;
+  let text: string;
   try {
     text = fs.readFileSync(path.join(root, "AGENTS.md"), "utf8");
   } catch {
@@ -468,7 +514,7 @@ function charterConsult(target, root) {
     }
   }
   if (planned === -1) return { ...base, result: "absent", evidence: [] };
-  const evidence = [];
+  const evidence: string[] = [];
   for (let index = planned + 1; index < section.length; index += 1) {
     const heading = /^(#{1,6})\s+/.exec(section[index]);
     if (heading !== null && heading[1].length <= level) break;
@@ -487,7 +533,7 @@ function charterConsult(target, root) {
  * Classify one target against every consult surface. Pure over the tree: the
  * same tree yields the same document, so the caller can diff two runs.
  */
-export function classify(target, { root = process.cwd(), rgBin, grepBin } = {}) {
+export function classify(target: string, { root = process.cwd(), rgBin, grepBin }: { root?: string; rgBin?: string; grepBin?: string } = {}): ResidualDocument {
   const index = readIndex(root);
   const units = unitFolders(root);
   const consulted = [
@@ -497,18 +543,18 @@ export function classify(target, { root = process.cwd(), rgBin, grepBin } = {}) 
     promiseConsult(units, index, target, root),
     charterConsult(target, root),
   ];
-  const bySurface = new Map(consulted.map((row) => [row.surface, row]));
+  const bySurface = new Map(consulted.map((row) => [row.surface, row] as [string, ConsultedRow]));
 
-  let state;
-  let reason;
+  let state: string;
+  let reason: string;
   const unreadable = consulted.find((row) => row.result === "unreadable");
-  if (bySurface.get("live-tree").result === "consumer") {
+  if (bySurface.get("live-tree")!.result === "consumer") {
     state = "used";
     reason = "live-consumer";
   } else if (unreadable !== undefined) {
     state = "ambiguous";
     reason = unreadable.detail ?? `unreadable-${unreadable.surface}`;
-  } else if (bySurface.get("open-unit-tasks").result === "unmet") {
+  } else if (bySurface.get("open-unit-tasks")!.result === "unmet") {
     state = "half-built";
     reason = "unmet-task";
   } else if (consulted.some((row) => row.result === "claim" || row.result === "met")) {
@@ -524,7 +570,7 @@ export function classify(target, { root = process.cwd(), rgBin, grepBin } = {}) 
 /* --------------------------------------------------------------- inventory */
 
 /** An added path that is a code surface: not documentation, not runtime state. */
-const isCodeSurface = (file) =>
+const isCodeSurface = (file: string): boolean =>
   !file.startsWith("docs/") &&
   !file.startsWith(".changeset/") &&
   !file.startsWith(".agentic-workflow/") &&
@@ -540,8 +586,8 @@ const EXPORTED_SYMBOL = /^\s*export\s+(?:async\s+)?(?:function|const|let|class|i
  * evidence sites behind that state, so a reader judges a `used`/`orphan`
  * verdict instead of trusting it.
  */
-export function inventory(root, base, options = {}) {
-  const git = (args) => {
+export function inventory(root: string, base: string, options: { rgBin?: string; grepBin?: string } = {}): InventoryDocument {
+  const git = (args: string[]): string | null => {
     const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
     if (result.status !== 0) return null;
     return result.stdout;
@@ -550,13 +596,13 @@ export function inventory(root, base, options = {}) {
   if (added === null) throw new Error(`inventory: git diff against ${base} failed`);
   const patch = git(["diff", "-U0", `${base}...HEAD`]) ?? "";
   const files = added.split("\n").map((line) => line.trim()).filter((line) => line !== "" && isCodeSurface(line));
-  const symbols = new Set();
+  const symbols = new Set<string>();
   for (const line of patch.split("\n")) {
     if (!line.startsWith("+") || line.startsWith("+++")) continue;
     const match = EXPORTED_SYMBOL.exec(line.slice(1));
     if (match !== null) symbols.add(match[1]);
   }
-  const rows = [
+  const rows: InventoryRow[] = [
     ...files.map((file) => ({ surface: file, kind: "file" })),
     ...[...symbols].map((symbol) => ({ surface: symbol, kind: "symbol" })),
   ]
@@ -564,7 +610,7 @@ export function inventory(root, base, options = {}) {
     .map((row) => {
       const verdict = classify(row.surface, { root, ...options });
       const consumers = verdict.consulted.find((site) => site.surface === "live-tree");
-      return { ...row, state: verdict.state, reason: verdict.reason, evidence: [...consumers.evidence] };
+      return { ...row, state: verdict.state, reason: verdict.reason, evidence: [...(consumers?.evidence ?? [])] };
     });
   return { contract: INVENTORY_CONTRACT_ID, base, rows };
 }
@@ -576,7 +622,7 @@ export function inventory(root, base, options = {}) {
  * and the dated decision row a later unit cites to reclaim the name. Refuses
  * every state but `orphan` — the only retire-legitimate state.
  */
-export function receipt(document, date) {
+export function receipt(document: ResidualDocument, date: string): string | null {
   if (document.state !== "orphan") return null;
   const lines = [
     `${CONTRACT_ID} — retire receipt`,
@@ -598,16 +644,32 @@ const USAGE = `usage:
   residual-classify --inventory --base <rev> [--root <dir>]
   (node fallback, same argv)`;
 
-function usage(message) {
+/** One row of the computed surface inventory. */
+export interface InventoryRow {
+  surface: string;
+  kind: string;
+  state?: string;
+  reason?: string;
+  evidence?: string[];
+}
+
+/** The computed surface inventory of a change. */
+export interface InventoryDocument {
+  contract: string;
+  base: string;
+  rows: InventoryRow[];
+}
+
+function usage(message: string): never {
   process.stderr.write(`residual-classify: ${message}\n${USAGE}\n`);
   process.exit(2);
 }
 
-export function main(argv = process.argv.slice(2), context = {}) {
-  const options = { root: context.root ? path.resolve(context.root) : process.cwd(), receipt: false, inventory: false, date: null, base: null, target: null };
+export function main(argv: string[] = process.argv.slice(2), context: { root?: string } = {}): never {
+  const options: { root: string; receipt: boolean; inventory: boolean; date: string | null; base: string | null; target: string | null } = { root: context.root ? path.resolve(context.root) : process.cwd(), receipt: false, inventory: false, date: null, base: null, target: null };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    const value = () => {
+    const value = (): string => {
       const next = argv[index + 1];
       if (next === undefined || next.startsWith("--")) usage(`${arg} needs a value`);
       index += 1;
