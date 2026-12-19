@@ -30,16 +30,16 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const FIXTURE = path.join(repoRoot, "scripts", "fixtures", "unit-route");
 
-const run = (args, { root = FIXTURE, cwd = repoRoot } = {}) => spawnSync(
+const run = (args: string[], { root = FIXTURE, cwd = repoRoot }: { root?: string | null; cwd?: string } = {}) => spawnSync(
   process.execPath,
   [BIN, "unit-route", ...args],
   { cwd, encoding: "utf8", env: root ? { ...process.env, UNIT_ROUTE_REPO: root } : process.env },
 );
 
-const routeLine = (stdout) => /^route: (\S+)$/m.exec(stdout)?.[1] ?? null;
-const routeNext = (stdout) => { const m = /^next: (.+)$/m.exec(stdout); return m ? m[1] : null; };
-const rowLine = (stdout) => /^rows: (.*)$/m.exec(stdout)?.[1] ?? null;
-const readSet = (stdout) => {
+const routeLine = (stdout: string): string | null => /^route: (\S+)$/m.exec(stdout)?.[1] ?? null;
+const routeNext = (stdout: string): string | null => { const m = /^next: (.+)$/m.exec(stdout); return m ? m[1] : null; };
+const rowLine = (stdout: string): string | null => /^rows: (.*)$/m.exec(stdout)?.[1] ?? null;
+const readSet = (stdout: string): { count: number; entries: string[]; remainder: number } | null => {
   const block = /read-set \((\d+)\):\n([\s\S]*?)\nfingerprint: /.exec(stdout);
   if (!block) return null;
   const entries = block[2].split("\n").filter((line) => line.startsWith("  ") && !line.startsWith("  …"));
@@ -58,8 +58,8 @@ test("AC1: replan wins over a co-resident fold and decision row", () => {
   assert.equal(rowLine(result.stdout), "F1 F2 F3", "the router lists every open row without being told an id");
 });
 
-const statusLine = (stdout) => /^status: (.*)$/m.exec(stdout)?.[1] ?? null;
-const nextLine = (stdout) => /^next: (.*)$/m.exec(stdout)?.[1] ?? null;
+const statusLine = (stdout: string): string | null => /^status: (.*)$/m.exec(stdout)?.[1] ?? null;
+const nextLine = (stdout: string): string | null => /^next: (.*)$/m.exec(stdout)?.[1] ?? null;
 
 test("AC1/fix #224: a finished unit answers the terminal route, never the executor", () => {
   const result = run(["15-done-unit"]);
@@ -86,7 +86,7 @@ test("AC1: a plain fix-now row routes to the fold", () => {
   const result = run(["11-fold-unit"]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(routeLine(result.stdout), "fold");
-  assert.equal(readSet(result.stdout).count, 1, "the fold reads its own ledger");
+  assert.equal(readSet(result.stdout)!.count, 1, "the fold reads its own ledger");
 });
 
 // --- #293 AC1 — the product route (P1 pins, red before the router lands) ---
@@ -163,7 +163,7 @@ test("AC1: a tracked issue with no unit folder routes to plan-from-issue", () =>
 test("AC2: the read set carries the unit surfaces and the selected rows' cited paths", () => {
   const result = run(["37-phase-lint-script"]);
   assert.equal(result.status, 0, result.stderr);
-  const set = readSet(result.stdout);
+  const set = readSet(result.stdout)!;
   assert.deepEqual(set.entries, [
     "docs/features/37-phase-lint-script/ACCEPTANCE.md",
     "docs/features/37-phase-lint-script/SPEC.md",
@@ -184,7 +184,7 @@ test("F14: a brace-composed citation resolves to every file it names", () => {
   // promises ("each cited repository path").
   const result = run(["37-phase-lint-script"]);
   assert.equal(result.status, 0, result.stderr);
-  const set = readSet(result.stdout);
+  const set = readSet(result.stdout)!;
   for (const cited of [
     "docs/features/38-workflow-status-sensor-script/PLAN.md",
     "docs/features/38-workflow-status-sensor-script/TASKS.md",
@@ -196,7 +196,7 @@ test("F14: a brace-composed citation resolves to every file it names", () => {
 test("AC2: the set is deduped, sorted and capped with an explicit remainder line", () => {
   const result = run(["40-cited-paths"]);
   assert.equal(result.status, 0, result.stderr);
-  const set = readSet(result.stdout);
+  const set = readSet(result.stdout)!;
   assert.equal(set.count, 23, "3 unit surfaces + 20 distinct cited files");
   assert.equal(set.entries.length, 12, "the printed set is capped at 12");
   assert.equal(set.remainder, 11, "the remainder is explicit, never silently dropped");
@@ -347,7 +347,7 @@ test("AC12/S7: long and shell-shaped cells are sanitized, never echoed as a ledg
 // Fold cycle 3 — the row parser and the issue surfaces (F29, F30, F31, F34)
 // ===========================================================================
 
-const hostileLedger = (rows) => {
+const hostileLedger = (rows: string[]): ReturnType<typeof run> => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "unit-route-fold3-"));
   fs.cpSync(FIXTURE, root, { recursive: true });
   const dir = path.join(root, "docs", "features", "90-fold3-unit");
@@ -450,8 +450,8 @@ test("F40/P6: a unit doc with no `## Tasks` section routes to P1 (untouched work
       { cwd: repoRoot, encoding: "utf8", env: { ...process.env, UNIT_ROUTE_REPO: fixture } },
     );
     assert.equal(result.status, 0, "exit 0 — untouched work routes to P1");
-    assert.ok(routeLine(result.stdout).includes("execute"), "route: execute");
-    assert.ok(routeNext(result.stdout).includes("P1"), "next: P1");
+    assert.ok(routeLine(result.stdout)!.includes("execute"), "route: execute");
+    assert.ok(routeNext(result.stdout)!.includes("P1"), "next: P1");
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }
@@ -838,7 +838,7 @@ test("F32/OB-17: an archived unit (no status source, no open row) answers `histo
   assert.equal(fix.status, 0, fix.stderr);
   assert.equal(routeLine(fix.stdout), "historical");
   assert.equal(statusLine(fix.stdout), "absent");
-  assert.match(nextLine(fix.stdout), /^nothing to do — the unit is archived/);
+  assert.match(nextLine(fix.stdout)!, /^nothing to do — the unit is archived/);
 
   const feature = run(["16-merged-unit"]);
   assert.equal(feature.status, 0, feature.stderr);
@@ -857,7 +857,7 @@ test("F32/OB-17: an archived unit (no status source, no open row) answers `histo
 // above are the proof the second shape changed nothing.
 // ---------------------------------------------------------------------------
 const SPEC_REF_FIXTURE = path.join(repoRoot, "scripts", "fixtures", "spec-by-reference", "tree");
-const routeSpecRef = (args) => spawnSync(process.execPath, [BIN, "unit-route", ...args], {
+const routeSpecRef = (args: string[]) => spawnSync(process.execPath, [BIN, "unit-route", ...args], {
   cwd: repoRoot,
   encoding: "utf8",
   env: { ...process.env, UNIT_ROUTE_REPO: SPEC_REF_FIXTURE },
@@ -888,7 +888,7 @@ test("#308 OPEN rows come from ## Findings when the doc carries no review-findin
   const result = routeSpecRef(["24-migrated-open"]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(rowLine(result.stdout), "F7");
-  assert.match(routeLine(result.stdout), /^(fold|replan|decision|product)$/);
+  assert.match(routeLine(result.stdout)!, /^(fold|replan|decision|product)$/);
   assert.match(result.stdout, /^read-set/m);
 });
 
@@ -897,7 +897,7 @@ test("#308 the collapsed carrier's `class` vocabulary routes the owner, not pros
   // DISPOSITION there. A `plan`-owned row is the planner's work and a `product`-owned
   // row the lane's — routing either to the fold sends the fold loop to repair
   // authority it cannot touch (#293's rule, re-based onto the new column).
-  const doc = (klass, route) => [
+  const doc = (klass: string, route: string): string => [
     "## Findings", "",
     "| id | S# / file:line | axis | severity | impact | class | route |",
     "|---|---|---|---|---|---|---|",
@@ -928,7 +928,7 @@ test("#361 the impact cell is a column of its own: it never shifts `class` or `r
   // The carrier grew a fifth cell (#361, `findings-table@1`), so the reader must
   // step over `impact` — reading it as `class` would turn a `docs-only` impact into
   // an unknown owner and silently downgrade a plan-owned row to the fold.
-  const doc = (impact, klass, route) => [
+  const doc = (impact: string, klass: string, route: string): string => [
     "## Findings", "",
     "| id | S# / file:line | axis | severity | impact | class | route |",
     "|---|---|---|---|---|---|---|",
@@ -963,7 +963,7 @@ test("#308 the legacy shape is untouched: no ## Log, no ## Findings, same routes
 // override, so a silent 0 on a unit that has review runs is the defect pinned
 // here (the whole field was once wired to an undefined reader and always 0).
 // ---------------------------------------------------------------------------
-const field = (stdout, name) => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
+const field = (stdout: string, name: string): string | null => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
 
 test("#318 S9: review-cycles counts the `## Log` R<n> rows, not a constant", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "unit-route-cycles-"));
@@ -1010,10 +1010,10 @@ test("#318 S9: ledger-size still measures a legacy unit's side ledger", () => {
 });
 
 test("#318 S9: the read set names the one carrier the unit actually owns", () => {
-  const migrated = readSet(run(["21-migrated-shape"], { root: SPEC_REF_FIXTURE }).stdout);
+  const migrated = readSet(run(["21-migrated-shape"], { root: SPEC_REF_FIXTURE }).stdout)!;
   assert.deepEqual(migrated.entries, ["docs/features/21-migrated-shape/SPEC.md"],
     "a migrated unit reads its doc, never a side ledger it does not have");
-  const legacy = readSet(run(["10-replan-unit"]).stdout);
+  const legacy = readSet(run(["10-replan-unit"]).stdout)!;
   assert.ok(legacy.entries.includes("docs/features/10-replan-unit/review-findings.md"),
     "a legacy unit still reads its side ledger");
 });
@@ -1061,7 +1061,7 @@ test("#319 F8: one status lookup reads the index once, not once per probe", () =
 // ===========================================================================
 
 /** The triage answer for one fixture slug, parsed from the machine envelope. */
-const triageOf = (slug) => {
+const triageOf = (slug: string): any => {
   const result = run(["--triage", slug, "--json"]);
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);
@@ -1134,7 +1134,7 @@ test("AC1/fix #921: a pending fix with a unit doc routes to the lane, never the 
     );
     assert.equal(result.status, 0, result.stderr);
     assert.equal(routeLine(result.stdout), "plan-from-issue", "a pending row never executes");
-    assert.match(nextLine(result.stdout), /\/unit-lane --fix 22/, "the next command is the lane hand-off");
+    assert.match(nextLine(result.stdout)!, /\/unit-lane --fix 22/, "the next command is the lane hand-off");
     assert.equal(statusLine(result.stdout), "pending");
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
@@ -1158,7 +1158,7 @@ test("AC1/fix #921: a planned fix with a unit doc still routes to execute", () =
     );
     assert.equal(result.status, 0, result.stderr);
     assert.equal(routeLine(result.stdout), "execute");
-    assert.match(nextLine(result.stdout), /\/execute-phase --fix 22 P2/);
+    assert.match(nextLine(result.stdout)!, /\/execute-phase --fix 22 P2/);
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }
