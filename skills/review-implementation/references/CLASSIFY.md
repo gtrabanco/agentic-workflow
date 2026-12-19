@@ -39,7 +39,7 @@ and routed to the user, never folded. The run that proves cause is
 `runner differential-baseline --base <rev> --head <rev> --validators
 <file>`: a base failure is the advisory above, and a base-pass/head-fail is a
 `regression` — the only verdict that exits non-zero — so an advisory never
-spends a round. `scripts/vocabulary-probe.mjs` refuses the one contradiction a
+spends a round. `scripts/vocabulary-probe.ts` refuses the one contradiction a
 static gate can see — a `BLOCKER` row whose impact is `report-only`.
 
 **Escalation stays `decision-required`.** When a reviewer believes the ladder

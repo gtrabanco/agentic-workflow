@@ -294,10 +294,10 @@ const READERS = new Set(["grep", "rg", "wc", "ls", "cat", "head", "tail", "test"
  * product forwarders those rows used to name are retired (issue #858).
  */
 const REPORT_VALIDATORS = new Set([
-  "scripts/vocabulary-probe.mjs",
+  "scripts/vocabulary-probe.ts",
   "scripts/structural-sibling-pins.ts",
 ]);
-const VALIDATOR_SCRIPT = /^scripts\/[A-Za-z0-9._/-]+\.mjs$/;
+const VALIDATOR_SCRIPT = /^scripts\/[A-Za-z0-9._/-]+\.(?:mjs|ts)$/;
 /**
  * The same allowlist in the shipped citation form (issue #553): a migrated
  * command is the one a unit states now, so `runner <command>` is re-run exactly

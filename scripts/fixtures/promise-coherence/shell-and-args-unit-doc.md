@@ -25,6 +25,6 @@
 
 - P6 — Keep the plain test (validator: `test -f README.md` exits 0)
 
-- P7 — Refuse the absolute validator root (validator: `bun scripts/vocabulary-probe.mjs --root /home` exits 0)
+- P7 — Refuse the absolute validator root (validator: `bun scripts/vocabulary-probe.ts --root /home` exits 0)
 
-- P8 — Refuse the escaping validator root (validator: `bun scripts/vocabulary-probe.mjs --root ../..` exits 0)
+- P8 — Refuse the escaping validator root (validator: `bun scripts/vocabulary-probe.ts --root ../..` exits 0)

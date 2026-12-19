@@ -447,7 +447,7 @@ test("#315 F12: a report-validator claim is re-run instead of skipped, and each 
   const claims = result.claims.filter((claim) => claim.kind === "validator");
   const byCommand = (needle: string): Claim | undefined => claims.find((claim) => claim.claim.includes(needle));
 
-  const checked = byCommand("vocabulary-probe.mjs --root");
+  const checked = byCommand("vocabulary-probe.ts --root");
   assert.equal(checked?.outcome, "pass", "a committed report validator is re-run, not skipped");
   assert.equal(checked?.observed, "exit 1", "the report validator's real verdict is what the claim promised");
 
@@ -551,7 +551,7 @@ test("F20: the in-flight corpus rule lives in one owner, not two copies", (): vo
   // may name an index path, and the one owner must read both tables through the
   // constant rather than restating either.
   const legacyPath = ["docs", "features", "ROADMAP.md"].join("/");
-  for (const file of ["packages/agentic-workflow/src/promise-coherence/index.ts", "scripts/vocabulary-probe.mjs"]) {
+  for (const file of ["packages/agentic-workflow/src/promise-coherence/index.ts", "scripts/vocabulary-probe.ts"]) {
     const text = readFileSync(path.join(ROOT, file), "utf8");
     assert.ok(
       !text.includes(legacyPath),

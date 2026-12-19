@@ -121,7 +121,7 @@ test("the unit cycle refuses instead of guessing a roadmap row", () => {
 });
 
 test("a coherence probe pointed at a pre-move tree refuses instead of reporting a coherent corpus", () => {
-  assertRefused(run([path.join(REPO, "scripts", "vocabulary-probe.mjs"), "--root", tree], { cwd: REPO }), "vocabulary-probe");
+  assertRefused(run([path.join(REPO, "scripts", "vocabulary-probe.ts"), "--root", tree], { cwd: REPO }), "vocabulary-probe");
 });
 
 test("the settle validator refuses as a usage error", () => {

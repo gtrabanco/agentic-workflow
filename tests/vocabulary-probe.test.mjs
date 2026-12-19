@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/vocabulary-probe.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/vocabulary-probe.ts obligations=contract,failure-path
 
 /**
  * vocabulary-probe.test.mjs — the validator probe's suite (unit 84, issue #315
@@ -18,7 +18,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { runProbe, inFlightDocs } from "../scripts/vocabulary-probe.mjs";
+import { runProbe, inFlightDocs } from "../scripts/vocabulary-probe.ts";
 import { ROADMAP_DOCUMENT } from "../packages/agentic-workflow/src/index-document.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

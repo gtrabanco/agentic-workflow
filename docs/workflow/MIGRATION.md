@@ -243,7 +243,7 @@ baseline-advisory rule are owned by `skills/review-implementation/references/CLA
   `impact` cell to its header and to each row, and convert each row's severity
   through `CLASSIFY.md`'s canonical table (`high` → `CRITICAL`, `med` →
   `WARNING`, `low` → `SUGGESTION`); `BLOCKER` is assigned by evidence, never by
-  conversion. `scripts/vocabulary-probe.mjs` refuses a row that keeps the
+  conversion. `scripts/vocabulary-probe.ts` refuses a row that keeps the
   retired scale or omits the cell, naming `file:line`.
 - **A closed unit's ledger is history.** `docs/features/<NN>-<slug>/review-findings.md`
   and the closed unit docs stay byte-identical; the sensor still reads their

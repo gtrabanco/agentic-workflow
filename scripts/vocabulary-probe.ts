@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * vocabulary-probe.mjs — the published closed vocabularies, applied (unit 84,
+ * vocabulary-probe.ts — the published closed vocabularies, applied (unit 84,
  * issue #315 S1, the F40 class).
  *
  * The defect: a doc writes a status/class token outside the closed vocabulary
@@ -42,6 +42,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { schemaRuntimePath } from "./schema-runtime.ts";
 import { sectionBounds, openFence, closesFence, inFlightUnitDocs } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
+import type { Fence, InFlightDoc } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -66,9 +67,31 @@ const DISCARDED = /^discarded (\d{4}-\d{2}-\d{2})$/;
  * one of them dead, which is the F37/F38/F39 class this unit pins out (review
  * F4/F6). A fenced quote is the fold's own evidence, never a violation.
  */
-function unfenced(rows) {
-  const out = [];
-  let fence = null;
+interface SectionRow {
+  line: string;
+  number: number;
+}
+
+interface Violation {
+  vocab: string;
+  file: string;
+  line: number;
+  token: string;
+  why: string;
+}
+
+export interface ProbeResult {
+  verdict: string;
+  exitCode: number;
+  lines: string[];
+  violations: Violation[];
+  documentsChecked: number;
+  documents: string[];
+}
+
+function unfenced(rows: SectionRow[]): SectionRow[] {
+  const out: SectionRow[] = [];
+  let fence: Fence | null = null;
   for (const row of rows) {
     const trimmed = row.line.trim();
     if (fence !== null) {
@@ -89,7 +112,7 @@ function unfenced(rows) {
  *  Delegates to the shared fence-aware reader (`unit-doc-phases.sectionBounds`):
  *  a fenced block inside the section never truncates it, and a fenced line that
  *  looks like a heading never starts or ends one. */
-function sectionLines(doc, name) {
+function sectionLines(doc: { file: string; lines: string[] }, name: string): SectionRow[] | null {
   const text = doc.lines.join("\n");
   const bounds = sectionBounds(text, name);
   if (bounds === null) return null;
@@ -104,9 +127,11 @@ function sectionLines(doc, name) {
  * One document's vocabulary violations, across every declared section.
  * `doc` is { file, lines } — relative path and raw lines.
  */
-function documentViolations(doc) {
-  const violations = [];
-  const record = (vocab, file, line, token, why) => violations.push({ vocab, file, line, token, why });
+function documentViolations(doc: { file: string; lines: string[] }): Violation[] {
+  const violations: Violation[] = [];
+  const record = (vocab: string, file: string, line: number, token: string, why: string): void => {
+    violations.push({ vocab, file, line, token, why });
+  };
 
   // ── future-status: every `## Future` bullet's status token.
   const future = sectionLines(doc, "Future");
@@ -121,7 +146,7 @@ function documentViolations(doc) {
       if (DISCARDED.test(status)) continue;
       const why = status === "discarded"
         ? "a discarded row carries its `YYYY-MM-DD`"
-        : `the published set is ${FUTURE_STATUS_KINDS.map((kind) => `\`${kind}\``).join(" | ")} (discarded takes a date)`;
+        : `the published set is ${(FUTURE_STATUS_KINDS as readonly string[]).map((kind: string) => `\`${kind}\``).join(" | ")} (discarded takes a date)`;
       record("future-status", doc.file, row.number, status, why);
     }
   }
@@ -131,7 +156,7 @@ function documentViolations(doc) {
   if (findings !== null) {
     for (const row of unfenced(findings)) {
       if (!row.line.trimStart().startsWith("|")) continue;
-      const cells = row.line.split("|").map((cell) => cell.trim());
+      const cells = row.line.split("|").map((cell: string) => cell.trim());
       if (cells.length < 7) continue;
       if (/^(id|:?-+:?)$/.test(cells[1])) continue;
       const severity = cells[4];
@@ -163,7 +188,7 @@ function documentViolations(doc) {
  *  exported so the suite can assert the corpus rule itself, not only the
  *  violations it finds: a settled head legitimately scans nothing, and that
  *  must not be confused with a corpus rule that stopped matching. */
-export function inFlightDocs(root) {
+export function inFlightDocs(root: string): InFlightDoc[] {
   return inFlightUnitDocs(root);
 }
 
@@ -171,13 +196,13 @@ export function inFlightDocs(root) {
  * Run the probe over `root`'s in-flight unit docs.
  * @returns {{verdict: string, exitCode: number, lines: string[], violations: object[], documentsChecked: number}}
  */
-export function runProbe(root) {
-  const violations = [];
+export function runProbe(root: string): ProbeResult {
+  const violations: Violation[] = [];
   const docs = inFlightDocs(root);
   for (const doc of docs) {
     violations.push(...documentViolations(doc));
   }
-  const lines = [];
+  const lines: string[] = [];
   for (const violation of violations) {
     lines.push(`Vocabulary-probe: ${violation.vocab} ${violation.file}:${violation.line} — \`${violation.token}\``);
     lines.push(`  why: ${violation.why}`);
@@ -195,17 +220,17 @@ export function runProbe(root) {
   };
 }
 
-/** CLI: `node scripts/vocabulary-probe.mjs [--root <dir>]` (default: this repo). */
-function main(argv) {
+/** CLI: `bun scripts/vocabulary-probe.ts [--root <dir>]` (default: this repo). */
+function main(argv: string[]): number {
   let root = ROOT;
   if (argv[0] === "--root") {
     if (argv.length !== 2) {
-      process.stderr.write("usage: bun scripts/vocabulary-probe.mjs [--root <dir>]\n");
+      process.stderr.write("usage: bun scripts/vocabulary-probe.ts [--root <dir>]\n");
       return 2;
     }
     root = path.resolve(argv[1]);
   } else if (argv.length !== 0) {
-    process.stderr.write("usage: bun scripts/vocabulary-probe.mjs [--root <dir>]\n");
+    process.stderr.write("usage: bun scripts/vocabulary-probe.ts [--root <dir>]\n");
     return 2;
   }
   let result;
@@ -213,7 +238,7 @@ function main(argv) {
     result = runProbe(root);
   } catch (error) {
     // A repository whose index moved is refused, never probed as empty.
-    process.stderr.write(`vocabulary-probe: ${error?.message ?? error}\n`);
+    process.stderr.write(`vocabulary-probe: ${(error as Error)?.message ?? error}\n`);
     return 1;
   }
   process.stdout.write(`${result.lines.join("\n")}\n`);
