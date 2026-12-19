@@ -1,5 +1,5 @@
 /**
- * runner.ceremony-p1p2.test.mjs — issue #352 P4, the first six of the ten later
+ * runner.ceremony-p1p2.test.ts — issue #352 P4, the first six of the ten later
  * ceremony modules: `progress`, `evidence`, `acceptance`, `delta`, `refutation`
  * and `fusion`.
  *
@@ -10,6 +10,7 @@
  */
 
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -42,10 +43,10 @@ const GIT_ENV = {
 };
 
 /** A throwaway project carrying one fix unit. */
-function makeRepo(t) {
+function makeRepo(t: TestContext): { root: string; write: (rel: string, text: string) => void; git: (...args: string[]) => string } {
   const root = mkdtempSync(join(tmpdir(), "ceremony-p1p2-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string): void => {
     const abs = join(root, rel);
     mkdirSync(join(abs, ".."), { recursive: true });
     writeFileSync(abs, text);
@@ -90,32 +91,41 @@ function makeRepo(t) {
     "",
   ].join("\n"));
   const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
-  const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
+  const git = (...args: string[]): string => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
   git("init", "-q", "-b", "main");
     git("add", "-A");
   git("commit", "-qm", "fix(77): open the toy unit");
   return { root, write, git };
 }
 
+interface CeremonyRun {
+  code: number;
+  stdout: string;
+  json: any;
+  stderr: string;
+}
+
 /** Run one ceremony operation in `root`; returns { code, json, stdout, stderr }. */
-function ceremony(root, ...args) {
+function ceremony(root: string, ...args: string[]): CeremonyRun {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd: root, encoding: "utf8", env: { ...process.env, ...GIT_ENV } });
     return { code: 0, stdout, json: safe(stdout), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", json: safe(error.stdout ?? ""), stderr: error.stderr ?? "" };
+    const e = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: e.status ?? 1, stdout: e.stdout ?? "", json: safe(e.stdout ?? ""), stderr: e.stderr ?? "" };
   }
 }
 
-const safe = (text) => { try { return JSON.parse(text); } catch { return null; } };
+const safe = (text: string): any => { try { return JSON.parse(text); } catch { return null; } };
 
 /** Run one ceremony operation with a patched environment (the degradation cases). */
-function ceremonyWith(root, env, ...args) {
+function ceremonyWith(root: string, env: Record<string, string>, ...args: string[]): CeremonyRun {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd: root, encoding: "utf8", env: { ...process.env, ...GIT_ENV, ...env } });
     return { code: 0, stdout, json: safe(stdout), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", json: safe(error.stdout ?? ""), stderr: error.stderr ?? "" };
+    const e = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: e.status ?? 1, stdout: e.stdout ?? "", json: safe(e.stdout ?? ""), stderr: e.stderr ?? "" };
   }
 }
 
@@ -209,7 +219,7 @@ test("refutation: a quoted line present at the sha is confirmed, a missing file 
     { file: "src/absent.mjs", line: 1, finding: "anything" },
   ]);
   const verified = ceremony(root, "refutation", "verify", "--sha", sha, "--findings", payload);
-  assert.deepEqual(verified.json.results.map((row) => row.verified), ["confirmed", "refuted", "refuted"]);
+  assert.deepEqual(verified.json!.results.map((row: { verified: string }) => row.verified), ["confirmed", "refuted", "refuted"]);
   assert.equal(verified.json.results[0].method, "line-contains-quote");
 
   const file = ceremony(root, "refutation", "verify-file", sha, "docs/fix/77-toy/SPEC.md", "1");
@@ -338,13 +348,13 @@ test("roadmap: row-upsert settles a fix row and a feature row, and touches no ot
 
   const roadmap = () => readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
   /** The cells of one table row, header-agnostic. */
-  const cells = (line) => line.split("|").slice(1, -1).map((cell) => cell.trim());
+  const cells = (line: string): string[] => line.split("|").slice(1, -1).map((cell: string) => cell.trim());
   /** The line indexes that differ between two revisions of one document. */
-  const moved = (before, after) => {
+  const moved = (before: string, after: string): number[] => {
     const a = before.split("\n");
     const b = after.split("\n");
     assert.equal(a.length, b.length, "a row upsert splices one line, it never adds or drops one");
-    return a.map((line, i) => (line === b[i] ? -1 : i)).filter((i) => i !== -1);
+    return a.map((line: string, i: number) => (line === b[i] ? -1 : i)).filter((i: number) => i !== -1);
   };
 
   // The fix arm — the use case of issue #684: on a fix unit the writer received
@@ -425,7 +435,7 @@ test("roadmap: a consumer-shaped Fixes table settles by its own issue column", (
     "| 77-toy | toy | done | — | [#77](https://example.invalid/issues/77) |",
   );
   assert.equal(after, expected, "the keyed row's status cell moves, every other byte is carried through");
-  const row = after.split("\n").find((line) => line.includes("[#77]"));
+  const row = after.split("\n").find((line) => line.includes("[#77]"))!;
   assert.equal(row.split("|").slice(1, -1).length, 5, "the spliced row carries the table's column count");
 });
 
@@ -624,17 +634,17 @@ test("roadmap list: every row is bucketed by its own status cell, fixes under pe
 test("roadmap row-upsert: a status-only fix update preserves topic, notes and key cells", (t) => {
   const { root } = makeRepo(t);
   const before = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
-  const row = before.split("\n").find((line) => line.includes("[#77]"));
-  const cells = row.split("|").slice(1, -1).map((cell) => cell.trim());
+  const row = before.split("\n").find((line) => line.includes("[#77]"))!;
+  const cells = row.split("|").slice(1, -1).map((cell: string) => cell.trim());
   const updated = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", "pending");
   assert.equal(updated.code, 0, updated.stdout + updated.stderr);
   const after = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
-  const next = after.split("\n").find((line) => line.includes("[#77]"));
-  const nextCells = next.split("|").slice(1, -1).map((cell) => cell.trim());
+  const next = after.split("\n").find((line) => line.includes("[#77]"))!;
+  const nextCells = next.split("|").slice(1, -1).map((cell: string) => cell.trim());
   assert.equal(nextCells[2], "pending");
   assert.deepEqual(
-    nextCells.map((cell, i) => (i === 2 ? null : cell)),
-    cells.map((cell, i) => (i === 2 ? null : cell)),
+    nextCells.map((cell: string, i: number) => (i === 2 ? null : cell)),
+    cells.map((cell: string, i: number) => (i === 2 ? null : cell)),
     `only the status cell may move:\n${row}\n${next}`,
   );
   assert.equal(next.includes("[#77]("), true, "the key cell keeps its link");
@@ -661,7 +671,7 @@ test("roadmap row-upsert: a bad status still refuses and writes nothing", (t) =>
 
 // ── issue #926 — roadmap row removal and the composed done cell ─────────────
 
-const revisionOf = (path) => createHash("sha256").update(readFileSync(path, "utf8"), "utf8").digest("hex");
+const revisionOf = (path: string): string => createHash("sha256").update(readFileSync(path, "utf8"), "utf8").digest("hex");
 
 test("roadmap row-remove deletes a fix row by its issue key and a feature row by NN, keeping every other byte", (t) => {
   const { root, write } = makeRepo(t);
