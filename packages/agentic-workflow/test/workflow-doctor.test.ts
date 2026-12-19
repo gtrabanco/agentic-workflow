@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/workflow-doctor/index.ts obligations=contract,failure-path,boundary
 
 /**
- * workflow-doctor.test.mjs — the ceremony-failure doctor's sibling suite (issue #703).
+ * workflow-doctor.test.ts — the ceremony-failure doctor's sibling suite (issue #703).
  *
  * The command this suite judges is the mechanical half of
  * `/agentic-workflow-doctor`: a project's own durable record becomes one
@@ -33,8 +33,8 @@
  *    it, and refuses to publish without explicit consent.
  *  - **The boundary**: every op except `publish` leaves the tree byte-identical.
  *
- * Run: `bun test tests/workflow-doctor.test.mjs`
- * (fallback `node --test tests/workflow-doctor.test.mjs`).
+ * Run: `bun test packages/agentic-workflow/test/workflow-doctor.test.ts`
+ * (fallback `node --test packages/agentic-workflow/test/workflow-doctor.test.ts`).
  */
 
 import assert from "node:assert/strict";
@@ -62,16 +62,33 @@ import { buildBundle, renderBundle } from "../src/workflow-doctor/bundle.ts";
 import { buildBattery, renderBattery } from "../src/workflow-doctor/battery.ts";
 import { buildRoute, publishReceipt, renderRoute } from "../src/workflow-doctor/upstream.ts";
 import { main } from "../src/workflow-doctor/index.ts";
+import type { DoctorSummary, BundleReceipt } from "../src/workflow-doctor/bundle.ts";
+import type { BatteryReceipt, BuildBatteryOptions } from "../src/workflow-doctor/battery.ts";
+import type { BundleInput, GhTransport, PublishInput, RouteReceipt } from "../src/workflow-doctor/upstream.ts";
+import type { MineRow } from "../src/workflow-doctor/mine.ts";
+
+/** A refusal error as the doctor throws it: an Error carrying the closed refusal token. */
+type Refusal = Error & { refusal: string };
+
+/** Narrow an `assert.throws` predicate argument to the doctor's refusal shape. */
+const refused = (error: unknown): error is Refusal => error instanceof Error && typeof (error as Refusal).refusal === "string";
+
+/** One captured `spawnSync` call the publish tests hand back. */
+interface SpawnCall {
+  bin: string;
+  args: string[];
+  input?: string;
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 // The crate version the battery reports comes from its manifest, so the fixture
 // tree and these assertions DERIVE it. A literal here is a second copy of a
 // machine value: the 5.0.1 train turned it red without any behaviour changing.
-const CRATE_VERSION = JSON.parse(
+const CRATE_VERSION: string = (JSON.parse(
   readFileSync(path.join(ROOT, "packages", "agentic-workflow", "package.json"), "utf8"),
-).version;
+) as { version: string }).version;
 const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
-const SCRATCH = [];
+const SCRATCH: string[] = [];
 
 /* ------------------------------------------------------------------ fixtures */
 
@@ -163,8 +180,11 @@ const DOCTOR_ENVELOPE = Object.freeze({
   exitCode: 1,
 });
 
+/** The same fixture viewed as the open record `buildBattery` reads. */
+const DOCTOR_ENVELOPE_RECORD: Record<string, unknown> = DOCTOR_ENVELOPE;
+
 /** A throwaway project: the journal, two unit docs, the pin and the guide. */
-function fixture({ journal = true, units = true, runnerDoc = true, guide = true } = {}) {
+function fixture({ journal = true, units = true, runnerDoc = true, guide = true }: { journal?: boolean; units?: boolean; runnerDoc?: boolean; guide?: boolean } = {}): string {
   const dir = mkdtempSync(path.join(tmpdir(), "workflow-doctor-"));
   SCRATCH.push(dir);
   if (journal) {
@@ -193,9 +213,9 @@ function fixture({ journal = true, units = true, runnerDoc = true, guide = true 
 }
 
 /** Every file under `dir` with the digest of its bytes — the read-only witness. */
-function digestTree(dir) {
-  const out = {};
-  const walk = (current) => {
+function digestTree(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const walk = (current: string): void => {
     for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const full = path.join(current, entry.name);
       if (entry.isDirectory()) walk(full);
@@ -206,15 +226,15 @@ function digestTree(dir) {
   return out;
 }
 
-const writeJson = (dir, name, value) => {
+const writeJson = (dir: string, name: string, value: unknown): string => {
   const file = path.join(dir, name);
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
   return file;
 };
 
-const kindOf = (rows, kind) => rows.filter((row) => row.kind === kind);
+const kindOf = (rows: MineRow[], kind: string): MineRow[] => rows.filter((row) => row.kind === kind);
 
-const REPORT_READY = (dir) => {
+const REPORT_READY = (dir: string): { mine: ReturnType<typeof buildMine>; triage: { classes: Array<Record<string, unknown>> } } => {
   const mine = buildMine(dir);
   const triage = {
     classes: [
@@ -223,7 +243,7 @@ const REPORT_READY = (dir) => {
         verdict: "report",
         reason: "reproducible-defect",
         defect: "the project gate exits non-zero on the same suite in two units",
-        rows: [kindOf(mine.rows, "gate-red")[0].id],
+        rows: [kindOf(mine.rows, "gate-red")[0].id as string],
       },
       { class: "rework", verdict: "discard", reason: "one-off-human", rows: [] },
     ],
@@ -275,7 +295,7 @@ test("the miner reads the journal carrier and the unit-doc log lines into stable
   );
 
   const ids = receipt.rows.map((row) => row.id);
-  assert.deepEqual(ids, ids.slice().sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))), "ids ascend in render order");
+  assert.deepEqual(ids, ids.slice().sort((a, b) => Number(String(a).slice(1)) - Number(String(b).slice(1))), "ids ascend in render order");
   assert.equal(new Set(ids).size, ids.length, "every id is unique");
 
   // Deterministic: the same tree yields the same receipt bytes.
@@ -291,13 +311,13 @@ test("the miner reads the journal carrier and the unit-doc log lines into stable
       `handle shape: ${row.handle}`,
     );
     if (row.token) {
-      assert.match(row.anchor, /^docs\/(?:fix|features)\/[^:]+SPEC\.md:\d+$/u, `log anchor shape: ${row.anchor}`);
-      const [file, line] = row.anchor.split(":");
+      assert.match(row.anchor as string, /^docs\/(?:fix|features)\/[^:]+SPEC\.md:\d+$/u, `log anchor shape: ${row.anchor}`);
+      const [file, line] = (row.anchor as string).split(":");
       const text = readFileSync(path.join(dir, file), "utf8").split("\n")[Number(line) - 1];
       assert.ok(text.includes(`**${row.token}**`), `the anchor names the line carrying ${row.token}: ${text}`);
     }
     if (row.handle.startsWith("jn:")) {
-      assert.match(row.anchor, /^docs\/LOGS\.md:\d+$/u, `journal anchor shape: ${row.anchor}`);
+      assert.match(row.anchor as string, /^docs\/LOGS\.md:\d+$/u, `journal anchor shape: ${row.anchor}`);
     }
   }
 
@@ -347,7 +367,7 @@ test("a tree with no carrier answers insufficient-input instead of a clean recei
   SCRATCH.push(empty);
   assert.throws(
     () => buildMine(empty),
-    (error) => error.refusal === "insufficient-input" && /docs\/LOGS\.md/u.test(error.message),
+    (error) => refused(error) && error.refusal === "insufficient-input" && /docs\/LOGS\.md/u.test(error.message),
     "the refusal names the carrier it looked for",
   );
   const code = main(["mine", "--root", empty], { root: ROOT });
@@ -363,26 +383,26 @@ test("an unknown verdict or reason is refused by name", () => {
 
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ ...base, verdict: "maybe", reason: "reproducible-defect" }] } }),
-    (error) => error.refusal === "unknown-verdict" && error.message.includes("report, discard"),
+    (error) => refused(error) && error.refusal === "unknown-verdict" && error.message.includes("report, discard"),
     "the refusal prints the legal verdict set",
   );
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ ...base, verdict: "discard", reason: "vibes" }] } }),
-    (error) => error.refusal === "unknown-reason" && error.message.includes("operator-error"),
+    (error) => refused(error) && error.refusal === "unknown-reason" && error.message.includes("operator-error"),
     "the refusal prints the legal reason set",
   );
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ ...base, verdict: "report", reason: "one-off-human" }] } }),
-    (error) => error.refusal === "reason-verdict-mismatch",
+    (error) => refused(error) && error.refusal === "reason-verdict-mismatch",
     "a discard reason cannot carry a report verdict",
   );
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ ...base, verdict: "report" }] } }),
-    (error) => error.refusal === "missing-reason",
+    (error) => refused(error) && error.refusal === "missing-reason",
   );
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ ...base, verdict: "report", reason: "reproducible-defect", row: [mine.rows[0].id] }] } }),
-    (error) => error.refusal === "unknown-class-field",
+    (error) => refused(error) && error.refusal === "unknown-class-field",
     "a typo'd field is refused instead of silently ignored",
   );
 });
@@ -390,25 +410,25 @@ test("an unknown verdict or reason is refused by name", () => {
 test("a report class cites at least one mined row and a discard class states its reason", () => {
   const dir = fixture();
   const mine = buildMine(dir);
-  const gateRow = kindOf(mine.rows, "gate-red")[0].id;
+  const gateRow = kindOf(mine.rows, "gate-red")[0].id as string;
 
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ class: "gate-red", verdict: "report", reason: "reproducible-defect", defect: "x", rows: [] }] } }),
-    (error) => error.refusal === "report-without-evidence",
+    (error) => refused(error) && error.refusal === "report-without-evidence",
   );
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ class: "gate-red", verdict: "report", reason: "reproducible-defect", rows: [gateRow] }] } }),
-    (error) => error.refusal === "report-without-defect",
+    (error) => refused(error) && error.refusal === "report-without-defect",
     "a report class states what a maintainer acts on",
   );
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ class: "gate-red", verdict: "report", reason: "reproducible-defect", defect: "x", rows: ["W999"] }] } }),
-    (error) => error.refusal === "unknown-row" && error.message.includes("W999"),
+    (error) => refused(error) && error.refusal === "unknown-row" && error.message.includes("W999"),
     "a cited id must exist in this mine receipt",
   );
   assert.throws(
     () => buildBundle({ mine, triage: { classes: [{ class: "rework", verdict: "discard", reason: "one-off-human", defect: "x", rows: [gateRow] }] } }),
-    (error) => error.refusal === "discard-with-evidence",
+    (error) => refused(error) && error.refusal === "discard-with-evidence",
     "a discard cites no row: it is not a finding",
   );
 
@@ -476,12 +496,12 @@ test("a secret-shaped value refuses the bundle and prints nothing", () => {
                 verdict: "report",
                 reason: "reproducible-defect",
                 defect: field === "defect" ? secret : "a plain sentence",
-                rows: [kindOf(mine.rows, "gate-red")[0].id],
+                rows: [kindOf(mine.rows, "gate-red")[0].id as string],
               },
             ],
           },
         }),
-      (error) => error.refusal === "secret-shaped-value" && !error.message.includes("gh" + "p_"),
+      (error) => refused(error) && error.refusal === "secret-shaped-value" && !error.message.includes("gh" + "p_"),
       `a secret in the ${field} field refuses without echoing it`,
     );
   }
@@ -505,7 +525,7 @@ test("the battery embeds the doctor envelope verbatim and reports the runner ver
   // battery resolves ahead of the fixture's conventions when ambient — this
   // scenario declares its own env, so the suite answers the same in a
   // decorated session and a clean one (`env: {}` = no declaration).
-  const receipt = await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE, env: {} });
+  const receipt = await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE_RECORD, env: {} });
 
   assert.equal(receipt.contract, BATTERY_CONTRACT);
   assert.deepEqual(receipt.doctor, DOCTOR_ENVELOPE, "the doctor envelope is carried as-is, never re-derived");
@@ -530,25 +550,25 @@ test("an absent doctor refuses the battery instead of fabricating a healthy row"
   await assert.rejects(
     buildBattery(dir, {
       doctor: async () => {
-        const error = new Error("the inventory is unreadable");
+        const error = new Error("the inventory is unreadable") as Error & { code?: string };
         error.code = "inventory-malformed";
         throw error;
       },
     }),
-    (error) => error.refusal === "doctor-unavailable" && /inventory-malformed/u.test(error.message),
+    (error) => refused(error) && error.refusal === "doctor-unavailable" && /inventory-malformed/u.test(error.message),
   );
-  const receipt = await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE, env: {} });
+  const receipt = await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE_RECORD, env: {} });
   assert.equal(receipt.degradations.length, 0, "a present doctor is no degradation");
 });
 
 test("the battery reads the ceremony profile and the named unit's recorded tier", async () => {
   const dir = fixture();
-  const receipt = await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE, unit: "700-demo" });
+  const receipt = await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE_RECORD, unit: "700-demo" });
   assert.deepEqual(receipt.ceremony.adoption, { "docs-step": "paid", captures: "discarded" });
   assert.equal(receipt.ceremony.unit, "700-demo");
   assert.equal(receipt.ceremony.tier, "standard");
 
-  const absent = await buildBattery(fixture({ guide: false }), { doctor: async () => DOCTOR_ENVELOPE });
+  const absent = await buildBattery(fixture({ guide: false }), { doctor: async () => DOCTOR_ENVELOPE_RECORD });
   assert.equal(absent.ceremony.adoption, null, "no guide section is no declared profile");
   assert.equal(absent.ceremony.tier, null, "no unit named is no tier, never an assumed one");
 });
@@ -556,7 +576,7 @@ test("the battery reads the ceremony profile and the named unit's recorded tier"
 /* ------------------------------------------------- the battery's skills tree */
 
 /** A consumer-shaped checkout: the fixture's authoring `skills/` tree moved to the layout named. */
-function relocatedFixture(destination) {
+function relocatedFixture(destination: string): string {
   const dir = fixture();
   mkdirSync(path.dirname(path.join(dir, destination)), { recursive: true });
   renameSync(path.join(dir, "skills"), path.join(dir, destination));
@@ -565,7 +585,7 @@ function relocatedFixture(destination) {
 
 test("the battery locates the installed skills tree through the skills CLI's documented install dirs", async () => {
   // The skills CLI's cross-agent target — a shape the authoring root never has.
-  const agents = await buildBattery(relocatedFixture(".agents/skills"), { doctor: async () => DOCTOR_ENVELOPE, env: {} });
+  const agents = await buildBattery(relocatedFixture(".agents/skills"), { doctor: async () => DOCTOR_ENVELOPE_RECORD, env: {} });
   assert.equal(agents.skills.present, true);
   assert.equal(agents.skills.source, "agents");
   assert.equal(agents.skills.count, 2);
@@ -573,7 +593,7 @@ test("the battery locates the installed skills tree through the skills CLI's doc
   assert.equal(agents.runner.pinMatch, "match");
   assert.match(renderBattery(agents), /from agents/u);
 
-  const claude = await buildBattery(relocatedFixture(".claude/skills"), { doctor: async () => DOCTOR_ENVELOPE, env: {} });
+  const claude = await buildBattery(relocatedFixture(".claude/skills"), { doctor: async () => DOCTOR_ENVELOPE_RECORD, env: {} });
   assert.equal(claude.skills.source, "claude-code");
   assert.equal(claude.runner.pin, CRATE_VERSION);
 });
@@ -586,7 +606,7 @@ test("a declared skills root wins over the conventions, and a relative one resol
     "---\nname: aw-doctor\nuser-invocable: true\ndescription: >\n  fixture\n---\n\nbody\n",
   );
   const receipt = await buildBattery(dir, {
-    doctor: async () => DOCTOR_ENVELOPE,
+    doctor: async () => DOCTOR_ENVELOPE_RECORD,
     env: { AGENTIC_WORKFLOW_SKILLS_ROOT: path.join(dir, ".claude", "skills") },
     skillsRoot: "installed-skills",
   });
@@ -599,7 +619,7 @@ test("a declared skills root wins over the conventions, and a relative one resol
 test("the host's AGENTIC_WORKFLOW_SKILLS_ROOT declaration outranks the convention dirs", async () => {
   const dir = relocatedFixture(".claude/skills");
   const receipt = await buildBattery(dir, {
-    doctor: async () => DOCTOR_ENVELOPE,
+    doctor: async () => DOCTOR_ENVELOPE_RECORD,
     env: { AGENTIC_WORKFLOW_SKILLS_ROOT: path.join(dir, ".claude", "skills") },
   });
   assert.equal(receipt.skills.source, "host");
@@ -610,7 +630,7 @@ test("the host's AGENTIC_WORKFLOW_SKILLS_ROOT declaration outranks the conventio
 test("an unresolved skills tree is a named degradation that says how to declare one", async () => {
   const dir = fixture();
   rmSync(path.join(dir, "skills"), { recursive: true, force: true });
-  const receipt = await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE, env: {} });
+  const receipt = await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE_RECORD, env: {} });
   assert.equal(receipt.skills.present, false);
   assert.equal(receipt.skills.source, null);
   assert.equal(receipt.runner.pin, null);
@@ -625,19 +645,19 @@ test("an unresolved skills tree is a named degradation that says how to declare 
 /* -------------------------------------------------------------- the upstream */
 
 /** A transport shaped like `createGhTransport`, with the two rates the route uses. */
-function fakeTransport({ issues = {}, list = [], fail = null } = {}) {
-  const calls = { objects: [], lists: [] };
+function fakeTransport({ issues = {}, list = [], fail = null }: { issues?: Record<string, unknown>; list?: unknown[]; fail?: string | null } = {}): GhTransport & { calls: { objects: string[]; lists: string[] } } {
+  const calls: { objects: string[]; lists: string[] } = { objects: [], lists: [] };
   return {
     calls,
     kind: "fake",
-    readObject(pathname) {
+    readObject(pathname: string): { ok: true; data?: unknown } | { ok: false; code: string; detail: string } {
       calls.objects.push(pathname);
       if (fail) return { ok: false, code: fail, detail: "the fake forge refused" };
-      const number = /(\d+)$/u.exec(pathname)?.[1];
+      const number = /(\d+)$/u.exec(pathname)?.[1] ?? "";
       const issue = issues[number];
       return issue ? { ok: true, data: issue } : { ok: false, code: "unavailable-forge-no-network", detail: "not found" };
     },
-    readList(pathname) {
+    readList(pathname: string): { ok: true; data?: unknown[] } | { ok: false; code: string; detail: string } {
       calls.lists.push(pathname);
       if (fail) return { ok: false, code: fail, detail: "the fake forge refused" };
       return { ok: true, data: list };
@@ -658,7 +678,7 @@ const ISSUE_698 = {
 test("the route matches a report class against guarded candidate text and proposes existing or new", () => {
   const dir = fixture();
   const { mine, triage } = REPORT_READY(dir);
-  const bundle = buildBundle({ mine, triage });
+  const bundle = buildBundle({ mine, triage }) as unknown as BundleInput;
   const transport = fakeTransport({ issues: { 698: ISSUE_698 }, list: [{ number: 698, title: "x" }] });
 
   const receipt = buildRoute({ bundle, transport, search: ["ceremony gate repeated"] });
@@ -667,26 +687,26 @@ test("the route matches a report class against guarded candidate text and propos
   assert.equal(transport.calls.lists.length, 1, "the search reads the list endpoint once");
   assert.equal(transport.calls.objects.length, 1, "every candidate is re-read through the guarded transport");
 
-  const matched = receipt.classes.find((entry) => entry.class === "gate-red");
+  const matched = receipt.classes.find((entry) => entry.class === "gate-red")!;
   assert.equal(matched.action, "existing-issue");
   assert.equal(matched.issue, 698);
   assert.ok(matched.matched.includes("gate-red"), "the class name is one of the matched tokens");
   assert.match(renderRoute(receipt), /gate-red · existing-issue #698/u);
   assert.match(renderRoute(receipt), /consent/u, "the receipt names the consent the filing needs");
 
-  const fresh = buildRoute({ bundle, transport: fakeTransport({ issues: {}, list: [] }), candidate: [999] });
-  const action = fresh.classes.find((entry) => entry.class === "gate-red");
+  const fresh = buildRoute({ bundle, transport: fakeTransport({ issues: {}, list: [] }), candidate: ["999"] });
+  const action = fresh.classes.find((entry) => entry.class === "gate-red")!;
   assert.equal(action.action, "new-issue");
   assert.equal(action.issue, null);
 });
 
 test("a forge refusal is named, never swallowed", () => {
   const dir = fixture();
-  const bundle = buildBundle(REPORT_READY(dir));
+  const bundle = buildBundle(REPORT_READY(dir) as unknown as Parameters<typeof buildBundle>[0]) as unknown as BundleInput;
   for (const code of ["unavailable-forge-missing-cli", "unavailable-forge-auth", "unavailable-forge-timeout", "unavailable-forge-no-network"]) {
     assert.throws(
-      () => buildRoute({ bundle, transport: fakeTransport({ fail: code }), candidate: [698] }),
-      (error) => error.refusal === code,
+      () => buildRoute({ bundle, transport: fakeTransport({ fail: code }), candidate: ["698"] }),
+      (error) => refused(error) && error.refusal === code,
       `the ${code} class surfaces as a refusal`,
     );
   }
@@ -694,16 +714,16 @@ test("a forge refusal is named, never swallowed", () => {
 
 test("publish refuses without explicit consent and writes nothing", () => {
   const dir = fixture();
-  const bundleFile = writeJson(dir, "bundle.json", buildBundle(REPORT_READY(dir)));
-  const calls = [];
-  const spawn = (bin, args, options) => {
+  const bundleFile = writeJson(dir, "bundle.json", buildBundle(REPORT_READY(dir) as unknown as Parameters<typeof buildBundle>[0]));
+  const calls: SpawnCall[] = [];
+  const spawn = ((bin: string, args: string[], options?: { input?: string }) => {
     calls.push({ bin, args, input: options?.input });
     return { status: 0, stdout: "ok", stderr: "" };
-  };
+  }) as unknown as PublishInput["spawn"];
 
   assert.throws(
     () => publishReceipt({ bundleFile, issue: 698, yes: false, spawn }),
-    (error) => error.refusal === "consent-required" && /--yes/u.test(error.message),
+    (error) => refused(error) && error.refusal === "consent-required" && /--yes/u.test(error.message),
   );
   assert.equal(calls.length, 0, "no forge command runs before consent");
 
@@ -716,20 +736,20 @@ test("publish refuses without explicit consent and writes nothing", () => {
   assert.deepEqual(calls[0].args.slice(0, 1), ["issue"]);
   assert.ok(calls[0].args.includes("comment"));
   assert.equal(calls[0].args[calls[0].args.indexOf("698")], "698");
-  assert.ok(calls[0].input.includes(BUNDLE_CONTRACT), "the bundle is the body");
+  assert.ok(calls[0].input!.includes(BUNDLE_CONTRACT), "the bundle is the body");
 });
 
 test("publish refuses an upstream that is not the GitHub family", () => {
   const dir = fixture();
-  const bundleFile = writeJson(dir, "bundle.json", buildBundle(REPORT_READY(dir)));
-  const spawn = () => ({ status: 0, stdout: "", stderr: "" });
+  const bundleFile = writeJson(dir, "bundle.json", buildBundle(REPORT_READY(dir) as unknown as Parameters<typeof buildBundle>[0]));
+  const spawn = (() => ({ status: 0, stdout: "", stderr: "" })) as unknown as PublishInput["spawn"];
   assert.throws(
     () => publishReceipt({ bundleFile, issue: 1, yes: true, forge: "gitlab", spawn }),
-    (error) => error.refusal === "unsupported-upstream-forge" && error.message.includes("gitlab"),
+    (error) => refused(error) && error.refusal === "unsupported-upstream-forge" && error.message.includes("gitlab"),
   );
   assert.throws(
     () => publishReceipt({ bundleFile, issue: 1, yes: true, repo: "not a repo", spawn }),
-    (error) => error.refusal === "invalid-upstream-repo",
+    (error) => refused(error) && error.refusal === "invalid-upstream-repo",
   );
 });
 
@@ -739,19 +759,19 @@ test("every op except publish leaves the tree byte-identical", async () => {
   const dir = fixture();
   const before = digestTree(dir);
   const mine = buildMine(dir);
-  await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE, unit: "700-demo" });
+  await buildBattery(dir, { doctor: async () => DOCTOR_ENVELOPE_RECORD, unit: "700-demo" });
   const bundle = buildBundle({ mine, triage: REPORT_READY(dir).triage });
   renderBundle(bundle);
-  buildRoute({ bundle, transport: fakeTransport({ issues: { 698: ISSUE_698 }, list: [] }), candidate: [698] });
+  buildRoute({ bundle: bundle as unknown as BundleInput, transport: fakeTransport({ issues: { 698: ISSUE_698 }, list: [] }), candidate: ["698"] });
   main(["mine", "--root", dir, "--json"], { root: ROOT });
-  main(["battery", "--root", dir, "--json"], { root: ROOT, doctor: async () => DOCTOR_ENVELOPE });
+  main(["battery", "--root", dir, "--json"], { root: ROOT, doctor: async () => DOCTOR_ENVELOPE_RECORD });
   assert.deepEqual(digestTree(dir), before);
 });
 
 test("the CLI prints a help block and refuses an unknown op with candidates", () => {
   const help = spawnSync(process.execPath, [BIN, "help", "workflow-doctor", "--json"], { encoding: "utf8" });
   assert.equal(help.status, 0);
-  const envelope = JSON.parse(help.stdout);
+  const envelope = JSON.parse(help.stdout) as { subcommands: Array<{ ops: string[] }> };
   assert.deepEqual(envelope.subcommands[0].ops, ["mine", "battery", "bundle", "route", "publish"]);
 
   const refused = spawnSync(process.execPath, [BIN, "workflow-doctor", "bogus"], { encoding: "utf8" });
@@ -767,7 +787,7 @@ test("the rubric covers every marker kind and the skill cites the five ops", () 
   const rubric = readFileSync(path.join(ROOT, "skills", "agentic-workflow-doctor", "references", "RUBRIC.md"), "utf8");
   const block = /```text\ndoctor-triage-rubric@1\n([\s\S]*?)```/u.exec(rubric);
   assert.ok(block, "the rubric is a published block, not loose prose");
-  const rows = block[1]
+  const rows = (block[1] ?? "")
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line !== "" && !line.startsWith("kind"));
