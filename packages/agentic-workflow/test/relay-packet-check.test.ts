@@ -46,7 +46,7 @@ const BUDGETS = path.join(ROOT, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json"
 const UNIT = "20-relay-unit";
 const PACKET = ".agentic-workflow/relays/20-relay-unit";
 
-let scratch;
+let scratch: string;
 
 before(() => {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), "relay-packet-"));
@@ -64,7 +64,7 @@ const tree = () => {
   return dir;
 };
 
-const run = (args, { root = CORPUS, catalog = CATALOG, budgets = BUDGETS, env = {} } = {}) => spawnSync(
+const run = (args: string[], { root = CORPUS, catalog = CATALOG, budgets = BUDGETS, env = {} }: { root?: string; catalog?: string; budgets?: string; env?: Record<string, string> } = {}) => spawnSync(
   process.execPath,
   [SCRIPT, CRATE_COMMAND, ...args],
   {
@@ -80,18 +80,18 @@ const run = (args, { root = CORPUS, catalog = CATALOG, budgets = BUDGETS, env = 
   },
 );
 
-const write = (root, relative, body) => {
+const write = (root: string, relative: string, body: string): void => {
   const target = path.join(root, relative);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, body);
 };
 
 /** Swap one packet document for its rejected corpus twin. */
-const swap = (root, document, fixture) => {
+const swap = (root: string, document: string, fixture: string): void => {
   fs.copyFileSync(path.join(CORPUS, "rejected", fixture), path.join(root, PACKET, document));
 };
 
-const copyCatalog = (mutate) => {
+const copyCatalog = (mutate: (catalog: any) => void): string => {
   const copy = path.join(scratch, `catalog-${++copies}.json`);
   const catalog = JSON.parse(fs.readFileSync(CATALOG, "utf8"));
   mutate(catalog);
@@ -99,7 +99,7 @@ const copyCatalog = (mutate) => {
   return copy;
 };
 
-const copyBudgets = (mutate) => {
+const copyBudgets = (mutate: (budgets: any) => void): string => {
   const copy = path.join(scratch, `budgets-${++copies}.json`);
   const budgets = JSON.parse(fs.readFileSync(BUDGETS, "utf8"));
   mutate(budgets);
@@ -107,7 +107,7 @@ const copyBudgets = (mutate) => {
   return copy;
 };
 
-const line = (stdout, name) => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
+const line = (stdout: string, name: string): string | null => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
 
 /* --------------------------------------------------------------- check: PASS */
 
@@ -167,7 +167,7 @@ test("check: a well-formed REVIEW-VERDICT in the unit doc passes", () => {
 
 /* -------------------------------------------------------------- check: FAULT */
 
-const faults = [
+const faults: Array<[string, string, string, RegExp]> = [
   ["a charter that restates the plan's tasks", "charter.md", "charter-restates-tasks.md", /charter restates the plan/],
   ["a charter that names a unit doc that does not exist", "charter.md", "charter-missing-unit-doc.md", /names no existing unit doc/],
   ["a baton whose state is outside the closed set", "status.md", "status-unknown-state.md", /state must be one of/],
@@ -258,7 +258,7 @@ test("budget: a handover above the ceiling fails closed", () => {
 });
 
 test("budget: the ceiling is read from the budgets manifest, never a constant", () => {
-  const budgets = copyBudgets((manifest) => {
+  const budgets = copyBudgets((manifest: any) => {
     manifest.relays.legHandoverEstimateMax = 10;
   });
   const result = run(["budget", UNIT], { budgets });
@@ -267,7 +267,7 @@ test("budget: the ceiling is read from the budgets manifest, never a constant", 
 });
 
 test("budget: a manifest without the relays ceiling fails closed", () => {
-  const budgets = copyBudgets((manifest) => {
+  const budgets = copyBudgets((manifest: any) => {
     delete manifest.relays;
   });
   const result = run(["budget", UNIT], { budgets });
@@ -286,10 +286,10 @@ test("budget: a manifest without the relays ceiling fails closed", () => {
  * inheritance is what the block exists to replace.
  */
 
-const leg = (stdout, name) => {
+const leg = (stdout: string, name: string): Record<string, any> => {
   const value = line(stdout, name);
   assert.ok(value, `the ${name} line is missing:\n${stdout}`);
-  const fields = {};
+  const fields: Record<string, string> = {};
   for (const cell of value.split(" · ")) {
     const at = cell.indexOf(" ");
     assert.ok(at > 0, `cell "${cell}" is not \`<field> <value>\``);
@@ -298,7 +298,7 @@ const leg = (stdout, name) => {
   return fields;
 };
 
-const routingConfig = (root, commands, name = "routing") => {
+const routingConfig = (root: string, commands: unknown, name: string = "routing"): string => {
   write(root, `${name}.json`, JSON.stringify({ commands }));
   return path.join(root, `${name}.json`);
 };
@@ -329,7 +329,7 @@ test("tiers: each leg resolves the reference its route carries, naming that rout
 
 test("tiers: a catalog that flips the implement tier flips the leg's tier and its route", () => {
   const root = tree();
-  const catalog = copyCatalog((value) => {
+  const catalog = copyCatalog((value: any) => {
     value.catalog.implement.budget_tier = "strong";
   });
   const global = routingConfig(root, {
@@ -351,7 +351,7 @@ test("tiers: no route configured refuses — the block never falls back to a bar
 });
 
 test("tiers: a catalog with no relay mapping fails closed", () => {
-  const catalog = copyCatalog((value) => {
+  const catalog = copyCatalog((value: any) => {
     delete value.relay;
   });
   const result = run(["tiers", UNIT], { catalog });
@@ -412,7 +412,7 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
   const contract = fs.readFileSync(path.join(ROOT, "skills", "unit-lane", "references", "RELAY.md"), "utf8");
   const block = /```text\nrelay-dispatch@1\n([\s\S]*?)```/u.exec(contract);
   assert.ok(block, "the contract publishes the relay-dispatch@1 block");
-  const rows = new Map();
+  const rows = new Map<string, string>();
   for (const row of block[1].split("\n").slice(1)) {
     const cells = row.split(" | ");
     if (cells.length < 2) continue;
@@ -421,7 +421,7 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
   assert.deepEqual([...rows.keys()], ["line", "unresolved", "none", "transport", "tool"], "the block's five rows, in order (the transport and tool rows joined in issue #963)");
 
   // A placeholder form becomes a pattern: `<name>` is one non-empty field.
-  const patternOf = (shape) =>
+  const patternOf = (shape: string): RegExp =>
     new RegExp(
       `^${shape
         .replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
@@ -439,25 +439,25 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
   const resolved = run(["check", UNIT, "--global", global], { root });
   assert.equal(resolved.status, 0, resolved.stderr || resolved.stdout);
   const dispatch = line(resolved.stdout, "dispatch");
-  assert.match(`dispatch: ${dispatch}`, patternOf(rows.get("line")), "the line row is what the packet prints");
-  assert.match(dispatch, /kind (?:execute|coherence-review)/u, "the line row names the leg kind (issue #963)");
+  assert.match(`dispatch: ${dispatch}`, patternOf(rows.get("line")!), "the line row is what the packet prints");
+  assert.match(dispatch!, /kind (?:execute|coherence-review)/u, "the line row names the leg kind (issue #963)");
   const transport = line(resolved.stdout, "transport");
-  assert.match(`transport: ${transport}`, patternOf(rows.get("transport")), "the transport row is what the packet prints (issue #963)");
+  assert.match(`transport: ${transport}`, patternOf(rows.get("transport")!), "the transport row is what the packet prints (issue #963)");
 
   const unresolved = run(["check", UNIT], { root: tree() });
-  assert.match(`dispatch: ${line(unresolved.stdout, "dispatch")}`, patternOf(rows.get("unresolved")), "the unresolved row is what a route-less packet prints");
+  assert.match(`dispatch: ${line(unresolved.stdout, "dispatch")}`, patternOf(rows.get("unresolved")!), "the unresolved row is what a route-less packet prints");
 
   const completeRoot = tree();
   write(completeRoot, `${PACKET}/status.md`, "# Baton\n\nState: Complete\nLegs: 7 → 8\nPhase: done\nReview: receipt current at 0123456789abcdef0123456789abcdef01234567\n");
   const completeGlobal = routingConfig(completeRoot, { "execute-phase": { model: "nan/deepseek-v4-flash" }, "review-change": { model: "anthropic/claude-opus-4-5" } });
   const none = run(["check", UNIT, "--global", completeGlobal], { root: completeRoot });
-  assert.match(`dispatch: ${line(none.stdout, "dispatch")}`, patternOf(rows.get("none")), "the none row is what a complete packet prints");
+  assert.match(`dispatch: ${line(none.stdout, "dispatch")}`, patternOf(rows.get("none")!), "the none row is what a complete packet prints");
 });
 
 /* --------------------------------------------------------------- the contract */
 
 /** The body of a `## ` section, heading excluded (the parser's own semantics). */
-const sectionBody = (text, heading) => {
+const sectionBody = (text: string, heading: string): string => {
   const start = text.indexOf(`## ${heading}`);
   assert.ok(start > -1, `the document declares ## ${heading}`);
   const rest = text.slice(start + 3 + heading.length);
@@ -476,7 +476,7 @@ test("RELAY.md §Model routing binds the seam, names the toolkit conflict and fo
 
 /* ------------------------------------------------------------- obligations */
 
-const obligations = (rows) => [
+const obligations = (rows: string[]): string => [
   "# Obligations",
   "",
   "| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |",
@@ -574,7 +574,7 @@ const COMPLETE = "State: Complete";
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
 /** The accepted packet with its baton in the given state and review line. */
-const completeTree = (reviewLine) => {
+const completeTree = (reviewLine: string | null): string => {
   const root = tree();
   const baton = path.join(root, PACKET, "status.md");
   const lines = fs.readFileSync(baton, "utf8").split("\n").map((entry) => (entry.startsWith("State: ") ? COMPLETE : entry));
@@ -742,7 +742,7 @@ test("closeout CO12: relay-closeout@1 is published on the relay contract and its
  * receipt with no PR url routed as if the gate's precondition were met).
  */
 
-const MODE_COUNT_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const MODE_COUNT_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
 test("closeout CO13: every cardinal mode-count mention matches RELAY_MODES (external verify B1-B3)", () => {
   const surfaces = [
@@ -787,7 +787,7 @@ test("check CO15: the Complete transition gate runs the packet check over the pr
   const root = tree();
   const batonPath = path.join(root, PACKET, "status.md");
   const active = fs.readFileSync(batonPath, "utf8");
-  const withState = (text, state) => text.replace(/^State: .*$/m, `State: ${state}`);
+  const withState = (text: string, state: string): string => text.replace(/^State: .*$/m, `State: ${state}`);
   const bad = `${withState(active, "Complete")}\nReview: attempted 2 of at most 3 — **APPROVED** at ${SHA}\n`;
   const faults = completeTransitionFaults({ workspace: root, packet: PACKET, statusText: bad });
   assert.ok(Array.isArray(faults), "the gate returns the fault list");
