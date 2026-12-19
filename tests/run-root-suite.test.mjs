@@ -418,7 +418,7 @@ test("S15: the load-marginal crate suite carries its declared suite bound in the
   // The per-suite bound is the fix and rides the box with its measured
   // record; the per-test budget stays declared too, since the same load
   // inflates the CLI spawns toward the 10s default.
-  const file = "packages/agentic-workflow/test/doc.structure.test.mjs";
+  const file = "packages/agentic-workflow/test/doc.structure.test.ts";
   const allowlist = readAllowlist();
   const entry = allowlist.get(file);
   assert.ok(entry, `${file} must be in the shipped allowlist`);
