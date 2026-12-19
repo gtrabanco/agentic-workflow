@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { embedPendingChunks, makeOpenAIProvider } from "../src/doc/embeddings.ts";
+import type { EmbedPendingOptions, EmbedPendingResult, EmbedTransport, ProviderError } from "../src/doc/embeddings.ts";
 import { syncIndex } from "../src/doc/sync.ts";
 import { storePath } from "../src/doc/store.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
@@ -32,7 +33,7 @@ import { openDatabase } from "../src/doc/sqlite.ts";
 const GIT_ID = ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"];
 
 /** A throwaway git repo carrying `files` (path → markdown). */
-function fixture(files) {
+function fixture(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "doc-reject-"));
   execFileSync("git", [...GIT_ID, "init", "-q"], { cwd: dir });
   for (const [rel, body] of Object.entries(files)) writeFileSync(join(dir, rel), body);
@@ -42,32 +43,41 @@ function fixture(files) {
 }
 
 /** `count` single-section files — one chunk each, so one batch each. */
-function manyFiles(count) {
-  const files = {};
+function manyFiles(count: number): Record<string, string> {
+  const files: Record<string, string> = {};
   for (let i = 0; i < count; i += 1) files[`f${String(i).padStart(3, "0")}.md`] = `# File ${i}\nbody ${i}\n`;
   return files;
 }
 
 /** A virtual clock so a paced run is measured without waiting. */
-function virtualClock() {
+function virtualClock(): { now: () => number; sleep: (ms: number) => Promise<void> } {
   let t = 0;
-  return { now: () => t, sleep: async (ms) => { t += ms; } };
+  return { now: () => t, sleep: async (ms: number) => { t += ms; } };
 }
 
 /** A provider error carrying the machine-readable status the policy branches on. */
-function providerError(status, message) {
-  const error = new Error(message ?? `embeddings provider ${status}`);
+function providerError(status: number, message?: string): ProviderError {
+  const error = new Error(message ?? `embeddings provider ${status}`) as ProviderError;
   error.status = status;
   return error;
 }
 
+interface RecordingProviderState {
+  calls: number;
+  batches: string[][];
+}
+
+interface RecordingProvider extends EmbedTransport {
+  state: RecordingProviderState;
+}
+
 /** A provider that records every batch and refuses the ones `refuse` selects. */
-function recordingProvider({ model = "mock-1", refuse = () => null } = {}) {
-  const state = { calls: 0, batches: [] };
+function recordingProvider({ model = "mock-1", refuse = () => null }: { model?: string; refuse?: (texts: string[], calls: number) => Error | null } = {}): RecordingProvider {
+  const state: RecordingProviderState = { calls: 0, batches: [] };
   return {
     model,
     state,
-    async embed(texts) {
+    async embed(texts: string[]): Promise<number[][]> {
       state.calls += 1;
       state.batches.push([...texts]);
       const refusal = refuse(texts, state.calls);
@@ -77,13 +87,13 @@ function recordingProvider({ model = "mock-1", refuse = () => null } = {}) {
   };
 }
 
-function embedOptions(clock, extra = {}) {
+function embedOptions(clock: { sleep: (ms: number) => Promise<void>; now: () => number }, extra: EmbedPendingOptions = {}): EmbedPendingOptions {
   return { sleep: clock.sleep, now: clock.now, random: () => 0, ...extra };
 }
 
-async function pendingBodies(dir) {
+async function pendingBodies(dir: string): Promise<Array<{ path: string; section: string }>> {
   const { db } = await openDatabase(storePath(dir));
-  const rows = db.prepare("select path, section, body from chunks where embedding is null order by path, rowid").all();
+  const rows = db.prepare("select path, section, body from chunks where embedding is null order by path, rowid").all() as Array<{ path: string; section: string }>;
   db.close();
   return rows.map((r) => ({ path: r.path, section: r.section }));
 }
@@ -212,7 +222,7 @@ describe("S5 request budget", () => {
       strictEqual(result.rejected.length, 1);
       deepStrictEqual(result.rejected[0].chunks, [{ path: "big.md", section: "Big" }], "the oversized chunk is dropped alone");
       const bigRequest = provider.state.batches.find((b) => b.some((t) => t.includes("x".repeat(50))));
-      strictEqual(bigRequest.length, 1, "the oversized chunk never shares its request");
+      strictEqual(bigRequest!.length, 1, "the oversized chunk never shares its request");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -222,23 +232,28 @@ describe("S5 request budget", () => {
 // ── S4 — the provider's own status and body reach the caller ─────────────
 
 /** The rejection's error object — `assert.rejects` resolves to `undefined`. */
-async function catchError(fn) {
+async function catchError(fn: () => Promise<unknown>): Promise<ProviderError> {
   try {
     await fn();
   } catch (error) {
-    return error;
+    return error as ProviderError;
   }
   throw new Error("expected the call to reject; it resolved");
 }
 
+interface FetchCall {
+  url: string;
+  init: RequestInit | undefined;
+}
+
 /** A fetch double returning one fixed response, so no network is reached. */
-function fakeFetch(response) {
-  const calls = [];
+function fakeFetch(response: unknown): { calls: FetchCall[]; fetchImpl: (url: string, init: RequestInit) => Promise<Response> } {
+  const calls: FetchCall[] = [];
   return {
     calls,
-    fetchImpl: async (url, init) => {
+    fetchImpl: async (url: string, init: RequestInit): Promise<Response> => {
       calls.push({ url, init });
-      return response;
+      return response as Response;
     },
   };
 }
