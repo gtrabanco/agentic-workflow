@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/worktree-prune-guard.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/worktree-prune-guard.ts obligations=contract,failure-path
 
 /**
  * worktree-prune-guard.test.mjs — the fixture corpus for
- * `scripts/worktree-prune-guard.mjs` (issue #693).
+ * `scripts/worktree-prune-guard.ts` (issue #693).
  *
  * The guard reads `aw.worktreePrunePolicy` from git config and gates a worktree
  * prune with it: `deny` (the absent-key and unrecognised-value default) refuses
@@ -34,7 +34,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GUARD = path.join(repoRoot, "scripts/worktree-prune-guard.mjs");
+const GUARD = path.join(repoRoot, "scripts/worktree-prune-guard.ts");
 const tmpBase = process.env.TMPDIR || "/var/tmp";
 
 const IDENTITY = [

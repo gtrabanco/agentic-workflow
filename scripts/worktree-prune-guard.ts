@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * worktree-prune-guard.mjs — the policy gate in front of `git worktree prune`
+ * worktree-prune-guard.ts — the policy gate in front of `git worktree prune`
  * (issue #693).
  *
  * `aw.worktreePrunePolicy` in git config decides what a prune may do:
@@ -64,6 +64,9 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const POLICY_KEY = "aw.worktreePrunePolicy";
 const POLICIES = ["deny", "ask", "allow"];
 
+type PrunePolicy = "deny" | "ask" | "allow";
+type PruneVerdict = "DENIED" | "DECLINED" | "DRY-RUN" | "NO-OP" | "PRUNED";
+
 const USAGE = `usage: worktree-prune-guard [--repo <dir>] [--dry-run] [--json]
 
   --repo <dir>  the repository whose worktrees are pruned (default: this one)
@@ -75,14 +78,14 @@ stdout: the header, the PRUNE candidate lines, the verdict.
 exit: 0 prune ran / nothing to prune · git's own status on a failed prune ·
 1 refused by policy · 2 usage`;
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`worktree-prune-guard: ${message}\n`);
   process.stderr.write(`${USAGE}\n`);
   process.exit(2);
 }
 
-export function parseArgs(argv) {
-  let repo = null;
+export function parseArgs(argv: string[]): { repo: string; dryRun: boolean; json: boolean } {
+  let repo: string | null = null;
   let dryRun = false;
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {
@@ -99,7 +102,7 @@ export function parseArgs(argv) {
   return { repo: repo ?? DEFAULT_ROOT, dryRun, json };
 }
 
-function git(args, cwd) {
+function git(args: string[], cwd: string) {
   return spawnSync("git", args, { cwd, encoding: "utf8" });
 }
 
@@ -108,22 +111,22 @@ function git(args, cwd) {
  * an unrecognised value both resolve to `deny`, so the permissive branches are
  * only reachable by setting them explicitly.
  */
-export function resolvePolicy(repo) {
+export function resolvePolicy(repo: string): PrunePolicy {
   const result = git(["config", "--get", POLICY_KEY], repo);
   if (result.status !== 0) return "deny";
   const value = (result.stdout ?? "").trim();
-  return POLICIES.includes(value) ? value : "deny";
+  return POLICIES.includes(value) ? (value as PrunePolicy) : "deny";
 }
 
 /**
  * The worktrees a prune would reclaim: git's own `prune --dry-run` says so,
  * which keeps this guard from inventing a staleness rule beside git's.
  */
-export function pruneCandidates(repo) {
+export function pruneCandidates(repo: string): string[] {
   const result = git(["worktree", "list", "--porcelain"], repo);
   if (result.status !== 0) usage(`${repo} is not a git repository`);
   const root = mainRepoRoot(repo);
-  const candidates = [];
+  const candidates: string[] = [];
   for (const line of result.stdout.split("\n")) {
     if (!line.startsWith("worktree ")) continue;
     const full = line.slice("worktree ".length).trim();
@@ -137,7 +140,7 @@ export function pruneCandidates(repo) {
 
 /** The main repository root behind the calling checkout (a linked worktree
  *  resolves to the common one, so the relative paths hang off it). */
-function mainRepoRoot(repo) {
+function mainRepoRoot(repo: string): string {
   const common = (git(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo).stdout ?? "").trim();
   return common ? path.dirname(common) : repo;
 }
@@ -155,17 +158,17 @@ function canPrompt() {
  *  `null` when the input closes without one — a question whose stream ends must
  *  settle the promise (external verify B3 froze the hang it caused otherwise),
  *  so the caller refuses instead of waiting on a prompt nobody reads. */
-function ask(candidates) {
+function ask(candidates: string[]): Promise<boolean | null> {
   return new Promise((resolve) => {
     const question = `Prune ${candidates.length} stale worktrees? [y/N]: `;
     const reader = createInterface({ input: process.stdin, output: process.stderr, terminal: false });
     let settled = false;
-    const finish = (answer) => {
+    const finish = (answer: boolean | null) => {
       if (settled) return;
       settled = true;
       resolve(answer);
     };
-    reader.question(question, (answer) => {
+    reader.question(question, (answer: string) => {
       finish(/^y(es)?$/i.test(answer.trim()));
       reader.close();
     });
@@ -173,7 +176,7 @@ function ask(candidates) {
   });
 }
 
-async function main(argv) {
+async function main(argv: string[]): Promise<void> {
   const { repo, dryRun, json } = parseArgs(argv);
   const policy = resolvePolicy(repo);
   const candidates = pruneCandidates(repo);
@@ -189,7 +192,7 @@ async function main(argv) {
     for (const candidate of candidates) console.log(`PRUNE ${candidate}`);
   }
 
-  let verdict;
+  let verdict: PruneVerdict | undefined;
   let pruned = false;
   let message = "";
 

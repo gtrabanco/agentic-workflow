@@ -37,7 +37,7 @@
  * `git worktree remove` for clean leftovers, and a `SKIP — dirty; remove
  * manually` line for a dirty worktree (never removed, never forced). The one
  * `git worktree prune` it needs — to reclaim the vanished entries — goes
- * through `scripts/worktree-prune-guard.mjs`, so `aw.worktreePrunePolicy`
+ * through `scripts/worktree-prune-guard.ts`, so `aw.worktreePrunePolicy`
  * governs it like every other prune the workflow performs (issue #693): a
  * `deny` leaves the PRUNABLE findings in place and prints one `GATE <reason>`
  * line, and an `ask` prompt reaches this command's own stdin — the operator
@@ -100,7 +100,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PRUNE_GUARD = path.join(path.dirname(fileURLToPath(import.meta.url)), "worktree-prune-guard.mjs");
+const PRUNE_GUARD = path.join(path.dirname(fileURLToPath(import.meta.url)), "worktree-prune-guard.ts");
 
 /** The stamp contract this reader accepts — its writer owns the shape. */
 const SESSION_CONTRACT = "worktree-session@1";

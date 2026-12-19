@@ -24,7 +24,7 @@ move or restore a worktree into `.git/worktrees/`.**
 ## The prune policy
 
 `git worktree prune` is gated by a key read by
-`scripts/worktree-prune-guard.mjs`: `git config aw.worktreePrunePolicy
+`scripts/worktree-prune-guard.ts`: `git config aw.worktreePrunePolicy
 ask|deny|allow`. `deny` (also the absent-key and unrecognised-value default)
 refuses with exit 1, naming `git worktree remove /path/to/worktree`; `ask`
 prints `Prune <N> stale worktrees? [y/N]: ` with the real count, lists every
