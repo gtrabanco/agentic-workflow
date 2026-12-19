@@ -52,7 +52,7 @@ import {
 } from "@gtrabanco/agentic-workflow-schema";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 /** A throwaway workspace the fixtures build from scratch. */
 function workspace() {

@@ -42,7 +42,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REVIEW_DUE_KINDS, REVIEW_DUE_REASONS } from "@gtrabanco/agentic-workflow-schema";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 /** A throwaway project carrying one fix unit; the log and tier blocks vary per case. */
 function makeRepo(t, specBody) {

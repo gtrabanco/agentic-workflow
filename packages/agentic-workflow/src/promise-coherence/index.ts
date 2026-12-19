@@ -228,7 +228,7 @@ function setRoot(dir: string | undefined): void {
 }
 
 /** This package's bin: the commands this pass re-runs live behind it (issue #553). */
-const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
 
 /** The closed claim-kind vocabulary. */
 export const CLAIM_KINDS = Object.freeze([

@@ -113,7 +113,7 @@ entry — the same vehicle as `/advance` — because there is nothing for a mode
 decide: the work is one sync, and the report is its receipt.
 
 It spawns the runner crate's own entry point
-(`@gtrabanco/agentic-workflow/bin/agentic-workflow.mjs`, resolved from this
+(`@gtrabanco/agentic-workflow/bin/agentic-workflow.ts`, resolved from this
 package's dependency) as `doc --sync --json-only` in the project directory and
 renders the report from that one envelope:
 

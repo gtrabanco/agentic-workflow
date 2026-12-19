@@ -370,7 +370,7 @@ export function census({
   registry = {},
   productRoot = resolveProductRoot(),
   root = null,
-  bin = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs"),
+  bin = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts"),
   run = defaultRun,
 }: CensusOptions = {}): CensusResult {
   const { rows, findings } = declarations(registry);
@@ -453,7 +453,7 @@ export async function main(
     HELP_REGISTRY: HelpRegistry;
   };
   const productRoot = resolveProductRoot(context.root ?? null);
-  const result = census({ registry: HELP_REGISTRY, productRoot, root, bin: context.bin ?? path.join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs") });
+  const result = census({ registry: HELP_REGISTRY, productRoot, root, bin: context.bin ?? path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts") });
   if (json) {
     process.stdout.write(`${JSON.stringify({ contract: CONTRACT, ...result }, null, 2)}\n`);
   } else {

@@ -52,7 +52,7 @@ import { CEREMONY_PROFILE_PIECES } from "@gtrabanco/agentic-workflow-schema";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.join(HERE, "..", "bin", "agentic-workflow.mjs");
+const BIN = path.join(HERE, "..", "bin", "agentic-workflow.ts");
 const COMMAND = "ceremony-re-measure";
 
 let report;

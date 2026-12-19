@@ -64,7 +64,7 @@ export class ProjectionError extends Error {
   }
 }
 
-/** Every top-level command the crate CLI dispatches (`bin/agentic-workflow.mjs`
+/** Every top-level command the crate CLI dispatches (`bin/agentic-workflow.ts`
  *  `case` tokens). The suite parses the bin source and holds this list to set
  *  equality, so a command added to the crate without updating the projection's
  *  enforcement check fails the gate — and vice versa. */

@@ -196,7 +196,7 @@ test("706 no sibling wiring surface still asserts the pre-#706 invocation parity
   const crate = prose(read("packages", "agentic-workflow", "src", "journal", "aggregate.ts"));
   assert.doesNotMatch(crate, /run the same `journal aggregate` command unchanged/u, "the module doc states the CI context, not the pre-#706 'unchanged' parity");
   assert.match(crate, /CI/u, "the module doc names the CI condition a run needs");
-  const bin = prose(read("packages", "agentic-workflow", "bin", "agentic-workflow.mjs"));
+  const bin = prose(read("packages", "agentic-workflow", "bin", "agentic-workflow.ts"));
   assert.doesNotMatch(bin, /`journal aggregate` unchanged/u, "the CLI header states the CI context, not the pre-#706 'unchanged' parity");
   assert.match(bin, /CI=true/u, "the CLI header names the hook's CI=true context");
   const example = prose(read("template", ".github", "workflows", "agentic-workflow-journal.yml.example"));

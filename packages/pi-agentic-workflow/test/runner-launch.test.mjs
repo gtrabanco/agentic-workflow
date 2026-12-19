@@ -31,7 +31,7 @@ import {
 
 const CRATE = "@gtrabanco/agentic-workflow";
 const crateVersion = JSON.parse(readFileSync(new URL(`../../agentic-workflow/package.json`, import.meta.url), "utf8")).version;
-const crateBin = new URL(`../../agentic-workflow/bin/agentic-workflow.mjs`, import.meta.url).pathname;
+const crateBin = new URL(`../../agentic-workflow/bin/agentic-workflow.ts`, import.meta.url).pathname;
 
 /** A PATH holding only the programs the case declares, each printing its version. */
 function fixturePath(t, programs) {
@@ -57,11 +57,11 @@ test("the installed crate bin is pi's first answer, under the pi runtime", async
 
 test("the documented spaced override wins and is tokenised", async () => {
   const answer = await runnerLaunch(args, {
-    env: { PATH: "", AGENTIC_WORKFLOW_RUNNER: "bun /tmp/checkout/bin/agentic-workflow.mjs" },
+    env: { PATH: "", AGENTIC_WORKFLOW_RUNNER: "bun /tmp/checkout/bin/agentic-workflow.ts" },
     installed: { program: "node", script: crateBin },
   });
   assert.equal(answer.source, "AGENTIC_WORKFLOW_RUNNER");
-  assert.deepEqual(answer.argv, ["bun", "/tmp/checkout/bin/agentic-workflow.mjs", ...args]);
+  assert.deepEqual(answer.argv, ["bun", "/tmp/checkout/bin/agentic-workflow.ts", ...args]);
 });
 
 test("without an installed candidate the crate's closed set decides, floors included", async (t) => {

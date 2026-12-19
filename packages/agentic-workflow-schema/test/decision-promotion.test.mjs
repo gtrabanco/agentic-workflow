@@ -42,7 +42,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
 /** The crate's entry: the runner is the only invocation route (issue #858). */
-const CRATE_CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const MODULE_REL = "packages/agentic-workflow/src/decision-promotion/index.ts";
 const FIXTURE_REL = "scripts/product-audit-promotion-fixture.mjs";
 const RECEIPT = "decision-promotion@1";

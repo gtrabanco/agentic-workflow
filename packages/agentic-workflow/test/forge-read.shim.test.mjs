@@ -40,7 +40,7 @@ import {
   shimState,
 } from "../src/forge-read/shim.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 const PULL = {
   number: 620,
@@ -238,7 +238,7 @@ test("the shim's content decision is the subcommand's classifier, and the read p
 });
 
 test("the generated trampoline is the only surface: no second classifier lives in shell", () => {
-  const source = shimSource({ ghPath: "/usr/bin/gh", runner: "node /crate/bin/agentic-workflow.mjs" });
+  const source = shimSource({ ghPath: "/usr/bin/gh", runner: "node /crate/bin/agentic-workflow.ts" });
   const shellLines = source.split("\n").filter((line) => line.trim() !== "" && !line.trim().startsWith("#"));
   assert.equal(shellLines.length, 10, `the trampoline stays ten shell lines, got:\n${shellLines.join("\n")}`);
   assert.equal(/--json|title|body|comment/u.test(shellLines.join("\n")), false, "the field grammar is not restated in shell");

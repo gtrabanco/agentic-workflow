@@ -34,7 +34,7 @@ import { RELAY_MODES } from "../src/relay/Packet.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
-const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.mjs");
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.ts");
 const CRATE_COMMAND = "relay";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -700,7 +700,7 @@ test("closeout CO10: the mode is a member of the closed list on both entry point
 test("closeout CO11: the crate entry point prints the identical close-out block", () => {
   const root = completeTree("pending");
   const scripted = run(["closeout", UNIT], { root });
-  const crate = spawnSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "relay", "closeout", UNIT], {
+  const crate = spawnSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "relay", "closeout", UNIT], {
     encoding: "utf8",
     cwd: root,
     env: { ...process.env, RELAY_PACKET_REPO: root },

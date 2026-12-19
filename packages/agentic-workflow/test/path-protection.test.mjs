@@ -5,7 +5,7 @@
  * Feature 60 — repo-root discipline suite for the Tier 1 path-protection gate
  * (AC-02, AC-05, and the P1 dev-scenario pins).
  *
- * Every case drives `packages/agentic-workflow/bin/path-guard.mjs` end to end
+ * Every case drives `packages/agentic-workflow/bin/path-guard.ts` end to end
  * over a throwaway git fixture repo: the CLI exit codes and fixed block, the
  * closed-reason closure, the no-auto-approval negative case, the
  * policy-config-always-protected case, and the `path-guard:two-runs` /
@@ -26,7 +26,7 @@ import { FOLD_DEGRADED_REASONS, foldPhaseFor } from "../src/path-guard.ts";
 import { REPAIR_ROUTES } from "../src/repair-receipt/index.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const CLI = path.join(repoRoot, "packages/agentic-workflow/bin/path-guard.mjs");
+const CLI = path.join(repoRoot, "packages/agentic-workflow/bin/path-guard.ts");
 const UNIT = "docs/features/60-path-protection-guards";
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
 

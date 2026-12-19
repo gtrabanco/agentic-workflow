@@ -41,7 +41,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..", "..");
-const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const COMMAND = "self-supervising-diff";
 
 let detector;

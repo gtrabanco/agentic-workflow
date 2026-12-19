@@ -40,7 +40,7 @@ import {
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
-const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const CRATE_COMMAND = "gate-receipt";
 const tmpBase = process.env.TMPDIR || os.tmpdir();
 const fixtures = [];

@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { CHECK_PROBES } from "../src/doctor/checks.ts";
 import { DOCTOR_CHECK_STATUSES } from "../src/doctor/vocabulary.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 function run(...args) {
   const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8" });

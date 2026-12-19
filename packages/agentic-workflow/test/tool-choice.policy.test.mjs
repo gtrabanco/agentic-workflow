@@ -102,11 +102,11 @@ test("F6 — node -e / node -p are the default-tool class and forward to bun", (
 });
 
 test("F7 — a node invocation of a package script is the same class", () => {
-  const violation = only("node packages/agentic-workflow/bin/agentic-workflow.mjs journal write --kind narrative");
+  const violation = only("node packages/agentic-workflow/bin/agentic-workflow.ts journal write --kind narrative");
   assert.equal(violation.kind, "node-default");
   assert.equal(
     violation.suggestion,
-    "bun packages/agentic-workflow/bin/agentic-workflow.mjs journal write --kind narrative",
+    "bun packages/agentic-workflow/bin/agentic-workflow.ts journal write --kind narrative",
   );
   assert.equal(only("node scripts/session-close.mjs close 2>&1").suggestion, "bun scripts/session-close.mjs close 2>&1");
 });

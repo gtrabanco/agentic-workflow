@@ -131,7 +131,7 @@ export interface UnitLineageOptions {
  * so the gate spawns them there instead of assuming a `scripts/` copy in the
  * project it judges.
  */
-const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
 
 /** Run one crate command through the entry resolver: the binary answers itself
  *  when embedded, the script under the runtime in source mode (unit 1011 F2). */

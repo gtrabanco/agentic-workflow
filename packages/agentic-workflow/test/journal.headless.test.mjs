@@ -47,7 +47,7 @@ import { aggregateJournal } from "../src/journal/aggregate.ts";
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, "..", "..");
-const BIN = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs");
+const BIN = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts");
 const ACTION_DIR = path.join(REPO_ROOT, "actions", "journal");
 const ADAPTER = path.join(ACTION_DIR, "headless.mjs");
 

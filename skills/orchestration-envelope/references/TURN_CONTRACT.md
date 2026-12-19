@@ -34,7 +34,7 @@ Boxes 1–5 are mechanical. Demonstrate them by running the verifier and pasting
 its one-line receipt beside the git/forge evidence. It is one implementation with
 two faces: `runner turn-contract` (the universal CLI), which the
 scaffold shim `template/.agentic-workflow/hooks/turn-contract.sh` resolves and
-execs, and the crate's `bin/turn-contract.mjs`. It needs bash + git + the
+execs, and the crate's `bin/turn-contract.ts`. It needs bash + git + the
 remote's forge CLI (`gh`, `glab` or `gt`), with `--remote`/`--forge` naming what
 detection cannot. The shim delegates, so it verifies every box the engine does —
 box2's phase-lint clause included (ED-52-3). When the receipt is pasted, reciting

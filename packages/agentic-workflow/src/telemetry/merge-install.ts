@@ -25,7 +25,7 @@
  *    comes last, so the installer never adds a second claim.
  *  - **A driver entry that cannot run is a refusal, not an arm.** The command
  *    recorded in git config names a file that must exist in this checkout; it is
- *    the crate's own `bin/shared-merge.mjs` (issue #630 D5 moved the mechanics
+ *    the crate's own `bin/shared-merge.ts` (issue #630 D5 moved the mechanics
  *    into the crate for exactly this install shape, and issue #858 retired the
  *    per-project forwarder an armed checkout used to name instead).
  *
@@ -51,7 +51,7 @@ export const TELEMETRY_CLASS = "telemetry";
 export const TELEMETRY_ATTRIBUTE_LINES: readonly string[] = Object.freeze(attributeLines([TELEMETRY_CLASS]));
 
 /** The crate's merge-driver entry, relative to the package root. */
-export const CRATE_DRIVER_ENTRY = "bin/shared-merge.mjs";
+export const CRATE_DRIVER_ENTRY = "bin/shared-merge.ts";
 
 /** The driver entry this checkout must arm: where it is, how the receipt names
  * it, and whether it exists. */

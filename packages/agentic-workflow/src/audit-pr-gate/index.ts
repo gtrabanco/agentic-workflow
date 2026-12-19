@@ -38,7 +38,7 @@ import { spawnCrateEntry } from "../crate-entry.ts";
 
 /** This package's bin: the one entry every command shares (source mode only —
  *  an embedded binary answers itself, so its argv carries no script path). */
-const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
 
 // `receiptStatus`/`judgeReceipt` are the review receipt's own grammar; importing
 // them (rather than restating it) is what keeps one parser for one grammar —

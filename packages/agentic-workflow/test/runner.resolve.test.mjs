@@ -41,7 +41,7 @@ import {
 
 const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MANIFEST = JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8"));
-const BIN = join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs");
+const BIN = join(PACKAGE_ROOT, "bin", "agentic-workflow.ts");
 const RUNNER_CONTRACT = resolve(PACKAGE_ROOT, "..", "..", "skills", "runner-contract", "references", "RUNNER.md");
 const PIN = `<pin>`;
 
@@ -130,9 +130,9 @@ test("the floors are read from the manifest the caller passes, never restated", 
 
 test("AGENTIC_WORKFLOW_RUNNER wins and is tokenised, including the documented spaced form", (t) => {
   const dir = fixturePath(t, { bun: "1.4.5" });
-  const answer = resolveWith(dir, { env: { PATH: dir, AGENTIC_WORKFLOW_RUNNER: "bun /tmp/checkout/bin/agentic-workflow.mjs" } });
+  const answer = resolveWith(dir, { env: { PATH: dir, AGENTIC_WORKFLOW_RUNNER: "bun /tmp/checkout/bin/agentic-workflow.ts" } });
   assert.equal(answer.source, "AGENTIC_WORKFLOW_RUNNER");
-  assert.deepEqual(answer.argv, ["bun", "/tmp/checkout/bin/agentic-workflow.mjs", "workflow-status", "--json-only"]);
+  assert.deepEqual(answer.argv, ["bun", "/tmp/checkout/bin/agentic-workflow.ts", "workflow-status", "--json-only"]);
 });
 
 test("an empty override is unset, never a refusal", (t) => {
@@ -143,7 +143,7 @@ test("an empty override is unset, never a refusal", (t) => {
 
 test("a caller's installed bin is the first candidate after the override", (t) => {
   const dir = fixturePath(t, { bun: "1.4.5" });
-  const script = join(dir, "agentic-workflow.mjs");
+  const script = join(dir, "agentic-workflow.ts");
   writeFileSync(script, "#!/usr/bin/env node\n");
   const answer = resolveWith(dir, { installed: { program: "node", script } });
   assert.equal(answer.source, "installed");

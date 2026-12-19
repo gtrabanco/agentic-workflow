@@ -38,8 +38,8 @@ import {
 } from "../src/telemetry/merge-install.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
-const CRATE_BIN = fileURLToPath(new URL("../bin/shared-merge.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
+const CRATE_BIN = fileURLToPath(new URL("../bin/shared-merge.ts", import.meta.url));
 
 const GIT_IDENTITY = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
 
@@ -114,7 +114,7 @@ test("F-630-12 — an install without a `scripts/` tree arms the crate's own bin
   assert.equal(entry.path, CRATE_BIN, "no scripts/ tree: the crate bin is the entry");
   assert.equal(entry.present, true);
   installTelemetryMerge({ root });
-  assert.ok(armedDriver(root).includes("bin/shared-merge.mjs"));
+  assert.ok(armedDriver(root).includes("bin/shared-merge.ts"));
 
   // Two branches appending one JSONL line each, merged through the armed crate
   // entry — the shape an npm-only project has.

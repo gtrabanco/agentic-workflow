@@ -70,7 +70,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const CRATE_VERSION = JSON.parse(
   readFileSync(path.join(ROOT, "packages", "agentic-workflow", "package.json"), "utf8"),
 ).version;
-const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const SCRATCH = [];
 
 /* ------------------------------------------------------------------ fixtures */

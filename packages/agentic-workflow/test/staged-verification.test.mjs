@@ -33,7 +33,7 @@ import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..", "..");
-const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 /** The crate module under test; an absent module leaves the API empty (the red run). */
 const api = await import("../src/staged-verification/index.ts").catch(() => ({}));

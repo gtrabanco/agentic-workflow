@@ -47,7 +47,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the router answers as its `unit-route` subcommand. */
-const SCRIPT = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const SCRIPT = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const FIXTURE = path.join(ROOT, "scripts", "fixtures", "relay-route");
 const BRIDGE = "dispatch_relay requires PI WEB's session dispatch bridge";
 

@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { detectHost, ResourcesError, RESOURCES_DETECT_CONTRACT_ID } from "../src/resources/detect.ts";
 import { admitTrial, ADMIT_CONTRACT_ID } from "../src/resources/admit.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 const GB = 1024 ** 3;
 

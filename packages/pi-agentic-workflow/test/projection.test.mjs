@@ -29,7 +29,7 @@ import {
 } from "../scripts/projection.mjs";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
-const CRATE_BIN = join(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_BIN = join(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 
 const sha256 = (text) => `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;

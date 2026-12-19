@@ -642,7 +642,7 @@ test("the local publisher appends to docs/LOGS.md when the carrier is absent —
 
 // ── The CLI — the same module, exit codes included (S11/AC5) ─────────────
 
-const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.mjs");
+const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.ts");
 
 function runCli(args, cwd, env = {}) {
   return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd, env: { ...sandboxGitEnv(), CI: "true", ...env } });

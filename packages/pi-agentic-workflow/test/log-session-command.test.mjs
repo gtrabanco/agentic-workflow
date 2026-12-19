@@ -35,7 +35,7 @@ const PKG_DIR = resolve(import.meta.dirname, "..");
 const BUNDLE_SKILLS = join(PKG_DIR, "skills");
 /** The crate entry the writer route spawns — the only route since the
  *  `scripts/` forwarder was retired (issue #858). */
-const CRATE_BIN = resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_BIN = resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.ts");
 const WRITER_MODULES = [
   // The writer's own module (issue #553): the repository script is a shim over
   // the crate command, so a fixture that copies it copies what it resolves.

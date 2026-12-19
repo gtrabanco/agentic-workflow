@@ -22,7 +22,7 @@ import { after, describe, it } from "node:test";
 
 import { parseDocArgs } from "../src/doc/grammar.ts";
 
-const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
+const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "doc366-a-"));
 
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));

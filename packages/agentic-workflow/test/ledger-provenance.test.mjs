@@ -19,7 +19,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 /** The runner's subcommand this corpus exercises. */
 const SUB = "ledger-provenance";
 /** The module whose own source two cases read, installed from the crate. */

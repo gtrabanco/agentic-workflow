@@ -35,7 +35,7 @@ import {
 } from "../src/elicitation/prespec.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const BANK_REL = "skills/unit-lane/references/ELICITATION.md";
 const SPEC_REL = "docs/pre-spec/2026-11-17-526-elicitation-layer.md";
 

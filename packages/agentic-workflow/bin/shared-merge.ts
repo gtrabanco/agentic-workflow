@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * shared-merge.mjs — the crate's entry of the shared-document merge drivers
+ * shared-merge.ts — the crate's entry of the shared-document merge drivers
  * (issue #630).
  *
  * A project that installs this package but ships no `scripts/` tree arms this
@@ -9,8 +9,8 @@
  * for every install shape, not only for a replicated repository. The mechanics
  * are `src/writer/shared-merge.ts` — one implementation, two entries.
  *
- *   bun node_modules/@gtrabanco/agentic-workflow/bin/shared-merge.mjs --install [--repo <dir>]
- *   bun node_modules/@gtrabanco/agentic-workflow/bin/shared-merge.mjs <class> <base> <ours> <theirs> [marker-size] [path]
+ *   bun node_modules/@gtrabanco/agentic-workflow/bin/shared-merge.ts --install [--repo <dir>]
+ *   bun node_modules/@gtrabanco/agentic-workflow/bin/shared-merge.ts <class> <base> <ours> <theirs> [marker-size] [path]
  * (the runtime prefix is the repo's own invocation convention: a bare spelling
  * would promise direct execution this file's 100644 mode denies, and direct exec
  * would pin the shebang's node instead of the runtime convention's bun-first)

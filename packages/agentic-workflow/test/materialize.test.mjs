@@ -56,7 +56,7 @@ import {
 } from "../src/materialize/materialize.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const GUIDE_REL = "template/AGENTS.md";
 
 const read = (rel) => readFileSync(path.join(REPO, rel), "utf8");

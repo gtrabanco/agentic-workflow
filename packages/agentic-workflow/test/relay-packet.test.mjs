@@ -27,7 +27,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const UNIT = "798-relay-leg-tier-model";
 const CHEAP_ROUTE = "commands.execute-phase";
 const REVIEW_ROUTE = "commands.review-change";

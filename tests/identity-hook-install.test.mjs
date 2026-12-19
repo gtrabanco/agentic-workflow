@@ -39,7 +39,7 @@ const OWNER = path.join(ROOT, "docs", "workflow", "GIT_IDENTITY_HARDENING.md");
 const MIRROR = path.join(ROOT, "template", "docs", "workflow", "GIT_IDENTITY_HARDENING.md");
 const STORE_README = path.join(ROOT, "template", ".agentic-workflow", "hooks", "README.md");
 const SHIM = path.join(ROOT, "template", ".agentic-workflow", "hooks", "git-identity-check.sh");
-const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 const APPROVED = { name: "Fixture Human", email: "human@example.com" };
 const LEAK = { name: "t", email: "t@example.test" };

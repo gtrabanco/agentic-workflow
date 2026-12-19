@@ -83,7 +83,7 @@ test("the shipped census answers on a consumer-shaped product root that carries 
   const result = census({
     registry: { help: { family: "tooling", resolution: "project", probe: "" } },
     productRoot,
-    bin: join(PKG_DIR, "bin", "agentic-workflow.mjs"),
+    bin: join(PKG_DIR, "bin", "agentic-workflow.ts"),
     run: () => ({ status: 0, stdout: "", stderr: "" }),
   });
   assert.notEqual(result.verdict, "REFUSED", "a consumer root carrying the packed template is never refused");

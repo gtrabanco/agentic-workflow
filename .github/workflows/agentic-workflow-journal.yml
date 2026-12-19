@@ -102,7 +102,7 @@ jobs:
           git config user.name "journal-bot"
           git config user.email "journal-bot@users.noreply.github.com"
 
-          node packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          node packages/agentic-workflow/bin/agentic-workflow.ts journal aggregate 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
           git add .agentic-workflow/journal docs/LOGS.md
           if git diff --cached --quiet; then

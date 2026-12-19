@@ -48,7 +48,7 @@ export const SHIM_MARKER = "# agentic-workflow forge-read shim (issue #612)";
 export const SHIM_NAME = "gh";
 
 /** The crate's own bin, so the default trampoline needs no download. */
-const CRATE_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
+const CRATE_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
 /** A single-quoted shell word, safe for any path. */
 function shellQuote(value: unknown): string {
   return `'${String(value).replace(/'/gu, `'\\''`)}'`;

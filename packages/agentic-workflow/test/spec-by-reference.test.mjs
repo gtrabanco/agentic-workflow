@@ -34,7 +34,7 @@ const CORPUS = path.join(repoRoot, "scripts", "fixtures", "spec-by-reference");
 const CONVERTED = path.join(CORPUS, "258-harden-needs-input-contracts");
 const TREE = path.join(CORPUS, "tree");
 /** The runner's bin: the linter and the router answer as its subcommands. */
-const LINTER = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const LINTER = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const ROUTER = LINTER;
 
 const read = (file) => fs.readFileSync(file, "utf8");

@@ -45,7 +45,7 @@ import {
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
-const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const CRATE_COMMAND = "setup-env";
 
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..", "..");
@@ -990,7 +990,7 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
 
   it("a file pointing at another checkout is re-armed, not trusted", () => {
     const { vehicle, ...rest } = fullState();
-    const plan = planSetup({ ...rest, vehicle: vehicleState({ fileCommand: "bun /gone/packages/agentic-workflow/bin/agentic-workflow.mjs" }) });
+    const plan = planSetup({ ...rest, vehicle: vehicleState({ fileCommand: "bun /gone/packages/agentic-workflow/bin/agentic-workflow.ts" }) });
     const steps = plan.steps.filter((step) => step.tool === "dogfooding-vehicle");
     assert.equal(steps.length, 1, "a stale path is repaired");
     assert.match(steps[0].reason, /re-armed/u);

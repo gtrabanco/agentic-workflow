@@ -28,7 +28,7 @@ const README = usageTokens(read("README.md"), "the crate README");
 // The bin's usage line is generated from the registry's composed name set
 // (issue #859 AC7), so the dispatch surface is read the only honest way: as the
 // bin's own observed output. The README stays the pinned copy beside it.
-const BIN_PATH = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN_PATH = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 /**
  * Spawn the bin the way a fresh project does: a directory with no config and no
@@ -68,7 +68,7 @@ test("every dispatched subcommand has a Commands row in the crate README", () =>
 });
 
 test("the no-command run names the scoped package at its pin, never the scope-less npm name", () => {
-  const bin = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+  const bin = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
   const result = spawnSync(process.execPath, [bin], { encoding: "utf8" });
   assert.equal(result.status, 1, "no subcommand is a usage error");
   assert.match(result.stderr, /^usage: bunx @gtrabanco\/agentic-workflow@<pin> </mu, "the scoped package and its pin source are named");
@@ -143,7 +143,7 @@ test("a mistyped subcommand suggests the nearest declared name", () => {
 // pin the ceremony object set to its one home (O2: read, never restated).
 
 test("the dispatch tables, the usage line and the help registry name one set", async () => {
-  const binText = read("bin", "agentic-workflow.mjs");
+  const binText = read("bin", "agentic-workflow.ts");
   const { RUNNER_COMMANDS } = await import("../src/runner/cli.ts");
   const caseArms = [...binText.matchAll(/^\s+case "([^"]+)":/gmu)].map((m) => m[1]);
   assert.ok(caseArms.length > 0, "the bin's switch declares its arms");
@@ -160,7 +160,7 @@ test("the dispatch tables, the usage line and the help registry name one set", a
 // README's pinned token row stays the one authored span (and the cases above
 // hold it equal to the observed line byte for byte).
 test("the usage line is generated, not hand-listed in the bin", () => {
-  const binText = read("bin", "agentic-workflow.mjs");
+  const binText = read("bin", "agentic-workflow.ts");
   assert.doesNotMatch(
     binText,
     /usage: bunx @gtrabanco\/agentic-workflow@<pin> <[a-z]/u,

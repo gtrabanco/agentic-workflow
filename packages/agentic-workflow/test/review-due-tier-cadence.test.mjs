@@ -46,7 +46,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REVIEW_DUE_KINDS, REVIEW_DUE_REASONS } from "@gtrabanco/agentic-workflow-schema";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
 
 /** Run one ceremony operation in `root`; returns { code, json, stdout, stderr }. */

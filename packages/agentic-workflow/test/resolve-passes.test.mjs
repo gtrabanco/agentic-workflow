@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { PASS_NAMES } from "../src/passes/names.ts";
 import { resolvePasses, PassesError, PASS_TABLE_CONTRACT_ID } from "../src/passes/resolve.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 const GLOBAL_EMPTY = "{}";
 

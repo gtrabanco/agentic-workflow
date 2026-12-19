@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/unit-lineage/index.ts obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.ts,packages/agentic-workflow/src/unit-lineage/index.ts obligations=contract,failure-path,boundary
 
 /**
  * obligations-invocation.test.mjs — the producer-time invocation point of the
@@ -40,7 +40,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const SLUG = "2999-plan-close";
 const LEDGER_HEADER =
   "| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |";

@@ -25,7 +25,7 @@ import { scanChunks } from "../src/doc/chunks.ts";
 import { sectionsWithIds } from "../src/doc/docops.ts";
 import { parseUnitDocPhases } from "../src/runner/unit-doc-phases.ts";
 
-const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
+const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
 const DIRS = new Set();
 function scratch(name) {

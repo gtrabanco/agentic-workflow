@@ -27,7 +27,7 @@ import { syncRoadmapDocument } from "../src/docs-generate/index.ts";
 import { ROADMAP_DOCUMENT, roadmapTableRows } from "../src/index-document.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = join(ROOT, "bin", "agentic-workflow.mjs");
+const CLI = join(ROOT, "bin", "agentic-workflow.ts");
 
 const OWNER = "https://github.com/gtrabanco/agentic-workflow";
 

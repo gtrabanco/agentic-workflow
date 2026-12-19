@@ -95,7 +95,7 @@ export function devInstallGate(env = process.env) {
  * `--asset` per embedded resource, the output path, and the entry last. No
  * `compile.trim.remove` list — D4 trusts the analyzer's own receipt.
  */
-export function compileArgv({ entry = "bin/agentic-workflow.mjs", outfile } = {}) {
+export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile } = {}) {
   if (!outfile) throw new Error("compileArgv needs an outfile");
   const argv = ["build", "--compile", "--trim"];
   for (const asset of COMPILE_ASSETS) argv.push("--asset", asset);
@@ -249,7 +249,7 @@ export function ensureCompileBuild({
   const outfile = compileBinaryPath({ outdir, target });
   mkdirSync(outdir, { recursive: true });
   const started = Date.now();
-  const result = spawn("bun", compileArgv({ entry: "bin/agentic-workflow.mjs", outfile }), {
+  const result = spawn("bun", compileArgv({ entry: "bin/agentic-workflow.ts", outfile }), {
     cwd: packageDir,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -343,7 +343,7 @@ export const ARTIFACT_SMOKE_ROWS = Object.freeze([
  * `mismatch` naming the row. The trim receipt rides along when the binary was
  * built by a floor-capable toolchain.
  */
-export function verifyCompiledArtifact({ binary = null, entry = "bin/agentic-workflow.mjs", spawn, cwd = null } = {}) {
+export function verifyCompiledArtifact({ binary = null, entry = "bin/agentic-workflow.ts", spawn, cwd = null } = {}) {
   const outfile = binary ?? compileBinaryPath({ target: HOST_TARGET });
   if (!existsSync(outfile)) return { status: "unavailable", detail: `${outfile} is absent`, rows: [] };
   const root = cwd ?? REPO_ROOT;

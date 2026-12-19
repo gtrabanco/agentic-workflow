@@ -198,7 +198,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
 test("the unit-lineage step judges the branch's unit at the plan stage, offline and outside the test gate", () => {
   const [step] = composeRunnerSteps(STEPS.filter((candidate) => candidate.id === "unit-lineage"));
   assert.ok(step, "the push-time lineage step exists (issue #842 AC4)");
-  assert.deepEqual(step.argv.slice(1), ["packages/agentic-workflow/bin/agentic-workflow.mjs", "unit-lineage", "--branch", "--stage", "plan"],
+  assert.deepEqual(step.argv.slice(1), ["packages/agentic-workflow/bin/agentic-workflow.ts", "unit-lineage", "--branch", "--stage", "plan"],
     "the step resolves the branch's unit and judges the plan stage through the runner, never the close stage");
   assert.equal(step.resolved.source, "installed", "the checkout's own crate answers: the step is offline and judges the working copy");
   assert.equal(step.tests, false, "a prose-only push is exactly the push that moves a ledger, so the step is not test-gated");
@@ -216,7 +216,7 @@ test("every product step composes through the crate's runner, and its command is
   const resolved = composeRunnerSteps(composed);
   for (const step of resolved) {
     assert.ok(step.runner.command in RUNNER_COMMANDS, `${step.id} calls \`${step.runner.command}\`, which the runner table carries`);
-    assert.deepEqual(step.argv.slice(1).slice(0, 2), ["packages/agentic-workflow/bin/agentic-workflow.mjs", step.runner.command]);
+    assert.deepEqual(step.argv.slice(1).slice(0, 2), ["packages/agentic-workflow/bin/agentic-workflow.ts", step.runner.command]);
     assert.equal(step.resolved.source, "installed", `${step.id} resolves the checkout's own crate`);
     assert.ok(!step.argv.some((token) => /^scripts\/[a-z0-9-]+\.mjs$/u.test(token)), `${step.id} cites no shim path`);
   }
@@ -240,9 +240,9 @@ test("a runner step that cannot compose refuses the run, naming the resolver's a
 
 test("the AGENTIC_WORKFLOW_RUNNER override wins over the checkout's bin", () => {
   const [step] = STEPS.filter((candidate) => candidate.id === "unit-lineage");
-  const [composed] = composeRunnerSteps([step], { env: { AGENTIC_WORKFLOW_RUNNER: "bun /tmp/canary/bin/agentic-workflow.mjs" } });
+  const [composed] = composeRunnerSteps([step], { env: { AGENTIC_WORKFLOW_RUNNER: "bun /tmp/canary/bin/agentic-workflow.ts" } });
   assert.equal(composed.resolved.source, "AGENTIC_WORKFLOW_RUNNER");
-  assert.deepEqual(composed.argv.slice(0, 2), ["bun", "/tmp/canary/bin/agentic-workflow.mjs"], "the documented override is honoured, tokenised");
+  assert.deepEqual(composed.argv.slice(0, 2), ["bun", "/tmp/canary/bin/agentic-workflow.ts"], "the documented override is honoured, tokenised");
 });
 
 test("every step names its former job, so a reader can trace it back", () => {
@@ -861,7 +861,7 @@ function impactSandbox(stubBody) {
   const dir = sandbox();
   if (stubBody !== null) {
     fs.mkdirSync(path.join(dir, "packages", "agentic-workflow", "bin"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), stubBody);
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), stubBody);
   }
   return dir;
 }

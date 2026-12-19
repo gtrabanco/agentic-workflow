@@ -20,7 +20,7 @@ import { after, describe, it } from "node:test";
 
 import { locate, remove, replace } from "../src/doc/section-locator.ts";
 
-const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
+const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "sl407-cli-"));
 
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));

@@ -3,9 +3,9 @@
  * S1/S3; review finding F2).
  *
  * In source mode the crate's entry is a file the runtime is asked to run:
- * `[process.execPath, <bin/agentic-workflow.mjs>]`. Inside a `bun compile`
+ * `[process.execPath, <bin/agentic-workflow.ts>]`. Inside a `bun compile`
  * bundle the process *is* the entry — `process.execPath` is the compiled binary
- * and the module-relative `bin/agentic-workflow.mjs` resolves to a virtual
+ * and the module-relative `bin/agentic-workflow.ts` resolves to a virtual
  * `$bunfs/root/…` name no runtime can open. Handing that name to the binary
  * makes it read the path as a subcommand, and it refuses.
  *
@@ -28,7 +28,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 /** The crate's bin, addressed relative to a module in `src/`. */
-const CRATE_BIN = new URL("../bin/agentic-workflow.mjs", import.meta.url).href;
+const CRATE_BIN = new URL("../bin/agentic-workflow.ts", import.meta.url).href;
 
 /** The input `isEmbeddedProcess` accepts: the executable path to test. */
 export interface EmbeddedProcessOptions {

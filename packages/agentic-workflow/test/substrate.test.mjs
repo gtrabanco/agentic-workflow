@@ -34,7 +34,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { schemaRuntimePath } from "../../../scripts/schema-runtime.mjs";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "substrate-corpus-"));
 

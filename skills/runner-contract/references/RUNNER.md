@@ -141,7 +141,7 @@ Testing a local build never touches the pin. Set the override in the
 environment, in the same shape `AGENTIC_WORKFLOW_RUNTIME` uses:
 
 ```text
-AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/packages/agentic-workflow/bin/agentic-workflow.mjs"
+AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/packages/agentic-workflow/bin/agentic-workflow.ts"
 ```
 
 - The value is one command, tokenised on whitespace, so the spaced form above is

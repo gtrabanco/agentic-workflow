@@ -42,7 +42,7 @@ import {
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 /** The crate's entry and the subcommand this suite judges (issue #858). */
-const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const COMMAND = "repair-receipt";
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);

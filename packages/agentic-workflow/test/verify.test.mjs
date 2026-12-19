@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 import { verifyUnitDoc, VERIFY_CONTRACT_ID } from "../src/verify/Verify.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 // A minimal spec-by-reference unit doc that satisfies the shape: every
 // required section present, a closed Log, no obligations table.

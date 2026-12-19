@@ -46,7 +46,7 @@ import {
 import { createSpecByReference, setSection, validate } from "../src/edit/UnitDoc.ts";
 import { verifyUnitDoc } from "../src/verify/Verify.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const PACKAGE = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));
 
 /** A minimal spec-by-reference unit doc that satisfies the shape reader. */

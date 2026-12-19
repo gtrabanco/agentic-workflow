@@ -58,7 +58,7 @@ runner setup-env --check
 
 `runner` is the project's one invocation route. From a checkout that has not
 installed the released package, the same entry point is
-`bun packages/agentic-workflow/bin/agentic-workflow.mjs <subcommand>`; the
+`bun packages/agentic-workflow/bin/agentic-workflow.ts <subcommand>`; the
 contract is owned by
 [`skills/runner-contract/references/RUNNER.md`](skills/runner-contract/references/RUNNER.md).
 

@@ -35,7 +35,7 @@ import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, TELEMETRY_SAMPLE_FIELDS } from "@
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.join(HERE, "..", "bin", "agentic-workflow.mjs");
+const BIN = path.join(HERE, "..", "bin", "agentic-workflow.ts");
 
 /** One published sample, every field named, with overrides per case. */
 function sample(overrides = {}) {

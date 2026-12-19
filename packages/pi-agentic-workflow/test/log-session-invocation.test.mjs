@@ -43,7 +43,7 @@ import { sandboxGitEnv } from "./git-sandbox.mjs";
 import { JOURNAL_DIR, parseFragmentName } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 const PKG_DIR = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
-const CLI = path.resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CLI = path.resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.ts");
 const SESSION = "429-session";
 /** The clock every fixture case pins: a UTC second, so the name is reproducible. */
 const NOW = () => Date.parse("2026-11-07T09:00:00Z");
@@ -301,7 +301,7 @@ test("S5: a project without a writer script answers through the crate's command"
       root,
       sessionId: SESSION,
       now: NOW,
-      crateBin: "/opt/crate/bin/agentic-workflow.mjs",
+      crateBin: "/opt/crate/bin/agentic-workflow.ts",
       run: (bin, args) => {
         calls.push([bin, [...args]]);
         return { status: 0, stdout: "## 2026-11-20T00:00:00Z — feat/x — narrative\n- **Commits:** 0\n", stderr: "" };
@@ -310,7 +310,7 @@ test("S5: a project without a writer script answers through the crate's command"
     assert.equal(record.writer, "cli", "the route is recorded, so a reader knows which writer answered");
     assert.deepEqual(calls, [[
       calls[0][0],
-      ["/opt/crate/bin/agentic-workflow.mjs", "session-close", "render", "--kind", "auto"],
+      ["/opt/crate/bin/agentic-workflow.ts", "session-close", "render", "--kind", "auto"],
     ]], "the installed crate bin runs the command, with the same argv the script took");
     assert.match(calls[0][0], /^(?:bun|n[o]de)$/, "the runtime that launched pi runs it");
     assert.match(record.facts ?? "", /\*\*Commits:\*\*/u, "the writer's bytes are recorded verbatim");
@@ -372,7 +372,7 @@ test("S7: a crate-route close is handed to the same tool, never composed as a sh
       root,
       sessionId: SESSION,
       now: NOW,
-      crateBin: "/opt/crate/bin/agentic-workflow.mjs",
+      crateBin: "/opt/crate/bin/agentic-workflow.ts",
       run: () => ({ status: 0, stdout: "## 2026-11-20T00:00:00Z — test-branch — narrative\n- **Commits:** 0\n", stderr: "" }),
     });
     assert.match(directive, /agentic_workflow_run \{ "subcommand": "session-close"/u, "the close is the tool's own subcommand");
@@ -407,14 +407,14 @@ test("S5: the crate entry is the only writer route, so a stale project script is
       root,
       sessionId: SESSION,
       now: NOW,
-      crateBin: "/opt/crate/bin/agentic-workflow.mjs",
+      crateBin: "/opt/crate/bin/agentic-workflow.ts",
       run: (bin, args) => {
         calls.push([...args]);
         return { status: 0, stdout: "## facts\n", stderr: "" };
       },
     });
     assert.equal(record.writer, "cli");
-    assert.equal(calls[0][0], "/opt/crate/bin/agentic-workflow.mjs", "the crate entry runs, never the stale path");
+    assert.equal(calls[0][0], "/opt/crate/bin/agentic-workflow.ts", "the crate entry runs, never the stale path");
   } finally {
     cleanup(root);
   }

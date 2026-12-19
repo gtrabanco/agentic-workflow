@@ -65,7 +65,7 @@ gate's own per-file run is the correctness surface.
 
 ## In-process CLI seam + lazy bin (R3/B1/B2)
 
-`packages/agentic-workflow/bin/agentic-workflow.mjs` exports
+`packages/agentic-workflow/bin/agentic-workflow.ts` exports
 `run(argv, io)` returning the exit code and writing through the supplied
 `io.stdout`/`io.stderr` sinks; the bin's program entry is a thin wrapper that
 binds `process.argv`/`process.exitCode`. The runner command table

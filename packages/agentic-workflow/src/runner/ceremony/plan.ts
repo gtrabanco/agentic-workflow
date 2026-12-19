@@ -112,7 +112,7 @@ export function plan(op: string, argv: string[], cwd: string = process.cwd()): u
     case "lint": {
       onlyFlags(flags, []);
       const specPath = path.relative(cwd, u.specPath);
-      const PHASE_LINT = fileURLToPath(new URL("../../../bin/agentic-workflow.mjs", import.meta.url));
+      const PHASE_LINT = fileURLToPath(new URL("../../../bin/agentic-workflow.ts", import.meta.url));
       let stdout = "";
       let code = 0;
       try {

@@ -164,7 +164,7 @@ test("LOF-11 a refused payload throws a named error, never a bare string", () =>
 
 /* ── the CLI: the same bytes without a session (S2) ────────────────────── */
 
-const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
+const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
 /** Run the CLI with `args`, feeding `stdin` when given. */
 function cli(args, stdin) {

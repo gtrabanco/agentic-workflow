@@ -5,7 +5,7 @@
  * The mechanics, the class map and the printed vocabulary are
  * `writer/shared-merge.ts`'s; this module is the command's thin forward and
  * names the runnable entry an armed checkout's driver line must carry — the
- * package's own `bin/shared-merge.mjs` by default, or the caller's entry when a
+ * package's own `bin/shared-merge.ts` by default, or the caller's entry when a
  * project ships its own script.
  *
  *   agentic-workflow shared-merge --install [--repo <dir>]
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 
 import { main as run } from "../writer/shared-merge.ts";
 
-const DEFAULT_ENTRY = fileURLToPath(new URL("../../bin/shared-merge.mjs", import.meta.url));
+const DEFAULT_ENTRY = fileURLToPath(new URL("../../bin/shared-merge.ts", import.meta.url));
 
 export interface SharedMergeOptions {
   entry?: string;

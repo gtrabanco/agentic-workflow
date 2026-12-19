@@ -97,8 +97,8 @@ test("interleaveOrder: the two modes alternate per rep, so load drift cannot bec
 
 test("modeArgvs: the binary runs the compiled binary and the source runs bun over the crate entry", async () => {
   const { modeArgvs } = await import("../scripts/bench-aot.mjs");
-  const argvs = modeArgvs({ binary: "/abs/bin", entry: "bin/agentic-workflow.mjs", command: ["config", "list"] });
-  assert.deepEqual(argvs.source, ["bun", "bin/agentic-workflow.mjs", "config", "list"], "the source mode is bun over the entry");
+  const argvs = modeArgvs({ binary: "/abs/bin", entry: "bin/agentic-workflow.ts", command: ["config", "list"] });
+  assert.deepEqual(argvs.source, ["bun", "bin/agentic-workflow.ts", "config", "list"], "the source mode is bun over the entry");
   assert.deepEqual(argvs.binary, ["/abs/bin", "config", "list"], "the binary mode is the compiled binary, never a launcher");
 });
 

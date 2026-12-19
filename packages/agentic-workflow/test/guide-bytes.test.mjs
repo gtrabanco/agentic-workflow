@@ -32,7 +32,7 @@ import {
 } from "../src/guide-bytes/index.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 function workspace() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guide-bytes-"));

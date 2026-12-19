@@ -32,7 +32,7 @@ import { loadSchemaRuntime } from "../scripts/schema-runtime.mjs";
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const FIXTURE_DIR = path.join(REPO, "scripts", "fixtures", "golden-fixture");
 const DOC = path.join(REPO, "docs", "workflow", "GOLDEN_FIXTURE.md");
-const LINTER = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const LINTER = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const GUIDE = path.join(REPO, "AGENTS.md");
 const INDEX = path.join(REPO, "docs", "workflow", "README.md");
 const SNAPSHOT = path.join(FIXTURE_DIR, "expected", "phase-lint-toy-plan.txt");

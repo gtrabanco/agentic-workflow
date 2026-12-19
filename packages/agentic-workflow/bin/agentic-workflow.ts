@@ -173,26 +173,68 @@ import { readShippedResource, shippedResourcePath } from "../src/shipped-resourc
 import { registerProjectExtensions } from "../src/runner/extensions.ts";
 import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, helpRow, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.ts";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.ts";
+import type { DocArgs } from "../src/doc/grammar.ts";
+import type { RoadmapViolation } from "../src/edit/Roadmap.ts";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
+/** The parsed flags and positionals of one `parseArgs` call. */
+interface ParsedCliArgs {
+  json?: boolean;
+  raw?: boolean;
+  dir?: string;
+  facts?: string;
+  args: string[];
+}
+
+/** What a `refuse` call may carry: legal candidates, the closed-world hint, the help subject. */
+interface RefuseOptions {
+  candidates?: readonly string[];
+  suggest?: boolean;
+  help?: string;
+}
+
+/** The exit code a refusal throws through the seam; `process.exit` is rebound to `CliExit`. */
+/** The exit code a refusal throws through the seam; `process.exit` is rebound to `CliExit`. */
+class CliExit extends Error {
+  code: number;
+  constructor(code?: number | string) {
+    super("cli-exit");
+    this.code = Number.isFinite(Number(code)) ? Number(code) : 0;
+  }
+}
+
+/** The sink shapes `sinkWrite` accepts: a node stream, a function, an array or any object with `write`/`push`. */
+type CliSink = unknown;
+
+/** What `run` accepts as its io: any object carrying stdout/stderr/cwd/env like `process`. */
+interface CliIo {
+  stdout?: unknown;
+  stderr?: unknown;
+  cwd?: string;
+  env?: Record<string, string | undefined>;
+}
+
+/** A chunk a sink write receives. */
+type ChunkInput = string | Uint8Array;
+
 /** A path as the block should show it: root-relative when it lives inside the
  *  checkout, absolute otherwise (a manifest re-pointed outside the tree). */
-function displayRel(root, target) {
+function displayRel(root: string, target: string): string {
   const shown = relative(root, target);
   return shown === "" || shown.startsWith("..") || isAbsolute(shown) ? target : shown;
 }
 
-function printReceipt(receipt) {
+function printReceipt(receipt: Record<string, any>): void {
   console.log("");
   console.log(`EDIT ${receipt.service}.${receipt.op} — ${receipt.path}`);
   console.log(`Schema: ${receipt.schema} · Receipt: ${receipt.ok ? "pass" : "fail"}`);
   console.log(`Before: ${receipt.before} · After: ${receipt.after}`);
 }
 
-function parseArgs(args) {
-  const result = {};
-  const positions = [];
+function parseArgs(args: string[]): ParsedCliArgs {
+  const result: Partial<ParsedCliArgs> = {};
+  const positions: string[] = [];
   let i = 0;
   while (i < args.length) {
     if (args[i] === "--json") {
@@ -213,7 +255,7 @@ function parseArgs(args) {
     }
   }
   result.args = positions;
-  return result;
+  return result as ParsedCliArgs;
 }
 
 /** The command the current run dispatches — read by the refusal repair. */
@@ -227,11 +269,8 @@ let activeCommand = "";
  * `agentic-workflow help <sub>` line — plus, where the caller names them, the
  * legal candidates, and, for the closed world, the nearest subcommand it
  * actually meant. A bare refusal is a dead end the next session re-derives.
- *
- * @param {string} reason
- * @param {{candidates?: readonly string[], suggest?: boolean, help?: string}} [opts]
  */
-function refuse(reason, opts = {}) {
+function refuse(reason: string, opts: RefuseOptions = {}): never {
   process.stderr.write(`EDIT REFUSAL — ${reason}\n`);
   if (opts.candidates?.length) process.stderr.write(`Legal operations: ${opts.candidates.join(", ")}\n`);
   if (opts.suggest) {
@@ -245,14 +284,14 @@ function refuse(reason, opts = {}) {
 }
 
 /** This crate's own version, read once and only when a refusal needs it. */
-let crateVersion;
-function runningCrateVersion() {
-  crateVersion ??= JSON.parse(readShippedResource("../package.json", { moduleUrl: import.meta.url })).version;
+let crateVersion: string | undefined;
+function runningCrateVersion(): string {
+  crateVersion ??= (JSON.parse(readShippedResource("../package.json", { moduleUrl: import.meta.url })) as { version: string }).version;
   return crateVersion;
 }
 
 /** The first occurrence's value (`--flag <value>`) or undefined. */
-function flagValue(args, flag) {
+function flagValue(args: string[], flag: string): string | undefined {
   const index = args.indexOf(flag);
   return index === -1 ? undefined : args[index + 1];
 }
@@ -261,21 +300,21 @@ function flagValue(args, flag) {
  *  own vocabulary, e.g. `PASSES REFUSAL`) — each prefix maps to the
  *  subcommand whose help repairs it (the map is pinned by cli.help's suite). */
 const SENSOR_HELP = Object.freeze({ PASSES: "resolve-passes", RESOURCES: "resources", VERIFY: "verify" });
-function sensorRefuse(prefix, reason) {
+function sensorRefuse(prefix: string, reason: string): never {
   process.stderr.write(`${prefix} REFUSAL — ${reason}\n`);
-  process.stderr.write(`${helpPointer(SENSOR_HELP[prefix])}\n`);
+  process.stderr.write(`${helpPointer((SENSOR_HELP as Record<string, string>)[prefix])}\n`);
   process.exit(2);
 }
 
 /** The doctor family's refusal (issue #537): exit 2, stdout empty, nothing written. */
-function doctorRefuse(reason) {
+function doctorRefuse(reason: string): never {
   process.stderr.write(`DOCTOR REFUSAL — ${reason}\n`);
   process.stderr.write(`${helpPointer("doctor")}\n`);
   process.exit(2);
 }
 
 /** The 8-hex digest the receipt blocks report. */
-function digest(text) {
+function digest(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex").slice(0, 8);
 }
 
@@ -289,11 +328,11 @@ const INVENTORY_MARKER = "prose-gate-inventory@1";
  * resolving only through a link is "absent" — the tree the repo commits is
  * what citations answer to, not the checkout's mount points.
  */
-function collectTree(root) {
-  const set = new Set();
-  const stack = [[root, ""]];
+function collectTree(root: string): Set<string> {
+  const set = new Set<string>();
+  const stack: Array<[string, string]> = [[root, ""]];
   while (stack.length > 0) {
-    const [dir, rel] = stack.pop();
+    const [dir, rel] = stack.pop()!;
     let entries;
     try {
       entries = readdirSync(dir, { withFileTypes: true });
@@ -322,9 +361,9 @@ function collectTree(root) {
  * rows as a markdown table (`| id | … |`) resolves the same way. The header
  * cell, the `#` directives and every other table contribute nothing.
  */
-function inventoryGateIds(text) {
-  const ids = [];
-  let fence = null;
+function inventoryGateIds(text: string): string[] {
+  const ids: string[] = [];
+  let fence: string | null = null;
   let collecting = false;
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
@@ -362,8 +401,8 @@ function inventoryGateIds(text) {
  * A repo carrying none of a source simply contributes nothing; in a target
  * project without the inventory or audit-pr the remaining sources still hold.
  */
-function publishedGates(root) {
-  const names = new Set();
+function publishedGates(root: string): (id: string) => boolean {
+  const names = new Set<string>();
   try {
     for (const id of inventoryGateIds(readFileSync(join(root, "docs", "workflow", "GATE_INVENTORY.md"), "utf8"))) {
       names.add(id);
@@ -390,7 +429,7 @@ function publishedGates(root) {
       if (m) names.add(m[1].replace(/\.test$/u, ""));
     }
   } catch {}
-  return (id) => names.has(id);
+  return (id: string) => names.has(id);
 }
 
 /**
@@ -398,7 +437,7 @@ function publishedGates(root) {
  * the receipt still reaches stdout — a machine caller parses the JSON, not the
  * message. Exit 2, the crate's refusal code.
  */
-function logRefuse(reason, receipt) {
+function logRefuse(reason: string, receipt?: unknown): never {
   process.stderr.write(`LOG REFUSAL — ${reason}\n`);
   if (receipt) process.stdout.write(`${JSON.stringify(receipt)}\n`);
   process.stderr.write(`${helpPointer("log")}\n`);
@@ -429,7 +468,7 @@ const RELAY_USAGE = `usage: agentic-workflow relay <check|budget|tiers|obligatio
  * when no ancestor carries it.
  */
 /** Strip the docs root from a published index path (`docs/X/Y.md` → `X/Y.md`). */
-function relativeToDocs(index) {
+function relativeToDocs(index: string): string {
   return index.replace(/^docs\//, "");
 }
 
@@ -444,13 +483,13 @@ function relativeToDocs(index) {
  * @param {string} docPath — the unit doc the walk starts from
  * @param {string|undefined} direct — `--roadmap`/`--index`, already read
  */
-function resolveIndex(docPath, direct) {
+function resolveIndex(docPath: string, direct: string | undefined): { direct: string | null; index: string | null } {
   if (direct !== undefined) return { direct: resolve(direct), index: null };
   const source = resolveRoadmapSource({ exists: (relative) => findUpIndex(docPath, relative) !== null });
   return { direct: null, index: source === null ? null : findUpIndex(docPath, source.path) };
 }
 
-function findUpIndex(docPath, relativeIndex) {
+function findUpIndex(docPath: string, relativeIndex: string): string | null {
   let dir = dirname(docPath);
   for (;;) {
     const candidate = join(dir, relativeIndex);
@@ -463,16 +502,16 @@ function findUpIndex(docPath, relativeIndex) {
 
 // ── journal — the fragment carrier's forge-free CLI (issue #405) ─────────
 
-function journalRefuse(reason) {
+function journalRefuse(reason: string): never {
   process.stderr.write(`JOURNAL REFUSAL — ${reason}\n`);
   process.stderr.write(`${helpPointer("journal")}\n`);
   process.exit(2);
 }
 
 /** The journal flags, parsed locally: parseArgs stays untouched for the other commands. */
-function parseJournalArgs(args) {
-  const flags = {};
-  const positions = [];
+function parseJournalArgs(args: string[]): { flags: Record<string, string>; positions: string[] } {
+  const flags: Record<string, string> = {};
+  const positions: string[] = [];
   for (let i = 0; i < args.length; i += 1) {
     if (args[i].startsWith("--") && i + 1 < args.length && !args[i + 1].startsWith("--")) {
       flags[args[i].slice(2)] = args[i + 1];
@@ -491,7 +530,7 @@ function parseJournalArgs(args) {
 /** A typed selector-resolution failure is a refusal: exit 2, stdout empty.
  *  The detail line carries exactly one `doc:` prefix — a message that already
  *  names the tool keeps its own text, it never doubles the prefix (S11). */
-function docRefuse(code, message) {
+function docRefuse(code: string, message: string): never {
   process.stderr.write(`DOC REFUSAL — ${code}\n`);
   if (message) process.stderr.write(`doc: ${String(message).replace(/^doc:\s*/, "")}\n`);
   process.stderr.write(`${helpPointer("doc")}\n`);
@@ -503,7 +542,7 @@ function docRefuse(code, message) {
  * what the envelope already carries, phrased for a reader rather than a parser.
  * The envelope stays the machine receipt (S7) — this adds no field to it.
  */
-function docSummary(envelope) {
+function docSummary(envelope: any): string {
   const sync = envelope.store?.lastSync;
   if (sync) {
     return `${sync.files_scanned} files scanned, ${sync.files_changed} changed, ${sync.files_deleted} deleted · ${envelope.store.chunks} chunks`;
@@ -519,7 +558,7 @@ function docSummary(envelope) {
 
 /** The seam an appended block needs at the section's end: a block boundary, so
  *  the text never glues to the previous line nor to the next heading. */
-function appendSeam(body) {
+function appendSeam(body: string): string {
   if (body.endsWith("\n\n")) return body;
   if (body.endsWith("\n")) return `${body}\n`;
   return `${body}\n\n`;
@@ -527,31 +566,44 @@ function appendSeam(body) {
 
 /** The half-A branch executor. Resolution and replacement reads happen
  *  before any write, so a refusal leaves the file byte-identical. */
-async function runDocOpPositional(g) {
+interface DocopGrammarLike {
+  branch: "docop";
+  op: string | undefined;
+  file: string | null;
+  section: string | null;
+  replacement: string | null;
+  set: string | null;
+  append: string | null;
+  out: string | null;
+  json: boolean;
+  dryRun: boolean;
+}
+
+async function runDocOpPositional(g: DocopGrammarLike): Promise<void> {
   const { relativeDocPath, resolveSectionRef } = await import("../src/doc/docops.ts");
-  const readSource = () => {
-    if (g.file === "-") return readFileSync(0, "utf8");
+  const readSource = (): string => {
+    if (g.file === "-") return readFileSync(0, "utf8") as string;
     try {
-      return readFileSync(g.file, "utf8");
+      return readFileSync(g.file as string, "utf8") as string;
     } catch (e) {
       if (e instanceof CliExit) throw e;
-      throw new Error(`cannot read the document (${g.file}): ${e.message}`);
+      throw new Error(`cannot read the document (${g.file}): ${(e as Error).message}`);
     }
   };
   if (g.op === "read") {
-    if (g.file === "-" && g.section !== null && g.section.includes("#")) {
+    if (g.file === "-" && g.section !== null && (g.section as string).includes("#")) {
       throw new Error(
         "a path-qualified section id needs a real document path — with `--file -` use the heading title or its bare slug",
       );
     }
     const source = readSource();
-    const receipt = { ok: true, command: "read", path: g.file, section: null, bytes: 0 };
-    let output;
+    const receipt: { ok: boolean; command: string; path: string | null; section: unknown; bytes: number } = { ok: true, command: "read", path: g.file, section: null, bytes: 0 };
+    let output: string;
     if (g.section === null) {
       output = source;
       receipt.bytes = Buffer.byteLength(source);
     } else {
-      const section = resolveSectionRef(source, relativeDocPath(g.file), g.section);
+      const section = resolveSectionRef(source, relativeDocPath(g.file as string), g.section);
       output = source.slice(section.start, section.end);
       receipt.section = { id: section.id, title: section.title, depth: section.depth, lines: section.lines };
       receipt.bytes = Buffer.byteLength(output);
@@ -561,7 +613,7 @@ async function runDocOpPositional(g) {
     return;
   }
   if (g.op === "edit") {
-    const source = readFileSync(g.file, "utf8");
+    const source = readFileSync(g.file as string, "utf8") as string;
     const bodySource = g.replacement ?? g.set ?? g.append;
     const bodyMode = g.set !== null ? "set" : g.append !== null ? "append" : "replacement";
     let text;
@@ -570,15 +622,15 @@ async function runDocOpPositional(g) {
       // read stdin only for `-`.
       text =
         bodySource === "-"
-          ? readFileSync(0, "utf8")
+          ? (readFileSync(0, "utf8") as string)
           : bodyMode === "replacement"
-            ? readFileSync(bodySource, "utf8")
-            : bodySource;
+            ? (readFileSync(bodySource as string, "utf8") as string)
+            : (bodySource as string);
     } catch (e) {
       if (e instanceof CliExit) throw e;
-      throw new Error(`cannot read the body source (${bodySource}): ${e.message}`);
+      throw new Error(`cannot read the body source (${bodySource}): ${(e as Error).message}`);
     }
-    const section = resolveSectionRef(source, relativeDocPath(g.file), g.section);
+    const section = resolveSectionRef(source, relativeDocPath(g.file as string), g.section);
     // Both text spellings ride the one splice primitive: `--set` places its text
     // where the section was, `--append` places it after the section's own bytes as
     // its own block (never glued to the next heading).
@@ -591,10 +643,10 @@ async function runDocOpPositional(g) {
         : source.slice(0, section.start) + text + source.slice(section.end);
     if (!g.dryRun) {
       try {
-        writeFileSync(g.file, result);
+        writeFileSync(g.file as string, result);
       } catch (e) {
         if (e instanceof CliExit) throw e;
-        docRefuse("WRITE", `cannot write the document (${g.file}): ${e.message}`);
+        docRefuse("WRITE", `cannot write the document (${g.file}): ${(e as Error).message}`);
       }
     }
     const receipt = {
@@ -612,7 +664,7 @@ async function runDocOpPositional(g) {
   }
   if (g.op === "index") {
     const { runDocIndex } = await import("../src/doc/structure.ts");
-    await runDocIndex(g, { rootDir: process.cwd() });
+    await runDocIndex(g as Parameters<typeof runDocIndex>[0], { rootDir: process.cwd() });
     return;
   }
 }
@@ -644,12 +696,12 @@ Files:
   write always lands in the file that already exists.
 `;
 
-function parseConfigArgs(args) {
-  const flags = { json: false, sanitize: false, noWarnUnknown: false, help: false, backup: true, scope: undefined, category: undefined, projectDir: process.cwd(), globalDir: undefined };
-  const positional = [];
+function parseConfigArgs(args: string[]): { flags: { json: boolean; sanitize: boolean; noWarnUnknown: boolean; help: boolean; backup: boolean; scope: string | undefined; category: string | undefined; projectDir: string; globalDir: string | undefined }; positional: string[] } {
+  const flags = { json: false, sanitize: false, noWarnUnknown: false, help: false, backup: true, scope: undefined as string | undefined, category: undefined as string | undefined, projectDir: process.cwd(), globalDir: undefined as string | undefined };
+  const positional: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
-    const take = (name) => {
+    const take = (name: string): string | undefined => {
       if (arg === `--${name}`) return args[++index];
       if (arg.startsWith(`--${name}=`)) return arg.slice(name.length + 3);
       return undefined;
@@ -672,10 +724,10 @@ function parseConfigArgs(args) {
   return { flags, positional };
 }
 
-function configRefusal(message, issues, json) {
+function configRefusal(message: string, issues: Array<{ path: string; message: string }> | undefined, json: boolean): never {
   process.stderr.write(`CONFIG REFUSAL — ${message}\n`);
   for (const issue of issues ?? []) process.stderr.write(`  ${issue.path}: ${issue.message}\n`);
-  if (/^unknown config operation/u.test(message)) process.stderr.write(`Legal operations: ${HELP_REGISTRY.config.ops.join(", ")}\n`);
+  if (/^unknown config operation/u.test(message)) process.stderr.write(`Legal operations: ${(HELP_REGISTRY.config.ops ?? []).join(", ")}\n`);
   if (json) process.stdout.write(`${JSON.stringify({ ok: false, service: "config", message, issues: issues ?? [] })}\n`);
   process.stderr.write(`${helpPointer("config")}\n`);
   process.exit(2);
@@ -683,14 +735,14 @@ function configRefusal(message, issues, json) {
 
 
 /** Install the synchronous stdout writer on the real process stdout (CLI entry only). */
-export function installSynchronousStdout() {
-  process.stdout.write = (chunk, encoding, callback) => {
+export function installSynchronousStdout(): void {
+  process.stdout.write = ((chunk: any, encoding?: any, callback?: any) => {
     const onWritten = typeof encoding === "function" ? encoding : callback;
     const bytes = Buffer.isBuffer(chunk)
       ? chunk
       : ArrayBuffer.isView(chunk)
         ? Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength)
-        : Buffer.from(String(chunk), typeof encoding === "string" ? encoding : "utf8");
+        : Buffer.from(String(chunk), (typeof encoding === "string" ? encoding : "utf8") as BufferEncoding);
     const deadline = Date.now() + 30000;
     let offset = 0;
     while (offset < bytes.length) {
@@ -698,8 +750,8 @@ export function installSynchronousStdout() {
         offset += writeSync(1, bytes, offset, bytes.length - offset);
       } catch (error) {
         if (error instanceof CliExit) throw error;
-        if (error && error.code === "EPIPE") break;
-        if (error && (error.code === "EAGAIN" || error.code === "EWOULDBLOCK")) {
+        if ((error as NodeJS.ErrnoException).code === "EPIPE") break;
+        if ((error as NodeJS.ErrnoException).code === "EAGAIN" || (error as NodeJS.ErrnoException).code === "EWOULDBLOCK") {
           // A full pipe with a non-blocking descriptor: wait for the reader, then
           // retry. The bound keeps a reader that never drains from hanging the run.
           if (Date.now() > deadline) throw error;
@@ -711,21 +763,14 @@ export function installSynchronousStdout() {
     }
     if (onWritten) onWritten();
     return true;
-  };
+  }) as unknown as typeof process.stdout.write;
 }
 
-
-class CliExit extends Error {
-  constructor(code) {
-    super("cli-exit");
-    this.code = Number.isFinite(Number(code)) ? Number(code) : 0;
-  }
-}
 
 /** Write one captured chunk to a caller-supplied io sink through the shapes a
  *  suite or caller naturally passes: a Node stream, a function, an array or any
  *  object exposing write/push. */
-function sinkWrite(sink, chunk, encoding, callback) {
+function sinkWrite(sink: any, chunk: any, encoding: any, callback?: any): boolean {
   const text = typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
   const done = typeof encoding === "function" ? encoding : callback;
   let result = true;
@@ -757,24 +802,24 @@ function sinkWrite(sink, chunk, encoding, callback) {
  * @returns {Promise<number>} the exit code the CLI would exit with
  */
 /** Writes issued inside one seam run — the guard that keeps foreign stdout (a host's reporter) outside the capture. */
-const seamWriteContext = new AsyncLocalStorage();
+const seamWriteContext = new AsyncLocalStorage<boolean>();
 
-export async function run(rawArgv = process.argv.slice(2), io = process) {
+export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo = process as unknown as CliIo): Promise<number> {
   let exitCode = 0;
-  const out = io && io.stdout !== undefined ? io.stdout : process.stdout;
-  const err = io && io.stderr !== undefined ? io.stderr : process.stderr;
-  const customIo = out !== process.stdout || err !== process.stderr;
-  const writeOut = (chunk, encoding, callback) => sinkWrite(out, chunk, encoding, callback);
-  const writeErr = (chunk, encoding, callback) => sinkWrite(err, chunk, encoding, callback);
+  const out: any = io && io.stdout !== undefined ? io.stdout : process.stdout;
+  const err: any = io && io.stderr !== undefined ? io.stderr : process.stderr;
+  const customIo = (out as unknown) !== process.stdout || (err as unknown) !== process.stderr;
+  const writeOut = (chunk: any, encoding?: any, callback?: any) => sinkWrite(out, chunk, encoding, callback);
+  const writeErr = (chunk: any, encoding?: any, callback?: any) => sinkWrite(err, chunk, encoding, callback);
   // A write is captured only when it happens inside this run's async context: a
   // host's own stdout traffic (node:test's reporter stream under node --test)
   // never becomes part of the machine receipt the seam captures.
-  const guardedWriteOut = (chunk, encoding, callback) =>
+  const guardedWriteOut = (chunk: any, encoding?: any, callback?: any) =>
     seamWriteContext.getStore() === true ? writeOut(chunk, encoding, callback) : originalOut.call(process.stdout, chunk, encoding, callback);
-  const guardedWriteErr = (chunk, encoding, callback) =>
+  const guardedWriteErr = (chunk: any, encoding?: any, callback?: any) =>
     seamWriteContext.getStore() === true ? writeErr(chunk, encoding, callback) : originalErr.call(process.stdout, chunk, encoding, callback);
-  const originalOut = process.stdout.write;
-  const originalErr = process.stderr.write;
+  const originalOut: typeof process.stdout.write = process.stdout.write;
+  const originalErr: typeof process.stderr.write = process.stderr.write;
   const originalExit = process.exit;
   const originalLog = console.log;
   const originalError = console.error;
@@ -782,18 +827,18 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
   const originalInfo = console.info;
   const originalCwd = process.cwd();
   const originalExitCode = process.exitCode;
-  let originalEnv = null;
+  let originalEnv: NodeJS.ProcessEnv | null = null;
   process.exitCode = 0;
   if (customIo) {
     process.stdout.write = guardedWriteOut;
     process.stderr.write = guardedWriteErr;
-    const consoleWrite = (sink) => (...args) => { sink(`${formatUtil(...args)}\n`); };
+    const consoleWrite = (sink: (text: string) => void) => (...args: unknown[]) => { sink(`${formatUtil(...args)}\n`); };
     console.log = consoleWrite(writeOut);
     console.info = consoleWrite(writeOut);
     console.error = consoleWrite(writeErr);
     console.warn = consoleWrite(writeErr);
   }
-  process.exit = (code = 0) => { throw new CliExit(code ?? 0); };
+  process.exit = ((code?: number | string) => { throw new CliExit(code ?? 0); }) as unknown as typeof process.exit;
   if (io && typeof io.cwd === "string" && io.cwd !== originalCwd) process.chdir(io.cwd);
   if (io && io.env) {
     // A fixture's PATH shim (a gh/git probe bin ahead of the real PATH) must reach
@@ -984,20 +1029,20 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         // A re-pointed manifest is named by where it actually is; the shipped
         // defaults keep the published labels, so a default run prints the same block
         // it always printed.
-        const labelFor = (envValue, path_, fallback) => (envValue ? displayRel(process.cwd(), path_) : fallback);
+        const labelFor = (envValue: string | undefined, path_: string, fallback: string): string => (envValue ? displayRel(process.cwd(), path_) : fallback);
         let argv;
         try {
           argv = parseRelayArgs(restArgs, { defaultWorkspace: rootDir });
         } catch (e) {
           if (e instanceof CliExit) throw e;
           if (!(e instanceof RelayUsageError)) throw e;
-          process.stderr.write(`RELAY REFUSAL — ${e.message}\n`);
+          process.stderr.write(`RELAY REFUSAL — ${(e as Error).message}\n`);
           process.stderr.write(RELAY_USAGE);
           process.stderr.write(`${helpPointer("relay")}\n`);
           process.exit(2);
         }
         let result;
-        const configText = (file, scope) => {
+        const configText = (file: string | null, scope: string): string | null => {
           if (file === null) return null;
           try {
             return readFileSync(resolve(file), "utf8");
@@ -1026,7 +1071,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         } catch (e) {
           if (e instanceof CliExit) throw e;
           if (!(e instanceof RelayUsageError)) throw e;
-          process.stderr.write(`RELAY REFUSAL — ${e.message}\n`);
+          process.stderr.write(`RELAY REFUSAL — ${(e as Error).message}\n`);
           process.stderr.write(`${helpPointer("relay")}\n`);
           process.exit(2);
         }
@@ -1042,7 +1087,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { resolvePasses, PassesError, DEFAULT_REVIEW_COMMAND } = await import("../src/passes/resolve.ts");
         // Its own flag parser: the shared parseArgs only knows the receipt
         // flags, and an unknown flag here is a usage refusal, not a positional.
-        const flags = {};
+        const flags: Record<string, string> = {};
         for (let i = 0; i < restArgs.length; i++) {
           const arg = restArgs[i];
           if (arg === "--global" || arg === "--project" || arg === "--command") {
@@ -1054,7 +1099,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             sensorRefuse("PASSES", `unknown argument "${arg}" (usage: resolve-passes [--global <path>] [--project <path>] [--command <name>])`);
           }
         }
-        const readText = (path, scope) => {
+        const readText = (path: string | undefined, scope: string): string | null => {
           if (path === undefined) return null;
           let text;
           try {
@@ -1075,7 +1120,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         } catch (e) {
           if (e instanceof CliExit) throw e;
           if (!(e instanceof PassesError)) throw e;
-          process.stderr.write(`PASSES REFUSAL — ${e.message}\n`);
+          process.stderr.write(`PASSES REFUSAL — ${(e as Error).message}\n`);
           process.stderr.write(`${helpPointer("resolve-passes")}\n`);
           process.exit(2);
         }
@@ -1110,15 +1155,15 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         }
         // headExists wires the fabricated-receipt check to the containing repo:
         // a receipt naming a commit the repo does not hold attests nothing.
-        const headExists = restArgs.includes("--no-git")
+        const headExists: ((sha: string) => boolean) | null = restArgs.includes("--no-git")
           ? null
-          : (sha) =>
+          : (sha: string) =>
               spawnSync("git", ["-C", dirname(docPath), "cat-file", "-e", `${sha}^{commit}`], {
                 stdio: "ignore",
               }).status === 0;
         // Tree cross-checks (issue #227): repo context decides both claims, so
         // `--no-git` (no repo context) skips them exactly like the sha resolution.
-        let pathExists = null, rootHasDir = null, gateKnown = null;
+        let pathExists: ((p: string) => boolean) | null = null, rootHasDir: ((seg: string) => boolean) | null = null, gateKnown: ((id: string) => boolean) | null = null;
         if (headExists !== null) {
           const root =
             spawnSync("git", ["-C", dirname(docPath), "rev-parse", "--show-toplevel"], { encoding: "utf8" }).stdout.trim()
@@ -1186,8 +1231,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         if (sub !== "detect" && sub !== "admit" && sub !== "check" && sub !== "bound") {
           sensorRefuse("RESOURCES", `unknown subcommand "${sub ?? ""}" (usage: resources detect [caps…] | resources admit --task <id> --expect <json> [--record-dir <dir>] | resources check --task <id> --record-dir <dir> [--elapsed <n>s|m|h] [--pid <n> [--prev-cpu <s>]] | resources bound --task <id> --cmd "<command>" [caps…])`);
         }
-        const flags = {};
-        const positional = [];
+        const flags: Record<string, string> = {};
+        const positional: string[] = [];
         // flag name → the camelCase key the code reads. `--json` is accepted where
         // the output IS a JSON receipt (detect, admit, check); `bound` prints the
         // shell envelope, so it refuses the flag instead of ignoring it silently.
@@ -1208,14 +1253,14 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           const arg = restArgs[i];
           if (VALUE_FLAGS.has(arg)) {
             if (i + 1 >= restArgs.length) sensorRefuse("RESOURCES", `${arg} requires a value`);
-            flags[VALUE_FLAGS.get(arg)] = restArgs[++i];
+            flags[VALUE_FLAGS.get(arg) as string] = restArgs[++i];
           } else if (arg === "--json") {
             jsonAsked = true;
           } else {
             sensorRefuse("RESOURCES", `unknown argument "${arg}"`);
           }
         }
-        const caps = {};
+        const caps: Record<string, unknown> = {};
         if (flags.memoryCap !== undefined) caps.memoryCap = flags.memoryCap;
         if (flags.threadCap !== undefined) caps.threadCap = flags.threadCap;
         if (flags.parallelism !== undefined) {
@@ -1247,7 +1292,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             } catch (e) {
               if (e instanceof CliExit) throw e;
               if (!(e instanceof CheckError)) throw e;
-              sensorRefuse("RESOURCES", e.message);
+              sensorRefuse("RESOURCES", (e as Error).message);
             }
             // A check is information, never a refusal: within/over/unmeasurable all
             // exit 0 — the orchestrator decides on the message. Only the caller's
@@ -1293,7 +1338,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         } catch (e) {
           if (e instanceof CliExit) throw e;
           if (!(e instanceof ResourcesError)) throw e;
-          sensorRefuse("RESOURCES", e.message);
+          sensorRefuse("RESOURCES", (e as Error).message);
         }
         break;
       }
@@ -1304,39 +1349,40 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { parseDocArgs } = await import("../src/doc/grammar.ts");
         const { runDocOp } = await import("../src/doc/retrieval.ts");
         const { SectionLocatorError } = await import("../src/doc/section-locator.ts");
-        let grammar;
+        let grammar: DocArgs;
         try {
           grammar = parseDocArgs(restArgs);
         } catch (e) {
           if (e instanceof CliExit) throw e;
-          process.stderr.write(`doc: ${e.message}\n`);
+          process.stderr.write(`doc: ${(e as Error).message}\n`);
           process.stderr.write(`${helpPointer("doc")}\n`);
           process.exit(1);
         }
-        if (grammar.branch === "docop") {
+        if ((grammar as { branch?: string }).branch === "docop") {
           try {
-            await runDocOpPositional(grammar);
+            await runDocOpPositional(grammar as unknown as DocopGrammarLike);
           } catch (e) {
             if (e instanceof CliExit) throw e;
             if (e instanceof SectionLocatorError) docRefuse(e.code, e.message);
-            process.stderr.write(`doc: ${e.message}\n`);
+            process.stderr.write(`doc: ${(e as Error).message}\n`);
             process.stderr.write(`${helpPointer("doc")}\n`);
             process.exit(1);
           }
           break;
         }
-        if (grammar.branch === "retention") {
+        if ((grammar as { branch?: string }).branch === "retention") {
+          const retentionGrammar = grammar as unknown as { op: string | undefined; unit: string | null; allEligible: boolean; dryRun: boolean; json: boolean };
           // Issue #651: the one write path of the retention feature. Loaded on
           // demand — the retrieval half never pays for the carrier readers.
           const retention = await import("../src/retention/retention.ts");
           const root = process.cwd();
           const config = retention.readRetentionConfig({ root });
-          for (const degradation of config.degradations ?? []) process.stderr.write(`doc: ${degradation}\n`);
-          const receipt = grammar.op === "archive"
-            ? retention.archiveRetention({ root, config, only: grammar.unit, allEligible: grammar.allEligible, dryRun: grammar.dryRun })
-            : retention.restoreRetention({ root, config, unit: grammar.unit });
+          for (const degradation of (config as { degradations?: string[] }).degradations ?? []) process.stderr.write(`doc: ${degradation}\n`);
+          const receipt: any = retentionGrammar.op === "archive"
+            ? retention.archiveRetention({ root, config, only: retentionGrammar.unit, allEligible: retentionGrammar.allEligible, dryRun: retentionGrammar.dryRun })
+            : retention.restoreRetention({ root, config, unit: retentionGrammar.unit as string });
           for (const degradation of receipt.degradations ?? []) process.stderr.write(`doc: degradation: ${degradation}\n`);
-          if (grammar.json) {
+          if (retentionGrammar.json) {
             process.stdout.write(`${JSON.stringify(receipt)}\n`);
           } else {
             if (receipt.plan !== undefined) {
@@ -1360,25 +1406,25 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           }
           break;
         }
-        let envelope;
+        let envelope: any;
         try {
           // The channel is the `doc` half of issue #424: the retrieval ops are the
           // runs long enough to look frozen, so their stages and per-file progress
           // report through it. `--quiet` mutes the regular tier (AC23) and the
           // machine receipt on stdout is untouched either way.
-          envelope = await runDocOp(grammar, { rootDir: process.cwd(), feedback });
+          envelope = await runDocOp(grammar as Parameters<typeof runDocOp>[0], { rootDir: process.cwd(), feedback });
         } catch (e) {
           if (e instanceof CliExit) throw e;
           // IO/store failures are usage/IO territory (exit 1, D3); the message
           // goes to stderr and stdout stays empty.
-          process.stderr.write(`doc: ${e.message}\n`);
+          process.stderr.write(`doc: ${(e as Error).message}\n`);
           process.stderr.write(`${helpPointer("doc")}\n`);
           process.exit(1);
         }
-        if (grammar.jsonOnly) {
+        if ((grammar as { jsonOnly?: boolean }).jsonOnly) {
           // AC8: exactly one JSON document on stdout; diagnostics on stderr.
           process.stdout.write(JSON.stringify(envelope) + "\n");
-        } else if (grammar.quiet) {
+        } else if ((grammar as { quiet?: boolean }).quiet) {
           // AC23's hook spelling: --sync --quiet writes nothing on success;
           // diagnostics stay on stderr. Exit code still reports failure.
           if (envelope.ok !== true) process.stderr.write(`doc ${envelope.command}: failed\n`);
@@ -1418,7 +1464,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         // subcommand's startup exactly what it was.
         const { DoctorRefusal, renderDoctor, runDoctor } = await import("../src/doctor/doctor.ts");
         const { planSetup, realSetupOps, renderSetup, runSetup } = await import("../src/doctor/wizard.ts");
-        const flags = { root: process.cwd(), json: false, yes: new Set(), dryRun: false, check: null };
+        const flags = { root: process.cwd(), json: false, yes: new Set<string>(), dryRun: false, check: null as string | null };
         for (let i = 0; i < restArgs.length; i++) {
           const arg = restArgs[i];
           if (arg === "--json") {
@@ -1456,7 +1502,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             return await runDoctor({ root: flags.root, check: flags.check });
           } catch (error) {
             if (error instanceof CliExit) throw error;
-            if (error instanceof DoctorRefusal) doctorRefuse(error.message);
+            if (error instanceof DoctorRefusal) doctorRefuse(((error as Error).message));
             throw error;
           }
         };
@@ -1475,7 +1521,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           for (const row of plan.actions) {
             const { createInterface } = await import("node:readline/promises");
             const prompt = createInterface({ input: process.stdin, output: process.stdout });
-            const answer = await prompt.question(`Run \`${row.action.display}\` for ${row.id}? [y/N] `);
+            const answer = await prompt.question(`Run \`${row.action?.display ?? ""}\` for ${row.id}? [y/N] `);
             prompt.close();
             if (/^y(?:es)?$/iu.test(answer.trim())) consent.add(row.id);
           }
@@ -1490,7 +1536,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           });
         } catch (error) {
           if (error instanceof CliExit) throw error;
-          if (error instanceof DoctorRefusal) doctorRefuse(error.message);
+          if (error instanceof DoctorRefusal) doctorRefuse(((error as Error).message));
           throw error;
         }
         process.stdout.write(flags.json ? `${JSON.stringify(receipt, null, 2)}\n` : `${renderSetup(receipt)}\n`);
@@ -1517,24 +1563,24 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           // Issue #654 — the guard-plugin policy projection. The declared guards are
           // read from the resolved `pi.guardPlugins` section, so the CLI needs the
           // package's own descriptor and nothing else from it.
-          const root = flagValue(restArgs, "--dir") ? resolve(flagValue(restArgs, "--dir")) : process.cwd();
+          const root = flagValue(restArgs, "--dir") ? resolve(flagValue(restArgs, "--dir") as string) : process.cwd();
           const scope = flagValue(restArgs, "--scope") ?? "project";
           if (scope !== "project" && scope !== "global") {
             process.stderr.write(`PROVISION REFUSAL — unknown scope "${scope}": expected project or global\n`);
             process.stderr.write(`${helpPointer("provision")}\n`);
             process.exit(2);
           }
-          const discovered = discoverConfigExtensions({ projectDir: root });
+          const discovered = discoverConfigExtensions({ projectDir: root }) as unknown as { extensions: Array<{ descriptor: any }> };
           const api = createConfigApi({
             projectDir: root,
             extensions: discovered.extensions.map((entry) => entry.descriptor),
           });
-          let guards = {};
+          let guards: any = {};
           // The file the `pi` section owns (its descriptor's stem), named for the
           // refusal path below, which must reason about a file whose section is not
           // registered — the one state the resolved read cannot see.
           const PI_CONFIG_STEM = "pi-agentic-workflow";
-          const refusePermissions = (reason, issues) => {
+          const refusePermissions = (reason: string, issues: Array<{ path: string; message: string }>): never => {
             const out = { ok: false, verdict: "refused", exitCode: 2, target: null, text: "", issues };
             if (parsed.json) process.stdout.write(`${JSON.stringify(out)}\n`);
             else {
@@ -1549,17 +1595,18 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             // something to project defaults over: `config get … --scope project`
             // refuses the same file loudly, and silence here would drop its
             // declarations with success (external-verify B1).
-            const sectionIssues = api
+            const sectionIssues: Array<{ path: string; message: string }> = api
               .validate("both")
               .flatMap((result) => result.issues)
               .filter((issue) => issue.path.startsWith("pi.") || issue.path.includes(PI_CONFIG_STEM));
             if (sectionIssues.length > 0) refusePermissions("the config file is not valid", sectionIssues);
-            if (section.value.enabled !== false) guards = section.value.guards ?? {};
+            const sectionValue = section.value as { enabled?: boolean; guards?: typeof guards };
+            if (sectionValue.enabled !== false) guards = sectionValue.guards ?? {};
           } catch (error) {
             if (error instanceof CliExit) throw error;
             if (!(error instanceof ConfigError)) throw error;
-            if (error.code === "INVALID") {
-              refusePermissions("the config file is not valid", error.issues);
+            if ((error as { code?: string }).code === "INVALID") {
+              refusePermissions("the config file is not valid", error.issues as Array<{ path: string; message: string }>);
             }
             // NOT_FOUND / UNKNOWN: nothing is declared, so the baseline stands alone
             // — unless a scope file still declares what the unregistered section
@@ -1603,7 +1650,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           process.stderr.write(`${helpPointer("provision")}\n`);
           process.exit(2);
         }
-        const root = flagValue(restArgs, "--dir") ? resolve(flagValue(restArgs, "--dir")) : process.cwd();
+        const root = flagValue(restArgs, "--dir") ? resolve(flagValue(restArgs, "--dir") as string) : process.cwd();
         const ops = realOps(root);
         ops.yes = restArgs.includes("--yes");
         const out = await provisionRg(ops);
@@ -1654,14 +1701,14 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           text = factsPath === "-" ? readFileSync(0, "utf8") : readFileSync(resolve(factsPath), "utf8");
         } catch (error) {
           if (error instanceof CliExit) throw error;
-          logRefuse(`cannot read the facts payload (${factsPath}): ${error.message}`);
+          logRefuse(`cannot read the facts payload (${factsPath}): ${(error as Error).message}`);
         }
         let payload;
         try {
           payload = JSON.parse(text);
         } catch (error) {
           if (error instanceof CliExit) throw error;
-          logRefuse(`the facts payload is not JSON: ${error.message}`);
+          logRefuse(`the facts payload is not JSON: ${(error as Error).message}`);
         }
         const receipt = renderReceipt(payload);
         if (!receipt.ok) logRefuse(receipt.error, receipt);
@@ -1700,7 +1747,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
               receipt = checkJournal({ root: rootDir, journalDir: flags["journal-dir"] });
             } catch (error) {
               if (error instanceof CliExit) throw error;
-              if (error instanceof JournalAggregateError) journalRefuse(error.message);
+              if (error instanceof JournalAggregateError) journalRefuse(((error as Error).message));
               throw error;
             }
             if (!receipt.ok) {
@@ -1728,7 +1775,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             });
           } catch (error) {
             if (error instanceof CliExit) throw error;
-            if (error instanceof JournalAggregateError) journalRefuse(error.message);
+            if (error instanceof JournalAggregateError) journalRefuse(((error as Error).message));
             throw error;
           }
           process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
@@ -1740,53 +1787,53 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             flags = parseWriteArgs(restArgs);
           } catch (error) {
             if (error instanceof CliExit) throw error;
-            if (error instanceof JournalWriteError) journalRefuse(error.message);
+            if (error instanceof JournalWriteError) journalRefuse(((error as Error).message));
             throw error;
           }
-          const readSource = (value, label) => {
-            if (value === "-") return readFileSync(0, "utf8");
+          const readSource = (value: string, label: string): string => {
+            if (value === "-") return readFileSync(0, "utf8") as string;
             try {
-              return readFileSync(resolve(rootDir, value), "utf8");
+              return readFileSync(resolve(rootDir, value), "utf8") as string;
             } catch (error) {
               if (error instanceof CliExit) throw error;
-              journalRefuse(`cannot read the ${label} (${value}): ${error.message}`);
+              journalRefuse(`cannot read the ${label} (${value}): ${(error as Error).message}`);
             }
           };
-          let facts;
+          let facts: unknown;
           if (flags.facts !== undefined) {
-            const text = readSource(flags.facts, "facts payload");
+            const text = readSource(flags.facts as string, "facts payload");
             try {
               facts = JSON.parse(text);
             } catch (error) {
               if (error instanceof CliExit) throw error;
-              journalRefuse(`the facts payload is not JSON: ${error.message}`);
+              journalRefuse(`the facts payload is not JSON: ${(error as Error).message}`);
             }
           }
-          let content;
+          let content: string | undefined;
           // Inline text is the normal spelling; stdin is the escape hatch for long
           // prose, and only `-` is a source — a summary that happens to look like a
           // path is text, never a file read.
-          if (flags.content !== undefined) content = flags.content === "-" ? readFileSync(0, "utf8") : flags.content;
+          if (flags.content !== undefined) content = flags.content === "-" ? (readFileSync(0, "utf8") as string) : (flags.content as string);
           let receipt;
           try {
             receipt = writeJournal({
               root: rootDir,
-              kind: flags.kind,
-              session: flags.session,
-              timestamp: flags.timestamp,
-              title: flags.title,
-              summary: flags.summary,
-              decisions: flags.decisions,
-              next: flags.next,
+              kind: flags.kind as string,
+              session: flags.session as string | undefined,
+              timestamp: flags.timestamp as string | number | Date | undefined,
+              title: flags.title as string | undefined,
+              summary: flags.summary as string | undefined,
+              decisions: flags.decisions as string | undefined,
+              next: flags.next as string | undefined,
               content,
-              facts,
-              base: flags.base,
-              supersedes: flags.supersedes,
-              journalDir: flags["journal-dir"],
+              facts: facts as Record<string, unknown> | undefined,
+              base: flags.base as string | undefined,
+              supersedes: flags.supersedes as string | undefined,
+              journalDir: flags["journal-dir"] as string | undefined,
             });
           } catch (error) {
             if (error instanceof CliExit) throw error;
-            if (WRITE_REFUSALS.some((kindOf) => error instanceof kindOf)) journalRefuse(error.message);
+            if (WRITE_REFUSALS.some((kindOf) => error instanceof (kindOf as new (...args: never[]) => unknown))) journalRefuse((error as Error).message);
             throw error;
           }
           process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
@@ -1798,41 +1845,41 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             flags = parseHeadlessArgs(restArgs);
           } catch (error) {
             if (error instanceof CliExit) throw error;
-            if (error instanceof JournalHeadlessError) journalRefuse(error.message);
+            if (error instanceof JournalHeadlessError) journalRefuse(((error as Error).message));
             throw error;
           }
-          const readBlock = () => {
-            const source = flags.block;
-            if (source === "-") return readFileSync(0, "utf8");
+          const readBlock = (): string => {
+            const source = flags.block as string;
+            if (source === "-") return readFileSync(0, "utf8") as string;
             try {
-              return readFileSync(resolve(rootDir, source), "utf8");
+              return readFileSync(resolve(rootDir, source), "utf8") as string;
             } catch (error) {
               if (error instanceof CliExit) throw error;
-              journalRefuse(`cannot read the --block source (${source}): ${error.message}`);
+              journalRefuse(`cannot read the --block source (${source}): ${(error as Error).message}`);
             }
           };
           let receipt;
           try {
             receipt = writeHeadlessJournal({
               root: rootDir,
-              journalDir: flags["journal-dir"],
-              timestamp: flags.timestamp,
-              base: flags.base,
+              journalDir: flags["journal-dir"] as string | undefined,
+              timestamp: flags.timestamp as string | number | Date | undefined,
+              base: flags.base as string | undefined,
               declaration: {
-                issue: flags.issue,
-                summary: flags.summary,
-                decisions: flags.decisions,
-                next: flags.next,
-                files: flags.files,
-                createdBy: flags["created-by"],
+                issue: flags.issue as string | number | undefined,
+                summary: flags.summary as string | undefined,
+                decisions: flags.decisions as string | undefined,
+                next: flags.next as string | undefined,
+                files: flags.files as string | undefined,
+                createdBy: flags["created-by"] as string | undefined,
                 block: flags.block === undefined ? undefined : readBlock(),
               },
-              context: { workflow: flags.workflow, runId: flags["run-id"], actor: flags.actor },
+              context: { workflow: flags.workflow as string, runId: flags["run-id"] as string, actor: flags.actor as string },
             });
           } catch (error) {
             if (error instanceof CliExit) throw error;
-            if (error instanceof JournalHeadlessError || WRITE_REFUSALS.some((kindOf) => error instanceof kindOf)) {
-              journalRefuse(error.message);
+            if (error instanceof JournalHeadlessError || WRITE_REFUSALS.some((kindOf) => error instanceof (kindOf as new (...args: never[]) => unknown))) {
+              journalRefuse((error as Error).message);
             }
             throw error;
           }
@@ -1848,7 +1895,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           let branch = flags.branch;
           if (typeof branch !== "string" || branch === "") {
             const probe = spawnSync("git", ["-C", rootDir, "branch", "--show-current"], { encoding: "utf8" });
-            branch = probe.status === 0 && probe.stdout.trim() !== "" ? probe.stdout.trim() : "detached";
+            branch = probe.status === 0 && String(probe.stdout).trim() !== "" ? String(probe.stdout).trim() : "detached";
           }
           const timestamp = Date.now();
           let name;
@@ -1856,7 +1903,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             name = fragmentName({ timestamp, branch, kind, sessionId: flags.session ?? "local" });
           } catch (error) {
             if (error instanceof CliExit) throw error;
-            if (error instanceof FragmentError) journalRefuse(error.message);
+            if (error instanceof FragmentError) journalRefuse(((error as Error).message));
             throw error;
           }
           process.stdout.write(`${flags["journal-dir"] ?? JOURNAL_DIR}/${name}\n`);
@@ -1888,7 +1935,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else if (op === "setSection") {
           if (rawArgs.length < 4) refuse("setSection requires <slug> <section> <body_file|body>");
@@ -1906,7 +1953,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else if (op === "evidence") {
           try {
@@ -1916,7 +1963,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else if (op === "progress") {
           try {
@@ -1926,7 +1973,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else if (op === "validate") {
           // The plan-close chokepoint (issue #842 S2/S7, `AC3`): the producer-time op
@@ -1943,14 +1990,15 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           }
           const content = readFileSync(target, "utf8");
           const shape = validate(content);
-          const violations = [...shape.violations];
+          const violations: string[] = [...shape.violations];
           // Consumed fences (issue #917 S4): a record whose fences do not pair
           // unambiguously is not a document this op can call ready, and the sweep
           // reads the unit folder the plan owns — `decisions.md` is a consumed ledger
           // and used to be read by nothing here at all.
           for (const entry of unitFenceViolations(readUnitDocs(dirname(target)))) {
-            violations.push(`consumed-fence ${entry.code}: ${formatFenceViolation(entry, relative(rootDir, entry.path))}`);
+            violations.push(`consumed-fence ${entry.code}: ${formatFenceViolation(entry, relative(rootDir, entry.path as string))}`);
           }
+          // (violations keep the plain-string shape the receipt prints)
           if (planOutputsPresent(content)) {
             const separatePath = join(dirname(target), "planning-obligations.md");
             const separateLedgerText = existsSync(separatePath) ? readFileSync(separatePath, "utf8") : null;
@@ -1979,7 +2027,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else {
           refuse(`Unknown unit-doc operation: ${op}`, { candidates: HELP_REGISTRY["unit-doc"].ops });
@@ -2050,7 +2098,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             }
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
           break;
         }
@@ -2073,7 +2121,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
           break;
         }
@@ -2092,7 +2140,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else if (rawArgs[0] === "annotate" || (rawArgs[0] && rawArgs[1] === "annotate")) {
           const nn = rawArgs[1] === "annotate" ? rawArgs[2] : rawArgs[1];
@@ -2106,7 +2154,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else if (rawArgs[0] === "check" || (rawArgs[0] && rawArgs[1] === "check")) {
           // roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]
@@ -2120,7 +2168,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             process.stderr.write(`${helpPointer("roadmap")}\n`);
             process.exit(2);
           }
-          const flag = (name) => {
+          const flag = (name: string): string | undefined => {
             const i = restArgs.indexOf(name);
             return i !== -1 ? restArgs[i + 1] : undefined;
           };
@@ -2179,14 +2227,14 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             // are appended FIRST and the tables after, so the line sort's equal-line
             // groups keep the doc's own contradictions before the table's (the
             // receipt's total order, external-verify 2026-12-11 advisory 2).
-            const featureTable = isFix && roadmapSection(indexText, ROADMAP_FEATURES_HEADING) === null
+            const featureTable: { path: string; text: string } | null = isFix && roadmapSection(indexText, ROADMAP_FEATURES_HEADING) === null
               ? null
               : { path: indexPath, text: indexText };
-            const fixTable = standaloneFixIndex ?? (roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
+            const fixTable: { path: string; text: string } | null = standaloneFixIndex ?? (roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
               ? null
               : { path: indexPath, text: indexText });
-            const violations = [...result.violations];
-            for (const [table, tableKind] of [[featureTable, "feature"], [fixTable, "fix"]]) {
+            const violations: Array<RoadmapViolation & { path?: string }> = [...result.violations];
+            for (const [table, tableKind] of [[featureTable, "feature"], [fixTable, "fix"]] as Array<[{ path: string; text: string } | null, "feature" | "fix"]>) {
               if (table === null) continue;
               for (const violation of checkIndexTable({ indexText: table.text, kind: tableKind }).violations) {
                 violations.push({ ...violation, path: table.path });
@@ -2212,7 +2260,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             process.exit(ok ? 0 : 1);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else {
           refuse(`Unknown roadmap operation`, { candidates: HELP_REGISTRY.roadmap.ops });
@@ -2235,7 +2283,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           printReceipt(receipt);
         } catch (e) {
           if (e instanceof CliExit) throw e;
-          refuse(e.message);
+          refuse((e as Error).message);
         }
         break;
       }
@@ -2245,8 +2293,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { join, resolve } = await import("node:path");
         const { ceilingRebase } = await import("../src/edit/Budgets.ts");
         const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "budgets.json");
-        const data = rawArgs[1] ? JSON.parse(rawArgs[1]) : {};
-        const { version, date, type, what, section, skill } = {};
+        const data: any = rawArgs[1] ? JSON.parse(rawArgs[1]) : {};
+        const { version, date, type, what, section, skill } = {} as { version?: string; date?: string; type?: string; what?: string; section?: string; skill?: string };
 
         try {
           const receipt = ceilingRebase(filePath, data.route, data.estimateMax, data.linesMax, data.growthSource,
@@ -2256,7 +2304,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           if (!receipt.ok) refuse("Ceiling shrinkage without growth source");
         } catch (e) {
           if (e instanceof CliExit) throw e;
-          refuse(e.message);
+          refuse((e as Error).message);
         }
         break;
       }
@@ -2270,14 +2318,14 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
         if (op === "skillAdd") {
           const skillName = rawArgs[2] || "";
-          const meta = rawArgs[3] ? JSON.parse(rawArgs[3]) : {};
+          const meta: any = rawArgs[3] ? JSON.parse(rawArgs[3]) : {};
           try {
             const receipt = skillAdd(pluginJson, skillName, meta);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else if (op === "skillRemove") {
           const skillName = rawArgs[2] || "";
@@ -2287,7 +2335,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             else printReceipt(receipt);
           } catch (e) {
             if (e instanceof CliExit) throw e;
-            refuse(e.message);
+            refuse((e as Error).message);
           }
         } else {
           refuse(`Unknown manifest operation: ${op}`, { candidates: HELP_REGISTRY.manifest.ops });
@@ -2307,8 +2355,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           process.stdout.write(CONFIG_USAGE);
           break;
         }
-        const discovered = discoverConfigExtensions({ projectDir: flags.projectDir, globalDir: flags.globalDir });
-        let api;
+        const discovered = discoverConfigExtensions({ projectDir: flags.projectDir, globalDir: flags.globalDir }) as unknown as { extensions: Array<{ descriptor: never }> };
+        let api: any;
         try {
           api = createConfigApi({
             projectDir: flags.projectDir,
@@ -2317,7 +2365,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           });
         } catch (error) {
           if (error instanceof CliExit) throw error;
-          if (error instanceof ConfigError) configRefusal(error.message, error.issues, flags.json);
+          if (error instanceof ConfigError) configRefusal(error.message, error.issues as Array<{ path: string; message: string }>, flags.json);
           throw error;
         }
         const path = (positional[1] ?? "").split(".").filter(Boolean);
@@ -2359,7 +2407,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
                 for (const issue of result.issues) console.error(`  ${issue.path}: ${issue.message}`);
               }
             }
-            if (results.some((result) => !result.ok)) process.exit(2);
+            if (results.some((result: { ok: boolean }) => !result.ok)) process.exit(2);
           } else if (op === "init") {
             const result = api.init(flags.scope ?? "project");
             if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
@@ -2400,7 +2448,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         } catch (error) {
           if (error instanceof CliExit) throw error;
           if (!(error instanceof ConfigError)) throw error;
-          configRefusal(error.message, error.issues, flags.json);
+          configRefusal(error.message, error.issues as Array<{ path: string; message: string }>, flags.json);
         }
         break;
       }
@@ -2416,41 +2464,42 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           args = parseSectionArgs(restArgs);
         } catch (e) {
           if (e instanceof CliExit) throw e;
-          process.stderr.write(`section: ${e.message}\n`);
+          process.stderr.write(`section: ${(e as Error).message}\n`);
           process.stderr.write(`${helpPointer("section")}\n`);
           process.exit(1);
         }
-        const readTarget = (target) => (target === "-" ? readFileSync(0, "utf8") : readFileSync(target, "utf8"));
-        let markdown;
-        let replacement = null;
+        const readTarget = (target: string): string => (target === "-" ? (readFileSync(0, "utf8") as string) : (readFileSync(target, "utf8") as string));
+        let markdown: string;
+        let replacement: string | null = null;
         try {
-          markdown = readTarget(args.file);
-          if (args.op === "replace") replacement = readTarget(args.replacement);
+          markdown = readTarget(args.file as string);
+          if (args.op === "replace") replacement = readTarget(args.replacement as string);
         } catch (e) {
           if (e instanceof CliExit) throw e;
-          process.stderr.write(`section: ${e.message}\n`);
+          process.stderr.write(`section: ${(e as Error).message}\n`);
           process.stderr.write(`${helpPointer("section")}\n`);
           process.exit(1);
         }
 
-        let outcome;
+        let outcome: { text: string; range: any };
         try {
-          if (args.op === "locate") outcome = { text: markdown, range: locateSection(markdown, args.selector) };
-          else if (args.op === "remove") outcome = removeSection(markdown, args.selector);
-          else outcome = replaceSection(markdown, args.selector, replacement);
+          const selector = args.selector as Parameters<typeof locateSection>[1];
+          if (args.op === "locate") outcome = { text: markdown, range: locateSection(markdown, selector) };
+          else if (args.op === "remove") outcome = removeSection(markdown, selector) as typeof outcome;
+          else outcome = replaceSection(markdown, selector, replacement as string) as typeof outcome;
         } catch (e) {
           if (e instanceof CliExit) throw e;
           if (!(e instanceof SectionLocatorError)) throw e;
           if (e.code === "BAD_SELECTOR") {
-            process.stderr.write(`section: ${e.message}\n`);
+            process.stderr.write(`section: ${(e as Error).message}\n`);
             process.stderr.write(`${helpPointer("section")}\n`);
             process.exit(1);
           }
-          process.stderr.write(`SECTION REFUSAL — ${e.code} — ${e.message}\n`);
+          process.stderr.write(`SECTION REFUSAL — ${e.code} — ${(e as Error).message}\n`);
           process.stderr.write(`${helpPointer("section")}\n`);
           if (args.json) {
             process.stdout.write(
-              `${JSON.stringify({ ok: false, service: "section", op: args.op, path: args.file, code: e.code, matches: e.matches, selector: e.selector, message: e.message })}\n`,
+              `${JSON.stringify({ ok: false, service: "section", op: args.op, path: args.file, code: (e as InstanceType<typeof SectionLocatorError>).code, matches: (e as unknown as { matches: number }).matches, selector: (e as unknown as { selector: unknown }).selector, message: (e as Error).message })}\n`,
             );
           }
           process.exit(2);
@@ -2458,7 +2507,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
         const written = args.op !== "locate" && args.write;
         if (written) {
-          const target = resolve(args.file);
+          const target = resolve(args.file as string);
           const temporary = join(dirname(target), `.${Math.random().toString(36).slice(2)}.tmp`);
           writeFileSync(temporary, outcome.text, "utf8");
           renameSync(temporary, target);
@@ -2534,5 +2583,5 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 // replaces failed through a symlinked install path (issue #1015: silent exit 0).
 if (import.meta.main) {
   installSynchronousStdout();
-  process.exitCode = await run(process.argv.slice(2), process);
+  process.exitCode = await run(process.argv.slice(2), process as unknown as CliIo);
 }

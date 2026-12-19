@@ -108,7 +108,7 @@ test("COMPILE_ASSETS is the exact set of shipped resources the compiled bundle r
 });
 
 test("compileArgv: one host target, --trim, an explicit --asset per resource, no remove list (D4)", () => {
-  const argv = compileArgv({ entry: "bin/agentic-workflow.mjs", outfile: "/tmp/out/bin" });
+  const argv = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin" });
   assert.equal(argv[0], "build");
   assert.ok(argv.includes("--compile"), "--compile is the AOT build mode");
   assert.ok(argv.includes("--trim"), "--trim is the unit's contract");
@@ -117,14 +117,14 @@ test("compileArgv: one host target, --trim, an explicit --asset per resource, no
   for (const asset of COMPILE_ASSETS) assert.ok(argv.includes(asset), `asset ${asset} travels in argv`);
   assert.ok(argv.includes("--outfile"));
   assert.equal(argv[argv.indexOf("--outfile") + 1], "/tmp/out/bin");
-  assert.equal(argv[argv.length - 1], "bin/agentic-workflow.mjs", "the entry is the last positional");
+  assert.equal(argv[argv.length - 1], "bin/agentic-workflow.ts", "the entry is the last positional");
 });
 
 /* -------------------------------------------------------------- the marker */
 
 test("compileHashMarker: deterministic over the inputs, sensitive to content and the target", () => {
   const root = scratchTree({
-    "packages/agentic-workflow/bin/agentic-workflow.mjs": "#!/usr/bin/env node\nconsole.log(1);\n",
+    "packages/agentic-workflow/bin/agentic-workflow.ts": "#!/usr/bin/env node\nconsole.log(1);\n",
     "packages/agentic-workflow/src/a.mjs": "export const a = 1;\n",
   });
   try {

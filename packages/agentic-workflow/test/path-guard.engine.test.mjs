@@ -31,7 +31,7 @@ import {
 } from "../src/path-policy.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const CLI = path.join(here, "..", "bin", "path-guard.mjs");
+const CLI = path.join(here, "..", "bin", "path-guard.ts");
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
 const TMP = [];
 

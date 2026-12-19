@@ -13,7 +13,7 @@ import test from "node:test";
 // RED: this import fails until packages/agentic-workflow/src/provision/rg.ts exists.
 import { provisionRg, PROVISION_VERDICTS } from "../src/provision/rg.ts";
 
-const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
+const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
 function freshRoot() {
   const root = mkdtempSync(join(tmpdir(), "aw-provision-"));

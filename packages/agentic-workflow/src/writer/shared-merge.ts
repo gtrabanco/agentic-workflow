@@ -68,7 +68,7 @@
  * The mechanics live in the crate — not in the root script — so the universal
  * CLI can arm a working driver in a project that ships no `scripts/` tree
  * (issue #630 D5). `runner shared-merge` and the crate's
- * `bin/shared-merge.mjs` are the two thin entries over this module; a second
+ * `bin/shared-merge.ts` are the two thin entries over this module; a second
  * copy of the dispatch would be the second grammar the writer contract
  * forbids.
  *
@@ -386,7 +386,7 @@ function resolveMerge(argv: string[]): never {
     const named = argv[5] !== undefined ? namedPath(argv[5]) : argv[4] !== undefined ? namedPath(argv[4]) : null;
     const inferred: string | null = named === null ? null : classForPath(named);
     if (inferred === "generated") {
-      refuse(`generated-projection — ${named} is the docs-generated projection; arm its driver with \`bin/docs-generated-merge.mjs --install\` (fix #420)`, 1);
+      refuse(`generated-projection — ${named} is the docs-generated projection; arm its driver with \`bin/docs-generated-merge.ts --install\` (fix #420)`, 1);
     }
     if (inferred === null) {
       refuse(`unknown-path — ${named ?? argv[0]} belongs to no shared-document class; add it to the class map or resolve by hand`, 1);
@@ -400,7 +400,7 @@ function resolveMerge(argv: string[]): never {
     named = namedPath(relPath);
     const pathClass = classForPath(named);
     if (pathClass === "generated") {
-      refuse(`generated-projection — ${named} is the docs-generated projection; arm its driver with \`bin/docs-generated-merge.mjs --install\` (fix #420)`, 1);
+      refuse(`generated-projection — ${named} is the docs-generated projection; arm its driver with \`bin/docs-generated-merge.ts --install\` (fix #420)`, 1);
     }
     if (pathClass === null) {
       refuse(`unknown-path — ${named} belongs to no shared-document class; add it to the class map or resolve by hand`, 1);

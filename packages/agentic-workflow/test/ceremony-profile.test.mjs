@@ -36,7 +36,7 @@ import { CEREMONY_PROFILE_PIECES } from "../src/runner/ceremony-profile.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the router answers as its `unit-route` subcommand. */
-const SCRIPT = path.join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const SCRIPT = path.join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const FIXTURES = path.join(REPO_ROOT, "scripts", "fixtures", "ceremony-profile");
 const CATALOG_PATH = path.join(REPO_ROOT, "packages", "agentic-workflow", "src", "runner", "catalog.json");
 

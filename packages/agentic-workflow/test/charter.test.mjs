@@ -37,7 +37,7 @@ import {
 } from "../src/charter/interview.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const BANK_REL = "skills/init-workspace/references/ENGINEERING_INTERVIEW.md";
 const GUIDE_REL = "template/AGENTS.md";
 

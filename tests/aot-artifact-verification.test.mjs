@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/compile-surface.mjs,packages/agentic-workflow/bin/agentic-workflow.mjs obligations=contract,boundary,failure-path
+// test-obligation: protects=scripts/compile-surface.mjs,packages/agentic-workflow/bin/agentic-workflow.ts obligations=contract,boundary,failure-path
 
 /**
  * aot-artifact-verification.test.mjs — unit 1011 P7: the compiled artifact is
@@ -41,7 +41,7 @@ import {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const CRATE = path.join(ROOT, "packages", "agentic-workflow");
-const ENTRY = path.join(CRATE, "bin", "agentic-workflow.mjs");
+const ENTRY = path.join(CRATE, "bin", "agentic-workflow.ts");
 
 let scratch;
 before(() => {
@@ -63,7 +63,7 @@ test("V1: the argv carries --compile --trim and one --asset per shipped resource
   }
   assert.equal(argv.at(-3), "--outfile", "the outfile flag is addressed before its path and the entry");
   assert.equal(argv.at(-2), path.join(scratch, "out"), "the outfile path follows its flag");
-  assert.equal(argv.at(-1), "bin/agentic-workflow.mjs");
+  assert.equal(argv.at(-1), "bin/agentic-workflow.ts");
 });
 
 test("V1: a bun below the floor compiles without the trim flags and refuses below 1.5 otherwise", () => {

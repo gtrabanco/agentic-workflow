@@ -21,7 +21,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const LEDGER = ".agentic-workflow/provision-log.jsonl";
 
 const gitAvailable = spawnSync("git", ["--version"], { encoding: "utf8" }).status === 0;

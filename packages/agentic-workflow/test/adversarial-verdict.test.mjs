@@ -31,7 +31,7 @@ const repoRoot = path.resolve(here, "..", "..", "..");
 const fixtures = path.join(here, "fixtures", "adversarial-verdict");
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
-const script = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const script = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const COMMAND = "adversarial-verdict";
 
 const { validateRecord, formatReport } = await import("../src/adversarial-verdict/index.ts");

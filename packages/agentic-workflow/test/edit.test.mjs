@@ -580,12 +580,12 @@ describe("Receipts", () => {
 // ── CLI smoke test ───────────────────────────────────────────────────────
 
 describe("CLI smoke", () => {
-  it("spawn bin/agentic-workflow.mjs unit-doc create --json parses", (t, done) => {
+  it("spawn bin/agentic-workflow.ts unit-doc create --json parses", (t, done) => {
     const testDir = mkdtempSync(join(tmpdir(), "agentic-workflow-cli-"));
     const testUnitDir = join(testDir, "docs", "features", "cli-test");
     mkdirSync(testUnitDir, { recursive: true });
 
-    const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url)));
+    const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)));
 
     const proc = spawn("node", [agwoPath, "unit-doc", "cli-test", "create", "--json"], {
       cwd: testDir,
@@ -1029,7 +1029,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     try {
       const cliPath = join(cliDir, "ROADMAP.md");
       writeFileSync(cliPath, CONSUMER_DOC, "utf8");
-      const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url)));
+      const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)));
       const payload = JSON.stringify({ issue: 101, url: "https://example.invalid/issues/101", topic: "toy", status: "done", notes: "" });
       const run = await new Promise((resolve) => {
         const proc = spawn("node", [agwoPath, "roadmap", "fixrow", cliPath, payload, "--json"], { cwd: cliDir, timeout: 10000 });
@@ -1051,7 +1051,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     const cliDir = mkdtempSync(join(tmpdir(), "aw-roadmap-cli-"));
     const cliPath = join(cliDir, "ROADMAP.md");
     writeFileSync(cliPath, FIXTURE, "utf8");
-    const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url)));
+    const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)));
     const readProc = spawn("node", [agwoPath, "roadmap", "read", cliPath, "--json"], { cwd: cliDir, timeout: 10000 });
     let readOut = "";
     readProc.stdout.on("data", (d) => { readOut += d.toString(); });
@@ -1274,7 +1274,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
       ["# Index", "", "## Fixes", "", "| Issue | Topic | Status | Notes |", "|---|---|---|---|", ""].join("\n"),
       "utf8",
     );
-    const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url)));
+    const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)));
     const payload = JSON.stringify({ issue: 499, url: "https://github.com/x/y/issues/499", topic: "next-fix", status: "pending", notes: "via CLI" });
     const proc = spawn("node", [agwoPath, "roadmap", "fixrow", cliPath, payload, "--json"], { cwd: cliDir, timeout: 10000 });
     let stdout = "";
@@ -1302,7 +1302,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
       const cliPath = join(cliDir, "ROADMAP.md");
       writeFileSync(cliPath, `${FIXTURE}\n## Fixes\n\n| Issue | Topic | Status | Notes |\n|---|---|---|---|\n`, "utf8");
       const before = readFileSync(cliPath, "utf8");
-      const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url)));
+      const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)));
       const stale = "0".repeat(64);
       const run = (args) =>
         new Promise((resolve) => {
@@ -1416,7 +1416,7 @@ describe("Roadmap fixrow refuses a placeholder key cell (issue #1035)", () => {
       const cliPath = join(cliDir, "ROADMAP.md");
       writeFileSync(cliPath, freshTable, "utf8");
       const before = readFileSync(cliPath, "utf8");
-      const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url)));
+      const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)));
       const payload = JSON.stringify({
         url: "https://github.com/gtrabanco/agentic-workflow/issues/1035",
         topic: "x",

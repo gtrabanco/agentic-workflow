@@ -128,7 +128,7 @@ test("every sensor exposes its entry and none of them executes on import", async
 });
 
 test("the bin answers the router and refuses an unknown service in the closed world", () => {
-  const bin = here("../bin/agentic-workflow.mjs");
+  const bin = here("../bin/agentic-workflow.ts");
   const routed = spawnSync(process.execPath, [bin, "unit-route", "--triage", "91-distributable-ceremony-runner", "--json"], { encoding: "utf8" });
   assert.equal(routed.status, 0, routed.stderr);
   const block = JSON.parse(routed.stdout);
@@ -143,7 +143,7 @@ test("the bin answers the router and refuses an unknown service in the closed wo
 // Issue #679 S2: the refusal a stale canary install produces must name the
 // running version and the two repairs, so an agent does not improvise.
 test("the unknown-service refusal names the running crate and the pin/override repairs", () => {
-  const bin = here("../bin/agentic-workflow.mjs");
+  const bin = here("../bin/agentic-workflow.ts");
   const version = JSON.parse(readFileSync(here("../package.json"), "utf8")).version;
   const refused = spawnSync(process.execPath, [bin, "invented-command"], { encoding: "utf8" });
   assert.equal(refused.status, 2);

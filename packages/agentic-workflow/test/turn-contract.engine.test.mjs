@@ -1,4 +1,4 @@
-// Engine suite for packages/agentic-workflow/bin/turn-contract.mjs.
+// Engine suite for packages/agentic-workflow/bin/turn-contract.ts.
 //
 // Per-box pass/fail/n-a over the shared throwaway-repo matrix (fixtures.mjs),
 // plus the CLI contract, subdirectory invocation, the read-only assertion, and

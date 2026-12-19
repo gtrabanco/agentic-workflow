@@ -283,7 +283,7 @@ test("O8: every live reader and writer goes through the published constant", () 
     "packages/agentic-workflow/src/runner/unit-doc-phases.ts",
     "packages/agentic-workflow/src/roadmap-settle/index.ts",
     "packages/agentic-workflow/src/runner/ceremony/unit.ts",
-    "packages/agentic-workflow/bin/agentic-workflow.mjs",
+    "packages/agentic-workflow/bin/agentic-workflow.ts",
     "packages/agentic-workflow/src/edit/Roadmap.ts",
   ];
   for (const file of consumers) {

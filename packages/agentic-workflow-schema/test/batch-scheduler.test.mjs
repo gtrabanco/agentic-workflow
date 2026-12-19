@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 /** The crate module the suite imports, and the entry it spawns (issue #858). */
 const scriptPath = fileURLToPath(new URL("../../agentic-workflow/src/batch-scheduler/index.ts", import.meta.url));
-const ENTRY = fileURLToPath(new URL("../../agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
+const ENTRY = fileURLToPath(new URL("../../agentic-workflow/bin/agentic-workflow.ts", import.meta.url));
 const COMMAND = "batch-scheduler";
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const {

@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { classifyPath, isTestFile, symbolsIn } from "../src/test-impact/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858). */
-const scriptFile = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const scriptFile = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const COMMAND = "test-impact";
 const repoRoot = path.resolve(path.dirname(scriptFile), "..", "..", "..");
 

@@ -74,7 +74,7 @@ jobs:
         run: |
           set -uo pipefail
           status=0
-          bun packages/agentic-workflow/bin/agentic-workflow.mjs delivery-conditions --sweep >> "$GITHUB_STEP_SUMMARY" || status=$?
+          bun packages/agentic-workflow/bin/agentic-workflow.ts delivery-conditions --sweep >> "$GITHUB_STEP_SUMMARY" || status=$?
           if [ "$status" -ne 0 ]; then
             echo "::error::delivery-conditions reported a due follow-up, a coverage claim the forge contradicts, or an unreadable corpus (exit $status) — the block is in this run's summary."
             exit "$status"

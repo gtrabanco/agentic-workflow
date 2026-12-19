@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
-const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 const {
   CLAIM_STALENESS_STATES,

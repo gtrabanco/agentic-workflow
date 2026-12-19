@@ -24,7 +24,7 @@ import {
   renderPermissionPolicy,
 } from "../src/provision/permissions.ts";
 
-const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
+const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
 const DENY_ENV = {
   kind: "deterministic",

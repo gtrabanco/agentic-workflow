@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the router answers as its `unit-route` subcommand. */
-const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const FIXTURE = path.join(repoRoot, "scripts", "fixtures", "unit-route");
 
 const run = (args, { root = FIXTURE, cwd = repoRoot } = {}) => spawnSync(
@@ -1107,7 +1107,7 @@ test("#398 B1 regression: the legacy Objective / Acceptance criteria pair keeps 
 
 test("#917 follow-up: a tests-declared unit naming the crate's bin keeps its tests step", () => {
   // The detector's body test (/n\/a/i over the whole `## Applicable tests`
-  // section) matched the character run "n/a" inside `bin/agentic-workflow.mjs`
+  // section) matched the character run "n/a" inside `bin/agentic-workflow.ts`
   // ("bi**n/a**gentic..."), so a unit declaring three suites triaged as
   // `tests: tests n/a` and the tests step was skipped — the exact field shape
   // every fix unit of this repo carries. The detector reads lines, never the

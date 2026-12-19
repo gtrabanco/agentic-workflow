@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * docs-generated-merge.mjs — the crate's entry of the generated-projection
+ * docs-generated-merge.ts — the crate's entry of the generated-projection
  * merge driver (fix #420, issue #553).
  *
  * A project that installs this package but ships no `scripts/` tree arms this

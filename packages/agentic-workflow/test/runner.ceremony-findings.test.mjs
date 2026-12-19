@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 
 import { PRE_EXECUTION_FINDING_CLASSES } from "@gtrabanco/agentic-workflow-schema";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 /** The three published header lines, copied from the carriers they belong to. */
 const TABLE_V1 = "| id | S# / file:line | axis | severity | impact | class | route |\n|---|---|---|---|---|---|---|";

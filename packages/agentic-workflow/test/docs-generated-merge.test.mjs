@@ -39,7 +39,7 @@ import { attributeLines } from "../src/writer/shared-merge.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
-const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const CRATE_COMMAND = "docs-generated-merge";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -223,7 +223,7 @@ test("--install arms the driver once and answers the second run as unchanged", (
     assert.equal(first.status, 0, first.stderr);
     const written = repo.run(["config", "--local", "--get", `merge.${DRIVER}.driver`]);
     assert.equal(written.status, 0, "the checkout carries merge.docs-generated.driver");
-    assert.match(written.stdout, /docs-generated-merge\.mjs/, "the driver line names this script");
+    assert.match(written.stdout, /docs-generated-merge\.ts/, "the driver line names this script");
     assert.match(written.stdout, /%O %A %B/, "the driver line passes git's merge placeholders through");
     assert.ok(
       written.stdout.includes(JSON.stringify(process.execPath)),
@@ -258,13 +258,13 @@ test("--install refuses a directory that is not a git checkout", () => {
 test("the armed line is relocatable inside the checkout it arms", () => {
   assert.match(
     driverCommand(REPO),
-    /packages\/agentic-workflow\/bin\/docs-generated-merge\.mjs/u,
+    /packages\/agentic-workflow\/bin\/docs-generated-merge\.ts/u,
     "a checkout arms itself with the crate entry it carries, never an absolute one (issue #858: the retired forwarder this line used to name)",
   );
   const outside = driverCommand(path.join(REPO, "..", "elsewhere"));
   assert.match(
     outside,
-    /\/packages\/agentic-workflow\/bin\/docs-generated-merge\.mjs" %O %A %B %L "%P"$/u,
+    /\/packages\/agentic-workflow\/bin\/docs-generated-merge\.ts" %O %A %B %L "%P"$/u,
     "outside the checkout the absolute path is the only honest one",
   );
   assert.ok(

@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { validateQualityMetrics } from "@gtrabanco/agentic-workflow-schema";
 import { GIT_CONFIG, git, sandboxGitEnv } from "./fixtures.mjs";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const UNTIL = "2026-11-16T00:00:00.000Z";
 
 const ghStub = (root) => {

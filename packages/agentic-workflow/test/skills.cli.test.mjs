@@ -17,7 +17,7 @@ import { test } from "node:test";
 
 import { REPO_ROOT, GUIDE_WITHOUT_NOTE, cleanup, tempTree, treeDigest, writeCandidates, writeConsent, writeSkill } from "./skills.fixtures.mjs";
 
-const BIN = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow.mjs");
+const BIN = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow.ts");
 
 const run = (args) => spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8", cwd: REPO_ROOT });
 

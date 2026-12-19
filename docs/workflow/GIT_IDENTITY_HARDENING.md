@@ -128,7 +128,7 @@ fi
 
 # A source checkout resolves its own CLI; a project install leaves the variable
 # alone and the shim resolves the CLI from PATH.
-bin="$main/packages/agentic-workflow/bin/agentic-workflow.mjs"
+bin="$main/packages/agentic-workflow/bin/agentic-workflow.ts"
 if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ] && [ -f "$bin" ]; then
   AGENTIC_WORKFLOW_BIN="$bin"
   export AGENTIC_WORKFLOW_BIN

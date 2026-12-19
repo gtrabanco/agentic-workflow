@@ -19,7 +19,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 /** The runner's subcommand this corpus exercises. */
 const SUB = "phase-lint";
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "phase-lint-corpus-"));

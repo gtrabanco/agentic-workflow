@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/runner/runner-commands.ts obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.ts,packages/agentic-workflow/src/runner/runner-commands.ts obligations=contract,failure-path,boundary
 
 /**
  * cli.seam.test.mjs — the in-process CLI dispatch seam and lazy bin loading
@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 function capture() {
   const out = [];

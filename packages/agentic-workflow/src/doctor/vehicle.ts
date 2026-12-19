@@ -79,7 +79,7 @@ export interface SetupStateDecision {
  */
 export const VEHICLE_OVERRIDE = "AGENTIC_WORKFLOW_RUNNER";
 /** The working tree's crate bin — what the override should reach in this checkout. */
-export const VEHICLE_TARGET = "packages/agentic-workflow/bin/agentic-workflow.mjs";
+export const VEHICLE_TARGET = "packages/agentic-workflow/bin/agentic-workflow.ts";
 /** The pi package whose release a session runs when the override is unset. */
 export const INSTALLED_PACKAGE = "@gtrabanco/pi-agentic-workflow";
 /** The tag family the comparison reads (`v<line>-canary.<YYYYMMDD>.<n>`). */

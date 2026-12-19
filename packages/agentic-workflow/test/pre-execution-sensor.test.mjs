@@ -34,7 +34,7 @@ import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 /** The module whose own source one case reads, installed from the crate. */
 const SENSOR_MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "pre-execution-snapshot.ts");
 // Built runtime, with an actionable error instead of ERR_MODULE_NOT_FOUND when

@@ -43,7 +43,7 @@ import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the sensor and the snapshot answer as its subcommands. */
-const SENSOR = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const SENSOR = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const SNAPSHOT = SENSOR;
 
 const schema = await loadSchemaRuntime();

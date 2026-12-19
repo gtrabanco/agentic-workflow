@@ -106,12 +106,12 @@ function assertRefused(result, label, { stdoutEmpty = true } = {}) {
 }
 
 test("the router refuses a pre-move repository", () => {
-  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "unit-route", "90"], { cwd: tree, env: { UNIT_ROUTE_REPO: tree } });
+  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "unit-route", "90"], { cwd: tree, env: { UNIT_ROUTE_REPO: tree } });
   assertRefused(result, "unit-route");
 });
 
 test("the sensor refuses and prints no envelope", () => {
-  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "workflow-status", "--json-only"], { cwd: tree });
+  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "workflow-status", "--json-only"], { cwd: tree });
   assertRefused(result, "workflow-status");
 });
 
@@ -125,14 +125,14 @@ test("a coherence probe pointed at a pre-move tree refuses instead of reporting 
 });
 
 test("the settle validator refuses as a usage error", () => {
-  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "roadmap-settle", "--root", tree], { cwd: REPO });
+  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "roadmap-settle", "--root", tree], { cwd: REPO });
   assert.equal(result.status, 2, "settle answers a usage-level refusal");
   assert.match(result.stderr, /roadmap-moved/);
   assert.match(result.stderr, /docs\/ROADMAP\.md/);
 });
 
 test("the ceremony CLI blocks instead of deriving unit statuses", () => {
-  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "ceremony", "unit", "list"], { cwd: tree });
+  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "ceremony", "unit", "list"], { cwd: tree });
   assert.equal(result.status, 2, "a moved index is the ceremony's blocked class");
   assert.match(result.stdout, /"roadmap-moved"/, "the block names the closed code");
   assert.match(result.stdout, /docs\/ROADMAP\.md/, "the block points at the new path");
@@ -140,7 +140,7 @@ test("the ceremony CLI blocks instead of deriving unit statuses", () => {
 
 test("the crate's roadmap check refuses instead of reading the pre-move file", () => {
   const result = run(
-    [path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "roadmap", "check", "docs/fix/91-beta/SPEC.md"],
+    [path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "roadmap", "check", "docs/fix/91-beta/SPEC.md"],
     { cwd: tree },
   );
   assert.equal(result.status, 2, "the crate refuses with its usage class");

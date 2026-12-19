@@ -51,7 +51,7 @@ import { AUDIT_MARKER_RE } from "../packages/agentic-workflow/src/audit-pr-gate/
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** The runner's bin: the runtime commands this lane script checks live there. */
-const BIN = path.join(SCRIPTS_DIR, "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(SCRIPTS_DIR, "..", "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const REPO = path.dirname(SCRIPTS_DIR);
 /** The checkout the loop drives (`--repo`); defaults to this script's repo. */
 let TARGET = REPO;

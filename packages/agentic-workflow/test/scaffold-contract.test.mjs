@@ -41,7 +41,7 @@ import { tempRoot } from "../../../scripts/temp-root.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG = path.resolve(HERE, "..");
 const REPO = path.resolve(PKG, "..", "..");
-const BIN = path.join(PKG, "bin", "agentic-workflow.mjs");
+const BIN = path.join(PKG, "bin", "agentic-workflow.ts");
 
 const engine = await import("../src/runner/sensors/scaffold-contract.ts").catch(() => ({}));
 

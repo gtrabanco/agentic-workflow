@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { FINDINGS_GRAMMARS, readCarrier, grammarOf } from "../src/runner/findings-carrier.ts";
 import { findingsRows, openRows, isOpen, routeOfRow } from "../src/runner/unit-route.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 const DOC = (header, rows) => `# 77-toy\n\n## Findings\n\n${header}\n${rows.join("\n")}\n\n## Log\n\nnone\n`;
 const TABLE_V1 = "| id | S# / file:line | axis | severity | impact | class | route |\n|---|---|---|---|---|---|---|";

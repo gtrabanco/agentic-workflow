@@ -52,7 +52,7 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SCRIPTS = path.join(ROOT, "tests");
-const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const COMMAND = "test-obligation-tags";
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 

@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/doc/sqlite.ts,packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/writer/shared-merge.ts,packages/agentic-workflow/src/telemetry/merge-install.ts,packages/agentic-workflow/src/docs-generated-merge/index.ts obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/doc/sqlite.ts,packages/agentic-workflow/bin/agentic-workflow.ts,packages/agentic-workflow/src/writer/shared-merge.ts,packages/agentic-workflow/src/telemetry/merge-install.ts,packages/agentic-workflow/src/docs-generated-merge/index.ts obligations=boundary,failure-path
 
 /**
  * aot-compiled-surface.test.mjs — unit 1011 P2 (S2/S3/S7): the compiled surface
@@ -26,7 +26,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CRATE = path.resolve(HERE, "..");
-const BIN = path.join(CRATE, "bin", "agentic-workflow.mjs");
+const BIN = path.join(CRATE, "bin", "agentic-workflow.ts");
 
 let scratch;
 before(() => {
@@ -58,7 +58,7 @@ test("C1: openDatabase answers a bun handle for :memory: and runs FTS5", async (
 /* ---------------------------------------- C2: entry detection is import.meta.main */
 
 test("C2: the argv-resolve main-detection pattern cannot return", () => {
-  const source = read("bin/agentic-workflow.mjs");
+  const source = read("bin/agentic-workflow.ts");
   assert.equal(
     /resolve\s*\(\s*process\.argv\[1\]\s*\)\s*===\s*fileURLToPath\s*\(\s*import\.meta\.url\s*\)/u.test(source),
     false,
@@ -73,7 +73,7 @@ test("C2: the module answers as a program when reached through a symlinked insta
   // printing nothing. The entry decision is `import.meta.main` — the runtime's
   // own answer — so this import cannot turn the program on, and a spawned
   // program entry turns on regardless of how its path was reached.
-  const { run } = await import(path.join(CRATE, "bin", "agentic-workflow.mjs"));
+  const { run } = await import(path.join(CRATE, "bin", "agentic-workflow.ts"));
   assert.equal(typeof run, "function", "the in-process seam stays exported");
 
   const dir = fs.mkdtempSync(path.join(scratch, "bin-"));

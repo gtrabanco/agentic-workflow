@@ -2,7 +2,7 @@
  * runner-commands.ts — the runner's shipped dispatch table (issue #352).
  *
  * The crate publishes one bin, `agentic-workflow`. Its editor services live in
- * `bin/agentic-workflow.mjs`; the runtime half — the sensors and the ceremony
+ * `bin/agentic-workflow.ts`; the runtime half — the sensors and the ceremony
  * CLI — is this table. Both halves are the same process and the same bin, so a
  * target project installs one package and gets every command the skills cite.
  *

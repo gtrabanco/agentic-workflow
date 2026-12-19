@@ -2,7 +2,7 @@
  * path-guard — the Tier 1 path-protection checkpoint's runner (feature 60,
  * issue #880).
  *
- * The gate has two callers and one implementation. `bin/path-guard.mjs` prints
+ * The gate has two callers and one implementation. `bin/path-guard.ts` prints
  * the fixed block an agent reads; the fold's repair receipt (`repair-receipt`)
  * re-derives the same verdict so a batch that touched a protected path cannot
  * carry a currency marker. Both call this module: the changed-path reader, the

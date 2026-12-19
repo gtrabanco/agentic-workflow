@@ -28,7 +28,7 @@ import { sandboxGitEnv } from "./git-sandbox.mjs";
 
 const PKG_DIR = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const HOOKS = path.resolve(PKG_DIR, "..", "..", "template", ".claude", "hooks");
-const CLI = path.resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CLI = path.resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.ts");
 const SESSION = "parity-394";
 const JOURNAL = "docs/LOGS.md";
 const INITIAL = "# Session log\n\n";

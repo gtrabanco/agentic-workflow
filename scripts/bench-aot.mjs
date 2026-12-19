@@ -49,7 +49,7 @@ import { compileBinaryPath } from "./compile-surface.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CRATE_DIR = path.join(ROOT, "packages", "agentic-workflow");
 /** The crate entry the binary is compiled from and the source mode runs. */
-export const DEFAULT_ENTRY = "packages/agentic-workflow/bin/agentic-workflow.mjs";
+export const DEFAULT_ENTRY = "packages/agentic-workflow/bin/agentic-workflow.ts";
 /** The compiled binary the binary mode runs (the compile surface owns the path). */
 export const DEFAULT_BINARY = compileBinaryPath();
 

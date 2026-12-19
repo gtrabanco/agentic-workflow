@@ -25,7 +25,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the sensor answers as its subcommand. */
-const SCRIPT = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const SCRIPT = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 /** The sensor module itself, for the cases that import or read its own source. */
 const MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "workflow-status.ts");
 /** The in-process dispatch seam (issue #1008 R3): same argv grammar, same exit
@@ -500,7 +500,7 @@ test("P1: a failing validateEnvelope is a diagnostic, never a gate — envelope 
     path.join(schemaStub, "package.json"),
     JSON.stringify({ name: "@gtrabanco/agentic-workflow-schema", version: "0.0.0-stub", type: "module", main: "./dist/index.js", exports: { ".": "./dist/index.js" } }),
   );
-  const result = spawnSync(process.execPath, [path.join(tmp, "bin", "agentic-workflow.mjs"), "workflow-status"], {
+  const result = spawnSync(process.execPath, [path.join(tmp, "bin", "agentic-workflow.ts"), "workflow-status"], {
     cwd: dir,
     encoding: "utf8",
     env: { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}` },

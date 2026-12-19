@@ -1220,7 +1220,7 @@ that *orchestrates* the steps still never ships, only the scanner a project can
 run itself.
 
 Testing a local build never touches the pin: set
-`AGENTIC_WORKFLOW_RUNNER="bun /path/to/packages/agentic-workflow/bin/agentic-workflow.mjs"`
+`AGENTIC_WORKFLOW_RUNNER="bun /path/to/packages/agentic-workflow/bin/agentic-workflow.ts"`
 and every skill and suite runs that instead.
 
 The ceremony registry answers `workspace`, `docs`, `findings`, `ledger`, `unit`,

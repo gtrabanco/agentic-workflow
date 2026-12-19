@@ -2,7 +2,7 @@
 //
 // Single source of truth for the shipped default protected-path policy, the
 // plan-declaration grammar, the escape-record grammar, and the deterministic
-// evaluation the Tier 1 gate (`bin/path-guard.mjs`) consumes. Node standard
+// evaluation the Tier 1 gate (`bin/path-guard.ts`) consumes. Node standard
 // library only, zero dependencies, read-only: nothing here writes.
 //
 // The three surfaces of the same policy are the crate module (canonical, this

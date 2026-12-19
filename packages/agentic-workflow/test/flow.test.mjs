@@ -28,7 +28,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const BIN = path.join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const LIFECYCLE = path.join(REPO_ROOT, "docs", "workflow", "LIFECYCLE.md");
 const CATALOG = JSON.parse(
   fs.readFileSync(path.join(REPO_ROOT, "packages", "agentic-workflow", "src", "runner", "catalog.json"), "utf8"),

@@ -207,7 +207,7 @@ test("#719 AC6: a query through the tool seam resolves the default provider (no 
       // 3. The query as a caller reaches it now: the deferred tool, spawning the
       //    real pinned runner in the fixture project, which inherits the
       //    environment the load seam exported.
-      process.env.AGENTIC_WORKFLOW_RUNNER = `bun ${join(PKG_ROOT, "..", "agentic-workflow", "bin", "agentic-workflow.mjs")}`;
+      process.env.AGENTIC_WORKFLOW_RUNNER = `bun ${join(PKG_ROOT, "..", "agentic-workflow", "bin", "agentic-workflow.ts")}`;
       const search = createWorkflowTools().find((tool) => tool.name === "doc_search");
       const result = await search.execute({ query: "zanzibar" }, root);
 

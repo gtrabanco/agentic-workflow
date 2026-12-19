@@ -56,7 +56,7 @@ ship, and no skill cites them.
 
 ## Authority
 
-- The bin's surface: `packages/agentic-workflow/bin/agentic-workflow.mjs`.
+- The bin's surface: `packages/agentic-workflow/bin/agentic-workflow.ts`.
 - The subcommand table: `packages/agentic-workflow/src/runner/cli.mjs`.
 - The launcher choice: `packages/agentic-workflow/src/runner/resolve.ts`,
   printed by `runner resolve` and pinned to RUNNER.md's `runner-set@1` block by

@@ -11,7 +11,7 @@
  * Written red-first: every case below failed on the tree that carried issue
  * #603's request, where `agentic-workflow help` was itself an unknown service.
  *
- * Obligation tag — surface: the crate's CLI dispatch (`bin/agentic-workflow.mjs`
+ * Obligation tag — surface: the crate's CLI dispatch (`bin/agentic-workflow.ts`
  * and `src/runner/`); obligations: `cli-help-parity` (every dispatched
  * subcommand answers `help`), `cli-failure-candidates` (a closed registry's
  * failure lists its legal candidates and one `help` pointer), `cli-no-stack` (a
@@ -25,7 +25,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const here = (...parts) => fileURLToPath(new URL(`../${parts.join("/")}`, import.meta.url));
-const BIN = here("bin", "agentic-workflow.mjs");
+const BIN = here("bin", "agentic-workflow.ts");
 
 /** Run the bin; both streams captured so a case can assert on either. */
 function run(...args) {

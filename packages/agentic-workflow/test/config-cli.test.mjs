@@ -12,7 +12,7 @@ import test from "node:test";
 
 import { parseJsonc } from "@gtrabanco/agentic-workflow-schema";
 
-const CLI = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
+const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
 /** `config default` writes JSONC; these three cases read the file it wrote. */
 function readJsoncFile(path) {

@@ -91,11 +91,11 @@ test("D2: the crate entry resolver names the binary itself when embedded and the
   const source = crateEntryArgv(["gate-receipt", "verify"], {
     embedded: false,
     execPath: "/usr/bin/bun",
-    binPath: "/repo/packages/agentic-workflow/bin/agentic-workflow.mjs",
+    binPath: "/repo/packages/agentic-workflow/bin/agentic-workflow.ts",
   });
   assert.deepEqual(
     source,
-    ["/usr/bin/bun", "/repo/packages/agentic-workflow/bin/agentic-workflow.mjs", "gate-receipt", "verify"],
+    ["/usr/bin/bun", "/repo/packages/agentic-workflow/bin/agentic-workflow.ts", "gate-receipt", "verify"],
     "source mode keeps the script argv",
   );
 

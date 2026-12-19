@@ -68,7 +68,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOW = ".github/workflows/journal-carrier.yml";
 const JOURNAL_WORKFLOW = ".github/workflows/agentic-workflow-journal.yml";
 const CARRIER = ".agentic-workflow/journal";
-const CLI = "packages/agentic-workflow/bin/agentic-workflow.mjs";
+const CLI = "packages/agentic-workflow/bin/agentic-workflow.ts";
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 /** The gate step this workflow carries — the ONE owner of the command's argv. */

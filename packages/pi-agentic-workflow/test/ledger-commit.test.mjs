@@ -55,7 +55,7 @@ test("the teardown commits the ledger alone through the crate command at the run
   const commit = createLedgerCommit({
     root,
     program: "bun",
-    script: "/crate/bin/agentic-workflow.mjs",
+    script: "/crate/bin/agentic-workflow.ts",
     env: { AGENTIC_WORKFLOW_RUNTIME: "bun" },
     spawn: (program, argv, options) => {
       calls.push({ program, argv, options });
@@ -69,7 +69,7 @@ test("the teardown commits the ledger alone through the crate command at the run
   assert.equal(outcome.status, "committed");
   assert.equal(calls.length, 1, "exactly one child per teardown");
   assert.equal(calls[0].program, "bun", "the runtime that launched pi runs the child");
-  assert.deepEqual(calls[0].argv, ["/crate/bin/agentic-workflow.mjs", "telemetry", "commit", "--class", "telemetry"]);
+  assert.deepEqual(calls[0].argv, ["/crate/bin/agentic-workflow.ts", "telemetry", "commit", "--class", "telemetry"]);
   assert.equal(calls[0].options.cwd, root, "the project root is the child's cwd");
   assert.equal(calls[0].options.env.AGENTIC_WORKFLOW_RUNTIME, "bun");
   assert.equal(calls[0].options.timeout, 10000, "a teardown never waits unbounded");
@@ -130,7 +130,7 @@ test("a failing spawn is reported, never thrown", () => {
   const commit = createLedgerCommit({
     root,
     program: "node",
-    script: "/crate/bin/agentic-workflow.mjs",
+    script: "/crate/bin/agentic-workflow.ts",
     spawn: () => ({ status: null, stdout: "", stderr: "", error: new Error("EAGAIN") }),
     report: (message) => lines.push(message),
   });

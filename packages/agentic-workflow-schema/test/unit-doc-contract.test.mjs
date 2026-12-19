@@ -302,7 +302,7 @@ test("#332 the scaffold unit templates carry the re-cut shape and lint clean", (
     let stdout = "";
     let failed = null;
     try {
-      stdout = execFileSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "phase-lint", path.join(ROOT, template)], { encoding: "utf8" });
+      stdout = execFileSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "phase-lint", path.join(ROOT, template)], { encoding: "utf8" });
     } catch (error) {
       failed = `${template}: exit ${error.status}\n${error.stdout ?? ""}${error.stderr ?? ""}`;
     }
@@ -364,7 +364,7 @@ test("#308 both templates pass the grammar they publish, so a fresh unit lints c
     let stdout = "";
     let failed = null;
     try {
-      stdout = execFileSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "phase-lint", path.join(ROOT, template)], { encoding: "utf8" });
+      stdout = execFileSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "phase-lint", path.join(ROOT, template)], { encoding: "utf8" });
     } catch (error) {
       failed = `${template}: exit ${error.status}\n${error.stdout ?? ""}${error.stderr ?? ""}`;
     }

@@ -164,7 +164,7 @@ assert.match(claudeGuide, /block:finding-mark@1/);
 // O7: the annotator never parses VF- rows as findings — proven against the
 // seeded fixture by running the annotator itself, not asserted from prose.
 const fixtureAbs = path.join(root, "scripts/fixtures/finding-mark-ledger.md");
-const RUNNER_BIN = path.join(root, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const RUNNER_BIN = path.join(root, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const entries = JSON.parse(
   execFileSync("node", [RUNNER_BIN, "ledger-provenance", fixtureAbs, "--json"], { encoding: "utf8" }),
 );

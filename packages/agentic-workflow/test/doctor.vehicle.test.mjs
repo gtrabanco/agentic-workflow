@@ -36,7 +36,7 @@ const VEHICLE_SOURCE = readFileSync(fileURLToPath(new URL("../src/doctor/vehicle
 
 const ROOT = "/project";
 const HOME = "/home/agent";
-const BIN = `${ROOT}/packages/agentic-workflow/bin/agentic-workflow.mjs`;
+const BIN = `${ROOT}/packages/agentic-workflow/bin/agentic-workflow.ts`;
 const AGENT_DIR = `${HOME}/.pi/agent`;
 const PINNED_PACKAGE = `${AGENT_DIR}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json`;
 const CANARY = "v5.0.0-canary.20261118.2";
@@ -152,7 +152,7 @@ test("stale: the override is applied but does not reach this checkout, so the ve
 });
 
 test("unreachable: an armed path inside this checkout that does not exist is never treated as armed", () => {
-  const evidence = vehicleEvidence(fakeOps({ env: { [VEHICLE_OVERRIDE]: `bun ${ROOT}/.worktrees/gone/packages/agentic-workflow/bin/agentic-workflow.mjs` } }));
+  const evidence = vehicleEvidence(fakeOps({ env: { [VEHICLE_OVERRIDE]: `bun ${ROOT}/.worktrees/gone/packages/agentic-workflow/bin/agentic-workflow.ts` } }));
   assert.equal(evidence.targetExists, false);
   const verdict = evaluateVehicle(evidence);
   assert.equal(verdict.status, "unreachable");

@@ -1090,7 +1090,7 @@ function unitFacts(doc: string, unitDir: string): { type: string; scope: string;
   }
   const testsBody = sectionBody(doc, "Applicable tests") || "";
   // The detector reads LINES, never the whole body as one string: the body
-  // test matched the character run "n/a" inside `bin/agentic-workflow.mjs`
+  // test matched the character run "n/a" inside `bin/agentic-workflow.ts`
   // ("bi**n/a**gentic..."), triaging a tests-declared unit as `tests n/a` and
   // skipping the tests step — the shape every fix unit of this repo carries.
   // A line whose own text is the n/a mark (optionally behind a dash) is the

@@ -27,7 +27,7 @@ import { join, dirname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const BIN = join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 function repoFiles() {
   const out = execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "ls-files", "-co", "--exclude-standard"], {

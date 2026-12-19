@@ -27,7 +27,7 @@ import {
   degradationIsKnown,
 } from "../src/doc/envelope.ts";
 
-const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.mjs");
+const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.ts");
 
 // ── Grammar ──────────────────────────────────────────────────────────────
 

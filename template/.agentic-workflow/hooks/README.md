@@ -31,7 +31,7 @@ The resolution is ordered: `AGENTIC_WORKFLOW_BIN` when the caller set it, else
 `command -v agentic-workflow` — one line in every shim except `index-sync.sh`,
 which adds the machine-local pin between those two steps (see below). A project that installs
 the scaffold gets the CLI from `npx`/`bunx` or a global install; a source checkout
-points the variable at `packages/agentic-workflow/bin/agentic-workflow.mjs`, which
+points the variable at `packages/agentic-workflow/bin/agentic-workflow.ts`, which
 is what the hook suites do. `jq` is no longer required by any hook: the payload rule
 and every forge document are parsed in JavaScript.
 

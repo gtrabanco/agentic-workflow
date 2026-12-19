@@ -46,7 +46,7 @@ const pkg = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"));
  */
 const MAP = {
   ".": { types: "dist/index.d.ts", runtime: "src/index.ts" },
-  "./bin/agentic-workflow.mjs": { runtime: "bin/agentic-workflow.mjs" },
+  "./bin/agentic-workflow.ts": { runtime: "bin/agentic-workflow.ts" },
   "./package.json": { runtime: "package.json" },
   "./config/api": { types: "dist/config/api.d.ts", runtime: "src/config/api.ts" },
   "./config/materialize": { types: "dist/config/materialize.d.ts", runtime: "src/config/materialize.ts" },

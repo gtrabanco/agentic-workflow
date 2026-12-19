@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The runner's bin: the snapshot this corpus spawns lives in the crate. */
-const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 /** Re-pointable so the suite runs red against a pre-phase tree (P9's gotcha 3). */
 const root = process.env.PRE_EXECUTION_QUALITY_REPO ? path.resolve(process.env.PRE_EXECUTION_QUALITY_REPO) : repoRoot;
 // P8b: safeRead returns null for deleted skills.

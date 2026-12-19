@@ -27,7 +27,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 /** The crate's entry and the subcommand this suite judges (issue #858). */
-const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const COMMAND = "relevant-files";
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 

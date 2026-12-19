@@ -29,7 +29,7 @@
    run the Tier 1 gate over the batch: the group's working tree plus the batch's
    committed range. It is the fold's own step — nothing else in the fold's list
    reads the protected matrix — and it has exactly one phase meaning. The
-   executable spelling is the preflight's (`bun packages/agentic-workflow/bin/path-guard.mjs`,
+   executable spelling is the preflight's (`bun packages/agentic-workflow/bin/path-guard.ts`,
    owner: [`PREFLIGHT.md`](../../execute-phase/references/PREFLIGHT.md)); the
    grammar it takes is this block:
 

@@ -52,7 +52,7 @@ import { fileURLToPath } from "node:url";
 const auditGate = await import("../src/audit-pr-gate/index.ts");
 const { tierCloseout, latestAuditGates } = auditGate;
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const read = (rel) => readFileSync(join(REPO_ROOT, rel), "utf8");
 const SHA = "a".repeat(40);

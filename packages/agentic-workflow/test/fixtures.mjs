@@ -14,9 +14,9 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(here, "..", "..", "..");
-export const ENGINE = path.join(REPO_ROOT, "packages/agentic-workflow/bin/turn-contract.mjs");
+export const ENGINE = path.join(REPO_ROOT, "packages/agentic-workflow/bin/turn-contract.ts");
 // The universal CLI the hook shims exec (unit 554): one entry point, one pin.
-export const CLI = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow.mjs");
+export const CLI = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow.ts");
 export const SHIM = path.join(REPO_ROOT, "template/.agentic-workflow/hooks/turn-contract.sh");
 
 // The fixture identity, carried `-c` per invocation (issue #514 S7): no test

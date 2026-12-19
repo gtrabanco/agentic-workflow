@@ -25,7 +25,7 @@ import { storePath, storePresent } from "../src/doc/store.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 import { validateEnvelope } from "../src/doc/envelope.ts";
 
-const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.mjs");
+const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.ts");
 
 let root;
 

@@ -83,7 +83,7 @@ function companionPin(ops: HostOps, dir: string): string | null {
 /** The crate's own entry — the installer every checkout has, since the
  *  `scripts/` forwarders are retired (issue #858): git executes a file, and a
  *  driver is armed by a file, never by a subcommand of one. */
-export const MERGE_INSTALLER_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
+export const MERGE_INSTALLER_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
 
 /** The installers for the declared merge drivers: the crate's entry, one command
  *  per driver family it can arm. */

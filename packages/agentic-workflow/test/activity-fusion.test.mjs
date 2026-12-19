@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** The runner's bin: the router answers as its `unit-route` subcommand. */
-const SCRIPT = path.join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const SCRIPT = path.join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const CATALOG_PATH = path.join(REPO_ROOT, "packages/agentic-workflow/src/runner", "catalog.json");
 const FIXTURE_ROOT = path.join(REPO_ROOT, "scripts", "fixtures", "catalog");
 

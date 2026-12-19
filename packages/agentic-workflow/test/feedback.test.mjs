@@ -32,7 +32,7 @@ import {
   parseFeedbackArgs,
 } from "../src/feedback/index.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 
 const kindOf = (line) => (line.startsWith("feedback: ") ? line.slice(10).split(" ")[0] : null);

@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 import { checkUnitDoc } from "../src/edit/Roadmap.ts";
 
-const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const REPO = fileURLToPath(new URL("../../..", import.meta.url));
 
 // The ceremony spawns its own `git commit` / `git revert`, which inherits the

@@ -52,7 +52,7 @@ none
 
 ## Applicable tests
 
-The set is derived, never guessed: `bun packages/agentic-workflow/bin/agentic-workflow.mjs`
+The set is derived, never guessed: `bun packages/agentic-workflow/bin/agentic-workflow.ts`
 spawns the suites below.
 
 - `packages/agentic-workflow/test/notes.test.mjs` — three cases (insert, empty, list).

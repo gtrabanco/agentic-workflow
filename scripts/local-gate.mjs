@@ -84,7 +84,7 @@ const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const BUN = process.env.AGENTIC_WORKFLOW_BUN ?? "bun";
 const NODE = process.env.AGENTIC_WORKFLOW_NODE ?? "node";
 /** The crate's entry, root-relative: the one program a product step spawns. */
-export const CRATE_ENTRY = path.join("packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+export const CRATE_ENTRY = path.join("packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 /** The header sentence that marks a hook as this gate's own. It is
  *  interpolated into the body, so a marker that no longer matches the body it
  *  generates cannot happen (issue #580). */
@@ -375,7 +375,7 @@ export const STEPS = [
     id: "journal-carrier-check",
     title: "Journal fragment carrier is conforming (offline)",
     cwd: ".",
-    argv: [NODE, "packages/agentic-workflow/bin/agentic-workflow.mjs", "journal", "aggregate", "--check"],
+    argv: [NODE, "packages/agentic-workflow/bin/agentic-workflow.ts", "journal", "aggregate", "--check"],
     // Not a `tests:` step on purpose: the pre-push hook skips test-bearing steps
     // on an empty test-impact verdict, and a prose-only push is exactly the push
     // that can carry a malformed fragment into `main` (issue #452 S3).

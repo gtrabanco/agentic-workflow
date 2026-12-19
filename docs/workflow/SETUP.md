@@ -13,7 +13,7 @@ bun run setup:env:doctor     # the tool doctor's evidence, per surface (JSON env
 ```
 
 The root `package.json` scripts forward to this checkout's crate entry
-(`bun packages/agentic-workflow/bin/agentic-workflow.mjs setup-env` — the crate
+(`bun packages/agentic-workflow/bin/agentic-workflow.ts setup-env` — the crate
 is bun-only, unit 1011); the direct forms are the same, and the bootstrap form
 is the launcher at the pin, because the one command that must run before bun
 exists cannot be launched by bun (`npx --yes @gtrabanco/agentic-workflow@<pin>
@@ -104,7 +104,7 @@ runner setup-env --check   # verifies it, read-only: the row names the observed 
 ```
 
 `runner setup-env` writes the override pointing at this checkout's
-`packages/agentic-workflow/bin/agentic-workflow.mjs` launched with `bun` (the
+`packages/agentic-workflow/bin/agentic-workflow.ts` launched with `bun` (the
 crate is bun-only, unit 1011). The file is local and per-checkout by construction — its value
 is an absolute path — so a fresh worktree re-runs the provisioner instead of
 copying one. The step is **default-on where pi is installed** (the authoring

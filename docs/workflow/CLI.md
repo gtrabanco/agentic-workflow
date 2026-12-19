@@ -36,7 +36,7 @@ skills — one at the time of writing).
 
 ## The router
 
-`packages/agentic-workflow/bin/agentic-workflow.mjs` is a closed `switch` over
+`packages/agentic-workflow/bin/agentic-workflow.ts` is a closed `switch` over
 the first argument. A subcommand is exactly one case:
 
 ```js
@@ -101,7 +101,7 @@ that used to sit between the two — `tests/cli-coverage.test.mjs` fails on its
 3. Delete the `scripts/<name>.mjs` forwarder in the **same** change (`IR6`), and
    re-point everything that reached for it: the gate step declares
    `runner: { command, args }` and composes through the crate's resolver, the
-   suites spawn `packages/agentic-workflow/bin/agentic-workflow.mjs <command>`,
+   suites spawn `packages/agentic-workflow/bin/agentic-workflow.ts <command>`,
    and their `protects=` cells name the module.
 4. Re-point the skills and the tutorial that cite the script to
    `runner <command>`, and re-run the script's own suite — unchanged but for the

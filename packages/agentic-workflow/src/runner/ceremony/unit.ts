@@ -25,7 +25,7 @@ import { crateEntryRest } from "../../crate-entry.ts";
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TEMPLATES: Record<string, string> = { fix: "docs/fix/_TEMPLATE/SPEC.md", feature: "docs/features/_TEMPLATE/SPEC.md" };
-const BIN = fileURLToPath(new URL("../../../bin/agentic-workflow.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../../../bin/agentic-workflow.ts", import.meta.url));
 
 /** The first token of a status cell (`done · [#12](…)` → `done`, `` `planned` `` → `planned`). */
 function statusToken(cell: string): string {

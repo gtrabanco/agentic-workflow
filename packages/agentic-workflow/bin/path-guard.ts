@@ -28,13 +28,13 @@ const USAGE =
   "  --base <ref>    union the committed range <ref>..HEAD into the changed paths\n" +
   "  --help          print this usage and exit 0\n";
 
-function fail(message) {
+function fail(message: string): number {
   process.stderr.write(`path-guard: ${message}\n`);
   process.stderr.write(USAGE);
   return 2;
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const args = [...argv];
   let unit = "";
   let phase = "";

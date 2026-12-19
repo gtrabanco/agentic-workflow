@@ -38,7 +38,7 @@ import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES = path.join(HERE, "fixtures/telemetry-reconstruct/sessions");
-const BIN = path.join(HERE, "..", "bin", "agentic-workflow.mjs");
+const BIN = path.join(HERE, "..", "bin", "agentic-workflow.ts");
 
 /** A fixture transcript's text, with its `<PROJECT>` placeholder still in place. */
 function fixture(name) {

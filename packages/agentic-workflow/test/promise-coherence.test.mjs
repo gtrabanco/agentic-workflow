@@ -32,7 +32,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 // home (`packages/<pkg>/test/`) does not change what it reads.
 const coherence = (paths) => main(paths, { root: ROOT });
 /** The crate's entry: the runner is the only invocation route (issue #858). */
-const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const FIXTURES = "scripts/fixtures/promise-coherence";
 const fixture = (name) => `${FIXTURES}/${name}`;
 

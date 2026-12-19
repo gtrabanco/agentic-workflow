@@ -38,7 +38,7 @@
  *   agentic-workflow docs-generated-merge <base> <ours> <theirs> [marker-size] [path]
  *
  * The armed driver line names an *entry file* git can run, never this module
- * (`bin/docs-generated-merge.mjs` by default, or the caller's own path when a
+ * (`bin/docs-generated-merge.ts` by default, or the caller's own path when a
  * project ships its own entry).
  *
  * `.gitattributes` supplies the second form: git expands `%O %A %B %L %P` into
@@ -60,7 +60,7 @@ import { parseDocsSiteBlock, projectionDir } from "../docs-generate/index.ts";
 import { ROADMAP_DOCUMENT } from "../index-document.ts";
 
 /** The package's own runnable entry: what an armed checkout names by default. */
-const DEFAULT_ENTRY = fileURLToPath(new URL("../../bin/docs-generated-merge.mjs", import.meta.url));
+const DEFAULT_ENTRY = fileURLToPath(new URL("../../bin/docs-generated-merge.ts", import.meta.url));
 const GUIDE = "AGENTS.md";
 const REFUSAL = "DOCS GENERATED MERGE REFUSAL —";
 

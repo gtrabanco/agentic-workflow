@@ -139,7 +139,7 @@ test("sweep: the command's usage string names the product default", () => {
   // text is the crate command's own, and the product path is still the only one
   // it documents.
   const usage = path.join(SRC, "relay", "Packet.ts");
-  const text = fs.readFileSync(usage, "utf8") + fs.readFileSync(path.join(SRC, "..", "bin", "agentic-workflow.mjs"), "utf8");
+  const text = fs.readFileSync(usage, "utf8") + fs.readFileSync(path.join(SRC, "..", "bin", "agentic-workflow.ts"), "utf8");
   assert.match(text, /\.agentic-workflow\/relays/u, "the CLI documents the product path");
   assert.doesNotMatch(text, /\.pi-web\/relays/u, "the CLI carries no host path");
 });

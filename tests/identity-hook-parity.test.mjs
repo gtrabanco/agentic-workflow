@@ -37,7 +37,7 @@ const CHECKER = path.join(ROOT, "scripts", "push-identity-check.mjs");
 // The hook is a shim since unit 554: it execs the universal CLI, which owns the
 // decision. The corpus asserts the same verdicts as before; only the carrier's
 // entry point is named here.
-const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 const APPROVED = { name: "Fixture Human", email: "human@example.com" };
 const LEAK = { name: "t", email: "t@example.test" };

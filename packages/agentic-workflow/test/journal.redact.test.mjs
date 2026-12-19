@@ -49,7 +49,7 @@ import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..", "..");
-const CLI = path.join(repoRoot, "packages/agentic-workflow/bin/agentic-workflow.mjs");
+const CLI = path.join(repoRoot, "packages/agentic-workflow/bin/agentic-workflow.ts");
 
 /** A pinned write-time second: keeps fragment names stable across runs. */
 const PINNED = "2026-12-11T09:30:00Z";

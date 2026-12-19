@@ -34,7 +34,7 @@ import { SHARED_MERGE_CLASSES, classForPath } from "../src/shared-merge/index.ts
 import { V2_COLUMNS as COLUMNS, parseLedger } from "../src/telemetry/ledger.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858). */
-const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const COMMAND = "shared-merge";
 const RUNTIME = process.env.AGENTIC_WORKFLOW_RUNTIME === "node" ? "node" : "bun";
 const run = (args, cwd) => spawnSync(RUNTIME, [SCRIPT, COMMAND, ...args], { cwd, encoding: "utf8" });

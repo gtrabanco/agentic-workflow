@@ -24,7 +24,7 @@ const scratch = mkdtempSync(path.join(os.tmpdir(), "aw-identity-suite-"));
 test.after(() => rmSync(scratch, { recursive: true, force: true }));
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
-const CLI = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow.mjs");
+const CLI = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow.ts");
 const SHIM = path.join(REPO_ROOT, "template/.agentic-workflow/hooks/git-identity-check.sh");
 
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
