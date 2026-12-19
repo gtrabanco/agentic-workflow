@@ -10,7 +10,7 @@
  * workflow in the runner's `CI`, the hook with `CI=true` — and a non-CI run
  * is refused before the first byte moves (issue #706, AC5).
  *
- * The decisions worth knowing, each pinned by `test/journal.test.mjs`:
+ * The decisions worth knowing, each pinned by `test/journal.test.ts`:
  *
  *  - **Append at the end.** `docs/LOGS.md` is append-only (its own header says
  *    so), so the batch lands after the last entry — the same place a direct

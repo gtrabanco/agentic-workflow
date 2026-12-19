@@ -1,5 +1,5 @@
 /**
- * journal.test.mjs — the session-log fragment carrier and the merge-to-main
+ * journal.test.ts — the session-log fragment carrier and the merge-to-main
  * aggregator (issue #405, unit docs/fix/405-journal-fragments/).
  *
  * This suite is the unit's frozen-failure corpus first (owner S2): the race
@@ -66,11 +66,11 @@ const FACTS = {
 /** The write-time clock the tests pin, so names are stable across runs. */
 const NOW = Date.UTC(2026, 10, 5, 10, 0, 0);
 
-function tmp(label) {
+function tmp(label: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), `journal-${label}-`));
 }
 
-function newRepo(label) {
+function newRepo(label: string): string {
   const dir = tmp(label);
   const r = spawnSync("git", ["-c", "user.name=test", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "init", "-q", "-b", "main", dir], { encoding: "utf8", env: sandboxGitEnv() });
   assert.equal(r.status, 0, r.stderr);
@@ -103,7 +103,7 @@ test("two simulated sessions on the same branch produce two fragments, never one
     sessionId: "session-b",
     now: () => NOW,
   });
-  assert.ok(a.ok && b.ok, `${a.reason ?? ""} ${b.reason ?? ""}`);
+  assert.ok(a.ok && b.ok, "both sessions' fragments land");
   assert.notEqual(a.name, b.name);
   const names = fs.readdirSync(path.join(repo, JOURNAL_DIR)).sort();
   assert.deepEqual(names, [a.name, b.name].sort());
@@ -121,7 +121,7 @@ test("an existing target is refused, never overwritten", () => {
   const repo = newRepo("collision");
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   const first = writeFragment({ root: repo, facts: FACTS, kind: "mechanical", sessionId: "s1", now: () => NOW });
-  assert.ok(first.ok, first.reason);
+  assert.ok(first.ok, "first.ok");
   const bytes = fs.readFileSync(path.join(repo, JOURNAL_DIR, first.name), "utf8");
   assert.throws(
     () => writeFragment({ root: repo, facts: { ...FACTS, reason: "clear" }, kind: "mechanical", sessionId: "s1", now: () => NOW }),
@@ -155,7 +155,7 @@ test("an unknown kind is refused", () => {
 test("a mechanical fragment's bytes are exactly renderEntry's bytes", () => {
   const repo = newRepo("parity");
   const result = writeFragment({ root: repo, facts: FACTS, kind: "mechanical", sessionId: "s1", now: () => NOW });
-  assert.ok(result.ok, result.reason);
+  assert.ok(result.ok, "result.ok");
   const bytes = fs.readFileSync(path.join(repo, JOURNAL_DIR, result.name), "utf8");
   assert.equal(bytes, MECHANICAL_ENTRY);
 });
@@ -164,7 +164,7 @@ test("a narrative fragment is one ##-headed entry block, newline-terminated", ()
   const repo = newRepo("narrative");
   const entry = "## 2026-11-05T10:00Z — feat/x — manual\n- **Summary:** did the thing\n- **Next:** resume here\n";
   const result = writeFragment({ root: repo, kind: "narrative", content: entry, branch: "feat/x", sessionId: "s1", now: () => NOW });
-  assert.ok(result.ok, result.reason);
+  assert.ok(result.ok, "result.ok");
   assert.equal(fs.readFileSync(path.join(repo, JOURNAL_DIR, result.name), "utf8"), entry);
   // Refusals: not an entry block, CRLF, or not newline-terminated.
   assert.throws(() => writeFragment({ root: repo, kind: "narrative", content: "- no heading\n", branch: "feat/x", sessionId: "s1", now: () => NOW }), FragmentError);
@@ -213,14 +213,15 @@ test("two branches carrying fragments merge with zero conflicts and zero lost or
   const entryA = "## 2026-11-05T10:00Z — feat/a — manual\n- **Summary:** branch A\n- **Next:** resume A\n";
   const entryB = "## 2026-11-05T10:01Z — feat/b — manual\n- **Summary:** branch B\n- **Next:** resume B\n";
 
-  for (const [branch, entry, session, clock] of [
+  const branchRows: Array<[string, string, string, number]> = [
     ["feat/a", entryA, "session-a", NOW],
     ["feat/b", entryB, "session-b", NOW + 60000],
-  ]) {
+  ];
+  for (const [branch, entry, session, clock] of branchRows) {
     git(repo, "checkout", "-qb", branch);
     fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
     const result = writeFragment({ root: repo, kind: "narrative", content: entry, branch, sessionId: session, now: () => clock });
-    assert.ok(result.ok, result.reason);
+    assert.ok(result.ok, "result.ok");
     git(repo, "add", "-A");
     git(repo, "commit", "-qm", `${branch} fragment`);
     git(repo, "checkout", "-q", "main");
@@ -278,7 +279,7 @@ test("aggregate: a conversation's correction supersedes a shared-slug fragment",
   assert.equal(lint.ok, true, JSON.stringify(lint.refusals));
 
   const receipt = aggregateJournal({ root: repo });
-  assert.equal(receipt.ok, true, receipt.reason);
+  assert.equal(receipt.ok, true, "receipt.ok");
   assert.equal(receipt.appended.length, 1, "the correction is the entry — the shared fragment is not a second one");
   const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
   assert.ok(!log.includes("the stale shared entry"), "a superseded shared entry never lands as current text");
@@ -313,13 +314,13 @@ test("journal aggregate: the shared-slug correction fixture passes --check and n
   ]);
   const before = carrierBytes(repo);
 
-  const check = runLocalCli(["journal", "aggregate", "--check", "--dir", repo]);
+  const check = runLocalCli(["journal", "aggregate", "--check", "--dir", repo], repo);
   assert.equal(check.status, 0, check.stderr);
   assert.equal(JSON.parse(check.stdout).ok, true);
   assert.deepEqual(carrierBytes(repo), before, "validate-only: nothing consumed or rewritten");
 
   const receipt = aggregateJournal({ root: repo });
-  assert.equal(receipt.ok, true, receipt.reason);
+  assert.equal(receipt.ok, true, "receipt.ok");
   assert.deepEqual(receipt.appended, [correction], "the correction is the entry that lands");
   assert.deepEqual(receipt.superseded, [{ name: stale, supersededBy: correction }], "the shared fragment is named superseded by its corrector");
   const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
@@ -487,7 +488,7 @@ test("checkJournal refuses a mechanical fragment that declares a correction", ()
 // ── Determinism, idempotency, ordering (AC3) ─────────────────────────────
 
 test("the same fragment set always yields byte-identical docs/LOGS.md (declared tie-break)", () => {
-  const entry = (branch, session, minute) =>
+  const entry = (branch: string, session: string, minute: string): string =>
     `## 2026-11-05T10:${minute}Z — ${branch} — manual\n- **Summary:** ${branch}/${session}\n- **Next:** x\n`;
   const fragments = [
     { branch: "feat/b", session: "s2", second: "01", minute: "01" },
@@ -504,7 +505,7 @@ test("the same fragment set always yields byte-identical docs/LOGS.md (declared 
       fs.writeFileSync(path.join(repo, JOURNAL_DIR, name), entry(branch, session, minute));
     }
     const receipt = aggregateJournal({ root: repo });
-    assert.equal(receipt.ok, true, receipt.reason);
+    assert.equal(receipt.ok, true, "receipt.ok");
     return fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
   };
 
@@ -522,12 +523,12 @@ test("re-running on an aggregated set is a no-op diff", () => {
   const name = fragmentName({ timestamp: NOW, branch: FACTS.branch, kind: "mechanical", sessionId: "s1" });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, name), MECHANICAL_ENTRY);
   const first = aggregateJournal({ root: repo });
-  assert.equal(first.ok, true, first.reason);
+  assert.equal(first.ok, true, "first.ok");
   const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
   assert.deepEqual(fs.readdirSync(path.join(repo, JOURNAL_DIR)), []);
 
   const second = aggregateJournal({ root: repo });
-  assert.equal(second.ok, true, second.reason);
+  assert.equal(second.ok, true, "second.ok");
   assert.equal(second.appended.length, 0);
   assert.equal(second.removed.length, 0);
   assert.equal(fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8"), log, "zero diff");
@@ -543,7 +544,7 @@ test("an already-present entry is consumed without being appended again (crash-s
   // A crash between append and delete re-presents the same fragment.
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100000Z-main-mechanical-s1.md"), MECHANICAL_ENTRY);
   const second = aggregateJournal({ root: repo });
-  assert.equal(second.ok, true, second.reason);
+  assert.equal(second.ok, true, "second.ok");
   assert.deepEqual(second.appended, [], "nothing appended twice");
   assert.deepEqual(second.alreadyPresent, ["20261105T100000Z-main-mechanical-s1.md"]);
   const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
@@ -581,7 +582,7 @@ test("a missing journal file is a refusal — the aggregator never creates docs/
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100000Z-main-mechanical-s1.md"), MECHANICAL_ENTRY);
   assert.throws(() => aggregateJournal({ root: repo }), (error) => {
-    assert.match(error.message, /no journal/);
+    assert.match((error as Error).message, /no journal/);
     return true;
   });
   assert.equal(fs.existsSync(path.join(repo, "docs/LOGS.md")), false);
@@ -602,7 +603,7 @@ test("the hidden carrier directory is found and consumed by the aggregator", () 
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100000Z-main-mechanical-s1.md"), MECHANICAL_ENTRY);
   const receipt = aggregateJournal({ root: repo });
-  assert.equal(receipt.ok, true, receipt.reason);
+  assert.equal(receipt.ok, true, "receipt.ok");
   assert.equal(receipt.appended.length, 1);
   assert.match(fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8"), /feat\/405-journal-fragments — auto \(quit\)/);
 });
@@ -619,6 +620,7 @@ test("the local publisher routes to a fragment when the carrier exists and never
     now: () => NOW,
   });
   const result = publisher.publish(FACTS);
+  assert.ok(result, "the journal publisher answers a receipt");
   assert.equal(result.ok, true, result.error);
   assert.equal(result.written, true);
   assert.equal(result.target, "fragment");
@@ -633,6 +635,7 @@ test("the local publisher appends to docs/LOGS.md when the carrier is absent —
   const repo = newRepo("routing-off");
   const publisher = createJournalPublisher({ journalPath: path.join(repo, "docs/LOGS.md") });
   const result = publisher.publish(FACTS);
+  assert.ok(result, "the journal publisher answers a receipt");
   assert.equal(result.ok, true, result.error);
   assert.equal(result.target, "journal");
   const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
@@ -644,13 +647,13 @@ test("the local publisher appends to docs/LOGS.md when the carrier is absent —
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.ts");
 
-function runCli(args, cwd, env = {}) {
+function runCli(args: string[], cwd: string, env: Record<string, string> = {}) {
   return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd, env: { ...sandboxGitEnv(), CI: "true", ...env } });
 }
 
 /** A local shell: no CI signal reaches the child (issue #706). */
-function runLocalCli(args, cwd, env = {}) {
-  const local = { ...sandboxGitEnv(), ...env };
+function runLocalCli(args: string[], cwd: string, env: Record<string, string> = {}) {
+  const local: Record<string, string> = { ...(sandboxGitEnv() as Record<string, string>), ...env };
   delete local.CI;
   return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd, env: local });
 }
@@ -659,12 +662,12 @@ test("journal aggregate: the CLI aggregates, deletes and answers a receipt; a no
   const repo = newRepo("cli");
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100000Z-main-mechanical-s1.md"), MECHANICAL_ENTRY);
-  const first = runCli(["journal", "aggregate", "--dir", repo]);
+  const first = runCli(["journal", "aggregate", "--dir", repo], repo);
   assert.equal(first.status, 0, first.stderr);
   const receipt = JSON.parse(first.stdout);
   assert.equal(receipt.ok, true);
   assert.deepEqual(receipt.appended, ["20261105T100000Z-main-mechanical-s1.md"]);
-  const second = runCli(["journal", "aggregate", "--dir", repo]);
+  const second = runCli(["journal", "aggregate", "--dir", repo], repo);
   assert.equal(second.status, 0);
   assert.equal(JSON.parse(second.stdout).fragments, 0);
 });
@@ -676,7 +679,7 @@ test("journal aggregate: a local run is refused before moving a byte (issue #706
   const fragment = path.join(repo, JOURNAL_DIR, name);
   fs.writeFileSync(fragment, MECHANICAL_ENTRY);
   const before = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
-  const run = runLocalCli(["journal", "aggregate", "--dir", repo]);
+  const run = runLocalCli(["journal", "aggregate", "--dir", repo], repo);
   assert.equal(run.status, 2, run.stdout + run.stderr);
   assert.match(run.stderr, /^JOURNAL REFUSAL — /);
   assert.match(run.stderr, /CI/);
@@ -689,7 +692,7 @@ test("journal aggregate --check: the validate-only lint still runs locally (issu
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   const name = fragmentName({ timestamp: NOW, branch: FACTS.branch, kind: "mechanical", sessionId: "s1" });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, name), MECHANICAL_ENTRY);
-  const run = runLocalCli(["journal", "aggregate", "--check", "--dir", repo]);
+  const run = runLocalCli(["journal", "aggregate", "--check", "--dir", repo], repo);
   assert.equal(run.status, 0, run.stderr);
   assert.equal(JSON.parse(run.stdout).ok, true);
 });
@@ -698,7 +701,7 @@ test("journal aggregate: ambiguity is exit 2 with JOURNAL REFUSAL on stderr", ()
   const repo = newRepo("cli-refusal");
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, "notes.md"), "## stray\n");
-  const run = runCli(["journal", "aggregate", "--dir", repo]);
+  const run = runCli(["journal", "aggregate", "--dir", repo], repo);
   assert.equal(run.status, 2);
   assert.match(run.stderr, /^JOURNAL REFUSAL — /);
   assert.match(run.stderr, /notes\.md/);
@@ -722,13 +725,13 @@ test("a .gitkeep in the carrier is skipped, never consumed — the empty-carrier
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, ".gitkeep"), "");
   const receipt = aggregateJournal({ root: repo });
-  assert.equal(receipt.ok, true, receipt.reason);
+  assert.equal(receipt.ok, true, "receipt.ok");
   assert.equal(receipt.fragments, 0);
   assert.equal(fs.existsSync(path.join(repo, JOURNAL_DIR, ".gitkeep")), true, "the placeholder is not consumed");
   // And it does not block a real fragment behind it.
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100000Z-main-mechanical-s1.md"), MECHANICAL_ENTRY);
   const next = aggregateJournal({ root: repo });
-  assert.equal(next.ok, true, next.reason);
+  assert.equal(next.ok, true, "next.ok");
   assert.equal(next.appended.length, 1);
   assert.equal(fs.existsSync(path.join(repo, JOURNAL_DIR, ".gitkeep")), true);
 });
@@ -773,7 +776,7 @@ const LIVE_PAIR = [
 ];
 
 /** Write a fixture carrier from `{ name, content }` rows. */
-function carrier(repo, fragments) {
+function carrier(repo: string, fragments: Array<{ name: string; content: string }>): string {
   const dir = path.join(repo, JOURNAL_DIR);
   fs.mkdirSync(dir, { recursive: true });
   for (const { name, content } of fragments) fs.writeFileSync(path.join(dir, name), content);
@@ -781,21 +784,21 @@ function carrier(repo, fragments) {
 }
 
 /** One conforming narrative fragment, landed through the library's own writer. */
-function narrative(repo, { branch, sessionId, at, label = "narrative" }) {
+function narrative(repo: string, { branch, sessionId, at, label = "narrative" }: { branch: string; sessionId: string; at: number; label?: string }) {
   return writeFragment({
     root: repo,
     kind: "narrative",
     branch,
     sessionId,
     now: () => at,
-    content: `## ${isoSecond(at)} — ${branch} — ${label}\n- **Summary:** ${label}\n`,
+    content: `## ${isoSecond(new Date(at))} — ${branch} — ${label}\n- **Summary:** ${label}\n`,
   });
 }
 
 /** The literal name as a regex, so a reason assertion names the file it means. */
-const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
-function carrierBytes(repo) {
+function carrierBytes(repo: string): Array<[string, string]> {
   const dir = path.join(repo, JOURNAL_DIR);
   return fs.readdirSync(dir).sort().map((name) => [name, fs.readFileSync(path.join(dir, name), "utf8")]);
 }
@@ -862,7 +865,7 @@ test("checkJournal keeps non-colliding carriers green", () => {
 // the duplicate #675 refuses, naming every file.
 
 /** A stale narrative entry and the correction that declares it. */
-function errataPair(repo, { at = NOW, branch = "feat/x", sessionId = "s1" } = {}) {
+function errataPair(repo: string, { at = NOW, branch = "feat/x", sessionId = "s1" }: { at?: number; branch?: string; sessionId?: string } = {}) {
   const stale = narrative(repo, { branch, sessionId, at, label: "the stale entry" });
   const correction = writeFragment({
     root: repo,
@@ -870,7 +873,7 @@ function errataPair(repo, { at = NOW, branch = "feat/x", sessionId = "s1" } = {}
     branch,
     sessionId,
     now: () => at + 1000,
-    content: `## ${isoSecond(at + 1000)} — ${branch} — the corrected entry\n- **Summary:** the corrected entry\n- **Supersedes:** ${stale.name}\n`,
+    content: `## ${isoSecond(new Date(at + 1000))} — ${branch} — the corrected entry\n- **Summary:** the corrected entry\n- **Supersedes:** ${stale.name}\n`,
   });
   return { stale, correction };
 }
@@ -897,7 +900,7 @@ test("checkJournal refuses a slot whose correction names the wrong predecessor",
     branch: "feat/x",
     sessionId: "s1",
     now: () => NOW + 2000,
-    content: `## ${isoSecond(NOW + 2000)} — feat/x — the middle correction\n- **Summary:** second\n- **Supersedes:** ${stale.name}\n`,
+    content: `## ${isoSecond(new Date(NOW + 2000))} — feat/x — the middle correction\n- **Summary:** second\n- **Supersedes:** ${stale.name}\n`,
   });
   // The newest correction declares the oldest fragment, skipping the one the
   // chain requires: the slot is no longer one entry plus its corrections.
@@ -907,7 +910,7 @@ test("checkJournal refuses a slot whose correction names the wrong predecessor",
     branch: "feat/x",
     sessionId: "s1",
     now: () => NOW + 3000,
-    content: `## ${isoSecond(NOW + 3000)} — feat/x — a correction that skips one\n- **Summary:** third\n- **Supersedes:** ${stale.name}\n`,
+    content: `## ${isoSecond(new Date(NOW + 3000))} — feat/x — a correction that skips one\n- **Summary:** third\n- **Supersedes:** ${stale.name}\n`,
   });
 
   const receipt = checkJournal({ root: repo });
@@ -1014,7 +1017,7 @@ test("the aggregator consumes the newest of a colliding pair and names the super
   const [older, newest] = LIVE_PAIR;
 
   const receipt = aggregateJournal({ root: repo });
-  assert.equal(receipt.ok, true, receipt.reason);
+  assert.equal(receipt.ok, true, "receipt.ok");
   assert.deepEqual(receipt.appended, [newest.name]);
   assert.deepEqual(receipt.superseded, [{ name: older.name, supersededBy: newest.name }]);
   assert.deepEqual([...receipt.removed].sort(), [older.name, newest.name].sort());
@@ -1027,7 +1030,7 @@ test("the aggregator consumes the newest of a colliding pair and names the super
 
 test("three fragments of one slot keep only the newest, each supersede named", () => {
   const repo = newRepo("identity-triple");
-  const at = (second) => NOW + second * 1000;
+  const at = (second: number): number => NOW + second * 1000;
   const rows = [narrative(repo, { branch: "feat/x", sessionId: "s1", at: at(0), label: "first" }),
     narrative(repo, { branch: "feat/x", sessionId: "s1", at: at(1), label: "second" }),
     narrative(repo, { branch: "feat/x", sessionId: "s1", at: at(2), label: "third" })];
@@ -1089,7 +1092,7 @@ test("aggregate: a fragment with a mechanical byte fault is quarantined, not app
   assert.equal(receipt.ok, true);
   assert.ok(!receipt.appended.includes(broken.name), "the malformed fragment is never appended");
   assert.ok(receipt.quarantined.some((entry) => entry.name === broken.name), `the receipt names the quarantine: ${JSON.stringify(receipt.quarantined)}`);
-  assert.match(receipt.quarantined.find((entry) => entry.name === broken.name).reason, /newline/u);
+  assert.match(receipt.quarantined.find((entry) => entry.name === broken.name)!.reason, /newline/u);
   const quarantinedPath = path.join(repo, JOURNAL_DIR, "quarantine", broken.name);
   assert.ok(fs.existsSync(quarantinedPath), "the bytes move to the carrier's quarantine dir, untouched");
   assert.equal(fs.readFileSync(quarantinedPath, "utf8"), broken.content);

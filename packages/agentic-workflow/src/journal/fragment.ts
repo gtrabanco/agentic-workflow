@@ -10,7 +10,7 @@
  * branch conflicts on the journal structurally impossible: two sessions on two
  * branches write two *files*, never two appends to one file.
  *
- * Three rules, each a test in `test/journal.test.mjs`:
+ * Three rules, each a test in `test/journal.test.ts`:
  *
  *  - **The name is the identity.** `<UTC-second>-<branch-slug>-<kind>-<session-slug>.md`,
  *    parsed back by `parseFragmentName`, never free text. Two sessions on the

@@ -2,7 +2,7 @@
  * journal.surfaces.test.mjs — the carrier's prose contracts (issue #405,
  * AC7/AC9; unit docs/fix/405-journal-fragments/).
  *
- * The code contracts live in `journal.test.mjs`; this suite pins the two that
+ * The code contracts live in `journal.test.ts`; this suite pins the two that
  * are prose-shaped:
  *
  *  - **AC7 — consent-gated, opt-in, off by default.** The template ships the
