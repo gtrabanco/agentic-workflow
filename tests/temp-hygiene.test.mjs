@@ -97,6 +97,14 @@ test("mkdir over tmpdir() with no cleanup is a finding too", () => {
   });
 });
 
+test("a converted .ts file that creates a temp dir with no cleanup is a finding too", () => {
+  withTree({ "scripts/leaky.ts": MKDTEMP_LEAK }, (root) => {
+    const result = gate(root);
+    assert.equal(result.status, 1, `exit 1 on a converted-file finding (stdout: ${result.stdout})`);
+    assert.match(result.stdout, /FINDING scripts\/leaky\.ts — NO-CLEANUP/, "the .ts file is scanned");
+  });
+});
+
 test("a tmpdir read without any mkdir is not a creation", () => {
   withTree({ "tests/reader.test.mjs": TMPDIR_IMPORT_ONLY }, (root) => {
     const result = gate(root);
