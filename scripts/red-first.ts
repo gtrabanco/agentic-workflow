@@ -63,7 +63,7 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
  *  plus this file's own basename, so the path follows the file's extension. */
 const GATE_PATH = `scripts/${path.basename(fileURLToPath(import.meta.url))}`;
 
-/** A source extension the conversion works on (`.mjs`/`.ts`/…), and the suite
+/** A source extension the conversion works on (`.js`/`.ts`/…), and the suite
  *  suffix built on it — the pair grammar stays extension-agnostic (D7). */
 const SOURCE_EXT = /\.[cm]?[jt]s$/;
 const SUITE_EXT = /\.test\.[cm]?[jt]s$/;
