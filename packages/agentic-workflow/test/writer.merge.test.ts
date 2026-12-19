@@ -1,5 +1,5 @@
 /**
- * writer.merge.test.mjs — issue #498 (feature 498 shared-writer-driver): the
+ * writer.merge.test.ts — issue #498 (feature 498 shared-writer-driver): the
  * merge library the file-class git merge drivers run on, extended by issue
  * #630 with the telemetry class's append-only union.
  *
@@ -26,7 +26,27 @@ import {
   telemetryRowKey,
   unionAppendOnly,
 } from "../src/writer/merges.ts";
+import type { MergeResult } from "../src/writer/merges.ts";
 import { V2_COLUMNS, parseLedger } from "../src/telemetry/ledger.ts";
+import type { LedgerParse } from "../src/telemetry/ledger.ts";
+
+interface MergeOutcome {
+  ok: boolean;
+  content: string;
+  reason?: string;
+  detail?: string;
+  conflicts: Array<{ key: string; ours?: string | null; theirs?: string | null } | string>;
+}
+
+const outcome = (result: MergeResult): MergeOutcome => result as unknown as MergeOutcome;
+
+interface ConflictView {
+  key: string;
+  ours?: string | null;
+  theirs?: string | null;
+}
+
+const firstConflict = (result: MergeOutcome): ConflictView => result.conflicts[0] as ConflictView;
 
 const BASE = [
   "# Index",
@@ -45,7 +65,7 @@ const oursInsert = BASE.replace("closing prose", "| 7 | gamma | idea | ours |\nc
 const theirsInsert = BASE.replace("closing prose", "| 8 | delta | idea | theirs |\nclosing prose");
 
 test("FF-3 — two sides each inserting a different row union mechanically", () => {
-  const result = unionTableRows(BASE, oursInsert, theirsInsert, numericRowKey);
+  const result = outcome(unionTableRows(BASE, oursInsert, theirsInsert, numericRowKey));
   assert.equal(result.ok, true);
   assert.ok(result.content.includes("| 7 | gamma | idea | ours |"));
   assert.ok(result.content.includes("| 8 | delta | idea | theirs |"));
@@ -58,13 +78,13 @@ test("FF-3 — two sides each inserting a different row union mechanically", () 
 test("FF-4 — both sides flipping the same row's status surfaces a real conflict", () => {
   const ours = BASE.replace("| 1 | alpha | idea | first |", "| 1 | alpha | done | first |");
   const theirs = BASE.replace("| 1 | alpha | idea | first |", "| 1 | alpha | in-progress | first |");
-  const result = unionTableRows(BASE, ours, theirs, numericRowKey);
+  const result = outcome(unionTableRows(BASE, ours, theirs, numericRowKey));
   assert.equal(result.ok, false);
   assert.equal(result.reason, "conflict");
   assert.equal(result.conflicts.length, 1);
-  assert.equal(result.conflicts[0].key, "1");
-  assert.ok(result.conflicts[0].ours.includes("done"));
-  assert.ok(result.conflicts[0].theirs.includes("in-progress"));
+  assert.equal(firstConflict(result).key, "1");
+  assert.ok(firstConflict(result).ours!.includes("done"));
+  assert.ok(firstConflict(result).theirs!.includes("in-progress"));
   // The conflicted content carries real conflict markers.
   assert.ok(result.content.includes("<<<<<<<"));
   assert.ok(result.content.includes("======="));
@@ -73,14 +93,14 @@ test("FF-4 — both sides flipping the same row's status surfaces a real conflic
 
 test("an identical change on both sides merges once — never duplicated", () => {
   const both = BASE.replace("| 2 | beta | idea |", "| 2 | beta | done |");
-  const result = unionTableRows(BASE, both, both, numericRowKey);
+  const result = outcome(unionTableRows(BASE, both, both, numericRowKey));
   assert.equal(result.ok, true);
   assert.equal(result.content.split("| 2 | beta | done |").length - 1, 1);
 });
 
 test("one side's row edit unions with the other side's independent row insert", () => {
   const ours = BASE.replace("| 2 | beta | idea |", "| 2 | beta | done |");
-  const result = unionTableRows(BASE, ours, theirsInsert, numericRowKey);
+  const result = outcome(unionTableRows(BASE, ours, theirsInsert, numericRowKey));
   assert.equal(result.ok, true);
   assert.ok(result.content.includes("| 2 | beta | done |"));
   assert.ok(result.content.includes("| 8 | delta | idea | theirs |"));
@@ -88,14 +108,14 @@ test("one side's row edit unions with the other side's independent row insert", 
 
 test("a deletion on one side applies when the other side never touched the row", () => {
   const ours = BASE.replace("| 2 | beta | idea | second |\n", "");
-  const result = unionTableRows(BASE, ours, theirsInsert, numericRowKey);
+  const result = outcome(unionTableRows(BASE, ours, theirsInsert, numericRowKey));
   assert.equal(result.ok, true);
   assert.ok(!result.content.includes("| 2 | beta |"));
   assert.ok(result.content.includes("| 8 | delta |"));
 });
 
 test("foreign bytes outside table rows are carried through byte for byte", () => {
-  const result = unionTableRows(BASE, oursInsert, theirsInsert, numericRowKey);
+  const result = outcome(unionTableRows(BASE, oursInsert, theirsInsert, numericRowKey));
   assert.equal(result.ok, true);
   for (const line of ["# Index", "intro prose", "closing prose"]) {
     assert.ok(result.content.includes(line));
@@ -111,7 +131,7 @@ test("the fix-index row key reads the issue number out of the `[#N](url)` link c
 
 test("a malformed side (structure changed) refuses closed instead of guessing", () => {
   const theirs = BASE.replace("| NN | slug | status | notes |", "| NN | slug | status | extra | notes |");
-  const result = unionTableRows(BASE, oursInsert, theirs, numericRowKey);
+  const result = outcome(unionTableRows(BASE, oursInsert, theirs, numericRowKey));
   assert.equal(result.ok, false);
   assert.equal(result.reason, "invalid-document");
 });
@@ -135,7 +155,7 @@ test("structural JSON merge unions different keys and nests recursively", () => 
     defaults: { mainEstimateMax: 2900 },
     routes: { "a:x": { estimateMax: 100, sources: {} }, "b:y": { estimateMax: 200, sources: {} }, "c:z": { estimateMax: 300, sources: {} } },
   });
-  const result = structuralJsonMerge(JB, ours, theirs);
+  const result = outcome(structuralJsonMerge(JB, ours, theirs));
   assert.equal(result.ok, true);
   const merged = JSON.parse(result.content);
   assert.equal(merged.defaults.mainEstimateMax, 2900); // theirs changed, ours untouched
@@ -147,7 +167,7 @@ test("structural JSON merge unions different keys and nests recursively", () => 
 test("structural JSON merge conflicts on the same leaf set differently on both sides", () => {
   const ours = JSON.stringify({ schemaVersion: 2, defaults: {} });
   const theirs = JSON.stringify({ schemaVersion: 3, defaults: {} });
-  const result = structuralJsonMerge(JB, ours, theirs);
+  const result = outcome(structuralJsonMerge(JB, ours, theirs));
   assert.equal(result.ok, false);
   assert.equal(result.reason, "conflict");
   assert.ok(result.conflicts.includes("schemaVersion"));
@@ -172,7 +192,7 @@ const LOGS_BASE = [
   "",
 ].join("\n");
 
-const logsEntry = (stamp, summary) =>
+const logsEntry = (stamp: string, summary: string): string =>
   LOGS_BASE.replace(
     "- **Summary:** another base entry\n",
     `- **Summary:** another base entry\n\n## ${stamp} — fix/y — narrative\n- **Commits:** 2\n- **Summary:** ${summary}\n`,
@@ -181,7 +201,7 @@ const logsEntry = (stamp, summary) =>
 test("FF-5 — two sides each appending a different journal entry union ordered by stamp", () => {
   const ours = logsEntry("2026-11-11T08:00:00Z", "ours entry");
   const theirs = logsEntry("2026-11-11T09:00:00Z", "theirs entry");
-  const result = unionLogEntries(LOGS_BASE, ours, theirs);
+  const result = outcome(unionLogEntries(LOGS_BASE, ours, theirs));
   assert.equal(result.ok, true, JSON.stringify(result.conflicts ?? result));
   assert.ok(result.content.includes("ours entry"));
   assert.ok(result.content.includes("theirs entry"));
@@ -195,7 +215,7 @@ test("FF-5 — two sides each appending a different journal entry union ordered 
 
 test("FF-5 — the same entry on both sides deduplicates once", () => {
   const shared = logsEntry("2026-11-11T08:00:00Z", "one shared entry");
-  const result = unionLogEntries(LOGS_BASE, shared, shared);
+  const result = outcome(unionLogEntries(LOGS_BASE, shared, shared));
   assert.equal(result.ok, true);
   const heads = result.content.split("\n").filter((line) => line.startsWith("## 2026-11-11T08:00:00Z"));
   assert.equal(heads.length, 1, "one copy, not two");
@@ -204,11 +224,11 @@ test("FF-5 — the same entry on both sides deduplicates once", () => {
 test("FF-5 — the same entry appended with different bodies is a real conflict", () => {
   const ours = logsEntry("2026-11-11T08:00:00Z", "ours body");
   const theirs = logsEntry("2026-11-11T08:00:00Z", "theirs body");
-  const result = unionLogEntries(LOGS_BASE, ours, theirs);
+  const result = outcome(unionLogEntries(LOGS_BASE, ours, theirs));
   assert.equal(result.ok, false);
   assert.equal(result.reason, "conflict");
   assert.equal(result.conflicts.length, 1);
-  assert.equal(result.conflicts[0].key, "## 2026-11-11T08:00:00Z — fix/y — narrative");
+  assert.equal(firstConflict(result).key, "## 2026-11-11T08:00:00Z — fix/y — narrative");
   assert.ok(result.content.includes("<<<<<<<"), "ours marker present");
   assert.ok(result.content.includes(">>>>>>>"), "theirs marker present");
   assert.ok(result.content.includes("ours body"), "ours side is in the file for the human");
@@ -217,10 +237,10 @@ test("FF-5 — the same entry appended with different bodies is a real conflict"
 
 test("FF-5 — a side that edits a committed entry's body is no longer an append and refuses closed", () => {
   const edited = LOGS_BASE.replace("- **Summary:** the base entry", "- **Summary:** a rewritten base entry");
-  const result = unionLogEntries(LOGS_BASE, LOGS_BASE, edited);
+  const result = outcome(unionLogEntries(LOGS_BASE, LOGS_BASE, edited));
   assert.equal(result.ok, false);
   assert.equal(result.reason, "invalid-document");
-  assert.ok(result.detail.includes("append-only"));
+  assert.ok(result.detail!.includes("append-only"));
 });
 
 test("FF-5 — the real journal's heading shapes union clean: date-only, minute precision, exact duplicates", () => {
@@ -243,7 +263,7 @@ test("FF-5 — the real journal's heading shapes union clean: date-only, minute 
   // Two sides append differently-shaped new entries; base is untouched.
   const ours = `${realBase}\n## 2026-11-11 — local — narrative\n- **Summary:** ours day entry\n`;
   const theirs = `${realBase}\n## 2026-11-11T09:00:00Z — ci/aggregator — weekly\n- **Commits:** 3\n- **Summary:** theirs stamped entry\n`;
-  const result = unionLogEntries(realBase, ours, theirs);
+  const result = outcome(unionLogEntries(realBase, ours, theirs));
   assert.equal(result.ok, true, JSON.stringify(result.conflicts ?? result.detail ?? ""));
   assert.ok(result.content.includes("ours day entry"));
   assert.ok(result.content.includes("theirs stamped entry"));
@@ -267,7 +287,7 @@ test("FF-5 — the real journal's heading shapes union clean: date-only, minute 
 
 /** An empty `tier-cost@2` ledger, as a project on that generation is shaped: the
  *  grammar this repository's own ledger declares (#855 keeps it readable). */
-function ledgerFixture(rows) {
+function ledgerFixture(rows: string[]): string {
   return [
     "# Ledger fixture",
     "",
@@ -285,8 +305,8 @@ function ledgerFixture(rows) {
 }
 
 /** One ledger row, cells in the published column order. */
-function ledgerRow(source) {
-  const values = {
+function ledgerRow(source: string): string {
+  const values: Record<string, string> = {
     unit: "null", phase: "null", version: "null", model: "m",
     changed_paths: "0", tokens: "10", turns: "1",
     input_tokens: "4", output_tokens: "2", cache_read_tokens: "1", cache_write_tokens: "1", reasoning_tokens: "2",
@@ -300,13 +320,13 @@ test("F-630-1 — two sides appending a ledger row each merge to the union, read
   const ours = ledgerFixture([ledgerRow("pi:session=base"), ledgerRow("pi:session=ours")]);
   const theirs = ledgerFixture([ledgerRow("pi:session=base"), ledgerRow("pi:session=theirs")]);
 
-  const result = unionTableRows(base, ours, theirs, telemetryRowKey);
+  const result = outcome(unionTableRows(base, ours, theirs, telemetryRowKey));
   assert.equal(result.ok, true, result.reason);
   assert.ok(!result.content.includes("<<<<<<<"), "no conflict marker survives a row union");
   assert.ok(result.content.includes("pi:session=ours"));
   assert.ok(result.content.includes("pi:session=theirs"));
 
-  const parsed = parseLedger(result.content);
+  const parsed = parseLedger(result.content) as { error?: string; detail?: string; rows: Array<{ source: string }> };
   assert.equal(parsed.error, undefined, parsed.detail);
   assert.deepEqual(parsed.rows.map((row) => row.source), ["pi:session=base", "pi:session=ours", "pi:session=theirs"]);
 });
@@ -314,7 +334,7 @@ test("F-630-1 — two sides appending a ledger row each merge to the union, read
 test("F-630-2 — the identical ledger row appended on both sides lands once", () => {
   const base = ledgerFixture([]);
   const row = ledgerRow("pi:session=both");
-  const result = unionTableRows(base, ledgerFixture([row]), ledgerFixture([row]), telemetryRowKey);
+  const result = outcome(unionTableRows(base, ledgerFixture([row]), ledgerFixture([row]), telemetryRowKey));
   assert.equal(result.ok, true, result.reason);
   assert.equal(result.content.split("pi:session=both").length - 1, 1);
 });
@@ -325,7 +345,7 @@ test("F-630-3 — two sides appending JSONL lines union, and the identical line 
   const ours = base + shared + '{"source":"pi:session=ours","tokens":3}\n';
   const theirs = base + shared + '{"source":"pi:session=theirs","tokens":4}\n';
 
-  const result = unionAppendOnly(base, ours, theirs, (line) => line);
+  const result = outcome(unionAppendOnly(base, ours, theirs, (line) => line));
   assert.equal(result.ok, true, result.reason);
   const lines = result.content.trim().split("\n").map((line) => JSON.parse(line).source);
   assert.deepEqual(lines, ["pi:session=base", "pi:session=both", "pi:session=ours", "pi:session=theirs"]);
@@ -367,7 +387,7 @@ test("F-630-5 — a side that edited a committed line is not an append and refus
   const base = '{"source":"pi:session=base"}\n{"source":"pi:session=second"}\n';
   const ours = '{"source":"pi:session=base"}\n{"source":"pi:session=second"}\n{"source":"pi:session=ours"}\n';
   const theirs = '{"source":"pi:session=base"}\n{"source":"pi:session=EDITED"}\n';
-  const result = unionAppendOnly(base, ours, theirs, (line) => line);
+  const result = outcome(unionAppendOnly(base, ours, theirs, (line) => line));
   assert.equal(result.ok, false);
   assert.equal(result.reason, "not-append-only");
 });
@@ -400,7 +420,7 @@ const POISONED_BASE = [
 ].join("\n");
 
 /** A repaired side: the markers resolved to one row's truth. */
-const repairedSide = (row1) =>
+const repairedSide = (row1: string): string =>
   [
     "# Index",
     "",
@@ -418,7 +438,7 @@ test("F-926-1 — a poisoned base's table fragments still union; the empty-heade
   // Both repaired sides keep row 2 untouched and resolve row 1 the same way.
   const ours = repairedSide("| 1 | alpha | done | first |");
   const theirs = repairedSide("| 1 | alpha | done | first |");
-  const result = unionTableRows(POISONED_BASE, ours, theirs, numericRowKey);
+  const result = outcome(unionTableRows(POISONED_BASE, ours, theirs, numericRowKey));
   assert.equal(result.ok, true, `detail: ${result.detail ?? result.reason}`);
   assert.ok(!result.content.includes("<<<<<<<"), "the poison never reaches the merged output");
   assert.ok(result.content.includes("| 1 | alpha | done | first |"));
@@ -434,7 +454,7 @@ test("F-926-2 — the two sides' row inserts still union through the fragment bl
     "closing prose",
     "| 8 | delta | idea | theirs |\nclosing prose",
   );
-  const result = unionTableRows(POISONED_BASE, ours, theirs, numericRowKey);
+  const result = outcome(unionTableRows(POISONED_BASE, ours, theirs, numericRowKey));
   assert.equal(result.ok, true, `detail: ${result.detail ?? result.reason}`);
   assert.ok(result.content.includes("| 7 | gamma | idea | ours |"));
   assert.ok(result.content.includes("| 8 | delta | idea | theirs |"));
@@ -443,10 +463,10 @@ test("F-926-2 — the two sides' row inserts still union through the fragment bl
 test("F-926-3 — the real row conflict the poison came from still surfaces as a conflict", () => {
   const ours = repairedSide("| 1 | alpha | done | first |");
   const theirs = repairedSide("| 1 | alpha | in-progress | first |");
-  const result = unionTableRows(POISONED_BASE, ours, theirs, numericRowKey);
+  const result = outcome(unionTableRows(POISONED_BASE, ours, theirs, numericRowKey));
   assert.equal(result.ok, false);
   assert.equal(result.reason, "conflict", `detail: ${result.detail}`);
   assert.equal(result.conflicts.length, 1);
-  assert.equal(result.conflicts[0].key, "1");
+  assert.equal(firstConflict(result).key, "1");
   assert.ok(result.content.includes("<<<<<<<"));
 });
