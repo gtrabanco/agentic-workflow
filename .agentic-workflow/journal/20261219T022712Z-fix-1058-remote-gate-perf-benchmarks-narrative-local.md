@@ -1,0 +1,6 @@
+## 2026-12-19T02:27:12Z — fix/1058-remote-gate-perf-benchmarks — narrative
+- **Commits:** 4 (`4629f4c1…7d2844c3`)
+- **Files:** docs/ROADMAP.md, docs/fix/1058-perf-benchmarks-node-guard-refusal/SPEC.md, docs/generated/units.md, scripts/perf-benchmarks.mjs, tests/perf-benchmarks.test.mjs
+- **Summary:** Applied the issue #1058 fix in local-minimal mode: scripts/perf-benchmarks.mjs now refuses a bare node invocation on stderr (exit 2 + usage) before lazily resolving the crate's bun-only store resolver, and tests/perf-benchmarks.test.mjs resolves bun first (AGENTIC_WORKFLOW_BUN or bun probe) with the documented fallback to process.execPath. Both files stay .mjs (#1045 owns the TypeScript conversion). Full local gate PASS 20/20 in 884s; node --test and bun test both 16/16; unit doc obligations O1–O5 verified. PR #1059 opened against main with Closes #1058.
+- **Decisions:** Kept the bun-only policy and fixed both halves of the issue: the guard prints its refusal before any bun: import, and the suite spawns bun first instead of process.execPath. Left the red suite's assertions untouched (IR3); only the spawn helper changed. No changeset: no package surface moved.
+- **Next:** Owner external verification of PR #1059 (https://github.com/gtrabanco/agentic-workflow/pull/1059); no merge and no self-approval.

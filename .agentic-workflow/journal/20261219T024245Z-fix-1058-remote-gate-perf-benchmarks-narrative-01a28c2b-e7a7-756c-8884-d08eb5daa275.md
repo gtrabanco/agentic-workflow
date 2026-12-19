@@ -1,0 +1,6 @@
+## 2026-12-19T02:42:45Z — fix/1058-remote-gate-perf-benchmarks — narrative
+- **Commits:** 6 (`4629f4c1…575c5b38`)
+- **Files:** 6 files
+- **Summary:** External verification (aw-review) of unit 1058 (fix: perf-benchmarks bare-node guard + suite bun-first spawn, PR #1059): full verdict — 0 blockers, VERIFIED. Re-ran every obligation validator: env-node probe exits 2 with refusal+usage and no ERR_UNSUPPORTED_ESM_URL_SCHEME; bun --check exit 0 with the same check line; --list/--scan/--smoke --json byte-identical against a git archive of base 02819a2a0; suite 16/16 under both node --test and bun test; 0 changed assert lines (IR3); diff names only the six declared paths; runner unit-doc validate ok:true at the resolved pin 5.1.0-canary.20261218.2. Receipt appended to docs/fix/1058-perf-benchmarks-node-guard-refusal/external-verify.md (the one write).
+- **Decisions:** One advisory recorded, not a blocker: --scan warning lines citing the bench script itself shift by the guard's 14 added lines (content-identical, line-number drift only). Unit doc validated by its claim, never recomputed; scratch copies in mktemp -d cleaned after; the verification stayed read-only except the receipt.
+- **Next:** Owner's merge decision on PR #1059 (open, awaiting the human merge — no self-approval); no corrections owed since the verdict is VERIFIED with 0 blockers.
