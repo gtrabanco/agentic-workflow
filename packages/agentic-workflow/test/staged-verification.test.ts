@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/staged-verification/index.ts obligations=contract,failure-path,boundary
 
 /**
- * staged-verification.test.mjs — issue #918: the runner's staged verification
+ * staged-verification.test.ts — issue #918: the runner's staged verification
  * family consuming the frozen `VerificationPlan/Receipt v1` contracts.
  *
  * The corpus pins the observable contract of the family (AC1–AC3, AC5):
@@ -36,25 +36,28 @@ const REPO = path.resolve(HERE, "..", "..", "..");
 const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 /** The crate module under test; an absent module leaves the API empty (the red run). */
-const api = await import("../src/staged-verification/index.ts").catch(() => ({}));
+interface StagedApi {
+  readIntentDriver: (text: string, opts: { charter?: boolean }) => { declared: boolean; command: string | null };
+}
+const api = (await import("../src/staged-verification/index.ts").catch(() => ({}))) as unknown as StagedApi;
 
 const schema = await import("@gtrabanco/agentic-workflow-schema");
 
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
 
-function git(cwd, ...args) {
+function git(cwd: string, ...args: string[]): string {
   const r = spawnSync("git", [...GIT_CONFIG, "-C", cwd, ...args], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${r.stderr}`);
   return r.stdout.trimEnd();
 }
 
-function write(root, relative, body) {
+function write(root: string, relative: string, body: string): void {
   const full = path.join(root, relative);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, body);
 }
 
-function sha256(body) {
+function sha256(body: string): string {
   return createHash("sha256").update(body).digest("hex");
 }
 
@@ -64,7 +67,7 @@ function sha256(body) {
  * slot (possibly declaring none), a phase-shaped `## Tasks` section, and a gate
  * script that speaks the declared `local-gate-result@1` handshake.
  */
-function toyProject({ unit = "docs/features/1-toy/SPEC.md", driver = "n/a — no product surface", gateSteps = [{ id: "root-suite", status: "passed" }] } = {}) {
+function toyProject({ unit = "docs/features/1-toy/SPEC.md", driver = "n/a — no product surface", gateSteps = [{ id: "root-suite", status: "passed" }] }: { unit?: string; driver?: string; gateSteps?: Array<{ id: string; status: string }> } = {}): { root: string; gate: string; unit: string } {
   const root = tempRoot("staged-verification-");
   git(root, "init", "-q", "-b", "main");
 
@@ -155,13 +158,13 @@ process.exit(steps.some((step) => step.status === "failed") ? 1 : 0);
   return { root, gate, unit };
 }
 
-const run = (root, argv) =>
+const run = (root: string, argv: string[]) =>
   spawnSync(process.execPath, [BIN, "staged-verification", ...argv], { cwd: root, encoding: "utf8" });
 
-const planPath = (root, slug = "1-toy") => path.join(root, ".agentic-workflow/verify", slug, "plan.json");
+const planPath = (root: string, slug: string = "1-toy"): string => path.join(root, ".agentic-workflow/verify", slug, "plan.json");
 
 /** A plan file the CLI can consume for stage runs (schema-valid, two fast rows + one full row). */
-function writePlan(root, { fastIds = ["fast-one", "fast-two"], fullIds = ["gate:root-suite"] } = {}) {
+function writePlan(root: string, { fastIds = ["fast-one", "fast-two"], fullIds = ["gate:root-suite"] }: { fastIds?: string[]; fullIds?: string[] } = {}): any {
   const executable = process.execPath;
   const commands = [
     ...fastIds.map((id, index) => ({
@@ -187,7 +190,7 @@ function writePlan(root, { fastIds = ["fast-one", "fast-two"], fullIds = ["gate:
       costClass: "expensive",
     })),
   ];
-  const plan = { contract: schema.VERIFICATION_PLAN_CONTRACT_ID, commands };
+  const plan: any = { contract: schema.VERIFICATION_PLAN_CONTRACT_ID, commands };
   const validated = schema.validateVerificationPlanV1(plan);
   assert.ok(validated.ok, "the fixture plan is schema-valid");
   const target = planPath(root);
@@ -197,10 +200,10 @@ function writePlan(root, { fastIds = ["fast-one", "fast-two"], fullIds = ["gate:
 }
 
 /** The fingerprint the receipt binds: one input per criterion in the frozen AC section. */
-async function acceptanceFingerprintOf(root, unit = "docs/features/1-toy/SPEC.md") {
+async function acceptanceFingerprintOf(root: string, unit: string = "docs/features/1-toy/SPEC.md"): Promise<string> {
   const text = fs.readFileSync(path.join(root, unit), "utf8");
   const section = text.slice(text.indexOf("## Acceptance criteria"), text.indexOf("## Tasks"));
-  const inputs = [];
+  const inputs: Array<{ id: string; blobSha256: string }> = [];
   for (const match of section.matchAll(/^- \*\*(AC\d+)\*\* — (.*)$/gmu)) {
     inputs.push({ id: match[1], blobSha256: sha256(`${match[1]} — ${match[2]}\n`) });
   }
@@ -217,7 +220,7 @@ test("staged-verification: the command family is registered and documented where
   assert.ok(row, "the help registry carries a row for the family");
   assert.equal(row.family, "lane");
   assert.equal(row.resolution, "project");
-  assert.deepEqual([...row.ops], ["plan", "run", "verify"]);
+  assert.deepEqual([...row.ops!], ["plan", "run", "verify"]);
 
   const runnerDoc = fs.readFileSync(path.join(REPO, "skills/runner-contract/references/RUNNER.md"), "utf8");
   assert.match(runnerDoc, /^\| `staged-verification/mu, "RUNNER.md carries the command row");
@@ -238,11 +241,11 @@ test("staged-verification plan: freezes the doc's acceptance criteria into a sch
   const digest = await schema.digestVerificationPlan(validated.plan);
   assert.match(result.stdout, new RegExp(digest, "u"), "the printed digest equals digestVerificationPlan(plan)");
 
-  const ids = stored.commands.map((command) => command.id);
+  const ids = stored.commands.map((command: { id: string }) => command.id);
   assert.ok(ids.includes("phase:P1") && ids.includes("phase:P2"), "one fast command per phase");
-  assert.ok(ids.some((id) => id.startsWith("gate:")), "the gate steps become full commands");
+  assert.ok(ids.some((id: string) => id.startsWith("gate:")), "the gate steps become full commands");
   assert.ok(ids.includes("intent:manual"), "the intent row exists even when the project declares no driver");
-  assert.ok(stored.commands.filter((command) => command.stage === "fast").every((command) => command.executable.length > 0));
+  assert.ok(stored.commands.filter((command: { stage: string }) => command.stage === "fast").every((command: { executable: string }) => command.executable.length > 0));
   assert.ok(fs.existsSync(path.join(root, unit)), "the unit doc is untouched");
 });
 
@@ -278,8 +281,8 @@ test("staged-verification run --stage fast: a passing fast stage writes a schema
   assert.equal(latest.planDigest, await schema.digestVerificationPlan(plan));
   assert.match(latest.candidateSnapshotDigest, /^[0-9a-f]{64}$/u);
   assert.equal(latest.acceptanceFingerprint, await acceptanceFingerprintOf(root));
-  assert.deepEqual(latest.results.map((row) => row.commandId), ["fast-one", "fast-two"]);
-  assert.ok(latest.results.every((row) => row.status === "passed" && row.exitCode === 0 && row.signal === null));
+  assert.deepEqual(latest.results.map((row: { commandId: string }) => row.commandId), ["fast-one", "fast-two"]);
+  assert.ok(latest.results.every((row: { status: string; exitCode: number; signal: null }) => row.status === "passed" && row.exitCode === 0 && row.signal === null));
   assert.ok(fs.existsSync(path.join(root, ".agentic-workflow/verify/1-toy", `receipt-fast-${latest.planDigest.slice(0, 12)}.json`)));
   assert.ok(fs.existsSync(path.join(root, ".agentic-workflow/verify/1-toy/latest-fast.json")));
 });
@@ -297,10 +300,10 @@ test("staged-verification run --stage fast: a failing command derives fail and s
   assert.ok(validated.ok, "a fail receipt is still contract-valid");
   assert.equal(receipt.verdict, "fail");
   assert.equal(receipt.verdict, schema.deriveVerificationVerdict(receipt, plan));
-  const failed = receipt.results.find((row) => row.commandId === "fast-one");
+  const failed = receipt.results.find((row: { commandId: string }) => row.commandId === "fast-one");
   assert.equal(failed.status, "failed");
   assert.equal(failed.exitCode, 3);
-  const skipped = receipt.results.find((row) => row.commandId === "fast-two");
+  const skipped = receipt.results.find((row: { commandId: string }) => row.commandId === "fast-two");
   assert.equal(skipped.status, "skipped");
   assert.equal(skipped.skipReason, "fast-one", "the skip names the trigger that stopped the stage");
 });
@@ -308,7 +311,7 @@ test("staged-verification run --stage fast: a failing command derives fail and s
 test("staged-verification run --stage fast: a missing required row derives incomplete", async () => {
   const { root } = toyProject();
   const plan = writePlan(root, { fastIds: ["fast-one"] });
-  const missing = {
+  const missing: any = {
     contract: schema.VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: await schema.digestVerificationPlan(plan),
     candidateSnapshotDigest: "0".repeat(64),
@@ -379,12 +382,12 @@ test("staged-verification run --stage full: wraps the gate handshake and records
   assert.equal(receipt.stageRequested, "full");
   assert.equal(receipt.verdict, schema.deriveVerificationVerdict(receipt, plan));
   assert.equal(receipt.verdict, "fail", "the zero-intent skip row derives fail");
-  const intent = receipt.results.find((row) => row.commandId === "intent:manual");
+  const intent = receipt.results.find((row: { commandId: string }) => row.commandId === "intent:manual");
   assert.equal(intent.status, "infrastructure-error", "D4's machine-visible limitation, not an invented pass");
   assert.equal(intent.exitCode, null);
   assert.equal(intent.signal, null);
   assert.equal(intent.skipReason, null, "D3 reserves skipReason to fail-fast attribution");
-  const gateRow = receipt.results.find((row) => row.commandId === "gate:root-suite");
+  const gateRow = receipt.results.find((row: { commandId: string }) => row.commandId === "gate:root-suite");
   assert.equal(gateRow.status, "passed");
   assert.ok(fs.existsSync(path.join(root, ".agentic-workflow/gate/gate-receipt.json")), "the gate receipt handshake ran once");
 });
@@ -462,8 +465,8 @@ test("staged-verification verify: the schema's incomplete codes stay the predica
   const good = JSON.parse(fs.readFileSync(path.join(root, ".agentic-workflow/verify/1-toy/latest-fast.json"), "utf8"));
   const basePlan = writePlan(root);
   const digest = await schema.digestVerificationPlan(basePlan);
-  const row = (commandId, overrides) => ({ commandId, status: "passed", exitCode: 0, signal: null, startedAt: "2026-12-14T00:00:00.000Z", endedAt: "2026-12-14T00:00:00.000Z", stdout: null, stderr: null, skipReason: null, ...overrides });
-  const base = {
+  const row = (commandId: string, overrides: Record<string, unknown> = {}) => ({ commandId, status: "passed", exitCode: 0, signal: null, startedAt: "2026-12-14T00:00:00.000Z", endedAt: "2026-12-14T00:00:00.000Z", stdout: null, stderr: null, skipReason: null, ...overrides });
+  const base: any = {
     contract: schema.VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: digest,
     candidateSnapshotDigest: good.candidateSnapshotDigest,
