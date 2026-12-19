@@ -59,7 +59,7 @@ const CRATE_COMMAND = "journal-corpus";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const cli = CRATE_CLI;
-const fixtureCli = path.join(repoRoot, "scripts", "product-audit-journal-fixture.mjs");
+const fixtureCli = path.join(repoRoot, "scripts", "product-audit-journal-fixture.ts");
 const read = (relative: string): string => fs.readFileSync(path.join(repoRoot, relative), "utf8");
 
 /** A throwaway project root; the caller removes it in `finally`. */

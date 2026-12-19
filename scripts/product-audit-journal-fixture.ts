@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * product-audit-journal-fixture.mjs — the journal dimension's pass-only-if
+ * product-audit-journal-fixture.ts — the journal dimension's pass-only-if
  * evidence (issue #616).
  *
  * The `Journal signals` dimension claims that a journal carrying corrections,
@@ -20,7 +20,7 @@
  * join needs corpus rows, not admission) and never touches the project.
  *
  * Usage
- *   bun scripts/product-audit-journal-fixture.mjs <dir>
+ *   bun scripts/product-audit-journal-fixture.ts <dir>
  *   (node fallback, same argv)
  *
  * Exit: 0 the twins were written; 2 a usage error. Its consumer is
@@ -76,14 +76,14 @@ const CLEAN_LOG = [
   "",
 ].join("\n");
 
-function write(root, relative, text) {
+function write(root: string, relative: string, text: string): void {
   const target = path.join(root, relative);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, text);
 }
 
 /** Build `seeded/` and `clean/` under `dir`; returns the two roots. */
-export function buildJournalFixture(dir) {
+export function buildJournalFixture(dir: string): { seeded: string; clean: string } {
   const root = path.resolve(dir);
   const seeded = path.join(root, "seeded");
   const clean = path.join(root, "clean");
@@ -94,9 +94,9 @@ export function buildJournalFixture(dir) {
   return { seeded, clean };
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   if (argv.length !== 1 || argv[0].startsWith("-")) {
-    process.stderr.write("usage: product-audit-journal-fixture.mjs <dir>\n");
+    process.stderr.write("usage: product-audit-journal-fixture.ts <dir>\n");
     return 2;
   }
   const { seeded, clean } = buildJournalFixture(argv[0]);
