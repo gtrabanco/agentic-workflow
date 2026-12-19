@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * perf-benchmarks.mjs — the measurer behind `skills/performance-patterns`
+ * perf-benchmarks.ts — the measurer behind `skills/performance-patterns`
  * (issue #870 S2/S5/S6).
  *
  * Why this file exists: a published performance multiple is evidence or it is
@@ -24,11 +24,11 @@
  *                        issue's own recommendation is "advisory warnings first".
  *
  * Usage
- *   bun scripts/perf-benchmarks.mjs [--json] [--smoke] [--case <id>]
+ *   bun scripts/perf-benchmarks.ts [--json] [--smoke] [--case <id>]
  *                                   [--samples <n>] [--warmup <n>] [--scale <n>]
- *   bun scripts/perf-benchmarks.mjs --list
- *   bun scripts/perf-benchmarks.mjs --check [--catalogue <path>] [--rules <path>]
- *   bun scripts/perf-benchmarks.mjs --scan <path>…
+ *   bun scripts/perf-benchmarks.ts --list
+ *   bun scripts/perf-benchmarks.ts --check [--catalogue <path>] [--rules <path>]
+ *   bun scripts/perf-benchmarks.ts --scan <path>…
  *
  * exit: 0 ok (run, list, scan) · 1 drift (check) · 2 usage error.
  *
@@ -63,8 +63,90 @@ const SAMPLE_FILE = path.join(ROOT, "packages", "agentic-workflow-schema", "src"
 const SCAN_EXTENSIONS = new Set([".mjs", ".js", ".cjs", ".mts", ".ts"]);
 const SCAN_SKIP = new Set(["node_modules", ".git", "dist", "coverage"]);
 
+type Mode = "run" | "list" | "check" | "scan";
+
+interface Options {
+  mode: Mode;
+  json: boolean;
+  smoke: boolean;
+  case: string | null;
+  samples: number;
+  warmup: number;
+  scale: number;
+  catalogue: string;
+  rules: string;
+  scan: string[];
+}
+
+interface VectorQuery {
+  term: string;
+  vector: Float32Array | number[];
+}
+
+interface DimFunnelInput {
+  vectors: Float32Array[];
+  ids: string[];
+  queries: VectorQuery[];
+  keyword: (term: string) => number[];
+  dataset: string;
+  querySource?: string;
+  scratch: [Float64Array, Float64Array];
+  db?: DatabaseSync | null;
+}
+
+interface CaseEntry {
+  id: string;
+  title: string;
+  baselineLabel: string;
+  candidateLabel: string;
+  analysis?: boolean;
+  make(scale: number): any;
+  baseline(input: any): unknown;
+  candidate(input: any): unknown;
+  analyze?(input: any): any;
+}
+
+interface CaseRow {
+  id: string;
+  title: string;
+  baseline: string;
+  candidate: string;
+  baselineMs: number | null;
+  candidateMs: number | null;
+  ratio: number | null;
+  verdict: string;
+  samples: number;
+  skipped?: string;
+  disagreementRate?: number;
+  disagreement?: string;
+  dataset?: string;
+  querySource?: string;
+  threshold?: number;
+  perQuery?: unknown;
+}
+
+interface CatalogueRow {
+  id: string;
+  evidence: string;
+}
+
+interface RuleRow {
+  id: string;
+  source: string;
+  severity: string;
+  regex?: RegExp | null;
+}
+
+interface DbRow {
+  rid: number;
+  chunk_id: string;
+  path: string;
+  section: string;
+  embedding: Buffer;
+}
+
 /** Deterministic pseudo-randomness: the same input every run, so a delta is the code's. */
-function seeded(seed) {
+function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -131,10 +213,10 @@ const VECTOR_TAG = "awkvec-f32le1";
  *  path comes from the crate's own resolver (`storePath` in `src/doc/store.ts`),
  *  never a literal here: the store location has one owner, and the entry-point
  *  single-store guard (unit 65 AC25) sees no second copy of it in this script. */
-function resolveDimFunnelStore() {
+function resolveDimFunnelStore(): string | null {
   const explicit = process.env.PERF_DIM_FUNNEL_STORE;
   if (explicit && existsSync(explicit)) return explicit;
-  const storeOf = (root) => {
+  const storeOf = (root: string): string | null => {
     try {
       return storePath(root);
     } catch {
@@ -162,8 +244,8 @@ function resolveDimFunnelStore() {
 }
 
 /** The cached query vectors for the fixture, or null when no cache was written. */
-function readDimFunnelQueries(storeFile) {
-  const candidates = [];
+function readDimFunnelQueries(storeFile: string | null): VectorQuery[] | null {
+  const candidates: string[] = [];
   const explicit = process.env.PERF_DIM_FUNNEL_INPUT;
   if (explicit) candidates.push(explicit);
   if (storeFile) candidates.push(path.join(path.dirname(storeFile), "dim-funnel-queries.json"));
@@ -172,7 +254,7 @@ function readDimFunnelQueries(storeFile) {
     try {
       const parsed = JSON.parse(readFileSync(file, "utf8"));
       const queries = Array.isArray(parsed?.queries) ? parsed.queries : [];
-      if (queries.length > 0 && queries.every((q) => typeof q?.term === "string" && Array.isArray(q?.vector))) return queries;
+      if (queries.length > 0 && queries.every((q: { term?: unknown; vector?: unknown }) => typeof q?.term === "string" && Array.isArray(q?.vector))) return queries as VectorQuery[];
     } catch {
       // An unreadable cache is the same as no cache — the fixture falls back
       // to the store's own chunk vectors, never to an invented answer.
@@ -182,7 +264,7 @@ function readDimFunnelQueries(storeFile) {
 }
 
 /** One vector from a tagged float32-LE BLOB; the tag/shape checks fail closed. */
-function dimFunnelVector(blob, dims) {
+function dimFunnelVector(blob: Buffer, dims: number): Float32Array {
   const bytes = Buffer.isBuffer(blob) ? blob : Buffer.from(blob);
   if (bytes.length < VECTOR_TAG.length || bytes.subarray(0, VECTOR_TAG.length).toString("binary") !== VECTOR_TAG) {
     throw new Error("embedding blob is missing the format tag — refusing to guess the layout");
@@ -197,7 +279,7 @@ function dimFunnelVector(blob, dims) {
 }
 
 /** Cosines of `query` against every row of `vectors`, truncated to `dims`. */
-function dimFunnelScore(vectors, query, dims, out) {
+function dimFunnelScore(vectors: Float32Array[], query: Float32Array | number[], dims: number, out: Float64Array): Float64Array {
   let qNorm = 0;
   for (let i = 0; i < dims; i++) qNorm += query[i] * query[i];
   qNorm = Math.sqrt(qNorm);
@@ -215,7 +297,7 @@ function dimFunnelScore(vectors, query, dims, out) {
 }
 
 /** Top-K index order by sim desc, rowid asc (the shipped comparator's tie-break). */
-function dimFunnelTopK(sims, k) {
+function dimFunnelTopK(sims: Float64Array, k: number): number[] {
   return Array.from(sims, (sim, index) => ({ index, sim }))
     .sort((a, b) => b.sim - a.sim || a.index - b.index)
     .slice(0, k)
@@ -223,8 +305,8 @@ function dimFunnelTopK(sims, k) {
 }
 
 /** RRF fusion over the keyword ids and one vector list, in the fused order. */
-function dimFunnelFuse(keywordIds, vectorIds) {
-  const fused = new Map();
+function dimFunnelFuse(keywordIds: string[], vectorIds: string[]): string[] {
+  const fused = new Map<string, number>();
   keywordIds.forEach((id, i) => fused.set(id, 1 / (RRF_K + i + 1)));
   vectorIds.forEach((id, i) => {
     const contribution = 1 / (RRF_K + i + 1);
@@ -234,7 +316,7 @@ function dimFunnelFuse(keywordIds, vectorIds) {
 }
 
 /** The FTS keyword candidate ids for one probe term, exactly as the query path reads them. */
-function dimFunnelKeywordIds(db, term) {
+function dimFunnelKeywordIds(db: DatabaseSync, term: string): string[] {
   const tokens = String(term ?? "").trim().split(/\s+/u).filter(Boolean);
   if (tokens.length === 0) return [];
   const match = tokens.map((w) => `"${w.replace(/"/gu, '""')}"`).join(" OR ");
@@ -243,15 +325,15 @@ function dimFunnelKeywordIds(db, term) {
       `select c.chunk_id from chunks_fts join chunks c on c.rowid = chunks_fts.rowid where chunks_fts match ? order by bm25(chunks_fts), c.path, c.section, c.line_start limit ${DIM_FUNNEL_POOL}`,
     )
     .all(match);
-  return rows.map((row) => row.chunk_id);
+  return (rows as { chunk_id: string }[]).map((row) => row.chunk_id);
 }
 
 /** Deterministic synthetic store-shaped corpus for the smoke run (no live store). */
-function dimFunnelSynthetic(scale, rowsWanted = 2000) {
+function dimFunnelSynthetic(scale: number, rowsWanted: number = 2000): DimFunnelInput {
   const random = seeded(0x975);
   const rows = Math.max(40, Math.round(rowsWanted * scale));
-  const vectors = [];
-  const ids = [];
+  const vectors: Float32Array[] = [];
+  const ids: string[] = [];
   for (let r = 0; r < rows; r++) {
     const vec = new Float32Array(DIM_FUNNEL_DIMS);
     for (let d = 0; d < DIM_FUNNEL_DIMS; d++) vec[d] = (random() - 0.5) * 2;
@@ -270,7 +352,7 @@ function dimFunnelSynthetic(scale, rowsWanted = 2000) {
  * `candidate(input)` do the same work two ways. `ratio` is baseline ÷ candidate,
  * so a value above 1 means the candidate is faster.
  */
-const CASES = [
+const CASES: CaseEntry[] = [
   {
     id: "array-lookup",
     title: "membership: Array.includes vs Set.has",
@@ -301,7 +383,7 @@ const CASES = [
     },
     baseline(input) {
       let total = 0;
-      input.values.forEach((value) => {
+      input.values.forEach((value: number) => {
         total += value;
       });
       return total;
@@ -340,10 +422,10 @@ const CASES = [
     candidateLabel: "memoized",
     make() {
       const memo = new Map();
-      const fib = (n) => (n < 2 ? n : fib(n - 1) + fib(n - 2));
-      const memoFib = (n) => {
-        if (memo.has(n)) return memo.get(n);
-        const value = n < 2 ? n : memoFib(n - 1) + memoFib(n - 2);
+      const fib = (n: number): number => (n < 2 ? n : fib(n - 1) + fib(n - 2));
+      const memoFib = (n: number): number => {
+        if (memo.has(n)) return memo.get(n) as number;
+        const value: number = n < 2 ? n : memoFib(n - 1) + memoFib(n - 2);
         memo.set(n, value);
         return value;
       };
@@ -367,10 +449,10 @@ const CASES = [
     baseline(input) {
       let total = 0;
       for (let index = 0; index < input.count; index += 1) {
-        const shape = { a: index };
+        const shape: { a: number; b?: number; c?: number } = { a: index };
         shape.b = index + 1;
         shape.c = index + 2;
-        total += shape.a + shape.b + shape.c;
+        total += shape.a + (shape.b ?? 0) + (shape.c ?? 0);
       }
       return total;
     },
@@ -442,13 +524,14 @@ const CASES = [
       return { records };
     },
     baseline(input) {
-      return input.records.reduce((groups, record) => {
+      return input.records.reduce((groups: Record<string, unknown[]>, record: { kind: string }) => {
         (groups[record.kind] ??= []).push(record);
         return groups;
       }, {});
     },
     candidate(input) {
-      return Object.groupBy(input.records, (record) => record.kind);
+      const groupBy = (Object as unknown as { groupBy: (items: unknown[], key: (item: { kind: string }) => string) => Record<string, unknown[]> }).groupBy;
+      return groupBy(input.records, (record) => record.kind);
     },
   },
   {
@@ -461,13 +544,13 @@ const CASES = [
       return { values: Array.from({ length: size }, (_, index) => index) };
     },
     baseline(input) {
-      return input.values.map((value) => value * 2).filter((value) => value % 3 === 0).slice(0, 10);
+      return input.values.map((value: number) => value * 2).filter((value: number) => value % 3 === 0).slice(0, 10);
     },
     candidate(input) {
       return input.values
         .values()
-        .map((value) => value * 2)
-        .filter((value) => value % 3 === 0)
+        .map((value: number) => value * 2)
+        .filter((value: number) => value % 3 === 0)
         .take(10)
         .toArray();
     },
@@ -493,12 +576,12 @@ const CASES = [
     },
     baseline(input) {
       const { embeddings, query, dims, pool } = input;
-      const rows = embeddings.map((bytes, rid) => {
+      const rows = embeddings.map((bytes: Buffer, rid: number) => {
         const vec = new Array(dims);
         for (let i = 0; i < dims; i++) vec[i] = bytes.readFloatLE(i * 4);
         return { rid, sim: cosineMirror(vec, query, dims) };
       });
-      rows.sort((a, b) => b.sim - a.sim || a.rid - b.rid);
+      rows.sort((a: { sim: number; rid: number }, b: { sim: number; rid: number }) => b.sim - a.sim || a.rid - b.rid);
       return rows.slice(0, pool).length;
     },
     candidate(input) {
@@ -595,11 +678,11 @@ const CASES = [
       }
       const keep = scale < 1 ? Math.max(40, Math.round(records.length * scale)) : records.length;
       const picked = keep < records.length ? records.filter((_, i) => i % Math.ceil(records.length / keep) === 0) : records;
-      const vectors = [];
-      const ids = [];
+      const vectors: Float32Array[] = [];
+      const ids: string[] = [];
       for (const record of picked) {
-        vectors.push(dimFunnelVector(record.embedding, DIM_FUNNEL_DIMS));
-        ids.push(record.chunk_id);
+        vectors.push(dimFunnelVector(record.embedding as Buffer, DIM_FUNNEL_DIMS));
+        ids.push(String(record.chunk_id));
       }
       const cached = readDimFunnelQueries(store);
       let queries;
@@ -618,7 +701,7 @@ const CASES = [
     },
     analyze(input) {
       const { vectors, ids, queries } = input;
-      const keywordIds = (term) => (input.db ? dimFunnelKeywordIds(input.db, term) : input.keyword(term));
+      const keywordIds = (term: string): string[] => (input.db ? dimFunnelKeywordIds(input.db, term) : input.keyword(term));
       const s4096 = new Float64Array(vectors.length);
       const s512 = new Float64Array(vectors.length);
       let disagree = 0;
@@ -657,7 +740,7 @@ const CASE_IDS = CASES.map((entry) => entry.id);
 
 /** The shipped scan's cosine, mirrored: the vector-funnel case compares the
  *  full-sort baseline with the bounded-selection candidate. */
-function cosineMirror(a, b, n) {
+function cosineMirror(a: ArrayLike<number>, b: ArrayLike<number>, n: number): number {
   let dot = 0;
   let na = 0;
   let nb = 0;
@@ -670,10 +753,10 @@ function cosineMirror(a, b, n) {
   return denom === 0 ? 0 : dot / denom;
 }
 
-const USAGE = `usage: bun scripts/perf-benchmarks.mjs [--json] [--smoke] [--case <id>] [--samples <n>] [--warmup <n>] [--scale <n>]
-       bun scripts/perf-benchmarks.mjs --list
-       bun scripts/perf-benchmarks.mjs --check [--catalogue <path>] [--rules <path>]
-       bun scripts/perf-benchmarks.mjs --scan <path>…
+const USAGE = `usage: bun scripts/perf-benchmarks.ts [--json] [--smoke] [--case <id>] [--samples <n>] [--warmup <n>] [--scale <n>]
+       bun scripts/perf-benchmarks.ts --list
+       bun scripts/perf-benchmarks.ts --check [--catalogue <path>] [--rules <path>]
+       bun scripts/perf-benchmarks.ts --scan <path>…
 
   --list        print every case id, sorted
   --check       refuse a catalogue and bench that name different things; exit 1 on drift
@@ -698,13 +781,13 @@ const MODE_FLAGS = Object.freeze({
 const MODE_LABEL = Object.freeze({ run: "the run", list: "--list", check: "--check", scan: "--scan" });
 
 /** A usage error: one line on stderr, the usage block, exit 2. */
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`perf-benchmarks: ${message}\n\n${USAGE}`);
   process.exit(2);
 }
 
-function parseArgs(argv) {
-  const options = {
+function parseArgs(argv: string[]): Options {
+  const options: Options = {
     mode: "run",
     json: false,
     smoke: false,
@@ -716,9 +799,9 @@ function parseArgs(argv) {
     rules: RULES,
     scan: [],
   };
-  const seen = [];
+  const seen: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
+    const arg: string = argv[index];
     seen.push(arg);
     if (arg === "--help" || arg === "-h") {
       process.stdout.write(USAGE);
@@ -737,7 +820,7 @@ function parseArgs(argv) {
     } else if (arg === "--samples" || arg === "--warmup" || arg === "--scale") {
       const value = Number(argv[++index]);
       if (!Number.isFinite(value) || value < 0) usage(`${arg} expects a non-negative number`);
-      options[arg.slice(2)] = value;
+      (options as unknown as Record<string, unknown>)[arg.slice(2)] = value;
     } else if (arg === "--catalogue") {
       options.catalogue = path.resolve(argv[++index] ?? usage("--catalogue needs a path"));
     } else if (arg === "--rules") {
@@ -757,9 +840,9 @@ function parseArgs(argv) {
       usage(`unknown flag ${arg}`);
     }
   }
-  const allowed = new Set([...MODE_FLAGS[options.mode], "--debug", "--profile"]);
+  const allowed = new Set([...(MODE_FLAGS as Record<string, string[]>)[options.mode], "--debug", "--profile"]);
   for (const flag of seen) {
-    if (!allowed.has(flag)) usage(`${flag} does not apply to ${MODE_LABEL[options.mode]}`);
+    if (!allowed.has(flag)) usage(`${flag} does not apply to ${(MODE_LABEL as Record<string, string>)[options.mode]}`);
   }
   if (options.smoke) {
     options.scale = options.samples === DEFAULT_SAMPLES ? SMOKE_SCALE : options.scale;
@@ -770,12 +853,12 @@ function parseArgs(argv) {
 }
 
 /** The fastest sample: the least scheduler-contaminated estimate of the engine's own cost. */
-function fastest(values) {
+function fastest(values: number[]): number {
   return Math.min(...values);
 }
 
 /** Milliseconds per operation: `reps` calls, averaged. */
-function measureOnce(run, reps) {
+function measureOnce(run: () => unknown, reps: number): number {
   const start = performance.now();
   for (let index = 0; index < reps; index += 1) run();
   return (performance.now() - start) / reps;
@@ -788,15 +871,15 @@ function measureOnce(run, reps) {
  * 0.0002 ms of work is measuring the clock, not the code — the empirical reason
  * the first cut of this file reported ratios that moved 3x between runs.
  */
-function calibratedReps(run, options) {
+function calibratedReps(run: () => unknown, options: Options): number {
   if (options.smoke) return 1;
   const perOp = measureOnce(run, 1);
   return Math.max(1, Math.min(2_000_000, Math.round(TARGET_SAMPLE_MS / Math.max(perOp, 1e-7))));
 }
 
 /** Warm up, then sample both sides of one case and answer its row. */
-function measureCase(entry, options) {
-  const row = {
+function measureCase(entry: CaseEntry, options: Options): CaseRow {
+  const row: CaseRow = {
     id: entry.id,
     title: entry.title,
     baseline: entry.baselineLabel,
@@ -811,22 +894,22 @@ function measureCase(entry, options) {
   try {
     input = entry.make(options.scale);
   } catch (error) {
-    row.skipped = `input unavailable: ${error.message}`;
+    row.skipped = `input unavailable: ${(error as Error).message}`;
     return row;
   }
-  let analysis = null;
+  let analysis: { disagreementRate: number; disagree: number; slots: number; perQuery: unknown; queries: number } | null = null;
   if (entry.analysis === true) {
     try {
-      analysis = entry.analyze(input);
+      analysis = (entry.analyze as (input: unknown) => { disagreementRate: number; disagree: number; slots: number; perQuery: unknown; queries: number })(input);
     } catch (error) {
-      row.skipped = `analysis unavailable on this runtime: ${error.message}`;
+      row.skipped = `analysis unavailable on this runtime: ${(error as Error).message}`;
       return row;
     }
   }
   const baselineRun = () => entry.baseline(input);
   const candidateRun = () => entry.candidate(input);
-  const baselineSamples = [];
-  const candidateSamples = [];
+  const baselineSamples: number[] = [];
+  const candidateSamples: number[] = [];
   try {
     const baselineReps = calibratedReps(baselineRun, options);
     const candidateReps = calibratedReps(candidateRun, options);
@@ -839,12 +922,13 @@ function measureCase(entry, options) {
       candidateSamples.push(measureOnce(candidateRun, candidateReps));
     }
   } catch (error) {
-    row.skipped = `case unavailable on this runtime: ${error.message}`;
+    row.skipped = `case unavailable on this runtime: ${(error as Error).message}`;
     return row;
   }
   row.baselineMs = fastest(baselineSamples);
   row.candidateMs = fastest(candidateSamples);
   row.ratio = row.candidateMs === 0 ? Number.POSITIVE_INFINITY : row.baselineMs / row.candidateMs;
+  const ratio = row.ratio;
   if (analysis !== null) {
     // An analysis case answers its own verdict from the measured rate (D4:
     // ship at ≤5% disagreement, else record the measured negative) — the
@@ -858,9 +942,9 @@ function measureCase(entry, options) {
     row.perQuery = analysis.perQuery;
   } else {
     row.verdict =
-      row.ratio > 1 + NOISE_BAND
+      ratio > 1 + NOISE_BAND
         ? "candidate-faster"
-        : row.ratio < 1 - NOISE_BAND
+        : ratio < 1 - NOISE_BAND
           ? "baseline-faster"
           : "within-noise";
   }
@@ -868,7 +952,7 @@ function measureCase(entry, options) {
 }
 
 /** The fixed table: one header, one line per case, a skipped case saying why. */
-function renderTable(rows, options) {
+function renderTable(rows: CaseRow[], options: Options): string {
   const width = Math.max(...rows.map((row) => row.id.length), 4);
   const lines = [
     `perf-benchmarks — ${rows.length} cases · ${process.versions.bun ? `bun ${process.versions.bun}` : `node ${process.versions.node}`} · ${options.samples} samples · scale ${options.scale}`,
@@ -880,10 +964,10 @@ function renderTable(rows, options) {
       continue;
     }
     lines.push(
-      `${row.id.padEnd(width)}  ${row.baseline.slice(0, 26).padEnd(26)}  ${row.candidate.slice(0, 28).padEnd(28)}  ${row.baselineMs.toFixed(4).padStart(9)}  ${row.candidateMs.toFixed(4).padStart(9)}  ${row.ratio.toFixed(2).padStart(6)}x  ${row.verdict}`,
+      `${row.id.padEnd(width)}  ${row.baseline.slice(0, 26).padEnd(26)}  ${row.candidate.slice(0, 28).padEnd(28)}  ${(row.baselineMs as number).toFixed(4).padStart(9)}  ${(row.candidateMs as number).toFixed(4).padStart(9)}  ${(row.ratio as number).toFixed(2).padStart(6)}x  ${row.verdict}`,
     );
     if (row.disagreement !== undefined) {
-      lines.push(`  ${row.disagreement} · dataset ${row.dataset} · queries ${row.querySource} · threshold ≤${Math.round(row.threshold * 100)}%`);
+      lines.push(`  ${row.disagreement} · dataset ${row.dataset} · queries ${row.querySource} · threshold ≤${Math.round((row.threshold as number) * 100)}%`);
     }
   }
   lines.push(`noise band: ±${Math.round(NOISE_BAND * 100)}% — anything inside it is reported as within-noise, never as a win`);
@@ -891,22 +975,22 @@ function renderTable(rows, options) {
 }
 
 /** The catalogue's pattern rows: id plus the evidence cell that must name a case or a probe. */
-function parseCatalogue(text) {
-  const rows = [];
+function parseCatalogue(text: string): CatalogueRow[] {
+  const rows: CatalogueRow[] = [];
   for (const line of text.split("\n")) {
     if (!/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|/u.test(line)) continue;
-    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    const cells = line.split("|").slice(1, -1).map((cell: string) => cell.trim());
     rows.push({ id: cells[0].replace(/\*/gu, ""), evidence: cells[2] ?? "" });
   }
   return rows;
 }
 
 /** The rules file's detector rows: id, the backticked `/pattern/flags`, the severity. */
-function parseRules(text) {
-  const rows = [];
+function parseRules(text: string): RuleRow[] {
+  const rows: RuleRow[] = [];
   for (const line of text.split("\n")) {
     if (!/^\|\s*R\d+\s*\|/u.test(line)) continue;
-    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    const cells = line.split("|").slice(1, -1).map((cell: string) => cell.trim());
     const idiom = /`([^`]+)`/u.exec(cells[1] ?? "");
     rows.push({ id: cells[0], source: idiom === null ? "" : idiom[1], severity: cells[2] ?? "" });
   }
@@ -914,7 +998,7 @@ function parseRules(text) {
 }
 
 /** A detector's `/pattern/flags` text → a RegExp, or null when it does not compile. */
-function compileDetector(source) {
+function compileDetector(source: string): RegExp | null {
   if (!source.startsWith("/")) return null;
   const last = source.lastIndexOf("/");
   if (last <= 0) return null;
@@ -926,8 +1010,8 @@ function compileDetector(source) {
 }
 
 /** The deterministic gate. One printed line per finding, then the verdict. */
-function check(options) {
-  const findings = [];
+function check(options: Options): number {
+  const findings: string[] = [];
   let catalogueText = "";
   let rulesText = "";
   try {
@@ -973,7 +1057,7 @@ function check(options) {
 }
 
 /** Every source file under the given paths, sorted, skipping the vendored trees. */
-function collectFiles(targets, out = []) {
+function collectFiles(targets: string[], out: string[] = []): string[] {
   for (const target of targets) {
     let info;
     try {
@@ -997,7 +1081,7 @@ function collectFiles(targets, out = []) {
 }
 
 /** Apply every detector to every file; advisory only, so the exit is always 0. */
-function scan(options) {
+function scan(options: Options): number {
   const rules = parseRules(readFileSync(options.rules, "utf8"))
     .map((rule) => ({ ...rule, regex: compileDetector(rule.source) }))
     .filter((rule) => rule.regex !== null);
@@ -1012,10 +1096,10 @@ function scan(options) {
     }
     const relative = path.relative(ROOT, file) || file;
     const lines = text.split("\n");
-    const reported = new Set();
+    const reported = new Set<string>();
     for (const rule of rules) {
-      rule.regex.lastIndex = 0;
-      for (const match of text.matchAll(new RegExp(rule.regex.source, rule.regex.flags.includes("g") ? rule.regex.flags : `${rule.regex.flags}g`))) {
+      (rule.regex as RegExp).lastIndex = 0;
+      for (const match of text.matchAll(new RegExp((rule.regex as RegExp).source, (rule.regex as RegExp).flags.includes("g") ? (rule.regex as RegExp).flags : `${(rule.regex as RegExp).flags}g`))) {
         const line = text.slice(0, match.index).split("\n").length;
         const key = `${rule.id}:${line}`;
         if (reported.has(key)) continue;

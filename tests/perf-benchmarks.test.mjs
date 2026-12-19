@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/perf-benchmarks.mjs,skills/performance-patterns/references/PATTERNS.md,skills/performance-patterns/references/RULES.md obligations=contract,failure-path,convention
+// test-obligation: protects=scripts/perf-benchmarks.ts,skills/performance-patterns/references/PATTERNS.md,skills/performance-patterns/references/RULES.md obligations=contract,failure-path,convention
 
 /**
- * perf-benchmarks.test.mjs — the contract of `scripts/perf-benchmarks.mjs`.
+ * perf-benchmarks.test.mjs — the contract of `scripts/perf-benchmarks.ts`.
  *
  * The bench exists so no performance multiple is published unmeasured (issue
  * #870 S2/S8, resolved by the owner to "measure them here"). Its *numbers* can
@@ -39,7 +39,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BENCH = path.join(repoRoot, "scripts", "perf-benchmarks.mjs");
+const BENCH = path.join(repoRoot, "scripts", "perf-benchmarks.ts");
 const CATALOGUE = path.join(repoRoot, "skills", "performance-patterns", "references", "PATTERNS.md");
 const RULES = path.join(repoRoot, "skills", "performance-patterns", "references", "RULES.md");
 

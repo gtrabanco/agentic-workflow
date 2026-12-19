@@ -5,9 +5,9 @@ uses, and for each one the evidence that keeps the advice honest: a bench case
 that was actually run, or a runtime probe that was actually executed.
 
 **How to read a row.** `evidence` is the contract the check enforces
-(`bun scripts/perf-benchmarks.mjs --check`):
+(`bun scripts/perf-benchmarks.ts --check`):
 
-- `bench:<case-id>` — the case exists in `scripts/perf-benchmarks.mjs` and its
+- `bench:<case-id>` — the case exists in `scripts/perf-benchmarks.ts` and its
   measured ratio is in the table below. The case id is stable; the number is a
   snapshot of one host, so re-run the command before quoting it.
 - `probe:<what>` — a runtime or language fact, not a timing claim: it is proved
@@ -182,10 +182,10 @@ This repository does both, deliberately: `scripts/` and the crate run `.mjs`, wh
 ## Re-measuring
 
 ```bash
-bun scripts/perf-benchmarks.mjs                      # this runtime's table
-bun scripts/perf-benchmarks.mjs --json               # the same, machine data
-bun scripts/perf-benchmarks.mjs --case array-lookup  # one case
-node scripts/perf-benchmarks.mjs                     # node fallback — the other runtime, same argv
+bun scripts/perf-benchmarks.ts                      # this runtime's table
+bun scripts/perf-benchmarks.ts --json               # the same, machine data
+bun scripts/perf-benchmarks.ts --case array-lookup  # one case
+node scripts/perf-benchmarks.ts                     # node fallback — the other runtime, same argv
 ```
 
 A re-measurement that changes a direction rewrites the row that quotes it in the

@@ -16,7 +16,7 @@ corrections the measurement forced (string `+=` is *faster* than `push` + `join`
 the UTF-8 `readFileSync` beats the Buffer form, hoisting a property read buys
 nothing, and `16x` for `forEach` is true only at the size it was measured),
 `references/RULES.md` publishes six mechanical detectors plus the three rules that
-are deliberately review-judged, and `scripts/perf-benchmarks.mjs` is the measurer
+are deliberately review-judged, and `scripts/perf-benchmarks.ts` is the measurer
 with a deterministic `--check` gate (catalogue ↔ bench parity, every detector
 compiles) and an advisory `--scan`.
 

@@ -606,7 +606,7 @@ vectors of headroom (E17). The dimensionality cut does not ship either: the
 `dim-funnel-ab` bench measures 4096-dim vs 512-dim fused top-10 rank
 disagreement at **18%** (natural-language probe queries) and **7%** (chunk-vector
 fallback), both above the ≤5% ship bar (E18/E19), so the store keeps 4,096 dims.
-Both numbers are reproducible with `bun scripts/perf-benchmarks.mjs --case
+Both numbers are reproducible with `bun scripts/perf-benchmarks.ts --case
 <id>`; the catalogue rows are `P17` (`vector-funnel`) and `P18`
 (`dim-funnel-ab`) in `skills/performance-patterns/references/PATTERNS.md`.
 

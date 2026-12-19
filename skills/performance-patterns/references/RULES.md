@@ -2,7 +2,7 @@
 
 Read by `skills/performance-patterns/SKILL.md`. Every row is **mechanical**: a
 regular expression over source text, applied by
-`bun scripts/perf-benchmarks.mjs --scan <paths…>`, which is why the rules carry
+`bun scripts/perf-benchmarks.ts --scan <paths…>`, which is why the rules carry
 no judgment and no "looks suspicious". The catalogue each rule points at is
 [`PATTERNS.md`](PATTERNS.md), and the numbers live there, never here.
 
@@ -11,7 +11,7 @@ the review pack's `Sev` ladder — those tokens (`BLOCKER`, `CRITICAL`, `WARNING
 `SUGGESTION`) stay owned by `skills/review-implementation/references/CLASSIFY.md`,
 and a finding a reviewer raises uses the ladder, never this column.
 
-`bun scripts/perf-benchmarks.mjs --check` compiles every detector below: a rule
+`bun scripts/perf-benchmarks.ts --check` compiles every detector below: a rule
 that does not compile fails the push, so a broken sweep cannot pass for a clean
 one. Compiling is not the whole contract: a cell that excludes a form must not
 report it, and a cell that names a shape must see that shape — the suite pins
@@ -54,8 +54,8 @@ and saying so is the honest answer, not a gap:
 ## Running the sweep
 
 ```bash
-bun scripts/perf-benchmarks.mjs --scan <changed paths…>   # advisory, always exits 0
-bun scripts/perf-benchmarks.mjs --check                   # the gate: rules compile, catalogue and bench agree
+bun scripts/perf-benchmarks.ts --scan <changed paths…>   # advisory, always exits 0
+bun scripts/perf-benchmarks.ts --check                   # the gate: rules compile, catalogue and bench agree
 ```
 
 The scan is **advisory by design** (the issue's own recommendation): it prints one
