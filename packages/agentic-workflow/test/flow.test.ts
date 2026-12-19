@@ -39,25 +39,26 @@ const CATALOG = JSON.parse(
  * pi-web session marker cleared so a host that runs this suite inside PI WEB
  * cannot turn the session composition into `relay` by accident.
  */
-const envFor = (root) => {
-  const env = { ...process.env, UNIT_ROUTE_REPO: root };
+const envFor = (root: string): NodeJS.ProcessEnv => {
+  const env: NodeJS.ProcessEnv = { ...process.env, UNIT_ROUTE_REPO: root };
   delete env.PI_WEB_SESSION;
   return env;
 };
 
 /** The relay-mode environment: the composition table's top row composes only from a live PI WEB marker. */
-const envRelayFor = (root) => ({ ...envFor(root), PI_WEB_SESSION: "1" });
+const envRelayFor = (root: string): NodeJS.ProcessEnv => ({ ...envFor(root), PI_WEB_SESSION: "1" });
 
-const run = (args, root, env = envFor(root)) => spawnSync(process.execPath, [BIN, "flow", ...args], { cwd: REPO_ROOT, encoding: "utf8", env });
+const run = (args: string[], root: string, env: NodeJS.ProcessEnv = envFor(root)) => spawnSync(process.execPath, [BIN, "flow", ...args], { cwd: REPO_ROOT, encoding: "utf8", env });
 
 /** One field of the printed block: the first line whose prefix is `<name>: `. */
-const field = (stdout, name) => {
+const field = (stdout: string, name: string): string => {
   const match = new RegExp(`^${name}: (.*)$`, "mu").exec(stdout);
-  return match === null ? null : match[1];
+  if (match === null) throw new Error(`the printed block carries no \`${name}:\` line:\n${stdout}`);
+  return match[1];
 };
 
 /** The read-set block's entries. */
-const readSet = (stdout) => {
+const readSet = (stdout: string): string[] | null => {
   const block = /^read-set \((\d+)\):\n([\s\S]*?)\nfingerprint: /mu.exec(stdout);
   if (block === null) return null;
   return block[2]
@@ -69,11 +70,11 @@ const readSet = (stdout) => {
 const APPROVAL_FIELDS = ["unit", "plan", "tiers", "unlocks", "tier", "session", "continue"];
 
 /** The approval block's fields, or `null` when no block was printed. */
-const approval = (stdout) => {
+const approval = (stdout: string): Record<string, string> | null => {
   const at = stdout.indexOf("APPROVAL — ");
   if (at === -1) return null;
   const body = stdout.slice(at).split("\n");
-  const fields = {};
+  const fields: Record<string, string> = {};
   for (const line of body.slice(1)) {
     const match = /^([a-z-]+): (.*)$/u.exec(line);
     if (match !== null) fields[match[1]] = match[2];
@@ -85,7 +86,7 @@ const approval = (stdout) => {
 // Fixtures — a throwaway repository the driver can sense
 // ---------------------------------------------------------------------------
 
-const SECTIONS = (title, { tasks, tier, tests }) => `---
+const SECTIONS = (title: string, { tasks, tier, tests }: { tasks?: string | null; tier?: string; tests?: string | null }): string => `---
 type: feature
 scope: medium
 ---
@@ -154,7 +155,17 @@ const PLANNED_TASKS = `- P1 — first phase (validator: \`true\` exits 0)
   (Implements: S1)`;
 
 /** A throwaway tree: a roadmap row, a feature unit, optionally planned. */
-function fixture({ slug = "901-flow-fixture", number = "901", planned = true, tier = "standard", tests, roadmapIssue = null, fixIssue = null } = {}) {
+interface FixtureOptions {
+  slug?: string;
+  number?: string;
+  planned?: boolean;
+  tier?: string;
+  tests?: string | null;
+  roadmapIssue?: string | null;
+  fixIssue?: string | null;
+}
+
+function fixture({ slug = "901-flow-fixture", number = "901", planned = true, tier = "standard", tests, roadmapIssue = null, fixIssue = null }: FixtureOptions = {}): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "flow-driver-"));
   fs.mkdirSync(path.join(root, "docs", "features", slug), { recursive: true });
   fs.mkdirSync(path.join(root, "docs", "fix"), { recursive: true });
@@ -189,13 +200,13 @@ function fixture({ slug = "901-flow-fixture", number = "901", planned = true, ti
   return root;
 }
 
-const cleanup = (root) => fs.rmSync(root, { recursive: true, force: true });
+const cleanup = (root: string): void => fs.rmSync(root, { recursive: true, force: true });
 
 /**
  * A Relay packet under the fixture root: the packet's `State:` cell is the only
  * thing the composition table's top row reads, so a minimal baton suffices.
  */
-function relayPacket(root, slug = "901-flow-fixture") {
+function relayPacket(root: string, slug = "901-flow-fixture"): void {
   // The packet home is product state (issue #799 S7): the flow reads it there.
   const dir = path.join(root, ".agentic-workflow", "relays", slug);
   fs.mkdirSync(dir, { recursive: true });
@@ -203,9 +214,9 @@ function relayPacket(root, slug = "901-flow-fixture") {
 }
 
 /** A recursive digest of every file under `root` — the read-only case's witness. */
-function digest(root) {
-  const entries = [];
-  const walk = (dir) => {
+function digest(root: string): string {
+  const entries: string[] = [];
+  const walk = (dir: string): void => {
     for (const name of fs.readdirSync(dir).sort()) {
       const abs = path.join(dir, name);
       if (fs.statSync(abs).isDirectory()) walk(abs);
@@ -351,6 +362,7 @@ test("the approval block carries unit, plan, unlocks, tier, session and next", (
   try {
     const result = run(["901-flow-fixture"], root);
     const block = approval(result.stdout);
+    assert.ok(block !== null, "the stop prints the approval block");
     assert.deepEqual(Object.keys(block).sort(), [...APPROVAL_FIELDS].sort(), "the block is exactly its declared fields");
     assert.equal(block.unit, "901-flow-fixture");
     assert.match(block.plan, /^2 phases — P1, P2$/u, "the plan summary is the phase list");
@@ -573,7 +585,7 @@ test("the declared step-command table maps every catalog step, and the driver's 
   const text = fs.readFileSync(LIFECYCLE, "utf8");
   const block = /```text\nflow-step-references@1\n([\s\S]*?)```/u.exec(text);
   assert.notEqual(block, null, "docs/workflow/LIFECYCLE.md declares flow-step-references@1");
-  const rows = block[1]
+  const rows = block![1]
     .split("\n")
     .filter((line) => line.trim() !== "")
     .slice(1)
