@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/dimension-regression/index.ts obligations=contract,failure-path
 
 /**
- * dimension-regression.test.mjs — the evolution-regression gate's sibling suite
+ * dimension-regression.test.ts — the evolution-regression gate's sibling suite
  * (issue #590 S4/S9).
  *
  * The rule: a unit that adds or changes a review dimension, a review skill or an
@@ -80,8 +80,8 @@ const FROZEN = [
   "Distributable-surface scope",
 ];
 
-const table = (ids) => `# Dimensions\n\n| Dimension | What it sweeps |\n|---|---|\n${ids.map((id) => `| **${id}** | sweep |`).join("\n")}\n`;
-const unitDoc = (...logLines) => `# unit\n\n## Log\n\n${logLines.join("\n")}\n`;
+const table = (ids: string[]): string => `# Dimensions\n\n| Dimension | What it sweeps |\n|---|---|\n${ids.map((id) => `| **${id}** | sweep |`).join("\n")}\n`;
+const unitDoc = (...logLines: string[]): string => `# unit\n\n## Log\n\n${logLines.join("\n")}\n`;
 const EVIDENCE = "- **G1** — 2026-01-01, `bun scripts/dimension-regression.mjs --base main` · exit 0 · clean";
 
 test("the guard publishes its contract id and its closed surface set", () => {
@@ -257,7 +257,7 @@ const CORPUS_RECEIPT = [
   "  `verdict | clean`; `bun scripts/test-obligation-tags.mjs` · PASS",
 ].join("\n");
 
-const wrapsAs = (...entries) => evaluateEvolution({
+const wrapsAs = (...entries: string[]) => evaluateEvolution({
   baseDimensions: ["A"],
   headDimensions: ["A", "B"],
   changedPaths: [DIMENSIONS_REL],
@@ -353,12 +353,12 @@ test("a wrapped decision still names the retirement", () => {
 // ── the CLI on a real push range ────────────────────────────────────────────
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "dimension-regression-"));
-const git = (dir, args) =>
+const git = (dir: string, args: string[]) =>
   spawnSync("git", ["-C", dir, "-c", "user.name=fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", ...args], { encoding: "utf8" });
 
 const makeRange = () => {
   const dir = scratch();
-  const write = (rel, content) => {
+  const write = (rel: string, content: string) => {
     const absolute = path.join(dir, rel);
     fs.mkdirSync(path.dirname(absolute), { recursive: true });
     fs.writeFileSync(absolute, content);
@@ -376,7 +376,7 @@ const makeRange = () => {
   return { dir, base, write };
 };
 
-const runCli = (dir, extra) => spawnSync(process.execPath, [cli, CRATE_COMMAND, "--root", dir, ...extra], { encoding: "utf8" });
+const runCli = (dir: string, extra: string[]) => spawnSync(process.execPath, [cli, CRATE_COMMAND, "--root", dir, ...extra], { encoding: "utf8" });
 
 test("the CLI refuses a pushed range that adds a dimension without the run", () => {
   const { dir, base } = makeRange();
@@ -493,7 +493,7 @@ test("an uncommitted decision line never clears a dropped dimension", () => {
 // unit doc the range does not name — refused, and clean only once committed.
 test("the CLI refuses a decision cleared only by an uncommitted line", () => {
   const dir = scratch();
-  const write = (rel, content) => {
+  const write = (rel: string, content: string) => {
     const absolute = path.join(dir, rel);
     fs.mkdirSync(path.dirname(absolute), { recursive: true });
     fs.writeFileSync(absolute, content);
@@ -564,7 +564,7 @@ test("the CLI without a base is not-applicable, never a pass", () => {
 // range that touches a review surface without it is refused by name.
 test("S7: an absent carrier is named instead of compared", () => {
   const dir = scratch();
-  const write = (rel, content) => {
+  const write = (rel: string, content: string) => {
     const absolute = path.join(dir, rel);
     fs.mkdirSync(path.dirname(absolute), { recursive: true });
     fs.writeFileSync(absolute, content);
@@ -605,7 +605,7 @@ const REVIEW_SURFACE = "skills/review-x/SKILL.md";
 /** A committed fixture: carrier `A,B`, a unit doc, and a review surface. */
 const seededRepo = () => {
   const dir = scratch();
-  const write = (rel, content) => {
+  const write = (rel: string, content: string) => {
     const absolute = path.join(dir, rel);
     fs.mkdirSync(path.dirname(absolute), { recursive: true });
     fs.writeFileSync(absolute, content);
@@ -617,7 +617,7 @@ const seededRepo = () => {
   git(dir, ["add", "-A"]);
   git(dir, ["commit", "-q", "-m", "base"]);
   const base = git(dir, ["rev-parse", "HEAD"]).stdout.trim();
-  const commit = (message) => {
+  const commit = (message: string) => {
     git(dir, ["add", "-A"]);
     git(dir, ["commit", "-q", "-m", message]);
   };
