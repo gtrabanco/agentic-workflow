@@ -1131,7 +1131,7 @@ test("suites() reads the tree it is given, sorted, and only that tree's suites",
 
   const dir = "packages/agentic-workflow/test";
   const crate = suites(dir);
-  const onDisk = readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith(".test.mjs")).sort();
+  const onDisk = readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith(".test.mjs") || name.endsWith(".test.ts")).sort();
   assert.deepEqual(crate, onDisk.map((name) => `${dir}/${name}`), "one entry per suite file, no helper and no fixture");
   assert.ok(crate.length > 50);
 });

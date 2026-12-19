@@ -34,7 +34,7 @@ const HEX64B = "b".repeat(64);
 const REV = "c".repeat(40);
 
 /** A complete, grammar-exact receipt block for the stage, with a chosen lineage line. */
-function receipt({ stage = "plan", unitKind = "fix", parentLine, verdict = "plan-review-pass" }) {
+function receipt({ stage = "plan", unitKind = "fix", parentLine, verdict = "plan-review-pass" }: { stage?: string; unitKind?: string; parentLine: string; verdict?: string }): string {
   const unit = "fix-221";
   const kindLine = stage === "spec"
     ? `- Unit: ${unit} · Stage: ${stage} · Parent: null`

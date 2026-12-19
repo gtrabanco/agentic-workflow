@@ -62,6 +62,6 @@ ship, and no skill cites them.
   printed by `runner resolve` and pinned to RUNNER.md's `runner-set@1` block by
   `test/runner.resolve.test.mjs`.
 - The crate's README: `packages/agentic-workflow/README.md` (one Commands row
-  per subcommand, asserted by `test/cli.surface.test.mjs`).
+  per subcommand, asserted by `test/cli.surface.test.ts`).
 - The pin: [RUNNER.md](references/RUNNER.md), stamped by
   this repository's release tool at cut time.

@@ -43,24 +43,24 @@ const GIT_LOCATION_VARS = [
   "GIT_CEILING_DIRECTORIES",
 ];
 
-export function sandboxGitEnv(env = process.env) {
-  const clean = { ...env };
+export function sandboxGitEnv(env: NodeJS.ProcessEnv = process.env): Record<string, string | undefined> {
+  const clean: Record<string, string | undefined> = { ...env };
   for (const name of GIT_LOCATION_VARS) delete clean[name];
   return clean;
 }
 
-export function git(cwd, ...args) {
+export function git(cwd: string, ...args: string[]): string {
   const r = spawnSync("git", [...GIT_CONFIG, "-C", cwd, ...args], { encoding: "utf8", env: sandboxGitEnv() });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")} in ${cwd} failed: ${r.stderr}`);
   return r.stdout.trimEnd();
 }
 
-function gitInit(dir, branch) {
+function gitInit(dir: string, branch: string): void {
   const r = spawnSync("git", ["init", "-q", "-b", branch, dir], { encoding: "utf8", env: sandboxGitEnv() });
   if (r.status !== 0) throw new Error(`git init ${dir} failed: ${r.stderr}`);
 }
 
-function newRepo(root, name, branch) {
+function newRepo(root: string, name: string, branch: string): string {
   const dir = path.join(root, name);
   gitInit(dir, branch);
   writeFileSync(path.join(dir, "README.md"), "base\n");
@@ -71,7 +71,7 @@ function newRepo(root, name, branch) {
 
 export { newRepo, commitFile };
 
-function commitFile(dir, rel, content) {
+function commitFile(dir: string, rel: string, content: string): void {
   const target = path.join(dir, rel);
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, content);
@@ -79,7 +79,7 @@ function commitFile(dir, rel, content) {
   git(dir, "commit", "-qm", `add ${rel}`);
 }
 
-function bareRemote(root, dir, branch) {
+function bareRemote(root: string, dir: string, branch: string): void {
   const bare = path.join(root, `${path.basename(dir)}-remote.git`);
   const r = spawnSync("git", ["init", "-q", "--bare", bare], { encoding: "utf8", env: sandboxGitEnv() });
   if (r.status !== 0) throw new Error(`git init --bare failed: ${r.stderr}`);
@@ -87,7 +87,7 @@ function bareRemote(root, dir, branch) {
   git(dir, "push", "-qu", "origin", branch);
 }
 
-function unitBranch(root, name, branch, acceptance = "frozen") {
+function unitBranch(root: string, name: string, branch: string, acceptance = "frozen"): string {
   const dir = newRepo(root, name, "main");
   git(dir, "checkout", "-q", "-b", branch);
   // Feature 61: the unit document is the frozen surface at HEAD.
@@ -95,7 +95,7 @@ function unitBranch(root, name, branch, acceptance = "frozen") {
   return dir;
 }
 
-function ghStub(root) {
+function ghStub(root: string): string {
   const dir = path.join(root, "bin");
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "gh");
@@ -124,8 +124,51 @@ function ghStub(root) {
   return dir;
 }
 
-function buildFixtures(root) {
-  const fx = {};
+/** Every fixture repository the turn-contract matrix builds under its root. */
+export interface TurnContractFixtures {
+  ok: string;
+  default: string;
+  notrepo: string;
+  nocommits: string;
+  empty: string;
+  missing: string;
+  plain: string;
+  unitfile: string;
+  dirty: string;
+  ahead: string;
+  dirtyahead: string;
+  unicode: string;
+  b4: string;
+  corrupt: string;
+  bigstatus: string;
+  hidden: string;
+  numeric: string;
+  lintfail: string;
+  lintpass: string;
+}
+
+/** One row of the shared matrix: the case name, its repo, its flags and expectation. */
+export interface TurnContractCase {
+  name: string;
+  dir: string;
+  args?: string[];
+  env?: Record<string, string>;
+  code: number;
+  line: string;
+}
+
+/** The shared fixture context the turn-contract suites drive both engines through. */
+export interface TurnContractContext {
+  root: string;
+  ghDir: string;
+  fx: TurnContractFixtures;
+  cleanup: () => void;
+  runEngine: (cwd: string, args?: string[], env?: Record<string, string>) => { code: number | null; stdout: string; stderr: string };
+  runShim: (cwd: string, args?: string[], env?: Record<string, string>) => { code: number | null; stdout: string; stderr: string };
+}
+
+function buildFixtures(root: string): TurnContractFixtures {
+  const fx: Partial<TurnContractFixtures> = {};
 
   // Unit-shaped, clean, no upstream -> the ok path.
   fx.ok = unitBranch(root, "ok", "feat/ok");
@@ -221,10 +264,10 @@ function buildFixtures(root) {
   commitFile(fx.lintpass, "docs/features/lintpass/TASKS.md", "# TASKS\n");
   commitFile(fx.lintpass, "scripts/phase-lint.mjs", "process.exit(0);\n");
 
-  return fx;
+  return fx as TurnContractFixtures;
 }
 
-function baseEnv(ghDir) {
+function baseEnv(ghDir: string): Record<string, string | undefined> {
   return {
     ...sandboxGitEnv(),
     PATH: `${ghDir}:${process.env.PATH}`,
@@ -232,7 +275,7 @@ function baseEnv(ghDir) {
   };
 }
 
-export function makeContext() {
+export function makeContext(): TurnContractContext {
   const root = mkdtempSync(path.join(os.tmpdir(), "tc-fixtures-"));
   const ghDir = ghStub(root);
   const fx = buildFixtures(root);
@@ -241,7 +284,7 @@ export function makeContext() {
     ghDir,
     fx,
     cleanup: () => rmSync(root, { recursive: true, force: true }),
-    runEngine(cwd, args = [], env = {}) {
+    runEngine(cwd: string, args: string[] = [], env: Record<string, string> = {}) {
       const r = spawnSync(process.execPath, [ENGINE, ...args], {
         cwd,
         encoding: "utf8",
@@ -249,7 +292,7 @@ export function makeContext() {
       });
       return { code: r.status, stdout: r.stdout, stderr: r.stderr };
     },
-    runShim(cwd, args = [], env = {}) {
+    runShim(cwd: string, args: string[] = [], env: Record<string, string> = {}) {
       // The shim execs the universal CLI (unit 554): it resolves
       // `AGENTIC_WORKFLOW_BIN` first, then its own PATH. A fixture names this
       // checkout's bin so the parity suite compares the two faces of one engine
@@ -266,7 +309,7 @@ export function makeContext() {
 
 // The shared matrix for BOTH engines (no phase-lint fixture: that clause is
 // engine-only, ED-52-3).
-export function receiptCases(ctx) {
+export function receiptCases(ctx: TurnContractContext): TurnContractCase[] {
   const head = git(ctx.fx.b4, "rev-parse", "HEAD");
   return [
     { name: "box1 default branch", dir: ctx.fx.default, code: 1, line: "TURN-CONTRACT fail box1: branch-default" },
@@ -352,7 +395,7 @@ export function receiptCases(ctx) {
 }
 
 // Engine-only cases: the phase-lint clause of box2.
-export function engineOnlyCases(ctx) {
+export function engineOnlyCases(ctx: TurnContractContext): TurnContractCase[] {
   return [
     { name: "box2 phase-lint failed", dir: ctx.fx.lintfail, code: 1, line: "TURN-CONTRACT fail box2: phase-lint-failed" },
     { name: "box2 phase-lint green", dir: ctx.fx.lintpass, code: 0, line: "TURN-CONTRACT ok" },

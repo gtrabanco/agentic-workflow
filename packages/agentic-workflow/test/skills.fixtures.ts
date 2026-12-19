@@ -12,16 +12,16 @@ import { fileURLToPath } from "node:url";
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 /** A candidate skill tree root that is removed by the caller's `finally`. */
-export function tempTree(prefix = "skills-591-") {
+export function tempTree(prefix = "skills-591-"): string {
   return mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-export function cleanup(dir) {
+export function cleanup(dir: string): void {
   rmSync(dir, { recursive: true, force: true });
 }
 
 /** One `skills/<name>/SKILL.md` under `root`, with a clean frontmatter by default. */
-export function writeSkill(root, name, { description = "A fixture skill that reviews things.", body = "" } = {}) {
+export function writeSkill(root: string, name: string, { description = "A fixture skill that reviews things.", body = "" }: { description?: string; body?: string } = {}): string {
   const dir = path.join(root, "skills", name);
   mkdirSync(dir, { recursive: true });
   const text = `---\nname: ${name}\nuser-invocable: false\ndescription: >\n  ${description}\n---\n\n# ${name}\n\n${body}`;
@@ -30,14 +30,14 @@ export function writeSkill(root, name, { description = "A fixture skill that rev
 }
 
 /** A candidates manifest file under `dir`. */
-export function writeCandidates(dir, candidates) {
+export function writeCandidates(dir: string, candidates: unknown): string {
   const file = path.join(dir, "candidates.json");
   writeFileSync(file, `${JSON.stringify({ candidates }, null, 2)}\n`, "utf8");
   return file;
 }
 
 /** A consent answer file (`{ "<name>": "yes" | "no" }`) under `dir`. */
-export function writeConsent(dir, answers) {
+export function writeConsent(dir: string, answers: unknown): string {
   const file = path.join(dir, "consent.json");
   writeFileSync(file, `${JSON.stringify({ consent: answers }, null, 2)}\n`, "utf8");
   return file;
@@ -47,9 +47,9 @@ export function writeConsent(dir, answers) {
  * One sha256 over every file path, mode and byte under `root` — the read-only
  * check's whole-tree fingerprint.
  */
-export function treeDigest(root) {
+export function treeDigest(root: string): string {
   const hash = createHash("sha256");
-  const walk = (dir, rel) => {
+  const walk = (dir: string, rel: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = path.join(dir, entry.name);
       const next = rel === "" ? entry.name : `${rel}/${entry.name}`;

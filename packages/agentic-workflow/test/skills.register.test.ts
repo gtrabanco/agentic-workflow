@@ -21,7 +21,7 @@ import {
   parseReviewExtras,
   registerReviewExtra,
 } from "../src/skills/register.ts";
-import { GUIDE_WITHOUT_NOTE } from "./skills.fixtures.mjs";
+import { GUIDE_WITHOUT_NOTE } from "./skills.fixtures.ts";
 
 const ROW = {
   name: "framework-review",

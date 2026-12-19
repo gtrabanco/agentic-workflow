@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { parsePlanDeclaration, parseRecords } from "../src/path-policy.ts";
 
 const RECORDS_COLUMNS = "kind | paths | phase | date | authority | justification";
-const recordsBlock = (rows, open = "```text") => [open, "path-protection-records@1", RECORDS_COLUMNS, ...rows, "```"].join("\n");
+const recordsBlock = (rows: string[], open = "```text"): string => [open, "path-protection-records@1", RECORDS_COLUMNS, ...rows, "```"].join("\n");
 const planBlock = () => ["```text", "path-protection-plan@1", "freeze-after: P4", "kind | path | justification", "created | ** | the declared set", "```"].join("\n");
 
 test("an unterminated records block is unreadable, never silently complete", () => {

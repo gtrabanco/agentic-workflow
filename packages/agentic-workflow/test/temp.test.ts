@@ -14,6 +14,16 @@ import path from "node:path";
 
 import { TMPDIR_CANDIDATES, mktempFile, tmpdir } from "../src/temp.ts";
 
+/** Narrow a resolved answer to its refusal arm after the assertion proved it. */
+function refused<T extends { ok: boolean }>(result: T): asserts result is T & { ok: false; message: string } {
+  if (result.ok) throw new Error("expected a refusal");
+}
+
+/** Narrow a resolved answer to its ok arm after the assertion proved it. */
+function ok<T extends { ok: boolean }>(result: T): asserts result is T & { ok: true; file: string } {
+  if (!result.ok) throw new Error("expected an ok answer");
+}
+
 const scratch = mkdtempSync(path.join(os.tmpdir(), "aw-temp-suite-"));
 test.after(() => rmSync(scratch, { recursive: true, force: true }));
 
@@ -70,6 +80,7 @@ test("a declared-but-unwritable candidate is skipped", () => {
 test("no usable candidate refuses, naming every one it tried", () => {
   const result = tmpdir({ env: { TMPDIR: "/nope", TEMP: "/nope2" }, probe: () => false });
   assert.equal(result.ok, false);
+  refused(result);
   assert.match(result.message, /no writable temporary directory/u);
   assert.match(result.message, /TMPDIR, TEMP, TMP, \/tmp/u);
 });
@@ -78,8 +89,10 @@ test("mktempFile creates a fresh, uniquely named file in the resolved directory"
   const home = mkdtempSync(path.join(scratch, "mktemp-"));
   const first = mktempFile("agentic-workflow-automerge", { env: { TMPDIR: home } });
   const second = mktempFile("agentic-workflow-automerge", { env: { TMPDIR: home } });
-  assert.equal(first.ok, true, first.message);
-  assert.equal(second.ok, true, second.message);
+  assert.equal(first.ok, true, (first as { message?: string }).message);
+  assert.equal(second.ok, true, (second as { message?: string }).message);
+  ok(first);
+  ok(second);
   assert.notEqual(first.file, second.file, "two calls never collide");
   for (const file of [first.file, second.file]) {
     assert.equal(path.dirname(file), home);
@@ -93,5 +106,6 @@ test("mktempFile creates a fresh, uniquely named file in the resolved directory"
 test("mktempFile propagates the refusal instead of writing outside the directory", () => {
   const result = mktempFile("x", { env: {}, probe: () => false });
   assert.equal(result.ok, false);
+  refused(result);
   assert.match(result.message, /no writable temporary directory/u);
 });

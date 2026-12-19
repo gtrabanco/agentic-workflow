@@ -22,10 +22,10 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
 const SKILL_DIR = fileURLToPath(new URL("../../../skills/self-documenting-cli/", import.meta.url));
-const read = (...parts) => readFileSync(join(SKILL_DIR, ...parts), "utf8");
+const read = (...parts: string[]): string => readFileSync(join(SKILL_DIR, ...parts), "utf8");
 
 /** The frontmatter block, split from the body. */
-function frontmatter(text) {
+function frontmatter(text: string): string {
   const match = text.match(/^---\n([\s\S]*?)\n---\n/u);
   assert.ok(match, "the skill declares frontmatter");
   return match[1];

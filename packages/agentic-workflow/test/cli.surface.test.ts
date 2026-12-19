@@ -14,10 +14,10 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const read = (...parts) => readFileSync(fileURLToPath(new URL(`../${parts.join("/")}`, import.meta.url)), "utf8");
+const read = (...parts: string[]): string => readFileSync(fileURLToPath(new URL(`../${parts.join("/")}`, import.meta.url)), "utf8");
 
 /** The subcommands inside the one scoped, pinned usage line. */
-function usageTokens(text, label) {
+function usageTokens(text: string, label: string): string[] {
   const match = text.match(/usage: bunx @gtrabanco\/agentic-workflow@<pin> <([^>]+)>/u);
   assert.ok(match, `${label} declares its scoped usage line`);
   return match[1].split("|");
@@ -178,5 +178,5 @@ test("the ceremony row is read from the dispatch registry, never restated (O2)",
   );
   const { CEREMONY_OBJECTS } = await import("../src/runner/ceremony/index.ts");
   const { HELP_REGISTRY } = await import("../src/runner/help.ts");
-  assert.deepEqual([...HELP_REGISTRY.ceremony.ops], [...CEREMONY_OBJECTS], "the rendered row is the dispatch set");
+  assert.deepEqual([...HELP_REGISTRY.ceremony.ops!], [...CEREMONY_OBJECTS], "the rendered row is the dispatch set");
 });

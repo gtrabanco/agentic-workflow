@@ -83,7 +83,7 @@ function scriptFiles(directory) {
     return [];
   }
   return entries
-    .filter((entry) => entry.isFile() && /\.(mjs|ts)$/.test(entry.name) && !entry.name.endsWith(".test.mjs"))
+    .filter((entry) => entry.isFile() && /\.(mjs|ts)$/.test(entry.name) && !/\.test\.(?:mjs|ts)$/.test(entry.name))
     .map((entry) => path.join(directory, entry.name));
 }
 
@@ -119,7 +119,7 @@ export function headingSearchHits(directory, maxEntries = PINS_MAX_ENTRIES) {
         walk(absolute);
         continue;
       }
-      if (!/\.(mjs|ts)$/.test(entry.name) || entry.name.endsWith(".test.mjs")) continue;
+      if (!/\.(mjs|ts)$/.test(entry.name) || /\.test\.(?:mjs|ts)$/.test(entry.name)) continue;
       let text;
       try {
         text = fs.readFileSync(absolute, "utf8");

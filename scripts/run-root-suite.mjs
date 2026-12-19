@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The root gate — `scripts/*.test.mjs`, one command.
+ * The root gate — every `*.test.mjs`/`*.test.ts` suite tree, one command.
  *
  * Two environment facts a test suite must not inherit from the machine it runs
  * on, both of which turn a green gate red for reasons that have nothing to do
@@ -310,6 +310,16 @@ export function runDevCompileHook({
   return { action: "failed", stop: false, lines };
 }
 
+/** The suite file suffixes the gate discovers: the converted `.test.ts` and the
+ *  `.test.mjs` form it replaces (the transition keeps both). */
+export const SUITE_SUFFIXES = Object.freeze([".test.mjs", ".test.ts"]);
+
+/** A suite file is `<name>.test.mjs` or the converted `<name>.test.ts`; a helper
+ *  or a fixture under the same tree never matches. */
+export function isSuiteFile(name) {
+  return SUITE_SUFFIXES.some((suffix) => name.endsWith(suffix));
+}
+
 /** Every suite of one tree, discovered the same way the shell glob does. The
  *  root tree (`scripts/`) is the default; a package's tree is the same run over
  *  its own directory (issue #598 S4), never a second runner. An absolute `--dir`
@@ -319,7 +329,7 @@ export function suites(dir = SUITE_DIR) {
   const base = path.resolve(REPO_ROOT, dir);
   return fs
     .readdirSync(base)
-    .filter((name) => name.endsWith(".test.mjs"))
+    .filter(isSuiteFile)
     .sort()
     .map((name) => path.posix.join(dir, name));
 }
@@ -508,8 +518,8 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
   const allowlist = new Map();
   for (const entry of entries) {
     const where = `${path.basename(file)}: entry ${JSON.stringify(entry.path ?? entry)}`;
-    if (typeof entry.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
-      throw new Error(`${where} — path must be a tests/*.test.mjs, scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
+    if (typeof entry.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.(?:mjs|ts)$/u.test(entry.path)) {
+      throw new Error(`${where} — path must be a tests/*.test.mjs|ts, scripts/*.test.mjs|ts or packages/*/test/*.test.mjs|ts relative path`);
     }
     if (allowlist.has(entry.path)) {
       throw new Error(`${where} — duplicate entry for ${entry.path}: one row per suite, the bound rests on its declared measured reading`);
@@ -569,8 +579,8 @@ export function readConcurrencyAllowlist(file = CONCURRENCY_ALLOWLIST_PATH) {
   const allowlist = new Map();
   for (const entry of entries) {
     const where = `${path.basename(file)}: entry ${JSON.stringify(entry?.path ?? entry)}`;
-    if (typeof entry?.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
-      throw new Error(`${where} — path must be a tests/*.test.mjs, scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
+    if (typeof entry?.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.(?:mjs|ts)$/u.test(entry.path)) {
+      throw new Error(`${where} — path must be a tests/*.test.mjs|ts, scripts/*.test.mjs|ts or packages/*/test/*.test.mjs|ts relative path`);
     }
     if (typeof entry.audit !== "string" || entry.audit.trim() === "") {
       throw new Error(`${where} — audit is required; concurrency is enabled only on audited suites`);

@@ -31,7 +31,7 @@ import {
   settleUnitDoc,
 } from "../src/retention/retention.ts";
 
-import { newRepo, commitFile, git } from "./fixtures.mjs";
+import { newRepo, commitFile, git } from "./fixtures.ts";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "aw-retention-"));
 const rm = (dir) => rmSync(dir, { recursive: true, force: true });

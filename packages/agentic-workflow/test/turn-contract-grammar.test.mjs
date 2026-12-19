@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { makeContext, receiptCases, engineOnlyCases, REPO_ROOT } from "./fixtures.mjs";
+import { makeContext, receiptCases, engineOnlyCases, REPO_ROOT } from "./fixtures.ts";
 
 const CONTRACT = path.join(REPO_ROOT, "skills/orchestration-envelope/references/TURN_CONTRACT.md");
 const GUIDE = path.join(REPO_ROOT, "AGENTS.md");

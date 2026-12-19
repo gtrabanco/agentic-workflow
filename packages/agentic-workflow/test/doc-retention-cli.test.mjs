@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { CLI } from "./fixtures.mjs";
+import { CLI } from "./fixtures.ts";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "aw-retention-cli-"));
 const rm = (dir) => rmSync(dir, { recursive: true, force: true });

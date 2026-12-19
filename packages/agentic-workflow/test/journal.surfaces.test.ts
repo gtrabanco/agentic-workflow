@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { parseFragmentName } from "../src/journal/fragment.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (...parts) => fs.readFileSync(path.join(repoRoot, ...parts), "utf8");
+const read = (...parts: string[]): string => fs.readFileSync(path.join(repoRoot, ...parts), "utf8");
 
 // ── AC7 — the template ships documentation, never an opt-in ──────────────
 
@@ -192,7 +192,7 @@ test("374 the crate's entry codec carries the schema package's contract ids verb
 // each names the CI condition the aggregate door enforces, so a copied recipe is
 // never refused for a context its own doc omitted.
 test("706 no sibling wiring surface still asserts the pre-#706 invocation parity", () => {
-  const prose = (text) => text.split("\n").map((line) => line.replace(/^\s*(?:\*|#)\s?/u, "")).join(" ");
+  const prose = (text: string): string => text.split("\n").map((line) => line.replace(/^\s*(?:\*|#)\s?/u, "")).join(" ");
   const crate = prose(read("packages", "agentic-workflow", "src", "journal", "aggregate.ts"));
   assert.doesNotMatch(crate, /run the same `journal aggregate` command unchanged/u, "the module doc states the CI context, not the pre-#706 'unchanged' parity");
   assert.match(crate, /CI/u, "the module doc names the CI condition a run needs");

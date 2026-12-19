@@ -56,7 +56,7 @@ test("status reports index/working/staged per file", () => {
   execFileSync("git", ["add", "b.md"], { cwd: dir });
   const r = cer(["workspace", "status"], dir);
   assert.equal(r.code, 0);
-  const rows = Object.fromEntries(r.json.status.map((s) => [s.file, s]));
+  const rows = Object.fromEntries(r.json.status.map((s: { file: string }) => [s.file, s]));
   assert.equal(rows["a.md"].working, "?");
   assert.equal(rows["b.md"].staged, true);
 });

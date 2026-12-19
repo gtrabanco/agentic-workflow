@@ -87,8 +87,8 @@ test("section readers are fence-aware: a fenced block with ## lines inside never
     "n/a",
   ].join("\n");
   const log = readSection(md, "log");
-  assert.ok(log.includes("- **P1** — 2026-11-24 12:00"), "the P line after the fence belongs to Log");
-  assert.ok(log.includes("## Tasks"), "the fenced ## Tasks is quoted text inside Log");
+  assert.ok(log!.includes("- **P1** — 2026-11-24 12:00"), "the P line after the fence belongs to Log");
+  assert.ok(log!.includes("## Tasks"), "the fenced ## Tasks is quoted text inside Log");
   const headings = splitSections(md).sections.map((s) => s.heading);
   assert.deepEqual(headings, ["t", "Log", "Next"], "fenced ## lines are never section bounds");
   const marks = parseLog(md);

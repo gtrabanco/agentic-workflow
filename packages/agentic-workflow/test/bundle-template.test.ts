@@ -7,7 +7,7 @@
 // `template/` tree at pack time — the pi package's `bundle-skills.mjs` pattern —
 // gitignored and removed again by `postpack`, one tree in git.
 
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +21,7 @@ const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const REPO_TEMPLATE = join(PKG_DIR, "..", "..", "template");
 
 /** A throwaway directory removed at the end of the case. */
-function scratch(t, prefix = "aw-template-") {
+function scratch(t: TestContext, prefix = "aw-template-"): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;

@@ -20,6 +20,9 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+/** `fs.tmpdir` has never existed (the temp dir is `os.tmpdir`); the suite reads it defensively and falls back to `/tmp`. */
+const tmpBase = (): string => (fs as unknown as { tmpdir?: () => string }).tmpdir?.() ?? "/tmp";
+
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
 const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
@@ -29,7 +32,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const GATE = CRATE_CLI;
 const FIXTURES = path.join(ROOT, "scripts", "fixtures", "roadmap-settle");
 
-const run = (args, cwd = ROOT) => spawnSync(process.execPath, [GATE, CRATE_COMMAND, ...args], { cwd, encoding: "utf8" });
+const run = (args: string[], cwd = ROOT) => spawnSync(process.execPath, [GATE, CRATE_COMMAND, ...args], { cwd, encoding: "utf8" });
 
 test("the 77-shaped reproducer fails closed with pr-url-unsettled", () => {
   const r = run(["--root", FIXTURES]);
@@ -57,7 +60,7 @@ test("the annex-shaped dir (`905b-…`) is skipped, never read against a row (90
 });
 
 test("settling the rows turns the same fixture tree green", () => {
-  const tmp = fs.mkdtempSync(path.join(fs.tmpdir?.() ?? "/tmp", "roadmap-settle-"));
+  const tmp = fs.mkdtempSync(path.join(tmpBase(), "roadmap-settle-"));
   fs.cpSync(FIXTURES, tmp, { recursive: true });
   try {
     // Issue #319: one index document carries both tables, so both repairs land
@@ -133,7 +136,7 @@ test("usage — --root with no value is a usage error, never a crash (review F5,
  * unit doc itself is clean, so every violation here is the table's.
  */
 const malformedTree = () => {
-  const root = fs.mkdtempSync(path.join(fs.tmpdir?.() ?? "/tmp", "roadmap-settle-916-"));
+  const root = fs.mkdtempSync(path.join(tmpBase(), "roadmap-settle-916-"));
   fs.mkdirSync(path.join(root, "docs", "features", "02-days-off-request"), { recursive: true });
   fs.writeFileSync(
     path.join(root, "docs", "features", "02-days-off-request", "SPEC.md"),

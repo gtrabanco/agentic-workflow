@@ -174,7 +174,7 @@ export function planFor(changedPaths: string[], map: RouteMap, options: RouteOpt
 /** Every root suite, discovered the way the full gate discovers them. */
 export function everySuite(root: string = REPO_ROOT): string[] {
   return fs.readdirSync(path.join(root, "tests"))
-    .filter((name) => name.endsWith(".test.mjs"))
+    .filter((name) => name.endsWith(".test.mjs") || name.endsWith(".test.ts"))
     .sort()
     .map((name) => `tests/${name}`);
 }

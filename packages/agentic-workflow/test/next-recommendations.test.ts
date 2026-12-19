@@ -8,9 +8,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const readSkill = (name) =>
+const readSkill = (name: string): string =>
   fs.readFileSync(path.join(repoRoot, "skills", name, "SKILL.md"), "utf8");
-const readReference = (skill, name) =>
+const readReference = (skill: string, name: string): string =>
   fs.readFileSync(path.join(repoRoot, "skills", skill, "references", name), "utf8");
 
 test("multi-issue and dependency hand-offs keep the complete-ID rule in their surviving owners", () => {

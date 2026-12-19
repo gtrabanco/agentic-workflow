@@ -409,7 +409,7 @@ export function carrierPaths(root) {
   // The suite trees: tests/ (the root suites) plus any suite still beside its
   // script under scripts/ — both belong to this scan\x27s subject.
   for (const dir of ["scripts", "tests"]) {
-    walk(path.join(root, dir), (name) => name.endsWith(".test.mjs"));
+    walk(path.join(root, dir), (name) => name.endsWith(".test.mjs") || name.endsWith(".test.ts"));
   }
   let packages = [];
   try {
@@ -419,7 +419,7 @@ export function carrierPaths(root) {
   }
   for (const entry of packages) {
     if (!entry.isDirectory()) continue;
-    walk(path.join(root, "packages", entry.name, "test"), (name) => name.endsWith(".test.mjs"));
+    walk(path.join(root, "packages", entry.name, "test"), (name) => name.endsWith(".test.mjs") || name.endsWith(".test.ts"));
   }
   walk(path.join(root, "template", ".agentic-workflow", "hooks", "tests"), (name) => name.endsWith(".sh"));
   return found.map((absolute) => path.relative(root, absolute).split(path.sep).join("/")).sort();

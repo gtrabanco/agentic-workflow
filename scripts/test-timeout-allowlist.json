@@ -20,7 +20,7 @@
     "measured": "10083ms under a 4-worker root-suite run at 199e769d, 2026-11-14; ~1.8s standalone at the same head"
   },
   {
-    "path": "packages/agentic-workflow/test/roadmap-settle.test.mjs",
+    "path": "packages/agentic-workflow/test/roadmap-settle.test.ts",
     "timeoutMs": 30000,
     "reason": "every case spawns the shipped roadmap-settle CLI and the live-tree case walks this repository's full 348-unit docs tree — the spawn-plus-walk cost is the behavior under test (the live case keeps the real drift red in the suite), never waste. The 2026-12-11 external verify of fix 916 caught the bun leg's standalone 5s default racing the live case at 5.0-5.4s under load (the node leg needed 21-23s at the same wall); the gate's 10s default held, but only while the box stayed quiet. 30s covers the live walk at ~6x its idle cost and matches the sensor suites' bound | the live-tree case spawns the real runner over this repository's own unit docs (348 of them) — the walk is the behaviour under test (the suite keeps the real drift red); idle it sits far under the shared 10s, but under the root-gate's 4-worker pool with concurrent agent sessions it crossed it at 10088ms with verdict PASS on a standalone re-run the same day. Spawn-per-case family standard: the row declares 30000; no assertion touched",
     "measured": "5093/5406/5288ms standalone under load, 4040ms idle, 2026-12-11 at 5ee6e2548 (bun); the node leg 21.0-23.1s whole-suite, and the base a91802bb6 CLI alone 8.1-9.8s on the same box — the per-test budget must survive a loaded host | 10088ms killed at the 10s default in a 4-worker root-suite run at 79c264312 2026-12-11 with concurrent sessions on the box; 10/10 green standalone the same day, and green in the push-gate run minutes later"
@@ -66,7 +66,7 @@
     "measured": "10061ms (findings append/read/update), 10026ms (unknown-flag usage error) and 10018ms (delete by id/axis/severity) killed at the 10s bound under a 4-worker root-suite run with concurrent agent gates on the 6-CPU box, 2026-11-26; the same tests hold 0.9-6.7s idle (suite 25.4s standalone at the batch head). 2026-12-04 (this box, concurrent family gates at load 9-15): SUITE TIMEOUT at the 120s shared bound twice in the root pool (120.1s at 9f048f04a then 121.3s at 8dcc04465), zero assertion failures inside; standalone 79.4s with the 5s defaults (eight per-test budget kills) and 43.2s clean with the declared 30s per-test allowance"
   },
   {
-    "path": "packages/agentic-workflow/test/ceremony-workspace.test.mjs",
+    "path": "packages/agentic-workflow/test/ceremony-workspace.test.ts",
     "timeoutMs": 30000,
     "reason": "the suite drives the shipped ceremony workspace subcommands end to end (every case spawns the real bin against a scratch fixture repo), so its cost is the spawn itself under the root gate's pool with concurrent agent gates — behaviour under test, not waste; the ledger family's spawn-per-case allowance (ceremony-passive, ceremony-unit-plan, ceremony-findings-ledger) carries it",
     "measured": "10092ms (O7 read ops byte-stable double-run) killed at the 10s default in a --bail root-pool run at 92f2949e3 on 2026-12-04 with concurrent family gates at load 11-17, zero assertion failures before the kill; the same case holds 3-4s idle and the suite 41.8s standalone (15/15) with the declared 30s allowance at load 11-13"

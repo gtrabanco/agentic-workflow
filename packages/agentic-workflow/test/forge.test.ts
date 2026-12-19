@@ -33,7 +33,7 @@ const stubBin = path.join(scratch, "bin");
 mkdirSync(stubBin, { recursive: true });
 
 /** A PATH stub that records its argv into `$STUB_LOG` and answers `$STUB_OUT`. */
-function stub(name, body = "") {
+function stub(name: string, body = ""): string {
   const file = path.join(stubBin, name);
   writeFileSync(file, `#!/usr/bin/env bash\nprintf '%s\\n' "$*" >>"\${STUB_LOG:-/dev/null}"\n${body}\n`);
   chmodSync(file, 0o755);
@@ -268,6 +268,6 @@ test("comment falls back to /tmp when every declared temp candidate is unusable"
   assert.match(requiredLines(log)[0], /--body-file \/tmp\/agentic-workflow-comment\./u);
 });
 
-function requiredLines(file) {
+function requiredLines(file: string): string[] {
   return readFileSync(file, "utf8").split("\n").filter((line) => line !== "");
 }

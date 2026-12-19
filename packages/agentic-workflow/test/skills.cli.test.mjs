@@ -15,7 +15,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
-import { REPO_ROOT, GUIDE_WITHOUT_NOTE, cleanup, tempTree, treeDigest, writeCandidates, writeConsent, writeSkill } from "./skills.fixtures.mjs";
+import { REPO_ROOT, GUIDE_WITHOUT_NOTE, cleanup, tempTree, treeDigest, writeCandidates, writeConsent, writeSkill } from "./skills.fixtures.ts";
 
 const BIN = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow.ts");
 

@@ -713,7 +713,7 @@ export const WALL_REPORT_TOP = 10;
 export function parseSuiteCosts(text) {
   const costs = new Map();
   for (const line of String(text).split("\n")) {
-    const match = /^(?:PASS|FAIL)\s+(\S+\.test\.mjs)\s+\((\d+(?:\.\d+)?)s\)/.exec(line.trim());
+    const match = /^(?:PASS|FAIL)\s+(\S+\.test\.(?:mjs|ts))\s+\((\d+(?:\.\d+)?)s\)/.exec(line.trim());
     if (!match) continue;
     const previous = costs.get(match[1]) ?? 0;
     costs.set(match[1], Math.max(previous, Number(match[2])));
@@ -995,7 +995,7 @@ function applySuiteSelection(steps, suites, { root }) {
   const piSuites = suitesUnder("packages/pi-agentic-workflow/test/");
   const nanSuites = suitesUnder("packages/pi-nan-agentic-workflow/test/");
   // Suites live in tests/ now (residency); keep the scripts/ form for a checkout mid-migration.
-  const rootSuites = suites.filter((suite) => /^(?:tests|scripts)\/[^/]+\.test\.mjs$/.test(suite));
+  const rootSuites = suites.filter((suite) => /^(?:tests|scripts)\/[^/]+\.test\.(?:mjs|ts)$/.test(suite));
 
   for (const step of steps) {
     if (!step.tests) { out.push(step); continue; }

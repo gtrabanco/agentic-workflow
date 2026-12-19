@@ -19,7 +19,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { SKILL_SCREEN_CHECKS, discoverSkillFiles, screenSkillFile, screenSkillTree } from "../src/skills/screen.ts";
-import { REPO_ROOT, cleanup, tempTree, writeSkill } from "./skills.fixtures.mjs";
+import { REPO_ROOT, cleanup, tempTree, writeSkill } from "./skills.fixtures.ts";
 
 test("the check set is closed at nine, SL-01…SL-09", () => {
   assert.equal(SKILL_SCREEN_CHECKS.length, 9);
@@ -127,7 +127,7 @@ test("--skill scope reports a missing skill instead of screening the whole tree"
 
 // ── SL-08 frontmatter flow scalars (issue #726 addendum) ──────────────────
 
-const hintSkill = (hint) => `---\nname: hint\nuser-invocable: false\nargument-hint: ${hint}\ndescription: A fixture skill.\n---\n\nBody.\n`;
+const hintSkill = (hint: string): string => `---\nname: hint\nuser-invocable: false\nargument-hint: ${hint}\ndescription: A fixture skill.\n---\n\nBody.\n`;
 
 test("SL-08 flags an unquoted argument-hint flow scalar", () => {
   for (const [hint, opener] of [["[--unit <slug>]", "["], ["{unit: slug}", "{"], ["[finding-id …]", "["]]) {

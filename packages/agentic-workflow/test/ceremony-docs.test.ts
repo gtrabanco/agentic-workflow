@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cer, makeRepo, commitFile, unitDoc } from "../../../scripts/ceremony/testing.mjs";
 
-function makeUnitRepo({ tasks = "", log = "", findings = "", commits = [] } = {}) {
+function makeUnitRepo({ tasks = "", log = "", findings = "", commits = [] }: { tasks?: string; log?: string; findings?: string; commits?: Array<[string, string]> } = {}): string {
   const dir = makeRepo();
   fs.mkdirSync(path.join(dir, "docs/fix/1-fixture"), { recursive: true });
   fs.writeFileSync(path.join(dir, "docs/fix/1-fixture/SPEC.md"), unitDoc({ tasks, log, findings }));

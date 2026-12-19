@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { makeContext, receiptCases, engineOnlyCases, git, newRepo, commitFile } from "./fixtures.mjs";
+import { makeContext, receiptCases, engineOnlyCases, git, newRepo, commitFile } from "./fixtures.ts";
 
 const ctx = makeContext();
 test.after(() => ctx.cleanup());

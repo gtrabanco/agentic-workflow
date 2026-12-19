@@ -52,7 +52,7 @@ import {
 } from "../src/journal/fragment.ts";
 import { JournalAggregateError, aggregateJournal, checkJournal } from "../src/journal/aggregate.ts";
 import { isoSecond } from "../src/journal/block.ts";
-import { GIT_CONFIG, git, sandboxGitEnv } from "./fixtures.mjs";
+import { GIT_CONFIG, git, sandboxGitEnv } from "./fixtures.ts";
 
 /** A complete, valid payload: the one every other case varies from. */
 const FACTS = {

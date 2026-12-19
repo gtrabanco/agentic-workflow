@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..", "..");
-const read = (relative) => fs.readFileSync(path.join(REPO, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(REPO, relative), "utf8");
 
 const OWNER = /staged-verification|staged verification/u;
 

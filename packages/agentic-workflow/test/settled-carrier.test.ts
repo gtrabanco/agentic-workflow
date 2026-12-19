@@ -30,7 +30,7 @@ import { validate } from "../src/edit/UnitDoc.ts";
 import { verifyUnitDoc } from "../src/verify/Verify.ts";
 import { assessUnit } from "../src/retention/retention.ts";
 
-const STAMP = (format, grammars) => `\`\`\`text
+const STAMP = (format: string, grammars: string): string => `\`\`\`text
 doc-provenance@1
 written_by: agentic-workflow@4.10.0
 schema: @gtrabanco/agentic-workflow-schema@4.10.0
@@ -201,6 +201,6 @@ test("the trim and keep matrix is re-exported from its one owner", () => {
   assert.equal(UNIT_DOC_KEEP_FILES.includes("decisions.md"), true);
 });
 
-function UNIT_DOC_SETTLED_SECTIONS_OF(shapes) {
+function UNIT_DOC_SETTLED_SECTIONS_OF(shapes: { settled: readonly string[] }): readonly string[] {
   return shapes.settled;
 }

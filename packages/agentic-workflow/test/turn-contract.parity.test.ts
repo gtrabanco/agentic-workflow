@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { makeContext, receiptCases } from "./fixtures.mjs";
+import { makeContext, receiptCases } from "./fixtures.ts";
 
 const ctx = makeContext();
 test.after(() => ctx.cleanup());

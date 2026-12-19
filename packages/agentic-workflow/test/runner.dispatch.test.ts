@@ -19,8 +19,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = (rel) => fileURLToPath(new URL(rel, import.meta.url));
-const src = (rel) => here(`../src/runner/${rel}`);
+const here = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
+const src = (rel: string): string => here(`../src/runner/${rel}`);
 
 test("the support closure loads from inside the published tree", async () => {
   const phases = await import(src("unit-doc-phases.ts"));

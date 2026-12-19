@@ -54,7 +54,7 @@ test("W2: every rendered document still parses after the write (contract)", () =
       profileOrder: ["work", "cheap"],
     });
     assert.deepEqual(readConfigDocument(file).issues, []);
-    assert.equal(readConfigDocument(file).value.commands["unit-lane"].model.length, 2);
+    assert.equal((readConfigDocument(file).value as { commands: Record<string, { model: unknown[] }> }).commands["unit-lane"].model.length, 2);
   } finally {
     cleanup();
   }
@@ -67,7 +67,7 @@ test("W3: the init template is a valid JSON5 document (regression)", () => {
     const receipt = api.init("project");
     assert.equal(receipt.created, true);
     assert.deepEqual(readConfigDocument(receipt.path).issues, [], "the template the operator receives parses");
-    assert.equal(readConfigDocument(receipt.path).value.logSession === undefined, true, "every value starts commented out");
+    assert.equal((readConfigDocument(receipt.path).value as { logSession?: unknown }).logSession === undefined, true, "every value starts commented out");
     assert.match(renderInitTemplate(), /agentic-workflow config/u);
   } finally {
     cleanup();

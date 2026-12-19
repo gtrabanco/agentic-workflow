@@ -20,7 +20,7 @@
       ],
       "suites": [
         "packages/agentic-workflow/test/unit-route.test.mjs",
-        "packages/agentic-workflow/test/next-recommendations.test.mjs"
+        "packages/agentic-workflow/test/next-recommendations.test.ts"
       ]
     },
     {
@@ -175,7 +175,7 @@
         "packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs",
         "tests/pre-execution-timeline.test.mjs",
         "packages/agentic-workflow/test/pre-execution-wording-only-manifest.test.mjs",
-        "packages/agentic-workflow/test/pre-execution-receipt-parent.test.mjs"
+        "packages/agentic-workflow/test/pre-execution-receipt-parent.test.ts"
       ]
     },
     {
