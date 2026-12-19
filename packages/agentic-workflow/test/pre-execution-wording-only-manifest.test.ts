@@ -29,21 +29,23 @@
  */
 
 import assert from "node:assert/strict";
+import { test as nodeTest } from "node:test";
+import type { TestContext } from "node:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 
+const test = nodeTest;
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
-const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
+const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
 
 /** A unit doc the `spec-product-v1` selector accepts (14-section, feature 61 + #305). */
-const specText = (objective = "Ship the thing.") => `# Toy unit
+const specText = (objective: string = "Ship the thing."): string => `# Toy unit
 
 ## Objective
 
@@ -109,10 +111,20 @@ const ROADMAP = "# Roadmap\n\n| 99 | 99-toy | planned |\n";
 const GUIDE = "# Project guide\n\nRules.\n";
 const UNIT_DIR = "docs/features/99-toy";
 
-function makeRepo(t) {
+interface Fixture {
+  root: string;
+  write: (rel: string, text: string) => void;
+  commit: (message: string) => string;
+  run: (...args: string[]) => { status: number | null; stdout: string; stderr: string };
+  build: (...args: string[]) => { digest: string; snapshot: any; result: { status: number | null; stdout: string; stderr: string } };
+  dir: string;
+  unit: string;
+}
+
+function makeRepo(t: TestContext): Fixture {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "wording-manifest-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string) => {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text);
@@ -132,21 +144,21 @@ function makeRepo(t) {
   // Every commit is dated BEFORE the receipts' recorded finish (2026-08-31) so the
   // impossible-timeline guard never mis-flags the fixture as back-dated.
   const FIXTURE_DATE = "2026-08-30T00:00:00Z";
-  const gitDate = (...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], {
+  const gitDate = (...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], {
     cwd: root, encoding: "utf8",
     env: { ...process.env, GIT_COMMITTER_DATE: FIXTURE_DATE, GIT_AUTHOR_DATE: FIXTURE_DATE },
   }).trim();
-  const commit = (message) => {
+  const commit = (message: string): string => {
     gitDate("add", "-A", "--", ".");
     gitDate("commit", "-qm", message);
     return gitDate("rev-parse", "HEAD");
   };
   commit("planning artifacts frozen");
-  const run = (...args) =>
+  const run = (...args: string[]) =>
     spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], {
       cwd: root, encoding: "utf8", timeout: 120000,
     });
-  const build = (...args) => {
+  const build = (...args: string[]) => {
     const r = run("build", ...args);
     assert.equal(r.status, 0, `build failed: ${r.stderr}`);
     const [observedDigest, ...rest] = r.stdout.split("\n");
@@ -155,7 +167,18 @@ function makeRepo(t) {
   return { root, write, commit, run, build, dir: UNIT_DIR, unit: "99-toy" };
 }
 
-function receiptBlock({ stage, unit, unitKind, digest, sourceRevision, artifactRevision, parent, verdict }) {
+interface ReceiptBlockInput {
+  stage: string;
+  unit: string;
+  unitKind: string;
+  digest: string;
+  sourceRevision: string;
+  artifactRevision: string;
+  parent: string;
+  verdict: string;
+}
+
+function receiptBlock({ stage, unit, unitKind, digest, sourceRevision, artifactRevision, parent, verdict }: ReceiptBlockInput): string {
   const parentLine = stage === "spec"
     ? `- Unit: ${unit} · Stage: ${stage} · Parent: null`
     : `- Unit: ${unit} · Stage: ${stage} · Unit kind: ${unitKind}\n- Parent SPEC snapshot: ${parent} · Parent Product receipt: rs-toy-001`;
@@ -171,7 +194,7 @@ ${parentLine}
 }
 
 /** Record the current bytes as a PASS receipt for `stage` and commit that write. */
-function recordReceipt(f, { stage, unitKind = "feature", parent } = {}) {
+function recordReceipt(f: Fixture, { stage, unitKind = "feature", parent }: { stage: string; unitKind?: string; parent?: string } = { stage: "spec" }): { digest: string; snapshot: any; result: any; commit: string } {
   const args = ["--stage", stage, "--dir", f.dir, "--unit", f.unit, "--unit-kind", unitKind];
   if (parent) args.push("--parent", parent);
   const built = f.build(...args);
@@ -188,7 +211,14 @@ function recordReceipt(f, { stage, unitKind = "feature", parent } = {}) {
   return { ...built, commit };
 }
 
-function determinationBlock({ stage, id, revision, fingerprint }) {
+interface DeterminationInput {
+  stage: string;
+  id: string;
+  revision: string;
+  fingerprint: string;
+}
+
+function determinationBlock({ stage, id, revision, fingerprint }: DeterminationInput): string {
   return `## Wording-only determination v1 — ${stage}
 - Determination: ${id}
 - Artifact revision: ${revision}
@@ -197,7 +227,7 @@ function determinationBlock({ stage, id, revision, fingerprint }) {
 `;
 }
 
-const recordDetermination = (f, { stage, id, revision, fingerprint }) => {
+const recordDetermination = (f: Fixture, { stage, id, revision, fingerprint }: DeterminationInput): string => {
   const progressPath = `${f.dir}/progress.md`;
   const previous = fs.existsSync(path.join(f.root, progressPath))
     ? fs.readFileSync(path.join(f.root, progressPath), "utf8") : "";
@@ -205,17 +235,17 @@ const recordDetermination = (f, { stage, id, revision, fingerprint }) => {
   return f.commit("docs(99): record the wording-only determination");
 };
 
-const verify = (f, stage, extra = []) =>
+const verify = (f: Fixture, stage: string, extra: string[] = []) =>
   f.run("verify", "--stage", stage, "--dir", f.dir, "--unit", f.unit, ...extra);
 
-const report = (result) => {
+const report = (result: { status: number | null; stdout: string; stderr: string }): any => {
   assert.equal(result.status === 0 || result.status === 4, true,
     `verify must answer a freshness exit code: ${result.stderr}`);
   return JSON.parse(result.stdout);
 };
 
 /** The plan-stage receipt every case below verifies against. */
-function seedPlanReceipt(t) {
+function seedPlanReceipt(t: TestContext): { f: Fixture; parent: string } {
   const f = makeRepo(t);
   const spec = recordReceipt(f, { stage: "spec" });
   recordReceipt(f, { stage: "plan", parent: spec.digest });
