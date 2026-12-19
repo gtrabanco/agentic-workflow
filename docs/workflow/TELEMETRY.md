@@ -65,7 +65,7 @@ unattributed one stays `(unnamed)` — no rollup store is invented to answer.
 
 - `packages/agentic-workflow/src/telemetry/reconstruct.mjs` — the rule and its
   receipt (the executable owner).
-- `packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` — the
+- `packages/agentic-workflow/test/telemetry-reconstruct.test.ts` — the
   attribution suite (worktree evidence, unit-doc write, read-only refusal,
   multi-unit refusal, evidence-less refusal, unknown-unit refusal, receipt,
   prefix preservation).

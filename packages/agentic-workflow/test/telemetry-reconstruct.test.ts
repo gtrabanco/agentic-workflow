@@ -1,4 +1,4 @@
-// telemetry-reconstruct.test.mjs — issue #624, unit
+// telemetry-reconstruct.test.ts — issue #624, unit
 // docs/fix/624-reconstruct-telemetry-from-pi-transcripts.
 //
 // The frozen corpus for `agentic-workflow telemetry reconstruct`. Two halves:
@@ -34,6 +34,7 @@ import {
   statsOf,
 } from "../src/telemetry/reconstruct.ts";
 import { V2_COLUMNS } from "../src/telemetry/ledger.ts";
+import type { ReconstructedRecord } from "../src/telemetry/reconstruct.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -41,23 +42,23 @@ const FIXTURES = path.join(HERE, "fixtures/telemetry-reconstruct/sessions");
 const BIN = path.join(HERE, "..", "bin", "agentic-workflow.ts");
 
 /** A fixture transcript's text, with its `<PROJECT>` placeholder still in place. */
-function fixture(name) {
+function fixture(name: string): string {
   return fs.readFileSync(path.join(FIXTURES, name), "utf8");
 }
 
 /** A throwaway Pi agent directory holding the named fixtures. */
-function agentStore(project, files = {}) {
+function agentStore(project: string, files: Record<string, string> = {}): string {
   const agent = tempRoot("reconstruct-agent-");
   const dir = path.join(agent, "sessions", "--project--");
   fs.mkdirSync(dir, { recursive: true });
-  for (const [name, source] of Object.entries(files)) {
+  for (const [name, source] of Object.entries(files) as Array<[string, string]>) {
     fs.writeFileSync(path.join(dir, name), source.split("<PROJECT>").join(project));
   }
   return agent;
 }
 
 /** A throwaway project with an empty `tier-cost@2` ledger and a JSONL store. */
-function project({ ledger = true, jsonl = false } = {}) {
+function project({ ledger = true, jsonl = false }: { ledger?: boolean; jsonl?: boolean } = {}): string {
   const root = tempRoot("reconstruct-project-");
   if (ledger) {
     fs.mkdirSync(path.join(root, "docs/workflow"), { recursive: true });
@@ -77,7 +78,7 @@ function project({ ledger = true, jsonl = false } = {}) {
  * committed ledger keeps, and the reconstruction must write into whichever block
  * the file declares (#855's `@3` is the current generation, not the only one).
  */
-function ledgerText(rows) {
+function ledgerText(rows: Array<Record<string, unknown>>): string {
   const columns = V2_COLUMNS.join(" | ");
   return [
     "# Ledger fixture",
@@ -90,13 +91,13 @@ function ledgerText(rows) {
     "",
     `| ${columns} |`,
     `|${V2_COLUMNS.map(() => "---").join("|")}|`,
-    ...rows.map((row) => `| ${V2_COLUMNS.map((column) => String(row[column] ?? "null")).join(" | ")} |`),
+    ...rows.map((row: Record<string, unknown>) => `| ${V2_COLUMNS.map((column) => String(row[column] ?? "null")).join(" | ")} |`),
     "",
   ].join("\n");
 }
 
 /** A full record, as the live sink writes it: every published field. */
-function liveRecord(source, overrides = {}) {
+function liveRecord(source: string, overrides: Record<string, unknown> = {}): ReconstructedRecord {
   return {
     unit: "383-measured-acceptance",
     phase: "execute-phase",
@@ -126,11 +127,11 @@ function liveRecord(source, overrides = {}) {
     tools: "bash,edit",
     mcps: "serena",
     ...overrides,
-  };
+  } as ReconstructedRecord;
 }
 
 /** Run the command with captured streams; returns the exit code and both. */
-function run(argv, options = {}) {
+function run(argv: string[], options: { cwd?: string; env?: Record<string, string> } = {}): { code: number; stdout: string; stderr: string } {
   let stdout = "";
   let stderr = "";
   const code = main(argv, {
@@ -146,6 +147,7 @@ function run(argv, options = {}) {
 
 test("record: a transcript maps to the published sample fields, in the published order", () => {
   const { record } = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
+  assert.ok(record);
   assert.deepEqual(Object.keys(record), [...TELEMETRY_SAMPLE_FIELDS], "the record carries the published field order");
   assert.deepEqual(record, {
     unit: null,
@@ -181,6 +183,7 @@ test("record: a transcript maps to the published sample fields, in the published
 
 test("record: the widened field list never forces a reconstruction to invent a value", () => {
   const { record } = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
+  assert.ok(record);
   const invented = [
     "pr", "issue", "title", "started_at", "ended_at", "duration_ms",
     "mcps",
@@ -193,13 +196,15 @@ test("record: the widened field list never forces a reconstruction to invent a v
 
 test("record: the fields Pi cannot answer are null, never invented", () => {
   const { record } = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
+  assert.ok(record);
   for (const field of ["unit", "phase", "version", "changed_paths", "tool_ms"]) {
-    assert.equal(record[field], null, `${field} is null — the transcript cannot answer it`);
+    assert.equal(record[field as keyof ReconstructedRecord], null, `${field} is null — the transcript cannot answer it`);
   }
 });
 
 test("record: the model is the assistant majority, falling back to the last model_change", () => {
   const { record } = reconstructRecord(path.join(FIXTURES, "session-change-only.jsonl"));
+  assert.ok(record);
   assert.equal(record.model, "other-model", "no assistant message names a model, so the model_change answers");
   assert.equal(record.tokens, 11, "no totalTokens means the five provider fields are summed");
   assert.equal(record.input_tokens, 5);
@@ -209,11 +214,11 @@ test("record: the model is the assistant majority, falling back to the last mode
 
 test("record: a transcript the mapping cannot trust is skipped with its reason, never invented", () => {
   const noUsage = reconstructRecord(path.join(FIXTURES, "session-no-usage.jsonl"));
-  assert.match(noUsage.skip, /assistant/);
+  assert.match(noUsage.skip!, /assistant/);
   const malformed = reconstructRecord(path.join(FIXTURES, "session-malformed.jsonl"));
-  assert.match(malformed.skip, /malformed line/);
+  assert.match(malformed.skip!, /malformed line/);
   const noTime = reconstructRecord(path.join(FIXTURES, "session-no-timestamp.jsonl"));
-  assert.match(noTime.skip, /timestamp/);
+  assert.match(noTime.skip!, /timestamp/);
 });
 
 // ── Discovery (S2, S3a) ──────────────────────────────────────────────────
@@ -309,11 +314,11 @@ test("stats: totals, the two breakdowns and the skipped rows are one JSON answer
   assert.equal(plain.by_model, undefined, "no flag means no breakdown");
 
   const byModel = statsOf({ project: root, records, skipped, byModel: true });
-  assert.deepEqual(byModel.by_model.map((group) => group.model), ["qwen3.6", "other-model"]);
-  assert.equal(byModel.by_model[0].tokens, 402);
+  assert.deepEqual(byModel.by_model!.map((group) => group.model), ["qwen3.6", "other-model"]);
+  assert.equal(byModel.by_model![0].tokens, 402);
 
   const byDate = statsOf({ project: root, records, skipped, byDate: true });
-  assert.deepEqual(byDate.by_date.map((group) => group.observed), ["2026-11-01", "2026-11-02"]);
+  assert.deepEqual(byDate.by_date!.map((group) => group.observed), ["2026-11-01", "2026-11-02"]);
 
   const filtered = run(["reconstruct", "stats", "--project", root], { env: { PI_CODING_AGENT_DIR: agent } });
   assert.equal(filtered.code, 0);
@@ -492,9 +497,9 @@ test("grammar: an unknown operation, flag or missing value is a refusal, and not
 test("write touches nothing outside the two destinations it names", () => {
   const root = project({ jsonl: true });
   const agent = agentStore(root, { "session-full.jsonl": fixture("session-full.jsonl") });
-  const snapshot = () => {
-    const seen = {};
-    const walk = (dir) => {
+  const snapshot = (): Record<string, string> => {
+    const seen: Record<string, string> = {};
+    const walk = (dir: string): void => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
@@ -533,7 +538,7 @@ test("bin: `agentic-workflow telemetry reconstruct stats` answers through the re
 test("write: the reconciliation arms the telemetry merge driver and says so", () => {
   const root = project({ jsonl: true });
   const agent = agentStore(root, { "session-full.jsonl": fixture("session-full.jsonl") });
-  const git = (args) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
+  const git = (args: string[]) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
   assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
 
   const written = run(["reconstruct", "write"], { cwd: root, env: { PI_CODING_AGENT_DIR: agent } });
@@ -582,7 +587,7 @@ function censusProject() {
 }
 
 /** The attribution verdict a reconstruction answers for one fixture. */
-function attributionOf(name) {
+function attributionOf(name: string): any {
   const root = censusProject();
   const agent = agentStore(root, { [`${name}.jsonl`]: fixture(`${name}.jsonl`) });
   const { records } = reconstructProject({ agentDir: agent, project: root });
@@ -622,8 +627,8 @@ test("attribution: worktree evidence the target census cannot resolve stays null
 
 test("attribution: an attributed reconstructed row keeps its reconstruct prefix, and conflict refuses", () => {
   const record = attributionOf("session-worktree");
-  assert.ok(record.source.startsWith("pi:reconstruct="), "attribution fills unit only — the source prefix is never rewritten");
-  assert.equal(sessionKeyOf(record.source), "sess-worktree");
+  assert.ok((record.source as string).startsWith("pi:reconstruct="), "attribution fills unit only — the source prefix is never rewritten");
+  assert.equal(sessionKeyOf(record.source as string), "sess-worktree");
   const conflict = attributionOf("session-unit-doc-write");
   assert.equal(conflict.source, "pi:reconstruct=sess-unit-write");
 });

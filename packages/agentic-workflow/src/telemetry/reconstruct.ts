@@ -9,7 +9,7 @@
  * back and lets an operator merge the missing sessions into the two telemetry
  * stores by hand.
  *
- * Four rules, each a case in `test/telemetry-reconstruct.test.mjs`:
+ * Four rules, each a case in `test/telemetry-reconstruct.test.ts`:
  *
  *  - **The transcript is the only source.** A record is derived from the files
  *    Pi wrote; the module reads no git history, and its one attribution rule is
