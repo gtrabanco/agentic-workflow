@@ -21,11 +21,23 @@ import { rowAdd } from "../src/edit/Changelog.ts";
 import { ceilingRebase } from "../src/edit/Budgets.ts";
 import { skillAdd, skillRemove } from "../src/edit/Manifest.ts";
 
+
+/** A read receipt narrowed to its ok arm (every assertion below seeds the file first). */
+function readOk(path: string): { ok: true; op: "read"; path: string; revision: string; bytes: string } {
+  const read = readShared(path);
+  if (!read.ok) throw new Error(`unreachable: readShared refused a seeded file (${read.reason})`);
+  return read;
+}
+
+/** A WriterError-shaped refusal the `throws` predicates read. */
+type WriterRefusal = Error & { reason?: string; details: Record<string, unknown> };
+const writerRefusal = (error: unknown): WriterRefusal => error as WriterRefusal;
+
 // ── Test fixtures ────────────────────────────────────────────────────────
 
-let tmpDir;
-let unitDir;
-let specPath;
+let tmpDir: string;
+let unitDir: string;
+let specPath: string;
 
 before(() => {
   tmpDir = mkdtempSync(join(tmpdir(), "agentic-workflow-edit-"));
@@ -86,7 +98,7 @@ describe("UnitDoc", () => {
   it("evidence.addRow writes the exact column shape", () => {
     const receipt = evidence_addRow(specPath, {
       ac: "AC-14",
-      command: "bun test edit.test.mjs",
+      command: "bun test edit.test.ts",
       exitDigest: "sha256:abc123",
       output: "2 tests passed",
       verifiedBy: "test-agent",
@@ -95,7 +107,7 @@ describe("UnitDoc", () => {
 
     const content = readFileSync(specPath, "utf8");
     ok(content.includes("| AC-14"));
-    ok(content.includes("| bun test edit.test.mjs"));
+    ok(content.includes("| bun test edit.test.ts"));
     ok(content.includes("| sha256:abc123"));
     ok(content.includes("| 2 tests passed"));
     ok(content.includes("| test-agent |"));
@@ -137,7 +149,7 @@ describe("UnitDoc", () => {
 // ── Roadmap tests ────────────────────────────────────────────────────────
 
 describe("Roadmap", () => {
-  let roadmapPath;
+  let roadmapPath: string;
 
   before(() => {
     roadmapPath = join(tmpDir, "ROADMAP.md");
@@ -269,7 +281,7 @@ describe("Roadmap", () => {
   it("findRow answers the row readers read when duplicates exist (O18)", () => {
     const path = dupRoadmap();
     const row = findRow(path, "99");
-    strictEqual(row.status, "in-progress", "findRow answered the stale first row");
+    strictEqual(row!.status, "in-progress", "findRow answered the stale first row");
   });
 
   it("annotate lands on the reader's row when duplicates exist (O18)", () => {
@@ -288,7 +300,7 @@ describe("Roadmap", () => {
 // ── Roadmap removal writers (issue #926) ────────────────────────────────
 
 describe("Roadmap removal writers (issue #926)", () => {
-  let dir;
+  let dir: string;
   const featureDoc = [
     "# Roadmap",
     "",
@@ -355,10 +367,11 @@ describe("Roadmap removal writers (issue #926)", () => {
     writeFileSync(path, featureDoc, "utf8");
     throws(
       () => rowRemove(path, { nn: "404" }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        strictEqual(error.reason, "invalid-document");
-        ok(error.message.includes("404"), error.message);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+        strictEqual(e.name, "WriterError");
+        strictEqual(e.reason, "invalid-document");
+        ok(e.message.includes("404"), e.message);
         return true;
       },
     );
@@ -368,22 +381,23 @@ describe("Roadmap removal writers (issue #926)", () => {
   it("rowRemove refuses a stale expected as stale-read before mutation and accepts the fresh revision", () => {
     const path = join(dir, "REMOVE-CAS.md");
     writeFileSync(path, featureDoc, "utf8");
-    const stale = readShared(path).revision;
+    const stale = readOk(path).revision;
     // Another write moves the table before the stale removal runs.
     annotate(path, "92", "a concurrent write");
     const moved = readFileSync(path, "utf8");
     throws(
       () => rowRemove(path, { nn: "91", expected: stale }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        strictEqual(error.reason, "stale-read");
-        strictEqual(error.details.expected, stale);
-        ok(/^[0-9a-f]{64}$/.test(error.details.actual));
+      (error: unknown) => {
+        const e = writerRefusal(error);
+        strictEqual(e.name, "WriterError");
+        strictEqual(e.reason, "stale-read");
+        strictEqual(e.details.expected, stale);
+        ok(/^[0-9a-f]{64}$/.test(String(e.details.actual)));
         return true;
       },
     );
     strictEqual(readFileSync(path, "utf8"), moved, "the stale refusal wrote a byte");
-    const fresh = readShared(path).revision;
+    const fresh = readOk(path).revision;
     const receipt = rowRemove(path, { nn: "91", expected: fresh });
     strictEqual(receipt.ok, true);
     ok(readFileSync(path, "utf8").includes("— a concurrent write"));
@@ -426,10 +440,11 @@ describe("Roadmap removal writers (issue #926)", () => {
     writeFileSync(path, featureDoc, "utf8");
     throws(
       () => fixRowRemove(path, { issue: 404 }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        strictEqual(error.reason, "invalid-document");
-        ok(error.message.includes("404"), error.message);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+        strictEqual(e.name, "WriterError");
+        strictEqual(e.reason, "invalid-document");
+        ok(e.message.includes("404"), e.message);
         return true;
       },
     );
@@ -439,9 +454,10 @@ describe("Roadmap removal writers (issue #926)", () => {
     writeFileSync(noFixes, featuresOnly, "utf8");
     throws(
       () => fixRowRemove(noFixes, { issue: 77 }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        strictEqual(error.reason, "invalid-document");
+      (error: unknown) => {
+        const e = writerRefusal(error);
+        strictEqual(e.name, "WriterError");
+        strictEqual(e.reason, "invalid-document");
         return true;
       },
     );
@@ -490,7 +506,7 @@ describe("Changelog", () => {
 // ── Budgets tests ────────────────────────────────────────────────────────
 
 describe("Budgets", () => {
-  let budgetPath;
+  let budgetPath: string;
 
   before(() => {
     budgetPath = join(tmpDir, "budgets.json");
@@ -522,7 +538,7 @@ describe("Budgets", () => {
 // ── Manifest tests ───────────────────────────────────────────────────────
 
 describe("Manifest", () => {
-  let pluginJsonPath;
+  let pluginJsonPath: string;
 
   before(() => {
     pluginJsonPath = join(tmpDir, ".claude-plugin", "plugin.json");
@@ -538,7 +554,7 @@ describe("Manifest", () => {
 
     const content = readFileSync(pluginJsonPath, "utf8");
     const parsed = JSON.parse(content);
-    const names = parsed.skills.map((s) => s.name);
+    const names = parsed.skills.map((s: { name: string }) => s.name);
     strictEqual(names.length, 3);
     strictEqual(names[0], "alpha-skill");
     strictEqual(names[1], "middle-skill");
@@ -556,7 +572,7 @@ describe("Manifest", () => {
 
     const content = readFileSync(pluginJsonPath, "utf8");
     const parsed = JSON.parse(content);
-    const names = parsed.skills.map((s) => s.name);
+    const names = parsed.skills.map((s: { name: string }) => s.name);
     strictEqual(names.length, 2);
     strictEqual(names[0], "alpha-skill");
     strictEqual(names[1], "zebra-skill");
@@ -629,10 +645,10 @@ describe("CLI smoke", () => {
 // preserved.
 
 describe("Roadmap on the writer driver (issue #498)", () => {
-  let dir;
-  let roadmapPath;
-  let PROSE_BEFORE;
-  let PROSE_AFTER;
+  let dir: string;
+  let roadmapPath: string;
+  let PROSE_BEFORE: string;
+  let PROSE_AFTER: string;
 
   const FIXTURE = [
     "# Index",
@@ -695,14 +711,15 @@ describe("Roadmap on the writer driver (issue #498)", () => {
           status: "done",
           dependsOn: "—",
           description: "stale",
-          expected: read.revision,
+          expected: (read as { revision: string }).revision,
         }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        strictEqual(error.reason, "stale-read");
-        strictEqual(error.details.expected, read.revision);
-        ok(/^[0-9a-f]{64}$/.test(error.details.actual));
-        ok(error.details.expected !== error.details.actual);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+        strictEqual(e.name, "WriterError");
+        strictEqual(e.reason, "stale-read");
+        strictEqual(e.details.expected, (read as { revision: string }).revision);
+        ok(/^[0-9a-f]{64}$/.test(String(e.details.actual)));
+        ok(e.details.expected !== e.details.actual);
         return true;
       },
     );
@@ -712,13 +729,14 @@ describe("Roadmap on the writer driver (issue #498)", () => {
 
   it("annotate with the revision it read succeeds; a stale annotate refuses", () => {
     const read = readShared(roadmapPath);
-    const receipt = annotate(roadmapPath, "12", "CAS annotate", { expected: read.revision });
+    const receipt = annotate(roadmapPath, "12", "CAS annotate", { expected: (read as { revision: string }).revision });
     strictEqual(receipt.ok, true);
     ok(readFileSync(roadmapPath, "utf8").includes("— CAS annotate"));
     throws(
       () => annotate(roadmapPath, "12", "stale annotate", { expected: "0".repeat(64) }),
-      (error) => {
-        strictEqual(error.reason, "stale-read");
+      (error: unknown) => {
+        const e = writerRefusal(error);
+strictEqual(e.reason, "stale-read");
         return true;
       },
     );
@@ -842,7 +860,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     );
     strictEqual(readFileSync(shapePath, "utf8"), expected);
     // The row carries the header's column count, not the writer's own four.
-    const row = expected.split("\n").find((line) => line.includes("[#101]"));
+    const row = expected.split("\n").find((line) => line.includes("[#101]"))!;
     strictEqual(row.split("|").slice(1, -1).length, 5);
   });
 
@@ -883,10 +901,11 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     writeFileSync(noKeyPath, doc, "utf8");
     throws(
       () => fixRowUpsert(noKeyPath, { issue: 103, topic: "toy", status: "done", notes: "" }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        ok(error.message.includes("no issue-keyed column"), error.message);
-        ok(!error.message.includes("not found"), `a table that exists is never reported missing: ${error.message}`);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+        strictEqual(e.name, "WriterError");
+        ok(e.message.includes("no issue-keyed column"), e.message);
+        ok(!e.message.includes("not found"), `a table that exists is never reported missing: ${e.message}`);
         return true;
       },
     );
@@ -907,9 +926,10 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     writeFileSync(mismatchPath, doc, "utf8");
     throws(
       () => fixRowUpsert(mismatchPath, { issue: 104, topic: "toy", status: "done", notes: "" }),
-      (error) => {
-        ok(error.message.includes("separator has 3 cells"), error.message);
-        ok(error.message.includes("header has 5"), error.message);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+ok(e.message.includes("separator has 3 cells"), e.message);
+        ok(e.message.includes("header has 5"), e.message);
         return true;
       },
     );
@@ -922,9 +942,10 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     writeFileSync(noHeaderPath, doc, "utf8");
     throws(
       () => fixRowUpsert(noHeaderPath, { issue: 105, topic: "toy", status: "done", notes: "" }),
-      (error) => {
-        ok(error.message.includes("no table header"), error.message);
-        ok(!error.message.includes("not found"), error.message);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+ok(e.message.includes("no table header"), e.message);
+        ok(!e.message.includes("not found"), e.message);
         return true;
       },
     );
@@ -945,8 +966,9 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     writeFileSync(ambiguousPath, doc, "utf8");
     throws(
       () => fixRowUpsert(ambiguousPath, { issue: 106, topic: "toy", status: "done", notes: "" }),
-      (error) => {
-        ok(error.message.includes("2 issue-keyed columns"), error.message);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+ok(e.message.includes("2 issue-keyed columns"), e.message);
         return true;
       },
     );
@@ -1031,7 +1053,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
       writeFileSync(cliPath, CONSUMER_DOC, "utf8");
       const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)));
       const payload = JSON.stringify({ issue: 101, url: "https://example.invalid/issues/101", topic: "toy", status: "done", notes: "" });
-      const run = await new Promise((resolve) => {
+      const run = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => {
         const proc = spawn("node", [agwoPath, "roadmap", "fixrow", cliPath, payload, "--json"], { cwd: cliDir, timeout: 10000 });
         let stdout = "";
         let stderr = "";
@@ -1069,7 +1091,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
       }
     });
 
-    function runStaleRowUpsert(revision) {
+    function runStaleRowUpsert(revision: string) {
       const payload = JSON.stringify({ nn: "12", slug: "first-unit", status: "done", dependsOn: "—", description: "stale", expected: revision });
       // First write moves the file; the second write with the same read refuses.
       const first = spawn("node", [agwoPath, "roadmap", cliPath, "annotate", "12", "moves the table", "--json"], { cwd: cliDir, timeout: 10000 });
@@ -1086,7 +1108,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
               strictEqual(c2, 2);
               ok(err.includes("stale-read"), err);
               ok(err.includes("EDIT REFUSAL"), err);
-              const readBack = readShared(cliPath);
+              const readBack = readOk(cliPath);
               const third = spawn("node", [agwoPath, "roadmap", cliPath, "annotate", "12", "CAS via CLI", "--expect", readBack.revision, "--json"], { cwd: cliDir, timeout: 10000 });
               let okOut = "";
               third.stdout.on("data", (d) => { okOut += d.toString(); });
@@ -1199,11 +1221,12 @@ describe("Roadmap on the writer driver (issue #498)", () => {
         status: "done",
         notes: undefined,
       }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        strictEqual(error.reason, "key-moved");
-        ok(error.message.includes("[#916](https://github.com/x/y/issues/916)"), `the refusal names the row's own cell: ${error.message}`);
-        ok(error.message.includes("[#916](https://github.com/x/y/pull/922)"), `the refusal names the caller's cell: ${error.message}`);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+        strictEqual(e.name, "WriterError");
+        strictEqual(e.reason, "key-moved");
+        ok(e.message.includes("[#916](https://github.com/x/y/issues/916)"), `the refusal names the row's own cell: ${e.message}`);
+        ok(e.message.includes("[#916](https://github.com/x/y/pull/922)"), `the refusal names the caller's cell: ${e.message}`);
         return true;
       },
     );
@@ -1304,8 +1327,8 @@ describe("Roadmap on the writer driver (issue #498)", () => {
       const before = readFileSync(cliPath, "utf8");
       const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)));
       const stale = "0".repeat(64);
-      const run = (args) =>
-        new Promise((resolve) => {
+      const run = (args: string[]) =>
+        new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => {
           const p = spawn("node", [agwoPath, ...args], { cwd: cliDir, timeout: 10000 });
           let stdout = "";
           let stderr = "";
@@ -1326,11 +1349,11 @@ describe("Roadmap on the writer driver (issue #498)", () => {
       ok(fixStale.stderr.includes("stale-read"), fixStale.stderr);
       strictEqual(readFileSync(cliPath, "utf8"), before);
 
-      const upFresh = await run(["roadmap", cliPath, "rowUpsert", upPayload, "--expect", readShared(cliPath).revision, "--json"]);
+      const upFresh = await run(["roadmap", cliPath, "rowUpsert", upPayload, "--expect", readOk(cliPath).revision, "--json"]);
       strictEqual(upFresh.code, 0);
       strictEqual(JSON.parse(upFresh.stdout).ok, true);
 
-      const fixFresh = await run(["roadmap", cliPath, "fixrow", fixPayload, "--expect", readShared(cliPath).revision, "--json"]);
+      const fixFresh = await run(["roadmap", cliPath, "fixrow", fixPayload, "--expect", readOk(cliPath).revision, "--json"]);
       strictEqual(fixFresh.code, 0);
       ok(readFileSync(cliPath, "utf8").includes("| [#497](https://github.com/x/y/issues/497) | flag-cas |"));
     } finally {
@@ -1339,7 +1362,7 @@ describe("Roadmap on the writer driver (issue #498)", () => {
   });
 });
 
-function strictNotEqual(a, b) {
+function strictNotEqual(a: unknown, b: unknown): void {
   if (a === b) throw new Error(`Expected ${a} !== ${b}`);
 }
 
@@ -1388,10 +1411,11 @@ describe("Roadmap fixrow refuses a placeholder key cell (issue #1035)", () => {
         status: "pending",
         notes: "y",
       }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        strictEqual(error.reason, "invalid-document");
-        ok(error.message.includes("key-placeholder"), `the refusal names key-placeholder: ${error.message}`);
+      (error: unknown) => {
+        const e = writerRefusal(error);
+        strictEqual(e.name, "WriterError");
+        strictEqual(e.reason, "invalid-document");
+        ok(e.message.includes("key-placeholder"), `the refusal names key-placeholder: ${e.message}`);
         return true;
       },
     );
@@ -1404,7 +1428,7 @@ describe("Roadmap fixrow refuses a placeholder key cell (issue #1035)", () => {
       writeFileSync(path, freshTable, "utf8");
       throws(
         () => fixRowUpsert(path, { issue, url: "https://github.com/x/y/issues/1", topic: "x", status: "pending", notes: "y" }),
-        (error) => error.reason === "invalid-document" && error.message.includes("key-placeholder"),
+        (error: unknown) => { const e = writerRefusal(error); return e.reason === "invalid-document" && e.message.includes("key-placeholder"); },
       );
       strictEqual(readFileSync(path, "utf8"), freshTable, `placeholder issue ${JSON.stringify(issue)} wrote bytes`);
     }
@@ -1423,7 +1447,7 @@ describe("Roadmap fixrow refuses a placeholder key cell (issue #1035)", () => {
         status: "pending",
         notes: "y",
       });
-      const result = await new Promise((resolve) => {
+      const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => {
         const proc = spawn("node", [agwoPath, "roadmap", "fixrow", cliPath, payload, "--json"], { cwd: cliDir, timeout: 10000 });
         let stdout = "";
         let stderr = "";
