@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/lint-changeset.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/lint-changeset.ts obligations=contract,failure-path
 
 /**
- * RED-first corpus for scripts/lint-changeset.mjs (feature 40, issue #180).
+ * RED-first corpus for scripts/lint-changeset.ts (feature 40, issue #180).
  *
  * The changeset intent file is the changesets FORMAT (not the tool): markdown
  * with a YAML frontmatter mapping `"<package-name>": patch|minor|major` and a
@@ -20,7 +20,7 @@ import test from "node:test";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const script = path.join(repoRoot, "scripts/lint-changeset.mjs");
+const script = path.join(repoRoot, "scripts/lint-changeset.ts");
 
 const run = (args) =>
   spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8" });

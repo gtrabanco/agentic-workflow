@@ -124,7 +124,7 @@ Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
    skills from the modified files, the semver from the branch's conventional
    commits, and the file name PR-first). One file per PR, as many entries as
    the change needs — the highest severity wins the train and each change
-   lands in the changelog's right section at cut time. `scripts/lint-changeset.mjs`
+   lands in the changelog's right section at cut time. `scripts/lint-changeset.ts`
    lints intent files in CI; a valid intent file declaring a package
    satisfies the version-parity gate's content half in place of a manual
    package.json bump. The `skill-lint` helper lints the authoring rules and

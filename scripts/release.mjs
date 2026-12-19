@@ -3,7 +3,7 @@
  * release.mjs — the deterministic release pipeline (feature 40, issue #180).
  *
  * Consumes the accumulated `.changeset/*.md` intent files (changesets FILE
- * FORMAT, not the tool — see scripts/lint-changeset.mjs) and computes one
+ * FORMAT, not the tool — see scripts/lint-changeset.ts) and computes one
  * release plan:
  *
  *   stable  — the unified version train: ALL packages carry the train version
@@ -89,7 +89,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.mjs";
 import { splitSections } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
-import { parseChangeset } from "./lint-changeset.mjs";
+import { parseChangeset } from "./lint-changeset.ts";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // The channel set is closed: the stable train and canary. `latest` is npm's

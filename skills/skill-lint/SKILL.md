@@ -83,7 +83,7 @@ print the next step:
 > git commit -m "<type>(skills): <one-line reason>"
 > ```
 > A skill change must ship with a `.changeset/*.md` intent file declaring the
-> Pi package — `scripts/lint-changeset.mjs` lints it and the version-parity
+> Pi package — `scripts/lint-changeset.ts` lints it and the version-parity
 > gate enforces it.
 
 ## Guardrails

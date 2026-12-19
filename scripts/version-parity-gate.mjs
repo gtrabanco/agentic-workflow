@@ -73,7 +73,7 @@ import { packageDirs, parseSemver, semverGt } from "../packages/agentic-workflow
 // the comparison lives in the crate and is re-exported here for the suites and
 // callers that already import it from this module.
 export { packageDirs, parseSemver, semverGt };
-import { parseChangeset } from "./lint-changeset.mjs";
+import { parseChangeset } from "./lint-changeset.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PACKAGE_DIR = "packages/pi-agentic-workflow";
@@ -208,7 +208,7 @@ export function evaluateContent({
           `GATE REJECTION — changeset-invalid\n` +
           `  ${packageName} ships changed content and the intent file ${malformed.file} is malformed:\n` +
           `  ${malformed.error}\n` +
-          `  Fix: repair the file (see scripts/lint-changeset.mjs) or bump ${packageJsonPath}\n` +
+          `  Fix: repair the file (see scripts/lint-changeset.ts) or bump ${packageJsonPath}\n` +
           `  and add the CHANGELOG.md "Companion npm packages" row — in the same PR.`,
         triggered,
       };

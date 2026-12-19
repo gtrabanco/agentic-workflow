@@ -182,7 +182,7 @@
       "name": "changesets",
       "globs": [
         "scripts/changeset-*.mjs",
-        "scripts/lint-changeset*.mjs",
+        "scripts/lint-changeset*.ts",
         "scripts/release.mjs",
         ".changeset/**"
       ],

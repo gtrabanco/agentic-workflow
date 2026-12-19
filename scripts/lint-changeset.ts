@@ -33,7 +33,7 @@
  * stay judged.
  *
  * Usage:
- *   node scripts/lint-changeset.mjs [--changeset-dir DIR] [files...]
+ *   node scripts/lint-changeset.ts [--changeset-dir DIR] [files...]
  *
  * With no file arguments, lints every *.md in --changeset-dir (default
  * `<repoRoot>/.changeset`), ignoring README.md. Exit 0 = all valid (an empty
@@ -51,9 +51,9 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const LEVELS = new Set(["patch", "minor", "major"]);
 const ENTRY_RE = /^"([^"]+)":\s*(patch|minor|major)$/;
 
-function skillNames() {
+function skillNames(): string[] {
   const dir = path.join(REPO_ROOT, "skills");
-  const names = [];
+  const names: string[] = [];
   if (!fs.existsSync(dir)) return names;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory() && fs.existsSync(path.join(dir, entry.name, "SKILL.md"))) names.push(entry.name);
@@ -61,9 +61,9 @@ function skillNames() {
   return names;
 }
 
-function packageNames() {
+function packageNames(): string[] {
   const dir = path.join(REPO_ROOT, "packages");
-  const names = [];
+  const names: string[] = [];
   if (!fs.existsSync(dir)) return names;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -85,9 +85,9 @@ function packageNames() {
  * package name, `@types/node`, a package-relative `src/…` path — is not a path
  * of this repo, so it is not judged here.
  */
-export function citedRepoPaths(body, rootEntries = null) {
+export function citedRepoPaths(body: unknown, rootEntries: string[] | null = null): string[] {
   const tops = new Set(rootEntries ?? fs.readdirSync(REPO_ROOT));
-  const cited = [];
+  const cited: string[] = [];
   for (const m of String(body ?? "").matchAll(/`([^`\n]+)`/g)) {
     const token = m[1].trim();
     if (!token.includes("/") || /\s/.test(token)) continue;
@@ -107,18 +107,30 @@ export function citedRepoPaths(body, rootEntries = null) {
  * repository, or no git on the box, answers `false`: the citation is judged the
  * way it always was, never waved through on a failed look.
  */
-export function isIgnoredRuntimePath(token) {
+export function isIgnoredRuntimePath(token: string): boolean {
   const result = spawnSync("git", ["-C", REPO_ROOT, "check-ignore", "-q", "--", token], { stdio: "ignore" });
   return result.status === 0;
 }
 
+/** One entry of the changeset frontmatter. */
+export interface ChangesetEntry {
+  pkg: string;
+  level: string;
+  kind: "package" | "skill";
+}
+
+/** The parse result: the entries and body, or the error string. */
+export type ParsedChangeset =
+  | { ok: true; entries: ChangesetEntry[]; body: string[] }
+  | { ok: false; error: string };
+
 /** Validate one file; returns an error string or null. */
-export function lintChangesetFile(filePath, knownPackages, knownSkills = []) {
-  let content;
+export function lintChangesetFile(filePath: string, knownPackages: string[], knownSkills: string[] = []): string | null {
+  let content: string;
   try {
     content = fs.readFileSync(filePath, "utf8");
   } catch (e) {
-    return `unreadable: ${e.message}`;
+    return `unreadable: ${(e as { message?: string }).message ?? String(e)}`;
   }
   const parsed = parseChangeset(content);
   if (!parsed.ok) return parsed.error;
@@ -144,7 +156,7 @@ export function lintChangesetFile(filePath, knownPackages, knownSkills = []) {
  * Shared with version-parity-gate.mjs, which reads the declared packages from
  * the PR's added intent files (the changeset route of the content half).
  */
-export function parseChangeset(content) {
+export function parseChangeset(content: unknown): ParsedChangeset {
   const lines = String(content ?? "").split("\n");
   if (lines[0]?.trim() !== "---") {
     return { ok: false, error: "frontmatter must start with a `---` fence on the first line" };
@@ -157,7 +169,7 @@ export function parseChangeset(content) {
   if (fmLines.length === 0) {
     return { ok: false, error: "frontmatter declares no package bumps" };
   }
-  const entries = [];
+  const entries: ChangesetEntry[] = [];
   for (const line of fmLines) {
     const m = ENTRY_RE.exec(line.trim());
     if (!m) {
@@ -173,7 +185,7 @@ export function parseChangeset(content) {
     // A scoped key names a package; a bare key names a SKILL of this repo
     // (D-40-15) — the skill entry carries the change's intention for that
     // skill; its severity feeds the train like any package entry's.
-    const kind = pkg.startsWith("@") ? "package" : "skill";
+    const kind: "package" | "skill" = pkg.startsWith("@") ? "package" : "skill";
     entries.push({ pkg, level, kind });
   }
   const body = lines.slice(close + 1).filter((l) => l.trim() !== "");
@@ -183,15 +195,15 @@ export function parseChangeset(content) {
   return { ok: true, entries, body };
 }
 
-function main() {
+function main(): void {
   const argv = process.argv.slice(2);
   let dir = path.join(REPO_ROOT, ".changeset");
-  const files = [];
+  const files: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--changeset-dir") dir = path.resolve(argv[++i]);
     else if (argv[i] === "--help" || argv[i] === "-h") {
       console.log(
-        "usage: bun scripts/lint-changeset.mjs [--changeset-dir DIR] [files...]\n" +
+        "usage: bun scripts/lint-changeset.ts [--changeset-dir DIR] [files...]\n" +
           "Lints changesets-format intent files; exit 0 valid, 1 malformed (fail closed).",
       );
       process.exit(0);
@@ -211,7 +223,7 @@ function main() {
   const knownSkillNames = skillNames();
   let failed = false;
   for (const file of targets) {
-    let content = null;
+    let content: string | null = null;
     try {
       content = fs.readFileSync(file, "utf8");
     } catch {
@@ -238,7 +250,8 @@ function main() {
       // `release.mjs apply` writes. A conventional commit title reads as a
       // summary and sorts into its group; a prose line does not, so it is
       // flagged — WITHOUT failing, so an older intent file stays valid.
-      const firstBodyLine = content === null ? "" : (parseChangeset(content).body?.[0] ?? "");
+      const parsedBody = content === null ? null : parseChangeset(content);
+      const firstBodyLine = parsedBody !== null && parsedBody.ok ? (parsedBody.body[0] ?? "") : "";
       if (firstBodyLine !== "" && !/^[a-zA-Z]+(\([^)]*\))?!?:\s+\S/.test(firstBodyLine.trim())) {
         console.log(
           `warn ${path.basename(file)}: the body does not open with a conventional commit title` +

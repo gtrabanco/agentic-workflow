@@ -235,7 +235,7 @@ function main() {
   fs.writeFileSync(target, content);
   console.log(`created: ${path.relative(args.root, target)}`);
   for (const line of entryLines) console.log(`  ${line}`);
-  console.log("note: scripts/lint-changeset.mjs validates it; scripts/release.mjs consumes it at cut time");
+  console.log("note: scripts/lint-changeset.ts validates it; scripts/release.mjs consumes it at cut time");
   process.exit(0);
 }
 

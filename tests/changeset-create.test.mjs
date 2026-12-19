@@ -175,6 +175,6 @@ test("the created file passes lint-changeset", () => {
   const root = fixture({ commits: [["feat(pi): the lane contract gains a flag", "skills/unit-lane/SKILL.md"]] });
   assert.equal(run([], root).status, 0);
   const { file } = changesetFile(root);
-  const lint = spawnSync(process.execPath, [path.join(repoRoot, "scripts/lint-changeset.mjs"), path.join(root, ".changeset", file)], { encoding: "utf8" });
+  const lint = spawnSync(process.execPath, [path.join(repoRoot, "scripts/lint-changeset.ts"), path.join(root, ".changeset", file)], { encoding: "utf8" });
   assert.equal(lint.status, 0, lint.stderr || lint.stdout);
 });
