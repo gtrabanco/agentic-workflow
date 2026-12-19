@@ -36,6 +36,7 @@ import {
   receiptGateOutcome,
   declaredGateAbsence,
 } from "../src/audit-pr-gate/index.ts";
+import type { GateMap } from "../src/audit-pr-gate/index.ts";
 import { receiptStatus, renderReceiptBody } from "../src/review-receipt/index.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
@@ -46,7 +47,7 @@ const EMPTY = {};
 
 test("current receipt + all gates pass → MERGE-READY with the verdict and no re-review", () => {
   const sha = "a".repeat(40);
-  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const gates = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const result = auditVerdict({ comments: [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }], headSha: sha, gates });
   assert.equal(result.verdict, "MERGE-READY");
   assert.equal(result.gatesEvaluated, true);
@@ -56,7 +57,7 @@ test("fix/286: a non-affecting head delta keeps a scoped receipt current; an aff
   const sha = "a".repeat(40);
   const moved = "b".repeat(40);
   const scope = "c".repeat(64);
-  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const gates = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const comments = [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none", scopeManifest: scope }) }];
   // non-affecting delta (foreign session-log + toolstate commits) -> the receipt
   // stays current and the gates ARE evaluated (#182 AC3/AC9 at the merge gate)
@@ -78,7 +79,7 @@ test("fix/286: a non-affecting head delta keeps a scoped receipt current; an aff
 
 test("current receipt but a gate fails → BLOCKED with the gate blocker (not a review failure)", () => {
   const sha = "a".repeat(40);
-  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const gates = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   gates.traceability = "fail";
   const result = auditVerdict({ comments: [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }], headSha: sha, gates });
   assert.equal(result.verdict, "BLOCKED");
@@ -118,7 +119,7 @@ test("audit-pr fetches the PR head with comments and treats every SHA mismatch a
 
 test("missing receipt is a blocker even when every gate is nominally pass (receipt gate is first)", () => {
   const sha = "a".repeat(40);
-  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const gates = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const result = auditVerdict({ comments: [], headSha: sha, gates });
   assert.equal(result.verdict, "BLOCKED");
   assert.equal(result.gatesEvaluated, false);
@@ -168,7 +169,7 @@ test("comment marker integrity: no hand-escaping artifacts, no shell interpolati
 
 test("fixture matrix covers PASS/FAIL/absent/stale and every comment action", () => {
   const sha = "a".repeat(40);
-  const allPass = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const allPass = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const reviews = [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }];
   const verdicts = [
     auditVerdict({ comments: reviews, headSha: sha, gates: allPass }),
@@ -200,7 +201,7 @@ test("missing required gate (omitted from gates map) blocks (fail-closed)", () =
 
 test("pure: identical inputs yield identical verdicts and actions (no forge state, no side effects)", () => {
   const sha = "a".repeat(40);
-  const allPass = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const allPass = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const inputs = { comments: [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }], headSha: sha, gates: allPass };
   assert.deepEqual(auditVerdict(inputs), auditVerdict(inputs));
   assert.deepEqual(mergeCommentAction({ verdict: "MERGE-READY", comments: [], headSha: sha }), mergeCommentAction({ verdict: "MERGE-READY", comments: [], headSha: sha }));
@@ -218,14 +219,14 @@ test("hygiene gates are part of the closed gate set, so an unread one fails clos
   }
   const sha = "a".repeat(40);
   const reviews = [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }];
-  const allPass = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const allPass = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const dirty = auditVerdict({ comments: reviews, headSha: sha, gates: { ...allPass, "tree-clean": "fail" } });
   assert.equal(dirty.verdict, "BLOCKED");
   assert.deepEqual(dirty.blockers, ["gate tree-clean failed"]);
   // Omitting hygiene entirely is the same blocker, never a silent pass — and it
   // says what it is (issue #702 S5): the gate was not evaluated, so no content
   // failure is claimed on its behalf.
-  const omitted = auditVerdict({ comments: reviews, headSha: sha, gates: { ...allPass, "pr-ready": undefined } });
+  const omitted = auditVerdict({ comments: reviews, headSha: sha, gates: { ...allPass, "pr-ready": undefined } as unknown as GateMap });
   assert.deepEqual(omitted.blockers, ["gate pr-ready unevaluatable: not-evaluated"]);
 });
 
@@ -280,14 +281,14 @@ test("hygieneFromState: a draft PR blocks and offers the one mechanical repair",
 test("hygieneFromState: an unresolvable upstream blocks the branch-pushed gate (never a zero ahead-count)", () => {
   const state = hygieneFromState({ treePorcelain: "", branchAhead: null, isDraft: false });
   assert.equal(state.gates["branch-pushed"], "fail");
-  assert.ok(state.blockers.some((b) => /upstream/i.test(b)), state.blockers.join("; "));
+  assert.ok(state.blockers.some((b: string) => /upstream/i.test(b)), state.blockers.join("; "));
   assert.deepEqual(state.repairs, []);
 });
 
 test("hygieneFromState: an unobserved draft flag fails pr-ready closed, never a default pass (F6)", () => {
   const state = hygieneFromState({ treePorcelain: "", branchAhead: 0, isDraft: null });
   assert.equal(state.gates["pr-ready"], "fail");
-  assert.ok(state.blockers.some((b) => /draft state was not observed/.test(b)), state.blockers.join("; "));
+  assert.ok(state.blockers.some((b: string) => /draft state was not observed/.test(b)), state.blockers.join("; "));
   assert.deepEqual(state.repairs, [], "an unobserved flag is not repaired by guessing");
   // The explicit reads still behave: false passes, true blocks with the repair.
   assert.equal(hygieneFromState({ isDraft: false }).gates["pr-ready"], "pass");
@@ -300,7 +301,7 @@ test("CLI hygiene: without --pr the draft flag is unobserved, so pr-ready fails 
   assert.equal(result.status, 2, result.stderr);
   const report = JSON.parse(result.stdout);
   assert.equal(report.gates["pr-ready"], "fail");
-  assert.ok(report.blockers.some((b) => /draft state was not observed/.test(b)), report.blockers.join("; "));
+  assert.ok(report.blockers.some((b: string) => /draft state was not observed/.test(b)), report.blockers.join("; "));
 });
 
 // ---------------------------------------------------------------------------
@@ -308,11 +309,11 @@ test("CLI hygiene: without --pr the draft flag is unobserved, so pr-ready fails 
 // ---------------------------------------------------------------------------
 
 /** A throwaway git repo whose tree is clean, so only the draft flag blocks. */
-const makeRepo = ({ withRemote = true } = {}) => {
+const makeRepo = ({ withRemote = true }: { withRemote?: boolean } = {}) => {
   const dir = tempRoot("audit-pr-gate-hygiene-");
   const repo = path.join(dir, "repo");
   fs.mkdirSync(repo);
-  const git = (...args) => spawnSync("git", ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: repo, encoding: "utf8" });
+  const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: repo, encoding: "utf8" });
   git("init", "-q", "-b", "main");
   fs.writeFileSync(path.join(repo, "README.md"), "fixture\n");
   git("add", "-A");
@@ -334,7 +335,7 @@ test("CLI hygiene: a branch with no configured upstream fails branch-pushed clos
   assert.equal(result.status, 2, result.stderr);
   const report = JSON.parse(result.stdout);
   assert.equal(report.gates["branch-pushed"], "fail");
-  assert.ok(report.blockers.some((b) => /upstream/i.test(b)), report.blockers.join("; "));
+  assert.ok(report.blockers.some((b: string) => /upstream/i.test(b)), report.blockers.join("; "));
   assert.doesNotMatch(report.blockers.join(" "), /0 commit\(s\) ahead/);
 });
 
@@ -437,13 +438,13 @@ test("CLI flags: --flag=value is accepted and -R resolves to the forge scope (F5
 test("an unevaluated gate is its own outcome with its own reason, never a content failure", () => {
   const sha = "a".repeat(40);
   const reviews = [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }];
-  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const gates = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   delete gates.closure;
   const result = auditVerdict({ comments: reviews, headSha: sha, gates });
   assert.equal(result.verdict, "BLOCKED", "fail-closed: an unread gate still blocks");
   assert.deepEqual(result.blockers, ["gate closure unevaluatable: not-evaluated"]);
-  assert.equal(result.gates.closure.outcome, "unevaluatable");
-  assert.equal(result.gates.closure.reason, "not-evaluated");
+  assert.equal(result.gates!.closure.outcome, "unevaluatable");
+  assert.equal(result.gates!.closure.reason, "not-evaluated");
   assert.deepEqual(result.unevaluatable, ["closure"]);
 
   // The field reproducer: `evaluate` with no gate map at all reported fourteen
@@ -458,16 +459,16 @@ test("an unevaluated gate is its own outcome with its own reason, never a conten
 test("a supplied unevaluatable gate keeps the caller's reason and still blocks", () => {
   const sha = "a".repeat(40);
   const reviews = [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }];
-  const allPass = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const allPass = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const reason = "the checkout cannot read the forge's check runs";
   const unreadable = auditVerdict({ comments: reviews, headSha: sha, gates: { ...allPass, ci: { outcome: "unevaluatable", reason } } });
   assert.equal(unreadable.verdict, "BLOCKED");
   assert.deepEqual(unreadable.blockers, [`gate ci unevaluatable: ${reason}`]);
-  assert.equal(unreadable.gates.ci.reason, reason);
+  assert.equal(unreadable.gates!.ci.reason, reason);
 
   const failed = auditVerdict({ comments: reviews, headSha: sha, gates: { ...allPass, ci: "fail" } });
   assert.deepEqual(failed.blockers, ["gate ci failed"], "a supplied failure is still a content failure");
-  assert.equal(failed.gates.ci.outcome, "fail");
+  assert.equal(failed.gates!.ci.outcome, "fail");
 
   const skipped = auditVerdict({ comments: reviews, headSha: sha, gates: { ...allPass, ci: "skipped" } });
   assert.deepEqual(skipped.blockers, ["gate ci skipped"], "a gate the run skipped did not pass");
@@ -509,7 +510,7 @@ test("the receipt judge's unreadable subprocess is unevaluatable, a judged recei
 
 test("a current repair receipt keeps the review gate satisfied and the remaining gates decide", () => {
   const sha = "a".repeat(40);
-  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const gates = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const repair = { current: true, currency: true, route: "RE-REVIEW-SKIPPED", reason: "ceremony-only repair" };
   const result = auditVerdict({ comments: [], headSha: sha, gates, repair });
   assert.equal(result.verdict, "MERGE-READY", JSON.stringify(result));
@@ -522,13 +523,13 @@ test("a current repair receipt keeps the review gate satisfied and the remaining
   assert.deepEqual(failing.blockers, ["gate traceability failed"]);
   // A stale gate receipt cleared by the repair is reported as pass with its reason.
   const cleared = auditVerdict({ comments: [], headSha: sha, gates: { ...gates, traceability: "pass", "gate-receipt": "fail" }, repair });
-  assert.equal(cleared.gates["gate-receipt"].outcome, "pass");
-  assert.match(cleared.gates["gate-receipt"].reason, /repair/i);
+  assert.equal(cleared.gates!["gate-receipt"].outcome, "pass");
+  assert.match(cleared.gates!["gate-receipt"].reason ?? "", /repair/i);
 });
 
 test("a non-current repair receipt keeps today's route to review-change", () => {
   const sha = "a".repeat(40);
-  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const gates = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const repair = { current: false, currency: false, route: "RE-REVIEW-REQUIRED", reason: "the delta carries a source path" };
   const result = auditVerdict({ comments: [], headSha: sha, gates, repair });
   assert.equal(result.verdict, "BLOCKED");
@@ -591,11 +592,11 @@ test("declaredGateAbsence reads a gate-ran mark with no manifest slot that names
 
 test("an n/a gate-receipt outcome does not block a MERGE-READY verdict", () => {
   const sha = "a".repeat(40);
-  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const gates = Object.fromEntries(GATE_NAMES.map((name: string) => [name, "pass"]));
   const nfa = { outcome: "n/a", reason: "no handshake gate declared (absence recorded at 42-demo/P3)" };
   const result = auditVerdict({ comments: [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }], headSha: sha, gates: { ...gates, "gate-receipt": nfa } });
   assert.equal(result.verdict, "MERGE-READY", JSON.stringify(result));
-  assert.equal(result.gates["gate-receipt"].outcome, "n/a");
+  assert.equal(result.gates!["gate-receipt"].outcome, "n/a");
   assert.equal(result.blockers.length, 0);
 });
 

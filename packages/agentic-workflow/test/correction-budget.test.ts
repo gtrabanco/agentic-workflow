@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/correction-budget/index.ts obligations=contract,failure-path
 
 /**
- * correction-budget.test.mjs — the computed budget's contract (issue #437,
+ * correction-budget.test.ts — the computed budget's contract (issue #437,
  * S5/S8): the batch size is measured from the corpus, the bound is computed,
  * `nimio` never consumes a round, and an exhausted budget stops with a typed
  * decision instead of a silent extra round.
@@ -31,16 +31,16 @@ const CRATE_COMMAND = "correction-budget";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CLI = CRATE_CLI;
 
-function run(args) {
+function run(args: string[]) {
   return spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { cwd: ROOT, encoding: "utf8" });
 }
 
-function field(stdout, name) {
+function field(stdout: string, name: string): string | null {
   const match = stdout.match(new RegExp(`^${name} \\| (.*)$`, "m"));
   return match ? match[1] : null;
 }
 
-function tempUnit(name, ledger) {
+function tempUnit(name: string, ledger: string): { dir: string; unitDir: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "correction-budget-"));
   const unitDir = path.join(dir, "docs", "fix", name);
   fs.mkdirSync(unitDir, { recursive: true });
@@ -49,7 +49,7 @@ function tempUnit(name, ledger) {
   return { dir, unitDir };
 }
 
-function tempSpec(name, spec) {
+function tempSpec(name: string, spec: string): { dir: string; unitDir: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "correction-budget-"));
   const unitDir = path.join(dir, "docs", "fix", name);
   fs.mkdirSync(unitDir, { recursive: true });
@@ -58,7 +58,7 @@ function tempSpec(name, spec) {
   return { dir, unitDir };
 }
 
-const cleanupDirs = [];
+const cleanupDirs: Array<{ dir: string }> = [];
 
 test.after(() => {
   for (const { dir } of cleanupDirs) {
@@ -97,12 +97,12 @@ test("--measure prints the measured constants and the sample size", () => {
 test("open rows: the fold ledger's open rows are read, folded ones are not", () => {
   const { unitDir } = tempUnit("1-x", LEDGER);
   const rows = openRowsOf(unitDir);
-  assert.deepEqual(rows.map((row) => row.id), ["F1", "F2", "F3"]);
+  assert.deepEqual(rows!.map((row) => row.id), ["F1", "F2", "F3"]);
 });
 
 test("nimio: a below-floor finding is classified and never counts as a finding", () => {
   const { unitDir } = tempUnit("1-x", LEDGER);
-  const budget = computeBudget({ rows: openRowsOf(unitDir), batchSize: 2, roundsSpent: 0 });
+  const budget = computeBudget({ rows: openRowsOf(unitDir)!, batchSize: 2, roundsSpent: 0 });
   assert.equal(budget.findings, 2);
   assert.equal(budget.nimio, 1);
   assert.deepEqual(budget.nimioRows.map((row) => row.id), ["F3"]);
@@ -120,7 +120,7 @@ test("nimio: a report-only impact is below the floor even at a material severity
 | F2 | S2 · scripts/b.mjs:2 | code | WARNING | blocking | source | fold |
 `,
   );
-  const budget = computeBudget({ rows: openRowsOf(unitDir), batchSize: 2, roundsSpent: 0 });
+  const budget = computeBudget({ rows: openRowsOf(unitDir)!, batchSize: 2, roundsSpent: 0 });
   assert.equal(budget.findings, 1);
   assert.equal(budget.nimio, 1);
 });

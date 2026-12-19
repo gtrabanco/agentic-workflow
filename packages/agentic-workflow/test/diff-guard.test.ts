@@ -22,7 +22,7 @@ const SUB = "diff-guard";
 const SEP = "\u00b7";
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "diff-guard-corpus-"));
 
-function createRepo() {
+function createRepo(): string {
   const repo = path.join(TMP, `repo-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   fs.mkdirSync(repo, { recursive: true });
   spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@test.com", "-c", "commit.gpgsign=false", "init"], { cwd: repo, encoding: "utf8" });
@@ -32,29 +32,29 @@ function createRepo() {
   return repo;
 }
 
-function appendFile(repo, name, content) {
+function appendFile(repo: string, name: string, content: string): string {
   fs.appendFileSync(path.join(repo, name), content);
   return path.join(repo, name);
 }
 
-function stageAll(repo) {
+function stageAll(repo: string): void {
   spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@test.com", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: repo, encoding: "utf8" });
 }
 
-function makeCommit(repo, message) {
+function makeCommit(repo: string, message: string): string {
   spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@test.com", "-c", "commit.gpgsign=false", "commit", "-m", message], { cwd: repo, encoding: "utf8" });
   return spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@test.com", "-c", "commit.gpgsign=false", "rev-parse", "HEAD"], { cwd: repo, encoding: "utf8" }).stdout.trim();
 }
 
-function run(repo, runtime, ...args) {
-  const result = spawnSync(runtime, [BIN, SUB, "--repo", repo, ...args], {
+function run(repo: string, runtime: string, ...args: Array<string | number>) {
+  const result = spawnSync(runtime, [BIN, SUB, "--repo", repo, ...args.map((arg) => String(arg))], {
     encoding: "utf8", cwd: repo, timeout: 10000,
   });
-  if (result.error && result.error.code === "ENOENT") return null;
+  if (result.error && (result.error as NodeJS.ErrnoException).code === "ENOENT") return null;
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-function nodeRun(repo, ...args) {
+function nodeRun(repo: string, ...args: Array<string | number>) {
   const result = run(repo, process.execPath, ...args);
   assert.ok(result, "node must run the guard");
   return result;

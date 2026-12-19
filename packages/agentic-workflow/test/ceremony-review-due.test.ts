@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts obligations=contract,failure-path,boundary
 /**
- * ceremony-review-due.test.mjs — the verdict computation of unit 753 (task P3,
+ * ceremony-review-due.test.ts — the verdict computation of unit 753 (task P3,
  * AC1 + AC2): `ceremony review due <unit>` computes {kind, reasons} over the
  * unit's own ledger and nothing else.
  *
@@ -33,7 +33,7 @@
  * is how a target project runs it.
  */
 
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -45,7 +45,7 @@ import { REVIEW_DUE_KINDS, REVIEW_DUE_REASONS } from "@gtrabanco/agentic-workflo
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
 /** A throwaway project carrying one fix unit; the log and tier blocks vary per case. */
-function makeRepo(t, specBody) {
+function makeRepo(t: TestContext, specBody: string | string[]): string {
   const bodyText = Array.isArray(specBody) ? specBody.join("\n") : specBody;
   const root = mkdtempSync(join(tmpdir(), "review-due-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -62,19 +62,20 @@ function makeRepo(t, specBody) {
 }
 
 /** Run one ceremony operation in `root`; returns { code, json, stdout, stderr }. */
-function ceremony(root, ...args) {
+function ceremony(root: string, ...args: string[]) {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd: root, encoding: "utf8" });
     return { code: 0, stdout, json: JSON.parse(stdout), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", json: safe(error.stdout ?? ""), stderr: error.stderr ?? "" };
+    const failure = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: failure.status ?? 1, stdout: failure.stdout ?? "", json: safe(failure.stdout ?? ""), stderr: failure.stderr ?? "" };
   }
 }
 
-const safe = (text) => { try { return JSON.parse(text); } catch { return null; } };
+const safe = (text: string): unknown => { try { return JSON.parse(text); } catch { return null; } };
 
 /** AC3 typing: every receipt carries the closed vocabulary and a due state it can ground. */
-function assertTyped(receipt) {
+function assertTyped(receipt: { kind: string; reasons: string[] }): void {
   assert.ok(REVIEW_DUE_KINDS.includes(receipt.kind), `kind ${receipt.kind} is a published kind`);
   for (const reason of receipt.reasons) {
     assert.ok(REVIEW_DUE_REASONS.includes(reason), `reason ${reason} is a published reason`);
@@ -83,9 +84,9 @@ function assertTyped(receipt) {
 }
 
 /** The ## Log the boundary accounting reads; `reviews` carries R lines, `phases` P lines. */
-const log = (entries) => ["## Log", "", ...entries].join("\n");
+const log = (entries: string[]): string => ["## Log", "", ...entries].join("\n");
 
-const tierBlock = (tier) => `## Risk tier\n\n- **Tier** — \`${tier}\`\n- **Task Size** — Understood + contained risk + resumable-from-diff\n`;
+const tierBlock = (tier: string): string => `## Risk tier\n\n- **Tier** — \`${tier}\`\n- **Task Size** — Understood + contained risk + resumable-from-diff\n`;
 
 test("due: a task boundary alone never produces kind due (AC1)", (t) => {
   const root = makeRepo(t, [

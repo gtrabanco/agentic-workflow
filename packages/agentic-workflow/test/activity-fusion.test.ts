@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/catalog.json,skills/unit-lane/references/PLAN.md obligations=convention,contract
 
 /**
- * activity-fusion.test.mjs — pins for the tier-fused design/plan activity
+ * activity-fusion.test.ts — pins for the tier-fused design/plan activity
  * (issue #434) and its delta provenance.
  *
  * Covers (machine half, cut first — the prose half lands with P3):
@@ -35,17 +35,17 @@ const CATALOG_PATH = path.join(REPO_ROOT, "packages/agentic-workflow/src/runner"
 const FIXTURE_ROOT = path.join(REPO_ROOT, "scripts", "fixtures", "catalog");
 
 /** The sandbox: a full copy of the fixture tree, with tier docs written in. */
-let sandbox;
+let sandbox: string;
 let copies = 0;
 
-const run = (args, { root = sandbox, catalog = CATALOG_PATH } = {}) => spawnSync(
+const run = (args: string[], { root = sandbox, catalog = CATALOG_PATH }: { root?: string; catalog?: string } = {}) => spawnSync(
   process.execPath,
   [SCRIPT, "unit-route", ...args],
   { encoding: "utf8", env: { ...process.env, UNIT_ROUTE_REPO: root, ...(catalog ? { UNIT_ROUTE_CATALOG: catalog } : {}) } },
 );
 
 /** Serialize a catalog the same way the tracked file ships. */
-function withCatalog(mutate) {
+function withCatalog(mutate: (catalog: Record<string, unknown>) => void): string {
   const copy = path.join(sandbox, `catalog-${++copies}.json`);
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, "utf8"));
   mutate(catalog);
@@ -54,7 +54,7 @@ function withCatalog(mutate) {
 }
 
 /** A fixture feature unit whose `## Risk tier` records the given tier. */
-function tierDoc(tier) {
+function tierDoc(tier: string): string {
   const dir = path.join(sandbox, "docs", "features", `9${copies}-tier-${tier}-feature`);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "SPEC.md"), `---
@@ -129,7 +129,7 @@ issue: 434
 }
 
 /** A non-trivial fix unit with a recorded tier (no design step to fuse). */
-function tierFixDoc(tier) {
+function tierFixDoc(tier: string): string {
   const dir = path.join(sandbox, "docs", "fix", `88-tier-${tier}-fix`);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "SPEC.md"), `---
@@ -202,7 +202,7 @@ issue: 434
   return `88-tier-${tier}-fix`;
 }
 
-const parseText = (stdout) => ({
+const parseText = (stdout: string) => ({
   steps: /^Steps: (.+)$/m.exec(stdout)?.[1]?.split(", ").filter(Boolean) ?? [],
   fused: /^Fused: (.+)$/m.exec(stdout)?.[1] ?? null,
   budget: /^Budget: (.+)$/m.exec(stdout)?.[1] ?? null,
