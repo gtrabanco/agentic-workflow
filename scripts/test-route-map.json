@@ -238,7 +238,7 @@
     {
       "name": "npm-availability-wait",
       "globs": [
-        "scripts/npm-availability-wait.mjs",
+        "scripts/npm-availability-wait.ts",
         "tests/npm-availability-wait.test.mjs"
       ],
       "suites": [

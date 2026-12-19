@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/npm-availability-wait.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/npm-availability-wait.ts obligations=contract,failure-path
 
 /**
  * npm-availability-wait.test.mjs — the post-publish availability gate (issue #481).
@@ -68,11 +68,11 @@ import {
   packumentUrl,
   sha1Hex,
   waitForAvailability,
-} from "../scripts/npm-availability-wait.mjs";
+} from "../scripts/npm-availability-wait.ts";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const scriptPath = path.join(repoRoot, "scripts", "npm-availability-wait.mjs");
+const scriptPath = path.join(repoRoot, "scripts", "npm-availability-wait.ts");
 
 const bytesOf = (text) => new TextEncoder().encode(text);
 const digestOf = (text) => createHash("sha1").update(bytesOf(text)).digest("hex");
@@ -427,7 +427,7 @@ test("parseArgs collects explicit pairs and plan files, with the declared defaul
 });
 
 test("main: --plan waits for every row; explicit pairs work for a publish job", async () => {
-  const { main } = await import("../scripts/npm-availability-wait.mjs");
+  const { main } = await import("../scripts/npm-availability-wait.ts");
   const name = "@fixture/plan";
   const version = "5.0.0-canary.20261109.1";
   const body = "plan tarball";
@@ -460,7 +460,7 @@ test("main: --plan waits for every row; explicit pairs work for a publish job", 
 });
 
 test("main: a timeout exits 0 with a WARNING naming the package on stderr", async () => {
-  const { main } = await import("../scripts/npm-availability-wait.mjs");
+  const { main } = await import("../scripts/npm-availability-wait.ts");
   const name = "@fixture/never";
   const version = "9.9.9";
   const err = [];
@@ -480,7 +480,7 @@ test("main: a timeout exits 0 with a WARNING naming the package on stderr", asyn
 });
 
 test("main: a fatal (malformed dist) exits non-zero and names the package", async () => {
-  const { main } = await import("../scripts/npm-availability-wait.mjs");
+  const { main } = await import("../scripts/npm-availability-wait.ts");
   const name = "@fixture/broken-dist";
   const version = "1.0.0";
   const err = [];
@@ -504,7 +504,7 @@ test("main: an empty plan is a no-op, not a usage error (run 46754848784)", asyn
   // train consumed the intent, so `publish-plan` emits zero rows. The cut must
   // report green with nothing to wait for instead of failing the job on a
   // plan that is empty rather than absent.
-  const { main } = await import("../scripts/npm-availability-wait.mjs");
+  const { main } = await import("../scripts/npm-availability-wait.ts");
   const err = [];
   let probed = 0;
   const deps = {
@@ -529,7 +529,7 @@ test("main: an empty plan is a no-op, not a usage error (run 46754848784)", asyn
 });
 
 test("main: usage errors exit 2 (no input, bad duration, unreadable plan)", async () => {
-  const { main } = await import("../scripts/npm-availability-wait.mjs");
+  const { main } = await import("../scripts/npm-availability-wait.ts");
   const err = [];
   const deps = {
     fetchImpl: async () => response({ status: 404 }),
@@ -551,7 +551,7 @@ test("main: a plan that is read but declares no package exits 2 when it is not e
   // empty plan prints. Absent, empty and malformed are three facts: an empty
   // plan declares nothing (a legitimate cut), a non-blank one that declares
   // nothing failed to be read AS a plan, and both used to be refused.
-  const { main } = await import("../scripts/npm-availability-wait.mjs");
+  const { main } = await import("../scripts/npm-availability-wait.ts");
   const err = [];
   let probed = 0;
   const deps = {

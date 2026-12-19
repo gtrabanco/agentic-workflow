@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * npm-availability-wait.mjs — wait for a published tarball to be installable
+ * npm-availability-wait.ts — wait for a published tarball to be installable
  * before the release pipeline announces it.
  *
  * WHY (2026-11-09, canary run 42638128017): `npm publish` returning success only
@@ -36,7 +36,7 @@
  * integrity mismatch escalates to FATAL, every other stale reason is lag.
  *
  * Usage
- *   node scripts/npm-availability-wait.mjs [--plan <publish-plan.tsv>]
+ *   node scripts/npm-availability-wait.ts [--plan <publish-plan.tsv>]
  *     [--timeout <duration>] [--interval <duration>] [<name>@<version> ...]
  *
  *   --plan      a `release.mjs publish-plan` TSV (name, dir, version, tag)
@@ -70,11 +70,97 @@ export const DEFAULT_INTERVAL_MS = 20_000;
 export const REGISTRY = "https://registry.npmjs.org";
 
 const USAGE =
-  "usage: npm-availability-wait.mjs [--plan <publish-plan.tsv>] " +
+  "usage: npm-availability-wait.ts [--plan <publish-plan.tsv>] " +
   "[--timeout <duration>] [--interval <duration>] [<name>@<version> ...]";
 
+/** One package coordinate, `name@version`. */
+export interface PackageSpec {
+  name: string;
+  version: string;
+}
+
+/** The `dist` block of a packument version entry. */
+export interface PackumentDist {
+  tarball?: string;
+  shasum?: string;
+}
+
+/** The parsed CLI arguments; null from `parseArgs` means a usage error. */
+export interface Args {
+  packages: PackageSpec[];
+  plan: string | null;
+  timeoutMs: number;
+  intervalMs: number;
+}
+
+/** The subset of a fetch `Response` the probe reads. */
+export interface ProbeResponse {
+  ok?: boolean;
+  status?: number;
+  json(): Promise<unknown>;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+/** One availability attempt's verdict. */
+export type ProbeOutcome =
+  | { available: true; fatal: false; shasum: string }
+  | { available: false; fatal: boolean; reason: string };
+
+/** One package tracked through the poll loop. */
+export interface TrackedPackage extends PackageSpec {
+  attempts: number;
+  reason: string | null;
+  shasum?: string;
+  availableAt?: number;
+}
+
+/** One package that never became available, with the message the CLI prints. */
+export interface UnavailablePackage extends TrackedPackage {
+  timedOut: boolean;
+  message: string;
+}
+
+/** A progress event the injected logger receives. */
+export interface WaitEvent {
+  type: "available" | "failed" | "wait";
+  name: string;
+  version: string;
+  attempts: number;
+  shasum?: string;
+  reason?: string | null;
+}
+
+/** The poll loop's options: the clock, the fetcher and the sleeper are injected. */
+export interface WaitOptions {
+  packages: PackageSpec[];
+  timeoutMs?: number;
+  intervalMs?: number;
+  fetchImpl?: (url: string) => Promise<ProbeResponse>;
+  sleepImpl?: (ms: number) => Promise<void>;
+  now?: () => number;
+  logger?: (event: WaitEvent) => void;
+}
+
+/** The poll loop's result. */
+export interface WaitResult {
+  ok: boolean;
+  available: TrackedPackage[];
+  warnings: UnavailablePackage[];
+  failures: UnavailablePackage[];
+  elapsedMs: number;
+}
+
+/** The CLI's injected dependencies. */
+export interface MainDeps {
+  fetchImpl?: (url: string) => Promise<ProbeResponse>;
+  sleepImpl?: (ms: number) => Promise<void>;
+  now?: () => number;
+  logger?: (event: WaitEvent) => void;
+  writeErr?: (line: string) => void;
+}
+
 /** `250ms`, `20s`, `10m` or a bare number of seconds; null when unparsable. */
-export function parseDuration(value) {
+export function parseDuration(value: unknown): number | null {
   const match = /^(\d+(?:\.\d+)?)(ms|s|m)?$/.exec(String(value).trim());
   if (!match) return null;
   const factor = match[2] === "ms" ? 1 : match[2] === "m" ? 60_000 : 1_000;
@@ -83,7 +169,7 @@ export function parseDuration(value) {
 }
 
 /** `name@version` with the version after the LAST `@` (scoped names keep theirs). */
-export function parsePackageSpec(spec) {
+export function parsePackageSpec(spec: unknown): PackageSpec | null {
   const text = String(spec).trim();
   const at = text.lastIndexOf("@");
   if (at <= 0 || at === text.length - 1) return null;
@@ -94,8 +180,8 @@ export function parsePackageSpec(spec) {
 }
 
 /** The name/version columns of a `publish-plan.tsv`; blank rows are skipped. */
-export function parsePlan(text) {
-  const packages = [];
+export function parsePlan(text: unknown): PackageSpec[] {
+  const packages: PackageSpec[] = [];
   for (const line of String(text).split("\n")) {
     const cells = line.trim().split("\t");
     if (cells.length < 3) continue;
@@ -107,7 +193,7 @@ export function parsePlan(text) {
   return packages;
 }
 
-export function packumentUrl(name) {
+export function packumentUrl(name: string): string {
   return `${REGISTRY}/${name.replaceAll("/", "%2F")}`;
 }
 
@@ -116,17 +202,17 @@ export function packumentUrl(name) {
  * fresh reads). The query is opaque to routing — the tarball URL, which comes
  * from the packument itself, is never cache-busted. */
 let probeSequence = 0;
-export function cacheBust(url) {
+export function cacheBust(url: string): string {
   probeSequence += 1;
   return `${url}?cb=${Date.now().toString(36)}-${probeSequence}`;
 }
 
-export function sha1Hex(bytes) {
-  return createHash("sha1").update(Buffer.from(bytes)).digest("hex");
+export function sha1Hex(bytes: Iterable<number> | ArrayBuffer): string {
+  return createHash("sha1").update(Buffer.from(bytes as Uint8Array)).digest("hex");
 }
 
-export function parseArgs(argv) {
-  const out = { packages: [], plan: null, timeoutMs: DEFAULT_TIMEOUT_MS, intervalMs: DEFAULT_INTERVAL_MS };
+export function parseArgs(argv: string[]): Args | null {
+  const out: Args = { packages: [], plan: null, timeoutMs: DEFAULT_TIMEOUT_MS, intervalMs: DEFAULT_INTERVAL_MS };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === "--plan") {
@@ -150,30 +236,31 @@ export function parseArgs(argv) {
   return out;
 }
 
-const sleepFor = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleepFor = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-const label = ({ name, version }) => `${name}@${version}`;
+const label = ({ name, version }: PackageSpec): string => `${name}@${version}`;
 
 /** One availability attempt: packument → dist → tarball bytes → shasum. */
-async function probe(pkg, fetchImpl) {
-  const wait = (reason) => ({ available: false, fatal: false, reason });
+async function probe(pkg: PackageSpec, fetchImpl: (url: string) => Promise<ProbeResponse>): Promise<ProbeOutcome> {
+  const wait = (reason: string): ProbeOutcome => ({ available: false, fatal: false, reason });
 
-  let packumentResponse;
+  let packumentResponse: ProbeResponse;
   try {
     packumentResponse = await fetchImpl(cacheBust(packumentUrl(pkg.name)));
   } catch (error) {
-    return wait(`packument request failed: ${error?.message ?? error}`);
+    return wait(`packument request failed: ${(error as { message?: string })?.message ?? error}`);
   }
   if (!packumentResponse?.ok) return wait(`packument HTTP ${packumentResponse?.status ?? "no response"}`);
 
-  let packument;
+  let packument: unknown;
   try {
     packument = await packumentResponse.json();
   } catch {
     return wait("packument is not JSON");
   }
 
-  const entry = packument?.versions?.[pkg.version];
+  const versions = (packument as { versions?: Record<string, { dist?: PackumentDist }> } | null)?.versions;
+  const entry = versions?.[pkg.version];
   if (!entry) return wait(`packument does not list ${pkg.version}`);
 
   const dist = entry.dist;
@@ -183,19 +270,19 @@ async function probe(pkg, fetchImpl) {
     return { available: false, fatal: true, reason: `packument lists ${pkg.version} without dist.tarball/dist.shasum` };
   }
 
-  let tarballResponse;
+  let tarballResponse: ProbeResponse;
   try {
     tarballResponse = await fetchImpl(dist.tarball);
   } catch (error) {
-    return wait(`tarball request failed: ${error?.message ?? error}`);
+    return wait(`tarball request failed: ${(error as { message?: string })?.message ?? error}`);
   }
   if (!tarballResponse?.ok) return wait(`tarball HTTP ${tarballResponse?.status ?? "no response"}`);
 
-  let bytes;
+  let bytes: Uint8Array;
   try {
     bytes = new Uint8Array(await tarballResponse.arrayBuffer());
   } catch (error) {
-    return wait(`tarball body unreadable: ${error?.message ?? error}`);
+    return wait(`tarball body unreadable: ${(error as { message?: string })?.message ?? error}`);
   }
   const actual = sha1Hex(bytes);
   const expected = String(dist.shasum).toLowerCase();
@@ -213,21 +300,21 @@ export async function waitForAvailability({
   packages,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   intervalMs = DEFAULT_INTERVAL_MS,
-  fetchImpl = globalThis.fetch,
+  fetchImpl = (url: string) => globalThis.fetch(url) as Promise<unknown> as Promise<ProbeResponse>,
   sleepImpl = sleepFor,
   now = Date.now,
-  logger = () => {},
-}) {
+  logger = (_event: WaitEvent) => {},
+}: WaitOptions): Promise<WaitResult> {
   const startedAt = now();
   const deadline = startedAt + timeoutMs;
-  const unique = [...new Map(packages.map((pkg) => [label(pkg), { ...pkg, attempts: 0, reason: null }])).values()];
-  const available = [];
-  const warnings = [];
-  const failures = [];
+  const unique: TrackedPackage[] = [...new Map(packages.map((pkg) => [label(pkg), { ...pkg, attempts: 0, reason: null }])).values()];
+  const available: TrackedPackage[] = [];
+  const warnings: UnavailablePackage[] = [];
+  const failures: UnavailablePackage[] = [];
   let pending = unique;
 
   while (pending.length > 0) {
-    const stillPending = [];
+    const stillPending: TrackedPackage[] = [];
     for (const pkg of pending) {
       pkg.attempts += 1;
       const outcome = await probe(pkg, fetchImpl);
@@ -253,7 +340,7 @@ export async function waitForAvailability({
   }
 
   for (const pkg of pending) {
-    const entry = { ...pkg, timedOut: true, message: `${label(pkg)}: ${pkg.reason ?? "no attempt completed"}` };
+    const entry: UnavailablePackage = { ...pkg, timedOut: true, message: `${label(pkg)}: ${pkg.reason ?? "no attempt completed"}` };
     // The timeout verdict follows the LAST probe reason: a surviving shasum
     // mismatch is corruption, not lag — FATAL. Every other stale reason (a
     // tarball still 404ing, a packument that never listed the version, a
@@ -272,21 +359,21 @@ export async function waitForAvailability({
 }
 
 /** The CLI. Returns the exit code; tests call it with injected network/clock. */
-export async function main(argv, deps = {}) {
-  const writeErr = deps.writeErr ?? ((line) => process.stderr.write(`${line}\n`));
+export async function main(argv: string[], deps: MainDeps = {}): Promise<number> {
+  const writeErr = deps.writeErr ?? ((line: string) => process.stderr.write(`${line}\n`));
   const args = parseArgs(argv);
   if (args === null) {
     writeErr(USAGE);
     return 2;
   }
 
-  const packages = [...args.packages];
-  let planText = null;
+  const packages: PackageSpec[] = [...args.packages];
+  let planText: string | null = null;
   if (args.plan !== null) {
     try {
       planText = fs.readFileSync(args.plan, "utf8");
     } catch (error) {
-      writeErr(`npm-availability-wait: cannot read the plan ${args.plan} (${error?.message ?? error})`);
+      writeErr(`npm-availability-wait: cannot read the plan ${args.plan} (${(error as { message?: string })?.message ?? error})`);
       return 2;
     }
     packages.push(...parsePlan(planText));

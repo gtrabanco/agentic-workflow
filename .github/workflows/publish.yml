@@ -506,7 +506,7 @@ jobs:
       # no-op and exits 0 (run 46754848784 gated this step on `hashFiles(...)`,
       # which cannot tell an empty plan from an absent one).
       - name: Wait for npm tarball availability
-        run: node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.mjs" --plan publish-plan.tsv
+        run: node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.ts" --plan publish-plan.tsv
 
       - name: Record the cut as a tag and a GitHub pre-release
         env:
@@ -591,7 +591,7 @@ jobs:
         run: |
           NAME=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
-          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.mjs" "$NAME@$VERSION"
+          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.ts" "$NAME@$VERSION"
       # A stable release is also what `@canary` installs until the next canary:
       # the tag never lags behind `latest`. npm's Trusted Publisher record for
       # this workflow must allow dist-tag writes (npm >= 11.21, "Allow npm
@@ -671,7 +671,7 @@ jobs:
         run: |
           NAME=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
-          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.mjs" "$NAME@$VERSION"
+          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.ts" "$NAME@$VERSION"
       # A stable release is also what `@canary` installs until the next canary:
       # the tag never lags behind `latest`. npm's Trusted Publisher record for
       # this workflow must allow dist-tag writes (npm >= 11.21, "Allow npm
@@ -772,7 +772,7 @@ jobs:
         run: |
           NAME=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
-          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.mjs" "$NAME@$VERSION"
+          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.ts" "$NAME@$VERSION"
       # A stable release is also what `@canary` installs until the next canary:
       # the tag never lags behind `latest`. npm's Trusted Publisher record for
       # this workflow must allow dist-tag writes (npm >= 11.21, "Allow npm
@@ -852,7 +852,7 @@ jobs:
         run: |
           NAME=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
-          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.mjs" "$NAME@$VERSION"
+          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.ts" "$NAME@$VERSION"
       # A stable release is also what `@canary` installs until the next canary:
       # the tag never lags behind `latest`. npm's Trusted Publisher record for
       # this workflow must allow dist-tag writes (npm >= 11.21, "Allow npm

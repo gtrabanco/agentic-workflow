@@ -301,7 +301,7 @@ test("an empty canary cut is a no-op, never a failure (run 46754848784)", () => 
 test("every npm-publishing job waits for tarball availability before it signals the release", () => {
   const text = read(PUBLISH);
   assert.equal(
-    [...text.matchAll(/npm-availability-wait\.mjs/g)].length,
+    [...text.matchAll(/npm-availability-wait\.ts/g)].length,
     5,
     "one wait call per npm-publishing job: cut-prerelease + the four *-publish jobs",
   );
@@ -314,7 +314,7 @@ test("every npm-publishing job waits for tarball availability before it signals 
   assert.ok(publishChannel < cutWait && cutWait < record, "release visible = installable: wait between publish and the tag/pre-release");
   assert.match(
     cut.slice(cutWait, record),
-    /npm-availability-wait\.mjs[\s\S]*--plan publish-plan\.tsv/,
+    /npm-availability-wait\.ts[\s\S]*--plan publish-plan\.tsv/,
     "the cut waits for every row of publish-plan.tsv",
   );
 
