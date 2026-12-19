@@ -16,6 +16,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -27,20 +28,20 @@ const MODULE = fileURLToPath(new URL("../src/runner/sensors/ledger-provenance.ts
 const LEDGER = "docs/review-findings.md";
 const HEADER = "| id | file:line | axis | severity | class | route | folded |\n| --- | --- | --- | --- | --- | --- | --- |\n";
 const CELL_RE = /(?<!\\)\|/;
-const row = (id, file, route, folded) => `| ${id} | ${file} | code | high | fix-now | ${route} | ${folded} |\n`;
+const row = (id: string, file: string, route: string, folded: string): string => `| ${id} | ${file} | code | high | fix-now | ${route} | ${folded} |\n`;
 
-const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
+const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
 
 /**
  * A throwaway repo: C0 records the rows open, then five commits fold them in the
  * five shapes the real ledger contains.
  */
-function makeFixture(t) {
+function makeFixture(t: TestContext) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const abs = (rel) => path.join(root, rel);
-  const write = (rel, text) => fs.writeFileSync(abs(rel), text);
-  const flip = (...ids) =>
+  const abs = (rel: string): string => path.join(root, rel);
+  const write = (rel: string, text: string): void => fs.writeFileSync(abs(rel), text);
+  const flip = (...ids: string[]): void =>
     write(
       LEDGER,
       read()
@@ -48,8 +49,8 @@ function makeFixture(t) {
         .map((line) => (ids.some((id) => line.startsWith(`| ${id} |`)) ? line.replace(/\| no \|$/, "| yes |") : line))
         .join("\n"),
     );
-  const read = () => fs.readFileSync(abs(LEDGER), "utf8");
-  const commit = (message) => {
+  const read = (): string => fs.readFileSync(abs(LEDGER), "utf8");
+  const commit = (message: string): string => {
     git(root, "add", "-A", "--", ".");
     git(root, "commit", "-qm", message);
     return git(root, "rev-parse", "HEAD");
@@ -104,18 +105,36 @@ function makeFixture(t) {
   return { root, atomic, messageOnly, f2tick, forgeOnly, realRepair, ranged };
 }
 
-const run = (cwd, ...flags) => spawnSync(process.execPath, [BIN, SUB, LEDGER, ...flags], { cwd, encoding: "utf8" });
-const reportOf = (cwd) => JSON.parse(run(cwd, "--json").stdout);
-const entry = (cwd, id) => reportOf(cwd).find((e) => e.id === id);
+interface RunResult { status: number | null; stdout: string; stderr: string }
 
-test("an atomic fold is proven by the commit that owns the cited surface", (t) => {
+/** One row the recount emits (the JSON report shape). */
+interface ReportRow {
+  id: string;
+  status: string;
+  fold: string | null;
+  cited: string[];
+  evidence: string;
+  carrier?: string;
+  [key: string]: unknown;
+}
+
+/** Parse the `--json` recount into the report rows. */
+const reportOfJson = (text: string): ReportRow[] => JSON.parse(text) as ReportRow[];
+
+/** Parse the collapsed-carrier recount's `rows` array. */
+const docReportOfJson = (text: string): ReportRow[] => (JSON.parse(text) as { rows: ReportRow[] }).rows;
+const run = (cwd: string, ...flags: string[]): RunResult => spawnSync(process.execPath, [BIN, SUB, LEDGER, ...flags], { cwd, encoding: "utf8" }) as unknown as RunResult;
+const reportOf = (cwd: string): ReportRow[] => reportOfJson(run(cwd, "--json").stdout);
+const entry = (cwd: string, id: string): ReportRow => reportOf(cwd).find((e) => e.id === id)!;
+
+test("an atomic fold is proven by the commit that owns the cited surface", (t: TestContext) => {
   const { root, atomic } = makeFixture(t);
   const f1 = entry(root, "F1");
   assert.equal(f1.status, "recovered");
   assert.equal(f1.fold, atomic.slice(0, 7));
 });
 
-test("a message-only claim and a range in a subject are both recovered", (t) => {
+test("a message-only claim and a range in a subject are both recovered", (t: TestContext) => {
   const { root, messageOnly, f2tick, ranged } = makeFixture(t);
   const f2 = entry(root, "F2");
   assert.equal(f2.status, "recovered-by-message");
@@ -126,21 +145,21 @@ test("a message-only claim and a range in a subject are both recovered", (t) => 
   assert.equal(f6.fold, ranged.slice(0, 7));
 });
 
-test("a forge-only fold (no cited file) is proven by the commit that claims it", (t) => {
+test("a forge-only fold (no cited file) is proven by the commit that claims it", (t: TestContext) => {
   const { root, forgeOnly } = makeFixture(t);
   const f4 = entry(root, "F4");
   assert.equal(f4.status, "recovered-by-message");
   assert.equal(f4.fold, forgeOnly.slice(0, 7));
 });
 
-test("a tick with no commit behind it is UNPROVEN, never annotated", (t) => {
+test("a tick with no commit behind it is UNPROVEN, never annotated", (t: TestContext) => {
   const { root } = makeFixture(t);
   const f3 = entry(root, "F3");
   assert.equal(f3.status, "unproven");
   assert.equal(f3.fold, null);
 });
 
-test("an unverifiable sha inside a row is never trusted as provenance", (t) => {
+test("an unverifiable sha inside a row is never trusted as provenance", (t: TestContext) => {
   const { root, realRepair } = makeFixture(t);
   const f5 = entry(root, "F5");
   assert.equal(f5.status, "recovered");
@@ -148,7 +167,7 @@ test("an unverifiable sha inside a row is never trusted as provenance", (t) => {
   assert.equal(f5.fold, realRepair.slice(0, 7));
 });
 
-test("--check fails while folded rows lack a commit token; --annotate fixes provable rows only", (t) => {
+test("--check fails while folded rows lack a commit token; --annotate fixes provable rows only", (t: TestContext) => {
   const { root } = makeFixture(t);
   const before = run(root, "--check");
   assert.equal(before.status, 1);
@@ -183,7 +202,7 @@ test("--check fails while folded rows lack a commit token; --annotate fixes prov
   assert.match(run(root, "--annotate").stdout, /nothing to annotate/, "annotation is idempotent");
 });
 
-test("a re-opened row names no phase the annotator cannot see (F58)", (t) => {
+test("a re-opened row names no phase the annotator cannot see (F58)", (t: TestContext) => {
   // F58: the reopen note hardcoded `· REOPENED P20 — provenance unproven`, and no plan
   // of the annotated unit contains a P20 — a mechanical token inventing a fact while
   // reopening rows the contract correctly reopened. The walk observes git state only:
@@ -193,7 +212,7 @@ test("a re-opened row names no phase the annotator cannot see (F58)", (t) => {
   const line = fs
     .readFileSync(path.join(root, LEDGER), "utf8")
     .split("\n")
-    .find((l) => /^\| F3 \|/.test(l));
+    .find((l) => /^\| F3 \|/.test(l))!;
   assert.match(line, /\| no \|$/, "an unproven tick must re-open");
   assert.match(line, /· REOPENED — provenance unproven:/, "the reopen note keeps naming the missing evidence");
   assert.doesNotMatch(line, /REOPENED[^|]*\bP\d/, `the reopen token names a phase it cannot observe: ${line}`);
@@ -214,7 +233,7 @@ test("the re-entry guard matches the token shape the annotator writes (F59)", ()
   assert.ok(!build({ token: "fold" }).test("no marker here"), "and reject routes that carry none");
 });
 
-test("annotating twice changes nothing: tokens are not re-appended (F59 outcome)", (t) => {
+test("annotating twice changes nothing: tokens are not re-appended (F59 outcome)", (t: TestContext) => {
   const { root } = makeFixture(t);
   assert.equal(run(root, "--annotate").status, 0);
   const once = fs.readFileSync(path.join(root, LEDGER), "utf8");
@@ -226,28 +245,28 @@ test("annotating twice changes nothing: tokens are not re-appended (F59 outcome)
   }
 });
 
-test("the annotation says what it knows: `fold` for a surface change, `ticked` for a claim", (t) => {
+test("the annotation says what it knows: `fold` for a surface change, `ticked` for a claim", (t: TestContext) => {
   const { root, atomic, forgeOnly } = makeFixture(t);
   assert.equal(run(root, "--annotate").status, 0);
   const lines = fs
     .readFileSync(path.join(root, LEDGER), "utf8")
     .split("\n")
     .filter((line) => /^\|\s*F\d+\s*\|/.test(line));
-  const of = (id) => lines.find((line) => line.startsWith(`| ${id} |`));
+  const of = (id: string): string => lines.find((line) => line.startsWith(`| ${id} |`))!;
   assert.match(of("F1"), new RegExp(`· fold ${atomic.slice(0, 7)} `), "owns the surface");
   assert.match(of("F4"), new RegExp(`· ticked ${forgeOnly.slice(0, 7)} `), "only the tick claims it");
   assert.match(of("F2"), /· fold [0-9a-f]{7} \(ticked [0-9a-f]{7}\) /, "the fix and the tick are both named");
 });
 
-test("a row whose cell escapes a pipe is counted, checked and annotated like any other", (t) => {
+test("a row whose cell escapes a pipe is counted, checked and annotated like any other", (t: TestContext) => {
   // P16's fold (F38) found its own row invisible: `file:line` held
   // "`REVIEW-RAN \| HEAD <40-hex sha>`", the naive split read eight columns, and
   // `parseRows` dropped the row — so the recount, `--check` and `--annotate` all
   // silently skipped a fix-now finding that was sitting there in the table.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-escaped-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => fs.writeFileSync(path.join(root, rel), text);
-  const gitRun = (...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
+  const write = (rel: string, text: string): void => fs.writeFileSync(path.join(root, rel), text);
+  const gitRun = (...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
   gitRun("init", "-q", "-b", "main");
   // A fixture repository never signs: the host's `commit.gpgsign=true` would send
   // every fixture commit to a pinentry that has no tty, so the suite failed under
@@ -257,7 +276,7 @@ test("a row whose cell escapes a pipe is counted, checked and annotated like any
   const escaped = "src/index.ts:1 (the `REVIEW-RAN \\| HEAD <40-hex sha>` row)";
   const rows = [row("F1", escaped, "fold into current unit", "no"), row("F2", "src/index.ts:1", "fold", "no")];
   const ledger = () => HEADER + rows.join("");
-  const ticked = (id) => rows.map((l) => (l.startsWith(`| ${id} |`) ? l.replace(/\| no \|\n$/, "| yes |\n") : l));
+  const ticked = (id: string): string[] => rows.map((l) => (l.startsWith(`| ${id} |`) ? l.replace(/\| no \|\n$/, "| yes |\n") : l));
   write(LEDGER, ledger());
   write("src/index.ts", "export const a = 1;\n");
   gitRun("add", "-A", "--", ".");
@@ -269,20 +288,20 @@ test("a row whose cell escapes a pipe is counted, checked and annotated like any
   gitRun("commit", "-qm", "fix(x): fold F1 — repair the cited surface");
   const sha = gitRun("rev-parse", "HEAD").slice(0, 7);
 
-  const report = JSON.parse(run(root, "--json").stdout);
+  const report = reportOfJson(run(root, "--json").stdout);
   assert.equal(report.length, 2, `the escaped-pipe row was dropped from the recount: ${JSON.stringify(report.map((e) => e.id))}`);
-  const f1 = report.find((e) => e.id === "F1");
+  const f1 = report.find((e) => e.id === "F1")!;
   assert.equal(f1.status, "recovered");
   assert.equal(f1.fold, sha);
 
   assert.equal(run(root, "--annotate").status, 0);
-  const line = fs.readFileSync(path.join(root, LEDGER), "utf8").split("\n").find((l) => /^\| F1 \|/.test(l));
+  const line = fs.readFileSync(path.join(root, LEDGER), "utf8").split("\n").find((l) => /^\| F1 \|/.test(l))!;
   assert.match(line, new RegExp(`· fold ${sha}`), "the annotated row kept no provenance");
   assert.equal(line.split(CELL_RE).length, 9, `annotation broke the 7-column schema: ${line}`);
   assert.equal(run(root, "--check").status, 0, "the row is still invisible to the check");
 });
 
-test("a row the 7-column schema refuses is counted, reported and refused — never skipped (C1)", (t) => {
+test("a row the 7-column schema refuses is counted, reported and refused — never skipped (C1)", (t: TestContext) => {
   // C1, P16 fold: `parseRows` kept a line only when its unescaped-pipe split yielded
   // exactly seven cells, and `continue`d otherwise with no signal at all. An arity
   // slip therefore removed a fix-now finding from the recount, from `--check` and
@@ -291,13 +310,13 @@ test("a row the 7-column schema refuses is counted, reported and refused — nev
   // Nothing may be read by neither branch: counted vs parsed is now a check.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-arity-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => fs.writeFileSync(path.join(root, rel), text);
-  const gitRun = (...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
+  const write = (rel: string, text: string): void => fs.writeFileSync(path.join(root, rel), text);
+  const gitRun = (...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
   gitRun("init", "-q", "-b", "main");
   fs.mkdirSync(path.join(root, "src"), { recursive: true });
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   const malformed = "| F2 | src/index.ts:1 | code | high | fix-now | fold into current unit | yes | shifted ninth cell |";
-  const ledgerText = (f1folded) =>
+  const ledgerText = (f1folded: string): string =>
     HEADER +
     row("F1", "src/index.ts:1", "fold into current unit", f1folded) +
     malformed + "\n" +
@@ -320,8 +339,8 @@ test("a row the 7-column schema refuses is counted, reported and refused — nev
   // Five `^| F<n> |` lines in the file; the schema reads three ids and refuses two lines.
   const summary = run(root).stdout;
   assert.match(summary, /rows 3 counted 5 unparsed 2/, `the summary does not separate counted from parsed: ${summary}`);
-  const report = JSON.parse(run(root, "--json").stdout);
-  const f2 = report.find((e) => e.id === "F2");
+  const report = reportOfJson(run(root, "--json").stdout);
+  const f2 = report.find((e) => e.id === "F2")!;
   assert.equal(f2.status, "unparsed", "the arity slip is reported as its own state, not as open or proven");
   // F4's line is a reference the schema refused while F4 also carries a schema row;
   // it is reported (never silently dropped) and never counted as paused work.
@@ -334,9 +353,9 @@ test("a row the 7-column schema refuses is counted, reported and refused — nev
     report.filter((e) => e.status === "unparsed").map((e) => e.id), ["F2"],
     "the arity slip is refused and named",
   );
-  assert.match(report.find((e) => e.id === "F4" && e.status === "reference").evidence, /duplicate id/,
+  assert.match(report.find((e) => e.id === "F4" && e.status === "reference")!.evidence, /duplicate id/,
     "the shadowed line is reported beside the row it shadowed");
-  assert.equal(report.find((e) => e.id === "F1").status, "recovered", "a parseable row is still classified");
+  assert.equal(report.find((e) => e.id === "F1")!.status, "recovered", "a parseable row is still classified");
   // A prose table that keys its rows by the same id shape is not a finding: only a
   // line carrying the row schema can be one (unit 27's summary table was read as ten
   // arity-broken findings before this rule).
@@ -371,7 +390,7 @@ test("a row the 7-column schema refuses is counted, reported and refused — nev
   assert.equal(run(root, "--check").status, 1, "the recount stays red while a counted line is unread");
 });
 
-test("`--check --annotate` speaks in the conditional (C2)", (t) => {
+test("`--check --annotate` speaks in the conditional (C2)", (t: TestContext) => {
   const { root } = makeFixture(t);
   const out = run(root, "--check", "--annotate");
   assert.match(out.stdout, /would annotate \d+ row\(s\)/, out.stdout);
@@ -393,12 +412,12 @@ test("`--check --annotate` speaks in the conditional (C2)", (t) => {
  * their proof had been "this commit flipped this row". Change is provenance, so a
  * fixture has to build it — a copy can only prove that bytes match.
  */
-function makeMarkerHistory(t) {
+function makeMarkerHistory(t: TestContext) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-markers-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const abs = (rel) => path.join(root, rel);
-  const write = (rel, text) => fs.writeFileSync(abs(rel), text);
-  const commit = (message) => {
+  const abs = (rel: string): string => path.join(root, rel);
+  const write = (rel: string, text: string): void => fs.writeFileSync(abs(rel), text);
+  const commit = (message: string): string => {
     git(root, "add", "-A", "--", ".");
     git(root, "commit", "-qm", message);
     return git(root, "rev-parse", "HEAD");
@@ -418,7 +437,7 @@ function makeMarkerHistory(t) {
   write(LEDGER, HEADER + rows.join(""));
   commit("planning artifacts");
 
-  const setRow = (id, cells) => {
+  const setRow = (id: string, cells: string[]): void => {
     rows = rows.map((line) => (line.startsWith(`| ${id} |`) ? `| ${cells.join(" | ")} |\n` : line));
     write(LEDGER, HEADER + rows.join(""));
   };
@@ -459,12 +478,12 @@ function makeMarkerHistory(t) {
   return { root, p8Fix, f1Tick, f2Fix, f3Fix };
 }
 
-test("an annotated ledger is proven by the history its markers cite (unit 26's shape)", (t) => {
+test("an annotated ledger is proven by the history its markers cite (unit 26's shape)", (t: TestContext) => {
   // Feature 36's F80: `--check` used to exit 0 on the annotated ledgers while
   // bucketing every row `open`, because the marker cells were never read. Reading
   // them is only half the bar; the recount must resolve the commit they name.
   const { root, f1Tick, f2Fix, f3Fix } = makeMarkerHistory(t);
-  const json = JSON.parse(run(root, "--json").stdout);
+  const json = reportOfJson(run(root, "--json").stdout);
   assert.deepEqual(
     json.map((e) => [e.id, e.status]),
     [
@@ -474,15 +493,15 @@ test("an annotated ledger is proven by the history its markers cite (unit 26's s
     ],
     "every folded row is proven, and none is bucketed open",
   );
-  assert.equal(json.find((e) => e.id === "F1").fold, f1Tick.slice(0, 7), "the legacy route marker is read: its last token is the row's flip");
-  assert.equal(json.find((e) => e.id === "F2").fold, f2Fix.slice(0, 7), "the folded-cell marker is read");
-  assert.equal(json.find((e) => e.id === "F3").fold, f3Fix.slice(0, 7));
+  assert.equal(json.find((e) => e.id === "F1")!.fold, f1Tick.slice(0, 7), "the legacy route marker is read: its last token is the row's flip");
+  assert.equal(json.find((e) => e.id === "F2")!.fold, f2Fix.slice(0, 7), "the folded-cell marker is read");
+  assert.equal(json.find((e) => e.id === "F3")!.fold, f3Fix.slice(0, 7));
   const check = run(root, "--check");
   assert.equal(check.status, 0, check.stdout);
   assert.match(check.stdout, /CHECK PASS/);
 });
 
-test("a copied ledger loses the proofs its history carried, and says so (the 24-row class)", (t) => {
+test("a copied ledger loses the proofs its history carried, and says so (the 24-row class)", (t: TestContext) => {
   // The 2026-11-03 regression, reduced: the rows whose proof was "the commit that
   // flipped this row" cannot be proven by a copy, because the copy's only commit
   // flipped all of them at once. The recount must report that — the failure this
@@ -492,10 +511,10 @@ test("a copied ledger loses the proofs its history carried, and says so (the 24-
   fs.copyFileSync(path.join(root, LEDGER), path.join(root, copy));
   git(root, "add", "-A", "--", ".");
   git(root, "commit", "-qm", "docs(x): import a ledger copy");
-  const onCopy = (...flags) => spawnSync(process.execPath, [BIN, SUB, copy, ...flags], { cwd: root, encoding: "utf8" });
+  const onCopy = (...flags: string[]): RunResult => spawnSync(process.execPath, [BIN, SUB, copy, ...flags], { cwd: root, encoding: "utf8" });
 
-  const json = JSON.parse(onCopy("--json").stdout);
-  const status = Object.fromEntries(json.map((e) => [e.id, e.status]));
+  const json = reportOfJson(onCopy("--json").stdout);
+  const status: Record<string, string> = Object.fromEntries(json.map((e) => [e.id, e.status]));
   assert.equal(status.F1, "cited-unverified", "the flip proof is gone: the marker's commit folded something else here");
   assert.equal(status.F2, "proven-cited", "a marker whose subject claims the row survives the copy");
   assert.equal(status.F3, "proven-cited");
@@ -505,15 +524,15 @@ test("a copied ledger loses the proofs its history carried, and says so (the 24-
   assert.match(check.stdout, /cited-unverified: F1/, check.stdout);
 });
 
-test("a marker that folded something else is reported, never trusted (F63's shape)", (t) => {
+test("a marker that folded something else is reported, never trusted (F63's shape)", (t: TestContext) => {
   // Unit 36's ledger residue: the row cites a reachable commit whose subject names
   // another finding and which is not the commit that flipped the row. Trusting it
   // would be the silent pass the recount exists to prevent; flagging it names the
   // one repair that works — cite the commit that actually folded the row.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-foreign-mark-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => fs.writeFileSync(path.join(root, rel), text);
-  const commit = (message) => {
+  const write = (rel: string, text: string): void => fs.writeFileSync(path.join(root, rel), text);
+  const commit = (message: string): string => {
     git(root, "add", "-A", "--", ".");
     git(root, "commit", "-qm", message);
     return git(root, "rev-parse", "HEAD");
@@ -532,8 +551,8 @@ test("a marker that folded something else is reported, never trusted (F63's shap
   );
   commit("docs(schema): housekeeping");
 
-  const json = JSON.parse(run(root, "--json").stdout);
-  const f63 = json.find((e) => e.id === "F63");
+  const json = reportOfJson(run(root, "--json").stdout);
+  const f63 = json.find((e) => e.id === "F63")!;
   assert.equal(f63.status, "cited-unverified", "a foreign-allegiance marker cannot prove the row");
   assert.deepEqual(f63.cited, [foreign.slice(0, 7)], "the marker is named, so the repair is obvious");
   const check = run(root, "--check");
@@ -541,19 +560,19 @@ test("a marker that folded something else is reported, never trusted (F63's shap
   assert.match(check.stdout, /cited-unverified: F63/, check.stdout);
 });
 
-test("--annotate never writes a token the contract does not declare (A1)", (t) => {
+test("--annotate never writes a token the contract does not declare (A1)", (t: TestContext) => {
   // The annotator's vocabulary is closed by `ledger-ownership@1`: `· fold <sha>`,
   // `· ticked <sha>`, `· REOPENED`. A state that reached the append without a token
   // interpolated the literal string `undefined` into the ledger — a phantom no writer
   // can produce, and one the re-entry guard then matched against itself.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-token-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const abs = (rel) => path.join(root, rel);
+  const abs = (rel: string): string => path.join(root, rel);
   const ledger = abs(LEDGER);
   const read = () => fs.readFileSync(ledger, "utf8");
-  const tick = (id, token) =>
+  const tick = (id: string, token?: string): void =>
     fs.writeFileSync(ledger, read().split("\n").map((l) => (l.startsWith(`| ${id} |`) ? l.replace(/\| no \|$/, `| yes${token ? ` · ${token}` : ""} |`) : l)).join("\n"));
-  const commit = (message) => {
+  const commit = (message: string): string => {
     git(root, "add", "-A", "--", ".");
     git(root, "commit", "-qm", message);
     return git(root, "rev-parse", "HEAD");
@@ -595,17 +614,17 @@ test("--annotate never writes a token the contract does not declare (A1)", (t) =
       assert.ok(["fold", "ticked", "REOPENED"].includes(marker[1]), `token outside the declared vocabulary: ${marker[1]}`);
     }
   }
-  const f1 = text.split("\n").find((l) => l.startsWith("| F1 |"));
+  const f1 = text.split("\n").find((l) => l.startsWith("| F1 |"))!;
   assert.match(f1, /REOPENED — provenance unproven/, `an unverifiable citation must re-open with evidence: ${f1}`);
   assert.match(f1, /\| no \|$/, "the unverifiable row must not stay ticked");
-  const f2 = text.split("\n").find((l) => l.startsWith("| F2 |"));
+  const f2 = text.split("\n").find((l) => l.startsWith("| F2 |"))!;
   assert.match(f2, /REOPENED — provenance unproven/, `a tree id is not an ancestry proof: ${f2}`);
   const once = read();
   assert.match(run(root, "--annotate").stdout, /nothing to annotate/);
   assert.equal(read(), once, "annotating twice changed the ledger");
 });
 
-test("a target outside the checkout is refused before it is read (SEC)", (t) => {
+test("a target outside the checkout is refused before it is read (SEC)", (t: TestContext) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-outside-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const outside = path.join(root, "notes.txt");
@@ -617,7 +636,7 @@ test("a target outside the checkout is refused before it is read (SEC)", (t) => 
   assert.equal(fs.readFileSync(outside, "utf8"), body, "the tool wrote outside the checkout");
 });
 
-test("--check names each refusal cause separately (A2)", (t) => {
+test("--check names each refusal cause separately (A2)", (t: TestContext) => {
   const { root } = makeFixture(t);
   const out = run(root, "--check");
   assert.equal(out.status, 1);
@@ -631,25 +650,25 @@ console.log(
   "PASS ledger provenance: atomic, message-only, range, forge-only, unprovable and fabricated-sha rows all classified",
 );
 
-test("a folded row is never bucketed open, whatever marker shape carries it (F80)", (t) => {
+test("a folded row is never bucketed open, whatever marker shape carries it (F80)", (t: TestContext) => {
   // Unit 36's shape: rows folded before the annotator wrote `· fold <sha>` cite the
   // commit in the route cell instead. The recount must read every folded row as
   // folded — a row bucketed `open` is a citation the check never validated.
   const { root } = makeMarkerHistory(t);
-  const json = JSON.parse(run(root, "--json").stdout);
+  const json = reportOfJson(run(root, "--json").stdout);
   const open = json.filter((e) => e.status === "open");
   assert.deepEqual(open.map((e) => e.id), [], `a folded row is never bucketed open: ${open.map((e) => e.id).join(", ")}`);
   const flagged = json.filter((e) => e.status === "cited-unverified").map((e) => e.id);
   assert.deepEqual(flagged, [], "the fixture's markers are all provable by its own history");
 });
 
-test("an annotated ledger's citations are read and validated, not silently passed (F80)", (t) => {
+test("an annotated ledger's citations are read and validated, not silently passed (F80)", (t: TestContext) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-annotated-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const abs = (rel) => path.join(root, rel);
+  const abs = (rel: string): string => path.join(root, rel);
   const ledger = abs(LEDGER);
-  const ledgerText = () => fs.readFileSync(ledger, "utf8");
-  const tick = (id) =>
+  const ledgerText = (): string => fs.readFileSync(ledger, "utf8");
+  const tick = (id: string): void =>
     fs.writeFileSync(
       ledger,
       ledgerText()
@@ -657,7 +676,7 @@ test("an annotated ledger's citations are read and validated, not silently passe
         .map((line) => (line.startsWith(`| ${id} |`) ? line.replace(/\| no \|$/, "| yes |") : line))
         .join("\n"),
     );
-  const annotate = (id, token) =>
+  const annotate = (id: string, token: string): void =>
     fs.writeFileSync(
       ledger,
       ledgerText()
@@ -665,7 +684,7 @@ test("an annotated ledger's citations are read and validated, not silently passe
         .map((line) => (line.startsWith(`| ${id} |`) ? line.replace(/\| yes \|$/, `| yes · ${token} |`) : line))
         .join("\n"),
     );
-  const commit = (message) => {
+  const commit = (message: string): string => {
     git(root, "add", "-A", "--", ".");
     git(root, "commit", "-qm", message);
     return git(root, "rev-parse", "HEAD");
@@ -707,10 +726,10 @@ test("an annotated ledger's citations are read and validated, not silently passe
 
   // F80's defect: the annotated cells put every row back into the `open` bucket, so
   // `--check` validated nothing and exited 0 over citations it had never read.
-  const json = JSON.parse(run(root, "--json").stdout);
-  const f1 = json.find((e) => e.id === "F1");
-  const f2 = json.find((e) => e.id === "F2");
-  const f3 = json.find((e) => e.id === "F3");
+  const json = reportOfJson(run(root, "--json").stdout);
+  const f1 = json.find((e) => e.id === "F1")!;
+  const f2 = json.find((e) => e.id === "F2")!;
+  const f3 = json.find((e) => e.id === "F3")!;
   const tracked = ["proven-cited", "recovered", "recovered-by-message"];
   assert.ok(tracked.includes(f1.status), `an annotated fold is read, not bucketed as open (got ${f1.status})`);
   assert.equal(f1.fold, foldCommit.slice(0, 7), "the row's own marker proves the fold it names");
@@ -736,9 +755,9 @@ test("an annotated ledger's citations are read and validated, not silently passe
 // ---------------------------------------------------------------------------
 
 const UNIT_DOC = "docs/features/9-x/SPEC.md";
-const docRun = (cwd, ...flags) => spawnSync(process.execPath, [BIN, SUB, UNIT_DOC, ...flags], { cwd, encoding: "utf8" });
+const docRun = (cwd: string, ...flags: string[]): RunResult => spawnSync(process.execPath, [BIN, SUB, UNIT_DOC, ...flags], { cwd, encoding: "utf8" }) as unknown as RunResult;
 
-function makeDocFixture(t) {
+function makeDocFixture(t: TestContext) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-doc-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   git(root, "init", "-q", "-b", "main");
@@ -752,13 +771,13 @@ function makeDocFixture(t) {
    * A fold commit: every call changes a surface first (git refuses an empty commit,
    * and a fold that touched nothing is not a fold), then commits with `message`.
    */
-  const fold = (message) => {
+  const fold = (message: string): string => {
     fs.writeFileSync(path.join(root, `src/fold-${++folded}.ts`), "export const folded = true;\n");
     git(root, "add", "-A", "--", ".");
     git(root, "commit", "-qm", message);
     return git(root, "rev-parse", "--short", "HEAD");
   };
-  const writeDoc = (lines) =>
+  const writeDoc = (lines: string[]): void =>
     fs.writeFileSync(
       path.join(root, UNIT_DOC),
       ["# 9 — doc", "", "## Findings", "", "| id | S# / file:line | axis | severity | impact | class | route |",
@@ -768,27 +787,27 @@ function makeDocFixture(t) {
   return { root, fold, writeDoc };
 }
 
-test("#308 a folded line naming a commit that claims its id is proven", (t) => {
+test("#308 a folded line naming a commit that claims its id is proven", (t: TestContext) => {
   const { root, fold, writeDoc } = makeDocFixture(t);
   const sha = fold("fix(x): fold F7 — correct the parse");
   writeDoc([`- **F1** — 2026-10-23, folded F7 · \`${sha}\` · the parse was re-verified at the head.`]);
-  const report = JSON.parse(docRun(root, "--json").stdout).rows;
-  const proven = report.find((row) => row.id === "F7");
+  const report = docReportOfJson(docRun(root, "--json").stdout);
+  const proven = report.find((row) => row.id === "F7")!;
   assert.equal(proven.status, "proven-cited", JSON.stringify(proven));
   assert.equal(proven.carrier, "log");
   // The OPEN row of `## Findings` is work, not a receipt: it owes no proof.
-  assert.equal(report.find((row) => row.id === "F9").status, "open");
+  assert.equal(report.find((row) => row.id === "F9")!.status, "open");
   assert.equal(docRun(root, "--check").status, 0, docRun(root, "--check").stdout + docRun(root, "--check").stderr);
 });
 
-test("#308 a folded line with no commit, or a commit that claims nothing, fails the recount", (t) => {
+test("#308 a folded line with no commit, or a commit that claims nothing, fails the recount", (t: TestContext) => {
   const { root, fold, writeDoc } = makeDocFixture(t);
   const sha = fold("fix(x): unrelated repair");
   writeDoc([
     "- **F1** — 2026-10-23, folded F7 · a commit was named nowhere in this line",
     `- **F2** — 2026-10-23, folded F8 · \`${sha}\` · claims no finding id`,
   ]);
-  const statuses = JSON.parse(docRun(root, "--json").stdout).rows.map((row) => row.status);
+  const statuses = docReportOfJson(docRun(root, "--json").stdout).map((row) => row.status);
   assert.ok(statuses.includes("unproven"), `a line with no commit token is named: ${statuses.join(",")}`);
   assert.ok(statuses.includes("cited-unverified"), `a commit that claims no id is named: ${statuses.join(",")}`);
   const check = docRun(root, "--check");
@@ -796,7 +815,7 @@ test("#308 a folded line with no commit, or a commit that claims nothing, fails 
   assert.match(check.stdout, /CHECK FAIL/);
 });
 
-test("#308 --annotate refuses the append-only carrier instead of rewriting it", (t) => {
+test("#308 --annotate refuses the append-only carrier instead of rewriting it", (t: TestContext) => {
   const { root, fold, writeDoc } = makeDocFixture(t);
   const sha = fold("fix(x): fold F7 — the repair");
   writeDoc([`- **F1** — 2026-10-23, folded F7 · \`${sha}\` · verified`]);
@@ -817,14 +836,14 @@ test("#308 --annotate refuses the append-only carrier instead of rewriting it", 
 // pinned here so the precedence can never silently flip again.
 // ---------------------------------------------------------------------------
 
-test("#308 F36: prose context citations demote a proven fold; the fold marker outranks them", (t) => {
+test("#308 F36: prose context citations demote a proven fold; the fold marker outranks them", (t: TestContext) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const abs = (rel) => path.join(root, rel);
-  const write = (rel, text) => fs.writeFileSync(abs(rel), text);
-  const g = (...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
-  const gitRun = (...args) => g(...args);
-  const short7 = (sha) => sha.slice(0, 7);
+  const abs = (rel: string): string => path.join(root, rel);
+  const write = (rel: string, text: string): void => fs.writeFileSync(abs(rel), text);
+  const g = (...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
+  const gitRun = (...args: string[]): string => g(...args);
+  const short7 = (sha: string): string => sha.slice(0, 7);
   fs.mkdirSync(abs("src"), { recursive: true });
   fs.mkdirSync(path.dirname(abs(LEDGER)), { recursive: true });
 
@@ -857,7 +876,7 @@ test("#308 F36: prose context citations demote a proven fold; the fold marker ou
   const fold = g("rev-parse", "HEAD");
 
   // The tick lands in a later, unrelated batch (F1 is not named there).
-  const read1 = () => fs.readFileSync(abs(LEDGER), "utf8");
+  const read1 = (): string => fs.readFileSync(abs(LEDGER), "utf8");
   write(LEDGER, read1().replace(/\| no \|\n$/, "| yes |\n"));
   gitRun("add", "-A");
   gitRun("commit", "-qm", "docs(x): record the next triage fold");
@@ -886,7 +905,7 @@ test("#308 F36: prose context citations demote a proven fold; the fold marker ou
 // an absent section as `CHECK PASS` over nothing.
 // ---------------------------------------------------------------------------
 
-test("#308 F45 a legacy unit doc quoting ## Findings in a fence is not the collapsed carrier", (t) => {
+test("#308 F45 a legacy unit doc quoting ## Findings in a fence is not the collapsed carrier", (t: TestContext) => {
   const { root, writeDoc } = makeDocFixture(t);
   // The legacy shape: no real `## Findings`/`## Log` sections, only a fenced
   // illustration of the migrated grammar.
@@ -920,13 +939,13 @@ test("#308 F45 a legacy unit doc quoting ## Findings in a fence is not the colla
 // citations in the legacy ledger).
 // ---------------------------------------------------------------------------
 
-test("#308 F47 a folded line citing its fold commit before a context commit is proven", (t) => {
+test("#308 F47 a folded line citing its fold commit before a context commit is proven", (t: TestContext) => {
   const { root, fold, writeDoc } = makeDocFixture(t);
   const proof = fold("fix(x): fold F7 — correct the parse");
   const context = fold("docs(x): note the follow-up that shipped with it");
   writeDoc([`- **F1** — 2026-10-23, folded F7 · \`${proof}\` · context \`${context}\` · verified at the head.`]);
 
-  const row = JSON.parse(docRun(root, "--json").stdout).rows.find((e) => e.id === "F7");
+  const row = docReportOfJson(docRun(root, "--json").stdout).find((e) => e.id === "F7")!;
   assert.equal(row.status, "proven-cited", `the citing order decided the verdict: ${JSON.stringify(row)}`);
   assert.equal(row.fold, proof.slice(0, 7));
   const check = docRun(root, "--check");

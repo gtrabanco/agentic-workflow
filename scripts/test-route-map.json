@@ -158,7 +158,7 @@
       ],
       "suites": [
         "packages/agentic-workflow/test/ledger-ownership.test.ts",
-        "packages/agentic-workflow/test/ledger-provenance.test.mjs",
+        "packages/agentic-workflow/test/ledger-provenance.test.ts",
         "tests/pre-execution-quality.test.mjs"
       ]
     },

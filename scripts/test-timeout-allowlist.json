@@ -98,7 +98,7 @@
     "measured": "41.1s standalone green (42/42) on 2026-12-07, load 13-19 ambient from concurrent agent sessions; SUITE TIMEOUT at exactly 120.3s in the 4-worker pre-push pool of the same day (killed mid-save with every assertion ahead untried), zero assertion failures inside"
   },
   {
-    "path": "packages/agentic-workflow/test/ledger-provenance.test.mjs",
+    "path": "packages/agentic-workflow/test/ledger-provenance.test.ts",
     "timeoutMs": 30000,
     "suiteTimeoutMs": 240000,
     "reason": "the suite drives the shipped ceremony CLI end to end over a scratch unit corpus (spawn-per-case, the ceremony-findings-ledger family) — under the 4-worker pre-push pool with concurrent agent sessions on the box the accumulated per-case spawn inflates past the shared 120s wall; the per-test boundary is set at the family standard",
