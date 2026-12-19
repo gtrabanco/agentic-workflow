@@ -116,8 +116,64 @@ const UNIT_DOC = /^docs\/(?:features|fix)\/[^/]+\/SPEC\.md$/;
 /** The three answers the evidence leg can give (issue #886). */
 export const EVIDENCE_STATES = Object.freeze(["committed", "uncommitted", "none"]);
 
+/** One `## Log` entry: an id and its whole text. */
+interface LogEntry {
+  id: string;
+  body: string;
+}
+
+/** One unit doc the gate reads: its path, its working text and its published text. */
+interface UnitDoc {
+  path: string;
+  text: string;
+  committedText?: string;
+}
+
+export interface EvolutionFinding {
+  code: string;
+  detail: string;
+}
+
+export interface EvolutionInput {
+  baseDimensions: string[];
+  headDimensions: string[];
+  changedPaths: string[];
+  unitDocs: UnitDoc[];
+  carrierPresent?: boolean;
+}
+
+export interface EvolutionResult {
+  applicable: boolean;
+  verdict: string;
+  surfaces: string[];
+  findings: EvolutionFinding[];
+  evidence: string | null;
+  evidenceState: string;
+  uncommittedEvidence: string | null;
+  carrierPresent: boolean;
+}
+
+export interface InspectRangeResult extends Partial<EvolutionResult> {
+  error?: string;
+  commit?: string;
+  baseDimensions?: number;
+  headDimensions?: number;
+}
+
+export interface DimensionRegressionReport {
+  verdict: string;
+  findings: EvolutionFinding[];
+  surfaces: string[];
+  evidence: string | null;
+  evidenceState?: string;
+  uncommittedEvidence?: string | null;
+  carrierPresent?: boolean;
+  baseDimensions?: number;
+  headDimensions?: number;
+}
+
 /** Is this changed path a review surface the gate re-verifies? */
-export function isDimensionSurface(relPath) {
+export function isDimensionSurface(relPath: string): boolean {
   const rel = String(relPath ?? "").replaceAll("\\", "/");
   return DIMENSION_SURFACES.some((entry) =>
     entry.endsWith("/") || entry.endsWith("-") ? rel.startsWith(entry) : rel === entry,
@@ -125,8 +181,8 @@ export function isDimensionSurface(relPath) {
 }
 
 /** The dimension ids the reference's applicability table publishes, in order. */
-export function dimensionsOf(text) {
-  const ids = [];
+export function dimensionsOf(text: string): string[] {
+  const ids: string[] = [];
   for (const line of String(text ?? "").split("\n")) {
     const trimmed = line.trim();
     if (!trimmed.startsWith("|")) continue;
@@ -142,9 +198,9 @@ export function dimensionsOf(text) {
  *  rule the repository's other log reader already applies to the same section
  *  (`unit-doc-phases.ts#parseLog`, fence-aware), and the one that keeps a
  *  quoted sample of a receipt from being read as a receipt. */
-function unfenced(text) {
-  const kept = [];
-  let fence = null;
+function unfenced(text: string): string[] {
+  const kept: string[] = [];
+  let fence: string | null = null;
   for (const line of String(text ?? "").split("\n")) {
     const trimmed = line.trim();
     if (fence !== null) {
@@ -173,9 +229,9 @@ function unfenced(text) {
  *  next entry bullet, the next heading, or a blank line the entry cannot continue
  *  through; a blank line continues it only when an indented line follows, which is
  *  the loose-list shape markdown keeps in the same item. */
-function logEntries(text) {
+function logEntries(text: string): LogEntry[] {
   const lines = unfenced(text);
-  const entries = [];
+  const entries: LogEntry[] = [];
   for (let index = 0; index < lines.length; index += 1) {
     const head = LOG_LINE.exec(lines[index]);
     if (head === null) continue;
@@ -200,11 +256,12 @@ function logEntries(text) {
   return entries;
 }
 
-const recordsRun = (text) =>
+const recordsRun = (text: string): boolean =>
   logEntries(text).some(
     (entry) => /^[EG]/.test(entry.id) && /(?:runner dimension-regression|scripts\/dimension-regression\.mjs)/.test(entry.body),
   );
-const decisionNames = (text, id) => logEntries(text).some((entry) => entry.id.startsWith("D") && entry.body.includes(id));
+const decisionNames = (text: string, id: string): boolean =>
+  logEntries(text).some((entry) => entry.id.startsWith("D") && entry.body.includes(id));
 
 /**
  * The rule, pure in its inputs: a fixture and a real push range take the same
@@ -213,12 +270,18 @@ const decisionNames = (text, id) => logEntries(text).some((entry) => entry.id.st
  * (absent means the two agree, which is what a committed doc is). The evidence
  * leg judges the published side and names the working-tree one when they differ.
  */
-export function evaluateEvolution({ baseDimensions, headDimensions, changedPaths, unitDocs, carrierPresent = true }) {
+export function evaluateEvolution({
+  baseDimensions,
+  headDimensions,
+  changedPaths,
+  unitDocs,
+  carrierPresent = true,
+}: EvolutionInput): EvolutionResult {
   const surfaces = changedPaths.filter(isDimensionSurface);
   if (surfaces.length === 0) {
     return { applicable: false, verdict: "not-applicable", surfaces, findings: [], evidence: null, evidenceState: "none", uncommittedEvidence: null, carrierPresent };
   }
-  const findings = [];
+  const findings: EvolutionFinding[] = [];
   // A review surface changed on a tree that does not carry the dimension set:
   // there is nothing to compare, so the honest answer is a refusal naming the
   // absent carrier, never a clean verdict derived from two empty sets.
@@ -247,7 +310,7 @@ export function evaluateEvolution({ baseDimensions, headDimensions, changedPaths
   } else if (evidenceState === "uncommitted") {
     findings.push({
       code: "missing-reverification-evidence",
-      detail: `the range touches ${surfaces.length} review surface(s); \`${unpublished.path}\` records a \`runner dimension-regression\` run in the working tree only — commit the \`## Log\` line, then re-run`,
+      detail: `the range touches ${surfaces.length} review surface(s); \`${evidencedPath(unpublished)}\` records a \`runner dimension-regression\` run in the working tree only — commit the \`## Log\` line, then re-run`,
     });
   }
   return {
@@ -262,16 +325,19 @@ export function evaluateEvolution({ baseDimensions, headDimensions, changedPaths
   };
 }
 
+/** The path of a unit doc that matched, or the empty string. */
+const evidencedPath = (doc: UnitDoc | null): string => doc?.path ?? "";
+
 /** The published version of a unit doc: what the range carries, or its working text. */
-const publishedText = (doc) => doc.committedText ?? doc.text;
+const publishedText = (doc: UnitDoc): string => doc.committedText ?? doc.text;
 
 /** `<rev>` resolved to a commit, or null. */
-function resolveCommit(root, rev) {
+function resolveCommit(root: string, rev: string): string | null {
   const result = spawnSync("git", ["-C", root, "rev-parse", "--verify", "--quiet", `${rev}^{commit}`], { encoding: "utf8" });
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
-const gitOut = (root, args) => {
+const gitOut = (root: string, args: string[]): string => {
   const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
   return result.status === 0 ? result.stdout : "";
 };
@@ -282,20 +348,20 @@ const gitOut = (root, args) => {
  * existence — so a caller cannot read the text at a commit and the presence of a
  * different tree (issue #893).
  */
-function readAtCommit(root, rev, rel) {
+function readAtCommit(root: string, rev: string, rel: string): string | null {
   const result = spawnSync("git", ["-C", root, "show", `${rev}:${rel}`], { encoding: "utf8" });
   return result.status === 0 ? result.stdout : null;
 }
 
 /** Read a unit doc from the working tree, or `""` when it is gone — the evidence
  *  leg's working side, the only read whose answer may depend on the tree. */
-function readTree(root, rel) {
+function readTree(root: string, rel: string): string {
   const absolute = path.join(root, rel);
   return fs.existsSync(absolute) ? fs.readFileSync(absolute, "utf8") : "";
 }
 
 /** Read a unit doc at HEAD, or `""` when the commit does not carry it. */
-const readCommit = (root, rel) => readAtCommit(root, "HEAD", rel) ?? "";
+const readCommit = (root: string, rel: string): string => readAtCommit(root, "HEAD", rel) ?? "";
 
 /**
  * The unit docs the working tree touches, committed or not: a `## Log` line is
@@ -307,7 +373,7 @@ const readCommit = (root, rel) => readAtCommit(root, "HEAD", rel) ?? "";
  * for the `SPEC.md` files it holds, bounded by the `UNIT_DOC` shape (issue
  * #886, A4).
  */
-function unitDocsUnder(root, dir) {
+function unitDocsUnder(root: string, dir: string): string[] {
   const depth = dir.split("/").length - 1;
   if (depth === 3) return [`${dir}SPEC.md`];
   if (depth > 3) return [];
@@ -320,20 +386,20 @@ function unitDocsUnder(root, dir) {
   return children.filter((entry) => entry.isDirectory()).flatMap((entry) => unitDocsUnder(root, `${dir}${entry.name}/`));
 }
 
-function workingUnitDocs(root) {
+function workingUnitDocs(root: string): string[] {
   const status = gitOut(root, ["status", "--porcelain"]);
   const rels = status
     .split("\n")
     .map((line) => line.slice(3).trim())
     .filter(Boolean)
     .map((entry) => (entry.includes(" -> ") ? entry.split(" -> ").pop() : entry))
-    .map((entry) => entry.replace(/^"|"$/g, ""))
+    .map((entry) => entry?.replace(/^"|"$/g, "") ?? "")
     .flatMap((entry) => (entry.endsWith("/") ? unitDocsUnder(root, entry) : [entry]));
   return [...new Set(rels)].filter((rel) => UNIT_DOC.test(rel));
 }
 
 /** The whole run: the range, the two reference revisions, the changed unit docs. */
-export function inspectRange(root, rev) {
+export function inspectRange(root: string, rev: string): InspectRangeResult {
   const commit = resolveCommit(root, rev);
   if (commit === null) return { error: `${rev} does not resolve to a commit` };
 
@@ -344,7 +410,7 @@ export function inspectRange(root, rev) {
   const baseText = readAtCommit(root, commit, DIMENSIONS_REL) ?? "";
   const headCarrier = readAtCommit(root, "HEAD", DIMENSIONS_REL);
   const headText = headCarrier ?? "";
-  const unitDocs = [...new Set([...changedPaths.filter((rel) => UNIT_DOC.test(rel)), ...workingUnitDocs(root)])].map((rel) => ({
+  const unitDocs: UnitDoc[] = [...new Set([...changedPaths.filter((rel) => UNIT_DOC.test(rel)), ...workingUnitDocs(root)])].map((rel) => ({
     path: rel,
     text: readTree(root, rel),
     committedText: readCommit(root, rel),
@@ -366,7 +432,7 @@ export function inspectRange(root, rev) {
 }
 
 /** The fixed report block. */
-export function renderReport(result, rev) {
+export function renderReport(result: DimensionRegressionReport, rev: string | undefined): string {
   const lines = [EVOLUTION_GUARD];
   lines.push(
     rev === undefined
@@ -394,9 +460,9 @@ export function renderReport(result, rev) {
 
 const USAGE = "usage: agentic-workflow dimension-regression [--root <dir>] [--base <rev>] [--remote <name>]";
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), _options: Record<string, unknown> = {}): number {
   let root = process.cwd();
-  let base = null;
+  let base: string | null = null;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     // The local gate hands a pushBase step `--root <dir> --base <rev>` and, when
@@ -427,6 +493,6 @@ export function main(argv = process.argv.slice(2), options = {}) {
     process.stderr.write(`dimension-regression: ${result.error}\n`);
     return 2;
   }
-  process.stdout.write(renderReport(result, result.commit));
+  process.stdout.write(renderReport(result as DimensionRegressionReport, result.commit));
   return result.verdict === "refused" ? 1 : 0;
 }

@@ -133,13 +133,24 @@ const USAGE = "usage: machine-region-retirement [--root <dir>] [--json]  (node f
  * row's own declaration surface, which the caller adds only when a hit lands
  * there.
  */
-export function consumerClassesFor() {
+export function consumerClassesFor(): string[] {
   return [...MACHINE_REGION_CONSUMER_CLASSES];
 }
 
+export interface RegionTable {
+  marker: string;
+  header: string[];
+  rows: string[];
+  malformed: boolean;
+}
+
+export interface RegionRow {
+  [column: string]: string;
+}
+
 /** The fenced blocks a guide carries, as `{marker, header, rows}`. */
-export function regionTables(text) {
-  const blocks = new Map();
+export function regionTables(text: string): Map<string, RegionTable> {
+  const blocks = new Map<string, RegionTable>();
   const fence = /```[a-zA-Z]*\n([\s\S]*?)```/gu;
   for (const match of text.matchAll(fence)) {
     const lines = match[1].replace(/\n$/u, "").split("\n");
@@ -151,7 +162,7 @@ export function regionTables(text) {
     // data row the header and silently collapse every other row into one — a
     // row reported nowhere is the one failure this report exists to prevent, so
     // the block is marked malformed and the caller refuses it.
-    const expected = TABLE_COLUMNS[marker];
+    const expected = TABLE_COLUMNS[marker as keyof typeof TABLE_COLUMNS];
     const malformed = header.length !== expected.length || header.some((cell, index) => cell !== expected[index]);
     blocks.set(marker, { marker, header, rows: body, malformed });
   }
@@ -159,9 +170,9 @@ export function regionTables(text) {
 }
 
 /** One table row as an object over the block's own header. */
-function rowOf(block, line) {
+function rowOf(block: RegionTable, line: string): RegionRow {
   const cells = line.split("|").map((cell) => cell.trim());
-  const row = {};
+  const row: RegionRow = {};
   block.header.forEach((column, index) => {
     row[column] = cells[index] ?? "";
   });
@@ -169,15 +180,15 @@ function rowOf(block, line) {
 }
 
 /** A guide-relative source path, resolved against the root; `null` when it escapes or is absent. */
-function sourcePath(root, rel) {
+function sourcePath(root: string, rel: string): string | null {
   if (rel === NA || rel === "" || rel.includes("*")) return null;
   const full = path.resolve(root, rel);
   return full.startsWith(`${path.resolve(root)}${path.sep}`) ? full : null;
 }
 
 /** The const arrays a committed TypeScript source publishes, read from source, never `dist`. */
-export function publishedConstArrays(source) {
-  const out = new Map();
+export function publishedConstArrays(source: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
   // A published vocabulary is a literal array, optionally frozen and optionally
   // typed. Split on the export, then take the initializer up to its closing bracket:
   // the two shapes are `["a", "b"] as const` and `(Object.freeze(["a"] as const))`,
@@ -195,15 +206,36 @@ export function publishedConstArrays(source) {
   return out;
 }
 
+export interface ResolveSourceInput {
+  root: string;
+  kind: string | null;
+  name: string | null;
+  file: string;
+  candidates?: string[];
+}
+
+export interface ResolvedSourceOk {
+  ok: true;
+  file: string;
+  name: string;
+  values: string[];
+}
+
+export interface ResolvedSourceRefusal {
+  ok: false;
+  reason: string;
+  detail: string;
+}
+
+export type ResolvedSource = ResolvedSourceOk | ResolvedSourceRefusal;
+
 /**
  * Resolve one row's recompute source: the `schema-export:` name a normative row
  * carries in its `grammar` cell, or the `const:`/`schema-export:` name a
  * rendered-facts row carries in its `machine` cell — joined by `+`, the first one
  * that resolves wins.
- *
- * @returns {{ok: true, file: string, name: string, values: string[]} | {ok: false, reason: string, detail: string}}
  */
-export function resolveSource({ root, kind, name, file, candidates = [] }) {
+export function resolveSource({ root, kind, name, file, candidates = [] }: ResolveSourceInput): ResolvedSource {
   if (kind === null) return { ok: false, reason: "no-schema-export-source", detail: "the row's recompute source is not a published schema export" };
   // A tree whose machine region carries no schema-export row at all has no
   // publisher to read from, and that is its own refusal rather than a missing file.
@@ -211,6 +243,7 @@ export function resolveSource({ root, kind, name, file, candidates = [] }) {
   // candidate that publishes the name is the vocabulary's home.
   const sources = (candidates.length > 0 ? candidates : [file]).filter((entry) => entry !== NA && entry !== "");
   if (sources.length === 0) return { ok: false, reason: "no-schema-export-source", detail: `${name} is named with no source file to publish it` };
+  if (name === null) return { ok: false, reason: "no-schema-export-source", detail: "the row's recompute source names no published const" };
   for (const candidate of sources) {
     const full = sourcePath(root, candidate);
     if (full === null) continue;
@@ -237,19 +270,19 @@ export function resolveSource({ root, kind, name, file, candidates = [] }) {
  * declaration look like another's (the published names share prefixes), and
  * every liveness claim rests on this distinction.
  */
-export function declarationLine(body, name) {
+export function declarationLine(body: string, name: string): string | null {
   const line = new RegExp(`^export const ${name}\\b[^\\n]*`, "mu").exec(body);
   return line === null ? null : line[0];
 }
 
 /** The body without its declaration line: the text the liveness count reads. */
-export function stripDeclaration(body, name) {
+export function stripDeclaration(body: string, name: string): string {
   const line = declarationLine(body, name);
   return line === null ? body : body.replace(line, "");
 }
 
 /** The `schema-export:`/`const:` reference a cell names, or `null`. */
-function referenceOf(cell) {
+function referenceOf(cell: string): string | null {
   const match = /(?:^|\+)\s*(?:schema-export|const):([A-Z][A-Z0-9_]*)\s*(?:\+|$)/u.exec(cell);
   return match === null ? null : match[1];
 }
@@ -261,7 +294,15 @@ function referenceOf(cell) {
  * `rendered-facts@1` has no `file` column, so the machine source file is what the
  * guide's schema-export rows name (one home: the published const's declaration).
  */
-function targetOf(marker, row, files) {
+interface Target {
+  kind: string | null;
+  name: string | null;
+  file: string;
+  candidates?: string[];
+  vocabulary: string;
+}
+
+function targetOf(marker: string, row: RegionRow, files: string[]): Target {
   if (marker === "normative-surfaces@1") {
     const grammar = row.grammar ?? "";
     const name = /^schema-export:([A-Z][A-Z0-9_]*)$/u.exec(grammar)?.[1] ?? null;
@@ -285,10 +326,15 @@ function targetOf(marker, row, files) {
  * linear matcher is the one that cannot backtrack). A `{a,b}` brace list is
  * expanded here into separate globs, because brace alternation is this module's
  * only need and it is not worth a second engine. */
-export function filesFor(root, glob) {
-  const out = [];
-  const faults = [];
-  const walk = (current) => {
+export interface GlobbedFiles {
+  files: string[];
+  unreadable: boolean;
+}
+
+export function filesFor(root: string, glob: string): GlobbedFiles {
+  const out: string[] = [];
+  const faults: string[] = [];
+  const walk = (current: string): void => {
     let entries;
     try {
       entries = fs.readdirSync(current, { withFileTypes: true });
@@ -314,7 +360,7 @@ export function filesFor(root, glob) {
 }
 
 /** `a/**\/*.{ts,mjs}` → `["a/**\/*.ts", "a/**\/*.mjs"]`; a glob without braces returns itself. */
-function expandBraces(glob) {
+function expandBraces(glob: string): string[] {
   const match = /\{([^{}]+)\}/u.exec(glob);
   if (match === null) return [glob];
   const head = glob.slice(0, match.index);
@@ -328,37 +374,44 @@ function expandBraces(glob) {
  * text is the published vocabulary name, which is escaped to a literal bounded by
  * `\b` — never a repetition or a group a caller could grow into a backtracking
  * shape. */
-const escapeGlob = (value) => value.replace(/[.+^${}()|[\]\\]/gu, "\\$&");
+const escapeGlob = (value: string): string => value.replace(/[.+^${}()|[\]\\]/gu, "\\$&");
 
 /**
  * One walk per (root, class) per run, matched once per vocabulary: the guide
  * carries hundreds of rows over the same handful of roots, and a tree read per
  * row is minutes of the same bytes.
  */
-let RUN = null;
+interface RunCache {
+  key: string;
+  files: Map<string, GlobbedFiles>;
+  texts: Map<string, Array<{ rel: string; body: string | null }>>;
+  touchedIndex?: Map<string, string>;
+}
+
+let RUN: RunCache | null = null;
 
 /** The walk and the texts of every class, read once per run and root. */
-function runCache(root) {
+function runCache(root: string): RunCache {
   const key = path.resolve(root);
   if (RUN === null || RUN.key !== key) RUN = { key, files: new Map(), texts: new Map() };
   return RUN;
 }
 
-function classFiles(root, klass) {
+function classFiles(root: string, klass: string): GlobbedFiles {
   const cache = runCache(root);
-  if (!cache.files.has(klass)) cache.files.set(klass, filesFor(root, CONSUMER_ROOTS[klass].glob));
-  return cache.files.get(klass);
+  if (!cache.files.has(klass)) cache.files.set(klass, filesFor(root, CONSUMER_ROOTS[klass as keyof typeof CONSUMER_ROOTS].glob));
+  return cache.files.get(klass) as GlobbedFiles;
 }
 
-function classTexts(root, klass) {
+function classTexts(root: string, klass: string): Array<{ rel: string; body: string | null }> {
   const cache = runCache(root);
   if (!cache.texts.has(klass)) {
     cache.texts.set(klass, classFiles(root, klass).files.map((rel) => ({ rel, body: readText(root, rel) })));
   }
-  return cache.texts.get(klass);
+  return cache.texts.get(klass) as Array<{ rel: string; body: string | null }>;
 }
 
-function readText(root, rel) {
+function readText(root: string, rel: string): string | null {
   try {
     return fs.readFileSync(path.join(root, rel), "utf8");
   } catch {
@@ -376,17 +429,33 @@ function readText(root, rel) {
  * vocabulary. The hits inside a declaration line are not hits: the publication is
  * not a consumer of itself (D3: the guide keeps no row alive).
  */
-function countConsumers({ root, name, vocabulary, classes, source }) {
+interface ConsumerRecord {
+  file: string;
+  class: string;
+  last_touched: string;
+  declaration: boolean;
+  live: boolean;
+}
+
+interface CountConsumersInput {
+  root: string;
+  name: string;
+  vocabulary: string;
+  classes: string[];
+  source: string;
+}
+
+function countConsumers({ root, name, vocabulary, classes, source }: CountConsumersInput) {
   const needle = new RegExp(`\\b${name}\\b`, "u");
   const vocabNeedle = vocabulary === NA || /^[A-Z_]+$/u.test(vocabulary)
     ? null
     : new RegExp(`\\b${escapeGlob(vocabulary)}\\b`, "u");
-  const names = (body) => needle.test(body) || (vocabNeedle !== null && vocabNeedle.test(body));
-  const consumers = [];
-  const unreadable = [];
-  const scanned = new Set();
+  const names = (body: string): boolean => needle.test(body) || (vocabNeedle !== null && vocabNeedle.test(body));
+  const consumers: ConsumerRecord[] = [];
+  const unreadable: string[] = [];
+  const scanned = new Set<string>();
 
-  const record = (rel, klass, body) => {
+  const record = (rel: string, klass: string, body: string): void => {
     // One record per file: the consumer classes overlap on purpose (a schema
     // source is also a published declaration surface), and counting the same
     // file twice would inflate the evidence line the owner reads.
@@ -431,7 +500,7 @@ function countConsumers({ root, name, vocabulary, classes, source }) {
 }
 
 /** The last date a committed file changed, or `unversioned` when git cannot answer. */
-function lastTouched(root, rel) {
+function lastTouched(root: string, rel: string): string {
   const value = touchedIndex(root).get(rel);
   return value !== undefined && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : "unversioned";
 }
@@ -441,13 +510,13 @@ function lastTouched(root, rel) {
  * last changed: a spawn per consumer file is minutes on a tree this size, and the
  * whole history the report needs is one pass.
  */
-function touchedIndex(root) {
+function touchedIndex(root: string): Map<string, string> {
   const cache = runCache(root);
   if (cache.touchedIndex !== undefined) return cache.touchedIndex;
-  const index = new Map();
+  const index = new Map<string, string>();
   const result = spawnSync("git", ["log", "--format=@%cs", "--name-only"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
   if (result.status === 0) {
-    let date = null;
+    let date: string | null = null;
     for (const line of (result.stdout ?? "").split("\n")) {
       if (line.startsWith("@")) {
         date = line.slice(1).trim();
@@ -463,17 +532,36 @@ function touchedIndex(root) {
 }
 
 /** One safe cell: a token, path, name or date; anything else is quoted down to its shape. */
-function safeCell(value) {
+function safeCell(value: unknown): string {
   const text = String(value ?? "");
   if (text === "") return "-";
   if (CLAIM_SAFE.test(text) && text.length <= 160) return text;
   return `<${text.replace(/[^A-Za-z0-9 ._:/-]+/gu, "-").slice(0, 160)}>`;
 }
 
+export interface ClassifiedRow {
+  surface: string;
+  table: string;
+  vocabulary: string;
+  code: string | null;
+  reason: string | null;
+  detail: string;
+  consumers: ConsumerRecord[];
+  evidence: Record<string, unknown>;
+}
+
+interface ClassifyInput {
+  root: string;
+  marker: string;
+  row: RegionRow;
+  classes?: string[];
+  defaultFile?: string[];
+}
+
 /** Classify one machine-region row. */
-function classify({ root, marker, row, classes = consumerClassesFor(), defaultFile = NA }) {
+function classify({ root, marker, row, classes = consumerClassesFor(), defaultFile = [NA] }: ClassifyInput): ClassifiedRow {
   const target = targetOf(marker, row, defaultFile);
-  const base = {
+  const base: ClassifiedRow = {
     surface: row.surface ?? "?",
     table: marker,
     // The row's own vocabulary cell: the published name when the source resolved,
@@ -486,7 +574,7 @@ function classify({ root, marker, row, classes = consumerClassesFor(), defaultFi
     evidence: {},
   };
   const resolved = resolveSource({ root, kind: target.kind, name: target.name, file: target.file, candidates: target.candidates ?? [] });
-  const isPublication = (consumer) => consumer.declaration === true && consumer.live === false;
+  const isPublication = (consumer: ConsumerRecord): boolean => consumer.declaration === true && consumer.live === false;
   if (!resolved.ok) {
     return { ...base, code: "not-eligible", reason: resolved.reason, detail: safeCell(resolved.detail) };
   }
@@ -542,7 +630,7 @@ function classify({ root, marker, row, classes = consumerClassesFor(), defaultFi
 }
 
 /** The consumer-class set a run counts, or `null` when the caller names none. */
-function validateClasses(classes) {
+function validateClasses(classes: string[] | undefined): string[] | null {
   if (classes === undefined) return null;
   const list = [...classes];
   for (const klass of list) {
@@ -563,11 +651,48 @@ function validateClasses(classes) {
  * @param {string} root
  * @param {{guide?: string, classes?: string[]}} [options]
  */
-export function analyze(root, options = {}) {
+export interface AnalyzeOptions {
+  guide?: string;
+  classes?: string[];
+}
+
+export interface RetirementRow {
+  code: string | null;
+  reason: string | null;
+  detail: string;
+}
+
+export interface Tally {
+  rows: number;
+  "retirement-eligible": number;
+  "not-eligible": number;
+  cleared: number;
+  retired: number;
+}
+
+export interface RetirementRefusal {
+  code: string;
+  detail: string;
+}
+
+export interface RetirementReport {
+  contract: string;
+  mode: string;
+  stamp: string;
+  root: string;
+  guide: string;
+  rows: ClassifiedRow[];
+  tally: Tally;
+  eligible: number;
+  refusals: RetirementRefusal[];
+  verdict: string;
+}
+
+export function analyze(root: string, options: AnalyzeOptions = {}): RetirementReport {
   const guideRel = options.guide ?? GUIDE;
   const classes = validateClasses(options.classes) ?? consumerClassesFor();
   const full = path.join(root, guideRel);
-  let text;
+  let text: string;
   try {
     text = fs.readFileSync(full, "utf8");
   } catch {
@@ -585,11 +710,11 @@ export function analyze(root, options = {}) {
     };
   }
   const blocks = regionTables(text);
-  const refusals = [];
+  const refusals: RetirementRefusal[] = [];
   for (const marker of MACHINE_REGION_TABLES) {
     if (!blocks.has(marker)) refusals.push({ code: "GUIDE_MISSING_TABLE", detail: `${guideRel} carries no ${marker} block` });
-    else if (blocks.get(marker).malformed) {
-      refusals.push({ code: "GUIDE_MISSING_TABLE", detail: `${guideRel} carries a ${marker} block whose header is not \`${TABLE_COLUMNS[marker].join(" | ")}\`` });
+    else if ((blocks.get(marker) as RegionTable).malformed) {
+      refusals.push({ code: "GUIDE_MISSING_TABLE", detail: `${guideRel} carries a ${marker} block whose header is not \`${TABLE_COLUMNS[marker as keyof typeof TABLE_COLUMNS].join(" | ")}\`` });
     }
   }
   if (refusals.length > 0) {
@@ -606,10 +731,10 @@ export function analyze(root, options = {}) {
       verdict: "REFUSED",
     };
   }
-  const rows = [];
+  const rows: ClassifiedRow[] = [];
   // The schema source a rendered-facts row's `const:`/`schema-export:` names is
   // the file the guide's own schema-export rows declare — read, never guessed.
-  const normative = blocks.get("normative-surfaces@1");
+  const normative = blocks.get("normative-surfaces@1") as RegionTable;
   // The files the guide's own schema-export rows name, in row order: the home a
   // rendered-facts row's `const:`/`schema-export:` reads from. A tree whose only
   // rows are rendered-facts rows has none, and the caller gets `n/a` — a source
@@ -620,12 +745,12 @@ export function analyze(root, options = {}) {
     .filter((row) => /^schema-export:/u.test(row.grammar ?? ""))
     .map((row) => row.file);
   for (const marker of MACHINE_REGION_TABLES) {
-    const block = blocks.get(marker);
+    const block = blocks.get(marker) as RegionTable;
     for (const line of block.rows) {
       rows.push(classify({ root, marker, row: rowOf(block, line), classes, defaultFile: schemaSources }));
     }
   }
-  const tally = { rows: rows.length, "retirement-eligible": 0, "not-eligible": 0, cleared: 0, retired: 0 };
+  const tally: Tally = { rows: rows.length, "retirement-eligible": 0, "not-eligible": 0, cleared: 0, retired: 0 };
   for (const row of rows) {
     if (isMachineRegionVerdict(row.code)) tally[row.code] += 1;
   }
@@ -644,7 +769,7 @@ export function analyze(root, options = {}) {
 }
 
 /** The fixed block. */
-export function render(report) {
+export function render(report: RetirementReport): string {
   const lines = [report.contract];
   lines.push(`guide | ${report.guide}`);
   lines.push(`root | ${report.root}`);
@@ -660,7 +785,7 @@ export function render(report) {
   return `${lines.join("\n")}\n`;
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: Record<string, unknown> & { root?: string; guide?: string; classes?: string[]; feedback?: { done?: (line: string) => void } } = {}): number {
   let root = options.root ?? process.cwd();
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {

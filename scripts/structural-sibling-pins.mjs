@@ -36,7 +36,7 @@ const HEADING_SEARCH = /\/\^##\s?/;
  */
 export const HEADING_READER_ALLOWLIST = new Map([
   [
-    "packages/agentic-workflow/src/session-close/index.mjs",
+    "packages/agentic-workflow/src/session-close/index.ts",
     "the fragment close reads an entry heading out of a fragment's own bytes to build a commit subject — it never bounds a document section; the fragment grammar's one-entry-per-file shape is enforced by the crate's journal module (#405)",
   ],
   [
@@ -48,7 +48,7 @@ export const HEADING_READER_ALLOWLIST = new Map([
     "the legacy TASKS.md phase reader is fence-aware since unit 84 (S3 pin); its remaining `^##` literal only labels boundaries inside the fence-aware walk, never bounds a section on its own",
   ],
   [
-    "packages/agentic-workflow/src/promise-coherence/index.mjs",
+    "packages/agentic-workflow/src/promise-coherence/index.ts",
     "its own sectionsOf is a fence-aware reader (it collects every section, not one); the remaining literals are `## Turn contract` presence probes, never section bounds",
   ],
   [

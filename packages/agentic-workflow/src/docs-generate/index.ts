@@ -52,12 +52,124 @@ import {
   roadmapTableRows,
   tableCells,
 } from "../index-document.ts";
+import type { FenceRun } from "../index-document.ts";
 import { sectionBounds, sectionText } from "../runner/unit-doc-phases.ts";
 import { readProvenance } from "../edit/Provenance.ts";
 
 const GUIDE = "AGENTS.md";
 const SITE_HEADING = "Docs site";
 const GENERATOR = "runner docs-generate";
+
+export interface DocsSite {
+  format: string;
+  contentDir: string | null;
+  build: string | null;
+  map: string | null;
+}
+
+export interface ResolveFormatOk {
+  ok: true;
+  emitter: string;
+  ext: string;
+  declared: string | null;
+  degraded: string | null;
+}
+
+export interface ResolveFormatRefusal {
+  ok: false;
+  reason: string;
+}
+
+export type ResolveFormatResult = ResolveFormatOk | ResolveFormatRefusal;
+
+export interface UnitFacts {
+  title: string;
+  oneLine: string;
+  roadmapSummary: string;
+  hasTasks: boolean;
+  settled: boolean;
+  goalFirst: string;
+  dependsOn: string;
+}
+
+export interface UnitModel extends UnitFacts {
+  id: string;
+  slug: string;
+  nn: string;
+  annex: boolean;
+  kind: string;
+  status: string;
+}
+
+export interface PackageModel {
+  name: string;
+  version: string;
+  commands: string[];
+}
+
+export interface SkillModel {
+  name: string;
+  description: string;
+}
+
+export interface ScriptModel {
+  name: string;
+}
+
+export interface SourcesModel {
+  title: string;
+  site: DocsSite | null;
+  units: UnitModel[];
+  roadmapRows: number;
+  roadmapText: string | null;
+  packages: PackageModel[];
+  skills: SkillModel[];
+  scripts: ScriptModel[];
+}
+
+export type MarkdownBlock =
+  | { type: "p"; text: string }
+  | { type: "h2"; text: string }
+  | { type: "ul"; items: string[] }
+  | { type: "table"; head: string[]; rows: string[][] };
+
+export interface RoadmapSyncResult {
+  text: string;
+  changed: boolean;
+}
+
+export interface ProjectionFiles {
+  dir: string;
+  pages: Map<string, string>;
+}
+
+export interface SyncProjectionResult {
+  written: string[];
+  unchanged: string[];
+  deleted: string[];
+  missing: string[];
+  stale: string[];
+  orphaned: string[];
+}
+
+export interface RunRefusal {
+  refusal: string;
+  lines?: undefined;
+  status?: undefined;
+}
+
+export interface RunOk {
+  lines: Array<string | null>;
+  status: number;
+  refusal?: undefined;
+}
+
+export type RunResult = RunRefusal | RunOk;
+
+export interface ParsedArgs {
+  root: string;
+  mode: string;
+}
 
 /** The declared `format` values, mapped onto the emitter each one selects. */
 export const FORMAT_ALIASES = Object.freeze({
@@ -84,12 +196,12 @@ export const PAGES = Object.freeze(["index", "units", "code"]);
  * reader is the shared fence-aware one (`sectionText`): an inline `^## `
  * scan is the fence-blind defect class (#308 F28) the sibling pins refuse.
  */
-function sectionBody(text, heading) {
+function sectionBody(text: string, heading: string): string | null {
   return sectionText(text, heading);
 }
 
 /** The first fenced code block inside a body, or null. */
-function fencedBlock(body) {
+function fencedBlock(body: string | null | undefined): string | null {
   const match = /```[^\n]*\n([\s\S]*?)```/.exec(body ?? "");
   return match ? match[1] : null;
 }
@@ -100,10 +212,10 @@ function fencedBlock(body) {
  * comment (the scaffold's `build` line carries one), and treats an empty or
  * absent `format` slot as no declaration at all.
  */
-export function parseDocsSiteBlock(guideText) {
+export function parseDocsSiteBlock(guideText: string | null | undefined): DocsSite | null {
   const block = fencedBlock(sectionBody(guideText ?? "", SITE_HEADING));
   if (block === null) return null;
-  const slots = {};
+  const slots: Record<string, string> = {};
   for (const line of block.split("\n")) {
     const match = /^\s*[-*]\s+(format|content-dir|build|map)\s*:\s*(.*)$/.exec(line);
     if (match === null) continue;
@@ -124,7 +236,7 @@ export function parseDocsSiteBlock(guideText) {
  * @returns {{ ok: true, emitter: string, ext: string, declared: string|null, degraded: string|null }
  *          | { ok: false, reason: string }}
  */
-export function resolveFormat(site) {
+export function resolveFormat(site: DocsSite | null): ResolveFormatResult {
   if (site === null) {
     return {
       ok: true,
@@ -134,7 +246,7 @@ export function resolveFormat(site) {
       degraded: "no `Docs site` block in AGENTS.md",
     };
   }
-  const emitter = FORMAT_ALIASES[site.format];
+  const emitter = (FORMAT_ALIASES as Record<string, string>)[site.format];
   if (emitter === undefined) {
     // The scaffold ships a menu of accepted values, never a chosen one. A copy
     // whose slot still carries the menu declared nothing, so it degrades like an
@@ -153,11 +265,11 @@ export function resolveFormat(site) {
     const accepted = Object.keys(FORMAT_ALIASES).join(" | ");
     return { ok: false, reason: `unrecognised format '${site.format}' in ${GUIDE}; expected ${accepted}` };
   }
-  return { ok: true, emitter, ext: EMITTER_EXTENSIONS[emitter], declared: site.format, degraded: null };
+  return { ok: true, emitter, ext: (EMITTER_EXTENSIONS as Record<string, string>)[emitter], declared: site.format, degraded: null };
 }
 
 /** The projection directory, relative to the project root. */
-export function projectionDir(site) {
+export function projectionDir(site: DocsSite | null | undefined): string {
   const contentDir = site?.contentDir ?? null;
   if (contentDir === null) return "docs/generated";
   return path.posix.join(contentDir.replace(/\/+$/, "").replace(/^\.\//, ""), "generated");
@@ -168,7 +280,7 @@ export function projectionDir(site) {
  * The guide's H1 is deliberately not a source — this scaffold writes `# AGENTS.md`
  * there, a document title rather than a project name.
  */
-function projectTitle(root) {
+function projectTitle(root: string): string {
   const manifest = path.join(root, "package.json");
   if (exists(manifest)) {
     try {
@@ -183,11 +295,11 @@ function projectTitle(root) {
 
 // ── sources ──────────────────────────────────────────────────────────────
 
-const read = (file) => fs.readFileSync(file, "utf8");
-const exists = (file) => fs.existsSync(file);
+const read = (file: string): string => fs.readFileSync(file, "utf8");
+const exists = (file: string): boolean => fs.existsSync(file);
 
 /** `NN-slug` directories carrying a SPEC.md, in directory order. */
-function unitDirs(dir) {
+function unitDirs(dir: string): Array<{ id: string; spec: string }> {
   if (!exists(dir)) return [];
   return fs
     .readdirSync(dir)
@@ -204,7 +316,7 @@ function unitDirs(dir) {
  * skipped before either scan: the SPEC template opens with `# ` comments, and a
  * YAML comment is not a heading — reading it as one published template prose as
  * the unit's description (issue #413's receipt, F8). */
-function unitFacts(specText) {
+function unitFacts(specText: string): UnitFacts {
   const lines = specText.split("\n");
   const frontmatterEnd = lines[0]?.trim() === "---" ? lines.findIndex((line, index) => index > 0 && line.trim() === "---") : -1;
   const body = lines.slice(frontmatterEnd + 1);
@@ -245,7 +357,7 @@ function unitFacts(specText) {
 }
 
 /** The slug a unit directory names: the part after its number. */
-const slugOf = (id) => id.replace(/^\d+-/, "");
+const slugOf = (id: string): string => id.replace(/^\d+-/, "");
 
 /**
  * The roadmap table's row identity: the leading digits of a cell, unpadded.
@@ -259,11 +371,11 @@ const slugOf = (id) => id.replace(/^\d+-/, "");
  * a fix row's first cell is a markdown link (`[#443](…)`), and padding is
  * dropped so `01` and `1` name the same unit.
  */
-const nnOf = (cell) => (/^[^\d]*(\d+)/.exec(String(cell ?? ""))?.[1] ?? "").replace(/^0+(?=\d)/, "");
+const nnOf = (cell: string | null | undefined): string => (/^[^\d]*(\d+)/.exec(String(cell ?? ""))?.[1] ?? "").replace(/^0+(?=\d)/, "");
 
 /** The roadmap's status cell per NN, for one index table. */
-function statusByNn(indexText, kind) {
-  const map = new Map();
+function statusByNn(indexText: string | null, kind: "feature" | "fix"): Map<string, string> {
+  const map = new Map<string, string>();
   if (indexText === null) return map;
   const rows = roadmapTableRows(indexText, kind);
   for (const cells of rows) {
@@ -276,7 +388,7 @@ function statusByNn(indexText, kind) {
 }
 
 /** Every artifact the projection reads, sorted so the render is stable. */
-export function collectSources(root) {
+export function collectSources(root: string): SourcesModel {
   const guideText = exists(path.join(root, GUIDE)) ? read(path.join(root, GUIDE)) : "";
   const site = parseDocsSiteBlock(guideText);
   const index = readRoadmapIndex(root);
@@ -284,7 +396,7 @@ export function collectSources(root) {
   const featureStatus = statusByNn(indexText, "feature");
   const fixStatus = statusByNn(indexText, "fix");
 
-  const units = [];
+  const units: UnitModel[] = [];
   for (const kind of ["feature", "fix"]) {
     const dir = path.join(root, "docs", kind === "feature" ? "features" : "fix");
     for (const entry of unitDirs(dir)) {
@@ -315,13 +427,13 @@ export function collectSources(root) {
   }
   units.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-  const packages = [];
+  const packages: PackageModel[] = [];
   const packagesDir = path.join(root, "packages");
   if (exists(packagesDir)) {
     for (const name of fs.readdirSync(packagesDir).sort()) {
       const manifest = path.join(packagesDir, name, "package.json");
       if (!exists(manifest)) continue;
-      let parsed;
+      let parsed: any;
       try {
         parsed = JSON.parse(read(manifest));
       } catch {
@@ -336,7 +448,7 @@ export function collectSources(root) {
   }
   packages.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
-  const skills = [];
+  const skills: SkillModel[] = [];
   const skillsDir = path.join(root, "skills");
   if (exists(skillsDir)) {
     for (const name of fs.readdirSync(skillsDir).sort()) {
@@ -346,7 +458,7 @@ export function collectSources(root) {
     }
   }
 
-  const scripts = [];
+  const scripts: ScriptModel[] = [];
   const scriptsRoot = path.join(root, "scripts");
   if (exists(scriptsRoot)) {
     for (const name of fs.readdirSync(scriptsRoot).sort()) {
@@ -368,7 +480,7 @@ export function collectSources(root) {
 }
 
 /** The one-line description of a skill, from its frontmatter. */
-function skillDescription(text) {
+function skillDescription(text: string): string {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.trim() === "---");
   if (start === -1) return "";
@@ -391,10 +503,10 @@ function skillDescription(text) {
 }
 
 /** Every live data row of the consolidated index, headers excluded. */
-function roadmapRowCount(indexText) {
+function roadmapRowCount(indexText: string | null): number {
   if (indexText === null) return 0;
   let count = 0;
-  for (const kind of ["feature", "fix"]) {
+  for (const kind of ["feature", "fix"] as Array<"feature" | "fix">) {
     for (const cells of roadmapTableRows(indexText, kind)) {
       if (cells.length < 3) continue;
       if (/^\d+$/.test((cells[0] ?? "").trim())) count += 1;
@@ -417,7 +529,7 @@ function roadmapRowCount(indexText) {
 // folder cannot distinguish a merged fix from an unregistered one.
 
 /** The summary chain S1 orders: explicit field → One-line → Goal → title. */
-function roadmapSummaryFor(unit) {
+function roadmapSummaryFor(unit: UnitModel): string {
   return mdCell(unit.roadmapSummary || unit.oneLine || unit.goalFirst || unit.title || "—");
 }
 
@@ -426,12 +538,12 @@ function roadmapSummaryFor(unit) {
  * settle only happens after the merge), `planned` once Tasks carry a P-line,
  * else `defined`.
  */
-function derivedFeatureStatus(unit) {
+function derivedFeatureStatus(unit: UnitModel): string {
   if (unit.settled) return "done";
   return unit.hasTasks ? "planned" : "defined";
 }
 
-function dependsCellFor(unit) {
+function dependsCellFor(unit: UnitModel): string {
   const value = unit.dependsOn;
   if (value === "" || /^independent\.?$/i.test(value)) return "—";
   return mdCell(value);
@@ -440,14 +552,14 @@ function dependsCellFor(unit) {
 /** The derived row for a feature folder missing from the table. The NN cell
  * keeps whatever padding the folder carries (`07-foo` → `07`), so a newly
  * appended row reads like the numbered rows beside it. */
-function featureRow(unit) {
+function featureRow(unit: UnitModel): string {
   const nn = /^\d+/.exec(unit.id)?.[0] ?? unit.id;
   return `| ${nn} | \`${unit.slug}\` | ${derivedFeatureStatus(unit)} | ${dependsCellFor(unit)} | ${roadmapSummaryFor(unit)} |`;
 }
 
 /** Visit each line of `[from, to)` that is document text (never inside a fence). */
-function outsideFences(lines, from, to, visit) {
-  let fence = null;
+function outsideFences(lines: string[], from: number, to: number, visit: (index: number, line: string) => void): void {
+  let fence: FenceRun | null = null;
   for (let index = from; index < to; index += 1) {
     const wasOpen = fence !== null;
     fence = fenceRun(lines[index], fence);
@@ -459,16 +571,16 @@ function outsideFences(lines, from, to, visit) {
 /**
  * The `[first, last]` line indexes of the table inside a section, or null.
  */
-function tableRegion(lines, from, to) {
-  let first = null;
-  let last = null;
+function tableRegion(lines: string[], from: number, to: number): [number, number] | null {
+  let first: number | null = null;
+  let last: number | null = null;
   outsideFences(lines, from, to, (index, line) => {
     if (/^\s*\|/.test(line)) {
       if (first === null) first = index;
       last = index;
     }
   });
-  return first === null ? null : [first, last];
+  return first === null ? null : [first, last as unknown as number];
 }
 
 const SEPARATOR_ROW = /^\|?[\s:|-]+\|?$/;
@@ -478,13 +590,13 @@ const SEPARATOR_ROW = /^\|?[\s:|-]+\|?$/;
  * `roadmap_summary:` override on the summary cell), derived rows appended.
  * @returns {string[]} the rebuilt section lines
  */
-function syncTable(lines, bounds, units, kind) {
+function syncTable(lines: string[], bounds: [number, number], units: UnitModel[], kind: "feature" | "fix"): string[] {
   const region = tableRegion(lines, bounds[0], bounds[1]);
   if (region === null) return lines;
   const [first, last] = region;
   const regionLines = lines.slice(first, last + 1);
 
-  const pipeIndexes = [];
+  const pipeIndexes: number[] = [];
   for (let index = 0; index < regionLines.length; index += 1) {
     if (/^\s*\|/.test(regionLines[index])) pipeIndexes.push(index);
   }
@@ -502,7 +614,7 @@ function syncTable(lines, bounds, units, kind) {
   // is untouched by the re-keying: a cell count the sync never tries to
   // normalize — a hand row whose summary carries unescaped pipes — still passes
   // through verbatim below.
-  const nnOfRow = (line) => {
+  const nnOfRow = (line: string): string | null => {
     const nn = nnOf(tableCells(line)[0]);
     return nn === "" ? null : nn;
   };
@@ -512,11 +624,11 @@ function syncTable(lines, bounds, units, kind) {
   // defines). Handing the row to the Map's last writer silently rewrote the
   // first unit's summary (observed live 2026-12-12), so an ambiguous NN is
   // disclosed on stderr and left verbatim, and it derives no missing row.
-  const byNn = new Map();
+  const byNn = new Map<string, UnitModel[]>();
   for (const unit of units.filter((unit) => unit.kind === kind && unit.annex !== true)) {
     byNn.set(unit.nn, [...(byNn.get(unit.nn) ?? []), unit]);
   }
-  const seen = new Set();
+  const seen = new Set<string>();
   const rebuilt = regionLines.map((line, index) => {
     if (index === pipeIndexes[0] || index === separatorAt) return line;
     if (!/^\s*\|/.test(line)) return line;
@@ -551,7 +663,7 @@ function syncTable(lines, bounds, units, kind) {
  * The synced roadmap document, or `{ text, changed }` — `changed` false means
  * the file already is the fixed point, so generate writes nothing.
  */
-export function syncRoadmapDocument(roadmapText, units) {
+export function syncRoadmapDocument(roadmapText: string, units: UnitModel[]): RoadmapSyncResult {
   let lines = roadmapText.split("\n");
   // The heading scan is the shared fence-aware reader's, never a second `## `
   // literal — sectionBounds owns the grammar (#308 F28, the unit-84 pin).
@@ -561,15 +673,15 @@ export function syncRoadmapDocument(roadmapText, units) {
   // six appends in one run the fix window starts inside the Features table).
   for (const [kind, heading] of [["feature", "Features"], ["fix", "Fixes"]]) {
     const current = lines.join("\n");
-    const bounds = sectionBounds(current, heading);
+    const bounds = sectionBounds(current, heading) as [number, number] | null;
     if (bounds === null) continue;
-    const lineStarts = [];
+    const lineStarts: number[] = [];
     let offset = 0;
     for (const line of lines) {
       lineStarts.push(offset);
       offset += line.length + 1;
     }
-    const lineAt = (charOffset) => {
+    const lineAt = (charOffset: number): number => {
       let low = 0;
       let high = lineStarts.length - 1;
       while (low < high) {
@@ -581,7 +693,7 @@ export function syncRoadmapDocument(roadmapText, units) {
     };
     const from = lineAt(bounds[0]) + 1;
     const to = bounds[1] >= current.length ? lines.length : lineAt(bounds[1]);
-    lines = syncTable(lines, [from, to], units, kind);
+    lines = syncTable(lines, [from, to], units, kind as "feature" | "fix");
   }
   return { text: lines.join("\n"), changed: lines.join("\n") !== roadmapText };
 }
@@ -602,8 +714,8 @@ const provenance = () =>
   `Generated by \`${GENERATOR}\` from this repository's own sources; edit the sources, never this page.`;
 
 /** The three pages, as typed blocks every emitter renders the same way. */
-export function buildPages(model, ext) {
-  const pages = new Map();
+export function buildPages(model: SourcesModel, ext: string): Map<string, MarkdownBlock[]> {
+  const pages = new Map<string, MarkdownBlock[]>();
 
   pages.set("index", [
     { type: "p", text: provenance() },
@@ -665,15 +777,15 @@ export function buildPages(model, ext) {
 // pure function of the title and the block list, which is what keeps the four
 // formats from drifting apart.
 
-const mdCell = (value) => String(value).replace(/\|/g, "\\|").replace(/\n/g, " ");
+const mdCell = (value: unknown): string => String(value).replace(/\|/g, "\\|").replace(/\n/g, " ");
 
-function renderMarkdown(title, blocks) {
+function renderMarkdown(title: string, blocks: MarkdownBlock[]): string {
   const out = [`# ${title}`, ""];
   for (const block of blocks) out.push(...renderMarkdownBlock(block), "");
   return `${out.join("\n").replace(/\n+$/, "")}\n`;
 }
 
-function renderMarkdownBlock(block) {
+function renderMarkdownBlock(block: MarkdownBlock): string[] {
   if (block.type === "p") return [block.text];
   if (block.type === "h2") return [`## ${block.text}`];
   if (block.type === "ul") return block.items.map((item) => `- ${item}`);
@@ -685,13 +797,13 @@ function renderMarkdownBlock(block) {
       ...block.rows.map((row) => `| ${row.map(mdCell).join(" | ")} |`),
     ];
   }
-  throw new Error(`unknown block type ${block.type}`);
+  throw new Error(`unknown block type ${(block as { type: string }).type}`);
 }
 
-const htmlText = (value) =>
+const htmlText = (value: unknown): string =>
   String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function renderHtml(title, blocks) {
+function renderHtml(title: string, blocks: MarkdownBlock[]): string {
   const body = [`<h1>${htmlText(title)}</h1>`];
   for (const block of blocks) {
     if (block.type === "p") body.push(`<p>${htmlText(block.text)}</p>`);
@@ -704,7 +816,7 @@ function renderHtml(title, blocks) {
         for (const row of block.rows) body.push(`<tr>${row.map((cell) => `<td>${htmlText(cell)}</td>`).join("")}</tr>`);
         body.push(`</tbody>`, `</table>`);
       }
-    } else throw new Error(`unknown block type ${block.type}`);
+    } else throw new Error(`unknown block type ${(block as { type: string }).type}`);
   }
   return [
     "<!doctype html>",
@@ -723,14 +835,14 @@ function renderHtml(title, blocks) {
   ].join("\n");
 }
 
-const latexText = (value) =>
+const latexText = (value: unknown): string =>
   String(value)
     .replace(/\\/g, "\\textbackslash{}")
     .replace(/([&%$#_{}])/g, "\\$1")
     .replace(/~/g, "\\textasciitilde{}")
     .replace(/\^/g, "\\textasciicircum{}");
 
-function renderLatex(title, blocks) {
+function renderLatex(title: string, blocks: MarkdownBlock[]): string {
   const out = [
     `% Generated by ${GENERATOR} from the repository's own artifacts. Do not edit.`,
     `\\section*{${latexText(title)}}`,
@@ -749,13 +861,13 @@ function renderLatex(title, blocks) {
         for (const row of block.rows) out.push(`${row.map(latexText).join(" & ")}\\\\`);
         out.push("\\end{tabular}", "");
       }
-    } else throw new Error(`unknown block type ${block.type}`);
+    } else throw new Error(`unknown block type ${(block as { type: string }).type}`);
   }
   return `${out.join("\n").replace(/\n+$/, "")}\n`;
 }
 
 /** Render one page in the emitter the declaration selected. */
-export function renderPage(emitter, title, blocks) {
+export function renderPage(emitter: string, title: string, blocks: MarkdownBlock[]): string {
   if (emitter === "md") return renderMarkdown(title, blocks);
   if (emitter === "mdx") return `---\ntitle: ${title}\n---\n\n${renderMarkdown(title, blocks)}`;
   if (emitter === "html") return renderHtml(title, blocks);
@@ -764,12 +876,12 @@ export function renderPage(emitter, title, blocks) {
 }
 
 /** The whole projection: tree-relative path → bytes. */
-export function planProjection(model, format) {
+export function planProjection(model: SourcesModel, format: ResolveFormatOk): Map<string, string> {
   const pages = buildPages(model, format.ext);
-  const files = new Map();
+  const files = new Map<string, string>();
   for (const page of PAGES) {
     const title = page === "index" ? model.title : `${model.title} — ${page}`;
-    files.set(`${page}.${format.ext}`, renderPage(format.emitter, title, pages.get(page)));
+    files.set(`${page}.${format.ext}`, renderPage(format.emitter, title, pages.get(page) as MarkdownBlock[]));
   }
   return files;
 }
@@ -777,9 +889,9 @@ export function planProjection(model, format) {
 // ── write / check ────────────────────────────────────────────────────────
 
 /** The managed files currently on disk, keyed by their name in the projection dir. */
-function existingPages(dir) {
+function existingPages(dir: string): Map<string, string> {
   if (!exists(dir)) return new Map();
-  const out = new Map();
+  const out = new Map<string, string>();
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isFile()) continue;
     out.set(entry.name, read(path.join(dir, entry.name)));
@@ -792,14 +904,14 @@ function existingPages(dir) {
  * @returns {{ files: Map<string,string>, written: string[], unchanged: string[],
  *             deleted: string[], missing: string[], stale: string[], orphaned: string[] }}
  */
-export function syncProjection(root, files, { write }) {
+export function syncProjection(root: string, files: ProjectionFiles, { write }: { write: boolean }): SyncProjectionResult {
   const dir = path.join(root, ...files.dir.split("/"));
   const onDisk = existingPages(dir);
-  const written = [];
-  const unchanged = [];
-  const deleted = [];
-  const missing = [];
-  const stale = [];
+  const written: string[] = [];
+  const unchanged: string[] = [];
+  const deleted: string[] = [];
+  const missing: string[] = [];
+  const stale: string[] = [];
 
   if (write && !exists(dir)) fs.mkdirSync(dir, { recursive: true });
 
@@ -835,15 +947,15 @@ export function syncProjection(root, files, { write }) {
 
 // ── report ───────────────────────────────────────────────────────────────
 
-const formatLine = (format) => {
+const formatLine = (format: ResolveFormatOk): string => {
   if (format.degraded !== null) return `Format: ${format.ext} — degraded (${format.degraded})`;
   if (format.declared === format.emitter) return `Format: ${format.ext} (declared)`;
   return `Format: ${format.ext} (declared: ${format.declared})`;
 };
 
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-function sourcesLine(model) {
+function sourcesLine(model: SourcesModel): string {
   return (
     `Sources: ${count(model.units.length, "unit", "units")} · ${count(model.roadmapRows, "roadmap row", "roadmap rows")} · ` +
     `${count(model.packages.length, "package", "packages")} · ${count(model.skills.length, "skill", "skills")} · ` +
@@ -855,8 +967,8 @@ function sourcesLine(model) {
 
 const USAGE = "usage: agentic-workflow docs-generate [--root <dir>] [--check | --dry-run]\n";
 
-function parseArgs(argv, defaultRoot) {
-  const result = { root: defaultRoot, mode: "generate" };
+function parseArgs(argv: string[], defaultRoot: string): ParsedArgs {
+  const result: ParsedArgs = { root: defaultRoot, mode: "generate" };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--root") {
@@ -881,16 +993,16 @@ function parseArgs(argv, defaultRoot) {
   return result;
 }
 
-export function run({ root, mode }) {
+export function run({ root, mode }: { root: string; mode: string }): RunResult {
   let model = collectSources(root);
   const format = resolveFormat(model.site);
   if (!format.ok) return { refusal: format.reason };
   const projection = projectionDir(model.site);
-  let roadmap =
+  let roadmap: { text: string | null; changed: boolean } =
     model.roadmapText !== null ? syncRoadmapDocument(model.roadmapText, model.units) : { text: null, changed: false };
   const roadmapChanged = roadmap.changed;
   if (mode === "generate" && roadmapChanged) {
-    fs.writeFileSync(path.join(root, ROADMAP_DOCUMENT), roadmap.text);
+    fs.writeFileSync(path.join(root, ROADMAP_DOCUMENT), roadmap.text as string);
     // The pages carry the table's status cells, so the model is re-read from
     // the tree the sync just fixed — never rendered from the pre-sync table.
     model = collectSources(root);
@@ -921,7 +1033,7 @@ export function run({ root, mode }) {
   }
 
   const result = syncProjection(root, files, { write: mode === "generate" });
-  const rel = (name) => path.posix.join(projection, name);
+  const rel = (name: string): string => path.posix.join(projection, name);
 
   if (mode === "check") {
     const issues = [
@@ -964,13 +1076,13 @@ export function run({ root, mode }) {
  * `options.root` is the workspace the caller means (the bin passes the working
  * directory; the repository script passes this checkout's root).
  */
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: { root?: string } = {}): void {
   const args = parseArgs(argv, path.resolve(options.root ?? process.cwd()));
   const result = run(args);
   if (result.refusal !== undefined) {
     process.stderr.write(`DOCS GENERATE REFUSAL — ${result.refusal}\n`);
     process.exit(2);
   }
-  for (const line of result.lines) process.stdout.write(`${line}\n`);
-  process.exit(result.status);
+  for (const line of result.lines as Array<string | null>) if (line !== null) process.stdout.write(`${line}\n`);
+  process.exit(result.status as number);
 }

@@ -54,7 +54,7 @@ import {
   installEngramTarball,
   probeEnvironment,
   versionAtLeast,
-} from "../packages/agentic-workflow/src/setup-env/index.mjs";
+} from "../packages/agentic-workflow/src/setup-env/index.ts";
 import { GENTLE_ENGRAM_UPGRADE, SERENA_UPGRADE } from "./update-tools.mjs";
 
 const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));

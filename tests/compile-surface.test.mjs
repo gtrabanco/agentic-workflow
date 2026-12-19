@@ -99,7 +99,7 @@ test("COMPILE_ASSETS is the exact set of shipped resources the compiled bundle r
     "package.json",
     "README.md",
     "src/runner/catalog.json",
-    "src/audit-pr-gate/index.mjs",
+    "src/audit-pr-gate/index.ts",
   ]);
   for (const asset of COMPILE_ASSETS) {
     const file = path.join(CRATE_PACKAGE_DIR, asset);

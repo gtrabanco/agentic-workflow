@@ -231,11 +231,11 @@ test("accepts cited paths that exist and skips placeholders and package-relative
       '"unit-lane": patch',
       "---",
       "",
-      // `packages/agentic-workflow/src/docs-generate/index.mjs` exists (the
+      // `packages/agentic-workflow/src/docs-generate/index.ts` exists (the
       // retired `scripts/` forwarder does not — issue #858); `docs/passive/<id>.md`
       // is a placeholder shape and `src/index.ts` is package-relative — neither is
       // this gate's to judge.
-      "fix(unit-lane): cites `packages/agentic-workflow/src/docs-generate/index.mjs`, `docs/passive/<id>.md` and `src/index.ts`.",
+      "fix(unit-lane): cites `packages/agentic-workflow/src/docs-generate/index.ts`, `docs/passive/<id>.md` and `src/index.ts`.",
       "",
     ].join("\n"),
   });

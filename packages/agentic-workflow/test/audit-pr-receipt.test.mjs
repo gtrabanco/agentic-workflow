@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/review-receipt/index.mjs,packages/agentic-workflow/src/audit-pr-gate/index.mjs,skills/audit-pr/SKILL.md obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/review-receipt/index.ts,packages/agentic-workflow/src/audit-pr-gate/index.ts,skills/audit-pr/SKILL.md obligations=contract,failure-path
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -35,8 +35,8 @@ import {
   renderMergeReadyBody,
   receiptGateOutcome,
   declaredGateAbsence,
-} from "../src/audit-pr-gate/index.mjs";
-import { receiptStatus, renderReceiptBody } from "../src/review-receipt/index.mjs";
+} from "../src/audit-pr-gate/index.ts";
+import { receiptStatus, renderReceiptBody } from "../src/review-receipt/index.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 /** The receipt body builder, by its historical name in this file. */

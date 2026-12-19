@@ -74,7 +74,139 @@ export const FEATURE_MAP_COLUMNS = Object.freeze(["flow", "what-exists", "how-a-
 /** A refusal the caller reports as `EDIT REFUSAL — <message>` (exit 2). */
 export class MaterializeRefusal extends Error {}
 
-const cell = (line) => line.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split(/(?<!\\)\|/u).map((value) => value.trim());
+export interface Finding {
+  code: string;
+  detail: string;
+  route: string;
+}
+
+export interface BoundaryEntry {
+  boundary: string;
+  enforcement: string;
+  mechanism: string | null;
+}
+
+export interface MalformedEntry {
+  raw: string;
+  detail: string;
+}
+
+export interface BoundaryEntriesResult {
+  entries: BoundaryEntry[];
+  malformed: MalformedEntry[];
+  placeholder: boolean;
+}
+
+export interface RecordRow {
+  boundary: string;
+  enforcement: string;
+  outcome: string;
+  artifact: string;
+  recorded: string;
+}
+
+export interface ReadRecordResult {
+  present: boolean;
+  rows: RecordRow[];
+}
+
+export interface FeatureMapRow {
+  cells: string[];
+  flow: string;
+  status: string;
+}
+
+export interface FeatureMapResult {
+  present: boolean;
+  rows: FeatureMapRow[];
+  placeholderCells: number;
+  columns: string[];
+}
+
+export interface DriverResult {
+  declared: boolean;
+  command: string | null;
+}
+
+export interface PlanRow {
+  kind: string;
+  item: string;
+  status: string;
+  detail: string;
+}
+
+export interface Residual {
+  kind: string;
+  item: string;
+  reason: string;
+}
+
+export interface PlanResult {
+  rows: PlanRow[];
+  residuals: Residual[];
+  verdict: string;
+}
+
+export interface InvariantSection {
+  id: string;
+  title: string;
+  enforcement: string | null;
+}
+
+export interface CheckMaterializationResult {
+  findings: Finding[];
+  verdict: string;
+}
+
+export interface OutcomeItem {
+  boundary?: string;
+  outcome?: string;
+  mechanism?: string;
+  path?: string;
+  ref?: string;
+  reason?: string;
+}
+
+export interface OutcomesPayload {
+  consent: string;
+  items: OutcomeItem[];
+}
+
+export interface ApplyRow {
+  boundary: string;
+  outcome: string;
+  status: string;
+}
+
+export interface ApplyMaterializationResult {
+  guideText: string;
+  recordText: string | null;
+  rows: ApplyRow[];
+  residuals: Residual[];
+  findings: Finding[];
+  verdict: string;
+}
+
+export interface EvidenceRow {
+  criterion: string;
+  status: string;
+  detail: string;
+}
+
+export interface CheckArtifactEvidenceResult {
+  driver: string | null;
+  rows: EvidenceRow[];
+  findings: Finding[];
+  verdict: string;
+}
+
+export interface TableAfterMarker {
+  present: boolean;
+  columns: string[];
+  rows: string[][];
+}
+
+const cell = (line: string): string[] => line.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split(/(?<!\\)\|/u).map((value) => value.trim());
 
 /** A cell whose entire content is one `<…>` placeholder, code span or not. */
 const PLACEHOLDER_CELL = /^`?<[^>]+>`?$/;
@@ -89,9 +221,9 @@ const ENFORCEMENT_MACHINE = /^machine:\s*([^`\s][^`]*)$/u;
  * reading it as a real invariant would report the template as a defect.
  * @param {string} text
  */
-function withoutFences(text) {
-  const out = [];
-  let fence = null;
+function withoutFences(text: string): string {
+  const out: string[] = [];
+  let fence: string | null = null;
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
     if (fence === null) {
@@ -111,7 +243,7 @@ function withoutFences(text) {
  * @param {string} marker
  * @returns {{present: boolean, columns: string[], rows: string[][]}}
  */
-function tableAfterMarker(text, marker) {
+function tableAfterMarker(text: string, marker: string): TableAfterMarker {
   const lines = text.split("\n");
   let blockEnd = -1;
   for (let index = 0; index < lines.length; index += 1) {
@@ -131,7 +263,7 @@ function tableAfterMarker(text, marker) {
   const columns = cell(lines[index]);
   index += 1;
   if (index < lines.length && /^\s*\|\s*[-: ]+\|/u.test(lines[index])) index += 1;
-  const rows = [];
+  const rows: string[][] = [];
   while (index < lines.length && /^\s*\|/u.test(lines[index])) {
     rows.push(cell(lines[index]));
     index += 1;
@@ -139,8 +271,8 @@ function tableAfterMarker(text, marker) {
   return { present: true, columns, rows };
 }
 
-const recordOf = (columns, values) => {
-  const row = {};
+const recordOf = (columns: string[], values: string[]): RecordRow => {
+  const row: Record<string, string> = {};
   columns.forEach((column, position) => { row[column] = values[position] ?? ""; });
   return {
     boundary: row.boundary ?? "",
@@ -157,12 +289,12 @@ const recordOf = (columns, values) => {
  * @param {string} guideText
  * @returns {{entries: {boundary: string, enforcement: "machine"|"prose-only", mechanism: string|null}[], malformed: {raw: string, detail: string}[], placeholder: boolean}}
  */
-export function readBoundaryEntries(guideText) {
+export function readBoundaryEntries(guideText: string): BoundaryEntriesResult {
   const slot = readSlots(guideText).find((row) => row.key === BOUNDARY_SLOT);
   if (slot === undefined) return { entries: [], malformed: [], placeholder: false };
   if (isPlaceholder(slot.value)) return { entries: [], malformed: [], placeholder: true };
-  const entries = [];
-  const malformed = [];
+  const entries: BoundaryEntry[] = [];
+  const malformed: MalformedEntry[] = [];
   for (const entry of slot.value.replace(/`/gu, "").split(" · ")) {
     const trimmed = entry.trim();
     const parts = trimmed.split(" → ");
@@ -189,7 +321,7 @@ export function readBoundaryEntries(guideText) {
  * @param {string|null} text
  * @returns {{present: boolean, rows: ReturnType<typeof recordOf>[]}}
  */
-export function readRecord(text) {
+export function readRecord(text: string | null | undefined): ReadRecordResult {
   if (text === null || text === undefined) return { present: false, rows: [] };
   const table = tableAfterMarker(text, RECORD_MARKER);
   return { present: table.present, rows: table.rows.map((values) => recordOf(table.columns, values)) };
@@ -200,7 +332,7 @@ export function readRecord(text) {
  * placeholders — a seeded map has none.
  * @param {string|null} text
  */
-export function readFeatureMap(text) {
+export function readFeatureMap(text: string | null | undefined): FeatureMapResult {
   if (text === null || text === undefined) return { present: false, rows: [], placeholderCells: 0, columns: [] };
   const table = tableAfterMarker(text, FEATURE_MAP_MARKER);
   const rows = table.rows.map((values) => ({ cells: values, flow: values[0] ?? "", status: values[values.length - 1] ?? "" }));
@@ -214,7 +346,7 @@ export function readFeatureMap(text) {
  * @param {string} guideText
  * @returns {{declared: boolean, command: string|null}}
  */
-export function readDriver(guideText) {
+export function readDriver(guideText: string): DriverResult {
   const slot = readSlots(guideText).find((row) => row.key === DRIVER_SLOT);
   if (slot === undefined) return { declared: false, command: null };
   const value = slot.value.replace(/`/gu, "").trim();
@@ -227,7 +359,7 @@ export function readDriver(guideText) {
  * residual for every item without an outcome.
  * @param {{guideText: string, recordText: string|null, featureMapText: string|null}} input
  */
-export function planMaterialization({ guideText, recordText, featureMapText }) {
+export function planMaterialization({ guideText, recordText, featureMapText }: { guideText: string; recordText: string | null | undefined; featureMapText: string | null | undefined }): PlanResult {
   const boundaries = readBoundaryEntries(guideText);
   if (boundaries.malformed.length > 0) {
     throw new MaterializeRefusal(
@@ -235,8 +367,8 @@ export function planMaterialization({ guideText, recordText, featureMapText }) {
     );
   }
   const record = readRecord(recordText);
-  const rows = [];
-  const residuals = [];
+  const rows: PlanRow[] = [];
+  const residuals: Residual[] = [];
 
   if (boundaries.placeholder) {
     residuals.push({ kind: "boundary", item: BOUNDARY_SLOT, reason: "the engineering interview has recorded no boundary yet, so there is nothing to materialize" });
@@ -278,7 +410,7 @@ export function planMaterialization({ guideText, recordText, featureMapText }) {
     kind: "evidence-driver",
     item: DRIVER_SLOT,
     status: driver.declared ? "declared" : "undeclared",
-    detail: driver.declared ? driver.command : "no artifact-capture driver declared",
+    detail: driver.declared ? (driver.command as string) : "no artifact-capture driver declared",
   });
   if (!driver.declared) residuals.push({ kind: "evidence-driver", item: DRIVER_SLOT, reason: "a capture criterion cannot record a digest without a declared driver" });
 
@@ -289,10 +421,10 @@ export function planMaterialization({ guideText, recordText, featureMapText }) {
  * Every invariant section of an invariants document, with its enforcement answer.
  * @param {string} text
  */
-function invariantSections(text) {
-  const sections = [];
+function invariantSections(text: string): InvariantSection[] {
+  const sections: InvariantSection[] = [];
   const lines = withoutFences(text).split("\n");
-  let current = null;
+  let current: InvariantSection | null = null;
   for (const line of lines) {
     const heading = /^##\s+(AI-\d+)\s*—\s*(.*)$/u.exec(line);
     if (heading !== null) {
@@ -323,7 +455,15 @@ export function checkMaterialization({
   featureMapDeclared = false,
   invariantsPath = "docs/architecture/ARCHITECTURAL_INVARIANTS.md",
   pathExists = () => true,
-}) {
+}: {
+  guideText: string;
+  recordText: string | null | undefined;
+  invariantsText: string | null | undefined;
+  featureMapText: string | null | undefined;
+  featureMapDeclared?: boolean;
+  invariantsPath?: string;
+  pathExists?: (rel: string) => boolean;
+}): CheckMaterializationResult {
   const boundaries = readBoundaryEntries(guideText);
   if (boundaries.malformed.length > 0) {
     throw new MaterializeRefusal(
@@ -331,7 +471,7 @@ export function checkMaterialization({
     );
   }
   const record = readRecord(recordText);
-  const findings = [];
+  const findings: Finding[] = [];
 
   for (const entry of boundaries.entries) {
     if (entry.enforcement !== "prose-only") continue;
@@ -399,8 +539,8 @@ export function checkMaterialization({
  * An absent or non-boolean consent is a refusal — never a default.
  * @param {string} text
  */
-function readOutcomesPayload(text) {
-  let payload;
+function readOutcomesPayload(text: string): OutcomesPayload {
+  let payload: any;
   try {
     payload = JSON.parse(text);
   } catch (error) {
@@ -418,16 +558,16 @@ function readOutcomesPayload(text) {
 }
 
 /** The record skeleton a project gets on its first materialization. */
-const recordSkeleton = () =>
+const recordSkeleton = (): string =>
   ["# Boundary enforcement record", "", `\`\`\`text`, RECORD_MARKER, "```", "", `| ${RECORD_COLUMNS.join(" | ")} |`, `|${RECORD_COLUMNS.map(() => "---").join("|")}|`, ""].join("\n");
 
 /** Replace the row for `boundary`, or append one. Returns the new document text. */
-function upsertRecord(text, row) {
+function upsertRecord(text: string | null | undefined, row: Record<string, string>): { text: string; kept: boolean } {
   const source = text ?? recordSkeleton();
   const line = `| ${RECORD_COLUMNS.map((column) => row[column]).join(" | ")} |`;
   const lines = source.split("\n");
   const headerAt = lines.findIndex((value) => /^\s*\|\s*boundary\s*\|/u.test(value));
-  if (headerAt === -1) return `${source.replace(/\n*$/u, "\n")}${line}\n`;
+  if (headerAt === -1) return { text: `${source.replace(/\n*$/u, "\n")}${line}\n`, kept: false };
   let end = headerAt + 1;
   while (end < lines.length && /^\s*\|/u.test(lines[end])) end += 1;
   const last = end - 1;
@@ -443,7 +583,7 @@ function upsertRecord(text, row) {
 }
 
 /** Rewrite the charter's boundary slot with one entry flipped to `machine: <mechanism>`. */
-function flipBoundaryToMachine(guideText, boundary, mechanism) {
+function flipBoundaryToMachine(guideText: string, boundary: string, mechanism: string): string {
   const lines = guideText.split("\n");
   for (let index = 0; index < lines.length; index += 1) {
     const match = /^(\s*-\s+\*\*[^*]+:\*\*\s*)(.*)$/u.exec(lines[index]);
@@ -467,14 +607,14 @@ function flipBoundaryToMachine(guideText, boundary, mechanism) {
  * when nothing materialized it.
  * @param {{guideText: string, recordText: string|null, payload: object, pathExists?: (rel: string) => boolean, date: string}} input
  */
-export function applyMaterialization({ guideText, recordText, payload, pathExists = () => true, date }) {
+export function applyMaterialization({ guideText, recordText, payload, pathExists = () => true, date }: { guideText: string; recordText: string | null | undefined; payload: unknown; pathExists?: (rel: string) => boolean; date: string }): ApplyMaterializationResult {
   const { consent, items } = readOutcomesPayload(typeof payload === "string" ? payload : JSON.stringify(payload));
   if (consent === "no") {
     return {
       guideText,
-      recordText,
+      recordText: recordText ?? null,
       rows: [],
-      residuals: items.map((item) => ({ kind: "boundary", item: item.boundary, reason: `the team declined to materialize it (${item.outcome ?? "no outcome given"})` })),
+      residuals: items.map((item) => ({ kind: "boundary", item: item.boundary as string, reason: `the team declined to materialize it (${item.outcome ?? "no outcome given"})` })),
       findings: [],
       verdict: "DECLINED",
     };
@@ -482,12 +622,12 @@ export function applyMaterialization({ guideText, recordText, payload, pathExist
 
   const boundaries = readBoundaryEntries(guideText);
   const declared = new Set(boundaries.entries.map((entry) => entry.boundary));
-  const findings = [];
+  const findings: Finding[] = [];
   for (const item of items) {
     if (typeof item.boundary !== "string" || !declared.has(item.boundary)) {
       throw new MaterializeRefusal(`"${item.boundary ?? ""}" is not a boundary the guide's ${BOUNDARY_SLOT} slot declares`);
     }
-    if (!OUTCOMES.includes(item.outcome)) {
+    if (!(OUTCOMES as readonly (string | undefined)[]).includes(item.outcome)) {
       throw new MaterializeRefusal(`"${item.boundary}" names outcome ${JSON.stringify(item.outcome ?? null)}; the closed set is ${OUTCOMES.join(" / ")}`);
     }
     if (item.outcome === "scaffold") {
@@ -505,26 +645,26 @@ export function applyMaterialization({ guideText, recordText, payload, pathExist
     }
   }
   if (findings.length > 0) {
-    return { guideText, recordText, rows: [], residuals: [], findings, verdict: "BLOCKED" };
+    return { guideText, recordText: recordText ?? null, rows: [], residuals: [], findings, verdict: "BLOCKED" };
   }
 
   let nextRecord = recordText;
   let nextGuide = guideText;
-  const rows = [];
+  const rows: ApplyRow[] = [];
   for (const item of items) {
-    const artifact = item.outcome === "scaffold" ? item.path : item.outcome === "issue" ? item.ref : "—";
+    const artifact = (item.outcome === "scaffold" ? item.path : item.outcome === "issue" ? item.ref : "—") as string;
     const written = upsertRecord(nextRecord, {
-      boundary: item.boundary,
+      boundary: item.boundary as string,
       enforcement: "prose-only",
-      outcome: item.outcome,
+      outcome: item.outcome as string,
       artifact,
       recorded: date,
     });
     nextRecord = written.text;
-    if (item.outcome === "scaffold") nextGuide = flipBoundaryToMachine(nextGuide, item.boundary, item.mechanism.trim());
-    rows.push({ boundary: item.boundary, outcome: item.outcome, status: written.kept ? "kept" : "written" });
+    if (item.outcome === "scaffold") nextGuide = flipBoundaryToMachine(nextGuide, item.boundary as string, (item.mechanism as string).trim());
+    rows.push({ boundary: item.boundary as string, outcome: item.outcome as string, status: written.kept ? "kept" : "written" });
   }
-  return { guideText: nextGuide, recordText: nextRecord, rows, residuals: [], findings: [], verdict: "WRITTEN" };
+  return { guideText: nextGuide, recordText: nextRecord ?? null, rows, residuals: [], findings: [], verdict: "WRITTEN" };
 }
 
 /**
@@ -534,9 +674,9 @@ export function applyMaterialization({ guideText, recordText, payload, pathExist
  * closed with a `manual:` label — it never passes on prose.
  * @param {{guideText: string, unitText: string, unitPath?: string}} input
  */
-export function checkArtifactEvidence({ guideText, unitText, unitPath = "the unit doc" }) {
+export function checkArtifactEvidence({ guideText, unitText, unitPath = "the unit doc" }: { guideText: string; unitText: string; unitPath?: string }): CheckArtifactEvidenceResult {
   const driver = readDriver(guideText);
-  const criteria = [];
+  const criteria: Array<{ criterion: string; text: string }> = [];
   const acceptance = sectionBody(unitText, "Acceptance criteria");
   for (const line of (acceptance ?? "").split("\n")) {
     if (!/^\s*\|/u.test(line) || /^\s*\|\s*[-: ]+\|/u.test(line)) continue;
@@ -550,7 +690,7 @@ export function checkArtifactEvidence({ guideText, unitText, unitPath = "the uni
 
   const evidence = sectionBody(unitText, "Evidence");
   const log = sectionBody(unitText, "Log");
-  const entries = [];
+  const entries: Array<{ id: string | null; run: string; exit: string; line: string }> = [];
   if (evidence !== null) {
     const rows = evidence.split("\n").filter((line) => /^\s*\|/u.test(line) && !/^\s*\|\s*[-: ]+\|/u.test(line));
     const header = rows.length > 0 ? cell(rows[0]) : [];
@@ -566,8 +706,8 @@ export function checkArtifactEvidence({ guideText, unitText, unitPath = "the uni
     }
   }
 
-  const findings = [];
-  const rows = [];
+  const findings: Finding[] = [];
+  const rows: EvidenceRow[] = [];
   if (criteria.length > 0 && !driver.declared) {
     findings.push({ code: "evidence-driver-missing", detail: `no ${DRIVER_SLOT} is declared, so a capture criterion cannot record its digest`, route: "fix — AGENTS.md" });
   }
@@ -589,7 +729,7 @@ export function checkArtifactEvidence({ guideText, unitText, unitPath = "the uni
       findings.push({ code: "artifact-evidence-missing", detail: `${criterion.criterion} records no digest: sha256:<hex> for its artifact`, route: `fix — ${unitPath}` });
       continue;
     }
-    if (!entry.run.includes(driver.command)) {
+    if (!entry.run.includes(driver.command as string)) {
       rows.push({ criterion: criterion.criterion, status: "manual", detail: `does not name the declared driver (${driver.command})` });
       findings.push({ code: "artifact-evidence-missing", detail: `${criterion.criterion} does not name the declared driver ${driver.command}`, route: `fix — ${unitPath}` });
       continue;
@@ -597,11 +737,11 @@ export function checkArtifactEvidence({ guideText, unitText, unitPath = "the uni
     rows.push({ criterion: criterion.criterion, status: "recorded", detail: (DIGEST.exec(entry.exit) ?? ["digest"])[0] });
   }
   const ordered = findings.slice().sort((left, right) => `${left.code}${left.detail}`.localeCompare(`${right.code}${right.detail}`));
-  return { driver: driver.declared ? driver.command : null, rows, findings: ordered, verdict: ordered.length === 0 ? "PASS" : "BLOCKED" };
+  return { driver: driver.declared ? (driver.command as string | null) : null, rows, findings: ordered, verdict: ordered.length === 0 ? "PASS" : "BLOCKED" };
 }
 
 /** The body of one `## <name>` section, or null when the document has none. */
-function sectionBody(text, name) {
+function sectionBody(text: string, name: string): string | null {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line === `## ${name}`);
   if (start === -1) return null;
@@ -632,8 +772,8 @@ const OPERATION_FLAGS = Object.freeze({
 
 const BOOLEAN_FLAGS = new Set(["json", "feature-map-declared"]);
 
-const parseFlags = (args) => {
-  const flags = {};
+const parseFlags = (args: string[]): Record<string, string | boolean> => {
+  const flags: Record<string, string | boolean> = {};
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (!arg.startsWith("--")) throw new MaterializeRefusal(`unexpected argument "${arg}" — ${USAGE}`);
@@ -647,7 +787,7 @@ const parseFlags = (args) => {
   return flags;
 };
 
-const readText = (file, what) => {
+const readText = (file: string, what: string): string => {
   try {
     return readFileSync(resolve(file), "utf8");
   } catch (error) {
@@ -656,7 +796,7 @@ const readText = (file, what) => {
 };
 
 /** The receipt lines every operation prints after its own block. */
-const printFindings = (findings) => {
+const printFindings = (findings: Finding[]): void => {
   for (const finding of findings) process.stdout.write(`- ${finding.code}: ${finding.detail} · route: ${finding.route}\n`);
 };
 
@@ -665,10 +805,10 @@ const printFindings = (findings) => {
  * @param {string[]} args
  * @returns {number} the exit code
  */
-export function run(args) {
+export function run(args: string[]): number {
   try {
     const [operation, ...rest] = args;
-    const allowed = OPERATION_FLAGS[operation];
+    const allowed = (OPERATION_FLAGS as Record<string, readonly string[]>)[operation as string];
     if (allowed === undefined) throw new MaterializeRefusal(`unknown operation "${operation ?? ""}" — ${USAGE}`);
     const flags = parseFlags(rest);
     for (const flag of Object.keys(flags)) {
@@ -676,13 +816,13 @@ export function run(args) {
       throw new MaterializeRefusal(`unknown argument "--${flag}" for \`materialize ${operation}\` — ${USAGE}`);
     }
     if (flags.guide === undefined) throw new MaterializeRefusal(`no --guide given — ${USAGE}`);
-    const root = flags.root === undefined ? "." : flags.root;
-    const at = (file) => resolve(root, file);
+    const root = flags.root === undefined ? "." : (flags.root as string);
+    const at = (file: string): string => resolve(root, file);
 
     if (operation === "plan") {
-      const guideText = readText(at(flags.guide), "the guide");
-      const recordPath = flags.record === undefined ? RECORD_PATH : flags.record;
-      const featureMapPath = flags["feature-map"] === undefined ? FEATURE_MAP_PATH : flags["feature-map"];
+      const guideText = readText(at(flags.guide as string), "the guide");
+      const recordPath = flags.record === undefined ? RECORD_PATH : (flags.record as string);
+      const featureMapPath = flags["feature-map"] === undefined ? FEATURE_MAP_PATH : (flags["feature-map"] as string);
       const result = planMaterialization({
         guideText,
         recordText: existsSync(at(recordPath)) ? readText(at(recordPath), "the record") : null,
@@ -701,11 +841,11 @@ export function run(args) {
     }
 
     if (operation === "check") {
-      const guideText = readText(at(flags.guide), "the guide");
-      const recordPath = flags.record === undefined ? RECORD_PATH : flags.record;
+      const guideText = readText(at(flags.guide as string), "the guide");
+      const recordPath = flags.record === undefined ? RECORD_PATH : (flags.record as string);
       const recordText = existsSync(at(recordPath)) ? readText(at(recordPath), "the record") : null;
-      const invariantsPath = flags.invariants === undefined ? "docs/architecture/ARCHITECTURAL_INVARIANTS.md" : flags.invariants;
-      const featureMapPath = flags["feature-map"] === undefined ? FEATURE_MAP_PATH : flags["feature-map"];
+      const invariantsPath = flags.invariants === undefined ? "docs/architecture/ARCHITECTURAL_INVARIANTS.md" : (flags.invariants as string);
+      const featureMapPath = flags["feature-map"] === undefined ? FEATURE_MAP_PATH : (flags["feature-map"] as string);
       const result = checkMaterialization({
         guideText,
         recordText,
@@ -731,18 +871,18 @@ export function run(args) {
 
     if (operation === "apply") {
       if (flags.outcomes === undefined) throw new MaterializeRefusal(`no --outcomes given — ${USAGE}`);
-      const guidePath = at(flags.guide);
+      const guidePath = at(flags.guide as string);
       const guideText = readText(guidePath, "the guide");
-      const recordPath = flags.record === undefined ? RECORD_PATH : flags.record;
+      const recordPath = flags.record === undefined ? RECORD_PATH : (flags.record as string);
       const recordText = existsSync(at(recordPath)) ? readText(at(recordPath), "the record") : null;
-      const raw = flags.outcomes === "-" ? readStdin() : readText(at(flags.outcomes), "the outcomes payload");
-      const date = flags.date ?? new Date().toISOString().slice(0, 10);
+      const raw = flags.outcomes === "-" ? readStdin() : readText(at(flags.outcomes as string), "the outcomes payload");
+      const date = (flags.date ?? new Date().toISOString().slice(0, 10)) as string;
       const result = applyMaterialization({ guideText, recordText, payload: raw, pathExists: (rel) => existsSync(at(rel)), date });
       if (result.verdict === "WRITTEN") {
-        if (result.recordText !== recordText) writeFileSync(at(recordPath), result.recordText, "utf8");
+        if (result.recordText !== recordText) writeFileSync(at(recordPath), result.recordText as string, "utf8");
         if (result.guideText !== guideText) writeFileSync(guidePath, result.guideText, "utf8");
       }
-      const tally = (status) => result.rows.filter((row) => row.status === status).length;
+      const tally = (status: string): number => result.rows.filter((row) => row.status === status).length;
       const declined = result.residuals.length;
       if (flags.json) {
         const ok = result.verdict !== "BLOCKED";
@@ -767,9 +907,9 @@ export function run(args) {
     if (operation === "evidence") {
       if (flags.unit === undefined) throw new MaterializeRefusal(`no --unit given — ${USAGE}`);
       const result = checkArtifactEvidence({
-        guideText: readText(at(flags.guide), "the guide"),
-        unitText: readText(at(flags.unit), "the unit document"),
-        unitPath: flags.unit,
+        guideText: readText(at(flags.guide as string), "the guide"),
+        unitText: readText(at(flags.unit as string), "the unit document"),
+        unitPath: flags.unit as string,
       });
       if (flags.json) {
         process.stdout.write(`${JSON.stringify({ contract: CONTRACT_ID, ok: result.verdict === "PASS", operation, unit: flags.unit, ...result }, null, 2)}\n`);
@@ -800,7 +940,7 @@ export function run(args) {
 }
 
 /** `--outcomes -`: the payload arrives on stdin, e.g. from a heredoc. */
-const readStdin = () => {
+const readStdin = (): string => {
   try {
     return readFileSync(0, "utf8");
   } catch (error) {

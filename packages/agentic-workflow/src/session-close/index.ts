@@ -42,13 +42,52 @@ import process from "node:process";
 
 import { assertFragment } from "../journal/fragment.ts";
 import { currentBranch, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "../journal/block.ts";
+import type { EntryBlockReceipt } from "../journal/block.ts";
 import { commitMachineLedgers } from "../machine-ledger/index.ts";
 
 /** The documented default; a project's documentation map may point elsewhere. */
 export const DEFAULT_LOG = "docs/LOGS.md";
 
+export interface PorcelainEntry {
+  status: string;
+  path: string;
+}
+
+export interface EntryReceiptInput {
+  timestamp: string;
+  branch: string;
+  kind?: string;
+  commits?: { count?: number; range?: string | null };
+  files?: string;
+  summary?: string;
+  decisions?: string;
+  next?: string;
+}
+
+export interface AppendedOnlyResult {
+  ok: boolean;
+  reason?: string;
+  added?: string;
+}
+
+export interface UnsupportedClaim {
+  claim: string;
+  path: string;
+  reason: string;
+}
+
+interface ParsedArgs {
+  _: string[];
+  summary?: string;
+  decisions?: string;
+  next?: string;
+  kind?: string;
+  base?: string;
+  log?: string;
+}
+
 /** `git status --porcelain` → `{status, path}` for every entry. */
-export function parsePorcelain(output) {
+export function parsePorcelain(output: string | null | undefined): PorcelainEntry[] {
   return String(output ?? "")
     .split("\n")
     .map((line) => line.replace(/\s+$/, ""))
@@ -62,7 +101,7 @@ export function parsePorcelain(output) {
  * `journal write` cannot drift; `kind` selects the prose cells, exactly as it
  * always has.
  */
-export function renderEntryReceipt({ timestamp, branch, kind = "manual", commits, files, summary, decisions, next }) {
+export function renderEntryReceipt({ timestamp, branch, kind = "manual", commits, files, summary, decisions, next }: EntryReceiptInput): EntryBlockReceipt {
   return renderEntryBlockReceipt({
     timestamp,
     branch,
@@ -77,7 +116,7 @@ export function renderEntryReceipt({ timestamp, branch, kind = "manual", commits
 }
 
 /** The block alone — the shape the sanctioned writer appends. */
-export function renderEntry(cells) {
+export function renderEntry(cells: EntryReceiptInput): string {
   return renderEntryReceipt(cells).block;
 }
 
@@ -86,7 +125,7 @@ export function renderEntry(cells) {
  * entry, a truncated file — means the append did not happen and must not be
  * committed under a session-log message.
  */
-export function appendedOnly(baseline, current) {
+export function appendedOnly(baseline: string | null | undefined, current: string | null | undefined): AppendedOnlyResult {
   const before = String(baseline ?? "");
   const after = String(current ?? "");
   if (!after.startsWith(before)) return { ok: false, reason: "the recorded log is not a prefix of the current one" };
@@ -96,12 +135,12 @@ export function appendedOnly(baseline, current) {
 }
 
 /** The `**Summary:**` lines, newest last. */
-export function summaries(text) {
+export function summaries(text: string | null | undefined): string[] {
   return [...String(text ?? "").matchAll(/^- \*\*Summary:\*\* (.*)$/gm)].map((match) => match[1].trim());
 }
 
 /** A one-line commit subject from the appended summary — first sentence, capped. */
-export function commitSubject(summary, fallback = "log session") {
+export function commitSubject(summary: string | null | undefined, fallback = "log session"): string {
   const flat = String(summary ?? "")
     .replace(/\s+/g, " ")
     .trim();
@@ -113,17 +152,28 @@ export function commitSubject(summary, fallback = "log session") {
 // Adapters
 // ---------------------------------------------------------------------------
 
-function git(args) {
+interface GitResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  error?: Error;
+}
+
+function git(args: string[]): GitResult {
   // maxBuffer: the session log is a durable journal that only grows — it has
   // already outgrown spawnSync's 1 MB default, so `git show HEAD:<log>` (the
   // append-only baseline read) returned ENOBUFS and `close` crashed with exit 1
   // instead of committing. 64 MB keeps every reader well clear of that edge.
   const result = spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (result.error) throw new Error(`git not runnable: ${result.error.message}`);
-  return result;
+  return {
+    status: result.status,
+    stdout: typeof result.stdout === "string" ? result.stdout : String(result.stdout ?? ""),
+    stderr: typeof result.stderr === "string" ? result.stderr : String(result.stderr ?? ""),
+  };
 }
 
-function mustGit(args) {
+function mustGit(args: string[]): string {
   const result = git(args);
   if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${(result.stderr || "").trim()}`);
   return result.stdout;
@@ -133,7 +183,7 @@ function mustGit(args) {
  * explicit `--base` that does not resolve is a usage error, never a silent
  * fallback to `origin/main` (issue #182 F7). The resolution itself lives with
  * the facts it bounds (`src/journal/block.ts`). */
-function baseOf(explicit) {
+function baseOf(explicit?: string): string | null {
   return resolveBase(process.cwd(), explicit);
 }
 
@@ -158,7 +208,7 @@ function baseOf(explicit) {
  * @param {string} root — the repository root paths resolve against
  * @returns {Array<{claim: string, path: string, reason: string}>}
  */
-export function unsupportedFileClaims(text, root) {
+export function unsupportedFileClaims(text: string, root: string): UnsupportedClaim[] {
   const prose = String(text ?? "");
   const pathPattern = /`([\w./-]+\.(?:md|mjs|js|ts|json|yml|yaml)|[\w-]+\/[\w./-]+)`/g;
   const absentVerb = /\b(?:no|not|without|missing|absent|does not exist|doesn't exist)\b/i;
@@ -205,8 +255,8 @@ const VALUE_FLAGS = new Set(["--summary", "--decisions", "--next", "--kind", "--
 
 /** Closed flag set: an unknown or misspelled flag is a usage error, never a
  * silent default, and `--flag=value` is accepted (issue #182 F5). */
-function parseArgs(argv) {
-  const opts = { _: [] };
+function parseArgs(argv: string[]): ParsedArgs {
+  const opts: ParsedArgs = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (!token.startsWith("-") || token === "-") {
@@ -219,12 +269,12 @@ function parseArgs(argv) {
     if (!VALUE_FLAGS.has(rawName)) throw new Error(`unknown flag: ${rawName}`);
     const value = inline ?? argv[++i];
     if (value === undefined) throw new Error(`${rawName} needs a value`);
-    opts[rawName.slice(2)] = value;
+    opts[rawName.slice(2) as keyof ParsedArgs] = value as never;
   }
   return opts;
 }
 
-function readValue(value) {
+function readValue(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
   if (value === "-") return fs.readFileSync(0, "utf8");
   if (value.startsWith("@")) return fs.readFileSync(value.slice(1), "utf8");
@@ -237,7 +287,7 @@ function readValue(value) {
  * committed path git cannot read, fails closed instead of emptying the baseline
  * and letting `appendedOnly` accept any rewrite (issue #182 F8).
  */
-function baselineOf(rel) {
+function baselineOf(rel: string): string {
   const spec = `HEAD:${rel}`;
   if (git(["rev-parse", "--verify", "--quiet", "HEAD"]).status !== 0) {
     throw new Error(`cannot establish the ${rel} baseline: HEAD does not resolve`);
@@ -250,7 +300,7 @@ function baselineOf(rel) {
   return result.stdout;
 }
 
-function relativeToRoot(logPath) {
+function relativeToRoot(logPath: string): string {
   const top = mustGit(["rev-parse", "--show-toplevel"]).trim();
   return path.relative(top, logPath).split(path.sep).join("/");
 }
@@ -263,7 +313,7 @@ export const FRAGMENT_DIR = ".agentic-workflow/journal";
  * is the opt-in, and it flips `close` from "the log grew" to "fragments were
  * added and the journal was not touched" (AC1).
  */
-function carrierMode(top) {
+function carrierMode(top: string): boolean {
   try {
     return fs.statSync(path.join(top, FRAGMENT_DIR)).isDirectory();
   } catch {
@@ -272,7 +322,7 @@ function carrierMode(top) {
 }
 
 /** The names HEAD tracks under the carrier, sorted — an uncommitted carrier is an empty baseline. */
-function committedFragments(rel) {
+function committedFragments(rel: string): string[] {
   if (git(["rev-parse", "--verify", "--quiet", "HEAD"]).status !== 0) {
     throw new Error(`cannot establish the ${rel} baseline: HEAD does not resolve`);
   }
@@ -291,7 +341,7 @@ function committedFragments(rel) {
 /** The fragment close: new fragments committed alone, the journal file untouchable.
  * `journalRel` is the file the guard protects — `--log` when the caller names one,
  * so the explicit flag selects which journal must stay untouched, never ignored. */
-function closeFragments(rel, journalRel) {
+function closeFragments(rel: string, journalRel: string) {
   const top = mustGit(["rev-parse", "--show-toplevel"]).trim();
   const dir = path.join(top, rel);
   const committed = committedFragments(rel);
@@ -315,13 +365,13 @@ function closeFragments(rel, journalRel) {
   // `git add`. The incident fragment — a writer label in the kind slot, a body
   // without its terminator — used to be committed here silently and only
   // refused hours later by the weekly aggregation or the publish gate.
-  const addedContent = new Map();
+  const addedContent = new Map<string, string>();
   for (const name of added) {
     const text = fs.readFileSync(path.join(dir, name), "utf8");
     try {
       assertFragment(name, text);
     } catch (error) {
-      throw new Error(`${error.message} — refusing to commit a fragment the aggregator cannot read`);
+      throw new Error(`${(error as Error).message} — refusing to commit a fragment the aggregator cannot read`);
     }
     addedContent.set(name, text);
   }
@@ -335,7 +385,7 @@ function closeFragments(rel, journalRel) {
     );
   }
 
-  const first = addedContent.get(added[0]);
+  const first = addedContent.get(added[0]) as string;
   // The commit subject is the entry's own Summary when it has one, else the heading.
   const summary = /^- \*\*Summary:\*\* (.*)$/mu.exec(first)?.[1];
   const heading = /^## (.*)$/mu.exec(first)?.[1];
@@ -369,7 +419,7 @@ function closeFragments(rel, journalRel) {
  * outcomes for the session — the class is append-only, so the next cycle carries
  * the row — while a failed commit is reported by name.
  */
-function sweepMachineLedgers(top) {
+function sweepMachineLedgers(top: string) {
   const outcome = commitMachineLedgers({ root: top, zone: "auto" });
   return { status: outcome.status, sha: outcome.sha, paths: outcome.paths, subject: outcome.subject };
 }
@@ -378,7 +428,7 @@ function sweepMachineLedgers(top) {
  * was appended to, commits it alone and reports what is left. The project it
  * acts on is the working directory, exactly as it always was.
  */
-function run(argv) {
+function run(argv: string[]): number | void {
   const command = argv[0];
   if (!command || command === "--help" || command === "-h") {
     process.stdout.write(USAGE);
@@ -482,11 +532,11 @@ function run(argv) {
  * The command's entry: a git or filesystem failure is a named refusal (exit 1),
  * never a stack trace, and the process's own exit code is left to `run`.
  */
-export function main(argv = process.argv.slice(2)) {
+export function main(argv: string[] = process.argv.slice(2)): number | void {
   try {
     return run(argv);
   } catch (error) {
-    process.stderr.write(`session-close: ${error.message}\n`);
+    process.stderr.write(`session-close: ${(error as Error).message}\n`);
     return 1;
   }
 }

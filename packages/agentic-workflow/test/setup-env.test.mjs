@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/setup-env/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/setup-env/index.ts obligations=contract,failure-path
 
 /**
  * setup-env.test.mjs — the offline suite for the crate's `setup-env` command (issue #331,
@@ -41,7 +41,7 @@ import {
   vehicleCommand,
   vehicleEnvFile,
   readVehicleCommand,
-} from "../src/setup-env/index.mjs";
+} from "../src/setup-env/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

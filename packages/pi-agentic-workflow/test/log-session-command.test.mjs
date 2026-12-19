@@ -39,7 +39,7 @@ const CRATE_BIN = resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-wor
 const WRITER_MODULES = [
   // The writer's own module (issue #553): the repository script is a shim over
   // the crate command, so a fixture that copies it copies what it resolves.
-  "packages/agentic-workflow/src/session-close/index.mjs",
+  "packages/agentic-workflow/src/session-close/index.ts",
   // Issue #727: `close` now sweeps the machine-owned ledger class after the log,
   // so the fixture stages the class's own module beside it.
   "packages/agentic-workflow/src/machine-ledger/index.ts",

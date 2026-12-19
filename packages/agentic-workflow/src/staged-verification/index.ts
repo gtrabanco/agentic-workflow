@@ -52,7 +52,7 @@ import {
 import type { VerificationPlanV1, VerificationReceiptV1, VerificationResultV1 } from "@gtrabanco/agentic-workflow-schema";
 
 import { main as runGateReceipt } from "../gate-receipt/index.ts";
-import { readDriver } from "../materialize/materialize.mjs";
+import { readDriver } from "../materialize/materialize.ts";
 import { sectionText } from "../runner/unit-doc-phases.ts";
 
 const UNIT_HOMES = Object.freeze(["docs/features", "docs/fix"]);

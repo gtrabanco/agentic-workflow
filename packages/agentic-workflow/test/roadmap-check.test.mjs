@@ -23,7 +23,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkIndexTable, checkUnitDoc, findRow, ROADMAP_CHECK_CODES, rowUpsert } from "../src/edit/Roadmap.ts";
-import { syncRoadmapDocument } from "../src/docs-generate/index.mjs";
+import { syncRoadmapDocument } from "../src/docs-generate/index.ts";
 import { ROADMAP_DOCUMENT, roadmapTableRows } from "../src/index-document.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");

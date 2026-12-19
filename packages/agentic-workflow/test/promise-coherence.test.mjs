@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/promise-coherence/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/promise-coherence/index.ts obligations=contract,failure-path
 
 /**
  * promise-coherence.test.mjs — the guard's suite, and the frozen-failure corpus.
@@ -23,7 +23,7 @@ import path from "node:path";
 import process from "node:process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { CLAIM_KINDS, REASON_CODES, main, sweepFiles } from "../src/promise-coherence/index.mjs";
+import { CLAIM_KINDS, REASON_CODES, main, sweepFiles } from "../src/promise-coherence/index.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 // The in-process pass resolves its repository root from the working directory
@@ -163,7 +163,7 @@ test("#305 F56: Non-goals denying a new script while the tasks name one fails cl
   assert.equal(result.verdict, "BLOCKED: contradicts-plan");
   const contradiction = failuresOf(result).find((claim) => claim.kind === "contradiction");
   assert.equal(contradiction.line, 10);
-  assert.match(contradiction.observed, /packages\/agentic-workflow\/src\/review-receipt\/index\.mjs/);
+  assert.match(contradiction.observed, /packages\/agentic-workflow\/src\/review-receipt\/index\.ts/);
 });
 
 test("#305 F56: the same Non-goals bullet naming the script itself is a stated boundary, not a contradiction", () => {
@@ -174,7 +174,7 @@ test("#305 F56: the same Non-goals bullet naming the script itself is a stated b
     const scoped = readFileSync(path.join(ROOT, fixture("unit-doc-contradiction.md")), "utf8")
       .replace(
         "- No new runtime script or machine gate for interactive input.",
-        "- No new runtime script besides `packages/agentic-workflow/src/review-receipt/index.mjs`, the dispatcher AC8 requires,",
+        "- No new runtime script besides `packages/agentic-workflow/src/review-receipt/index.ts`, the dispatcher AC8 requires,",
       );
     const file = join(directory, "unit-doc-contradiction-scoped.md");
     writeFileSync(file, scoped);
@@ -548,7 +548,7 @@ test("F20: the in-flight corpus rule lives in one owner, not two copies", () => 
   // may name an index path, and the one owner must read both tables through the
   // constant rather than restating either.
   const legacyPath = ["docs", "features", "ROADMAP.md"].join("/");
-  for (const file of ["packages/agentic-workflow/src/promise-coherence/index.mjs", "scripts/vocabulary-probe.mjs"]) {
+  for (const file of ["packages/agentic-workflow/src/promise-coherence/index.ts", "scripts/vocabulary-probe.mjs"]) {
     const text = readFileSync(path.join(ROOT, file), "utf8");
     assert.ok(
       !text.includes(legacyPath),

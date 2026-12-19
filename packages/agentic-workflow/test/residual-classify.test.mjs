@@ -139,8 +139,8 @@ test("F1 — every touched command agrees with base but for the classifier", { t
     assert.equal(onHead, 0, `${rel}: green at head`);
   }
   for (const args of [
-    ["packages/agentic-workflow/src/skill-context/index.mjs"],
-    ["packages/agentic-workflow/src/docs-generate/index.mjs", "--check"],
+    ["packages/agentic-workflow/src/skill-context/index.ts"],
+    ["packages/agentic-workflow/src/docs-generate/index.ts", "--check"],
     ["packages/agentic-workflow/src/roadmap-settle/index.ts"],
   ]) {
     const onBase = runIn(script(...args), base).status;

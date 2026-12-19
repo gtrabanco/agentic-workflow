@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/audit-pr-gate/index.mjs,skills/audit-pr/SKILL.md,skills/execute-phase/references/risk-tiers.md obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/audit-pr-gate/index.ts,skills/audit-pr/SKILL.md,skills/execute-phase/references/risk-tiers.md obligations=contract,failure-path,boundary
 
 /**
  * audit-pr-tier-gate.test.mjs — slice #829 of unit 974: the audit-pr session
@@ -49,7 +49,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const auditGate = await import("../src/audit-pr-gate/index.mjs");
+const auditGate = await import("../src/audit-pr-gate/index.ts");
 const { tierCloseout, latestAuditGates } = auditGate;
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
@@ -63,8 +63,8 @@ import {
   GATE_OUTCOMES,
   auditVerdict,
   renderMergeReadyBody,
-} from "../src/audit-pr-gate/index.mjs";
-import { receiptStatus, renderReceiptBody } from "../src/review-receipt/index.mjs";
+} from "../src/audit-pr-gate/index.ts";
+import { receiptStatus, renderReceiptBody } from "../src/review-receipt/index.ts";
 
 const reviewBody = (sha, extra = {}) =>
   renderReceiptBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none", ...extra });

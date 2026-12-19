@@ -43,7 +43,92 @@ const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.
 // `receiptStatus`/`judgeReceipt` are the review receipt's own grammar; importing
 // them (rather than restating it) is what keeps one parser for one grammar —
 // fix/286 adds the scope-aware judge to the same import.
-import { judgeReceipt, latestReceipt, receiptStatus } from "../review-receipt/index.mjs";
+import { judgeReceipt, latestReceipt, receiptStatus } from "../review-receipt/index.ts";
+
+export interface GateOutcome {
+  outcome: string;
+  reason?: string;
+}
+
+export type GateValue = string | GateOutcome;
+
+export type GateMap = Record<string, GateValue>;
+
+export interface GateReport {
+  [name: string]: GateOutcome;
+}
+
+export interface AcceptanceRow {
+  id: string;
+  criterion: string;
+  provedBy: string;
+}
+
+export interface TierCloseout {
+  tier: string;
+  session: boolean;
+  owesSession: boolean;
+  autoMerge: boolean;
+  evidence: string;
+  mergeReadyMarker: boolean;
+  required: readonly string[];
+  escalation: string | null;
+  receipts: readonly string[];
+}
+
+export interface AuditReceipt {
+  sha: string;
+  contract: string;
+  scope?: string;
+}
+
+export interface AuditVerdictInput {
+  comments: unknown;
+  headSha: string;
+  gates?: GateMap;
+  changedPaths?: string[] | null | undefined;
+  repair?: RepairJudgeLike | null;
+}
+
+export interface RepairJudgeLike {
+  current: boolean;
+  currency?: boolean;
+  route?: string;
+  reason: string;
+}
+
+export interface AuditVerdict {
+  verdict: string;
+  reason: string;
+  route: string | null;
+  gatesEvaluated: boolean;
+  blockers: string[];
+  gates?: GateReport;
+  unevaluatable?: string[];
+  receiptSource?: string;
+  repairJudge?: unknown;
+  scopeJudge?: unknown;
+}
+
+export interface HygieneState {
+  gates: Record<string, string>;
+  blockers: string[];
+  repairs: string[];
+  clean?: boolean;
+}
+
+export interface ForgeState {
+  head: string;
+  number: number;
+  isDraft: boolean | null;
+  mergeable?: string;
+  comments: Array<{ body?: string }>;
+}
+
+export interface CommandOptions {
+  _: string[];
+  [key: string]: unknown;
+}
 import { changedPathsBetween } from "../scope-manifest/index.ts";
 import { foreignPorcelainLines } from "../machine-ledger/index.ts";
 import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-receipt/index.ts";
@@ -141,7 +226,7 @@ const TIER_CLOSEOUTS = Object.freeze({
 /** The closeout contract for one tier: `standard` is receipt-only, `high` keeps
  *  the ordered terminal stage. An unknown tier fails closed to the `high` plan
  *  (the session), never to a silent session-less closeout. */
-export function tierCloseout(tier) {
+export function tierCloseout(tier: string | undefined): TierCloseout {
   if (tier === "standard") return TIER_CLOSEOUTS.standard;
   if (tier === "high") return TIER_CLOSEOUTS.high;
   return TIER_CLOSEOUTS.high;
@@ -158,7 +243,7 @@ export function tierCloseout(tier) {
  * The gate is 100% decidable from the unit doc — owner D3 mechanizes it here so
  * the audit-pr session never eyeballs it.
  */
-export function acceptanceDemonstrationGate({ root = process.cwd(), unit = null } = {}) {
+export function acceptanceDemonstrationGate({ root = process.cwd(), unit = null }: { root?: string; unit?: string | null } = {}): GateOutcome {
   const docPath = resolveUnitDocPath(root, unit);
   if (docPath === null) return { outcome: "pass", reason: "no-unit-doc" };
   const text = fs.readFileSync(docPath, "utf8");
@@ -175,13 +260,13 @@ export function acceptanceDemonstrationGate({ root = process.cwd(), unit = null 
 
 /** The gates the machine can derive on its own from the checkout, by name — the
  *  caller merges this on top of an explicit `--gates-json` (explicit wins). */
-export function latestAuditGates({ root = process.cwd(), unit = null } = {}) {
+export function latestAuditGates({ root = process.cwd(), unit = null }: { root?: string; unit?: string | null } = {}): Record<string, GateOutcome> {
   return { "acceptance-demonstration": acceptanceDemonstrationGate({ root, unit }) };
 }
 
 /** Resolve the governing unit doc for `root`, scoped by `unit` when named or by
  *  the checkout's branch when not (`null` when neither names one). */
-function resolveUnitDocPath(root, unit) {
+function resolveUnitDocPath(root: string, unit: string | null): string | null {
   if (unit) {
     for (const home of ["docs/features", "docs/fix"]) {
       const direct = path.join(root, home, unit, "SPEC.md");
@@ -209,8 +294,8 @@ function resolveUnitDocPath(root, unit) {
 }
 
 /** Parse the `## Acceptance criteria` table: `| # | Criterion | Proved by |` rows. */
-function parseAcceptanceRows(section) {
-  const rows = [];
+function parseAcceptanceRows(section: string): AcceptanceRow[] {
+  const rows: AcceptanceRow[] = [];
   for (const line of section.split("\n")) {
     if (!line.trim().startsWith("|")) continue;
     const cells = line.trim().replace(/^\|/u, "").replace(/\|$/u, "").split("|").map((cell) => cell.trim());
@@ -222,8 +307,8 @@ function parseAcceptanceRows(section) {
 }
 
 /** The newest `audit-pr:merge-ready` marker, or `null`. */
-export function newestAuditComment(comments) {
-  const list = Array.isArray(comments) ? comments : [];
+export function newestAuditComment(comments: unknown): string | null {
+  const list: Array<{ body?: string }> = Array.isArray(comments) ? (comments as Array<{ body?: string }>) : [];
   for (let i = list.length - 1; i >= 0; i--) {
     const match = AUDIT_MARKER_RE.exec(list[i]?.body ?? "");
     if (match) return match[1];
@@ -239,10 +324,10 @@ export function newestAuditComment(comments) {
  * A value may be the outcome string or `{ outcome, reason }`, so a caller that
  * knows why a gate could not be read says so instead of implying a failure.
  */
-export function gateReport(gates = {}) {
-  const report = {};
+export function gateReport(gates: GateMap = {}): GateReport {
+  const report: GateReport = {};
   for (const name of GATE_NAMES) {
-    const value = gates[name];
+    const value: GateValue | undefined = gates[name];
     const stated = value !== null && typeof value === "object" ? value.outcome : value;
     const reason = value !== null && typeof value === "object" ? value.reason : undefined;
     if (stated === undefined || stated === null || stated === "") {
@@ -261,7 +346,7 @@ export function gateReport(gates = {}) {
 }
 
 /** The blocker line for one gate: the outcome and, when it has one, its reason. */
-export function gateBlocker(name, { outcome, reason }) {
+export function gateBlocker(name: string, { outcome, reason }: GateOutcome): string {
   if (outcome === "unevaluatable") return `gate ${name} unevaluatable: ${reason ?? "not-evaluated"}`;
   if (outcome === "fail") return reason ? `gate ${name} failed: ${reason}` : `gate ${name} failed`;
   return `gate ${name} ${outcome}`;
@@ -276,20 +361,20 @@ export function gateBlocker(name, { outcome, reason }) {
  * current does each gate get read, and every gate that is not exactly `pass`
  * blocks — with the outcome it actually holds (`gateReport`).
  */
-export function auditVerdict({ comments, headSha, gates = {}, changedPaths, repair = null }) {
+export function auditVerdict({ comments, headSha, gates = {}, changedPaths, repair = null }: AuditVerdictInput): AuditVerdict {
   let status = receiptStatus(comments, headSha);
   // A current repair receipt is the review gate's currency (issue #698 S4/S5):
   // the fold repaired only ceremony/docs, the acceptance blob is unchanged and
   // the gate ran green, so a review receipt staled by that bookkeeping never
   // re-opens a full review. The remaining gates still decide, below.
   let receiptSource = "review";
-  let repairJudge = null;
+  let repairJudge: RepairJudgeLike | null = null;
   // fix/286 (#182 AC 3/9) — a receipt that recorded a scope manifest stays
   // current across a head delta whose changed paths are all non-affecting
   // (foreign session-log/toolstate commits); any affecting path, an
   // unresolvable delta, or a legacy scope-less receipt keeps the BLOCKED
   // precedence: the receipt gate still fires before any gate is read.
-  let scopeJudge = null;
+  let scopeJudge: { current: boolean; reason: string } | null = null;
   if (status.status === "stale" && status.receipt?.scope) {
     scopeJudge = judgeReceipt({ receipt: status.receipt, headSha, changedPaths, scopeManifest: status.receipt.scope });
     if (scopeJudge.current) {
@@ -354,7 +439,7 @@ export function auditVerdict({ comments, headSha, gates = {}, changedPaths, repa
  * PR is worse than none; it posts its own `audit-pr:blocked` receipt instead
  * (issue #698 S7).
  */
-export function mergeCommentAction({ verdict, comments, headSha }) {
+export function mergeCommentAction({ verdict, comments, headSha }: { verdict: string; comments: unknown; headSha: string }): { action: string; reason: string } {
   if (verdict !== "MERGE-READY") return { action: "none", reason: "BLOCKED posts no merge-ready comment (its own blocked marker carries the failure)" };
   const marker = newestAuditComment(comments);
   if (marker === headSha) return { action: "skip", reason: "same SHA already commented — idempotent by SHA marker" };
@@ -362,7 +447,7 @@ export function mergeCommentAction({ verdict, comments, headSha }) {
 }
 
 /** The fixed BLOCKED receipt body (issue #698 S7). */
-export function renderBlockedBody({ sha, blockers = [], route = "/review-change", gates = {} }) {
+export function renderBlockedBody({ sha, blockers = [], route = "/review-change", gates = {} }: { sha: string; blockers?: string[]; route?: string; gates?: GateMap }): string {
   const list = Array.isArray(blockers) ? blockers : [];
   const gateRows = Object.entries(gates)
     .map(([name, value]) => `${name}=${value !== null && typeof value === "object" ? value.outcome : value}`)
@@ -381,8 +466,8 @@ export function renderBlockedBody({ sha, blockers = [], route = "/review-change"
 }
 
 /** The newest blocked marker, in comment order. */
-export function newestBlockedComment(comments) {
-  const list = Array.isArray(comments) ? comments : [];
+export function newestBlockedComment(comments: unknown): { sha: string; blockers: number; route: string } | null {
+  const list: Array<{ body?: string }> = Array.isArray(comments) ? (comments as Array<{ body?: string }>) : [];
   for (let index = list.length - 1; index >= 0; index -= 1) {
     const match = AUDIT_BLOCKED_MARKER_RE.exec(list[index]?.body ?? "");
     if (match) return { sha: match[1], blockers: Number(match[2]), route: match[3] };
@@ -395,7 +480,7 @@ export function newestBlockedComment(comments) {
  * BLOCKED posts its own blocked marker (issue #698 S7). Both are idempotent by
  * SHA: a newer marker always wins, so a re-audit at the same head skips.
  */
-export function auditReceiptAction({ verdict, comments, headSha }) {
+export function auditReceiptAction({ verdict, comments, headSha }: { verdict: string; comments: unknown; headSha: string }): { action: string; reason: string } {
   if (verdict === "MERGE-READY") return mergeCommentAction({ verdict, comments, headSha });
   const marker = newestBlockedComment(comments);
   if (marker?.sha === headSha) return { action: "skip", reason: "same SHA already posted its blocked receipt — idempotent by SHA marker" };
@@ -404,13 +489,13 @@ export function auditReceiptAction({ verdict, comments, headSha }) {
 
 /** The blocked receipt action — the BLOCKED half of `auditReceiptAction`, named
  *  separately so a caller can act on one verdict without matching strings. */
-export function blockedCommentAction({ verdict, comments, headSha }) {
+export function blockedCommentAction({ verdict, comments, headSha }: { verdict: string; comments: unknown; headSha: string }): { action: string; reason: string } {
   if (verdict !== "BLOCKED") return { action: "none", reason: "a MERGE-READY verdict posts its own merge-ready marker" };
   return auditReceiptAction({ verdict, comments, headSha });
 }
 
 /** The fixed merge-ready body. */
-export function renderMergeReadyBody({ sha, gates = [], hygiene = [], mergeability = "unknown" }) {
+export function renderMergeReadyBody({ sha, gates = [], hygiene = [], mergeability = "unknown" }: { sha: string; gates?: string[]; hygiene?: string[]; mergeability?: string }): string {
   return [
     `<!-- audit-pr:merge-ready sha=${sha} -->`,
     "## audit-pr: MERGE-READY",
@@ -436,7 +521,7 @@ export function renderMergeReadyBody({ sha, gates = [], hygiene = [], mergeabili
  * only gate the caller may clear by acting — the other two are the author's to
  * fix, and a dirty tree names its files so the report is actionable.
  */
-export function hygieneFromState({ treePorcelain = "", branchAhead = 0, isDraft = null } = {}) {
+export function hygieneFromState({ treePorcelain = "", branchAhead = 0, isDraft = null }: { treePorcelain?: string; branchAhead?: number | null; isDraft?: boolean | null } = {}): HygieneState {
   // Issue #727 S5: the machine-owned ledger class (`machine-ledger-commit@1`,
   // LEDGERS.md) is exempt — its writer is machinery, and refusing the merge on
   // a pending row is the same defect the review's box 5 stopped carrying. The
@@ -467,20 +552,20 @@ export function hygieneFromState({ treePorcelain = "", branchAhead = 0, isDraft 
 // Forge / git adapters — the only impure layer.
 // ---------------------------------------------------------------------------
 
-function run(cmd, args, options = {}) {
+function run(cmd: string, args: string[], options: Record<string, unknown> = {}) {
   const result = spawnSync(cmd, args, { encoding: "utf8", ...options });
   if (result.error) throw new Error(`${cmd} not runnable: ${result.error.message}`);
   return result;
 }
 
-function ghJson(args) {
+function ghJson(args: string[]): any {
   const result = run("gh", args);
   if (result.status !== 0) throw new Error(`gh ${args.join(" ")} failed: ${(result.stderr || "").trim()}`);
   const out = result.stdout.trim();
   return out ? JSON.parse(out) : {};
 }
 
-function stateFromForge(pr, repo) {
+function stateFromForge(pr: number | string, repo: string | undefined): ForgeState {
   const scope = repo ? ["-R", repo] : [];
   const meta = ghJson(["pr", "view", String(pr), "--json", "headRefOid,number,isDraft,mergeable,comments", ...scope]);
   return {
@@ -492,7 +577,7 @@ function stateFromForge(pr, repo) {
   };
 }
 
-function aheadCount() {
+function aheadCount(): number | null {
   const result = run("git", ["rev-list", "--count", "@{upstream}..HEAD"]);
   // A non-zero exit means `@{upstream}` did not resolve (no remote/upstream), so
   // nothing was compared. That is the blocked state, never a zero ahead-count.
@@ -511,7 +596,7 @@ function aheadCount() {
  * Returns `{ unit, phase }` where `phase` is the absence wording the mark
  * states, or `null` when no absence is on record.
  */
-export function declaredGateAbsence({ root = process.cwd(), unit = null } = {}) {
+export function declaredGateAbsence({ root = process.cwd(), unit = null }: { root?: string; unit?: string | null } = {}): { unit: string; phase: string } | null {
   const docPath = resolveUnitDocPath(root, unit);
   if (docPath === null) return null;
   const section = sectionText(fs.readFileSync(docPath, "utf8"), "Log");
@@ -520,8 +605,8 @@ export function declaredGateAbsence({ root = process.cwd(), unit = null } = {}) 
   // A G entry runs from its `- **G<n>**` bullet to the next entry bullet or the
   // next heading — the same entry rule the ledger reader uses, so a wrapped
   // mark is still this mark's.
-  const entries = [];
-  let current = null;
+  const entries: string[][] = [];
+  let current: string[] | null = null;
   for (const line of section.split("\n")) {
     if (/^\s*[-*+]\s+\*\*[A-Z]+\d+[a-z]?\*\*/.test(line) || /^#{1,6}\s/.test(line)) {
       if (current !== null) entries.push(current);
@@ -558,7 +643,7 @@ export function declaredGateAbsence({ root = process.cwd(), unit = null } = {}) 
  * - the judge could not be read at all (no output, not JSON) → `unevaluatable`,
  *   because nothing about the gate's content was observed.
  */
-export function receiptGateOutcome(result, { absence = null } = {}) {
+export function receiptGateOutcome(result: { stdout?: string }, { absence = null }: { absence?: { unit: string; phase: string } | null } = {}): GateOutcome {
   try {
     const report = JSON.parse(result.stdout ?? "");
     if (report.status === "current" && report.verdict === "pass") return { outcome: "pass" };
@@ -581,7 +666,7 @@ export function receiptGateOutcome(result, { absence = null } = {}) {
  * `status: current` + `verdict: pass` never passes: a judged miss is a `fail`
  * with its status, and an unreadable judge is `unevaluatable`.
  */
-export function gateReceiptGate({ receipt = null, root = process.cwd(), unit = null } = {}) {
+export function gateReceiptGate({ receipt = null, root = process.cwd(), unit = null }: { receipt?: string | null; root?: string; unit?: string | null } = {}): GateOutcome {
   // The judge is this package's own bin (issue #553): `--root` names the project
   // whose receipt is being read, so a receipt is judged in the tree it signs.
   const argv = ["gate-receipt", "verify", "--json", "--root", root];
@@ -590,17 +675,17 @@ export function gateReceiptGate({ receipt = null, root = process.cwd(), unit = n
   // Issue #954: a `missing` receipt whose unit recorded the declared absence
   // answers `n/a`, not a blocker — the record, never an invented one.
   const absence = declaredGateAbsence({ root, unit });
-  return receiptGateOutcome(result, { absence });
+  return receiptGateOutcome(result as { stdout?: string }, { absence });
 }
 
-async function repairJudgeAt({ comments, head, root }) {
+async function repairJudgeAt({ comments, head, root }: { comments: unknown; head: string; root: string }): Promise<RepairJudgeLike & { marker?: unknown } | null> {
   const marker = latestRepairReceipt(comments);
   if (!marker) return null;
   try {
     const facts = await collectRepairFacts({ root, unit: marker.unit, reviewed: marker.reviewed, head });
     return { ...judgeRepair({ marker, headSha: head, derived: facts.derived }), marker };
   } catch (error) {
-    return { current: false, currency: false, route: "RE-REVIEW-REQUIRED", reason: error.message, marker };
+    return { current: false, currency: false, route: "RE-REVIEW-REQUIRED", reason: (error as Error).message, marker };
   }
 }
 
@@ -620,12 +705,12 @@ const USAGE = `usage: audit-pr-gate <command> [options]
 
 const VALUE_FLAGS = new Set(["--pr", "--repo", "--head", "--gates-json", "--comments-json", "--receipt", "--unit"]);
 const BOOLEAN_FLAGS = new Set(["--hygiene", "--apply"]);
-const FLAG_ALIASES = { "-R": "--repo" };
+const FLAG_ALIASES: Record<string, string> = { "-R": "--repo" };
 
 /** Closed flag set: an unknown or misspelled flag is a usage error, never a
  * silent default, and the documented `-R owner/name` alias is honored (F5). */
-function parseArgs(argv) {
-  const opts = { _: [] };
+function parseArgs(argv: string[]): CommandOptions {
+  const opts: CommandOptions = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (!token.startsWith("-") || token === "-") {
@@ -638,21 +723,21 @@ function parseArgs(argv) {
     const name = FLAG_ALIASES[rawName] ?? rawName;
     if (BOOLEAN_FLAGS.has(name)) {
       if (inline !== undefined) throw new Error(`${name} takes no value`);
-      opts[name.slice(2)] = true;
+      opts[name.slice(2)] = true as never;
       continue;
     }
     if (!VALUE_FLAGS.has(name)) throw new Error(`unknown flag: ${rawName}`);
     const value = inline ?? argv[++i];
     if (value === undefined) throw new Error(`${name} needs a value`);
-    opts[name.slice(2)] = value;
+    opts[name.slice(2)] = value as never;
   }
   return opts;
 }
 
-function readJson(flag, opts) {
+function readJson(flag: string, opts: CommandOptions): any {
   const target = opts[flag];
   if (!target) return null;
-  const raw = target === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(target, "utf8");
+  const raw = (target === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(target as string, "utf8")) as string;
   return JSON.parse(raw);
 }
 
@@ -662,19 +747,19 @@ function readJson(flag, opts) {
  * alternative — classifying it as a failure — is the misreport issue #702 S5
  * removes.
  */
-function assertGateValues(stated) {
+function assertGateValues(stated: GateMap | null): void {
   for (const [name, value] of Object.entries(stated ?? {})) {
     const outcome = value !== null && typeof value === "object" ? value.outcome : value;
-    if (!GATE_OUTCOMES.includes(outcome)) {
+    if (!(GATE_OUTCOMES as readonly unknown[]).includes(outcome)) {
       throw new Error(`gate ${name} has outcome ${JSON.stringify(outcome)}; the closed set is ${GATE_OUTCOMES.join(", ")}`);
     }
-    if (value !== null && typeof value === "object" && value.reason !== undefined && typeof value.reason !== "string") {
+    if (value !== null && typeof value === "object" && (value as GateOutcome).reason !== undefined && typeof (value as GateOutcome).reason !== "string") {
       throw new Error(`gate ${name}'s reason is not a string`);
     }
   }
 }
 
-async function dispatch(argv, options) {
+async function dispatch(argv: string[], _options: Record<string, unknown>): Promise<void> {
   const command = argv[0];
   if (!command || command === "--help" || command === "-h") {
     process.stdout.write(USAGE);
@@ -684,26 +769,26 @@ async function dispatch(argv, options) {
     throw new Error(`unknown command "${command}"\n\n${USAGE}`);
   }
   const opts = parseArgs(argv.slice(1));
-  const repo = opts.repo;
+  const repo = opts.repo as string | undefined;
 
   if (command === "hygiene") {
     let stated = null;
     try {
-      const prMeta = opts.pr ? stateFromForge(opts.pr, repo) : { isDraft: null };
-      stated = hygieneFromState({ treePorcelain: run("git", ["status", "--porcelain"]).stdout, branchAhead: aheadCount(), isDraft: prMeta.isDraft });
+      const prMeta = opts.pr ? stateFromForge(opts.pr as string, repo) : { isDraft: null };
+      stated = hygieneFromState({ treePorcelain: run("git", ["status", "--porcelain"]).stdout as string, branchAhead: aheadCount(), isDraft: prMeta.isDraft });
       if (opts.apply) {
         for (const repair of stated.repairs) {
           const [cmd, ...rest] = repair.split(" ");
           run(cmd, rest);
         }
         if (stated.repairs.length > 0) {
-          const prMeta = opts.pr ? stateFromForge(opts.pr, repo) : { isDraft: null };
-          stated = hygieneFromState({ treePorcelain: run("git", ["status", "--porcelain"]).stdout, branchAhead: aheadCount(), isDraft: prMeta.isDraft });
+          const prMeta = opts.pr ? stateFromForge(opts.pr as string, repo) : { isDraft: null };
+          stated = hygieneFromState({ treePorcelain: run("git", ["status", "--porcelain"]).stdout as string, branchAhead: aheadCount(), isDraft: prMeta.isDraft });
         }
       }
     } catch (error) {
       // An unreadable forge is never a pass: report the failure as the blocker.
-      stated = { gates: Object.fromEntries(HYGIENE_GATES.map((name) => [name, "fail"])), blockers: [error.message], repairs: [] };
+      stated = { gates: Object.fromEntries(HYGIENE_GATES.map((name) => [name, "fail"])), blockers: [(error as Error).message], repairs: [] };
     }
     Object.assign(stated, { clean: Object.values(stated.gates).every((value) => value === "pass") });
     process.stdout.write(`${JSON.stringify(stated, null, 2)}\n`);
@@ -716,19 +801,19 @@ async function dispatch(argv, options) {
   // outcome nobody publishes is a usage error naming it, never a silent `fail`.
   assertGateValues(stated);
   const inline = readJson("comments-json", opts);
-  const forge = inline ? { comments: inline.comments ?? inline, head: opts.head, number: Number(opts.pr) || null } : stateFromForge(opts.pr, repo);
-  const head = opts.head ?? forge.head;
+  const forge = (inline ? { comments: inline.comments ?? inline, head: opts.head as string, number: Number(opts.pr) || 0, isDraft: null, mergeable: undefined } : stateFromForge(opts.pr as string, repo)) as ForgeState;
+  const head = (opts.head ?? forge.head) as string;
   if (!/^[0-9a-f]{40}$/.test(String(head ?? ""))) throw new Error("--head is required when it cannot be read from the PR");
 
-  const gates = { ...latestAuditGates({ root: process.cwd(), unit: opts.unit ?? null }), ...(stated ?? {}) };
+  const gates: GateMap = { ...latestAuditGates({ root: process.cwd(), unit: (opts.unit as string | null) ?? null }), ...(stated ?? {}) };
   if (opts.hygiene) {
-    const h = hygieneFromState({ treePorcelain: run("git", ["status", "--porcelain"]).stdout, branchAhead: aheadCount(), isDraft: forge.isDraft ?? null });
+    const h = hygieneFromState({ treePorcelain: run("git", ["status", "--porcelain"]).stdout as string, branchAhead: aheadCount(), isDraft: forge.isDraft ?? null });
     Object.assign(gates, h.gates);
   }
   // The receipt gate is read from the machine envelope unless the caller
   // supplied it explicitly; an absent one fails closed like a failed gate.
   if (!Object.hasOwn(gates, "gate-receipt")) {
-    gates["gate-receipt"] = gateReceiptGate({ receipt: opts.receipt ?? null, unit: opts.unit ?? null });
+    gates["gate-receipt"] = gateReceiptGate({ receipt: (opts.receipt as string | null) ?? null, unit: (opts.unit as string | null) ?? null });
   }
 
   if (command === "evaluate") {
@@ -737,9 +822,9 @@ async function dispatch(argv, options) {
     // an unresolvable delta stays null → the judge fails closed.
     const newest = latestReceipt(forge.comments);
     const changedPaths = newest?.scope && newest.sha !== head
-      ? changedPathsBetween((...args) => {
+      ? changedPathsBetween((...args: string[]) => {
           const result = run("git", args);
-          return result.status === 0 ? result.stdout : null;
+          return result.status === 0 ? (result.stdout as unknown as Buffer) : null;
         }, newest.sha, head)
       : undefined;
     // Issue #698 S4/S5 — a current repair receipt is the review gate's currency.
@@ -756,9 +841,9 @@ async function dispatch(argv, options) {
   // comment — shares the same scoped-receipt and repair logic as evaluate (fix/286, #698)
   const newest = latestReceipt(forge.comments);
   const changedPaths = newest?.scope && newest.sha !== head
-    ? changedPathsBetween((...args) => {
+    ? changedPathsBetween((...args: string[]) => {
         const result = run("git", args);
-        return result.status === 0 ? result.stdout : null;
+        return result.status === 0 ? (result.stdout as unknown as Buffer) : null;
       }, newest.sha, head)
     : undefined;
   const repair = await repairJudgeAt({ comments: forge.comments, head, root: process.cwd() });
@@ -783,7 +868,7 @@ async function dispatch(argv, options) {
     const result = run("gh", ["pr", "comment", String(forge.number), "--body-file", "-", ...scope], { input: body });
     if (result.status !== 0) throw new Error(`gh pr comment failed: ${(result.stderr || "").trim()}`);
   }
-  const after = stateFromForge(forge.number, repo);
+  const after = stateFromForge(forge.number as unknown as string, repo);
   const marker = verdict.verdict === "MERGE-READY"
     ? newestAuditComment(after.comments)
     : newestBlockedComment(after.comments)?.sha ?? null;
@@ -795,11 +880,11 @@ async function dispatch(argv, options) {
  * The command's entry: a forge, git or filesystem failure is a named refusal
  * (exit 1), never a stack trace.
  */
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: Record<string, unknown> = {}) {
   try {
     return dispatch(argv, options);
   } catch (error) {
-    process.stderr.write(`audit-pr-gate: ${error.message}\n`);
+    process.stderr.write(`audit-pr-gate: ${(error as Error).message}\n`);
     return 1;
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/skill-context/index.mjs obligations=contract,boundary,convention
+// test-obligation: protects=packages/agentic-workflow/src/skill-context/index.ts obligations=contract,boundary,convention
 
 import assert from "node:assert/strict";
 import fs from "node:fs";

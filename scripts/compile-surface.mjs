@@ -39,7 +39,7 @@ export const COMPILE_ASSETS = Object.freeze([
   "package.json",
   "README.md",
   "src/runner/catalog.json",
-  "src/audit-pr-gate/index.mjs",
+  "src/audit-pr-gate/index.ts",
 ]);
 
 /** Where the compiled binary and its marker live (gitignored build output). */

@@ -47,7 +47,7 @@ import {
   resolveUnit,
 } from "../packages/agentic-workflow/src/runner/unit-route.ts";
 import { fileURLToPath } from "node:url";
-import { AUDIT_MARKER_RE } from "../packages/agentic-workflow/src/audit-pr-gate/index.mjs";
+import { AUDIT_MARKER_RE } from "../packages/agentic-workflow/src/audit-pr-gate/index.ts";
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** The runner's bin: the runtime commands this lane script checks live there. */

@@ -748,7 +748,7 @@ test("closeout CO13: every cardinal mode-count mention matches RELAY_MODES (exte
   const surfaces = [
     "skills/unit-lane/references/RELAY.md",
     "packages/agentic-workflow/src/relay/Packet.ts",
-    "packages/agentic-workflow/src/promise-coherence/index.mjs",
+    "packages/agentic-workflow/src/promise-coherence/index.ts",
   ];
   let seen = 0;
   for (const relative of surfaces) {

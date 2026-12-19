@@ -290,8 +290,8 @@ test("gate-receipt: a missing or invalid receipt is a blocker, not an assumption
 });
 
 test("gate-receipt: the audit-pr gate blocks on a missing or stale receipt", async () => {
-  const { GATE_NAMES, auditVerdict, gateReceiptGate } = await import("../src/audit-pr-gate/index.mjs");
-  const { renderReceiptBody } = await import("../src/review-receipt/index.mjs");
+  const { GATE_NAMES, auditVerdict, gateReceiptGate } = await import("../src/audit-pr-gate/index.ts");
+  const { renderReceiptBody } = await import("../src/review-receipt/index.ts");
   assert.ok(GATE_NAMES.includes("gate-receipt"), "the gate joins the closed audit set");
 
   const root = toyProject();

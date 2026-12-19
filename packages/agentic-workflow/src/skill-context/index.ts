@@ -14,7 +14,113 @@ import process from "node:process";
  *
  * `--root` re-points the project it measures (default: the working directory).
  */
-export function main(argv = process.argv.slice(2), options = {}) {
+export interface SkillContextOptions {
+  root?: string;
+}
+
+interface ManifestSkillBudget {
+  mainEstimateMax?: number;
+  mainLinesMax?: number;
+  descriptionEstimateMax?: number;
+  referenceEstimateMax?: number;
+  referenceLinesMax?: number;
+}
+
+
+interface DocumentBudget {
+  linesMax?: number;
+  estimateMax?: number;
+  machineBlocks?: string[];
+  machineLines?: number;
+  proseLinesMax?: number;
+  blockLines?: Record<string, number>;
+}
+
+interface ManifestRoutes {
+  [name: string]: RouteDef;
+}
+
+interface RouteDef {
+  skills: string[];
+  references?: Record<string, string[]>;
+  routeEstimateMax: number | null;
+  routeLinesMax: number | null;
+}
+
+interface ContextBudgetManifest {
+  schemaVersion: number;
+  referenceDepth: number;
+  defaults: ManifestSkillBudget;
+  skills: Record<string, ManifestSkillBudget>;
+  documents?: { files: Record<string, DocumentBudget>; requiredFiles?: string[] };
+  routes?: ManifestRoutes;
+  policy?: { name: string; headroom: number | string };
+}
+
+interface FenceBlock {
+  marker: string;
+  open: number;
+  close: number;
+}
+
+interface MachineRegion {
+  lines: number;
+  start: number;
+  end: number;
+}
+
+interface DocumentRow {
+  file: string;
+  lines: number;
+  estimate: number;
+  prose: number | null;
+  machine: number | null;
+  linesMax: number | null;
+  proseLinesMax: number | null;
+  blockLines: Record<string, number> | null;
+}
+
+interface DocumentFindingsResult {
+  failures: string[];
+  rows: DocumentRow[];
+}
+
+interface FileMetric {
+  path: string;
+  estimate: number;
+  lines: number;
+}
+
+interface RouteMetrics {
+  error: string | null;
+  totalEstimate: number;
+  totalLines: number;
+  files: FileMetric[];
+}
+
+interface ContextBudgetRow {
+  skill: string;
+  mainEstimate: number;
+  mainLines: number;
+  references: number;
+  descriptionEstimate: number;
+}
+
+interface ContextBudgetResult {
+  failures: string[];
+  rows: ContextBudgetRow[];
+}
+
+interface RouteRow {
+  route: string;
+  skills: string;
+  fileCount: number;
+  totalEstimate: number;
+  totalLines: number;
+  files: FileMetric[] | undefined;
+}
+
+export function main(argv: string[] = process.argv.slice(2), options: SkillContextOptions = {}) {
   const args = argv;
   let repoRoot = path.resolve(options.root ?? process.cwd());
   const requested = [];
@@ -59,7 +165,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
   }
 
   const manifestPath = path.join(repoRoot, "docs/workflow/SKILL_CONTEXT_BUDGETS.json");
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const manifest: ContextBudgetManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const skillsRoot = path.join(repoRoot, "skills");
   const discovered = fs.readdirSync(skillsRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsRoot, entry.name, "SKILL.md")))
@@ -86,16 +192,16 @@ export function main(argv = process.argv.slice(2), options = {}) {
     process.exit(0);
   }
 
-  const estimate = (text) => Math.ceil(Buffer.byteLength(text, "utf8") / 4);
-  const lineCount = (text) => text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  const estimate = (text: string): number => Math.ceil(Buffer.byteLength(text, "utf8") / 4);
+  const lineCount = (text: string): number => text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 
   /**
    * Every fenced block of a document as `{ marker, open, close }`, where `marker` is
    * the block's first line. Returns null when a fence never closes.
    */
-  const fencedBlocks = (text) => {
+  const fencedBlocks = (text: string): FenceBlock[] | null => {
     const lines = text.split("\n");
-    const fences = [];
+    const fences: FenceBlock[] = [];
     for (let index = 0; index < lines.length; index += 1) {
       if (!lines[index].startsWith("```")) continue;
       let close = -1;
@@ -118,7 +224,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
    * counted separately from the prose because it is a contract a gate reads, not
    * an instruction an always-loaded session follows.
    */
-  const machineRegion = (text, markers) => {
+  const machineRegion = (text: string, markers: string[]): MachineRegion | null => {
     const fences = fencedBlocks(text);
     if (fences === null) return null;
     const wanted = new Set(markers);
@@ -130,12 +236,12 @@ export function main(argv = process.argv.slice(2), options = {}) {
   };
 
   /** Validate the guide layer against the manifest's `documents` section. */
-  const documentFindings = (spec) => {
+  const documentFindings = (spec: ContextBudgetManifest["documents"]): DocumentFindingsResult => {
     if (!spec || typeof spec.files !== "object" || spec.files === null) {
       return { failures: ["the manifest declares no `documents` section"], rows: [] };
     }
-    const failures = [];
-    const rows = [];
+    const failures: string[] = [];
+    const rows: DocumentRow[] = [];
     for (const relative of Object.keys(spec.files)) {
       const budget = spec.files[relative];
       const file = path.join(repoRoot, relative);
@@ -215,7 +321,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
     } else {
       console.log(`${"document".padEnd(38)} ${"lines".padStart(6)} ${"machine".padStart(8)} ${"prose".padStart(6)} ${"estimate".padStart(9)}`);
       for (const row of rows) {
-        const cell = (value) => (value === null ? "-" : String(value));
+        const cell = (value: number | null): string => (value === null ? "-" : String(value));
         console.log(`${row.file.padEnd(38)} ${String(row.lines).padStart(6)} ${cell(row.machine).padStart(8)} ${cell(row.prose).padStart(6)} ${String(row.estimate).padStart(9)}`);
       }
     }
@@ -226,9 +332,9 @@ export function main(argv = process.argv.slice(2), options = {}) {
     if (!jsonOutput) console.log(`PASS context documents: ${rows.length} budgeted documents`);
     process.exit(0);
   }
-  const nestedEntries = (directory, relative = "") => {
+  const nestedEntries = (directory: string, relative = ""): string[] => {
     if (!fs.existsSync(directory)) return [];
-    return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry): string[] => {
       const entryRelative = path.join(relative, entry.name);
       const entryPath = path.join(directory, entry.name);
       if (entry.isDirectory()) return [entryRelative, ...nestedEntries(entryPath, entryRelative)];
@@ -236,9 +342,9 @@ export function main(argv = process.argv.slice(2), options = {}) {
     });
   };
 
-  const resolveRouteFiles = (routeDef) => {
-    const files = [];
-    const seen = new Set();
+  const resolveRouteFiles = (routeDef: RouteDef): string[] => {
+    const files: string[] = [];
+    const seen = new Set<string>();
     for (const skill of routeDef.skills) {
       const skillDir = path.join(repoRoot, "skills", skill);
       const skillFile = path.join(skillDir, "SKILL.md");
@@ -274,8 +380,8 @@ export function main(argv = process.argv.slice(2), options = {}) {
     return files;
   };
 
-  const validateRouteReferences = (routeName, routeDef) => {
-    const failures = [];
+  const validateRouteReferences = (routeName: string, routeDef: RouteDef): string[] => {
+    const failures: string[] = [];
     if (!routeDef.references) return failures;
     for (const skill of Object.keys(routeDef.references)) {
       if (!routeDef.skills.includes(skill)) {
@@ -293,10 +399,10 @@ export function main(argv = process.argv.slice(2), options = {}) {
     return failures;
   };
 
-  const computeRouteMetrics = (files) => {
+  const computeRouteMetrics = (files: string[]): RouteMetrics => {
     let totalEstimate = 0;
     let totalLines = 0;
-    const fileResults = [];
+    const fileResults: FileMetric[] = [];
     for (const filePath of files) {
       if (!fs.existsSync(filePath)) {
         return { error: `Missing file in route: ${filePath}`, totalEstimate: 0, totalLines: 0, files: [] };
@@ -311,12 +417,12 @@ export function main(argv = process.argv.slice(2), options = {}) {
     return { error: null, totalEstimate, totalLines, files: fileResults };
   };
 
-  const runContextBudgetChecks = (selected) => {
-    const failures = [];
-    const rows = [];
+  const runContextBudgetChecks = (selected: string[]): ContextBudgetResult => {
+    const failures: string[] = [];
+    const rows: ContextBudgetRow[] = [];
 
     for (const skill of selected) {
-      const budget = { ...manifest.defaults, ...(manifest.skills[skill] ?? {}) };
+      const budget: Required<ManifestSkillBudget> = { ...manifest.defaults, ...(manifest.skills[skill] ?? {}) } as Required<ManifestSkillBudget>;
       const skillDir = path.join(repoRoot, "skills", skill);
       const skillFile = path.join(skillDir, "SKILL.md");
       const body = fs.readFileSync(skillFile, "utf8");
@@ -381,7 +487,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
     return { failures, rows };
   };
 
-  const reportContextBudgets = (result) => {
+  const reportContextBudgets = (result: ContextBudgetResult): void => {
     // Machine output for the consumers that must reproduce a declared measurement
     // (`runner promise-coherence` re-runs a budget narration's figures instead
     // of carrying a second copy of the metric). Same rows, same failures, one owner.
@@ -445,11 +551,11 @@ export function main(argv = process.argv.slice(2), options = {}) {
     }
 
     const routeNames = requestedRoutes.length > 0 ? requestedRoutes : Object.keys(manifest.routes);
-    const routeFailures = [];
-    const routeRows = [];
+    const routeFailures: string[] = [];
+    const routeRows: RouteRow[] = [];
 
     for (const routeName of routeNames) {
-      const routeDef = manifest.routes[routeName];
+      const routeDef: RouteDef | undefined = manifest.routes?.[routeName];
       if (!routeDef) {
         routeFailures.push(`Route not declared in manifest: ${routeName}`);
         continue;
@@ -507,7 +613,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
         for (const [key, measured, ceiling] of [
           ["estimate", metrics.totalEstimate, routeDef.routeEstimateMax],
           ["lines", metrics.totalLines, routeDef.routeLinesMax],
-        ]) {
+        ] as Array<[string, number, number | null]>) {
           if (ceiling === null) continue;
           if (measured > ceiling) continue; // the ceiling breach above is the tighter fault
           const num = BigInt(measured) * (d + n);
@@ -529,7 +635,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
     }
 
     if (jsonOutput) {
-      const payload = { routes: routeRows, failures: routeFailures };
+      const payload: { routes: RouteRow[]; failures: string[]; contextBudgets?: { failures: string[] } } = { routes: routeRows, failures: routeFailures };
       if (budgetsMode) {
         const context = runContextBudgetChecks(selected);
         payload.contextBudgets = { failures: context.failures };

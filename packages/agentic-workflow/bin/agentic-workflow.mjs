@@ -354,7 +354,7 @@ function inventoryGateIds(text) {
  * publishes. Four sources, read fresh from the tree, never hard-coded here:
  *   1. the gate inventory's `gate-id` column (docs/workflow/GATE_INVENTORY.md,
  *      the `INVENTORY_MARKER` block — every gate the workflow runs);
- *   2. audit-pr's `GATE_NAMES` (the crate's `src/audit-pr-gate/index.mjs`, the
+ *   2. audit-pr's `GATE_NAMES` (the crate's `src/audit-pr-gate/index.ts`, the
  *      receipt gates — the crate publishes them, so the answer never depends on
  *      the judged project shipping a copy);
  *   3. existing skills (a doc may cite a skill's gate colloquially);
@@ -374,7 +374,7 @@ function publishedGates(root) {
     // package publishes, so a project that carries no `scripts/` tree still
     // resolves the receipt gates (issue #858 — this used to read the project's
     // retired forwarder, and answered nothing anywhere else).
-    const block = readShippedResource("../src/audit-pr-gate/index.mjs", { moduleUrl: import.meta.url }).match(
+    const block = readShippedResource("../src/audit-pr-gate/index.ts", { moduleUrl: import.meta.url }).match(
       /export const GATE_NAMES = Object\.freeze\(\[([^\]]*)\]/su,
     );
     if (block) for (const m of block[1].matchAll(/"([^"]+)"/gu)) names.add(m[1]);
@@ -1172,7 +1172,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         // command's module cost is paid by the command that runs, never by every
         // invocation of the bin (the sensor commands start in the tens of
         // milliseconds and their budgets are measured).
-        const { run: runMaterialize } = await import("../src/materialize/materialize.mjs");
+        const { run: runMaterialize } = await import("../src/materialize/materialize.ts");
         process.exit(runMaterialize(restArgs));
         break;
       }

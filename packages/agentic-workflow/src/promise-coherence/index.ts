@@ -118,10 +118,112 @@ import { parseUnitDocPhases, sectionBounds, inFlightUnitDocs as sharedInFlightUn
 import { spawnCrateEntry, crateEntryRest } from "../crate-entry.ts";
 import { PREREQUISITES } from "../runner/sensors/needs-input.ts";
 
+export interface Claim {
+  kind: string;
+  file: string;
+  line: number;
+  claim: string;
+  outcome: string | null;
+  observed: string | null;
+  skip: string | null;
+  reason?: string;
+}
+
+export interface ClaimDoc {
+  file: string;
+  absolute: string;
+  text: string;
+  lines: string[];
+  lineOf(needle: string, from?: number): number;
+}
+
+export interface LexOk {
+  command: string;
+  refusal?: undefined;
+}
+
+export interface LexRefusal {
+  refusal: string;
+  command?: undefined;
+}
+
+export type LexResult = LexOk | LexRefusal;
+
+export interface RunnerCommandOk {
+  argv: string[];
+}
+
+export interface RunnerCommandRefusal {
+  argv: null;
+  why: string;
+}
+
+export type RunnerCommandResult = RunnerCommandOk | RunnerCommandRefusal | null;
+
+export interface RunOutput {
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+
+export interface CoherenceResult {
+  verdict: string;
+  exitCode: number;
+  lines: string[];
+  claims: Claim[];
+}
+
+export interface Expectation {
+  match: RegExpExecArray | null;
+  mode: string;
+}
+
+export interface SectionEntry {
+  line: number;
+  text: string;
+}
+
+export interface DocSection {
+  level: number;
+  name: string;
+  line: number;
+  body: SectionEntry[];
+}
+
+export interface ManifestModel {
+  [key: string]: unknown;
+}
+
+export interface SweepFile {
+  relative: string;
+  absolute: string;
+}
+
+export interface ParsedSweepOk {
+  regex: RegExp;
+  display: string;
+  expected: number;
+  glob: string;
+}
+
+export interface ParsedSweepRefused {
+  refused: string;
+}
+
+export type ParsedSweep = ParsedSweepOk | ParsedSweepRefused | null;
+
+export interface MeasureRow {
+  skill: string;
+  mainEstimate: number;
+  mainLines: number;
+  references: number;
+  descriptionEstimate: number;
+}
+
 let ROOT = process.cwd();
 
 /** The project this pass reads: `--root`, else the working directory. */
-function setRoot(dir) {
+function setRoot(dir: string | undefined): void {
   if (dir) ROOT = path.resolve(dir);
 }
 
@@ -240,7 +342,7 @@ const FOLD_COUNT = /(?:=|→)\s*(\d+)\b/;
 const FORMULA_SOURCE = String.raw`ceil\(\s*(\d[\d,_\u00a0 ]*)\s*[x×*]\s*([0-9.]+)\s*\)\s*=\s*(\d[\d,_\u00a0 ]*)`;
 const FORMULA = new RegExp(FORMULA_SOURCE, "g");
 /** An integer operand token with its prose thousands separators stripped. */
-function groupedInt(token) {
+function groupedInt(token: string): number {
   return Number(String(token).replace(/[,_\u00a0 ]/g, ""));
 }
 /** `measured <A> est / <B> lines`. */
@@ -256,7 +358,7 @@ const DENIES_SCRIPTS = /\bno\s+(?:new\s+)?(?:runtime\s+)?(?:script|runtime)\b/i;
 /** A created runtime path: a `scripts/` script, or the crate module a product
  *  command ships as since the `scripts/` forwarder class was retired (issue
  *  #858) — the boundary that denies "a new runtime script" must see both. */
-const CREATED_SCRIPT = /\b(?:scripts\/[A-Za-z0-9_.-]+\.mjs|packages\/[A-Za-z0-9_.\/-]+\/index\.mjs)\b/;
+const CREATED_SCRIPT = /\b(?:scripts\/[A-Za-z0-9_.-]+\.mjs|packages\/[A-Za-z0-9_.\/-]+\/index\.ts)\b/;
 /** A Turn-contract box invoking a script. */
 const SCRIPT_INVOCATION = /\b(?:node|bun)\s+scripts\/([A-Za-z0-9_.-]+\.mjs)([^\n`]*)/g;
 /**
@@ -276,9 +378,9 @@ const RUNNER_INVOCATION = /`runner\s+([a-z][a-z0-9-]*)([^\n`]*)/g;
  * (or of any earlier occurrence when the later one is absent), so a wrapped
  * bullet and its joined scan text still report the bullet's own line.
  */
-function documentOf(file) {
+function documentOf(file: string): ClaimDoc | null {
   const absolute = path.isAbsolute(file) ? file : path.join(ROOT, file);
-  let text;
+  let text: string;
   try {
     text = fs.readFileSync(absolute, "utf8");
   } catch {
@@ -290,7 +392,7 @@ function documentOf(file) {
     absolute,
     text,
     lines,
-    lineOf(needle, from = 0) {
+    lineOf(needle: string, from = 0): number {
       const at = text.indexOf(needle, from);
       return at === -1 ? from : text.slice(0, at).split("\n").length;
     },
@@ -304,7 +406,7 @@ function documentOf(file) {
  * rule `phase-lint.mjs` applies to a phase title: a document may not carry a
  * fake block line into the output a consumer pastes).
  */
-function sanitize(input, limit = 160) {
+function sanitize(input: unknown, limit = 160): string {
   const cleaned = String(input)
     .replace(/[^\x20-\x7e]+/g, " ")
     .replace(/`+/g, "")
@@ -320,7 +422,7 @@ function sanitize(input, limit = 160) {
 /* ---------------------------------------------------------------- claims */
 
 /** Every claim this pass found, with the verdict each one reached. */
-function blankResult(kind, file, line, claim) {
+function blankResult(kind: string, file: string, line: number, claim: string): Claim {
   return { kind, file, line, claim: sanitize(claim), outcome: null, observed: null, skip: null };
 }
 
@@ -334,10 +436,10 @@ function blankResult(kind, file, line, claim) {
  * reader. Word splitting and pathname globs stay — they are the shell surface
  * claims actually use, and none of it executes (review F14).
  */
-function lexReaderPipeline(command) {
-  const stages = [[]];
-  let token = null;
-  const refusal = (why) => ({ refusal: why });
+function lexReaderPipeline(command: string): LexResult {
+  const stages: string[][] = [[]];
+  let token: string | null = null;
+  const refusal = (why: string): LexRefusal => ({ refusal: why });
   const flush = () => {
     if (token !== null) {
       stages[stages.length - 1].push(token);
@@ -432,7 +534,7 @@ function lexReaderPipeline(command) {
 
 /** A runnable reader command, a named refusal, or null when it is out of the
  *  reader class entirely (the runner class and the generic skip still apply). */
-function runnableCommand(command) {
+function runnableCommand(command: string): LexResult | null {
   const trimmed = command.trim();
   if (trimmed === "" || COMPOSITION.test(trimmed)) return null;
   const first = trimmed.split(/\s+/);
@@ -452,7 +554,7 @@ function runnableCommand(command) {
  * @returns {{argv: string[]}|{argv: null, why: string}|null} `why` names the
  * refusal when the command is a form this pass declines for a stated reason.
  */
-function runnerCommand(command) {
+function runnerCommand(command: string): RunnerCommandResult {
   const trimmed = command.trim();
   const tokens = trimmed.split(/\s+/);
   if (SUITE_FORM.test(trimmed)) {
@@ -511,8 +613,8 @@ function runnerCommand(command) {
  * the repo's own bun-else-node convention, so a claim written as `bun …` does
  * not fail on a node-only runner. Resolved once per process.
  */
-let runnerBin = null;
-function resolveRunner(head) {
+let runnerBin: string | null = null;
+function resolveRunner(head: string): string {
   if (head !== "bun") return process.execPath;
   if (runnerBin === null) {
     const probe = spawnSync("bun", ["--version"], { encoding: "utf8" });
@@ -522,12 +624,12 @@ function resolveRunner(head) {
 }
 
 /** Run one crate command through the entry resolver (F2). */
-function spawnCrate(rest, options) {
+function spawnCrate(rest: string[], options: Record<string, unknown>): unknown {
   return spawnCrateEntry(rest, { spawn: spawnSync, options, binPath: BIN });
 }
 
 /** Execute one bounded runner invocation without a shell. */
-function runArgv(argv) {
+function runArgv(argv: string[]): RunOutput {
   const head = argv[0] === "bun" ? resolveRunner("bun") : process.execPath;
   const result = spawnSync(head, argv.slice(1), {
     cwd: ROOT,
@@ -546,7 +648,7 @@ function runArgv(argv) {
  *  lexical bound's output — readers only, no expansion, no composition; the
  *  shell stays because word splitting and pathname globs (`scripts/*.mjs`)
  *  are what claims use, and nothing left in the string executes. */
-function runCommand(command) {
+function runCommand(command: string): RunOutput {
   const result = spawnSync(command, {
     shell: true,
     cwd: ROOT,
@@ -565,7 +667,7 @@ function runCommand(command) {
  * `ceil(basis × ratio)` with exact decimal arithmetic: `1.10` is 110/100, never
  * the float that makes 3330 × 1.1 = 3663.0000000000005 and ceil to 3664.
  */
-function exactCeil(basis, ratio) {
+function exactCeil(basis: number | string, ratio: number | string): number {
   const [whole, fraction = ""] = String(ratio).split(".");
   const denominator = 10n ** BigInt(fraction.length);
   const numerator = BigInt(`${whole}${fraction}` || "0");
@@ -575,7 +677,7 @@ function exactCeil(basis, ratio) {
 }
 
 /** The observed count of a `matches <N>` claim: one integer, or non-empty lines. */
-function observedCount(stdout) {
+function observedCount(stdout: string): number {
   const trimmed = stdout.trim();
   if (trimmed !== "" && /^\d+$/.test(trimmed)) return Number(trimmed);
   return trimmed === "" ? 0 : trimmed.split(/\n/).filter((line) => line.trim() !== "").length;
@@ -596,9 +698,9 @@ function observedCount(stdout) {
  * recognized expectation after the command binds it — the legacy two-form
  * precedence (`matches` over `exits`) stands outside the fold family.
  */
-function validatorClaim(text, file, line, fold = false) {
+function validatorClaim(text: string, file: string, line: number, fold = false): Claim | null {
   const spans = [...text.matchAll(BACKTICK)];
-  const isCommandForm = (span) => runnableCommand(span[1]) !== null || runnerCommand(span[1])?.argv;
+  const isCommandForm = (span: RegExpExecArray): boolean => runnableCommand(span[1]) !== null || (runnerCommand(span[1])?.argv ?? null) !== null;
   const commandSpan =
     spans.find(isCommandForm) ??
     spans.find((span) => /^[a-z]+\s+/.test(span[1]) || runnableCommand(span[1]) !== null || runnerCommand(span[1]) !== null);
@@ -606,7 +708,7 @@ function validatorClaim(text, file, line, fold = false) {
   const command = commandSpan[1].trim();
   const rest = text.slice(commandSpan.index + commandSpan[0].length);
   const claim = blankResult("validator", file, line, `${command}${rest === "" ? "" : ` —${rest}`}`);
-  let runner = null;
+  let runner: RunnerCommandResult = null;
   const runnable = runnableCommand(command);
   if (runnable !== null && runnable.refusal !== undefined) {
     // A reader-family command the lexical bound refuses: named and never
@@ -629,7 +731,7 @@ function validatorClaim(text, file, line, fold = false) {
       return claim;
     }
   }
-  const expectations = [
+  const expectations: Expectation[] = [
     { match: MATCHES.exec(rest), mode: "count" },
     { match: EXITS.exec(rest), mode: "exit" },
   ];
@@ -643,17 +745,17 @@ function validatorClaim(text, file, line, fold = false) {
   }
   // D1 binds the fold family's recital to the first recognized expectation
   // after the command; the legacy two-form precedence stands outside it.
-  if (fold) found.sort((a, b) => a.match.index - b.match.index);
+  if (fold) found.sort((a, b) => (a.match?.index ?? 0) - (b.match?.index ?? 0));
   const chosen = found[0];
-  const run = runnable === null ? runArgv(runner.argv) : runCommand(runnable.command);
+  const run = runnable === null ? runArgv((runner as RunnerCommandOk).argv) : runCommand((runnable as LexOk).command);
   if (chosen.mode === "count") {
-    const expected = Number(chosen.match[1]);
+    const expected = Number(chosen.match?.[1]);
     const observed = observedCount(run.stdout);
     claim.observed = `${observed}${run.status !== 0 ? ` (exit ${run.status})` : ""}`;
     claim.outcome = observed === expected ? "pass" : "fail";
   } else {
     claim.observed = `exit ${run.status}`;
-    claim.outcome = run.status === Number(chosen.match[1]) ? "pass" : "fail";
+    claim.outcome = run.status === Number(chosen.match?.[1]) ? "pass" : "fail";
   }
   claim.reason = "validator-mismatch";
   return claim;
@@ -675,7 +777,7 @@ const FOLD_TARGET = /^\s+in\s+`([^`\n]+)`/;
  * is part of the command: a checkout's first commit carries no parent diff to
  * subtract — its whole content is the change from the empty tree.
  */
-function commitDiffFiles(sha) {
+function commitDiffFiles(sha: string) {
   return spawnSync("git", ["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", sha], {
     cwd: ROOT,
     encoding: "utf8",
@@ -695,8 +797,8 @@ function commitDiffFiles(sha) {
  * a fold line carrying no claim token creates no claim at all, so the kinds,
  * not prose, decide (S4).
  */
-function foldClaims(doc, claims) {
-  const sections = [];
+function foldClaims(doc: ClaimDoc, claims: Claim[]): void {
+  const sections: DocSection[] = [];
   for (const label of ["Log", "Progress log"]) {
     sections.push(...named(sectionsOf(doc), label));
   }
@@ -749,10 +851,10 @@ function foldClaims(doc, claims) {
 /* ------------------------------------------------------- unit-doc claims */
 
 /** Fence-aware `## `/`### ` section bodies of a Markdown document. */
-function sectionsOf(doc) {
-  const out = new Map();
-  let current = null;
-  let fence = null;
+function sectionsOf(doc: ClaimDoc): Map<string, DocSection[]> {
+  const out = new Map<string, DocSection[]>();
+  let current: DocSection | null = null;
+  let fence: string | null = null;
   let index = 0;
   for (const line of doc.lines) {
     index += 1;
@@ -767,7 +869,7 @@ function sectionsOf(doc) {
     if (heading !== null) {
       current = { level: heading[1].length, name: heading[2].trim(), line: index, body: [] };
       if (!out.has(current.name)) out.set(current.name, []);
-      out.get(current.name).push(current);
+      (out.get(current.name) as DocSection[]).push(current);
       continue;
     }
     if (current !== null) current.body.push({ line: index, text: line });
@@ -832,7 +934,7 @@ const SWEEP_QUANTIFIER_CHAIN = /(?:[*+]|\{\d+(?:,\d*)?\})\s*(?:[*+]|\{\d+(?:,\d*
  * Deterministic by construction: shape and size, never a clock, so the same
  * declaration answers the same at any head.
  */
-function sweepPatternRefusal(pattern) {
+function sweepPatternRefusal(pattern: string): string | null {
   if (pattern.length > SWEEP_MAX_PATTERN_CHARS) {
     return `the pattern body is ${pattern.length} characters, over the sweep bound of ${SWEEP_MAX_PATTERN_CHARS} — name the stale form, not a program`;
   }
@@ -856,7 +958,7 @@ function sweepPatternRefusal(pattern) {
  * outside the pattern bounds comes back as `{ refused }` so the claim names
  * which bound tripped (review F2).
  */
-function parseSweepDeclaration(payload) {
+function parseSweepDeclaration(payload: string): ParsedSweep {
   const match = SWEEP_DECLARATION.exec(payload.trim());
   if (match === null) return null;
   const pattern = match[1].slice(1, match[1].lastIndexOf("/"));
@@ -871,7 +973,7 @@ function parseSweepDeclaration(payload) {
 }
 
 /** Anchored glob → RegExp: `**` crosses `/`, `*` and `?` do not. */
-function sweepGlobToRegExp(glob) {
+function sweepGlobToRegExp(glob: string): RegExp {
   let out = "";
   for (let index = 0; index < glob.length; index += 1) {
     const char = glob[index];
@@ -903,11 +1005,11 @@ function sweepGlobToRegExp(glob) {
  *  to the ceiling. Exported so both bounds are testable without fabricating
  *  thousands of files.
  */
-export function sweepFiles(root, glob, maxFiles = SWEEP_MAX_FILES, maxEntries = SWEEP_MAX_ENTRIES) {
+export function sweepFiles(root: string, glob: string, maxFiles = SWEEP_MAX_FILES, maxEntries = SWEEP_MAX_ENTRIES): SweepFile[] {
   const matcher = sweepGlobToRegExp(glob);
-  const out = [];
+  const out: SweepFile[] = [];
   let visited = 0;
-  const walk = (directory) => {
+  const walk = (directory: string): void => {
     if (out.length >= maxFiles) return;
     let entries;
     try {
@@ -951,16 +1053,16 @@ export function sweepFiles(root, glob, maxFiles = SWEEP_MAX_FILES, maxEntries = 
  * mis-align the exemption on every document carrying non-ASCII before `## Log`,
  * and a clean fold then fails its own declaration).
  */
-function sweepCount(file, regex, skipRanges = []) {
-  let text;
+function sweepCount(file: string, regex: RegExp, skipRanges: Array<[number, number]> = []): number[] | null {
+  let text: string;
   try {
     text = fs.readFileSync(file, "utf8");
   } catch {
     return null;
   }
-  const skipped = (offset) => skipRanges.some(([start, end]) => offset >= start && offset < end);
-  const hits = [];
-  let fence = null;
+  const skipped = (offset: number): boolean => skipRanges.some(([start, end]) => offset >= start && offset < end);
+  const hits: number[] = [];
+  let fence: string | null = null;
   let offset = 0;
   let number = 0;
   while (offset <= text.length) {
@@ -985,11 +1087,11 @@ function sweepCount(file, regex, skipRanges = []) {
 
 /** The declaring document's own log sections, as `sectionBounds` string-index
  *  ranges for `sweepCount` to exempt. */
-function declaringLogRanges(text) {
-  const ranges = [];
+function declaringLogRanges(text: string): Array<[number, number]> {
+  const ranges: Array<[number, number]> = [];
   for (const name of ["Log", "Progress log"]) {
     const bounds = sectionBounds(text, name);
-    if (bounds !== null) ranges.push(bounds);
+    if (bounds !== null) ranges.push(bounds as [number, number]);
   }
   return ranges;
 }
@@ -998,8 +1100,8 @@ function declaringLogRanges(text) {
  *  declarations of the same glob share one walk instead of each re-visiting
  *  and re-reading the whole corpus (cycle-2 review F19 — the F35-class doc
  *  declares several patterns over one surface and each cost a full scan). */
-function sweepClaims(doc, claims, corpora) {
-  const sections = [];
+function sweepClaims(doc: ClaimDoc, claims: Claim[], corpora: Map<string, SweepFile[]>): void {
+  const sections: DocSection[] = [];
   for (const label of ["Log", "Progress log"]) {
     sections.push(...named(sectionsOf(doc), label));
   }
@@ -1009,7 +1111,7 @@ function sweepClaims(doc, claims, corpora) {
       if (line === null) continue;
       const parsed = parseSweepDeclaration(line[1]);
       const claim = blankResult("sweep", doc.file, row.line, `swept: ${line[1].trim()}`);
-      if (parsed !== null && parsed.refused !== undefined) {
+      if (parsed !== null && "refused" in parsed) {
         // Inside the grammar, outside the bounds: fail closed naming the bound
         // rather than compiling a pattern the gate cannot finish running.
         claim.outcome = "fail";
@@ -1025,10 +1127,11 @@ function sweepClaims(doc, claims, corpora) {
         claims.push(claim);
         continue;
       }
-      let files = corpora.get(parsed.glob);
+      const ok = parsed as ParsedSweepOk;
+      let files = corpora.get(ok.glob);
       if (files === undefined) {
-        files = sweepFiles(ROOT, parsed.glob);
-        corpora.set(parsed.glob, files);
+        files = sweepFiles(ROOT, ok.glob);
+        corpora.set(ok.glob, files);
       }
       const hits = [];
       const unreadable = [];
@@ -1036,7 +1139,7 @@ function sweepClaims(doc, claims, corpora) {
         // The declaring document's own log sections are exempt (D1) — only when
         // scanning the declaring document itself, never a survivor surface.
         const skipRanges = file.relative === doc.file ? declaringLogRanges(doc.text) : [];
-        const found = sweepCount(file.absolute, parsed.regex, skipRanges);
+        const found = sweepCount(file.absolute, ok.regex, skipRanges);
         if (found === null) {
           // Review F18: a file the scan could not open is never zero matches.
           // Folding it into `found ?? []` let an `expected 0` declaration pass
@@ -1054,8 +1157,8 @@ function sweepClaims(doc, claims, corpora) {
         claims.push(claim);
         continue;
       }
-      claim.observed = `${hits.length} match${hits.length === 1 ? "" : "es"} (expected ${parsed.expected}) for ${parsed.display}; ${hits.length === 0 ? "no survivor" : `first: ${hits[0]}`}`;
-      if (hits.length === parsed.expected) {
+      claim.observed = `${hits.length} match${hits.length === 1 ? "" : "es"} (expected ${ok.expected}) for ${ok.display}; ${hits.length === 0 ? "no survivor" : `first: ${hits[0]}`}`;
+      if (hits.length === ok.expected) {
         claim.outcome = "pass";
       } else {
         claim.outcome = "fail";
@@ -1067,7 +1170,7 @@ function sweepClaims(doc, claims, corpora) {
 }
 
 /** Claims from a unit document's Tasks / Obligations / Evidence surfaces. */
-function unitDocClaims(doc, claims, corpora) {
+function unitDocClaims(doc: ClaimDoc, claims: Claim[], corpora: Map<string, SweepFile[]>): void {
   const tasks = parseUnitDocPhases(doc.text);
   for (const phase of tasks.phases) {
     const scan = phase.taskScan.join(" ");
@@ -1101,7 +1204,7 @@ function unitDocClaims(doc, claims, corpora) {
 
   // An `## Impact` that names a path is a claim that the path exists (or that
   // the unit's own plan declares creating it).
-  const declared = new Set();
+  const declared = new Set<string>();
   for (const line of doc.lines) {
     if (!/^\s*-?\s*Relevant files:|^\s*created \|/.test(line)) continue;
     for (const match of line.matchAll(BACKTICK)) declared.add(match[1].trim());
@@ -1175,8 +1278,8 @@ function unitDocClaims(doc, claims, corpora) {
 }
 
 /** Sections whose heading opens with `label` (headings carry a subtitle). */
-function named(sections, label) {
-  const out = [];
+function named(sections: Map<string, DocSection[]>, label: string): DocSection[] {
+  const out: DocSection[] = [];
   for (const [name, found] of sections) {
     if (name === label || name.startsWith(`${label} `)) out.push(...found);
   }
@@ -1184,8 +1287,8 @@ function named(sections, label) {
 }
 
 /** Non-blank lines of a `## Section` in a file, or null when either is absent. */
-function measureSection(absolute, name) {
-  let text;
+function measureSection(absolute: string, name: string): number | null {
+  let text: string;
   try {
     text = fs.readFileSync(absolute, "utf8");
   } catch {
@@ -1207,32 +1310,32 @@ function measureSection(absolute, name) {
 /* --------------------------------------------------------- manifest claims */
 
 /** The per-skill measurements, owned by the context-budget checker. */
-function measurements() {
+function measurements(): Map<string, MeasureRow> | null {
   const run = spawnCrate(["skill-context", "--root", ROOT, "--json"], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 60_000,
     maxBuffer: 16 * 1024 * 1024,
-  });
+  }) as RunOutput;
   if (run.status !== 0) return null;
   try {
     const parsed = JSON.parse(run.stdout);
-    return new Map(parsed.skills.map((row) => [row.skill, row]));
+    return new Map<string, MeasureRow>(parsed.skills.map((row: MeasureRow) => [row.skill, row]));
   } catch {
     return null;
   }
 }
 
 /** Every backticked token in a narration, with the string it came from. */
-function narrationSpans(value) {
-  const out = [];
+function narrationSpans(value: string): string[] {
+  const out: string[] = [];
   for (const match of value.matchAll(BACKTICK)) out.push(match[1].trim());
   return out;
 }
 
 /** Collect the narration strings of one manifest entry, in document order. */
-function narrationStrings(entry) {
-  const out = [];
+function narrationStrings(entry: Record<string, unknown>): string[] {
+  const out: string[] = [];
   for (const value of Object.values(entry)) {
     if (typeof value === "string") out.push(value);
     else if (value !== null && typeof value === "object") {
@@ -1243,8 +1346,8 @@ function narrationStrings(entry) {
 }
 
 /** Claims from `docs/workflow/SKILL_CONTEXT_BUDGETS.json`. */
-function manifestClaims(doc, claims) {
-  let manifest;
+function manifestClaims(doc: ClaimDoc, claims: Claim[]): void {
+  let manifest: any;
   try {
     manifest = JSON.parse(doc.text);
   } catch {
@@ -1253,7 +1356,7 @@ function manifestClaims(doc, claims) {
   }
   const measured = measurements();
   for (const [skill, entry] of Object.entries(manifest.skills ?? {})) {
-    const narrations = narrationStrings(entry);
+    const narrations = narrationStrings(entry as Record<string, unknown>);
     const joined = narrations.join("\n");
     const line = 1;
 
@@ -1281,7 +1384,7 @@ function manifestClaims(doc, claims) {
     // The chain above the current value is history and stays derivable — this
     // catches a ceiling nobody derived (the F18/F26 class), not a superseded one.
     const derivedEstimates = new Set(computed.map((formula) => formula.value));
-    const derivedLines = new Set();
+    const derivedLines = new Set<number>();
     for (const narration of narrations) {
       for (const sentence of narration.matchAll(/ceiling[s]?\s*(?:re-?based\s+to\s*)?/g)) {
         const tail = narration.slice(sentence.index, sentence.index + 260);
@@ -1294,9 +1397,9 @@ function manifestClaims(doc, claims) {
         }
       }
     }
-    for (const [key, ceiling] of Object.entries(entry)) {
+    for (const [key, ceiling] of Object.entries(entry as Record<string, unknown>)) {
       if (typeof ceiling !== "number") continue;
-      let derived = null;
+      let derived: Set<number> | null = null;
       if (/EstimateMax$/.test(key) && key !== "descriptionEstimateMax") derived = derivedEstimates;
       if (/LinesMax$/.test(key)) derived = derivedLines;
       if (derived === null || derived.size === 0) continue;
@@ -1389,7 +1492,7 @@ function manifestClaims(doc, claims) {
 }
 
 /** Files under a directory whose text contains `phrase`; null when unreadable. */
-function grepTree(directory, phrase, acc = []) {
+function grepTree(directory: string, phrase: string, acc: string[] = []): string[] | null {
   let entries;
   try {
     entries = fs.readdirSync(directory, { withFileTypes: true });
@@ -1418,7 +1521,7 @@ function grepTree(directory, phrase, acc = []) {
 /* ------------------------------------------------------ Turn-contract claims */
 
 /** Claims from every skill's Turn-contract fenced box. */
-function turnContractClaims(doc, claims) {
+function turnContractClaims(doc: ClaimDoc, claims: Claim[]): void {
   const sections = sectionsOf(doc);
   for (const section of named(sections, "Turn contract")) {
     // The fenced block that follows the heading, if any.
@@ -1471,12 +1574,12 @@ function turnContractClaims(doc, claims) {
  *  The rule itself belongs to the shared reader — one owner for the corpus
  *  both gates examine (cycle-2 review F20: two byte-similar copies could
  *  silently disagree about which docs are live). */
-function inFlightUnitDocs() {
+function inFlightUnitDocs(): string[] {
   return sharedInFlightUnitDocs(ROOT).map((doc) => doc.file);
 }
 
 /** Every skill whose Turn contract carries a fenced box. */
-function turnContractDocs() {
+function turnContractDocs(): string[] {
   let entries;
   try {
     entries = fs.readdirSync(path.join(ROOT, "skills"), { withFileTypes: true });
@@ -1498,9 +1601,9 @@ function turnContractDocs() {
  * Run every claim of every selected document.
  * @returns {{verdict: string, exitCode: number, lines: string[], claims: object[]}}
  */
-export function coherence(paths) {
-  const claims = [];
-  const corpora = new Map();
+export function coherence(paths: string[]): CoherenceResult {
+  const claims: Claim[] = [];
+  const corpora = new Map<string, SweepFile[]>();
   const selected = paths.length === 0
     ? [...inFlightUnitDocs(), "docs/workflow/SKILL_CONTEXT_BUDGETS.json", ...turnContractDocs()]
     : paths;
@@ -1563,13 +1666,13 @@ export function coherence(paths) {
 }
 
 /** CLI: zero or more explicit paths. */
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: { root?: string } = {}) {
   setRoot(options.root);
   try {
     return coherence(argv);
   } catch (error) {
     // A repository whose index moved is refused, never reported coherent.
-    process.stderr.write(`promise-coherence: ${error?.message ?? error}\n`);
+    process.stderr.write(`promise-coherence: ${(error as Error)?.message ?? error}\n`);
     return { lines: [], exitCode: 1 };
   }
 }
@@ -1579,10 +1682,10 @@ export function main(argv = process.argv.slice(2), options = {}) {
  * The command: print the block and set the exit code. `main` stays the pure
  * entry the suite imports, so a test reads the verdict instead of the bytes.
  */
-export function runCli(argv = process.argv.slice(2), options = {}) {
+export function runCli(argv: string[] = process.argv.slice(2), options: { root?: string } = {}): number {
   setRoot(options.root);
-  const result = main(argv);
-  process.stdout.on("error", (error) => {
+  const result = main(argv) as CoherenceResult;
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
     if (error && error.code === "EPIPE") return;
     throw error;
   });

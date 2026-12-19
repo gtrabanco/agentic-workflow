@@ -37,6 +37,90 @@ import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-
 // runtime. This consumer imports the matcher, it never re-states the classes.
 import { affectingPathsAt, changedPathsBetween, isNonAffecting, mergeBase, scopeDigestOf } from "../scope-manifest/index.ts";
 
+/** One parsed pass receipt marker. */
+export interface ReviewReceipt {
+  sha: string;
+  contract: string;
+  scope: string | undefined;
+}
+
+/** One parsed non-pass verdict marker. */
+export interface VerdictReceipt {
+  verdict: string;
+  sha: string;
+  contract: string;
+  cycle: number;
+  findings: number;
+}
+
+export interface ReceiptStatus {
+  status: string;
+  reason: string;
+  receipt: ReviewReceipt | null;
+}
+
+export interface ReceiptJudge {
+  current: boolean;
+  reason: string;
+  changedPaths?: string[];
+}
+
+export interface VerdictBodyInput {
+  verdict: string;
+  sha: string;
+  cycle: number | string;
+  findings: number | string;
+  contract?: string;
+  summary?: string;
+}
+
+export interface JudgeReceiptInput {
+  receipt: ReviewReceipt | null | undefined;
+  headSha: string;
+  changedPaths: string[] | null | undefined;
+  scopeManifest?: string | null;
+}
+
+export interface RenderReceiptBodyInput {
+  sha: string;
+  scope?: string;
+  axes?: string;
+  coverage?: string;
+  invariants?: string;
+  proposals?: number | string;
+  manual?: string;
+  scopeManifest?: string;
+}
+
+export interface EmitOptions {
+  [key: string]: unknown;
+  _: string[];
+  pr?: string;
+  head?: string;
+  scope?: string;
+  axes?: string;
+  coverage?: string;
+  invariants?: string;
+  proposals?: string;
+  manual?: string;
+  scopeManifest?: string;
+  "scope-base"?: string;
+  "comments-json"?: string;
+  repo?: string;
+  root?: string;
+  verdict?: string;
+  cycle?: string;
+  findings?: string;
+  summary?: string;
+  dryRun?: boolean;
+}
+
+interface ForgePr {
+  head: string;
+  number: number;
+  comments: Array<{ body?: string }>;
+}
+
 /** The one contract version this consumer reads. */
 export const REVIEW_CONTRACT = "v1";
 
@@ -83,7 +167,7 @@ const HEX40 = /^[0-9a-f]{40}$/;
  * finding's quoted text stays readable in the receipt (which is the point of a
  * receipt) while none of the three can act.
  */
-export function sanitizeValue(value) {
+export function sanitizeValue(value: unknown): string {
   if (value === null || value === undefined) return "";
   return String(value)
     .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]+/g, " ")
@@ -96,7 +180,7 @@ export function sanitizeValue(value) {
 }
 
 /** Parse one comment body into `{sha, contract, scope?}` or `null`. */
-export function parseReviewReceipt(body) {
+export function parseReviewReceipt(body: unknown): ReviewReceipt | null {
   if (typeof body !== "string") return null;
   const match = REVIEW_MARKER_RE.exec(body);
   return match ? { sha: match[1], contract: match[2], scope: match[3] } : null;
@@ -108,8 +192,8 @@ export function parseReviewReceipt(body) {
  * supersedes an earlier one, which is what makes re-posting after a new commit
  * meaningful.
  */
-export function latestReceipt(comments, contract = REVIEW_CONTRACT) {
-  const list = Array.isArray(comments) ? comments : [];
+export function latestReceipt(comments: unknown, contract = REVIEW_CONTRACT): ReviewReceipt | null {
+  const list: Array<{ body?: string }> = Array.isArray(comments) ? (comments as Array<{ body?: string }>) : [];
   for (let i = list.length - 1; i >= 0; i--) {
     const receipt = parseReviewReceipt(list[i]?.body);
     if (receipt && receipt.contract === contract) return receipt;
@@ -118,7 +202,7 @@ export function latestReceipt(comments, contract = REVIEW_CONTRACT) {
 }
 
 /** Is a receipt current at `headSha`? Returns `{status, reason}`. */
-export function receiptStatus(comments, headSha, contract = REVIEW_CONTRACT) {
+export function receiptStatus(comments: unknown, headSha: string, contract = REVIEW_CONTRACT): ReceiptStatus {
   const receipt = latestReceipt(comments, contract);
   if (!receipt) {
     return { status: "absent", reason: `no REVIEW-PASS marker with contract=${contract} in the PR comments`, receipt: null };
@@ -135,7 +219,7 @@ export function receiptStatus(comments, headSha, contract = REVIEW_CONTRACT) {
 
 /** Parse a non-pass verdict receipt; `null` for anything else (the pass family
  *  keeps its own parser above). */
-export function parseVerdictReceipt(body) {
+export function parseVerdictReceipt(body: unknown): VerdictReceipt | null {
   if (typeof body !== "string") return null;
   const fail = REVIEW_FAIL_MARKER_RE.exec(body);
   const decision = REVIEW_NEEDS_DECISION_MARKER_RE.exec(body);
@@ -151,8 +235,8 @@ export function parseVerdictReceipt(body) {
 }
 
 /** The newest non-pass verdict in comment order whose contract matches. */
-export function latestVerdictReceipt(comments, contract = REVIEW_CONTRACT) {
-  const list = Array.isArray(comments) ? comments : [];
+export function latestVerdictReceipt(comments: unknown, contract = REVIEW_CONTRACT): VerdictReceipt | null {
+  const list: Array<{ body?: string }> = Array.isArray(comments) ? (comments as Array<{ body?: string }>) : [];
   for (let index = list.length - 1; index >= 0; index -= 1) {
     const receipt = parseVerdictReceipt(list[index]?.body);
     if (receipt && receipt.contract === contract) return receipt;
@@ -161,7 +245,7 @@ export function latestVerdictReceipt(comments, contract = REVIEW_CONTRACT) {
 }
 
 /** The fixed non-pass body, one shape for both non-pass families. */
-export function renderVerdictBody({ verdict, sha, cycle, findings, contract = REVIEW_CONTRACT, summary = "none" }) {
+export function renderVerdictBody({ verdict, sha, cycle, findings, contract = REVIEW_CONTRACT, summary = "none" }: VerdictBodyInput): string {
   if (!REVIEW_VERDICTS.includes(verdict) || verdict === "REVIEW-PASS") throw new Error(`verdict must be one of: REVIEW-FAIL | NEEDS-DECISION`);
   if (!HEX40.test(String(sha ?? ""))) throw new Error("sha must be a 40-hex commit");
   const cycleCount = Number(cycle);
@@ -191,7 +275,7 @@ export function renderVerdictBody({ verdict, sha, cycle, findings, contract = RE
  * a legacy receipt that recorded no scope manifest (head-bound, unchanged).
  * Pure: the delta is computed by the caller's git-backed CLI layer.
  */
-export function judgeReceipt({ receipt, headSha, changedPaths, scopeManifest }) {
+export function judgeReceipt({ receipt, headSha, changedPaths, scopeManifest }: JudgeReceiptInput): ReceiptJudge {
   if (!receipt || receipt.sha === headSha) {
     return { current: true, reason: receipt ? `receipt current at ${headSha}` : "no receipt" };
   }
@@ -223,7 +307,7 @@ export function judgeReceipt({ receipt, headSha, changedPaths, scopeManifest }) 
  * The idempotent post decision. Same SHA → skip; anything else → post. A receipt
  * for another contract never suppresses this one.
  */
-export function shouldPost(comments, headSha, contract = REVIEW_CONTRACT) {
+export function shouldPost(comments: unknown, headSha: string, contract = REVIEW_CONTRACT) {
   const status = receiptStatus(comments, headSha, contract);
   return status.status === "current"
     ? { action: "skip", reason: `a current receipt already exists at ${headSha}` }
@@ -232,7 +316,7 @@ export function shouldPost(comments, headSha, contract = REVIEW_CONTRACT) {
 
 /** The fixed receipt body. `sha` is interpolated as bytes because it is validated, not free text.
  * `scopeManifest` (fix/286) is a 64-hex scope digest recorded in the marker + body. */
-export function renderReceiptBody({ sha, scope, axes, coverage, invariants, proposals, manual, scopeManifest }) {
+export function renderReceiptBody({ sha, scope, axes, coverage, invariants, proposals, manual, scopeManifest }: RenderReceiptBodyInput): string {
   // The scope attribute is interpolated into the marker bytes: only a 64-hex
   // digest may sit there — anything else could forge marker structure (spaces,
   // comment delimiters). The emitter's derivation path computes hex; this is
@@ -266,7 +350,7 @@ export function renderReceiptBody({ sha, scope, axes, coverage, invariants, prop
  * whole list (instead of throwing on the first) lets one run report every bad
  * argument at once.
  */
-export function validateEmitOptions(opts = {}) {
+export function validateEmitOptions(opts: Partial<EmitOptions> = {}): string[] {
   const errors = [];
   const pr = Number(opts.pr);
   if (!Number.isInteger(pr) || pr <= 0) errors.push("--pr must be a positive integer");
@@ -290,7 +374,7 @@ export function validateEmitOptions(opts = {}) {
 // test with no network, which is what lets the contract be proven here.
 // ---------------------------------------------------------------------------
 
-function gh(args, { input } = {}) {
+function gh(args: string[], { input }: { input?: string } = {}): string {
   const result = spawnSync("gh", args, { encoding: "utf8", input });
   if (result.error) throw new Error(`gh not runnable: ${result.error.message}`);
   if (result.status !== 0) {
@@ -299,13 +383,13 @@ function gh(args, { input } = {}) {
   return result.stdout;
 }
 
-function ghJson(args) {
+function ghJson(args: string[]): any {
   const out = gh(args).trim();
   return out ? JSON.parse(out) : {};
 }
 
 /** `gh pr view` twice: `headRefOid` alone is not enough, and comments can be large. */
-function forgePr(pr, { repo }) {
+function forgePr(pr: number | string, { repo }: { repo?: string }): ForgePr {
   const scope = repo ? ["-R", repo] : [];
   const meta = ghJson(["pr", "view", String(pr), "--json", "headRefOid,number", ...scope]);
   const { comments } = ghJson(["pr", "view", String(pr), "--json", "comments", ...scope]);
@@ -318,7 +402,7 @@ function forgePr(pr, { repo }) {
  * interpolation hazard the old prose instruction flirted with, and a temp file
  * would be a durable-looking write for no reason.
  */
-function postComment(pr, body, { repo }) {
+function postComment(pr: number | string, body: string, { repo }: { repo?: string }): void {
   const scope = repo ? ["-R", repo] : [];
   gh(["pr", "comment", String(pr), "--body-file", "-", ...scope], { input: body });
 }
@@ -353,7 +437,7 @@ const VALUE_FLAGS = new Set([
   "--verdict", "--cycle", "--findings", "--summary",
 ]);
 const BOOLEAN_FLAGS = new Set(["--dry-run"]);
-const FLAG_ALIASES = { "-R": "--repo" };
+const FLAG_ALIASES: Record<string, string> = { "-R": "--repo" };
 
 /**
  * Parse a flag vector against this module's closed flag set. Unknown flags and
@@ -361,8 +445,8 @@ const FLAG_ALIASES = { "-R": "--repo" };
  * not silently fall back to `n/a` (issue #182 F5). `--flag=value` and the
  * documented `-R owner/name` alias are supported.
  */
-function parseArgs(argv) {
-  const opts = { _: [] };
+function parseArgs(argv: string[]): EmitOptions {
+  const opts: EmitOptions = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (!token.startsWith("-") || token === "-") {
@@ -375,27 +459,27 @@ function parseArgs(argv) {
     const name = FLAG_ALIASES[rawName] ?? rawName;
     if (BOOLEAN_FLAGS.has(name)) {
       if (inline !== undefined) throw new Error(`${name} takes no value`);
-      opts[name === "--dry-run" ? "dryRun" : name.slice(2)] = true;
+      opts[name === "--dry-run" ? "dryRun" : name.slice(2)] = true as never;
       continue;
     }
     if (!VALUE_FLAGS.has(name)) throw new Error(`unknown flag: ${rawName}`);
     const value = inline ?? argv[++i];
     if (value === undefined) throw new Error(`${name} needs a value`);
-    opts[name.slice(2)] = value;
+    opts[name.slice(2)] = value as never;
   }
   return opts;
 }
 
-function readComments(opts) {
+function readComments(opts: EmitOptions): Array<{ body?: string }> | null {
   if (opts["comments-json"]) {
-    const raw = opts["comments-json"] === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(opts["comments-json"], "utf8");
+    const raw = opts["comments-json"] === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(opts["comments-json"] as string, "utf8");
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : (parsed.comments ?? []);
   }
   return null;
 }
 
-async function run(argv, options) {
+async function run(argv: string[], options: { root?: string }): Promise<void> {
   const command = argv[0];
   if (!command || command === "--help" || command === "-h") {
     process.stdout.write(USAGE);
@@ -410,9 +494,9 @@ async function run(argv, options) {
   // senses another checkout passes --root, like its sibling runtimes.
   const gitRoot = opts.root ? path.resolve(opts.root) : path.resolve(options.root ?? process.cwd());
   /** The changed paths between two revisions in `gitRoot`, or null (fail-closed). */
-  const delta = (fromSha, toSha) => changedPathsBetween((...args) => {
+  const delta = (fromSha: string, toSha: string) => changedPathsBetween((...args: string[]) => {
     const result = spawnSync("git", args, { cwd: gitRoot, encoding: "utf8" });
-    return result.status === 0 ? result.stdout : null;
+    return result.status === 0 ? (result.stdout as unknown as Buffer) : null;
   }, fromSha, toSha);
   // fix/286 — the scope manifest is derived by the runtime when the caller names
   // the base ref (`--scope-base main`): the reviewed surface is the branch delta
@@ -423,27 +507,28 @@ async function run(argv, options) {
   }
   let scopeManifest = opts["scope-manifest"];
   if (!scopeManifest && opts["scope-base"]) {
-    const gitRun = (...args) => {
+    const gitRun = (...args: string[]) => {
       const result = spawnSync("git", args, { cwd: gitRoot, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
-      return result.status === 0 ? result.stdout : null;
+      return result.status === 0 ? (result.stdout as unknown as Buffer) : null;
     };
-    const paths = affectingPathsAt(gitRun, opts["scope-base"], opts.head);
+    const paths = affectingPathsAt(gitRun, opts["scope-base"] as string, opts.head as string);
     if (paths === null) throw new Error(`--scope-base ${opts["scope-base"]}: git could not resolve the delta at ${opts.head}`);
     scopeManifest = scopeDigestOf({ base: opts["scope-base"], head: opts.head, paths });
   }
-  const fields = {
-    scope: opts.scope,
-    axes: opts.axes,
-    coverage: opts.coverage,
+  const fields: RenderReceiptBodyInput = {
+    sha: opts.head as string,
+    scope: opts.scope as string,
+    axes: opts.axes as string,
+    coverage: opts.coverage as string,
     invariants: opts.invariants ?? "n/a",
     proposals: opts.proposals ?? 0,
     manual: opts.manual ?? "none",
-    scopeManifest,
+    scopeManifest: scopeManifest as string | undefined,
   };
 
   if (command === "render") {
     if (!HEX40.test(String(opts.head ?? ""))) throw new Error("--head must be a 40-hex commit SHA");
-    process.stdout.write(renderReceiptBody({ sha: opts.head, ...fields }));
+    process.stdout.write(renderReceiptBody({ ...fields, sha: opts.head as string }));
     return;
   }
 
@@ -451,10 +536,10 @@ async function run(argv, options) {
     if (opts.head !== undefined && !HEX40.test(String(opts.head))) throw new Error("--head must be a 40-hex commit SHA");
     const inline = readComments(opts);
     if (!inline && !opts.pr) throw new Error(`verify needs --pr or --comments-json\n\n${USAGE}`);
-    const forge = inline ? null : forgePr(opts.pr, { repo });
-    const head = opts.head ?? forge?.head;
+    const forge = inline ? null : forgePr(opts.pr as string, { repo });
+    const head = opts.head ?? (forge as ForgePr).head;
     if (!HEX40.test(String(head ?? ""))) throw new Error("--head is required when it cannot be read from the PR");
-    let status = receiptStatus(inline ?? forge.comments, head);
+    let status = receiptStatus(inline ?? (forge as ForgePr).comments, head);
     // fix/286 — the scope-aware judge: a stale-by-sha receipt that recorded a
     // scope manifest stays current when the head delta (receipt sha → head) is
     // all non-affecting. The delta is computed locally (git at --root/cwd);
@@ -464,23 +549,23 @@ async function run(argv, options) {
     // at the call site the comparison was a tautology (F14).
     let judge = null;
     if (status.status === "stale" && status.receipt?.scope) {
-      const changed = delta(status.receipt.sha, head);
+      const changed = delta(status.receipt.sha, head as string);
       // Re-derive the scope manifest at `head` to validate the judge's guard
       let reDerivedScope = status.receipt.scope;
       if (status.receipt.scope) {
         try {
-          const gitRun = (...args) => {
+          const gitRun = (...args: string[]) => {
             const result = spawnSync("git", args, { cwd: gitRoot, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
-            return result.status === 0 ? result.stdout : null;
+            return result.status === 0 ? (result.stdout as unknown as Buffer) : null;
           };
-          const resolvedBase = mergeBase(gitRun, "main", head) ?? "main";
-          const paths = affectingPathsAt(gitRun, resolvedBase, head);
+          const resolvedBase = mergeBase(gitRun, "main", head as string) ?? "main";
+          const paths = affectingPathsAt(gitRun, resolvedBase, head as string);
           if (paths !== null) {
             reDerivedScope = scopeDigestOf({ base: "main", head, paths });
           }
         } catch { /* fall through: can't derive, use recorded */ }
       }
-      judge = judgeReceipt({ receipt: status.receipt, headSha: head, changedPaths: changed, scopeManifest: reDerivedScope });
+      judge = judgeReceipt({ receipt: status.receipt, headSha: head as string, changedPaths: changed, scopeManifest: reDerivedScope });
       if (judge.current) {
         status = { status: "current", reason: judge.reason, receipt: status.receipt };
       }
@@ -490,18 +575,18 @@ async function run(argv, options) {
     // fold's own bookkeeping. It never overrides a real failure; it only answers
     // the receipt question. The non-pass verdicts are reported beside the status
     // so a failed review leaves its machine trace (S7).
-    const comments = inline ?? forge.comments;
+    const comments = inline ?? (forge as ForgePr).comments;
     const verdictReceipt = latestVerdictReceipt(comments);
     let repairJudge = null;
     if (status.status !== "current") {
       const marker = latestRepairReceipt(comments);
       if (marker) {
         try {
-          const facts = await collectRepairFacts({ root: gitRoot, unit: marker.unit, reviewed: marker.reviewed, head });
-          repairJudge = judgeRepair({ marker, headSha: head, derived: facts.derived });
+          const facts = await collectRepairFacts({ root: gitRoot, unit: marker.unit, reviewed: marker.reviewed, head: head as string });
+          repairJudge = judgeRepair({ marker, headSha: head as string, derived: facts.derived });
           if (repairJudge.currency) status = { status: "current", reason: repairJudge.reason, receipt: status.receipt };
         } catch (error) {
-          repairJudge = { current: false, currency: false, route: "RE-REVIEW-REQUIRED", reason: error.message };
+          repairJudge = { current: false, currency: false, route: "RE-REVIEW-REQUIRED", reason: (error as Error).message };
         }
       }
       if (status.status !== "current" && verdictReceipt?.sha === head) {
@@ -543,19 +628,19 @@ async function run(argv, options) {
     const findings = Number(opts.findings);
     if (!Number.isInteger(findings) || findings < 0) throw new Error("a non-pass receipt needs --findings <open count>");
     if (!opts.pr && !opts.dryRun) throw new Error("emit needs --pr <N> or --dry-run");
-    const body = renderVerdictBody({ verdict, sha: opts.head, cycle, findings, contract: REVIEW_CONTRACT, summary: opts.summary ?? "none" });
+    const body = renderVerdictBody({ verdict, sha: opts.head as string, cycle, findings, contract: REVIEW_CONTRACT, summary: opts.summary ?? "none" });
     if (opts.dryRun) {
       process.stdout.write(body);
       return;
     }
-    const before = forgePr(opts.pr, { repo });
+    const before = forgePr(opts.pr as string, { repo });
     if (before.head !== opts.head) {
       throw new Error(`the PR head is ${before.head} but this receipt names ${opts.head}: post the verdict at the reviewed head`);
     }
     const existing = latestVerdictReceipt(before.comments);
     const same = existing && existing.sha === opts.head && existing.verdict === verdict && existing.cycle === cycle && existing.findings === findings;
     if (!same) postComment(before.number, body, { repo });
-    const after = forgePr(opts.pr, { repo });
+    const after = forgePr(opts.pr as string, { repo });
     const landed = latestVerdictReceipt(after.comments);
     if (!landed || landed.sha !== opts.head || landed.verdict !== verdict) {
       throw new Error(`the ${verdict} receipt did not land at ${opts.head}`);
@@ -564,14 +649,14 @@ async function run(argv, options) {
     return;
   }
 
-  const errors = validateEmitOptions({ pr: opts.pr, head: opts.head, ...fields });
+  const errors = validateEmitOptions({ pr: opts.pr, head: opts.head, ...fields } as Partial<EmitOptions>);
   if (errors.length > 0) throw new Error(errors.join("\n"));
-  const body = renderReceiptBody({ sha: opts.head, ...fields });
+  const body = renderReceiptBody({ ...fields, sha: opts.head as string });
   if (opts.dryRun) {
     process.stdout.write(body);
     return;
   }
-  const before = forgePr(opts.pr, { repo });
+  const before = forgePr(opts.pr as string, { repo });
   if (before.head !== opts.head) {
     // fix/286 — a head delta whose changed paths are all non-affecting (foreign
     // commits on a shared checkout) does not make the candidate "changed during
@@ -581,13 +666,13 @@ async function run(argv, options) {
     // fix/286 — scope re-derivation: the judge's guard compares the recorded
     // scope against a freshly-derived manifest at `before.head`; without
     // re-deriving at the call site the comparison was a tautology (F14).
-    const changed = fields.scopeManifest ? delta(opts.head, before.head) : null;
+    const changed = fields.scopeManifest ? delta(opts.head as string, before.head) : null;
     let reDerivedScope = fields.scopeManifest;
     if (fields.scopeManifest) {
       try {
-        const gitRun = (...args) => {
+        const gitRun = (...args: string[]) => {
           const result = spawnSync("git", args, { cwd: gitRoot, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
-          return result.status === 0 ? result.stdout : null;
+          return result.status === 0 ? (result.stdout as unknown as Buffer) : null;
         };
         const resolvedBase = mergeBase(gitRun, "main", before.head) ?? "main";
         const paths = affectingPathsAt(gitRun, resolvedBase, before.head);
@@ -597,7 +682,7 @@ async function run(argv, options) {
       } catch { /* fall through: can't derive, use recorded */ }
     }
     const judged = fields.scopeManifest
-      ? judgeReceipt({ receipt: { sha: opts.head, scope: fields.scopeManifest }, headSha: before.head, changedPaths: changed, scopeManifest: reDerivedScope })
+      ? judgeReceipt({ receipt: { sha: opts.head as string, contract: REVIEW_CONTRACT, scope: fields.scopeManifest }, headSha: before.head, changedPaths: changed, scopeManifest: reDerivedScope })
       : { current: false, reason: "no scope manifest recorded — head-bound" };
     if (!judged.current) {
       throw new Error(
@@ -605,10 +690,10 @@ async function run(argv, options) {
       );
     }
   }
-  const decision = shouldPost(before.comments, opts.head);
+  const decision = shouldPost(before.comments, opts.head as string);
   if (decision.action === "post") postComment(before.number, body, { repo });
-  const after = forgePr(opts.pr, { repo });
-  const status = receiptStatus(after.comments, opts.head);
+  const after = forgePr(opts.pr as string, { repo });
+  const status = receiptStatus(after.comments, opts.head as string);
   if (status.status !== "current") {
     throw new Error(`the receipt did not land at ${opts.head}: ${status.reason}`);
   }
@@ -635,11 +720,11 @@ async function run(argv, options) {
  * (exit 1), never a stack trace. `run` is async because the repair-currency
  * branch re-derives repository facts; the wrapper and the bin await the result.
  */
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: { root?: string } = {}) {
   const result = run(argv, options);
   if (result && typeof result.then === "function") {
     return result.catch((error) => {
-      process.stderr.write(`review-receipt: ${error.message}\n`);
+      process.stderr.write(`review-receipt: ${(error as Error).message}\n`);
       return 1;
     });
   }

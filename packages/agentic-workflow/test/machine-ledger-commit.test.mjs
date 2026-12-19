@@ -34,7 +34,7 @@ import {
   foreignStatusPaths,
   isMachineLedgerPath,
 } from "../src/machine-ledger/index.ts";
-import { main as sessionCloseMain } from "../src/session-close/index.mjs";
+import { main as sessionCloseMain } from "../src/session-close/index.ts";
 import { main as commitMain } from "../src/telemetry/commit.ts";
 import { V2_COLUMNS as COLUMNS } from "../src/telemetry/ledger.ts";
 import { main as reconstructMain } from "../src/telemetry/reconstruct.ts";

@@ -26,7 +26,7 @@
     {
       "name": "docs-generate",
       "globs": [
-        "packages/agentic-workflow/src/docs-generate/index.mjs",
+        "packages/agentic-workflow/src/docs-generate/index.ts",
         "packages/agentic-workflow/test/docs-generate.test.mjs",
         "docs/generated/**"
       ],
@@ -48,7 +48,7 @@
     {
       "name": "skill-context",
       "globs": [
-        "packages/agentic-workflow/src/skill-context/index.mjs",
+        "packages/agentic-workflow/src/skill-context/index.ts",
         "packages/agentic-workflow/test/check-skill-context.test.mjs",
         "docs/workflow/SKILL_CONTEXT_BUDGETS.json"
       ],
@@ -60,7 +60,7 @@
     {
       "name": "promise-coherence",
       "globs": [
-        "packages/agentic-workflow/src/promise-coherence/index.mjs",
+        "packages/agentic-workflow/src/promise-coherence/index.ts",
         "packages/agentic-workflow/test/promise-coherence.test.mjs"
       ],
       "suites": [

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/docs-generate/index.mjs obligations=contract,distribution-contract,boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/docs-generate/index.ts obligations=contract,distribution-contract,boundary,failure-path
 
 /**
  * docs-generate.test.mjs — the generator's frozen corpus (issue #396).
@@ -883,7 +883,7 @@ test("roadmap: two fix folders sharing a topic stem keep their own Notes cells",
 
 test("discovery: the Docs site block's slots are read, an absent block yields none", async () => {
   // The module, never the entry: importing the bin would run it (issue #858).
-  const { parseDocsSiteBlock } = await import("../src/docs-generate/index.mjs");
+  const { parseDocsSiteBlock } = await import("../src/docs-generate/index.ts");
   const block = parseDocsSiteBlock(DOCS_SITE(["format: starlight", "content-dir: docs/site/", "build: none", "map: npm run docs:graph"]));
   assert.deepEqual(block, {
     format: "starlight",
@@ -919,7 +919,7 @@ test("degradation: an unfilled scaffold menu is not a declared format", () => {
 
 test("discovery: the Docs site block's slots are read, an absent block yields none", async () => {
   // The module, never the entry: importing the bin would run it (issue #858).
-  const { parseDocsSiteBlock } = await import("../src/docs-generate/index.mjs");
+  const { parseDocsSiteBlock } = await import("../src/docs-generate/index.ts");
   const block = parseDocsSiteBlock(DOCS_SITE(["format: starlight", "content-dir: docs/site/", "build: none", "map: npm run docs:graph"]));
   assert.deepEqual(block, {
     format: "starlight",

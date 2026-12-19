@@ -64,10 +64,101 @@ import { fileURLToPath } from "node:url";
 // repo-relative path under the project root names a file no consumer has.
 const { TEST_OBLIGATION_KINDS } = await import("@gtrabanco/agentic-workflow-schema");
 
+export interface ParsedTag {
+  protects: string[];
+  obligations: string[];
+  faults: string[];
+}
+
+export interface TagFinding {
+  code: string;
+  file: string;
+  detail: string;
+}
+
+export interface SuiteEntry {
+  file: string;
+  protects: string[];
+  obligations: string[];
+  faults: string[];
+  unknown: string[];
+}
+
+export interface ClusterRow {
+  surface: string;
+  suites: string[];
+  obligations: string[];
+  cost: number;
+  decision: string;
+}
+
+export interface ScoredCluster extends ClusterRow {
+  ratio: number;
+  suspect: boolean;
+  selected: boolean;
+}
+
+export interface EstateRow {
+  suite: string;
+  scope: string;
+  surfaces: string[];
+  obligations: string[];
+  declared: boolean;
+}
+
+export interface EstimateRow extends EstateRow {
+  cost: number | null;
+  dead: boolean;
+}
+
+export interface AdjudicationRow {
+  standard: string;
+  read: string;
+  verdict: string;
+}
+
+export interface EstateEvidenceRow {
+  suite: string;
+  scope: string;
+  surfaces: string[];
+  obligations: string[];
+  cost: number | null;
+  evidence: string;
+  derived: string;
+  verdict: string;
+  survivor: string | null;
+  adjudicated: boolean;
+  selected: boolean;
+}
+
+export interface BudgetClassRow {
+  class: string;
+  before: number;
+  after: number;
+  note?: string;
+}
+
+export interface BudgetManifest {
+  contract: string;
+  budgetSeconds: number;
+  host: string;
+  classes: BudgetClassRow[];
+}
+
+export interface MainOptions {
+  root: string;
+  mode: string;
+  cost: string | null;
+  estate: boolean;
+  adjudications: string | null;
+  adjudicationPath?: string;
+  budget: string | null;
+}
+
 let ROOT = process.cwd();
 
 /** The tree this gate reads: the caller's root, else the cwd. */
-function setRoot(dir) {
+function setRoot(dir: string | undefined): void {
   if (dir) ROOT = path.resolve(dir);
 }
 
@@ -96,7 +187,7 @@ export const COST_PER_OBLIGATION_LIMIT = 1;
 /** The sweep is never exhaustive: at most this many clusters run kill-rate. */
 export const SUSPECT_LIMIT = 5;
 
-const uniq = (values) => [...new Set(values)];
+const uniq = (values: string[]): string[] => [...new Set(values)];
 
 /* --------------------------------------------------------------- the sources */
 
@@ -108,7 +199,7 @@ const uniq = (values) => [...new Set(values)];
  * (issue #717) and `--vocabulary` compares that imported value against the
  * owner doc's block below.
  */
-export function publishedObligationKinds(text) {
+export function publishedObligationKinds(text: string): string[] {
   const at = String(text).indexOf(`export const ${VOCABULARY_EXPORT} = Object.freeze([`);
   if (at === -1) return [];
   const end = String(text).indexOf("]);", at);
@@ -121,7 +212,7 @@ export function publishedObligationKinds(text) {
  * <value>` row each. A block that names a value the const does not publish (or
  * the reverse) is drift, and `--vocabulary` reports it.
  */
-export function obligationBlockKinds(text) {
+export function obligationBlockKinds(text: string): string[] {
   const lines = String(text).split("\n");
   const start = lines.findIndex((line, index) => line.trim() === "```text" && lines[index + 1]?.trim() === TAG_GRAMMAR_ID);
   if (start === -1) return [];
@@ -139,14 +230,14 @@ export function obligationBlockKinds(text) {
 /* ---------------------------------------------------------------- the grammar */
 
 /** A suite's declaration, or its faults. Ordered shape: `protects=` first. */
-export function parseTag(line) {
+export function parseTag(line: string): ParsedTag {
   const text = String(line);
   if (!text.startsWith(TAG_PREFIX)) return { protects: [], obligations: [], faults: ["unparsable"] };
   const body = text.slice(TAG_PREFIX.length).trim();
   const ordered = /^protects=(\S*)\s+obligations=(\S*)$/.exec(body);
-  const split = (value) => String(value ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
+  const split = (value: string | undefined): string[] => String(value ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
   if (ordered === null) {
-    const has = (key) => new RegExp(`(^|\\s)${key}=`).test(body);
+    const has = (key: string): boolean => new RegExp(`(^|\\s)${key}=`).test(body);
     if (!has("protects") && !has("obligations")) return { protects: [], obligations: [], faults: ["unparsable"] };
     const faults = [];
     if (!has("protects")) faults.push("missing-protects");
@@ -162,7 +253,7 @@ export function parseTag(line) {
 }
 
 /** The declared head index of a suite: 1 after a shebang, else 0. */
-const headIndex = (lines) => (lines[0]?.startsWith("#!") ? 1 : 0);
+const headIndex = (lines: string[]): number => (lines[0]?.startsWith("#!") ? 1 : 0);
 
 /* -------------------------------------------------------------- the refusals */
 
@@ -170,7 +261,7 @@ const headIndex = (lines) => (lines[0]?.startsWith("#!") ? 1 : 0);
  * Every refusal the live tree owes, over `dir/*.test.mjs`.
  * @returns {{code: string, file: string, detail: string}[]} sorted by file, code
  */
-export function tagFindings({ root, kinds, dir = SUITE_DIR }) {
+export function tagFindings({ root, kinds, dir = SUITE_DIR }: { root: string; kinds: string[]; dir?: string }): TagFinding[] {
   const base = path.join(root, dir);
   const files = fs.existsSync(base) ? fs.readdirSync(base).filter((name) => name.endsWith(SUITE_SUFFIX)).sort() : [];
   const findings = [];
@@ -205,7 +296,7 @@ export function tagFindings({ root, kinds, dir = SUITE_DIR }) {
 }
 
 /** The parsed declarations of one tree, in file order. */
-export function readSuites({ root, kinds, dir = SUITE_DIR }) {
+export function readSuites({ root, kinds, dir = SUITE_DIR }: { root: string; kinds: string[]; dir?: string }): SuiteEntry[] {
   const base = path.join(root, dir);
   if (!fs.existsSync(base)) return [];
   return fs
@@ -234,7 +325,7 @@ export function readSuites({ root, kinds, dir = SUITE_DIR }) {
  * The cost column the root gate already prints: `PASS <file> (N.Ns)`. A failing
  * suite is not a cost measurement of passing work, so only PASS lines count.
  */
-export function parseCostLog(text) {
+export function parseCostLog(text: string): Map<string, number> {
   const costs = new Map();
   for (const line of String(text).split("\n")) {
     const match = /^PASS\s+(\S+\.test\.mjs)\s+\((\d+(?:\.\d+)?)s\)/.exec(line.trim());
@@ -250,8 +341,8 @@ export function parseCostLog(text) {
  * support. `duplicate` is declaration evidence — the asserted behaviour behind
  * each suite is what a deletion decision must read, never line coverage.
  */
-export function clusterRows(entries, costs = new Map(), { root = null } = {}) {
-  const clusters = new Map();
+export function clusterRows(entries: SuiteEntry[], costs: Map<string, number> = new Map(), { root = null }: { root?: string | null } = {}): ClusterRow[] {
+  const clusters = new Map<string, { surface: string; suites: string[]; sets: string[] }>();
   for (const entry of entries) {
     for (const surface of entry.protects) {
       const cluster = clusters.get(surface) ?? { surface, suites: [], sets: [] };
@@ -285,8 +376,8 @@ export function clusterRows(entries, costs = new Map(), { root = null } = {}) {
  * **selected** for kill-rate. Every suspect keeps its flag, so the sweep's
  * record names the whole candidate set and the bounded measurement separately.
  */
-export function selectSuspects(rows) {
-  const scored = rows.map((row) => ({ ...row, ratio: row.cost / Math.max(1, row.obligations.length) }));
+export function selectSuspects(rows: ClusterRow[]): ScoredCluster[] {
+  const scored = rows.map((row) => ({ ...row, ratio: row.cost / Math.max(1, row.obligations.length), suspect: false, selected: false }));
   const suspects = scored
     .filter((row) => row.decision === "duplicate" || row.ratio >= COST_PER_OBLIGATION_LIMIT)
     .sort((left, right) => right.ratio - left.ratio || left.surface.localeCompare(right.surface));
@@ -306,9 +397,9 @@ export const SELECTION_RULE =
 
 /* ----------------------------------------------------------------- the report */
 
-const round = (value) => (Math.round(value * 100) / 100).toString();
+const round = (value: number): string => (Math.round(value * 100) / 100).toString();
 
-function gateReport({ suites, findings, root }) {
+function gateReport({ suites, findings, root }: { suites: SuiteEntry[]; findings: TagFinding[]; root: string }): string {
   const lines = [
     `${CONTRACT_ID} — ${suites.length} suite(s) · ${findings.length} finding(s)`,
   ];
@@ -322,7 +413,7 @@ function gateReport({ suites, findings, root }) {
   return lines.join("\n");
 }
 
-function vocabularyReport({ kinds, named, owner }) {
+function vocabularyReport({ kinds, named, owner }: { kinds: string[]; named: string[]; owner: string }): string {
   const missing = kinds.filter((kind) => !named.includes(kind));
   const extra = named.filter((kind) => !kinds.includes(kind));
   const lines = [`${CONTRACT_ID} vocabulary — ${kinds.length - missing.length} of ${kinds.length} value(s) named by ${owner}`];
@@ -332,7 +423,7 @@ function vocabularyReport({ kinds, named, owner }) {
   return lines.join("\n");
 }
 
-function sweepReport(rows) {
+function sweepReport(rows: ScoredCluster[]): string {
   const suspects = rows.filter((row) => row.suspect);
   const selected = rows.filter((row) => row.selected);
   const lines = [
@@ -359,7 +450,7 @@ export const PACKAGE_TEST_FILE = /\.test\.(?:mjs|js|ts|tsx)$/;
 /** What a resolved import may be, in resolution order. */
 const RESOLVE_EXTENSIONS = [".mjs", ".ts", ".tsx", ".js", ".json"];
 
-const isFile = (target) => {
+const isFile = (target: string): boolean => {
   try {
     return fs.statSync(target).isFile();
   } catch {
@@ -367,10 +458,10 @@ const isFile = (target) => {
   }
 };
 
-const exists = (target) => fs.existsSync(target);
+const exists = (target: string): boolean => fs.existsSync(target);
 
 /** The packages that carry a `test/` tree, in name order. */
-function packagesWithTests(root) {
+function packagesWithTests(root: string): string[] {
   const base = path.join(root, "packages");
   if (!exists(base)) return [];
   return fs
@@ -381,9 +472,9 @@ function packagesWithTests(root) {
 }
 
 /** Every suite file under one package's `test/` tree, repo-relative and sorted. */
-function packageSuites(root, pkg) {
-  const found = [];
-  const walk = (dir, prefix) => {
+function packageSuites(root: string, pkg: string): string[] {
+  const found: string[] = [];
+  const walk = (dir: string, prefix?: string): void => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const rel = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(rel, prefix);
@@ -405,12 +496,12 @@ function packageSuites(root, pkg) {
  * ignored rather than guessed, and a helper under `test/` is a fixture, never a
  * protected surface: a suite whose imports all land there protects `undeclared`.
  */
-export function resolveImportedSurfaces({ root, file }) {
+export function resolveImportedSurfaces({ root, file }: { root: string; file: string }): string[] {
   const text = fs.readFileSync(path.join(root, file), "utf8");
   const specifiers = [...text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1]);
   const pkgRoot = file.split("/").slice(0, 2).join("/");
   const testPrefix = `${pkgRoot}/test/`;
-  const surfaces = new Set();
+  const surfaces = new Set<string>();
   for (const specifier of specifiers) {
     if (!specifier.startsWith(".")) continue;
     const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
@@ -418,7 +509,7 @@ export function resolveImportedSurfaces({ root, file }) {
     // A build output is not a surface: `../dist/x.js` names the source it was
     // compiled from, so the source mapping is asked first and `dist/` never
     // answers.
-    const candidates = [];
+    const candidates: string[] = [];
     if (target.includes("/dist/")) {
       const source = stripped.replace("/dist/", "/src/");
       for (const extension of RESOLVE_EXTENSIONS) candidates.push(`${source}${extension}`);
@@ -440,8 +531,8 @@ export function resolveImportedSurfaces({ root, file }) {
  * and every package suite (its surface, resolved from its imports, and no
  * obligation class, because no tag declares one).
  */
-export function discoverEstate({ root }) {
-  const rows = [];
+export function discoverEstate({ root }: { root: string }): EstateRow[] {
+  const rows: EstateRow[] = [];
   const rootDir = path.join(root, SUITE_DIR);
   if (exists(rootDir)) {
     for (const name of fs.readdirSync(rootDir).filter((entry) => entry.endsWith(SUITE_SUFFIX)).sort()) {
@@ -486,8 +577,8 @@ export function discoverEstate({ root }) {
  * in the estate: a standard that would change the tree is a measurement, and the
  * ruling on it is the owner's (issue #598, `S3`).
  */
-export function readAdjudications(text) {
-  const rows = new Map();
+export function readAdjudications(text: string): Map<string, AdjudicationRow> {
+  const rows = new Map<string, AdjudicationRow>();
   for (const line of String(text).split("\n")) {
     const trimmed = line.trim();
     if (trimmed === "" || trimmed.startsWith("#") || trimmed.startsWith("```")) continue;
@@ -515,35 +606,35 @@ export function readAdjudications(text) {
  * An adjudication replaces the verdict of a row that fires; a `delete`/`merge`
  * that no adjudication rules on is reported as missing, never silently applied.
  */
-export function estateRows({ root, rows, costs = new Map(), adjudications = new Map() }) {
-  const withEvidence = rows.map((row) => {
+export function estateRows({ root, rows, costs = new Map(), adjudications = new Map() }: { root: string; rows: EstateRow[]; costs?: Map<string, number>; adjudications?: Map<string, AdjudicationRow> }): EstateEvidenceRow[] {
+  const withEvidence: EstimateRow[] = rows.map((row) => {
     const cost = costs.get(row.suite) ?? null;
     const dead = row.surfaces.some((surface) => !exists(path.join(root, surface)));
     return { ...row, cost, dead };
   });
-  const groups = new Map();
+  const groups = new Map<string, EstimateRow[]>();
   for (const row of withEvidence) {
     if (row.dead || !row.declared || row.surfaces.length === 0 || row.obligations.length === 0) continue;
     const key = `${row.surfaces.join(",")}|${row.obligations.join(",")}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
-  const survivorOf = new Map();
+  const survivorOf = new Map<string, string>();
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     const ordered = [...group].sort((left, right) => (left.cost ?? Number.POSITIVE_INFINITY) - (right.cost ?? Number.POSITIVE_INFINITY) || left.suite.localeCompare(right.suite));
     for (const row of ordered.slice(1)) survivorOf.set(row.suite, ordered[0].suite);
   }
-  const rows_ = withEvidence.map((row) => {
+  const rows_: EstateEvidenceRow[] = withEvidence.map((row) => {
     let evidence = row.declared ? "declared" : "undeclared";
     let verdict = "keep";
-    let survivor = null;
+    let survivor: string | null = null;
     if (row.dead) {
       evidence = "dead-surface";
       verdict = "delete";
     } else if (survivorOf.has(row.suite)) {
       evidence = "obligation-duplicate";
       verdict = "merge";
-      survivor = survivorOf.get(row.suite);
+      survivor = survivorOf.get(row.suite) ?? null;
     } else if (
       row.obligations.length > 0 &&
       row.cost !== null &&
@@ -552,7 +643,7 @@ export function estateRows({ root, rows, costs = new Map(), adjudications = new 
       evidence = "cost-over-risk";
     }
     const derivedVerdict = verdict;
-    const adjudication = adjudications.get(row.suite);
+    const adjudication: AdjudicationRow | undefined = adjudications.get(row.suite);
     const adjudicated = adjudication !== undefined;
     if (adjudication !== undefined && (adjudication.verdict === "keep" || adjudication.verdict === "delete")) {
       verdict = adjudication.verdict;
@@ -575,17 +666,17 @@ export function estateRows({ root, rows, costs = new Map(), adjudications = new 
 }
 
 /** The rows whose standard wants a ruling the estate does not have yet. */
-export function missingAdjudications(rows) {
+export function missingAdjudications(rows: EstateEvidenceRow[]): EstateEvidenceRow[] {
   return rows.filter((row) => (row.verdict === "delete" || row.verdict === "merge") && row.adjudicated !== true);
 }
 
-function estateReport(rows, scope, source = null) {
+function estateReport(rows: EstateEvidenceRow[], scope: { root: number; packages: number }, source: string | null = null): { text: string; tallies: { delete: number; keep: number; merge: number }; missing: EstateEvidenceRow[] } {
   const fired = rows.filter((row) => row.evidence !== "declared" && row.evidence !== "undeclared");
   const suspects = rows.filter((row) => row.evidence === "cost-over-risk");
   const selected = suspects.filter((row) => row.selected);
   const missing = missingAdjudications(rows);
-  const tallies = { delete: 0, keep: 0, merge: 0 };
-  for (const row of rows) tallies[row.verdict] += 1;
+  const tallies: { delete: number; keep: number; merge: number } = { delete: 0, keep: 0, merge: 0 };
+  for (const row of rows) tallies[row.verdict as keyof typeof tallies] += 1;
   const lines = [
     `${CONTRACT_ID} estate — ${scope.root} root suite(s) · ${scope.packages} package suite(s) · ${rows.length} row(s) · standards fired: ${fired.length} · cost-over-risk: ${suspects.length} · selected: ${selected.length} · adjudications missing: ${missing.length}${source === null ? "" : `\nadjudications: ${source}`}`,
     `selection rule: ${SELECTION_RULE}`,
@@ -623,7 +714,7 @@ function estateReport(rows, scope, source = null) {
  *  report renders it: the three change classes and their two measurements. The
  *  numbers live in that manifest and nowhere else — a table typed into a unit
  *  doc drifts from the run it claims. */
-export function readBudgetManifest(text) {
+export function readBudgetManifest(text: string): BudgetManifest {
   const manifest = JSON.parse(text);
   if (manifest?.contract !== "pre-push-budget@1") throw new Error("the budget manifest is not pre-push-budget@1");
   if (!Array.isArray(manifest.classes) || manifest.classes.length === 0) throw new Error("the budget manifest records no change class");
@@ -635,7 +726,7 @@ export function readBudgetManifest(text) {
   return manifest;
 }
 
-function budgetSection(manifest) {
+function budgetSection(manifest: BudgetManifest): { text: string; over: BudgetClassRow[] } {
   const over = manifest.classes.filter((row) => row.after > manifest.budgetSeconds);
   const lines = [
     "### wall-clock",
@@ -654,7 +745,7 @@ function budgetSection(manifest) {
 
 /* --------------------------------------------------------------------- the CLI */
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`test-obligation-tags: ${message}\n`);
   process.stderr.write(
     "usage: test-obligation-tags [--root <dir>] [--list|--json|--vocabulary|--sweep|--estate [--cost <log|->] [--adjudications <file>] [--budget <file>]]\n",
@@ -662,9 +753,9 @@ function usage(message) {
   process.exit(2);
 }
 
-export function main(argv = process.argv.slice(2), context = {}) {
+export function main(argv: string[] = process.argv.slice(2), context: { root?: string } = {}): void {
   setRoot(context.root);
-  const options = { root: ROOT, mode: "gate", cost: null, estate: false, adjudications: null, budget: null };
+  const options: MainOptions = { root: ROOT, mode: "gate", cost: null, estate: false, adjudications: null, budget: null };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--root") {

@@ -53,7 +53,7 @@ import {
   readDriver,
   readFeatureMap,
   readRecord,
-} from "../src/materialize/materialize.mjs";
+} from "../src/materialize/materialize.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));

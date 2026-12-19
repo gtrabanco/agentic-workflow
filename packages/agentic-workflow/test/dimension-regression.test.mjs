@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/dimension-regression/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/dimension-regression/index.ts obligations=contract,failure-path
 
 /**
  * dimension-regression.test.mjs — the evolution-regression gate's sibling suite
@@ -38,7 +38,7 @@ import {
   evaluateEvolution,
   isDimensionSurface,
   renderReport,
-} from "../src/dimension-regression/index.mjs";
+} from "../src/dimension-regression/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

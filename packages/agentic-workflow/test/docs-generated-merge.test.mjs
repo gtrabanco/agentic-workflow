@@ -33,7 +33,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { parseDocsSiteBlock, projectionDir } from "../src/docs-generate/index.mjs";
+import { parseDocsSiteBlock, projectionDir } from "../src/docs-generate/index.ts";
 import { coveredPrefix, driverCommand } from "../src/docs-generated-merge/index.ts";
 import { attributeLines } from "../src/writer/shared-merge.ts";
 

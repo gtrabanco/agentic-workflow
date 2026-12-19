@@ -18,13 +18,13 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { schemaRuntimePath } from "../../../scripts/schema-runtime.mjs";
-import { CLAIM_KINDS, REASON_CODES } from "../../agentic-workflow/src/promise-coherence/index.mjs";
+import { CLAIM_KINDS, REASON_CODES } from "../../agentic-workflow/src/promise-coherence/index.ts";
 import { LOG_KINDS } from "../../agentic-workflow/src/runner/unit-doc-phases.ts";
 import {
   ARTIFACT_KINDS as ARTIFACT_KINDS_MJS,
   FINDING_CODES as FINDING_CODES_MJS,
   OUTCOMES as OUTCOMES_MJS,
-} from "../../agentic-workflow/src/materialize/materialize.mjs";
+} from "../../agentic-workflow/src/materialize/materialize.ts";
 import { UNIT_DOC_SECTION_SHAPES } from "../../agentic-workflow/src/edit/schema.ts";
 import {
   ROADMAP_FEATURES_HEADING,
@@ -245,7 +245,7 @@ test("the retirement report's vocabulary is bound into the inventory, and the re
   for (const row of rows) {
     assert.ok(row.file.startsWith("packages/agentic-workflow-schema/"), `${row.surface} names the schema package as its home`);
   }
-  const report = read("packages/agentic-workflow/src/machine-region-retirement/index.mjs");
+  const report = read("packages/agentic-workflow/src/machine-region-retirement/index.ts");
   assert.match(report, /from "@gtrabanco\/agentic-workflow-schema"/, "one home: the report imports the published consts");
   assert.doesNotMatch(report, /\["retirement-eligible",/, "no second copy of the verdict set");
 });
@@ -517,7 +517,7 @@ function inventoryRows() {
 
 test("#643 class 1 — no runner module declares a literal under a schema-published name", () => {
   const published = schemaPublishedNames();
-  const { defects } = literalCopies(CRATE_SRC, [".mjs"], published);
+  const { defects } = literalCopies(CRATE_SRC, [".ts"], published);
   const named = defects.map((row) => `${row.file}: ${row.name}`);
   assert.deepEqual(named, [],
     `${named.length} mirror(s) still declare a second copy — import the published const, or name the pre-build guarantee in the file header (owner: ${INVARIANT_MARKER})`);
@@ -528,7 +528,7 @@ test("#643 class 1 — the named pre-build exception is a pinned, imported-parit
   // its header; that opt-in is not self-certifying — this case is the pin the rule
   // demands, and it compares the standing copy with the published one by import.
   const published = schemaPublishedNames();
-  const { exempt } = literalCopies(CRATE_SRC, [".mjs"], published);
+  const { exempt } = literalCopies(CRATE_SRC, [".ts"], published);
   const runtime = await import(schemaRuntimePath);
   for (const row of exempt) {
     const module = await import(new URL(`../${row.file}`, import.meta.url).href);
@@ -600,7 +600,7 @@ test("#643 the residency receipt classifies every runner const (class 3 stays, c
   const published = schemaPublishedNames();
   const class1and2 = new Set();
   const class3 = [];
-  for (const file of sourceFiles(CRATE_SRC, [".mjs"])) {
+  for (const file of sourceFiles(CRATE_SRC, [".ts"])) {
     const text = read(file);
     // class 1/2 — the names this module imports from the one owner.
     for (const match of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*"@gtrabanco\/agentic-workflow-schema"/gsu)) {
@@ -687,7 +687,7 @@ test("#643 the stale dependency rationale is gone from source, suites, scripts a
   // pattern list would be reporting the rule instead of the defect.
   const self = "tests/vocabulary-parity.test.mjs";
   const files = [
-    ...sourceFiles(CRATE_SRC, [".mjs"]),
+    ...sourceFiles(CRATE_SRC, [".ts"]),
     ...sourceFiles("packages/agentic-workflow/test", [".mjs"]),
     ...sourceFiles("scripts", [".mjs"]),
     ...sourceFiles("packages/agentic-workflow-schema/src", [".ts"]),

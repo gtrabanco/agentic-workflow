@@ -86,10 +86,101 @@ import {
   vehicleEvidence,
 } from "../doctor/vehicle.ts";
 
+export interface ToolProbe {
+  present: boolean;
+  version: string | null;
+}
+
+export interface VehicleState {
+  root: string;
+  source: string;
+  raw: string;
+  target: string | null;
+  targetExists: boolean;
+  targetInCheckout: boolean;
+  bin: string;
+  binPresent: boolean;
+  program: string;
+  command: string;
+  arming: string;
+  refresh: string[];
+  installed: { version: string; path: string } | null;
+  canary: { tag: string; version: string; date: string; serial: number } | null;
+  tagsVisible: number;
+  canaryReadable: boolean;
+  behind: boolean;
+  fileCommand: string | null;
+  fileArmed?: boolean;
+}
+
+export interface EnvState {
+  platform: string;
+  home: string;
+  bun: ToolProbe;
+  bunPinned: string | null;
+  uv: ToolProbe;
+  serena: ToolProbe;
+  engram: ToolProbe;
+  pi: ToolProbe;
+  brew: { present: boolean };
+  gentleEngram: ToolProbe;
+  projectYml: { present: boolean; bytes: number | null };
+  cachePresent: boolean;
+  schemaDistPresent: boolean;
+  piCrateModulesPresent: boolean;
+  engramConfigValid: boolean;
+  serenaLocalOverridePresent: boolean;
+  vehicle: VehicleState;
+}
+
+export interface CheckRow {
+  tool: string;
+  ok: boolean;
+  warn?: boolean;
+  detail: string;
+}
+
+export interface VerifyResult {
+  ok: boolean;
+  results: CheckRow[];
+}
+
+export interface PlanStep {
+  tool: string;
+  action: string;
+  reason: string;
+  kind?: string;
+  command?: string;
+  target?: string;
+  content?: string;
+}
+
+export interface PlanSetupResult {
+  ok: boolean;
+  steps: PlanStep[];
+}
+
+export interface ProvisionOutcome {
+  ok: boolean;
+  message: string;
+}
+
+export interface ProvisionResult {
+  code: number;
+  output: string;
+  passes: number;
+  executed: number;
+}
+
+export interface InstallResult {
+  ok: boolean;
+  message: string;
+}
+
 let REPO_ROOT = process.cwd();
 
 /** The checkout this provisions: `--root`, else the working directory. */
-export function setRoot(dir) {
+export function setRoot(dir: string | undefined): void {
   if (dir) REPO_ROOT = path.resolve(dir);
 }
 
@@ -108,7 +199,7 @@ export const BUN_INSTALL = "curl -fsSL https://bun.sh/install | bash";
  * installer accepts a git tag argument — `bash -s "bun-v<version>"`. With no
  * pin it falls back to latest.
  */
-export function bunInstallCommand(pinnedVersion) {
+export function bunInstallCommand(pinnedVersion: string | null | undefined): string {
   return pinnedVersion ? `${BUN_INSTALL} -s "bun-v${pinnedVersion}"` : BUN_INSTALL;
 }
 
@@ -116,7 +207,7 @@ export function bunInstallCommand(pinnedVersion) {
  * Numeric semver compare (S2b): is `version` ≥ `minimum`? Numeric parts, not
  * lexicographic — 1.10.0 ≥ 1.4.0. Missing versions never pass.
  */
-export function versionAtLeast(version, minimum) {
+export function versionAtLeast(version: string | null | undefined, minimum: string | null | undefined): boolean {
   if (!version || !minimum) return false;
   const pa = String(version).split(".").map((p) => parseInt(p, 10) || 0);
   const pb = String(minimum).split(".").map((p) => parseInt(p, 10) || 0);
@@ -160,7 +251,7 @@ language_servers:
  * machine, `node` otherwise — the documented fallback runtime, never a third
  * choice (owner: `skills/runner-contract/references/RUNNER.md`).
  */
-export function vehicleCommand({ root = REPO_ROOT, bunPresent = false } = {}) {
+export function vehicleCommand({ root = REPO_ROOT, bunPresent = false }: { root?: string; bunPresent?: boolean } = {}): string {
   return `${bunPresent ? "bun" : "node"} ${path.join(root, VEHICLE_TARGET)}`;
 }
 
@@ -169,7 +260,7 @@ export function vehicleCommand({ root = REPO_ROOT, bunPresent = false } = {}) {
  * (`export AGENTIC_WORKFLOW_RUNNER="<program> <abs bin>"`); this file only carries
  * it, so an authoring session sources one local file instead of re-typing a path.
  */
-export function vehicleEnvFile(command) {
+export function vehicleEnvFile(command: string): string {
   return `# Machine-local dogfooding vehicle — gitignored on every branch.
 #
 # Written by runner setup-env (issue #611). It points AGENTIC_WORKFLOW_RUNNER
@@ -184,8 +275,8 @@ export AGENTIC_WORKFLOW_RUNNER='${command}'
  * The command a checkout's env fragment arms, or `null` when it carries none.
  * `text` is injectable so the suite never reads the real file.
  */
-export function readVehicleCommand({ root = REPO_ROOT, text = undefined, fsMod = fs } = {}) {
-  let content = text;
+export function readVehicleCommand({ root = REPO_ROOT, text = undefined, fsMod = fs }: { root?: string; text?: string; fsMod?: typeof fs } = {}): string | null {
+  let content: string | undefined = text;
   if (content === undefined) {
     try {
       content = fsMod.readFileSync(path.join(root, VEHICLE_FILE), "utf8");
@@ -206,13 +297,13 @@ export function readVehicleCommand({ root = REPO_ROOT, text = undefined, fsMod =
  * armed with `node` is a valid launcher, and re-writing it because bun appeared
  * would flap the checkout on a runtime change nobody asked for.
  */
-export function vehicleTargetOf(command) {
+export function vehicleTargetOf(command: string | null): string | null {
   const target = overrideTarget(overrideTokens(command));
   return target === null ? null : path.resolve(target);
 }
 
 /** Whether this checkout's env fragment points at this checkout's crate bin. */
-export function vehicleFileArmed(state) {
+export function vehicleFileArmed(state: EnvState): boolean {
   if (!state.vehicle) return false;
   return vehicleTargetOf(state.vehicle.fileCommand) === path.resolve(state.vehicle.root, VEHICLE_TARGET) && state.vehicle.binPresent === true;
 }
@@ -222,7 +313,7 @@ export function vehicleFileArmed(state) {
  * this script uses (fs reads, the spawn probe, a bounded git read), shaped like
  * the doctor's `ops` so the evidence is produced by one module, not two.
  */
-function vehicleOps({ root, home, env, bunPresent }) {
+function vehicleOps({ root, home, env, bunPresent }: { root: string; home: string; env: Record<string, string | undefined>; bunPresent: boolean }): Record<string, unknown> {
   return {
     root,
     home,
@@ -231,30 +322,30 @@ function vehicleOps({ root, home, env, bunPresent }) {
     arch: process.arch,
     // Availability was already probed once above: a second `bun --version` here
     // would be the same question asked twice per pass.
-    binaryPath: (name) => (name === "bun" && bunPresent ? "bun" : name === "node" ? "node" : null),
+    binaryPath: (name: string): string | null => (name === "bun" && bunPresent ? "bun" : name === "node" ? "node" : null),
     version: () => null,
-    readText: (file) => {
+    readText: (file: string): string | null => {
       try {
         return fs.readFileSync(file, "utf8");
       } catch {
         return null;
       }
     },
-    exists: (file) => {
+    exists: (file: string): boolean => {
       try {
         return fs.existsSync(file);
       } catch {
         return false;
       }
     },
-    listDir: (dir) => {
+    listDir: (dir: string): string[] => {
       try {
         return fs.readdirSync(dir);
       } catch {
         return [];
       }
     },
-    git: (gitRoot, args) => {
+    git: (gitRoot: string, args: readonly string[]): { status: number; stdout: string } => {
       const result = spawnSync("git", ["-C", gitRoot, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000 });
       return { status: result.status ?? 1, stdout: (result.stdout ?? "").trim() };
     },
@@ -265,7 +356,7 @@ function vehicleOps({ root, home, env, bunPresent }) {
  * Windows is documented as WSL-only (S7): refuse before any check or install,
  * naming the supported route.
  */
-export function platformGuard(platform) {
+export function platformGuard(platform: string): { ok: boolean; message: string } {
   if (platform === "win32") {
     return {
       ok: false,
@@ -279,7 +370,7 @@ export function platformGuard(platform) {
 /** The major version a `.node-version` pins, or null when unreadable. Kept for
  * the repo's CI workflows (setup-node reads the file directly); the setup
  * script itself no longer verifies node — it is the user's prerequisite (S11). */
-export function parseNodeMajor(text) {
+export function parseNodeMajor(text: string | null | undefined): number | null {
   const match = /^v?(\d+)/u.exec(String(text ?? "").trim());
   return match ? Number(match[1]) : null;
 }
@@ -289,7 +380,7 @@ export function parseNodeMajor(text) {
  * installs — an empty answer, anything else, or EOF declines. Exported so the
  * suite pins the accepted vocabulary.
  */
-export function parseYesNo(answer) {
+export function parseYesNo(answer: string | null | undefined): boolean {
   return /^y(?:es)?$/iu.test(String(answer ?? "").trim());
 }
 
@@ -298,7 +389,7 @@ export function parseYesNo(answer) {
  * install bun (S11): bun is optional, node stays the runtime fallback, and the
  * pinned installer command is named so opting in later is one paste.
  */
-export function bunOptInNote({ bunPinned } = {}) {
+export function bunOptInNote({ bunPinned }: { bunPinned?: string | null } = {}): string {
   const installer = bunInstallCommand(bunPinned);
   return `bun is not installed — it is optional (node is the runtime fallback). To use it later: ${installer}, or re-run 'agentic-workflow setup-env' in a terminal to be asked.`;
 }
@@ -311,7 +402,7 @@ export function bunOptInNote({ bunPinned } = {}) {
  * never says `x64`), `arm64` → `arm64`. Anything else is refused rather than
  * silently downloaded as the wrong binary.
  */
-export function engramAssetName(tag, platform, arch) {
+export function engramAssetName(tag: string, platform: string, arch: string): string {
   const osName = platform === "darwin" ? "darwin" : platform === "linux" ? "linux" : null;
   if (!osName) throw new Error(`engram tarball is not available for platform ${platform}`);
   const archName = { x64: "amd64", amd64: "amd64", arm64: "arm64" }[String(arch)] ?? null;
@@ -325,7 +416,7 @@ export function engramAssetName(tag, platform, arch) {
  * the same process must prepend them itself to probe what it just installed.
  * Entries already present are never duplicated.
  */
-export function augmentPath(home, currentPath) {
+export function augmentPath(home: string, currentPath: string | null | undefined): string {
   const additions = [path.join(home, ".bun", "bin"), path.join(home, ".local", "bin")];
   const existing = String(currentPath ?? "").split(":").filter(Boolean);
   const merged = [...additions.filter((dir) => !existing.includes(dir)), ...existing];
@@ -333,14 +424,14 @@ export function augmentPath(home, currentPath) {
 }
 
 /** One spawned probe: stdout trimmed, or null when the CLI is absent or fails. */
-function spawnProbe(bin, args, { cwd = REPO_ROOT } = {}) {
+function spawnProbe(bin: string, args: string[], { cwd = REPO_ROOT }: { cwd?: string } = {}): string | null {
   const result = spawnSync(bin, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000 });
   if (result.error || result.status !== 0) return null;
   return (result.stdout ?? "").trim();
 }
 
 /** The first version-looking token in a probe output, or null. */
-function versionToken(output) {
+function versionToken(output: string | null | undefined): string | null {
   const match = /(\d+(?:\.\d+)+)/u.exec(output ?? "");
   return match ? match[1] : null;
 }
@@ -350,7 +441,7 @@ function versionToken(output) {
  * directory (PE-007): `$PI_CODING_AGENT_DIR` or `~/.pi/agent`, then
  * `npm/node_modules/gentle-engram/package.json`. Injectable for the suite.
  */
-export function readPiPackageVersion({ env = {}, home = "", fsMod = fs } = {}) {
+export function readPiPackageVersion({ env = {}, home = "", fsMod = fs }: { env?: Record<string, string | undefined>; home?: string; fsMod?: typeof fs } = {}): string | null {
   const agentDir = env.PI_CODING_AGENT_DIR || path.join(home, ".pi", "agent");
   const manifest = path.join(agentDir, "npm", "node_modules", "gentle-engram", "package.json");
   try {
@@ -366,7 +457,7 @@ export function readPiPackageVersion({ env = {}, home = "", fsMod = fs } = {}) {
  * for the OS, `readPiPackageVersion` for the pi package manifest. A bare
  * machine probes cleanly into all-absent — it never throws.
  */
-export function probeEnvironment({ root = REPO_ROOT, platform = process.platform, home = os.homedir(), env = process.env, probe = spawnProbe, readPiPackageVersion: readPiPkg = readPiPackageVersion } = {}) {
+export function probeEnvironment({ root = REPO_ROOT, platform = process.platform, home = os.homedir(), env = process.env, probe = spawnProbe, readPiPackageVersion: readPiPkg = readPiPackageVersion }: { root?: string; platform?: string; home?: string; env?: Record<string, string | undefined>; probe?: (bin: string, args: string[]) => string | null; readPiPackageVersion?: typeof readPiPackageVersion } = {}): EnvState {
   const bunOut = probe("bun", ["--version"]);
   const uvOut = probe("uv", ["--version"]);
   const serenaOut = probe("serena", ["--version"]);
@@ -374,7 +465,7 @@ export function probeEnvironment({ root = REPO_ROOT, platform = process.platform
   const piOut = probe("pi", ["--version"]);
   const brewOut = platform === "darwin" ? probe("brew", ["--version"]) : null;
 
-  let projectYml = { present: false, bytes: null };
+  let projectYml: { present: boolean; bytes: number | null } = { present: false, bytes: null };
   try {
     const bytes = fs.statSync(path.join(root, ".serena", "project.yml")).size;
     projectYml = { present: bytes > 0, bytes };
@@ -384,7 +475,7 @@ export function probeEnvironment({ root = REPO_ROOT, platform = process.platform
 
   // Local, gitignored state a fresh worktree lacks (S9): the checks are
   // path-shaped so the same probe works in any checkout.
-  const isDir = (p) => {
+  const isDir = (p: string): boolean => {
     try {
       return fs.statSync(p).isDirectory();
     } catch {
@@ -412,7 +503,7 @@ export function probeEnvironment({ root = REPO_ROOT, platform = process.platform
     engramConfigValid = false;
   }
 
-  let bunPinned = null;
+  let bunPinned: string | null = null;
   try {
     const text = String(fs.readFileSync(path.join(root, ".bun-version"), "utf8")).trim();
     bunPinned = text ? text.replace(/^v/u, "") : null;
@@ -420,7 +511,7 @@ export function probeEnvironment({ root = REPO_ROOT, platform = process.platform
     // no .bun-version → an accepted bun opt-in installs latest
   }
 
-  const vehicle = vehicleEvidence(vehicleOps({ root, home, env, bunPresent: bunOut !== null }));
+  const vehicle = vehicleEvidence(vehicleOps({ root, home, env, bunPresent: bunOut !== null }) as unknown as Parameters<typeof vehicleEvidence>[0]);
   const vehicleFileText = (() => {
     try {
       return fs.readFileSync(path.join(root, VEHICLE_FILE), "utf8");
@@ -446,7 +537,7 @@ export function probeEnvironment({ root = REPO_ROOT, platform = process.platform
     piCrateModulesPresent,
     engramConfigValid,
     serenaLocalOverridePresent,
-    vehicle: { ...vehicle, fileCommand: readVehicleCommand({ text: vehicleFileText }) },
+    vehicle: { ...vehicle, fileCommand: readVehicleCommand({ text: vehicleFileText ?? undefined }) } as VehicleState,
   };
 }
 
@@ -456,8 +547,8 @@ export function probeEnvironment({ root = REPO_ROOT, platform = process.platform
  * `warn` must be ok for exit 0, and every row names the tool and what was
  * checked. Warning rows (bun optional — S11) never fail the verdict.
  */
-export function verify(state) {
-  const results = [];
+export function verify(state: EnvState): VerifyResult {
+  const results: CheckRow[] = [];
 
   // bun is opt-in (S11): the user brings their own JS runtime. Absent is a
   // warning, never a failure; present-but-behind the .bun-version pin stays a
@@ -473,7 +564,7 @@ export function verify(state) {
     results.push({ tool: "bun", ok: true, warn: true, detail: "bun is not installed — optional (node is the runtime fallback); run without --check to be asked to install it" });
   }
 
-  const tools = [
+  const tools: Array<[string, ToolProbe, string]> = [
     ["uv", state.uv, "uv"],
     ["serena", state.serena, "serena (serena-agent via uv tool)"],
     ["engram", state.engram, "engram"],
@@ -551,7 +642,7 @@ export function verify(state) {
       results.push({
         tool: "dogfooding-vehicle",
         ok: true,
-        detail: `${state.vehicle.command} (${observed})${state.vehicle.behind ? ` — the installed package (${state.vehicle.installed.version}) is behind ${state.vehicle.canary.tag}` : ""}`,
+        detail: `${state.vehicle.command} (${observed})${state.vehicle.behind ? ` — the installed package (${state.vehicle.installed?.version}) is behind ${state.vehicle.canary?.tag}` : ""}`,
       });
     } else if (!exported && fileArmed) {
       results.push({
@@ -581,8 +672,8 @@ export function verify(state) {
  * is the documented route; nothing here targets `.engram/` or `.serena/`
  * committed state or runs any `* init` subcommand (AC3).
  */
-export function planSetup(state, { bunOptIn = false } = {}) {
-  const steps = [];
+export function planSetup(state: EnvState, { bunOptIn = false }: { bunOptIn?: boolean } = {}): PlanSetupResult {
+  const steps: PlanStep[] = [];
   let ok = true;
 
   // Bun is opt-in (S11): absence never plans a step and never fails. A bun
@@ -701,7 +792,7 @@ export function planSetup(state, { bunOptIn = false } = {}) {
  * keeps the suite offline; the download rides the same seam as the metadata
  * lookup, so there is no second transport to stub.
  */
-export function installEngramTarball({ platform, arch, home, spawn = spawnSync, root = REPO_ROOT } = {}) {
+export function installEngramTarball({ platform, arch, home, spawn = spawnSync, root = REPO_ROOT }: { platform: string; arch: string; home: string; spawn?: typeof spawnSync; root?: string } = {} as { platform: string; arch: string; home: string }): InstallResult {
   const binDir = path.join(home, ".local", "bin");
   const meta = spawn("curl", ["-fsSL", "https://api.github.com/repos/Gentleman-Programming/engram/releases/latest"], {
     cwd: root,
@@ -728,7 +819,7 @@ export function installEngramTarball({ platform, arch, home, spawn = spawnSync, 
   return { ok: true, message: `engram ${tagMatch[1]} extracted into ${binDir} (asset ${engramAssetName(tagMatch[1], platform, arch)})` };
 }
 
-function runShell(command, { root = REPO_ROOT } = {}) {
+function runShell(command: string, { root = REPO_ROOT }: { root?: string } = {}): InstallResult {
   const result = spawnSync("bash", ["-c", command], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 600_000 });
   return { ok: !result.error && result.status === 0, message: ((result.stderr || result.stdout || result.error?.message || "").trim().split("\n")[0]) || command };
 }
@@ -744,8 +835,8 @@ function runShell(command, { root = REPO_ROOT } = {}) {
  * Bounded by `maxPasses` (default 3): a run that never converges ends exit 1
  * with VERDICT: FAIL instead of looping forever.
  */
-export function runProvision({ state, execute, verifyAfterPass, advance = () => state, maxPasses = 3, bunOptIn = false }) {
-  const output = [];
+export function runProvision({ state, execute, verifyAfterPass, advance = () => state, maxPasses = 3, bunOptIn = false }: { state: EnvState; execute: (step: PlanStep) => ProvisionOutcome; verifyAfterPass: (pass: number) => boolean; advance?: (pass: number, current: EnvState) => EnvState; maxPasses?: number; bunOptIn?: boolean }): ProvisionResult {
+  const output: string[] = [];
   let current = state;
   let executed = 0;
   for (let pass = 1; pass <= maxPasses; pass++) {
@@ -787,7 +878,7 @@ export function runProvision({ state, execute, verifyAfterPass, advance = () => 
 }
 
 /** The fixed human report header/footer shared by both modes. */
-function renderCheck(result) {
+function renderCheck(result: VerifyResult): string {
   const lines = ["SETUP-CHECK — authoring toolchain (issue #331)"];
   for (const row of result.results) {
     lines.push(`${row.warn === true ? "warn" : row.ok ? "ok  " : "MISS"} ${row.tool}: ${row.detail}`);
@@ -796,7 +887,7 @@ function renderCheck(result) {
   return lines.join("\n");
 }
 
-export async function main(argv = process.argv.slice(2), options = {}) {
+export async function main(argv: string[] = process.argv.slice(2), options: { root?: string } = {}): Promise<number> {
   setRoot(options.root);
   const check = argv.includes("--check");
   const doctor = argv.includes("--doctor");
@@ -881,38 +972,38 @@ export async function main(argv = process.argv.slice(2), options = {}) {
     process.stdout.write(`SETUP — pass ${pass}/${maxPasses}\n`);
     for (const step of plan.steps) {
       process.stdout.write(`→ ${step.tool}: ${step.reason}\n`);
-      let outcome;
+      let outcome: ProvisionOutcome;
       if (step.kind === "mkdir") {
         try {
-          fs.mkdirSync(path.join(REPO_ROOT, step.target), { recursive: true });
+          fs.mkdirSync(path.join(REPO_ROOT, step.target as string), { recursive: true });
           outcome = { ok: true, message: `${step.target} created` };
         } catch (error) {
-          outcome = { ok: false, message: error.message };
+          outcome = { ok: false, message: (error as Error).message };
         }
       } else if (step.kind === "write-local-override") {
         try {
-          if (fs.existsSync(path.join(REPO_ROOT, step.target))) {
+          if (fs.existsSync(path.join(REPO_ROOT, step.target as string))) {
             outcome = { ok: true, message: `${step.target} already exists — left untouched` };
           } else {
-            fs.mkdirSync(path.dirname(path.join(REPO_ROOT, step.target)), { recursive: true });
-            fs.writeFileSync(path.join(REPO_ROOT, step.target), step.content);
+            fs.mkdirSync(path.dirname(path.join(REPO_ROOT, step.target as string)), { recursive: true });
+            fs.writeFileSync(path.join(REPO_ROOT, step.target as string), step.content as string);
             outcome = { ok: true, message: `${step.target} written (markdown deliberately absent — PE-014)` };
           }
         } catch (error) {
-          outcome = { ok: false, message: error.message };
+          outcome = { ok: false, message: (error as Error).message };
         }
       } else if (step.kind === "write-vehicle") {
         try {
-          fs.mkdirSync(path.dirname(path.join(REPO_ROOT, step.target)), { recursive: true });
-          fs.writeFileSync(path.join(REPO_ROOT, step.target), step.content);
+          fs.mkdirSync(path.dirname(path.join(REPO_ROOT, step.target as string)), { recursive: true });
+          fs.writeFileSync(path.join(REPO_ROOT, step.target as string), step.content as string);
           outcome = { ok: true, message: `${step.target} written — source it before launching a session: . ${step.target}` };
         } catch (error) {
-          outcome = { ok: false, message: error.message };
+          outcome = { ok: false, message: (error as Error).message };
         }
       } else if (step.kind === "engram-tarball") {
         outcome = installEngramTarball({ platform: process.platform, arch: process.arch, home: current.home });
       } else {
-        outcome = runShell(step.command);
+        outcome = runShell(step.command as string);
       }
       if (!outcome.ok) {
         process.stdout.write(`  ✗ ${step.tool}: ${outcome.message}\n`);

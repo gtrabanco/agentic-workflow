@@ -56,7 +56,7 @@ import { spawnSync } from "node:child_process";
 import type { SpawnSyncReturns } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { parseDocsSiteBlock, projectionDir } from "../docs-generate/index.mjs";
+import { parseDocsSiteBlock, projectionDir } from "../docs-generate/index.ts";
 import { ROADMAP_DOCUMENT } from "../index-document.ts";
 
 /** The package's own runnable entry: what an armed checkout names by default. */

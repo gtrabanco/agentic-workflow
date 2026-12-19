@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/single-repo-leaks/index.ts,packages/agentic-workflow/src/runner/help.ts,packages/agentic-workflow/src/test-obligation-tags/index.mjs,packages/agentic-workflow/src/dimension-regression/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/single-repo-leaks/index.ts,packages/agentic-workflow/src/runner/help.ts,packages/agentic-workflow/src/test-obligation-tags/index.ts,packages/agentic-workflow/src/dimension-regression/index.ts obligations=contract,failure-path
 
 /**
  * The single-repo-leak corpus (issue #717).

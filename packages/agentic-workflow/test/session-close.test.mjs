@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/session-close/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/session-close/index.ts obligations=contract,failure-path
 
 /**
  * session-close.test.mjs — the mechanical session close, tested against the
@@ -30,7 +30,7 @@ import {
   renderEntry,
   summaries,
   unsupportedFileClaims,
-} from "../src/session-close/index.mjs";
+} from "../src/session-close/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -274,7 +274,7 @@ test("#318: a path called present while it is missing is a contradiction", () =>
 });
 
 test("#318: prose the tree supports passes untouched", () => {
-  assert.deepEqual(unsupportedFileClaims("landed in `packages/agentic-workflow/src/session-close/index.mjs`", repoRoot), []);
+  assert.deepEqual(unsupportedFileClaims("landed in `packages/agentic-workflow/src/session-close/index.ts`", repoRoot), []);
   assert.deepEqual(unsupportedFileClaims("no design opinion was recorded", repoRoot), [],
     "a sentence with no path is an opinion, not a claim");
 });

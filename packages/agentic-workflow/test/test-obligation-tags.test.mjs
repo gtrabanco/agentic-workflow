@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/test-obligation-tags/index.mjs obligations=contract,failure-path,convention
+// test-obligation: protects=packages/agentic-workflow/src/test-obligation-tags/index.ts obligations=contract,failure-path,convention
 
 /**
  * test-obligation-tags.test.mjs — the sibling suite of the obligation-tag gate
@@ -48,7 +48,7 @@ import {
   publishedObligationKinds,
   selectSuspects,
   tagFindings,
-} from "../src/test-obligation-tags/index.mjs";
+} from "../src/test-obligation-tags/index.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SCRIPTS = path.join(ROOT, "tests");

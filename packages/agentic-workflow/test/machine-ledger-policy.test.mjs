@@ -194,7 +194,7 @@ test("every exempting surface cites the policy block", () => {
     "skills/orchestration-envelope/references/TURN_CONTRACT.md",
     "skills/review-change/references/PERSIST_AND_DECIDE.md",
     "skills/review-change/references/REVIEW_PROCESS.md",
-    "packages/agentic-workflow/src/audit-pr-gate/index.mjs",
+    "packages/agentic-workflow/src/audit-pr-gate/index.ts",
     "packages/agentic-workflow/src/fullauto-merge.ts",
     "scripts/unit-cycle.mjs",
     "packages/pi-agentic-workflow/src/conductor/closeout.ts",

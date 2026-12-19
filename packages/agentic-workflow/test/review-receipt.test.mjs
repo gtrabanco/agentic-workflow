@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/review-receipt/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/review-receipt/index.ts obligations=contract,failure-path
 
 /**
  * review-receipt.test.mjs — the `review-change:pass` receipt contract, tested
@@ -36,7 +36,7 @@ import {
   renderReceiptBody,
   sanitizeValue,
   validateEmitOptions,
-} from "../src/review-receipt/index.mjs";
+} from "../src/review-receipt/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -139,7 +139,7 @@ test("receiptStatus reasons are self-describing (the audit trace quotes them)", 
 // ---------------------------------------------------------------------------
 
 test("shouldPost is idempotent: same SHA skips, absent or older posts", async () => {
-  const { shouldPost } = await import("../src/review-receipt/index.mjs");
+  const { shouldPost } = await import("../src/review-receipt/index.ts");
   assert.equal(shouldPost([], SHA_A, REVIEW_CONTRACT).action, "post");
   assert.equal(shouldPost([receiptComment(SHA_A)], SHA_A, REVIEW_CONTRACT).action, "skip");
   assert.equal(shouldPost([receiptComment(SHA_B)], SHA_A, REVIEW_CONTRACT).action, "post");
