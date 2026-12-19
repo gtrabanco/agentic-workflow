@@ -59,9 +59,9 @@ const ROADMAP_HEADER = [
  */
 const FIX_SECTION_HEADER = "## Fixes\n\n| Issue | Topic | Status | Notes |\n|---|---|---|---|";
 
-const indexDocument = (featureRows, fixRows) =>
+const indexDocument = (featureRows: string[], fixRows: string[]): string =>
   [ROADMAP_HEADER, ...featureRows, "", FIX_SECTION_HEADER, ...fixRows, ""].join("\n");
-const FIX_ROWS = [];
+const FIX_ROWS: string[] = [];
 
 const FROZEN_NRS = ["# Normalized repository state", "", "Status: frozen", "", "Snapshot: compact-1"].join("\n");
 
@@ -72,7 +72,7 @@ const LEDGER_HEADER = [
   "|---|---|---|---|---|---|---|---|",
 ].join("\n");
 
-const FIXTURE_DIRS = new Set();
+const FIXTURE_DIRS = new Set<string>();
 
 after(() => {
   for (const dir of FIXTURE_DIRS) fs.rmSync(dir, { recursive: true, force: true });
@@ -83,13 +83,22 @@ after(() => {
  * shim whose canned JSON each test controls. `run()` spawns the sensor inside it
  * with the shim first on PATH.
  */
-function makeFixture({ roadmapRows = [], openPrs = [], mergedPrs = [], issues = [], extraFiles = {}, dirty = null } = {}) {
+interface FixtureOptions {
+  roadmapRows?: string[];
+  openPrs?: unknown[];
+  mergedPrs?: unknown[];
+  issues?: unknown[];
+  extraFiles?: Record<string, string>;
+  dirty?: string | null;
+}
+
+function makeFixture({ roadmapRows = [], openPrs = [], mergedPrs = [], issues = [], extraFiles = {}, dirty = null }: FixtureOptions = {}): { dir: string; run: (args?: string[]) => { status: number | null; stdout: string; stderr: string } } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-status-compact-"));
   FIXTURE_DIRS.add(dir);
   const binDir = path.join(dir, "bin");
   fs.mkdirSync(binDir, { recursive: true });
 
-  const write = (rel, content) => {
+  const write = (rel: string, content: string): void => {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content);
@@ -114,7 +123,7 @@ process.exit(1);
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture"], { cwd: dir });
   if (dirty) write(dirty, "uncommitted work\n");
 
-  const run = (args = []) => spawnSync(process.execPath, [SCRIPT, "workflow-status", ...args], {
+  const run = (args: string[] = []) => spawnSync(process.execPath, [SCRIPT, "workflow-status", ...args], {
     cwd: dir,
     encoding: "utf8",
     env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
@@ -124,7 +133,7 @@ process.exit(1);
   return { dir, run };
 }
 
-const envelopeOf = (result) => {
+const envelopeOf = (result: { status: number | null; stdout: string; stderr: string }): any => {
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);
 };
@@ -132,7 +141,7 @@ const envelopeOf = (result) => {
 /** A reviewer memo long enough that `--compact` must fingerprint it. */
 const LONG_MEMO = "a reviewer memo that runs well past the fingerprint threshold and explains the whole root cause, the reproduction, the contradicting authority, and the reason the fix is not mechanical, which is exactly the kind of cell the envelope used to carry in full on every single poll of the sensor";
 
-const LEDGER_ROW = (id, memo) => `| ${id} | src/a.mjs:1 | code | med | fix-now | ${memo} | no |`;
+const LEDGER_ROW = (id: string, memo: string): string => `| ${id} | src/a.mjs:1 | code | med | fix-now | ${memo} | no |`;
 
 // ---------------------------------------------------------------------------
 // AC1 — a done row is dropped only on positive proof its PR merged
@@ -152,7 +161,7 @@ test("compact: drops a proved-merged done row and keeps the unmerged one at the 
 
   const full = envelopeOf(run());
   const compact = envelopeOf(run(["--compact"]));
-  const ids = (envelope) => envelope.detail.features.map((row) => row.id).sort();
+  const ids = (envelope: any): string[] => envelope.detail.features.map((row: { id: string }) => row.id).sort();
 
   assert.deepEqual(ids(full), ["90-shipped", "91-at-gate", "92-queued", "93-someday"], "the full envelope projects every roadmap row");
   assert.deepEqual(ids(compact), ["91-at-gate", "92-queued", "93-someday"], "compact drops only the proved-merged row");
@@ -181,8 +190,8 @@ test("compact: fingerprints a long finding memo, leaves a short one, and keeps e
   const full = envelopeOf(run()).findings.fix_now;
   const compact = envelopeOf(run(["--compact"])).findings.fix_now;
 
-  const fullF7 = full.find((finding) => finding.id === "F7");
-  const compactF7 = compact.find((finding) => finding.id === "F7");
+  const fullF7 = full.find((finding: { id: string }) => finding.id === "F7");
+  const compactF7 = compact.find((finding: { id: string }) => finding.id === "F7");
 
   assert.equal(fullF7.route, LONG_MEMO, "the full envelope keeps the memo byte-identical");
   assert.equal(
@@ -190,7 +199,7 @@ test("compact: fingerprints a long finding memo, leaves a short one, and keeps e
     `...(${LONG_MEMO.length} char evidence, see the unit review-findings.md)`,
     "compact replaces the memo with a fingerprint naming its length and its home",
   );
-  assert.equal(compact.find((finding) => finding.id === "F8").route, "short memo", "a memo already short is left alone");
+  assert.equal(compact.find((finding: { id: string }) => finding.id === "F8").route, "short memo", "a memo already short is left alone");
   assert.deepEqual(
     { ...compactF7, route: null },
     { ...fullF7, route: null },
@@ -233,7 +242,7 @@ test("compact: keeps the --last-envelope guard's divergence note", () => {
   const full = envelopeOf(run(["--last-envelope", hint]));
   const compact = envelopeOf(run(["--compact", "--last-envelope", hint]));
 
-  for (const [mode, envelope] of [["full", full], ["compact", compact]]) {
+  for (const [mode, envelope] of [["full", full], ["compact", compact]] as Array<[string, any]>) {
     assert.match(
       envelope.detail.workflow_observations.join("\n"),
       /diverges from recomputed state/,
@@ -262,7 +271,7 @@ test("compact: emits a schema-valid envelope and is smaller than the full one", 
   const full = run();
   const compact = run(["--compact"]);
 
-  const validation = validateEnvelope(envelopeOf(compact));
+  const validation = validateEnvelope(envelopeOf(compact)) as { ok: boolean; errors?: string[] };
   assert.equal(validation.ok, true, `schema errors: ${validation.errors?.join("; ")}`);
   assert.ok(
     compact.stdout.length < full.stdout.length,
@@ -295,11 +304,11 @@ test("#308 compact: a migrated unit's memo names `SPEC.md ## Findings`, not the 
     extraFiles: { "docs/features/95-migrated/SPEC.md": spec },
   });
 
-  const finding = envelopeOf(run(["--compact"])).findings.fix_now.find((item) => item.id === "F1");
+  const finding = envelopeOf(run(["--compact"])).findings.fix_now.find((item: { id: string }) => item.id === "F1");
   assert.ok(finding, "the migrated unit's OPEN row projects from ## Findings");
   assert.equal(finding.route, `...(${LONG_MEMO.length} char evidence, see the unit SPEC.md ## Findings)`,
     `the memo names the carrier the row came from: ${finding.route}`);
-  const full = envelopeOf(run()).findings.fix_now.find((item) => item.id === "F1");
+  const full = envelopeOf(run()).findings.fix_now.find((item: { id: string }) => item.id === "F1");
   assert.equal(full.route, LONG_MEMO, "the full envelope keeps the memo byte-identical in either carrier");
 });
 
