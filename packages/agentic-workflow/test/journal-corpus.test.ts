@@ -60,20 +60,20 @@ const CRATE_COMMAND = "journal-corpus";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const cli = CRATE_CLI;
 const fixtureCli = path.join(repoRoot, "scripts", "product-audit-journal-fixture.mjs");
-const read = (relative) => fs.readFileSync(path.join(repoRoot, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(repoRoot, relative), "utf8");
 
 /** A throwaway project root; the caller removes it in `finally`. */
-const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "journal-corpus-"));
-const clean = (dir) => fs.rmSync(dir, { recursive: true, force: true });
+const scratch = (): string => fs.mkdtempSync(path.join(os.tmpdir(), "journal-corpus-"));
+const clean = (dir: string): void => fs.rmSync(dir, { recursive: true, force: true });
 
-const write = (root, relative, text) => {
+const write = (root: string, relative: string, text: string): void => {
   const target = path.join(root, relative);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, text);
 };
 
 /** The migrated findings carrier, in the shape the corpus already reads. */
-const findingsTable = (rows) =>
+const findingsTable = (rows: Array<{ id: string; ref: string; axis: string; severity: string; impact: string; klass: string }>): string =>
   [
     "## Findings",
     "",
@@ -91,7 +91,7 @@ const ROW_F2 = { id: "F2", ref: "S1 · `scripts/other.mjs`:7", axis: "spec-drift
  * a correcting line naming F1 (a joined class), a refutation naming F2 (an
  * admitted false positive) and a correction naming nothing (unjoined).
  */
-function seededProject(dir) {
+function seededProject(dir: string): void {
   write(dir, "docs/features/1-fixture-unit/SPEC.md", `# 1 — fixture-unit\n\n${findingsTable([ROW_F1, ROW_F2])}`);
   write(
     dir,
@@ -144,7 +144,7 @@ test("the entry reader accepts every stamp shape the journals and renderers prod
 
 test("the entry reader keeps a label that itself carries the separator", () => {
   const parsed = parseEntryHeading("## 2026-11-09T18:11:04Z — feat-408-mechanization-inventory — Unit 107 correction: close verifier blocker B3");
-  assert.equal(parsed.branch, "feat-408-mechanization-inventory");
+  assert.equal(parsed!.branch, "feat-408-mechanization-inventory");
 });
 
 test("both renderers' bytes parse back, so the writer and the audit cannot disagree", () => {
@@ -226,11 +226,11 @@ test("the join resolves a journal row onto the corpus row it names, with both ca
     const joined = result.rows.filter((row) => row.joined !== null);
     assert.equal(joined.length, 2, "both the correction and the refutation name a row this unit carries");
     const correction = joined.find((row) => row.kind === "correction");
-    assert.match(correction.joined, /^docs\/features\/1-fixture-unit\/SPEC\.md:\d+$/);
-    assert.equal(correction.unit, "1-fixture-unit");
-    assert.equal(correction.date, "2026-11-01T10:00:00Z");
-    assert.equal(correction.axis, "code");
-    assert.equal(correction.klass, "fix-now");
+    assert.match(correction!.joined!, /^docs\/features\/1-fixture-unit\/SPEC\.md:\d+$/);
+    assert.equal(correction!.unit, "1-fixture-unit");
+    assert.equal(correction!.date, "2026-11-01T10:00:00Z");
+    assert.equal(correction!.axis, "code");
+    assert.equal(correction!.klass, "fix-now");
   } finally {
     clean(dir);
   }
@@ -244,10 +244,10 @@ test("a class is the corpus row it resolves; a resolvable-less correction is unj
     const classes = result.signals.corrections.map((signal) => signal.class);
     assert.deepEqual(classes, ["code×fix-now", "unjoined"]);
     const unjoined = result.signals.corrections.find((signal) => signal.class === "unjoined");
-    assert.equal(unjoined.n, 1);
-    assert.match(unjoined.reason, /names no finding id/i);
+    assert.equal(unjoined!.n, 1);
+    assert.match(unjoined!.reason, /names no finding id/i);
     const refuted = result.rows.find((row) => row.kind === "refuted");
-    assert.equal(refuted.class, "spec-drift×fix-now");
+    assert.equal(refuted!.class, "spec-drift×fix-now");
   } finally {
     clean(dir);
   }
@@ -260,7 +260,7 @@ test("a journal row that names no unit is unjoined instead of guessed", () => {
     const result = buildJournalCorpus(dir);
     assert.equal(result.rows.length, 1);
     assert.equal(result.signals.falsePositives[0].joined, null);
-    assert.match(result.signals.falsePositives[0].reason, /no unit/i);
+    assert.match(result.signals.falsePositives[0].reason!, /no unit/i);
   } finally {
     clean(dir);
   }
@@ -313,7 +313,7 @@ test("a recurring joined class reuses the corpus's phase map and its inventory d
     const result = buildJournalCorpus(dir);
     const attributed = result.attributes.map((row) => `${row.axis}×${row.klass} · n ${row.n} · ${row.phase}`);
     assert.deepEqual(attributed, ["code×fix-now · n 2 · gate", "spec-drift×fix-now · n 2 · design"]);
-    for (const row of result.attributes) assert.match(row.proposal, /^docs\/workflow\/GATE_INVENTORY\.md/);
+    for (const row of result.attributes) assert.match(row.proposal as string, /^docs\/workflow\/GATE_INVENTORY\.md/);
     assert.match(renderReceipt(result), /^attribute — code × fix-now · n 2 · phase gate · propose docs\/workflow\/GATE_INVENTORY\.md/m);
   } finally {
     clean(dir);
