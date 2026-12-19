@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * npm-version-gate.mjs — decide whether this run may `npm publish`.
+ * npm-version-gate.ts — decide whether this run may `npm publish`.
  *
  * WHY (2026-09-27, run 36355201053): the three publish workflows each compared
  * the local version against `npm view <name> version` — the registry's `latest`
@@ -20,7 +20,7 @@
  * Diagnostics go to stderr. Exit codes: 0 = decision made, 2 = usage error or
  * unreadable package.json (fail closed — no decision, so nothing publishes).
  *
- *   node scripts/npm-version-gate.mjs [--package <path>] [--published <versions-json>]
+ *   node scripts/npm-version-gate.ts [--package <path>] [--published <versions-json>]
  *
  * `--published` injects the registry's version list (tests; no network).
  * Without it the script reads `./package.json` (the workflow's
@@ -34,35 +34,41 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 /** x.y.z (+ optional prerelease) compared numerically; an unparsable side sorts lowest. */
-export function compareSemver(a, b) {
-  const parse = (v) => {
+export function compareSemver(a: string, b: string): number {
+  const parse = (v: string): { nums: [number, number, number]; pre: string | null } | null => {
     const m = /^(\d+)\.(\d+)\.(\d+)(?:-(\S+))?/.exec(String(v));
-    return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] ?? null] : null;
+    return m ? { nums: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] ?? null } : null;
   };
   const pa = parse(a);
   const pb = parse(b);
   if (!pa || !pb) return pa === pb ? 0 : pa ? 1 : pb ? -1 : 0;
-  for (let i = 0; i < 3; i += 1) if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
-  if (pa[3] === pb[3]) return 0;
-  if (pa[3] === null) return 1; // 1.0.0 > 1.0.0-rc1
-  if (pb[3] === null) return -1;
-  return pa[3] > pb[3] ? 1 : -1;
+  for (let i = 0; i < 3; i += 1) if (pa.nums[i] !== pb.nums[i]) return pa.nums[i] > pb.nums[i] ? 1 : -1;
+  if (pa.pre === pb.pre) return 0;
+  if (pa.pre === null) return 1; // 1.0.0 > 1.0.0-rc1
+  if (pb.pre === null) return -1;
+  return pa.pre > pb.pre ? 1 : -1;
 }
 
 /** npm returns a bare string for a single-version package and [] (or nothing) for none. */
-const toList = (published) => {
+const toList = (published: unknown): string[] => {
   if (published === null || published === undefined) return [];
   if (Array.isArray(published)) return published.map(String);
   if (typeof published === "string" && published.trim()) return [published];
-  if (typeof published === "object" && Array.isArray(published.versions)) return published.versions.map(String);
+  if (typeof published === "object" && Array.isArray((published as { versions?: unknown }).versions)) return ((published as { versions: unknown[] }).versions).map(String);
   return [];
 };
 
+/** One publish decision: whether to publish, and the one-line notice hiding it. */
+export interface PublishDecision {
+  publish: boolean;
+  notice: string | null;
+}
+
 /**
- * @param {{local: string, published: string[]|string|null, lookupError?: boolean}} input
+ * @param {{local: string, published: unknown, lookupError?: boolean}} input
  * @returns {{publish: boolean, notice: string|null}}
  */
-export function decidePublish({ local, published, lookupError = false }) {
+export function decidePublish({ local, published, lookupError = false }: { local: string; published: unknown; lookupError?: boolean }): PublishDecision {
   if (lookupError) {
     return {
       publish: true,
@@ -77,7 +83,7 @@ export function decidePublish({ local, published, lookupError = false }) {
   // version. Calling it `latest` made the skip notice claim a dist-tag held a
   // version that `latest` did not point at (2026-11-03: the notice said
   // `5.0.0-canary.20261102.1 holds latest` while npm's `latest` was 4.10.0).
-  const highest = versions.reduce((best, v) => (compareSemver(v, best) > 0 ? v : best), versions[0]);
+  const highest = versions.reduce((best: string, v: string) => (compareSemver(v, best) > 0 ? v : best), versions[0]);
 
   if (versions.includes(local)) {
     // The incident's branch: already published, so `npm publish` would hard-fail.
@@ -98,13 +104,13 @@ export function decidePublish({ local, published, lookupError = false }) {
   return { publish: true, notice: null };
 }
 
-function parseArgs(argv) {
-  const out = { package: null, published: undefined };
+function parseArgs(argv: string[]): { package: string | null; published: string | undefined } | null {
+  const out: { package: string | null; published: string | undefined } = { package: null, published: undefined };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === "--package" || flag === "--published") {
       if (i + 1 >= argv.length) return null;
-      out[flag.slice(2)] = argv[i + 1];
+      out[flag.slice(2) as "package" | "published"] = argv[i + 1];
       i += 1;
     } else {
       return null;
@@ -113,7 +119,7 @@ function parseArgs(argv) {
   return out;
 }
 
-function lookupRegistry(name) {
+function lookupRegistry(name: string): { published: unknown; lookupError: boolean } {
   const res = spawnSync("npm", ["view", name, "versions", "--json"], { encoding: "utf8" });
   if (res.status !== 0) return { published: null, lookupError: true };
   try {
@@ -123,15 +129,15 @@ function lookupRegistry(name) {
   }
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const args = parseArgs(argv);
   if (!args) {
-    console.error("usage: npm-version-gate.mjs [--package <path>] [--published <versions-json>]");
+    console.error("usage: npm-version-gate.ts [--package <path>] [--published <versions-json>]");
     return 2;
   }
 
   const pkgPath = path.resolve(args.package ?? path.join(process.cwd(), "package.json"));
-  let pkg;
+  let pkg: { name?: string; version?: string };
   try {
     pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
   } catch {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/npm-version-gate.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/npm-version-gate.ts obligations=contract,failure-path
 
 /**
  * npm-version-gate.test.mjs — the publish gate that replaced "local ≠ latest".
@@ -33,11 +33,11 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { decidePublish } from "../scripts/npm-version-gate.mjs";
+import { decidePublish } from "../scripts/npm-version-gate.ts";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(repoRoot, "scripts", "npm-version-gate.mjs");
+const SCRIPT = path.join(repoRoot, "scripts", "npm-version-gate.ts");
 const WORKFLOWS = ["publish.yml"].map((f) => path.join(repoRoot, ".github", "workflows", f));
 
 const run = (args, { cwd = repoRoot } = {}) =>
@@ -142,7 +142,7 @@ test("every publish workflow routes the decision through the gate script", () =>
   for (const file of WORKFLOWS) {
     const text = fs.readFileSync(file, "utf8");
     const name = path.basename(file);
-    assert.match(text, /scripts\/npm-version-gate\.mjs/, `${name} must call scripts/npm-version-gate.mjs`);
+    assert.match(text, /scripts\/npm-version-gate\.ts/, `${name} must call scripts/npm-version-gate.ts`);
     assert.match(text, /steps\.version\.outputs\.notice/, `${name} must surface the gate's notice as an annotation`);
   }
 });

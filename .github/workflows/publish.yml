@@ -481,7 +481,7 @@ jobs:
             echo "::group::$name@$version ($tag)"
             (
               cd "packages/$dir"
-              if node "$GITHUB_WORKSPACE/scripts/npm-version-gate.mjs" | grep -q "^publish=true"; then
+              if node "$GITHUB_WORKSPACE/scripts/npm-version-gate.ts" | grep -q "^publish=true"; then
                 npm publish --ignore-scripts --access public --provenance --tag "$tag"
                 echo "published $name@$version ($tag)"
               else
@@ -574,7 +574,7 @@ jobs:
         run: bun run test
       - name: Skip when the version is already published
         id: version
-        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.mjs" >> "$GITHUB_OUTPUT"
+        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.ts" >> "$GITHUB_OUTPUT"
       - name: Surface the gate's notice
         if: steps.version.outputs.notice != ''
         env:
@@ -654,7 +654,7 @@ jobs:
         run: bun run test
       - name: Skip when the version is already published
         id: version
-        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.mjs" >> "$GITHUB_OUTPUT"
+        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.ts" >> "$GITHUB_OUTPUT"
       - name: Surface the gate's notice
         if: steps.version.outputs.notice != ''
         env:
@@ -755,7 +755,7 @@ jobs:
           echo "the tarball carries every staged skill file ($EXPECTED_COUNT)"
       - name: Skip when the version is already published
         id: version
-        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.mjs" >> "$GITHUB_OUTPUT"
+        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.ts" >> "$GITHUB_OUTPUT"
       - name: Surface the gate's notice
         if: steps.version.outputs.notice != ''
         env:
@@ -835,7 +835,7 @@ jobs:
         run: bun run test
       - name: Skip when the version is already published
         id: version
-        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.mjs" >> "$GITHUB_OUTPUT"
+        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.ts" >> "$GITHUB_OUTPUT"
       - name: Surface the gate's notice
         if: steps.version.outputs.notice != ''
         env:
