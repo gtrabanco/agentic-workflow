@@ -1,5 +1,5 @@
 /**
- * journal.redact.test.mjs — the journal write path's credential redaction
+ * journal.redact.test.ts — the journal write path's credential redaction
  * (issue #935, unit docs/fix/935-journal-write-time-redaction/).
  *
  * The frozen failure: a session recorded the command it had run to debug a D1
@@ -60,10 +60,10 @@ const PINNED = "2026-12-11T09:30:00Z";
  * so no literal line of this file is a finding.
  */
 const FILLER = "9Xk2mQ7pR4tV6wZ1bN8cF3dG5hJ0lK2sA7eU4yW6Q8pN1vB3rT5";
-const seg = (length) => FILLER.slice(0, length);
+const seg = (length: number): string => FILLER.slice(0, length);
 
 /** A provider fixture: the prefix and the body are separate literals. */
-const compose = (prefix, body) => `${prefix}${body}`;
+const compose = (prefix: string, body: string): string => `${prefix}${body}`;
 
 /** The reported incident's value, composed exactly as the issue's shape. */
 const INCIDENT = ["montra", "admin", "2026"].join("-");
@@ -81,16 +81,16 @@ const JWT = `${compose("eyJ", "hbGciOiJIUzI1NiJ9")}.${compose("eyJ", "zdWIiOiIxM
 const CONNECTION_PASSWORD = seg(12);
 const PRIVATE_KEY_BODY = seg(32);
 /** A PEM marker, composed so the file itself never carries a scannable header. */
-const pemMarker = (kind, edge = "BEGIN") => ["-----", edge, " ", kind, " PRIVATE KEY-----"].join("");
+const pemMarker = (kind: string, edge = "BEGIN"): string => ["-----", edge, " ", kind, " PRIVATE KEY-----"].join("");
 const PRIVATE_KEY = [pemMarker("RSA"), PRIVATE_KEY_BODY, pemMarker("RSA", "END")].join("\n");
 
 /** One written fragment's bytes, read back from a fixture carrier. */
-function fragmentBytes(root, name) {
+function fragmentBytes(root: string, name: string): string {
   return fs.readFileSync(path.join(root, JOURNAL_DIR, name), "utf8");
 }
 
 /** A fixture repo with a carrier and one commit — the same shape the writer suite builds. */
-function newRepo(label) {
+function newRepo(label: string): string {
   const dir = tempRoot(`journal-redact-${label}-`);
   const init = spawnSync(
     "git",
@@ -106,7 +106,7 @@ function newRepo(label) {
   return dir;
 }
 
-function runCli(args, repo, options = {}) {
+function runCli(args: string[], repo: string, options: Record<string, unknown> = {}) {
   const result = spawnSync(process.execPath, [CLI, ...args], {
     encoding: "utf8",
     cwd: repo,
@@ -117,8 +117,8 @@ function runCli(args, repo, options = {}) {
 }
 
 /** The kinds a `redactions` row set names, sorted — the receipt's own vocabulary. */
-const kindsOf = (rows) => rows.map((row) => row.kind).sort();
-const totalOf = (rows) => rows.reduce((sum, row) => sum + row.count, 0);
+const kindsOf = (rows: Array<{ kind: string }>): string[] => rows.map((row) => row.kind).sort();
+const totalOf = (rows: Array<{ count: number }>): number => rows.reduce((sum, row) => sum + row.count, 0);
 
 /**
  * The shape corpus: one row per credential shape the write path must catch,
@@ -449,7 +449,7 @@ test("journal write: a credential-free summary is byte-identical to the renderer
 // observed red at head a33f740e8 before the repair commit.
 // ---------------------------------------------------------------------------
 
-const avCount = (rows) => rows.reduce((sum, row) => sum + row.count, 0);
+const avCount = (rows: Array<{ count: number }>): number => rows.reduce((sum, row) => sum + row.count, 0);
 
 test("AV1: a payload trailing past statement punctuation is redacted whole", () => {
   // The bare branch stopped at `;`, leaving the tail of the value in clear
