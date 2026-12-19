@@ -19,17 +19,18 @@ import { syncIndex, ensureFresh, storedManifest, storeStats, CHUNKER_VERSION } f
 import { storePath, storePresent, manifestExportPath } from "../src/doc/store.ts";
 import { canonicalJson } from "../src/doc/manifest.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
+import type { Database } from "bun:sqlite";
 
-let root;
+let root: string;
 const A_MD = ["# Alpha", "alpha body"].join("\n");
 const B_MD = ["# Beta", "beta body with the zanzibar term"].join("\n");
 const C_MD = ["# Gamma", "gamma body"].join("\n");
 
-function git(args, cwd = root) {
+function git(args: string[], cwd: string = root): string {
   return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
 }
 
-function ftsSearch(db, term) {
+function ftsSearch(db: Database, term: string): Array<Record<string, unknown>> {
   return db
     .prepare(
       "select c.path, c.section, c.line_start, c.line_end from chunks_fts f join chunks c on c.rowid = f.rowid where chunks_fts match ? order by c.path, c.rowid",
@@ -74,7 +75,7 @@ describe("doc sync engine", () => {
     const afterBytes = readFileSync(manifestExportPath(root), "utf8");
     strictEqual(afterBytes, before);
     // the export is the canonical form: sorted keys, no timestamps
-    strictEqual(afterBytes.trim(), canonicalJson(storedManifest(await openStoreDb())));
+    strictEqual(afterBytes.trim(), canonicalJson(storedManifest(await openStoreDb())!));
     ok(!afterBytes.match(/timestamp|generatedAt/i));
   });
 
@@ -107,9 +108,9 @@ describe("doc sync engine", () => {
     strictEqual(r.filesDeleted, 1);
     strictEqual(r.filesChanged, 0);
     const db = await openStoreDb();
-    strictEqual(db.prepare("select count(*) as n from chunks where path = 'c.md'").get().n, 0);
+    strictEqual((db.prepare("select count(*) as n from chunks where path = 'c.md'").get() as { n: number }).n, 0);
     // no fts ghost either (external-content table is trigger-reaped)
-    const ghost = db.prepare("select count(*) as n from chunks_fts where chunks_fts match 'gamma'").get();
+    const ghost = db.prepare("select count(*) as n from chunks_fts where chunks_fts match 'gamma'").get() as { n: number };
     ok(ghost.n === 0, JSON.stringify(ghost));
     db.close();
   });
@@ -124,7 +125,7 @@ describe("doc sync engine", () => {
   });
 
   it("storedManifest exposes the canonical manifest (head + per-file sha256)", async () => {
-    const m = storedManifest(await openStoreDb());
+    const m = storedManifest(await openStoreDb())!;
     strictEqual(m.version, 1);
     const head = git(["rev-parse", "HEAD"]).trim();
     strictEqual(m.head, head);
@@ -137,14 +138,14 @@ describe("doc sync engine", () => {
     db.close();
     deepStrictEqual(await ensureFresh(root), { fresh: false, synced: true });
     const { db: after } = await openDatabase(storePath(root));
-    const stamped = after.prepare("select value from meta where key = 'chunker'").get();
+    const stamped = after.prepare("select value from meta where key = 'chunker'").get() as { value: string } | null;
     after.close();
-    strictEqual(stamped.value, String(CHUNKER_VERSION));
+    strictEqual(stamped!.value, String(CHUNKER_VERSION));
   });
 
 });
 
-async function openStoreDb() {
+async function openStoreDb(): Promise<Database> {
   return (await openDatabase(storePath(root))).db;
 }
 
@@ -185,7 +186,7 @@ describe("doc sync — configured store.path", () => {
 
 describe("doc sync — chunk limit retro-applies", () => {
   /** A throwaway repo with one file whose section body is `chars` characters long. */
-  function bigFixture(chars) {
+  function bigFixture(chars: number): string {
     const dir = mkdtempSync(join(tmpdir(), "doc-limit-"));
     execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "init", "-q"], { cwd: dir });
     writeFileSync(join(dir, "big.md"), `# Big\n${"x".repeat(chars)}\n`);
@@ -194,9 +195,9 @@ describe("doc sync — chunk limit retro-applies", () => {
     return dir;
   }
 
-  async function bodies(dir) {
+  async function bodies(dir: string): Promise<number[]> {
     const { db } = await openDatabase(storePath(dir));
-    const rows = db.prepare("select body from chunks order by rowid").all();
+    const rows = db.prepare("select body from chunks order by rowid").all() as Array<{ body: string }>;
     db.close();
     return rows.map((r) => r.body.length);
   }
