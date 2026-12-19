@@ -1,4 +1,4 @@
-// config-cli.test.mjs — the unified config CLI/API (issue #427 S6/S7).
+// config-cli.test.ts — the unified config CLI/API (issue #427 S6/S7).
 //
 // Every assertion runs the real binary in a throwaway project, because the CLI
 // is the contract an operator and a `runner <subcommand>` citation use.
@@ -15,13 +15,14 @@ import { parseJsonc } from "@gtrabanco/agentic-workflow-schema";
 const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
 /** `config default` writes JSONC; these three cases read the file it wrote. */
-function readJsoncFile(path) {
+type JsoncSection = Record<string, Record<string, unknown>> & Record<string, unknown>;
+function readJsoncFile(path: string): JsoncSection {
   const parsed = parseJsonc(readFileSync(path, "utf8"));
-  assert.equal(parsed.ok, true, `the materialized file parses: ${JSON.stringify(parsed.error ?? {})}`);
-  return parsed.value;
+  assert.equal(parsed.ok, true, `the materialized file parses: ${JSON.stringify(parsed.ok ? {} : parsed.error)}`);
+  return parsed.ok ? (parsed.value as JsoncSection) : ({} as JsoncSection);
 }
 
-function run(args, options = {}) {
+function run(args: string[], options: Record<string, unknown> = {}) {
   return spawnSync(process.execPath, [CLI, "config", ...args], { encoding: "utf8", ...options });
 }
 
@@ -110,8 +111,8 @@ test("list names every node with type, category and default", () => {
   try {
     const listed = run(["list", "--project", project, "--global-dir", global, "--json"]);
     assert.equal(listed.status, 0, listed.stderr);
-    const nodes = JSON.parse(listed.stdout);
-    const memory = nodes.find((node) => node.path === "memory.engram");
+    const nodes: Array<{ path: string; type: string; category: string; defaultValue: unknown }> = JSON.parse(listed.stdout);
+    const memory = nodes.find((node) => node.path === "memory.engram")!;
     assert.deepEqual({ type: memory.type, category: memory.category, defaultValue: memory.defaultValue }, { type: "boolean", category: "feature", defaultValue: false });
     assert.equal(nodes.some((node) => node.path === "guard.gitIdentity.mode"), true);
     assert.equal(nodes.some((node) => node.path === "guard.default"), true);
@@ -174,7 +175,7 @@ test("an installed package extends the schema and the same CLI edits its file", 
     );
     const listed = run(["list", "--project", project, "--global-dir", global, "--json"]);
     assert.equal(listed.status, 0, listed.stderr);
-    assert.equal(JSON.parse(listed.stdout).some((node) => node.path === "pi.default.model" && node.category === "pi"), true);
+    assert.equal((JSON.parse(listed.stdout) as Array<{ path: string; category: string }>).some((node) => node.path === "pi.default.model" && node.category === "pi"), true);
     const set = run(["set", "pi.default.model", '"nan/qwen3-32b"', "--project", project, "--global-dir", global]);
     assert.equal(set.status, 0, set.stderr);
     assert.deepEqual(JSON.parse(readFileSync(join(project, ".pi", "pi-agentic-workflow.json5"), "utf8")), { default: { model: "nan/qwen3-32b" } });
@@ -213,10 +214,10 @@ test("config default materializes every file of the requested scopes", () => {
   try {
     const run1 = run(["default", "--project", project, "--global-dir", global, "--json"]);
     assert.equal(run1.status, 0, run1.stderr);
-    const receipt = JSON.parse(run1.stdout);
+    const receipt = JSON.parse(run1.stdout) as { contract: string; scope: string; files: Array<{ scope: string; file: string; backup?: string | null; path?: string }> };
     assert.equal(receipt.contract, "config-materialize@1");
     assert.equal(receipt.scope, "both");
-    const files = receipt.files.map((entry) => `${entry.scope}/${entry.file}`).sort();
+    const files = (receipt.files as Array<{ scope: string; file: string }>).map((entry) => `${entry.scope}/${entry.file}`).sort();
     assert.deepEqual(files, ["global/agentic-workflow", "project/agentic-workflow"], "the receipt names the stem (#740 S4)");
     const text = readFileSync(join(project, ".pi", "agentic-workflow.json5"), "utf8");
     assert.match(text, /\/\/ memory\.engram\b/);
@@ -425,13 +426,13 @@ test("a drop-in extension descriptor is read by stem from any of the three exten
     writeFileSync(join(dir, "demo.jsonc"), `// a JSON5 descriptor\n${JSON.stringify(descriptor, null, 2)}\n`);
     const listed = run(["list", "--project", project, "--global-dir", global, "--json"]);
     assert.equal(listed.status, 0, listed.stderr);
-    assert.equal(JSON.parse(listed.stdout).some((node) => node.path === "demo.level" && node.category === "pi"), true);
+    assert.equal((JSON.parse(listed.stdout) as Array<{ path: string; category: string }>).some((node) => node.path === "demo.level" && node.category === "pi"), true);
 
     writeFileSync(join(dir, "demo.json"), JSON.stringify({ ...descriptor, description: "shadowed" }));
     const shadowed = run(["list", "--project", project, "--global-dir", global, "--json"]);
     assert.equal(shadowed.status, 0, shadowed.stderr);
     assert.deepEqual(
-      JSON.parse(shadowed.stdout).filter((node) => node.path === "demo.level").length,
+      (JSON.parse(shadowed.stdout) as Array<{ path: string }>).filter((node) => node.path === "demo.level").length,
       1,
       "one descriptor per stem: the .json candidate wins silently",
     );
