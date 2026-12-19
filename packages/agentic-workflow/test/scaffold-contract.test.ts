@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/sensors/scaffold-contract.ts obligations=distribution-contract,contract,failure-path,boundary
 
 /**
- * scaffold-contract.test.mjs — issue #701: the scaffold contract that travels.
+ * scaffold-contract.test.ts — issue #701: the scaffold contract that travels.
  *
  * The failure the issue describes is not a bug in one file, it is a gap in the
  * distribution: `tests/scaffold-parity.test.mjs` compares the export with its
@@ -37,16 +37,15 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { tempRoot } from "../../../scripts/temp-root.mjs";
+import * as engine from "../src/runner/sensors/scaffold-contract.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG = path.resolve(HERE, "..");
 const REPO = path.resolve(PKG, "..", "..");
 const BIN = path.join(PKG, "bin", "agentic-workflow.ts");
 
-const engine = await import("../src/runner/sensors/scaffold-contract.ts").catch(() => ({}));
-
 /** A scratch tree that never outlives its test. */
-function scratch(files) {
+function scratch(files: Record<string, string>): string {
   const root = tempRoot("scaffold-contract-");
   for (const [rel, body] of Object.entries(files)) {
     const full = path.join(root, rel);
@@ -57,9 +56,9 @@ function scratch(files) {
 }
 
 /** Every byte under a tree, keyed by relative path — the read-only comparison. */
-function digestTree(root) {
-  const out = {};
-  const walk = (dir) => {
+function digestTree(root: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
@@ -179,7 +178,7 @@ test("#701 authoring reports a duplicate section and an out-of-order section", (
   assert.match(duplicate.rows.map((row) => row.code).join(","), /heading-duplicate/u);
 
   // Impact before Specs: every section present, only the contract order broken.
-  const impact = base.match(/^## Impact$[\s\S]*?(?=^## Non-goals$)/mu)[0];
+  const impact = base.match(/^## Impact$[\s\S]*?(?=^## Non-goals$)/mu)![0];
   const outOfOrder = base.replace(impact, "").replace(/^## Specs$/mu, `${impact.trimEnd()}\n\n## Specs`);
   fs.writeFileSync(path.join(root, "docs/fix/902-shape/SPEC.md"), outOfOrder);
   const order = engine.authoring({ workspace: root, unitDoc: "docs/fix/902-shape/SPEC.md" });
