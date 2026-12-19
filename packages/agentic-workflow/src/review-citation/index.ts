@@ -30,7 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { out, fail, onlyFlags, parseFlags } from "../runner/lib.ts";
 import { judgeGateReceipt, GATE_RECEIPT_PATH } from "../gate-receipt/index.ts";
-import { parseInventory, INVENTORY_REL } from "../prose-gate-inventory/index.mjs";
+import { parseInventory, INVENTORY_REL } from "../prose-gate-inventory/index.ts";
 
 /** The contract id of one citation report — one home, consumers import it. */
 export const REVIEW_CITATION_CONTRACT = "review-citation@1";

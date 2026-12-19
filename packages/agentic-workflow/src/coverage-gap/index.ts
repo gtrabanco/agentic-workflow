@@ -45,7 +45,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { buildCorpus, makeGitFoldResolver } from "../findings-corpus/index.ts";
-import { INVENTORY_REL, parseInventory } from "../prose-gate-inventory/index.mjs";
+import { INVENTORY_REL, parseInventory } from "../prose-gate-inventory/index.ts";
 import {
   CEREMONY_REVIEW_SURFACES,
   charterSectionOf,

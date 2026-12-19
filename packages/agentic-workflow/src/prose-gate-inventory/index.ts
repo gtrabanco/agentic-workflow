@@ -41,29 +41,90 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { closesFence, headingBoundsAll, openFence } from "../runner/unit-doc-phases.ts";
+import { closesFence, headingBoundsAll, openFence, type Fence } from "../runner/unit-doc-phases.ts";
+
+/** One row of the inventory block, as parsed. */
+export interface InventoryRow {
+  "gate-id": string;
+  statement: string;
+  carrier: string;
+  file: string;
+  section: string;
+  token: string;
+  surfaces: string;
+  safety: string;
+  recurrence: string;
+  checkability: string;
+  tier: string;
+  "stay-reason": string;
+  rederive: string;
+  line?: number;
+  [column: string]: string | number | undefined | null;
+}
+
+/** One inventory refusal row. */
+export interface InventoryError {
+  gate: string;
+  reason: string;
+  detail: string;
+}
+
+/** The parse result of the inventory block. */
+export interface InventoryParse {
+  rows: InventoryRow[];
+  directives: Record<string, string>;
+  errors: InventoryError[];
+}
+
+/** A resolved inventory row, with its derived priority and anchor line. */
+export interface ResolvedInventoryRow extends InventoryRow {
+  priority: number;
+  at: number | null;
+}
+
+/** The inspection result. */
+export interface InventoryResult {
+  root: string;
+  rows: ResolvedInventoryRow[];
+  directives: Record<string, string>;
+  errors: InventoryError[];
+}
+
+/** A resolved anchor or pointer: a line, or a refusal. */
+export interface AnchorResult {
+  line?: number;
+  reason?: string;
+  detail?: string;
+}
+
+/** A glob listing: files, or a refusal. */
+export interface GlobListing {
+  files?: string[];
+  reason?: string;
+  detail?: string;
+}
 
 let ROOT = process.cwd();
 
 /** The project whose inventory is read: `--root`, else the working directory. */
-export function setRoot(dir) {
+export function setRoot(dir: string | undefined): void {
   if (dir) ROOT = path.resolve(dir);
 }
 
 /** The closed carrier vocabulary. `script` re-runs automatically, `cli` needs a
  *  per-run input, `prose` lives only in prose. Order is display order. */
-export const CARRIERS = Object.freeze(["script", "cli", "prose"]);
+export const CARRIERS: readonly string[] = Object.freeze(["script", "cli", "prose"]);
 /** The closed stay-reason vocabulary (issue #359 S6's own words). */
-export const STAY_REASONS = Object.freeze(["judgment-needed", "low-recurrence", "host-owned"]);
+export const STAY_REASONS: readonly string[] = Object.freeze(["judgment-needed", "low-recurrence", "host-owned"]);
 /** The tier vocabulary: a carrier, or the planning state that must ship empty. */
-export const TIERS = Object.freeze(["script", "cli", "prose", "migrate"]);
+export const TIERS: readonly string[] = Object.freeze(["script", "cli", "prose", "migrate"]);
 
 export const INVENTORY_REL = "docs/workflow/GATE_INVENTORY.md";
 export const MARKER = "prose-gate-inventory@1";
 export const SURFACE_SOURCE = "AGENTS.md#normative-surfaces@1";
 
 /** The closed column order. Extending it is a SPEC change in the unit doc. */
-export const COLUMNS = Object.freeze([
+export const COLUMNS: readonly string[] = Object.freeze([
   "gate-id",
   "statement",
   "carrier",
@@ -83,23 +144,23 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SCORE = /^[123]$/;
 const HEADING_TITLE = /^[^#|]+$/;
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const lineAt = (text, offset) => text.slice(0, offset).split("\n").length;
+const lineAt = (text: string, offset: number): number => text.slice(0, offset).split("\n").length;
 
 /**
  * The tier the row's own numbers derive. `script` is terminal; otherwise a
  * priority of 6+ with full checkability is `migrate`, and everything else keeps
  * its carrier.
  */
-export function deriveTier({ safety, recurrence, checkability, carrier }) {
+export function deriveTier({ safety, recurrence, checkability, carrier }: { safety: string | number; recurrence: string | number; checkability: string | number; carrier: string }): string {
   if (carrier === "script") return "script";
   const priority = Number(safety) * Number(recurrence);
   return priority >= 6 && Number(checkability) === 3 ? "migrate" : carrier;
 }
 
 /** Split a `file#section` anchor cell at its last `#`; `-` is the whole file. */
-const splitAnchor = (value) => {
+const splitAnchor = (value: string): { file: string; section: string } | null => {
   const at = value.indexOf("#");
   if (at <= 0 || at === value.length - 1) return null;
   return { file: value.slice(0, at), section: value.slice(at + 1) };
@@ -109,14 +170,14 @@ const splitAnchor = (value) => {
  * Parse the inventory block out of a document's bytes. Pure: it returns errors
  * instead of throwing, so a fixture and the live tree go through one path.
  */
-export function parseInventory(text) {
-  const errors = [];
-  const rows = [];
-  const directives = {};
+export function parseInventory(text: string): InventoryParse {
+  const errors: InventoryError[] = [];
+  const rows: InventoryRow[] = [];
+  const directives: Record<string, string> = {};
   const lines = text.split("\n");
 
   let markerLine = -1;
-  let fence = null;
+  let fence: Fence | null = null;
   let inBlock = false;
   let skipMarker = false;
   const block = [];
@@ -127,7 +188,7 @@ export function parseInventory(text) {
         skipMarker = false;
         continue;
       }
-      if (closesFence(trimmed, fence)) {
+      if (fence !== null && closesFence(trimmed, fence)) {
         inBlock = false;
         fence = null;
         continue;
@@ -174,7 +235,7 @@ export function parseInventory(text) {
       errors.push({ gate: cells[0] || "-", reason: "row-shape", detail: `${INVENTORY_REL}:${entry.line} — a row has ${cells.length} cells, the grammar declares ${COLUMNS.length}` });
       continue;
     }
-    const row = Object.fromEntries(COLUMNS.map((column, at) => [column, cells[at]]));
+    const row = Object.fromEntries(COLUMNS.map((column, at) => [column, cells[at]])) as InventoryRow;
     row.line = entry.line;
     rows.push(row);
   }
@@ -184,12 +245,12 @@ export function parseInventory(text) {
 }
 
 /** The `normative-surfaces@1` ids a document block declares, in row order. */
-export function parseSurfaceIds(text, marker) {
+export function parseSurfaceIds(text: string, marker: string): string[] | null {
   const lines = text.split("\n");
-  let fence = null;
+  let fence: Fence | null = null;
   let inBlock = false;
   let headerSeen = false;
-  const ids = [];
+  const ids: string[] = [];
   let skipMarker = false;
   for (let index = 0; index < lines.length; index += 1) {
     const trimmed = lines[index].trim();
@@ -198,7 +259,7 @@ export function parseSurfaceIds(text, marker) {
         skipMarker = false;
         continue;
       }
-      if (closesFence(trimmed, fence)) {
+      if (fence !== null && closesFence(trimmed, fence)) {
         inBlock = false;
         fence = null;
         continue;
@@ -225,7 +286,7 @@ export function parseSurfaceIds(text, marker) {
 }
 
 /** Resolve one anchor: the file, its section (title, any level), and the token. */
-function resolveAnchor(root, file, section, token) {
+function resolveAnchor(root: string, file: string, section: string, token: string): AnchorResult {
   const absolute = path.join(root, file);
   if (!fs.existsSync(absolute)) return { reason: "missing-file", detail: file };
   const text = fs.readFileSync(absolute, "utf8");
@@ -244,7 +305,7 @@ function resolveAnchor(root, file, section, token) {
 }
 
 /** Resolve a `rederive` pointer: a durable file and section, no token needed. */
-function resolvePointer(root, value) {
+function resolvePointer(root: string, value: string): AnchorResult {
   const parsed = splitAnchor(value);
   if (parsed === null) return { reason: "malformed-rederive", detail: `${value} — expected \`<path>#<section>\`` };
   const absolute = path.join(root, parsed.file);
@@ -258,7 +319,7 @@ function resolvePointer(root, value) {
 
 /** Files a `dir/pattern` glob matches, repository-relative and sorted. A `**`
  *  segment is refused rather than silently approximated. */
-export function listGlob(root, pattern) {
+export function listGlob(root: string, pattern: string): GlobListing {
   if (pattern.includes("**")) return { reason: "unsupported-glob", detail: pattern };
   const at = pattern.lastIndexOf("/");
   const directory = at === -1 ? "" : pattern.slice(0, at);
@@ -283,11 +344,11 @@ export function listGlob(root, pattern) {
  *  worktree location (AGENTS.md → Worktree creation): every parked unit worktree
  *  checks the guide layer out whole, and a checkout is a copy of the tree, not a
  *  second declaration of the inventory. Symlinks are not followed. */
-export function findHomes(root) {
+export function findHomes(root: string): string[] {
   const skip = new Set([".git", "node_modules", ".worktrees"]);
   const marker = /^prose-gate-inventory@1[ \t]*$/m;
-  const homes = [];
-  const walk = (absolute, relative) => {
+  const homes: string[] = [];
+  const walk = (absolute: string, relative: string): void => {
     for (const entry of fs.readdirSync(absolute, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
       if (entry.isDirectory()) {
         if (!skip.has(entry.name)) walk(path.join(absolute, entry.name), relative ? `${relative}/${entry.name}` : entry.name);
@@ -302,7 +363,7 @@ export function findHomes(root) {
 }
 
 /** The declared gate-suite patterns, `+`-joined directives flattened. */
-const patternList = (value) =>
+const patternList = (value: unknown): string[] =>
   String(value ?? "-")
     .split("+")
     .map((entry) => entry.trim())
@@ -312,9 +373,9 @@ const patternList = (value) =>
  * Read a tree and check it. The model is plain data so a fixture and the live
  * repository are the same code path.
  */
-export function inspect(root = ROOT) {
-  const errors = [];
-  const resolved = [];
+export function inspect(root: string = ROOT): InventoryResult {
+  const errors: InventoryError[] = [];
+  const resolved: ResolvedInventoryRow[] = [];
   const inventoryPath = path.join(root, INVENTORY_REL);
   if (!fs.existsSync(inventoryPath)) {
     return { root, rows: [], directives: {}, errors: [{ gate: "-", reason: "missing-inventory", detail: `${INVENTORY_REL} does not exist` }] };
@@ -344,8 +405,8 @@ export function inspect(root = ROOT) {
     }
   }
 
-  const seen = new Set();
-  const claimedSurfaces = new Map();
+  const seen = new Set<string>();
+  const claimedSurfaces = new Map<string, string[]>();
   for (const row of rows) {
     const gate = row["gate-id"];
     let shaped = true;
@@ -355,16 +416,16 @@ export function inspect(root = ROOT) {
     if (!CARRIERS.includes(row.carrier)) { errors.push({ gate, reason: "row-shape", detail: `carrier "${row.carrier}" is not in ${CARRIERS.join(" | ")}` }); shaped = false; }
     if (!TIERS.includes(row.tier)) { errors.push({ gate, reason: "row-shape", detail: `tier "${row.tier}" is not in ${TIERS.join(" | ")}` }); shaped = false; }
     for (const column of ["safety", "recurrence", "checkability"]) {
-      if (!SCORE.test(row[column])) { errors.push({ gate, reason: "row-shape", detail: `${column} "${row[column]}" is not 1..3` }); shaped = false; }
+      if (!SCORE.test(row[column] as string)) { errors.push({ gate, reason: "row-shape", detail: `${column} "${row[column]}" is not 1..3` }); shaped = false; }
     }
-    if (row["stay-reason"] !== "-" && !STAY_REASONS.includes(row["stay-reason"])) {
+    if (row["stay-reason"] !== "-" && !STAY_REASONS.includes(row["stay-reason"] as string)) {
       errors.push({ gate, reason: "row-shape", detail: `stay-reason "${row["stay-reason"]}" is not in ${STAY_REASONS.join(" | ")}` });
       shaped = false;
     }
     if (row.file === "" || row.token === "" || row.section === "") { errors.push({ gate, reason: "row-shape", detail: "file, section and token are required" }); shaped = false; }
     if (!shaped) continue;
 
-    const derived = deriveTier(row);
+    const derived = deriveTier(row as unknown as { safety: string; recurrence: string; checkability: string; carrier: string });
     if (row.tier !== derived) {
       errors.push({ gate, reason: "tier-mismatch", detail: `declared ${row.tier}, derived ${derived} (priority ${Number(row.safety) * Number(row.recurrence)} · checkability ${row.checkability})` });
     }
@@ -387,13 +448,13 @@ export function inspect(root = ROOT) {
         errors.push({ gate, reason: "missing-rederive", detail: `tier ${row.tier} must name the durable surface it re-derives from` });
       } else {
         const pointer = resolvePointer(root, row.rederive);
-        if (pointer.reason) errors.push({ gate, reason: pointer.reason, detail: pointer.detail });
+        if (pointer.reason) errors.push({ gate, reason: pointer.reason, detail: pointer.detail as string });
       }
     }
 
     const anchor = resolveAnchor(root, row.file, row.section, row.token);
-    if (anchor.reason) errors.push({ gate, reason: anchor.reason, detail: anchor.detail });
-    resolved.push({ ...row, priority: Number(row.safety) * Number(row.recurrence), at: anchor.line ?? null });
+    if (anchor.reason) errors.push({ gate, reason: anchor.reason, detail: anchor.detail as string });
+    resolved.push({ ...row, priority: Number(row.safety) * Number(row.recurrence), at: anchor.line ?? null } as ResolvedInventoryRow);
 
     if (row.surfaces !== "-") {
       for (const id of row.surfaces.split(",").map((entry) => entry.trim()).filter(Boolean)) {
@@ -409,7 +470,7 @@ export function inspect(root = ROOT) {
   for (const [name, value] of [["gate-suites", directives["gate-suites"] ?? "-"]]) {
     for (const pattern of patternList(value)) {
       const listed = listGlob(root, pattern);
-      if (listed.reason) { errors.push({ gate: "-", reason: listed.reason, detail: `${name}: ${listed.detail}` }); continue; }
+      if (listed.reason) { errors.push({ gate: "-", reason: listed.reason, detail: `${name}: ${listed.detail as string}` }); continue; }
       for (const file of listed.files ?? []) {
         if (!rows.some((row) => row.carrier === "script" && row.file === file)) {
           errors.push({ gate: "-", reason: "uncited-gate-suite", detail: `${file} matches \`${pattern}\` and no row cites it` });
@@ -429,8 +490,8 @@ export function inspect(root = ROOT) {
 }
 
 /** The fixed report: tallies, one resolved line per row, refusals, verdict. */
-export function report(result) {
-  const tally = (carrier) => result.rows.filter((row) => row.carrier === carrier).length;
+export function report(result: InventoryResult): string {
+  const tally = (carrier: string): number => result.rows.filter((row) => row.carrier === carrier).length;
   const lines = [
     `prose-gate-inventory — ${result.rows.length} row(s) · script ${tally("script")} · cli ${tally("cli")} · prose ${tally("prose")} · migrate ${result.rows.filter((row) => row.tier === "migrate").length}`,
   ];
@@ -444,7 +505,7 @@ export function report(result) {
 }
 
 /** A block in the grammar, used by the suite's round-trip case. */
-export function renderBlock({ rows, directives = {} }) {
+export function renderBlock({ rows, directives = {} }: { rows: Array<Record<string, string | number | undefined>>; directives?: Record<string, string> }): string {
   const lines = ["```text", MARKER];
   for (const [name, value] of Object.entries(directives)) lines.push(`# ${name}: ${value}`);
   lines.push(COLUMNS.join(" | "));
@@ -453,13 +514,13 @@ export function renderBlock({ rows, directives = {} }) {
   return lines.join("\n");
 }
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`prose-gate-inventory: ${message}\n`);
   process.stderr.write("usage: prose-gate-inventory [--repo <dir>]  (node fallback, same argv)\n");
   process.exit(2);
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: { root?: string } = {}): never {
   setRoot(options.root);
   let root = ROOT;
   for (let index = 0; index < argv.length; index += 1) {

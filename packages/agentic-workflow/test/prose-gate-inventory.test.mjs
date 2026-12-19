@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/prose-gate-inventory/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/prose-gate-inventory/index.ts obligations=contract,failure-path
 
 /**
  * Feature 96 — the prose-gate inventory is a gate of its own.
@@ -42,7 +42,7 @@ import {
   inspect,
   renderBlock,
   report,
-} from "../src/prose-gate-inventory/index.mjs";
+} from "../src/prose-gate-inventory/index.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const root = process.env.PROSE_GATE_REPO ? path.resolve(process.env.PROSE_GATE_REPO) : repoRoot;

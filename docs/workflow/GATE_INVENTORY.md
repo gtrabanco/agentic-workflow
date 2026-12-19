@@ -1,7 +1,7 @@
 # Gate inventory — which gates survive compaction, and how each is carried
 
 > One table, one owner, machine-checked: every gate the workflow runs names its
-> enforcement carrier. `packages/agentic-workflow/src/prose-gate-inventory/index.mjs` fails the root suite
+> enforcement carrier. `packages/agentic-workflow/src/prose-gate-inventory/index.ts` fails the root suite
 > when a carrier stops resolving, when a gate suite enters the tree uncited, when
 > a `normative-surfaces@1` id is claimed by no row, or when a top-tier gate is
 > left in prose. The issue that owns this surface is
@@ -229,7 +229,7 @@ documentation-currency | prose-only | AGENTS.md#Working rules | honest prose-onl
 
 ## Where it is consumed
 
-`packages/agentic-workflow/src/prose-gate-inventory/index.mjs` runs in the root suite through
+`packages/agentic-workflow/src/prose-gate-inventory/index.ts` runs in the root suite through
 `packages/agentic-workflow/test/prose-gate-inventory.test.mjs`, so every push re-derives the table.
 `execute-phase` and `fold-findings` executors read it after a compaction to learn
 which gates still bind and how they are carried; #227's deterministic unit-doc
