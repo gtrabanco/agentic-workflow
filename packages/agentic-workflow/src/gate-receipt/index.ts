@@ -62,6 +62,83 @@ export const GATE_RESULT_SCHEMA = "local-gate-result@1";
  */
 export const GATE_DEFAULT_SCRIPT = "scripts/local-gate.mjs";
 
+/** One signed manifest entry. */
+export interface ManifestEntry {
+  path: string;
+  sha256: string;
+}
+
+/** One check row of a receipt. */
+export interface ReceiptCheck {
+  id: string;
+  status: string;
+  exit_code: number | null;
+  duration_ms: number;
+  fragments: string[];
+}
+
+/** The assembled `gate-receipt@1` document. */
+export interface GateReceipt {
+  contract: string;
+  version: number;
+  schema: string;
+  verdict: string;
+  degraded: string[];
+  provenance: { head_sha: string | null; generated_at: string; gate_command: string[] };
+  manifest: { digest: string; entries: ManifestEntry[] };
+  gate: { exit_code: number; duration_ms: number; log_ref: string };
+  checks: ReceiptCheck[];
+}
+
+/** The gate handshake document (`local-gate-result@1`). */
+export interface GateResultDocument {
+  schema?: string;
+  steps?: Array<{ id?: unknown; status?: unknown; exit_code?: unknown; duration_ms?: unknown; stderr_tail?: unknown; stdout_tail?: unknown }>;
+}
+
+/** The `assembleReceipt` input. */
+export interface AssembleReceiptInput {
+  root: string;
+  entries: ManifestEntry[];
+  argv: string[];
+  headSha: string | null;
+  now: string;
+  logRef: string;
+  exitCode: number | null;
+  durationMs: number;
+  result: GateResultDocument | null;
+  rawTail?: string;
+  partial?: boolean;
+}
+
+/** The consumption verdict a consumer reads. */
+export interface GateJudgement {
+  status: string;
+  verdict: string;
+  consumed: boolean;
+  receiptVerdict?: string;
+  blockers: string[];
+  changedPaths: string[];
+  route: string | null;
+}
+
+/** The `judgeGateReceipt` input. */
+export interface JudgeGateReceiptInput {
+  root?: string;
+  receiptPath?: string;
+}
+
+/** The parsed CLI options for one `main` call. */
+export interface GateReceiptOptions {
+  command: "run" | "verify" | null;
+  root: string;
+  receipt: string | null;
+  log: string | null;
+  gate: string | null;
+  json: boolean;
+  passthrough: string[];
+}
+
 /** The declared exit contract of `verify`, so a caller routes on a token. */
 export const GATE_VERIFY_EXITS = Object.freeze({ currentPass: 0, currentNotPass: 1, missing: 3, stale: 4, invalid: 5 });
 
@@ -73,20 +150,26 @@ const RAW_TAIL_CHARS = 8 * 1024;
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/gu;
 const SKIP_DIRS = new Set([".git", ".serena", ".pi-web", ".agentic-workflow", ".worktrees", "dist", "node_modules"]);
 
-/** The built schema runtime; loaded lazily so `--help` and `--list` never need it. */
-let schemaPromise = null;
-function schema() {
+/** The built schema runtime, loaded lazily so `--help` and `--list` never need it. */
+interface SchemaRuntime {
+  GATE_MANIFEST_PATTERNS: readonly string[];
+  validateGateReceipt(receipt: unknown): { ok: boolean; errors: string[]; receipt: GateReceipt } & { ok: true };
+  digestGateManifest(entries: ManifestEntry[]): string;
+  compareGateReceiptToCurrent(receipt: GateReceipt, current: ManifestEntry[]): { fresh: boolean; changedPaths: string[] };
+}
+let schemaPromise: Promise<SchemaRuntime> | null = null;
+function schema(): Promise<SchemaRuntime> {
   schemaPromise ??= schemaRuntime();
   return schemaPromise;
 }
 
 /** Lowercase SHA-256 of one file's bytes. */
-function sha256File(absolute) {
+function sha256File(absolute: string): string {
   return createHash("sha256").update(fs.readFileSync(absolute)).digest("hex");
 }
 
 /** One glob pattern → the regular expression it means over a relative path. */
-export function globToRegExp(pattern) {
+export function globToRegExp(pattern: string): RegExp {
   let source = "";
   for (let index = 0; index < pattern.length; index += 1) {
     const char = pattern[index];
@@ -113,10 +196,10 @@ export function globToRegExp(pattern) {
 }
 
 /** Every regular file under `root`, relative and POSIX-separated. */
-function walkFiles(root) {
-  const files = [];
-  const walk = (absolute, relative) => {
-    let entries;
+function walkFiles(root: string): string[] {
+  const files: string[] = [];
+  const walk = (absolute: string, relative: string): void => {
+    let entries: import("node:fs").Dirent[];
     try {
       entries = fs.readdirSync(absolute, { withFileTypes: true });
     } catch {
@@ -140,7 +223,7 @@ function walkFiles(root) {
  * The declared closure, signed. Build output and dependencies are never signed,
  * and the pattern list is the schema package's published constant — one home.
  */
-export async function buildManifest(root, patterns = null) {
+export async function buildManifest(root: string, patterns: readonly string[] | null = null): Promise<ManifestEntry[]> {
   const resolved = patterns ?? (await schema()).GATE_MANIFEST_PATTERNS;
   const matchers = [...resolved].map(globToRegExp);
   return walkFiles(root)
@@ -152,7 +235,7 @@ export async function buildManifest(root, patterns = null) {
  * Bounded failing fragments: the check's own first error lines, ANSI stripped,
  * 8 rows of at most 240 characters. The full log stays where it is.
  */
-export function boundedFragments(text) {
+export function boundedFragments(text: unknown): string[] {
   const lines = String(text ?? "")
     .replace(ANSI, "")
     .split("\n")
@@ -165,7 +248,7 @@ export function boundedFragments(text) {
 }
 
 /** The check status the receipt's closed vocabulary carries. */
-function checkStatus(step) {
+function checkStatus(step: { status?: string }): string {
   if (step.status === "passed" || step.status === "failed") return step.status;
   return "skipped";
 }
@@ -175,12 +258,12 @@ function checkStatus(step) {
  * missing or foreign result document is a degraded receipt whose single row
  * carries the bounded raw tail — never a pass.
  */
-export async function assembleReceipt({ root, entries, argv, headSha, now, logRef, exitCode, durationMs, result, rawTail = "", partial = false }) {
+export async function assembleReceipt({ root, entries, argv, headSha, now, logRef, exitCode, durationMs, result, rawTail = "", partial = false }: AssembleReceiptInput): Promise<GateReceipt> {
   const { validateGateReceipt } = await schema();
   const failedExit = Number.isInteger(exitCode) ? exitCode : null;
-  let checks;
-  let degraded;
-  let verdict;
+  let checks: ReceiptCheck[];
+  let degraded: string[];
+  let verdict: string;
 
   if (!result || result.schema !== GATE_RESULT_SCHEMA || !Array.isArray(result.steps)) {
     degraded = ["unrecognized-gate-output"];
@@ -195,9 +278,9 @@ export async function assembleReceipt({ root, entries, argv, headSha, now, logRe
   } else {
     checks = result.steps.map((step) => ({
       id: String(step.id),
-      status: checkStatus(step),
-      exit_code: Number.isInteger(step.exit_code) ? step.exit_code : null,
-      duration_ms: Number.isInteger(step.duration_ms) && step.duration_ms >= 0 ? step.duration_ms : 0,
+      status: checkStatus(step as { status?: string }),
+      exit_code: Number.isInteger(step.exit_code) ? (step.exit_code as number) : null,
+      duration_ms: Number.isInteger(step.duration_ms) && (step.duration_ms as number) >= 0 ? (step.duration_ms as number) : 0,
       fragments: step.status === "failed" ? boundedFragments(`${step.stderr_tail ?? ""}\n${step.stdout_tail ?? ""}`) : [],
     }));
     const failed = checks.filter((check) => check.status === "failed").length;
@@ -246,8 +329,8 @@ export async function assembleReceipt({ root, entries, argv, headSha, now, logRe
 }
 
 /** The current digest of exactly the paths a receipt declares. */
-async function hashDeclaredEntries(root, entries) {
-  const current = [];
+async function hashDeclaredEntries(root: string, entries: ManifestEntry[]): Promise<ManifestEntry[]> {
+  const current: ManifestEntry[] = [];
   for (const entry of entries) {
     const absolute = path.join(root, entry.path);
     try {
@@ -265,15 +348,15 @@ async function hashDeclaredEntries(root, entries) {
  * missing, unreadable and stale all answer `fail` with a re-run route, so a
  * consumer can never read absence as evidence.
  */
-export async function judgeGateReceipt({ root = process.cwd(), receiptPath = DEFAULT_RECEIPT } = {}) {
+export async function judgeGateReceipt({ root = process.cwd(), receiptPath = DEFAULT_RECEIPT }: JudgeGateReceiptInput = {}): Promise<GateJudgement> {
   const absolute = path.resolve(root, receiptPath);
   const relative = path.relative(root, absolute) || receiptPath;
   const rerun = `re-run \`runner gate-receipt run\` before consuming the gate evidence`;
-  let document;
+  let document: unknown;
   try {
     document = JSON.parse(fs.readFileSync(absolute, "utf8"));
   } catch (error) {
-    const missing = error && error.code === "ENOENT";
+    const missing = error && (error as NodeJS.ErrnoException).code === "ENOENT";
     return {
       status: missing ? "missing" : "invalid",
       verdict: "fail",
@@ -329,13 +412,13 @@ const USAGE = [
   "       (node fallback, same argv)",
 ].join("\n");
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`gate-receipt: ${message}\n${USAGE}\n`);
   process.exit(2);
 }
 
-function parseArgs(argv, defaultRoot) {
-  const options = { command: null, root: defaultRoot, receipt: null, log: null, gate: null, json: false, passthrough: [] };
+function parseArgs(argv: string[], defaultRoot: string): GateReceiptOptions {
+  const options: GateReceiptOptions = { command: null, root: defaultRoot, receipt: null, log: null, gate: null, json: false, passthrough: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--") {
@@ -348,7 +431,7 @@ function parseArgs(argv, defaultRoot) {
     } else if (arg === "--root" || arg === "--receipt" || arg === "--log" || arg === "--gate") {
       const value = argv[index + 1];
       if (value === undefined) usage(`${arg} needs a value`);
-      const key = arg.slice(2);
+      const key = arg.slice(2) as "root" | "receipt" | "log" | "gate";
       options[key] = arg === "--root" ? path.resolve(value) : value;
       index += 1;
     } else if (arg === "--json") {
@@ -362,13 +445,13 @@ function parseArgs(argv, defaultRoot) {
 }
 
 /** The gate argv: the project's own gate script, plus the declared handshake. */
-function gateArgv(options) {
+function gateArgv(options: GateReceiptOptions): string[] {
   if (options.gate) return [process.execPath, path.resolve(options.root, options.gate)];
   return [process.execPath, path.join(options.root, GATE_DEFAULT_SCRIPT)];
 }
 
 /** Run the gate, tee its output to the terminal and to the full log on disk. */
-async function runGate(options, resultPath) {
+async function runGate(options: GateReceiptOptions, resultPath: string): Promise<number> {
   const receiptAbsolute = path.resolve(options.root, options.receipt ?? DEFAULT_RECEIPT);
   const logAbsolute = path.resolve(options.root, options.log ?? DEFAULT_LOG);
   fs.mkdirSync(path.dirname(receiptAbsolute), { recursive: true });
@@ -378,39 +461,39 @@ async function runGate(options, resultPath) {
   let rawTail = "";
   const started = Date.now();
 
-  const exitCode = await new Promise((resolve) => {
-    let child;
+  const exitCode = await new Promise<number>((resolve) => {
+    let child: import("node:child_process").ChildProcess;
     try {
       child = spawn(argv[0], argv.slice(1), { cwd: options.root, stdio: ["ignore", "pipe", "pipe"], env: process.env });
     } catch (error) {
-      rawTail = `gate-receipt: could not run ${argv[0]}: ${error.message}\n`;
+      rawTail = `gate-receipt: could not run ${argv[0]}: ${(error as Error).message}\n`;
       fs.writeSync(log, rawTail);
       resolve(1);
       return;
     }
-    const capture = (chunk) => {
-      fs.writeSync(log, chunk);
+    const capture = (chunk: Buffer | string): void => {
+      fs.writeSync(log, chunk as string);
       rawTail = (rawTail + chunk.toString("utf8")).slice(-RAW_TAIL_CHARS);
     };
-    child.stdout.on("data", (chunk) => {
+    child.stdout?.on("data", (chunk: Buffer) => {
       process.stdout.write(chunk);
       capture(chunk);
     });
-    child.stderr.on("data", (chunk) => {
+    child.stderr?.on("data", (chunk: Buffer) => {
       process.stderr.write(chunk);
       capture(chunk);
     });
-    child.on("error", (error) => {
+    child.on("error", (error: Error) => {
       rawTail += `gate-receipt: could not run ${argv[0]}: ${error.message}\n`;
       resolve(1);
     });
-    child.on("close", (code) => resolve(code ?? 1));
+    child.on("close", (code: number | null) => resolve(code ?? 1));
   });
   fs.closeSync(log);
 
-  let result = null;
+  let result: GateResultDocument | null = null;
   try {
-    result = JSON.parse(fs.readFileSync(resultPath, "utf8"));
+    result = JSON.parse(fs.readFileSync(resultPath, "utf8")) as GateResultDocument;
   } catch {
     result = null;
   }
@@ -432,7 +515,7 @@ async function runGate(options, resultPath) {
   });
   fs.writeFileSync(receiptAbsolute, `${JSON.stringify(receipt, null, 2)}\n`);
 
-  const counts = receipt.checks.reduce((tally, check) => ({ ...tally, [check.status]: (tally[check.status] ?? 0) + 1 }), {});
+  const counts = receipt.checks.reduce<Record<string, number>>((tally, check) => ({ ...tally, [check.status]: (tally[check.status] ?? 0) + 1 }), {});
   process.stdout.write(
     `\nGATE RECEIPT — wrote ${path.relative(options.root, receiptAbsolute)}\n` +
       `verdict: ${receipt.verdict}\n` +
@@ -446,7 +529,7 @@ async function runGate(options, resultPath) {
 }
 
 /** The commit the run happened on, or `null` outside a checkout. */
-function readHead(root) {
+function readHead(root: string): string | null {
   try {
     const head = fs.readFileSync(path.join(root, ".git", "HEAD"), "utf8").trim();
     if (/^[0-9a-f]{40,64}$/u.test(head)) return head;
@@ -462,7 +545,7 @@ function readHead(root) {
 }
 
 /** The fixed `verify` block, plus the machine verdict under `--json`. */
-function report(judgement, receiptPath) {
+function report(judgement: GateJudgement, receiptPath: string): string {
   const verdict = judgement.status === "current" && judgement.verdict === "pass" ? "pass" : judgement.verdict;
   const lines = [
     `GATE RECEIPT — status: ${judgement.status}`,
@@ -475,7 +558,7 @@ function report(judgement, receiptPath) {
   return `${lines.join("\n")}\n`;
 }
 
-export async function main(argv = process.argv.slice(2), context = {}) {
+export async function main(argv: string[] = process.argv.slice(2), context: { root?: string } = {}): Promise<number> {
   if (argv.includes("--help") || argv.includes("-h")) {
     process.stdout.write(`${USAGE}\n`);
     return 0;
@@ -517,6 +600,6 @@ export async function main(argv = process.argv.slice(2), context = {}) {
  * for a root test that must never read a stale installed build, and a shipped
  * command always reads what it ships with.
  */
-function schemaRuntime() {
-  return import("@gtrabanco/agentic-workflow-schema");
+function schemaRuntime(): Promise<SchemaRuntime> {
+  return import("@gtrabanco/agentic-workflow-schema") as unknown as Promise<SchemaRuntime>;
 }

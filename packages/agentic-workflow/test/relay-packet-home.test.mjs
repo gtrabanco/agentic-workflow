@@ -30,7 +30,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { buildManifest } from "../src/gate-receipt/index.mjs";
+import { buildManifest } from "../src/gate-receipt/index.ts";
 import { RELAY_ROOT } from "../src/runner/unit-route.ts";
 import { packetPathOf } from "../src/relay/Packet.ts";
 

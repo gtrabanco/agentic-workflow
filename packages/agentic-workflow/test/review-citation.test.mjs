@@ -40,7 +40,7 @@ import {
   retriageReport,
   reviewCitationClasses,
 } from "../src/review-citation/index.ts";
-import { judgeGateReceipt, assembleReceipt, buildManifest } from "../src/gate-receipt/index.mjs";
+import { judgeGateReceipt, assembleReceipt, buildManifest } from "../src/gate-receipt/index.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 

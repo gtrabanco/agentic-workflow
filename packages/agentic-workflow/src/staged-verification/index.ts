@@ -51,7 +51,7 @@ import {
 } from "@gtrabanco/agentic-workflow-schema";
 import type { VerificationPlanV1, VerificationReceiptV1, VerificationResultV1 } from "@gtrabanco/agentic-workflow-schema";
 
-import { main as runGateReceipt } from "../gate-receipt/index.mjs";
+import { main as runGateReceipt } from "../gate-receipt/index.ts";
 import { readDriver } from "../materialize/materialize.mjs";
 import { sectionText } from "../runner/unit-doc-phases.ts";
 

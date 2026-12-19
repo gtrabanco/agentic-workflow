@@ -55,7 +55,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { GATE_DEFAULT_SCRIPT, GATE_RESULT_SCHEMA } from "../packages/agentic-workflow/src/gate-receipt/index.mjs";
+import { GATE_DEFAULT_SCRIPT, GATE_RESULT_SCHEMA } from "../packages/agentic-workflow/src/gate-receipt/index.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 

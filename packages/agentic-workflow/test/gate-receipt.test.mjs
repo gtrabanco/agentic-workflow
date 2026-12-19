@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/gate-receipt/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/gate-receipt/index.ts obligations=contract,failure-path
 
 /**
  * gate-receipt.test.mjs — the runner and the consumption judgment (issue #409,
@@ -36,7 +36,7 @@ import {
   boundedFragments,
   buildManifest,
   judgeGateReceipt,
-} from "../src/gate-receipt/index.mjs";
+} from "../src/gate-receipt/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

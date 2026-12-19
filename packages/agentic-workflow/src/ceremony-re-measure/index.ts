@@ -54,7 +54,7 @@ import { CEREMONY_PROFILE_PIECES, CEREMONY_PROFILE_CONTRACT_ID } from "@gtrabanc
 import { readCeremonyProfile, charterSectionOf } from "../runner/ceremony-profile.ts";
 import { readTelemetry, TelemetryRefusal } from "../telemetry/query.ts";
 import type { TelemetrySample } from "../telemetry/query.ts";
-import { GATE_RECEIPT_PATH } from "../gate-receipt/index.mjs";
+import { GATE_RECEIPT_PATH } from "../gate-receipt/index.ts";
 
 /** The ceremony profile the report joins: declared state and per-piece adoption. */
 export interface ReportProfile {
