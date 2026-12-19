@@ -7,7 +7,7 @@
  * commits: the suite's red commit (observed failing on the missing module or
  * the failing assertion) precedes the implementation's green commit. This
  * gate reads the repository's git history and orders every tracked pair —
- * the pair-existence rule stays owned by `tests/structural-sibling-pins.test.mjs`,
+ * the pair-existence rule stays owned by the structural-sibling-pins suite,
  * which this gate composes beside and never replaces. The pair grammar is
  * extension-agnostic since unit 1045 (D7): a suite `tests/<x>.test.<ext>` pairs
  * with the sibling script `scripts/<x>.<ext>` of the current tree, whatever its
@@ -50,7 +50,7 @@
  *
  * Read-only: it writes nothing, calls no network, has no external dependency,
  * and holds no state between runs — the same history always prints the same
- * block. Its sibling suite is `tests/red-first.test.mjs`.
+ * block. Its sibling suite is the red-first suite.
  */
 
 import path from "node:path";
