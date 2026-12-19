@@ -332,6 +332,27 @@ test("FAIL log-hand-appended: a new hand-append fails beside a published one (S6
   assert.match(result.stdout, /Log-immutability: 1 violations/);
 });
 
+test("PASS: a write published on a remote side branch is not re-judged at its merge-to-main push (S7)", (t) => {
+  // The pull-request shape: the branch's commits were pushed for review (so a
+  // remote side ref reaches them), the review passed, and the merge lands them
+  // on main. The write is already published history — the merge is not this
+  // push's act — exactly like the published-tip case above, just reached
+  // through a side branch instead of the mainline.
+  const fx = fixture(t);
+  git(fx.root, ["checkout", "-q", "-b", "fix/topic", fx.base]);
+  fx.editLog(CONFORMING, true);
+  const reviewed = fx.commit("published hand-append");
+  publish(fx, reviewed, "refs/remotes/origin/fix/topic");
+  git(fx.root, ["checkout", "-q", "-B", "mainline", fx.base]);
+  fs.writeFileSync(path.join(fx.root, "untouched.txt"), "changed\n");
+  fx.commit("session: unrelated change");
+  git(fx.root, ["merge", "--no-ff", "-q", "-m", "merge fix/topic", "fix/topic"], HUMAN);
+  const result = run(fx.root, ["--base", fx.base]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /verdict: PASS/);
+  assert.doesNotMatch(result.stdout, /published hand-append/, "the side-branch-published commit is not re-judged");
+});
+
 test("PASS: a fragment the published history deleted is not blamed on a merge (S5)", (t) => {
   // The aggregator's own consumption, already published, must not be attributed
   // to the local merge that carries it — the deletion is not this push's act.
