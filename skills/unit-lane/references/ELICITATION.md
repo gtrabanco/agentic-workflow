@@ -220,7 +220,7 @@ deterministic half: it validates the bank's cells against the table that carries
 them, then the pre-spec against the bank. It reads, writes nothing, and exits 0
 with `ELICITATION CHECK PASS` or 1 with a finding per refusal.
 
-The refusal codes are the implementation's (`packages/agentic-workflow/src/elicitation/prespec.mjs`),
+The refusal codes are the implementation's (`packages/agentic-workflow/src/elicitation/prespec.ts`),
 which is their one home: the rules above are the contract, the codes are how it
 is reported. A `2` exit is a usage or readability refusal — a missing file, a
 malformed argument — never a finding.

@@ -1155,7 +1155,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
       // ── elicitation — the pre-spec before triage (feature 526) ──
       case "elicitation": {
-        const { run: runElicitation } = await import("../src/elicitation/prespec.mjs");
+        const { run: runElicitation } = await import("../src/elicitation/prespec.ts");
         // Layer 0 of the input path: a checklist fills what the request, the tree and
         // the docs already answer, and only what survives becomes one question. This
         // is the artifact's own check — it validates the bank's cells and a pre-spec

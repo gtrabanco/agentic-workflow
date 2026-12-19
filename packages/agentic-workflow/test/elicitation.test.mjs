@@ -32,7 +32,7 @@ import {
   checkSpec,
   readBank,
   readSpec,
-} from "../src/elicitation/prespec.mjs";
+} from "../src/elicitation/prespec.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));

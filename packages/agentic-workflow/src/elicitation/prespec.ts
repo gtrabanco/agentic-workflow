@@ -42,37 +42,113 @@ const ROUTE_CELL_SHAPES = ROUTES
   .map((entry) => (entry === SUBSTRATE_ROUTE ? `${entry}:<class>` : entry))
   .join(" | ");
 
+/** One checklist bank row. */
+export interface BankRow {
+  id: string;
+  shape: string;
+  field: string;
+  asks?: string;
+  "applies-when"?: string;
+  toggles?: string;
+  default?: string;
+  source?: string;
+  [column: string]: string | undefined;
+}
+
+/** The parsed checklist bank. */
+export interface ElicitationBank {
+  present: boolean;
+  cells: string[];
+  columns: string[];
+  rows: BankRow[];
+}
+
+/** One pre-spec checklist row. */
+export interface SpecRow {
+  field: string;
+  value: string;
+  provenance: string;
+  receipt: string;
+  cells: number;
+}
+
+/** One pre-spec question row (an `open-questions@1` record). */
+export interface QuestionRow {
+  id?: string;
+  type?: string;
+  route?: string;
+  [column: string]: string | undefined;
+}
+
+/** The pre-spec artifact. */
+export interface ElicitationSpec {
+  present: boolean;
+  fields: Record<string, string>;
+  rows: SpecRow[];
+  questions: { present: boolean; header: string[]; rows: QuestionRow[] };
+  hasChecklistTable?: boolean;
+}
+
+/** One check finding. */
+export interface ElicitationFinding {
+  code: string;
+  detail: string;
+}
+
+/** The bank check result. */
+export interface ElicitationBankResult {
+  ok: boolean;
+  findings: ElicitationFinding[];
+  rows: number;
+}
+
+/** The pre-spec check result. */
+export interface ElicitationSpecResult {
+  ok: boolean;
+  findings: ElicitationFinding[];
+  rows: number;
+  shape: string;
+  asked: number;
+  assumptions: string[];
+  sameFamily: string | null;
+}
+
+/** The combined pair result. */
+export interface ElicitationPairResult extends ElicitationSpecResult {
+  bankRows: number;
+}
+
 /** The bank's cell contract, and the artifact's. */
 export const BANK_CONTRACT_ID = "elicitation-checklist@1";
 export const SPEC_CONTRACT_ID = "pre-spec@1";
 /** The request families a pre-spec may declare; a bank row adds `any`. */
-export const REQUEST_SHAPES = Object.freeze(["feature", "fix", "refactor", "docs", "dependency", "performance"]);
+export const REQUEST_SHAPES: readonly string[] = Object.freeze(["feature", "fix", "refactor", "docs", "dependency", "performance"]);
 /** A bank row's own shape set: the families plus the row every family pays. */
-export const BANK_SHAPES = Object.freeze([...REQUEST_SHAPES, "any"]);
+export const BANK_SHAPES: readonly string[] = Object.freeze([...REQUEST_SHAPES, "any"]);
 /** Where a value came from, in the artifact's closed vocabulary. */
-export const PROVENANCES = Object.freeze(["request", "repository", "answer", "assumption", "unknown"]);
+export const PROVENANCES: readonly string[] = Object.freeze(["request", "repository", "answer", "assumption", "unknown"]);
 /** The artifact's keyed fields, and the ones every pre-spec carries. */
-export const REQUIRED_FIELDS = Object.freeze(["id", "request", "shape", "questions"]);
+export const REQUIRED_FIELDS: readonly string[] = Object.freeze(["id", "request", "shape", "questions"]);
 /** Checklist table cells, in order. */
-export const ROW_CELLS = Object.freeze(["field", "value", "provenance", "receipt"]);
+export const ROW_CELLS: readonly string[] = Object.freeze(["field", "value", "provenance", "receipt"]);
 
 export class ElicitationRefusal extends Error {}
 
-const cell = (line) => line.split("|").map((value) => value.trim());
+const cell = (line: string): string[] => line.split("|").map((value) => value.trim());
 /** The cells of one markdown table row, its outer pipes dropped. */
-const rowCells = (line) => {
+const rowCells = (line: string): string[] => {
   const trimmed = line.replace(/^\s*\|/, "").replace(/\|\s*$/, "");
   return trimmed.split("|").map((value) => value.trim());
 };
 /** `answer → behaviour; answer → behaviour`: how many behaviour-changing answers a row names. */
-const togglesCount = (value) =>
-  (value ?? "").split(";").filter((part) => part.trim() !== "" && /\S+\s*→\s*\S+/.test(part)).length;
+const togglesCount = (value: unknown): number =>
+  String(value ?? "").split(";").filter((part: string) => part.trim() !== "" && /\S+\s*→\s*\S+/.test(part)).length;
 /** The value half of a `value — why` default. */
-const defaultValueOf = (declared) => declared.split(" — ")[0].trim();
+const defaultValueOf = (declared: string): string => declared.split(" — ")[0].trim();
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** The fenced block whose first line is `marker`, with its inner lines. */
-function fencedBlock(text, marker) {
+function fencedBlock(text: string, marker: string): { start: number; end: number; lines: string[] } | null {
   const lines = text.split("\n");
   for (let index = 0; index < lines.length; index += 1) {
     if (!lines[index].trim().startsWith("```")) continue;
@@ -87,7 +163,7 @@ function fencedBlock(text, marker) {
 }
 
 /** The markdown table that follows `from`, or `null`. */
-function tableAfter(text, from) {
+function tableAfter(text: string, from: number): { columns: string[]; rows: string[][] } | null {
   const lines = text.split("\n");
   let index = from;
   while (index < lines.length && !/^\s*\|/.test(lines[index])) index += 1;
@@ -95,7 +171,7 @@ function tableAfter(text, from) {
   const columns = rowCells(lines[index]);
   index += 1;
   if (index < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[index])) index += 1;
-  const rows = [];
+  const rows: string[][] = [];
   while (index < lines.length && /^\s*\|/.test(lines[index])) {
     rows.push(rowCells(lines[index]));
     index += 1;
@@ -104,9 +180,9 @@ function tableAfter(text, from) {
 }
 
 /** The cell names a bank block declares, in declaration order. */
-function declaredCells(block) {
+function declaredCells(block: { lines: string[] }): string[] {
   if (!block.lines.some((line) => /^cell\s*\|/i.test(line))) return [];
-  const header = cell(block.lines.find((line) => /^cell\s*\|/i.test(line)));
+  const header = cell(block.lines.find((line) => /^cell\s*\|/i.test(line)) as string);
   const position = header.indexOf("cell");
   if (position === -1) return [];
   return block.lines
@@ -120,7 +196,7 @@ function declaredCells(block) {
  * A missing block or table is reported by the check, never read as an empty bank.
  * @param {string} text
  */
-export function readBank(text) {
+export function readBank(text: string): ElicitationBank {
   const block = fencedBlock(text, BANK_CONTRACT_ID);
   if (block === null) return { present: false, cells: [], columns: [], rows: [] };
   const table = tableAfter(text, block.end + 1);
@@ -129,10 +205,10 @@ export function readBank(text) {
     present: true,
     cells: declaredCells(block),
     columns: table.columns,
-    rows: table.rows.map((values) => {
-      const record = {};
+    rows: table.rows.map((values): BankRow => {
+      const record: Record<string, string> = {};
       table.columns.forEach((column, position) => { record[column] = values[position] ?? ""; });
-      return record;
+      return record as unknown as BankRow;
     }),
   };
 }
@@ -141,10 +217,10 @@ export function readBank(text) {
  * The pre-spec: its keyed fields, its checklist rows and its question block.
  * @param {string} text
  */
-export function readSpec(text) {
+export function readSpec(text: string): ElicitationSpec {
   const block = fencedBlock(text, SPEC_CONTRACT_ID);
   if (block === null) return { present: false, fields: {}, rows: [], questions: { present: false, header: [], rows: [] } };
-  const fields = {};
+  const fields: Record<string, string> = {};
   for (const line of block.lines) {
     const match = /^([a-z][a-z-]*):\s*(.*)$/.exec(line.trim());
     if (match) fields[match[1]] = match[2].trim();
@@ -161,10 +237,10 @@ export function readSpec(text) {
     }));
 
   const questionsBlock = fencedBlock(text, LEDGER_HEADER);
-  let questions = { present: false, header: [], rows: [] };
+  let questions: { present: boolean; header: string[]; rows: QuestionRow[] } = { present: false, header: [], rows: [] };
   if (questionsBlock !== null) {
     const header = questionsBlock.lines.length > 0 ? cell(questionsBlock.lines[0]).filter((value) => value !== "") : [];
-    const entries = [];
+    const entries: QuestionRow[] = [];
     for (const line of questionsBlock.lines.slice(1)) {
       if (line.trim() === "") continue;
       const values = rowCells(line);
@@ -174,7 +250,7 @@ export function readSpec(text) {
       const cells = values.length > header.length
         ? [...values.slice(0, header.length - 2), values.slice(header.length - 2, values.length - 1).join(" | "), values[values.length - 1]]
         : values;
-      const record = {};
+      const record: QuestionRow = {};
       header.forEach((column, position) => { record[column] = cells[position] ?? ""; });
       entries.push(record);
     }
@@ -184,8 +260,8 @@ export function readSpec(text) {
 }
 
 /** The bank's own check: the cells a row must carry to be a row at all. */
-export function checkBank(bankText) {
-  const findings = [];
+export function checkBank(bankText: string): ElicitationBankResult {
+  const findings: ElicitationFinding[] = [];
   const bank = readBank(bankText);
   if (!bank.present) findings.push({ code: "bank-block-missing", detail: `no ${BANK_CONTRACT_ID} block declares the bank's cells` });
   if (bank.present && bank.columns.length === 0) findings.push({ code: "bank-table-missing", detail: `no question table follows the ${BANK_CONTRACT_ID} block` });
@@ -193,7 +269,7 @@ export function checkBank(bankText) {
     findings.push({ code: "bank-header-drift", detail: `the table's header (${bank.columns.join(", ")}) does not equal the declared cells (${bank.cells.join(", ")})` });
   }
 
-  const seen = new Set();
+  const seen = new Set<string>();
   for (const row of bank.rows) {
     const id = row.id ?? "";
     const label = id === "" ? `a row at position ${bank.rows.indexOf(row) + 1}` : id;
@@ -215,7 +291,7 @@ export function checkBank(bankText) {
 }
 
 /** A receipt the named provenance demands, or the reason it demands none. */
-function receiptFinding({ row, provenance, bank }) {
+function receiptFinding({ row, provenance, bank }: { row: SpecRow; provenance: string; bank: ElicitationBank }): ElicitationFinding | null {
   const receipt = (row.receipt ?? "").replace(/`/g, "").trim();
   const empty = receipt === "" || receipt === "—";
   if (provenance === "request") return null;
@@ -256,8 +332,8 @@ function receiptFinding({ row, provenance, bank }) {
  * @param {{bankText: string, specText: string, specPath: string}} input
  * @returns {{ok: boolean, findings: {code: string, detail: string}[], rows: number, shape: string, asked: number, assumptions: string[], sameFamily: string|null}}
  */
-export function checkSpec({ bankText, specText, specPath }) {
-  const findings = [];
+export function checkSpec({ bankText, specText, specPath }: { bankText: string; specText: string; specPath: string }): ElicitationSpecResult {
+  const findings: ElicitationFinding[] = [];
   const bank = readBank(bankText);
   const spec = readSpec(specText);
   if (!spec.present) {
@@ -279,7 +355,7 @@ export function checkSpec({ bankText, specText, specPath }) {
 
   const questionRows = spec.questions.rows;
   const openRows = questionRows.filter((row) => (row.type ?? "").trim() === "open-question");
-  const inBlock = new Set(questionRows.map((row) => (row.id ?? "").trim()).filter((id) => id !== ""));
+  const inBlock = new Set<string>(questionRows.map((row) => (row.id ?? "").trim()).filter((id) => id !== ""));
 
   if (spec.questions.present && spec.questions.header.join("|") !== LEDGER_COLUMNS.join("|")) {
     findings.push({ code: "questions-header-drift", detail: `the question block's columns (${spec.questions.header.join(", ")}) are not the published ${LEDGER_HEADER} columns (${LEDGER_COLUMNS.join(", ")})` });
@@ -317,8 +393,8 @@ export function checkSpec({ bankText, specText, specPath }) {
 
   // The checklist: one row per applicable bank row, and nothing the bank does not declare.
   const applicable = bank.rows.filter((row) => row.shape === shape || row.shape === "any");
-  const declaredFields = new Set(bank.rows.map((row) => row.field));
-  const byField = new Map();
+  const declaredFields = new Set<string>(bank.rows.map((row) => row.field));
+  const byField = new Map<string, SpecRow>();
   for (const row of spec.rows) {
     if (row.cells !== ROW_CELLS.length) {
       findings.push({ code: "spec-row-shape", detail: `${row.field || "a row"} carries ${row.cells} cell(s); a checklist row is \`field | value | provenance | receipt\`` });
@@ -337,7 +413,7 @@ export function checkSpec({ bankText, specText, specPath }) {
     }
   }
 
-  const assumptions = [];
+  const assumptions: string[] = [];
   for (const row of spec.rows) {
     if (row.cells !== ROW_CELLS.length || !declaredFields.has(row.field)) continue;
     const provenance = (row.provenance ?? "").trim();
@@ -377,7 +453,7 @@ export function checkSpec({ bankText, specText, specPath }) {
  * Both halves in one call: the bank's cells, then the artifact against it.
  * @param {{bankText?: string, specText?: string, specPath?: string}} input
  */
-export function checkPair({ bankText, specText, specPath } = {}) {
+export function checkPair({ bankText, specText, specPath }: { bankText?: string; specText?: string; specPath?: string } = {}): ElicitationPairResult {
   if (typeof bankText !== "string" || typeof specText !== "string") {
     throw new ElicitationRefusal("both the bank and the pre-spec are required");
   }
@@ -391,17 +467,17 @@ export function checkPair({ bankText, specText, specPath } = {}) {
 
 const USAGE = "usage: elicitation check --bank <path> --spec <path> [--json]";
 /** The flags each operation takes. An operation-foreign flag is refused (exit 2). */
-const OPERATION_FLAGS = Object.freeze({ check: ["bank", "spec"] });
+const OPERATION_FLAGS: Readonly<Record<string, readonly string[]>> = Object.freeze({ check: ["bank", "spec"] });
 
-const parseFlags = (args) => {
-  const flags = { json: false };
+const parseFlags = (args: string[]): { json: boolean; bank?: string; spec?: string } => {
+  const flags: { json: boolean; bank?: string; spec?: string } = { json: false };
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--json") { flags.json = true; continue; }
     if (arg === "--bank" || arg === "--spec") {
       const value = args[index + 1];
       if (value === undefined) throw new ElicitationRefusal(`${arg} requires a value`);
-      flags[arg.slice(2)] = value;
+      flags[arg.slice(2) as "bank" | "spec"] = value;
       index += 1;
       continue;
     }
@@ -410,7 +486,7 @@ const parseFlags = (args) => {
   return flags;
 };
 
-const readText = (file, what) => {
+const readText = (file: string, what: string): string => {
   try {
     return readFileSync(resolve(file), "utf8");
   } catch (error) {
@@ -423,7 +499,7 @@ const readText = (file, what) => {
  * @param {string[]} args
  * @returns {number} the exit code
  */
-export function run(args) {
+export function run(args: string[]): number {
   try {
     const [operation, ...rest] = args;
     const flags = parseFlags(rest);
@@ -440,7 +516,7 @@ export function run(args) {
     const result = checkPair({ bankText, specText, specPath: flags.spec });
 
     if (flags.json) {
-      process.stdout.write(`${JSON.stringify({ ok: result.ok, operation, bank: flags.bank, spec: flags.spec, ...result }, null, 2)}\n`);
+      process.stdout.write(`${JSON.stringify({ operation, bank: flags.bank, spec: flags.spec, ...result }, null, 2)}\n`);
       return result.ok ? 0 : 1;
     }
     if (result.ok) {
