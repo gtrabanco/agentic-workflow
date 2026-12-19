@@ -21,17 +21,29 @@
 import { describe, it } from "node:test";
 import { strictEqual, deepStrictEqual, ok } from "node:assert";
 
-import { runProbe, parseSyncStatus, PROBE_SCHEMA, PROBE_TIMEOUTS, CHECK_IDS } from "../src/memory/probe.ts";
+import {
+  runProbe,
+  parseSyncStatus,
+  PROBE_SCHEMA,
+  PROBE_TIMEOUTS,
+  CHECK_IDS,
+  type BoundedRunOptions,
+  type BoundedRunResult,
+  type FetchImpl,
+  type ProbeCheckResult,
+  type ProbeResult,
+  type RunImpl,
+} from "../src/memory/probe.ts";
 
 /* ── fake side effects ─────────────────────────────────────────────────── */
 
-const healthyFetch = async () => ({
+const healthyFetch: FetchImpl = async () => ({
   ok: true,
   status: 200,
   text: async () => JSON.stringify({ status: "ok", service: "engram", version: "3.4.0" }),
 });
 
-const timeoutFetch = async (_url, init) =>
+const timeoutFetch: FetchImpl = async (_url, init) =>
   new Promise((_resolve, reject) => {
     // Accepts, then never answers: the failure mode the probe exists for.
     init?.signal?.addEventListener("abort", () => {
@@ -41,7 +53,7 @@ const timeoutFetch = async (_url, init) =>
     });
   });
 
-const refusedFetch = async () => {
+const refusedFetch: FetchImpl = async () => {
   throw new Error("connect ECONNREFUSED 127.0.0.1:7437");
 };
 
@@ -50,8 +62,8 @@ const refusedFetch = async () => {
  * out — the CLI shape of `fixture-timeout`, used wherever the whole probe must
  * be black-holed rather than one transport.
  */
-const blackholeRun = (_command, _args, opts = {}) =>
-  new Promise((resolve) => {
+const blackholeRun: RunImpl = (_command, _args, opts = {} as BoundedRunOptions) =>
+  new Promise<BoundedRunResult>((resolve) => {
     setTimeout(() => resolve({ code: null, stdout: "", stderr: "", timedOut: true, spawnError: null }), opts.timeoutMs ?? 0);
   });
 
@@ -65,14 +77,14 @@ const INIT_OK = JSON.stringify({
   },
 });
 
-function enoent(command) {
-  const error = new Error(`spawn ${command} ENOENT`);
+function enoent(command: string): Error {
+  const error = new Error(`spawn ${command} ENOENT`) as Error & { code?: string };
   error.code = "ENOENT";
   return error;
 }
 
 /** A `runImpl` answering every CLI call the healthy way. */
-const healthyRun = async (command, args) => {
+const healthyRun = async (command: string, args: string[], _opts?: BoundedRunOptions): Promise<BoundedRunResult> => {
   const joined = args.join(" ");
   if (joined === "--version") return { code: 0, stdout: "engram 3.4.0\n", stderr: "", timedOut: false, spawnError: null };
   if (joined === "instance-id") return { code: 0, stdout: "engram-i-abc123\n", stderr: "", timedOut: false, spawnError: null };
@@ -97,7 +109,7 @@ const healthyRun = async (command, args) => {
   throw new Error(`unexpected call: ${command} ${args.join(" ")}`);
 };
 
-const byId = (report) => Object.fromEntries(report.checks.map((c) => [c.id, c]));
+const byId = (report: ProbeResult): Record<string, ProbeCheckResult> => Object.fromEntries(report.checks.map((c: ProbeCheckResult) => [c.id, c]));
 
 /* ── verdict contract ──────────────────────────────────────────────────── */
 
@@ -149,7 +161,7 @@ describe("memory probe — fixture-timeout (bounded, never hangs)", () => {
   });
 
   it("an unanswered runner initialize degrades mcp-runner, not the probe", async () => {
-    const run = async (command, args, opts) => {
+    const run: RunImpl = async (command, args, opts) => {
       if (args.join(" ") === "mcp --tools=agent") {
         return { code: null, stdout: "", stderr: "", timedOut: true, spawnError: null };
       }
@@ -199,7 +211,7 @@ describe("memory probe — fixture-timeout (bounded, never hangs)", () => {
 
 describe("memory probe — fixture-missing-binary (DEGRADED when absent)", () => {
   it("ENOENT for engram degrades binary-version and says why", async () => {
-    const run = async (command) => ({
+    const run: RunImpl = async (command) => ({
       code: null,
       stdout: "",
       stderr: "",
@@ -215,7 +227,7 @@ describe("memory probe — fixture-missing-binary (DEGRADED when absent)", () =>
   });
 
   it("an unreadable version string is not accepted as health", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ") === "--version") return { code: 0, stdout: "not a version\n", stderr: "", timedOut: false, spawnError: null };
       return healthyRun(command, args);
     };
@@ -228,7 +240,7 @@ describe("memory probe — fixture-missing-binary (DEGRADED when absent)", () =>
 
 describe("memory probe — fixture-missing-runner (both transports down)", () => {
   it("spawn failure + refused connection degrades mcp-runner and http-health", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ") === "mcp --tools=agent") {
         return { code: null, stdout: "", stderr: "", timedOut: false, spawnError: enoent(command) };
       }
@@ -243,7 +255,7 @@ describe("memory probe — fixture-missing-runner (both transports down)", () =>
   });
 
   it("a runner that answers without JSON-RPC is silent, not healthy", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ") === "mcp --tools=agent") {
         return { code: 0, stdout: "starting...\n", stderr: "", timedOut: false, spawnError: null };
       }
@@ -258,7 +270,7 @@ describe("memory probe — fixture-missing-runner (both transports down)", () =>
 
 describe("memory probe — fixture-stale (a responding server that has not synced is not ok)", () => {
   it("pending sync work degrades sync-staleness even with every other check green", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ") === "sync --status") {
         return {
           code: 0,
@@ -279,7 +291,7 @@ describe("memory probe — fixture-stale (a responding server that has not synce
   });
 
   it("an unreadable sync status is a degradation, never a pass", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ") === "sync --status") {
         return { code: 3, stdout: "", stderr: "engram: ambiguous project: multiple git repos found in cwd\n", timedOut: false, spawnError: null };
       }
@@ -301,7 +313,7 @@ describe("memory probe — fixture-stale (a responding server that has not synce
 
 describe("memory probe — session-ambiguity (AC5's machine signal)", () => {
   it("a non-ok doctor finding degrades the check despite exit code 0", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ").startsWith("doctor --json --check")) {
         const checkId = args[args.length - 1];
         const report =
@@ -323,7 +335,7 @@ describe("memory probe — session-ambiguity (AC5's machine signal)", () => {
   });
 
   it("a closed-space sync target finding degrades the check", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ").startsWith("doctor --json --check")) {
         const checkId = args[args.length - 1];
         const report =
@@ -346,8 +358,8 @@ describe("memory probe — session-ambiguity (AC5's machine signal)", () => {
     // warning permanently (the SPEC's own known-issue), so a probe that returns
     // on the first non-ok finding never asks `sync_target_closed_space` again —
     // the sync/export signal AC2 asks for was silenced on every real run here.
-    const asked = [];
-    const run = async (command, args) => {
+    const asked: string[] = [];
+    const run: RunImpl = async (command, args) => {
       const joined = args.join(" ");
       if (joined.startsWith("doctor --json --check")) {
         const checkId = args[args.length - 1];
@@ -377,7 +389,7 @@ describe("memory probe — session-ambiguity (AC5's machine signal)", () => {
   it("a structural doctor failure leads a finding", async () => {
     // A check that could not be answered at all says more about the layer than
     // any finding does, so it names the reason while both answers are listed.
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       const joined = args.join(" ");
       if (joined === "doctor --json --check ambiguous_active_runtime_sessions") {
         return { code: 0, stdout: "not json\n", stderr: "", timedOut: false, spawnError: null };
@@ -395,7 +407,7 @@ describe("memory probe — session-ambiguity (AC5's machine signal)", () => {
   });
 
   it("an unparseable doctor report is unreadable, not healthy", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ").startsWith("doctor --json --check")) {
         return { code: 0, stdout: "not json\n", stderr: "", timedOut: false, spawnError: null };
       }
@@ -412,8 +424,8 @@ describe("memory probe — session-ambiguity (AC5's machine signal)", () => {
 
 describe("memory probe — instance-id capability (B2)", () => {
   it("the sixth check rides the probe form: engram instance-id under a fresh temp data dir", async () => {
-    const seen = [];
-    const run = async (command, args, opts) => {
+    const seen: Array<{ command: string; args: string[]; env?: Record<string, string> | null }> = [];
+    const run: RunImpl = async (command, args, opts) => {
       seen.push({ command, args, env: opts?.env });
       return healthyRun(command, args);
     };
@@ -422,14 +434,14 @@ describe("memory probe — instance-id capability (B2)", () => {
     const call = seen.find((c) => c.args[0] === "instance-id");
     ok(call, "the instance-id capability was asked");
     strictEqual(call.command, "engram");
-    strictEqual(call.env.ENGRAM_NO_UPDATE_CHECK, "1");
-    ok(typeof call.env.ENGRAM_DATA_DIR === "string" && call.env.ENGRAM_DATA_DIR.length > 0, "a temp ENGRAM_DATA_DIR is passed");
+    strictEqual(call.env!.ENGRAM_NO_UPDATE_CHECK, "1");
+    ok(typeof call.env!.ENGRAM_DATA_DIR === "string" && call.env!.ENGRAM_DATA_DIR.length > 0, "a temp ENGRAM_DATA_DIR is passed");
     strictEqual(byId(report)["instance-id"].status, "ok");
   });
 
   it("ENGRAM_URL makes the remote authoritative: the local binary is not judged", async () => {
-    const seen = [];
-    const run = async (command, args, opts) => {
+    const seen: string[] = [];
+    const run: RunImpl = async (command, args, _opts) => {
       seen.push(args.join(" "));
       return healthyRun(command, args);
     };
@@ -447,7 +459,7 @@ describe("memory probe — instance-id capability (B2)", () => {
   });
 
   it("a missing binary stays a degraded answer, never a hard incompatibility", async () => {
-    const run = async (command) => ({
+    const run: RunImpl = async (command) => ({
       code: null,
       stdout: "",
       stderr: "",
@@ -464,7 +476,7 @@ describe("memory probe — instance-id capability (B2)", () => {
   });
 
   it("an unmet capability fails with a reason that names instance-id", async () => {
-    const run = async (command, args) => {
+    const run: RunImpl = async (command, args) => {
       if (args.join(" ") === "instance-id") {
         return { code: 1, stdout: "", stderr: "engram: unknown command: instance-id\n", timedOut: false, spawnError: null };
       }
@@ -479,7 +491,7 @@ describe("memory probe — instance-id capability (B2)", () => {
   });
 
   it("an unanswerable capability check times out under its own bound, not the ceiling", async () => {
-    const run = async (command, args, opts) => {
+    const run: RunImpl = async (command, args, opts) => {
       if (args.join(" ") === "instance-id") {
         return new Promise((resolve) =>
           setTimeout(() => resolve({ code: null, stdout: "", stderr: "", timedOut: true, spawnError: null }), opts.timeoutMs ?? 0),
@@ -495,15 +507,15 @@ describe("memory probe — instance-id capability (B2)", () => {
 
 describe("memory probe — read-only contract", () => {
   it("never issues an MCP tool call: only initialize reaches the runner", async () => {
-    const seen = [];
-    const run = async (command, args, opts) => {
+    const seen: Array<{ command: string; args: string[]; stdin?: string | null }> = [];
+    const run: RunImpl = async (command, args, opts) => {
       seen.push({ command, args, stdin: opts?.stdin });
       return healthyRun(command, args);
     };
     await runProbe({ fetchImpl: healthyFetch, runImpl: run, timeoutMs: 20 });
     const runner = seen.find((c) => c.args.join(" ") === "mcp --tools=agent");
     ok(runner, "the runner was spawned");
-    const message = JSON.parse(runner.stdin.trim());
+    const message = JSON.parse(runner.stdin!.trim());
     strictEqual(message.method, "initialize");
     ok(seen.every((c) => c.command === "engram"));
   });
