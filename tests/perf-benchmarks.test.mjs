@@ -43,9 +43,19 @@ const BENCH = path.join(repoRoot, "scripts", "perf-benchmarks.mjs");
 const CATALOGUE = path.join(repoRoot, "skills", "performance-patterns", "references", "PATTERNS.md");
 const RULES = path.join(repoRoot, "skills", "performance-patterns", "references", "RULES.md");
 
+/**
+ * The bench is bun-only (its live-store resolver imports `bun:sqlite` and a
+ * bare `node` invocation is refused), so spawn bun first like the repository's
+ * bun-first rule does, honouring `AGENTIC_WORKFLOW_BUN` as `local-gate` does.
+ * When bun is absent, fall back to the current runtime (`process.execPath`)
+ * so the suite still runs the bench's refusal path instead of hiding it.
+ */
+const BUN = process.env.AGENTIC_WORKFLOW_BUN ?? "bun";
+const BENCH_RUNTIME = spawnSync(BUN, ["--version"], { stdio: "ignore" }).status === 0 ? BUN : process.execPath;
+
 /** Run the bench; the caller reads `status`/`stdout`/`stderr`/`output`. */
 function bench(argv = [], options = {}) {
-  const result = spawnSync(process.execPath, [BENCH, ...argv], {
+  const result = spawnSync(BENCH_RUNTIME, [BENCH, ...argv], {
     cwd: repoRoot,
     encoding: "utf8",
     ...options,

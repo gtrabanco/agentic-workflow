@@ -93,9 +93,9 @@ the owner's local-minimal apply workflow (2026-12-19). The PR closes it via
   under both `node --test tests/perf-benchmarks.test.mjs` and
   `bun test tests/perf-benchmarks.test.mjs` without touching an assertion.
 - **AC3 (S1)** — the bun path is unchanged: `bun scripts/perf-benchmarks.mjs
-  --check` still exits 0 with the same check line, and the differential against
-  the base commit shows no stdout/stderr/exit difference for `--check`,
-  `--list`, `--scan` or `--smoke --json`.
+  --check` still exits 0 with the same check line, `--check`/`--list`/`--scan`
+  match a base-commit copy byte for byte, and `--smoke --json` keeps the same
+  schema, case id set and exit code (its timing fields vary by nature).
 - **AC4 (S2)** — the hard limit holds: no `.ts` conversion lands in this unit
   (#1045 owns it) and the diff names only the script, the suite, this unit doc
   and the session journal fragment.
@@ -260,7 +260,7 @@ none
   dynamic `storePath` import; bun path untouched (validator:
   `bun -e` spawning `node scripts/perf-benchmarks.mjs --check` exits 2 with
   the refusal and usage, and `bun scripts/perf-benchmarks.mjs --check` exits 0
-  with `catalogue: 16 rows · bench: 10 cases · rules: 6`)
+  with `catalogue: 18 rows · bench: 12 cases · rules: 6`)
   (Implements: S1, S2)
   - Relevant files: scripts/perf-benchmarks.mjs
 - P4 — Resolve bun first in the suite's `bench()` helper with the fallback to
@@ -293,7 +293,7 @@ none
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1, S2, AC1 | a bare `node` invocation of `scripts/perf-benchmarks.mjs` refuses cleanly on stderr with exit 2 and the usage block, with no `ERR_UNSUPPORTED_ESM_URL_SCHEME` and no `bun:` module resolved before the refusal | P3 | P3 | execute-phase | `bun -e 'const r = Bun.spawnSync(["node", "scripts/perf-benchmarks.mjs", "--check"]); const e = r.stderr.toString(); process.exit(r.exitCode === 2 && /usage:/.test(e) && !/ERR_UNSUPPORTED_ESM_URL_SCHEME/.test(e) ? 0 : 1)'` exits 0 | the captured probe readout in an `E` line | planned |
-| O2 | S1, AC3 | the bun path is unchanged: `bun scripts/perf-benchmarks.mjs --check` exits 0 with the same `catalogue: 16 rows · bench: 10 cases · rules: 6` line, and `--list`/`--scan`/`--smoke --json` match the base copy byte for byte | P5 | P5 | execute-phase | `bun scripts/perf-benchmarks.mjs --check` exits 0 and prints `catalogue: 16 rows · bench: 10 cases · rules: 6`; the base-vs-head differential answers no stdout/stderr/exit difference | the differential readout in an `E` line | planned |
+| O2 | S1, AC3 | the bun path is unchanged: `bun scripts/perf-benchmarks.mjs --check` exits 0 with the same `catalogue: 18 rows · bench: 12 cases · rules: 6` line, `--check`/`--list`/`--scan` match a base-commit copy byte for byte, and `--smoke --json` keeps the same schema, case ids and exit code | P5 | P5 | execute-phase | `bun scripts/perf-benchmarks.mjs --check` exits 0 and prints `catalogue: 18 rows · bench: 12 cases · rules: 6`; the base-vs-head differential on `--check`/`--list`/`--scan` answers byte-identical stdout/stderr/exit and `--smoke --json` keeps its shape | the differential readout in an `E` line | planned |
 | O3 | S1, S2, AC2 | `tests/perf-benchmarks.test.mjs` resolves bun first (`AGENTIC_WORKFLOW_BUN` or `bun --version` probe) with the fallback to `process.execPath` documented, so the suite passes under both `node --test` and `bun test` | P4 | P4 | execute-phase | `node --test tests/perf-benchmarks.test.mjs` exits 0 (16 pass) and `bun test tests/perf-benchmarks.test.mjs` exits 0 (16 pass) | both suite readouts in an `E` line | planned |
 | O4 | S2, AC4 | hard limit: stay in `.mjs` (no TypeScript conversion; #1045 owns it) and the diff names only the script, the suite, this unit doc and the session journal fragment | P5 | P5 | execute-phase | `git diff --name-only 02819a2a0..HEAD` matches only `scripts/perf-benchmarks.mjs`, `tests/perf-benchmarks.test.mjs`, `docs/fix/1058-perf-benchmarks-node-guard-refusal/SPEC.md` and `.agentic-workflow/journal/*`, and contains no `.ts` path | the diff readout in an `E` line | planned |
 | O5 | S1, AC2 | the red suite is the frozen failure corpus and is not weakened: no assertion line changes, and the suite keeps its 16 cases | P4 | P4 | execute-phase | `git diff -U0 02819a2a0..HEAD -- tests/perf-benchmarks.test.mjs` matches 0 changed `assert.` lines and the suite counts 16 cases on both runtimes | the diff and suite readouts in an `E` line | planned |
@@ -371,7 +371,7 @@ none — independent of every open unit.
 
 | Scenario | Verifying command |
 |---|---|
-| `bun scripts/perf-benchmarks.mjs --check` still exits 0 with the same check line | `bun scripts/perf-benchmarks.mjs --check` exits 0 and prints `catalogue: 16 rows · bench: 10 cases · rules: 6` |
-| `--list`, `--scan`, `--smoke --json` keep their previous stdout/stderr/exit | differential against a `git archive` copy of base `02819a2a0` |
+| `bun scripts/perf-benchmarks.mjs --check` still exits 0 with the same check line | `bun scripts/perf-benchmarks.mjs --check` exits 0 and prints `catalogue: 18 rows · bench: 12 cases · rules: 6` |
+| `--list` and `--scan` keep byte-identical stdout/stderr/exit; `--smoke --json` keeps its schema, case ids and exit | differential against a `git archive` copy of base `02819a2a0` |
 | the suite's 16 cases and every assertion stay intact, only the spawn target resolves bun first | `node --test tests/perf-benchmarks.test.mjs` and `bun test tests/perf-benchmarks.test.mjs` both exit 0 (16 pass) |
 | the bench is still never composed into `local-gate` | the suite's `the bench is never composed into the repository gate` case stays green |
