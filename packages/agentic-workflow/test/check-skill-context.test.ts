@@ -13,9 +13,9 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 const tmpBase = process.env.TMPDIR || "/var/tmp";
-const mktemp = (prefix) => fs.mkdtempSync(path.join(tmpBase, prefix));
+const mktemp = (prefix: string): string => fs.mkdtempSync(path.join(tmpBase, prefix));
 
-const createFixture = () => {
+const createFixture = (): string => {
   const fixture = mktemp("agentic-context-check-");
   fs.cpSync(path.join(repoRoot, "skills"), path.join(fixture, "skills"), { recursive: true });
   fs.mkdirSync(path.join(fixture, "docs/workflow"), { recursive: true });
@@ -26,7 +26,7 @@ const createFixture = () => {
   return fixture;
 };
 
-const runFixture = (label, setup, expected) => {
+const runFixture = (label: string, setup: (fixture: string) => void, expected: RegExp): void => {
   const fixture = createFixture();
   try {
     setup(fixture);
@@ -43,9 +43,9 @@ const runFixture = (label, setup, expected) => {
   }
 };
 
-const skillFile = (fixture) => path.join(fixture, "skills/review-change/SKILL.md");
-const referencesDir = (fixture) => path.join(fixture, "skills/review-change/references");
-const link = (fixture, name) => fs.appendFileSync(skillFile(fixture), `\nSee [fixture](references/${name}).\n`);
+const skillFile = (fixture: string): string => path.join(fixture, "skills/review-change/SKILL.md");
+const referencesDir = (fixture: string): string => path.join(fixture, "skills/review-change/references");
+const link = (fixture: string, name: string): void => fs.appendFileSync(skillFile(fixture), `\nSee [fixture](references/${name}).\n`);
 
 runFixture(
   "nested reference",
@@ -149,7 +149,7 @@ const bareBudgets = spawnSync(process.execPath, [BIN, "skill-context", "--budget
 assert.equal(bareBudgets.status, 0, bareBudgets.stderr);
 assert.match(bareBudgets.stdout, /PASS context budgets/);
 
-const runFixtureRouteBudgets = (label, setup, expected) => {
+const runFixtureRouteBudgets = (label: string, setup: (fixture: string) => void, expected: RegExp): void => {
   const fixture = createFixture();
   try {
     setup(fixture);
@@ -171,7 +171,7 @@ runFixtureRouteBudgets(
   /workflow-status: main estimate/,
 );
 
-const runFixtureRoute = (label, setup, expected) => {
+const runFixtureRoute = (label: string, setup: (manifest: Record<string, any>) => void, expected: RegExp): void => {
   const fixture = mktemp("agentic-route-check-");
   try {
     fs.cpSync(path.join(repoRoot, "skills"), path.join(fixture, "skills"), { recursive: true });
@@ -279,10 +279,10 @@ runFixtureRoute(
     route.routeLinesMax = Number.MAX_SAFE_INTEGER;
     const write = () => fs.writeFileSync(path.join(fixture, "docs/workflow/SKILL_CONTEXT_BUDGETS.json"), JSON.stringify(manifest, null, 2));
     write();
-    const cli = (args) => spawnSync(process.execPath, [BIN, "skill-context", "--root", fixture, ...args], { encoding: "utf8", cwd: repoRoot });
+    const cli = (args: string[]) => spawnSync(process.execPath, [BIN, "skill-context", "--root", fixture, ...args], { encoding: "utf8", cwd: repoRoot });
     const probe = cli(["--routes", "--json"]);
     assert.equal(probe.status, 0, `unbounded fixture must pass: ${probe.stdout}\n${probe.stderr}`);
-    const measured = JSON.parse(probe.stdout).routes.find((r) => r.route === "execute-phase:feature").totalEstimate;
+    const measured = JSON.parse(probe.stdout).routes.find((r: Record<string, any>) => r.route === "execute-phase:feature").totalEstimate;
     // The oracle is the declared formula computed exactly: ceil(measured × 1.1)
     // via integer arithmetic (measured × 11 / 10) — no float product anywhere.
     const exactFloor = Math.ceil((measured * 11) / 10);
@@ -321,10 +321,10 @@ runFixtureRoute(
 {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const executeRefsDir = path.join(repoRoot, "skills/execute-phase/references");
-  for (const [routeName, route] of Object.entries(manifest.routes)) {
+  for (const [routeName, route] of Object.entries(manifest.routes as Record<string, any>)) {
     if (!routeName.startsWith("execute-phase:")) continue;
-    const refs = route.references["execute-phase"] ?? [];
-    assert.equal(refs.filter((n) => n.startsWith("WORKFLOWS_")).length, 0, `${routeName} must not select a retired mode workflow`);
+    const refs: string[] = route.references["execute-phase"] ?? [];
+    assert.equal(refs.filter((n: string) => n.startsWith("WORKFLOWS_")).length, 0, `${routeName} must not select a retired mode workflow`);
     for (const name of refs) assert(fs.existsSync(path.join(executeRefsDir, name)), `missing referenced file: ${name}`);
   }
 }
@@ -343,13 +343,13 @@ runFixtureRoute(
   const executeRefsDir = path.join(repoRoot, "skills/execute-phase/references");
   for (const [route, expected] of Object.entries(policyFor)) {
     const refs = manifest.routes[route].references["execute-phase"];
-    const selected = refs.filter((n) => policyFiles.includes(n));
+    const selected = refs.filter((n: string) => policyFiles.includes(n));
     assert.equal(selected.length, 1, `${route} must record exactly one policy resource`);
     assert.equal(selected[0], expected, `${route} must record its required policy resource`);
     for (const name of refs) assert(fs.existsSync(path.join(executeRefsDir, name)), `missing referenced file: ${name}`);
   }
   assert.match(fs.readFileSync(path.join(repoRoot, "skills/execute-phase/references/EXECUTION_CONTRACT.md"), "utf8"), /Opportunistic finding policy/);
-  assert.equal(manifest.routes["execute-phase:finding"].references["execute-phase"].filter((n) => n === "OPPORTUNISTIC_FINDING.md").length, 0, "the retired finding policy file is not referenced");
+  assert.equal(manifest.routes["execute-phase:finding"].references["execute-phase"].filter((n: string) => n === "OPPORTUNISTIC_FINDING.md").length, 0, "the retired finding policy file is not referenced");
   assert.ok(!manifest.routes["execute-phase:final-pr"].references["execute-phase"].includes("DESCOPE.md"), "final-pr must not load descope");
   assert.ok(!manifest.routes["execute-phase:final-pr"].references["execute-phase"].includes("OPPORTUNISTIC_FINDING.md"), "final-pr must not load finding policy");
   assert.ok(!fs.existsSync(path.join(executeRefsDir, "ISSUE_POLICY.md")), "ISSUE_POLICY.md must be split");
@@ -409,7 +409,7 @@ runFixtureRoute(
   }
   for (const route of ["execute-phase:final-pr", "execute-phase:descope", "execute-phase:finding"]) {
     const refs = manifest.routes[route].references["execute-phase"];
-    assert.equal(refs.filter((n) => n.startsWith("WORKFLOWS_")).length, 0, `${route} must not load a mode workflow`);
+    assert.equal(refs.filter((n: string) => n.startsWith("WORKFLOWS_")).length, 0, `${route} must not load a mode workflow`);
     for (const name of refs) assert(fs.existsSync(path.join(executeRefsDir, name)), `missing referenced file: ${name}`);
   }
   for (const mode of ["feature", "small", "fix", "legacy", "final-pr", "descope", "finding"]) {
@@ -431,8 +431,21 @@ runFixtureRoute(
 // real manifest; the F22 pins run the SAME function on synthetic manifests —
 // a re-implemented copy would let the guard regress while the pins stay green
 // (F29).
-function findDuplicateKey(lines) {
-  const objStack = []; // { indent, name, keys: Map<key, firstLineNumber> }
+interface DuplicateKey {
+  key: string;
+  container: string;
+  firstLine: number | undefined;
+  dupLine: number;
+}
+
+interface StackFrame {
+  indent: number;
+  name: string;
+  keys: Map<string, number>;
+}
+
+function findDuplicateKey(lines: string[]): DuplicateKey | null {
+  const objStack: StackFrame[] = []; // { indent, name, keys: Map<key, firstLineNumber> }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const openBrace = line.match(/^\s*"([^"]+)"\s*:\s*\{/);
@@ -446,7 +459,7 @@ function findDuplicateKey(lines) {
         }
         cur.keys.set(openBrace[1], i + 1);
       }
-      objStack.push({ indent: line.match(/^\s*/)[0].length, name: openBrace[1], keys: new Map() });
+      objStack.push({ indent: line.match(/^\s*/)![0].length, name: openBrace[1], keys: new Map() });
       continue;
     }
     const openArray = line.match(/^\s*"([^"]+)"\s*:\s*\[/);
@@ -461,12 +474,12 @@ function findDuplicateKey(lines) {
         }
         cur.keys.set(openArray[1], i + 1);
       }
-      objStack.push({ indent: line.match(/^\s*/)[0].length, name: openArray[1], keys: new Map() });
+      objStack.push({ indent: line.match(/^\s*/)![0].length, name: openArray[1], keys: new Map() });
       continue;
     }
     if (objStack.length > 0) {
       const kv = line.match(/^\s*"([^"]+)"\s*:\s*(.+?)[,\s]*$/);
-      if (kv && line.match(/^\s*/)[0].length > objStack[objStack.length - 1].indent) {
+      if (kv && line.match(/^\s*/)![0].length > objStack[objStack.length - 1].indent) {
         const cur = objStack[objStack.length - 1];
         if (cur.keys.has(kv[1])) {
           return { key: kv[1], container: cur.name, firstLine: cur.keys.get(kv[1]), dupLine: i + 1 };
@@ -476,9 +489,9 @@ function findDuplicateKey(lines) {
     }
     const closeBrace = line.match(/^\s*\}\s*,?\s*$/);
     const closeArray = line.match(/^\s*\]\s*,?\s*$/);
-    if (closeBrace && objStack.length > 0 && line.match(/^\s*/)[0].length <= objStack[objStack.length - 1].indent) {
+    if (closeBrace && objStack.length > 0 && line.match(/^\s*/)![0].length <= objStack[objStack.length - 1].indent) {
       objStack.pop();
-    } else if (closeArray && objStack.length > 0 && line.match(/^\s*/)[0].length <= objStack[objStack.length - 1].indent) {
+    } else if (closeArray && objStack.length > 0 && line.match(/^\s*/)![0].length <= objStack[objStack.length - 1].indent) {
       objStack.pop();
     }
   }
@@ -500,21 +513,21 @@ function findDuplicateKey(lines) {
 // asserting the fired key name — not merely that something fired.
 
 // Raw-text helper: a copy of lines[start..end] inserted right after the block.
-function withDuplicatedRegion(source, start, end) {
+function withDuplicatedRegion(source: string[], start: number, end: number): string[] {
   const out = [...source];
   out.splice(end + 1, 0, ...source.slice(start, end + 1));
   return out;
 }
 
 // Index of the first line containing `needle`.
-function lineIndexOf(source, needle) {
-  const idx = source.findIndex((l) => l.includes(needle));
+function lineIndexOf(source: string[], needle: string): number {
+  const idx = source.findIndex((l: string) => l.includes(needle));
   assert.ok(idx !== -1, `fixture line not found: ${needle}`);
   return idx;
 }
 
 // End index of the {…} or […] block that opens on startIdx (depth counting).
-function blockEndIndex(source, startIdx, openCh, closeCh) {
+function blockEndIndex(source: string[], startIdx: number, openCh: string, closeCh: string): number {
   let depth = 0;
   for (let i = startIdx; i < source.length; i++) {
     depth += (source[i].match(new RegExp("\\" + openCh, "g")) || []).length;
@@ -562,8 +575,8 @@ test("the guide layer is inside every declared ceiling (issue #332)", () => {
   assert.equal(documentsHead.status, 0, documentsHead.stderr);
   const documentsReport = JSON.parse(documentsHead.stdout);
   assert.equal(documentsReport.ok, true, "the head is inside every declared guide-layer ceiling");
-  assert.ok(documentsReport.documents.some((row) => row.file === "AGENTS.md"), "the guide is budgeted");
-  const guideRow = documentsReport.documents.find((row) => row.file === "AGENTS.md");
+  assert.ok(documentsReport.documents.some((row: Record<string, any>) => row.file === "AGENTS.md"), "the guide is budgeted");
+  const guideRow = documentsReport.documents.find((row: Record<string, any>) => row.file === "AGENTS.md");
   assert.ok(guideRow.machine > 0 && guideRow.prose > 0, "the guide's report splits its machine region from its prose");
 });
 
@@ -591,12 +604,12 @@ const GUIDE_FIXTURE = [
   "",
 ].join(String.fromCharCode(10));
 
-const documentsFixture = (setup) => {
+const documentsFixture = (setup: (fixture: string, files: Record<string, any>) => void): string => {
   const fixture = mktemp("agentic-context-documents-");
   fs.mkdirSync(path.join(fixture, "docs/workflow"), { recursive: true });
   fs.mkdirSync(path.join(fixture, "scripts"), { recursive: true });
   fs.mkdirSync(path.join(fixture, "skills"), { recursive: true });
-  const files = {
+  const files: Record<string, any> = {
     "AGENTS.md": { linesMax: 20, proseLinesMax: 8, estimateMax: 400, machineBlocks: ["normalizer-inventory@1", "normative-surfaces@1", "rendered-facts@1"], machineLines: 14 },
     "docs/workflow/REFERENCE.md": { linesMax: 10, estimateMax: 200 },
   };
@@ -606,7 +619,7 @@ const documentsFixture = (setup) => {
   return fixture;
 };
 
-const runDocuments = (fixture) => spawnSync(process.execPath, [BIN, "skill-context", "--root", fixture, "--documents"], { encoding: "utf8", cwd: repoRoot });
+const runDocuments = (fixture: string) => spawnSync(process.execPath, [BIN, "skill-context", "--root", fixture, "--documents"], { encoding: "utf8", cwd: repoRoot });
 
 // the fixture itself is green, so every refusal below is the mutation and nothing else
 {
@@ -702,7 +715,7 @@ const PINNED_SECTION = [
   "",
 ].join(String.fromCharCode(10));
 
-const pinnedFixture = (section, pin) =>
+const pinnedFixture = (section: string, pin: number): string =>
   documentsFixture((root, files) => {
     fs.writeFileSync(path.join(root, "AGENTS.md"), GUIDE_FIXTURE + section);
     fs.writeFileSync(path.join(root, "docs/workflow/REFERENCE.md"), "# Reference" + String.fromCharCode(10));

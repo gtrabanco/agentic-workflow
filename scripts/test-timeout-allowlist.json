@@ -112,7 +112,7 @@
     "measured": "idle: 16.7s suite, slowest case 1.56s (RS13: a plan receipt whose Product lineage moved is attributed to the parent); 39.4s suite in an 8-worker run of the spawn-heavy family; RED at the shared 10s default under the gate's own over-subscription condition (4 concurrent 4-worker root-gate runs on this 6-core box, load 11.0 before / 18.2 after): FAIL packages/agentic-workflow/test/pre-execution-sensor.test.ts (111.1s), 24 pass / 1 fail, RS13 killed at 10045.14ms — 6.4x its idle cost, zero assertion failures inside; the same case green at the declared 30s within the same condition"
   },
   {
-    "path": "packages/agentic-workflow/test/check-skill-context.test.mjs",
+    "path": "packages/agentic-workflow/test/check-skill-context.test.ts",
     "timeoutMs": 120000,
     "suiteTimeoutMs": 300000,
     "reason": "the single case walks every skill and guide document through `skill-context --documents --json` - the budget ceilings are the behavior under test, so splitting or mocking it would untest the budget it asserts; the walk grows with every landed skill and unit the repository carries.",

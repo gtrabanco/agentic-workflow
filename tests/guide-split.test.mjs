@@ -288,7 +288,7 @@ test("the branch/PR rule has one statement in the core, never a second copy", ()
 });
 
 test("the guide layer is inside the ceilings the manifest declares (S1, S7)", () => {
-  // The ceiling enforcement lives in one owner: `tests/check-skill-context.test.mjs`
+  // The ceiling enforcement lives in one owner: `tests/check-skill-context.test.ts`
   // asserts `--documents` exits 0, so one budget break is one named red. This case
   // reads the same report for the linkage the owner cannot answer: the manifest
   // budgets the guide, the report splits its machine region from its prose, and the

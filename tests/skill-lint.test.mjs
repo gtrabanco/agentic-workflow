@@ -13,7 +13,7 @@
  * passes, and the scanner writes nothing.
  *
  * Every tree is a `mktemp -d` fixture under `TMPDIR` (the
- * `check-skill-context.test.mjs` pattern), removed in a `finally`, so the suite
+ * `check-skill-context.test.ts` pattern), removed in a `finally`, so the suite
  * never reads or mutates the repository's own skills.
  *
  * Usage

@@ -49,11 +49,11 @@
       "name": "skill-context",
       "globs": [
         "packages/agentic-workflow/src/skill-context/index.ts",
-        "packages/agentic-workflow/test/check-skill-context.test.mjs",
+        "packages/agentic-workflow/test/check-skill-context.test.ts",
         "docs/workflow/SKILL_CONTEXT_BUDGETS.json"
       ],
       "suites": [
-        "packages/agentic-workflow/test/check-skill-context.test.mjs",
+        "packages/agentic-workflow/test/check-skill-context.test.ts",
         "packages/agentic-workflow/test/promise-coherence.test.mjs"
       ]
     },
@@ -131,7 +131,7 @@
         "skills/**"
       ],
       "suites": [
-        "packages/agentic-workflow/test/check-skill-context.test.mjs",
+        "packages/agentic-workflow/test/check-skill-context.test.ts",
         "packages/agentic-workflow/test/promise-coherence.test.mjs",
         "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
         "packages/agentic-workflow/test/continuation-discipline.test.ts",
