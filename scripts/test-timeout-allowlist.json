@@ -45,7 +45,7 @@
     "suiteTimeoutMs": 240000
   },
   {
-    "path": "packages/agentic-workflow/test/next-step-ranking.test.mjs",
+    "path": "packages/agentic-workflow/test/next-step-ranking.test.ts",
     "timeoutMs": 30000,
     "reason": "the suite drives the shipped workflow-status sensor end to end six times per case (a fixture git walk, a shimmed gh and a full envelope parse per spawn), so the six real spawns are the behaviour under test; under the root-gate pool while five concurrent local-gates ran on the box its per-test wall-clock crossed the 10s default while the whole 29-test file measures 18.2s in a green jobs-4 gate run",
     "measured": "10026.89ms (node leg, pre-push gate run, 2026-11-16 at load average 15.9 with five concurrent local-gates) and 5009.80ms (bun leg standalone, same load); 18.2s for the whole 29-test file in the green jobs-4 gate run the same day"

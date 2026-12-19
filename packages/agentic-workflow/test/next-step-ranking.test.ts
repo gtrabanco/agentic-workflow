@@ -46,9 +46,9 @@ const ROADMAP_HEADER = [
  */
 const FIX_SECTION_HEADER = "## Fixes\n\n| Issue | Topic | Status | Notes |\n|---|---|---|---|";
 
-const indexDocument = (featureRows, fixRows) =>
+const indexDocument = (featureRows: string[], fixRows: string[]): string =>
   [ROADMAP_HEADER, ...featureRows, "", FIX_SECTION_HEADER, ...fixRows, ""].join("\n");
-const FIX_ROWS = [];
+const FIX_ROWS: string[] = [];
 
 const FROZEN_NRS = [
   "# Normalized repository state",
@@ -61,9 +61,9 @@ const FROZEN_NRS = [
 /**
  * Every temp directory this file creates, torn down once the suite ends.
  */
-const FIXTURE_DIRS = new Set();
+const FIXTURE_DIRS = new Set<string>();
 
-function mkTmp(prefix) {
+function mkTmp(prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   FIXTURE_DIRS.add(dir);
   return dir;
@@ -77,7 +77,6 @@ function afterAll() {
 
 // Ensure cleanup runs at process exit
 if (typeof process !== "undefined") {
-  const origExit = process.exit;
   process.on("exit", afterAll);
 }
 
@@ -85,6 +84,38 @@ if (typeof process !== "undefined") {
  * A throwaway git repository with the substrate the sensor reads, plus a `gh`
  * shim whose canned JSON is controlled per test.
  */
+interface FixtureIssue {
+  number: number;
+  title: string;
+  labels: Array<{ name: string }>;
+}
+
+interface FixtureOptions {
+  roadmapRows?: string[];
+  issues?: FixtureIssue[];
+  openPrs?: Array<Record<string, unknown>>;
+  mergedPrs?: Array<Record<string, unknown>>;
+  nrs?: string | null;
+  extraFiles?: Record<string, string>;
+  ghMode?: string;
+  branch?: string;
+  dirty?: string | null;
+  pathWithoutGit?: boolean;
+}
+
+interface RunOptions {
+  script?: string;
+  env?: Record<string, string>;
+  timeout?: number;
+}
+
+interface Fixture {
+  dir: string;
+  binDir: string;
+  run: (args?: string[], opts?: RunOptions) => { status: number | null; stdout: string; stderr: string };
+  write: (rel: string, content: string) => void;
+}
+
 function makeFixture({
   roadmapRows = [],
   issues = [],
@@ -96,12 +127,12 @@ function makeFixture({
   branch = "main",
   dirty = null,
   pathWithoutGit = false,
-} = {}) {
+}: FixtureOptions = {}): Fixture {
   const dir = mkTmp("next-step-ranking-");
   const binDir = path.join(dir, "bin");
   fs.mkdirSync(binDir, { recursive: true });
 
-  const write = (rel, content) => {
+  const write = (rel: string, content: string): void => {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content);
@@ -133,7 +164,7 @@ process.exit(1);`;
   if (dirty) write(dirty, "uncommitted work\n");
 
   const pathBase = pathWithoutGit ? path.dirname(process.execPath) : process.env.PATH;
-  const run = (args = [], opts = {}) => {
+  const run = (args: string[] = [], opts: RunOptions = {}) => {
     return spawnSync(process.execPath, [opts.script ?? SCRIPT, "workflow-status", ...args], {
       cwd: dir,
       encoding: "utf8",
@@ -145,7 +176,7 @@ process.exit(1);`;
   return { dir, binDir, run, write };
 }
 
-const parseEnvelope = (stdout) => JSON.parse(stdout);
+const parseEnvelope = (stdout: string): Record<string, any> => JSON.parse(stdout);
 
 // ===========================================================================
 // Level 1: Blocking — NRS draft
@@ -500,7 +531,7 @@ test("Reason codes are from the closed set", async () => {
     "defined-feature", "idea", "idle",
   ]);
 
-  const testCases = [
+  const testCases: Array<{ nrs: string; roadmapRows: string[]; issues: FixtureIssue[]; expected: string }> = [
     { nrs: FROZEN_NRS, roadmapRows: [], issues: [], expected: "idle" },
     { nrs: [
       "# Normalized repository state", "", "Status: draft",
@@ -647,7 +678,11 @@ test("Existing: envelope structure carries new fields", () => {
 });
 
 test("Existing: the emitted envelope is a valid Envelope v2 document", async () => {
-  const { loadSchemaRuntime } = await import("../../../scripts/schema-runtime.mjs");
+  const { loadSchemaRuntime } = (await import("../../../scripts/schema-runtime.mjs")) as unknown as {
+    loadSchemaRuntime: () => {
+      validateEnvelope: (envelope: unknown) => { ok: boolean; errors?: string[] };
+    };
+  };
   const { validateEnvelope } = await loadSchemaRuntime();
 
   const fixture = makeFixture({

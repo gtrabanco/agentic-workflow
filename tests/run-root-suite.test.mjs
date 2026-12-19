@@ -447,7 +447,7 @@ test("S14: the load-inflated sensor suite carries its declared budget in the shi
   // this box it crossed the 10s per-test budget (10026.89ms on 2026-11-16,
   // load 15.9) while the same file measures 18.2s for 29 tests in a green
   // jobs-4 gate run (owner-routed S14, SPEC L4).
-  const file = "packages/agentic-workflow/test/next-step-ranking.test.mjs";
+  const file = "packages/agentic-workflow/test/next-step-ranking.test.ts";
   const allowlist = readAllowlist();
   assert.equal(testBudgetFor(file, allowlist), 30_000, `${file} crossed the 10s per-test budget under load — its measured budget must be declared`);
   const entry = allowlist.get(file);
