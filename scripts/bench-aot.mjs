@@ -44,7 +44,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { compileBinaryPath } from "./compile-surface.mjs";
+import { compileBinaryPath } from "./compile-surface.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CRATE_DIR = path.join(ROOT, "packages", "agentic-workflow");

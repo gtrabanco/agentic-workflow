@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/compile-surface.mjs,packages/agentic-workflow/bin/agentic-workflow.ts obligations=contract,boundary,failure-path
+// test-obligation: protects=scripts/compile-surface.ts,packages/agentic-workflow/bin/agentic-workflow.ts obligations=contract,boundary,failure-path
 
 /**
  * aot-artifact-verification.test.mjs — unit 1011 P7: the compiled artifact is
@@ -36,7 +36,7 @@ import {
   compileArgv,
   ensureCompileBuild,
   probeBunVersion,
-} from "../scripts/compile-surface.mjs";
+} from "../scripts/compile-surface.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -78,7 +78,7 @@ test("V1: a bun below the floor compiles without the trim flags and refuses belo
 /* ------------------------------------------------ V2: the trim receipt degrades visibly */
 
 test("V2: the trim receipt probe names the missing command instead of claiming a pass", async () => {
-  const module = await import("../scripts/compile-surface.mjs");
+  const module = await import("../scripts/compile-surface.ts");
   assert.equal(typeof module.probeTrimReceipt, "function", "the trim receipt probe is exported from the compile surface");
   const fakeSpawn = () => ({ status: 1, stdout: "", stderr: "error: unknown command 'check'" });
   const answer = module.probeTrimReceipt(fakeSpawn);
@@ -87,7 +87,7 @@ test("V2: the trim receipt probe names the missing command instead of claiming a
 });
 
 test("V2: a trim receipt naming only the declared extension exception answers declared", async () => {
-  const { probeTrimReceipt } = await import("../scripts/compile-surface.mjs");
+  const { probeTrimReceipt } = await import("../scripts/compile-surface.ts");
   const receipt = [
     "trim analysis",
     "blocked by extensions dynamic import: src/runner/extensions.ts:207",
@@ -102,12 +102,12 @@ test("V2: a trim receipt naming only the declared extension exception answers de
 /* ------------------------------------------------ V3: the artifact verification run */
 
 test("V3: verifyCompiledArtifact smoke rows run through the binary and answer exit 0", async () => {
-  const { verifyCompiledArtifact } = await import("../scripts/compile-surface.mjs");
+  const { verifyCompiledArtifact } = await import("../scripts/compile-surface.ts");
   assert.equal(typeof verifyCompiledArtifact, "function", "the artifact verifier is exported from the compile surface");
 });
 
 test("V3: the artifact verification reports unavailable when the binary is absent — never a pass", async () => {
-  const { verifyCompiledArtifact } = await import("../scripts/compile-surface.mjs");
+  const { verifyCompiledArtifact } = await import("../scripts/compile-surface.ts");
   const answer = verifyCompiledArtifact({ binary: path.join(scratch, "nope"), spawn: spawnSync });
   assert.equal(answer.status, "unavailable");
   assert.match(answer.detail, /nope/u);

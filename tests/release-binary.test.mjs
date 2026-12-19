@@ -130,8 +130,8 @@ test("the release job expands the eight-target matrix from the one owner module,
 
 test("each target compiles its row, writes a SHA-256 sidecar and smoke-tests before publishing", async () => {
   const block = jobBlock(read(PUBLISH), "release-binary");
-  assert.match(block, /compile-surface\.mjs|ensureCompileBuild/u, "the compile goes through the unit's one compile surface");
-  const compile = block.indexOf("compile-surface.mjs");
+  assert.match(block, /compile-surface\.ts|ensureCompileBuild/u, "the compile goes through the unit's one compile surface");
+  const compile = block.indexOf("compile-surface.ts");
   const sidecar = block.indexOf(".sha256");
   const upload = block.indexOf("gh release upload");
   assert.ok(compile !== -1 && sidecar !== -1 && upload !== -1, "compile, sidecar and upload steps exist");
@@ -152,7 +152,7 @@ test("the release job spells bash for the steps that use shell syntax — the wi
   const block = jobBlock(read(PUBLISH), "release-binary");
   assert.match(block, /defaults:\s*\n\s+run:\s*\n\s+shell: bash/u, "the job declares bash for its run steps");
   for (const name of [
-    "Compile the target through scripts/compile-surface.mjs",
+    "Compile the target through scripts/compile-surface.ts",
     "smoke the compiled binary before it can publish (O5)",
     "Upload the target binary and its .sha256 sidecar to the GitHub Release",
   ]) {
@@ -165,7 +165,7 @@ test("the release job spells bash for the steps that use shell syntax — the wi
 
 test("the release job's committed bun pin meets the compile floor (F4)", async () => {
   const block = jobBlock(read(PUBLISH), "release-binary");
-  const { MIN_COMPILE_BUN_VERSION, bunVersionAtLeast } = await import("../scripts/compile-surface.mjs");
+  const { MIN_COMPILE_BUN_VERSION, bunVersionAtLeast } = await import("../scripts/compile-surface.ts");
   const pin = read(".bun-version").trim();
   assert.ok(
     bunVersionAtLeast(pin, MIN_COMPILE_BUN_VERSION),

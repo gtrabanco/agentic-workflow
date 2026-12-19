@@ -931,7 +931,7 @@ jobs:
       - name: Install (bun, frozen lockfile)
         shell: bash
         run: bun install --frozen-lockfile
-      - name: Compile the target through scripts/compile-surface.mjs
+      - name: Compile the target through scripts/compile-surface.ts
         shell: bash
         run: |
           mkdir -p release-out

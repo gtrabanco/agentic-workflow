@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * compile-surface.mjs — the compile contract for the AOT runner binary (unit 1011).
+ * compile-surface.ts — the compile contract for the AOT runner binary (unit 1011).
  *
  * One owner for what the `bun compile --trim` build needs and what decides
  * whether a dev install recompiles: the bun version floor (D5), the shipped
@@ -19,6 +19,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+
+import type { SpawnSyncReturns } from "node:child_process";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -46,7 +48,7 @@ export const COMPILE_ASSETS = Object.freeze([
 export const COMPILE_OUTDIR = path.join(CRATE_PACKAGE_DIR, "dist-compile");
 
 /** The eight bun cross-compile targets (R2). */
-const HOST_TARGETS = Object.freeze({
+const HOST_TARGETS: Readonly<Record<string, string>> = Object.freeze({
   "linux-x64": "bun-linux-x64",
   "linux-arm64": "bun-linux-arm64",
   "darwin-x64": "bun-darwin-x64",
@@ -56,7 +58,7 @@ const HOST_TARGETS = Object.freeze({
 });
 
 /** The bun target this host compiles, or null when bun has no target for it. */
-export function hostTargetFor({ platform = process.platform, arch = process.arch } = {}) {
+export function hostTargetFor({ platform = process.platform, arch = process.arch }: { platform?: string; arch?: string } = {}): string | null {
   return HOST_TARGETS[`${platform}-${arch}`] ?? null;
 }
 
@@ -67,8 +69,8 @@ export const HOST_TARGET = hostTargetFor();
  * compared numerically (`1.10.0` is above `1.5.0`, which a string compare gets
  * wrong); a pre-release suffix does not read below the floor it follows.
  */
-export function bunVersionAtLeast(version, floor = MIN_COMPILE_BUN_VERSION) {
-  const parse = (value) => {
+export function bunVersionAtLeast(version: unknown, floor: string = MIN_COMPILE_BUN_VERSION): boolean {
+  const parse = (value: unknown): number[] | null => {
     const match = String(value ?? "").trim().match(/^(\d+)\.(\d+)\.(\d+)/);
     return match ? match.slice(1, 4).map(Number) : null;
   };
@@ -85,7 +87,7 @@ export function bunVersionAtLeast(version, floor = MIN_COMPILE_BUN_VERSION) {
  * Whether the local dev install arms the compile hook. Only the explicit
  * `local` value does: an absent or other value leaves the hook silent.
  */
-export function devInstallGate(env = process.env) {
+export function devInstallGate(env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env): { armed: boolean; value: string | undefined } {
   const value = env.AGENTIC_WORKFLOW_DEV_INSTALL;
   return { armed: value === "local", value };
 }
@@ -95,16 +97,16 @@ export function devInstallGate(env = process.env) {
  * `--asset` per embedded resource, the output path, and the entry last. No
  * `compile.trim.remove` list — D4 trusts the analyzer's own receipt.
  */
-export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile } = {}) {
+export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile }: { entry?: string; outfile?: string } = {}): string[] {
   if (!outfile) throw new Error("compileArgv needs an outfile");
-  const argv = ["build", "--compile", "--trim"];
+  const argv: string[] = ["build", "--compile", "--trim"];
   for (const asset of COMPILE_ASSETS) argv.push("--asset", asset);
   argv.push("--outfile", outfile, entry);
   return argv;
 }
 
 /** The crate's own manifest version — the version key the marker carries. */
-export function crateVersion(packageDir = CRATE_PACKAGE_DIR) {
+export function crateVersion(packageDir: string = CRATE_PACKAGE_DIR): string {
   try {
     return JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8")).version ?? "0.0.0";
   } catch {
@@ -113,7 +115,7 @@ export function crateVersion(packageDir = CRATE_PACKAGE_DIR) {
 }
 
 /** The compiled binary path for one target. */
-export function compileBinaryPath({ outdir = COMPILE_OUTDIR, target = HOST_TARGET } = {}) {
+export function compileBinaryPath({ outdir = COMPILE_OUTDIR, target = HOST_TARGET }: { outdir?: string; target?: string | null } = {}): string {
   const name = target === HOST_TARGET ? "agentic-workflow" : `agentic-workflow-${target}`;
   return path.join(outdir, process.platform === "win32" ? `${name}.exe` : name);
 }
@@ -122,15 +124,15 @@ export function compileBinaryPath({ outdir = COMPILE_OUTDIR, target = HOST_TARGE
  * The marker file for one (target, version) pair — beside the binary, so a
  * version bump or a second target never shares a marker with the first.
  */
-export function compileMarkerPath({ outdir = COMPILE_OUTDIR, target = HOST_TARGET, version = "0.0.0" } = {}) {
+export function compileMarkerPath({ outdir = COMPILE_OUTDIR, target = HOST_TARGET, version = "0.0.0" }: { outdir?: string; target?: string | null; version?: string } = {}): string {
   return path.join(outdir, `compile-hash-${target}-${version}.txt`);
 }
 
 /** Every file under `dir` whose mtime the hash reads, relative and sorted. */
-function compileInputFiles(root) {
+function compileInputFiles(root: string): string[] {
   const base = path.join(root, "packages", "agentic-workflow");
-  const files = [];
-  const walk = (dir, prefix) => {
+  const files: string[] = [];
+  const walk = (dir: string, prefix: string): void => {
     let entries;
     try {
       entries = readdirSync(dir, { withFileTypes: true });
@@ -168,7 +170,7 @@ function compileInputFiles(root) {
  * never read (the content is the input, so a checkout is reproducible across
  * machines).
  */
-export function compileHashMarker({ root = REPO_ROOT, target = HOST_TARGET } = {}) {
+export function compileHashMarker({ root = REPO_ROOT, target = HOST_TARGET }: { root?: string; target?: string | null } = {}): string {
   const hash = createHash("sha256");
   hash.update(`target:${target}\n`);
   for (const rel of compileInputFiles(root)) {
@@ -180,17 +182,17 @@ export function compileHashMarker({ root = REPO_ROOT, target = HOST_TARGET } = {
 }
 
 /** Read the marker file; an absent file reads as null, never a throw. */
-export function readCompileMarker(markerPath) {
+export function readCompileMarker(markerPath: string): string | null {
   try {
     return readFileSync(markerPath, "utf8").trim();
   } catch (error) {
-    if (error.code === "ENOENT") return null;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
 }
 
 /** Write the marker file, creating its directory. */
-export function writeCompileMarker(markerPath, hash) {
+export function writeCompileMarker(markerPath: string, hash: string): void {
   mkdirSync(path.dirname(markerPath), { recursive: true });
   writeFileSync(markerPath, `${hash}\n`);
 }
@@ -199,7 +201,7 @@ export function writeCompileMarker(markerPath, hash) {
  * The compile state for the dev hook: missing when the binary is absent, stale
  * when the marker does not match the tree's hash, fresh otherwise.
  */
-export function compileState({ outfile, markerPath, hash }) {
+export function compileState({ outfile, markerPath, hash }: { outfile: string; markerPath?: string; hash?: string }): { status: string; detail: string } {
   if (markerPath === undefined || hash === undefined) {
     return { status: "stale", detail: "the marker path or hash is not supplied" };
   }
@@ -215,7 +217,9 @@ export function compileState({ outfile, markerPath, hash }) {
  * reads the real toolchain, never an environment assumption. A probe that does
  * not answer returns null (the compile then refuses as unavailable).
  */
-export function probeBunVersion(spawn) {
+export type Spawn = (command: string, args: string[], options?: Record<string, unknown>) => SpawnSyncReturns<string> | { error?: NodeJS.ErrnoException; status?: number | null; signal?: NodeJS.Signals | null; stdout?: string | null; stderr?: string | null };
+
+export function probeBunVersion(spawn: Spawn): string | null {
   const result = spawn("bun", ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result.error || result.status !== 0) return null;
   return String(result.stdout ?? "").trim() || null;
@@ -234,7 +238,14 @@ export function ensureCompileBuild({
   outdir = COMPILE_OUTDIR,
   version = "0.0.0",
   spawn,
-} = {}) {
+}: {
+  packageDir?: string;
+  bunVersion?: string | null;
+  target?: string | null;
+  outdir?: string;
+  version?: string;
+  spawn: Spawn;
+}) {
   const resolvedVersion = bunVersion === null ? probeBunVersion(spawn) : bunVersion;
   if (resolvedVersion === null) return { outcome: "unavailable", detail: "bun is not available on PATH (ENOENT)" };
   if (!bunVersionAtLeast(resolvedVersion)) {
@@ -255,7 +266,7 @@ export function ensureCompileBuild({
     stdio: ["ignore", "pipe", "pipe"],
   });
   const ms = Date.now() - started;
-  if (result.error?.code === "ENOENT") {
+  if ((result.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT") {
     return { outcome: "unavailable", detail: "bun is not available on PATH (ENOENT)" };
   }
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
@@ -291,7 +302,7 @@ export const TRIM_DECLARED_EXCEPTIONS = Object.freeze([
  * command (never a silent pass); a receipt whose `blocked by` lines name only
  * the declared exceptions answers `declared`; anything else is `blocked`.
  */
-export function probeTrimReceipt(spawn, { bunVersion = null } = {}) {
+export function probeTrimReceipt(spawn: Spawn, { bunVersion = null }: { bunVersion?: string | null } = {}): { status: string; detail: string; stdout: string; undeclared?: string[] } {
   if (typeof bunVersion === "string" && !bunVersionAtLeast(bunVersion)) {
     return {
       status: "unavailable",
@@ -316,7 +327,7 @@ export function probeTrimReceipt(spawn, { bunVersion = null } = {}) {
 }
 
 /** Judge a trim receipt's text against the declared exception list. */
-export function judgeTrimReceipt(text) {
+export function judgeTrimReceipt(text: unknown): { status: string; detail: string; stdout: string; undeclared?: string[] } {
   const blocked = String(text ?? "")
     .split("\n")
     .filter((line) => /blocked by/i.test(line));
@@ -343,11 +354,11 @@ export const ARTIFACT_SMOKE_ROWS = Object.freeze([
  * `mismatch` naming the row. The trim receipt rides along when the binary was
  * built by a floor-capable toolchain.
  */
-export function verifyCompiledArtifact({ binary = null, entry = "bin/agentic-workflow.ts", spawn, cwd = null } = {}) {
+export function verifyCompiledArtifact({ binary = null, entry = "bin/agentic-workflow.ts", spawn, cwd = null }: { binary?: string | null; entry?: string; spawn: Spawn; cwd?: string | null } = { spawn: null as unknown as Spawn }) {
   const outfile = binary ?? compileBinaryPath({ target: HOST_TARGET });
   if (!existsSync(outfile)) return { status: "unavailable", detail: `${outfile} is absent`, rows: [] };
   const root = cwd ?? REPO_ROOT;
-  const run = (argv, command = outfile) =>
+  const run = (argv: string[], command: string = outfile) =>
     spawn(command, argv, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const rows = [];
   for (const row of ARTIFACT_SMOKE_ROWS) {

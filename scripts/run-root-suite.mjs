@@ -85,7 +85,7 @@ import {
   crateVersion,
   devInstallGate,
   ensureCompileBuild,
-} from "./compile-surface.mjs";
+} from "./compile-surface.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 

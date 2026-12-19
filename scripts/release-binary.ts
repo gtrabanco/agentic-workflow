@@ -24,7 +24,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { CRATE_PACKAGE_DIR, compileBinaryPath, ensureCompileBuild } from "./compile-surface.mjs";
+import { CRATE_PACKAGE_DIR, compileBinaryPath, ensureCompileBuild } from "./compile-surface.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/compile-surface.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=scripts/compile-surface.ts obligations=contract,failure-path,boundary
 
 /**
- * compile-surface.test.mjs — sibling suite of `scripts/compile-surface.mjs`.
+ * compile-surface.test.mjs — sibling suite of `scripts/compile-surface.ts`.
  *
  * The compile surface owns three contracts the AOT binary depends on
  * (unit 1011, S1 + S5): the bun floor that can compile+trim at all (D5), the
@@ -37,7 +37,7 @@ import {
   hostTargetFor,
   readCompileMarker,
   writeCompileMarker,
-} from "../scripts/compile-surface.mjs";
+} from "../scripts/compile-surface.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
