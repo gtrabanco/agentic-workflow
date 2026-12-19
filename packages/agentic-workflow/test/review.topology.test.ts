@@ -29,6 +29,7 @@
  */
 
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -47,7 +48,9 @@ const MODES = Object.freeze(["none", "fused-inline", "isolated"]);
  * A throwaway project carrying one fix unit whose `## Risk tier` block carries
  * `tier` (or no block at all when `tier` is `null`).
  */
-function makeRepo(t, tier = "standard", { rawTierBlock } = {}) {
+interface MakeRepoOptions { rawTierBlock?: string }
+
+function makeRepo(t: TestContext, tier: string | null = "standard", { rawTierBlock }: MakeRepoOptions = {}): string {
   const root = mkdtempSync(join(tmpdir(), "review-topology-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "docs/fix/77-toy"), { recursive: true });
@@ -67,7 +70,7 @@ function makeRepo(t, tier = "standard", { rawTierBlock } = {}) {
 }
 
 /** A throwaway copy of the tracked catalog, mutated by `mutate`, with its path. */
-function catalogCopy(t, mutate) {
+function catalogCopy(t: TestContext, mutate: (value: any) => void): string {
   const root = mkdtempSync(join(tmpdir(), "review-topology-catalog-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const catalog = JSON.parse(readFileSync(TRACKED_CATALOG, "utf8"));
@@ -78,17 +81,20 @@ function catalogCopy(t, mutate) {
 }
 
 /** Run one ceremony operation in `root`; returns { code, json, stdout, stderr }. */
-function ceremony(root, ...args) {
+interface CeremonyResult { code: number; stdout: string; json: any; stderr: string }
+
+function ceremony(root: string, ...args: string[]): CeremonyResult {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd: root, encoding: "utf8" });
     return { code: 0, stdout, json: safe(stdout), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", json: safe(error.stdout ?? ""), stderr: error.stderr ?? "" };
+    const e = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: e.status ?? 1, stdout: e.stdout ?? "", json: safe(e.stdout ?? ""), stderr: e.stderr ?? "" };
   }
 }
 
 /** The same run with the catalog re-pointed at a copy. */
-function ceremonyWithCatalog(root, catalogPath, ...args) {
+function ceremonyWithCatalog(root: string, catalogPath: string, ...args: string[]): CeremonyResult {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "ceremony", ...args], {
       cwd: root,
@@ -97,14 +103,15 @@ function ceremonyWithCatalog(root, catalogPath, ...args) {
     });
     return { code: 0, stdout, json: safe(stdout), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", json: safe(error.stdout ?? ""), stderr: error.stderr ?? "" };
+    const e = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: e.status ?? 1, stdout: e.stdout ?? "", json: safe(e.stdout ?? ""), stderr: e.stderr ?? "" };
   }
 }
 
-const safe = (text) => { try { return JSON.parse(text); } catch { return null; } };
+const safe = (text: string): any => { try { return JSON.parse(text); } catch { return null; } };
 
 /** Every receipt answers the contract and a published mode, whatever the tier. */
-function assertReceipt(receipt) {
+function assertReceipt(receipt: any): void {
   assert.equal(receipt.contract, CONTRACT, "the receipt names its contract");
   assert.ok(MODES.includes(receipt.mode), `mode ${receipt.mode} is one of ${MODES.join(" | ")}`);
   assert.equal(typeof receipt.reason, "string");
@@ -131,9 +138,10 @@ test("declaration: catalog.json declares the review topology beside the fusion g
   assert.deepEqual(tiers, ["high", "passive", "standard"], "one row per published risk tier");
 
   for (const [tier, entry] of Object.entries(topology.tiers)) {
-    assert.ok(MODES.includes(entry.mode), `${tier}: mode ${entry.mode} is published`);
-    assert.equal(typeof entry.fused_session, "boolean", `${tier}: fused_session is a boolean`);
-    assert.ok(Array.isArray(entry.isolated_axes), `${tier}: isolated_axes is a list`);
+    const row = entry as { mode?: unknown; fused_session?: unknown; isolated_axes?: unknown };
+    assert.ok(MODES.includes(row.mode as string), `${tier}: mode ${String(row.mode)} is published`);
+    assert.equal(typeof row.fused_session, "boolean", `${tier}: fused_session is a boolean`);
+    assert.ok(Array.isArray(row.isolated_axes), `${tier}: isolated_axes is a list`);
   }
 
   assert.equal(topology.tiers.standard.mode, "fused-inline", "standard is the fused default");
@@ -231,11 +239,11 @@ test("a malformed reviewTopology fails closed with a named receipt (AC-S9)", (t)
   // justifies: failure-path — a declared-but-wrong mapping is a defect the gate
   // must surface, never a silently ignored key that degrades to a guess.
   for (const mutate of [
-    (value) => { value.reviewTopology.schemaVersion = 2; },
-    (value) => { value.reviewTopology.tiers.standard.mode = "fused"; },
-    (value) => { value.reviewTopology.tiers.standard.isolated_axes = "review-verify"; },
-    (value) => { delete value.reviewTopology.tiers.high; },
-    (value) => { value.reviewTopology.adversarial = "fused"; },
+    (value: any) => { value.reviewTopology.schemaVersion = 2; },
+    (value: any) => { value.reviewTopology.tiers.standard.mode = "fused"; },
+    (value: any) => { value.reviewTopology.tiers.standard.isolated_axes = "review-verify"; },
+    (value: any) => { delete value.reviewTopology.tiers.high; },
+    (value: any) => { value.reviewTopology.adversarial = "fused"; },
   ]) {
     const catalog = catalogCopy(t, mutate);
     const receipt = ceremonyWithCatalog(makeRepo(t, "standard"), catalog, "review", "topology", "77-toy");
