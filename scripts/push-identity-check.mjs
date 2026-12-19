@@ -31,7 +31,7 @@
  * own remote tip — cannot be changed by this push, so it is skipped and only the
  * never-published commits are judged. Without that, merging `origin/main` into a
  * branch put main's own history in the range and refused every merge-push. The
- * rule is one module (`published-refs.mjs`), never a copy here.
+ * rule is one module (`published-refs.ts`), never a copy here.
  *
  * Which pushes it judges is a declared scope (issue #546): `push` judges a push
  * to any remote, `push-upstream` judges only a push to the branch's tracked

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * retention-declaration.mjs — the trim ceremony declaration's gate (issue #651
+ * retention-declaration.ts — the trim ceremony declaration's gate (issue #651
  * S9, decision D8).
  *
  * A unit-doc carrier change and the matrix that classifies its files move
@@ -15,7 +15,7 @@
  * matrix this repository would then have to keep in step.
  *
  * Usage
- *   bun scripts/retention-declaration.mjs [--check] [--json]
+ *   bun scripts/retention-declaration.ts [--check] [--json]
  *   (node fallback, same argv)
  *
  * stdout: one fixed block — `retention-declaration@1`, one `template —` line per
