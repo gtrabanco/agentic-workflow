@@ -30,7 +30,7 @@ import path from "node:path";
 
 import { renderEntry } from "../log/render.ts";
 import { errataLinks } from "./block.ts";
-import { redactCredentials } from "../credential-shapes/index.mjs";
+import { redactCredentials } from "../credential-shapes/index.ts";
 
 /** The fragment root, relative to the project root — the owner decision of 2026-11-05. */
 export const JOURNAL_DIR = ".agentic-workflow/journal";

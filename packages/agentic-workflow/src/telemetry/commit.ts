@@ -20,7 +20,7 @@
 
 import process from "node:process";
 
-import { MACHINE_LEDGER_CLASSES, MACHINE_LEDGER_ZONES, commitMachineLedgers } from "../machine-ledger/index.mjs";
+import { MACHINE_LEDGER_CLASSES, MACHINE_LEDGER_ZONES, commitMachineLedgers } from "../machine-ledger/index.ts";
 
 /** The contract id of the answer this command prints. */
 export const COMMIT_CONTRACT_ID = "machine-ledger-commit@1";

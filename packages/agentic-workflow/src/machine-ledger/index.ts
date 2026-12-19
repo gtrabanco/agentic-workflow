@@ -37,6 +37,38 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
+/** One row of the declared class: what it owns and how its bytes are committed. */
+export interface MachineLedgerClass {
+  readonly class: string;
+  readonly zone: string;
+  readonly paths?: readonly string[];
+  readonly pattern?: string;
+  readonly matches?: RegExp;
+  readonly merge: string | null;
+  readonly subject: string;
+}
+
+/** One machine-owned ledger commit's answer. */
+export interface MachineLedgerOutcome {
+  status: "not-a-repository" | "clean" | "locked" | "committed" | "would-commit" | "unsweepable" | "failed";
+  committed: boolean;
+  root: string;
+  classes: string[];
+  paths: string[];
+  sha: string | null;
+  subject: string | null;
+  detail?: string;
+}
+
+/** The commit options: a class id list or a zone, an optional subject, a dry run. */
+export interface MachineLedgerCommitOptions {
+  root?: string;
+  classes?: readonly string[];
+  zone?: string;
+  subject?: string;
+  dryRun?: boolean;
+}
+
 /** The zones a class row may live in (closed). */
 export const MACHINE_LEDGER_ZONES = Object.freeze(["auto", "writer-step", "out-of-scope"]);
 
@@ -49,7 +81,7 @@ const UNIT_LEDGER_MATCH = /^docs\/(?:features|fix)\/[^/]+\/(?:review-findings|kn
  * document has no merge driver), so this table and that file can be compared
  * rather than trusted.
  */
-export const MACHINE_LEDGER_CLASSES = Object.freeze([
+export const MACHINE_LEDGER_CLASSES: readonly MachineLedgerClass[] = Object.freeze([
   {
     class: "telemetry",
     zone: "auto",
@@ -110,7 +142,7 @@ export const MACHINE_LEDGER_CLASSES = Object.freeze([
 ]);
 
 /** One path, normalised the way git reports it. */
-function normalise(relative) {
+function normalise(relative: unknown): string {
   return String(relative ?? "")
     .replace(/\\/gu, "/")
     .replace(/^\.\//u, "")
@@ -118,12 +150,12 @@ function normalise(relative) {
 }
 
 /** A declared literal is a directory when its last segment carries no extension. */
-function isDirectoryLiteral(literal) {
+function isDirectoryLiteral(literal: string): boolean {
   return !path.posix.basename(literal).includes(".");
 }
 
 /** The class rows an id or zone selects; an unknown id is refused, never ignored. */
-function selectClasses({ classes, zone } = {}) {
+function selectClasses({ classes, zone }: { classes?: readonly string[]; zone?: string } = {}): MachineLedgerClass[] {
   if (Array.isArray(classes) && classes.length > 0) {
     const byId = new Map(MACHINE_LEDGER_CLASSES.map((row) => [row.class, row]));
     return classes.map((id) => {
@@ -133,12 +165,12 @@ function selectClasses({ classes, zone } = {}) {
     });
   }
   const wanted = zone ?? "auto";
-  if (!MACHINE_LEDGER_ZONES.includes(wanted)) throw new Error(`unknown machine-ledger zone: ${wanted}`);
+  if (!(MACHINE_LEDGER_ZONES as readonly string[]).includes(wanted)) throw new Error(`unknown machine-ledger zone: ${wanted}`);
   return MACHINE_LEDGER_CLASSES.filter((row) => row.zone === wanted);
 }
 
 /** The class row a path belongs to, or `null` — the one path-to-class reader. */
-export function machineLedgerClassOf(relative) {
+export function machineLedgerClassOf(relative: unknown): MachineLedgerClass | null {
   const clean = normalise(relative);
   for (const row of MACHINE_LEDGER_CLASSES) {
     for (const literal of row.paths ?? []) {
@@ -151,12 +183,12 @@ export function machineLedgerClassOf(relative) {
 }
 
 /** Whether a path is a machine-owned ledger at all. */
-export function isMachineLedgerPath(relative) {
+export function isMachineLedgerPath(relative: unknown): boolean {
   return machineLedgerClassOf(relative) !== null;
 }
 
 /** The path one porcelain-v1 line names (the rename destination, unquoted). */
-function porcelainPath(line) {
+function porcelainPath(line: string): string {
   const entry = porcelainEntry(line);
   return entry.renamed ? entryPath(entry.target) : entry.path;
 }
@@ -169,7 +201,15 @@ function porcelainPath(line) {
  * and be exempted — a carve an attacker names for free (issue #727 F1). A quoted
  * path is git's C-quoting, never a rename (the arrow is inside its quotes).
  */
-function porcelainEntry(line) {
+/** One porcelain-v1 line: its status code and the path(s) it names. */
+export interface PorcelainEntry {
+  code: string;
+  renamed: boolean;
+  path: string;
+  target: string;
+}
+
+function porcelainEntry(line: unknown): PorcelainEntry {
   const raw = String(line ?? "");
   const code = raw[0] ?? " ";
   const rest = raw.slice(3);
@@ -182,7 +222,7 @@ function porcelainEntry(line) {
 }
 
 /** The path cell a porcelain line names, with git's quoting resolved. */
-function entryPath(cell) {
+function entryPath(cell: unknown): string {
   const raw = String(cell ?? "").trim();
   return normalise(raw.startsWith('"') ? cUnquote(raw) : raw);
 }
@@ -192,11 +232,12 @@ function entryPath(cell) {
  * form that carries an escape, so `\NNN` octal escapes, `\t`, `\n`, `\"` and
  * `\\` are resolved exactly as `core.quotePath` wrote them.
  */
-function cUnquote(quoted) {
+function cUnquote(quoted: string): string {
   // Octal escapes are bytes, not characters: git quotes UTF-8 byte by byte, so
   // they are collected and decoded together (`caf\303\251` is `café`).
   const body = quoted.slice(1, quoted.endsWith('"') ? -1 : undefined);
-  const bytes = [];
+  const bytes: number[] = [];
+  const escapes: Record<string, string> = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", v: "\v" };
   for (let index = 0; index < body.length; index += 1) {
     if (body[index] !== "\\") {
       bytes.push(...Buffer.from(body[index], "utf8"));
@@ -209,7 +250,7 @@ function cUnquote(quoted) {
       continue;
     }
     const escaped = body[index + 1] ?? "";
-    bytes.push(...Buffer.from({ n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", v: "\v" }[escaped] ?? escaped, "utf8"));
+    bytes.push(...Buffer.from(escapes[escaped] ?? escaped, "utf8"));
     index += 1;
   }
   return Buffer.from(bytes).toString("utf8");
@@ -228,12 +269,12 @@ function cUnquote(quoted) {
  * A line is exempt only when BOTH of its paths are: a rename out of an ordinary
  * file into a ledger path is still a foreign change to that file.
  */
-export function foreignPorcelainLines(porcelain) {
+export function foreignPorcelainLines(porcelain: unknown): string[] {
   return foreignPorcelainEntries(porcelain).map((line) => line.trim());
 }
 
 /** The paths the foreign porcelain lines name, in porcelain order. */
-export function foreignPorcelainPaths(porcelain) {
+export function foreignPorcelainPaths(porcelain: unknown): string[] {
   return foreignPorcelainEntries(porcelain).map((line) => porcelainPath(line));
 }
 
@@ -243,7 +284,7 @@ export function foreignPorcelainPaths(porcelain) {
  * dropped and every exempt row removed. The letters stay with each path, so a
  * consumer that needs the status columns reads `foreignPorcelainLines` instead.
  */
-export function foreignStatusPaths(porcelain) {
+export function foreignStatusPaths(porcelain: unknown): string[] {
   return String(porcelain ?? "")
     .split("\n")
     .filter((line) => line !== "" && !line.startsWith("## "))
@@ -252,7 +293,7 @@ export function foreignStatusPaths(porcelain) {
 }
 
 /** The non-empty untrimmed lines whose path is exempt-filtered, once. */
-function foreignPorcelainEntries(porcelain) {
+function foreignPorcelainEntries(porcelain: unknown): string[] {
   return String(porcelain ?? "")
     .split("\n")
     .filter((line) => line.trim() !== "")
@@ -265,7 +306,7 @@ function foreignPorcelainEntries(porcelain) {
  * file into a ledger path is still a change to that file, and one moved out of a
  * ledger is still foreign work at its destination.
  */
-function isForeignEntry(entry) {
+function isForeignEntry(entry: PorcelainEntry): boolean {
   if (entry.path === "" || isMachineLedgerExempt(entry.path)) return entry.renamed && !isMachineLedgerExempt(entryPath(entry.target));
   return true;
 }
@@ -277,14 +318,14 @@ function isForeignEntry(entry) {
  * residue is exactly what refused two reviews in a row (#727 S2). The exemption
  * set is the policy block's declared directive, never a caller's opinion.
  */
-export function isMachineLedgerExempt(relative) {
+export function isMachineLedgerExempt(relative: unknown): boolean {
   const row = machineLedgerClassOf(entryPath(relative));
   return row !== null && row.zone !== "out-of-scope";
 }
 
 /** The literal paths the `auto` zone sweeps, in table order. */
-export function autoLedgerPaths() {
-  return MACHINE_LEDGER_CLASSES.filter((row) => row.zone === "auto").flatMap((row) => [...row.paths]);
+export function autoLedgerPaths(): string[] {
+  return MACHINE_LEDGER_CLASSES.filter((row) => row.zone === "auto").flatMap((row) => [...(row.paths ?? [])]);
 }
 
 /** The lock every commit takes, in git's own directory for this checkout. */
@@ -292,7 +333,13 @@ const LOCK_NAME = "agentic-machine-ledger.lock";
 /** A lock older than this is a dead writer, not a live one (a commit is <1s). */
 const LOCK_STALE_MS = 60_000;
 
-function git(root, args) {
+interface GitResult {
+  ok: boolean;
+  out: string;
+  err: string;
+}
+
+function git(root: string, args: readonly string[]): GitResult {
   // The log this class commits only grows, and a ledger read by `git show` can
   // outgrow spawnSync's 1 MB default — the `session-close` lesson (#182).
   const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -301,14 +348,14 @@ function git(root, args) {
 }
 
 /** `git status --porcelain` over the selected paths, as normalised paths. */
-function changedPaths(root, paths) {
+function changedPaths(root: string, paths: readonly string[]): string[] | null {
   if (paths.length === 0) return [];
   const result = spawnSync("git", ["-C", root, "status", "--porcelain", "--untracked-files=all", "--", ...paths], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
   if (result.error || result.status !== 0) return null;
-  const seen = new Set();
+  const seen = new Set<string>();
   for (const line of String(result.stdout ?? "").split("\n")) {
     if (line.trim() === "") continue;
     const clean = entryPath(porcelainEntry(line).target);
@@ -318,7 +365,7 @@ function changedPaths(root, paths) {
 }
 
 /** The subject the commit carries: one family per changed class, joined when mixed. */
-export function machineLedgerSubject(rows) {
+export function machineLedgerSubject(rows: readonly MachineLedgerClass[]): string {
   const subjects = [...new Set(rows.map((row) => row.subject))].sort();
   if (subjects.length === 0) return "chore(machine-ledger): machine ledger rows";
   if (subjects.length === 1) return `${subjects[0]}: machine ledger rows`;
@@ -334,32 +381,34 @@ export function machineLedgerSubject(rows) {
  * that is its whole purpose, and the eviction is a rename, so the `wx` create
  * behind it can never overwrite a takeover that won the race.
  */
-function takeLock(lockPath) {
+function takeLock(lockPath: string): { ok: boolean; reason?: string } {
   try {
     fs.writeFileSync(lockPath, `${process.pid}\n`, { flag: "wx" });
     return { ok: true };
   } catch (error) {
-    if (error?.code !== "EEXIST") return { ok: false, reason: `unwritable: ${error?.message ?? String(error)}` };
+    const err = error as NodeJS.ErrnoException;
+    if (err.code !== "EEXIST") return { ok: false, reason: `unwritable: ${err.message ?? String(error)}` };
   }
   return evictDeadLock(lockPath);
 }
 
 /** Whether the pid a lock file names is a live process. */
-function lockHolderAlive(lockPath) {
+function lockHolderAlive(lockPath: string): boolean {
   try {
     const pid = Number.parseInt(fs.readFileSync(lockPath, "utf8"), 10);
     if (!Number.isInteger(pid) || pid <= 0) return false;
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    if (error?.code !== "EPERM") return false;
+    const err = error as NodeJS.ErrnoException;
+    if (err.code !== "EPERM") return false;
   }
   // EPERM: the process exists and belongs to someone else — alive by definition.
   return true;
 }
 
 /** Evict a lock whose writer is gone, then take it; a live holder keeps it. */
-function evictDeadLock(lockPath) {
+function evictDeadLock(lockPath: string): { ok: boolean; reason?: string } {
   let stale = false;
   try {
     stale = Date.now() - fs.statSync(lockPath).mtimeMs > LOCK_STALE_MS;
@@ -381,7 +430,7 @@ function evictDeadLock(lockPath) {
 }
 
 /** One attempt to take a lock nothing appears to hold. */
-function retakeLock(lockPath) {
+function retakeLock(lockPath: string): { ok: boolean; reason?: string } {
   try {
     fs.writeFileSync(lockPath, `${process.pid}\n`, { flag: "wx" });
     return { ok: true };
@@ -397,7 +446,7 @@ function retakeLock(lockPath) {
  * `locked`, `committed`, `would-commit` (dry run) or `failed` with the git
  * refusal's own text. An unknown class id or zone is a caller defect and throws.
  */
-export function commitMachineLedgers(options = {}) {
+export function commitMachineLedgers(options: MachineLedgerCommitOptions = {}): MachineLedgerOutcome {
   const root = path.resolve(options.root ?? process.cwd());
   const selected = selectClasses(options);
   const classIds = selected.map((row) => row.class);
@@ -430,7 +479,7 @@ export function commitMachineLedgers(options = {}) {
   if (pending.length === 0) {
     return { status: "clean", committed: false, root, classes: classIds, paths: [], sha: null, subject: null };
   }
-  const rows = [...new Set(pending.map((file) => machineLedgerClassOf(file)).filter(Boolean))];
+  const rows = [...new Set(pending.map((file) => machineLedgerClassOf(file)).filter((row): row is MachineLedgerClass => row !== null))];
   const subject = options.subject ?? machineLedgerSubject(rows);
   if (options.dryRun === true) {
     return { status: "would-commit", committed: false, root: tree, classes: classIds, paths: pending, sha: null, subject };
@@ -469,7 +518,7 @@ export function commitMachineLedgers(options = {}) {
 }
 
 /** Release a lock this writer holds — never one a takeover replaced. */
-function releaseLock(lockPath) {
+function releaseLock(lockPath: string): void {
   try {
     if (fs.readFileSync(lockPath, "utf8").trim() !== String(process.pid)) return;
     fs.rmSync(lockPath, { force: true });

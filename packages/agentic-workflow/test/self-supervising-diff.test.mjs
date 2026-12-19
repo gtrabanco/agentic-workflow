@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/self-supervising-diff/index.mjs,packages/agentic-workflow/src/runner/diff-lines.ts obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/self-supervising-diff/index.ts,packages/agentic-workflow/src/runner/diff-lines.ts obligations=contract,failure-path,boundary
 
 /**
  * self-supervising-diff.test.mjs — the judge-immunity detector's sibling suite
@@ -46,10 +46,10 @@ const COMMAND = "self-supervising-diff";
 
 let detector;
 try {
-  detector = await import("../src/self-supervising-diff/index.mjs");
+  detector = await import("../src/self-supervising-diff/index.ts");
 } catch (error) {
   detector = null;
-  assert.fail(`the detector module must exist at packages/agentic-workflow/src/self-supervising-diff/index.mjs (${error.message})`);
+  assert.fail(`the detector module must exist at packages/agentic-workflow/src/self-supervising-diff/index.ts (${error.message})`);
 }
 const { CONTRACT, SUPERVISORY_SURFACES, inspectSurfaces, scanDiff, pathMatches, report } = detector;
 

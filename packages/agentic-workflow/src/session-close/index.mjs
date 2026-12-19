@@ -42,7 +42,7 @@ import process from "node:process";
 
 import { assertFragment } from "../journal/fragment.ts";
 import { currentBranch, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "../journal/block.ts";
-import { commitMachineLedgers } from "../machine-ledger/index.mjs";
+import { commitMachineLedgers } from "../machine-ledger/index.ts";
 
 /** The documented default; a project's documentation map may point elsewhere. */
 export const DEFAULT_LOG = "docs/LOGS.md";

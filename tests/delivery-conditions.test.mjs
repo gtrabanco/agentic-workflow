@@ -624,11 +624,11 @@ test("exit-semantics@1 joins REFUSAL and INSUFFICIENT-INPUT on exit 1 and is a d
 test("the five observed producers conform to exit-semantics@1 against a carrier-absent target", async (t) => {
   const bare = scratch(t);
   const observed = [
-    ["restatement-sweep", "../packages/agentic-workflow/src/restatement-sweep/index.mjs", ["--repo", bare], 1, "REFUSED"],
+    ["restatement-sweep", "../packages/agentic-workflow/src/restatement-sweep/index.ts", ["--repo", bare], 1, "REFUSED"],
     ["coverage-gap", "../packages/agentic-workflow/src/coverage-gap/index.mjs", ["--repo", bare], 1, "insufficient-input"],
     ["journal-corpus", "../packages/agentic-workflow/src/journal-corpus/index.mjs", ["--repo", bare], 1, "insufficient-input"],
     ["retention-debt", "../packages/agentic-workflow/src/retention-debt/index.ts", ["--root", bare], 0, "PASS"],
-    ["decision-promotion", "../packages/agentic-workflow/src/decision-promotion/index.mjs", ["--root", bare], 0, "clean"],
+    ["decision-promotion", "../packages/agentic-workflow/src/decision-promotion/index.ts", ["--root", bare], 0, "clean"],
   ];
   for (const [name, modulePath, argv, expected, verdict] of observed) {
     const mod = await import(modulePath);

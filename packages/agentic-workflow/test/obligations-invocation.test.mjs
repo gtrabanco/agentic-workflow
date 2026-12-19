@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/unit-lineage/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/src/unit-lineage/index.ts obligations=contract,failure-path,boundary
 
 /**
  * obligations-invocation.test.mjs — the producer-time invocation point of the

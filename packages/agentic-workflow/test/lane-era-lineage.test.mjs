@@ -685,7 +685,7 @@ test("audit-pr's gate keeps the close default — it passes no --stage", () => {
 test("the type projection declares exactly the module's exports (issue #842)", async () => {
   const source = read("packages/agentic-workflow/src/unit-lineage/index.d.mts");
   const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/g)].map((match) => match[1]);
-  const module = await import("../src/unit-lineage/index.mjs");
+  const module = await import("../src/unit-lineage/index.ts");
   const runtime = Object.keys(module).filter((key) => key !== "default");
   assert.deepEqual(declared.sort(), runtime.sort(), "index.d.mts and index.mjs export different names");
 });

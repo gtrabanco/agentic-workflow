@@ -64,12 +64,86 @@ const BLOCK = "open-questions@1";
 
 export class DecisionPromotionRefusal extends Error {}
 
-const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value));
-const compareDate = (a, b) => String(a).localeCompare(String(b));
-const stripQuotes = (cell) => String(cell).replaceAll("`", "");
+import type { LedgerEntry } from "../runner/sensors/needs-input.ts";
+
+/** One unit ledger location the sweep read. */
+export interface UnitLedgerRef {
+  unit: string;
+  file: string;
+}
+
+/** The decisions read from one ledger, or its named refusal. */
+export interface LedgerDecisions {
+  unit: string;
+  file: string;
+  decisions: LedgerEntry[];
+  noBlock?: boolean;
+  unreadable: string | null;
+}
+
+/** One decision row in the receipt. */
+export interface PromotionRow {
+  unit: string;
+  id: string;
+  date: string;
+  scope: string | null;
+  ownerDoc: string | null;
+  status: string;
+}
+
+/** One defect the sweep names. */
+export interface PromotionFinding {
+  code: string;
+  unit: string;
+  id: string;
+  detail: string;
+}
+
+/** The ledger-level totals the receipt prints. */
+export interface PromotionTotals {
+  ledgers: number;
+  noBlock: number;
+  unreadable: number;
+  decisions: number;
+  scoped: number;
+  crossUnit: number;
+  promoted: number;
+}
+
+/** The receipt's full document. */
+export interface PromotionResult {
+  contract: string;
+  root: string;
+  since: string;
+  totals: PromotionTotals;
+  noBlock: string[];
+  unreadable: { unit: string; reason: string }[];
+  ownerDocs: string[];
+  rows: PromotionRow[];
+  findings: PromotionFinding[];
+  verdict: string;
+}
+
+/** The inputs to `evaluatePromotion`; `ownerDocs` overrides the closed set. */
+export interface EvaluatePromotionInput {
+  root: string;
+  ledgers: LedgerDecisions[];
+  since: string;
+  ownerDocs?: readonly string[];
+}
+
+/** The options a caller may hand to `buildPromotion`. */
+export interface BuildPromotionOptions {
+  since?: string;
+  ownerDocs?: readonly string[];
+}
+
+const isDate = (value: unknown): boolean => /^\d{4}-\d{2}-\d{2}$/.test(String(value));
+const compareDate = (a: unknown, b: unknown): number => String(a).localeCompare(String(b));
+const stripQuotes = (cell: unknown): string => String(cell).replaceAll("`", "");
 
 /** Path-like tokens in a cell, so a citation is judged as a path, not a prose hit. */
-function pathTokens(cell) {
+function pathTokens(cell: unknown): string[] {
   return stripQuotes(cell)
     .split(/[\s,;()<>[\]"']+/)
     .map((token) => token.replace(/\.$/, ""))
@@ -77,7 +151,7 @@ function pathTokens(cell) {
 }
 
 /** The project's declared decision home, read from the guide's charter slot. */
-export function declaredDecisionDocs(root) {
+export function declaredDecisionDocs(root: string): string[] {
   const guide = path.join(root, "AGENTS.md");
   if (!fs.existsSync(guide)) return [];
   const line = fs
@@ -89,8 +163,8 @@ export function declaredDecisionDocs(root) {
 }
 
 /** Every unit folder carrying a ledger, in tree order so a run is reproducible. */
-export function unitLedgers(root) {
-  const found = [];
+export function unitLedgers(root: string): UnitLedgerRef[] {
+  const found: UnitLedgerRef[] = [];
   for (const tree of UNIT_TREES) {
     const base = path.join(root, tree);
     if (!fs.existsSync(base)) continue;
@@ -109,7 +183,7 @@ export function unitLedgers(root) {
  * skipped; a ledger carrying the block with a defective row is a refusal, never
  * a silently dropped decision.
  */
-export function readDecisions(root, { unit, file }) {
+export function readDecisions(root: string, { unit, file }: UnitLedgerRef): LedgerDecisions {
   const text = fs.readFileSync(file, "utf8");
   // A records-only ledger (a `path-protection-records@1` file) carries no
   // decision and is skipped; a ledger that carries the marker anywhere is read,
@@ -129,7 +203,7 @@ export function readDecisions(root, { unit, file }) {
 }
 
 /** Every documentation path a row cites, in the order it cites them. */
-function citedDocs(entry) {
+function citedDocs(entry: LedgerEntry): string[] {
   return [entry.chosen, entry.discarded]
     .flatMap((cell) => pathTokens(cell ?? ""))
     .filter((token) => /\.(md|mdx)$/.test(token));
@@ -140,7 +214,7 @@ function citedDocs(entry) {
  * a doc outside the closed set is a promotion attempt at a doc that owns no
  * scope, which the caller reports rather than silently accepting.
  */
-function ownerDocOf(entry, ownerDocs) {
+function ownerDocOf(entry: LedgerEntry, ownerDocs: readonly string[]): { doc: string; canonical: boolean } | null {
   const cited = citedDocs(entry);
   const canonical = cited.find((token) => ownerDocs.includes(token));
   if (canonical !== undefined) return { doc: canonical, canonical: true };
@@ -151,20 +225,20 @@ function ownerDocOf(entry, ownerDocs) {
  * The rule, pure in its inputs: one row per decision, one finding per row that
  * breaks the contract. `root` is only read to check that a cited doc exists.
  */
-export function evaluatePromotion({ root, ledgers, since, ownerDocs = OWNER_DOCS }) {
+export function evaluatePromotion({ root, ledgers, since, ownerDocs = OWNER_DOCS }: EvaluatePromotionInput): PromotionResult {
   const resolvedOwnerDocs = [...ownerDocs, ...declaredDecisionDocs(root)];
-  const rows = [];
-  const findings = [];
+  const rows: PromotionRow[] = [];
+  const findings: PromotionFinding[] = [];
   let scoped = 0;
   let crossUnit = 0;
   let promoted = 0;
-  const unreadable = ledgers.filter((ledger) => ledger.unreadable !== null).map((ledger) => ({ unit: ledger.unit, reason: ledger.unreadable }));
+  const unreadable = ledgers.filter((ledger) => ledger.unreadable !== null).map((ledger) => ({ unit: ledger.unit, reason: String(ledger.unreadable) }));
   const noBlock = ledgers.filter((ledger) => ledger.noBlock === true).map((ledger) => ledger.unit);
 
   for (const ledger of ledgers) {
     for (const entry of ledger.decisions) {
       const cited = entry.scope === "cross-unit" ? ownerDocOf(entry, resolvedOwnerDocs) : null;
-      const row = {
+      const row: PromotionRow = {
         unit: ledger.unit,
         id: entry.id,
         date: entry.date,
@@ -240,7 +314,7 @@ export function evaluatePromotion({ root, ledgers, since, ownerDocs = OWNER_DOCS
   };
 }
 
-export function renderReceipt(result) {
+export function renderReceipt(result: PromotionResult): string {
   const lines = [result.contract];
   lines.push(`root | ${result.root}`);
   lines.push(`since | ${result.since}`);
@@ -260,7 +334,7 @@ export function renderReceipt(result) {
   return `${lines.join("\n")}\n`;
 }
 
-export function buildPromotion(root, { since = RULE_SINCE, ownerDocs } = {}) {
+export function buildPromotion(root: string, { since = RULE_SINCE, ownerDocs }: BuildPromotionOptions = {}): PromotionResult {
   if (!isDate(since)) throw new DecisionPromotionRefusal(`--since needs a YYYY-MM-DD date, got ${since}`);
   const ledgers = unitLedgers(root).map((ledger) => readDecisions(root, ledger));
   return evaluatePromotion({ root, ledgers, since, ...(ownerDocs === undefined ? {} : { ownerDocs }) });
@@ -268,7 +342,7 @@ export function buildPromotion(root, { since = RULE_SINCE, ownerDocs } = {}) {
 
 const USAGE = "usage: agentic-workflow decision-promotion [<dir> | --root <dir>] [--since <YYYY-MM-DD>] [--json]";
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: readonly string[] = process.argv.slice(2), options: Record<string, unknown> = {}): number {
   let root = process.cwd();
   let since = RULE_SINCE;
   let dirGiven = false;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/ceremony-re-measure/index.mjs,packages/agentic-workflow/src/runner/ceremony-re-measure.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/ceremony-re-measure/index.ts,packages/agentic-workflow/src/runner/ceremony-re-measure.mjs obligations=contract,failure-path,boundary
 
 /**
  * ceremony-re-measure.test.mjs — the ceremony re-measure report's sibling suite
@@ -57,10 +57,10 @@ const COMMAND = "ceremony-re-measure";
 
 let report;
 try {
-  report = await import("../src/ceremony-re-measure/index.mjs");
+  report = await import("../src/ceremony-re-measure/index.ts");
 } catch (error) {
   report = null;
-  assert.fail(`the report module must exist at packages/agentic-workflow/src/ceremony-re-measure/index.mjs (${error.message})`);
+  assert.fail(`the report module must exist at packages/agentic-workflow/src/ceremony-re-measure/index.ts (${error.message})`);
 }
 const { CONTRACT, VERDICT_CANDIDATES, run } = report;
 

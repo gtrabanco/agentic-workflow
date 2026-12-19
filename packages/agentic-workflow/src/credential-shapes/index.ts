@@ -44,6 +44,18 @@
  * is pure, idempotent and never throws.
  */
 
+/** One redaction row: the kind and how often it fired. */
+export interface RedactionRow {
+  kind: string;
+  count: number;
+}
+
+/** The redaction result: the transformed text and the receipt's row set. */
+export interface RedactionResult {
+  text: string;
+  redactions: RedactionRow[];
+}
+
 /** The closed kind set — the shipped scanner's `RULES`, one for one. */
 export const CREDENTIAL_SHAPE_KINDS = Object.freeze([
   "private-key",
@@ -64,13 +76,13 @@ export const CREDENTIAL_SHAPE_KINDS = Object.freeze([
 const REDACTED = "[redacted]";
 
 /** What a redacted provider token becomes: the shape is the useful fact. */
-const tag = (kind) => `[redacted:${kind}]`;
+const tag = (kind: string): string => `[redacted:${kind}]`;
 
 /**
  * The prefix-anchored provider shapes, in the scanner's own order. A prefix is
  * what makes a shape specific enough to judge without a context window.
  */
-const PROVIDER_PATTERNS = Object.freeze([
+const PROVIDER_PATTERNS: readonly (readonly [string, RegExp])[] = Object.freeze([
   ["github-token", /\bgh[pousr]_[A-Za-z0-9]{20,}\b/gu],
   ["github-token", /\bgithub_pat_[A-Za-z0-9_]{20,}\b/gu],
   ["gitlab-token", /\bglpat-[A-Za-z0-9_-]{20,}\b/gu],
@@ -151,10 +163,10 @@ const PLACEHOLDER_WORDS = Object.freeze([
 ]);
 
 /** Shannon entropy per character, base 2 — the scanner's own measure. */
-export function entropy(value) {
+export function entropy(value: unknown): number {
   const text = String(value ?? "");
   if (text.length === 0) return 0;
-  const counts = new Map();
+  const counts = new Map<string, number>();
   for (const char of text) counts.set(char, (counts.get(char) ?? 0) + 1);
   let total = 0;
   for (const count of counts.values()) {
@@ -165,7 +177,7 @@ export function entropy(value) {
 }
 
 /** A value that references something else is not a credential. */
-function referenceFault(text) {
+function referenceFault(text: string): string | null {
   if (/^\$\{[^}]*\}$/u.test(text)) return "an interpolation";
   if (/^\$[A-Za-z_][A-Za-z0-9_]*$/u.test(text)) return "an interpolation";
   if (/^\$\([^)]*\)$/u.test(text)) return "a command substitution";
@@ -177,7 +189,7 @@ function referenceFault(text) {
 }
 
 /** A documented placeholder or a filler run is not a credential. */
-function placeholderFault(text) {
+function placeholderFault(text: string): string | null {
   if (/^(?:x{3,}|\*{3,}|\.{3,}|-{3,}|_+|0+)$/u.test(text)) return "a filler run";
   const lowered = text.toLowerCase();
   for (const word of PLACEHOLDER_WORDS) {
@@ -193,7 +205,7 @@ function placeholderFault(text) {
  * no value this pass already redacted (an idempotent second run must not invent
  * a second count).
  */
-export function payloadFault(value) {
+export function payloadFault(value: unknown): string | null {
   const text = String(value ?? "");
   if (text.length < PAYLOAD_MIN_LENGTH) return "too short";
   if (text.startsWith("[redacted")) return "already redacted";
@@ -208,7 +220,7 @@ export function payloadFault(value) {
  * unmixed run must still clear the scanner's high-entropy bar, which is what
  * keeps `key=value`, `key=is` and documentation prose out of the wall.
  */
-function credentialFloorFault(value) {
+function credentialFloorFault(value: unknown): string | null {
   const base = payloadFault(value);
   if (base !== null) return base;
   const text = String(value);
@@ -218,14 +230,20 @@ function credentialFloorFault(value) {
   return null;
 }
 
+/** The counter one redaction pass accumulates into. */
+interface RedactionCounter {
+  bump(kind: string): void;
+  rows(): RedactionRow[];
+}
+
 /** Accumulate one kind's count. */
-function counter() {
-  const counts = new Map();
+function counter(): RedactionCounter {
+  const counts = new Map<string, number>();
   return {
-    bump(kind) {
+    bump(kind: string): void {
       counts.set(kind, (counts.get(kind) ?? 0) + 1);
     },
-    rows() {
+    rows(): RedactionRow[] {
       return [...counts.entries()]
         .map(([kind, count]) => ({ kind, count }))
         .sort((left, right) => left.kind.localeCompare(right.kind));
@@ -237,7 +255,7 @@ function counter() {
  * shape carried around it (the key name, the separator, the quotes, the leading
  * boundary character).
  */
-function replacePayload(whole, payload, replacement) {
+function replacePayload(whole: string, payload: string, replacement: string): string {
   const at = whole.lastIndexOf(payload);
   if (at === -1) return replacement;
   return `${whole.slice(0, at)}${replacement}${whole.slice(at + payload.length)}`;
@@ -251,10 +269,8 @@ function replacePayload(whole, payload, replacement) {
  * scanner's: a provider token is more specific than the assignment that carries
  * it, so `GITHUB_TOKEN=ghp_…` reports `github-token`, not a generic assignment.
  *
- * @param {string} text
- * @returns {{ text: string, redactions: { kind: string, count: number }[] }}
  */
-export function redactCredentials(text) {
+export function redactCredentials(text: unknown): RedactionResult {
   const counts = counter();
   let value = String(text ?? "");
 
@@ -297,11 +313,9 @@ export function redactCredentials(text) {
  * Union two redaction row sets — the receipt's own merge, so a route that
  * composes and then writes (fields, headless declaration) reports one set.
  *
- * @param {...{ kind: string, count: number }[]} sets
- * @returns {{ kind: string, count: number }[]}
  */
-export function mergeRedactions(...sets) {
-  const counts = new Map();
+export function mergeRedactions(...sets: readonly (readonly RedactionRow[] | null | undefined)[]): RedactionRow[] {
+  const counts = new Map<string, number>();
   for (const rows of sets) {
     for (const row of rows ?? []) counts.set(row.kind, (counts.get(row.kind) ?? 0) + row.count);
   }

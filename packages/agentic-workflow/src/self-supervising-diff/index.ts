@@ -56,6 +56,84 @@ import { fileURLToPath } from "node:url";
 
 import { diffPaths } from "../runner/diff-lines.ts";
 
+/** One declared supervisory surface: an id, the paths/globs it covers and why. */
+export interface SupervisorySurface {
+  readonly id: string;
+  readonly paths: readonly string[];
+  readonly reason: string;
+}
+
+/** The declared surface table the harness reads. */
+export type SurfaceTable = readonly SupervisorySurface[];
+
+/** One resolved surface path after expansion. */
+export interface ResolvedSurface {
+  surface: string;
+  path: string;
+  reason: string;
+}
+
+/** One declared-surface error (a stale literal path or an empty glob). */
+export interface SurfaceError {
+  code: string;
+  surface: string;
+  detail: string;
+}
+
+/** The surface self-verification result. */
+export interface SurfaceInspection {
+  resolved: ResolvedSurface[];
+  errors: SurfaceError[];
+}
+
+/** One finding the scan emits per changed supervisory file. */
+export interface SupervisoryFinding {
+  target: string;
+  surface: string;
+  reason: string;
+  axis: string;
+  severity: string;
+  impact: string;
+  class: string;
+  route: string;
+}
+
+/** The scan result: findings plus the touched paths.
+ *
+ * `touched` is the raw diffPaths list, so callers still see every path the diff
+ * named even when no surface owns it. */
+export interface DiffScan {
+  findings: SupervisoryFinding[];
+  touched: string[];
+}
+
+/** The published verdict envelope. */
+export interface SelfSupervisingDiffResult {
+  contract: string;
+  findings: SupervisoryFinding[];
+  errors: SurfaceError[];
+  verdict: "PASS" | "FAIL";
+}
+
+/** The result shape `report` accepts: a bare scan or the evaluate envelope. */
+export interface ReportInput {
+  findings?: readonly SupervisoryFinding[];
+  errors?: readonly SurfaceError[];
+  verdict?: string;
+}
+
+/** The evaluate input; `surfaces` overrides the closed set. */
+export interface EvaluateInput {
+  root?: string;
+  diffText?: string;
+  surfaces?: SurfaceTable;
+}
+
+/** The main entry's option bag (the dispatcher passes `cwd`). */
+export interface SelfSupervisingDiffOptions {
+  cwd?: string;
+}
+
 export const CONTRACT = "self-supervising-diff@1";
 
 /** The finding's published row values — a fixed cell set, never a judgment:
@@ -73,7 +151,7 @@ export const FINDING_ROW = Object.freeze({
  *  path is a glob with no wildcard), a `reason` and an `id` the finding cites.
  *  The list is the owner surface for judge-immunity (issue #812 S2): to add or
  *  remove a surface, edit here — no prose copy exists to drift. */
-export const SUPERVISORY_SURFACES = Object.freeze([
+export const SUPERVISORY_SURFACES: readonly SupervisorySurface[] = Object.freeze([
   {
     id: "review-change",
     paths: ["skills/review-change/SKILL.md", "skills/review-change/references/*.md"],
@@ -121,11 +199,18 @@ export const SUPERVISORY_SURFACES = Object.freeze([
   },
 ]);
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The expansion outcome of one declared glob. */
+export interface GlobExpansion {
+  files?: string[];
+  error?: string;
+  glob?: string;
+}
 
 /** Expand one glob (`dir/*.md` or a literal path) to repository-relative paths,
  *  sorted. A `**` segment is refused rather than silently approximated. */
-export function expandGlob(root, glob) {
+export function expandGlob(root: string, glob: string): GlobExpansion {
   if (glob.includes("**")) return { error: "unsupported-glob", glob };
   const at = glob.lastIndexOf("/");
   const directory = at === -1 ? "" : glob.slice(0, at);
@@ -150,13 +235,10 @@ export function expandGlob(root, glob) {
  * entry is an error, never a silent gap — that is the property the owner's
  * "no prose to keep in step" principle asks for.
  *
- * @param {string} root
- * @param {readonly {id: string, paths: readonly string[], reason: string}[]} [surfaces]
- * @returns {{ resolved: Array<{ surface: string, path: string, reason: string }>, errors: Array<{ code: string, surface: string, detail: string }> }}
  */
-export function inspectSurfaces(root, surfaces = SUPERVISORY_SURFACES) {
-  const resolved = [];
-  const errors = [];
+export function inspectSurfaces(root: string, surfaces: SurfaceTable = SUPERVISORY_SURFACES): SurfaceInspection {
+  const resolved: ResolvedSurface[] = [];
+  const errors: SurfaceError[] = [];
   for (const surface of surfaces) {
     for (const glob of surface.paths) {
       const expanded = expandGlob(root, glob);
@@ -164,12 +246,12 @@ export function inspectSurfaces(root, surfaces = SUPERVISORY_SURFACES) {
         errors.push({ code: expanded.error, surface: surface.id, detail: glob });
         continue;
       }
-      if (expanded.files.length === 0) {
+      if ((expanded.files?.length ?? 0) === 0) {
         const code = glob.includes("*") ? "empty-glob" : "stale-surface";
         errors.push({ code, surface: surface.id, detail: glob });
         continue;
       }
-      for (const file of expanded.files) resolved.push({ surface: surface.id, path: file, reason: surface.reason });
+      for (const file of expanded.files ?? []) resolved.push({ surface: surface.id, path: file, reason: surface.reason });
     }
   }
   return { resolved, errors };
@@ -180,14 +262,11 @@ export function inspectSurfaces(root, surfaces = SUPERVISORY_SURFACES) {
  * supervisory file, in path order, carrying the published `FINDING_ROW` cells
  * and the surface the file belongs to.
  *
- * @param {string} diffText
- * @param {readonly {id: string, paths: readonly string[], reason: string}[]} [surfaces]
- * @returns {{ findings: Array<{ target: string, surface: string, reason: string, axis: string, severity: string, impact: string, class: string, route: string }>, touched: string[] }}
  */
-export function scanDiff(diffText, surfaces = SUPERVISORY_SURFACES) {
+export function scanDiff(diffText: string, surfaces: SurfaceTable = SUPERVISORY_SURFACES): DiffScan {
   const touched = diffPaths(diffText);
-  const findings = [];
-  const seen = new Set();
+  const findings: SupervisoryFinding[] = [];
+  const seen = new Set<string>();
   for (const file of touched) {
     for (const surface of surfaces) {
       const owner = surface.paths.find((glob) => pathMatches(glob, file));
@@ -211,7 +290,7 @@ export function scanDiff(diffText, surfaces = SUPERVISORY_SURFACES) {
 }
 
 /** Whether one declared path/glob matches a repository-relative file path. */
-export function pathMatches(glob, file) {
+export function pathMatches(glob: string, file: string): boolean {
   if (!glob.includes("*")) return glob === file;
   const at = glob.lastIndexOf("/");
   const directory = at === -1 ? "" : glob.slice(0, at);
@@ -225,7 +304,7 @@ export function pathMatches(glob, file) {
 /** The fixed, byte-stable report block. The scan result (findings + touched)
  *  and the full evaluate envelope are both accepted: the errors and the verdict
  *  default from what is present when the caller hands in a bare scan. */
-export function report(result) {
+export function report(result: ReportInput): string {
   const findings = result.findings ?? [];
   const errors = result.errors ?? [];
   const verdict = result.verdict ?? (findings.length === 0 && errors.length === 0 ? "PASS" : "FAIL");
@@ -239,21 +318,21 @@ export function report(result) {
 }
 
 /** The one run: verify the surfaces then scan a diff, assembling the verdict. */
-export function evaluate({ root = process.cwd(), diffText = "", surfaces = SUPERVISORY_SURFACES }) {
+export function evaluate({ root = process.cwd(), diffText = "", surfaces = SUPERVISORY_SURFACES }: EvaluateInput = {}): SelfSupervisingDiffResult {
   const checked = inspectSurfaces(root, surfaces);
   const scanned = scanDiff(diffText, surfaces);
-  const verdict = scanned.findings.length === 0 && checked.errors.length === 0 ? "PASS" : "FAIL";
+  const verdict: "PASS" | "FAIL" = scanned.findings.length === 0 && checked.errors.length === 0 ? "PASS" : "FAIL";
   return { contract: CONTRACT, findings: scanned.findings, errors: checked.errors, verdict };
 }
 
-const usage = (message) => {
+const usage = (message: string): never => {
   process.stderr.write(`self-supervising-diff: ${message}\n`);
   process.stderr.write("usage: self-supervising-diff --diff <file> [--root <dir>] [--json] | --base <rev> [--head <rev>] | --list  (node fallback, same argv)\n");
   process.exit(2);
 };
 
 /** `git diff <base>..<head>` inside `root`. Returns the diff text or an error. */
-function gitDiff(root, base, head) {
+function gitDiff(root: string, base: string, head: string): { diffText?: string; error?: string } {
   const result = spawnSync("git", ["diff", `${base}..${head}`], { cwd: root, encoding: "utf8" });
   if (result.error || result.status !== 0) {
     return { error: (result.stderr || result.error?.message || "git diff failed").trim() };
@@ -261,10 +340,10 @@ function gitDiff(root, base, head) {
   return { diffText: result.stdout };
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: readonly string[] = process.argv.slice(2), options: SelfSupervisingDiffOptions = {}): number {
   let root = path.resolve(options.cwd ?? process.cwd());
-  let diffFile = null;
-  let base = null;
+  let diffFile: string | null = null;
+  let base: string | null = null;
   let head = "HEAD";
   let json = false;
   let list = false;
@@ -298,7 +377,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
     return 0;
   }
 
-  let diffText;
+  let diffText: string | undefined;
   if (diffFile !== null) {
     if (!fs.existsSync(diffFile)) usage(`diff file not found: ${diffFile}`);
     diffText = fs.readFileSync(diffFile, "utf8");
@@ -310,7 +389,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
     usage("one of --diff, --base or --list is required");
   }
 
-  const result = evaluate({ root, diffText });
+  const result = evaluate({ root, diffText: diffText as string });
   process.stdout.write(json ? `${JSON.stringify(result, null, 2)}\n` : `${report(result)}\n`);
   return result.verdict === "PASS" ? 0 : 1;
 }

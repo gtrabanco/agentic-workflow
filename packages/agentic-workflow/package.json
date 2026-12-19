@@ -79,8 +79,8 @@
     },
     "./machine-ledger": {
       "types": "./src/machine-ledger/index.d.mts",
-      "import": "./src/machine-ledger/index.mjs",
-      "require": "./src/machine-ledger/index.mjs"
+      "import": "./src/machine-ledger/index.ts",
+      "require": "./src/machine-ledger/index.ts"
     },
     "./package.json": "./package.json",
     "./relay/dispatch": {
@@ -151,8 +151,8 @@
     },
     "./unit-lineage": {
       "types": "./src/unit-lineage/index.d.mts",
-      "import": "./src/unit-lineage/index.mjs",
-      "require": "./src/unit-lineage/index.mjs"
+      "import": "./src/unit-lineage/index.ts",
+      "require": "./src/unit-lineage/index.ts"
     }
   },
   "types": "./src/index.d.mts",

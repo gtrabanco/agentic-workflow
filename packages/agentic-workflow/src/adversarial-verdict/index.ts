@@ -43,6 +43,49 @@ import process from "node:process";
 
 import { changedLines } from "../runner/diff-lines.ts";
 
+/** One refusal shape for every fault. */
+export interface AdversarialViolation {
+  code: string;
+  id: string;
+  message: string;
+}
+
+/** One validated finding row. */
+export interface AdversarialFinding {
+  id: string;
+  file: string;
+  line: number;
+  claim: string;
+  axis: string;
+  origin: string;
+  verdict: string;
+  evidenceKind: string;
+  stability: string;
+  scope: string;
+  reflector: string;
+  persistedAt: string;
+  destination: string;
+}
+
+/** The validated record outcome. */
+export interface AdversarialResult {
+  record: Record<string, any> | null;
+  contract: string | null;
+  head: string | null;
+  cycle: string | number | null;
+  findings: AdversarialFinding[];
+  violations: AdversarialViolation[];
+  persist: AdversarialFinding[];
+  killed: number;
+  dropped: number;
+  verdict: string;
+}
+
+/** The main entry's option bag. */
+export interface AdversarialMainOptions {
+  [key: string]: unknown;
+}
+
 const CONTRACT = "adversarial-verdict@1";
 
 const runtime = await schemaRuntime();
@@ -60,7 +103,7 @@ const TRANSCRIPT_LIKE = ["transcript", "tool_notes", "tool_calls", "history", "e
 const HEAD = /^[0-9a-f]{40}$/;
 const LOCATION = /^[^:\s]+:\d+$/;
 
-const usage = (message) => {
+const usage = (message: string): never => {
   process.stderr.write(`adversarial-verdict: ${message}\n`);
   process.stderr.write("usage: adversarial-verdict --record <record.json> --diff <diff.patch>  (node fallback, same argv)\n");
   process.exit(2);
@@ -69,16 +112,16 @@ const usage = (message) => {
 export { changedLines } from "../runner/diff-lines.ts";
 
 /** One refusal shape for every fault, so the report reads the same in each case. */
-const refuse = (code, id, message) => ({ code, id, message });
+const refuse = (code: string, id: string, message: string): AdversarialViolation => ({ code, id, message });
 
 /**
  * Validate a pass record against the diff it reviewed.
  * Pure: the same (record, diff) always yields the same result.
  */
-export function validateRecord(record, diffText) {
-  const violations = [];
+export function validateRecord(record: Record<string, any> | null, diffText: string): AdversarialResult {
+  const violations: AdversarialViolation[] = [];
   const changed = changedLines(diffText);
-  const findings = [];
+  const findings: AdversarialFinding[] = [];
 
   if (!record || typeof record !== "object") {
     return { record: record ?? null, contract: null, head: null, cycle: null, findings, violations: [refuse("empty-record", "-", "the record is not an object")], persist: [], killed: 0, dropped: 0, verdict: "FAIL" };
@@ -207,7 +250,7 @@ export function validateRecord(record, diffText) {
 }
 
 /** The fixed output block. Byte-stable for the same record and diff. */
-export function formatReport(result) {
+export function formatReport(result: AdversarialResult): string {
   const lines = [];
   lines.push(`adversarial-verdict — ${result.findings.length} finding(s) · cycle ${result.cycle} · head ${result.head}`);
   lines.push("| id | claim | verdict | evidence | stability | reflector | destination |");
@@ -228,8 +271,8 @@ export function formatReport(result) {
 
 /* ------------------------------------------------------------------------ CLI */
 
-export function main(argv = process.argv.slice(2), options = {}) {
-  const flags = {};
+export function main(argv: readonly string[] = process.argv.slice(2), options: AdversarialMainOptions = {}): void {
+  const flags: Record<string, string> = {};
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg !== "--record" && arg !== "--diff") usage(`unknown argument ${arg}`);
@@ -241,18 +284,18 @@ export function main(argv = process.argv.slice(2), options = {}) {
   if (!flags.record) usage("--record is required");
   if (!flags.diff) usage("--diff is required: a record with no diff cannot be grounded");
 
-  const read = (flag, file) => {
+  const read = (flag: string, file: string): string => {
     const resolved = path.resolve(file);
     if (!fs.existsSync(resolved)) usage(`${flag} ${file} does not exist`);
     return fs.readFileSync(resolved, "utf8");
   };
   const recordText = read("--record", flags.record);
   const diffText = read("--diff", flags.diff);
-  let record;
+  let record: Record<string, any> | null = null;
   try {
     record = JSON.parse(recordText);
   } catch (error) {
-    usage(`--record ${flags.record} is not JSON (${error.message})`);
+    usage(`--record ${flags.record} is not JSON (${(error as Error).message})`);
   }
 
   const result = validateRecord(record, diffText);

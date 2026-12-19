@@ -63,12 +63,67 @@
  */
 
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncOptions } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.ts";
 import { spawnCrateEntry } from "../crate-entry.ts";
+
+/** One obligation ledger row as the reader sees it. */
+export interface ObligationRow {
+  readonly id: string;
+  readonly status: string;
+  readonly evidence: string;
+  readonly cells: number;
+  readonly malformed?: { readonly got: number; readonly want: number };
+}
+
+/** A parsed ledger table: present or not, with its rows and header width. */
+export interface ObligationTable {
+  readonly present: boolean;
+  readonly rows?: readonly ObligationRow[];
+  readonly headerCells?: number;
+}
+
+/** The unit's ledger: `source` names the home the rows came from. */
+export interface ObligationLedger extends ObligationTable {
+  readonly source: string;
+  readonly ok?: boolean;
+  readonly reason?: string;
+}
+
+/** The verdict at one stage. */
+export interface ObligationVerdict {
+  readonly ok: boolean;
+  readonly stage: string;
+  readonly count: number;
+  readonly verified: number;
+  readonly notApplicable: number;
+  readonly open: readonly ObligationRow[];
+  readonly faults: readonly string[];
+  readonly reason: string;
+  readonly source?: string;
+}
+
+/** What `obligationsVerdict` reads: the unit doc, its optional separate ledger, and the stage. */
+export interface ObligationsVerdictInput {
+  doc: string;
+  separateLedgerText?: string | null;
+  stage?: string;
+}
+
+/** The unit a branch names, or the ambiguous matches, or null. */
+export type BranchUnit =
+  | { slug: string; dir: string; kind: string }
+  | { ambiguous: readonly string[] }
+  | null;
+
+/** The options `main` accepts (`root` re-points the default repository). */
+export interface UnitLineageOptions {
+  root?: string;
+}
 
 /**
  * The runner's bin: the two runtime commands this gate re-derives its verdict
@@ -80,31 +135,31 @@ const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.
 
 /** Run one crate command through the entry resolver: the binary answers itself
  *  when embedded, the script under the runtime in source mode (unit 1011 F2). */
-function spawnCrate(rest, options) {
-  return spawnCrateEntry(rest, { spawn: spawnSync, options, binPath: BIN });
+function spawnCrate(rest: readonly string[], options: SpawnSyncOptions): { status: number | null; stdout: string; stderr: string } {
+  return spawnCrateEntry(rest, { spawn: spawnSync, options, binPath: BIN }) as unknown as { status: number | null; stdout: string; stderr: string };
 }
 
 /** Unescaped-pipe cell split — a markdown table escapes a literal `\|`. */
 const CELL_RE = /(?<!\\)\|/;
 
 /** The three triage lines the currency check compares, verbatim. */
-const TRIAGE_LINE_NAMES = ["Steps", "Skipped", "Budget"];
+const TRIAGE_LINE_NAMES: readonly string[] = ["Steps", "Skipped", "Budget"];
 
 /** The two moments the verdict can judge (issue #842), in display order. */
-export const OBLIGATION_STAGES = Object.freeze(["plan", "close"]);
+export const OBLIGATION_STAGES: readonly string[] = Object.freeze(["plan", "close"]);
 
 /** Cell values that carry no evidence (`n/a` needs one — LEDGERS.md §2). */
 const NO_EVIDENCE = new Set(["", "—", "-", "n/a"]);
 
 /** The branch prefixes that scope unit resolution to one tree. */
-const BRANCH_TREES = Object.freeze({ fix: "docs/fix", feat: "docs/features", feature: "docs/features" });
+const BRANCH_TREES: Readonly<Record<string, string>> = Object.freeze({ fix: "docs/fix", feat: "docs/features", feature: "docs/features" });
 
 /** Body of a `## <name>` section (after its heading line), or `null`.
  *  Delegates to the shared fence-aware reader (`unit-doc-phases.sectionBounds`):
  *  a fenced block inside the section never truncates it — the
  *  fence-blind inline copy this replaces is the F37/F38/F39 defect class
  *  (unit 84, issue #315 S3 pin). */
-export function sectionBody(text, name) {
+export function sectionBody(text: string, name: string): string | null {
   const bounds = sectionBounds(text, name);
   if (bounds === null) return null;
   const after = text.indexOf("\n", bounds[0]) + 1;
@@ -112,7 +167,7 @@ export function sectionBody(text, name) {
 }
 
 /** The first fenced code block inside a section body, or `null`. */
-function firstFencedBlock(body) {
+function firstFencedBlock(body: string | null): string | null {
   const m = /```[^\n]*\n([\s\S]*?)```/.exec(body ?? "");
   return m ? m[1] : null;
 }
@@ -121,11 +176,11 @@ function firstFencedBlock(body) {
  * Parse the pasted `## Triaged steps` block of a unit doc: the `Steps:` /
  * `Skipped:` / `Budget:` lines, or `null` when the block or any line is missing.
  */
-export function parseTriagedBlock(doc) {
+export function parseTriagedBlock(doc: string): Record<string, string> | null {
   const body = sectionBody(doc, "Triaged steps");
   const block = body === null ? null : firstFencedBlock(body);
   if (block === null) return null;
-  const lines = {};
+  const lines: Record<string, string> = {};
   for (const name of TRIAGE_LINE_NAMES) {
     const line = block.split("\n").find((l) => l.startsWith(`${name}:`));
     if (!line) return null;
@@ -135,7 +190,7 @@ export function parseTriagedBlock(doc) {
 }
 
 /** Body of a `### <name>` subsection (to the next `###`/`##` heading), or `null`. */
-function subsectionBody(text, name) {
+function subsectionBody(text: string, name: string): string | null {
   const m = new RegExp(`^### ${name}\\s*$`, "m").exec(text);
   if (!m) return null;
   const rest = text.slice(m.index + m[0].length);
@@ -148,11 +203,11 @@ function subsectionBody(text, name) {
   return next ? rest.slice(0, next.index) : rest;
 }
 
-const isObligationHeader = (cells) => (cells[0] ?? "").trim() === "obligation-id";
-const isSeparatorRow = (cells) => cells.every((c) => /^:?-{2,}:?$/.test(c.trim()));
+const isObligationHeader = (cells: readonly string[]): boolean => (cells[0] ?? "").trim() === "obligation-id";
+const isSeparatorRow = (cells: readonly string[]): boolean => cells.every((c) => /^:?-{2,}:?$/.test(c.trim()));
 
 /** One table line's cells, boundary pipes removed (`\|` is a literal pipe). */
-function cellsOfLine(line) {
+function cellsOfLine(line: string): string[] {
   const cells = line.trim().split(CELL_RE).map((c) => c.trim());
   // the boundary pipes produce empty edge cells; drop them so cell 0 is the
   // first column and the last cell is the status column
@@ -171,7 +226,7 @@ function cellsOfLine(line) {
  * silently reshaped — a dropped row is an unverified obligation hiding behind a
  * PASS, and a short row is read with its status in the wrong cell.
  */
-export function parseObligationTable(text) {
+export function parseObligationTable(text: string | null | undefined): ObligationTable {
   if (text === null || text === undefined) return { present: false };
   const lines = String(text).split("\n");
   const headerIndex = lines.findIndex((line) => {
@@ -180,7 +235,7 @@ export function parseObligationTable(text) {
   });
   if (headerIndex === -1) return { present: false };
   const headerCells = cellsOfLine(lines[headerIndex]).length;
-  const rows = [];
+  const rows: ObligationRow[] = [];
   // A markdown table ends at the first line that is not a row. Without this the
   // reader swallowed every later table in the same section (a ledger followed by
   // the Evidence table answered `carries 5 cells` — a valid document refused).
@@ -216,7 +271,7 @@ export function parseObligationTable(text) {
  *   · everything else — blank, `in-progress`, `deferred`, an unknown token —
  *     never closes.
  */
-function rowCloses(row, stage) {
+function rowCloses(row: ObligationRow, stage: string): boolean {
   if (row.malformed !== undefined) return false;
   const status = row.status.trim();
   if (/^verified$/i.test(status)) return true;
@@ -229,7 +284,7 @@ function rowCloses(row, stage) {
 }
 
 /** The rows a stage refuses, malformed ones included and named first. */
-function openRows(rows, stage) {
+function openRows(rows: readonly ObligationRow[], stage: string): ObligationRow[] {
   return rows.filter((row) => !rowCloses(row, stage));
 }
 
@@ -240,24 +295,25 @@ function openRows(rows, stage) {
  * an absent section. `faults` is the machine list; `reason` is its one-line
  * rendering.
  */
-export function classifyObligations(ledger, stage = "close") {
-  const refuse = (reason) => ({ ok: false, stage, count: 0, verified: 0, notApplicable: 0, open: [], faults: [reason], reason });
+export function classifyObligations(ledger: ObligationLedger, stage = "close"): ObligationVerdict {
+  const refuse = (reason: string): ObligationVerdict => ({ ok: false, stage, count: 0, verified: 0, notApplicable: 0, open: [], faults: [reason], reason });
   if (ledger.ok === false) return refuse(ledger.reason ?? "pre-classification check failed");
   if (!ledger.present) return refuse("no obligation ledger found (neither the embedded `### Obligations` section nor planning-obligations.md)");
-  if (ledger.rows.length === 0) return refuse("the obligation ledger is empty (zero rows) — a vacuous ledger cannot demonstrate closure; if there are truly no obligations, carry a single `n/a: <reason>` row");
+  const ledgerRows = ledger.rows ?? [];
+  if (ledgerRows.length === 0) return refuse("the obligation ledger is empty (zero rows) — a vacuous ledger cannot demonstrate closure; if there are truly no obligations, carry a single `n/a: <reason>` row");
   let verified = 0;
   let notApplicable = 0;
-  for (const row of ledger.rows) {
+  for (const row of ledgerRows) {
     if (row.malformed !== undefined) continue;
     if (/^verified$/i.test(row.status.trim())) verified += 1;
     else if (/^n\/a\b/i.test(row.status.trim())) notApplicable += 1;
   }
-  const open = openRows(ledger.rows, stage);
+  const open = openRows(ledgerRows, stage);
   if (open.length > 0) {
-    const malformed = open.filter((row) => row.malformed !== undefined);
+    const malformed = open.filter((row): row is ObligationRow & { malformed: { readonly got: number; readonly want: number } } => row.malformed !== undefined);
     const unevidenced = open.filter((row) => row.malformed === undefined && /^n\/a\b/i.test(row.status.trim()));
     const undeclared = open.filter((row) => row.malformed === undefined && !/^n\/a\b/i.test(row.status.trim()));
-    const faults = [];
+    const faults: string[] = [];
     for (const row of malformed) {
       faults.push(`a table row carries ${row.malformed.got} cells; the table's header declares ${row.malformed.want} (escape a literal pipe as \\|)`);
     }
@@ -272,16 +328,16 @@ export function classifyObligations(ledger, stage = "close") {
           : `open obligation rows: ${undeclared.map((r) => r.id).join(", ")}`,
       );
     }
-    return { ok: false, stage, count: ledger.rows.length, verified, notApplicable, open, faults, reason: faults.join("; ") };
+    return { ok: false, stage, count: ledgerRows.length, verified, notApplicable, open, faults, reason: faults.join("; ") };
   }
-  return { ok: true, stage, count: ledger.rows.length, verified, notApplicable, open: [], faults: [], reason: "" };
+  return { ok: true, stage, count: ledgerRows.length, verified, notApplicable, open: [], faults: [], reason: "" };
 }
 
 /**
  * The unit's obligation ledger: the embedded `### Obligations` unit-doc section
  * first, then the separate `planning-obligations.md` file (never both).
  */
-export function obligationLedger(doc, separateFileText) {
+export function obligationLedger(doc: string, separateFileText: string | null): ObligationLedger {
   const embedded = parseObligationTable(subsectionBody(doc, "Obligations"));
   if (embedded.present) {
     // "never both" — reject if a second shape is also present (LEDGERS.md)
@@ -306,7 +362,10 @@ export function obligationLedger(doc, separateFileText) {
 }
 
 /** The differing triage line names, in fixed order — empty when identical. */
-export function compareTriagedLines(pasted, rederived) {
+export function compareTriagedLines(
+  pasted: Record<string, string> | null,
+  rederived: Record<string, string> | null,
+): string[] {
   if (pasted === null || rederived === null) return [...TRIAGE_LINE_NAMES];
   return TRIAGE_LINE_NAMES.filter((name) => (pasted[name] ?? "") !== (rederived[name] ?? ""));
 }
@@ -321,7 +380,7 @@ export function compareTriagedLines(pasted, rederived) {
  * `Steps:`/`Skipped:`/`Budget:` lines inside its first fenced block) **and**
  * `## Tasks` names at least one `P<n>` bullet.
  */
-export function planOutputsPresent(doc) {
+export function planOutputsPresent(doc: string): boolean {
   if (parseTriagedBlock(doc) === null) return false;
   // The phase bullets are read by the one owner of that grammar, never a second
   // regex: a fenced example of a bullet is quoted text, not a plan.
@@ -333,7 +392,7 @@ export function planOutputsPresent(doc) {
  * (issue #842 S5/S6). `plan` is the producer-time and push-time stage; `close`
  * is the merge gate's and stays the default.
  */
-export function obligationsVerdict({ doc, separateLedgerText = null, stage = "close" }) {
+export function obligationsVerdict({ doc, separateLedgerText = null, stage = "close" }: ObligationsVerdictInput): ObligationVerdict {
   const ledger = obligationLedger(doc, separateLedgerText);
   const verdict = classifyObligations(ledger, stage);
   return { ...verdict, source: ledger.source };
@@ -344,18 +403,18 @@ export function obligationsVerdict({ doc, separateLedgerText = null, stage = "cl
 let REPO_ROOT = process.cwd();
 
 /** The project this gate judges: `--root`, else the working directory the bin passes. */
-function setRoot(dir) {
+function setRoot(dir: string | undefined): void {
   if (dir) REPO_ROOT = path.resolve(dir);
 }
 
-function fail(code, message) {
+function fail(code: number, message: string): never {
   process.stderr.write(`UNIT-LINEAGE ERROR — ${message}\n`);
   process.exit(code);
 }
 
-function resolveUnitDir(root, token) {
+function resolveUnitDir(root: string, token: string): { dir: string; slug: string; kind: string } {
   const clean = token.replace(/^docs\/(?:features|fix)\//, "").replace(/\/+$/, "");
-  const matches = [];
+  const matches: string[] = [];
   for (const dir of ["docs/fix", "docs/features"]) {
     const full = path.join(root, dir, clean);
     if (fs.existsSync(path.join(full, "SPEC.md"))) matches.push(full);
@@ -363,7 +422,7 @@ function resolveUnitDir(root, token) {
   if (matches.length === 0) {
     // suffix match, as `unit-route.mjs` resolves tokens
     for (const dir of ["docs/fix", "docs/features"]) {
-      let entries = [];
+      let entries: fs.Dirent[] = [];
       try {
         entries = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
       } catch {
@@ -384,14 +443,14 @@ function resolveUnitDir(root, token) {
 }
 
 /** Run `unit-route.mjs --triage` over the unit and parse its fixed block. */
-function rederiveTriage(root, slug) {
+function rederiveTriage(root: string, slug: string): { lines?: Record<string, string>; error?: string } {
   const r = spawnCrate(["unit-route", "--triage", slug], {
     cwd: root, encoding: "utf8", timeout: 60000, env: { ...process.env, UNIT_ROUTE_REPO: root },
   });
   if (r.status !== 0) {
     return { error: (r.stderr || `unit-route --triage exited ${r.status}`).trim() };
   }
-  const lines = {};
+  const lines: Record<string, string> = {};
   for (const name of TRIAGE_LINE_NAMES) {
     const line = r.stdout.split("\n").find((l) => l.startsWith(`${name}:`));
     if (!line) return { error: `unit-route --triage printed no ${name}: line` };
@@ -401,7 +460,7 @@ function rederiveTriage(root, slug) {
 }
 
 /** Run the receipt verifier; only exit 0 (a current PASS) opens the legacy path. */
-function verifyLegacyReceipt(root, kind, slug) {
+function verifyLegacyReceipt(root: string, kind: string, slug: string): { ok: boolean; detail?: string } {
   const unitId = kind === "fix" ? `fix-${slug}` : slug;
   const r = spawnCrate(["pre-execution-snapshot", "verify", "--stage", "plan", "--unit", unitId, "--root", root], {
     cwd: root, encoding: "utf8", timeout: 120000,
@@ -418,7 +477,7 @@ function verifyLegacyReceipt(root, kind, slug) {
 }
 
 /** The branch the checkout is on, or `null` for a detached head / no repository. */
-function currentBranch(root) {
+function currentBranch(root: string): string | null {
   const r = spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: root, encoding: "utf8", timeout: 15000 });
   if (r.status !== 0) return null;
   const name = (r.stdout ?? "").trim();
@@ -432,7 +491,7 @@ function currentBranch(root) {
  * both trees when the type is neither. `null` means "this branch names no unit" —
  * a legal answer, never a guess.
  */
-export function resolveUnitFromBranch(root, branch) {
+export function resolveUnitFromBranch(root: string, branch: string): BranchUnit {
   if (typeof branch !== "string" || branch === "") return null;
   const sep = branch.indexOf("/");
   if (sep <= 0) return null;
@@ -441,7 +500,7 @@ export function resolveUnitFromBranch(root, branch) {
   const tree = BRANCH_TREES[branch.slice(0, sep)];
   const trees = tree === undefined ? ["docs/fix", "docs/features"] : [tree];
   for (const dir of trees) {
-    let entries = [];
+    let entries: fs.Dirent[] = [];
     try {
       entries = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
     } catch {
@@ -458,13 +517,13 @@ export function resolveUnitFromBranch(root, branch) {
   return null;
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: readonly string[] = process.argv.slice(2), options: UnitLineageOptions = {}): void {
   setRoot(options.root);
   const args = argv;
   const asJson = args.includes("--json");
   const stageIndex = args.indexOf("--stage");
-  const stage = stageIndex === -1 ? "close" : args[stageIndex + 1];
-  if (!OBLIGATION_STAGES.includes(stage)) {
+  const stage = stageIndex === -1 ? "close" : (args[stageIndex + 1] ?? "");
+  if (!(OBLIGATION_STAGES as readonly string[]).includes(stage)) {
     fail(2, `usage: --stage <plan|close> (got "${stage ?? ""}"); plan judges the ledger when the piece is due, close judges closure at the merge gate`);
   }
   const stageExplicit = stageIndex !== -1;
@@ -482,7 +541,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
     fail(2, "usage: unit-lineage (--unit <slug> | --branch) [--root <dir>] [--stage plan|close] [--json]");
   }
 
-  let unit;
+  let unit: { dir: string; slug: string; kind: string };
   let branchNote = "";
   if (byBranch) {
     const branch = currentBranch(root);
@@ -495,7 +554,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
       else process.stdout.write(`LINEAGE N/A — ${reason}\n`);
       return;
     }
-    if (resolved.ambiguous !== undefined) {
+    if ("ambiguous" in resolved) {
       fail(2, `ambiguous unit for branch \`${branch}\`: ${resolved.ambiguous.join(", ")}`);
     }
     unit = resolved;
@@ -508,7 +567,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
    *  `audit-pr`'s default invocation keeps the byte-identical verdict it reads. */
   const stageNote = stage === "plan" ? " · stage plan" : stageExplicit ? " · stage close" : "";
   /** The obligations clause: `plan` declares, `close` closes. */
-  const obligationsClause = (count) =>
+  const obligationsClause = (count: number): string =>
     stage === "plan" ? `obligations declared (${count})${stageNote}` : `obligations closed (${count})${stageNote}`;
 
   const specPath = path.join(unit.dir, "SPEC.md");
@@ -520,7 +579,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
 
   // Legacy first — but only a receipt that actually re-derives opens it (F10).
   const progressPath = path.join(unit.dir, "progress.md");
-  let legacy = null;
+  let legacy: { ok: boolean; detail?: string } | null = null;
   if (fs.existsSync(progressPath)) {
     legacy = verifyLegacyReceipt(root, unit.kind, unit.slug);
     if (legacy.ok && obligations.ok) {
@@ -534,7 +593,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
   // Lane-era path: the checks every unit must satisfy when no receipt re-derives.
   const pasted = parseTriagedBlock(doc);
   const rederived = rederiveTriage(root, unit.slug);
-  const blocked = (reason, route) => {
+  const blocked = (reason: string, route: string): void => {
     const verdict = `LINEAGE BLOCKED — ${reason}${stageNote}`;
     if (asJson) process.stdout.write(`${JSON.stringify({ verdict: "blocked", path: legacy && !legacy.ok ? "legacy-fallthrough" : "lane-era", unit: unit.slug, stage, reason, route })}\n`);
     else process.stdout.write(`${branchNote}${verdict}\n→ Next: ${route}\n`);
@@ -549,7 +608,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
     blocked("the unit doc carries no pasted `## Triaged steps` block with Steps/Skipped/Budget lines", `/unit-lane ${unit.slug} --retriage`);
     return;
   }
-  const differing = compareTriagedLines(pasted, rederived.lines);
+  const differing = compareTriagedLines(pasted, rederived.lines ?? null);
   if (differing.length > 0) {
     blocked(`triage block currency failed — differing line(s): ${differing.map((n) => `${n}:`).join(" ")}`, `/unit-lane ${unit.slug} --retriage`);
     return;

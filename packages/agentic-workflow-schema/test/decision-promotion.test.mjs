@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/decision-promotion/index.mjs obligations=contract,failure-path,fixture-support
+// test-obligation: protects=packages/agentic-workflow/src/decision-promotion/index.ts obligations=contract,failure-path,fixture-support
 
 /**
  * decision-promotion.test.mjs — the promotion sweep's sibling suite (issue #650
@@ -43,14 +43,14 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
 /** The crate's entry: the runner is the only invocation route (issue #858). */
 const CRATE_CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
-const MODULE_REL = "packages/agentic-workflow/src/decision-promotion/index.mjs";
+const MODULE_REL = "packages/agentic-workflow/src/decision-promotion/index.ts";
 const FIXTURE_REL = "scripts/product-audit-promotion-fixture.mjs";
 const RECEIPT = "decision-promotion@1";
 const RULE_SINCE = "2026-11-19";
 
 /** The producer, loaded lazily so the whole suite is red on the missing module. */
 async function producer() {
-  return import("../../agentic-workflow/src/decision-promotion/index.mjs");
+  return import("../../agentic-workflow/src/decision-promotion/index.ts");
 }
 
 const TMP_DIRS = [];

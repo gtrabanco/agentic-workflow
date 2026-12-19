@@ -34,7 +34,7 @@ import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { parseUnitDocPhases } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
-import { foreignPorcelainLines } from "../packages/agentic-workflow/src/machine-ledger/index.mjs";
+import { foreignPorcelainLines } from "../packages/agentic-workflow/src/machine-ledger/index.ts";
 import { RunnerResolutionError, resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.ts";
 import { compute as needsInputCompute } from "../packages/agentic-workflow/src/runner/sensors/needs-input.ts";
 import { checkUnitDoc, findRow, rowUpsert } from "../packages/agentic-workflow/src/edit/Roadmap.ts";

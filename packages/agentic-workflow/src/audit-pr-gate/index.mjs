@@ -44,8 +44,8 @@ const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.
 // them (rather than restating it) is what keeps one parser for one grammar —
 // fix/286 adds the scope-aware judge to the same import.
 import { judgeReceipt, latestReceipt, receiptStatus } from "../review-receipt/index.mjs";
-import { changedPathsBetween } from "../scope-manifest/index.mjs";
-import { foreignPorcelainLines } from "../machine-ledger/index.mjs";
+import { changedPathsBetween } from "../scope-manifest/index.ts";
+import { foreignPorcelainLines } from "../machine-ledger/index.ts";
 import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-receipt/index.mjs";
 
 export const AUDIT_CONTRACT = "v1";

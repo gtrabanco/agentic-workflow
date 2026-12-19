@@ -38,7 +38,7 @@ import {
 } from "./fragment.ts";
 import type { FragmentRecord } from "./fragment.ts";
 import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase, supersedesOf } from "./block.ts";
-import { mergeRedactions } from "../credential-shapes/index.mjs";
+import { mergeRedactions } from "../credential-shapes/index.ts";
 import { LogFactsError } from "../log/render.ts";
 
 /** A refused write. The CLI maps this to exit 2, "JOURNAL REFUSAL — <reason>". */

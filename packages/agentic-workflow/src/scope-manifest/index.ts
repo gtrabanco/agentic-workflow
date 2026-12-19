@@ -43,6 +43,34 @@ import process from "node:process";
 // target project, and the package name is what both entry points resolve.
 import { sha256HexSync } from "../digest.ts";
 
+/** One affected path: its repository-relative path and git blob digest. */
+export interface ScopePathRow {
+  path: string;
+  digest: string;
+}
+
+/** The manifest the scope digest is computed over. */
+export interface ScopeManifest {
+  base: string;
+  head?: string;
+  paths: readonly ScopePathRow[];
+}
+
+/** The git runner a caller hands in — `(...args) => stdout buffer | null` on failure. */
+export type GitRun = (...args: string[]) => Buffer | null;
+
+/** The scope-manifest options a dispatcher may hand in (`main`'s second arg). */
+export interface ScopeManifestOptions {
+  root?: string;
+}
+
+/** One drifted path class a `verify` names when `--since` is known. */
+export interface ScopeDrift {
+  appeared: string[];
+  disappeared: string[];
+  changed: string[];
+}
+
 /** The one contract version this tool emits and its consumers read. */
 export const SCOPE_MANIFEST_CONTRACT = "scope-manifest-v1";
 
@@ -56,9 +84,9 @@ export const NON_AFFECTING_PATHS = Object.freeze(["docs/LOGS.md"]);
 export const NON_AFFECTING_DIRS = Object.freeze([".engram/", ".pi/", ".serena/"]);
 
 /** Fail closed: only a named class is non-affecting; everything else binds. */
-export function isNonAffecting(relPath) {
+export function isNonAffecting(relPath: unknown): boolean {
   const rel = String(relPath ?? "").replace(/^\.\//, "");
-  return NON_AFFECTING_PATHS.includes(rel)
+  return (NON_AFFECTING_PATHS as readonly string[]).includes(rel)
     || NON_AFFECTING_DIRS.some((dir) => rel.startsWith(dir));
 }
 
@@ -87,9 +115,9 @@ export const CEREMONY_BOOKKEEPING_DIRS = Object.freeze([
 export const CEREMONY_BOOKKEEPING_UNIT_ROOT = /^docs\/(?:fix|features)\/[0-9][^/]*\//u;
 
 /** Is this path the workflow's own bookkeeping about a unit? Fail closed: no. */
-export function isCeremonyBookkeeping(relPath) {
+export function isCeremonyBookkeeping(relPath: unknown): boolean {
   const rel = String(relPath ?? "").replace(/^\.\//, "");
-  return CEREMONY_BOOKKEEPING_PATHS.includes(rel)
+  return (CEREMONY_BOOKKEEPING_PATHS as readonly string[]).includes(rel)
     || CEREMONY_BOOKKEEPING_DIRS.some((dir) => rel.startsWith(dir))
     || CEREMONY_BOOKKEEPING_UNIT_ROOT.test(rel);
 }
@@ -99,7 +127,7 @@ export function isCeremonyBookkeeping(relPath) {
  * into the scope digest would re-create the head-bound defect (any commit — a
  * foreign one included — would rotate the digest). The head is recorded beside
  * the digest for attribution; freshness is judged on the affecting surface. */
-function manifestObject({ base, head, paths }) {
+function manifestObject({ base, paths }: ScopeManifest): { contract: string; base: string; paths: { path: string; digest: string }[] } {
   return {
     contract: SCOPE_MANIFEST_CONTRACT,
     base,
@@ -108,19 +136,19 @@ function manifestObject({ base, head, paths }) {
 }
 
 /** One scope digest over the deterministic manifest serialization. */
-export function scopeDigestOf(manifest) {
+export function scopeDigestOf(manifest: ScopeManifest): string {
   return sha256HexSync(JSON.stringify(manifestObject(manifest)));
 }
 
 const SHA1_RE = /^[0-9a-f]{40}$/;
 const SHA256_RE = /^[a-f0-9]{64}$/;
 
-const gitAt = (root) => (...args) => {
+const gitAt = (root: string): GitRun => (...args: string[]) => {
   const result = spawnSync("git", args, { cwd: root, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
   if (result.status !== 0 || result.error) return null;
   return result.stdout;
 };
-const gitLine = (gitRun, ...args) => {
+const gitLine = (gitRun: GitRun, ...args: string[]): string | null => {
   const out = gitRun(...args);
   return out === null ? null : out.toString("utf8").trim();
 };
@@ -133,14 +161,14 @@ const gitLine = (gitRun, ...args) => {
  * The schema package has no `sha256HexBytes` export, so we use the node:
 crypto primitive directly — one shared hash core, no second implementation.
  */
-function blobSha256Hex(buffer) {
+function blobSha256Hex(buffer: Buffer): string {
   return createHash("sha256").update(buffer).digest("hex");
 }
 
 /**
  * The merge-base of `base` and `head`, or `null` when git cannot answer.
  */
-export function mergeBase(gitRun, base, head) {
+export function mergeBase(gitRun: GitRun, base: string, head: string): string | null {
   const out = gitLine(gitRun, "merge-base", base, head);
   return out === null ? null : out;
 }
@@ -151,7 +179,7 @@ export function mergeBase(gitRun, base, head) {
  * `null` when git cannot answer (unresolvable revision) — callers fail closed
  * on `null`, never invent "nothing changed".
  */
-export function changedPathsBetween(gitRun, fromSha, toSha) {
+export function changedPathsBetween(gitRun: GitRun, fromSha: string, toSha: string): string[] | null {
   const out = gitLine(gitRun, "diff", "--no-renames", "--name-only", `${fromSha}..${toSha}`);
   if (out === null) return null;
   return out === "" ? [] : out.split("\n").filter(Boolean).sort();
@@ -162,9 +190,9 @@ export function changedPathsBetween(gitRun, fromSha, toSha) {
  * `<head>:<rel>` and existence is checked with `cat-file -e` per path (cheap,
  * O(1)). Outputs are ordered: the N-th parsed blob corresponds to the N-th
  * surviving spec. Correlates by index to preserve the original path order. */
-function batchBlobs(gitRun, head, relPaths) {
+function batchBlobs(gitRun: GitRun, head: string, relPaths: readonly string[]): Map<number, Buffer> | null {
   // Filter to specs that exist at head (cheap O(1) each).
-  const existing = [];
+  const existing: { index: number; spec: string }[] = [];
   for (let i = 0; i < relPaths.length; i++) {
     if (gitRun("cat-file", "-e", `${head}:${relPaths[i]}`) !== null) {
       existing.push({ index: i, spec: `${head}:${relPaths[i]}` });
@@ -181,7 +209,7 @@ function batchBlobs(gitRun, head, relPaths) {
   if (result.status !== 0) return null;
 
   // Parse batch output: each entry is `sha type size\ndata\n`.
-  const blobs = new Map(); // index → buffer
+  const blobs = new Map<number, Buffer>(); // index → buffer
   let pos = 0;
   let specIdx = 0;
   while (pos < result.stdout.length && specIdx < existing.length) {
@@ -213,10 +241,10 @@ function batchBlobs(gitRun, head, relPaths) {
  * Uses one `git cat-file --batch` for all blobs (F9/F15 fix) instead of one
  * `git show` per path — reduces N spawn invocations to one.
  */
-export function affectingPathsAt(gitRun, base, head) {
+export function affectingPathsAt(gitRun: GitRun, base: string, head: string): ScopePathRow[] | null {
   const changed = changedPathsBetween(gitRun, base, head);
   if (changed === null) return null;
-  const blobPaths = [];
+  const blobPaths: string[] = [];
   for (const rel of changed) {
     if (isNonAffecting(rel)) continue;
     blobPaths.push(rel);
@@ -226,7 +254,7 @@ export function affectingPathsAt(gitRun, base, head) {
   const blobMap = batchBlobs(gitRun, head, blobPaths);
   if (blobMap === null) return null;
 
-  const rows = [];
+  const rows: ScopePathRow[] = [];
   for (let i = 0; i < blobPaths.length; i++) {
     const blob = blobMap.get(i);
     if (blob) rows.push({ path: blobPaths[i], digest: blobSha256Hex(blob) });
@@ -234,8 +262,17 @@ export function affectingPathsAt(gitRun, base, head) {
   return rows.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
-function parseArgs(argv) {
-  const opts = {};
+interface ParsedArgs {
+  base?: string;
+  head?: string;
+  scope?: string;
+  since?: string;
+  root?: string;
+  [key: string]: string | undefined;
+}
+
+function parseArgs(argv: readonly string[]): ParsedArgs | null {
+  const opts: ParsedArgs = {};
   const valueFlags = new Set(["--base", "--head", "--scope", "--since", "--root"]);
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
@@ -251,7 +288,7 @@ function parseArgs(argv) {
   return opts;
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: readonly string[] = process.argv.slice(2), options: ScopeManifestOptions = {}): void {
   const command = argv[0];
   const USAGE = `usage: scope-manifest <command> [options]
 
@@ -268,6 +305,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
   const gitRun = gitAt(root);
 
   if (command === "sign") {
+    const baseArg = opts.base ?? "";
     const head = opts.head ?? gitLine(gitRun, "rev-parse", "HEAD");
     const exists = head && SHA1_RE.test(String(head)) && gitRun("cat-file", "-e", `${head}^{commit}`) !== null;
     if (!exists) {
@@ -278,14 +316,14 @@ export function main(argv = process.argv.slice(2), options = {}) {
     // Use the merge-base of base and head so that `--scope-base main` works
     // even when `main` has advanced past the branch point (two-dot diff would
     // include files that exist on main but not on the branch).
-    const baseRef = mergeBase(gitRun, opts.base, head) ?? opts.base;
+    const baseRef = mergeBase(gitRun, baseArg, head) ?? baseArg;
     const paths = affectingPathsAt(gitRun, baseRef, head);
     if (paths === null) {
       process.stderr.write("scope-manifest: git could not resolve the delta (check --base/--head)\n");
       process.exitCode = 1;
       return;
     }
-    const manifest = { base: opts.base, head, paths };
+    const manifest: ScopeManifest = { base: baseArg, head, paths };
     // `head` is emitted for attribution beside the scope digest, but is NOT part
     // of the digested object (see manifestObject) — the surface binds, not the head.
     process.stdout.write(`${JSON.stringify({ ...manifestObject(manifest), head, scope: scopeDigestOf(manifest) }, null, 2)}\n`);
@@ -293,33 +331,36 @@ export function main(argv = process.argv.slice(2), options = {}) {
   }
 
   if (command === "verify") {
-    for (const [flag, re, what] of [
+    const verifyFlags: readonly [string, RegExp, string][] = [
       ["--head", SHA1_RE, "a resolvable commit SHA"],
       ["--scope", SHA256_RE, "a 64-hex scope digest"],
-    ]) {
+    ];
+    for (const [flag, re, what] of verifyFlags) {
       if (!re.test(String(opts[flag.slice(2)] ?? ""))) {
         process.stderr.write(`scope-manifest: ${flag} must be ${what}\n`);
         process.exitCode = 1;
         return;
       }
     }
-    const headRef = mergeBase(gitRun, opts.base, opts.head) ?? opts.base;
-    const paths = affectingPathsAt(gitRun, headRef, opts.head);
+    const verifyBase = opts.base ?? "";
+    const verifyHead = opts.head ?? "";
+    const headRef = mergeBase(gitRun, verifyBase, verifyHead) ?? verifyBase;
+    const paths = affectingPathsAt(gitRun, headRef, verifyHead);
     if (paths === null) {
       process.stderr.write("scope-manifest: git could not resolve the delta (check --base/--head)\n");
       process.exitCode = 1;
       return;
     }
-    const observed = scopeDigestOf({ base: opts.base, head: opts.head, paths });  // head not digested (see manifestObject)
+    const observed = scopeDigestOf({ base: verifyBase, head: verifyHead, paths });  // head not digested (see manifestObject)
     if (observed === opts.scope) {
       process.stdout.write(`${JSON.stringify({ fresh: true, head: opts.head, scope: observed, reason: "the affecting surface is byte-identical to the signed manifest" }, null, 2)}\n`);
       return;
     }
     // Name the drift when the reviewed revision is known: derive both manifests
     // and diff their bound paths.
-    const drift = { appeared: [], disappeared: [], changed: [] };
+    const drift: ScopeDrift = { appeared: [], disappeared: [], changed: [] };
     if (opts.since) {
-      const sincePaths = affectingPathsAt(gitRun, opts.base, opts.since);
+      const sincePaths = affectingPathsAt(gitRun, verifyBase, opts.since);
       if (sincePaths !== null) {
         const before = new Map(sincePaths.map((row) => [row.path, row.digest]));
         const after = new Map(paths.map((row) => [row.path, row.digest]));

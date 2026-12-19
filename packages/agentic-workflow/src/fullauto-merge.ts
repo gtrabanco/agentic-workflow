@@ -33,7 +33,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { comment, defaultBase, detectForge, forgeCli, mergePr, prJson, prNotes, requireForgeCli } from "./forge.mjs";
-import { foreignPorcelainLines } from "./machine-ledger/index.mjs";
+import { foreignPorcelainLines } from "./machine-ledger/index.ts";
 
 const USAGE =
   "usage: fullauto-merge --pr <number> --run-id <id> [--method merge|squash|rebase] [--remote <name>] [--forge <name>]\n";

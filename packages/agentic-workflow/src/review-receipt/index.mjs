@@ -35,7 +35,7 @@ import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-
 
 // The closed non-affecting vocabulary has one owner (fix/286): the scope-manifest
 // runtime. This consumer imports the matcher, it never re-states the classes.
-import { affectingPathsAt, changedPathsBetween, isNonAffecting, mergeBase, scopeDigestOf } from "../scope-manifest/index.mjs";
+import { affectingPathsAt, changedPathsBetween, isNonAffecting, mergeBase, scopeDigestOf } from "../scope-manifest/index.ts";
 
 /** The one contract version this consumer reads. */
 export const REVIEW_CONTRACT = "v1";

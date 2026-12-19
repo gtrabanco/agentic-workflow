@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/differential-baseline/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/differential-baseline/index.ts obligations=contract,failure-path
 
 /**
  * differential-baseline.test.mjs — the baseline run's contract (issue #437, S9;
@@ -23,7 +23,7 @@ import {
   TRIVIAL_PATH_CLASSES,
   classifyVerdict,
   judgeStaleness,
-} from "../src/differential-baseline/index.mjs";
+} from "../src/differential-baseline/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -77,9 +77,9 @@ test("staleness: no delta is fresh, a trivial delta is trivial, anything else is
   assert.equal(judgeStaleness({ changedPaths: [] }).state, "fresh");
   assert.equal(judgeStaleness({ changedPaths: ["docs/LOGS.md"] }).state, "trivial");
   assert.equal(judgeStaleness({ changedPaths: ["docs/features/1-a/SPEC.md", "bun.lock"] }).state, "trivial");
-  const stale = judgeStaleness({ changedPaths: ["packages/agentic-workflow/src/differential-baseline/index.mjs", ".serena/project.yml"] });
+  const stale = judgeStaleness({ changedPaths: ["packages/agentic-workflow/src/differential-baseline/index.ts", ".serena/project.yml"] });
   assert.equal(stale.state, "stale");
-  assert.deepEqual(stale.affecting, ["packages/agentic-workflow/src/differential-baseline/index.mjs"]);
+  assert.deepEqual(stale.affecting, ["packages/agentic-workflow/src/differential-baseline/index.ts"]);
   assert.deepEqual(stale.trivial, [".serena/project.yml"]);
 });
 

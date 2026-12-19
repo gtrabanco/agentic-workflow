@@ -859,7 +859,7 @@ export async function scheduleSteps(runnable, runStep, { jobs = defaultJobs(), b
  * fails the gate: a commit git refused is a real defect, not a timing artifact.
  */
 async function machineLedgerPrelude({ root }) {
-  const module = await import(new URL("../packages/agentic-workflow/src/machine-ledger/index.mjs", import.meta.url).href);
+  const module = await import(new URL("../packages/agentic-workflow/src/machine-ledger/index.ts", import.meta.url).href);
   const outcome = module.commitMachineLedgers({ root, zone: "auto" });
   const where = outcome.paths.length === 0 ? "nothing pending" : outcome.paths.join(", ");
   process.stdout.write(`machine-ledger-commit: ${outcome.status}${outcome.sha === null ? "" : ` ${outcome.sha}`} (${where})\n`);

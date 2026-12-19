@@ -21,7 +21,7 @@ import { spawnSync } from "node:child_process";
 
 import { JOURNAL_ERRATA_MARKERS } from "@gtrabanco/agentic-workflow-schema";
 
-import { mergeRedactions, redactCredentials } from "../credential-shapes/index.mjs";
+import { mergeRedactions, redactCredentials } from "../credential-shapes/index.ts";
 
 /** One redaction row a composed block reports. */
 export interface RedactionRow {

@@ -49,6 +49,53 @@ import process from "node:process";
 
 /** The corpus block's marker. Its home is the audit-docs reference that owns
  *  the sweep: `skills/audit-docs/references/RESTATEMENT.md`. */
+/** One corpus row: the rule, its owner, the phrase and the scopes it may appear in. */
+export interface CorpusRow {
+  rule: string;
+  owner: string;
+  phrase: string;
+  scope: string[];
+  allow: string[];
+  claim: string | null;
+}
+
+/** The parsed corpus block: rows, directives, and structural faults. */
+export interface CorpusParse {
+  rows: CorpusRow[];
+  directives: Record<string, string>;
+  faults: string[];
+}
+
+/** One sweep finding. */
+export interface SweepFinding {
+  code: string;
+  rule: string;
+  file: string;
+  detail: string;
+}
+
+/** The per-rule census one sweep keeps. */
+export interface PerRuleEntry {
+  unowned: string[];
+  hits: number;
+  row: CorpusRow;
+}
+
+/** The sweep result document. */
+export interface SweepResult {
+  verdict: string;
+  findings: SweepFinding[];
+  unmatchedRules: string[];
+  matchedFiles: number;
+  rules: number;
+  stamp?: string;
+}
+
+/** The main entry's option bag (the dispatcher passes `root`). */
+export interface RestatementSweepOptions {
+  root?: string;
+}
+
 export const CORPUS_MARKER = "restatement-corpus@1";
 /** Where the corpus lives, repo-relative. */
 export const CORPUS_PATH = "skills/audit-docs/references/RESTATEMENT.md";
@@ -71,14 +118,14 @@ const STAMP = "F-646-7";
 const SKIP_DIRS = new Set([".git", "node_modules", "dist", "coverage", ".worktrees"]);
 
 /** One corpus row, or the faults the block carries. */
-export function corpusRows(text) {
+export function corpusRows(text: string): CorpusParse {
   const lines = String(text).split("\n");
   const at = lines.findIndex((line, index) => line.trim() === "```text" && lines[index + 1]?.trim() === CORPUS_MARKER);
   if (at === -1) return { rows: [], directives: {}, faults: [`${CORPUS_PATH}: no \`\`\`text block carrying ${CORPUS_MARKER}`] };
-  const directives = {};
-  const rows = [];
-  const faults = [];
-  let header = null;
+  const directives: Record<string, string> = {};
+  const rows: CorpusRow[] = [];
+  const faults: string[] = [];
+  let header: string[] | null = null;
   for (const line of lines.slice(at + 2)) {
     if (line.trim() === "```") break;
     const trimmed = line.trim();
@@ -114,7 +161,7 @@ export function corpusRows(text) {
 }
 
 /** A scope cell's globs as a predicate. `**` spans directories, `*` stays inside one. */
-export function scopeMatcher(globs) {
+export function scopeMatcher(globs: readonly string[]): (rel: string) => boolean {
   const patterns = globs.map((glob) => {
     const escaped = glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\/?/g, "\u0001").replace(/\*/g, "[^/]*");
     return new RegExp(`^${escaped.replace(/\u0001/g, ".*")}$`);
@@ -123,9 +170,9 @@ export function scopeMatcher(globs) {
 }
 
 /** Every file under `repo`, repo-relative, POSIX separators, sorted. */
-function treeFiles(repo) {
-  const out = [];
-  const walk = (dir) => {
+function treeFiles(repo: string): string[] {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
         if (SKIP_DIRS.has(entry.name)) continue;
@@ -139,7 +186,7 @@ function treeFiles(repo) {
   return out.sort();
 }
 
-const readIfText = (repo, rel) => {
+const readIfText = (repo: string, rel: string): string | null => {
   try {
     const body = fs.readFileSync(path.join(repo, rel), "utf8");
     return body.includes("\u0000") ? null : body;
@@ -149,18 +196,18 @@ const readIfText = (repo, rel) => {
 };
 
 /** Does `body` name `owner` — its path or its basename? */
-function namesOwner(body, owner) {
+function namesOwner(body: string, owner: string): boolean {
   const basename = path.basename(owner);
   return body.includes(owner) || body.includes(basename);
 }
 
-const finding = (code, rule, file, detail) => ({ code, rule, file, detail });
+const finding = (code: string, rule: string, file: string, detail: string): SweepFinding => ({ code, rule, file, detail });
 
 /**
  * Sweep one repository. Read-only: it reads bytes and writes nothing.
  * `verdict` is `PASS`, `FAIL` (a finding) or `REFUSED` (the corpus itself).
  */
-export function sweep(repo) {
+export function sweep(repo: string): SweepResult {
   const files = treeFiles(repo);
   const corpusText = readIfText(repo, CORPUS_PATH);
   if (corpusText === null) {
@@ -173,19 +220,19 @@ export function sweep(repo) {
     };
   }
   const { rows, directives, faults } = corpusRows(corpusText);
-  const findings = [];
+  const findings: SweepFinding[] = [];
   for (const fault of faults) findings.push(finding("malformed-corpus", "-", CORPUS_PATH, fault));
   if (rows.length === 0) findings.push(finding("empty-corpus", "-", CORPUS_PATH, "the corpus declares no rule, so a restatement cannot be refused"));
 
-  const texts = new Map();
-  const textOf = (rel) => {
+  const texts = new Map<string, string | null>();
+  const textOf = (rel: string): string | null => {
     if (!texts.has(rel)) texts.set(rel, readIfText(repo, rel));
-    return texts.get(rel);
+    return texts.get(rel) ?? null;
   };
 
-  const matched = new Set();
-  const unmatchedRules = [];
-  const perRule = new Map();
+  const matched = new Set<string>();
+  const unmatchedRules: string[] = [];
+  const perRule = new Map<string, PerRuleEntry>();
 
   for (const row of rows) {
     if (!files.includes(row.owner)) {
@@ -198,7 +245,7 @@ export function sweep(repo) {
     }
     const inScope = scopeMatcher(row.scope);
     const candidates = files.filter((rel) => inScope(rel) && rel !== row.owner && !row.allow.includes(rel));
-    const unowned = [];
+    const unowned: string[] = [];
     let hits = 0;
     for (const rel of candidates) {
       const body = textOf(rel);
@@ -262,13 +309,13 @@ export function sweep(repo) {
   return { verdict, findings, unmatchedRules: unmatchedRules.sort(), matchedFiles: matched.size, rules: rows.length, stamp: STAMP };
 }
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`restatement-sweep: ${message}\n`);
   process.stderr.write("usage: restatement-sweep [--repo <dir>] [--json]  (node fallback, same argv)\n");
   process.exit(2);
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: readonly string[] = process.argv.slice(2), options: RestatementSweepOptions = {}): number {
   let repo = path.resolve(options.root ?? process.cwd());
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {

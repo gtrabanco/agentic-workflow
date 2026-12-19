@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/machine-ledger/index.mjs obligations=contract,failure-path,convention
+// test-obligation: protects=packages/agentic-workflow/src/machine-ledger/index.ts obligations=contract,failure-path,convention
 
 /**
  * machine-ledger-commit.test.mjs — the machine-owned ledger class and its one
@@ -33,7 +33,7 @@ import {
   foreignPorcelainPaths,
   foreignStatusPaths,
   isMachineLedgerPath,
-} from "../src/machine-ledger/index.mjs";
+} from "../src/machine-ledger/index.ts";
 import { main as sessionCloseMain } from "../src/session-close/index.mjs";
 import { main as commitMain } from "../src/telemetry/commit.ts";
 import { V2_COLUMNS as COLUMNS } from "../src/telemetry/ledger.ts";
@@ -154,7 +154,7 @@ test("the type projection declares exactly the module's exports", async () => {
   // is a projection, and its names never drift from the module's.
   const source = readFileSync(new URL("../src/machine-ledger/index.d.mts", import.meta.url), "utf8");
   const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/gu)].map((match) => match[1]);
-  const module = await import("../src/machine-ledger/index.mjs");
+  const module = await import("../src/machine-ledger/index.ts");
   const runtime = Object.keys(module).filter((key) => key !== "default");
   assert.deepEqual(declared.sort(), runtime.sort(), "index.d.mts and index.mjs export different names");
 });

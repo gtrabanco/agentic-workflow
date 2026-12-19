@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/adversarial-verdict/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/adversarial-verdict/index.ts obligations=contract,failure-path
 
 /**
  * adversarial-verdict.test.mjs — the kill mandate, the diff-only reflector and
@@ -34,7 +34,7 @@ const fixtures = path.join(here, "fixtures", "adversarial-verdict");
 const script = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const COMMAND = "adversarial-verdict";
 
-const { validateRecord, formatReport } = await import("../src/adversarial-verdict/index.mjs");
+const { validateRecord, formatReport } = await import("../src/adversarial-verdict/index.ts");
 
 const fixture = (name) => path.join(fixtures, name);
 const record = (name) => JSON.parse(fs.readFileSync(fixture(`${name}.json`), "utf8"));

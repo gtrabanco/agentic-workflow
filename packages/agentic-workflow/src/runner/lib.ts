@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import process from "node:process";
 import { openFence, closesFence, sectionBounds } from "./unit-doc-phases.ts";
 import { parseCarrierBody, renderFindingsTable } from "./findings-carrier.ts";
-import { isMachineLedgerExempt } from "../machine-ledger/index.mjs";
+import { isMachineLedgerExempt } from "../machine-ledger/index.ts";
 
 /**
  * The one line every ceremony failure carries (issue #603).

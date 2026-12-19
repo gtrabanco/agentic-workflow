@@ -419,7 +419,7 @@ test("obligations: a row that does not carry the header's columns refuses instea
 
 test("obligations: one reader — the module imports the verdict and parses no table of its own", () => {
   const source = fs.readFileSync(new URL("../src/relay/Packet.ts", import.meta.url), "utf8");
-  assert.match(source, /from "\.\.\/unit-lineage\/index\.mjs"/, "the one implementation is imported, not copied");
+  assert.match(source, /from "\.\.\/unit-lineage\/index\.ts"/, "the one implementation is imported, not copied");
   assert.match(source, /obligationsVerdict/, "the verdict function is what it calls");
   assert.ok(!/OBLIGATION_HEADER|OBLIGATION_CELLS|function obligationRows|function cellsOfRow/.test(source),
     "no second obligations table parser survives in this module");

@@ -42,7 +42,7 @@ const WRITER_MODULES = [
   "packages/agentic-workflow/src/session-close/index.mjs",
   // Issue #727: `close` now sweeps the machine-owned ledger class after the log,
   // so the fixture stages the class's own module beside it.
-  "packages/agentic-workflow/src/machine-ledger/index.mjs",
+  "packages/agentic-workflow/src/machine-ledger/index.ts",
   "packages/agentic-workflow/src/journal/fragment.ts",
   "packages/agentic-workflow/src/journal/block.ts",
   "packages/agentic-workflow/src/log/render.ts",

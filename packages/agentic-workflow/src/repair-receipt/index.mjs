@@ -40,7 +40,7 @@ import {
   changedPathsBetween,
   isCeremonyBookkeeping,
   mergeBase,
-} from "../scope-manifest/index.mjs";
+} from "../scope-manifest/index.ts";
 import { GATE_RECEIPT_PATH, judgeGateReceipt } from "../gate-receipt/index.mjs";
 import { foldFreezes, foldPhaseFor, runPathGuard, uncheckedPathGuard } from "../path-guard.ts";
 import { acceptanceState } from "../runner/sensors/scaffold-contract.ts";

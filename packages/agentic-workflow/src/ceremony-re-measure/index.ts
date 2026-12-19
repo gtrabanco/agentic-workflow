@@ -53,7 +53,71 @@ import { CEREMONY_PROFILE_PIECES, CEREMONY_PROFILE_CONTRACT_ID } from "@gtrabanc
 
 import { readCeremonyProfile, charterSectionOf } from "../runner/ceremony-profile.ts";
 import { readTelemetry, TelemetryRefusal } from "../telemetry/query.ts";
+import type { TelemetrySample } from "../telemetry/query.ts";
 import { GATE_RECEIPT_PATH } from "../gate-receipt/index.mjs";
+
+/** The ceremony profile the report joins: declared state and per-piece adoption. */
+export interface ReportProfile {
+  declared: boolean;
+  piece_adoption: Record<string, string | undefined>;
+  review_passes: string[] | null;
+  refusals: unknown[];
+}
+
+/** The telemetry read the report joins, or a named absence. */
+export interface ReportTelemetry {
+  source: unknown;
+  rows: TelemetrySample[] | null;
+  reason?: string;
+  [key: string]: unknown;
+}
+
+/** The gate receipt slice the report joins. */
+export interface ReportReceipt {
+  verdict: string | null;
+  duration_ms: number | null;
+  checks: number;
+  generated_at: string | null;
+}
+
+/** One piece row in the report. */
+export interface PieceRow {
+  piece: string;
+  adoption: string | null;
+  verdict: string;
+  evidence: Record<string, unknown> | null;
+}
+
+/** The cadence block: model generation measured vs the previous run's. */
+export interface CadenceBlock {
+  kind: string;
+  key: string | null;
+  previous_key: string | null;
+  status: string;
+  models: { model: string; samples: number }[];
+}
+
+/** The report envelope. */
+export interface ReMeasureAnswer {
+  contract: string;
+  advisory_only: boolean;
+  measured: boolean;
+  source: { telemetry: unknown; receipt: { verdict: string | null; checks: number } | null };
+  profile: { contract: string; declared: boolean; refusals: unknown[] };
+  cadence: CadenceBlock;
+  pieces: PieceRow[];
+}
+
+/** The options `run` accepts (`root`, the previous run's envelope). */
+export interface ReMeasureInput {
+  root?: string;
+  previous?: Record<string, any> | null;
+}
+
+/** The options `main` accepts (the dispatcher passes `cwd`). */
+export interface ReMeasureMainOptions {
+  cwd?: string;
+}
 
 /** The report's contract id, one generation. */
 export const CONTRACT = "ceremony-re-measure@1";
@@ -81,7 +145,8 @@ const USAGE = `usage: agentic-workflow ceremony-re-measure [--root <dir>] [--pre
 
 /** A refusal: a closed code, a message naming what was rejected, exit 2. */
 export class ReMeasureRefusal extends Error {
-  constructor(code, detail) {
+  code: string;
+  constructor(code: string, detail: string) {
     super(detail);
     this.name = "ReMeasureRefusal";
     this.code = code;
@@ -96,7 +161,7 @@ export class ReMeasureRefusal extends Error {
  * declared: the full-ceremony adopter, the `doc-provenance` S5 degradation);
  * a present-but-wrong block keeps its typed refusals.
  */
-function readProfile(root) {
+function readProfile(root: string): ReportProfile {
   const guideFile = path.join(root, GUIDE_REL);
   if (!fs.existsSync(guideFile)) {
     throw new ReMeasureRefusal("no-guide", `no guide at ${path.join(root, GUIDE_REL)} — the ceremony profile lives in its project charter`);
@@ -118,22 +183,22 @@ function readProfile(root) {
 }
 
 /** Read the telemetry rows the report joins, or a named absence. */
-function readRows(root) {
+function readRows(root: string): ReportTelemetry {
   try {
     const read = readTelemetry({ root });
     return { source: read.source, rows: read.samples };
   } catch (error) {
-    if (error instanceof TelemetryRefusal) return { source: null, rows: null, reason: error.code };
+    if (error instanceof TelemetryRefusal) return { source: null, rows: null, reason: (error as TelemetryRefusal & { code?: string }).code };
     throw error;
   }
 }
 
 /** Read the machine gate receipt if one exists — the second store the report joins. */
-function readReceipt(root) {
+function readReceipt(root: string): ReportReceipt | null {
   const file = path.join(root, GATE_RECEIPT_PATH);
   if (!fs.existsSync(file)) return null;
   try {
-    const document = JSON.parse(fs.readFileSync(file, "utf8"));
+    const document: any = JSON.parse(fs.readFileSync(file, "utf8"));
     return {
       verdict: typeof document?.verdict === "string" ? document.verdict : null,
       duration_ms: typeof document?.gate?.duration_ms === "number" ? document.gate.duration_ms : null,
@@ -146,8 +211,8 @@ function readReceipt(root) {
 }
 
 /** The model generation the rows measured: the distinct models, dominant first. */
-function measuredModels(rows) {
-  const tally = new Map();
+function measuredModels(rows: readonly TelemetrySample[]): [string, number][] {
+  const tally = new Map<string, number>();
   for (const row of rows) {
     if (typeof row.model !== "string" || row.model === "") continue;
     tally.set(row.model, (tally.get(row.model) ?? 0) + 1);
@@ -156,14 +221,14 @@ function measuredModels(rows) {
 }
 
 /** Whether a piece's cost the telemetry can measure: the rows carry a measured value. */
-function measuredTokens(rows, predicate) {
+function measuredTokens(rows: readonly TelemetrySample[], predicate: (row: TelemetrySample) => boolean): { tokens: number; samples: number } | null {
   let sum = 0;
   let seen = 0;
   for (const row of rows) {
     if (!predicate(row)) continue;
     const tokens = row.tokens;
     if (tokens === null || tokens === undefined) continue;
-    sum += tokens;
+    sum += tokens as number;
     seen += 1;
   }
   return seen === 0 ? null : { tokens: sum, samples: seen };
@@ -178,16 +243,16 @@ function measuredTokens(rows, predicate) {
  * `test-policy` and `publish-gate` answer from the receipt's duration; `captures`
  * always answers `not-measured` — no session sample carries a capture fact.
  */
-function pieceTable(profile, rows, receipt) {
+function pieceTable(profile: ReportProfile, rows: readonly TelemetrySample[] | null, receipt: ReportReceipt | null): PieceRow[] {
   const measured = rows !== null && rows.length > 0;
-  const pieces = [];
+  const pieces: PieceRow[] = [];
   for (const piece of CEREMONY_PROFILE_PIECES) {
     const adoption = profile.piece_adoption?.[piece] ?? null;
     let verdict = NOT_MEASURED;
-    let evidence = null;
+    let evidence: Record<string, unknown> | null = null;
     if (measured) {
       // A piece with a telemetry answer, when the rows carry one for it.
-      const predicate = piece === "docs-step"
+      const predicate: ((row: TelemetrySample) => boolean) | null = piece === "docs-step"
         ? (row) => typeof row.phase === "string" && row.phase === "log-session"
         : piece === "review-passes"
           ? (row) => typeof row.phase === "string" && (row.phase === "review-change" || row.phase === "audit-pr")
@@ -210,7 +275,7 @@ function pieceTable(profile, rows, receipt) {
 }
 
 /** The cadence block: model generation measured vs the previous run's, or due. */
-function cadenceBlock(rows, previous) {
+function cadenceBlock(rows: readonly TelemetrySample[] | null, previous: Record<string, any> | null): CadenceBlock {
   const models = rows === null ? [] : measuredModels(rows);
   const key = models.length > 0 ? models[0][0] : null;
   const previousKey = previous?.cadence?.key ?? null;
@@ -221,10 +286,8 @@ function cadenceBlock(rows, previous) {
 /**
  * Build the report for one project root.
  *
- * @param {{root?: string, previous?: object|null}} [options]
- * @returns {object} the `ceremony-re-measure@1` envelope
  */
-export function run({ root = process.cwd(), previous = null } = {}) {
+export function run({ root = process.cwd(), previous = null }: ReMeasureInput = {}): ReMeasureAnswer {
   const project = path.resolve(root);
   const profile = readProfile(project);
   const telemetry = readRows(project);
@@ -254,7 +317,7 @@ export function run({ root = process.cwd(), previous = null } = {}) {
 }
 
 /** The fixed, byte-stable report block. */
-export function report(answer) {
+export function report(answer: ReMeasureAnswer): string {
   const lines = [`ceremony-re-measure — ${answer.pieces.length} piece(s) · ${answer.cadence.key ?? "no model measured"} · cadence ${answer.cadence.status}`];
   for (const piece of answer.pieces) {
     const adoption = piece.adoption === null ? "undeclared" : piece.adoption;
@@ -264,13 +327,13 @@ export function report(answer) {
   return lines.join("\n");
 }
 
-const usage = (message) => {
+const usage = (message: string): never => {
   process.stderr.write(`ceremony-re-measure: ${message}\n${USAGE}`);
   process.exit(2);
 };
 
 /** Read the previous run's envelope from `--previous <file>`, or null. */
-function readPrevious(file) {
+function readPrevious(file: string): any {
   if (!fs.existsSync(file)) throw new ReMeasureRefusal("no-previous", `--previous names a file that does not exist: ${file}`);
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -279,9 +342,9 @@ function readPrevious(file) {
   }
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: readonly string[] = process.argv.slice(2), options: ReMeasureMainOptions = {}): number {
   let root = path.resolve(options.cwd ?? process.cwd());
-  let previousFile = null;
+  let previousFile: string | null = null;
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -309,7 +372,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
     return 0;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    const code = error instanceof ReMeasureRefusal ? error.code : "internal";
+    const code = error instanceof ReMeasureRefusal ? (error as ReMeasureRefusal).code : "internal";
     process.stderr.write(`CEREMONY RE-MEASURE REFUSAL — ${detail}\n`);
     process.stdout.write(`${JSON.stringify({ contract: CONTRACT, error: code, detail })}\n`);
     return 2;

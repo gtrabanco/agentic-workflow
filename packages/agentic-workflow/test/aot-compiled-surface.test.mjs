@@ -124,7 +124,7 @@ test("C4: the three crate sites digest through the static adapter and agree with
   const reference = createHash("sha256").update("abc", "utf8").digest("hex");
   assert.equal(sha256HexSync("abc"), reference);
   for (const file of [
-    "src/scope-manifest/index.mjs",
+    "src/scope-manifest/index.ts",
     "src/repair-receipt/index.mjs",
     "src/runner/sensors/workflow-status.ts",
   ]) {

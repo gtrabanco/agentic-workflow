@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/shipped-resource.ts,packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/ceremony/unit.ts,packages/agentic-workflow/src/runner/ceremony/plan.ts,packages/agentic-workflow/src/audit-pr-gate/index.mjs,packages/agentic-workflow/src/unit-lineage/index.mjs,packages/agentic-workflow/src/promise-coherence/index.mjs,packages/agentic-workflow/src/forge-read/shim.ts,packages/agentic-workflow/src/doctor/checks.ts obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/shipped-resource.ts,packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/ceremony/unit.ts,packages/agentic-workflow/src/runner/ceremony/plan.ts,packages/agentic-workflow/src/audit-pr-gate/index.mjs,packages/agentic-workflow/src/unit-lineage/index.ts,packages/agentic-workflow/src/promise-coherence/index.mjs,packages/agentic-workflow/src/forge-read/shim.ts,packages/agentic-workflow/src/doctor/checks.ts obligations=boundary,failure-path
 
 /**
  * aot-compiled-parity.test.mjs — unit 1011, the compiled-mode parity of the
@@ -71,7 +71,7 @@ test("D1: a bundled module URL answers the same catalog a source module URL answ
 test("D2: no crate seam builds an argv from a module-relative bin path", () => {
   for (const file of [
     "src/audit-pr-gate/index.mjs",
-    "src/unit-lineage/index.mjs",
+    "src/unit-lineage/index.ts",
     "src/promise-coherence/index.mjs",
     "src/runner/ceremony/unit.ts",
     "src/runner/ceremony/plan.ts",
@@ -137,7 +137,7 @@ test("D2: a compiled binary's argv is refused as a subcommand — the seam's own
 test("D2: every seam site carries the entry resolver's argv in its spawn call", () => {
   for (const [file, call] of [
     ["src/audit-pr-gate/index.mjs", /crate-entry\.ts/u],
-    ["src/unit-lineage/index.mjs", /crate-entry\.ts/u],
+    ["src/unit-lineage/index.ts", /crate-entry\.ts/u],
     ["src/promise-coherence/index.mjs", /crate-entry\.ts/u],
     ["src/runner/ceremony/unit.ts", /crate-entry\.ts/u],
     ["src/runner/ceremony/plan.ts", /crate-entry\.ts/u],

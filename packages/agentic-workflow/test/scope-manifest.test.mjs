@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/scope-manifest/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/scope-manifest/index.ts obligations=contract,failure-path
 
 /**
  * fix/286 — the affecting-path scope manifest, black box over the CLI in a
@@ -195,7 +195,7 @@ test("batch path: mixed affected + non-affecting paths", (t) => {
 });
 
 test("the ceremony-bookkeeping class is closed and named", async () => {
-  const mod = await import("../src/scope-manifest/index.mjs");
+  const mod = await import("../src/scope-manifest/index.ts");
   assert.deepEqual([...mod.CEREMONY_BOOKKEEPING_PATHS], ["docs/LOGS.md", "docs/ROADMAP.md", "CHANGELOG.md"]);
   for (const pathname of [
     "docs/LOGS.md",
@@ -221,7 +221,7 @@ test("the ceremony-bookkeeping class is closed and named", async () => {
 });
 
 test("the scope digest is unchanged for every published class", async () => {
-  const mod = await import("../src/scope-manifest/index.mjs");
+  const mod = await import("../src/scope-manifest/index.ts");
   // The new matcher never feeds the signer: a bookkeeping path still binds.
   assert.equal(mod.isNonAffecting("docs/ROADMAP.md"), false);
   assert.equal(mod.isNonAffecting("docs/LOGS.md"), true);

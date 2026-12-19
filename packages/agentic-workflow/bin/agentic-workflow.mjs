@@ -1871,7 +1871,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { readFileSync, existsSync } = await import("node:fs");
         const { join, resolve, dirname, relative } = await import("node:path");
         const { create, setSection, evidence_addRow, progress_logEntry, validate } = await import("../src/edit/UnitDoc.ts");
-        const { obligationsVerdict, planOutputsPresent } = await import("../src/unit-lineage/index.mjs");
+        const { obligationsVerdict, planOutputsPresent } = await import("../src/unit-lineage/index.ts");
         const { stampFile } = await import("../src/edit/Provenance.ts");
         const { formatFenceViolation, readUnitDocs, unitFenceViolations } = await import("../src/edit/Fences.ts");
         const slug = rawArgs[0];

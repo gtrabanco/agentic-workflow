@@ -29,7 +29,7 @@ import process from "node:process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { CORPUS_MARKER, FINDING_CODES, corpusRows, sweep } from "../src/restatement-sweep/index.mjs";
+import { CORPUS_MARKER, FINDING_CODES, corpusRows, sweep } from "../src/restatement-sweep/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

@@ -26,7 +26,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 
 import { detectForge, prLine } from "./forge.mjs";
-import { foreignPorcelainPaths } from "./machine-ledger/index.mjs";
+import { foreignPorcelainPaths } from "./machine-ledger/index.ts";
 
 const USAGE =
   "usage: turn-contract [--finished|--remote <name>|--forge <name>|--help]\n\n" +

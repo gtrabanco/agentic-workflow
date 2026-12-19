@@ -116,7 +116,7 @@ Status lifecycle and its hard edges:
 - One behaviour appearing twice is a defect: merge the rows in a replan, do not
   silently drop one.
 - **Where the rule runs (issue #842).** The verdict is one reader —
-  `packages/agentic-workflow/src/unit-lineage/index.mjs` — invoked at three
+  `packages/agentic-workflow/src/unit-lineage/index.ts` — invoked at three
   moments, never re-implemented: at plan close
   (`runner unit-doc <slug> validate`, the `plan` stage), at push (the
   `unit-lineage` step of `local-gate`, the `plan` stage, over the branch's unit)
@@ -216,7 +216,7 @@ telemetry sink, the journal aggregator and the annotators produce their last row
 after the session's last chance, so "the session commits it" is impossible for
 them. One policy answers it for the class; no document negotiates its own. The
 machine statement is `MACHINE_LEDGER_CLASSES`
-(`packages/agentic-workflow/src/machine-ledger/index.mjs`), the table below is its
+(`packages/agentic-workflow/src/machine-ledger/index.ts`), the table below is its
 projection and `.gitattributes` is the merge layer's; a suite refuses a one-sided
 addition to any of the three.
 

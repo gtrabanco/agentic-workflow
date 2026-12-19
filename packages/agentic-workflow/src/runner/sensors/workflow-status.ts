@@ -68,7 +68,7 @@ import { splitSections } from "../lib.ts";
 // judgeRepair); this surface only observes a current currency route at the
 // PR head and projects the continuation commands the envelope already carries.
 import { CURRENCY_ROUTES } from "../../repair-receipt/index.mjs";
-import { foreignStatusPaths } from "../../machine-ledger/index.mjs";
+import { foreignStatusPaths } from "../../machine-ledger/index.ts";
 // Issue #470 — forge text is third-party content. The guard runs in this
 // collection step, so every consumer of `forge.openIssues`/`forge.openPrs` reads
 // the guarded value: no title reaches the envelope without passing the sanitizer

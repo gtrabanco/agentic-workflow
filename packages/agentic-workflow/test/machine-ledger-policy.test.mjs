@@ -22,7 +22,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { MACHINE_LEDGER_CLASSES, MACHINE_LEDGER_ZONES, isMachineLedgerPath } from "../src/machine-ledger/index.mjs";
+import { MACHINE_LEDGER_CLASSES, MACHINE_LEDGER_ZONES, isMachineLedgerPath } from "../src/machine-ledger/index.ts";
 import { STEPS } from "../../../scripts/local-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

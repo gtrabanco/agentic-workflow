@@ -58,7 +58,7 @@ const MAP = {
   "./journal/fragment": { types: "src/journal/fragment.d.mts", runtime: "src/journal/fragment.ts" },
   "./log/publish": { types: "src/log/publish.d.mts", runtime: "src/log/publish.ts" },
   "./log/render": { types: "src/log/render.d.mts", runtime: "src/log/render.ts" },
-  "./machine-ledger": { types: "src/machine-ledger/index.d.mts", runtime: "src/machine-ledger/index.mjs" },
+  "./machine-ledger": { types: "src/machine-ledger/index.d.mts", runtime: "src/machine-ledger/index.ts" },
   "./relay/dispatch": { types: "src/relay/dispatch.d.mts", runtime: "src/relay/dispatch.ts" },
   "./relay/complete": { types: "src/relay/complete.d.mts", runtime: "src/relay/complete.ts" },
   "./runner/catalog.json": { runtime: "src/runner/catalog.json" },
@@ -73,7 +73,7 @@ const MAP = {
   "./telemetry/index": { types: "src/telemetry/index.d.mts", runtime: "src/telemetry/index.ts" },
   "./tool-choice/availability": { types: "src/tool-choice/availability.d.mts", runtime: "src/tool-choice/availability.ts" },
   "./tool-choice/policy": { types: "src/tool-choice/policy.d.mts", runtime: "src/tool-choice/policy.ts" },
-  "./unit-lineage": { types: "src/unit-lineage/index.d.mts", runtime: "src/unit-lineage/index.mjs" },
+  "./unit-lineage": { types: "src/unit-lineage/index.d.mts", runtime: "src/unit-lineage/index.ts" },
 };
 
 /** The names the root barrel publishes — the register-and-run story, pinned. */

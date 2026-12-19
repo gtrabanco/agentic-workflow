@@ -22,7 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { out, fail, onlyFlags, parseFlags, gitOrFail, resolveUnit, readRepoFile, type Flags } from "../lib.ts";
 import { classifyTier, RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS, RISK_TIERS_CONTRACT_ID } from "../risk-tiers.ts";
-import { isMachineLedgerExempt } from "../../machine-ledger/index.mjs";
+import { isMachineLedgerExempt } from "../../machine-ledger/index.ts";
 
 export { RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS };
 
