@@ -372,6 +372,80 @@ test("a tree whose history cannot answer the case cutoff says the rule is inacti
   );
 });
 
+// ── The .ts pair grammar and the path-literal case guard (unit 1045, D7) ───
+
+test("a .ts pair committed together after the gate fails (D7)", () => {
+  withRepo(
+    [gateCommit, { files: { "scripts/pair.ts": IMPL_FILE, "tests/pair.test.ts": TEST_FILE }, message: "feat: ts pair in one commit" }],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 1, result.output);
+      assert.match(result.stdout, /FINDING .*scripts\/pair\.ts/, result.stdout);
+      assert.match(result.stdout, /^verdict: FAIL$/m, result.stdout);
+    },
+  );
+});
+
+test("a .ts suite committed before its implementation passes (D7)", () => {
+  withRepo(
+    [
+      gateCommit,
+      { files: { "tests/ordered.test.ts": TEST_FILE }, message: "test: the .ts suite lands red" },
+      { files: { "scripts/ordered.ts": IMPL_FILE }, message: "feat: the .ts implementation lands green" },
+    ],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.stdout, /^verdict: PASS$/m, result.stdout);
+    },
+  );
+});
+
+/** A suite whose only case line carries a path literal the conversion rewrites. */
+const PATH_SUITE = `import { test } from "node:test";\nimport assert from "node:assert/strict";\ntest("pair suite", () => {\n  assert.equal(argv.at(-1), "bin/entry.mjs");\n});\n`;
+const PATH_SUITE_RENAMED = PATH_SUITE.replace(".mjs", ".ts");
+
+test("a path-literal extension rewrite does not count as a case line (D7)", () => {
+  withRepo(
+    [
+      gateCommit,
+      ...pairCommits("scripts/rename-follow.ts", "tests/rename-follow.test.ts"),
+      { files: { "tests/rename-follow.test.ts": PATH_SUITE }, message: "test: the suite carries the path literal" },
+      {
+        files: { "scripts/rename-follow.ts": `${IMPL_FILE}export const rule = 2;\n`, "tests/rename-follow.test.ts": PATH_SUITE_RENAMED },
+        message: "refactor: the extension rename follows the path literal",
+      },
+    ],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.stdout, /^verdict: PASS$/m, result.stdout);
+    },
+  );
+});
+
+test("a new case line beside a path-literal rewrite is still counted (D7)", () => {
+  withRepo(
+    [
+      gateCommit,
+      ...pairCommits("scripts/mixed.ts", "tests/mixed.test.ts"),
+      { files: { "tests/mixed.test.ts": PATH_SUITE }, message: "test: the suite carries the path literal" },
+      {
+        files: {
+          "scripts/mixed.ts": `${IMPL_FILE}export const rule = 2;\n`,
+          "tests/mixed.test.ts": `${PATH_SUITE_RENAMED}${CASE_LINES}`,
+        },
+        message: "feat: the rename and a new case ride one commit",
+      },
+    ],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 1, result.output);
+      assert.match(result.stdout, /FINDING scripts\/mixed\.ts — tests\/mixed\.test\.ts adds \d+ case line\(s\)/, result.stdout);
+    },
+  );
+});
+
 // ── Usage contract ──────────────────────────────────────────────────────────
 
 test("an unknown flag is a usage error, never a silent drop", () => {
