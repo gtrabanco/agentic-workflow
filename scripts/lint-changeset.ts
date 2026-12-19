@@ -247,7 +247,7 @@ function main(): void {
         );
       }
       // The body's first line is the change's summary line, in the changelog row
-      // `release.mjs apply` writes. A conventional commit title reads as a
+      // `release.ts apply` writes. A conventional commit title reads as a
       // summary and sorts into its group; a prose line does not, so it is
       // flagged — WITHOUT failing, so an older intent file stays valid.
       const parsedBody = content === null ? null : parseChangeset(content);

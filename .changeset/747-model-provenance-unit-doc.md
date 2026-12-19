@@ -24,7 +24,7 @@ created_by: {"tool": "pi", "model": {"name": "…", "version": "…"}, "reasonin
   preserves the key: a re-cut of a drafted document replaces the block but
   never silently drops the thinking provenance written at draft.
 - **The train bump itself stays release-stamp-owned** — this changeset declares
-  the intent only; `scripts/release.mjs` owns the version stamps.
+  the intent only; `scripts/release.ts` owns the version stamps.
 
 Consumers this change does not touch yet: the doctor bundle and the headless
 journal read the field in their own unit slice (issue #747's consumer task).

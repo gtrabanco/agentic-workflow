@@ -138,7 +138,7 @@ test("warns without failing when a body carries a command-substitution shape", (
 });
 
 // The body's first line is the change's summary line, in the changelog row
-// `release.mjs apply` writes. A conventional commit title reads as a summary
+// `release.ts apply` writes. A conventional commit title reads as a summary
 // and sorts into its group, a prose line does not. Flagged, never failed — an
 // older intent file stays valid.
 test("warns without failing when the body does not open with a conventional commit title", () => {

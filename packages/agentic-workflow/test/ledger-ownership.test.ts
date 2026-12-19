@@ -434,8 +434,8 @@ function resolvedLiterals(expression: string, bindings: Map<string, string>, dep
 // release is its only writer — same shape as the SKILL.md version line, same
 // narrow exemption (the map's annotator still owns every entry-shaped ledger).
 const DECISION_BACKED_WRITERS = new Map([
-  ["SKILL.md", new Set(["scripts/release.mjs"])],
-  ["skills/runner-contract/references/RUNNER.md", new Set(["scripts/release.mjs"])],
+  ["SKILL.md", new Set(["scripts/release.ts"])],
+  ["skills/runner-contract/references/RUNNER.md", new Set(["scripts/release.ts"])],
   // Issue #590: the coverage-gap fixture materializes throwaway unit docs into a
   // caller-supplied directory (its `seeded/` and `clean/` twins, always outside
   // this repository) so the corpus admission the join depends on can be
@@ -819,8 +819,8 @@ test("scan 2 passes the real tree and still recognises its declared annotator", 
       "scripts/product-audit-promotion-fixture.ts → ARCHITECTURAL_INVARIANTS.md",
       "scripts/product-audit-promotion-fixture.ts → ARCHITECTURE.md",
       "scripts/product-audit-promotion-fixture.ts → decisions.md",
-      "scripts/release.mjs → RUNNER.md",
-      "scripts/release.mjs → SKILL.md",
+      "scripts/release.ts → RUNNER.md",
+      "scripts/release.ts → SKILL.md",
     ],
     "nine non-test script writes are sanctioned today, each a (script, ledger) pair: the map's annotator, issue #590's throwaway-tree generator, issue #650's throwaway-tree generator (the guide and the two owner docs a promotion cites, plus the unit ledger), the two D-40-14 stamps and issue #669's lane driver (the override and composition rows, on the decision ledger only)",
   );

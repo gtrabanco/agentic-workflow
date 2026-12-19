@@ -89,7 +89,7 @@ export const CANARY_TAG_PATTERN = "*canary*";
  * run, by the release script) and the pi install that follows it.
  */
 export const VEHICLE_REFRESH = Object.freeze([
-  "bun scripts/release.mjs apply --channel canary",
+  "bun scripts/release.ts apply --channel canary",
   `pi install npm:${INSTALLED_PACKAGE}@canary`,
 ]);
 

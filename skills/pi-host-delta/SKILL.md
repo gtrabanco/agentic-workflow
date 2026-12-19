@@ -125,7 +125,7 @@ Then the full gate: `bun scripts/local-gate.mjs` green at the head.
 - Allowed: reading the installed package and its types; the read-only
   sensors; the method's stages in order; opening the provider-package issue
   a route verdict creates.
-- Forbidden: editing a package CHANGELOG by hand (`release.mjs apply` writes
+- Forbidden: editing a package CHANGELOG by hand (`release.ts apply` writes
   them at cut); deleting a provider workaround from here (they answer the
   NaN gateway, not pi — re-verify, never remove); raising the peer floor
   without a live break; claiming an adoption for a host fix that cannot

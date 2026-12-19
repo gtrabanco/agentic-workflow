@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * release.mjs — the deterministic release pipeline (feature 40, issue #180).
+ * release.ts — the deterministic release pipeline (feature 40, issue #180).
  *
  * Consumes the accumulated `.changeset/*.md` intent files (changesets FILE
  * FORMAT, not the tool — see scripts/lint-changeset.ts) and computes one
@@ -74,10 +74,10 @@
  * Dependency-free (node: builtins only — the node-compat rule, AC-01).
  *
  * Usage:
- *   node scripts/release.mjs [plan|apply] [--channel stable|canary]
+ *   node scripts/release.ts [plan|apply] [--channel stable|canary]
  *        [--version X.Y.Z] [--base X.Y.Z] [--date YYYY-MM-DD] [--summary "..."]
  *        [--root DIR]
- *   node scripts/release.mjs publish-plan|publish-stage --channel canary --date YYYY-MM-DD
+ *   node scripts/release.ts publish-plan|publish-stage --channel canary --date YYYY-MM-DD
  *
  * Exit codes: 0 = plan produced / applied, 1 = failure, 2 = usage error.
  */
@@ -90,6 +90,7 @@ import { fileURLToPath } from "node:url";
 import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.mjs";
 import { splitSections } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
 import { parseChangeset } from "./lint-changeset.ts";
+import type { ChangesetEntry } from "./lint-changeset.ts";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // The channel set is closed: the stable train and canary. `latest` is npm's
@@ -97,12 +98,66 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const CHANNELS = ["stable", "canary"];
 const LEVELS = ["patch", "minor", "major"];
 
+type Channel = "stable" | "canary";
+type Mode = "plan" | "apply" | "publish-plan" | "publish-stage";
+
+interface Args {
+  mode: Mode;
+  channel: Channel;
+  version: string | null;
+  base: string | null;
+  date: string | null;
+  summary: string | null;
+  root: string;
+  dryRun?: boolean;
+  help?: boolean;
+}
+
+interface PackageRow {
+  name: string;
+  dirName: string;
+  version: string;
+  path: string;
+}
+
+interface ChangesetRow {
+  file: string;
+  entries: ChangesetEntry[];
+  body: string[];
+}
+
+interface ReleasePlan {
+  forced: boolean;
+  gitRepo: boolean;
+  canaryFloor: string | null;
+  base: string;
+  baseNote: string;
+  level: string | null;
+  version: string;
+  canaryBase: string | null;
+}
+
+interface CompanionRow {
+  name: string;
+  dirName: string;
+  version: string;
+  date: string;
+  level: string;
+  summary: string;
+}
+
+interface ChangelogWrite {
+  version: string;
+  date: string;
+  summary: string;
+}
+
 function usage() {
   return [
-    "usage: bun scripts/release.mjs [plan|apply] [--channel stable|canary]",
+    "usage: bun scripts/release.ts [plan|apply] [--channel stable|canary]",
     "                     [--version X.Y.Z] [--base X.Y.Z] [--date YYYY-MM-DD]",
     "                     [--summary \"...\"] [--root DIR]",
-    "       node scripts/release.mjs publish-plan|publish-stage --channel canary --date YYYY-MM-DD",
+    "       node scripts/release.ts publish-plan|publish-stage --channel canary --date YYYY-MM-DD",
     "",
     "Deterministic release pipeline for the unified version train (issue #180).",
     "Every package carries the same train version on every channel — the canary cut is a full train (owner decision 2026-12-02).",
@@ -118,12 +173,12 @@ function usage() {
   ].join("\n");
 }
 
-function parseArgs(argv) {
-  const args = { mode: "plan", channel: "stable", version: null, base: null, date: null, summary: null, root: DEFAULT_ROOT };
+function parseArgs(argv: string[]): Args {
+  const args: Args = { mode: "plan", channel: "stable", version: null, base: null, date: null, summary: null, root: DEFAULT_ROOT };
   for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "plan" || a === "apply" || a === "publish-plan" || a === "publish-stage") args.mode = a;
-    else if (a === "--channel") args.channel = argv[++i];
+    const a: string = argv[i];
+    if (a === "plan" || a === "apply" || a === "publish-plan" || a === "publish-stage") args.mode = a as Mode;
+    else if (a === "--channel") args.channel = argv[++i] as Channel;
     else if (a === "--version") args.version = argv[++i];
     else if (a === "--base") args.base = argv[++i];
     else if (a === "--date") args.date = argv[++i];
@@ -136,7 +191,7 @@ function parseArgs(argv) {
   return args;
 }
 
-function fail(message) {
+function fail(message: string): never {
   console.error(`error: ${message}`);
   process.exit(1);
 }
@@ -146,7 +201,7 @@ function fail(message) {
  * inside a markdown table cell — a raw pipe would break out of the cell and
  * shift every column after it. Markdown-escape it; never trust it as markup.
  */
-function escapeCell(text) {
+function escapeCell(text: unknown): string {
   return String(text).replaceAll("|", "\\|");
 }
 
@@ -154,7 +209,7 @@ function escapeCell(text) {
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 
-function bumpVersion(version, level) {
+function bumpVersion(version: string, level: string): string {
   const m = SEMVER_RE.exec(version);
   if (!m) fail(`base must be a stable X.Y.Z version, got: ${version}`);
   let [major, minor, patch] = m.slice(1).map(Number);
@@ -165,7 +220,7 @@ function bumpVersion(version, level) {
 }
 
 /** Numeric stable-version comparator: > 0 when a is newer than b. */
-function compareStable(a, b) {
+function compareStable(a: string, b: string): number {
   const [a1, a2, a3] = a.split(".").map(Number);
   const [b1, b2, b3] = b.split(".").map(Number);
   return a1 - b1 || a2 - b2 || a3 - b3;
@@ -173,21 +228,21 @@ function compareStable(a, b) {
 
 // --- repo state -------------------------------------------------------------
 
-function git(root, args) {
+function git(root: string, args: string[]): string | null {
   const r = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
-function isGitRepo(root) {
+function isGitRepo(root: string): boolean {
   return git(root, ["rev-parse", "--is-inside-work-tree"]) === "true";
 }
 
-function stableTags(root) {
+function stableTags(root: string): string[] {
   const out = git(root, ["tag", "-l", "v*"]) ?? "";
   return out.split("\n").filter((t) => SEMVER_RE.test(t.slice(1)));
 }
 
-function channelTagCounter(root, base, stamp, channel) {
+function channelTagCounter(root: string, base: string, stamp: string, channel: string): number {
   const out = git(root, ["tag", "-l", `v${base}-${channel}.${stamp}.*`]) ?? "";
   const counters = out
     .split("\n")
@@ -209,7 +264,7 @@ const RUNNER_PIN_RE = /(@gtrabanco\/agentic-workflow@)[0-9A-Za-z][0-9A-Za-z.\-]*
  * a `version:` line gains one right after the opening fence. Returns the
  * number of files stamped.
  */
-function stampSkillVersions(root, version) {
+function stampSkillVersions(root: string, version: string): number {
   const dir = path.join(root, "skills");
   if (!fs.existsSync(dir)) return 0;
   let stamped = 0;
@@ -240,7 +295,7 @@ function stampSkillVersions(root, version) {
  * tree without the templates (every target project), is a clean zero; the
  * repository's own parity gate refuses a missing template stamp.
  */
-function stampTemplateProvenance(root, version) {
+function stampTemplateProvenance(root: string, version: string): number {
   const templates = [
     "docs/features/_TEMPLATE/SPEC.md",
     "docs/fix/_TEMPLATE/SPEC.md",
@@ -277,7 +332,7 @@ function stampTemplateProvenance(root, version) {
  * Returns 1 when the file was rewritten, 0 when it already carried the version
  * (so a re-run is a no-op), and 0 when the repository has no such file.
  */
-function stampRunnerPin(root, version) {
+function stampRunnerPin(root: string, version: string): number {
   const file = path.join(root, RUNNER_PIN_FILE);
   if (!fs.existsSync(file)) return 0;
   const before = fs.readFileSync(file, "utf8");
@@ -304,15 +359,15 @@ const PROJECTION_MANIFEST_FILE = "packages/pi-agentic-workflow/projection-manife
  *
  * Returns the number of digests that actually moved (0 rewrites nothing).
  */
-function rebindProjectionManifest(root) {
+function rebindProjectionManifest(root: string): number {
   const manifestPath = path.join(root, PROJECTION_MANIFEST_FILE);
   if (!fs.existsSync(manifestPath)) return 0;
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  const next = { ...manifest, rules: manifest.rules.map((rule) => ({ ...rule })) };
-  const groups = new Map();
+  const next = { ...manifest, rules: (manifest.rules as { id: string; source: string; contentHash: string }[]).map((rule) => ({ ...rule })) };
+  const groups = new Map<string, { id: string; source: string; contentHash: string; [key: string]: unknown }[]>();
   for (const rule of next.rules) {
     if (!groups.has(rule.source)) groups.set(rule.source, []);
-    groups.get(rule.source).push(rule);
+    groups.get(rule.source)!.push(rule);
   }
   let rebound = 0;
   for (const [source, rules] of groups) {
@@ -320,10 +375,10 @@ function rebindProjectionManifest(root) {
     if (!fs.existsSync(sourcePath)) {
       throw new Error(`projection rebind: rule "${rules[0].id}" names a missing source: ${source}`);
     }
-    for (const settled of reboundContentHashes(fs.readFileSync(sourcePath, "utf8"), rules, source)) {
-      const bound = next.rules.find((rule) => rule.id === settled.id);
-      if (bound.contentHash !== settled.contentHash) {
-        bound.contentHash = settled.contentHash;
+    for (const settled of reboundContentHashes(fs.readFileSync(sourcePath, "utf8"), rules as never, source)) {
+      const bound = next.rules.find((rule: { id: string }) => rule.id === settled.id);
+      if (bound!.contentHash !== settled.contentHash) {
+        bound!.contentHash = settled.contentHash;
         rebound += 1;
       }
     }
@@ -335,7 +390,7 @@ function rebindProjectionManifest(root) {
 }
 
 /** Highest stable v-tag, or null when the repo has none / is not a repo. */
-function lastStableTag(root) {
+function lastStableTag(root: string): string | null {
   const tags = stableTags(root);
   if (tags.length === 0) return null;
   tags.sort((a, b) => compareStable(b, a));
@@ -350,19 +405,19 @@ function lastStableTag(root) {
  * later canary stays on that base (a prerelease of an older train would sort
  * BELOW what `@canary` already handed out).
  */
-function lastCanaryBase(root) {
+function lastCanaryBase(root: string): string | null {
   const out = git(root, ["tag", "-l", "v*-canary.*"]) ?? "";
   const bases = out
     .split("\n")
     .map((t) => /^v(\d+\.\d+\.\d+)-canary\./.exec(t)?.[1])
-    .filter(Boolean);
-  return bases.length > 0 ? bases.sort(compareStable).at(-1) : null;
+    .filter((value): value is string => Boolean(value));
+  return bases.length > 0 ? bases.sort(compareStable).at(-1) as string : null;
 }
 
-function readPackages(root) {
+function readPackages(root: string): PackageRow[] {
   const dir = path.join(root, "packages");
   if (!fs.existsSync(dir)) fail(`no packages/ directory under ${root}`);
-  const packages = [];
+  const packages: PackageRow[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const pkgPath = path.join(dir, entry.name, "package.json");
@@ -373,24 +428,24 @@ function readPackages(root) {
   return packages;
 }
 
-function readChangesets(root) {
+function readChangesets(root: string): ChangesetRow[] {
   const dir = path.join(root, ".changeset");
   if (!fs.existsSync(dir)) return [];
   const files = fs
     .readdirSync(dir)
     .filter((f) => f.endsWith(".md") && f !== "README.md")
     .sort();
-  const parsed = [];
+  const parsed: ChangesetRow[] = [];
   for (const file of files) {
     const content = fs.readFileSync(path.join(dir, file), "utf8");
     const result = parseChangeset(content);
     if (!result.ok) fail(`malformed changeset ${file}: ${result.error}`);
-    parsed.push({ file, ...result });
+    parsed.push({ file, entries: result.entries, body: result.body });
   }
   return parsed;
 }
 
-function highestLevel(changesets) {
+function highestLevel(changesets: ChangesetRow[]): string | null {
   const seen = new Set(changesets.flatMap((c) => c.entries.map((e) => e.level)));
   for (const level of [...LEVELS].reverse()) if (seen.has(level)) return level;
   return null;
@@ -402,7 +457,7 @@ function highestLevel(changesets) {
  * inputs (tree + args + date) always give the same answer, so a canary body
  * rendered before the cut names the exact tag that cut will push.
  */
-function resolveReleasePlan({ root, args, packages, changesets }) {
+function resolveReleasePlan({ root, args, packages, changesets }: { root: string; args: Args; packages: PackageRow[]; changesets: ChangesetRow[] }): ReleasePlan {
   const forced = args.version !== null;
   const gitRepo = isGitRepo(root);
   const canaryFloor = gitRepo ? lastCanaryBase(root) : null;
@@ -417,7 +472,7 @@ function resolveReleasePlan({ root, args, packages, changesets }) {
   // its absence) must not downgrade the train below a package version npm
   // would refuse to walk back.
   const pkgVersions = packages.map((p) => p.version).filter((v) => SEMVER_RE.test(v));
-  const newer = (a, b) => compareStable(b, a);
+  const newer = (a: string, b: string): number => compareStable(b, a);
   const highestPkg = [...pkgVersions].sort(newer)[0];
   if (!args.base && highestPkg && (!base || newer(base, highestPkg) > 0)) {
     base = highestPkg;
@@ -434,7 +489,7 @@ function resolveReleasePlan({ root, args, packages, changesets }) {
   if (!base) fail("no --base given and neither a stable v* tag nor a package version provides one");
   if (!SEMVER_RE.test(base)) fail(`base must be a stable X.Y.Z version, got: ${base}`);
 
-  let version;
+  let version: string | null = null;
   const level = highestLevel(changesets);
   // A canary is a prerelease of the NEXT train, not of the last stable: a
   // prerelease built on the published stable sorts BELOW it, so `@canary`
@@ -444,7 +499,7 @@ function resolveReleasePlan({ root, args, packages, changesets }) {
   // and every later canary stays 5.0.0-canary.<date>.<n>). `--version` forces
   // that base (D-40-4) and `--base` pins it literally (the AC-07 replay path).
   const derivedStable = level ? bumpVersion(base, level) : null;
-  const nextTrain = [derivedStable, canaryFloor].filter(Boolean).sort(compareStable).at(-1) ?? base;
+  const nextTrain = ([derivedStable, canaryFloor] as (string | null)[]).filter((value): value is string => value !== null).sort(compareStable).at(-1) ?? base;
   const canaryBase = args.channel === "canary"
     ? args.version ?? (args.base !== null ? base : nextTrain)
     : null;
@@ -470,37 +525,37 @@ function resolveReleasePlan({ root, args, packages, changesets }) {
     }
   }
 
-  return { forced, gitRepo, canaryFloor, base, baseNote, level, version, canaryBase };
+  return { forced, gitRepo, canaryFloor, base, baseNote, level, version: version as string, canaryBase };
 }
 
 /** `<base>-canary.<stamp>.<n>` — the channel version, from the tag counter. */
-function canaryVersion(root, canaryBase, stamp, channel, gitRepo) {
+function canaryVersion(root: string, canaryBase: string, stamp: string, channel: string, gitRepo: boolean): string {
   const n = gitRepo ? channelTagCounter(root, canaryBase, stamp, channel) + 1 : 1;
   return `${canaryBase}-canary.${stamp}.${n}`;
 }
 
-function parseCanaryTag(tag) {
+function parseCanaryTag(tag: string): { base: string; stamp: string; n: number } | null {
   const m = /^v(\d+\.\d+\.\d+)-canary\.(\d{8})\.(\d+)$/.exec(tag);
   return m ? { base: m[1], stamp: m[2], n: Number(m[3]) } : null;
 }
 
 /** Every canary tag reachable from HEAD, newest first — the cut history. */
-function canaryTags(root) {
+function canaryTags(root: string): { tag: string; parsed: { base: string; stamp: string; n: number } }[] {
   const out = git(root, ["tag", "-l", "--merged", "HEAD", "v*-canary.*"]) ?? "";
   return out
     .split("\n")
     .filter(Boolean)
-    .map((tag) => ({ tag, parsed: parseCanaryTag(tag) }))
-    .filter((entry) => entry.parsed)
+    .map((tag) => ({ tag, parsed: parseCanaryTag(tag) as { base: string; stamp: string; n: number } }))
+    .filter((entry) => entry.parsed !== null)
     .sort((a, b) =>
-      compareStable(b.parsed.base, a.parsed.base) ||
-      b.parsed.stamp.localeCompare(a.parsed.stamp) ||
-      b.parsed.n - a.parsed.n);
+      compareStable(b.parsed!.base, a.parsed!.base) ||
+      b.parsed!.stamp.localeCompare(a.parsed!.stamp) ||
+      b.parsed!.n - a.parsed!.n);
 }
 
 // --- apply (stable channel) -------------------------------------------------
 
-function setPackageVersion(pkgPath, version) {
+function setPackageVersion(pkgPath: string, version: string): void {
   const json = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
   json.version = version;
   fs.writeFileSync(pkgPath, JSON.stringify(json, null, 2) + "\n");
@@ -513,9 +568,9 @@ function setPackageVersion(pkgPath, version) {
  * newer version, and npm refuses to walk a version back. Non-exact ranges
  * (peer/^/~) and foreign packages are never touched.
  */
-function rewriteLocalPins(root, packages, version) {
+function rewriteLocalPins(root: string, packages: PackageRow[], version: string): { pkg: string; changed: boolean }[] {
   const local = new Map(packages.map((p) => [p.name, p]));
-  const rewrites = [];
+  const rewrites: { pkg: string; changed: boolean }[] = [];
   for (const pkg of packages) {
     const json = JSON.parse(fs.readFileSync(pkg.path, "utf8"));
     const deps = json.dependencies ?? {};
@@ -540,7 +595,7 @@ function rewriteLocalPins(root, packages, version) {
  * is temporary: the publish job restores it with
  * `git checkout -- packages/<member>/package.json` after `npm publish`.
  */
-function stageChannelVersions(root, packages, declared, version) {
+function stageChannelVersions(root: string, packages: PackageRow[], declared: Set<string>, version: string): number {
   let staged = 0;
   for (const pkg of packages) {
     if (!declared.has(pkg.name)) continue;
@@ -557,7 +612,7 @@ function stageChannelVersions(root, packages, declared, version) {
   return staged;
 }
 
-function insertCompanionRow(changelogPath, { name, dirName, version, date, level, summary }) {
+function insertCompanionRow(changelogPath: string, { name, dirName, version, date, level, summary }: CompanionRow): void {
   const changelog = fs.readFileSync(changelogPath, "utf8");
   const rowStart = companionRowStart(changelog, { name, dirName });
   const row = `| ${version} | ${date} | ${level} | ${escapeCell(summary)} |`;
@@ -572,7 +627,7 @@ function insertCompanionRow(changelogPath, { name, dirName, version, date, level
 const PACKAGE_CHANGELOG_HEADER = [
   "# Changelog",
   "",
-  "Release notes for this package, newest first. Written by `scripts/release.mjs apply`",
+  "Release notes for this package, newest first. Written by `scripts/release.ts apply`",
   "at cut time — the same step that writes the repository's companion row — never by hand.",
   "The whole train's history, including the other packages, is in the repository's",
   "[`CHANGELOG.md`](../../CHANGELOG.md).",
@@ -587,12 +642,12 @@ const PACKAGE_CHANGELOG_HEADER = [
  * package root and refuses anything else, and an unpublished file reads as an
  * absent one, so a path that escapes is a release-stopping defect, not a warning.
  */
-function packageChangelogTarget(pkg) {
+function packageChangelogTarget(pkg: PackageRow): string | null {
   let json;
   try {
     json = JSON.parse(fs.readFileSync(pkg.path, "utf8"));
   } catch (error) {
-    return fail(`${pkg.name}: package.json is unreadable (${error.message})`);
+    return fail(`${pkg.name}: package.json is unreadable (${(error as Error).message})`);
   }
   const declared = json.pi?.changelogPath;
   if (declared === undefined) return null;
@@ -619,7 +674,7 @@ function packageChangelogTarget(pkg) {
  */
 const SECTION_SEMVER = /\[(\d+)\.(\d+)\.(\d+)\]/u;
 
-function sectionVersion(heading) {
+function sectionVersion(heading: string): string | null {
   const match = SECTION_SEMVER.exec(heading);
   return match === null ? null : `${match[1]}.${match[2]}.${match[3]}`;
 }
@@ -630,7 +685,7 @@ function sectionVersion(heading) {
  * stacking a second one — one section per version, and a failed step resumed by
  * re-running `apply` must not leave two notes for one release.
  */
-function writePackageChangelog(target, { version, date, summary }) {
+function writePackageChangelog(target: string, { version, date, summary }: ChangelogWrite): string {
   const section = `## [${version}] - ${date}\n\n${summary}\n`;
   if (!fs.existsSync(target)) {
     fs.writeFileSync(target, `${PACKAGE_CHANGELOG_HEADER}${section}`);
@@ -660,7 +715,7 @@ function writePackageChangelog(target, { version, date, summary }) {
  * belonging to a later table — or the `|---|` inside a row's prose — satisfy the
  * requirement, and the row landed in the wrong table.
  */
-function companionRowStart(changelog, { name, dirName }) {
+function companionRowStart(changelog: string, { name, dirName }: { name: string; dirName: string }): number {
   const anchor = `#### [\`${name}\`](packages/${dirName}/)`;
   const idx = changelog.indexOf(anchor);
   if (idx === -1) {
@@ -684,12 +739,12 @@ function companionRowStart(changelog, { name, dirName }) {
 
 // --- main ---------------------------------------------------------------------
 
-function main() {
-  let args;
+function main(): void {
+  let args: Args;
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (e) {
-    console.error(`error: ${e.message}\n${usage()}`);
+    console.error(`error: ${(e as Error).message}\n${usage()}`);
     process.exit(2);
   }
   if (args.help) {
@@ -698,7 +753,7 @@ function main() {
   }
   if (!CHANNELS.includes(args.channel)) {
     fail(
-      args.channel === "latest"
+      (args.channel as string) === "latest"
         ? "--channel must be one of stable, canary — `latest` was renamed `stable` (the npm dist-tag for stable remains latest)"
         : `--channel must be one of ${CHANNELS.join(", ")} — the channel set is closed`,
     );
@@ -757,7 +812,7 @@ function main() {
     // skill-declaring changeset rides the skills-content package's row (named
     // from the entries, never from prose), and a train-bumped package with
     // nothing declared says so explicitly. --summary overrides every row.
-    const summaryFor = (pkgName) => {
+    const summaryFor = (pkgName: string): string => {
       if (args.summary !== null) return args.summary;
       const parts = [];
       for (const c of changesets) {
@@ -836,7 +891,7 @@ function main() {
     // no intent (no changesets and no forced version) is still a legitimate
     // no-op: it publishes nothing, tags nothing (run 46754848784).
     const hasIntent = forced || changesets.length > 0;
-    const prerelease = canaryVersion(root, canaryBase, stamp, args.channel, gitRepo);
+    const prerelease = canaryVersion(root, canaryBase as string, stamp, args.channel, gitRepo);
     const listed = hasIntent ? packages : [];
     // Machine-readable plan for the publish workflow's channel job: one TSV
     // line per declared package (name, dir, version, dist-tag).
@@ -871,7 +926,7 @@ function main() {
     }
     console.log(`full train: ${listed.length} package(s) at the canary version${hasIntent ? "" : " — no intent (no changesets, no forced version), nothing is cut"}`);
     console.log("commands (the channel publish job's path):");
-    console.log(`  node scripts/release.mjs publish-stage --channel ${args.channel} --date ${date}`);
+    console.log(`  node scripts/release.ts publish-stage --channel ${args.channel} --date ${date}`);
     for (const pkg of listed) {
       console.log(`  cd packages/${pkg.dirName} && npm publish --tag ${args.channel} --ignore-scripts --provenance`);
     }

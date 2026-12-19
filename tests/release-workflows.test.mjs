@@ -5,7 +5,7 @@
  * Workflow contract for the release pipeline (feature 40, issue #180).
  *
  * publish.yml is THE single release entry point (D-40-13, owner-directed):
- * everything runs through scripts/release.mjs in CI —
+ * everything runs through scripts/release.ts in CI —
  *   dispatch mode: suggest → read-only plan (stable + canary) to the summary;
  *   dispatch mode: cut + channel: stable → apply the train, one commit, tag,
  *       stable, GitHub Release (never npm publish — the push fires the jobs);
@@ -73,17 +73,17 @@ test("the dispatch exposes mode (suggest|cut), a CLOSED channel choice and versi
 
 test("the suggest mode is read-only: plan for stable + canary into the run summary", () => {
   const block = jobBlock(read(PUBLISH), "suggest");
-  assert.match(block, /release\.mjs plan( --version)? --channel stable/);
+  assert.match(block, /release\.ts plan( --version)? --channel stable/);
   assert.match(block, /--channel canary/);
   assert.match(block, /GITHUB_STEP_SUMMARY/);
   assert.doesNotMatch(block, /npm publish/);
-  assert.doesNotMatch(block, /release\.mjs apply/);
+  assert.doesNotMatch(block, /release\.ts apply/);
 });
 
 test("cut + stable applies the train, adds one commit, tags and releases — never npm publish", () => {
   const block = jobBlock(read(PUBLISH), "cut");
   assert.match(block, /inputs\.channel == 'stable'/, "the train cuts on the stable channel");
-  assert.match(block, /release\.mjs apply( --version)?/);
+  assert.match(block, /release\.ts apply( --version)?/);
   assert.match(block, /bun install/, "lockfiles refresh after the pins moved");
   assert.match(block, /git commit -m "chore\(release\)/);
   assert.match(block, /git tag "v\$VERSION"/);
@@ -103,7 +103,7 @@ test("cut + stable applies the train, adds one commit, tags and releases — nev
 // re-plan after the train was applied. GitHub generates the body instead.
 test("the cut never re-derives the plan after the train was applied (run 46745895533)", () => {
   const block = jobBlock(read(PUBLISH), "cut");
-  assert.doesNotMatch(block, /release\.mjs release-notes/, "a second plan after apply is what killed the cut");
+  assert.doesNotMatch(block, /release\.ts release-notes/, "a second plan after apply is what killed the cut");
   assert.doesNotMatch(block, /--notes-file/, "no rendered body file: there is no renderer left to run");
   const commit = block.indexOf("- name: Commit the release");
   const release = block.indexOf("- name: Tag, fast-forward stable, open the release");
@@ -111,7 +111,7 @@ test("the cut never re-derives the plan after the train was applied (run 4674589
   assert.ok(commit < release, "the release names the version the commit step recorded");
   const releaseStep = block.slice(release);
   assert.match(releaseStep, /v\$VERSION/, "the release reads $VERSION from the commit step instead of planning again");
-  assert.doesNotMatch(releaseStep, /release\.mjs/, "no script re-resolves the version at release time");
+  assert.doesNotMatch(releaseStep, /release\.ts/, "no script re-resolves the version at release time");
 });
 
 // The changeset bodies are the intent the train applies. They are not the
@@ -122,13 +122,13 @@ test("the cut hands the changeset intent to its release PR", () => {
   assert.match(block, /--body-file/, "the PR body is a file, never interpolated data on the command line");
   const apply = block.indexOf("for f in .changeset/*.md");
   assert.ok(apply !== -1, "the capture reads the pending changesets");
-  assert.ok(apply < block.indexOf("node scripts/release.mjs apply"), "the changesets are captured before apply consumes them");
+  assert.ok(apply < block.indexOf("node scripts/release.ts apply"), "the changesets are captured before apply consumes them");
 });
 
 test("cut + canary publishes every package at the canary version, gated and tagged (full train, owner decision 2026-12-02)", () => {
   const block = jobBlock(read(PUBLISH), "cut-prerelease");
   assert.match(block, /inputs\.channel == 'canary'/, "the canary channel is the only prerelease route");
-  assert.match(block, /release\.mjs publish-stage --channel/);
+  assert.match(block, /release\.ts publish-stage --channel/);
   assert.match(block, /npm-version-gate\.ts/, "the exact-version gate guards every publish");
   assert.match(block, /npm publish --ignore-scripts --access public --provenance --tag "\$tag"/);
   assert.match(block, /git checkout HEAD -- packages\/\*\/package\.json/, "the repo is restored after the temp version");
@@ -138,7 +138,7 @@ test("cut + canary publishes every package at the canary version, gated and tagg
 
 // The canary job runs the same never-publish-red gate a push publish runs, but
 // over the COMMITTED tree: the suites are not there to bless a derived
-// prerelease. release.mjs then stages the temp channel versions (the npm
+// prerelease. release.ts then stages the temp channel versions (the npm
 // lifecycle scripts stay off during publish so the gate is not re-run against
 // them) and the job restores the worktree. A per-package `npm version` reached
 // `npm publish` with no dependency tree at all.
@@ -147,7 +147,7 @@ test("cut + canary installs the workspace, gates the commit, stages and restores
   assert.match(block, /bun install --frozen-lockfile/, "the publish gate needs the real dependency tree");
   assert.match(block, /npm install -g npm@latest/, "Trusted Publishing needs npm >= 11.21 for publish + dist-tag");
   assert.match(block, /\( cd "packages\/\$dir" && bun run test \)/, "every package is gated before staging");
-  assert.match(block, /release\.mjs publish-stage --channel/);
+  assert.match(block, /release\.ts publish-stage --channel/);
   assert.match(block, /CUT_DATE=\$\(date -u \+%F\)/, "the cut date is pinned once");
   assert.doesNotMatch(block, /--date "\$\(date/, "plan and stage read the pinned date, never a second clock read");
   assert.doesNotMatch(block, /npm version/, "no per-package npm version: the stage step owns the temp state");
@@ -266,7 +266,7 @@ test("the canary promotion is gated on the publish decision", () => {
 test("cut + canary opens the GitHub pre-release with generated notes", () => {
   const block = jobBlock(read(PUBLISH), "cut-prerelease");
   assert.match(block, /gh release create "v\$V"[^\n]*--prerelease[^\n]*--generate-notes/);
-  assert.doesNotMatch(block, /release\.mjs release-notes/, "the renderer is gone from both channels");
+  assert.doesNotMatch(block, /release\.ts release-notes/, "the renderer is gone from both channels");
   assert.doesNotMatch(block, /--notes-file/);
   const create = block.indexOf("gh release create");
   assert.ok(create !== -1, "opens the pre-release");
@@ -485,7 +485,7 @@ test("least privilege: each job elevates only the permissions it needs", () => {
 test("the dispatch version input is shape-checked and never expanded unquoted into the shell", () => {
   // F12: the operator-supplied `version` input reached the command line through
   // an intermediate string variable (`ARGS="--version $FORCE_VERSION"` then
-  // `... $ARGS`), so the shell split/globbed it BEFORE release.mjs's own
+  // `... $ARGS`), so the shell split/globbed it BEFORE release.ts's own
   // semver check ran. The contract now: validate the shape in the job, and pass
   // the value as one quoted argument.
   const text = read(PUBLISH);
@@ -497,7 +497,7 @@ test("the dispatch version input is shape-checked and never expanded unquoted in
       `${job} checks the version shape before running the script`,
     );
     assert.doesNotMatch(block, /ARGS="--version \$FORCE_VERSION"/, `${job} builds no interpolated argument string`);
-    assert.doesNotMatch(block, /release\.mjs \w+ \$ARGS/, `${job} never expands an argument string unquoted`);
+    assert.doesNotMatch(block, /release\.ts \w+ \$ARGS/, `${job} never expands an argument string unquoted`);
     assert.match(block, /--version "\$FORCE_VERSION"/, `${job} passes the value as one quoted argument`);
   }
 });

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/release.mjs obligations=contract,failure-path,distribution-contract
+// test-obligation: protects=scripts/release.ts obligations=contract,failure-path,distribution-contract
 
 /**
- * RED-first corpus for scripts/release.mjs (feature 40, issue #180).
+ * RED-first corpus for scripts/release.ts (feature 40, issue #180).
  *
  * Frozen-failure reproducers (written RED before any implementation):
  *   FF-1 (#164): a skills-only merge that ships a changeset file still
@@ -34,7 +34,7 @@ import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/pr
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const script = path.join(repoRoot, "scripts/release.mjs");
+const script = path.join(repoRoot, "scripts/release.ts");
 
 const run = (args) =>
   spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8" });

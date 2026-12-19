@@ -34,7 +34,7 @@ turn is NOT done — complete the missing box first.
 After any edit to one or more `skills/<name>/SKILL.md` files (or to a
 `references/` file beside one) in this repo, before committing. The skill is
 **lint-only**: it reports, never repairs, and it bumps nothing — skills carry the
-unified train version, stamped by `scripts/release.mjs apply` at cut time
+unified train version, stamped by `scripts/release.ts apply` at cut time
 (D-40-14), and a skill change ships via a `.changeset/` intent file.
 
 ## Step 0 — Orientation
@@ -89,7 +89,7 @@ print the next step:
 ## Guardrails
 
 - **Never change anything in a SKILL.md** — this skill reports; the writer is
-  you, the editor, and the version stamper is `scripts/release.mjs apply`.
+  you, the editor, and the version stamper is `scripts/release.ts apply`.
 - **Never commit or push** — this skill only lints and reports.
 - **Never weaken a check to get a green** — a finding is repaired in the prose
   that caused it, or recorded as a decision in `references/CHECKS.md`; the

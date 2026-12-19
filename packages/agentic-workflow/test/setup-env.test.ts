@@ -90,7 +90,7 @@ function vehicleState(overrides: Partial<VehicleState> = {}): VehicleState {
     program: "bun",
     command: `bun ${bin}`,
     arming: `export AGENTIC_WORKFLOW_RUNNER='bun ${bin}'`,
-    refresh: ["bun scripts/release.mjs apply --channel canary", "pi install npm:@gtrabanco/pi-agentic-workflow@canary"],
+    refresh: ["bun scripts/release.ts apply --channel canary", "pi install npm:@gtrabanco/pi-agentic-workflow@canary"],
     installed: { version: "5.0.0-canary.20261118.2", path: "/home/agent/.pi/agent/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json" },
     canary: { tag: "v5.0.0-canary.20261118.2", version: "5.0.0", date: "20261118", serial: 2 },
     tagsVisible: 1,

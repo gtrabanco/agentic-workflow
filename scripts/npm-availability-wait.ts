@@ -39,7 +39,7 @@
  *   node scripts/npm-availability-wait.ts [--plan <publish-plan.tsv>]
  *     [--timeout <duration>] [--interval <duration>] [<name>@<version> ...]
  *
- *   --plan      a `release.mjs publish-plan` TSV (name, dir, version, tag)
+ *   --plan      a `release.ts publish-plan` TSV (name, dir, version, tag)
  *   --timeout   overall budget, default 10m (bare number = seconds; ms|s|m)
  *   --interval  poll interval, default 20s (bare number = seconds; ms|s|m)
  *

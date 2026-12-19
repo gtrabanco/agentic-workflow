@@ -187,7 +187,7 @@ test("content: a changeset file declaring the package satisfies the content half
   const r = contentWithIntent(["skills/unit-lane/SKILL.md", ".changeset/the-change.md"], [INTENT]);
   assert.equal(r.ok, true);
   assert.equal(r.code, "changeset-intent");
-  assert.match(r.message, /release\.mjs/);
+  assert.match(r.message, /release\.ts/);
 });
 
 test("content: a changeset file declaring a different package does NOT satisfy the gate", () => {
@@ -570,7 +570,7 @@ test("pins: pin below the registry fails even when it matches the local version 
 });
 
 // #489 S1: the local half is a DIRECTION rule. A pin behind the local version is
-// a state the unified train cannot produce (`release.mjs apply` rewrites every
+// a state the unified train cannot produce (`release.ts apply` rewrites every
 // local pin to the train version) and one the registry rule already owns; the
 // local half uniquely owns the opposite direction — a pin AHEAD of the local
 // version, a version the registry has never published, which no install can

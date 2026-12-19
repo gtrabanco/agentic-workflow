@@ -292,7 +292,7 @@ export function evaluateContent({
   if (!versionBumped || headVersion === baseVersion) {
     // The changeset route (feature 40, issue #180): a PR may declare the bump
     // intent in a valid .changeset/*.md instead of bumping the package.json —
-    // scripts/release.mjs applies it at release time. A malformed intent file
+    // scripts/release.ts applies it at release time. A malformed intent file
     // never sails through (AC-16: fail closed).
     const malformed = changesetIntent.find((entry) => !entry.ok);
     if (malformed) {
@@ -358,7 +358,7 @@ export function evaluateContent({
         code: "changeset-intent",
         message:
           `changeset route: ${declaring.file} declares ${packageName} — the bump happens at\n` +
-          `  release time via scripts/release.mjs; no package.json bump or companion row is\n` +
+          `  release time via scripts/release.ts; no package.json bump or companion row is\n` +
           `  required in this PR (feature 40).`,
         triggered,
       };

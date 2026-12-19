@@ -10,7 +10,7 @@
 // The contract this pins has two halves that must not drift: the manifest names
 // the file and publishes it, and the file's newest section is the version the
 // manifest carries. The section text is the release cut's business
-// (`scripts/release.mjs apply`, one writer); this suite only reads the pair.
+// (`scripts/release.ts apply`, one writer); this suite only reads the pair.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -105,7 +105,7 @@ for (const pkg of PI_PACKAGES) {
 }
 
 test("a shipped section reads the root companion row the cut seeds it from (issue #694 F1)", () => {
-  // The package changelog is not authored: `scripts/release.mjs apply` seeds it
+  // The package changelog is not authored: `scripts/release.ts apply` seeds it
   // from the package's root companion row, so the two must read alike. A note
   // that exists as a separate edit drifts on the next cut — the garbled clause
   // review-change's F1 found was seeded that way and survived because nothing

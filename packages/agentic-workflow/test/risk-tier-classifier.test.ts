@@ -126,7 +126,7 @@ test("F3 an auth change classifies high and names the high-risk item", () => {
 test("F3b CI and publish surfaces, and a security floor, are each high", () => {
   const cases = [
     [{ ".github/workflows/root-suite.yml": "name: root-suite\non: push\n" }, "ci"],
-    [{ "scripts/release.mjs": "export const x = 1;\n" }, "publish"],
+    [{ "scripts/release.ts": "export const x = 1;\n" }, "publish"],
     [{ "packages/agentic-workflow/src/path-policy.ts": "export const GUARD = 1;\n" }, "security"],
     [{ "skills/init-workspace/references/AUTH.md": prose(4) }, "auth"],
   ] as Array<[Record<string, string>, string]>;
@@ -171,7 +171,7 @@ test("F3d the destructive signal is a destructive operation, never a path name a
 test("F3e every named signal and reason is a member of the published vocabulary", () => {
   assert.deepEqual([...RISK_TIER_KINDS], ["passive", "standard", "high"]);
   assert.ok(RISK_TIER_SIGNAL_KINDS.length >= 5, "the signal vocabulary is closed and non-empty");
-  for (const [files] of [[{ "scripts/release.mjs": "x\n" }], [{ "docs/a.md": prose() }], [{ "scripts/a.mjs": "export const a = 1;\n" }]] as Array<[Record<string, string>]>) {
+  for (const [files] of [[{ "scripts/release.ts": "x\n" }], [{ "docs/a.md": prose() }], [{ "scripts/a.mjs": "export const a = 1;\n" }]] as Array<[Record<string, string>]>) {
     const verdict = classifyTier(treeOf(files));
     assert.ok(RISK_TIER_KINDS.includes(verdict.tier), `${verdict.tier} is a published tier`);
     assert.ok(RISK_TIER_REASONS.includes(verdict.reason_kind), `${verdict.reason_kind} is a published reason`);
@@ -194,7 +194,7 @@ test("F4 a mixed change never collapses to passive; it escalates and names the p
 
   const high = classifyTier(treeOf({
     "docs/workflow/SETUP.md": prose(),
-    "scripts/release.mjs": "export const x = 1;\n",
+    "scripts/release.ts": "export const x = 1;\n",
   }));
   assert.equal(high.tier, "high", "a high-risk path beside prose still wins");
 

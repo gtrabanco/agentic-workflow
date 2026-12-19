@@ -108,7 +108,7 @@ const EXEMPT: Exemption[] = [
     why: "compares a pinned dependency version to a version string; the title never reaches prose, a verdict or a model",
   },
   {
-    file: "scripts/release.mjs",
+    file: "scripts/release.ts",
     why: "renders merged PR titles into the CHANGELOG contributor list — a human-read document the model does not follow, so the rendered title is never an instruction the model follows",
   },
   {

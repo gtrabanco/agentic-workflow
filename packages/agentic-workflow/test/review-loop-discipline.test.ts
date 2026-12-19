@@ -436,7 +436,7 @@ assert.match(foldPolicy, /missing input/);
 assert.match(foldPolicy, /materializ/);
 
 // 10j. Version — the unified train (D-40-14) retired the per-skill semver
-// ledger: `scripts/release.mjs apply` stamps every `skills/<name>/SKILL.md`
+// ledger: `scripts/release.ts apply` stamps every `skills/<name>/SKILL.md`
 // frontmatter with the ecosystem version at cut time, so a literal per-skill
 // pin here would go stale on every release (it did: the retired ledger's last
 // value, 1.11.0, outlived the mechanism). The pin is the invariant the
