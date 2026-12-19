@@ -11,7 +11,7 @@
 
 import { describe, it } from "node:test";
 import { strictEqual, deepStrictEqual, ok, throws } from "node:assert";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,7 @@ import {
   manifestHash,
   collectManifest,
 } from "../src/doc/manifest.ts";
+import type { ManifestRow } from "../src/doc/manifest.ts";
 import {
   loadConfig,
   configPath,
@@ -38,19 +39,20 @@ import {
   resolveMaxRequestChars,
   validateIndexConfigObject,
 } from "../src/doc/config.ts";
+import type { ProviderConfig } from "../src/doc/config.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = join(PACKAGE_ROOT, "..", "..");
 
 /** The message a refusal carries, so two entry points can be compared verbatim. */
-function captureError(fn) {
+function captureError(fn: () => void): string | undefined {
   try {
     fn();
   } catch (error) {
-    return error.message;
+    return (error as Error).message;
   }
-  return null;
+  return undefined;
 }
 
 // ── Store location (D4) ──────────────────────────────────────────────────
@@ -126,8 +128,8 @@ describe("doc config", () => {
         JSON.stringify({ version: 1, provider: { baseUrl: "https://example.test/v1", model: "m", envVar: "K" } }),
       );
       const cfg = loadConfig(tmp);
-      strictEqual(cfg.provider.baseUrl, "https://example.test/v1");
-      strictEqual(cfg.store.path, DEFAULT_CONFIG.store.path); // default kept when unspecified
+      strictEqual(cfg.provider?.baseUrl, "https://example.test/v1");
+      strictEqual(cfg.store?.path, DEFAULT_CONFIG.store?.path); // default kept when unspecified
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -159,7 +161,7 @@ describe("doc config", () => {
 // ── Canonical manifest (AC12 surface) ────────────────────────────────────
 
 describe("doc manifest", () => {
-  const FILES = [
+  const FILES: ManifestRow[] = [
     { path: "b.md", sha256: "bbb", bytes: 2 },
     { path: "a.md", sha256: "aaa", bytes: 1 },
   ];
@@ -203,8 +205,8 @@ describe("doc manifest", () => {
     const probe = "README.md";
     const { createHash } = await import("node:crypto");
     const digest = createHash("sha256").update(readFileSync(join(REPO_ROOT, probe))).digest("hex");
-    strictEqual(m1.files[probe].sha256, digest);
-    ok(Object.keys(m1.files[probe]).length === 2); // sha256 + bytes only
+    strictEqual(m1.files[probe]?.sha256, digest);
+    ok(Object.keys(m1.files[probe] ?? {}).length === 2); // sha256 + bytes only
   });
 });
 
@@ -217,7 +219,7 @@ describe("doc manifest", () => {
 // symlinked INTERMEDIATE directory pass containment, so --rebuild's rmSync
 // could replace a pre-existing file outside the repository.
 describe("doc config — store.path containment (F36/F37)", () => {
-  function configWith(storePath) {
+  function configWith(storePath: string): string {
     const tmp = mkdtempSync(join(tmpdir(), "doc-contain-"));
     mkdirSync(join(tmp, ".agentic-workflow"));
     writeFileSync(
@@ -251,7 +253,7 @@ describe("doc config — store.path containment (F36/F37)", () => {
     for (const p of [".agentic-workflow/index/index.db", ".agentic-workflow/custom/store.db"]) {
       const tmp = configWith(p);
       try {
-        strictEqual(loadConfig(tmp).store.path, p);
+        strictEqual(loadConfig(tmp).store?.path, p);
       } finally {
         rmSync(tmp, { recursive: true, force: true });
       }
@@ -309,7 +311,7 @@ describe("doc config — store.path containment (F36/F37)", () => {
 
 describe("doc config — embedding request budget", () => {
   /** A throwaway repo carrying one `index.json` provider block. */
-  function configWith(provider) {
+  function configWith(provider: Record<string, unknown>): string {
     const tmp = mkdtempSync(join(tmpdir(), "doc-budget-"));
     mkdirSync(join(tmp, ".agentic-workflow"));
     writeFileSync(join(tmp, ".agentic-workflow", "index.json"), JSON.stringify({ version: 1, provider }));
@@ -319,7 +321,7 @@ describe("doc config — embedding request budget", () => {
   it("accepts provider.max_request_chars as a positive integer", () => {
     const tmp = configWith({ baseUrl: "u", model: "m", envVar: "K", max_request_chars: 4096 });
     try {
-      strictEqual(loadConfig(tmp).provider.max_request_chars, 4096);
+      strictEqual(loadConfig(tmp).provider?.max_request_chars, 4096);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -348,7 +350,7 @@ describe("doc config — embedding request budget", () => {
   it("accepts a chunk_limit at or below the budget", () => {
     const tmp = configWith({ baseUrl: "u", model: "m", envVar: "K", chunk_limit: 4000, max_request_chars: 90000 });
     try {
-      strictEqual(loadConfig(tmp).provider.chunk_limit, 4000);
+      strictEqual(loadConfig(tmp).provider?.chunk_limit, 4000);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -404,7 +406,7 @@ describe("doc config — embedding request budget", () => {
 
 describe("doc config — the provider block", () => {
   /** A throwaway repo carrying one `index.json` body. */
-  function withConfig(body) {
+  function withConfig(body: Record<string, unknown>): string {
     const tmp = mkdtempSync(join(tmpdir(), "doc-provider-"));
     mkdirSync(join(tmp, ".agentic-workflow"));
     writeFileSync(join(tmp, ".agentic-workflow", "index.json"), JSON.stringify(body));
@@ -412,10 +414,11 @@ describe("doc config — the provider block", () => {
   }
 
   /** The same refactor's contract: the loader and the export agree on a body. */
-  const loadAndValidate = (tmp, body) => [loadConfig(tmp), validateIndexConfigObject(tmp, body)];
+  const loadAndValidate = (tmp: string, body: Record<string, unknown>) =>
+    [loadConfig(tmp), validateIndexConfigObject(tmp, body)] as const;
 
   it("accepts a complete provider block and keeps every value the file wrote", () => {
-    const provider = {
+    const provider: ProviderConfig = {
       baseUrl: "https://provider.example/v1",
       model: "embed-1",
       envVar: "PROVIDER_KEY",
@@ -442,14 +445,15 @@ describe("doc config — the provider block", () => {
   });
 
   it("refuses a provider string field that would make the block unusable, naming it", () => {
-    for (const [field, bad] of [
+    const cases: Array<[string, unknown]> = [
       ["baseUrl", ""],
       ["baseUrl", 42],
       ["model", ""],
       ["model", ["m"]],
       ["envVar", ""],
       ["envVar", null],
-    ]) {
+    ];
+    for (const [field, bad] of cases) {
       const tmp = withConfig({ version: 1, provider: { baseUrl: "u", model: "m", envVar: "K", [field]: bad } });
       try {
         throws(() => loadConfig(tmp), new RegExp(`provider\\.${field}`), `accepted ${field}=${JSON.stringify(bad)}`);
@@ -471,13 +475,14 @@ describe("doc config — the provider block", () => {
   });
 
   it("refuses every non-positive or unparseable pacing value by its own name", () => {
-    for (const [key, bad] of [
+    const cases: Array<[string, unknown]> = [
       ["batchSize", 0],
       ["requestsPerMinute", "sixty"],
       ["maxAttempts", -1],
       ["baseDelayMs", 0],
       ["maxDelayMs", 1.5],
-    ]) {
+    ];
+    for (const [key, bad] of cases) {
       const tmp = withConfig({ version: 1, provider: { baseUrl: "u", model: "m", envVar: "K", pacing: { [key]: bad } } });
       try {
         throws(
@@ -494,7 +499,7 @@ describe("doc config — the provider block", () => {
   it("leaves provider.pacing absent as absent — the resolution defaults are not baked into the file", () => {
     const tmp = withConfig({ version: 1, provider: { baseUrl: "u", model: "m", envVar: "K" } });
     try {
-      strictEqual(loadConfig(tmp).provider.pacing, undefined);
+      strictEqual(loadConfig(tmp).provider?.pacing, undefined);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -510,7 +515,8 @@ describe("doc config — the provider block", () => {
     try {
       const [loaded, validated] = loadAndValidate(tmp, body);
       deepStrictEqual(validated, loaded, "one validation, two callers");
-      ok(Array.isArray(validated.index.excludes) && validated.index.excludes.length > 0, "the exclusion defaults resolve");
+      const excludes = validated.index?.excludes;
+      ok(Array.isArray(excludes) && excludes.length > 0, "the exclusion defaults resolve");
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -532,7 +538,10 @@ describe("doc config — the provider block", () => {
     const outside = mkdtempSync(join(tmpdir(), "doc-provider-outside-"));
     const tmp = withConfig({ version: 1, store: { path: join(outside, "index.db") } });
     try {
-      throws(() => validateIndexConfigObject(tmp, JSON.parse(readFileSync(configPath(tmp), "utf8"))), /\.agentic-workflow\//);
+      throws(
+        () => validateIndexConfigObject(tmp, JSON.parse(readFileSync(configPath(tmp), "utf8")) as unknown),
+        /\.agentic-workflow\//,
+      );
     } finally {
       rmSync(tmp, { recursive: true, force: true });
       rmSync(outside, { recursive: true, force: true });
@@ -555,7 +564,7 @@ describe("doc config — the provider block", () => {
 
 describe("doc config — keyword-only paths (issue #816)", () => {
   /** A throwaway repo carrying one `index.json` body. */
-  function withConfig(body) {
+  function withConfig(body?: Record<string, unknown>): string {
     const tmp = mkdtempSync(join(tmpdir(), "doc-keyword-only-"));
     mkdirSync(join(tmp, ".agentic-workflow"));
     if (body !== undefined) {
@@ -565,10 +574,10 @@ describe("doc config — keyword-only paths (issue #816)", () => {
   }
 
   it("null and absent resolve to the shipped default — the session journal never embeds", () => {
-    for (const body of [{ version: 1 }, { version: 1, index: { keyword_only: null } }]) {
+    for (const body of [{ version: 1 }, { version: 1, index: { keyword_only: null } }] as Array<Record<string, unknown>>) {
       const tmp = withConfig(body);
       try {
-        deepStrictEqual(loadConfig(tmp).index.keyword_only, ["docs/LOGS.md"], "the shipped default carries the journal");
+        deepStrictEqual(loadConfig(tmp).index?.keyword_only, ["docs/LOGS.md"], "the shipped default carries the journal");
         validateIndexConfigObject(tmp, body ?? {});
       } finally {
         rmSync(tmp, { recursive: true, force: true });
@@ -580,19 +589,23 @@ describe("doc config — keyword-only paths (issue #816)", () => {
     const tmp = withConfig({ version: 1, index: { keyword_only: ["docs/other/"] } });
     try {
       const cfg = loadConfig(tmp);
-      deepStrictEqual(cfg.index.keyword_only, ["docs/other/"], "the operator's list is the whole list");
-      deepStrictEqual(validateIndexConfigObject(tmp, { version: 1, index: { keyword_only: [] } }).index.keyword_only, []);
+      deepStrictEqual(cfg.index?.keyword_only, ["docs/other/"], "the operator's list is the whole list");
+      deepStrictEqual(validateIndexConfigObject(tmp, { version: 1, index: { keyword_only: [] } }).index?.keyword_only, []);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
 
   it("refuses non-array and non-string-element values by name, identically for the loader and the export", () => {
-    for (const bad of [{ version: 1, index: { keyword_only: true } }, { version: 1, index: { keyword_only: ["docs/x.md", 7] } }]) {
+    const bads: Array<Record<string, unknown>> = [
+      { version: 1, index: { keyword_only: true } },
+      { version: 1, index: { keyword_only: ["docs/x.md", 7] } },
+    ];
+    for (const bad of bads) {
       const tmp = withConfig(bad);
       try {
-        const fromLoader = captureError(() => loadConfig(tmp));
-        const fromExport = captureError(() => validateIndexConfigObject(tmp, bad));
+        const fromLoader = captureError(() => loadConfig(tmp)) ?? "";
+        const fromExport = captureError(() => validateIndexConfigObject(tmp, bad)) ?? "";
         strictEqual(fromExport, fromLoader, "one validation, two callers");
         ok(/index\.keyword_only must be an array or null|index\.keyword_only\[\d+\] must be a string/.test(fromLoader), fromLoader);
       } finally {
@@ -605,7 +618,7 @@ describe("doc config — keyword-only paths (issue #816)", () => {
     const body = { version: 1, index: { keyword_only: ["docs/journal.md"] } };
     const tmp = withConfig(body);
     try {
-      deepStrictEqual(validateIndexConfigObject(tmp, JSON.parse(readFileSync(configPath(tmp), "utf8"))), loadConfig(tmp));
+      deepStrictEqual(validateIndexConfigObject(tmp, JSON.parse(readFileSync(configPath(tmp), "utf8")) as unknown), loadConfig(tmp));
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
