@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/relay,packages/agentic-workflow/src/runner/catalog.json,skills/unit-lane/references/RELAY.md,docs/workflow/CONFIG.md,docs/workflow/SKILLS.md,skills/unit-lane/SKILL.md,README.md obligations=contract,failure-path
 
 /**
- * relay-route.test.mjs — the lane's relay seam: the router's hint, its
+ * relay-route.test.ts — the lane's relay seam: the router's hint, its
  * degradation, the owner's recorded default and the contract wording (unit 82,
  * issue #722).
  *
@@ -51,7 +51,7 @@ const SCRIPT = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-w
 const FIXTURE = path.join(ROOT, "scripts", "fixtures", "relay-route");
 const BRIDGE = "dispatch_relay requires PI WEB's session dispatch bridge";
 
-let scratch;
+let scratch: string = "";
 
 before(() => {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), "relay-route-"));
@@ -69,28 +69,28 @@ const tree = () => {
 };
 
 /** Run the router with pi-web detection explicitly on or off. */
-const run = (args, { root = FIXTURE, piWeb = true } = {}) => {
-  const env = { ...process.env, UNIT_ROUTE_REPO: root, PI_CODING_AGENT_DIR: path.join(scratch, "global") };
+const run = (args: string[], { root = FIXTURE, piWeb = true }: { root?: string; piWeb?: boolean } = {}) => {
+  const env: NodeJS.ProcessEnv = { ...process.env, UNIT_ROUTE_REPO: root, PI_CODING_AGENT_DIR: path.join(scratch, "global") };
   if (piWeb) env.PI_WEB_SESSION = "1";
   else delete env.PI_WEB_SESSION;
   return spawnSync(process.execPath, [SCRIPT, "unit-route", ...args], { encoding: "utf8", env });
 };
 
 /** A copied fixture tree carrying the project config the case resolves. */
-const withProjectConfig = (root, config) => {
+const withProjectConfig = (root: string, config: unknown): string => {
   fs.mkdirSync(path.join(root, ".pi"), { recursive: true });
   fs.writeFileSync(path.join(root, ".pi", "agentic-workflow.json"), JSON.stringify(config));
   return root;
 };
 
-const lines = (stdout) => stdout.split("\n");
-const relayLines = (stdout) => lines(stdout).filter((line) => line.startsWith("relay"));
-const field = (stdout, name) => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
+const lines = (stdout: string): string[] => stdout.split("\n");
+const relayLines = (stdout: string): string[] => lines(stdout).filter((line) => line.startsWith("relay"));
+const field = (stdout: string, name: string): string | null => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
 
 /** One repository file, read for a contract case (the prose the conductor follows). */
-const repoFile = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const repoFile = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), "utf8");
 /** The body of a `## ` section, heading excluded (the parser's own semantics). */
-const sectionBody = (text, heading) => {
+const sectionBody = (text: string, heading: string): string => {
   const start = text.indexOf(`## ${heading}`);
   assert.ok(start > -1, `the document declares ## ${heading}`);
   const rest = text.slice(start + 3 + heading.length);
@@ -238,6 +238,7 @@ test("a #722-era config file changes nothing: explicit inline still preselects a
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^relay-seam: inline \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
+  assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i);
   assert.match(next, /STOP for the answer/i);
 });
@@ -259,7 +260,7 @@ test("relay.seam: inline never reaches the machine block or the route", () => {
   const asked = run(["20-relay-unit"], { root: tree() });
   assert.equal(inline.status, 0, inline.stderr);
   assert.equal(asked.status, 0, asked.stderr);
-  const machine = (stdout) => lines(stdout).filter((line) => !line.startsWith("relay"));
+  const machine = (stdout: string): string[] => lines(stdout).filter((line) => !line.startsWith("relay"));
   assert.deepEqual(machine(inline.stdout), machine(asked.stdout));
   assert.equal(field(inline.stdout, "route"), "execute");
   assert.match(inline.stdout, /^next: \/execute-phase 20-relay-unit P1 \(tier: cheap\)$/m);
@@ -329,7 +330,7 @@ test("router, pi-web present: the hint is an addendum, the machine block is iden
   const withoutPi = run(["20-relay-unit"], { piWeb: false });
   assert.equal(withPi.status, 0, withPi.stderr);
   assert.equal(withoutPi.status, 0, withoutPi.stderr);
-  const machine = (stdout) => lines(stdout).filter((line) => !line.startsWith("relay"));
+  const machine = (stdout: string): string[] => lines(stdout).filter((line) => !line.startsWith("relay"));
   assert.deepEqual(machine(withPi.stdout), machine(withoutPi.stdout));
   assert.match(withPi.stdout, /^relay: bootstrap-needed — no packet at \.agentic-workflow\/relays\/20-relay-unit$/m);
   assert.match(withPi.stdout, /^relay-next: create /m);
@@ -423,7 +424,7 @@ test("the 719-class path is unreachable: no skill surface permits a silent inlin
 });
 
 test("the obligation tag names every prose surface this suite pins (issue #722 F3)", () => {
-  const header = repoFile("packages/agentic-workflow/test/relay-route.test.mjs").split("\n")[1];
+  const header = repoFile("packages/agentic-workflow/test/relay-route.test.ts").split("\n")[1];
   assert.match(header, /^\/\/ test-obligation: protects=/u, "the suite declares its obligation tag");
   for (const rel of ["skills/unit-lane/references/RELAY.md", "skills/unit-lane/SKILL.md", "docs/workflow/CONFIG.md", "docs/workflow/SKILLS.md", "README.md"]) {
     assert.ok(header.includes(rel), `${rel} is a pinned surface, so protects= names it`);
