@@ -39,7 +39,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { sectionText } from "../src/runner/unit-doc-phases.ts";
@@ -55,7 +55,7 @@ const thisFile = fileURLToPath(import.meta.url);
 // only starts a runner through the `test` subcommand, so passing `--test` as a
 // flag under bun executes the file as a plain script and every `test()` call
 // throws "Cannot use test outside of the test runner".
-const testRunArgs = (file) => (process.versions?.bun ? ["test", file] : ["--test", file]);
+const testRunArgs = (file: string): string[] => (process.versions?.bun ? ["test", file] : ["--test", file]);
 
 const MAP_REL = "skills/pre-execution-review/references/LEDGERS.md";
 // Feature 61 P8b: the fix-template LEDGERS.md is retired; the unit doc carries
@@ -84,7 +84,7 @@ const DURABLE_LEDGER_TREES = Object.freeze([
   "docs/workflow/TIER_COST.md",
 ]);
 
-function insideDurableLedgerSurface(pattern) {
+function insideDurableLedgerSurface(pattern: string): boolean {
   return DURABLE_LEDGER_TREES.some((entry) => (entry.endsWith("/") ? pattern.startsWith(entry) : pattern === entry));
 }
 
@@ -99,8 +99,8 @@ const TRUTH_CLASSES = [
   "tier-cost", // eighth class, AC16 third amendment (2026-11-03, explicit user approval)
 ];
 
-const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
-const squash = (text) => text.replace(/\s+/g, " ").trim();
+const read = (relative: string): string => fs.readFileSync(path.join(root, relative), "utf8");
+const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 // --- the versioned `ledger-ownership@1` grammar -------------------------------
 
@@ -109,15 +109,21 @@ const squash = (text) => text.replace(/\s+/g, " ").trim();
  * separator row, data rows, and `#`-prefixed directive lines. Cells never carry a
  * pipe, so splitting one is exact.
  */
-function parseBlock(text, { columns, label }) {
+interface BlockResult {
+  error?: string;
+  rows: Array<Record<string, string>>;
+  directives?: Record<string, string[]>;
+}
+
+function parseBlock(text: string, { columns, label }: { columns: string[]; label: string }): BlockResult {
   const lines = text.split("\n");
-  const rows = [];
-  const directives = {};
+  const rows: Array<Record<string, string>> = [];
+  const directives: Record<string, string[]> = {};
   let blocks = 0;
   for (let i = 0; i < lines.length; i += 1) {
     if (!/^\s*(?:```|~~~)/.test(lines[i])) continue;
     const fence = lines[i].trim().slice(0, 3);
-    const body = [];
+    const body: string[] = [];
     let j = i + 1;
     for (; j < lines.length && lines[j].trim() !== fence; j += 1) body.push(lines[j]);
     if (j >= lines.length) return { error: `${label}: unclosed code fence opened at line ${i + 1}`, rows: [] };
@@ -143,7 +149,7 @@ function parseBlock(text, { columns, label }) {
       if (cells.length !== columns.length) {
         return { error: `${label}: ${MARKER} row needs ${columns.length} cells, found ${cells.length}: ${line}`, rows: [] };
       }
-      rows.push(Object.fromEntries(columns.map((column, idx) => [column, cells[idx]])));
+      rows.push(Object.fromEntries(columns.map((column: string, idx: number) => [column, cells[idx]])));
     }
   }
   if (blocks === 0) return { error: `${label}: no ${MARKER} block`, rows: [] };
@@ -151,34 +157,49 @@ function parseBlock(text, { columns, label }) {
   return { rows, directives };
 }
 
-function splitRow(line) {
+function splitRow(line: string): string[] {
   const cells = line.split("|");
-  if (cells[0].trim() === "") cells.shift();
-  if (cells.length && cells.at(-1).trim() === "") cells.pop();
+  if (cells[0]!.trim() === "") cells.shift();
+  if (cells.length && cells.at(-1)!.trim() === "") cells.pop();
   return cells.map((cell) => cell.trim());
 }
 
 /** ` · ` joins the ledgers of one truth class; ` + ` joins the owner column sets. */
-const ledgerList = (cell) => cell.split("·").map((s) => s.trim()).filter(Boolean);
-const ownerList = (cell) => cell.split("+").map((s) => s.trim()).filter(Boolean);
-const tokenList = (cell) => cell.split("+").map((s) => s.trim()).filter(Boolean);
-const tokenWord = (token) => (/·\s*([A-Za-z][\w-]*)/.exec(token) || [])[1] || null;
-const basename = (pattern) => pattern.split("/").pop();
+const ledgerList = (cell: string): string[] => cell.split("·").map((s) => s.trim()).filter(Boolean);
+const ownerList = (cell: string): string[] => cell.split("+").map((s) => s.trim()).filter(Boolean);
+const tokenList = (cell: string): string[] => cell.split("+").map((s) => s.trim()).filter(Boolean);
+const tokenWord = (token: string): string | null => (/·\s*([A-Za-z][\w-]*)/.exec(token) || [])[1] || null;
+const basename = (pattern: string): string => pattern.split("/").pop()!;
 /** A pattern with a placeholder is a per-unit ledger: it matches on its name. */
-const isUnitPattern = (pattern) => pattern.includes("<");
+const isUnitPattern = (pattern: string): boolean => pattern.includes("<");
 
 // --- scan 1: the declared-owner scan -----------------------------------------
 
-function declaredOwnerScan({ mapText, templates, knownSkills, annotatorSources, label }) {
+interface ScanInput {
+  mapText: string;
+  templates: Record<string, string>;
+  knownSkills: Set<string>;
+  annotatorSources: Record<string, string>;
+  label: string;
+}
+
+interface DeclaredScanResult {
+  failures: string[];
+  rows: Array<Record<string, string>>;
+  patterns: Map<string, Record<string, string>>;
+  directives?: Record<string, string[]>;
+}
+
+function declaredOwnerScan({ mapText, templates, knownSkills, annotatorSources, label }: ScanInput): DeclaredScanResult {
   const map = parseBlock(mapText, { columns: MAP_COLUMNS, label: `${label}: ownership map` });
   if (map.error) return { failures: [map.error], rows: [], patterns: new Map() };
-  const projections = new Map();
+  const projections = new Map<string, Array<Record<string, string>>>();
   for (const [rel, text] of Object.entries(templates)) {
     const block = parseBlock(text, { columns: TEMPLATE_COLUMNS, label: `${label}: ${rel}` });
     if (block.error) return { failures: [block.error], rows: map.rows, patterns: new Map() };
     projections.set(rel, block.rows);
   }
-  const failures = [];
+  const failures: string[] = [];
 
   const classes = map.rows.map((row) => row["truth-class"]);
   for (const name of TRUTH_CLASSES) {
@@ -189,14 +210,14 @@ function declaredOwnerScan({ mapText, templates, knownSkills, annotatorSources, 
     if (!TRUTH_CLASSES.includes(name)) failures.push(`${label}: map truth class "${name}" is not one of the seven AC16 classes`);
   }
 
-  const patterns = new Map();
+  const patterns = new Map<string, Record<string, string>>();
   for (const row of map.rows) {
     const who = `${label}: map row "${row["truth-class"]}"`;
     failures.push(...ownerCellFailures(who, row.owner, knownSkills));
     const ledgers = ledgerList(row.ledger);
     if (!ledgers.length) failures.push(`${who}: declares no ledger pattern`);
     for (const pattern of ledgers) {
-      if (patterns.has(pattern)) failures.push(`${who}: ledger "${pattern}" is already declared by "${patterns.get(pattern)["truth-class"]}"`);
+      if (patterns.has(pattern)) failures.push(`${who}: ledger "${pattern}" is already declared by "${patterns.get(pattern)!["truth-class"]}"`);
       else patterns.set(pattern, row);
       if (!pattern.endsWith(".md")) failures.push(`${who}: ledger "${pattern}" is not a markdown ledger`);
       if (!insideDurableLedgerSurface(pattern)) {
@@ -214,7 +235,7 @@ function declaredOwnerScan({ mapText, templates, knownSkills, annotatorSources, 
   }
 
   for (const [rel, projectionRows] of projections) {
-    const seen = new Set();
+    const seen = new Set<string>();
     for (const row of projectionRows) {
       const who = `${label}: ${rel} row "${row.ledger}"`;
       const mapRow = patterns.get(row.ledger);
@@ -233,7 +254,7 @@ function declaredOwnerScan({ mapText, templates, knownSkills, annotatorSources, 
         failures.push(`${who}: annotator "${row.annotator}" disagrees with the map "${mapRow.annotator}"`);
       }
     }
-    for (const [pattern, mapRow] of patterns) {
+    for (const [pattern, mapRow] of patterns.entries()) {
       if (!treeOf(rel).test(pattern)) continue;
       if (!seen.has(pattern)) {
         failures.push(`${label}: ${rel} is missing the "${pattern}" row the map declares for ${mapRow["truth-class"]}`);
@@ -243,14 +264,15 @@ function declaredOwnerScan({ mapText, templates, knownSkills, annotatorSources, 
   return { failures, rows: map.rows, patterns, directives: map.directives };
 }
 
-const treeOf = (rel) => (rel === FIX_TEMPLATE_REL ? /^docs\/fix\// : /^docs\/features\//);
+const FIX_TEMPLATE_REL = "docs/fix/_TEMPLATE/LEDGERS.md";
+const treeOf = (rel: string): RegExp => (rel === FIX_TEMPLATE_REL ? /^docs\/fix\// : /^docs\/features\//);
 
 /** The one-owner rule, checked mechanically: every column set names exactly one writer. */
-function ownerCellFailures(who, cell, knownSkills) {
+function ownerCellFailures(who: string, cell: string, knownSkills: Set<string>): string[] {
   const entries = ownerList(cell || "");
   if (!entries.length) return [`${who}: no declared owner`];
-  const failures = [];
-  const columnSets = new Set();
+  const failures: string[] = [];
+  const columnSets = new Set<string>();
   for (const entry of entries) {
     const parts = entry.split(":");
     const [skill, columnSet] = [parts[0].trim(), parts.slice(1).join(":").trim()];
@@ -280,7 +302,7 @@ function ownerCellFailures(who, cell, knownSkills) {
  * the entry names but the script cannot emit — or one the script emits that the
  * entry hides — is the drift AC16 forbids.
  */
-function annotatorEmissionSet(sources, annotator, failures, who) {
+function annotatorEmissionSet(sources: Record<string, string>, annotator: string, failures: string[], who: string): Set<string> {
   const source = sources[annotator];
   if (source === undefined) {
     failures.push(`${who}: annotator "${annotator}" is not a script this scan can read`);
@@ -292,7 +314,7 @@ function annotatorEmissionSet(sources, annotator, failures, who) {
     return new Set();
   }
   const branch = source.slice(start);
-  const emitted = new Set();
+  const emitted = new Set<string>();
   const ternary = /\.token\s*=\s*[^;\n]*\?\s*"([a-zA-Z]+)"\s*:\s*"([a-zA-Z]+)"/.exec(source);
   if (ternary) [ternary[1], ternary[2]].forEach((word) => emitted.add(word));
   const reopened = /·\s*([A-Z][A-Z]+)\s/.exec(branch);
@@ -303,8 +325,8 @@ function annotatorEmissionSet(sources, annotator, failures, who) {
   return emitted;
 }
 
-function annotatorFailures(who, annotator, tokens, sources) {
-  const failures = [];
+function annotatorFailures(who: string, annotator: string, tokens: string[], sources: Record<string, string>): string[] {
+  const failures: string[] = [];
   // The annotator is a module that writes the ledger. It is a repository script
   // or, since feature 91, a module of the runner tree the crate publishes — the
   // two homes a writer can have; anything else is a declaration defect.
@@ -333,9 +355,9 @@ const USAGE_LINE = /^(?:[\*/]{0,2}\s*)?(?:[-*]\s*)?[Uu]sage\b/;
 const CONSOLE_USAGE = /console\.(?:error|log|warn)\(\s*["'`]?\s*[Uu]sage/;
 
 /** The first argument of a call, honouring nested parentheses. */
-function firstArgument(source, openIndex) {
+function firstArgument(source: string, openIndex: number): string {
   let depth = 1;
-  let quote = null;
+  let quote: string | null = null;
   for (let i = openIndex + 1; i < source.length; i += 1) {
     const ch = source[i];
     if (quote) {
@@ -352,7 +374,7 @@ function firstArgument(source, openIndex) {
   return "";
 }
 
-function literalsIn(text) {
+function literalsIn(text: string): string[] {
   return [...text.matchAll(/["'`]([^"'`\n]*)["'`]/g)].map((match) => match[1]);
 }
 
@@ -362,9 +384,9 @@ function literalsIn(text) {
  *  (B) for a target that is wholly caller-supplied (an `--annotate`-style
  *      rewrite), the ledger names the script's own usage line documents.
  */
-function writtenLedgers(source) {
-  const names = new Set();
-  const bindings = new Map();
+function writtenLedgers(source: string): Set<string> {
+  const names = new Set<string>();
+  const bindings = new Map<string, string>();
   for (const match of source.matchAll(DECLARATION)) bindings.set(match[1], match[2]);
   let dynamic = false;
   for (const match of source.matchAll(WRITE_CALL)) {
@@ -382,13 +404,13 @@ function writtenLedgers(source) {
       for (const match of line.matchAll(NAME_IN_TEXT)) names.add(match[1]);
     }
   }
-  names.delete(undefined);
+  names.delete(undefined as unknown as string);
   return names;
 }
 
-function resolvedLiterals(expression, bindings, depth = 0) {
+function resolvedLiterals(expression: string, bindings: Map<string, string>, depth = 0): string[] {
   if (depth > 3) return [];
-  const out = [];
+  const out: string[] = [];
   for (const match of expression.matchAll(/[A-Za-z_$][\w$]*/g)) {
     const bound = bindings.get(match[0]);
     if (!bound) continue;
@@ -442,17 +464,24 @@ const DECISION_BACKED_WRITERS = new Map([
 
 ]);
 
-function writePathScan({ patterns, blocked, sources, label }) {
-  const failures = [];
-  const writers = new Set();
-  const declareWriters = (pattern, row) => {
-    const set = new Set();
+interface WriteScanInput {
+  patterns: Map<string, Record<string, string>>;
+  blocked: Set<string>;
+  sources: Record<string, string>;
+  label: string;
+}
+
+function writePathScan({ patterns, blocked, sources, label }: WriteScanInput): { failures: string[]; writers: string[] } {
+  const failures: string[] = [];
+  const writers = new Set<string>();
+  const declareWriters = (pattern: string, row: Record<string, string>): { pattern: string; writers: Set<string> } => {
+    const set = new Set<string>();
     if (row.annotator && row.annotator !== NONE) set.add(row.annotator);
     for (const entry of ownerList(row.owner)) set.add(entry.split(":")[0].trim());
     return { pattern, writers: set };
   };
   const declared = new Map([...patterns].map(([pattern, row]) => [pattern, declareWriters(pattern, row)]));
-  const matchLedger = (target) => {
+  const matchLedger = (target: string): { pattern: string; writers: Set<string> } | null => {
     for (const entry of declared.values()) {
       const hit = isUnitPattern(entry.pattern)
         ? basename(entry.pattern) === basename(target)
@@ -494,8 +523,8 @@ function writePathScan({ patterns, blocked, sources, label }) {
 
 // --- the tree under test ------------------------------------------------------
 
-function knownSkills(base = root) {
-  const names = new Set(["human-owner"]);
+function knownSkills(base: string = root): Set<string> {
+  const names = new Set<string>(["human-owner"]);
   const dir = path.join(base, "skills");
   if (fs.existsSync(dir)) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -527,7 +556,7 @@ function knownSkills(base = root) {
  * writers live since feature 91. The typed edit services are not scripts: their
  * writers are declared as `package:module` owners and resolved on that path.
  */
-function scannedScripts(base) {
+function scannedScripts(base: string): Record<string, string> {
   const dirs = [path.join(base, "scripts")];
   const packages = path.join(base, "packages");
   if (fs.existsSync(packages)) {
@@ -546,7 +575,7 @@ function scannedScripts(base) {
       }
     }
   }
-  const found = {};
+  const found: Record<string, string> = {};
   for (const dir of dirs) {
     if (!fs.existsSync(dir)) continue;
     for (const entry of fs.readdirSync(dir).sort()) {
@@ -558,7 +587,15 @@ function scannedScripts(base) {
   return found;
 }
 
-function state() {
+interface SuiteState {
+  mapText: string;
+  templates: Record<string, string>;
+  sources: Record<string, string>;
+  declared: DeclaredScanResult;
+  written: { failures: string[]; writers: string[] };
+}
+
+function state(): SuiteState {
   const mapText = read(MAP_REL);
   // Feature 61 P8b: no separate template LEDGERS projections remain.
   // The map's rows are the sole source of truth.
@@ -580,12 +617,12 @@ function state() {
 }
 
 /** Replace one cell fragment; throws when the line moved, so a fixture never no-ops. */
-function patchFragment(text, from, to) {
+function patchFragment(text: string, from: string, to: string): string {
   if (!text.includes(from)) throw new Error(`fixture patch target absent: ${from}`);
   return text.replace(from, to);
 }
 
-function rowOf(text, needle) {
+function rowOf(text: string, needle: string): string {
   const line = text.split("\n").find((l) => l.includes(needle));
   if (!line) throw new Error(`fixture patch target absent: ${needle}`);
   return line;
@@ -619,7 +656,7 @@ test("scan 1 fails a map row with no declared owner", () => {
 test("both scans fail closed on a missing or malformed ownership block", () => {
   const { mapText, templates, sources } = state();
   const skills = knownSkills();
-  const run = (over = {}) =>
+  const run = (over: Record<string, any> = {}) =>
     declaredOwnerScan({
       mapText: over.mapText ?? mapText,
       templates: over.templates ?? templates,
@@ -675,7 +712,7 @@ const GENERATED_ARTIFACT_WRITER = [
   "",
 ].join("\n");
 
-function scan2(source, over = {}) {
+function scan2(source: string, over: Record<string, any> = {}) {
   const { declared } = state();
   return writePathScan({
     patterns: over.patterns ?? declared.patterns,
@@ -756,7 +793,7 @@ test("the map and both templates declare one owner and the annotator per ledger"
 
 test("the fold provenance token is pinned to the annotator line that emits it", () => {
   const { declared } = state();
-  const review = declared.rows.find((row) => row["truth-class"] === "review-findings");
+  const review = declared.rows.find((row) => row["truth-class"] === "review-findings")!;
   assert.equal(review.annotator, PROVENANCE_REL);
   assert.deepEqual(tokenList(review["annotator-token"]).map(tokenWord).sort(), ["REOPENED", "fold", "ticked"]);
   const source = read(PROVENANCE_REL);
@@ -792,11 +829,11 @@ test("scan 2 passes the real tree and still recognises its declared annotator", 
 // --- the same suite run against an injected tree must go non-zero ------------
 
 /** A throwaway tree: the real ownership surface plus one injected defect. */
-function makeTree(t, { extraScripts = {}, templates = {} } = {}) {
+function makeTree(t: TestContext, { extraScripts = {}, templates = {} }: { extraScripts?: Record<string, string>; templates?: Record<string, string> } = {}): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-ownership-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const real = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
-  const write = (rel, text) => {
+  const real = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
+  const write = (rel: string, text: string): void => {
     fs.mkdirSync(path.join(dir, path.dirname(rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), text);
   };
@@ -806,20 +843,20 @@ function makeTree(t, { extraScripts = {}, templates = {} } = {}) {
     write(`skills/${skill}/SKILL.md`, `---\nname: ${skill}\n---\n`);
   }
   for (const rel of Object.keys(scannedScripts(repoRoot))) write(rel, real(rel));
-  for (const [rel, text] of Object.entries(extraScripts)) write(rel, text);
+  for (const [rel, text] of Object.entries(extraScripts)) write(rel, text as string);
   return dir;
 }
 
-function runSuiteAgainst(dir) {
+function runSuiteAgainst(dir: string) {
   // NODE_TEST_CONTEXT makes a nested `node --test` report to its parent and exit 0,
   // which would silently disarm the proof, so the child runs as a top-level suite.
-  const env = { ...process.env, LEDGER_OWNERSHIP_REPO: dir };
+  const env: NodeJS.ProcessEnv = { ...process.env, LEDGER_OWNERSHIP_REPO: dir };
   delete env.NODE_TEST_CONTEXT;
   delete env.NODE_TEST_WORKER_ID;
   return spawnSync(process.execPath, testRunArgs(thisFile), { encoding: "utf8", env });
 }
 
-test("node --test exits non-zero on the undeclared-writer fixture tree", (t) => {
+test("node --test exits non-zero on the undeclared-writer fixture tree", (t: TestContext) => {
   if (isChildRun) return t.skip("the child run is itself the injected tree");
   const dir = makeTree(t, { extraScripts: { "scripts/undeclared-writer.mjs": UNDECLARED_WRITER } });
   const run = runSuiteAgainst(dir);
@@ -878,11 +915,17 @@ test("#308 one truth class owns both carriers, and the template cites that row",
  * through one code path; the section probe is the shared fence-aware reader, not
  * a second heading grammar.
  */
-export function dualCarrierUnits(units) {
+interface UnitDescription {
+  directory: string;
+  hasFindingsSection: boolean;
+  hasSideLedger: boolean;
+}
+
+export function dualCarrierUnits(units: UnitDescription[]): string[] {
   return units.filter((unit) => unit.hasFindingsSection && unit.hasSideLedger).map((unit) => unit.directory);
 }
 
-function unitDirectories(base) {
+function unitDirectories(base: string): UnitDescription[] {
   if (!fs.existsSync(path.join(root, base))) return [];
   return fs.readdirSync(path.join(root, base), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
