@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/agentic-workflow/src/telemetry/ledger.ts obligations=contract,failure-path,boundary
 /**
- * telemetry-grammar.test.mjs — the `tier-cost@N` grammar's three generations
+ * telemetry-grammar.test.ts — the `tier-cost@N` grammar's three generations
  * (issue #504's `@2`, issue #855's `@3`).
  *
  * The ledger is the one document a sample is appended into by two producers
@@ -50,10 +50,23 @@ import {
   prepareLedgerAppend,
   sessionKeyOf,
 } from "../src/telemetry/ledger.ts";
+import type { LedgerParse, LedgerRow, TelemetrySample } from "../src/telemetry/ledger.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
+/** A parsed ledger (its success arm): the cases all assert a well-formed read. */
+const rowsOf = (parsed: LedgerParse): { contract: string; rows: LedgerRow[] } => {
+  assert.ok(!("error" in parsed), `expected a parsed ledger, got ${JSON.stringify(parsed)}`);
+  return parsed as { contract: string; rows: LedgerRow[] };
+};
+
+/** A refusal (the `LedgerParse` error arm): the cases assert a malformed read is refused by name. */
+const errorOf = (parsed: LedgerParse): { error: string; detail?: string } => {
+  assert.ok("error" in parsed, `expected a refusal, got ${JSON.stringify(parsed)}`);
+  return parsed as { error: string; detail?: string };
+};
+
 /** The block + table text one ledger is written as. */
-function ledgerText({ contract, columns, rows }) {
+function ledgerText({ contract, columns, rows }: { contract: string; columns: readonly string[]; rows: readonly (readonly (string | number | null)[])[] }): string {
   const declarations = columns.map((column) => `${column} | \`x\` | what it holds`).join("\n");
   const head = `| ${columns.join(" | ")} |`;
   const rule = `|${columns.map(() => "---").join("|")}|`;
@@ -63,7 +76,7 @@ function ledgerText({ contract, columns, rows }) {
 }
 
 /** One `@3` row: every published field, in the published order. */
-function v3Row(overrides = {}) {
+function v3Row(overrides: Record<string, string | number | null> = {}): string[] {
   const sample = {
     unit: "855-telemetry-analytics",
     phase: "execute-phase",
@@ -98,21 +111,22 @@ function v3Row(overrides = {}) {
 }
 
 /** One sample object a writer is handed, in the published field order. */
-function v3Sample(overrides = {}) {
+function v3Sample(overrides: Record<string, string | number | null> = {}): TelemetrySample {
   const cells = v3Row(overrides);
-  const sample = {};
+  const sample: TelemetrySample = {};
   TELEMETRY_SAMPLE_FIELDS.forEach((field, index) => {
     const cell = cells[index];
     sample[field] = cell === "null" ? null : cell;
   });
   for (const field of ["changed_paths", "tokens", "turns", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens", "model_ms", "tool_ms", "pr", "issue", "duration_ms"]) {
-    if (sample[field] !== null) sample[field] = Number(sample[field]);
+    const value = sample[field];
+    if (value !== null) sample[field] = Number(value);
   }
   return sample;
 }
 
 /** A throwaway project holding one ledger, so an append never touches the repo. */
-function projectWithLedger(text) {
+function projectWithLedger(text: string): { root: string; file: string } {
   const root = tempRoot("telemetry-grammar-");
   const file = path.join(root, "TIER_COST.md");
   fs.writeFileSync(file, text);
@@ -136,11 +150,10 @@ test("@3 accepts null in any cell: absence is not a zero", () => {
   // the case keeps — so the grammar is proven to hold both in one row.
   const absent = Object.fromEntries(TELEMETRY_NULLABLE_FIELDS.filter((field) => field !== "changed_paths").map((field) => [field, null]));
   const nulled = v3Row(absent);
-  const parsed = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [nulled] }));
-  assert.equal(parsed.error, undefined, parsed.detail);
+  const parsed = rowsOf(parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [nulled] })));
   const [row] = parsed.rows;
   for (const field of ["unit", "observed", "source"]) {
-    assert.equal(TELEMETRY_NULLABLE_FIELDS.includes(field), false, `${field} is the sample's spine — it is never null`);
+    assert.equal((TELEMETRY_NULLABLE_FIELDS as readonly string[]).includes(field), false, `${field} is the sample's spine — it is never null`);
   }
   for (const field of TELEMETRY_NULLABLE_FIELDS) {
     if (field === "changed_paths") continue;
@@ -152,70 +165,67 @@ test("@3 accepts null in any cell: absence is not a zero", () => {
 
 test("@3 still refuses a count that is not a count, and an instant that is not one", () => {
   const notACount = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [v3Row({ tokens: "many" })] }));
-  assert.equal(notACount.error, "row-shape");
-  assert.match(notACount.detail, /tokens/);
+  assert.equal(errorOf(notACount).error, "row-shape");
+  assert.match(errorOf(notACount).detail!, /tokens/);
 
   const negative = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [v3Row({ duration_ms: "-5" })] }));
-  assert.equal(negative.error, "row-shape", "a negative count is not a count");
+  assert.equal(errorOf(negative).error, "row-shape", "a negative count is not a count");
 
   const notAnInstant = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [v3Row({ started_at: "2026-12-07 09:00" })] }));
-  assert.equal(notAnInstant.error, "row-shape", "an instant is a UTC ISO-8601 instant, never a local time");
+  assert.equal(errorOf(notAnInstant).error, "row-shape", "an instant is a UTC ISO-8601 instant, never a local time");
 
   const notADay = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [v3Row({ observed: "2026-12-07T09:00:00Z" })] }));
-  assert.equal(notADay.error, "row-shape", "observed is still a day");
+  assert.equal(errorOf(notADay).error, "row-shape", "observed is still a day");
 });
 
 test("@2 keeps the shape it was written with: a null count cell is refused there", () => {
   const v2Row = V2_COLUMNS.map((field) => (field === "tokens" ? "null" : field === "phase" || field === "version" || field === "model" ? "null" : field === "unit" ? "111-a" : field === "observed" ? "2026-11-03" : field === "source" ? "pi:session=abc" : "1"));
   const parsed = parseLedger(ledgerText({ contract: TIER_COST_V2_CONTRACT_ID, columns: V2_COLUMNS, rows: [v2Row] }));
-  assert.equal(parsed.error, "row-shape", "a @2 count cell is digits only — the grammar cannot express absence");
-  assert.match(parsed.detail, /tokens/);
+  assert.equal(errorOf(parsed).error, "row-shape", "a @2 count cell is digits only — the grammar cannot express absence");
+  assert.match(errorOf(parsed).detail!, /tokens/);
 });
 
 test("@1 and @2 still parse, and each read names the generation it read", () => {
-  const legacy = parseLedger(ledgerText({
+  const legacy = rowsOf(parseLedger(ledgerText({
     contract: TIER_COST_LEGACY_CONTRACT_ID,
     columns: LEGACY_COLUMNS,
     rows: [["111-a", 4, 1000, 3, 900, 60, "2026-11-03", "pi:session=abc"]],
-  }));
-  assert.equal(legacy.error, undefined);
+  })));
   assert.equal(legacy.contract, "tier-cost@1");
   assert.equal(legacy.rows[0].tokens, 1000);
 
-  const v2 = parseLedger(ledgerText({
+  const v2 = rowsOf(parseLedger(ledgerText({
     contract: TIER_COST_V2_CONTRACT_ID,
     columns: V2_COLUMNS,
     rows: [V2_COLUMNS.map((field) => (field === "unit" ? "111-a" : field === "observed" ? "2026-11-03" : field === "source" ? "pi:session=abc" : field === "phase" || field === "version" || field === "model" ? "null" : "1"))],
-  }));
-  assert.equal(v2.error, undefined);
+  })));
   assert.equal(v2.contract, "tier-cost@2");
   assert.equal(v2.rows[0].model, null, "a @2 row keeps its nullable identity cells");
 });
 
 test("the header is the contract: an undeclared column and a drifted header are refused", () => {
   const extra = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: [...COLUMNS, "wall_clock"], rows: [v3Row()] }));
-  assert.equal(extra.error, "undeclared-column");
-  assert.match(extra.detail, /wall_clock/);
+  assert.equal(errorOf(extra).error, "undeclared-column");
+  assert.match(errorOf(extra).detail!, /wall_clock/);
 
   const reordered = [...COLUMNS];
   [reordered[0], reordered[1]] = [reordered[1], reordered[0]];
   const drifted = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: reordered, rows: [v3Row()] }));
-  assert.equal(drifted.error, "column-set", "the declared column list is the published order, not a set");
+  assert.equal(errorOf(drifted).error, "column-set", "the declared column list is the published order, not a set");
 });
 
 test("the writer appends the null cells a sample carries, and replaces a returning session's row", () => {
   const { file } = projectWithLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [] }));
   const disabled = v3Sample({ tokens: null, tools: null, pr: null });
   appendLedgerSample({ ledgerPath: file, sample: disabled });
-  const parsed = parseLedger(fs.readFileSync(file, "utf8"));
-  assert.equal(parsed.error, undefined, parsed.detail);
+  const parsed = rowsOf(parseLedger(fs.readFileSync(file, "utf8")));
   assert.equal(parsed.rows.length, 1);
   assert.equal(parsed.rows[0].tokens, null, "a disabled stat is written as the absence it is");
   assert.equal(parsed.rows[0].tools, null);
   assert.equal(parsed.rows[0].pr, null);
 
   appendLedgerSample({ ledgerPath: file, sample: v3Sample({ tokens: 42 }) });
-  const replaced = parseLedger(fs.readFileSync(file, "utf8"));
+  const replaced = rowsOf(parseLedger(fs.readFileSync(file, "utf8")));
   assert.equal(replaced.rows.length, 1, "one row per session: the same source replaces, never appends");
   assert.equal(replaced.rows[0].tokens, 42);
 });
@@ -249,13 +259,13 @@ test("a second phase's row appends beside the first's, and the same phase's late
   const second = v3Sample({ source: `pi:session=abc${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`, tokens: 250 });
   appendLedgerSample({ ledgerPath: file, sample: first });
   appendLedgerSample({ ledgerPath: file, sample: second });
-  const two = parseLedger(fs.readFileSync(file, "utf8"));
+  const two = rowsOf(parseLedger(fs.readFileSync(file, "utf8")));
   assert.equal(two.rows.length, 2, "two phases are two rows in one ledger");
   assert.deepEqual(two.rows.map((row) => row.source), [first.source, second.source]);
   assert.deepEqual(two.rows.map((row) => row.tokens), [100, 250], "each row keeps its own phase's counts");
 
   appendLedgerSample({ ledgerPath: file, sample: { ...first, tokens: 150 } });
-  const replaced = parseLedger(fs.readFileSync(file, "utf8"));
+  const replaced = rowsOf(parseLedger(fs.readFileSync(file, "utf8")));
   assert.equal(replaced.rows.length, 2, "a later emission of the same phase replaces its own row, never appends a third");
   assert.equal(replaced.rows[0].tokens, 150);
   assert.equal(replaced.rows[1].tokens, 250, "and never touches the other phase's row");
