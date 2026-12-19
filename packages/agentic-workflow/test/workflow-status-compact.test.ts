@@ -18,7 +18,7 @@
  *
  * Fixtures are real git repositories under `os.tmpdir()` with a `gh` shim on
  * PATH: no network, no repository mutation, no shared state. A new file rather
- * than an edit to `workflow-status-sensor.test.mjs` because the path policy
+ * than an edit to `workflow-status-sensor.test.ts` because the path policy
  * treats a new-file create as authoring and a modification of an existing
  * protected test file as a recorded decision.
  */

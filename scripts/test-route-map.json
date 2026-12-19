@@ -145,7 +145,7 @@
         "skills/workflow-status/**"
       ],
       "suites": [
-        "packages/agentic-workflow/test/workflow-status-sensor.test.mjs",
+        "packages/agentic-workflow/test/workflow-status-sensor.test.ts",
         "packages/agentic-workflow/test/workflow-status-compact.test.ts"
       ]
     },

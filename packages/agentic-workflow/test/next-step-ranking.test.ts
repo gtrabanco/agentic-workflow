@@ -9,7 +9,7 @@
  * conditions still win over everything, idle fallback, `reason` codes from
  * the closed set, and `candidate_count` per level.
  *
- * The fixture repo pattern is inherited from `workflow-status-sensor.test.mjs`.
+ * The fixture repo pattern is inherited from `workflow-status-sensor.test.ts`.
  * Tests do NOT modify the schema package or any existing test file.
  */
 
@@ -27,7 +27,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const SCRIPT = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 // ---------------------------------------------------------------------------
-// Fixture builders — reuse the pattern from workflow-status-sensor.test.mjs
+// Fixture builders — reuse the pattern from workflow-status-sensor.test.ts
 // ---------------------------------------------------------------------------
 
 const ROADMAP_HEADER = [
