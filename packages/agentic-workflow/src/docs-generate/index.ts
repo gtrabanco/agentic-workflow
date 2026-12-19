@@ -462,7 +462,7 @@ export function collectSources(root: string): SourcesModel {
   const scriptsRoot = path.join(root, "scripts");
   if (exists(scriptsRoot)) {
     for (const name of fs.readdirSync(scriptsRoot).sort()) {
-      if (name.endsWith(".mjs") && !name.endsWith(".test.mjs")) scripts.push({ name });
+      if ((name.endsWith(".mjs") || name.endsWith(".ts")) && !name.endsWith(".test.mjs") && !name.endsWith(".test.ts")) scripts.push({ name });
     }
   }
 

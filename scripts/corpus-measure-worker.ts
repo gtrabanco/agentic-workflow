@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * corpus-measure-worker.mjs — one slice of a corpus sweep, on its own thread.
+ * corpus-measure-worker.ts — one slice of a corpus sweep, on its own thread.
  *
  * The parent hands a slice of `{ key, commit }` and gets the same counters the
  * reader answers with in the calling thread: this module owns nothing but the
@@ -15,12 +15,22 @@ import { parentPort, workerData } from "node:worker_threads";
 
 import { createMeasureSession } from "./corpus-delta-check.mjs";
 
-const { root, tasks } = workerData;
+/** One measured tree of the parent's slice: the key it correlates by and the
+ *  commit the session answers with the two pinned counters. */
+interface MeasureTask {
+  key: string;
+  commit: string;
+}
+
+const { root, tasks } = workerData as { root: string; tasks: MeasureTask[] };
+
+if (parentPort === null) throw new Error("corpus-measure-worker must run inside a worker thread");
+const port = parentPort;
 
 try {
   const session = createMeasureSession(root);
   const results = tasks.map((task) => ({ key: task.key, commit: task.commit, counts: session.at(task.commit) }));
-  parentPort.postMessage({ results });
+  port.postMessage({ results });
 } catch (error) {
-  parentPort.postMessage({ error: String(error?.message ?? error) });
+  port.postMessage({ error: String((error as { message?: string } | null)?.message ?? error) });
 }

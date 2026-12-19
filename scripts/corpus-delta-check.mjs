@@ -73,7 +73,7 @@ const FULL_SHA = /^[0-9a-f]{40}$/;
 /** The worker that measures one slice of trees, and how many run at once: the
  *  measurement is CPU-bound parsing, so the pool is the root gate's own
  *  four-wide default, never more than the box has cores. */
-const MEASURE_WORKER = new URL("./corpus-measure-worker.mjs", import.meta.url);
+const MEASURE_WORKER = new URL("./corpus-measure-worker.ts", import.meta.url);
 const MEASURE_WORKERS = Math.max(1, Math.min(4, os.cpus().length));
 
 const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json] [--ci] [--refreeze]
