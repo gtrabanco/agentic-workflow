@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/bench-aot.mjs obligations=contract,failure-path,convention
+// test-obligation: protects=scripts/bench-aot.ts obligations=contract,failure-path,convention
 
 /**
- * bench-aot.test.mjs — the contract of `scripts/bench-aot.mjs` (unit 1045 P2, D5).
+ * bench-aot.test.mjs — the contract of `scripts/bench-aot.ts` (unit 1045 P2, D5).
  *
  * The harness is the unit's benchmark-first / benchmark-last instrument: it
  * measures the compiled runner binary against `bun run` of the crate entry on
@@ -38,7 +38,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BENCH = path.join(repoRoot, "scripts", "bench-aot.mjs");
+const BENCH = path.join(repoRoot, "scripts", "bench-aot.ts");
 const GATE = path.join(repoRoot, "scripts", "local-gate.mjs");
 
 /** Run the harness; the caller reads `status`/`stdout`/`stderr`/`output`. */
@@ -59,7 +59,7 @@ function bench(argv = [], options = {}) {
 /* ── the pure statistics: median, noise band, direction verdict ─────────── */
 
 test("median: sorted middle for odd counts, mean of the two middles for even, and a copy never a mutation", async () => {
-  const { median } = await import("../scripts/bench-aot.mjs");
+  const { median } = await import("../scripts/bench-aot.ts");
   assert.equal(median([5, 1, 3]), 3, "the middle value of an odd sample set");
   assert.equal(median([4, 1, 3, 2]), 2.5, "the mean of the two middle values of an even set");
   assert.equal(median([7]), 7, "one sample is its own median");
@@ -70,7 +70,7 @@ test("median: sorted middle for odd counts, mean of the two middles for even, an
 });
 
 test("verdict: a delta inside the noise band is within-noise, never a win", async () => {
-  const { verdictFor, NOISE_BAND } = await import("../scripts/bench-aot.mjs");
+  const { verdictFor, NOISE_BAND } = await import("../scripts/bench-aot.ts");
   assert.ok(NOISE_BAND > 0 && NOISE_BAND < 1, "the noise band is a share");
   const inside = 1 + NOISE_BAND / 2;
   const outside = 1 + NOISE_BAND * 2;
@@ -84,7 +84,7 @@ test("verdict: a delta inside the noise band is within-noise, never a win", asyn
 /* ── the interleaved order and the argv per mode ─────────────────────────── */
 
 test("interleaveOrder: the two modes alternate per rep, so load drift cannot become a delta", async () => {
-  const { interleaveOrder } = await import("../scripts/bench-aot.mjs");
+  const { interleaveOrder } = await import("../scripts/bench-aot.ts");
   const order = interleaveOrder(4);
   assert.equal(order.length, 8, "two modes per rep");
   assert.equal(order.filter((entry) => entry.mode === "binary").length, 4);
@@ -96,7 +96,7 @@ test("interleaveOrder: the two modes alternate per rep, so load drift cannot bec
 });
 
 test("modeArgvs: the binary runs the compiled binary and the source runs bun over the crate entry", async () => {
-  const { modeArgvs } = await import("../scripts/bench-aot.mjs");
+  const { modeArgvs } = await import("../scripts/bench-aot.ts");
   const argvs = modeArgvs({ binary: "/abs/bin", entry: "bin/agentic-workflow.ts", command: ["config", "list"] });
   assert.deepEqual(argvs.source, ["bun", "bin/agentic-workflow.ts", "config", "list"], "the source mode is bun over the entry");
   assert.deepEqual(argvs.binary, ["/abs/bin", "config", "list"], "the binary mode is the compiled binary, never a launcher");

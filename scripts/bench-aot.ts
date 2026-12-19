@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * bench-aot.mjs — the interleaved user-CPU benchmark of the compiled runner
+ * bench-aot.ts — the interleaved user-CPU benchmark of the compiled runner
  * binary against `bun run` of the crate entry (unit 1045, D5).
  *
  * The unit's benchmark-first / benchmark-last instrument: the AOT binary's
@@ -27,10 +27,10 @@
  * refusal (an absent binary, a child that did not answer), 2 on a usage error.
  *
  * Usage
- *   bun scripts/bench-aot.mjs [--json] [--smoke] [--reps <n>] [--samples <n>]
- *                             [--binary <path>] [--entry <rel>] [--command "<args>"]…
- *   bun scripts/bench-aot.mjs --list      # the measured commands, one per line
- *   bun scripts/bench-aot.mjs --help
+ *   bun scripts/bench-aot.ts [--json] [--smoke] [--reps <n>] [--samples <n>]
+ *                            [--binary <path>] [--entry <rel>] [--command "<args>"]…
+ *   bun scripts/bench-aot.ts --list      # the measured commands, one per line
+ *   bun scripts/bench-aot.ts --help
  *
  * The harness is a benchmark, never a gate: it is never composed into
  * `scripts/local-gate.mjs` or the root suite. Its sibling suite is
@@ -78,10 +78,10 @@ export const DEFAULT_COMMANDS = Object.freeze([
   Object.freeze(["resources", "detect"]),
 ]);
 
-const USAGE = `usage: bun scripts/bench-aot.mjs [--json] [--smoke] [--reps <n>] [--samples <n>]
-                                  [--binary <path>] [--entry <rel>] [--command "<args>"]…
-       bun scripts/bench-aot.mjs --list
-       bun scripts/bench-aot.mjs --help
+const USAGE = `usage: bun scripts/bench-aot.ts [--json] [--smoke] [--reps <n>] [--samples <n>]
+                                 [--binary <path>] [--entry <rel>] [--command "<args>"]…
+       bun scripts/bench-aot.ts --list
+       bun scripts/bench-aot.ts --help
 
   --json            one JSON document (${CONTRACT_ID}) instead of the fixed table
   --smoke           the short run: fewer reps and one sample per mode
@@ -97,9 +97,80 @@ child failed) · 2 usage error.`;
 
 /* ── pure statistics ─────────────────────────────────────────────────────── */
 
+/** The two measurement modes the harness compares. */
+export type Mode = "binary" | "source";
+
+/** One step of the interleaved run order. */
+export interface OrderStep {
+  rep: number;
+  mode: Mode;
+}
+
+/** The argv each mode spawns for one command. */
+export interface ModeArgvs {
+  source: string[];
+  binary: string[];
+}
+
+/** One timed invocation's readings. */
+export interface Reading {
+  wallMs: number;
+  userMs: number | null;
+  sysMs: number | null;
+  status: number | null;
+  error: string | null;
+}
+
+/** The spawn boundary `measureOnce` and `measureCommand` accept. */
+export type Spawn = typeof spawnSync;
+
+/** One measured command Row of the document. */
+export interface BenchRow {
+  command: string;
+  argv: ModeArgvs;
+  binaryMs: number;
+  sourceMs: number;
+  deltaMs: number;
+  ratio: number;
+  verdict: string;
+  binarySamples: number[];
+  sourceSamples: number[];
+  binaryWallMs: number | null;
+  sourceWallMs: number | null;
+}
+
+/** The `--json` machine document. */
+export interface BenchDocument {
+  contract: string;
+  binary: string;
+  entry: string;
+  reps: number;
+  samples: number;
+  noiseBand: number;
+  commands: BenchRow[];
+}
+
+/** One command's outcome: the measured row, or the failure that refused it. */
+export type CommandOutcome =
+  | { row: BenchRow; failure?: undefined }
+  | { failure: { mode: Mode; command: string; reading: Reading }; row?: undefined };
+
+/** The parsed CLI options. */
+export interface BenchOptions {
+  json: boolean;
+  smoke: boolean;
+  list: boolean;
+  help: boolean;
+  reps: number;
+  samples: number;
+  binary: string;
+  entry: string;
+  commands: string[][];
+}
+
 /** The median of `values`: the middle value (odd) or the mean of the two
  *  middles (even), `null` for an empty set. Never sorts the caller's array. */
-export function median(values) {
+export function median(values: readonly number[] | undefined): number | null {
   if (!Array.isArray(values) || values.length === 0) return null;
   const sorted = [...values].sort((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
@@ -108,7 +179,7 @@ export function median(values) {
 }
 
 /** The direction verdict for a binary ÷ source ratio through the noise band. */
-export function verdictFor(ratio) {
+export function verdictFor(ratio: number): string {
   if (!Number.isFinite(ratio) || ratio === 0) return "within-noise";
   if (ratio > 1 + NOISE_BAND) return "binary-slower";
   if (ratio < 1 - NOISE_BAND) return "binary-faster";
@@ -118,8 +189,8 @@ export function verdictFor(ratio) {
 /** The two modes' run order: the sequence alternates binary/source for every
  *  step, so a monotonic load drift lands on both modes equally and no rep can
  *  repeat its predecessor's mode. Each rep runs once per mode. */
-export function interleaveOrder(reps) {
-  const order = [];
+export function interleaveOrder(reps: number): OrderStep[] {
+  const order: OrderStep[] = [];
   for (let step = 0; step < reps * 2; step += 1) {
     order.push({ rep: Math.floor(step / 2), mode: step % 2 === 0 ? "binary" : "source" });
   }
@@ -128,7 +199,7 @@ export function interleaveOrder(reps) {
 
 /** The argv each mode spawns for one command: `bun <entry>` and the binary,
  *  each followed by the command's own args. */
-export function modeArgvs({ binary, entry, command }) {
+export function modeArgvs({ binary, entry, command }: { binary: string; entry: string; command: string[] }): ModeArgvs {
   return {
     source: ["bun", entry, ...command],
     binary: [binary, ...command],
@@ -142,7 +213,7 @@ export function modeArgvs({ binary, entry, command }) {
  * builtin (`TIMEFORMAT='%U %S'` on stderr). Returns `{ wallMs, userMs, sysMs,
  * status }`; `userMs` is `null` when the shell could not print a reading.
  */
-export function measureOnce(argv, { cwd = ROOT, spawn = spawnSync } = {}) {
+export function measureOnce(argv: string[], { cwd = ROOT, spawn = spawnSync }: { cwd?: string; spawn?: Spawn } = {}): Reading {
   const started = Date.now();
   const quoted = argv.map((part) => `'${String(part).replace(/'/g, `'\\''`)}'`).join(" ");
   const result = spawn(
@@ -162,7 +233,7 @@ export function measureOnce(argv, { cwd = ROOT, spawn = spawnSync } = {}) {
 }
 
 /** The fixed table: one header, one line per command. */
-export function renderTable(document) {
+export function renderTable(document: BenchDocument): string {
   const width = Math.max(...document.commands.map((row) => row.command.length), 7);
   const lines = [
     `${CONTRACT_ID} — ${document.commands.length} command(s) · ${document.reps} rep(s) · ${document.samples} sample(s) · user-CPU medians (ms)`,
@@ -179,12 +250,28 @@ export function renderTable(document) {
 
 /** Measure one command: run the interleaved order, collect per-mode samples,
  *  then reduce each mode to its median and the row's verdict. */
-export function measureCommand({ binary, entry, command, reps, samples, spawn = spawnSync, cwd = ROOT }) {
+export function measureCommand({
+  binary,
+  entry,
+  command,
+  reps,
+  samples,
+  spawn = spawnSync,
+  cwd = ROOT,
+}: {
+  binary: string;
+  entry: string;
+  command: string[];
+  reps: number;
+  samples: number;
+  spawn?: Spawn;
+  cwd?: string;
+}): CommandOutcome {
   const argvs = modeArgvs({ binary, entry, command: command });
-  const binarySamples = [];
-  const sourceSamples = [];
-  const wallSamples = { binary: [], source: [] };
-  let failure = null;
+  const binarySamples: number[] = [];
+  const sourceSamples: number[] = [];
+  const wallSamples: { binary: number[]; source: number[] } = { binary: [], source: [] };
+  let failure: { mode: Mode; command: string; reading: Reading } | null = null;
   for (const step of interleaveOrder(reps)) {
     const argv = argvs[step.mode];
     for (let sample = 0; sample < samples; sample += 1) {
@@ -199,8 +286,8 @@ export function measureCommand({ binary, entry, command, reps, samples, spawn = 
     if (failure !== null) break;
   }
   if (failure !== null) return { failure };
-  const binaryMs = median(binarySamples);
-  const sourceMs = median(sourceSamples);
+  const binaryMs = median(binarySamples) ?? 0;
+  const sourceMs = median(sourceSamples) ?? 0;
   const ratio = sourceMs === 0 ? 1 : binaryMs / sourceMs;
   return {
     row: {
@@ -221,13 +308,23 @@ export function measureCommand({ binary, entry, command, reps, samples, spawn = 
 
 /* ── the CLI ─────────────────────────────────────────────────────────────── */
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`bench-aot: ${message}\n${USAGE}\n`);
   process.exit(2);
 }
 
-export function parseArgs(argv) {
-  const options = {
+export function parseArgs(argv: string[]): BenchOptions {
+  const options: {
+    json: boolean;
+    smoke: boolean;
+    list: boolean;
+    help: boolean;
+    reps: number | null;
+    samples: number | null;
+    binary: string;
+    entry: string;
+    commands: string[][];
+  } = {
     json: false,
     smoke: false,
     list: false,
@@ -238,7 +335,7 @@ export function parseArgs(argv) {
     entry: DEFAULT_ENTRY,
     commands: [],
   };
-  const positiveInteger = (flag, value) => {
+  const positiveInteger = (flag: string, value: string | undefined): number => {
     if (value === undefined || !/^\d+$/.test(value) || Number(value) < 1) {
       usage(`${flag} needs a positive integer${value === undefined ? "" : `, got ${JSON.stringify(value)}`}`);
     }
@@ -284,10 +381,10 @@ export function parseArgs(argv) {
   if (options.commands.length === 0) {
     options.commands = (options.smoke ? SMOKE_COMMANDS : DEFAULT_COMMANDS).map((command) => [...command]);
   }
-  return options;
+  return options as BenchOptions;
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const options = parseArgs(argv);
   if (options.help) {
     process.stdout.write(`${USAGE}\n`);
@@ -306,7 +403,7 @@ function main(argv) {
     process.stderr.write(`bench-aot: the source entry is absent at ${entryPath}\n`);
     return 1;
   }
-  const commands = [];
+  const commands: BenchRow[] = [];
   for (const command of options.commands) {
     const outcome = measureCommand({ binary: options.binary, entry: options.entry, command, reps: options.reps, samples: options.samples });
     if (outcome.failure !== undefined) {
