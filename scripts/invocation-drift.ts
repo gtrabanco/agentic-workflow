@@ -129,7 +129,7 @@ interface Report {
 }
 
 function bootstrapLiteral(scripts: Iterable<string>): RegExp {
-  const names = [...scripts].map((script) => script.replace(/^scripts\//, "").replace(/\.mjs$/, ""));
+  const names = [...scripts].map((script) => script.replace(/^scripts\//, "").replace(/\.(?:mjs|ts)$/, ""));
   return new RegExp(`^scripts/(${names.join("|")})\\.(?:mjs|ts)$`);
 }
 
