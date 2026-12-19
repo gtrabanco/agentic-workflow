@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/test-impact/index.ts obligations=contract,failure-path,boundary
 
 /**
- * test-impact.test.mjs — the impact hint's corpus (issue #356).
+ * test-impact.test.ts — the impact hint's corpus (issue #356).
  *
  * One case per behaviour the hint owes and per failure state it must refuse.
  * Two layers, both deterministic:
@@ -36,7 +36,7 @@ const COMMAND = "test-impact";
 const repoRoot = path.resolve(path.dirname(scriptFile), "..", "..", "..");
 
 /** A throwaway repository; removed by the caller's `finally`. */
-function fixture(files) {
+function fixture(files: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "test-impact-"));
   for (const [relative, body] of Object.entries(files)) {
     const absolute = path.join(root, relative);
@@ -47,7 +47,7 @@ function fixture(files) {
 }
 
 /** The first directory on PATH carrying an executable named `name`. */
-function which(name, envPath = process.env.PATH ?? "") {
+function which(name: string, envPath = process.env.PATH ?? ""): string | null {
   for (const dir of envPath.split(path.delimiter).filter(Boolean)) {
     const candidate = path.join(dir, name);
     try {
@@ -61,7 +61,7 @@ function which(name, envPath = process.env.PATH ?? "") {
 }
 
 /** A PATH containing exactly the named binaries — the synthetic-environment seam. */
-function restrictedPath(names) {
+function restrictedPath(names: string[]): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "test-impact-bin-"));
   for (const name of names) {
     const real = which(name);
@@ -70,7 +70,7 @@ function restrictedPath(names) {
   return dir;
 }
 
-function run(args, { cwd = repoRoot, envPath } = {}) {
+function run(args: string[], { cwd = repoRoot, envPath }: { cwd?: string; envPath?: string } = {}): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [scriptFile, COMMAND, ...args], {
     cwd,
     encoding: "utf8",
@@ -79,27 +79,27 @@ function run(args, { cwd = repoRoot, envPath } = {}) {
   return { status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
-const git = (cwd, args) => spawnSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
+const git = (cwd: string, args: string[]) => spawnSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
 
 /** A repository the `--base` cases can commit into; the identity is fixture-local. */
-function repository(files) {
+function repository(files: Record<string, string>): string {
   const root = fixture(files);
   git(root, ["init", "-q"]);
   return root;
 }
 
-const commitAll = (cwd, message) => {
+const commitAll = (cwd: string, message: string): void => {
   git(cwd, ["add", "-A"]);
   const commit = git(cwd, ["-c", "commit.gpgsign=false", "commit", "-m", message]);
   assert.equal(commit.status, 0, commit.stderr);
 };
 
 /** The suite lines of a block, in the order printed. */
-function suitesOf(stdout) {
+function suitesOf(stdout: string): string[] {
   const lines = stdout.split("\n");
   const at = lines.findIndex((line) => /^suites \(\d+\):$/.test(line));
   if (at === -1) return [];
-  const out = [];
+  const out: string[] = [];
   for (const line of lines.slice(at + 1)) {
     if (!line.startsWith("  ")) break;
     out.push(line.trim());
@@ -108,7 +108,7 @@ function suitesOf(stdout) {
 }
 
 /** One fixed `key: value` field of the block. */
-function fieldOf(stdout, key) {
+function fieldOf(stdout: string, key: string): string | null {
   const line = stdout.split("\n").find((candidate) => candidate.startsWith(`${key}:`));
   return line === undefined ? null : line.slice(key.length + 1).trim();
 }
@@ -434,7 +434,7 @@ test("the shipped tree: a crate module's change is never `empty`, and the pair's
   const suites = suitesOf(result.stdout);
   assert.ok(suites.length > 0, "the hint finds the pair's own suite");
   assert.ok(
-    suites.includes("packages/agentic-workflow/test/test-impact.test.mjs"),
+    suites.includes("packages/agentic-workflow/test/test-impact.test.ts"),
     `the pair's own suite is in the impact set, got: ${suites.join(", ")}`,
   );
 });
