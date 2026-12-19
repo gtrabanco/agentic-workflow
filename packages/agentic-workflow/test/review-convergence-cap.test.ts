@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/correction-budget/index.ts obligations=contract,failure-path,boundary
 
 /**
- * review-convergence-cap.test.mjs — slice #824 of unit 974: the delta-review
+ * review-convergence-cap.test.ts — slice #824 of unit 974: the delta-review
  * convergence cap gains its refusing carrier.
  *
  * The pins, in acceptance-criteria order:
@@ -35,6 +35,7 @@
  */
 
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -48,20 +49,28 @@ const FIXTURE_DIR = fileURLToPath(new URL("./fixtures/review-convergence-cap/", 
 const CAP_CONTRACT = "review-convergence-cap@1";
 const DEFAULT_CAP = 2;
 
+interface CeremonyRun {
+  code: number;
+  stdout: string;
+  json: Record<string, any>;
+  stderr: string;
+}
+
 /** Run one ceremony operation in `root`; returns { code, json, stdout, stderr }. */
-function ceremony(root, ...args) {
+function ceremony(root: string, ...args: string[]): CeremonyRun {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "ceremony", ...args], { cwd: root, encoding: "utf8" });
     return { code: 0, stdout, json: JSON.parse(stdout), stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", json: safe(error.stdout ?? ""), stderr: error.stderr ?? "" };
+    const failure = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: failure.status ?? 1, stdout: failure.stdout ?? "", json: safe(failure.stdout ?? ""), stderr: failure.stderr ?? "" };
   }
 }
 
-const safe = (text) => { try { return JSON.parse(text); } catch { return null; } };
+const safe = (text: string): Record<string, any> => { try { return JSON.parse(text); } catch { return {}; } };
 
 /** A throwaway project carrying one feature unit whose `## Log` holds the given review lines. */
-function makeRepo(t, { logLines = [], slug = "974-toy" } = {}) {
+function makeRepo(t: TestContext, { logLines = [], slug = "974-toy" }: { logLines?: string[]; slug?: string } = {}): string {
   const root = mkdtempSync(join(tmpdir(), "review-cap-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "docs/features", slug), { recursive: true });
@@ -86,12 +95,12 @@ function makeRepo(t, { logLines = [], slug = "974-toy" } = {}) {
 }
 
 /** A review entry in the unit doc's own `R<n>` grammar. */
-function reviewEntry(n, head = "a".repeat(12)) {
+function reviewEntry(n: number, head: string = "a".repeat(12)): string {
   return `- **R${n}** — HEAD ${head}, cycle ${n}, state open`;
 }
 
 /** A feature unit fixture file (a historical over-cap unit doc) copied into a fresh repo. */
-function fixtureRepo(t, name) {
+function fixtureRepo(t: TestContext, name: string): string {
   const root = mkdtempSync(join(tmpdir(), "review-cap-fixture-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const slug = "974-fixture";
@@ -101,7 +110,7 @@ function fixtureRepo(t, name) {
 }
 
 /** AC-S1a: the refusal is a typed envelope on exit 2 that names the count, the cap and the options. */
-function assertRefusal(receipt) {
+function assertRefusal(receipt: Record<string, any>): void {
   assert.equal(receipt.error, undefined, "a refusal is a block, never a usage error");
   assert.equal(receipt.blocked, true, "the refusal is a ceremonial block (exit 2)");
   assert.equal(receipt.contract, CAP_CONTRACT, "the refusal carries the cap contract id");
