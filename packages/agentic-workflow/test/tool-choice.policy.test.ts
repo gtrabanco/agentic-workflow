@@ -1,4 +1,4 @@
-// tool-choice.policy.test.mjs — the shell-tool-choice policy (issue #610).
+// tool-choice.policy.test.ts — the shell-tool-choice policy (issue #610).
 //
 // The policy module is the one allowlist and the one classifier both enforcement
 // layers read: the pi extension's `tool_call` carrier blocks/rewrites with it, and
@@ -29,18 +29,20 @@ import {
   splitCommandSegments,
 } from "../src/tool-choice/policy.ts";
 import { TOOL_CHOICE_TOOLS, resolveToolChoiceAvailability } from "../src/tool-choice/availability.ts";
+import type { ToolChoiceViolation } from "../src/tool-choice/policy.ts";
+import type { ToolChoiceAvailabilityOptions } from "../src/tool-choice/availability.ts";
 
 const CORPUS = JSON.parse(
   readFileSync(new URL("./fixtures/tool-choice-corpus.json", import.meta.url), "utf8"),
 );
 
-const only = (command) => {
+const only = (command: string): ToolChoiceViolation => {
   const { violations } = analyzeToolChoice(command);
   assert.equal(violations.length, 1, `expected exactly one violation for ${JSON.stringify(command)}`);
   return violations[0];
 };
 
-const none = (command) => {
+const none = (command: string) => {
   const { violations } = analyzeToolChoice(command);
   assert.deepEqual(violations, [], `expected no violation for ${JSON.stringify(command)}`);
 };
@@ -50,9 +52,9 @@ test("F1 — the issue's reproducer is classed as search and forwards to rg", ()
   assert.equal(violation.kind, "grep-search");
   assert.equal(violation.suggestion, "rg -n 'x' file");
   assert.equal(violation.rewritable, true);
-  assert.match(violation.reason, /rg -n 'x' file/);
-  assert.match(violation.reason, /AGENTS\.md/, "the reason cites the prose owner, never restates the rule");
-  assert.doesNotMatch(violation.reason, /bun before node/i);
+  assert.match(violation.reason!, /rg -n 'x' file/);
+  assert.match(violation.reason!, /AGENTS\.md/, "the reason cites the prose owner, never restates the rule");
+  assert.doesNotMatch(violation.reason!, /bun before node/i);
 });
 
 test("F2 — a pipe-fed grep is a filter, not search, and passes", () => {
@@ -88,15 +90,15 @@ test("F5 — a flag with no rg counterpart keeps its text but refuses the silent
   const violation = only("grep --exclude-from=list -n x .");
   assert.equal(violation.kind, "grep-search");
   assert.equal(violation.rewritable, false);
-  assert.match(violation.suggestion, /^rg /);
-  assert.match(violation.reason, /adjust/i);
+  assert.match(violation.suggestion!, /^rg /);
+  assert.match(violation.reason!, /adjust/i);
 });
 
 test("F6 — node -e / node -p are the default-tool class and forward to bun", () => {
   const evaluate = only("node -e 'console.log(1)'");
   assert.equal(evaluate.kind, "node-default");
   assert.equal(evaluate.suggestion, "bun -e 'console.log(1)'");
-  assert.match(evaluate.reason, /AGENTS\.md/);
+  assert.match(evaluate.reason!, /AGENTS\.md/);
   assert.equal(only("node -p '1+1'").suggestion, "bun -p '1+1'");
   assert.equal(only("FOO=1 node -e 'x'").suggestion, "FOO=1 bun -e 'x'", "an env prefix survives the swap");
 });
@@ -144,7 +146,7 @@ test("F10 — a mere mention is not an invocation", () => {
 
 test("F11 — the measured drift corpus replays: every search and default is classed, every filter passes", () => {
   assert.equal(CORPUS.contract, "tool-choice-corpus@1");
-  const counts = { "grep-search": 0, "node-default": 0, pass: 0 };
+  const counts: Record<string, number> = { "grep-search": 0, "node-default": 0, pass: 0 };
   for (const entry of CORPUS.entries) {
     const decision = classifySegment({ operator: entry.operator, text: entry.text });
     assert.equal(decision.kind, entry.expect, `${entry.id} (${entry.text.slice(0, 60)}) must be ${entry.expect}`);
@@ -228,7 +230,7 @@ test("F18 — the forwarded command keeps every non-violating segment byte for b
   assert.equal(forwardCommand("", ["grep-search"]), "");
 });
 
-const declared = (source) => [
+const declared = (source: string): string[] => [
   ...[...source.matchAll(/export declare (?:const|function|interface|class) (\w+)/gu)].map((match) => match[1]),
   ...[...source.matchAll(/export \{([^}]+)\}/gu)].flatMap((match) =>
     match[1].split(",").map((part) => part.split(/\s+as\s+/)[0].trim())),
@@ -237,7 +239,7 @@ const declared = (source) => [
 test("F19 — each emitted declaration declares exactly its module's exports", async () => {
   for (const [name, ext] of [["policy", "ts"], ["availability", "ts"]]) {
     const source = readFileSync(new URL(`../dist/tool-choice/${name}.d.ts`, import.meta.url), "utf8");
-    const module = await import(`../src/tool-choice/${name}.${ext}`);
+    const module = await import(`../src/tool-choice/${name}.${ext}`) as Record<string, unknown>;
     const runtime = Object.keys(module).filter((key) => key !== "default");
     assert.deepEqual(declared(source).sort(), runtime.sort(), `${name}.d.ts and ${name}.${ext} export different names`);
   }
@@ -248,7 +250,7 @@ test("F19 — each emitted declaration declares exactly its module's exports", a
 });
 
 test("F20 — availability comes from the doctor's resolver and an unresolvable answer is absent", () => {
-  const has = (present) => ({ find: (name) => (present.includes(name) ? `/usr/bin/${name}` : null) });
+  const has = (present: string[]): ToolChoiceAvailabilityOptions => ({ find: (name) => (present.includes(name) ? `/usr/bin/${name}` : null) });
   assert.deepEqual(resolveToolChoiceAvailability(has(["rg", "bun"])), { rg: true, bun: true });
   assert.deepEqual(resolveToolChoiceAvailability(has(["rg"])), { rg: true, bun: false });
   assert.deepEqual(resolveToolChoiceAvailability(has([])), { rg: false, bun: false });
@@ -288,7 +290,7 @@ test("F21 — a quoted glob value is de-quoted before the -g value is re-quoted"
     "a value with a space stays one shell word after the de-quote",
   );
   assert.match(
-    analyzeToolChoice("grep --include='*.ts' -rn TODO src").violations[0].reason,
+    analyzeToolChoice("grep --include='*.ts' -rn TODO src").violations[0].reason!,
     /`rg -g '\*\.ts' -n TODO src`/,
     "the reason the model reads carries the shell-safe equivalent",
   );
@@ -308,10 +310,10 @@ test("F22 — a scripts path the session's project lacks never appears in the re
   const decision = classifySegment({ operator: "", text: command }, { exists: missing });
   assert.equal(decision.kind, "node-default", "the runtime choice is still the violation");
   assert.equal(decision.rewritable, false, "a translation into a file that is not here is not a repair");
-  assert.doesNotMatch(decision.reason, /scripts\/batch-scheduler\.mjs/u, "the reason names no path the project lacks");
-  assert.match(decision.reason, /agentic_workflow_run/u, "it points at the pi tool surface");
-  assert.match(decision.reason, /runner <subcommand>/u, "and at the runner contract for a session outside pi");
-  assert.match(decision.reason, /AGENTS\.md/u, "the convention keeps its owner");
+  assert.doesNotMatch(decision.reason!, /scripts\/batch-scheduler\.mjs/u, "the reason names no path the project lacks");
+  assert.match(decision.reason!, /agentic_workflow_run/u, "it points at the pi tool surface");
+  assert.match(decision.reason!, /runner <subcommand>/u, "and at the runner contract for a session outside pi");
+  assert.match(decision.reason!, /AGENTS\.md/u, "the convention keeps its owner");
 
   // A rewrite cannot quietly emit the dead command either: the command-level
   // forwarder skips a violation the classifier refused to translate.
@@ -319,11 +321,11 @@ test("F22 — a scripts path the session's project lacks never appears in the re
 });
 
 test("F23 — a scripts path the session's project has keeps today's suggestion", () => {
-  const present = (rel) => rel === "scripts/batch-scheduler.mjs";
+  const present = (rel: string): boolean => rel === "scripts/batch-scheduler.mjs";
   const decision = classifySegment({ operator: "", text: "node scripts/batch-scheduler.mjs --json" }, { exists: present });
   assert.equal(decision.rewritable, true);
   assert.equal(decision.suggestion, "bun scripts/batch-scheduler.mjs --json");
-  assert.match(decision.reason, /bun scripts\/batch-scheduler\.mjs --json/u);
+  assert.match(decision.reason!, /bun scripts\/batch-scheduler\.mjs --json/u);
 
   // No probe injected is the unchanged contract: the classifier never claims a
   // file is absent, so every pre-existing caller sees its verdicts byte for byte.
