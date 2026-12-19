@@ -551,7 +551,7 @@ export function structuralJsonMerge(base: string, ours: string, theirs: string):
  * `docs/LOGS.md` (the `logs` file class): issue #498's scope reinforcement
  * (owner comment 2026-11-10T00:22), delivered with the shared-writer layer.
  *
- * The journal contract the algorithm relies on (`scripts/log-immutability.mjs`
+ * The journal contract the algorithm relies on (`scripts/log-immutability.ts`
  * enforces it at push time): `docs/LOGS.md` only ever grows by appends at EOF,
  * and one entry is one `## …` heading plus its body. The entry identity is the
  * exact heading line — deliberately not a timestamp grammar, because the real

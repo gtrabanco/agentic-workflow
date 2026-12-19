@@ -235,7 +235,7 @@ export function parseFragmentName(name: string): FragmentIdentity | null {
  * lint and the writer can never disagree about what a conforming block is.
  *
  * Returns the closed fault code, or `null` for a conforming block. Exported
- * for the push-level write-path gate (`scripts/log-immutability.mjs`), which
+ * for the push-level write-path gate (`scripts/log-immutability.ts`), which
  * judges blocks already appended to the journal — the same shape predicate,
  * never a second copy of the grammar.
  */

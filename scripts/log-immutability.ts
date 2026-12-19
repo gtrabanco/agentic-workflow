@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * log-immutability.mjs — the push-level write-path gate for the journal
+ * log-immutability.ts — the push-level write-path gate for the journal
  * (issue #468).
  *
  * Once the fragment carrier (`.agentic-workflow/journal/`) is opted in,
@@ -88,8 +88,40 @@ byte-prefix baseline (issue #539).
 stdout: one "Log-immutability:" line per violation, the tally, the verdict.
 exit: 0 pass · 1 violations · 2 usage`;
 
+/** One journal write-path violation, with its named code and detail. */
+export interface Violation {
+  code: string;
+  detail: string;
+}
+
+/** One name-status row of a git diff. */
+export interface NameStatus {
+  status: string;
+  file: string;
+}
+
+/** The range half's result: its violations and how many commits it walked. */
+export interface RangeCheck {
+  violations: Violation[];
+  rangeCommits: number;
+}
+
+/** The working-tree half's result. */
+export interface WorkingTreeCheck {
+  ok: boolean;
+  violations: Violation[];
+}
+
+/** Resolving the push range's base: the tool resolves it once, or says why not. */
+export type BaseResolution =
+  | { ok: true; base: string; source: string }
+  | { ok: false; reason: string };
+
+/** A git query boundary: the trimmed stdout of one git call, or null. */
+export type GitQuery = (root: string, args: string[]) => string | null;
+
 /** The closed aggregator-identity predicate: any of the forms in the header. */
-export function aggregatorCommit({ committerEmail, authorEmail, actor } = {}) {
+export function aggregatorCommit({ committerEmail, authorEmail, actor }: { committerEmail?: string; authorEmail?: string; actor?: string } = {}): boolean {
   if (committerEmail === BOT_EMAIL) return true;
   if (committerEmail === FORGE_BOT_EMAIL || authorEmail === FORGE_BOT_EMAIL) return true;
   if (actor === FORGE_BOT_ACTOR) return true;
@@ -103,7 +135,17 @@ export function aggregatorCommit({ committerEmail, authorEmail, actor } = {}) {
  * pin the base it already computed), the upstream merge-base, the `origin/main`
  * merge-base, and finally HEAD (empty range; the working-tree half still runs).
  */
-export function resolveBase({ root = ".", explicit, env, gitQuery = defaultGitQuery } = {}) {
+export function resolveBase({
+  root = ".",
+  explicit,
+  env,
+  gitQuery = defaultGitQuery,
+}: {
+  root?: string;
+  explicit?: string;
+  env?: string;
+  gitQuery?: GitQuery;
+} = {}): BaseResolution {
   if (explicit !== undefined) return { ok: true, base: explicit, source: "flag" };
   if (env !== undefined && env !== "") return { ok: true, base: env, source: "env" };
   for (const candidate of ["@{upstream}", "origin/main"]) {
@@ -123,28 +165,28 @@ export function resolveBase({ root = ".", explicit, env, gitQuery = defaultGitQu
  *  read gets an explicit 64 MiB ceiling, the repo's own suites' allowance. */
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 
-function defaultGitQuery(root, args) {
+function defaultGitQuery(root: string, args: string[]): string | null {
   const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: GIT_MAX_BUFFER });
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
-function gitOut(root, args) {
+function gitOut(root: string, args: string[]): string {
   const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: GIT_MAX_BUFFER });
   if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${(result.stderr || "").trim()}`);
   return result.stdout;
 }
 
 /** The blob at `<rev>:<path>`, or `null` when that revision has no such file. */
-function blobAt(root, rev, rel) {
+function blobAt(root: string, rev: string, rel: string): string | null {
   if (spawnSync("git", ["-C", root, "cat-file", "-e", `${rev}:${rel}`, "--"], { encoding: "utf8", maxBuffer: GIT_MAX_BUFFER }).status !== 0) return null;
   return gitOut(root, ["show", `${rev}:${rel}`]);
 }
 
 /** One entry block per element, newlines kept — the journal file is a sequence
  *  of `## `-headed blocks; everything before the first heading is the header. */
-export function splitBlocks(text) {
-  const blocks = [];
-  let current = null;
+export function splitBlocks(text: string): string[] {
+  const blocks: string[] = [];
+  let current: string | null = null;
   for (const line of text.split(/(?<=\n)/)) {
     if (line.startsWith("## ")) {
       if (current !== null) blocks.push(current);
@@ -162,7 +204,7 @@ export function splitBlocks(text) {
  * `baseline` — append at EOF only — and every appended block must satisfy the
  * crate's entry-block predicate. Returns violations (empty when clean).
  */
-export function logShapeViolations(baseline, current, { what = LOG } = {}) {
+export function logShapeViolations(baseline: string | null, current: string, { what = LOG }: { what?: string } = {}): Violation[] {
   if (current === baseline) return [];
   if (baseline !== null && current.startsWith(baseline)) {
     const suffix = current.slice(baseline.length);
@@ -175,7 +217,7 @@ export function logShapeViolations(baseline, current, { what = LOG } = {}) {
     if (!appended.startsWith("## ")) {
       return [{ code: "log-block-malformed", detail: `${what}: the appended bytes do not start with an entry heading` }];
     }
-    const violations = [];
+    const violations: Violation[] = [];
     for (const block of splitBlocks(appended)) {
       const fault = contentFault(block);
       if (fault !== null) {
@@ -196,21 +238,21 @@ export function logShapeViolations(baseline, current, { what = LOG } = {}) {
   ];
 }
 
-function nameStatus(root, args) {
+function nameStatus(root: string, args: string[]): NameStatus[] {
   const out = gitOut(root, args);
-  const entries = [];
+  const entries: NameStatus[] = [];
   for (const line of out.split("\n")) {
     if (!line.trim()) continue;
     const tab = line.indexOf("\t");
     if (tab === -1) continue;
     const status = line.slice(0, tab);
-    const file = line.slice(tab + 1).split("\t").pop();
+    const file = line.slice(tab + 1).split("\t").pop() ?? "";
     entries.push({ status, file });
   }
   return entries;
 }
 
-function shortSha(root, sha) {
+function shortSha(root: string, sha: string): string {
   return gitOut(root, ["rev-parse", "--short", sha]).trim();
 }
 
@@ -219,7 +261,7 @@ function shortSha(root, sha) {
  * tip when the blob extends it (the integration-push case — main's own journal
  * moved after this branch's baseline), else the range's own base.
  */
-function shapeBaseline({ root, base, current, published }) {
+function shapeBaseline({ root, base, current, published }: { root: string; base: string; current: string; published: string[] }): string {
   for (const rev of [...published, base]) {
     const candidate = blobAt(root, rev, LOG);
     if (candidate !== null && current.startsWith(candidate)) return rev;
@@ -231,8 +273,8 @@ function shapeBaseline({ root, base, current, published }) {
  * The range half: the journal's shape over `base..HEAD`, plus the identity of
  * every commit that touched it or consumed a fragment. Read-only.
  */
-export function checkRange({ root, base, actor, ci = false }) {
-  const violations = [];
+export function checkRange({ root, base, actor, ci = false }: { root: string; base: string; actor?: string; ci?: boolean }): RangeCheck {
+  const violations: Violation[] = [];
   // Issue #539: what this push cannot change is not judged. The published refs
   // are the remote mainline plus the range's own base (the pushed branch's own
   // remote tip, when the pre-push hook supplies it).
@@ -249,10 +291,10 @@ export function checkRange({ root, base, actor, ci = false }) {
   // judged by resolution (below), because `-m` diffs attribute the other
   // parent's incoming appends to the merge — a clean integration must not red.
   const commits = gitOut(root, ["rev-list", "--reverse", `${base}..HEAD`]).split("\n").filter(Boolean);
-  const merges = [];
-  const touchedLog = []; // non-merge, never-published commits touching the journal
-  const localBotLogWrites = []; // never-published bot commits a local push would publish
-  const consumed = new Map(); // fragment name → the non-merge commits that D/M'd it
+  const merges: string[] = [];
+  const touchedLog: { sha: string; subject: string }[] = []; // non-merge, never-published commits touching the journal
+  const localBotLogWrites: { sha: string; subject: string }[] = []; // never-published bot commits a local push would publish
+  const consumed = new Map<string, { sha: string; status: string; isBot: boolean; isPublished: boolean }[]>(); // fragment name → the non-merge commits that D/M'd it
   for (const sha of commits) {
     const parents = gitOut(root, ["rev-list", "--parents", "-n", "1", sha]).trim().split(" ").slice(1);
     if (parents.length > 1) {
@@ -271,8 +313,9 @@ export function checkRange({ root, base, actor, ci = false }) {
         if (isBot && !isPublished && !ci) localBotLogWrites.push({ sha, subject: gitOut(root, ["show", "-s", "--format=%s", sha]).trim() });
       } else if (file.startsWith(`${CARRIER}/`) && file.endsWith(".md") && (status.startsWith("D") || status.startsWith("M"))) {
         const name = path.basename(file);
-        if (!consumed.has(name)) consumed.set(name, []);
-        consumed.get(name).push({ sha, status, isBot, isPublished });
+        const hits = consumed.get(name) ?? [];
+        hits.push({ sha, status, isBot, isPublished });
+        consumed.set(name, hits);
       }
     }
   }
@@ -302,15 +345,15 @@ export function checkRange({ root, base, actor, ci = false }) {
   // non-merge commit explains was resolved away (or into something new) by a
   // merge — the one mutation only the aggregator may perform.
   if (merges.length > 0) {
-    const net = nameStatus(root, ["diff", "--name-status", "-r", base, "HEAD"]).filter((entry) =>
+    const net = nameStatus(root, ["diff", "--name-status", "-r", base, "HEAD"]).filter((entry: NameStatus) =>
       entry.file.startsWith(`${CARRIER}/`) && entry.file.endsWith(".md") && (entry.status.startsWith("D") || entry.status.startsWith("M")));
     for (const { status, file } of net) {
       const name = path.basename(file);
       if (consumed.has(name)) continue; // already attributed (and judged) per commit
       for (const sha of merges) {
         const parents = gitOut(root, ["rev-list", "--parents", "-n", "1", sha]).trim().split(" ").slice(1);
-        const perParent = parents.map((parent) =>
-          nameStatus(root, ["diff-tree", "--no-commit-id", "--name-status", "-r", sha, parent]).find((entry) => entry.file === file));
+        const perParent = parents.map((parent: string) =>
+          nameStatus(root, ["diff-tree", "--no-commit-id", "--name-status", "-r", sha, parent]).find((entry: NameStatus) => entry.file === file));
         const inEveryParent = perParent.every((entry) => entry !== undefined && entry.status[0] === status[0]);
         if (inEveryParent) {
           violations.push({
@@ -329,8 +372,8 @@ export function checkRange({ root, base, actor, ci = false }) {
  * The working-tree half — the same claims `session-close close` makes, so a
  * session that skips its close is still caught before the push.
  */
-export function checkWorkingTree({ root }) {
-  const violations = [];
+export function checkWorkingTree({ root }: { root: string }): WorkingTreeCheck {
+  const violations: Violation[] = [];
   const logPath = path.join(root, LOG);
   if (!fs.existsSync(logPath)) {
     violations.push({ code: "log-rewritten", detail: `${LOG}: missing from the working tree` });
@@ -359,8 +402,8 @@ export function checkWorkingTree({ root }) {
   return { ok: violations.length === 0, violations };
 }
 
-function parseArgs(argv) {
-  const opts = { base: undefined, json: false };
+function parseArgs(argv: string[]): { base?: string; json: boolean } {
+  const opts: { base?: string; json: boolean } = { base: undefined, json: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--json") opts.json = true;
@@ -394,7 +437,7 @@ function main() {
     process.exitCode = 2;
     return;
   }
-  let range = { violations: [], rangeCommits: 0 };
+  let range: RangeCheck = { violations: [], rangeCommits: 0 };
   try {
     range = checkRange({
       root,
@@ -403,7 +446,7 @@ function main() {
       ci: process.env.GITHUB_ACTIONS === "true" || process.env.GITHUB_ACTOR === FORGE_BOT_ACTOR,
     });
   } catch (error) {
-    process.stderr.write(`log-immutability: ${error.message}\n`);
+    process.stderr.write(`log-immutability: ${(error as { message?: string }).message ?? String(error)}\n`);
     process.exitCode = 2;
     return;
   }

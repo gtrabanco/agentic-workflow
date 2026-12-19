@@ -388,7 +388,7 @@ export const STEPS = [
     id: "log-immutability",
     title: "Log immutability: the journal is aggregator-only over the push range (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/log-immutability.mjs"],
+    argv: [NODE, "scripts/log-immutability.ts"],
     // Not a `tests:` step on purpose, same reason as journal-carrier-check: a
     // prose-only push is exactly the push that can hand-append to docs/LOGS.md
     // or delete a pending fragment (issue #468). The script resolves its own

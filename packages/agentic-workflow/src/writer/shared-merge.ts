@@ -21,7 +21,7 @@
  *               entry — the real journal carries heterogeneous stamps
  *               (second-precision, minute, date-only), so no grammar is
  *               imposed on it. The journal is append-only
- *               (`scripts/log-immutability.mjs`), and the union holds each
+ *               (`scripts/log-immutability.ts`), and the union holds each
  *               side to that contract: a side that is not an append-only
  *               extension of the base (an entry edited, reordered or dropped)
  *               refuses closed; distinct new entries are all kept, ordered by

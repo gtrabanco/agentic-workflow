@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/log-immutability.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/log-immutability.ts obligations=contract,failure-path
 
 /**
  * log-immutability.test.mjs — the aggregator-only write path for the journal,
@@ -27,9 +27,9 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { aggregatorCommit, checkWorkingTree, resolveBase } from "../scripts/log-immutability.mjs";
+import { aggregatorCommit, checkWorkingTree, resolveBase } from "../scripts/log-immutability.ts";
 
-const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "log-immutability.mjs");
+const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "log-immutability.ts");
 const LOG = "docs/LOGS.md";
 const CARRIER = ".agentic-workflow/journal";
 
