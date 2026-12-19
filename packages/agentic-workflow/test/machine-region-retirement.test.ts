@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/machine-region-retirement/index.ts,packages/agentic-workflow/src/runner/cli.ts obligations=contract,failure-path,boundary
 
 /**
- * machine-region-retirement.test.mjs — the retirement report's own suite
+ * machine-region-retirement.test.ts — the retirement report's own suite
  * (feature 808, issue #808).
  *
  * The gap the report closes: the guide's always-loaded machine region only ever
@@ -55,30 +55,30 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 /** A throwaway workspace the fixtures build from scratch. */
-function workspace() {
+function workspace(): { dir: string; dispose: () => void } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "machine-region-"));
   return { dir, dispose: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-const git = (dir, args) =>
+const git = (dir: string, args: string[]) =>
   spawnSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], {
     cwd: dir,
     encoding: "utf8",
   });
 
 /** A committed tree, so the consumers-last-touched evidence has a history to read. */
-function commit(dir, message = "fixture") {
+function commit(dir: string, message = "fixture") {
   git(dir, ["init", "-q"]);
   git(dir, ["add", "-A"]);
   return git(dir, ["commit", "-qm", message]);
 }
 
-const write = (dir, rel, text) => {
+const write = (dir: string, rel: string, text: string): void => {
   fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
   fs.writeFileSync(path.join(dir, rel), text);
 };
 
-/** One guide carrying the two machine-region tables, with the rows a case needs. */function guide({ normative = [], facts = [], tables = true } = {}) {
+/** One guide carrying the two machine-region tables, with the rows a case needs. */function guide({ normative = [], facts = [], tables = true }: { normative?: string[]; facts?: string[]; tables?: boolean } = {}): string {
   const head = "# Guide\n\n## Machine regions\n\n```text\n";
   if (!tables) return "# Guide\n\nNo machine region here.\n";
   return (
@@ -91,12 +91,19 @@ const write = (dir, rel, text) => {
 const SCHEMA_FILE = "packages/agentic-workflow-schema/src/vocabularies.ts";
 
 /** A workspace whose schema source publishes the named const array. */
-function tree({ normative, facts, constants = { ORPHAN_SET: ["a", "b"], LIVE_SET: ["x"] }, consumers = {} } = {}) {
+interface TreeOptions {
+  normative?: string[];
+  facts?: string[];
+  constants?: Record<string, readonly string[]>;
+  consumers?: Record<string, string>;
+}
+
+function tree({ normative, facts, constants = { ORPHAN_SET: ["a", "b"], LIVE_SET: ["x"] }, consumers = {} }: TreeOptions = {}): { dir: string; dispose: () => void } {
   const space = workspace();
   const dir = space.dir;
   write(dir, "AGENTS.md", guide({ normative, facts }));
   const source = Object.entries(constants)
-    .map(([name, values]) => `export const ${name} = (Object.freeze([${values.map((value) => `"${value}"`).join(", ")}])) as const;`)
+    .map(([name, values]: [string, readonly string[]]) => `export const ${name} = (Object.freeze([${values.map((value) => `"${value}"`).join(", ")}])) as const;`)
     .join("\n");
   write(dir, SCHEMA_FILE, `${source}\n`);
   // One file in each root a fixture asserts emptiness of, so a class the case
@@ -104,11 +111,11 @@ function tree({ normative, facts, constants = { ORPHAN_SET: ["a", "b"], LIVE_SET
   // file at all is unreadable by definition, never "counted and empty".
   write(dir, "packages/agentic-workflow/test/placeholder.test.mjs", "// a fixture consumer root\n");
   write(dir, "skills/placeholder/SKILL.md", "# a fixture skill\n");
-  for (const [rel, text] of Object.entries(consumers)) write(dir, rel, text);
+  for (const [rel, text] of Object.entries(consumers) as Array<[string, string]>) write(dir, rel, text);
   return { ...space, dir };
 }
 
-const codeOf = (result) => result.rows.map((row) => row.code);
+const codeOf = (result: { rows: Array<{ code: string | null }> }): Array<string | null> => result.rows.map((row) => row.code);
 
 /**
  * The classes the fixture tree holds files for. A class with no file under the
@@ -117,10 +124,10 @@ const codeOf = (result) => result.rows.map((row) => row.code);
  * instead of narrowing (a narrowed run can never recommend a removal it has not
  * proven: that is the fail-closed direction).
  */
-const FIXTURE_CLASSES = Object.freeze(["schema-source", "runner-test", "skill-prose"]);
+const FIXTURE_CLASSES: string[] = Object.freeze(["schema-source", "runner-test", "skill-prose"]) as unknown as string[];
 
 /** The classes a case needs when it plants a consumer in a source root. */
-const SOURCE_CLASSES = Object.freeze([...FIXTURE_CLASSES, "runner-source"]);
+const SOURCE_CLASSES: string[] = [...FIXTURE_CLASSES, "runner-source"];
 
 test("the report's identity, root set and vocabulary are the published contract, never a copy", () => {
   assert.equal(CONTRACT, "machine-region-retirement@1");
@@ -148,7 +155,7 @@ test("a rendered-facts row whose vocabulary nothing consumes is retirement-eligi
   });
   try {
     const result = analyze(fixture.dir, { classes: FIXTURE_CLASSES });
-    const row = result.rows.find((entry) => entry.surface === "orphan-row");
+    const row = result.rows.find((entry) => entry.surface === "orphan-row")!;
     assert.equal(row.code, "retirement-eligible", "a published vocabulary no consumer names is exactly the removable row");
     assert.equal(row.reason, null);
     assert.equal(result.tally["retirement-eligible"], 1);
@@ -308,9 +315,9 @@ test("a run writes nothing: every measured file comes back byte-identical", () =
   });
   try {
     commit(fixture.dir);
-    const measured = (dir) => {
-      const out = new Map();
-      const walk = (current) => {
+    const measured = (dir: string): Map<string, string> => {
+      const out = new Map<string, string>();
+      const walk = (current: string): void => {
         for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
           if (entry.name === ".git") continue;
           const full = path.join(current, entry.name);
@@ -370,8 +377,8 @@ test("the block is one typed row per machine-region row, then a tally, a verdict
       // columns are token-shaped, so the split stops where the free text starts.
       const cells = /^row \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (.+)$/u.exec(line);
       assert.ok(cells, `${line} is one typed row`);
-      assert.ok([...MACHINE_REGION_VERDICTS].includes(cells[3]), `${cells[3]} is a published verdict`);
-      assert.ok(cells[4] === "n/a" || [...MACHINE_REGION_REASONS].includes(cells[4]), `${cells[4]} is a published reason`);
+      assert.ok([...MACHINE_REGION_VERDICTS].includes(cells[3] as (typeof MACHINE_REGION_VERDICTS)[number]), `${cells[3]} is a published verdict`);
+      assert.ok(cells[4] === "n/a" || [...MACHINE_REGION_REASONS].includes(cells[4] as (typeof MACHINE_REGION_REASONS)[number]), `${cells[4]} is a published reason`);
     }
     assert.match(block, /^tally \| rows \d+ \| retirement-eligible \d+ \| not-eligible \d+ \| cleared \d+ \| retired \d+$/mu);
     assert.match(block, /^verdict \| PASS$/mu);
@@ -411,7 +418,7 @@ test("the live run over this repository prints one typed row per machine-region 
   assert.ok(result.rows.length >= declared, `every schema-export row of the guide is measured (${result.rows.length} rows, ${declared} schema-export rows)`);
   assert.ok(result.rows.length > 100, "the two machine-region tables are read whole");
   for (const row of result.rows) {
-    assert.ok([...MACHINE_REGION_VERDICTS].includes(row.code), `${row.surface} carries a published verdict`);
+    assert.ok(row.code !== null && [...MACHINE_REGION_VERDICTS].includes(row.code as (typeof MACHINE_REGION_VERDICTS)[number]), `${row.surface} carries a published verdict`);
     if (row.code !== "retirement-eligible") continue;
     assert.deepEqual(row.consumers, [], `${row.surface} is eligible only with no live consumer`);
   }

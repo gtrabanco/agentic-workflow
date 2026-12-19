@@ -37,7 +37,7 @@
  * `recommendation-only` advisory. Exit: 0 `PASS` · 1 `DEBT` · 2 a refusal or a
  * usage error.
  *
- * Its sibling suite is `packages/agentic-workflow/test/machine-region-retirement.test.mjs`.
+ * Its sibling suite is `packages/agentic-workflow/test/machine-region-retirement.test.ts`.
  */
 
 import fs from "node:fs";
