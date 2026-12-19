@@ -400,7 +400,7 @@ export const STEPS = [
     id: "push-identity",
     title: "Push-range authorship: every author and committer is the approved identity (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/push-identity-check.mjs"],
+    argv: [NODE, "scripts/push-identity-check.ts"],
     // Only meaningful with a range: the hook passes `--push-base`, and a full
     // local run (no range) drops the step instead of failing on an absent base.
     pushBase: true,
@@ -1376,11 +1376,11 @@ identity_check() {
     return 0
   fi
   if command -v bun >/dev/null 2>&1; then
-    bun "\$root/scripts/push-identity-check.mjs" --root "\$root" --base "\$base" \$remote_flag
+    bun "\$root/scripts/push-identity-check.ts" --root "\$root" --base "\$base" \$remote_flag
     return \$?
   fi
   if command -v node >/dev/null 2>&1; then
-    node "\$root/scripts/push-identity-check.mjs" --root "\$root" --base "\$base" \$remote_flag
+    node "\$root/scripts/push-identity-check.ts" --root "\$root" --base "\$base" \$remote_flag
     return \$?
   fi
   printf 'push identity: neither bun nor node is installed, so the identity cannot be verified and the push is refused\n' >&2

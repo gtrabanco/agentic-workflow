@@ -69,7 +69,7 @@ function hookSandbox() {
   // a stub for it — a clone has the real script in the same place. The stub passes,
   // because these cases are about what the gate receives, not about attribution;
   // `tests/push-identity-check.test.mjs` owns the verdict.
-  fs.writeFileSync(path.join(dir, "scripts", "push-identity-check.mjs"), "process.exit(0);\n");
+  fs.writeFileSync(path.join(dir, "scripts", "push-identity-check.ts"), "process.exit(0);\n");
   return { parent, dir, git, recorded, hook: path.join(dir, ".git", "hooks", "pre-push") };
 }
 
@@ -1193,7 +1193,7 @@ test("--remote reaches the range-bound step (S3)", () => {
     fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
     const captured = path.join(dir, "argv.txt");
     fs.writeFileSync(
-      path.join(dir, "scripts", "push-identity-check.mjs"),
+      path.join(dir, "scripts", "push-identity-check.ts"),
       `import fs from "node:fs";\nfs.writeFileSync(${JSON.stringify(captured)}, process.argv.slice(2).join(" "));\n`,
     );
     const result = gate(["--only", "push-identity", "--repo", dir, "--push-base", "HEAD", "--remote", "upstream"]);

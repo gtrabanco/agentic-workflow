@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * push-identity-check.mjs — Layer 2's last resort: refuse to publish a commit
+ * push-identity-check.ts — Layer 2's last resort: refuse to publish a commit
  * whose author or committer is not the project's approved identity (issue #514
  * S4).
  *
@@ -21,7 +21,7 @@
  * rewrite.
  *
  * The profile rule and the commit comparison are not this script's: they live in
- * the crate (`packages/agentic-workflow/src/guard/git-identity.mjs`), which the
+ * the crate (`packages/agentic-workflow/src/guard/git-identity.ts`), which the
  * pre-commit hook and the pi guard read too (unit 554). Two carriers of one
  * contract, one implementation — `tests/identity-hook-parity.test.mjs` proves
  * they still answer identically.
@@ -45,7 +45,7 @@
  * repair text it prints is the operator's to run.
  *
  * Usage
- *   bun scripts/push-identity-check.mjs --base <rev> [--head <rev>] [--remote <name>] [--root <dir>]
+ *   bun scripts/push-identity-check.ts --base <rev> [--head <rev>] [--remote <name>] [--root <dir>]
  *   (node fallback, same argv)
  *
  * Without `--base` the merge base with the upstream is used; a range that cannot
@@ -59,8 +59,6 @@
  * error (a config file that does not parse is never read as "no profile").
  */
 
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
@@ -74,22 +72,48 @@ import {
   commitViolations,
   describeApproved,
   resolveIdentityProfile,
+  type IdentityViolation,
+  type ResolvedIdentityProfile,
 } from "../packages/agentic-workflow/src/guard/git-identity.ts";
 
 const DEFAULT_ROOT = process.cwd();
 /** The two repair facts every failure prints: diagnose the origin, then fix it. */
 export { REPAIR_LINES, resolveIdentityProfile };
 /** The enforce vocabulary, as the set this script asks. */
-const ENFORCE = new Set(ENFORCE_VALUES);
+const ENFORCE = new Set<string>(ENFORCE_VALUES);
 /** The values that ask the push half to judge this push. */
-const PUSHING = new Set(PUSH_ENFORCING);
+const PUSHING = new Set<string>(PUSH_ENFORCING);
 /** The fallback remote when nothing else names the mainline. The one home for it. */
 export const DEFAULT_REMOTE = "origin";
 
-function git(root, args) {
+/** A git query boundary: the trimmed stdout of one git call, or null. */
+export type GitQuery = (root: string, args: string[]) => string | null;
+
+/** One commit of the judged range, as git reports its identity facts. */
+export interface RangeCommit {
+  sha: string;
+  author: { name: string; email: string };
+  committer: { name: string; email: string };
+}
+
+/** One commit that fell outside the approved profile. */
+export interface Offender {
+  sha: string;
+  violations: IdentityViolation[];
+}
+
+/** The verdict `renderResult` prints: ok, failed, or skipped. */
+export interface RenderInput {
+  status: "ok" | "failed" | "skipped";
+  commits?: RangeCommit[];
+  offenders?: Offender[] | string;
+  profile: ResolvedIdentityProfile;
+}
+
+function git(root: string, args: string[]): string {
   const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
   if (result.status !== 0) {
-    const failure = new Error((result.stderr || "").trim() || `git ${args.join(" ")} failed`);
+    const failure = new Error((result.stderr || "").trim() || `git ${args.join(" ")} failed`) as Error & { code?: string };
     failure.code = "git-failed";
     throw failure;
   }
@@ -97,7 +121,7 @@ function git(root, args) {
 }
 
 /** The trimmed stdout of one git query, or null when git refuses it. */
-function gitQuery(root, args) {
+function gitQuery(root: string, args: string[]): string | null {
   const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
   return result.status === 0 ? result.stdout.trim() : null;
 }
@@ -114,7 +138,13 @@ function gitQuery(root, args) {
  * A checkout with no remote answers `origin`, which is the pre-#546 reading: the
  * scope can only ever *skip* a push whose remote is explicitly named and differs.
  */
-export function trackedUpstreamRemote({ root, query = gitQuery }) {
+export function trackedUpstreamRemote({
+  root,
+  query = gitQuery,
+}: {
+  root: string;
+  query?: GitQuery;
+}): { remote: string; source: string } {
   const upstream = query(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"]);
   if (upstream) {
     const named = /^(?:refs\/remotes\/)?([^/]+)\//.exec(upstream);
@@ -136,7 +166,17 @@ export function trackedUpstreamRemote({ root, query = gitQuery }) {
 /** The commits of `base..head` a published ref does not reach, oldest first, as
  *  `{sha, author, committer}`. The range's own base is the pushed branch's remote
  *  tip when the hook supplies it, so it enters the published set too. */
-export function rangeCommits({ root, base, head = "HEAD", published = [] }) {
+export function rangeCommits({
+  root,
+  base,
+  head = "HEAD",
+  published = [],
+}: {
+  root: string;
+  base: string;
+  head?: string;
+  published?: string[];
+}): RangeCommit[] {
   const shas = unpublishedCommits({ root, base, head, published });
   return shas.map((sha) => {
     const [authorName, authorEmail, committerName, committerEmail] = git(root, [
@@ -152,18 +192,19 @@ export function rangeCommits({ root, base, head = "HEAD", published = [] }) {
 }
 
 /** The optional profile facts the *commit* cannot carry; the hook checks them. */
-function renderSkipped(reason) {
+function renderSkipped(reason: string): string {
   return `PUSH IDENTITY — skipped: ${reason}\n`;
 }
 
-export function renderResult({ status, commits, offenders, profile }) {
-  if (status === "skipped") return renderSkipped(offenders);
+export function renderResult({ status, commits = [], offenders = [], profile }: RenderInput): string {
+  if (status === "skipped") return renderSkipped(String(offenders));
   if (status === "ok") {
     const where = profile.sources.profile === "project" ? profile.sources.project : profile.sources.global;
     return `PUSH IDENTITY — ok: ${commits.length} commit(s) verified against ${describeApproved(profile.approved)} (${where})\n`;
   }
-  const lines = [`PUSH IDENTITY — failed: ${offenders.length} of ${commits.length} commit(s) outside the approved profile`];
-  for (const { sha, violations } of offenders) {
+  const rows = Array.isArray(offenders) ? offenders : [];
+  const lines = [`PUSH IDENTITY — failed: ${rows.length} of ${commits.length} commit(s) outside the approved profile`];
+  for (const { sha, violations } of rows) {
     for (const { role, actual } of violations) {
       lines.push(`  ${sha} ${role} ${actual.name} <${actual.email}> — expected ${describeApproved(profile.approved)}`);
     }
@@ -173,14 +214,14 @@ export function renderResult({ status, commits, offenders, profile }) {
   return `${lines.join("\n")}\n`;
 }
 
-function usage(message) {
+function usage(message: string): number {
   process.stderr.write(`push-identity-check: ${message}\n`);
-  process.stderr.write("usage: bun scripts/push-identity-check.mjs --base <rev> [--head <rev>] [--remote <name>] [--root <dir>]  (node fallback, same argv)\n");
+  process.stderr.write("usage: bun scripts/push-identity-check.ts --base <rev> [--head <rev>] [--remote <name>] [--root <dir>]  (node fallback, same argv)\n");
   return 2;
 }
 
 /** The base a caller that named none means: the merge base with the upstream. */
-function resolveBase(root) {
+function resolveBase(root: string): string | null {
   const upstream = spawnSync("git", ["-C", root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], {
     encoding: "utf8",
   });
@@ -189,11 +230,11 @@ function resolveBase(root) {
   return base.status === 0 ? base.stdout.trim() : null;
 }
 
-export function main(argv) {
+export function main(argv: string[]): number {
   let root = DEFAULT_ROOT;
-  let base = null;
+  let base: string | null = null;
   let head = "HEAD";
-  let remote = null;
+  let remote: string | null = null;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--root" || arg === "--base" || arg === "--head" || arg === "--remote") {
@@ -209,11 +250,11 @@ export function main(argv) {
     return usage(`unknown argument ${arg}`);
   }
 
-  let profile;
+  let profile: ResolvedIdentityProfile;
   try {
     profile = resolveIdentityProfile({ root });
   } catch (error) {
-    process.stderr.write(`PUSH IDENTITY — config error: ${error.message}\n`);
+    process.stderr.write(`PUSH IDENTITY — config error: ${(error as { message?: string }).message ?? String(error)}\n`);
     return 2;
   }
   if (!ENFORCE.has(profile.enforce)) {
@@ -260,13 +301,13 @@ export function main(argv) {
   const resolvedBase = base ?? resolveBase(root);
   if (resolvedBase === null) return usage("--base is required when the branch has no upstream");
 
-  let commits;
+  let commits: RangeCommit[];
   try {
     commits = rangeCommits({ root, base: resolvedBase, head, published: publishedRefs({ root, extra: [resolvedBase] }) });
   } catch (error) {
-    return usage(error.message);
+    return usage((error as { message?: string }).message ?? String(error));
   }
-  const offenders = [];
+  const offenders: Offender[] = [];
   for (const commit of commits) {
     const violations = commitViolations(commit, profile.approved);
     if (violations.length > 0) offenders.push({ sha: commit.sha, violations });

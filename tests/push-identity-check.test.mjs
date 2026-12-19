@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/push-identity-check.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/push-identity-check.ts obligations=contract,failure-path
 
 /**
  * push-identity-check.test.mjs — the push-range authorship check (issue #514 S4).
@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const SCRIPT = path.join(ROOT, "scripts", "push-identity-check.mjs");
+const SCRIPT = path.join(ROOT, "scripts", "push-identity-check.ts");
 
 const APPROVED = { name: "Fixture Human", email: "human@example.com" };
 const LEAK = { name: "t", email: "t@example.test" };
@@ -363,7 +363,7 @@ const harness = (marker) => emittedHookBody().indexOf(marker);
 
 test("HATCH-1 — the emitted hook runs the identity check before the hatch exit", () => {
   const body = emittedHookBody();
-  const check = harness("push-identity-check.mjs");
+  const check = harness("push-identity-check.ts");
   const hatch = harness('"${AGENTIC_WORKFLOW_SKIP_LOCAL_GATE:-}" = "1"');
   assert.notEqual(check, -1, "the hook runs the push-range identity check");
   assert.notEqual(hatch, -1, "the hatch still exists: an environment-broken suite must not trap a push");
@@ -375,8 +375,8 @@ test("HATCH-2 — a failing identity check refuses the push and says why", () =>
   // The refusal is wired to the check's own exit status, and the exit is non-zero.
   assert.match(body, /if ! identity_check; then[\s\S]*?exit 1\n/);
   assert.match(body, /every author and committer of the unpublished commits must be the approved identity/);
-  assert.match(body, /bun "\$root\/scripts\/push-identity-check\.mjs"/, "the hook runs the checker under bun");
-  assert.match(body, /node "\$root\/scripts\/push-identity-check\.mjs"/, "and under node, the documented fallback");
+  assert.match(body, /bun "\$root\/scripts\/push-identity-check\.ts"/, "the hook runs the checker under bun");
+  assert.match(body, /node "\$root\/scripts\/push-identity-check\.ts"/, "and under node, the documented fallback");
   assert.match(body, /return \$\?/, "the helper forwards the checker's own exit status");
 });
 
@@ -408,7 +408,7 @@ test("HATCH-4 — the installed hook executes the identity check before the hatc
   const repo = fixture(t);
   const hook = path.join(repo.root, ".git", "hooks", "pre-push");
   fs.writeFileSync(hook, emittedHookBody());
-  const checker = path.join(repo.root, "scripts", "push-identity-check.mjs");
+  const checker = path.join(repo.root, "scripts", "push-identity-check.ts");
   const runHook = (checkExit) => {
     fs.mkdirSync(path.dirname(checker), { recursive: true });
     fs.writeFileSync(

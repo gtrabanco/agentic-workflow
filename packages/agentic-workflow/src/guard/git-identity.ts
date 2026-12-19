@@ -14,7 +14,7 @@
  * the enforce vocabulary, the approved facts, the signing policy, the
  * `agentGuard` defaults — is the part all three carriers share, so it lives here
  * and the pi guard imports `normalizeGitIdentity` instead of carrying a copy. The
- * push-range checker (`scripts/push-identity-check.mjs`) imports the same profile
+ * push-range checker (`scripts/push-identity-check.ts`) imports the same profile
  * reader and the same commit comparison, so "is this identity the one the project
  * approved?" has one implementation with two carriers.
  *

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/push-identity-check.mjs,scripts/git-config-writes.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/push-identity-check.ts,scripts/git-config-writes.mjs obligations=contract,failure-path
 
 /**
  * identity-hook-parity.test.mjs — one contract, one implementation, two carriers, one corpus
@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const HOOK = path.join(ROOT, "template", ".agentic-workflow", "hooks", "git-identity-check.sh");
-const CHECKER = path.join(ROOT, "scripts", "push-identity-check.mjs");
+const CHECKER = path.join(ROOT, "scripts", "push-identity-check.ts");
 // The hook is a shim since unit 554: it execs the universal CLI, which owns the
 // decision. The corpus asserts the same verdicts as before; only the carrier's
 // entry point is named here.
