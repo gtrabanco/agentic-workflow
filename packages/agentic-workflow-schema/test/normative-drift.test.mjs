@@ -59,7 +59,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "../../../scripts/temp-root.ts";
-import { SKILL_SURFACE_COUNT_MACHINES, deriveSkillSurfaceCounts } from "../../../scripts/skill-surface-counts.mjs";
+import { SKILL_SURFACE_COUNT_MACHINES, deriveSkillSurfaceCounts } from "../../../scripts/skill-surface-counts.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 /** Re-pointable so the suite runs red against an injected tree (P9's gotcha 3). */
@@ -677,7 +677,7 @@ function runDriftChecks(model) {
   if (!facts) {
     findings.push(refuse("undeclared-grammar", "rendered-facts", FACTS_MARKER, `${GUIDE_REL} lost its ${FACTS_MARKER} block, so a restatement could go unpinned`));
   } else {
-    // The skill-surface counters have one owner — `scripts/skill-surface-counts.mjs`
+    // The skill-surface counters have one owner — `scripts/skill-surface-counts.ts`
     // (issue #668). The gate imports that derivation and keeps no second copy of a
     // number, so the prose a row pins can never disagree with the surface it counts.
     const derived = deriveSkillSurfaceCounts(root);

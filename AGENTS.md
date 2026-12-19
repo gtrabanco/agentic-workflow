@@ -827,7 +827,7 @@ joins surfaces carrying the same fact; `literal:` compares the number or id insi
 the quoted text, the table kinds compare every row the same way. A restatement
 found in review but not pinned here is a known-issue with its re-trigger
 condition, never a silent gap. The skill-surface counters this block cites are
-derived by `bun scripts/skill-surface-counts.mjs`, the one owner of the
+derived by `bun scripts/skill-surface-counts.ts`, the one owner of the
 derivation the drift gate imports; `count:skill-references` is derived and
 printed there with no committed rendering today, so the first surface that
 renders it earns a row here.

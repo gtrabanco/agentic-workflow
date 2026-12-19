@@ -43,7 +43,7 @@ pi-agentic-workflow y pi-nan-agentic-workflow como mínimo"
   S1 single surface fails — the change lands a new skill file, and re-pins
   the README baseline, the CONFIG.md event citation, and the 646 reading
   ledge; S3 fails — `verified-baseline.test.mjs` and
-  `scripts/skill-surface-counts.mjs` consume what changes. → verdict
+  `scripts/skill-surface-counts.ts` consume what changes. → verdict
   **local-minimal** under the aw-local-apply routing (tier passive, owner
   ordered inline delivery this session); deterministic gates run, the owner
   is the external verifier.

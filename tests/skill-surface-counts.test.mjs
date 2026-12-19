@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=AGENTS.md,scripts/skill-surface-counts.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=AGENTS.md,scripts/skill-surface-counts.ts obligations=contract,failure-path,boundary
 
 /**
  * skill-surface-counts.test.mjs — the skill surface, counted from the tree
@@ -31,10 +31,10 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "../scripts/temp-root.ts";
-import { SKILL_SURFACE_COUNT_MACHINES, deriveSkillSurfaceCounts } from "../scripts/skill-surface-counts.mjs";
+import { SKILL_SURFACE_COUNT_MACHINES, deriveSkillSurfaceCounts } from "../scripts/skill-surface-counts.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(REPO, "scripts", "skill-surface-counts.mjs");
+const SCRIPT = path.join(REPO, "scripts", "skill-surface-counts.ts");
 
 /** Write a `skills/<name>/SKILL.md` with the frontmatter shape the tree uses. */
 function writeSkill(root, name, { userInvocable, metadataInternal = false, references = false }) {

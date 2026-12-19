@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * skill-surface-counts.mjs — the skill surface, counted from the tree (issue #668).
+ * skill-surface-counts.ts — the skill surface, counted from the tree (issue #668).
  *
  * The class this counter closes: issue #663 was written with three stale skill
  * counts, and they drifted within a day — "13 user-facing skills" (14 carry
@@ -22,7 +22,7 @@
  * than no count.
  *
  * Usage
- *   bun scripts/skill-surface-counts.mjs [--json] [--root <dir>]   (node fallback, same argv)
+ *   bun scripts/skill-surface-counts.ts [--json] [--root <dir>]   (node fallback, same argv)
  *
  * stdout: one `<machine> <value>` line per count, or the same pairs as a JSON
  *   object with `--json`; nothing is printed on a refusal.
@@ -58,7 +58,10 @@ export const SKILL_SURFACE_COUNT_MACHINES = Object.freeze([
 
 /** A tree the counter refuses to classify: the code, the path and the detail. */
 export class SkillSurfaceRefusal extends Error {
-  constructor(code, target, detail) {
+  readonly code: string;
+  readonly target: string;
+  readonly detail: string;
+  constructor(code: string, target: string, detail: string) {
     super(`${code} ${target}: ${detail}`);
     this.name = "SkillSurfaceRefusal";
     this.code = code;
@@ -68,7 +71,7 @@ export class SkillSurfaceRefusal extends Error {
 }
 
 /** The frontmatter block of a `SKILL.md`, or `null` when the file carries none. */
-function frontmatterOf(text) {
+function frontmatterOf(text: string): string | null {
   if (!text.startsWith("---\n")) return null;
   const end = text.indexOf("\n---", 3);
   if (end < 0) return null;
@@ -76,17 +79,17 @@ function frontmatterOf(text) {
 }
 
 /** A top-level `key: value` line of the frontmatter. */
-function topLevel(front, key) {
+function topLevel(front: string, key: string): string | null {
   const match = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(front);
   return match === null ? null : match[1].trim();
 }
 
 /** The keys of the frontmatter's indented `metadata:` block (one level deep). */
-function metadataBlock(front) {
+function metadataBlock(front: string): Map<string, string> {
   const lines = front.split("\n");
-  const at = lines.findIndex((line) => /^metadata:[ \t]*$/.test(line));
+  const at = lines.findIndex((line: string) => /^metadata:[ \t]*$/.test(line));
   if (at < 0) return new Map();
-  const entries = new Map();
+  const entries = new Map<string, string>();
   for (const line of lines.slice(at + 1)) {
     const child = /^[ \t]+([A-Za-z0-9_-]+):[ \t]*(.*)$/.exec(line);
     if (child) entries.set(child[1], child[2].trim());
@@ -95,7 +98,14 @@ function metadataBlock(front) {
   return entries;
 }
 
-function classifySkill(skillsRoot, name) {
+interface SkillClassification {
+  name: string;
+  userInvocable: boolean;
+  metadataInternal: boolean;
+  hasReferences: boolean;
+}
+
+function classifySkill(skillsRoot: string, name: string): SkillClassification {
   const target = `skills/${name}/SKILL.md`;
   const abs = path.join(skillsRoot, name, "SKILL.md");
   if (!fs.existsSync(abs)) {
@@ -134,40 +144,42 @@ function classifySkill(skillsRoot, name) {
  * `SkillSurfaceRefusal` on a tree it cannot classify — the caller decides
  * whether that is a red gate or a refusal receipt, and neither invents a value.
  */
-export function deriveSkillSurfaceCounts(root) {
+export type SkillSurfaceCounts = Record<(typeof SKILL_SURFACE_COUNT_MACHINES)[number], number>;
+
+export function deriveSkillSurfaceCounts(root: string): SkillSurfaceCounts {
   const skillsRoot = path.join(root, "skills");
   if (!fs.existsSync(skillsRoot)) {
     throw new SkillSurfaceRefusal("missing-skills-root", "skills/", "the tree carries no skills/ directory");
   }
   const names = fs
     .readdirSync(skillsRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
+    .filter((entry: fs.Dirent) => entry.isDirectory())
+    .map((entry: fs.Dirent) => entry.name)
     .sort();
   if (names.length === 0) {
     throw new SkillSurfaceRefusal("missing-skills-root", "skills/", "the tree carries no skill directory");
   }
-  const skills = names.map((name) => classifySkill(skillsRoot, name));
+  const skills = names.map((name: string) => classifySkill(skillsRoot, name));
   const skillFiles = skills.length;
-  const userFacing = skills.filter((skill) => skill.userInvocable).length;
-  const metadataInternal = skills.filter((skill) => skill.metadataInternal).length;
+  const userFacing = skills.filter((skill: SkillClassification) => skill.userInvocable).length;
+  const metadataInternal = skills.filter((skill: SkillClassification) => skill.metadataInternal).length;
   return {
     "count:skill-files": skillFiles,
     "count:user-facing": userFacing,
     "count:workflow-internals": skillFiles - userFacing - metadataInternal,
     "count:metadata-internal": metadataInternal,
     "count:discoverable": skillFiles - metadataInternal,
-    "count:skill-references": skills.filter((skill) => skill.hasReferences).length,
+    "count:skill-references": skills.filter((skill: SkillClassification) => skill.hasReferences).length,
   };
 }
 
-function usage(stream, message) {
+function usage(stream: NodeJS.WritableStream, message: string): never {
   stream.write(`skill-surface-counts: ${message}\n`);
-  stream.write("usage: bun scripts/skill-surface-counts.mjs [--json] [--root <dir>]  (node fallback, same argv)\n");
+  stream.write("usage: bun scripts/skill-surface-counts.ts [--json] [--root <dir>]  (node fallback, same argv)\n");
   process.exit(2);
 }
 
-export function main(argv) {
+export function main(argv: string[]): number {
   let json = false;
   let root = DEFAULT_ROOT;
   for (let index = 0; index < argv.length; index += 1) {
@@ -193,7 +205,7 @@ export function main(argv) {
     process.stdout.write(`${JSON.stringify(counts, null, 2)}\n`);
     return 0;
   }
-  const width = Math.max(...SKILL_SURFACE_COUNT_MACHINES.map((name) => name.length));
+  const width = Math.max(...SKILL_SURFACE_COUNT_MACHINES.map((name: string) => name.length));
   for (const name of SKILL_SURFACE_COUNT_MACHINES) {
     process.stdout.write(`${name.padEnd(width)}  ${counts[name]}\n`);
   }
