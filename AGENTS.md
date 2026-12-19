@@ -225,7 +225,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   as two commits: the suite lands alone, observed failing on the missing
   module or the failing assertion (the red commit), then the implementation
   lands observed green — the unit doc's `## Log` records both runs as `E`
-  lines naming both SHAs, and `scripts/red-first.mjs` enforces the ordering
+  lines naming both SHAs, and `scripts/red-first.ts` enforces the ordering
   (`IR4`). The same gate refuses a commit that grows a suite's case lines while
   touching that script's implementation, so a new case lands in its own commit
   too; that half runs from its own introducing commit forward, and published

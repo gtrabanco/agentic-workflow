@@ -189,7 +189,7 @@ export const SUPERVISORY_SURFACES: readonly SupervisorySurface[] = Object.freeze
   },
   {
     id: "red-first",
-    paths: ["scripts/red-first.mjs"],
+    paths: ["scripts/red-first.ts"],
     reason: "the red-first ordering gate is the yardstick the test policy is judged by",
   },
   {

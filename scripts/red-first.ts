@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * red-first.mjs — the deterministic half of the red-first ceremony (fix #382,
+ * red-first.ts — the deterministic half of the red-first ceremony (fix #382,
  * case rule fix #806).
  *
  * A new `scripts/<x>.ts` + `tests/<x>.test.ts` pair must land as two
@@ -24,8 +24,8 @@
  * redden the gate.
  *
  * Usage
- *   bun scripts/red-first.mjs                  (the repository this file lives in)
- *   bun scripts/red-first.mjs --repo <dir>     (another tree's history)
+ *   bun scripts/red-first.ts                  (the repository this file lives in)
+ *   bun scripts/red-first.ts --repo <dir>     (another tree's history)
  *   (node fallback, same argv)
  *
  * Two cutoffs, both derived from this file's own history and neither stored:
@@ -87,14 +87,28 @@ const CASE_RULE_MARKER = "red-first-case-rule@1";
  */
 const CASE_LINE = /^\s*(test\(|it\(|describe\(|assert[.(])/;
 
-function usage(message) {
+interface Pair {
+  impl: string;
+  test: string;
+  testCommit: string | null;
+  implCommit: string | undefined;
+}
+
+interface CaseFinding {
+  impl: string;
+  test: string;
+  sha: string;
+  added: number;
+}
+
+function usage(message: string): never {
   process.stderr.write(`red-first: ${message}\n`);
-  process.stderr.write("usage: bun scripts/red-first.mjs [--repo <dir>]  (node fallback, same argv)\n");
+  process.stderr.write("usage: bun scripts/red-first.ts [--repo <dir>]  (node fallback, same argv)\n");
   process.exit(2);
 }
 
-function main(argv) {
-  let root = null;
+function main(argv: string[]): void {
+  let root: string | null = null;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--repo") {
@@ -106,12 +120,12 @@ function main(argv) {
   }
   root = root ?? DEFAULT_ROOT;
 
-  const git = (args) => {
+  const git = (args: string[]): string => {
     const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
     if (result.status !== 0) usage(`${root} is not a git repository (${result.stderr.trim().split("\n")[0]})`);
     return result.stdout;
   };
-  const lines = (out) => out.split("\n").map((line) => line.trim()).filter(Boolean);
+  const lines = (out: string): string[] => out.split("\n").map((line: string) => line.trim()).filter(Boolean);
 
   /**
    * The commits already published on `origin/main`, read live: the working-rules
@@ -119,18 +133,18 @@ function main(argv) {
    * D1's no-stored-baseline rule, and a tree without the ref (every fixture)
    * exempts nothing.
    */
-  const publishedOnMain = () => {
+  const publishedOnMain = (): Set<string> => {
     const result = spawnSync("git", ["rev-list", "origin/main"], { cwd: root, encoding: "utf8" });
     if (result.status !== 0) return new Set();
     return new Set(lines(result.stdout));
   };
 
   /** The most recent commit that added `file` — the add that produced its current bytes. */
-  const introduced = (file) => {
+  const introduced = (file: string): string | null => {
     const commits = lines(git(["log", "--follow", "--diff-filter=A", "--format=%H", "--", file]));
     return commits.length === 0 ? null : commits[0];
   };
-  const isAncestor = (older, newer) => ancestorStatus(older, newer, root) === 0;
+  const isAncestor = (older: string, newer: string): boolean => ancestorStatus(older, newer, root as string) === 0;
 
   const cutoff = introduced(GATE_PATH);
   if (cutoff === null) usage(`${GATE_PATH} is not tracked in ${root} — the cutoff is undefined`);
@@ -141,7 +155,7 @@ function main(argv) {
    * taken, so a later removal-and-re-add never re-grandfathers what the rule
    * already covered. `null` when the history cannot answer (a shallow clone).
    */
-  const caseCutoffCommit = () => {
+  const caseCutoffCommit = (): string | null => {
     const commits = lines(git(["log", "--reverse", `-S${CASE_RULE_MARKER}`, "--format=%H", "--", GATE_PATH]));
     return commits.length === 0 ? null : commits[0];
   };
@@ -152,7 +166,7 @@ function main(argv) {
   /** True when `file` arrives in `sha` as a rename (R<n>): the content and
    *  its case-line budget precede the commit, so a residency move is
    *  grandfathered rather than read as brand-new lines. */
-  const pureRename = (sha, file) =>
+  const pureRename = (sha: string, file: string): boolean =>
     lines(git(["show", "--format=", "-M", "--name-status", sha])).some(
       (line) => /^R\d+$/.test(line.split("\t")[0]) && line.split("\t").pop() === file,
     );
@@ -160,11 +174,11 @@ function main(argv) {
   /** The case lines one commit adds to one suite — added lines only, never context.
    *  A case line whose extension-normalized text equals a removed line's is a
    *  path-literal rename follow, not a new case (D7). */
-  const addedCaseLines = (sha, file) => {
+  const addedCaseLines = (sha: string, file: string): number => {
     if (pureRename(sha, file)) return 0;
-    const normalize = (text) => text.replace(EXT_REWRITE, "");
-    const removed = new Set();
-    const added = [];
+    const normalize = (text: string): string => text.replace(EXT_REWRITE, "");
+    const removed = new Set<string>();
+    const added: string[] = [];
     for (const line of git(["show", "--format=", "--unified=0", sha, "--", file]).split("\n")) {
       if (line.startsWith("+++") || line.startsWith("---")) continue;
       if (line.startsWith("-")) { removed.add(line.slice(1)); continue; }
@@ -190,18 +204,18 @@ function main(argv) {
    * the working-rules bullet grandfathers published history (`IR2`), and the
    * ref is read live, never stored (D1).
    */
-  const caseLevelFindings = (pairList, caseCut, covered) => {
-    const byImpl = new Map(pairList.map((pair) => [pair.impl, pair]));
+  const caseLevelFindings = (pairList: Pair[], caseCut: string, covered: Set<string>): CaseFinding[] => {
+    const byImpl = new Map<string, Pair>(pairList.map((pair) => [pair.impl, pair]));
     const published = publishedOnMain();
-    const commits = [];
-    let current = null;
+    const commits: Array<{ sha: string; files: string[] }> = [];
+    let current: { sha: string; files: string[] } | null = null;
     for (const line of lines(git(["log", "--format=%H", "--name-only", `${caseCut}..HEAD`]))) {
       if (/^[0-9a-f]{40}$/.test(line)) {
         current = { sha: line, files: [] };
         commits.push(current);
       } else if (current !== null) current.files.push(line);
     }
-    const found = [];
+    const found: CaseFinding[] = [];
     for (const commit of commits.reverse()) {
       if (published.has(commit.sha)) continue;
       for (const file of commit.files) {
@@ -221,7 +235,7 @@ function main(argv) {
   // with tests/<x>.test.<ext> across the two trees, extension-agnostic (D7).
   const tracked = new Set(lines(git(["ls-files", "--", "scripts", "tests"])));
   const tests = [...tracked].filter((file) => file.startsWith("tests/") && SUITE_EXT.test(file)).sort();
-  const scriptByStem = new Map();
+  const scriptByStem = new Map<string, string>();
   for (const file of tracked) {
     if (!file.startsWith("scripts/") || SUITE_EXT.test(file) || !SOURCE_EXT.test(file)) continue;
     const stem = file.slice("scripts/".length).replace(SOURCE_EXT, "");
@@ -231,19 +245,20 @@ function main(argv) {
   // across both trees, oldest first, so a moved suite keeps its original
   // introduction (the rename chains to the old path's commit) without one
   // `--follow` log per pair.
-  const firstAdd = new Map();
-  const renameOf = new Map();
+  const firstAdd = new Map<string, string>();
+  const renameOf = new Map<string, string>();
   {
     const rows = lines(git(["log", "--reverse", "--format=%H", "-M", "--name-status", "--diff-filter=AR", "--", "scripts", "tests"]));
     let sha = null;
     for (const row of rows) {
       if (/^[0-9a-f]{40}$/.test(row)) { sha = row; continue; }
+      if (sha === null) continue;
       const cells = row.split("\t");
       const target = cells[0].startsWith("R") ? cells[2] : cells[1];
       if (!firstAdd.has(target)) firstAdd.set(target, sha);
     }
   }
-  const introducedViaRenames = (file) => {
+  const introducedViaRenames = (file: string): string | null => {
     let seen = file;
     for (let hops = 0; hops < 8; hops += 1) {
       const hit = firstAdd.get(seen);
@@ -256,32 +271,32 @@ function main(argv) {
     }
     return null;
   };
-  const pairs = [];
+  const pairs: Pair[] = [];
   for (const testFile of tests) {
     const impl = scriptByStem.get(testFile.slice("tests/".length).replace(SUITE_EXT, ""));
     if (impl === undefined) continue;
     pairs.push({ impl, test: testFile, testCommit: introducedViaRenames(testFile), implCommit: firstAdd.get(impl) });
   }
 
-  const after = (sha) => sha !== cutoff && isAncestor(cutoff, sha);
+  const after = (sha: string | null | undefined): boolean => sha !== null && sha !== undefined && sha !== cutoff && isAncestor(cutoff, sha);
   const checked = pairs.filter((pair) => after(pair.testCommit) && after(pair.implCommit));
-  const findings = [];
+  const findings: string[] = [];
   /** `${impl} ${sha}` — a pair finding already names that commit for that script. */
-  const pairCovered = new Set();
+  const pairCovered = new Set<string>();
   for (const pair of checked) {
     if (pair.testCommit === pair.implCommit) {
-      findings.push(`FINDING ${pair.impl} — the pair lands in one commit (${pair.implCommit.slice(0, 7)}): no red commit exists`);
+      findings.push(`FINDING ${pair.impl} — the pair lands in one commit (${(pair.implCommit as string).slice(0, 7)}): no red commit exists`);
       pairCovered.add(`${pair.impl} ${pair.testCommit}`);
-    } else if (isAncestor(pair.implCommit, pair.testCommit)) {
+    } else if (pair.testCommit !== null && pair.implCommit !== undefined && isAncestor(pair.implCommit, pair.testCommit)) {
       findings.push(`FINDING ${pair.impl} — the implementation (${pair.implCommit.slice(0, 7)}) precedes its suite (${pair.testCommit.slice(0, 7)}): the suite never ran red`);
-    } else if (!isAncestor(pair.testCommit, pair.implCommit)) {
+    } else if (pair.testCommit !== null && pair.implCommit !== undefined && !isAncestor(pair.testCommit, pair.implCommit)) {
       findings.push(`FINDING ${pair.impl} — the pair's commits diverged; no ordering is provable from the history`);
     }
   }
 
   // ── The case rule (issue #806) ──────────────────────────────────────────
   const caseCutoff = caseCutoffCommit();
-  const caseFindings = caseCutoff === null ? [] : caseLevelFindings(pairs, caseCutoff, pairCovered);
+  const caseFindings: CaseFinding[] = caseCutoff === null ? [] : caseLevelFindings(pairs, caseCutoff, pairCovered);
   // Oldest-first collection order is the tie-break: one script may be named by
   // several commits, and the report is byte-stable only if that order is fixed.
   caseFindings.sort((one, two) => (one.impl < two.impl ? -1 : one.impl > two.impl ? 1 : 0));
@@ -291,7 +306,7 @@ function main(argv) {
 
   const verdict = findings.length === 0 ? "PASS" : "FAIL";
   const caseCell = caseCutoff === null ? "none (inactive)" : caseCutoff.slice(0, 7);
-  console.log(`red-first — ${pairs.length} pair(s) · ${checked.length} after the cutoff · cutoff ${cutoff.slice(0, 7)} · case rule from ${caseCell}`);
+  console.log(`red-first — ${pairs.length} pair(s) · ${checked.length} after the cutoff · cutoff ${(cutoff as string).slice(0, 7)} · case rule from ${caseCell}`);
   for (const finding of findings) console.log(finding);
   console.log(`red-first: ${findings.length} finding(s)`);
   console.log(`verdict: ${verdict}`);
@@ -299,7 +314,7 @@ function main(argv) {
 }
 
 /** `git merge-base --is-ancestor` as a status probe (0 = ancestor or equal). */
-function ancestorStatus(older, newer, root) {
+function ancestorStatus(older: string, newer: string, root: string): number {
   return spawnSync("git", ["merge-base", "--is-ancestor", older, newer], { cwd: root, encoding: "utf8" }).status ?? 1;
 }
 

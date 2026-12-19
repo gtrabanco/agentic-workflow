@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/red-first.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/red-first.ts obligations=contract,failure-path
 
 /**
- * red-first.test.mjs — the fixture corpus for `scripts/red-first.mjs`
+ * red-first.test.mjs — the fixture corpus for `scripts/red-first.ts`
  * (fix #382 obligations O1–O5; fix #806 obligations O1–O7 for the case rule).
  *
  * The gate reads a repository's git history and orders every
@@ -28,7 +28,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GATE = path.join(repoRoot, "scripts/red-first.mjs");
+const GATE = path.join(repoRoot, "scripts/red-first.ts");
 const GATE_SOURCE = fs.readFileSync(GATE, "utf8");
 const tmpBase = process.env.TMPDIR || "/var/tmp";
 
@@ -75,7 +75,7 @@ function gate(root, args = []) {
 }
 
 /** A commit that plants the gate itself — the fixture's cutoff anchor. */
-const gateCommit = { files: { "scripts/red-first.mjs": GATE_SOURCE }, message: "chore: the gate" };
+const gateCommit = { files: { "scripts/red-first.ts": GATE_SOURCE }, message: "chore: the gate" };
 
 // ── The required failure states (O1, O3) ────────────────────────────────────
 
@@ -300,7 +300,7 @@ test("the rule's own introducing commit is never a finding (O4)", () => {
     [
       ...pairCommits("scripts/pre.mjs", "tests/pre.test.mjs"),
       {
-        files: { "scripts/red-first.mjs": GATE_SOURCE, "scripts/pre.mjs": `${IMPL_FILE}export const second = 2;\n`, "tests/pre.test.mjs": `${TEST_FILE}${CASE_LINES}` },
+        files: { "scripts/red-first.ts": GATE_SOURCE, "scripts/pre.mjs": `${IMPL_FILE}export const second = 2;\n`, "tests/pre.test.mjs": `${TEST_FILE}${CASE_LINES}` },
         message: "feat: the gate, its own mixed commit",
       },
     ],
@@ -360,7 +360,7 @@ test("a tree whose history cannot answer the case cutoff says the rule is inacti
   // The mixed commit below would be a finding under an active rule.
   withRepo(
     [
-      { files: { "scripts/red-first.mjs": "// a pre-806 gate\n" }, message: "chore: the gate, before the case rule" },
+      { files: { "scripts/red-first.ts": "// a pre-806 gate\n" }, message: "chore: the gate, before the case rule" },
       ...pairCommits("scripts/pair.mjs", "tests/pair.test.mjs"),
       { files: { "scripts/pair.mjs": `${IMPL_FILE}export const rule = 2;\n`, "tests/pair.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the rule and its case" },
     ],

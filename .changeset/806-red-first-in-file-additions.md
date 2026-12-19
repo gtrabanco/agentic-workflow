@@ -4,7 +4,7 @@
 
 fix(806): the red-first gate sees the case lines a commit adds beside its implementation
 
-`scripts/red-first.mjs` modelled a pair at file level: it compared the commits
+`scripts/red-first.ts` modelled a pair at file level: it compared the commits
 that *added* `scripts/<x>.mjs` and `scripts/<x>.test.mjs` and never read a case
 added to an already-introduced suite, so an implementation commit that grew its
 sibling suite reported `verdict: PASS` while those cases never ran red before
