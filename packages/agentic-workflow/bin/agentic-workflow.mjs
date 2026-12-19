@@ -1089,7 +1089,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         const { readFileSync } = await import("node:fs");
         const { join, resolve, dirname } = await import("node:path");
         const { spawnSync } = await import("node:child_process");
-        const { verifyUnitDoc } = await import("../src/verify/Verify.mjs");
+        const { verifyUnitDoc } = await import("../src/verify/Verify.ts");
         const { readUnitDocs } = await import("../src/edit/Fences.ts");
         const positional = [];
         for (const arg of restArgs) {

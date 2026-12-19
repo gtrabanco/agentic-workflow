@@ -44,7 +44,7 @@ import {
   validateProvenance,
 } from "../src/edit/Provenance.ts";
 import { createSpecByReference, setSection, validate } from "../src/edit/UnitDoc.ts";
-import { verifyUnitDoc } from "../src/verify/Verify.mjs";
+import { verifyUnitDoc } from "../src/verify/Verify.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 const PACKAGE = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));

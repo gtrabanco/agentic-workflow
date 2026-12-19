@@ -72,6 +72,60 @@ import { resolveUnitDocShape, EVIDENCE_COLUMNS, PROGRESS_ENTRY_REGEX } from "../
 import { consumedFenceViolations, formatFenceViolation, unitFenceViolations } from "../edit/Fences.ts";
 import { DOC_FORMAT_GRAMMARS, deriveFormat, parseProvenance, readProvenance, validateProvenance } from "../edit/Provenance.ts";
 
+/** One violation the verifier reports. */
+export interface VerifyViolation {
+  code: string;
+  message: string;
+}
+
+/** One `## Log` entry: its id and whole text. */
+export interface LogEntry {
+  id: string;
+  body: string;
+}
+
+/** One injected sibling document. */
+export interface VerifySiblingDoc {
+  path: string | null;
+  text: string;
+}
+
+/** The `verifyUnitDoc` input. */
+export interface VerifyUnitDocInput {
+  text: string;
+  path?: string | null;
+  headExists?: ((sha: string) => boolean) | null;
+  now?: string | null;
+  siblingDir?: string | null;
+  pathExists?: ((rel: string) => boolean) | null;
+  rootHasDir?: ((name: string) => boolean) | null;
+  gateKnown?: ((id: string) => boolean) | null;
+  siblings?: VerifySiblingDoc[] | null;
+}
+
+/** The `verifyUnitDoc` result. */
+export interface VerifyUnitDocResult {
+  contract: string;
+  path: string | null;
+  shape: string | null;
+  checks: string[];
+  ok: boolean;
+  violations: VerifyViolation[];
+}
+
+/** The receipt-marks check context. */
+interface ReceiptCheckInput {
+  headExists: ((sha: string) => boolean) | null;
+  nowMs: number | null;
+}
+
+/** The citation check context. */
+interface CitationCheckInput {
+  pathExists: ((rel: string) => boolean) | null;
+  rootHasDir: ((name: string) => boolean) | null;
+  gateKnown: ((id: string) => boolean) | null;
+}
+
 /** The receipt's fixed contract id (same `<name>@<n>` shape as the other crate receipts). */
 export const VERIFY_CONTRACT_ID = "verify@1";
 
@@ -104,7 +158,7 @@ const INDENTED_CONTINUATION = /^[ \t]{2,}\S/;
 const RECEIPT_ENTRY = /^- \*\*[RG]\d+[a-z]?\*\*/;
 
 /** Tree cross-checks (issue #227): the closed path-claim and gate-claim shapes. */
-const PATH_EXTENSIONS = new Set([
+const PATH_EXTENSIONS: ReadonlySet<string> = new Set([
   "md", "mdx", "mjs", "cjs", "js", "mts", "cts", "ts", "tsx", "jsx",
   "json", "yml", "yaml", "txt", "sh", "html", "css",
 ]);
@@ -112,17 +166,17 @@ const PATH_CLAIM = /^([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.@+-]+)+)\.([A-Za-z0-9]{1,5
 const NOT_A_PATH = /[\s{}<>|*]/u;
 const GATE_CLAIM = /`([a-z0-9][a-z0-9-]{0,63})` gate\b/gu;
 
-const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const isRecord = (v: unknown): boolean => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function violation(code, message) {
+function violation(code: string, message: string): VerifyViolation {
   return { code, message };
 }
 
 /** Parse an embedded or sibling obligations ledger into `{id, status}` rows.
  * Cells split on unescaped pipes only: a `\|` inside a cell is a literal
  * pipe (markdown table escaping), not a cell boundary. */
-export function obligationsRows(text) {
-  const rows = [];
+export function obligationsRows(text: string): Array<{ id: string; status: string }> {
+  const rows: Array<{ id: string; status: string }> = [];
   for (const line of text.split("\n")) {
     if (!line.startsWith("|") || line.includes("---")) continue;
     const cells = line.split(/(?<!\\)\|/u).slice(1, -1).map((c) => c.trim());
@@ -133,7 +187,7 @@ export function obligationsRows(text) {
   return rows;
 }
 
-function checkObligations(docText, siblingText, out) {
+function checkObligations(docText: string, siblingText: string | null, out: VerifyViolation[]): void {
   const embedded = docText.includes("### Obligations") ? obligationsRows(docText) : [];
   const sibling = siblingText ? obligationsRows(siblingText) : [];
   for (const { id, status } of [...embedded, ...sibling]) {
@@ -154,8 +208,8 @@ function checkObligations(docText, siblingText, out) {
  * tree passes nothing and the check judges the document alone, which is exactly
  * what a doc-scoped read can honestly answer.
  */
-function checkConsumedFences(text, path, siblings, out) {
-  const docs = [{ path: path ?? null, text }];
+function checkConsumedFences(text: string, path: string | null, siblings: VerifySiblingDoc[] | null, out: VerifyViolation[]): void {
+  const docs: Array<{ path: string | null; text: string }> = [{ path: path ?? null, text }];
   for (const doc of siblings ?? []) {
     if (path !== null && doc.path === path) continue;
     docs.push(doc);
@@ -177,7 +231,7 @@ function checkConsumedFences(text, path, siblings, out) {
  * An absent stamp is a declared degradation, never a violation: closed units are
  * never backstamped (S5).
  */
-function checkProvenance(text, headings, out) {
+function checkProvenance(text: string, headings: string[], out: VerifyViolation[]): void {
   const parsed = parseProvenance(text);
   if (parsed.value === null) {
     if (parsed.errors.length > 0) {
@@ -206,10 +260,10 @@ function checkProvenance(text, headings, out) {
   if (derived !== null && stamp.format !== derived) {
     out.push(violation("provenance-format-mismatch", `declared format ${stamp.format}, but the carrier is ${derived}`));
   }
-  const expected = DOC_FORMAT_GRAMMARS[stamp.format] ?? [];
-  const declared = Object.keys(stamp.grammars);
-  const missing = expected.filter((family) => !declared.includes(family));
-  const extra = declared.filter((family) => !expected.includes(family));
+  const expected: readonly string[] = (DOC_FORMAT_GRAMMARS as unknown as Record<string, readonly string[] | undefined>)[stamp.format as unknown as string] ?? [];
+  const declared: string[] = Object.keys(stamp.grammars as unknown as Record<string, unknown>);
+  const missing = expected.filter((family: string) => !declared.includes(family));
+  const extra = declared.filter((family: string) => !expected.includes(family));
   if (missing.length > 0 || extra.length > 0) {
     out.push(violation(
       "provenance-grammar-mismatch",
@@ -218,8 +272,8 @@ function checkProvenance(text, headings, out) {
   }
 }
 
-function extractLogLines(text) {
-  const lines = [];
+function extractLogLines(text: string): string[] {
+  const lines: string[] = [];
   let inLog = false;
   for (const line of text.split("\n")) {
     if (line.startsWith("## ")) inLog = line.startsWith("## Log");
@@ -233,9 +287,9 @@ function extractLogLines(text) {
  *  log readers apply (`unit-doc-phases.ts#parseLog`, the dimension-regression
  *  reader). An unclosed fence ends the readable text — its tail is quote
  *  content by declaration, so no entry opens inside it. */
-function unfenced(lines) {
-  const kept = [];
-  let fence = null;
+function unfenced(lines: string[]): string[] {
+  const kept: string[] = [];
+  let fence: string | null = null;
   for (const line of lines) {
     const trimmed = line.trim();
     if (fence !== null) {
@@ -260,9 +314,9 @@ function unfenced(lines) {
  *  indented line follows — the loose-list shape markdown keeps in the item).
  *  A receipt whose sha wraps onto a continuation line is read whole, and one
  *  entry's text never answers for another. */
-function logEntriesOf(text) {
+function logEntriesOf(text: string): LogEntry[] {
   const lines = unfenced(extractLogLines(text));
-  const entries = [];
+  const entries: LogEntry[] = [];
   for (let index = 0; index < lines.length; index += 1) {
     const head = LOG_LINE.exec(lines[index]);
     if (head === null) continue;
@@ -287,8 +341,8 @@ function logEntriesOf(text) {
   return entries;
 }
 
-function checkReceipts(text, { headExists, nowMs }, out) {
-  const shas = new Set();
+function checkReceipts(text: string, { headExists, nowMs }: ReceiptCheckInput, out: VerifyViolation[]): void {
+  const shas = new Set<string>();
   const entries = logEntriesOf(text);
   for (const entry of entries) {
     const line = entry.body;
@@ -374,14 +428,14 @@ function checkReceipts(text, { headExists, nowMs }, out) {
   }
 }
 
-function splitTableRows(sectionText) {
+function splitTableRows(sectionText: string): string[][] {
   return sectionText
     .split("\n")
     .filter((l) => l.startsWith("|") && !l.includes("---") && !l.startsWith("| obligation-id"))
     .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
 }
 
-function sectionBody(text, name) {
+function sectionBody(text: string, name: string): string | null {
   const lines = text.split("\n");
   const start = lines.findIndex((l) => l === `## ${name}`);
   if (start === -1) return null;
@@ -395,7 +449,7 @@ function sectionBody(text, name) {
   return lines.slice(start + 1, end).join("\n");
 }
 
-function checkLegacyTables(text, out) {
+function checkLegacyTables(text: string, out: VerifyViolation[]): void {
   const evidence = sectionBody(text, "Evidence");
   if (evidence !== null) {
     const header = evidence.split("\n").find((l) => l.startsWith("|"));
@@ -419,12 +473,12 @@ function checkLegacyTables(text, out) {
   }
 }
 
-function checkLogKinds(text, shape, out) {
+function checkLogKinds(text: string, shape: string | null, out: VerifyViolation[]): void {
   if (shape !== "spec-by-reference") return;
   for (const line of extractLogLines(text)) {
     const m = line.match(LOG_LINE);
     if (!m) continue;
-    if (!LOG_KIND_TOKENS.includes(m[1])) {
+    if (!(LOG_KIND_TOKENS as readonly string[]).includes(m[1])) {
       out.push(violation("log-kind", `unknown Log kind token: ${m[0].slice(0, 12)}`));
     }
   }
@@ -435,8 +489,8 @@ function checkLogKinds(text, shape, out) {
  * fences and are never scanned — a quote is evidence, not a claim of the
  * quoting doc.
  */
-function inlineSpans(text) {
-  const spans = [];
+function inlineSpans(text: string): string[] {
+  const spans: string[] = [];
   let fenced = false;
   for (const line of text.split("\n")) {
     if (/^\s*```/u.test(line)) {
@@ -449,7 +503,7 @@ function inlineSpans(text) {
   return spans;
 }
 
-function checkCitations(text, { pathExists, rootHasDir, gateKnown }, out) {
+function checkCitations(text: string, { pathExists, rootHasDir, gateKnown }: CitationCheckInput, out: VerifyViolation[]): void {
   if (pathExists && rootHasDir) {
     for (const span of inlineSpans(text)) {
       if (NOT_A_PATH.test(span)) continue;
@@ -492,13 +546,13 @@ function checkCitations(text, { pathExists, rootHasDir, gateKnown }, out) {
  * markdown documents (`{ path, text }[]`, injected by the CLI); absent, the
  * consumed-fence check reads the document under verification alone.
  */
-export function verifyUnitDoc({ text, path, headExists = null, now = null, siblingDir = null, pathExists = null, rootHasDir = null, gateKnown = null, siblings = null }) {
-  const violations = [];
+export function verifyUnitDoc({ text, path, headExists = null, now = null, siblingDir = null, pathExists = null, rootHasDir = null, gateKnown = null, siblings = null }: VerifyUnitDocInput): VerifyUnitDocResult {
+  const violations: VerifyViolation[] = [];
   if (typeof text !== "string" || text.trim() === "") {
-    return { contract: VERIFY_CONTRACT_ID, path, shape: null, checks: [], ok: false, violations: [violation("empty-document", "the document is empty")] };
+    return { contract: VERIFY_CONTRACT_ID, path: path ?? null, shape: null, checks: [], ok: false, violations: [violation("empty-document", "the document is empty")] };
   }
 
-  const nowMs = now ? Date.parse(`${now}T23:59:59Z`) : null;
+  const nowMs: number | null = now ? Date.parse(`${now}T23:59:59Z`) : null;
 
   // Shape (delegates to the writer's own shape reader — one grammar, one reader).
   const shapeResult = validateShape(text);
@@ -520,7 +574,7 @@ export function verifyUnitDoc({ text, path, headExists = null, now = null, sibli
   const shape = resolveUnitDocShape(headings);
 
   // Sibling obligations ledger (the M/L home) beside the doc, when discoverable.
-  let siblingText = null;
+  let siblingText: string | null = null;
   if (siblingDir) {
     const siblingPath = join(siblingDir, "planning-obligations.md");
     if (existsSync(siblingPath)) siblingText = readFileSync(siblingPath, "utf8");

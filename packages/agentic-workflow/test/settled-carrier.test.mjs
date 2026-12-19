@@ -27,7 +27,7 @@ import {
   unitDocSectionsFor,
 } from "../src/edit/schema.ts";
 import { validate } from "../src/edit/UnitDoc.ts";
-import { verifyUnitDoc } from "../src/verify/Verify.mjs";
+import { verifyUnitDoc } from "../src/verify/Verify.ts";
 import { assessUnit } from "../src/retention/retention.ts";
 
 const STAMP = (format, grammars) => `\`\`\`text

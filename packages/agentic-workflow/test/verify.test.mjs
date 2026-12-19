@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { verifyUnitDoc, VERIFY_CONTRACT_ID } from "../src/verify/Verify.mjs";
+import { verifyUnitDoc, VERIFY_CONTRACT_ID } from "../src/verify/Verify.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 
@@ -427,7 +427,7 @@ test("CLI: verify exits 0 with a receipt block on a clean doc, 2 with VERIFY REF
 
 const CITATION_DOC = BASE_DOC.replace(
   "## References\nnone\n",
-  "## References\n- `packages/agentic-workflow/src/verify/Verify.mjs:305` — the receipt checker\n",
+  "## References\n- `packages/agentic-workflow/src/verify/Verify.ts:305` — the receipt checker\n",
 );
 
 const TREE = new Set([
@@ -439,7 +439,7 @@ const TREE = new Set([
   "packages/agentic-workflow",
   "packages/agentic-workflow/src",
   "packages/agentic-workflow/src/verify",
-  "packages/agentic-workflow/src/verify/Verify.mjs",
+  "packages/agentic-workflow/src/verify/Verify.ts",
   "scripts",
   "scripts/audit-pr-gate.mjs",
   "skills",
@@ -454,7 +454,7 @@ const treeContext = {
 };
 
 test("verify refuses a root-relative path citation the tree does not hold (unit 227 corpus)", () => {
-  const stale = CITATION_DOC.replace("packages/agentic-workflow/src/verify/Verify.mjs:305", "scripts/retracted-gate.mjs:12");
+  const stale = CITATION_DOC.replace("packages/agentic-workflow/src/verify/Verify.ts:305", "scripts/retracted-gate.mjs:12");
   const { path, cleanup } = writeDoc(stale);
   try {
     const result = verifyUnitDoc({ text: readFileSync(path, "utf8"), path, headExists: () => true, now: "2026-11-08", ...treeContext });
@@ -486,7 +486,7 @@ test("verify does not treat context-relative shorthand, brace expansion or comma
     "- `bun test packages/agentic-workflow/test/verify.test.mjs` a command, not a path",
     "- `feat/227-deterministic-artifact-emitters` a branch name (no root dir, no extension)",
   ];
-  const body = CITATION_DOC.replace("## References\n- `packages/agentic-workflow/src/verify/Verify.mjs:305` — the receipt checker\n", `## References\n${shapes.join("\n")}\n`);
+  const body = CITATION_DOC.replace("## References\n- `packages/agentic-workflow/src/verify/Verify.ts:305` — the receipt checker\n", `## References\n${shapes.join("\n")}\n`);
   const { path, cleanup } = writeDoc(body);
   try {
     const result = verifyUnitDoc({ text: readFileSync(path, "utf8"), path, headExists: () => true, now: "2026-11-08", ...treeContext });
@@ -498,7 +498,7 @@ test("verify does not treat context-relative shorthand, brace expansion or comma
 
 test("verify refuses a gate citation nothing publishes (unit 227 corpus)", () => {
   const cited = CITATION_DOC.replace(
-    "## References\n- `packages/agentic-workflow/src/verify/Verify.mjs:305` — the receipt checker\n",
+    "## References\n- `packages/agentic-workflow/src/verify/Verify.ts:305` — the receipt checker\n",
     "## References\nThe `retracted-gate` gate was never published.\n",
   );
   const { path, cleanup } = writeDoc(cited);
@@ -516,7 +516,7 @@ test("verify refuses a gate citation nothing publishes (unit 227 corpus)", () =>
 
 test("verify accepts gate citations that resolve to published sources", () => {
   const cited = CITATION_DOC.replace(
-    "## References\n- `packages/agentic-workflow/src/verify/Verify.mjs:305` — the receipt checker\n",
+    "## References\n- `packages/agentic-workflow/src/verify/Verify.ts:305` — the receipt checker\n",
     "## References\nThe `unit-lane` gate, the `phase-lint-rules` gate and the `branch-pushed` gate are published.\n",
   );
   const { path, cleanup } = writeDoc(cited);
@@ -529,7 +529,7 @@ test("verify accepts gate citations that resolve to published sources", () => {
 });
 
 test("verify skips the cross-checks when the repo context is absent (null deps, --no-git)", () => {
-  const stale = CITATION_DOC.replace("packages/agentic-workflow/src/verify/Verify.mjs:305", "scripts/retracted-gate.mjs:12")
+  const stale = CITATION_DOC.replace("packages/agentic-workflow/src/verify/Verify.ts:305", "scripts/retracted-gate.mjs:12")
     + "\nThe `retracted-gate` gate, too.\n";
   const { path, cleanup } = writeDoc(stale);
   try {
@@ -543,7 +543,7 @@ test("verify skips the cross-checks when the repo context is absent (null deps, 
 
 test("verify does not scan fenced blocks for citation claims", () => {
   const fenced = CITATION_DOC.replace(
-    "## References\n- `packages/agentic-workflow/src/verify/Verify.mjs:305` — the receipt checker\n",
+    "## References\n- `packages/agentic-workflow/src/verify/Verify.ts:305` — the receipt checker\n",
     "## References\nVerbatim quotes stay verbatim:\n```\nThe `retracted-gate` gate and `scripts/retracted-gate.mjs:12` live in the quote only.\n```\n",
   );
   const { path, cleanup } = writeDoc(fenced);
@@ -563,13 +563,13 @@ test("CLI: the verify cross-checks wire to the containing repo, and --no-git ski
     mkdirSync(join(dir, "sub"));
     writeFileSync(join(dir, "sub", "real.mjs"), "// tree member\n");
     const okDoc = join(dir, "SPEC.md");
-    writeFileSync(okDoc, CITATION_DOC.replace("packages/agentic-workflow/src/verify/Verify.mjs:305", "sub/real.mjs"));
+    writeFileSync(okDoc, CITATION_DOC.replace("packages/agentic-workflow/src/verify/Verify.ts:305", "sub/real.mjs"));
     const ok = spawnSync("bun", [BIN, "verify", okDoc], { encoding: "utf8" });
     assert.equal(ok.status, 0, ok.stdout + ok.stderr);
     assert.match(ok.stdout, /cited-paths/u);
 
     const staleDoc = join(dir, "STALE.md");
-    writeFileSync(staleDoc, CITATION_DOC.replace("packages/agentic-workflow/src/verify/Verify.mjs:305", "sub/missing.mjs"));
+    writeFileSync(staleDoc, CITATION_DOC.replace("packages/agentic-workflow/src/verify/Verify.ts:305", "sub/missing.mjs"));
     const stale = spawnSync("bun", [BIN, "verify", staleDoc], { encoding: "utf8" });
     assert.equal(stale.status, 2);
     assert.match(stale.stderr, /cited-path-missing/u);
@@ -760,7 +760,7 @@ test("verify keeps a balanced document green and never renames an existing code"
     const result = verifyUnitDoc({ text: body, path, headExists: () => true, now: "2026-12-01" });
     assert.equal(result.ok, true, JSON.stringify(result.violations));
     assert.ok(result.checks.includes("consumed-fences"));
-    const source = readFileSync(fileURLToPath(new URL("../src/verify/Verify.mjs", import.meta.url)), "utf8");
+    const source = readFileSync(fileURLToPath(new URL("../src/verify/Verify.ts", import.meta.url)), "utf8");
     for (const code of [
       "empty-document", "section-missing", "section-duplicate", "section-misordered", "section-shape",
       "obligations-open", "provenance-invalid", "provenance-unpublished", "provenance-newer-than-reader",
