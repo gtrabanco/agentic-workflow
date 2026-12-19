@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/sensors/substrate.ts,skills/orchestration-envelope/references/TURN_CONTRACT.md,docs/workflow/LANE_FLOW.md obligations=contract,failure-path
 
 /**
- * substrate.test.mjs — the substrate census, its coverage gate, and the single
+ * substrate.test.ts — the substrate census, its coverage gate, and the single
  * owner of the alarm's route vocabulary (issue #644, S3/S4).
  *
  * Two things are asserted here, and they are deliberately in one suite because
@@ -62,7 +62,7 @@ One module boundary: the runner reads, the skills decide.
 `;
 
 /** The decline block, in the shape the template guide publishes. */
-function declineBlock(...rows) {
+function declineBlock(...rows: string[]): string {
   return [
     "",
     "```text",
@@ -78,7 +78,13 @@ function declineBlock(...rows) {
  * Write a workspace and return its path. Every surface is optional so a fixture
  * names exactly the gap it wants to observe.
  */
-function workspace({ guide = GUIDE_WITH_MAP, architecture = ARCHITECTURE, charter = true } = {}) {
+interface WorkspaceOptions {
+  guide?: string;
+  architecture?: string | null;
+  charter?: boolean;
+}
+
+function workspace({ guide = GUIDE_WITH_MAP, architecture = ARCHITECTURE, charter = true }: WorkspaceOptions = {}): string {
   const dir = path.join(TMP, `ws-${++counter}`);
   fs.mkdirSync(path.join(dir, "docs", "architecture"), { recursive: true });
   const g = charter ? guide : guide.replace(/\n## Project charter[\s\S]*$/, "\n");
@@ -88,19 +94,32 @@ function workspace({ guide = GUIDE_WITH_MAP, architecture = ARCHITECTURE, charte
 }
 
 /** Run the coverage gate; returns { status, stdout, stderr }. */
-function run(...args) {
+interface RunResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function run(...args: string[]): RunResult | null {
   const result = spawnSync(process.execPath, [BIN, "substrate", "check", ...args], { encoding: "utf8" });
-  if (result.error && result.error.code === "ENOENT") return null;
+  if (result.error && (result.error as NodeJS.ErrnoException).code === "ENOENT") return null;
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
+/** The gate run the cases assert on: the CLI must be spawnable. */
+function gate(...args: string[]): RunResult {
+  const result = run(...args);
+  assert.ok(result, "the gate CLI is spawnable");
+  return result;
+}
+
 /** One `- <class> · <state> · <evidence>` row of the block, or undefined. */
-function row(stdout, name) {
-  return stdout.split("\n").find((line) => line.startsWith(`- ${name} · `));
+function row(stdout: string, name: string): string {
+  return stdout.split("\n").find((line: string) => line.startsWith(`- ${name} · `)) ?? "";
 }
 
 test("coverage gate — a complete install exits 0 and names every class present", () => {
-  const result = run("--workspace", workspace());
+  const result = gate("--workspace", workspace());
 
   assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.split("\n");
@@ -113,7 +132,7 @@ test("coverage gate — a complete install exits 0 and names every class present
 });
 
 test("coverage gate — a missing architecture doc is absent, named with its path, and exits 1", () => {
-  const result = run("--workspace", workspace({ architecture: null }));
+  const result = gate("--workspace", workspace({ architecture: null }));
 
   assert.equal(result.status, 1, "a gap is not a pass");
   assert.equal(row(result.stdout, "architecture"), "- architecture · absent · docs/architecture/ARCHITECTURE.md");
@@ -122,14 +141,14 @@ test("coverage gate — a missing architecture doc is absent, named with its pat
 });
 
 test("coverage gate — an architecture doc that is only a placeholder is absent", () => {
-  const result = run("--workspace", workspace({ architecture: "# Architecture\n\n<what this project's architecture is>\n" }));
+  const result = gate("--workspace", workspace({ architecture: "# Architecture\n\n<what this project's architecture is>\n" }));
 
   assert.equal(result.status, 1, "a documented shape is not an answer");
   assert.match(row(result.stdout, "architecture"), /· absent · /);
 });
 
 test("coverage gate — an unfilled charter slot is absent, the filled one is present", () => {
-  const result = run("--workspace", workspace({
+  const result = gate("--workspace", workspace({
     guide: GUIDE_WITH_MAP.replace("- **API posture:** safer-API — reject the misuse at the boundary", "- **API posture:** `<safer-API or the team's error contract>`"),
   }));
 
@@ -140,7 +159,7 @@ test("coverage gate — an unfilled charter slot is absent, the filled one is pr
 
 test("coverage gate — a guide without the documentation map has no owner for it", () => {
   const guide = GUIDE_WITH_MAP.replace("## Documentation map", "## Docs");
-  const result = run("--workspace", workspace({ guide }));
+  const result = gate("--workspace", workspace({ guide }));
 
   assert.equal(result.status, 1);
   assert.equal(row(result.stdout, "documentation-map"), "- documentation-map · absent · AGENTS.md § Documentation map");
@@ -148,7 +167,7 @@ test("coverage gate — a guide without the documentation map has no owner for i
 
 test("coverage gate — a recorded decline makes its class non-blocking", () => {
   const guide = `${GUIDE_WITH_MAP}${declineBlock("architecture | 2026-11-19 | human-owner")}`;
-  const result = run("--workspace", workspace({ guide, architecture: null }));
+  const result = gate("--workspace", workspace({ guide, architecture: null }));
 
   assert.equal(result.status, 0, "a declined class is a decision, not a gap");
   assert.equal(row(result.stdout, "architecture"), "- architecture · declined · AGENTS.md § substrate-declines@1 · D1");
@@ -157,7 +176,7 @@ test("coverage gate — a recorded decline makes its class non-blocking", () => 
 
 test("coverage gate — a decline row naming a class outside the set is refused", () => {
   const guide = `${GUIDE_WITH_MAP}${declineBlock("billing | 2026-11-19 | human-owner")}`;
-  const result = run("--workspace", workspace({ guide }));
+  const result = gate("--workspace", workspace({ guide }));
 
   assert.equal(result.status, 2, "an unknown class is a refusal, never ignored");
   assert.match(result.stdout, /^SUBSTRATE REFUSAL — substrate-coverage@1$/m);
@@ -168,7 +187,7 @@ test("coverage gate — a decline row naming a class outside the set is refused"
 test("coverage gate — a decline row that is not dated and owned is refused", () => {
   for (const bad of ["architecture | soon | human-owner", "architecture | 2026-11-19", "| 2026-11-19 | human-owner"]) {
     const guide = `${GUIDE_WITH_MAP}${declineBlock(bad)}`;
-    const result = run("--workspace", workspace({ guide }));
+    const result = gate("--workspace", workspace({ guide }));
     assert.equal(result.status, 2, `refused: ${bad}`);
     assert.match(result.stdout, /^Reason: malformed-declines$/m, `refused: ${bad}`);
   }
@@ -176,40 +195,40 @@ test("coverage gate — a decline row that is not dated and owned is refused", (
 
 test("coverage gate — two declines for one class are refused instead of one winning", () => {
   const guide = `${GUIDE_WITH_MAP}${declineBlock("architecture | 2026-11-19 | human-owner", "architecture | 2026-11-20 | human-owner")}`;
-  const result = run("--workspace", workspace({ guide }));
+  const result = gate("--workspace", workspace({ guide }));
 
   assert.equal(result.status, 2);
   assert.match(result.stdout, /^Reason: duplicate-class$/m);
 });
 
 test("coverage gate — --json emits the same computation", () => {
-  const result = run("--workspace", workspace({ architecture: null }), "--json");
+  const result = gate("--workspace", workspace({ architecture: null }), "--json");
 
   assert.equal(result.status, 1);
   const parsed = JSON.parse(result.stdout);
   assert.equal(parsed.block, "substrate-coverage@1");
   assert.equal(parsed.verdict, "gap");
   assert.deepEqual(parsed.summary, { classes: 4, present: 3, declined: 0, absent: 1 });
-  const architecture = parsed.classes.find((entry) => entry.name === "architecture");
+  const architecture = parsed.classes.find((entry: { name: string }) => entry.name === "architecture");
   assert.deepEqual(architecture, { name: "architecture", state: "absent", evidence: "docs/architecture/ARCHITECTURE.md" });
 });
 
 test("coverage gate — the block is byte-stable across runs", () => {
   const dir = workspace();
-  const first = run("--workspace", dir).stdout;
-  const second = run("--workspace", dir).stdout;
+  const first = gate("--workspace", dir).stdout;
+  const second = gate("--workspace", dir).stdout;
   assert.equal(first, second, "no clock, no ordering by readdir, no run-dependent bytes");
 });
 
 test("coverage gate — a workspace that does not exist is a usage error, not a gap", () => {
-  const result = run("--workspace", path.join(TMP, "does-not-exist"));
+  const result = gate("--workspace", path.join(TMP, "does-not-exist"));
 
   assert.equal(result.status, 2);
   assert.match(result.stderr, /^substrate: .*not a directory/m);
 });
 
 test("coverage gate — no --workspace is a usage error", () => {
-  const result = run();
+  const result = gate();
 
   assert.equal(result.status, 2);
   assert.match(result.stderr, /^substrate: /m);
@@ -217,7 +236,7 @@ test("coverage gate — no --workspace is a usage error", () => {
 });
 
 test("coverage gate — an unknown option is a usage error", () => {
-  const result = run("--workspace", workspace(), "--nope");
+  const result = gate("--workspace", workspace(), "--nope");
 
   assert.equal(result.status, 2);
   assert.match(result.stderr, /unknown option: --nope/m);
