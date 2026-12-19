@@ -1,7 +1,7 @@
-// test-obligation: protects=scripts/update-tools.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/update-tools.ts obligations=contract,failure-path
 
 /**
- * update-tools.test.mjs — the offline suite for scripts/update-tools.mjs
+ * update-tools.test.mjs — the offline suite for scripts/update-tools.ts
  * (issue #331, unit fix/331-authoring-setup, S3).
  *
  * The rules under test: upgrade commands are exactly the documented ones,
@@ -23,7 +23,7 @@ import {
   collectToolReports,
   renderReport,
   run,
-} from "../scripts/update-tools.mjs";
+} from "../scripts/update-tools.ts";
 import * as pinWatch from "../scripts/pin-watch.mjs";
 
 describe("pin-watch logic is reused, not reimplemented (S3, PE-005)", () => {

@@ -28,7 +28,7 @@
  *                       the gate gained bun support)
  *   bootstrap-allowlist a declared bootstrap script is gone (stale allowlist)
  *
- * The allowlist is the node-run tooling updater: `update-tools.mjs` is declared
+ * The allowlist is the node-run tooling updater: `update-tools.ts` is declared
  * node-run (#331 S6/AC8). The provisioner left it with issue #858 — `setup-env`
  * is a runner command and its bootstrap form is the launcher at the crate pin,
  * which owes no `node scripts/` literal. Every other

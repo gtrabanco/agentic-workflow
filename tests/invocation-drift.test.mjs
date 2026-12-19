@@ -55,13 +55,13 @@ function compliantTree(name) {
   write(root, "skills/execute-phase/SKILL.md", `# Executor\n\n\`\`\`\n${TURN_BOX}\n\`\`\`\n`);
   write(root, "scripts/good.mjs", "// usage: bun scripts/good.mjs\n");
   // Every script the allowlist blesses must exist in the tree it judges.
-  write(root, "scripts/update-tools.mjs", "// usage: node scripts/update-tools.mjs [--dry-run]\n");
+  write(root, "scripts/update-tools.ts", "// usage: node scripts/update-tools.ts [--dry-run]\n");
   write(root, "skills/execute-phase/references/PREFLIGHT.md", "run `bun scripts/phase-lint.mjs` (node fallback\n`node scripts/phase-lint.mjs`)\n");
   // The tutorial's instruction pages are gated too; the compliant tree carries
   // one in the bun form plus the two declared exemptions (the bootstrap pair in
   // prose, and the frozen-receipts document).
   write(root, "docs/workflow/FEATURE_WORKFLOW.md", "Invoke `bun scripts/unit-route.mjs --triage <NN>` to get the steps.\n");
-  write(root, "docs/workflow/SETUP.md", "node scripts/update-tools.mjs --dry-run    # verify only\n");
+  write(root, "docs/workflow/SETUP.md", "node scripts/update-tools.ts --dry-run    # verify only\n");
   write(root, "docs/workflow/REPOSITORY_STATE.md", "| F005 | receipt | `node scripts/check-skill-context.mjs` | frozen |\n");
   return root;
 }
@@ -102,7 +102,7 @@ test("the sanctioned bootstrap literal stays legal, and a vanished bootstrap scr
   const root = compliantTree("bootstrap");
   const ids = violationIds(root);
   assert.ok(!ids.includes("usage-node"), "update-tools is declared, not drifted");
-  fs.rmSync(path.join(root, "scripts", "update-tools.mjs"));
+  fs.rmSync(path.join(root, "scripts", "update-tools.ts"));
   assert.ok(violationIds(root).includes("bootstrap-allowlist"), "a stale allowlist row is a defect");
 });
 
@@ -146,7 +146,7 @@ test("the tutorial's instruction pages are gated with the same fallback window (
   assert.ok(!violationIds(legal).includes("node-command-literal"), "the declared fallback window is legal in prose too");
 
   const bootstrap = compliantTree("docs-bootstrap");
-  write(bootstrap, "docs/workflow/SETUP.md", "node scripts/update-tools.mjs --dry-run    # verify only\n");
+  write(bootstrap, "docs/workflow/SETUP.md", "node scripts/update-tools.ts --dry-run    # verify only\n");
   assert.ok(!violationIds(bootstrap).includes("node-command-literal"), "the declared bootstrap literal stays legal in prose (D1)");
 
   const frozen = compliantTree("docs-frozen-receipts");

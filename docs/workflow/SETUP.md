@@ -193,12 +193,12 @@ and the `--check` after it reports the override row `ok`.
 ### Keeping tools current
 
 ```sh
-node scripts/update-tools.mjs --dry-run   # report installed vs published for both tools, change nothing
-node scripts/update-tools.mjs             # upgrade: uv tool upgrade serena-agent + pi install npm:gentle-engram@latest
+node scripts/update-tools.ts --dry-run   # report installed vs published for both tools, change nothing
+node scripts/update-tools.ts             # upgrade: uv tool upgrade serena-agent + pi install npm:gentle-engram@latest
 ```
 
 The scheduled `scripts/pin-watch.mjs` watch files drift issues for exactly
-these two tools; upgrading through `update-tools.mjs` is the deliberate act
+these two tools; upgrading through `update-tools.ts` is the deliberate act
 that closes them. Dependency *pins* inside `packages/` are a separate,
 human `fix(deps)` PR (see AGENTS.md → Packages).
 

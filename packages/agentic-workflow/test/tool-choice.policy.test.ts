@@ -118,7 +118,7 @@ test("F8 — every sanctioned node form passes untouched", () => {
   none("node --test --test-timeout=10000 test/*.test.mjs");
   none("node scripts/run-root-suite.mjs");
   none("node scripts/run-root-suite.mjs --jobs 1");
-  none("node scripts/update-tools.mjs");
+  none("node scripts/update-tools.ts");
   none("node --version");
   none("node -v");
   none("node --help");
@@ -175,7 +175,7 @@ test("F14 — the allowlist is one declaration, and the bootstrap set is inside 
   // Issue #858 retired `scripts/setup-env.mjs`: the provisioner is the runner's
   // `setup-env` command, and the launch that must precede bun cites the launcher
   // at the pin, so no `node scripts/…` form is owed or sanctioned.
-  assert.deepEqual([...BOOTSTRAP_SCRIPTS.keys()].sort(), ["scripts/update-tools.mjs"]);
+  assert.deepEqual([...BOOTSTRAP_SCRIPTS.keys()].sort(), ["scripts/update-tools.ts"]);
   for (const script of BOOTSTRAP_SCRIPTS.keys()) {
     assert.ok(NODE_SANCTIONED_SCRIPTS.includes(script), `${script} is a sanctioned form`);
   }

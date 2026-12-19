@@ -4,7 +4,7 @@
  * toolchain: bun, uv, serena, the engram binary, the gentle-engram pi package
  * and ripgrep.
  *
- * Division of labor with `scripts/update-tools.mjs` (issue #331): that script
+ * Division of labor with `scripts/update-tools.ts` (issue #331): that script
  * is the *deliberate* drift closer — it reports installed vs published through
  * pin-watch's registry readers for the two watched tools and upgrades them on
  * the operator's decision. This script is the *blanket* refresher: it upgrades
@@ -55,7 +55,7 @@ import {
   probeEnvironment,
   versionAtLeast,
 } from "../packages/agentic-workflow/src/setup-env/index.ts";
-import { GENTLE_ENGRAM_UPGRADE, SERENA_UPGRADE } from "./update-tools.mjs";
+import { GENTLE_ENGRAM_UPGRADE, SERENA_UPGRADE } from "./update-tools.ts";
 
 const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 

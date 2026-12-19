@@ -96,7 +96,7 @@ export { NODE_SANCTIONED_SCRIPTS };
  * `bunx`/`npx` form, never a `node scripts/…` literal (the gate's refusal).
  */
 export const BOOTSTRAP_SCRIPTS: ReadonlyMap<string, string> = Object.freeze(new Map([
-  ["scripts/update-tools.mjs", "declared node-run tooling updater (#331 S6/AC8)"],
+  ["scripts/update-tools.ts", "declared node-run tooling updater (#331 S6/AC8)"],
 ]));
 
 /** Where the convention lives — cited in every reason, never restated. */

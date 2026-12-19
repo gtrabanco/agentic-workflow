@@ -472,7 +472,7 @@ export type SkillExtraState = (typeof SKILL_EXTRA_STATES)[number];
  *  exists cites the launcher at the crate pin — no `node scripts/…` literal, so
  *  no sanction is owed. */
 export const NODE_SANCTIONED_SCRIPTS = Object.freeze([
-  "scripts/update-tools.mjs",
+  "scripts/update-tools.ts",
   "scripts/run-root-suite.mjs",
 ]);
 export type NodeSanctionedScript = (typeof NODE_SANCTIONED_SCRIPTS)[number];

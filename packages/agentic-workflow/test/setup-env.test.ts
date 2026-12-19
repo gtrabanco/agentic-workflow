@@ -498,7 +498,7 @@ describe("docs/workflow/SETUP.md covers every automated step (S1, AC6)", () => {
       ["release tarball layout", "engram_<version>_<os>_<arch>.tar.gz"],
       ["setup usage", "runner setup-env"],
       ["check usage", "runner setup-env --check"],
-      ["update-tools dry-run", "node scripts/update-tools.mjs --dry-run"],
+      ["update-tools dry-run", "node scripts/update-tools.ts --dry-run"],
     ]) {
       assert.ok(text.includes(needle), `SETUP.md must name the ${name} (${needle})`);
     }
