@@ -34,7 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { porcelainPaths } from "./version-parity-gate.mjs";
+import { porcelainPaths } from "./version-parity-gate.ts";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LEVELS = ["patch", "minor", "major"];

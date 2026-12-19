@@ -5,7 +5,7 @@
  *
  * The Pi package's `dependencies` are exact pins on purpose (AGENTS.md →
  * Packages: a fresh install must reproduce the lockfile byte-for-byte), and the
- * PR-time `--pins` half of `version-parity-gate.mjs` already fails a pin whose
+ * PR-time `--pins` half of `version-parity-gate.ts` already fails a pin whose
  * registry target has published a newer version. That gate only sees a PR.
  * This is the scheduled early warning in front of it: it looks at every package
  * under `packages/` — runtime AND development pins, because the compiler and the
@@ -94,7 +94,7 @@ import {
   packageDirs,
   semverGt,
   specKind,
-} from "./version-parity-gate.mjs";
+} from "./version-parity-gate.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -428,7 +428,7 @@ export function issueFor(finding, { repo = REPO } = {}) {
           : `but the registry published **${finding.latest}**.`,
       "",
       "Reported by the scheduled pin watch (`scripts/pin-watch.mjs`, feature 67",
-      "AC2 / issue #219). The PR-time `version-parity-gate.mjs --pins` half fails",
+      "AC2 / issue #219). The PR-time `version-parity-gate.ts --pins` half fails",
       "the same drift once it reaches a PR; this is the early warning in front of it.",
       "",
       "**The fix is a deliberate `fix(deps)` PR**: bump the pin and the package",

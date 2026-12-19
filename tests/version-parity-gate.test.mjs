@@ -1,8 +1,8 @@
-// test-obligation: protects=scripts/version-parity-gate.mjs obligations=contract,failure-path,distribution-contract
+// test-obligation: protects=scripts/version-parity-gate.ts obligations=contract,failure-path,distribution-contract
 
 /**
  * version-parity-gate.test.mjs — offline, deterministic suite for
- * scripts/version-parity-gate.mjs (feature 75, issue #292).
+ * scripts/version-parity-gate.ts (feature 75, issue #292).
  *
  * Covers the AC1/AC2 content matrix (trigger paths × version bumped ×
  * CHANGELOG companion row), the AC1 dependency-pin drift matrix, the AC3
@@ -38,7 +38,7 @@ import {
   localPackageVersions,
   PACKAGE_DIR,
   TRIGGER_PREFIXES,
-} from "../scripts/version-parity-gate.mjs";
+} from "../scripts/version-parity-gate.ts";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const PKG = "@gtrabanco/pi-agentic-workflow";

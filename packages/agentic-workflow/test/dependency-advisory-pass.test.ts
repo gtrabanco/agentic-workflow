@@ -39,7 +39,7 @@ import {
   type ResolvedPackage,
   type SeverityProjection,
 } from "../src/dependency-advisory-pass/index.ts";
-import { semverGt } from "../../../scripts/version-parity-gate.mjs";
+import { semverGt } from "../../../scripts/version-parity-gate.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 

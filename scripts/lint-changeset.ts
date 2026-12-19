@@ -153,7 +153,7 @@ export function lintChangesetFile(filePath: string, knownPackages: string[], kno
 
 /**
  * Parse changeset content into { ok, entries, body } or { ok: false, error }.
- * Shared with version-parity-gate.mjs, which reads the declared packages from
+ * Shared with version-parity-gate.ts, which reads the declared packages from
  * the PR's added intent files (the changeset route of the content half).
  */
 export function parseChangeset(content: unknown): ParsedChangeset {

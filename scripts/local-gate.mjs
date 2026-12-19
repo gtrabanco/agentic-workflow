@@ -306,7 +306,7 @@ export const STEPS = [
     id: "version-parity-content",
     title: "Pi package version-parity gate (content — offline)",
     cwd: ".",
-    argv: [NODE, "scripts/version-parity-gate.mjs", "--content"],
+    argv: [NODE, "scripts/version-parity-gate.ts", "--content"],
     tests: false,
     mirrors: "root-suite job — Pi package version-parity gate",
   },
@@ -459,7 +459,7 @@ export const STEPS = [
     id: "worktree-guard",
     title: "Worktree audit for the pushed scope (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/worktree-guard.mjs"],
+    argv: [NODE, "scripts/worktree-guard.ts"],
     // Issue #913: the audit used to judge the whole box, so another session's
     // merged-and-clean worktree failed an innocent unit's push. The step is
     // scoped to what this push owns — the pushed refs and the checkout it runs
@@ -500,7 +500,7 @@ export const STEPS = [
     id: "dependency-pin-gate",
     title: "Dependency-pin gate (registry — degraded when unreachable)",
     cwd: ".",
-    argv: [NODE, "scripts/version-parity-gate.mjs", "--pins"],
+    argv: [NODE, "scripts/version-parity-gate.ts", "--pins"],
     network: true,
     mirrors: "dependency-pin-gate job",
   },

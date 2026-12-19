@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * version-parity-gate.mjs — PR-triggered version-parity gate for
+ * version-parity-gate.ts — PR-triggered version-parity gate for
  * @gtrabanco/pi-agentic-workflow (feature 75, issue #292).
  *
  * Two modes, one question: does the package's shipped content still match its
@@ -52,8 +52,8 @@
  * builtins only; git/npm run as spawned CLIs.
  *
  * Usage:
- *   node scripts/version-parity-gate.mjs --content [--base <git-ref>]
- *   node scripts/version-parity-gate.mjs --pins   [--package <dir>]
+ *   node scripts/version-parity-gate.ts --content [--base <git-ref>]
+ *   node scripts/version-parity-gate.ts --pins   [--package <dir>]
  *
  * --base defaults to origin/main when it resolves, else main. --package
  * narrows --pins to one package directory; by default every package under
@@ -74,9 +74,104 @@ import { packageDirs, parseSemver, semverGt } from "../packages/agentic-workflow
 // callers that already import it from this module.
 export { packageDirs, parseSemver, semverGt };
 import { parseChangeset } from "./lint-changeset.ts";
+import type { ChangesetEntry } from "./lint-changeset.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PACKAGE_DIR = "packages/pi-agentic-workflow";
+
+/** One parsed changeset intent file: its entries, or the reason it is malformed. */
+export interface ChangesetIntentEntry {
+  file: string;
+  ok: boolean;
+  entries: ChangesetEntry[];
+  error: string | null;
+}
+
+/** The verdict `evaluateContent` answers for one package. */
+export interface ContentVerdict {
+  ok: boolean;
+  code: string;
+  message: string;
+  triggered: string[];
+}
+
+/** One triggered package's content verdict, named. */
+export interface ContentResult extends ContentVerdict {
+  packageName: string;
+}
+
+/** The input `evaluateContent` judges. */
+export interface EvaluateContentInput {
+  packageName: string;
+  packageJsonPath: string;
+  triggerPrefixes: string[];
+  changedFiles: string[];
+  baseVersion: string;
+  headVersion: string;
+  changelogRowCount: number;
+  changesetIntent?: ChangesetIntentEntry[];
+}
+
+/** One per-package input for `evaluateContentAll`. */
+export interface ContentPackageInput {
+  packageName: string;
+  packageJsonPath: string;
+  triggerPrefixes: string[];
+  baseVersion: string;
+  headVersion: string;
+  changelogRowCount: number;
+}
+
+/** The whole content-half verdict: every result and the first failing code. */
+export interface ContentAllResult {
+  ok: boolean;
+  code: string;
+  results: ContentResult[];
+}
+
+/** One pin violation. */
+export interface PinViolation {
+  name: string;
+  pin: string;
+  latest?: string;
+  localVersion?: string;
+  message: string;
+}
+
+/** One skipped (non-exact) pin. */
+export interface PinSkip {
+  name: string;
+  spec: string;
+  message: string;
+}
+
+/** One degraded (registry unreachable) pin. */
+export interface PinDegraded {
+  name: string;
+  message: string;
+}
+
+/** One pin notice. */
+export interface PinNotice {
+  name: string;
+  message: string;
+}
+
+/** The `--pins` verdict. */
+export interface PinsResult {
+  violations: PinViolation[];
+  degraded: PinDegraded[];
+  skipped: PinSkip[];
+  notices: PinNotice[];
+}
+
+/** The input `evaluatePins` judges. */
+export interface EvaluatePinsInput {
+  packageName: string;
+  dependencies: Record<string, string>;
+  fetchLatest: (name: string) => string;
+  localVersions?: Record<string, string>;
+}
 
 /**
  * The per-package trigger prefixes. Every package enforces its own tree; the
@@ -85,8 +180,8 @@ export const PACKAGE_DIR = "packages/pi-agentic-workflow";
  * package ever becomes a skills content source, extend THIS mapping — the
  * rest of the gate derives itself from the tree.
  */
-export function contentTriggerPrefixes(packageDir) {
-  const prefixes = [];
+export function contentTriggerPrefixes(packageDir: string): string[] {
+  const prefixes: string[] = [];
   if (packageDir === PACKAGE_DIR) prefixes.push("skills/");
   prefixes.push(`${packageDir}/`);
   return prefixes;
@@ -112,7 +207,7 @@ const SEMVER_RE =
 
 
 /** Exact pin = a bare semver version, no range operator, tag, path or shorthand. */
-export function isExactSemver(spec) {
+export function isExactSemver(spec: unknown): boolean {
   return SEMVER_RE.test(String(spec ?? "").trim());
 }
 
@@ -132,7 +227,7 @@ export function isExactSemver(spec) {
  *            them silently, so one cannot hide in a package that has no such
  *            test.
  */
-export function specKind(spec) {
+export function specKind(spec: unknown): string {
   const value = String(spec ?? "").trim();
   if (SEMVER_RE.test(value)) return "exact";
   if (/^\d+$/u.test(value) || /^\d+\.\d+$/u.test(value)) return "partial";
@@ -140,7 +235,7 @@ export function specKind(spec) {
 }
 
 /** True when `version` falls inside the range `spec` accepts (exact or partial). */
-export function matchesSpec(spec, version) {
+export function matchesSpec(spec: unknown, version: unknown): boolean {
   const wanted = parseSemver(version);
   if (!wanted) return false;
   const value = String(spec ?? "").trim();
@@ -153,8 +248,8 @@ export function matchesSpec(spec, version) {
 }
 
 /** The newest version of `versions` that `spec` accepts, or null. */
-export function newestMatching(versions, spec) {
-  let best = null;
+export function newestMatching(versions: string[] | null | undefined, spec: unknown): string | null {
+  let best: string | null = null;
   for (const version of versions ?? []) {
     if (!matchesSpec(spec, version)) continue;
     if (best === null || semverGt(version, best)) best = version;
@@ -181,9 +276,9 @@ export function evaluateContent({
   headVersion,
   changelogRowCount,
   changesetIntent = [],
-}) {
-  const triggered = (changedFiles ?? []).filter((file) =>
-    triggerPrefixes.some((prefix) => file.startsWith(prefix)),
+}: EvaluateContentInput): ContentVerdict {
+  const triggered = (changedFiles ?? []).filter((file: string) =>
+    triggerPrefixes.some((prefix: string) => file.startsWith(prefix)),
   );
   if (triggered.length === 0) {
     return {
@@ -307,16 +402,16 @@ export function evaluateContent({
  * it), the gate failing if ANY triggered package fails. `packages` carries the
  * per-package data the CLI wires from the tree.
  */
-export function evaluateContentAll({ packages, changedFiles, changesetIntent = [] }) {
-  const results = (packages ?? []).map((p) => ({
+export function evaluateContentAll({ packages, changedFiles, changesetIntent = [] }: { packages: ContentPackageInput[] | null | undefined; changedFiles: string[]; changesetIntent?: ChangesetIntentEntry[] }): ContentAllResult {
+  const results: ContentResult[] = (packages ?? []).map((p: ContentPackageInput) => ({
     packageName: p.packageName,
     ...evaluateContent({ ...p, changedFiles, changesetIntent }),
   }));
-  const enforced = results.filter((r) => r.code !== "no-triggered-change");
+  const enforced = results.filter((r: ContentResult) => r.code !== "no-triggered-change");
   if (enforced.length === 0) {
     return { ok: true, code: "no-triggered-change", results };
   }
-  const failed = results.filter((r) => !r.ok);
+  const failed = results.filter((r: ContentResult) => !r.ok);
   return {
     ok: failed.length === 0,
     code: failed.length > 0 ? failed[0].code : "content-parity",
@@ -324,7 +419,7 @@ export function evaluateContentAll({ packages, changedFiles, changesetIntent = [
   };
 }
 
-function git(args, { allowFailure = false } = {}) {
+function git(args: string[], { allowFailure = false }: { allowFailure?: boolean } = {}): string | null {
   const r = spawnSync("git", args, {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -334,10 +429,10 @@ function git(args, { allowFailure = false } = {}) {
     if (allowFailure) return null;
     failUsage(`git ${args.join(" ")} failed: ${(r.stderr || r.error?.message || "").trim()}`);
   }
-  return r.stdout.trim();
+  return (r.stdout ?? "").trim();
 }
 
-function resolveBase(explicit) {
+function resolveBase(explicit: string | undefined): string {
   if (explicit) return explicit;
   for (const candidate of ["origin/main", "main"]) {
     if (git(["rev-parse", "--verify", "--quiet", candidate], { allowFailure: true })) {
@@ -354,7 +449,7 @@ function resolveBase(explicit) {
  * uncommitted edit, so a change staged but not yet committed read as "nothing
  * under the trigger set" and the gate passed where it exists to fail.
  */
-export function changedFilesSince(base) {
+export function changedFilesSince(base: string): string[] {
   const committed = git(["diff", "--name-only", `${base}...HEAD`], { allowFailure: true }) ?? "";
   const dirty = git(["status", "--porcelain=v1", "-z", "--untracked-files=all"], { allowFailure: true }) ?? "";
   const files = new Set(committed.split("\n").filter(Boolean));
@@ -363,8 +458,8 @@ export function changedFilesSince(base) {
 }
 
 /** The target paths of a porcelain v1 `-z` status listing (renames keep both sides). */
-export function porcelainPaths(raw) {
-  const paths = [];
+export function porcelainPaths(raw: string): string[] {
+  const paths: string[] = [];
   const entries = raw.split("\0");
   for (let index = 0; index < entries.length; index += 1) {
     const entry = entries[index];
@@ -380,13 +475,13 @@ export function porcelainPaths(raw) {
   return paths;
 }
 
-function packageVersionAt(ref, packageJsonPath) {
+function packageVersionAt(ref: string, packageJsonPath: string): string {
   const raw = git(["show", `${ref}:${packageJsonPath}`], { allowFailure: true });
   if (raw === null) return ""; // file absent in base — any head version counts as a bump
   return String(JSON.parse(raw).version ?? "");
 }
 
-function readPackageVersion(packageJsonPath) {
+function readPackageVersion(packageJsonPath: string): string {
   const raw = fs.readFileSync(path.resolve(REPO_ROOT, packageJsonPath), "utf8");
   return String(JSON.parse(raw).version ?? "");
 }
@@ -397,7 +492,7 @@ function readPackageVersion(packageJsonPath) {
  * substring match, and "agentic-workflow" is contained in both sibling names,
  * so a basename heading would count rows across all three companion tables.
  */
-export function changelogRowCount(version, packageDir, packageName) {
+export function changelogRowCount(version: string, packageDir: string, packageName: string): number {
   const script = path.join(REPO_ROOT, "scripts", "check-changelog-row.ts");
   const heading = `\`${packageName}\``;
   const r = spawnSync(process.execPath, [script, heading, version], {
@@ -415,8 +510,8 @@ export function changelogRowCount(version, packageDir, packageName) {
  * content half: a valid file declaring the package replaces the manual bump
  * (feature 40, issue #180).
  */
-function collectChangesetIntent(files) {
-  const intent = [];
+function collectChangesetIntent(files: string[]): ChangesetIntentEntry[] {
+  const intent: ChangesetIntentEntry[] = [];
   for (const file of files) {
     if (!/^\.changeset\/[^/]+\.md$/.test(file) || file.endsWith("/README.md")) continue;
     const abs = path.resolve(REPO_ROOT, file);
@@ -432,7 +527,7 @@ function collectChangesetIntent(files) {
   return intent;
 }
 
-function runContent({ base }) {
+function runContent({ base }: { base?: string }): void {
   const ref = resolveBase(base);
   const files = changedFilesSince(ref);
   const changesetIntent = collectChangesetIntent(files);
@@ -440,7 +535,7 @@ function runContent({ base }) {
   if (dirs.length === 0) {
     failUsage(`no package manifests under ${path.join(REPO_ROOT, "packages")}`);
   }
-  const packages = dirs.map((dir) => {
+  const packages: ContentPackageInput[] = dirs.map((dir: string) => {
     const packageJsonPath = `${dir}/package.json`;
     const headVersion = readPackageVersion(packageJsonPath);
     const pkgName = String(
@@ -479,11 +574,11 @@ function runContent({ base }) {
  * latest version string or throws (the CLI wires it to `npm view <name>
  * version`; tests inject fakes).
  */
-export function evaluatePins({ packageName, dependencies, fetchLatest, localVersions }) {
-  const violations = [];
-  const degraded = [];
-  const skipped = [];
-  const notices = [];
+export function evaluatePins({ packageName, dependencies, fetchLatest, localVersions }: EvaluatePinsInput): PinsResult {
+  const violations: PinViolation[] = [];
+  const degraded: PinDegraded[] = [];
+  const skipped: PinSkip[] = [];
+  const notices: PinNotice[] = [];
   for (const [name, spec] of Object.entries(dependencies ?? {})) {
     if (!isExactSemver(spec)) {
       skipped.push({
@@ -493,13 +588,13 @@ export function evaluatePins({ packageName, dependencies, fetchLatest, localVers
       });
       continue;
     }
-    let latest;
+    let latest: string | undefined;
     try {
       latest = fetchLatest(name);
     } catch (err) {
       degraded.push({
         name,
-        message: `registry unreachable for ${name}: ${String(err?.message ?? err).split("\n")[0]}`,
+        message: `registry unreachable for ${name}: ${String((err as { message?: unknown })?.message ?? err).split("\n")[0]}`,
       });
       latest = undefined;
     }
@@ -559,7 +654,7 @@ export function evaluatePins({ packageName, dependencies, fetchLatest, localVers
 }
 
 /** npm view as the registry fetcher; throws on any failure (degraded path). */
-function npmLatest(name) {
+function npmLatest(name: string): string {
   const r = spawnSync("npm", ["view", name, "version"], {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -574,9 +669,9 @@ function npmLatest(name) {
 
 /** The local sibling packages' name → version at HEAD — the offline authority
  * a pin is verified against alongside the registry (the merge publishes them). */
-export function localPackageVersions() {
+export function localPackageVersions(): Record<string, string> {
   const packagesDir = path.join(REPO_ROOT, "packages");
-  const versions = {};
+  const versions: Record<string, string> = {};
   if (!fs.existsSync(packagesDir)) return versions;
   for (const entry of fs.readdirSync(packagesDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -588,7 +683,7 @@ export function localPackageVersions() {
   return versions;
 }
 
-function runPins({ packageDir }) {
+function runPins({ packageDir }: { packageDir?: string }): void {
   const dirs = packageDir ? [packageDir] : packageDirs();
   if (dirs.length === 0) failUsage(`no package manifests under ${path.join(REPO_ROOT, "packages")}`);
   const localVersions = localPackageVersions();
@@ -621,18 +716,18 @@ function runPins({ packageDir }) {
 // CLI
 // ---------------------------------------------------------------------------
 
-function failUsage(message) {
+function failUsage(message: string): never {
   console.error(`version-parity-gate: ${message}`);
   process.exit(2);
 }
 
-function main(argv) {
+function main(argv: string[]): void {
   const args = argv.slice(2);
-  const mode = args.filter((a) => a === "--content" || a === "--pins");
+  const mode = args.filter((a: string) => a === "--content" || a === "--pins");
   if (mode.length !== 1) {
-    failUsage("usage: bun scripts/version-parity-gate.mjs --content [--base <ref>] | --pins [--package <dir>]");
+    failUsage("usage: bun scripts/version-parity-gate.ts --content [--base <ref>] | --pins [--package <dir>]");
   }
-  const flagValue = (flag) => {
+  const flagValue = (flag: string): string | undefined => {
     const i = args.indexOf(flag);
     return i === -1 ? undefined : args[i + 1];
   };

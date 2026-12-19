@@ -29,7 +29,7 @@
  * The gate half is a report you can read on every PR, not a tripwire.
  *
  * Degraded, never failed, when OSV cannot be reached — the same contract
- * `scripts/version-parity-gate.mjs --pins` follows for a network blip.
+ * `scripts/version-parity-gate.ts --pins` follows for a network blip.
  *
  * Two documented bounds: a single `querybatch` page is read (OSV paginates only
  * beyond 1,000 matches for one query or 3,000 for the whole query set, and this

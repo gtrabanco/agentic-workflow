@@ -118,7 +118,7 @@ be worked on from any agent:
   skill file, and before the commit.
 - `AGENTS.md` section "One version: the unified train" is the policy this
   skill lints against.
-- The version-parity gate (`scripts/version-parity-gate.mjs`) is the CI half:
+- The version-parity gate (`scripts/version-parity-gate.ts`) is the CI half:
   a skills change must ship with a `.changeset/` intent file (or a package
   bump + companion row).
 - Context budgets are not this skill's: `runner skill-context` owns

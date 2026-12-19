@@ -5,7 +5,7 @@ name: Pin watch
 #
 # Every pin in this repository — runtime AND development, in every package under
 # `packages/` — is supposed to match what the registry offers, and a pin that has
-# fallen behind is invisible until someone opens a PR: `version-parity-gate.mjs
+# fallen behind is invisible until someone opens a PR: `version-parity-gate.ts
 # --pins` only runs there, and it verifies exact pins only. So this job asks the
 # registry once a week and, when one has drifted, takes the action selected at
 # dispatch time (issues or pr). On schedule, always files tracking issues so

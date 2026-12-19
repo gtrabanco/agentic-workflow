@@ -21,7 +21,7 @@ release reaches the tree through the lockfile without touching a manifest. That
 is what makes an unnoticed host bump possible at all, and it is why the delta
 has to be *found* rather than *reported*: the peer pins are watched by
 `scripts/pin-watch.mjs` (since issue #800), which is the early warning in front
-of the PR-time `version-parity-gate.mjs --pins`.
+of the PR-time `version-parity-gate.ts --pins`.
 
 ## The six stages
 

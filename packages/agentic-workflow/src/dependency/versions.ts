@@ -1,7 +1,7 @@
 /**
  * versions — the semver comparison and the package-directory scan (issue #553).
  *
- * Moved out of `scripts/version-parity-gate.mjs` (which stays this repository's
+ * Moved out of `scripts/version-parity-gate.ts` (which stays this repository's
  * own gate) because a shipped command needs the same rule: the dependency
  * advisory pass compares a resolved version with a published one, and two
  * comparisons would drift. One implementation, two consumers — the repo gate
