@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/registry.ts,packages/agentic-workflow/src/extensions/contract.ts obligations=contract,failure-path,determinism
 
 /**
- * runner.extensions-factory.test.mjs — issue #859 P4 (AC-4): an extension's
+ * runner.extensions-factory.test.ts — issue #859 P4 (AC-4): an extension's
  * `outputSchema` answers as a deferred tool with no factory-side change.
  *
  * The seam (P1) resolves commands, the loader (P2) gates them by consent, and
@@ -42,8 +42,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const src = (rel) => new URL(`../src/runner/${rel}`, import.meta.url);
-const contract = (rel) => new URL(`../src/extensions/${rel}`, import.meta.url);
+const src = (rel: string): string => new URL(`../src/runner/${rel}`, import.meta.url).href;
+const contract = (rel: string): string => new URL(`../src/extensions/${rel}`, import.meta.url).href;
 const DEMO = fileURLToPath(new URL("../examples/extensions/demo/", import.meta.url));
 
 // The registry is process-global: one dispatch door per process, by design. A
@@ -64,7 +64,7 @@ async function fresh() {
 }
 
 /** A throwaway project: one `.agentic-workflow/extensions/` tree and one config file. */
-function project({ consent } = {}) {
+function project({ consent }: { consent?: unknown } = {}): string {
   const root = mkdtempSync(join(tmpdir(), "aw-factory-"));
   mkdirSync(join(root, ".pi"), { recursive: true });
   writeFileSync(
@@ -76,7 +76,7 @@ function project({ consent } = {}) {
 }
 
 /** Write one `.agentic-workflow/extensions/<name>/` directory: descriptor + module. */
-function addExtension(root, { name, descriptor, module }) {
+function addExtension(root: string, { name, descriptor, module }: { name: string; descriptor: Record<string, any>; module: string }): string {
   const dir = join(root, ".agentic-workflow", "extensions", name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "extension.json"), JSON.stringify({ name, contractVersion: 1, ...descriptor }), "utf8");
@@ -85,14 +85,14 @@ function addExtension(root, { name, descriptor, module }) {
 }
 
 /** The shipped example, copied the way a project copies it. */
-function copyDemo(root) {
+function copyDemo(root: string): string {
   const dir = join(root, ".agentic-workflow", "extensions", "demo");
   cpSync(DEMO, dir, { recursive: true });
   return dir;
 }
 
 /** The keys a JSON Schema branch requires. */
-function requiredKeys(schema) {
+function requiredKeys(schema: any): string[] {
   return Array.isArray(schema?.required) ? schema.required : [];
 }
 
@@ -104,19 +104,19 @@ function requiredKeys(schema) {
  * answer is checked against (success branch first, the published error branch
  * second), and the result never arrives as text to parse.
  */
-function createInProcessTool(spec) {
+function createInProcessTool(spec: any): any {
   return {
     name: spec.name,
     description: spec.description,
     exposure: spec.exposure,
     outputSchema: spec.outputSchema,
-    async call(params, cwd) {
+    async call(params: any, cwd: string) {
       const run = await spec.execute(params, cwd);
       assert.equal(typeof run?.text, "string", `${spec.name} answers model-facing text`);
       assert.deepEqual(JSON.parse(run.text), run.structuredContent, `${spec.name}'s text is the same data, never a paraphrase`);
       const branches = spec.outputSchema.oneOf ?? [spec.outputSchema];
-      const branch = branches.find((candidate) =>
-        requiredKeys(candidate).every((key) => Object.hasOwn(run.structuredContent ?? {}, key)));
+      const branch = branches.find((candidate: any) =>
+        requiredKeys(candidate).every((key: string) => Object.hasOwn(run.structuredContent ?? {}, key)));
       assert.ok(branch, `${spec.name} answers one of its declared branches: ${JSON.stringify(run.structuredContent)}`);
       return run;
     },
@@ -182,7 +182,7 @@ test("FAC-2 one factory over the seam answers two differently-shaped extensions 
   try {
     await loadExtensions({ root });
     const tools = registry.deferredToolSpecs().map(createInProcessTool);
-    assert.deepEqual(tools.map((tool) => tool.name), ["agentic_workflow_demo_report", "agentic_workflow_second_tool"]);
+    assert.deepEqual(tools.map((tool: any) => tool.name), ["agentic_workflow_demo_report", "agentic_workflow_second_tool"]);
 
     const second = await tools[1].call({ tag: "alpha" }, root);
     assert.deepEqual(second.structuredContent, { ok: true, tag: "alpha" }, "the factory forwarded the params verbatim");
@@ -259,7 +259,7 @@ test("FAC-4 a malformed tool block is a typed refusal against its own extension,
     });
     try {
       const session = await loadExtensions({ root });
-      const extension = session.extensions.find((row) => row.name === name);
+      const extension = session.extensions.find((row: any) => row.name === name);
       assert.equal(extension.state, "refused", `${entry.label}: ${JSON.stringify(extension)}`);
       assert.match(extension.reason, /^REGISTRY REFUSAL — /u, `${entry.label}: the refusal is typed`);
       assert.match(extension.reason, entry.field, `${entry.label}: the refusal names the field to edit`);
@@ -338,7 +338,7 @@ test("FAC-7 the demo's CLI door and its tool door answer the same payload — on
 
     // A command prints its own receipt ("stdout is the machine receipt"), so the
     // CLI door is observed where it answers: the process's own stdout.
-    const printed = [];
+    const printed: string[] = [];
     const log = console.log;
     console.log = (...args) => printed.push(args.map(String).join(" "));
     let exit;
@@ -363,7 +363,7 @@ test("FAC-8 a registered command asked for --help answers its declared row, neve
   await fresh();
   try {
     await loadExtensions({ root });
-    const printed = [];
+    const printed: string[] = [];
     const write = process.stdout.write;
     process.stdout.write = (chunk) => {
       printed.push(String(chunk));
