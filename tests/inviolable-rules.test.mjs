@@ -279,6 +279,18 @@ test("a materialized path that exists resolves, so the path form is legal", () =
   assert.equal(result.status, 0, result.stderr);
 });
 
+test("a bare .ts disposal path is a legal state, like .mjs and .md", () => {
+  const { root } = tree("path-ts");
+  const target = "gone-suite.test.ts";
+  fs.writeFileSync(path.join(root, target), "// a suite\n");
+  fs.writeFileSync(
+    path.join(root, "AGENTS.md"),
+    guide([ROW({ state: `materialized: ${target}` })]),
+  );
+  const result = run(root);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test("a soft-by-design row with no reason is refused as reason-missing", () => {
   const { root, write } = tree("reason");
   write("AGENTS.md", guide([ROW({ state: "soft-by-design: -" })]));

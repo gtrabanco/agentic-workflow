@@ -36,4 +36,5 @@ unit:1045-typescript-crate-conversion | unit:1045-typescript-crate-conversion | 
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | tests/review-passes-retired.test.mjs | P8 | 2026-12-18 | execute-phase | the case reads the findings-corpus module's source to confirm the retired axis token survives for historical rows; P7 renamed that module from `src/findings-corpus/index.mjs` to `index.ts`, so the path literal follows the rename and the assertion is untouched
+justification | tests/inviolable-rules.test.mjs | P11 | 2026-12-19 | execute-phase | the state-cell gate is .mjs-only and goes blind to a converted `.ts` suite path; the new red-first case (a `materialized:` `.ts` path that exists) is the widening's own case, landing in its own commit before `scripts/inviolable-rules.ts` widens `looksLikePath`
 ```
