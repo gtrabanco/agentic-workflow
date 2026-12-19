@@ -37,25 +37,26 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
 const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
-const {
+import {
   CLAIM_STALENESS_STATES,
   renderStalenessMark,
   citedPaths,
   phaseRevisions,
   projectClaimStaleness,
   writeStalenessColumn,
-} = await import("../src/runner/sensors/claim-staleness.ts");
+} from "../src/runner/sensors/claim-staleness.ts";
+import type { ClaimStalenessState, GitRun, ProjectedClaimRow } from "../src/runner/sensors/claim-staleness.ts";
 
 /* ------------------------------------------------------------------ fixtures */
 
-const ledger = (...rows) => [
+const ledger = (...rows: string[]): string => [
   "| id | claim | source | provenance | certainty |",
   "|---|---|---|---|---|",
   ...rows,
   "",
 ].join("\n");
 
-const unitDoc = (...phases) => [
+const unitDoc = (...phases: string[]): string => [
   "# toy",
   "",
   "## Log",
@@ -75,8 +76,14 @@ const PHASE_3 = "3333333333333333333333333333333333333333";
  * cited path is tracked (a claim that cites an untracked file has nothing to
  * compare against a revision).
  */
-function fakeGit({ tracked = [], revisions = {}, moved = {} } = {}) {
-  return (...args) => {
+interface FakeGitOptions {
+  tracked?: string[];
+  revisions?: Record<string, string>;
+  moved?: Record<string, string[]>;
+}
+
+function fakeGit({ tracked = [], revisions = {}, moved = {} }: FakeGitOptions = {}): GitRun {
+  return (...args: string[]): string => {
     if (args[0] === "rev-parse" && args[1] === "--verify") {
       const token = String(args[2]).replace(/\^\{commit\}$/u, "");
       return Object.hasOwn(revisions, token) ? revisions[token] : "";
@@ -111,24 +118,24 @@ test("the mark vocabulary is closed and published by the module", () => {
 });
 
 test("renderStalenessMark prints the literal grammar the issue asks for", () => {
-  assert.equal(renderStalenessMark({ state: "fresh" }), "fresh");
-  assert.equal(renderStalenessMark({ state: "no-citation" }), "no-citation");
-  assert.equal(renderStalenessMark({ state: "unverified-no-phase" }), "unverified: no-recorded-phase");
+  assert.equal(renderStalenessMark({ state: "fresh" as ClaimStalenessState }), "fresh");
+  assert.equal(renderStalenessMark({ state: "no-citation" as ClaimStalenessState }), "no-citation");
+  assert.equal(renderStalenessMark({ state: "unverified-no-phase" as ClaimStalenessState }), "unverified: no-recorded-phase");
   assert.equal(
-    renderStalenessMark({ state: "stale", phase: 2, revision: "a1b2c3d4e5f6" }),
+    renderStalenessMark({ state: "stale" as ClaimStalenessState, phase: 2, revision: "a1b2c3d4e5f6" }),
     "stale (P2 · a1b2c3d4e5f6)",
     "the mark is `stale (P<n> · <sha>)`, exactly",
   );
   assert.equal(
-    renderStalenessMark({ state: "unverified-unresolvable-revision", phase: 3 }),
+    renderStalenessMark({ state: "unverified-unresolvable-revision" as ClaimStalenessState, phase: 3 }),
     "unverified: unresolvable-revision (P3)",
   );
 });
 
 test("renderStalenessMark refuses a state outside the published vocabulary", () => {
-  assert.throws(() => renderStalenessMark({ state: "kinda-stale" }), /published vocabulary/u);
+  assert.throws(() => renderStalenessMark({ state: "kinda-stale" as ClaimStalenessState }), /published vocabulary/u);
   assert.throws(
-    () => renderStalenessMark({ state: "stale", phase: 1 }),
+    () => renderStalenessMark({ state: "stale" as ClaimStalenessState, phase: 1 }),
     /needs a phase and a revision/u,
     "a mark without its evidence is refused, never printed half-empty",
   );
@@ -181,7 +188,7 @@ test("phaseRevisions answers nothing for a unit that records no phase", () => {
 
 /* ------------------------------------------------------------- the projection */
 
-const project = (sourcesText, docText, git, unitDir = "docs/features/toy") =>
+const project = (sourcesText: string, docText: string, git: GitRun, unitDir = "docs/features/toy") =>
   projectClaimStaleness({ sourcesText, unitDocText: docText, gitRun: git, unitDir });
 
 test("a row whose cited bytes moved after a phase is marked `stale (P<n> · <sha>)`", () => {
@@ -240,7 +247,7 @@ test("a unit with no recorded phase answers `unverified: no-recorded-phase`, nev
   assert.equal(project(sources, unitDoc("- **E1** — a run."), git).rows[0].mark, "unverified: no-recorded-phase");
 });
 
-const runFailClosed = (sources, doc, git) => projectClaimStaleness({
+const runFailClosed = (sources: string, doc: string, git: GitRun): string => projectClaimStaleness({
   sourcesText: sources, unitDocText: doc, gitRun: git, unitDir: "docs/features/toy",
 }).rows[0].mark;
 
@@ -287,7 +294,7 @@ test("the projection runs one diff per recorded phase, never one per row and pha
   const doc = unitDoc("- **P1** — a · `1111111`.");
   let diffs = 0;
   const base = fakeGit({ tracked: ["scripts/reader.mjs"], revisions: { 1111111: PHASE_1 } });
-  const counting = (...args) => {
+  const counting = (...args: string[]): string => {
     if (args[0] === "diff" && args[1] === "--name-only") diffs += 1;
     return base(...args);
   };
@@ -312,7 +319,7 @@ test("a bare filename resolves inside the unit folder, and an untracked one is n
 
 /* --------------------------------------------------------------- the write */
 
-const withMarks = (sourcesText, rows) => writeStalenessColumn(sourcesText, rows);
+const withMarks = (sourcesText: string, rows: Array<{ id: string; mark: string }>): string => writeStalenessColumn(sourcesText, rows);
 
 test("the write appends one column and touches nothing else", () => {
   const sources = [
@@ -381,11 +388,11 @@ test("the write covers every claim table in one file", () => {
 /** A throwaway repository, so the op is proved end to end without the live tree. */
 function toyRepo() {
   const dir = mkdtempSync(path.join(tmpdir(), "claim-staleness-"));
-  const git = (...args) =>
+  const git = (...args: string[]) =>
     spawnSync("git", args, { cwd: dir, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } });
   // The fixture identity rides each commit as `-c`, never as a config write
   // (issue #514's rule, enforced by tests/git-config-writes.test.mjs).
-  const commit = (message) =>
+  const commit = (message: string) =>
     spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", message], {
       cwd: dir,
       encoding: "utf8",
@@ -419,7 +426,7 @@ function toyRepo() {
   return { dir, phase1, git };
 }
 
-const runBin = (args, cwd) =>
+const runBin = (args: string[], cwd: string) =>
   spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], { cwd, encoding: "utf8" });
 
 test("the `claims` op reports a stale row and exits 0 (mark-and-report, never a block)", () => {
