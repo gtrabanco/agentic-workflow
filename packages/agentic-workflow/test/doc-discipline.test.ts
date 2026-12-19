@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const BIN = join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
-function repoFiles() {
+function repoFiles(): string[] {
   const out = execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "ls-files", "-co", "--exclude-standard"], {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -39,11 +39,11 @@ function repoFiles() {
 }
 
 /** Grep a single path for an ERE pattern; "" on no match (grep exits 1). */
-function grepOut(args) {
+function grepOut(args: string[]): string {
   try {
     return execFileSync("grep", args, { encoding: "utf8" });
   } catch (e) {
-    if (e.status === 1) return ""; // no match
+    if ((e as { status?: number }).status === 1) return ""; // no match
     throw e;
   }
 }
@@ -53,7 +53,7 @@ function grepOut(args) {
  *  per-file spawn put these cases on the edge of bun's per-test timeout
  *  whenever an untracked file joined the set, without changing what is
  *  asserted. */
-function filesMatching(files, pattern) {
+function filesMatching(files: string[], pattern: string): string[] {
   if (files.length === 0) return [];
   let out;
   try {
@@ -63,7 +63,7 @@ function filesMatching(files, pattern) {
       maxBuffer: 64 * 1024 * 1024,
     });
   } catch (e) {
-    if (e.status === 1) return []; // no match
+    if ((e as { status?: number }).status === 1) return []; // no match
     throw e;
   }
   return out.split("\n").map((s) => s.trim()).filter((s) => s !== "");
@@ -155,7 +155,7 @@ describe("AC25: store paths are referenced only from the entry point's surfaces"
   it("the nested ignore rules whitelist the committed config and ignore every store path (F38)", () => {
     // Plain form (no -v): exit 0 = ignored, 1 = not ignored. The -v form exits 0
     // even when the last matching pattern is a negation, so it cannot answer.
-    const probe = (path) =>
+    const probe = (path: string): number | null =>
       spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "check-ignore", "--no-index", path], { cwd: REPO_ROOT, encoding: "utf8" }).status;
     // The committed config is public by design (D4): never gitignored.
     strictEqual(probe(".agentic-workflow/index.json"), 1, "index.json is gitignored — the whitelist is broken");
@@ -245,11 +245,11 @@ describe("AC22: the consent gate is declared and mechanically pinned", () => {
 // ── AC24 — ships to target projects (temp-dir run) ──────────────────────
 
 describe("AC24: the entry point runs in a target-project-shaped temp dir", () => {
-  let proj;
+  let proj: string = "";
 
   before(() => {
     proj = mkdtempSync(join(tmpdir(), "doc-target-"));
-    const git = (args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: proj, encoding: "utf8" });
+    const git = (args: string[]): string => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: proj, encoding: "utf8" });
     git(["init", "-q"]);
     // the target-project scaffold, as init-workspace's consented install lays it out
     mkdirSync(join(proj, "template"), { recursive: true });
@@ -304,7 +304,7 @@ describe("AC24: the entry point runs in a target-project-shaped temp dir", () =>
     });
     strictEqual(r.status, 0, `stderr: ${r.stderr}`);
     const env = JSON.parse(r.stdout);
-    ok(env.results.some((row) => row.path === "guide.md"), JSON.stringify(env.results));
+    ok(env.results.some((row: { path: string }) => row.path === "guide.md"), JSON.stringify(env.results));
   });
 
   it("a configured nested store.path syncs and keeps git status clean (F37 — AC7's configured form)", async () => {
@@ -312,7 +312,7 @@ describe("AC24: the entry point runs in a target-project-shaped temp dir", () =>
     // target-project-shaped run proves the AC7 porcelain half — a configured
     // nested store syncs and dirties nothing.
     const cfgDir = mkdtempSync(join(tmpdir(), "doc-target-cfg-"));
-    const git = (args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: cfgDir, encoding: "utf8" });
+    const git = (args: string[]): string => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: cfgDir, encoding: "utf8" });
     try {
       git(["init", "-q"]);
       writeFileSync(join(cfgDir, "note.md"), "# Note\n\nconfigured store path content wombatcfg\n");
@@ -356,13 +356,13 @@ const { checkDocsLanguage } = await import("../src/runner/ceremony/docs.ts");
  * `.claude-plugin/` is a different surface (the published plugin manifest) and is
  * deliberately out of scope: the rule protects the *local opt-in mount*.
  */
-function committedActivationMounts(files) {
+function committedActivationMounts(files: string[]): string[] {
   return files.filter((file) => file === ".claude/skills" || file.startsWith(".claude/skills/")
     || file === ".claude/pre-execution-gates" || file.startsWith(".claude/pre-execution-gates/"));
 }
 
 /** The scan the live assertion runs, over any git work tree's index. */
-function committedActivationMountsIn(cwd) {
+function committedActivationMountsIn(cwd: string): string[] {
   const tracked = execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "ls-files"], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
     .split("\n").map((entry) => entry.trim()).filter(Boolean);
   return committedActivationMounts(tracked);
@@ -381,7 +381,7 @@ describe("#359 the documentation-language gate runs over the head", () => {
       writeFileSync(join(dir, "docs", "translated.es.md"), "x\n");
       const body = checkDocsLanguage(dir);
       strictEqual(body.valid, false, "the check passed over a translated sibling");
-      ok(body["es-files"].includes("docs/translated.es.md"), JSON.stringify(body["es-files"]));
+      ok((body["es-files"] as string[]).includes("docs/translated.es.md"), JSON.stringify(body["es-files"]));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -402,7 +402,7 @@ describe("#359 the activation mount is a local mount, never a committed surface"
 
   it("the scan bites on a real index that carries one", () => {
     const dir = mkdtempSync(join(tmpdir(), "activation-mount-"));
-    const run = (args) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" });
+    const run = (args: string[]) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" });
     try {
       mkdirSync(join(dir, ".claude", "skills", "execute-phase"), { recursive: true });
       writeFileSync(join(dir, ".claude", "skills", "execute-phase", "SKILL.md"), "x\n");
