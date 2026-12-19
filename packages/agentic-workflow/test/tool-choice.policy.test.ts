@@ -2,7 +2,7 @@
 //
 // The policy module is the one allowlist and the one classifier both enforcement
 // layers read: the pi extension's `tool_call` carrier blocks/rewrites with it, and
-// `scripts/invocation-drift.mjs` imports its bootstrap set instead of keeping a
+// `scripts/invocation-drift.ts` imports its bootstrap set instead of keeping a
 // second copy. So this suite pins three things at once:
 //
 //   * the classifier's decisions (search vs filter, default node vs sanctioned),

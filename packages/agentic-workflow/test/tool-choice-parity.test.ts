@@ -2,7 +2,7 @@
 
 // tool-choice-parity.test.mjs — one allowlist, two layers, zero drift (issue #610).
 //
-// `scripts/invocation-drift.mjs` and the pi extension's command-time carrier are
+// `scripts/invocation-drift.ts` and the pi extension's command-time carrier are
 // the two halves of one rule: the gate refuses a push that *teaches* the fallback
 // tool, the carrier refuses the *use* of it. A second allowlist would let one
 // half sanction what the other punishes, so the set lives once in the crate's
@@ -32,10 +32,10 @@ import {
   NODE_SANCTIONED_SCRIPTS,
   classifySegment,
 } from "../src/tool-choice/policy.ts";
-import { BOOTSTRAP_SCRIPTS as GATE_BOOTSTRAP_SCRIPTS, scan } from "../../../scripts/invocation-drift.mjs";
+import { BOOTSTRAP_SCRIPTS as GATE_BOOTSTRAP_SCRIPTS, scan } from "../../../scripts/invocation-drift.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const GATE_SOURCE = fs.readFileSync(path.join(ROOT, "scripts/invocation-drift.mjs"), "utf8");
+const GATE_SOURCE = fs.readFileSync(path.join(ROOT, "scripts/invocation-drift.ts"), "utf8");
 
 /** The one documented asymmetry: the root suite's CI leg is node by contract. */
 const ROOT_SUITE_LEG = "scripts/run-root-suite.mjs";

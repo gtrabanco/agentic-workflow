@@ -390,7 +390,7 @@ signal-based because a microtask-starved loop never fires a runner's own timer
 measured above it is named, with its reason and cost, in
 `scripts/test-timeout-allowlist.json`. CI still runs `node scripts/run-root-suite.mjs`; the node-only
 carve-out issue #329 pinned is gone (`bun scripts/run-root-suite.mjs` died with
-`Cannot use test outside of the test runner`), and `scripts/invocation-drift.mjs`
+`Cannot use test outside of the test runner`), and `scripts/invocation-drift.ts`
 pins this paragraph's facts.
 
 **Tool choice is re-decided every turn.**

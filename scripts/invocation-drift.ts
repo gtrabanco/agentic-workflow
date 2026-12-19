@@ -38,9 +38,9 @@
  * refuses a divergence — this gate imports it, it never keeps a copy.
  *
  * Usage
- *   bun scripts/invocation-drift.mjs            # this checkout
- *   node scripts/invocation-drift.mjs --root <dir>
- *   INVOCATION_DRIFT_ROOT=<dir> node scripts/invocation-drift.mjs
+ *   bun scripts/invocation-drift.ts            # this checkout
+ *   node scripts/invocation-drift.ts --root <dir>
+ *   INVOCATION_DRIFT_ROOT=<dir> node scripts/invocation-drift.ts
  *
  * Exit: 0 PASS, 1 drift or a missing surface, 2 usage error.
  */
@@ -93,9 +93,44 @@ const WORKFLOW_DOC_EXCLUSIONS = new Map([
  */
 const BOOTSTRAP_LITERAL = bootstrapLiteral(BOOTSTRAP_SCRIPTS.keys());
 
-function bootstrapLiteral(scripts) {
+/** One violation the gate reports. */
+interface Violation {
+  id: string;
+  location: string;
+  detail: string;
+}
+
+/** One allowed bootstrap literal. */
+interface AllowedRow {
+  path: string;
+  reason: string;
+}
+
+/** The counts the report line prints. */
+interface ScanCounts {
+  usageStrings: number;
+  skillFiles: number;
+  docsFiles: number;
+  guides: number;
+  turnBoxes: number;
+}
+
+/** The scan result: violations, allowed rows and counts. */
+interface ScanResult {
+  violations: Violation[];
+  allowed: AllowedRow[];
+  counts: ScanCounts;
+}
+
+/** The rendered report: verdict and output lines. */
+interface Report {
+  verdict: string;
+  output: string;
+}
+
+function bootstrapLiteral(scripts: Iterable<string>): RegExp {
   const names = [...scripts].map((script) => script.replace(/^scripts\//, "").replace(/\.mjs$/, ""));
-  return new RegExp(`^scripts/(${names.join("|")})\\.mjs$`);
+  return new RegExp(`^scripts/(${names.join("|")})\\.(?:mjs|ts)$`);
 }
 
 /**
@@ -108,7 +143,7 @@ const NODE_SCRIPT_LITERAL = /\bnode\s+(scripts\/[\w./-]+)/g;
 const NODE_TEST_LITERAL = /\bnode\s+(--test\b[^\n`]*)/g;
 const USAGE_NODE = /\busage:\s*node\b/;
 
-function parseArgs(argv) {
+function parseArgs(argv: string[]): { root: string } | { error: string } {
   let root = process.env.INVOCATION_DRIFT_ROOT
     ? path.resolve(process.env.INVOCATION_DRIFT_ROOT)
     : REPO_ROOT;
@@ -125,9 +160,9 @@ function parseArgs(argv) {
   return { root };
 }
 
-const normalize = (text) => text.replace(/\s+/g, " ").trim();
+const normalize = (text: string): string => text.replace(/\s+/g, " ").trim();
 
-function read(root, rel) {
+function read(root: string, rel: string): string | null {
   try {
     return fs.readFileSync(path.join(root, rel), "utf8");
   } catch {
@@ -135,11 +170,11 @@ function read(root, rel) {
   }
 }
 
-function listScripts(root) {
+function listScripts(root: string): string[] {
   try {
     return fs
       .readdirSync(path.join(root, "scripts"))
-      .filter((name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"))
+      .filter((name) => (name.endsWith(".mjs") || name.endsWith(".ts")) && !name.endsWith(".test.mjs") && !name.endsWith(".test.ts"))
       .sort()
       .map((name) => `scripts/${name}`);
   } catch {
@@ -147,9 +182,9 @@ function listScripts(root) {
   }
 }
 
-function listMarkdown(root, top) {
-  const found = [];
-  const walk = (dir) => {
+function listMarkdown(root: string, top: string): string[] {
+  const found: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const abs = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(abs);
@@ -164,14 +199,14 @@ function listMarkdown(root, top) {
   return found.sort();
 }
 
-const listSkillMarkdown = (root) => listMarkdown(root, "skills");
-const listTemplateMarkdown = (root) => listMarkdown(root, "template");
-const listWorkflowDocs = (root) =>
+const listSkillMarkdown = (root: string): string[] => listMarkdown(root, "skills");
+const listTemplateMarkdown = (root: string): string[] => listMarkdown(root, "template");
+const listWorkflowDocs = (root: string): string[] =>
   listMarkdown(root, "docs/workflow").filter((file) => !WORKFLOW_DOC_EXCLUSIONS.has(file));
 
 /** Every `node scripts/…` / `node --test …` literal, with the line it starts on. */
-function nodeCommandLiterals(text) {
-  const hits = [];
+function nodeCommandLiterals(text: string): Array<{ target: string; line: number }> {
+  const hits: Array<{ target: string; line: number }> = [];
   for (const pattern of [NODE_SCRIPT_LITERAL, NODE_TEST_LITERAL]) {
     for (const match of text.matchAll(pattern)) {
       const line = text.slice(0, match.index).split("\n").length;
@@ -186,15 +221,15 @@ function nodeCommandLiterals(text) {
  * the fallback (`fallback` or `absent`). The window is fixed (never a sentence
  * parse) so a wrapped literal still has to keep the declaration adjacent.
  */
-function declaresFallback(lines, line) {
+function declaresFallback(lines: string[], line: number): boolean {
   const window = [lines[line - 2], lines[line - 1]].filter(Boolean);
   return window.some((text) => /fallback|absent/i.test(text));
 }
 
-export function scan(root) {
-  const violations = [];
-  const allowed = [];
-  const counts = { usageStrings: 0, skillFiles: 0, docsFiles: 0, guides: 0, turnBoxes: 0 };
+export function scan(root: string): ScanResult {
+  const violations: Violation[] = [];
+  const allowed: AllowedRow[] = [];
+  const counts: ScanCounts = { usageStrings: 0, skillFiles: 0, docsFiles: 0, guides: 0, turnBoxes: 0 };
 
   for (const script of listScripts(root)) {
     const text = read(root, script);
@@ -203,8 +238,9 @@ export function scan(root) {
     lines.forEach((lineText, index) => {
       if (!USAGE_NODE.test(lineText)) return;
       counts.usageStrings += 1;
-      if (BOOTSTRAP_SCRIPTS.has(script)) {
-        allowed.push({ path: script, reason: BOOTSTRAP_SCRIPTS.get(script) });
+      const allowedReason = BOOTSTRAP_SCRIPTS.get(script);
+      if (allowedReason !== undefined) {
+        allowed.push({ path: script, reason: allowedReason });
         return;
       }
       violations.push({
@@ -293,7 +329,7 @@ export function scan(root) {
   return { violations, allowed, counts };
 }
 
-export function report(root, scanResult) {
+export function report(root: string, scanResult: ScanResult): Report {
   const { violations, allowed, counts } = scanResult;
   const verdict = violations.length === 0 ? "PASS" : "FAIL";
   const lines = [
@@ -307,10 +343,10 @@ export function report(root, scanResult) {
   return { verdict, output: lines.join("\n") };
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const parsed = parseArgs(argv);
-  if (parsed.error) {
-    process.stderr.write(`usage: bun scripts/invocation-drift.mjs [--root <dir>]\n${parsed.error}\n`);
+  if ("error" in parsed) {
+    process.stderr.write(`usage: bun scripts/invocation-drift.ts [--root <dir>]\n${parsed.error}\n`);
     return 2;
   }
   const result = report(parsed.root, scan(parsed.root));

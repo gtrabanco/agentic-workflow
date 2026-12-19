@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/invocation-drift.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/invocation-drift.ts obligations=contract,failure-path
 
 /**
  * Issue #329 — the invocation-drift gate's own suite, plus the visible-skip pin.
  *
- * The gate (`scripts/invocation-drift.mjs`) is the enforcement half of the
+ * The gate (`scripts/invocation-drift.ts`) is the enforcement half of the
  * bun-before-node / rg-before-grep discipline: it fails closed on a wrong-tool
  * usage string, a skill, template or tutorial literal that teaches the fallback
  * (script or test invocation), a missing guide sentence or turn box, and a
@@ -27,10 +27,10 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { GUIDE_LINE, TURN_BOX, scan } from "../scripts/invocation-drift.mjs";
+import { GUIDE_LINE, TURN_BOX, scan } from "../scripts/invocation-drift.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const gate = path.join(repoRoot, "scripts", "invocation-drift.mjs");
+const gate = path.join(repoRoot, "scripts", "invocation-drift.ts");
 const fixtures = fs.mkdtempSync(path.join(os.tmpdir(), "invocation-drift-"));
 
 process.on("exit", () => fs.rmSync(fixtures, { recursive: true, force: true }));
@@ -185,7 +185,7 @@ test("the suite carve-out is part of the surface, not advice (S10)", () => {
 test("an unknown argument is a usage error, never a silent pass", () => {
   const result = spawnSync(process.execPath, [gate, "--nope"], { encoding: "utf8" });
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /usage: bun scripts\/invocation-drift\.mjs/);
+  assert.match(result.stderr, /usage: bun scripts\/invocation-drift\.ts/);
 });
 
 test("this checkout is drift-free (the frozen-failure corpus' exit condition)", () => {

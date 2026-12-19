@@ -4,7 +4,7 @@
  * Two enforcement layers read this file and nothing else: the pi extension's
  * `tool_call` carrier (`packages/pi-agentic-workflow/src/guards/tool-choice.ts`,
  * which blocks or rewrites before a command runs) and
- * `scripts/invocation-drift.mjs` (which fails a push that teaches the fallback
+ * `scripts/invocation-drift.ts` (which fails a push that teaches the fallback
  * tool). One allowlist, one classifier, no second copy — the #555 runner-set
  * pattern transposed from the CLI launcher to the agent's own bash tool choice.
  *
@@ -87,7 +87,7 @@ export { NODE_SANCTIONED_SCRIPTS };
 
 /**
  * The bootstrap pair: the scripts that must stay node-runnable, each with the
- * reason it cannot be bun-first. `scripts/invocation-drift.mjs` imports this
+ * reason it cannot be bun-first. `scripts/invocation-drift.ts` imports this
  * map as its allowlist, so a row added here is sanctioned on both layers.
  *
  * `setup-env`'s node form left this map when its `scripts/` forwarder was

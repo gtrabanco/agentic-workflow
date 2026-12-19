@@ -7,7 +7,7 @@
  * nothing failed when the repository's own artifacts taught the wrong form. The
  * same shape closed the forge read: the skills ordered `gh issue view --json
  * body`, the guard never saw it, and no suite missed it. This gate transposes
- * `scripts/invocation-drift.mjs`: it reads fixed tokens only — never a sentence —
+ * `scripts/invocation-drift.ts`: it reads fixed tokens only — never a sentence —
  * and fails closed on:
  *
  *   raw-content-read          a `gh issue view` / `gh pr view` that requests a
