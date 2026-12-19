@@ -39,13 +39,13 @@ function workspace() {
   return { dir, dispose: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-const write = (root, rel, body) => {
+const write = (root: string, rel: string, body: string) => {
   const target = path.join(root, rel);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, body);
 };
 
-const run = (root, ...args) => spawnSync(process.execPath, [BIN, "guide-bytes", "--root", root, ...args], { encoding: "utf8" });
+const run = (root: string, ...args: string[]) => spawnSync(process.execPath, [BIN, "guide-bytes", "--root", root, ...args], { encoding: "utf8" });
 
 test("the ceiling and its provenance are declared once, with the measured 32,768 B cut", () => {
   assert.equal(GUIDE_BYTES_CONTRACT, "guide-bytes@1");
@@ -188,8 +188,8 @@ test("the live tree passes: template whole-file and the repo guide split prefix 
   ], { encoding: "utf8" });
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   const report = JSON.parse(result.stdout);
-  const template = report.rows.find((row) => row.guide === "template/AGENTS.md");
-  const repo = report.rows.find((row) => row.guide === "AGENTS.md");
+  const template = report.rows.find((row: { guide: string }) => row.guide === "template/AGENTS.md");
+  const repo = report.rows.find((row: { guide: string }) => row.guide === "AGENTS.md");
   assert.ok(template && template.status === "ok" && template.scope === "whole-file",
     "the template guide is measured whole-file and stays under the ceiling");
   assert.ok(template.bytes <= DEFAULT_CEILING_BYTES);

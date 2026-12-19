@@ -22,7 +22,7 @@ import { findingsRows, openRows, isOpen, routeOfRow } from "../src/runner/unit-r
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 
-const DOC = (header, rows) => `# 77-toy\n\n## Findings\n\n${header}\n${rows.join("\n")}\n\n## Log\n\nnone\n`;
+const DOC = (header: string, rows: string[]): string => `# 77-toy\n\n## Findings\n\n${header}\n${rows.join("\n")}\n\n## Log\n\nnone\n`;
 const TABLE_V1 = "| id | S# / file:line | axis | severity | impact | class | route |\n|---|---|---|---|---|---|---|";
 const TABLE_V0 = "| id | S# / file:line | axis | severity | class | route |\n|---|---|---|---|---|---|";
 const TABLE_LEDGER = "| id | file:line | axis | severity | class | route | folded |\n|---|---|---|---|---|---|---|";
@@ -107,7 +107,7 @@ test("the legacy ledger reader is unchanged: folded rows are closed, marks are n
 test("the sensor surfaces a carrier defect as an observation", (t) => {
   const root = mkdtempSync(join(tmpdir(), "carrier-sensor-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string) => {
     const abs = join(root, rel);
     mkdirSync(join(abs, ".."), { recursive: true });
     writeFileSync(abs, text);
@@ -135,7 +135,7 @@ test("the sensor surfaces a carrier defect as an observation", (t) => {
   );
   write("NOTES.md", "prose\n");
   const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"];
-  const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
+  const git = (...args: string[]) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
   git("init", "-q", "-b", "main");
   git("add", "-A");
   git("commit", "-qm", "chore(77): fixture");
@@ -144,7 +144,7 @@ test("the sensor surfaces a carrier defect as an observation", (t) => {
   const parsed = JSON.parse(envelope);
   const observations = parsed.detail?.workflow_observations ?? [];
   assert.ok(
-    observations.some((line) => line.includes("docs/fix/77-toy") && line.includes("wrong-carrier-grammar")),
+    observations.some((line: string) => line.includes("docs/fix/77-toy") && line.includes("wrong-carrier-grammar")),
     `the sensor names the carrier it could not read as current:\n${observations.join("\n")}`,
   );
 });

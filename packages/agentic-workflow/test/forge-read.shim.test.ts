@@ -85,9 +85,9 @@ function scratch() {
 }
 
 function capture() {
-  const out = [];
-  const err = [];
-  return { io: { stdout: (text) => out.push(text), stderr: (text) => err.push(text) }, out, err };
+  const out: string[] = [];
+  const err: string[] = [];
+  return { io: { stdout: (text: string) => out.push(text), stderr: (text: string) => err.push(text) }, out, err };
 }
 
 test("F14 — install writes one executable trampoline, idempotently, and check reads it back", () => {
@@ -113,7 +113,7 @@ test("F14 — install writes one executable trampoline, idempotently, and check 
     assert.equal(state.runner, `node ${BIN}`);
 
     const second = installShim({ dir: shimDir, ghPath: stub, runner: `node ${BIN}` });
-    assert.equal(second.created, false, "a re-run rewrites the same file instead of inventing a second one");
+    assert.equal((second as { created?: boolean }).created, false, "a re-run rewrites the same file instead of inventing a second one");
 
     const empty = shimState({ dir: path.join(dir, "absent") });
     assert.equal(empty.installed, false);

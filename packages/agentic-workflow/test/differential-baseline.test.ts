@@ -33,16 +33,16 @@ const CRATE_COMMAND = "differential-baseline";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CLI = CRATE_CLI;
 
-function run(args, opts = {}) {
+function run(args: string[], opts: { cwd?: string } = {}) {
   return spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { cwd: opts.cwd || ROOT, encoding: "utf8" });
 }
 
-function field(stdout, name) {
+function field(stdout: string, name: string): string | null {
   const match = stdout.match(new RegExp(`^${name} \\| (.*)$`, "m"));
   return match ? match[1] : null;
 }
 
-function git(cwd, ...args) {
+function git(cwd: string, ...args: string[]) {
   const result = spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], {
     cwd,
     encoding: "utf8",

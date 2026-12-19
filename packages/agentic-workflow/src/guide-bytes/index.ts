@@ -27,7 +27,7 @@
  * exit: 0 every measured guide is `ok` · 1 at least one `over` · 2 a refusal or
  * a usage error.
  *
- * Its sibling suite is `packages/agentic-workflow/test/guide-bytes.test.mjs`.
+ * Its sibling suite is `packages/agentic-workflow/test/guide-bytes.test.ts`.
  */
 
 import fs from "node:fs";

@@ -18,7 +18,7 @@ import { strictEqual, deepStrictEqual, ok } from "node:assert";
 import { scanChunks } from "../src/doc/chunks.ts";
 
 /** Helper: extract the `chunks` array from the `{ chunks, truncated }` return value. */
-function chunksOnly(result) {
+function chunksOnly(result: ReturnType<typeof scanChunks>) {
   return result.chunks;
 }
 
@@ -44,7 +44,7 @@ describe("doc chunker (D5)", () => {
     const md = ["# A", "", "## B", "text", "", "# C", "", "## B", "other"].join("\n");
     const result = scanChunks(md, "n.md");
     const chunks = chunksOnly(result);
-    const ids = chunks.map((c) => c.id);
+    const ids = chunks.map((c: { id: string }) => c.id);
     ok(ids.includes("n.md#a"));
     ok(ids.includes("n.md#a-b"));
     ok(ids.includes("n.md#c"));
@@ -88,7 +88,7 @@ describe("doc chunker (D5)", () => {
     const result = scanChunks(md, "nested.md");
     const chunks = chunksOnly(result);
     deepStrictEqual(
-      chunks.filter((chunk) => chunk.section !== null).map((chunk) => chunk.section),
+      chunks.filter((chunk: { section: string | null }) => chunk.section !== null).map((chunk: { section: string | null }) => chunk.section),
       ["Guide", "Guide > Real"],
     );
     ok(chunks[0].body.includes("## Findings` for a migrated unit"));
@@ -111,7 +111,7 @@ describe("doc chunker (D5)", () => {
     const result = scanChunks(md, "nested.md");
     const chunks = chunksOnly(result);
     deepStrictEqual(
-      chunks.filter((chunk) => chunk.section !== null).map((chunk) => chunk.section),
+      chunks.filter((chunk: { section: string | null }) => chunk.section !== null).map((chunk: { section: string | null }) => chunk.section),
       ["Real", "Real > After"],
     );
     ok(chunks[0].body.includes("## example inside a four-backtick block"));

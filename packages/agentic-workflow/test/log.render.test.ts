@@ -43,7 +43,7 @@ const FACTS = {
   files: ["docs/LOGS.md", "packages/agentic-workflow/src/log/render.mjs"],
 };
 
-const copy = (patch = {}) => ({ ...FACTS, ...patch });
+const copy = (patch: Record<string, unknown> = {}): typeof FACTS => ({ ...FACTS, ...patch }) as typeof FACTS;
 
 /* ── the frozen payload ────────────────────────────────────────────────── */
 
@@ -84,8 +84,8 @@ test("LOF-03 every field is validated, and the refusal names the field", () => {
     [{ files: ["a\nb"] }, /files/u],
     [{ files: [42] }, /files/u],
   ];
-  for (const [patch, pattern] of cases) {
-    const result = normalizeFacts(copy(patch));
+  for (const [patch, pattern] of cases as Array<[unknown, RegExp]>) {
+    const result = normalizeFacts(copy(patch as Record<string, unknown>));
     assert.equal(result.ok, false, `expected a refusal for ${JSON.stringify(patch)}`);
     assert.match(result.reason, pattern, `refusal for ${JSON.stringify(patch)} was: ${result.reason}`);
   }
@@ -148,10 +148,10 @@ test("LOF-10 the receipt is JSON-shaped and carries the bytes and their length",
   const receipt = renderReceipt(FACTS);
   assert.equal(receipt.contract, LOG_ENTRY_CONTRACT_ID);
   assert.equal(receipt.facts, LOG_FACTS_CONTRACT_ID);
-  assert.equal(receipt.entry, renderEntry(FACTS));
-  assert.equal(receipt.bytes, Buffer.byteLength(receipt.entry, "utf8"));
+  assert.equal((receipt as { entry: string }).entry, renderEntry(FACTS));
+  assert.equal((receipt as { bytes: number }).bytes, Buffer.byteLength((receipt as { entry: string }).entry, "utf8"));
   // Round-trips through JSON exactly: the point of a byte-diffable receipt.
-  assert.deepEqual(JSON.parse(JSON.stringify(receipt)).entry, receipt.entry);
+  assert.deepEqual(JSON.parse(JSON.stringify(receipt)).entry, (receipt as { entry: string }).entry);
 });
 
 test("LOF-11 a refused payload throws a named error, never a bare string", () => {
@@ -167,7 +167,7 @@ test("LOF-11 a refused payload throws a named error, never a bare string", () =>
 const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
 /** Run the CLI with `args`, feeding `stdin` when given. */
-function cli(args, stdin) {
+function cli(args: string[], stdin?: string) {
   const result = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", input: stdin });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }

@@ -42,7 +42,7 @@ const MODULE = path.join(ROOT, "packages/agentic-workflow/src/runner", "risk-tie
  * second copy could not pass by agreeing with itself.
  */
 const load = async () => import(pathToFileURL(MODULE).href);
-const published = (name) =>
+const published = (name: string) =>
   import(pathToFileURL(path.join(ROOT, "packages", "agentic-workflow-schema", "src", "vocabularies.ts")).href).then((m) => m[name]);
 
 const { classifyTier, taskSizeOf } = await load().catch(() => ({}));
@@ -54,7 +54,7 @@ const RISK_TIER_REASONS = await published("RISK_TIER_REASONS").catch(() => []);
  * A working tree of `{path → contents}` with no git and no index. The classifier
  * takes the `Map` or a plain object alike; `treeOf` keeps fixtures terse.
  */
-function treeOf(files) {
+function treeOf(files: Record<string, string>): Map<string, string> {
   return new Map(Object.entries(files));
 }
 
@@ -118,7 +118,7 @@ test("F3 an auth change classifies high and names the high-risk item", () => {
     "skills/init-workspace/references/AUTH_POLICY.md": prose(6),
   }));
   assert.equal(verdict.tier, "high", "a path under an auth surface is high");
-  assert.deepEqual(verdict.signals.map((s) => s.signal), ["auth"], "the high tier names its signal");
+  assert.deepEqual(verdict.signals.map((s: { signal: string }) => s.signal), ["auth"], "the high tier names its signal");
   assert.equal(verdict.signals[0].path, "skills/init-workspace/references/AUTH_POLICY.md", "the signal names the path that raised it");
   assert.equal(verdict.task_size.verification, "review-change");
 });
@@ -129,11 +129,11 @@ test("F3b CI and publish surfaces, and a security floor, are each high", () => {
     [{ "scripts/release.mjs": "export const x = 1;\n" }, "publish"],
     [{ "packages/agentic-workflow/src/path-policy.ts": "export const GUARD = 1;\n" }, "security"],
     [{ "skills/init-workspace/references/AUTH.md": prose(4) }, "auth"],
-  ];
+  ] as Array<[Record<string, string>, string]>;
   for (const [files, signal] of cases) {
     const verdict = classifyTier(treeOf(files));
     assert.equal(verdict.tier, "high", `${Object.keys(files)[0]} classifies high`);
-    assert.deepEqual(verdict.signals.map((s) => s.signal), [signal], `${Object.keys(files)[0]} names '${signal}'`);
+    assert.deepEqual(verdict.signals.map((s: { signal: string }) => s.signal), [signal], `${Object.keys(files)[0]} names '${signal}'`);
   }
 });
 
@@ -146,7 +146,7 @@ test("F3d the destructive signal is a destructive operation, never a path name a
     `TRUNCATE ${"TABLE"} users;`,
   ];
   for (const source of destructive) {
-    assert.deepEqual(classifyTier(treeOf({ "scripts/maintenance.mjs": source })).signals.map((s) => s.signal), ["destructive"],
+    assert.deepEqual(classifyTier(treeOf({ "scripts/maintenance.mjs": source })).signals.map((s: { signal: string }) => s.signal), ["destructive"],
       `${source} is destructive`);
   }
   const notDestructive = [
@@ -171,11 +171,11 @@ test("F3d the destructive signal is a destructive operation, never a path name a
 test("F3e every named signal and reason is a member of the published vocabulary", () => {
   assert.deepEqual([...RISK_TIER_KINDS], ["passive", "standard", "high"]);
   assert.ok(RISK_TIER_SIGNAL_KINDS.length >= 5, "the signal vocabulary is closed and non-empty");
-  for (const [files] of [[{ "scripts/release.mjs": "x\n" }], [{ "docs/a.md": prose() }], [{ "scripts/a.mjs": "export const a = 1;\n" }]]) {
+  for (const [files] of [[{ "scripts/release.mjs": "x\n" }], [{ "docs/a.md": prose() }], [{ "scripts/a.mjs": "export const a = 1;\n" }]] as Array<[Record<string, string>]>) {
     const verdict = classifyTier(treeOf(files));
     assert.ok(RISK_TIER_KINDS.includes(verdict.tier), `${verdict.tier} is a published tier`);
     assert.ok(RISK_TIER_REASONS.includes(verdict.reason_kind), `${verdict.reason_kind} is a published reason`);
-    for (const s of verdict.signals) assert.ok(RISK_TIER_SIGNAL_KINDS.includes(s.signal), `${s.signal} is a published signal`);
+    for (const s of verdict.signals as Array<{ signal: string }>) assert.ok(RISK_TIER_SIGNAL_KINDS.includes(s.signal), `${s.signal} is a published signal`);
   }
 });
 
@@ -207,7 +207,7 @@ test("F4 a mixed change never collapses to passive; it escalates and names the p
 // ---------------------------------------------------------------------------
 
 test("F5 file counts never decide: 400 prose files are passive, 1 auth file is high", () => {
-  const many = {};
+  const many: Record<string, string> = {};
   for (let i = 0; i < 400; i += 1) many[`docs/notes/note-${i}.md`] = prose(3);
   const wide = classifyTier(treeOf(many));
   assert.equal(wide.tier, "passive", "four hundred prose files are still prose");
@@ -264,7 +264,7 @@ const FOREIGN_SPECIFIER = /from\s+"([^"]+)"/g;
  */
 const WORKSPACE_SCOPE = "@gtrabanco/";
 
-function foreignSpecifiers(source) {
+function foreignSpecifiers(source: string): string[] {
   return [...source.matchAll(FOREIGN_SPECIFIER)]
     .map((match) => match[1])
     .filter((specifier) => !specifier.startsWith("node:") && !specifier.startsWith(".") && !specifier.startsWith(WORKSPACE_SCOPE));

@@ -27,34 +27,34 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..", "..");
 const TEMPLATE = path.join(repoRoot, "docs", "features", "_TEMPLATE", "SPEC.md");
 const EXPORT_TEMPLATE = path.join(repoRoot, "template", "docs", "features", "_TEMPLATE", "SPEC.md");
-const read = (file) => fs.readFileSync(file, "utf8");
+const read = (file: string): string => fs.readFileSync(file, "utf8");
 
 const schema = await import("@gtrabanco/agentic-workflow-schema");
 const engine = await import("../src/runner/sensors/scaffold-contract.ts");
 
 /** The fenced `compressed-lane@1` grammar block of a template, or null. */
-function grammarBlock(text) {
+function grammarBlock(text: string): string | null {
   const match = /```text\n\n?compressed-lane@1\n([\s\S]*?)```/u.exec(text);
   return match === null ? null : match[1];
 }
 
 /** The `kind | shape | what it orders` rows of a pinned grammar block. */
-function grammarRows(block) {
+function grammarRows(block: string): string[] {
   return block
     .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "" && !line.startsWith("kind |") && !line.startsWith("column |") && !line.startsWith("verdict |") && !line.startsWith("id |"))
-    .map((line) => line.split("|")[0].trim());
+    .map((line: string) => line.trim())
+    .filter((line: string) => line !== "" && !line.startsWith("kind |") && !line.startsWith("column |") && !line.startsWith("verdict |") && !line.startsWith("id |"))
+    .map((line: string) => line.split("|")[0].trim());
 }
 
 test("S5 the unit-doc template pins the compressed-lane@1 grammar as a fenced block", () => {
   const text = read(TEMPLATE);
   const block = grammarBlock(text);
   assert.ok(block, "`docs/features/_TEMPLATE/SPEC.md` carries a fenced `compressed-lane@1` grammar block");
-  const rows = grammarRows(block);
+  const rows = grammarRows(block!);
   assert.ok(rows.length > 0, "the grammar block declares its rows");
   assert.ok(
-    block.includes("|") && /kind \| shape \|/u.test(block),
+    block!.includes("|") && /kind \| shape \|/u.test(block!),
     "the grammar block carries the column header the lane's other grammars use",
   );
 });
@@ -65,7 +65,7 @@ test("S5 the grammar names the compressed shape's required sections — objectiv
   const required = schema.UNIT_DOC_COMPRESSED_SECTIONS;
   assert.ok(Array.isArray(required) && required.length > 0, "the schema publishes UNIT_DOC_COMPRESSED_SECTIONS — the shape's own section list");
   for (const section of required) {
-    assert.ok(block.includes(section), `the grammar block names the required section "${section}"`);
+    assert.ok(block!.includes(section), `the grammar block names the required section "${section}"`);
   }
   for (const section of ["Specs", "Findings", "Integration surfaces", "Non-functional requirements", "Retirements"]) {
     assert.ok(
@@ -101,8 +101,8 @@ test("S5 the compressed lane's acquisition and design live in the one short docu
     [/implement[\s·+-]*log/iu, "the implement+log is the second half of the same document"],
     [/one fused review|fused review/iu, "the fused review run is the compressed lane's review"],
     [/no\s+`?audit-pr`?|audit-pr/iu, "the compressed lane opens no audit-pr session"],
-  ]) {
-    assert.match(block, pattern, `the grammar block names ${label}`);
+  ] as Array<[RegExp, string]>) {
+    assert.match(block!, pattern, `the grammar block names ${label}`);
   }
 });
 
@@ -110,8 +110,8 @@ test("S5 the exported template carries the same pinned grammar as the repo twin"
   const exported = grammarBlock(read(EXPORT_TEMPLATE));
   assert.ok(exported, "`template/docs/features/_TEMPLATE/SPEC.md` carries the compressed-lane grammar too");
   assert.deepEqual(
-    grammarRows(exported),
-    grammarRows(grammarBlock(read(TEMPLATE))),
+    grammarRows(exported!),
+    grammarRows(grammarBlock(read(TEMPLATE))!),
     "the export and its repo twin declare the same grammar rows",
   );
 });
