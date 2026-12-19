@@ -55,17 +55,16 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.join(HERE, "..", "bin", "agentic-workflow.ts");
 const COMMAND = "ceremony-re-measure";
 
-let report;
+let report: typeof import("../src/ceremony-re-measure/index.ts");
 try {
   report = await import("../src/ceremony-re-measure/index.ts");
 } catch (error) {
-  report = null;
-  assert.fail(`the report module must exist at packages/agentic-workflow/src/ceremony-re-measure/index.ts (${error.message})`);
+  assert.fail(`the report module must exist at packages/agentic-workflow/src/ceremony-re-measure/index.ts (${(error as Error).message})`);
 }
 const { CONTRACT, VERDICT_CANDIDATES, run } = report;
 
 /** One published telemetry sample, every field named, with overrides per case. */
-function sample(overrides = {}) {
+function sample(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     unit: "812-review-system-fold",
     phase: "execute-phase",
@@ -99,7 +98,7 @@ function sample(overrides = {}) {
 }
 
 /** A `ceremony-profile@1` block inside a guide's `## Project charter` section. */
-function guideWithProfile(profileLines) {
+function guideWithProfile(profileLines: string[]): string {
   return [
     "# Guide",
     "",
@@ -114,7 +113,7 @@ function guideWithProfile(profileLines) {
 }
 
 /** A minimal `tier-cost@3` ledger carrying one sample row. */
-function ledgerWith(rows) {
+function ledgerWith(rows: Record<string, unknown>[]): string {
   const columns = ["unit", "phase", "version", "model", "changed_paths", "tokens", "turns", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens", "model_ms", "tool_ms", "observed", "source", "provider", "pr", "issue", "title", "started_at", "ended_at", "duration_ms", "subcommands", "skills", "tools", "mcps"];
   const header = `| ${columns.join(" | ")} |`;
   const divider = `|${columns.map(() => "---").join("|")}|`;
@@ -139,7 +138,7 @@ function ledgerWith(rows) {
 const GATE_RECEIPT_HOME = ".agentic-workflow/gate/gate-receipt.json";
 
 /** A valid `gate-receipt@1` document, written where the gate receipt reader looks. */
-function gateReceipt(root, name, overrides = {}) {
+function gateReceipt(root: string, name: string, overrides: Record<string, unknown> = {}): string {
   const document = {
     contract: "agentic-workflow/gate-receipt",
     version: 1,
@@ -159,7 +158,11 @@ function gateReceipt(root, name, overrides = {}) {
 }
 
 /** Build a throwaway project tree: a guide, a ledger, an optional receipt tree. */
-function project({ guide, ledger, receipts = [] } = {}) {
+function project({
+  guide,
+  ledger,
+  receipts = [],
+}: { guide?: string; ledger?: string; receipts?: { name?: string; overrides?: Record<string, unknown> }[] } = {}): string {
   const root = tempRoot("re-measure");
   if (guide !== undefined) fs.writeFileSync(path.join(root, "AGENTS.md"), guide);
   if (ledger !== undefined) {
@@ -170,7 +173,7 @@ function project({ guide, ledger, receipts = [] } = {}) {
   return root;
 }
 
-const runCli = (args, root) => spawnSync(process.execPath, [BIN, COMMAND, ...args, "--root", root], { encoding: "utf8" });
+const runCli = (args: string[], root: string) => spawnSync(process.execPath, [BIN, COMMAND, ...args, "--root", root], { encoding: "utf8" });
 
 // ---------------------------------------------------------------------------
 // Contract
@@ -273,7 +276,7 @@ test("the report decides nothing: candidates are advisory, owner verdicts are da
   try {
     const answer = run({ root });
     assert.equal(answer.advisory_only, true, "the envelope states the report is advisory only");
-    assert.equal(typeof answer.owner_verdict, "undefined", "a report never owns a verdict");
+    assert.equal(typeof (answer as unknown as Record<string, unknown>).owner_verdict, "undefined", "a report never owns a verdict");
     assert.equal(answer.pieces.some((piece) => "owner_verdict" in piece), false, "no piece carries an owner verdict");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -320,11 +323,12 @@ test("--json prints the ceremony-re-measure@1 envelope with the same pieces", ()
   try {
     const result = runCli(["--json"], root);
     assert.equal(result.status, 0, result.stderr);
-    const payload = JSON.parse(result.stdout);
+    const payload = JSON.parse(result.stdout) as Record<string, unknown>;
     assert.equal(payload.contract, CONTRACT);
     assert.equal(payload.measured, true, "telemetry rows are present, so the envelope says something was measured");
     assert.ok(Array.isArray(payload.pieces) && payload.pieces.length === CEREMONY_PROFILE_PIECES.length);
-    assert.ok(payload.cadence && payload.cadence.kind === "model-generation");
+    const cadence = payload.cadence as { kind?: string } | undefined;
+    assert.ok(cadence && cadence.kind === "model-generation");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
