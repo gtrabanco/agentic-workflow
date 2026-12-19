@@ -59,7 +59,7 @@
     "suiteMemCapMb": 3072
   },
   {
-    "path": "packages/agentic-workflow/test/ceremony-findings-ledger.test.mjs",
+    "path": "packages/agentic-workflow/test/ceremony-findings-ledger.test.ts",
     "timeoutMs": 30000,
     "suiteTimeoutMs": 240000,
     "reason": "the suite drives the shipped ceremony CLI end to end (findings/ledger append/read/update/delete spawn the real bin per case), so its cost is the spawn itself; under the root gate's pool with concurrent agent gates on the box that wall-clock inflated past the per-test budget while the same tests hold under 7s idle — behaviour under test, not waste; it is the ledger family's third spawn-per-case suite and carries the siblings' declared allowance; the suite bound carries the pool-driven accumulated spawn cost the 120s shared default killed twice on 2026-12-04 (the phase-lint precedent, zero assertion failures inside)",

@@ -41,19 +41,23 @@ import { main as reconstructMain } from "../src/telemetry/reconstruct.ts";
 
 const IDENTITY = ["-c", "user.name=Fixture Human", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false"];
 
-function git(dir, args) {
+function git(dir: string, args: string[]): { status: number | null; out: string; err: string } {
   const result = spawnSync("git", [...IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
   return { status: result.status, out: (result.stdout ?? "").trim(), err: (result.stderr ?? "").trim() };
 }
 
-function mustGit(dir, args) {
+function mustGit(dir: string, args: string[]): string {
   const result = git(dir, args);
   assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.err}`);
   return result.out;
 }
 
 /** A throwaway checkout with one commit and the ledger the class declares. */
-function sandbox({ ledger = "| unit | tokens |\n| --- | --- |\n| 1 | 10 |\n" } = {}) {
+interface SandboxOptions {
+  ledger?: string;
+}
+
+function sandbox({ ledger = "| unit | tokens |\n| --- | --- |\n| 1 | 10 |\n" }: SandboxOptions = {}): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "machine-ledger-"));
   mustGit(dir, ["init", "-q", "-b", "feat/727-fixture"]);
   fs.mkdirSync(path.join(dir, "docs", "workflow"), { recursive: true });
@@ -65,14 +69,14 @@ function sandbox({ ledger = "| unit | tokens |\n| --- | --- |\n| 1 | 10 |\n" } =
 }
 
 /** One appended row, the way the telemetry sink writes it. */
-function appendRow(dir, unit = "727") {
+function appendRow(dir: string, unit = "727"): string {
   const file = path.join(dir, "docs", "workflow", "TIER_COST.md");
   fs.appendFileSync(file, `| ${unit} | 42 |\n`);
   return file;
 }
 
-const subjects = (dir) => mustGit(dir, ["log", "--format=%s"]);
-const commits = (dir) => mustGit(dir, ["rev-list", "--count", "HEAD"]);
+const subjects = (dir: string): string => mustGit(dir, ["log", "--format=%s"]);
+const commits = (dir: string): string => mustGit(dir, ["rev-list", "--count", "HEAD"]);
 
 test("the class declares a zone and a subject for every row, from a closed vocabulary", () => {
   assert.ok(MACHINE_LEDGER_CLASSES.length >= 6, "the .gitattributes classes and the carrier are all declared");
@@ -241,7 +245,7 @@ test("a class that names no literal path is answered unsweepable, never a confid
   const result = commitMachineLedgers({ root: dir, classes: ["unit-ledgers"] });
   assert.equal(result.status, "unsweepable");
   assert.equal(result.committed, false);
-  assert.match(result.detail, /no literal path/u);
+  assert.match(result.detail ?? "", /no literal path/u);
   const byZone = commitMachineLedgers({ root: dir, zone: "writer-step" });
   assert.equal(byZone.status, "unsweepable", "a zone mixing literal and pattern rows is refused, not half-swept");
 });

@@ -1,5 +1,5 @@
 /**
- * doc-retention-cli.test.mjs — `agentic-workflow doc archive|restore` (issue #651).
+ * doc-retention-cli.test.ts — `agentic-workflow doc archive|restore` (issue #651).
  *
  * The command is the only write surface of the feature, so the suite pins the
  * three things an operator can get wrong: the report that must name every row,
@@ -17,8 +17,8 @@ import { join } from "node:path";
 
 import { CLI } from "./fixtures.ts";
 
-const tmp = () => mkdtempSync(join(tmpdir(), "aw-retention-cli-"));
-const rm = (dir) => rmSync(dir, { recursive: true, force: true });
+const tmp = (): string => mkdtempSync(join(tmpdir(), "aw-retention-cli-"));
+const rm = (dir: string): void => rmSync(dir, { recursive: true, force: true });
 
 const SPEC_REF = `---
 type: feature
@@ -131,7 +131,7 @@ const fixture = () => {
   return root;
 };
 
-const run = (root, ...args) => {
+const run = (root: string, ...args: string[]): { status: number | null; stdout: string; stderr: string } => {
   const result = spawnSync(process.execPath, [CLI, "doc", ...args], {
     cwd: root,
     encoding: "utf8",
@@ -140,9 +140,9 @@ const run = (root, ...args) => {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
 
-const digestTree = (root) => {
-  const out = [];
-  const walk = (rel) => {
+const digestTree = (root: string): string[] => {
+  const out: string[] = [];
+  const walk = (rel: string): void => {
     for (const entry of readdirSync(join(root, rel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const child = rel === "" ? entry.name : `${rel}/${entry.name}`;
       if (entry.name === ".git") continue;
@@ -162,10 +162,10 @@ test("doc archive --dry-run prints every row including the out-of-scope ones, an
     assert.equal(result.status, 0, result.stderr);
     const receipt = JSON.parse(result.stdout);
     assert.equal(receipt.dry_run, true);
-    const states = Object.fromEntries(receipt.plan.rows.map((row) => [row.unit, row.state]));
+    const states = Object.fromEntries(receipt.plan.rows.map((row: { unit: string; state: string }) => [row.unit, row.state]));
     assert.equal(states["docs/features/42-example"], "eligible");
     assert.equal(states["docs/features/43-ancient"], "unstamped");
-    assert.deepEqual(receipt.plan.out_of_scope.map((row) => row.unit), ["docs/features/43-ancient"]);
+    assert.deepEqual(receipt.plan.out_of_scope.map((row: { unit: string }) => row.unit), ["docs/features/43-ancient"]);
     assert.deepEqual(digestTree(root), before);
   } finally {
     rm(root);

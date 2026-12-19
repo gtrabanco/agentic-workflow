@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/coverage-gap/index.ts obligations=contract,failure-path
 
 /**
- * coverage-gap.test.mjs — the join's sibling suite (issue #590 S2/S6/S7/S8, S5).
+ * coverage-gap.test.ts — the join's sibling suite (issue #590 S2/S6/S7/S8, S5).
  *
  * Pins the deterministic half of the coverage-gap dimension:
  *
@@ -23,8 +23,8 @@
  *      three routes, the evolution-regression rule, the emission-only rule and
  *      the two registrations that keep the block grammar resolvable
  *
- * Run: `bun test tests/coverage-gap.test.mjs`
- * (fallback `node --test tests/coverage-gap.test.mjs`).
+ * Run: `bun test packages/agentic-workflow/test/coverage-gap.test.ts`
+ * (fallback `node --test packages/agentic-workflow/test/coverage-gap.test.ts`).
  */
 
 import assert from "node:assert/strict";
@@ -35,6 +35,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import type { CorpusSummary, Detectors } from "../src/coverage-gap/index.ts";
 import {
   CATALOGUE_REL,
   COMMAND_HEADS,
@@ -53,13 +54,13 @@ const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", 
 const CRATE_COMMAND = "coverage-gap";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 const fixtureScript = path.join(repoRoot, "scripts", "product-audit-gap-fixture.mjs");
 const cli = CRATE_CLI;
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "coverage-gap-"));
-const run = (argv, options = {}) => spawnSync(process.execPath, argv, { encoding: "utf8", ...options });
-const runCli = (dir, extra = []) => run([cli, CRATE_COMMAND, "--repo", dir, ...extra]);
+const run = (argv: string[], options: Record<string, unknown> = {}) => spawnSync(process.execPath, argv, { encoding: "utf8", ...options });
+const runCli = (dir: string, extra: string[] = []) => run([cli, CRATE_COMMAND, "--repo", dir, ...extra]);
 
 const CATALOGUE = `# Verification criteria catalogue
 
@@ -82,7 +83,7 @@ idle-gate | a declared gate no criterion names | script | tests/idle.test.mjs | 
 \`\`\`
 `;
 
-const makeTree = (files) => {
+const makeTree = (files: Record<string, string>): string => {
   const dir = scratch();
   for (const [rel, content] of Object.entries(files)) {
     const absolute = path.join(dir, rel);
@@ -118,10 +119,10 @@ test("the catalogue reader keeps the row's cells, its line and its declared toke
 test("a criterion is covered only when one of the four resolvers answers", () => {
   const dir = makeTree({ "scripts/probe.mjs": "export const probe = 1;\n" });
   try {
-    const detectors = {
+    const detectors: Detectors = {
       gates: [{ id: "demo-gate" }],
       passes: [{ name: "review-code", axis: "code" }],
-      source: { gates: "fixture", passes: "fixture", narrowed: false },
+      source: { gates: "fixture", passes: "fixture", narrowed: false, profileReason: "fixture" },
     };
     const catalogue = parseCatalogue(
       [
@@ -138,7 +139,7 @@ test("a criterion is covered only when one of the four resolvers answers", () =>
         "| by bad provenance | code | guessed | charter | `demo-gate` |",
       ].join("\n"),
     );
-    const result = evaluateCoverage({ catalogue, detectors, corpus: { present: false }, root: dir });
+    const result = evaluateCoverage({ catalogue, detectors, corpus: { present: false } as CorpusSummary, root: dir });
     assert.deepEqual(
       result.rows.filter((row) => row.kind === "criterion-uncovered").map((row) => row.subject),
       ["by bad provenance", "by no token", "by nothing"],
@@ -257,16 +258,16 @@ test("a malformed gate inventory is refused, never read optimistically", () => {
 // ── 5. the corpus edge and the profile narrowing ────────────────────────────
 
 test("an admitted class whose axis no detector names is one gap; a named axis is none", () => {
-  const detectors = { gates: [], passes: [{ name: "review-code", axis: "code" }], source: { gates: "fixture", passes: "fixture", narrowed: false } };
+  const detectors: Detectors = { gates: [], passes: [{ name: "review-code", axis: "code" }], source: { gates: "fixture", passes: "fixture", narrowed: false, profileReason: "fixture" } };
   const catalogue = parseCatalogue(CATALOGUE);
   const result = evaluateCoverage({
     catalogue,
     detectors,
-    corpus: { present: true, admitted: 4, classes: [{ axis: "code", klass: "fix-now", n: 9 }, { axis: "workflow", klass: "fix-now", n: 4 }] },
+    corpus: { present: true, admitted: 4, classes: [{ axis: "code", klass: "fix-now", n: 9 }, { axis: "workflow", klass: "fix-now", n: 4 }] } as CorpusSummary,
     root: repoRoot,
   });
   assert.deepEqual(
-    result.rows.filter((row) => row.kind === "class-uncovered").map((row) => `${row.subject} · n ${row.detail.match(/n (\d+)/)[1]}`),
+    result.rows.filter((row) => row.kind === "class-uncovered").map((row) => `${row.subject} · n ${row.detail.match(/n (\d+)/)?.[1]}`),
     ["workflow × fix-now · n 4"],
     "code is named by review-code; workflow is named by no detector",
   );

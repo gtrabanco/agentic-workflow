@@ -1,5 +1,5 @@
 /**
- * doctor.wizard.test.mjs — the consent-gated setup wizard (issue #537 S6).
+ * doctor.wizard.test.ts — the consent-gated setup wizard (issue #537 S6).
  *
  * Every case runs against a throwaway git repository under `mktemp -d`: the
  * project's own installer scripts are stubs that write only inside that fixture,
@@ -9,7 +9,7 @@
  *
  * Every case spawns the real bin (~2.7s per spawn on this host — the doctor's
  * real probes), so each carries `timeout: 30_000`: the package suite's own
- * budget, making the declared plain `bun test test/doctor.wizard.test.mjs`
+ * budget, making the declared plain `bun test test/doctor.wizard.test.ts`
  * check exit 0 under any runner (measured 2026-11-15).
  */
 
@@ -26,13 +26,13 @@ const LEDGER = ".agentic-workflow/provision-log.jsonl";
 
 const gitAvailable = spawnSync("git", ["--version"], { encoding: "utf8" }).status === 0;
 
-function run(root, ...args) {
+function run(root: string, ...args: string[]): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [BIN, ...args, "--root", root], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-const doctorJson = (root) => JSON.parse(run(root, "doctor", "--json").stdout);
-const ledgerLines = (root) => {
+const doctorJson = (root: string): { rows: Array<{ id: string; status: string; evidence: Record<string, unknown>; move: string }> } => JSON.parse(run(root, "doctor", "--json").stdout);
+const ledgerLines = (root: string): string[] => {
   const file = path.join(root, LEDGER);
   if (!existsSync(file)) return [];
   return readFileSync(file, "utf8").split("\n").filter(Boolean);
@@ -40,7 +40,7 @@ const ledgerLines = (root) => {
 
 /** A git project whose `.gitattributes` declares one shared-merge driver and
  *  which ships the two installer scripts the doctor delegates to. */
-function fixture() {
+function fixture(): string {
   const root = mkdtempSync(path.join(tmpdir(), "doctor-wizard-"));
   spawnSync("git", ["init", "-q"], { cwd: root });
   writeFileSync(path.join(root, ".gitattributes"), "docs/ROADMAP.md merge=agentic-shared-roadmap\n");
@@ -73,13 +73,13 @@ test("the doctor reports the declared-but-un-armed driver and the missing hook",
   const root = fixture();
   try {
     const envelope = doctorJson(root);
-    const drivers = envelope.rows.find((row) => row.id === "merge-drivers");
-    const hooks = envelope.rows.find((row) => row.id === "git-hooks");
-    assert.equal(drivers.status, "unarmed");
-    assert.deepEqual(drivers.evidence.unarmed, ["agentic-shared-roadmap"]);
-    assert.equal(drivers.move, "ask-consent-write");
-    assert.equal(hooks.status, "unarmed");
-    assert.equal(hooks.move, "ask-consent-write");
+    const drivers = envelope.rows.find((row: { id: string }) => row.id === "merge-drivers");
+    const hooks = envelope.rows.find((row: { id: string }) => row.id === "git-hooks");
+    assert.equal(drivers!.status, "unarmed");
+    assert.deepEqual(drivers!.evidence.unarmed, ["agentic-shared-roadmap"]);
+    assert.equal(drivers!.move, "ask-consent-write");
+    assert.equal(hooks!.status, "unarmed");
+    assert.equal(hooks!.move, "ask-consent-write");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -121,10 +121,10 @@ test("a consented action runs the project's own installer, records one line and 
     assert.equal(ledgerLines(root).length, 2, "one consent line per applied action");
     assert.ok(ledgerLines(root).every((line) => JSON.parse(line).source === "flag"));
 
-    const after = receipt.after.find((row) => row.id === "merge-drivers");
+    const after = receipt.after.find((row: { id: string }) => row.id === "merge-drivers");
     assert.equal(after.status, "ok", "the same checker re-verified the repair");
     assert.deepEqual(
-      receipt.after.filter((row) => row.move === "ask-consent-write"),
+      receipt.after.filter((row: { move: string }) => row.move === "ask-consent-write"),
       [],
       "no consented repair is still pending after the re-verify",
     );
@@ -169,7 +169,7 @@ test("instruct-only rows are printed with their exact command and never applied"
     const receipt = JSON.parse(run(root, "setup", "--json").stdout);
     assert.deepEqual(receipt.instructions.length > 0, true, "the plan carries instructions for the rows the wizard cannot repair");
     for (const id of receipt.applied) assert.ok(!id.startsWith("node"), "a package install is never an action");
-    assert.ok(receipt.residual.every((row) => typeof row.reason === "string"));
+    assert.ok(receipt.residual.every((row: { reason: unknown }) => typeof row.reason === "string"));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

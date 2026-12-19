@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/findings.ts,packages/agentic-workflow/src/runner/ceremony/ledger.ts obligations=contract,failure-path
 
 /**
- * ceremony-findings-ledger.test.mjs — ceremony `findings` + `ledger` modules
+ * ceremony-findings-ledger.test.ts — ceremony `findings` + `ledger` modules
  * (fix #338, P5).
  *
  * Fixtures: hermetic temp repos. A migrated fixture carries the unit doc's
@@ -20,7 +20,12 @@ import { cer, makeRepo, unitDoc } from "../../../scripts/ceremony/testing.mjs";
 const REPO = path.resolve(import.meta.dirname, "..", "..", "..");
 const FIXTURE_ROOT = path.join(REPO, "scripts", "fixtures", "ceremony-findings-ledger");
 
-function makeUnit({ findingsRows = "", log = "" } = {}) {
+interface MakeUnitOptions {
+  findingsRows?: string;
+  log?: string;
+}
+
+function makeUnit({ findingsRows = "", log = "" }: MakeUnitOptions = {}): string {
   const dir = makeRepo();
   fs.mkdirSync(path.join(dir, "docs/fix/1-fixture"), { recursive: true });
   fs.writeFileSync(path.join(dir, "docs/fix/1-fixture/SPEC.md"), unitDoc({ findings: findingsRows, log }));
@@ -37,7 +42,7 @@ function makeLegacyUnit() {
   return dir;
 }
 
-const ROW = (id, sev = "WARNING", impact = "blocking") =>
+const ROW = (id: string, sev = "WARNING", impact = "blocking"): string =>
   `| ${id} | src/a.ts:1 | code | ${sev} | ${impact} | source | fold |`;
 
 test("findings append/read/update on the migrated table (S4, S7)", () => {
@@ -68,7 +73,7 @@ test("R4 reproducer: `findings update --folded true` removes the row and appends
   const after = cer(["findings", "read", "--slug", "1-fixture"], dir);
   assert.deepEqual(after.json.findings, []);
   const log = cer(["ledger", "read", "--slug", "1-fixture"], dir);
-  const fLine = log.json.marks.find((m) => m.kind === "F");
+  const fLine = log.json.marks.find((m: { kind: string; text: string }) => m.kind === "F");
   assert.ok(fLine, "an F log line must exist after the fold");
   assert.match(fLine.text, /folded F1 \(code\)/);
   // no `sed -i` in sight: the flip was one closed operation
@@ -82,7 +87,7 @@ test("findings update applies its cell flags together with --folded true (S7)", 
   assert.equal(r.json.severity, "CRITICAL");
   assert.equal(r.json.class, "plan");
   assert.deepEqual(cer(["findings", "read", "--slug", "1-fixture"], dir).json.findings, []);
-  const fLine = cer(["ledger", "read", "--slug", "1-fixture"], dir).json.marks.find((m) => m.kind === "F");
+  const fLine = cer(["ledger", "read", "--slug", "1-fixture"], dir).json.marks.find((m: { kind: string; text: string }) => m.kind === "F");
   assert.match(fLine.text, /folded F1 \(code\)/);
   assert.match(fLine.text, /severity: CRITICAL/);
 });
@@ -112,13 +117,13 @@ test("ledger read exposes the documented mark fields; count adds the issue's key
   ].join("\n") });
   const read = cer(["ledger", "read", "--slug", "1-fixture"], dir);
   assert.equal(read.code, 0);
-  const gate = read.json.marks.find((m) => m.kind === "G");
+  const gate = read.json.marks.find((m: { kind: string }) => m.kind === "G");
   assert.equal(gate.type, "GATE-RAN");
   assert.equal(gate.sha, "abc1234");
   assert.equal(gate.detail, "root suite green");
   assert.equal(gate.date, "2026-10-31");
   assert.equal(gate.text, "2026-10-31, GATE-RAN · HEAD abc1234 · root suite green", "the raw line text is untouched");
-  const progress = read.json.marks.find((m) => m.kind === "P");
+  const progress = read.json.marks.find((m: { kind: string }) => m.kind === "P");
   assert.equal(progress.type, "P");
   assert.equal(progress.sha, null);
 
@@ -137,7 +142,7 @@ test("ledger count and read keep the legacy carrier's own vocabulary (R1, O4)", 
   assert.equal(counts.json.documented.VF, 68);
   assert.equal(counts.json.documented.R, 23, "R aliases the review mark on either carrier");
   const read = cer(["ledger", "read", "--slug", "2-legacy"], dir);
-  const review = read.json.marks.find((m) => m.type === "REVIEW-RAN");
+  const review = read.json.marks.find((m: { type: string }) => m.type === "REVIEW-RAN");
   assert.match(review.sha, /^[0-9a-f]{7,40}$/);
 });
 
@@ -156,7 +161,7 @@ test("ledger delete --mark accepts the issue's numeric index form (S5)", () => {
   const dir = makeUnit({ log: ["- **R1** — 2026-11-24, one.", "- **R2** — 2026-11-24, two.", "- **G1** — 2026-11-24, gate."].join("\n") });
   const r = cer(["ledger", "delete", "--slug", "1-fixture", "--mark", "2"], dir);
   assert.equal(r.code, 0);
-  assert.deepEqual(cer(["ledger", "read", "--slug", "1-fixture"], dir).json.marks.map((m) => `${m.kind}${m.n}`), ["R1", "G1"]);
+  assert.deepEqual(cer(["ledger", "read", "--slug", "1-fixture"], dir).json.marks.map((m: { kind: string; n: string | number }) => `${m.kind}${m.n}`), ["R1", "G1"]);
   const outOfRange = cer(["ledger", "delete", "--slug", "1-fixture", "--mark", "9"], dir);
   assert.equal(outOfRange.code, 1);
   assert.equal(outOfRange.json.error, "unknown-mark");
@@ -280,7 +285,7 @@ test("ledger delete by mark and by type on the migrated Log", () => {
   assert.equal(cer(["ledger", "read", "--slug", "1-fixture"], dir).json.marks.length, 2);
   const d2 = cer(["ledger", "delete", "--slug", "1-fixture", "--type", "GATE-RAN"], dir);
   assert.equal(d2.json["deleted-count"], 1);
-  assert.deepEqual(cer(["ledger", "read", "--slug", "1-fixture"], dir).json.marks.map((m) => m.kind), ["R"]);
+  assert.deepEqual(cer(["ledger", "read", "--slug", "1-fixture"], dir).json.marks.map((m: { kind: string }) => m.kind), ["R"]);
 });
 
 test("unknown findings/ledger subcommand → exit 1; missing slug → exit 1", () => {
