@@ -284,7 +284,7 @@ test("O8: every live reader and writer goes through the published constant", () 
   const consumers = [
     "packages/agentic-workflow/src/runner/unit-route.ts",
     "packages/agentic-workflow/src/runner/sensors/workflow-status.ts",
-    "scripts/unit-cycle.mjs",
+    "scripts/unit-cycle.ts",
     "packages/agentic-workflow/src/runner/unit-doc-phases.ts",
     "packages/agentic-workflow/src/roadmap-settle/index.ts",
     "packages/agentic-workflow/src/runner/ceremony/unit.ts",

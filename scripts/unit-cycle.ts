@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * unit-cycle.mjs — the delivery cycle as code (unit 78, owner directive).
+ * unit-cycle.ts — the delivery cycle as code (unit 78, owner directive).
  *
  * A deterministic control loop drives one unit through its whole cycle —
  * design if undesigned, plan if unplanned, each phase as its own session,
@@ -22,7 +22,7 @@
  *   (usage/internal) 1
  *
  * Usage:
- *   node scripts/unit-cycle.mjs <NN|slug|path> [--max-cycles N] [--max-actions N]
+ *   node scripts/unit-cycle.ts <NN|slug|path> [--max-cycles N] [--max-actions N]
  *                               [--dry-run] [--json] [--help]
  *
  * `--dry-run` senses and decides, prints the next action, spawns nothing.
@@ -62,7 +62,82 @@ export const OUTCOME = Object.freeze({
   BUDGET: "budget-exhausted",
   NO_PROGRESS: "no-progress",
   FAILED: "failed",
-});
+} as const);
+
+/** The terminal outcomes of the loop. */
+export type Outcome = "done" | "needs-input" | "budget-exhausted" | "no-progress" | "failed";
+
+/** One decided action: a stop, a named step, a numbered phase, or the roadmap settle. */
+export type Action =
+  | { type: "stop"; reason: Outcome; detail?: string }
+  | { type: "step"; step: string }
+  | { type: "phase"; n: number }
+  | { type: "settle-roadmap" };
+
+/** One resolved unit folder candidate. */
+export interface UnitFolderEntry {
+  kind: string;
+  number: string;
+  slug: string;
+  dir: string;
+}
+
+/** The roadmap row facts the loop reads. */
+export interface RoadmapRow {
+  slug: string;
+  scope: string | null;
+}
+
+/** Tiers the triage receipt declares per step. */
+export interface UnitTiers {
+  implement?: string;
+  [step: string]: string | undefined;
+}
+
+/** Every fact the state machine needs; sensed facts plus loop history. */
+export interface CycleState {
+  unit: string;
+  unitDir?: string | null;
+  branch?: string;
+  dirty?: boolean;
+  pendingInput?: number;
+  docExists?: boolean;
+  designed?: boolean;
+  phasesDeclared?: number[];
+  phasesDone?: number[];
+  testsOk?: boolean | null;
+  researchDone?: boolean;
+  evidenceDone?: boolean;
+  docsDone?: boolean;
+  releaseDone?: boolean;
+  prNumber?: number | null;
+  prUrl?: string | null;
+  roadmapSettled?: boolean | null;
+  receipt?: string | null;
+  openFindings?: string[];
+  mergeReady?: boolean | null;
+  auditGateError?: string | null;
+  triageSteps?: string[] | null;
+  triageError?: boolean;
+  tasksMalformed?: number;
+  tiers?: UnitTiers | null;
+  ledgerError?: string | null;
+  prevAction?: string | null;
+  foldCycles?: number;
+  maxCycles?: number;
+  actions?: number;
+  maxActions?: number;
+  key?: string;
+  [extra: string]: unknown;
+}
+
+/** The result of a run: outcome, detail, acts performed and fold cycles spent. */
+export interface CycleResult {
+  outcome: Outcome;
+  detail?: string | null;
+  actions: string[];
+  foldCycles: number;
+}
 
 /** Acts that must move the head+findings key (the no-progress rule, D6). */
 const COMMITS = new Set(["research", "design", "plan", "phase", "evidence", "docs", "release", "fold", "settle-roadmap"]);
@@ -70,9 +145,9 @@ const COMMITS = new Set(["research", "design", "plan", "phase", "evidence", "doc
 /* ------------------------------------------------------------------ pure */
 
 /** Declared phases minus recorded ones, ascending. */
-export function phaseOrder(declared, done) {
+export function phaseOrder(declared: number[] | null | undefined, done: number[] | null | undefined): number[] {
   const doneSet = new Set(done ?? []);
-  return [...new Set(declared ?? [])].sort((a, b) => a - b).filter((n) => !doneSet.has(n));
+  return [...new Set(declared ?? [])].sort((a: number, b: number) => a - b).filter((n: number) => !doneSet.has(n));
 }
 
 const AC_GUIDANCE = /Design step finalises wording|Numbered list\. Each AC is/;
@@ -84,29 +159,29 @@ const AC_GUIDANCE = /Design step finalises wording|Numbered list\. Each AC is/;
  * between acts proceed to the gate act, which commits them before any step is
  * dispatched (issue #727 S5/S6, the loop-guard consumer of the class).
  */
-export function sensedDirtyFrom(porcelain) {
+export function sensedDirtyFrom(porcelain: string): boolean {
   return foreignPorcelainLines(porcelain).length > 0;
 }
 
 /** A unit whose AC section still carries template/lane guidance is undesigned. */
-export function designedFrom(acSection) {
+export function designedFrom(acSection: string | null | undefined): boolean {
   const body = acSection ?? "";
   if (body === "" || AC_GUIDANCE.test(body)) return false;
   return /^\s*\d+\.\s+/m.test(body);
 }
 
 /** A progress entry head, e.g. `- 2026-10-23 14:24 — evidence step: …`. */
-function progressHasStep(progress, step) {
+function progressHasStep(progress: string | null | undefined, step: string): boolean {
   return new RegExp(`^[-*+] [^\\n]*\\b${step} step\\b`, "m").test(progress ?? "");
 }
 
 /** Research is done when the Evidence carries R-rows and the log says so. */
-export function researchDoneFrom(evidence, progress) {
+export function researchDoneFrom(evidence: string | null | undefined, progress: string | null | undefined): boolean {
   return /^\|\s*R\d+\s*\|/m.test(evidence ?? "") && progressHasStep(progress, "research");
 }
 
 /** The PR number a unit's References section names, or null. */
-export function parsePrNumber(references) {
+export function parsePrNumber(references: string | null | undefined): number | null {
   const m = /(?:^|\n)-\s*PR:\s*(\S+)/.exec(references ?? "");
   if (!m) return null;
   const pr = /\/pull\/(\d+)/.exec(m[1]) ?? /^#?(\d+)$/.exec(m[1]);
@@ -114,7 +189,7 @@ export function parsePrNumber(references) {
 }
 
 /** The PR URL a unit's References section names whole, for the settle link. */
-export function parsePrUrl(references) {
+export function parsePrUrl(references: string | null | undefined): string | null {
   const m = /(?:^|\n)-\s*PR:\s*(\S+)/.exec(references ?? "");
   if (!m) return null;
   return /\/pull\/\d+/.test(m[1]) ? m[1] : null;
@@ -132,7 +207,7 @@ export function parsePrUrl(references) {
  * roadmap's, so the writer fails closed there and the settle stays the
  * release step's documented duty.
  */
-export function settleRoadmapRow({ nn, pr, prUrl, slug }, { cwd } = {}) {
+export function settleRoadmapRow({ nn, pr, prUrl, slug }: { nn: number | string; pr: number | null; prUrl: string | null | undefined; slug?: string }, { cwd }: { cwd?: string } = {}): { ok: boolean; status?: string; detail?: string } {
   const table = path.join(cwd ?? REPO, "docs", "features", "ROADMAP.md");
   const status = `done · [#${pr}](${prUrl})`;
   try {
@@ -146,7 +221,7 @@ export function settleRoadmapRow({ nn, pr, prUrl, slug }, { cwd } = {}) {
     });
     return receipt.ok ? { ok: true, status } : { ok: false, detail: `rowUpsert receipt not ok for NN ${nn}` };
   } catch (error) {
-    return { ok: false, detail: error?.message ?? String(error) };
+    return { ok: false, detail: (error as { message?: string })?.message ?? String(error) };
   }
 }
 
@@ -154,10 +229,10 @@ export function settleRoadmapRow({ nn, pr, prUrl, slug }, { cwd } = {}) {
  * The state machine. `state` carries both sensed facts and loop history
  * (foldCycles/actions/prevAction/maxCycles/maxActions — merged in by runCycle).
  */
-export function decide(state) {
-  const wants = (step) => !Array.isArray(state.triageSteps) || state.triageSteps.includes(step);
-  const fail = (detail) => ({ type: "stop", reason: OUTCOME.FAILED, detail });
-  const step = (name) => ({ type: "step", step: name });
+export function decide(state: CycleState): Action {
+  const wants = (step: string): boolean => !Array.isArray(state.triageSteps) || state.triageSteps.includes(step);
+  const fail = (detail: string): Action => ({ type: "stop", reason: OUTCOME.FAILED, detail });
+  const step = (name: string): Action => ({ type: "step", step: name });
 
   if (state.dirty) return fail("dirty-tree");
   if (state.branch === "main") return fail("on-main");
@@ -218,7 +293,7 @@ export function decide(state) {
  * command that exists on this machine. A box with none of the set keeps the
  * symbolic form and the contract explains it.
  */
-function diffGuardCommand(phase) {
+function diffGuardCommand(phase: number): string {
   const args = ["diff-guard", "--unit", String(phase)];
   try {
     return resolveRunner({ args }).argv.join(" ");
@@ -229,21 +304,22 @@ function diffGuardCommand(phase) {
 }
 
 /** The exact command one judgment step receives. */
-export function renderPrompt(action, state) {
+export function renderPrompt(action: Action, state: CycleState): { prompt: string } {
   const unit = state.unit;
   const head =
     `You are one step executor of unit-cycle, the coded delivery loop, for ${unit}. ` +
     `Perform ONLY this step, follow the named contract literally, commit with a ` +
     `conventional commit message, never widen scope, and stop.`;
-  const label = action.type === "phase" ? "phase" : action.step;
+  const label = action.type === "phase" ? "phase" : action.type === "step" ? action.step : action.type;
   switch (label) {
     case "phase": {
       const tier = state.tiers?.implement ?? "implement";
+      const phaseNumber = action.type === "phase" ? action.n : 0;
       return {
         prompt:
-          `${head}\n\nStep: run \`/execute-phase ${unit} P${action.n} (tier: ${tier})\` — ` +
+          `${head}\n\nStep: run \`/execute-phase ${unit} P${phaseNumber} (tier: ${tier})\` — ` +
           `exactly one phase: implement it, run the phase validator and ` +
-          `\`${diffGuardCommand(action.n)}\`, commit, and stop. ` +
+          `\`${diffGuardCommand(phaseNumber)}\`, commit, and stop. ` +
           `Do not start another phase.`,
       };
     }
@@ -336,7 +412,7 @@ export function renderPrompt(action, state) {
 
 /* ----------------------------------------------------------------- sense */
 
-function sh(cmd, args, cwd = TARGET) {
+function sh(cmd: string, args: string[], cwd: string = TARGET): { status: number; stdout: string; stderr: string } {
   const r = spawnSync(cmd, args, { encoding: "utf8", cwd, timeout: 30_000 });
   return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
@@ -344,15 +420,15 @@ function sh(cmd, args, cwd = TARGET) {
 const SCOPE_MAP = { XS: "xs", S: "small", M: "medium", L: "large", XL: "xlarge" };
 
 /** Resolve a unit token against TARGET (never against this script's checkout). */
-function resolveTargetUnit(token) {
+function resolveTargetUnit(token: string): { matches: UnitFolderEntry[]; clean: string } {
   // When TARGET matches the default PROJECT, delegate to resolveUnit (unit-route).
   // When TARGET differs (e.g. --repo), fall back to a local scan under TARGET.
   const projectDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   if (TARGET === projectDir) {
-    return resolveUnit(token);
+    return resolveUnit(token) as unknown as { matches: UnitFolderEntry[]; clean: string };
   }
   const clean = token.replace(/^docs\/(?:features|fix)\//, "").replace(/\/+$/, "");
-  const entries = [];
+  const entries: UnitFolderEntry[] = [];
   for (const [kind, dir] of [["feature", "docs/features"], ["fix", "docs/fix"]]) {
     try {
       const dirents = fs.readdirSync(path.join(TARGET, dir), { withFileTypes: true });
@@ -370,7 +446,7 @@ function resolveTargetUnit(token) {
   return { matches, clean };
 }
 
-function roadmapRow(nn, cwd = TARGET) {
+function roadmapRow(nn: string | number, cwd: string = TARGET): RoadmapRow | null {
   // The published constant, not a literal (issue #319): one index, one path.
   const index = readRoadmapIndex(cwd);
   if (index === null) return null;
@@ -381,18 +457,18 @@ function roadmapRow(nn, cwd = TARGET) {
   const slug = (cells[2] ?? "").replace(/`/g, "");
   const summary = cells[5] ?? "";
   const scope = /\((XS|XL|S|M|L)\)/.exec(summary)?.[1] ?? null;
-  return slug ? { slug, scope: scope ? SCOPE_MAP[scope] : null } : null;
+  return slug ? { slug, scope: scope ? (SCOPE_MAP as Record<string, string>)[scope] : null } : null;
 }
 
 /** Read every fact the state machine needs. Throws only on usage errors. */
-export function sense(token) {
+export function sense(token: string): CycleState {
   const { matches, clean } = resolveTargetUnit(token);
-  let unitDir = matches[0]?.dir ?? null;
-  let row = null;
+  let unitDir: string | null = matches[0]?.dir ?? null;
+  let row: RoadmapRow | null = null;
   if (!unitDir && /^\d+$/.test(clean)) row = roadmapRow(clean);
   if (!unitDir && row) unitDir = `docs/features/${clean}-${row.slug}`;
   if (!unitDir) {
-    const error = new Error(`unit not found: ${clean}`);
+    const error = new Error(`unit not found: ${clean}`) as Error & { usage?: boolean };
     error.usage = true;
     throw error;
   }
@@ -506,16 +582,16 @@ export function sense(token) {
       auditGateError = `gh pr view exited ${r.status}: ${r.stderr.trim().split("\n")[0] || "unreadable comments"}`;
     } else {
       try {
-        const comments = JSON.parse(r.stdout).comments ?? [];
-        mergeReady = comments.some((comment) => AUDIT_MARKER_RE.exec(comment.body ?? "")?.[1] === head);
+        const comments: Array<{ body?: string }> = (JSON.parse(r.stdout).comments ?? []) as Array<{ body?: string }>;
+        mergeReady = comments.some((comment: { body?: string }) => AUDIT_MARKER_RE.exec(comment.body ?? "")?.[1] === head);
       } catch (error) {
-        auditGateError = `unreadable comments payload: ${error?.message ?? error}`;
+        auditGateError = `unreadable comments payload: ${(error as { message?: string })?.message ?? error}`;
       }
     }
   }
 
   return {
-    unit: unitDir.split("/").pop(),
+    unit: unitDir.split("/").pop() as string,
     unitDir,
     docExists,
     designed: designedFrom(ac),
@@ -546,7 +622,7 @@ export function sense(token) {
 
 /* ------------------------------------------------------------------- act */
 
-function runRootSuite() {
+function runRootSuite(): string {
   // The schema's dist/ is a gitignored build output (fresh checkouts lack it);
   // build it when missing so the root suite runs against built artifacts, the
   // same order `root-suite.yml` uses before the crate suite.
@@ -583,15 +659,15 @@ function runRootSuite() {
  * (`commit -- <path> -m <msg>`) made `-m <msg>` a pathspec and the settle
  * commit failed unconditionally.
  */
-export function settleCommitArgs({ unit, prNumber, prUrl }) {
+export function settleCommitArgs({ unit, prNumber, prUrl }: { unit: string; prNumber: number | null; prUrl: string | null | undefined }): string[] {
   const message = `docs(roadmap): settle ${unit} — done · [#${prNumber}](${prUrl})`;
   return ["commit", "-m", message, "--", ROADMAP_DOCUMENT];
 }
 
 /** One act: `tests` and the roadmap settle run in code, everything else spawns a pi session. */
-function makeAct() {
-  return (action, state) => {
-    const label = action.type === "phase" ? `P${action.n}` : (action.step ?? action.type);
+function makeAct(): (action: Action, state: CycleState) => void {
+  return (action: Action, state: CycleState) => {
+    const label = action.type === "phase" ? `P${action.n}` : action.type === "step" ? action.step : action.type;
     if (action.type === "step" && action.step === "tests") {
       runRootSuite();
       return;
@@ -602,13 +678,13 @@ function makeAct() {
       // receipt chain sees a current head.
       const unit = state.unit;
       const result = settleRoadmapRow(
-        { nn: /^\d+/.exec(unit)?.[0], pr: state.prNumber, prUrl: state.prUrl, slug: unit.replace(/^\d+-/, "") },
+        { nn: /^\d+/.exec(unit)?.[0] ?? "", pr: state.prNumber ?? null, prUrl: state.prUrl, slug: unit.replace(/^\d+-/, "") },
         { cwd: TARGET },
       );
       if (!result.ok) throw new Error(`roadmap settle failed: ${result.detail}`);
       const commit = spawnSync(
         "git",
-        settleCommitArgs({ unit, prNumber: state.prNumber, prUrl: state.prUrl }),
+        settleCommitArgs({ unit, prNumber: state.prNumber ?? null, prUrl: state.prUrl }),
         { cwd: TARGET, encoding: "utf8" },
       );
       if ((commit.status ?? 1) !== 0) {
@@ -630,7 +706,7 @@ function makeAct() {
     // `review` joins the push set without joining the commit set: its own
     // artifacts must already be pushed before its receipt was emitted, and a
     // no-op push cannot void a receipt.
-    const pushedLabel = action.type === "phase" ? "phase" : (action.step ?? action.type);
+    const pushedLabel = action.type === "phase" ? "phase" : action.type === "step" ? action.step : action.type;
     if (COMMITS.has(pushedLabel) || pushedLabel === "review") {
       const pushed = spawnSync("git", ["push"], { cwd: TARGET, encoding: "utf8", timeout: 30_000 });
       if ((pushed.status ?? 1) !== 0) {
@@ -647,11 +723,11 @@ function makeAct() {
  * action (and may throw to stop the run), `log` narrates. Control decisions
  * stay in `decide`, so this whole loop is proven offline.
  */
-export async function runCycle({ sense: senseFn, act, log = () => {} }) {
-  const history = { foldCycles: 0, actions: 0, prevAction: null, testsOk: null, acted: [] };
+export async function runCycle({ sense: senseFn, act, log = () => {} }: { sense: () => CycleState | Promise<CycleState>; act: (action: Action, state: CycleState) => void | Promise<void>; log?: (line: string) => void }): Promise<CycleResult> {
+  const history: { foldCycles: number; actions: number; prevAction: string | null; testsOk: boolean | null; acted: string[] } = { foldCycles: 0, actions: 0, prevAction: null, testsOk: null, acted: [] };
   let state = await senseFn();
   for (;;) {
-    const merged = {
+    const merged: CycleState = {
       ...state,
       foldCycles: history.foldCycles,
       maxCycles: state.maxCycles ?? 2,
@@ -664,21 +740,21 @@ export async function runCycle({ sense: senseFn, act, log = () => {} }) {
     if (action.type === "stop") {
       return { outcome: action.reason, detail: action.detail, actions: history.acted, foldCycles: history.foldCycles };
     }
-    const label = action.type === "phase" ? `phase P${action.n}` : action.step;
+    const label = action.type === "phase" ? `phase P${action.n}` : action.type === "step" ? action.step : action.type;
     log(`unit-cycle → ${label}`);
     try {
       await act(action, merged);
     } catch (error) {
       return {
         outcome: OUTCOME.FAILED,
-        detail: `${label}: ${error?.message ?? error}`,
+        detail: `${label}: ${(error as { message?: string })?.message ?? error}`,
         actions: history.acted,
         foldCycles: history.foldCycles,
       };
     }
-    history.acted.push(action.type === "phase" ? `phase${action.n}` : (action.step ?? action.type));
+    history.acted.push(action.type === "phase" ? `phase${action.n}` : action.type === "step" ? action.step : action.type);
     const after = await senseFn();
-    const key = action.type === "phase" ? "phase" : (action.step ?? action.type);
+    const key = action.type === "phase" ? "phase" : action.type === "step" ? action.step : action.type;
     if (COMMITS.has(key) && after.key === state.key) {
       return {
         outcome: OUTCOME.NO_PROGRESS,
@@ -705,16 +781,16 @@ const EXIT_CODES = {
   [OUTCOME.FAILED]: 5,
 };
 
-const USAGE = `usage: bun scripts/unit-cycle.mjs <NN|slug|path> [--repo <checkout>] [--max-cycles N] [--max-actions N] [--dry-run] [--json]
+const USAGE = `usage: bun scripts/unit-cycle.ts <NN|slug|path> [--repo <checkout>] [--max-cycles N] [--max-actions N] [--dry-run] [--json]
 
 Runs a unit's whole delivery cycle as code: design → plan → phases → tests →
 evidence → docs → release → review receipt → fold ≤ X → audit-pr, stopping on
 manual input or a terminal state (exit codes: 0 done · 2 needs-input ·
 3 budget-exhausted · 4 no-progress · 5 failed · 1 usage).`;
 
-function main(argv) {
+function main(argv: string[]): number | Promise<number> {
   const args = argv.slice(2);
-  let token = null;
+  let token: string | null = null;
   let maxCycles = Number(process.env.UNIT_CYCLE_MAX_CYCLES ?? 2);
   let maxActions = Number(process.env.UNIT_CYCLE_MAX_ACTIONS ?? 40);
   let dryRun = false;
@@ -757,36 +833,43 @@ function main(argv) {
     return 1;
   }
 
-  let unitDir;
-  const sensed = () => {
-    const state = sense(token);
-    unitDir = state.unitDir;
+  let unitDir: string | null = null;
+  const sensed = (): CycleState & { maxCycles: number; maxActions: number } => {
+    const state = sense(token as string);
+    unitDir = state.unitDir ?? null;
     return { ...state, maxCycles, maxActions };
   };
 
   if (dryRun) {
-    let state;
+    let state: CycleState & { maxCycles: number; maxActions: number };
     try {
       state = sensed();
     } catch (error) {
-      process.stderr.write(`${error.message}\n`);
+      process.stderr.write(`${(error as { message?: string }).message}\n`);
       return 1;
     }
     const action = decide({ ...state, foldCycles: 0, actions: 0, prevAction: null, testsOk: null });
     if (json) {
       process.stdout.write(`${JSON.stringify({ unit: state.unit, action, state }, null, 2)}\n`);
     } else {
+      const nextLabel = action.type === "phase"
+        ? `phase P${action.n}`
+        : action.type === "stop"
+          ? `stop — ${action.reason}${action.detail ? ` (${action.detail})` : ""}`
+          : action.type === "step"
+            ? action.step
+            : action.type;
       process.stdout.write(
         `unit-cycle dry-run — ${state.unit}\n` +
           `  branch: ${state.branch}${state.dirty ? " (dirty)" : ""} · receipt: ${state.receipt ?? "no PR"} · ` +
-          `phases: ${state.phasesDone.length}/${state.phasesDeclared.length} · questions: ${state.pendingInput}\n` +
-          `  next: ${action.type === "phase" ? `phase P${action.n}` : `${action.type === "stop" ? `stop — ${action.reason}${action.detail ? ` (${action.detail})` : ""}` : action.step}`}\n`,
+          `phases: ${(state.phasesDone ?? []).length}/${(state.phasesDeclared ?? []).length} · questions: ${state.pendingInput}\n` +
+          `  next: ${nextLabel}\n`,
       );
     }
     return 0;
   }
 
-  return runCycle({ sense: sensed, act: makeAct(), log: (line) => process.stdout.write(`${line}\n`) })
+  return runCycle({ sense: sensed, act: makeAct(), log: (line: string) => process.stdout.write(`${line}\n`) })
     .then((result) => {
       if (json) {
         process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
@@ -798,7 +881,7 @@ function main(argv) {
         // The block is the operator's input request. A unit whose ledger simply
         // never existed has nothing to ask, so a non-zero needs-input run is
         // reported as "no open questions recorded" — not as a failure.
-        const block = spawnSync(process.execPath, [BIN, "needs-input", unitDir], {
+        const block = spawnSync(process.execPath, [BIN, "needs-input", unitDir as string], {
           cwd: TARGET,
           stdio: "inherit",
           timeout: 30_000,
@@ -807,14 +890,14 @@ function main(argv) {
           process.stdout.write("  (no open-questions ledger for this unit — the stop came from the audit verdict)\n");
         }
       }
-      return EXIT_CODES[result.outcome] ?? 1;
+      return (EXIT_CODES as Record<string, number>)[result.outcome] ?? 1;
     })
     .catch((error) => {
-      if (error?.usage) {
-        process.stderr.write(`${error.message}\n`);
+      if ((error as { usage?: boolean })?.usage) {
+        process.stderr.write(`${(error as { message?: string }).message}\n`);
         return 1;
       }
-      process.stderr.write(`unit-cycle failed: ${error?.message ?? error}\n`);
+      process.stderr.write(`unit-cycle failed: ${(error as { message?: string })?.message ?? error}\n`);
       return 1;
     });
 }

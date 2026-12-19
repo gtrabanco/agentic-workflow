@@ -285,7 +285,7 @@ strict JSON Schemas, parsing, compatibility diagnostics, and
 WorkflowSnapshot v1. See **[programmatic orchestration](docs/workflow/ORCHESTRATION.md)**
 for the protocol and driver example.
 
-**The delivery cycle itself is code** (unit 78): `node scripts/unit-cycle.mjs
+**The delivery cycle itself is code** (unit 78): `node scripts/unit-cycle.ts
 <NN|slug>` runs one unit's whole cycle programmatically — design if
 undesigned, plan if unplanned, each phase as its own `pi -p` session, tests,
 evidence, docs, release, the context-clean review until its receipt is current,

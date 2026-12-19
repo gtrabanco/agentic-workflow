@@ -1,16 +1,16 @@
-// test-obligation: protects=scripts/unit-cycle.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/unit-cycle.ts obligations=contract,failure-path
 
 /**
  * unit-cycle.test.mjs — the coded delivery loop's control logic (red-first).
  *
- * Every case pins a decision of `unit-cycle.mjs`'s pure core: the state
+ * Every case pins a decision of `unit-cycle.ts`'s pure core: the state
  * machine (`decise`), the prompt builder (`renderPrompt`), the sensing helpers
  * that read a unit doc as text, and the generic runner (`runCycle`) with an
  * injected executor. No network, no git, no pi spawn: the loop's control flow
  * must be provable offline, exactly like `pin-watch.test.mjs` proves the
  * watcher's.
  *
- * Terminal outcomes are a closed set (header of unit-cycle.mjs):
+ * Terminal outcomes are a closed set (header of unit-cycle.ts):
  * done · needs-input · budget-exhausted · no-progress · failed.
  */
 
@@ -31,7 +31,7 @@ import {
   runCycle,
   OUTCOME,
   sensedDirtyFrom,
-} from "../scripts/unit-cycle.mjs";
+} from "../scripts/unit-cycle.ts";
 import { checkUnitDoc } from "../packages/agentic-workflow/src/edit/Roadmap.ts";
 
 // ---------------------------------------------------------------------------

@@ -116,7 +116,7 @@ test("the sensor refuses and prints no envelope", () => {
 });
 
 test("the unit cycle refuses instead of guessing a roadmap row", () => {
-  const result = run([path.join(REPO, "scripts", "unit-cycle.mjs"), "--repo", tree, "90"], { cwd: tree });
+  const result = run([path.join(REPO, "scripts", "unit-cycle.ts"), "--repo", tree, "90"], { cwd: tree });
   assertRefused(result, "unit-cycle");
 });
 

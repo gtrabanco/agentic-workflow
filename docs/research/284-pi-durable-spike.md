@@ -97,7 +97,7 @@ does not remove the need for a restarter (something must open the storage).
   notice between releases." Its own version line moved `1.0.0` → `1.5.0`
   between 2026-10-01 and 2026-10-21.
 - A driver on top of it duplicates wiring this repository already owns
-  (`scripts/unit-cycle.mjs`, the conductor loop), which is a second reason to
+  (`scripts/unit-cycle.ts`, the conductor loop), which is a second reason to
   keep it out of the shipped package.
 
 ## Provider-backed measurement (2026-11-09, NaN/qwen3.6 only, owner-ordered)
