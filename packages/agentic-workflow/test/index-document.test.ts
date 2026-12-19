@@ -31,11 +31,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
+import {
+  FIX_INDEX_DOCUMENT,
+  ROADMAP_DOCUMENT,
+  ROADMAP_FEATURES_HEADING,
+  ROADMAP_FIXES_HEADING,
+  ROADMAP_LEGACY_DOCUMENT,
+  ROADMAP_LEGACY_READ,
+  readRoadmapIndex,
+  roadmapTableRows,
+  tableCells,
+} from "../src/index-document.ts";
+import { checkUnitDoc } from "../src/edit/Roadmap.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CRATE_MODULE = "packages/agentic-workflow/src/index-document.ts";
@@ -45,13 +56,13 @@ const SCHEMA_MODULE = "packages/agentic-workflow-schema/src/paths.ts";
 const LEGACY = ["docs", "features", "ROADMAP.md"].join("/");
 const CANONICAL = ["docs", "ROADMAP.md"].join("/");
 
-const read = (relative) => fs.readFileSync(path.join(REPO, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(REPO, relative), "utf8");
 
 /** Every `.mjs`/`.ts` file under a directory, skipping build output and vendored trees. */
-function codeFiles(dir) {
-  const out = [];
+function codeFiles(dir: string): string[] {
+  const out: string[] = [];
   const skip = new Set(["node_modules", "dist", ".git", ".serena"]);
-  const walk = (current) => {
+  const walk = (current: string): void => {
     for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
       if (skip.has(entry.name)) continue;
       const abs = path.join(current, entry.name);
@@ -64,7 +75,7 @@ function codeFiles(dir) {
 }
 
 /** A throwaway repository tree: `{ [relative]: content }`. */
-function tree(files) {
+function tree(files: Record<string, string>): string {
   const root = tempRoot("index-doc-");
   for (const [relative, content] of Object.entries(files)) {
     const abs = path.join(root, relative);
@@ -78,17 +89,16 @@ const FEATURES = "## Features\n\n| NN | Slug | Status | Depends on | Summary |\n
 const FIXES = "## Fixes\n\n| Issue | Topic | Status | Notes |\n|---|---|---|---|\n| [#319](https://example.invalid/issues/319) | `location-index-consolidation` | pending | branch open |\n";
 const CONSOLIDATED = `# Roadmap\n\n${FEATURES}\n${FIXES}\n## Conventions\n\n- numbers are never reused.\n`;
 
-const crate = (name) => import(`../../../${CRATE_MODULE}`).then((module) => module[name]);
-
 /**
  * The rows that carry a unit. `roadmapTableRows` returns the table as written —
  * header row included — because every parser keeps its own header guard; a
  * count of units therefore filters on the first cell's shape.
  */
-const unitRows = (rows) => rows.filter((cells) => /^\d+$/.test(cells[0] ?? "") || /issues\/\d+|#\d+/.test(cells[0] ?? ""));
+const unitRows = (rows: string[][]): string[][] =>
+  rows.filter((cells) => /^\d+$/.test(cells[0] ?? "") || /issues\/\d+|#\d+/.test(cells[0] ?? ""));
 
 test("O6/R1: the pre-move path is written in exactly one place in live code", () => {
-  const hits = [];
+  const hits: string[] = [];
   for (const file of [...codeFiles("scripts"), ...codeFiles("packages")]) {
     const text = fs.readFileSync(path.join(REPO, file), "utf8");
     text.split("\n").forEach((line, index) => {
@@ -96,11 +106,11 @@ test("O6/R1: the pre-move path is written in exactly one place in live code", ()
     });
   }
   assert.equal(hits.length, 1, `expected the alias definition alone, found:\n${hits.join("\n")}`);
-  assert.match(hits[0], new RegExp(`^${CRATE_MODULE}:`), "the single occurrence is the published alias constant");
-  assert.match(hits[0], /ROADMAP_LEGACY_DOCUMENT/, "the occurrence declares the alias constant, not a path literal");
+  assert.match(hits[0] ?? "", new RegExp(`^${CRATE_MODULE}:`), "the single occurrence is the published alias constant");
+  assert.match(hits[0] ?? "", /ROADMAP_LEGACY_DOCUMENT/, "the occurrence declares the alias constant, not a path literal");
 });
 
-test("O7: the crate's constants and the schema package's published constants agree", async () => {
+test("O7: the crate's constants and the schema package's published constants agree", () => {
   const source = read(SCHEMA_MODULE);
   /**
    * A published constant's declared value: a string literal, a boolean literal,
@@ -109,23 +119,22 @@ test("O7: the crate's constants and the schema package's published constants agr
    * compared by the declaration, never by a value the environment could change
    * under the test.
    */
-  const declared = (name) => {
+  const declared = (name: string): string => {
     const match = new RegExp(`export const ${name}\\s*=\\s*("([^"]*)"|true|false|[^;]+);`).exec(source);
     assert.ok(match, `${SCHEMA_MODULE} publishes ${name}`);
-    return /^"[^"]*"$/.test(match[1]) ? match[1].replace(/^"|"$/g, "") : match[1].trim();
+    const raw = match[1] ?? "";
+    return /^"[^"]*"$/.test(raw) ? raw.replace(/^"|"$/g, "") : raw.trim();
   };
-  const isLiteral = (name) => {
-    const value = declared(name);
-    return /^(true|false)$/.test(value) || !/\s|\(|=>|process\./.test(value) ? value : null;
+  const crateValues: Record<string, unknown> = {
+    ROADMAP_DOCUMENT,
+    FIX_INDEX_DOCUMENT,
+    ROADMAP_FEATURES_HEADING,
+    ROADMAP_FIXES_HEADING,
+    ROADMAP_LEGACY_READ,
   };
-  const shared = [
-    "ROADMAP_DOCUMENT",
-    "FIX_INDEX_DOCUMENT",
-    "ROADMAP_FEATURES_HEADING",
-    "ROADMAP_FIXES_HEADING",
-  ];
+  const shared = ["ROADMAP_DOCUMENT", "FIX_INDEX_DOCUMENT", "ROADMAP_FEATURES_HEADING", "ROADMAP_FIXES_HEADING"];
   for (const name of shared) {
-    const value = await crate(name);
+    const value = crateValues[name];
     const kind = /^(true|false)$/.test(declared(name)) ? "boolean" : "string";
     assert.equal(typeof value, kind, `${CRATE_MODULE} publishes ${name} as a ${kind}`);
     assert.equal(String(value), declared(name), `${name} is the same value in both packages`);
@@ -133,24 +142,24 @@ test("O7: the crate's constants and the schema package's published constants agr
   // The rollback lever reads `false` on both sides — the schema package stays
   // dependency-free and publishes the closed value, while the crate derives it
   // from the run-time channel an installed package can flip. Both state the same
-  // fact and `crate("ROADMAP_LEGACY_READ")` is `false` in a clean environment.
+  // fact and `crateValues.ROADMAP_LEGACY_READ` is `false` in a clean environment.
   assert.equal(declared("ROADMAP_LEGACY_READ"), "false", "the schema package publishes the closed window (D4)");
-  assert.equal(await crate("ROADMAP_LEGACY_READ"), false, "the migration window is closed (D4) in a clean environment");
+  assert.equal(ROADMAP_LEGACY_READ, false, "the migration window is closed (D4) in a clean environment");
   assert.match(
-    read(CRATE_MODULE).match(/export const ROADMAP_LEGACY_READ\s*=\s*([^;]+);/)?.[1]?.trim() ?? "",
+    /export const ROADMAP_LEGACY_READ\s*=\s*([^;]+);/.exec(read(CRATE_MODULE))?.[1]?.trim() ?? "",
     /AGENTIC_WORKFLOW_ROADMAP_LEGACY_READ/,
     "the crate keeps the lever flippable by an installed package",
   );
   assert.match(read("packages/agentic-workflow-schema/src/index.ts"), /from "\.\/paths\.js"/, "the schema package re-exports the constants");
-  assert.equal(await crate("ROADMAP_DOCUMENT"), CANONICAL);
-  assert.equal(await crate("ROADMAP_LEGACY_DOCUMENT"), LEGACY, "the pre-move path is still named so the refusal can point at it");
+  assert.equal(ROADMAP_DOCUMENT, CANONICAL);
+  assert.equal(ROADMAP_LEGACY_DOCUMENT, LEGACY, "the pre-move path is still named so the refusal can point at it");
 });
 
 test("O1/R2: the consolidated index carries the four sections, and the old file is gone", () => {
   const consolidated = fs.existsSync(path.join(REPO, CANONICAL)) ? read(CANONICAL) : null;
   assert.ok(consolidated !== null, `${CANONICAL} exists`);
   for (const heading of ["## Features", "## Fixes", "## Status legend", "## Conventions"]) {
-    assert.equal(consolidated.split("\n").filter((line) => line.trim() === heading).length, 1, `${heading} appears exactly once`);
+    assert.equal((consolidated ?? "").split("\n").filter((line) => line.trim() === heading).length, 1, `${heading} appears exactly once`);
   }
   assert.ok(!fs.existsSync(path.join(REPO, LEGACY)), `${LEGACY} is gone (its content moved, it was not copied)`);
 });
@@ -172,14 +181,14 @@ test("the Fixes table names each issue exactly once (live index)", () => {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.trim() === "## Fixes");
   assert.ok(start > -1, `${CANONICAL} carries the Fixes section`);
-  const keys = [];
-  let fence = null;
+  const keys: string[] = [];
+  let fence: string | null = null;
   for (let index = start + 1; index < lines.length; index += 1) {
-    const line = lines[index];
+    const line = lines[index] ?? "";
     if (/^##(?!#)/.test(line)) break; // the next level-2 heading ends the section
     const run = /^\s*(```|~~~)/.exec(line);
     if (run) {
-      fence = fence === run[1] ? null : (fence ?? run[1]);
+      fence = fence === run[1] ? null : (fence ?? run[1] ?? null);
       continue;
     }
     if (fence !== null || !/^\s*\|/.test(line)) continue;
@@ -198,14 +207,13 @@ test("the Fixes table names each issue exactly once (live index)", () => {
   assert.deepEqual(duplicates, [], `duplicate Fixes rows (issue keys): ${duplicates.join(", ")}`);
 });
 
-test("O4: the rollback lever reads a pre-319 tree identically, and the canonical path wins", async () => {
-  const readIndex = await crate("readRoadmapIndex");
-  const roadmapTableRows = await crate("roadmapTableRows");
-
+test("O4: the rollback lever reads a pre-319 tree identically, and the canonical path wins", () => {
   const canonicalTree = tree({ [CANONICAL]: CONSOLIDATED });
   const legacyTree = tree({ [LEGACY]: CONSOLIDATED });
-  const canonical = readIndex(canonicalTree);
-  const legacy = readIndex(legacyTree, { legacy: true });
+  const canonical = readRoadmapIndex(canonicalTree);
+  const legacy = readRoadmapIndex(legacyTree, { legacy: true });
+  assert.ok(canonical !== null);
+  assert.ok(legacy !== null);
   assert.equal(canonical.path, CANONICAL);
   assert.equal(canonical.source, "canonical");
   assert.equal(legacy.path, LEGACY);
@@ -213,31 +221,30 @@ test("O4: the rollback lever reads a pre-319 tree identically, and the canonical
   assert.deepEqual(unitRows(roadmapTableRows(legacy.text, "fix")), unitRows(roadmapTableRows(canonical.text, "fix")), "the same document reads the same either way");
 
   const both = tree({ [CANONICAL]: CONSOLIDATED, [LEGACY]: "# Roadmap\n\n| NN | Slug | Status | Depends on | Summary |\n|---|---|---|---|---|\n| 01 | `stale` | idea | — | stale copy |\n" });
-  const preferred = readIndex(both, { legacy: true });
+  const preferred = readRoadmapIndex(both, { legacy: true });
+  assert.ok(preferred !== null);
   assert.equal(preferred.source, "canonical", "the canonical path wins when both exist");
   assert.equal(unitRows(roadmapTableRows(preferred.text, "feature")).length, 1, "the stale copy is never read");
 
-  assert.equal(readIndex(tree({})), null, "no index at all is an absent index, not a refusal");
+  assert.equal(readRoadmapIndex(tree({})), null, "no index at all is an absent index, not a refusal");
 });
 
-test("O5/R4: the closed window refuses the pre-move path with a moved pointer, never an empty parse", async () => {
-  const readIndex = await crate("readRoadmapIndex");
+test("O5/R4: the closed window refuses the pre-move path with a moved pointer, never an empty parse", () => {
   const legacyTree = tree({ [LEGACY]: CONSOLIDATED });
   assert.throws(
-    () => readIndex(legacyTree),
-    (error) => {
-      assert.equal(error.code, "roadmap-moved", "the refusal carries the closed code");
-      assert.equal(error.from, LEGACY);
-      assert.equal(error.to, CANONICAL, "the refusal names where the file moved to");
+    () => readRoadmapIndex(legacyTree),
+    (error: unknown) => {
+      const moved = error as { code?: string; from?: string; to?: string };
+      assert.equal(moved.code, "roadmap-moved", "the refusal carries the closed code");
+      assert.equal(moved.from, LEGACY);
+      assert.equal(moved.to, CANONICAL, "the refusal names where the file moved to");
       return true;
     },
   );
-  assert.doesNotThrow(() => readIndex(legacyTree, { legacy: true }), "the rollback lever still reads the pre-move path");
+  assert.doesNotThrow(() => readRoadmapIndex(legacyTree, { legacy: true }), "the rollback lever still reads the pre-move path");
 });
 
-test("O9/R5: the two tables never leak into each other's parsers", async () => {
-  const roadmapTableRows = await crate("roadmapTableRows");
-  const { checkUnitDoc } = await import("../src/edit/Roadmap.ts");
+test("O9/R5: the two tables never leak into each other's parsers", () => {
   assert.equal(unitRows(roadmapTableRows(CONSOLIDATED, "feature")).length, 1, "the Features table has one row");
   assert.equal(unitRows(roadmapTableRows(CONSOLIDATED, "fix")).length, 1, "the Fixes table has one row");
 
@@ -260,16 +267,14 @@ test("O9/R5: the two tables never leak into each other's parsers", async () => {
   assert.deepEqual(halfMigrated.violations, [], "no feature row answers for the fix row");
 });
 
-test("F15: a row without a trailing pipe keeps its last cell, on both published sides", async () => {
+test("F15: a row without a trailing pipe keeps its last cell, on both published sides", () => {
   // The crate stripped the first and last cell unconditionally, so a writer's
   // row that omits the trailing pipe lost its final column while the schema
   // package kept it — the same document parsed differently per published side.
-  const tableCells = await crate("tableCells");
   assert.deepEqual(tableCells("| 12 | a | b |"), ["12", "a", "b"], "a closed row reads its three data cells");
   assert.deepEqual(tableCells("| 12 | a | b"), ["12", "a", "b"], "an unclosed row is not short a cell");
   assert.deepEqual(tableCells("| 12 | a \\| x | b"), ["12", "a | x", "b"], "an escaped pipe stays one cell and the last cell survives");
 
-  const roadmapTableRows = await crate("roadmapTableRows");
   const unclosed = "## Features\n\n| NN | Slug | Status | Summary\n|---|---|---|---\n| 12 | `beta` | in-progress | s\n";
   const rows = roadmapTableRows(unclosed, "feature");
   assert.deepEqual(rows.at(-1), ["12", "`beta`", "in-progress", "s"], "the row scanner keeps the status and the summary cell");
@@ -295,13 +300,12 @@ test("O8: every live reader and writer goes through the published constant", () 
 
 const demoIndex = process.argv.indexOf("--demo");
 if (demoIndex !== -1 && process.argv[demoIndex + 1] === "moved") {
-  const { readRoadmapIndex } = await import(`../../../${CRATE_MODULE}`);
   const legacyOnly = tree({ [LEGACY]: CONSOLIDATED });
   try {
     readRoadmapIndex(legacyOnly, { legacy: false });
     process.stdout.write("no refusal — the closed window read the pre-move path\n");
     process.exitCode = 1;
   } catch (error) {
-    process.stdout.write(`${error.message}\n`);
+    process.stdout.write(`${(error as Error).message}\n`);
   }
 }
