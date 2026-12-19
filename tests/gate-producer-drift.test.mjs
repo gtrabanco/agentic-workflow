@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/gate-producer-drift.mjs,skills/pre-execution-review/references/LEDGERS.md obligations=contract,failure-path,convention
+// test-obligation: protects=scripts/gate-producer-drift.ts,skills/pre-execution-review/references/LEDGERS.md obligations=contract,failure-path,convention
 
 /**
  * gate-producer-drift.test.mjs — the producer's routing pin (issue #728, unit
@@ -56,7 +56,7 @@ import {
   TEMPLATE_TOKENS,
   audit,
   render,
-} from "../scripts/gate-producer-drift.mjs";
+} from "../scripts/gate-producer-drift.ts";
 import { GATE_DEFAULT_SCRIPT, GATE_RESULT_SCHEMA } from "../packages/agentic-workflow/src/gate-receipt/index.ts";
 import { GATE_RESULT_SCHEMA as GATE_HANDSHAKE } from "../scripts/local-gate.mjs";
 

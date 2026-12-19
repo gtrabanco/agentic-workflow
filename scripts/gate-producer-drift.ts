@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * gate-producer-drift.mjs — the gate receipt's producer has a caller in the lane
+ * gate-producer-drift.ts — the gate receipt's producer has a caller in the lane
  * (issue #728, unit `docs/features/728-gate-receipt-producer/`) and one on the
  * inline route (issue #770, unit `docs/features/770-extend-gate-receipt-producer/`).
  *
@@ -40,8 +40,8 @@
  * here.
  *
  * Usage
- *   bun scripts/gate-producer-drift.mjs             # this checkout
- *   bun scripts/gate-producer-drift.mjs --root <dir>
+ *   bun scripts/gate-producer-drift.ts             # this checkout
+ *   bun scripts/gate-producer-drift.ts --root <dir>
  *   (node fallback, same argv)
  *
  * stdout: one fixed, byte-stable block — a `gate-producer-drift —` header naming
@@ -104,10 +104,43 @@ export const ORDERING_INVERSION = /producing\s+after\s+(?:it|them|that|this)\s+w
 
 const MARKDOWN = /\.md$/u;
 
+export interface Finding {
+  code: string;
+  path: string;
+  detail: string;
+}
+
+export interface AuditSurface {
+  kind: string;
+  path: string;
+  block?: boolean;
+  fields?: string[];
+  missing?: string[];
+  commandCited?: boolean;
+  ownerCited?: boolean;
+  present?: boolean;
+  schema?: boolean;
+}
+
+export interface OwnerInfo {
+  block: boolean;
+  fields: string[];
+  missing: string[];
+}
+
+export interface AuditResult {
+  ok: boolean;
+  verdict: string;
+  owner: OwnerInfo;
+  surfaces: AuditSurface[];
+  findings: Finding[];
+  orderingViolations: Array<{ path: string; detail: string }>;
+}
+
 /** Every markdown file under a directory, relative to it; `[]` when absent. */
-function markdownFiles(root, relative) {
-  const files = [];
-  const walk = (absolute, prefix) => {
+function markdownFiles(root: string, relative: string): string[] {
+  const files: string[] = [];
+  const walk = (absolute: string, prefix: string): void => {
     let entries;
     try {
       entries = fs.readdirSync(absolute, { withFileTypes: true });
@@ -125,7 +158,7 @@ function markdownFiles(root, relative) {
 }
 
 /** The file's text, or `null` when it is unreadable — absence is never a pass. */
-function readOrNull(absolute) {
+function readOrNull(absolute: string): string | null {
   try {
     return fs.readFileSync(absolute, "utf8");
   } catch {
@@ -134,8 +167,8 @@ function readOrNull(absolute) {
 }
 
 /** The block's `field | rule` rows, keyed by field, from the owner file's text. */
-export function producerFields(text) {
-  const fields = new Map();
+export function producerFields(text: unknown): Map<string, string> | null {
+  const fields = new Map<string, string>();
   const fence = /```[a-zA-Z]*\n([\s\S]*?)```/gu;
   for (const match of String(text ?? "").matchAll(fence)) {
     const lines = match[1].replace(/\n$/u, "").split("\n");
@@ -153,14 +186,16 @@ export function producerFields(text) {
  * The audit: four surfaces, one pass over fixed tokens. `root` is a checkout that
  * carries the skills tree, the scaffold guide and the default gate.
  */
-export function audit({ root = REPO_ROOT } = {}) {
-  const findings = [];
-  const surfaces = [];
-  const add = (code, target, detail) => findings.push({ code, path: target, detail });
+export function audit({ root = REPO_ROOT }: { root?: string } = {}): AuditResult {
+  const findings: Finding[] = [];
+  const surfaces: AuditSurface[] = [];
+  const add = (code: string, target: string, detail: string): void => {
+    findings.push({ code, path: target, detail });
+  };
 
   // 1. The rule's home: the block and its six fields.
   const ownerText = readOrNull(path.join(root, PRODUCER_OWNER));
-  let owner = { block: false, fields: [], missing: [...PRODUCER_FIELDS] };
+  let owner: OwnerInfo = { block: false, fields: [], missing: [...PRODUCER_FIELDS] };
   if (ownerText === null) {
     add("owner-block-missing", PRODUCER_OWNER, `the file does not exist: the ${PRODUCER_BLOCK} block has no home`);
   } else {
@@ -196,7 +231,7 @@ export function audit({ root = REPO_ROOT } = {}) {
   }
 
   // 3. No gate-running call site states the ordering law backwards.
-  const orderingViolations = [];
+  const orderingViolations: Array<{ path: string; detail: string }> = [];
   for (const caller of PRODUCER_CALLERS) {
     const surface = `skills/${caller}`;
     for (const file of markdownFiles(root, surface)) {
@@ -222,7 +257,7 @@ export function audit({ root = REPO_ROOT } = {}) {
   // 5. The producer's default gate is this repository's, and it publishes the
   //    handshake — a rename there breaks the default with no other signal.
   const gateText = readOrNull(path.join(root, GATE_DEFAULT_SCRIPT));
-  const gateSurface = { kind: "default-gate", path: GATE_DEFAULT_SCRIPT, present: gateText !== null };
+  const gateSurface: AuditSurface = { kind: "default-gate", path: GATE_DEFAULT_SCRIPT, present: gateText !== null };
   if (gateText === null) {
     add("default-gate-missing", GATE_DEFAULT_SCRIPT, "the producer's default gate script is not in the tree");
   } else if (!gateText.includes(GATE_RESULT_SCHEMA)) {
@@ -238,9 +273,9 @@ export function audit({ root = REPO_ROOT } = {}) {
 }
 
 /** The fixed block, byte-stable for one tree and one result. */
-export function render(result, label) {
-  const count = (kind) => result.surfaces.filter((surface) => surface.kind === kind).length;
-  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export function render(result: AuditResult, label: string): string {
+  const count = (kind: string): number => result.surfaces.filter((surface) => surface.kind === kind).length;
+  const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
   const header = [
     `gate-producer-drift — ${label}`,
     plural(count("caller"), "caller", "callers"),
@@ -254,14 +289,14 @@ export function render(result, label) {
   return `${lines.join("\n")}\n`;
 }
 
-const USAGE = "usage: bun scripts/gate-producer-drift.mjs [--root <dir>]   (node fallback, same argv)";
+const USAGE = "usage: bun scripts/gate-producer-drift.ts [--root <dir>]   (node fallback, same argv)";
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`gate-producer-drift: ${message}\n${USAGE}\n`);
   process.exit(2);
 }
 
-export function main(argv = process.argv.slice(2)) {
+export function main(argv: string[] = process.argv.slice(2)): number {
   if (argv.includes("--help") || argv.includes("-h")) {
     process.stdout.write(`${USAGE}\n`);
     return 0;
