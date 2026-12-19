@@ -129,7 +129,7 @@ test("cut + canary publishes every package at the canary version, gated and tagg
   const block = jobBlock(read(PUBLISH), "cut-prerelease");
   assert.match(block, /inputs\.channel == 'canary'/, "the canary channel is the only prerelease route");
   assert.match(block, /release\.mjs publish-stage --channel/);
-  assert.match(block, /npm-version-gate\.mjs/, "the exact-version gate guards every publish");
+  assert.match(block, /npm-version-gate\.ts/, "the exact-version gate guards every publish");
   assert.match(block, /npm publish --ignore-scripts --access public --provenance --tag "\$tag"/);
   assert.match(block, /git checkout HEAD -- packages\/\*\/package\.json/, "the repo is restored after the temp version");
   assert.match(block, /packages\/pi-agentic-workflow\/projection-manifest\.json/, "the rebound projection digest is restored with the temp state (issue #723)");
@@ -388,7 +388,7 @@ test("each package has its own node-compat leg and version gate (never publish r
     assert.match(localGate, new RegExp(`id: "${id}"`), `${id} belongs to the local gate`);
     assert.doesNotMatch(text, new RegExp(`^\\s{2}${id}:`, "m"), `${id} must not stay in the release workflow`);
   }
-  assert.equal([...text.matchAll(/npm-version-gate\.mjs/g)].length, 5, "4 publish jobs + the cut-prerelease loop");
+  assert.equal([...text.matchAll(/npm-version-gate\.ts/g)].length, 5, "4 publish jobs + the cut-prerelease loop");
 });
 
 test("the release workflow's trigger names no package tree, because it has none", () => {
