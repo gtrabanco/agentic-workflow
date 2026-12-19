@@ -97,8 +97,9 @@ the owner's local-minimal apply workflow (2026-12-19). The PR closes it via
   match a base-commit copy byte for byte, and `--smoke --json` keeps the same
   schema, case id set and exit code (its timing fields vary by nature).
 - **AC4 (S2)** — the hard limit holds: no `.ts` conversion lands in this unit
-  (#1045 owns it) and the diff names only the script, the suite, this unit doc
-  and the session journal fragment.
+  (#1045 owns it) and the diff names only the script, the suite, this unit doc,
+  the writer-owned roadmap projection (`docs/ROADMAP.md`,
+  `docs/generated/units.md`) and the session journal fragment.
 
 ## Impact
 
@@ -115,6 +116,9 @@ the owner's local-minimal apply workflow (2026-12-19). The PR closes it via
   runs on a CI job that installs bun via `oven-sh/setup-bun`) and any local
   `node --test tests/perf-benchmarks.test.mjs` run. `scripts/local-gate.mjs`
   never composes the bench into a step (unchanged and pinned by the suite).
+- `docs/ROADMAP.md` and `docs/generated/units.md` — written only through
+  `runner docs-generate` (the unit doc's `roadmap_summary` syncs the row and the
+  generated projection carries the unit's row); no hand edit.
 - What stops being true: "a node invocation of the bench crashes before its
   refusal prints" and "the suite always spawns `process.execPath`".
 - Ask before touching something live: nothing — the change is a read-only
@@ -295,15 +299,28 @@ none
 | O1 | S1, S2, AC1 | a bare `node` invocation of `scripts/perf-benchmarks.mjs` refuses cleanly on stderr with exit 2 and the usage block, with no `ERR_UNSUPPORTED_ESM_URL_SCHEME` and no `bun:` module resolved before the refusal | P3 | P3 | execute-phase | `bun -e 'const r = Bun.spawnSync(["node", "scripts/perf-benchmarks.mjs", "--check"]); const e = r.stderr.toString(); process.exit(r.exitCode === 2 && /usage:/.test(e) && !/ERR_UNSUPPORTED_ESM_URL_SCHEME/.test(e) ? 0 : 1)'` exits 0 | the captured probe readout in an `E` line | planned |
 | O2 | S1, AC3 | the bun path is unchanged: `bun scripts/perf-benchmarks.mjs --check` exits 0 with the same `catalogue: 18 rows · bench: 12 cases · rules: 6` line, `--check`/`--list`/`--scan` match a base-commit copy byte for byte, and `--smoke --json` keeps the same schema, case ids and exit code | P5 | P5 | execute-phase | `bun scripts/perf-benchmarks.mjs --check` exits 0 and prints `catalogue: 18 rows · bench: 12 cases · rules: 6`; the base-vs-head differential on `--check`/`--list`/`--scan` answers byte-identical stdout/stderr/exit and `--smoke --json` keeps its shape | the differential readout in an `E` line | planned |
 | O3 | S1, S2, AC2 | `tests/perf-benchmarks.test.mjs` resolves bun first (`AGENTIC_WORKFLOW_BUN` or `bun --version` probe) with the fallback to `process.execPath` documented, so the suite passes under both `node --test` and `bun test` | P4 | P4 | execute-phase | `node --test tests/perf-benchmarks.test.mjs` exits 0 (16 pass) and `bun test tests/perf-benchmarks.test.mjs` exits 0 (16 pass) | both suite readouts in an `E` line | planned |
-| O4 | S2, AC4 | hard limit: stay in `.mjs` (no TypeScript conversion; #1045 owns it) and the diff names only the script, the suite, this unit doc and the session journal fragment | P5 | P5 | execute-phase | `git diff --name-only 02819a2a0..HEAD` matches only `scripts/perf-benchmarks.mjs`, `tests/perf-benchmarks.test.mjs`, `docs/fix/1058-perf-benchmarks-node-guard-refusal/SPEC.md` and `.agentic-workflow/journal/*`, and contains no `.ts` path | the diff readout in an `E` line | planned |
+| O4 | S2, AC4 | hard limit: stay in `.mjs` (no TypeScript conversion; #1045 owns it) and the diff names only the script, the suite, this unit doc, the writer-owned roadmap projection (`docs/ROADMAP.md`, `docs/generated/units.md`) and the session journal fragment | P5 | P5 | execute-phase | `git diff --name-only 02819a2a0..HEAD` matches only `scripts/perf-benchmarks.mjs`, `tests/perf-benchmarks.test.mjs`, `docs/fix/1058-perf-benchmarks-node-guard-refusal/SPEC.md`, `docs/ROADMAP.md`, `docs/generated/units.md` and `.agentic-workflow/journal/*`, and contains no `.ts` path | the diff readout in an `E` line | planned |
 | O5 | S1, AC2 | the red suite is the frozen failure corpus and is not weakened: no assertion line changes, and the suite keeps its 16 cases | P4 | P4 | execute-phase | `git diff -U0 02819a2a0..HEAD -- tests/perf-benchmarks.test.mjs` matches 0 changed `assert.` lines and the suite counts 16 cases on both runtimes | the diff and suite readouts in an `E` line | planned |
 
 ## Triaged steps
 
-> Local, unpublished workflow (`local-minimal`): this unit is applied inline by
-> the owner's instruction, so `runner unit-route` is not run and this block
-> stays empty by design, never by omission — the change is handed back as a
-> diff and a PR, the owner is the external verifier.
+> Verbatim from `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261218.2 unit-route --triage 1058-perf-benchmarks-node-guard-refusal` after the doc was cut:
+
+```text
+TRIAGE — 1058-perf-benchmarks-node-guard-refusal (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1058-perf-benchmarks-node-guard-refusal
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1058-perf-benchmarks-node-guard-refusal/ (charter → docs/fix/1058-perf-benchmarks-node-guard-refusal/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1058-perf-benchmarks-node-guard-refusal P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1058-perf-benchmarks-node-guard-refusal/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1058-perf-benchmarks-node-guard-refusal", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1058-perf-benchmarks-node-guard-refusal` to PASS before writing `State: Complete`
+```
+
+> The owner runs this unit through the local inline apply workflow (no relay,
+> no `/execute-phase` hand-off, no `review-change`): the relay line above is
+> the sensor's standing answer, recorded verbatim, not the route this session
+> takes.
 
 ## Findings
 
