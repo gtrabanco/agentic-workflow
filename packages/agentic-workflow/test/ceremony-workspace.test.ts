@@ -3,7 +3,7 @@
 /**
  * ceremony-workspace.test.mjs — ceremony `workspace` module (fix #338, P3).
  *
- * Fixtures: hermetic temp git repos (scripts/ceremony/testing.mjs). Pins the
+ * Fixtures: hermetic temp git repos (scripts/ceremony/testing.ts). Pins the
  * 11 issue-#338 workspace ops, the R2 frozen-failure reproducer
  * (clean-check replaces ad-hoc `git status --porcelain`), byte-stable
  * determinism of read ops (S2-3, O7), and the exit-2 ceremonial block of
@@ -15,7 +15,7 @@ import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cer, makeRepo, commitFile } from "../../../scripts/ceremony/testing.mjs";
+import { cer, makeRepo, commitFile } from "../../../scripts/ceremony/testing.ts";
 
 test("R2 reproducer: clean-check reports clean at a clean head, exit 0 (O10)", () => {
   const dir = makeRepo();

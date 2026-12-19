@@ -24,7 +24,7 @@
  *   C6  the CLI's contract        — JSON on stdout, exit 0/1/2, a closed registry,
  *                                   repo-relative paths only
  *
- * Fixtures are `mktemp -d` repositories (`./ceremony/testing.mjs`), never this
+ * Fixtures are `mktemp -d` repositories (`./ceremony/testing.ts`), never this
  * worktree.
  */
 
@@ -34,7 +34,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { cer, makeRepo } from "../../../scripts/ceremony/testing.mjs";
+import { cer, makeRepo } from "../../../scripts/ceremony/testing.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 interface PassiveRecord {
@@ -217,7 +217,7 @@ test("C5b list is sorted by id and reports a malformed record instead of crashin
 
 test("C6 usage errors stay exit 1 with JSON on stdout, and nothing is written", () => {
   const dir = proseRepo();
-  const cases = [
+  const cases: Array<[string[], string]> = [
     [["passive", "teleport"], "unknown-subcommand"],
     [["passive", "add"], "missing-flag"],
     [["passive", "read"], "missing-flag"],

@@ -15,7 +15,7 @@ import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cer, makeRepo, unitDoc } from "../../../scripts/ceremony/testing.mjs";
+import { cer, makeRepo, unitDoc } from "../../../scripts/ceremony/testing.ts";
 import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..", "..");

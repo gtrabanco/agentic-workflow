@@ -4,7 +4,7 @@
  * ceremony-docs.test.mjs — ceremony `docs` module (fix #338, P4).
  *
  * Fixtures: hermetic temp git repos with a fixture unit doc
- * (scripts/ceremony/testing.mjs). Pins the five discipline checks + check-all,
+ * (scripts/ceremony/testing.ts). Pins the five discipline checks + check-all,
  * the R3 frozen-failure reproducer (`Step 1` phase label detected), and the
  * exit-2 ceremonial block on every failing check.
  */
@@ -14,7 +14,7 @@ import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cer, makeRepo, commitFile, unitDoc } from "../../../scripts/ceremony/testing.mjs";
+import { cer, makeRepo, commitFile, unitDoc } from "../../../scripts/ceremony/testing.ts";
 
 function makeUnitRepo({ tasks = "", log = "", findings = "", commits = [] }: { tasks?: string; log?: string; findings?: string; commits?: Array<[string, string]> } = {}): string {
   const dir = makeRepo();

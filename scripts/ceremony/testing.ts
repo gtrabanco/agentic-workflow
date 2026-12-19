@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * testing.mjs — shared fixture helpers for the ceremony suites.
+ * testing.ts — shared fixture helpers for the ceremony suites.
  *
  * Fixtures live in `mktemp -d` temp repos, never in the worktree (the fix
  * command's §3 rule). Every fixture repo neutralizes the operator's global
@@ -19,28 +19,29 @@ export const ENTRY = fileURLToPath(new URL("../../packages/agentic-workflow/bin/
 
 /** Fixture repos created by makeRepo() — removed at process exit so suite
  *  runs never leak `ceremony-*` dirs into the temp directory. */
-const LIVE_FIXTURES = [];
-process.on("exit", () => {
+const LIVE_FIXTURES: string[] = [];
+process.on("exit", (): void => {
   for (const dir of LIVE_FIXTURES) {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
   }
 });
 
 /** Run the ceremony CLI in `cwd` → {code, stdout, json} (json parsed from stdout, stderr kept separate for error text). */
-export function cer(args, cwd) {
+export function cer(args: string[], cwd: string): { code: number; stdout: string; stderr: string; json: Record<string, any> } {
   let stdout = "";
   let stderr = "";
   let code = 0;
   try {
     stdout = execFileSync("node", [ENTRY, "ceremony", ...args], { cwd, encoding: "utf8" });
   } catch (err) {
-    code = err.status ?? 1;
-    stdout = err.stdout ?? "";
-    stderr = err.stderr ?? "";
+    const failure = err as { status?: number | null; stdout?: string; stderr?: string };
+    code = failure.status ?? 1;
+    stdout = failure.stdout ?? "";
+    stderr = failure.stderr ?? "";
   }
-  let json = null;
+  let json: Record<string, any> = null as unknown as Record<string, any>;
   try {
-    json = JSON.parse(stdout);
+    json = JSON.parse(stdout) as Record<string, any>;
   } catch {
     /* non-JSON output (only git-backed strings inside JSON are expected) */
   }
@@ -48,10 +49,10 @@ export function cer(args, cwd) {
 }
 
 /** Create a hermetic temp git repo (branch main, 1 commit) → its path. */
-export function makeRepo() {
+export function makeRepo(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ceremony-"));
   LIVE_FIXTURES.push(dir);
-  const g = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
+  const g = (...args: string[]): string => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
   g("init", "-b", "main");
   g("config", "commit.gpgsign", "false");
   g("config", "user.email", "fixture@example.test");
@@ -63,18 +64,18 @@ export function makeRepo() {
 }
 
 /** Write + commit a file in the fixture repo → {sha}. */
-export function commitFile(dir, file, content, message = "chore: fixture change") {
+export function commitFile(dir: string, file: string, content: string, message = "chore: fixture change"): { sha: string } {
   const p = path.join(dir, file);
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, content);
-  const g = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
+  const g = (...args: string[]): string => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
   g("add", ".");
   g("commit", "-m", message);
   return { sha: g("rev-parse", "HEAD").trim() };
 }
 
 /** Minimal single-layer unit doc (fixture) with Tasks + Log + Findings + ACs. */
-export function unitDoc({ slug = "1-fixture", tasks = "", log = "", findings = "" } = {}) {
+export function unitDoc({ slug = "1-fixture", tasks = "", log = "", findings = "" }: { slug?: string; tasks?: string; log?: string; findings?: string } = {}): string {
   return `# fix/${slug}
 
 ## Issue

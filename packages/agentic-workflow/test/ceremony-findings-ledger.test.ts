@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cer, makeRepo, unitDoc } from "../../../scripts/ceremony/testing.mjs";
+import { cer, makeRepo, unitDoc } from "../../../scripts/ceremony/testing.ts";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..", "..");
 const FIXTURE_ROOT = path.join(REPO, "scripts", "fixtures", "ceremony-findings-ledger");

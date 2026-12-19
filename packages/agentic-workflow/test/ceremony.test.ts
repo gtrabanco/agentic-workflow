@@ -10,7 +10,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cer, makeRepo } from "../../../scripts/ceremony/testing.mjs";
+import { cer, makeRepo } from "../../../scripts/ceremony/testing.ts";
 import { readSection, parseLog, splitSections } from "../src/runner/lib.ts";
 
 test("no args → usage JSON, exit 1 (S6)", () => {
