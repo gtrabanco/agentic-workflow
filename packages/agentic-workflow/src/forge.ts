@@ -32,8 +32,62 @@ import { accessSync, constants, rmSync, statSync, writeFileSync } from "node:fs"
 
 import { mktempFile } from "./temp.ts";
 
+/** A forge's CLI mapping result. */
+export interface ForgeCliOk {
+  ok: true;
+  cli: string;
+}
+
+/** A refusal, carrying the fixed sentence a caller reports. */
+export interface ForgeRefusal {
+  ok: false;
+  message: string;
+}
+
+/** Any forge answer that can refuse. */
+export type ForgeResult<T> = ({ ok: true } & T) | ForgeRefusal;
+
+/** The `detectForge` answer. */
+export type ForgeDetection = { ok: true; forge: string } | ForgeRefusal;
+
+/** The spawn seam a caller can inject (defaults to `spawnSync`). */
+export type ForgeSpawn = (binary: string, args: string[], options: Record<string, unknown>) => {
+  error?: Error | null;
+  status?: number | null;
+  stdout?: string;
+  stderr?: string;
+};
+
+/** The per-call options (`env`, the injectable `spawn`, and a `cwd`). */
+export interface ForgeCallOptions {
+  env?: Record<string, string> | NodeJS.ProcessEnv;
+  spawn?: ForgeSpawn;
+  cwd?: string;
+}
+
+/** One normalized pull-request document (the GitHub shape every caller reads). */
+export interface ForgeDocument {
+  number?: number;
+  url?: string;
+  state?: string;
+  baseRefName?: string;
+  headRefOid?: string;
+  mergeable?: string;
+  statusCheckRollup: Array<Record<string, unknown>>;
+  comments: Array<Record<string, unknown>>;
+  mergeCommit: Record<string, unknown> | null;
+}
+
+/** The one-CLI-run result `run` returns. */
+export interface ForgeRunResult {
+  ok: boolean;
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
 /** The forges a caller may name explicitly. */
-export const NAMED_FORGES = Object.freeze(["github", "gitlab", "gitea", "bitbucket"]);
+export const NAMED_FORGES: readonly string[] = Object.freeze(["github", "gitlab", "gitea", "bitbucket"]);
 
 /** The forge a filesystem remote gets: the project's default CLI answers. */
 export const DEFAULT_FORGE = "default";
@@ -41,7 +95,7 @@ export const DEFAULT_FORGE = "default";
 /** The forge a host that says nothing gets: refused, never guessed. */
 export const UNKNOWN_FORGE = "unknown";
 
-const CLI_BY_FORGE = Object.freeze({ github: "gh", [DEFAULT_FORGE]: "gh", gitlab: "glab", gitea: "gt" });
+const CLI_BY_FORGE: Readonly<Record<string, string>> = Object.freeze({ github: "gh", [DEFAULT_FORGE]: "gh", gitlab: "glab", gitea: "gt" });
 
 /**
  * `detectForge(url, override)` — `{ok: true, forge}` or a refusal naming the four
@@ -52,10 +106,10 @@ const CLI_BY_FORGE = Object.freeze({ github: "gh", [DEFAULT_FORGE]: "gh", gitlab
  * classified by what it names, which is also what lets a project test the forge
  * path without contacting one.
  */
-export function detectForge(url, override = "", env = process.env) {
+export function detectForge(url: unknown, override: string = "", env: Record<string, string | undefined> = process.env): ForgeDetection {
   const named = override !== "" ? override : (env.AGENTIC_WORKFLOW_FORGE ?? "");
   if (named !== "") {
-    if (NAMED_FORGES.includes(named)) return { ok: true, forge: named };
+    if ((NAMED_FORGES as readonly string[]).includes(named)) return { ok: true, forge: named };
     return {
       ok: false,
       message: `agentic-workflow: forge "${named}" is not one of github, gitlab, gitea, bitbucket`,
@@ -75,8 +129,8 @@ export function detectForge(url, override = "", env = process.env) {
 }
 
 /** `forgeCli(forge)` — the binary, or a refusal naming why there is none. */
-export function forgeCli(forge) {
-  const cli = CLI_BY_FORGE[forge];
+export function forgeCli(forge: unknown): ForgeCliOk | ForgeRefusal {
+  const cli = CLI_BY_FORGE[String(forge)];
   if (cli !== undefined) return { ok: true, cli };
   if (forge === "bitbucket") {
     return {
@@ -92,7 +146,7 @@ export function forgeCli(forge) {
   };
 }
 
-function onPath(binary, env) {
+function onPath(binary: string, env: Record<string, string | undefined> | undefined): boolean {
   const pathValue = env?.PATH ?? process.env.PATH ?? "";
   for (const directory of pathValue.split(":")) {
     if (directory === "") continue;
@@ -109,7 +163,7 @@ function onPath(binary, env) {
 }
 
 /** `requireForgeCli(forge)` — the binary, once it is installed. */
-export function requireForgeCli(forge, { env = process.env, probe = onPath } = {}) {
+export function requireForgeCli(forge: unknown, { env = process.env, probe = onPath }: { env?: Record<string, string | undefined>; probe?: (binary: string, env: Record<string, string | undefined> | undefined) => boolean } = {}): ForgeCliOk | ForgeRefusal {
   const mapped = forgeCli(forge);
   if (!mapped.ok) return mapped;
   if (!probe(mapped.cli, env)) {
@@ -122,7 +176,7 @@ export function requireForgeCli(forge, { env = process.env, probe = onPath } = {
 }
 
 /** `projectPath(url)` — `owner/repo`, or the leaf of a filesystem remote. */
-export function projectPath(url) {
+export function projectPath(url: unknown): string {
   let value = typeof url === "string" ? url : "";
   if (value.startsWith("/")) {
     value = value.slice(value.lastIndexOf("/") + 1);
@@ -145,7 +199,7 @@ export function projectPath(url) {
  * Run one forge CLI. `spawn` is injectable so a suite can prove the argv without
  * a forge; the default spawns for real with the caller's environment.
  */
-function run(binary, args, { env = process.env, spawn = spawnSync, cwd } = {}) {
+function run(binary: string, args: string[], { env = process.env, spawn = spawnSync as unknown as ForgeSpawn, cwd }: ForgeCallOptions = {}): ForgeRunResult {
   const result = spawn(binary, args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result?.error !== undefined && result.error !== null) {
     return { ok: false, status: null, stdout: "", stderr: String(result.error.message ?? result.error) };
@@ -156,7 +210,7 @@ function run(binary, args, { env = process.env, spawn = spawnSync, cwd } = {}) {
   return { ok: result.status === 0, status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
-function parseJson(text) {
+function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
@@ -171,7 +225,7 @@ function parseJson(text) {
  * refusal). The caller must treat `unverifiable` as "unknown", never as "no pull
  * request".
  */
-export function prLine(forge, branch, options = {}) {
+export function prLine(forge: string, branch: string, options: ForgeCallOptions = {}): { ok: true; line: string | null } | { ok: false; unverifiable: true; message: string } {
   const required = requireForgeCli(forge, options);
   if (!required.ok) return { ok: false, unverifiable: true, message: required.message };
   const { env = process.env, spawn, cwd } = options;
@@ -188,16 +242,16 @@ export function prLine(forge, branch, options = {}) {
   }
   const parsed = parseJson(result.stdout);
   const entries = Array.isArray(parsed) ? parsed : [];
-  const entry = entries[0];
+  const entry = entries[0] as Record<string, unknown> | undefined;
   if (entry === undefined) return { ok: true, line: null };
-  const state = entry.state ?? "";
-  const head = entry.headRefOid ?? entry.head_sha ?? entry.sha ?? "";
+  const state = (entry.state as string) ?? "";
+  const head = (entry.headRefOid ?? entry.head_sha ?? entry.sha ?? "") as string;
   if (state === "") return { ok: true, line: null };
   return { ok: true, line: `${state} ${head}` };
 }
 
 /** The GitHub-shaped document every caller reads, whatever forge answered. */
-function normalizeGitHub(document) {
+function normalizeGitHub(document: Record<string, any>): ForgeDocument {
   return {
     number: document.number,
     url: document.url,
@@ -211,7 +265,7 @@ function normalizeGitHub(document) {
   };
 }
 
-function normalizeGitLab(document) {
+function normalizeGitLab(document: Record<string, any>): ForgeDocument {
   const state = String(document.state ?? "").toLowerCase();
   const pipeline = String(document.head_pipeline?.status ?? "").toLowerCase();
   return {
@@ -230,7 +284,7 @@ function normalizeGitLab(document) {
   };
 }
 
-function normalizeGitea(document) {
+function normalizeGitea(document: Record<string, any>): ForgeDocument {
   return {
     number: document.number,
     url: document.url,
@@ -245,7 +299,7 @@ function normalizeGitea(document) {
 }
 
 /** `prJson(forge, pr)` — `{ok: true, document}` in the GitHub shape, or a refusal. */
-export function prJson(forge, pr, options = {}) {
+export function prJson(forge: string, pr: string, options: ForgeCallOptions = {}): { ok: true; document: ForgeDocument } | ForgeRefusal {
   const required = requireForgeCli(forge, options);
   if (!required.ok) return required;
   const { env = process.env, spawn, cwd } = options;
@@ -266,7 +320,7 @@ export function prJson(forge, pr, options = {}) {
   if (parsed === null || typeof parsed !== "object") {
     return { ok: false, message: `agentic-workflow: the ${forge} forge could not answer for PR ${pr}` };
   }
-  const document = forge === "gitlab" ? normalizeGitLab(parsed) : forge === "gitea" ? normalizeGitea(parsed) : normalizeGitHub(parsed);
+  const document = forge === "gitlab" ? normalizeGitLab(parsed as Record<string, any>) : forge === "gitea" ? normalizeGitea(parsed as Record<string, any>) : normalizeGitHub(parsed as Record<string, any>);
   return { ok: true, document };
 }
 
@@ -275,7 +329,7 @@ export function prJson(forge, pr, options = {}) {
  * carry them in the pull-request document; GitLab needs its own call, which is
  * why this is a separate function instead of a field.
  */
-export function prNotes(forge, pr, url, options = {}) {
+export function prNotes(forge: string, pr: string, url: unknown, options: ForgeCallOptions = {}): { ok: true; notes: Array<{ body: string }> } | ForgeRefusal {
   if (forge !== "gitlab") return { ok: true, notes: [] };
   const required = requireForgeCli("gitlab", options);
   if (!required.ok) return required;
@@ -286,7 +340,7 @@ export function prNotes(forge, pr, url, options = {}) {
   if (!Array.isArray(parsed)) {
     return { ok: false, message: `agentic-workflow: the gitlab forge could not answer for the comments of PR ${pr}` };
   }
-  return { ok: true, notes: parsed.map((note) => ({ body: note?.body ?? "" })) };
+  return { ok: true, notes: parsed.map((note: Record<string, any>) => ({ body: note?.body ?? "" })) };
 }
 
 /**
@@ -295,7 +349,7 @@ export function prNotes(forge, pr, url, options = {}) {
  * travels through a temporary file for `gh` (its `--body-file`) so it never has
  * to survive an argv round trip.
  */
-export function comment(forge, pr, body, options = {}) {
+export function comment(forge: string, pr: string, body: string, options: ForgeCallOptions = {}): { ok: true } | ForgeRefusal {
   const required = requireForgeCli(forge, options);
   if (!required.ok) return required;
   const { env = process.env, spawn, cwd } = options;
@@ -305,24 +359,25 @@ export function comment(forge, pr, body, options = {}) {
     return result.ok ? { ok: true } : { ok: false, message: `agentic-workflow: the ${forge} forge refused the comment` };
   }
   const scratch = mktempFile("agentic-workflow-comment", { env });
-  if (!scratch.ok) return scratch;
+  if (!scratch.ok) return scratch as ForgeRefusal;
+  const scratchFile = (scratch as { file: string }).file;
   try {
-    writeFileSync(scratch.file, body);
-    const result = run(required.cli, ["pr", "comment", pr, "--body-file", scratch.file], { env, spawn, cwd });
+    writeFileSync(scratchFile, body);
+    const result = run(required.cli, ["pr", "comment", pr, "--body-file", scratchFile], { env, spawn, cwd });
     return result.ok ? { ok: true } : { ok: false, message: `agentic-workflow: the ${forge} forge refused the comment` };
   } finally {
-    rmSync(scratch.file, { force: true });
+    rmSync(scratchFile, { force: true });
   }
 }
 
 /** `defaultBase(forge)` — the branch a merge must target. */
-export function defaultBase(forge, options = {}) {
+export function defaultBase(forge: string, options: ForgeCallOptions = {}): { ok: true; branch: string } | ForgeRefusal {
   const required = requireForgeCli(forge, options);
   if (!required.ok) return required;
   const { env = process.env, spawn, cwd } = options;
   const argv = forge === "gitlab" ? ["repo", "view", "-F", "json"] : forge === "gitea" ? ["repo", "view", "--json", "default_branch"] : ["repo", "view", "--json", "defaultBranchRef"];
   const result = run(required.cli, argv, { env, spawn, cwd });
-  const parsed = result.ok ? parseJson(result.stdout) : null;
+  const parsed = result.ok ? (parseJson(result.stdout) as Record<string, any> | null) : null;
   const name = forge === "gitlab" ? parsed?.default_branch : forge === "gitea" ? parsed?.default_branch : parsed?.defaultBranchRef?.name;
   if (typeof name !== "string" || name === "") {
     return { ok: false, message: `agentic-workflow: the ${forge} forge could not name its default branch` };
@@ -336,7 +391,7 @@ export function defaultBase(forge, options = {}) {
  * no such flag: the caller re-reads the head after the merge, and the pre-merge
  * compare is what stands between them.
  */
-export function mergePr(forge, pr, method, head, options = {}) {
+export function mergePr(forge: string, pr: string, method: string, head: string, options: ForgeCallOptions = {}): { ok: true } | ForgeRefusal {
   const required = requireForgeCli(forge, options);
   if (!required.ok) return required;
   const { env = process.env, spawn, cwd } = options;

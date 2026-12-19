@@ -24,7 +24,7 @@ import {
   prNotes,
   projectPath,
   requireForgeCli,
-} from "../src/forge.mjs";
+} from "../src/forge.ts";
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), "aw-forge-suite-"));
 test.after(() => rmSync(scratch, { recursive: true, force: true }));

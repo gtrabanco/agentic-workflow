@@ -25,7 +25,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 
-import { detectForge, prLine } from "./forge.mjs";
+import { detectForge, prLine } from "./forge.ts";
 import { foreignPorcelainPaths } from "./machine-ledger/index.ts";
 
 const USAGE =

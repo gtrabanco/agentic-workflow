@@ -32,7 +32,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { comment, defaultBase, detectForge, forgeCli, mergePr, prJson, prNotes, requireForgeCli } from "./forge.mjs";
+import { comment, defaultBase, detectForge, forgeCli, mergePr, prJson, prNotes, requireForgeCli } from "./forge.ts";
 import { foreignPorcelainLines } from "./machine-ledger/index.ts";
 
 const USAGE =

@@ -112,7 +112,7 @@ it is the gate that keeps this table honest.
 `.agentic-workflow/hooks/` used to carry its own decision in shell. Each is now a
 **shim**: it resolves `AGENTIC_WORKFLOW_BIN`, else `command -v agentic-workflow`,
 execs the CLI's subcommand, and forwards the exit code. The rules moved into
-`@gtrabanco/agentic-workflow` (`src/temp.mjs`, `src/forge.mjs`,
+`@gtrabanco/agentic-workflow` (`src/temp.mjs`, `src/forge.ts`,
 `src/guard/command.mjs`, `src/guard/payload.mjs`, `src/guard/git-identity.mjs`,
 `src/turn-contract.mjs`, `src/fullauto-merge.mjs`), and the two sourced libraries
 (`lib/forge.sh`, `lib/temp.sh`) are gone.

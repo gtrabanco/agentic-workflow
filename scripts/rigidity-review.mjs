@@ -14,7 +14,7 @@
  * tree must be named here (a new guard cannot enter unaudited), and the rules a
  * row declares are the literals that file may not carry. The two facts that are
  * legitimately shared — which binary speaks a forge, which directory is writable —
- * live in the crate's `src/forge.mjs` and `src/temp.ts`, the declared homes the
+ * live in the crate's `src/forge.ts` and `src/temp.ts`, the declared homes the
  * rules exempt (until unit 554 they were the hooks' `lib/*.sh`).
  *
  * Usage
@@ -22,7 +22,7 @@
  *   (node fallback, same argv)
  *
  * stdout, ok:    `RIGIDITY-REVIEW — ok: <n> guard file(s), <m> rule(s)` then
- *                `homes: src/forge.mjs, src/temp.ts`
+ *                `homes: src/forge.ts, src/temp.ts`
  * stdout, fail:  `RIGIDITY-REVIEW — failed: <k> finding(s) in <n> guard file(s)`
  *                then one `<path>:<line> <rule> — <evidence>` per finding
  *                (`<path> <rule> — …` for the two coverage rules)
@@ -55,7 +55,7 @@ export const RULES = Object.freeze({
 });
 
 /** The declared homes: the one place each shared fact is allowed to live. */
-export const HOMES = Object.freeze(["src/forge.mjs", "src/temp.ts"]);
+export const HOMES = Object.freeze(["src/forge.ts", "src/temp.ts"]);
 
 const RULES_ALL = ["hardcoded-forge-cli", "hardcoded-temp-fallback", "hardcoded-remote"];
 
@@ -75,7 +75,7 @@ export const INVENTORY = Object.freeze([
   { path: `${HOOKS}/adapters/copilot-guard.sh`, rules: RULES_ALL },
   { path: `${HOOKS}/adapters/normalize-hook-payload.sh`, rules: RULES_ALL },
   { path: `${HOOKS}/adapters/pre-tool-guard.sh`, rules: RULES_ALL },
-  { path: "packages/agentic-workflow/src/forge.mjs", rules: [], note: "the declared home for every forge binary (unit 554: the hook decision moved into the crate)" },
+  { path: "packages/agentic-workflow/src/forge.ts", rules: [], note: "the declared home for every forge binary (unit 554: the hook decision moved into the crate)" },
   { path: "packages/agentic-workflow/src/temp.ts", rules: [], note: "the declared home for every temp directory candidate" },
   { path: "scripts/published-refs.mjs", rules: [], note: "the declared home for the mainline ref names" },
   { path: "scripts/push-identity-check.mjs", rules: ["hardcoded-temp-fallback"] },
