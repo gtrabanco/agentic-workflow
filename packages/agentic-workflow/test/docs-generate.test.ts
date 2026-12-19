@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/docs-generate/index.ts obligations=contract,distribution-contract,boundary,failure-path
 
 /**
- * docs-generate.test.mjs — the generator's frozen corpus (issue #396).
+ * docs-generate.test.ts — the generator's frozen corpus (issue #396).
  *
  * The change ships one deterministic command that renders the repository's own
  * artifacts — unit docs, roadmap rows and the shipped code — into the output
@@ -53,7 +53,13 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const SCRIPT = CRATE_CLI;
 
 /** Run the generator against a fixture tree. */
-function run(root, ...args) {
+interface RunResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function run(root: string, ...args: string[]): RunResult {
   const result = spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, "--root", root, ...args], {
     encoding: "utf8",
     env: { ...process.env, NO_COLOR: "1" },
@@ -62,9 +68,9 @@ function run(root, ...args) {
 }
 
 /** Every file under a directory, keyed by its tree-relative POSIX path. */
-function tree(dir) {
-  const out = new Map();
-  const walk = (current) => {
+function tree(dir: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const walk = (current: string): void => {
     for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = path.join(current, entry.name);
       if (entry.isDirectory()) walk(full);
@@ -75,7 +81,7 @@ function tree(dir) {
   return out;
 }
 
-const DOCS_SITE = (slots) => `# Fixture project
+const DOCS_SITE = (slots: string[]): string => `# Fixture project
 
 ## Docs site
 
@@ -84,7 +90,7 @@ ${slots.map((slot) => `- ${slot}`).join("\n")}
 \`\`\`
 `;
 
-const FEATURE_SPEC = (title, oneLine) => `# ${title}
+const FEATURE_SPEC = (title: string, oneLine: string): string => `# ${title}
 
 > One-line: ${oneLine}
 
@@ -100,7 +106,19 @@ const FEATURE_SPEC = (title, oneLine) => `# ${title}
 `;
 
 /** A throwaway project tree shaped like a target project. */
-function fixture({ guide = "", units = [], roadmapRows = [], packages = [], skills = [], scripts = [] } = {}) {
+interface FixtureOptions {
+  guide?: string;
+  units?: Array<FixtureUnit>;
+  roadmapRows?: string[];
+  packages?: Array<{ dir: string; name: string; version?: string; bin?: Record<string, string> }>;
+  skills?: Array<{ name: string; description: string }>;
+  scripts?: string[];
+}
+
+/** One fixture unit: an inline `spec`, or the `title`/`oneLine` pair the helper renders. */
+type FixtureUnit = { dir: string; spec: string; title?: undefined; oneLine?: undefined } | { dir: string; spec?: undefined; title: string; oneLine: string };
+
+function fixture({ guide = "", units = [], roadmapRows = [], packages = [], skills = [], scripts = [] }: FixtureOptions = {}): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "docs-generate-"));
   fs.writeFileSync(path.join(root, "AGENTS.md"), guide);
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
@@ -152,7 +170,7 @@ function fixture({ guide = "", units = [], roadmapRows = [], packages = [], skil
  * `content-dir` slot (the projection lands under the project's site tree); the
  * default leaves it out, so the projection lands in `docs/generated`.
  */
-function declared(format, { contentDir = true } = {}) {
+function declared(format: string, { contentDir = true }: { contentDir?: boolean } = {}): string {
   return fixture({
     guide: DOCS_SITE([
       `format: ${format}`,
@@ -167,11 +185,17 @@ function declared(format, { contentDir = true } = {}) {
   });
 }
 
-const cleanup = (dir) => fs.rmSync(dir, { recursive: true, force: true });
+const cleanup = (dir: string): void => fs.rmSync(dir, { recursive: true, force: true });
 
 // ── S3 — the declared format selects the emitter ────────────────────────
 
-const EMITTERS = [
+interface Emitter {
+  declared: string;
+  ext: string;
+  marker: (text: string) => boolean;
+}
+
+const EMITTERS: Emitter[] = [
   { declared: "markdown", ext: "md", marker: (text) => !text.startsWith("---") && text.startsWith("# ") },
   { declared: "md" , ext: "md", marker: (text) => !text.startsWith("---") && text.startsWith("# ") },
   { declared: "starlight", ext: "mdx", marker: (text) => text.startsWith("---\ntitle:") },
@@ -714,8 +738,13 @@ test("check: a stale roadmap table is named and exits 1, and regenerating repair
 const FEATURE_SPEC_TASKS = "## Tasks\n\n- P1 — land it (validator: `bun test x` exits 0)\n  (Implements: S1)\n";
 
 /** The 758/766 shape: a closed decision unit and the follow-up it spawned. */
-function sharedStemPair({ summary758 = "DECISION: /flow loop semantics — one step per invocation vs. driven sequences per session mode", summary766 = null } = {}) {
-  const frontmatter = (extra) => `---\ntype: feature\nscope: medium\n${extra ?? ""}---\n\n`;
+interface SharedStemOptions {
+  summary758?: string;
+  summary766?: string | null;
+}
+
+function sharedStemPair({ summary758 = "DECISION: /flow loop semantics — one step per invocation vs. driven sequences per session mode", summary766 = null }: SharedStemOptions = {}): string {
+  const frontmatter = (extra: string | null): string => `---\ntype: feature\nscope: medium\n${extra ?? ""}---\n\n`;
   const root = fixture({
     guide: DOCS_SITE(["format: markdown"]),
     roadmapRows: [`| 758 | \`flow-loop-semantics\` | done · [#767](https://example.test/pull/767) | — | ${summary758} |`],
@@ -723,7 +752,7 @@ function sharedStemPair({ summary758 = "DECISION: /flow loop semantics — one s
   for (const [dir, extra, oneLine] of [
     ["758-flow-loop-semantics", `roadmap_summary: ${summary758}\n`, "the decision unit's own line"],
     ["766-flow-loop-semantics", summary766 === null ? null : `roadmap_summary: ${summary766}\n`, "the follow-up implementation unit"],
-  ]) {
+  ] as Array<[string, string | null, string]>) {
     const target = path.join(root, "docs", "features", dir);
     fs.mkdirSync(target, { recursive: true });
     fs.writeFileSync(

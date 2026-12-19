@@ -203,7 +203,7 @@ protection. A deletion under this ladder cites the class and the retaining
 owner in the deletion authority's ground; a case whose class cannot be named
 is a behavior case, and it stays.
 
-First applied case (this repo): `docs-generate.test.mjs`'s "live tree" case —
+First applied case (this repo): `docs-generate.test.ts`'s "live tree" case —
 the gate step `docs-generated-projection` runs the identical
 `docs-generate --check`; the in-suite copy raced it under the worker pool and
 flaked the suite red with zero assertion failures. Owner-duplicate, deleted;

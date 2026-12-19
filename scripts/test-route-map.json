@@ -27,11 +27,11 @@
       "name": "docs-generate",
       "globs": [
         "packages/agentic-workflow/src/docs-generate/index.ts",
-        "packages/agentic-workflow/test/docs-generate.test.mjs",
+        "packages/agentic-workflow/test/docs-generate.test.ts",
         "docs/generated/**"
       ],
       "suites": [
-        "packages/agentic-workflow/test/docs-generate.test.mjs"
+        "packages/agentic-workflow/test/docs-generate.test.ts"
       ]
     },
     {
