@@ -40,13 +40,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
-const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
+const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
 
 /** A fix unit doc with the lane-era mandatory sections (triage-parseable shape).
  *
@@ -58,7 +59,9 @@ const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-
  * `obligations` controls the `### Obligations` ledger subsection of `## Evidence`:
  * "verified" | "na" | "open" | "empty" | null (section absent — producer defect).
  */
-const fixSpecText = ({ obligations = null } = {}) => `# fix/2999-lane-era
+type ObligationKind = "verified" | "na" | "open" | "planned" | "blank" | "bare-na" | "short-row" | "long-row" | "empty" | null;
+
+const fixSpecText = ({ obligations = null }: { obligations?: ObligationKind } = {}): string => `# fix/2999-lane-era
 
 > One-line: toy lane-era fix unit.
 
@@ -153,7 +156,7 @@ n/a
 const OBLIGATION_HEADER = "| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |";
 
 /** The `### Obligations` ledger subsection, in the shape the templates carry. */
-const obligationsBlock = (kind) => {
+const obligationsBlock = (kind: ObligationKind): string => {
   if (kind === null) return "";
   if (kind === "empty") {
     return `\n### Obligations\n\n${OBLIGATION_HEADER}\n|---|---|---|---|---|---|---|---|---|---|\n`;
@@ -179,10 +182,16 @@ const obligationsBlock = (kind) => {
 const GUIDE = "# Project guide\n\nRules.\n";
 const UNIT_DIR = "docs/fix/2999-lane-era";
 
-function makeRepo(t, { acceptance = false, obligations = null } = {}) {
+interface SpawnOutcome {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function makeRepo(t: TestContext, { acceptance = false, obligations = null }: { acceptance?: boolean; obligations?: ObligationKind } = {}): { root: string; run: (...args: string[]) => SpawnOutcome } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "lane-era-lineage-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string): void => {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text);
@@ -211,9 +220,12 @@ function makeRepo(t, { acceptance = false, obligations = null } = {}) {
   const datedEnv = { ...process.env, GIT_COMMITTER_DATE: "2026-08-30T00:00:00Z", GIT_AUTHOR_DATE: "2026-08-30T00:00:00Z" };
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "add", "-A", "--", "."], { cwd: root, env: datedEnv });
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture: lane-era fix unit"], { cwd: root, env: datedEnv });
-  const run = (...args) => spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], {
-    cwd: root, encoding: "utf8", timeout: 120000,
-  });
+  const run = (...args: string[]): SpawnOutcome => {
+    const result = spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], {
+      cwd: root, encoding: "utf8", timeout: 120000,
+    });
+    return { status: result.status, stdout: String(result.stdout), stderr: String(result.stderr) };
+  };
   return { root, run };
 }
 
@@ -225,7 +237,7 @@ test("plan snapshot builds for a lane-era fix unit with no ACCEPTANCE.md and no 
   assert.match(digest, /^[a-f0-9]{64}$/, `stdout must open with a 64-hex digest, got: ${digest}`);
   // the bound artifacts are exactly the lane-era surface: the unit doc, no retired file
   const snapshot = JSON.parse(r.stdout.split("\n").slice(1).join("\n"));
-  const boundKinds = snapshot.artifacts.map((row) => row.kind);
+  const boundKinds = snapshot.artifacts.map((row: { kind: string }) => row.kind);
   assert.ok(boundKinds.includes("spec"), "the unit doc (kind spec) is bound");
   assert.ok(!boundKinds.includes("acceptance"), "no acceptance manifest exists in a lane-era unit, none may be bound");
 });
@@ -235,7 +247,7 @@ test("legacy acceptance manifest still binds when present (AC2)", (t) => {
   const r = run("build", "--stage", "plan", "--unit", "fix-2999-lane-era", "--root", root);
   assert.equal(r.status, 0, `build must exit 0, got ${r.status}: ${r.stderr}`);
   const snapshot = JSON.parse(r.stdout.split("\n").slice(1).join("\n"));
-  const acceptanceRow = snapshot.artifacts.find((row) => row.kind === "acceptance");
+  const acceptanceRow = snapshot.artifacts.find((row: { kind: string }) => row.kind === "acceptance");
   assert.ok(acceptanceRow, "a present ACCEPTANCE.md must still bind as the acceptance artifact");
   assert.equal(acceptanceRow.path, `${UNIT_DIR}/ACCEPTANCE.md`);
 });
@@ -329,13 +341,13 @@ test("the repository caller resolves this checkout's root from anywhere (issue #
 // ── unit-lineage: the machine surface of audit-pr gate 1 (fold F9–F13) ──────
 
 /** Run the lineage check over a fixture repo. */
-const lineage = (root, ...args) => spawnSync(process.execPath, [BIN, "unit-lineage", "--unit", "2999-lane-era", "--root", root, ...args], {
+const lineage = (root: string, ...args: string[]) => spawnSync(process.execPath, [BIN, "unit-lineage", "--unit", "2999-lane-era", "--root", root, ...args], {
   cwd: root, encoding: "utf8", timeout: 120000,
 });
 
 /** A commit whose date precedes the fixture receipt's recorded finish (2026-08-31). */
 const FIXTURE_DATE = "2026-08-30T00:00:00Z";
-const datedCommit = (root, message) => {
+const datedCommit = (root: string, message: string): string => {
   const env = { ...process.env, GIT_COMMITTER_DATE: FIXTURE_DATE, GIT_AUTHOR_DATE: FIXTURE_DATE };
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "add", "-A", "--", "."], { cwd: root, env });
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", message], { cwd: root, env });
@@ -343,7 +355,7 @@ const datedCommit = (root, message) => {
 };
 
 /** The receipt block format `review-plan` publishes (OUTPUT.md) for a fix unit. */
-const planReceiptBlock = ({ digest, sourceRevision, artifactRevision, policy = "v1" }) => `## Pre-execution review receipt v1 — plan
+const planReceiptBlock = ({ digest, sourceRevision, artifactRevision, policy = "v1" }: { digest: string; sourceRevision: string; artifactRevision: string; policy?: string }): string => `## Pre-execution review receipt v1 — plan
 - Review: rs-2999-001 · Snapshot: sha256:${digest} · Verdict: plan-review-pass
 - Unit: fix-2999-lane-era · Stage: plan · Unit kind: fix
 - Parent SPEC snapshot: null · Parent Product receipt: rs-none
@@ -355,7 +367,7 @@ const planReceiptBlock = ({ digest, sourceRevision, artifactRevision, policy = "
 `;
 
 /** Build the plan snapshot and record its PASS receipt in `progress.md`, committed. */
-const recordPlanReceipt = (root) => {
+const recordPlanReceipt = (root: string): string => {
   const build = spawnSync(process.execPath, [BIN, "pre-execution-snapshot", "build", "--stage", "plan", "--unit", "fix-2999-lane-era", "--root", root], { cwd: root, encoding: "utf8", timeout: 120000 });
   assert.equal(build.status, 0, `receipt build failed: ${build.stderr}`);
   const digest = build.stdout.split("\n")[0].trim();
@@ -547,12 +559,12 @@ test("audit-pr gate 1 routes through the machine surface and retracts the phanto
 // the branch resolver the push-time gate step runs.
 
 /** The lineage verdict for the fixture's branch, resolved from `HEAD`. */
-const lineageBranch = (root, ...args) => spawnSync(process.execPath, [BIN, "unit-lineage", "--branch", "--root", root, ...args], {
+const lineageBranch = (root: string, ...args: string[]) => spawnSync(process.execPath, [BIN, "unit-lineage", "--branch", "--root", root, ...args], {
   cwd: root, encoding: "utf8", timeout: 120000,
 });
 
 /** Check the fixture repo out on `branch`. */
-const onBranch = (root, branch) => git(root, "checkout", "-q", "-b", branch);
+const onBranch = (root: string, branch: string): string => git(root, "checkout", "-q", "-b", branch);
 
 test("stage plan: a declared-but-unrun ledger passes — the due piece is the ledger, not the closure", (t) => {
   const { root } = makeRepo(t, { obligations: "planned" });
