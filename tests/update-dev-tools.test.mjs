@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/update-dev-tools.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/update-dev-tools.ts obligations=contract,failure-path
 
 /**
  * update-dev-tools.test.mjs — the decision contract for the one-shot tool
@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildBunPinCommand, updatePlan } from "../scripts/update-dev-tools.mjs";
+import { buildBunPinCommand, updatePlan } from "../scripts/update-dev-tools.ts";
 
 const unixBase = () => ({
   platform: "linux",

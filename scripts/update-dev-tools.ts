@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * update-dev-tools.mjs — the one-shot refresher for this repository's machine
+ * update-dev-tools.ts — the one-shot refresher for this repository's machine
  * toolchain: bun, uv, serena, the engram binary, the gentle-engram pi package
  * and ripgrep.
  *
@@ -38,8 +38,8 @@
  * shapes on the user's behalf would be the defect.
  *
  * Usage
- *   bun scripts/update-dev-tools.mjs           # plan and execute
- *   bun scripts/update-dev-tools.mjs --plan    # plan only, print, exit
+ *   bun scripts/update-dev-tools.ts           # plan and execute
+ *   bun scripts/update-dev-tools.ts --plan    # plan only, print, exit
  *
  * exit: 0 done; 1 a step failed; 2 a refusal (win32, or an unusable state).
  */
@@ -60,8 +60,37 @@ import { GENTLE_ENGRAM_UPGRADE, SERENA_UPGRADE } from "./update-tools.mjs";
 const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 /** The bun command that installs the exact `.bun-version` build (S2a). */
-export function buildBunPinCommand(pinnedVersion) {
+export function buildBunPinCommand(pinnedVersion: string): string {
   return `${BUN_INSTALL} -s "bun-v${pinnedVersion}"`;
+}
+
+/** The state `updatePlan` reads: the `probeEnvironment` result plus the `rg` probe. */
+export interface UpdateState {
+  platform: string;
+  bun: { present: boolean; version: string | null };
+  bunPinned: string | null;
+  uv: { present: boolean; version: string | null };
+  serena: { present: boolean; version: string | null };
+  engram: { present: boolean; version: string | null };
+  pi: { present: boolean; version: string | null };
+  brew?: { present: boolean } | null;
+  gentleEngram: { present: boolean; version: string | null };
+  rg?: { present: boolean } | null;
+}
+
+/** One row of the update plan. */
+export interface UpdateStep {
+  tool: string;
+  action: "skip" | "upgrade";
+  kind: string;
+  command: string | null;
+  reason: string;
+}
+
+/** The plan the updater executes (`refused` names the refusal, null when allowed). */
+export interface UpdatePlan {
+  refused: string | null;
+  steps: UpdateStep[];
 }
 
 /**
@@ -70,14 +99,14 @@ export function buildBunPinCommand(pinnedVersion) {
  * no-op); `command` is the shell string the driver runs, `kind` marks the
  * seam when the step is not a plain shell command.
  */
-export function updatePlan(state) {
+export function updatePlan(state: UpdateState): UpdatePlan {
   if (state.platform === "win32") {
     return { refused: "win32 is documented WSL-only (docs/workflow/SETUP.md); run this inside WSL", steps: [] };
   }
 
-  const skip = (tool, reason) => ({ tool, action: "skip", kind: "shell", command: null, reason });
-  const upgrade = (tool, { command, kind = "shell", reason }) => ({ tool, action: "upgrade", kind, command, reason });
-  const steps = [];
+  const skip = (tool: string, reason: string): UpdateStep => ({ tool, action: "skip", kind: "shell", command: null, reason });
+  const upgrade = (tool: string, { command, kind = "shell", reason }: { command?: string; kind?: string; reason: string }): UpdateStep => ({ tool, action: "upgrade", kind, command: command ?? null, reason });
+  const steps: UpdateStep[] = [];
 
   // bun first: the runtime every later step may invoke.
   if (!state.bun.present) {
@@ -131,21 +160,21 @@ export function updatePlan(state) {
   return { refused: null, steps };
 }
 
-function runShell(command, { cwd = REPO, timeout = 600_000 } = {}) {
+function runShell(command: string, { cwd = REPO, timeout = 600_000 }: { cwd?: string; timeout?: number } = {}): { ok: boolean; message: string } {
   const result = spawnSync("bash", ["-c", command], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout });
   return { ok: !result.error && result.status === 0, message: ((result.stderr || result.stdout || result.error?.message || "").trim().split("\n")[0]) || command };
 }
 
-async function main(argv = process.argv.slice(2), options = {}) {
+async function main(argv: readonly string[] = process.argv.slice(2), options: { root?: string } = {}): Promise<number> {
   const planOnly = argv.includes("--plan");
   const cwd = options.root ?? REPO;
 
   const state = probeEnvironment({ root: cwd });
   state.brew = { present: state.brew?.present === true };
   const rgProbe = spawnSync("rg", ["--version"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15_000 });
-  state.rg = { present: !rgProbe.error && rgProbe.status === 0 };
+  const updateState: UpdateState = { ...state, brew: { present: state.brew?.present === true }, rg: { present: !rgProbe.error && rgProbe.status === 0 } };
 
-  const plan = updatePlan(state);
+  const plan = updatePlan(updateState);
   if (plan.refused) {
     process.stderr.write(`UPDATE REFUSED — ${plan.refused}\n`);
     return 2;
@@ -162,7 +191,7 @@ async function main(argv = process.argv.slice(2), options = {}) {
 
     const outcome = step.kind === "engram-tarball"
       ? installEngramTarball({ platform: state.platform, arch: process.arch, home: state.home, root: cwd })
-      : runShell(step.command, { cwd });
+      : runShell(step.command ?? "", { cwd });
     if (!outcome.ok) {
       process.stderr.write(`  ✗ ${step.tool}: ${outcome.message}\nUPDATE — stopped at ${step.tool}: fix it and re-run (every executed step is idempotent).\n`);
       return 1;
@@ -181,10 +210,5 @@ async function main(argv = process.argv.slice(2), options = {}) {
 // Run only as a program: the sibling suite imports the module's bindings, and
 // an import must never dispatch this repository's command.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const code = main(process.argv.slice(2), { root: REPO });
-  if (code && typeof code.then === "function") {
-    code.then((value) => process.exit(value ?? process.exitCode ?? 0));
-  } else {
-    process.exit(code ?? process.exitCode ?? 0);
-  }
+  void main(process.argv.slice(2), { root: REPO }).then((value: number) => process.exit(value ?? process.exitCode ?? 0));
 }
