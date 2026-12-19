@@ -141,7 +141,7 @@ test("the crossing is a gate: a dropped label and an invented one are both repor
 test("the committed JSON Schema is the programmatic one, byte for byte", () => {
   const committed = JSON.parse(read("docs/telemetry/schema.json"));
   assert.deepEqual(committed, JSON.parse(JSON.stringify(telemetrySampleJsonSchema())),
-    "docs/telemetry/schema.json is generated (bun scripts/telemetry-report.mjs --schema), never hand-edited (S6)");
+    "docs/telemetry/schema.json is generated (bun scripts/telemetry-report.ts --schema), never hand-edited (S6)");
 });
 
 test("the ledger's grammar is the published field list, in the published order", () => {

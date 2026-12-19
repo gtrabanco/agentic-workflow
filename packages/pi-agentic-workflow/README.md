@@ -1219,8 +1219,8 @@ The same corpus is a library call (`readTelemetry`, `filterSamples`,
 still answers JSON by default and a markdown table on request:
 
 ```bash
-bun scripts/telemetry-report.mjs --ledger docs/workflow/TIER_COST.md --by phase
-bun scripts/telemetry-report.mjs --jsonl .pi/.telemetry/sessions.jsonl --model qwen3.6 --human
+bun scripts/telemetry-report.ts --ledger docs/workflow/TIER_COST.md --by phase
+bun scripts/telemetry-report.ts --jsonl .pi/.telemetry/sessions.jsonl --model qwen3.6 --human
 ```
 
 **Nothing leaves the machine unless the operator declares a writer.**

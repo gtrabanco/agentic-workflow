@@ -205,9 +205,9 @@ The per-session JSONL is read by the report CLI, which answers JSON by default
 and a markdown table on request:
 
 ```bash
-bun scripts/telemetry-report.mjs --ledger docs/workflow/TIER_COST.md
-bun scripts/telemetry-report.mjs --ledger docs/workflow/TIER_COST.md --by phase --human
-bun scripts/telemetry-report.mjs --schema
+bun scripts/telemetry-report.ts --ledger docs/workflow/TIER_COST.md
+bun scripts/telemetry-report.ts --ledger docs/workflow/TIER_COST.md --by phase --human
+bun scripts/telemetry-report.ts --schema
 ```
 
 `compare` exits `2` with `insufficient-corpus` while any tier that has samples

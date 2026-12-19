@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/telemetry-report.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/telemetry-report.ts obligations=contract,failure-path
 
 /**
  * telemetry-report.test.mjs — the report CLI (issue #504 S5).
@@ -23,7 +23,7 @@ import { tempRoot } from "../scripts/temp-root.ts";
 import { TELEMETRY_SAMPLE_FIELDS } from "../packages/agentic-workflow-schema/dist/index.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts/telemetry-report.mjs");
+const CLI = path.join(ROOT, "scripts/telemetry-report.ts");
 
 /** The `tier-cost@2` sixteen: the grammar the fixture ledger declares, kept at
  *  the generation a project on it writes — a widening adds a generation, it

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * telemetry-report.mjs — the session samples as a report (issue #504 S5, unit
+ * telemetry-report.ts — the session samples as a report (issue #504 S5, unit
  * `docs/features/494-telemetry-by-turn/`).
  *
  * The ledger and the per-session JSONL hold the same sample: the stream carries
@@ -8,7 +8,7 @@
  * `source` declared before it answers a question about it — which model spent
  * what, in which phase, over which window. It is the invoked form of the request's `pi telemetry report` —
  * a Pi extension cannot create a `pi <subcommand>` verb, so the bun script the
- * request names beside it (`bun scripts/telemetry-report.mjs`) is the door.
+ * request names beside it (`bun scripts/telemetry-report.ts`) is the door.
  *
  * Three rules, each a case in `tests/telemetry-report.test.mjs`:
  *
@@ -37,6 +37,64 @@ import {
   telemetrySampleJsonSchema,
 } from "../packages/agentic-workflow-schema/dist/index.js";
 import { parseLedger } from "./tier-cost.ts";
+import type { LedgerRow } from "../packages/agentic-workflow/src/telemetry/ledger.ts";
+
+/** One sample normalised to the published field set. */
+type Sample = Record<string, string | number | null>;
+
+/** The flag map `parseArgs` answers on a clean run. */
+interface FlagMap {
+  [flag: string]: string | boolean | undefined;
+}
+
+/** A parsed argv: either the flag map or the refusal that names what it rejected. */
+interface ParsedArgs {
+  flags?: FlagMap;
+  error?: string;
+  detail?: string;
+  flag?: string;
+}
+
+/** The filters a run applies to every sample. */
+interface Filters {
+  model: string | null;
+  unit: string | null;
+  from: string | null;
+  to: string | null;
+}
+
+/** One group's sums, in the report's own field order. */
+interface GroupSummary {
+  key: string;
+  samples: number;
+  [sum: `${string}_sum`]: number | null;
+}
+
+/** The source a report read its samples from. */
+interface SampleSource {
+  kind: "jsonl" | "ledger";
+  path: string;
+  contract?: string;
+}
+
+/** The report a successful run prints. */
+interface Report {
+  contract: string;
+  source: SampleSource;
+  filters: Filters;
+  samples: number;
+  by: string | null;
+  rows?: Sample[];
+  groups?: GroupSummary[];
+}
+
+/** A source read: rows and their origin, or the refusal that ended the read. */
+interface ReadSamplesResult {
+  source?: SampleSource;
+  samples?: Sample[];
+  error?: string;
+  detail?: string;
+}
 
 /** The document this command answers; a versioned id, like every other receipt. */
 export const REPORT_CONTRACT_ID = "telemetry-report@1";
@@ -86,7 +144,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
  * like "no cost"). The round-trip through `Date.UTC` is the calendar itself:
  * February 29 only survives it in a leap year.
  */
-function isCalendarDay(value) {
+function isCalendarDay(value: string): boolean {
   if (!ISO_DAY.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -94,20 +152,20 @@ function isCalendarDay(value) {
 }
 
 /** Print a JSON answer on stdout and set the exit code. */
-function out(payload, code = 0) {
+function out(payload: unknown, code = 0): void {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   process.exitCode = code;
 }
 
 /** A refusal: the receipt on stdout, the reason on stderr, exit 1. */
-function refuse(error, message, extra = {}) {
+function refuse(error: string, message: string, extra: Record<string, unknown> = {}): void {
   process.stderr.write(`TELEMETRY REPORT REFUSAL — ${message}\n`);
   out({ contract: REPORT_CONTRACT_ID, error, detail: message, ...extra }, 1);
 }
 
 /** The usage text `--help` prints. */
-function usage() {
-  const lines = [`telemetry-report — ${REPORT_CONTRACT_ID}`, "", "usage: bun scripts/telemetry-report.mjs [flags]", ""];
+function usage(): string {
+  const lines = [`telemetry-report — ${REPORT_CONTRACT_ID}`, "", "usage: bun scripts/telemetry-report.ts [flags]", ""];
   for (const [flag, description] of Object.entries(FLAGS)) {
     lines.push(`  --${flag.padEnd(7)} ${description}`);
   }
@@ -115,8 +173,8 @@ function usage() {
 }
 
 /** The argument vector as a flag map, or the refusal that names what it rejected. */
-function parseArgs(argv) {
-  const flags = {};
+function parseArgs(argv: string[]): ParsedArgs {
+  const flags: FlagMap = {};
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (!arg.startsWith("--")) return { error: "unexpected-argument", detail: `unexpected argument: ${arg}` };
@@ -135,19 +193,19 @@ function parseArgs(argv) {
 }
 
 /** One sample normalised to the published field set, in the published order. */
-function normalise(row) {
-  const sample = {};
+function normalise(row: Sample): Sample {
+  const sample: Sample = {};
   for (const field of TELEMETRY_SAMPLE_FIELDS) sample[field] = field in row ? row[field] : null;
   return sample;
 }
 
 /** The identity a stream line collapses under, or null when it declares none. */
-function sessionKey(sample) {
+function sessionKey(sample: Sample): string | null {
   return typeof sample.source === "string" && sample.source !== "" ? sample.source : null;
 }
 
 /** Whether a sample passes every filter the run asked for. */
-function matches(sample, filters) {
+function matches(sample: Sample, filters: Filters): boolean {
   if (filters.model !== null && !String(sample.model ?? "").toLowerCase().includes(filters.model.toLowerCase())) return false;
   if (filters.unit !== null) {
     const unit = String(sample.unit ?? "");
@@ -161,8 +219,8 @@ function matches(sample, filters) {
 }
 
 /** One group's sums, ordered by the report's own field list. */
-function summarise(key, samples) {
-  const group = { key, samples: samples.length };
+function summarise(key: string, samples: Sample[]): GroupSummary {
+  const group: GroupSummary = { key, samples: samples.length };
   for (const field of SUM_FIELDS) {
     const { available, total } = samples.reduce(
       (acc, sample) => {
@@ -177,8 +235,8 @@ function summarise(key, samples) {
 }
 
 /** Group the samples by one published key, most expensive first. */
-function aggregate(samples, key) {
-  const groups = new Map();
+function aggregate(samples: Sample[], key: string): GroupSummary[] {
+  const groups = new Map<string, Sample[]>();
   for (const sample of samples) {
     const value = sample[key];
     const name = value === null || value === undefined ? "(unnamed)" : String(value);
@@ -190,40 +248,40 @@ function aggregate(samples, key) {
 }
 
 /** A markdown table of the samples or the groups, whichever the run asked for. */
-function humanTable(report) {
+function humanTable(report: Report): string {
   const columns = report.by === null
     ? ["unit", "phase", "version", "model", "tokens", "input_tokens", "output_tokens", "turns", "observed"]
     : ["key", "samples", ...SUM_FIELDS.map((field) => `${field}_sum`)];
-  const rows = report.by === null ? report.rows : report.groups;
-  const cell = (value) => (value === null || value === undefined ? "" : String(value));
+  const rows: Array<Sample | GroupSummary> = report.by === null ? (report.rows ?? []) : (report.groups ?? []);
+  const cell = (value: unknown): string => (value === null || value === undefined ? "" : String(value));
   const lines = [
     `| ${columns.join(" | ")} |`,
     `|${columns.map(() => "---").join("|")}|`,
-    ...rows.map((row) => `| ${columns.map((column) => cell(row[column])).join(" | ")} |`),
+    ...rows.map((row) => `| ${columns.map((column) => cell((row as Record<string, unknown>)[column])).join(" | ")} |`),
   ];
   return `${lines.join("\n")}\n`;
 }
 
 /** The rows a source answers, or a refusal-shaped `{ error }`. */
-function readSamples(flags, cwd) {
+function readSamples(flags: FlagMap, cwd: string): ReadSamplesResult {
   if (flags.ledger !== undefined && flags.jsonl !== undefined) {
     return { error: "two-sources", detail: "two-sources: name --ledger or --jsonl, never both" };
   }
   if (flags.jsonl !== undefined) {
-    const file = path.resolve(cwd, flags.jsonl);
-    let text;
+    const file = path.resolve(cwd, String(flags.jsonl));
+    let text: string;
     try {
       text = fs.readFileSync(file, "utf8");
     } catch (error) {
-      return { error: "unreadable-source", detail: `${file}: ${error.message}` };
+      return { error: "unreadable-source", detail: `${file}: ${(error as Error).message}` };
     }
-    const samples = [];
+    const samples: Sample[] = [];
     for (const line of text.split("\n")) {
       if (line.trim() === "") continue;
       try {
-        samples.push(normalise(JSON.parse(line)));
+        samples.push(normalise(JSON.parse(line) as Sample));
       } catch (error) {
-        return { error: "unreadable-source", detail: `${file}: a line is not JSON (${error.message})` };
+        return { error: "unreadable-source", detail: `${file}: a line is not JSON (${(error as Error).message})` };
       }
     }
     // The sink appends a cumulative line per settled run, so the stream holds
@@ -232,7 +290,7 @@ function readSamples(flags, cwd) {
     // each `source` declared wins, in first-seen order. A line declaring no
     // source keeps no identity, so it passes through untouched: the ledger's
     // own grammar appends in that case too.
-    const lastLine = new Map();
+    const lastLine = new Map<string, number>();
     samples.forEach((sample, index) => {
       const key = sessionKey(sample);
       if (key !== null) lastLine.set(key, index);
@@ -244,57 +302,63 @@ function readSamples(flags, cwd) {
     return { source: { kind: "jsonl", path: file }, samples: rows };
   }
 
-  const file = path.resolve(cwd, flags.ledger ?? DEFAULT_LEDGER);
-  let text;
+  const file = path.resolve(cwd, flags.ledger === undefined ? DEFAULT_LEDGER : String(flags.ledger));
+  let text: string;
   try {
     text = fs.readFileSync(file, "utf8");
   } catch (error) {
-    return { error: "unreadable-source", detail: `${file}: ${error.message}` };
+    return { error: "unreadable-source", detail: `${file}: ${(error as Error).message}` };
   }
   const parsed = parseLedger(text);
-  if (parsed.error !== undefined) {
+  if ("error" in parsed) {
     return { error: `ledger-${parsed.error}`, detail: `${file}: ${parsed.error} (${parsed.detail ?? "no detail"})` };
   }
-  return { source: { kind: "ledger", path: file, contract: parsed.contract }, samples: parsed.rows.map(normalise) };
+  return {
+    source: { kind: "ledger", path: file, contract: parsed.contract },
+    samples: parsed.rows.map((row: LedgerRow) => normalise(row)),
+  };
 }
 
 /** The CLI. Every branch that exits without a report names why. */
-function main(argv, cwd) {
+function main(argv: string[], cwd: string): void {
   const parsed = parseArgs(argv);
-  if (parsed.error !== undefined) return refuse(parsed.error, parsed.detail, parsed.flag ? { flag: parsed.flag } : {});
-  const { flags } = parsed;
+  if (parsed.error !== undefined) {
+    return refuse(parsed.error, parsed.detail ?? parsed.error, parsed.flag ? { flag: parsed.flag } : {});
+  }
+  const flags = parsed.flags ?? {};
 
   if (flags.help === true) {
     process.stdout.write(usage());
     return;
   }
   if (flags.schema === true) return out(telemetrySampleJsonSchema());
-  if (flags.by !== undefined && !GROUP_KEYS.includes(flags.by)) {
-    return refuse("unknown-flag-value", `--by accepts ${GROUP_KEYS.join(", ")}, got ${flags.by}`, { flag: "--by" });
+  if (flags.by !== undefined && !GROUP_KEYS.includes(String(flags.by))) {
+    return refuse("unknown-flag-value", `--by accepts ${GROUP_KEYS.join(", ")}, got ${String(flags.by)}`, { flag: "--by" });
   }
   for (const bound of ["from", "to"]) {
-    if (flags[bound] !== undefined && !isCalendarDay(flags[bound])) {
-      return refuse("bad-date", `--${bound} needs YYYY-MM-DD (a day that exists), got ${flags[bound]}`, { flag: `--${bound}` });
+    const value = flags[bound];
+    if (value !== undefined && !isCalendarDay(String(value))) {
+      return refuse("bad-date", `--${bound} needs YYYY-MM-DD (a day that exists), got ${String(value)}`, { flag: `--${bound}` });
     }
   }
 
   const read = readSamples(flags, cwd);
-  if (read.error !== undefined) return refuse(read.error, read.detail);
+  if (read.error !== undefined) return refuse(read.error, read.detail ?? read.error);
 
   const filters = {
-    model: flags.model ?? null,
-    unit: flags.unit ?? null,
-    from: flags.from ?? null,
-    to: flags.to ?? null,
+    model: flags.model === undefined ? null : String(flags.model),
+    unit: flags.unit === undefined ? null : String(flags.unit),
+    from: flags.from === undefined ? null : String(flags.from),
+    to: flags.to === undefined ? null : String(flags.to),
   };
-  const samples = read.samples.filter((sample) => matches(sample, filters));
-  const report = {
+  const samples = (read.samples ?? []).filter((sample) => matches(sample, filters));
+  const report: Report = {
     contract: REPORT_CONTRACT_ID,
-    source: read.source,
+    source: read.source as SampleSource,
     filters,
     samples: samples.length,
-    by: flags.by ?? null,
-    ...(flags.by === undefined ? { rows: samples } : { groups: aggregate(samples, flags.by) }),
+    by: flags.by === undefined ? null : String(flags.by),
+    ...(flags.by === undefined ? { rows: samples } : { groups: aggregate(samples, String(flags.by)) }),
   };
 
   if (flags.human === true) {
