@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * reading-coverage.mjs — the full-read claim, made checkable (issue #646 S5a/B).
+ * reading-coverage.ts — the full-read claim, made checkable (issue #646 S5a/B).
  *
  * The unit that filed this issue produced its findings from keyword sweeps and
  * reported them as a full read; six named files had never been opened. A claim
@@ -20,8 +20,8 @@
  *     never reads as coverage.
  *
  * Usage
- *   bun scripts/reading-coverage.mjs [--repo <dir>] [--ledger <path>] [--scope docs-skills] [--json]
- *   bun scripts/reading-coverage.mjs --help
+ *   bun scripts/reading-coverage.ts [--repo <dir>] [--ledger <path>] [--scope docs-skills] [--json]
+ *   bun scripts/reading-coverage.ts --help
  *   (node fallback, same argv)
  *
  * Exit: 0 `covered` · 1 a finding or a refusal · 2 a usage error. Read-only.
@@ -63,13 +63,13 @@ export const SCOPE_ROOTS = Object.freeze([
  *  repository's own workflow state (machine, not documentation). */
 const SKIP_DIRS = new Set([".git", "node_modules", "dist", "coverage", ".worktrees"]);
 
-const isDoc = (rel) => /\.(md|json|ya?ml|png|svg|pdf|txt|jsonc|sh|ts|example)$/.test(rel);
+const isDoc = (rel: string): boolean => /\.(md|json|ya?ml|png|svg|pdf|txt|jsonc|sh|ts|example)$/.test(rel);
 
 /** Every in-scope file, repo-relative, sorted — the S5a list made executable. */
-export function scopeFiles(repo, scope = "docs-skills") {
+export function scopeFiles(repo: string, scope = "docs-skills"): string[] {
   if (scope !== "docs-skills") throw new Error(`unknown scope ${scope}`);
-  const out = new Set();
-  const walk = (dir) => {
+  const out = new Set<string>();
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
         if (SKIP_DIRS.has(entry.name)) continue;
@@ -90,14 +90,29 @@ export function scopeFiles(repo, scope = "docs-skills") {
 }
 
 /** The ledger's rows, directives and faults. */
-export function coverageRows(text) {
+/** One row of the ledger's coverage block. */
+export interface CoverageRow {
+  file: string;
+  tier: string;
+  depth: string;
+  evidence: string;
+}
+
+/** The ledger's directives, faults and rows. */
+export interface CoverageRows {
+  rows: CoverageRow[];
+  directives: { excluded: string[] };
+  faults: string[];
+}
+
+export function coverageRows(text: unknown): CoverageRows {
   const lines = String(text).split("\n");
-  const at = lines.findIndex((line, index) => line.trim() === "```text" && lines[index + 1]?.trim() === COVERAGE_MARKER);
-  if (at === -1) return { rows: [], directives: {}, faults: [`no \`\`\`text block carrying ${COVERAGE_MARKER}`] };
-  const directives = { excluded: [] };
-  const rows = [];
-  const faults = [];
-  let header = null;
+  const at = lines.findIndex((line: string, index: number) => line.trim() === "```text" && lines[index + 1]?.trim() === COVERAGE_MARKER);
+  if (at === -1) return { rows: [], directives: { excluded: [] }, faults: [`no \`\`\`text block carrying ${COVERAGE_MARKER}`] };
+  const directives: { excluded: string[] } = { excluded: [] };
+  const rows: CoverageRow[] = [];
+  const faults: string[] = [];
+  let header: string[] | null = null;
   for (const line of lines.slice(at + 2)) {
     if (line.trim() === "```") break;
     const trimmed = line.trim();
@@ -123,17 +138,24 @@ export function coverageRows(text) {
   return { rows, directives, faults };
 }
 
-const finding = (code, file, detail) => ({ code, file, detail });
+/** One coverage finding: the code, the file it names and the detail. */
+export interface CoverageFinding {
+  code: string;
+  file: string;
+  detail: string;
+}
+
+const finding = (code: string, file: string, detail: string): CoverageFinding => ({ code, file, detail });
 
 /** Judge one repository's read ledger against its own tree. Read-only. */
-export function coverage(repo, scope = "docs-skills") {
+export function coverage(repo: string, scope = "docs-skills"): { verdict: string; findings: CoverageFinding[]; counts: { files: number; full: number; scanned: number } } {
   const ledgerPath = path.join(repo, DEFAULT_LEDGER);
   const base = { verdict: "REFUSED", findings: [], counts: { files: 0, full: 0, scanned: 0 } };
   if (!fs.existsSync(ledgerPath)) {
     return { ...base, findings: [finding("missing-ledger", DEFAULT_LEDGER, "the read ledger does not exist, so no coverage can be claimed")] };
   }
   const { rows, directives, faults } = coverageRows(fs.readFileSync(ledgerPath, "utf8"));
-  const findings = [];
+  const findings: CoverageFinding[] = [];
   if (faults.length > 0) {
     return { ...base, findings: faults.map((fault) => finding("missing-block", DEFAULT_LEDGER, fault)) };
   }
@@ -156,10 +178,10 @@ export function coverage(repo, scope = "docs-skills") {
   }
   for (const row of rows) {
     if (!fs.existsSync(path.join(repo, row.file))) findings.push(finding("stale-row", row.file, "the ledger names a file this tree does not carry"));
-    if (!DEPTHS.includes(row.depth)) findings.push(finding("bad-depth", row.file, `depth "${row.depth}" is outside ${DEPTHS.join(" | ")}`));
+    if (!(DEPTHS as readonly string[]).includes(row.depth)) findings.push(finding("bad-depth", row.file, `depth "${row.depth}" is outside ${DEPTHS.join(" | ")}`));
     if (row.evidence === "") findings.push(finding("no-evidence", row.file, "the row records no evidence for its depth"));
   }
-  const counts = {
+  const counts: { files: number; full: number; scanned: number } = {
     files: inScope.size,
     full: rows.filter((row) => row.depth === "full").length,
     scanned: rows.filter((row) => row.depth === "scanned").length,
@@ -167,20 +189,20 @@ export function coverage(repo, scope = "docs-skills") {
   return { verdict: findings.length === 0 ? "covered" : "FAIL", findings, counts };
 }
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`reading-coverage: ${message}\n`);
-  process.stderr.write("usage: bun scripts/reading-coverage.mjs [--repo <dir>] [--ledger <path>] [--scope docs-skills] [--json]  (node fallback, same argv)\n");
+  process.stderr.write("usage: bun scripts/reading-coverage.ts [--repo <dir>] [--ledger <path>] [--scope docs-skills] [--json]  (node fallback, same argv)\n");
   process.exit(2);
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   let repo = SCRIPT_ROOT;
   let scope = "docs-skills";
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--help" || arg === "-h") {
-      process.stdout.write("usage: bun scripts/reading-coverage.mjs [--repo <dir>] [--ledger <path>] [--scope docs-skills] [--json]\n");
+      process.stdout.write("usage: bun scripts/reading-coverage.ts [--repo <dir>] [--ledger <path>] [--scope docs-skills] [--json]\n");
       return 0;
     }
     if (arg === "--json") {

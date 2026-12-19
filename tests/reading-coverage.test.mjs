@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=docs/fix/646-docs-skills-reconciliation/second-read.md,scripts/reading-coverage.mjs obligations=convention,failure-path
+// test-obligation: protects=docs/fix/646-docs-skills-reconciliation/second-read.md,scripts/reading-coverage.ts obligations=convention,failure-path
 
 /**
  * reading-coverage.test.mjs — the full-read claim, made checkable (issue #646
@@ -22,10 +22,10 @@ import process from "node:process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { COVERAGE_MARKER, DEPTHS, FINDING_CODES, coverage } from "../scripts/reading-coverage.mjs";
+import { COVERAGE_MARKER, DEPTHS, FINDING_CODES, coverage } from "../scripts/reading-coverage.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(ROOT, "scripts", "reading-coverage.mjs");
+const SCRIPT = path.join(ROOT, "scripts", "reading-coverage.ts");
 const LEDGER = "docs/fix/646-docs-skills-reconciliation/second-read.md";
 
 function toyRepo(files) {
