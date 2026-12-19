@@ -1,5 +1,5 @@
 /**
- * roadmap-check.test.mjs — the cross-document check between a unit doc's own
+ * roadmap-check.test.ts — the cross-document check between a unit doc's own
  * facts (NN, slug, PR URL) and its index row (issue #316's frozen-failure corpus).
  *
  * Reproducers come from git history:
@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
 
 import { checkIndexTable, checkUnitDoc, findRow, ROADMAP_CHECK_CODES, rowUpsert } from "../src/edit/Roadmap.ts";
 import { syncRoadmapDocument } from "../src/docs-generate/index.ts";
+import type { UnitModel } from "../src/docs-generate/index.ts";
 import { ROADMAP_DOCUMENT, roadmapTableRows } from "../src/index-document.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,13 +36,13 @@ const OWNER = "https://github.com/gtrabanco/agentic-workflow";
 // the writer refusing `|----|------|…` because it matched only the literal
 // `|---|` — the check and the writer must accept the table that exists).
 const REAL_SEPARATOR = "|----|------|--------|------------|---------|";
-const roadmapTable = (rows) =>
+const roadmapTable = (rows: string[]): string =>
   ["# Roadmap", "", "## Features", "", "| NN | Slug | Status | Depends on | Summary |", REAL_SEPARATOR, ...rows, ""].join("\n");
 
-const fixIndexTable = (rows) =>
+const fixIndexTable = (rows: string[]): string =>
   ["# Active fixes", "", "| Issue | Topic | Status | Notes |", "|---|---|---|---|", ...rows, ""].join("\n");
 
-let tmpDir;
+let tmpDir: string;
 
 before(() => {
   tmpDir = mkdtempSync(join(tmpdir(), "agentic-workflow-roadmap-check-"));
@@ -51,7 +52,7 @@ after(() => {
   if (tmpDir && existsSync(tmpDir)) rmSync(tmpDir, { recursive: true, force: true });
 });
 
-const write = (relative, content) => {
+const write = (relative: string, content: string): string => {
   const p = join(tmpDir, relative);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, content, "utf8");
@@ -143,15 +144,15 @@ describe("roadmap check — the malformed rows reach the CLI (issue #916)", () =
     strictEqual(json.status, 1, json.stderr);
     const envelope = JSON.parse(json.stdout);
     strictEqual(envelope.ok, false);
-    ok(envelope.violations.every((violation) => ROADMAP_CHECK_CODES.includes(violation.code)));
+    ok(envelope.violations.every((violation: { code: string }) => ROADMAP_CHECK_CODES.includes(violation.code)));
     deepStrictEqual(
-      [...new Set(envelope.violations.map((violation) => violation.code))].sort(),
+      [...new Set(envelope.violations.map((violation: { code: string }) => violation.code))].sort(),
       // issue #928: the junk row's `undefined` sits in the NN column — a key
       // column — so `key-placeholder` joins the pair #916 pinned. Strengthened,
       // never weakened: the same row, one more code.
       ["key-placeholder", "row-short", "slug-duplicate"],
     );
-    ok(envelope.violations.every((violation) => violation.path === table), JSON.stringify(envelope.violations));
+    ok(envelope.violations.every((violation: { path: string }) => violation.path === table), JSON.stringify(envelope.violations));
   });
 
   it("the merged receipt is a total order — at one line the doc↔row comparison is printed before the table refusals", () => {
@@ -212,7 +213,7 @@ describe("roadmap check — the malformed rows reach the CLI (issue #916)", () =
     strictEqual(json.status, 1, json.stderr);
     const envelope = JSON.parse(json.stdout);
     const printed = lines.map((line) => line.replace(/^roadmap-check: /, "").replace(/ — .*$/, ""));
-    const jsoned = envelope.violations.map((violation) => `${violation.path ?? envelope.path}:${violation.line} ${violation.code}`);
+    const jsoned = envelope.violations.map((violation: { path?: string; line: number; code: string }) => `${violation.path ?? envelope.path}:${violation.line} ${violation.code}`);
     deepStrictEqual(printed, jsoned, "the printed receipt and the envelope carry the same total order");
     // And the envelope itself carries the pin: the doc↔row violation first at
     // the tie.
@@ -298,7 +299,7 @@ describe("checkUnitDoc — row identity", () => {
 describe("findRow", () => {
   it("parses the real table shape's cells for the settle writer's callers", () => {
     const p = write("findrow/ROADMAP.md", roadmapTable(["| 77 | `promise-coherence-guard` | in-progress | — | Issue [#305](…) (M) |"]));
-    const row = findRow(p, "77");
+    const row = findRow(p, "77")!;
     strictEqual(row.slug, "`promise-coherence-guard`"); // raw cell — the settle writer re-emits it verbatim
     strictEqual(row.slug.replace(/`/g, ""), "promise-coherence-guard");
     strictEqual(row.status, "in-progress");
@@ -376,7 +377,7 @@ describe("roadmap check — the half-migrated tree (issue #319)", () => {
   // `## Fixes` table while the active fix rows are still in the standalone fix
   // index. `MIGRATION.md` and `init-workspace`'s upgrade reference promise that
   // a tree in this state still reads its fix rows.
-  const halfMigrated = (featureRow) =>
+  const halfMigrated = (featureRow: string): string =>
     [
       "# Roadmap",
       "",
@@ -388,7 +389,7 @@ describe("roadmap check — the half-migrated tree (issue #319)", () => {
       "",
     ].join("\n");
 
-  const fixDocDir = (relative) => {
+  const fixDocDir = (relative: string): string => {
     const dir = join(tmpDir, relative);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "SPEC.md"), "# fix unit\n## Next\n\nReady to merge.\n", "utf8");
@@ -611,14 +612,14 @@ describe("findRow — the ## Fixes fallback", () => {
 
   it("answers the Fixes row by issue key through the writer's locator (#740 B2)", () => {
     const p = write("fixes-read/ROADMAP.md", fixesDoc());
-    const row = findRow(p, "740");
+    const row = findRow(p, "740")!;
     ok(row, "the CAS read half answers the row fixRowUpsert keys");
     strictEqual(row.slug, "config-json5-stem");
     strictEqual(row.status, "done · [#741](https://github.com/gtrabanco/agentic-workflow/pull/741)");
     strictEqual(row.dependsOn, "", "the Fixes table carries no depends column");
     ok(row.description.includes("Issue [#740]"), row.description);
     strictEqual(findRow(p, "999"), null, "an absent issue still answers null");
-    strictEqual(findRow(p, "650").slug, "`decision-promotion`", "the Features row keeps precedence with its own cells");
+    strictEqual(findRow(p, "650")!.slug, "`decision-promotion`", "the Features row keeps precedence with its own cells");
   });
 
   it("CLI: roadmap read --nn <issue> answers the Fixes row (the receipt E12 claimed)", () => {
@@ -645,11 +646,11 @@ describe("checkIndexTable — a row that cannot be a real unit is refused (issue
     ]);
     const result = checkIndexTable({ indexText, kind: "feature" });
     strictEqual(result.ok, false);
-    const codes = result.violations.map((violation) => violation.code);
+    const codes = result.violations.map((violation: { code: string }) => violation.code);
     ok(codes.includes("row-short"), JSON.stringify(result.violations));
     ok(codes.includes("slug-duplicate"), JSON.stringify(result.violations));
     // The junk row is the second data row: header 5, separator 6, rows 7 and 8.
-    strictEqual(result.violations.find((violation) => violation.code === "row-short").line, 8);
+    strictEqual(result.violations.find((violation: { code: string }) => violation.code === "row-short")!.line, 8);
   });
 
   it("S1: a slug cell reading `undefined`, `null` or empty is refused while a status cell is present", () => {
@@ -801,12 +802,12 @@ describe("docs-generate — the annex-unit NN collision (unit 905b S4)", () => {
     id: "905-pi-host-delta-skill", slug: "pi-host-delta-skill", nn: "905", kind: "feature",
     title: "905", oneLine: "the pi host delta skill", roadmapSummary: "the pi host delta skill (905's own summary)",
     hasTasks: true, settled: false, goalFirst: "", dependsOn: "", status: "in-progress",
-  };
+  } as unknown as UnitModel;
   const unit905b = {
     id: "905b-gh-pr-edit-doctor-check", slug: "gh-pr-edit-doctor-check", nn: "905", kind: "feature",
     title: "905b", oneLine: "the gh pr-edit floor", roadmapSummary: "gh-pr-edit-doctor-check — the doctor's gh check evaluates a version floor",
     hasTasks: true, settled: false, goalFirst: "", dependsOn: "", status: "in-progress",
-  };
+  } as unknown as UnitModel;
   const roadmap = [
     "## Features",
     "",
