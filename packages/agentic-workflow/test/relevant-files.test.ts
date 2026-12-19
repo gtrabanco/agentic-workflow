@@ -33,7 +33,7 @@ const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 /** One temp root per run; every case dir nests inside it and the suite removes
  * the root when tests end. */
-let tempRoot = null;
+let tempRoot: string | null = null;
 function freshDir() {
   tempRoot ??= mkdtempSync(join(tmpdir(), "relevant-files-"));
   return mkdtempSync(join(tempRoot, "case-"));
@@ -44,13 +44,13 @@ test.after(() => {
 
 /** A fixture unit doc written into a fresh temp dir per case, all under the
  * run's shared root so `test.after` removes every case at once. */
-function writeUnitDoc(text) {
+function writeUnitDoc(text: string): string {
   const doc = join(freshDir(), "SPEC.md");
   writeFileSync(doc, text);
   return doc;
 }
 
-function run(args) {
+function run(args: string[]) {
   return spawnSync(process.execPath, [SCRIPT, COMMAND, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -180,6 +180,6 @@ test("the three skills carry the consumption + forward-propagation + affected-se
 });
 
 /** Read a file relative to the repo root (spawn cwd for the script). */
-function readRepo(relative) {
+function readRepo(relative: string): string {
   return readFileSync(join(REPO_ROOT, relative), "utf8");
 }

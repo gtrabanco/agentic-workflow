@@ -38,7 +38,7 @@
     "measured": "10035ms (C6 usage errors stay exit 1 with JSON on stdout) in a 6-worker root-suite run on 2026-11-15 at b8505a8f and 10058ms on a second attempt the same day at e864c710, both while two other sessions' gates ran on the same box; 2181ms idle for the same test at e864c710"
   },
   {
-    "path": "packages/agentic-workflow/test/ceremony-unit-plan.test.mjs",
+    "path": "packages/agentic-workflow/test/ceremony-unit-plan.test.ts",
     "timeoutMs": 30000,
     "reason": "the suite spawns the shipped CLI per case (create/read/update/delete over a real unit doc through the plan section); the same pool-driven wall-clock inflation crossed the per-test budget while the same test measures ~2.1s idle — behaviour under test, not waste | the suite joins its family's declared suite bound (doc.structure / phase-lint precedent): the 4-worker pre-push pool killed it at the shared 120s wall, 120.8s, on 2026-12-07 with box load 13.2 and every assertion ahead untried — 39.0s green at the 1-worker run of the same day",
     "measured": "10051ms (plan create/read/update/delete over the Tasks section (S5, S7, O8)) in the owner's 6-worker run on 2026-11-15 with concurrent sessions; 2143ms idle for the same test at e864c710",

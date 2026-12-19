@@ -42,13 +42,13 @@ test("contract: the product-owned packet root is named once and resolves under .
 });
 
 test("contract: the packet walker's default lands in the product root", () => {
-  const resolved = packetPathOf("/tmp/workspace", { slug: "801-delta-corpus-pins" }, undefined);
+  const resolved = packetPathOf("/tmp/workspace", { dir: "docs/features/801-delta-corpus-pins", slug: "801-delta-corpus-pins" }, undefined);
   assert.equal(resolved.relative, ".agentic-workflow/relays/801-delta-corpus-pins");
   assert.equal(resolved.absolute, path.join("/tmp/workspace", ".agentic-workflow/relays/801-delta-corpus-pins"));
 });
 
 test("failure-path: an explicit --packet still wins over the default", () => {
-  const resolved = packetPathOf("/tmp/workspace", { slug: "801-delta-corpus-pins" }, ".pi-web/relays/801-delta-corpus-pins");
+  const resolved = packetPathOf("/tmp/workspace", { dir: "docs/features/801-delta-corpus-pins", slug: "801-delta-corpus-pins" }, ".pi-web/relays/801-delta-corpus-pins");
   assert.equal(resolved.relative, ".pi-web/relays/801-delta-corpus-pins");
 });
 
@@ -83,8 +83,8 @@ test("the gate receipt's manifest sweep skips the product carrier like it skips 
  *  root, and the spelling never decides: one line carries both the host root
  *  and the relays segment — as a bare literal, a single-quoted string or a
  *  `path.join` call. The three shapes F10 caught the first pattern missing. */
-function hostPathOffenders(text) {
-  const offenders = [];
+function hostPathOffenders(text: string): string[] {
+  const offenders: string[] = [];
   for (const [index, line] of text.split("\n").entries()) {
     if (!/["'`]\.pi-web["'`]/.test(line) && !/["'`]\.pi-web\//.test(line)) continue;
     if (!/["'`]relays["'`]|\/relays/.test(line)) continue;
@@ -94,8 +94,8 @@ function hostPathOffenders(text) {
 }
 
 /** Every shipped source file, recursively; the sweep reads text only. */
-function sourceFiles(dir) {
-  const out = [];
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...sourceFiles(full));
@@ -125,7 +125,7 @@ test("sweep: no shipped product surface cites a host-owned packet path", () => {
   // at all, so it can never be a defect — which is the distinction a bare text
   // match could not make.
   const SEAM = path.join(SRC, "runner", "pi-web.ts");
-  const offenders = [];
+  const offenders: string[] = [];
   for (const file of sourceFiles(SRC)) {
     if (file === SEAM) continue;
     const text = fs.readFileSync(file, "utf8");

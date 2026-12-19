@@ -116,15 +116,15 @@ test("unit list reads the fix index and the roadmap for status (S4)", () => {
   ].join("\n"));
   const list = cer(["unit", "list"], dir);
   assert.equal(list.code, 0);
-  assert.equal(list.json.units.find((u) => u.slug === "1-fixture").status, "in-progress");
-  assert.equal(list.json.units.find((u) => u.slug === "07-shipped").status, "done");
+  assert.equal(list.json.units.find((u: { slug: string }) => u.slug === "1-fixture").status, "in-progress");
+  assert.equal(list.json.units.find((u: { slug: string }) => u.slug === "07-shipped").status, "done");
 });
 
 test("unit delete removes the unit dir; unit list reports type + registration status", () => {
   const dir = makeUnit({ tasks: GOOD_TASKS });
   const list = cer(["unit", "list"], dir);
   assert.equal(list.code, 0);
-  const row = list.json.units.find((u) => u.slug === "1-fixture");
+  const row = list.json.units.find((u: { slug: string }) => u.slug === "1-fixture");
   assert.equal(row.type, "fix");
   assert.equal(row.status, "unregistered");
   const del = cer(["unit", "delete", "--slug", "1-fixture"], dir);
@@ -161,7 +161,7 @@ test("plan update --tasks is a real partial edit: untouched tasks keep tick, spe
   assert.deepEqual(r.json["tasks-added"], []);
   assert.deepEqual(r.json["tasks-removed"], []);
   const tasks = cer(["plan", "read", "--slug", "1-fixture"], dir).json.tasks;
-  assert.deepEqual(tasks.map((t) => t.ticked), [true, true], "untouched ticks survive");
+  assert.deepEqual(tasks.map((t: { ticked: boolean }) => t.ticked), [true, true], "untouched ticks survive");
   assert.equal(tasks[0].spec, "S1", "untouched S# link survives");
   assert.equal(tasks[0].files, "docs/fix/1-fixture/SPEC.md", "untouched files link survives");
   assert.equal(tasks[1].label, "second renamed");
@@ -271,11 +271,11 @@ test("plan execute / execute-all flip the PE-008 tick; check-tasks-ticks agrees 
   const e = cer(["plan", "execute", "--slug", "1-fixture", "--step", "1"], dir);
   assert.equal(e.code, 0);
   let ticks = cer(["plan", "read", "--slug", "1-fixture"], dir).json.tasks;
-  assert.deepEqual(ticks.map((t) => t.ticked), [true, false]);
+  assert.deepEqual(ticks.map((t: { ticked: boolean }) => t.ticked), [true, false]);
   const all = cer(["plan", "execute-all", "--slug", "1-fixture"], dir);
   assert.equal(all.json.tasks, 2);
   ticks = cer(["plan", "read", "--slug", "1-fixture"], dir).json.tasks;
-  assert.deepEqual(ticks.map((t) => t.ticked), [true, true]);
+  assert.deepEqual(ticks.map((t: { ticked: boolean }) => t.ticked), [true, true]);
 });
 
 test("plan lint delegates to phase-lint.mjs: clean unit → exit 0 PASS; bad label → exit 2 (PE-002)", () => {

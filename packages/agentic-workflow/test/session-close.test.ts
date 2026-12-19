@@ -120,9 +120,9 @@ test("parsePorcelain: staged, modified and untracked entries", () => {
 
 const HEADER = "# Session log\n\n<!-- entries below -->\n";
 
-const makeRepo = () => {
+const makeRepo = (): { dir: string; git: (...args: string[]) => { stdout: string }; log: string } => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "session-close-"));
-  const git = (...args) => spawnSync("git", ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" });
+  const git = (...args: string[]): { stdout: string } => spawnSync("git", ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" });
   git("init", "-q", "-b", "main");
   fs.mkdirSync(path.join(dir, "docs"), { recursive: true });
   fs.writeFileSync(path.join(dir, "docs/LOGS.md"), HEADER);
@@ -131,7 +131,7 @@ const makeRepo = () => {
   return { dir, git, log: path.join(dir, "docs/LOGS.md") };
 };
 
-const run = (dir, args) => spawnSync(process.execPath, [script, CRATE_COMMAND, ...args], { cwd: dir, encoding: "utf8" });
+const run = (dir: string, args: string[]) => spawnSync(process.execPath, [script, CRATE_COMMAND, ...args], { cwd: dir, encoding: "utf8" });
 
 test("end to end: an appended entry is committed alone and the tree ends clean", () => {
   const { dir, git, log } = makeRepo();
@@ -186,7 +186,7 @@ test("end to end: a leftover file is named, and is NOT swept into the commit", (
   assert.equal(result.status, 2, "a dirty tree after close is exit 2, never a silent success");
   const report = JSON.parse(result.stdout);
   assert.equal(report.clean, false);
-  assert.ok(report.leftovers.some((l) => l.includes("stranded.txt")), "the blocker names the path");
+  assert.ok(report.leftovers.some((l: string) => l.includes("stranded.txt")), "the blocker names the path");
   const touched = git("show", "--name-only", "--format=", "HEAD").stdout.split("\n").filter(Boolean);
   assert.deepEqual(touched, ["docs/LOGS.md"], "only the log was committed");
   assert.ok(fs.existsSync(path.join(dir, "stranded.txt")), "the stranded file is untouched");
@@ -238,7 +238,7 @@ test("end to end: an explicit --base that does not resolve is refused, never sil
 
 test("end to end: an unresolvable HEAD fails the baseline closed, never an empty baseline (F8)", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "session-close-nohead-"));
-  const git = (...args) => spawnSync("git", ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" });
+  const git = (...args: string[]): { stdout: string } => spawnSync("git", ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" }) as { stdout: string };
   git("init", "-q", "-b", "main");
   fs.mkdirSync(path.join(dir, "docs"), { recursive: true });
   fs.writeFileSync(path.join(dir, "docs/LOGS.md"), "## an entry\n- **Summary:** hi\n");

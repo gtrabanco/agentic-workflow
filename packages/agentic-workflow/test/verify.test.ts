@@ -74,7 +74,7 @@ const BASE_DOC = [
 // marks, not fabrications.
 const realSha = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
 
-function writeDoc(body, extraFiles = {}) {
+function writeDoc(body: string, extraFiles: Record<string, string> = {}): { dir: string; path: string; cleanup: () => void } {
   const dir = mkdtempSync(join(tmpdir(), "aw-verify-"));
   const path = join(dir, "SPEC.md");
   writeFileSync(path, body);
@@ -447,9 +447,9 @@ const TREE = new Set([
   "skills/unit-lane/SKILL.md",
 ]);
 const treeContext = {
-  pathExists: (p) => TREE.has(p),
-  rootHasDir: (seg) => TREE.has(seg),
-  gateKnown: (id) =>
+  pathExists: (p: string) => TREE.has(p),
+  rootHasDir: (seg: string) => TREE.has(seg),
+  gateKnown: (id: string) =>
     TREE.has(`skills/${id}/SKILL.md`) || id === "phase-lint-rules" || id === "branch-pushed",
 };
 
@@ -649,7 +649,7 @@ test("CLI: verify on the published 201 unit doc exits 0", () => {
 // code sample or a highlight out of the refusal.
 
 /** Append a fenced body to the doc's last section, so the record sits in prose. */
-const withBlock = (...lines) => BASE_DOC.replace("## References\nnone\n", `## References\n\n${[...lines, ""].join("\n")}`);
+const withBlock = (...lines: string[]) => BASE_DOC.replace("## References\nnone\n", `## References\n\n${[...lines, ""].join("\n")}`);
 
 /** The record shape every unit doc carries, one row. */
 const RECORD = (rows = "SPEC.md | kept") => ["```text", "retention-declaration@1", "path | disposition", rows, "```"];

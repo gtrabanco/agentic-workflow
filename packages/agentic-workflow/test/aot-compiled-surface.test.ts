@@ -28,7 +28,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CRATE = path.resolve(HERE, "..");
 const BIN = path.join(CRATE, "bin", "agentic-workflow.ts");
 
-let scratch;
+let scratch: string;
 before(() => {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), "aot-compiled-"));
 });
@@ -36,7 +36,7 @@ after(() => {
   fs.rmSync(scratch, { recursive: true, force: true });
 });
 
-const read = (relative) => fs.readFileSync(path.join(CRATE, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(CRATE, relative), "utf8");
 
 /* ------------------------------------------- C1: the sqlite adapter is bun-only */
 

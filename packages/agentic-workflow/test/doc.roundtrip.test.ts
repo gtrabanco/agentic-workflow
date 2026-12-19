@@ -28,20 +28,20 @@ import { after, describe, it } from "node:test";
 import { listSections, replace } from "../src/doc/section-locator.ts";
 
 /** The explicit allowed-normalizations list: empty is the contract (D2). */
-export const ALLOWED_NORMALIZATIONS = Object.freeze([]);
+export const ALLOWED_NORMALIZATIONS: readonly string[] = Object.freeze([]);
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 /** The golden corpus: every `skills/**` Markdown doc, sorted by path. */
 function skillDocs() {
-  const walk = (dir) =>
+  const walk = (dir: string): string[] =>
     fs
       .readdirSync(dir, { withFileTypes: true })
       .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith(".md") ? [path.join(dir, e.name)] : []));
   return walk(path.join(REPO_ROOT, "skills")).sort();
 }
 
-const DIRS = new Set();
+const DIRS = new Set<string>();
 after(() => {
   for (const dir of DIRS) fs.rmSync(dir, { recursive: true, force: true });
 });
