@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/sensors/workflow-status.ts,skills/workflow-status/references/SENSOR_CORE.md obligations=contract,failure-path,boundary
 
 /**
- * workflow-status-one-shot-route.test.mjs — unit 972 S9 (#826): the sensor
+ * workflow-status-one-shot-route.test.ts — unit 972 S9 (#826): the sensor
  * quotes the one-shot route in `next.alternatives` when in-scope work could
  * hold the six conditions.
  *
@@ -57,26 +57,48 @@ const ROADMAP_HEADER = [
   "|----|------|--------|--------------|---------|",
 ].join("\n");
 
-const indexDocument = (featureRows) =>
+const indexDocument = (featureRows: string[]) =>
   [ROADMAP_HEADER, ...featureRows, "", "## Fixes", "", "| Issue | Topic | Status |", "|---|---|---|", ""].join("\n");
 
 const FROZEN_NRS = ["# Normalized repository state", "", "Status: frozen", "", "Snapshot: one-shot-1"].join("\n");
 
-const FIXTURE_DIRS = new Set();
+const FIXTURE_DIRS = new Set<string>();
 after(() => {
   for (const dir of FIXTURE_DIRS) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false"];
 
+/** The emitted workflow-status envelope the sensor prints (the fields this suite reads). */
+interface StatusEnvelope {
+  next: {
+    recommended: string | null;
+    tier: string | null;
+    reason: string | null;
+    candidate_count: number;
+    alternatives: string[];
+  };
+  detail: {
+    size_tier: { size_tier: string };
+    workflow_observations: string[];
+  };
+}
+
+/** The fixture repo `makeFixture` builds. */
+interface Fixture {
+  dir: string;
+  binDir: string;
+  git: (...args: string[]) => string;
+}
+
 /** A throwaway repository with one small change in scope (readme.md only). */
-function makeFixture({ roadmapRows = [], issues = [], extraFiles = {}, smallChange = true, preSpec = true } = {}) {
+function makeFixture({ roadmapRows = [], issues = [], extraFiles = {}, smallChange = true, preSpec = true }: { roadmapRows?: string[]; issues?: unknown[]; extraFiles?: Record<string, string>; smallChange?: boolean; preSpec?: boolean } = {}): Fixture {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-status-one-shot-"));
   FIXTURE_DIRS.add(dir);
   const binDir = path.join(dir, "bin");
   fs.mkdirSync(binDir, { recursive: true });
 
-  const write = (rel, content) => {
+  const write = (rel: string, content: string) => {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content);
@@ -101,7 +123,7 @@ function makeFixture({ roadmapRows = [], issues = [], extraFiles = {}, smallChan
     ].join("\n"));
   }
 
-  const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: dir, encoding: "utf8" }).trim();
+  const git = (...args: string[]) => execFileSync("git", [...GIT_ID, ...args], { cwd: dir, encoding: "utf8" }).trim();
   write(ROADMAP_DOCUMENT, indexDocument(roadmapRows));
   git("init", "-q", "-b", "main");
   git("add", "-A");
@@ -121,7 +143,7 @@ function makeFixture({ roadmapRows = [], issues = [], extraFiles = {}, smallChan
 }
 
 /** The sensor's envelope for a fixture, with a gh shim answering the given issues. */
-function sensorEnvelope(fixture, issues = []) {
+function sensorEnvelope(fixture: Fixture, issues: unknown[] = []): StatusEnvelope {
   fs.writeFileSync(path.join(fixture.binDir, "gh"), `#!/usr/bin/env node
 const args = process.argv.slice(2).join(" ");
 const out = (value) => { process.stdout.write(JSON.stringify(value)); process.exit(0); };
@@ -140,7 +162,7 @@ process.exit(1);
     timeout: 60_000,
   });
   assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout);
+  return JSON.parse(result.stdout) as StatusEnvelope;
 }
 
 test("S9 a small change with a questions:none pre-spec quotes the one-shot route in next.alternatives", () => {
