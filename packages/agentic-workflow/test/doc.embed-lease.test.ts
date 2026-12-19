@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { embedPendingChunks } from "../src/doc/embeddings.ts";
+import type { EmbedTransport } from "../src/doc/embeddings.ts";
 import { syncIndex } from "../src/doc/sync.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 import { storePath } from "../src/doc/store.ts";
@@ -26,7 +27,7 @@ import { runDocOp } from "../src/doc/retrieval.ts";
 const GIT = ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"];
 
 /** A throwaway git repo with `count` one-chunk markdown files. */
-function fixture(count) {
+function fixture(count: number): string {
   const dir = mkdtempSync(join(tmpdir(), "doc-718-lease-"));
   execFileSync("git", [...GIT, "init", "-q"], { cwd: dir });
   for (let i = 0; i < count; i += 1) {
@@ -37,34 +38,38 @@ function fixture(count) {
   return dir;
 }
 
+interface Recorder extends EmbedTransport {
+  state: { calls: number; batches: string[][] };
+}
+
 /** A provider that records every batch, optionally gated before answering. */
-function recorder(model = "mock-1", onCall = null) {
-  const state = { calls: 0, batches: [] };
+function recorder(model: string = "mock-1", onCall: ((calls: number) => Promise<void> | void) | null = null): Recorder {
+  const state = { calls: 0, batches: [] as string[][] };
   return {
     model,
     state,
-    async embed(texts) {
+    async embed(texts: string[]): Promise<number[][]> {
       state.calls += 1;
       state.batches.push([...texts]);
       if (onCall) await onCall(state.calls);
-      return texts.map((_, i) => [i + 1, 0, 0]);
+      return texts.map((_: string, i: number) => [i + 1, 0, 0]);
     },
   };
 }
 
 /** A clock that never waits: pacing and backoff advance virtual time. */
-function virtualClock() {
+function virtualClock(): { now: () => number; sleep: (ms: number) => Promise<void> } {
   let now = 1_000_000;
   return {
     now: () => now,
-    sleep: async (ms) => {
+    sleep: async (ms: number) => {
       now += ms;
     },
   };
 }
 
 /** The lease row a dead or concurrent pass left behind. */
-async function writeLease(dir, owner, heartbeat) {
+async function writeLease(dir: string, owner: string, heartbeat: number): Promise<void> {
   const { db } = await openDatabase(storePath(dir));
   try {
     db.exec(
@@ -76,6 +81,11 @@ async function writeLease(dir, owner, heartbeat) {
   }
 }
 
+interface DocStoreView {
+  store: { lastSync: { embedded?: number; files_scanned?: number; files_changed?: number }; pending?: number; files?: number };
+  degradations: string[];
+}
+
 const PACED = { requestsPerMinute: 60000 };
 
 describe("the embed lease (issue #718 S5)", () => {
@@ -84,16 +94,16 @@ describe("the embed lease (issue #718 S5)", () => {
     try {
       await syncIndex(dir);
       const clock = virtualClock();
-      let release;
-      const gate = new Promise((resolve) => {
+      let release: (() => void) | undefined;
+      const gate = new Promise<void>((resolve) => {
         release = resolve;
       });
-      let started;
-      const firstCall = new Promise((resolve) => {
+      let started: (() => void) | undefined;
+      const firstCall = new Promise<void>((resolve) => {
         started = resolve;
       });
       const winner = recorder("mock-1", async () => {
-        started();
+        started!();
         await gate;
       });
       const pass = embedPendingChunks(dir, winner, { ...clock, pacing: PACED, random: () => 0 });
@@ -105,13 +115,13 @@ describe("the embed lease (issue #718 S5)", () => {
       strictEqual(loser.embedded, 0);
       strictEqual(fenced.state.calls, 0, "the fenced pass spent nothing against the provider");
 
-      release();
+      release!();
       const result = await pass;
       strictEqual(result.embedded, 4, "the owner embeds every chunk");
       strictEqual(winner.state.calls, 4, "one request per file, once");
 
       const { db } = await openDatabase(storePath(dir));
-      const pending = db.prepare("select count(*) as n from chunks where embedding is null").get().n;
+      const pending = (db.prepare("select count(*) as n from chunks where embedding is null").get() as { n: number }).n;
       db.close();
       strictEqual(pending, 0);
     } finally {
@@ -190,10 +200,10 @@ describe("the embed lease (issue #718 S5)", () => {
     try {
       await syncIndex(dir);
       await writeLease(dir, "other-terminal", Date.now());
-      const env = await runDocOp({ op: "sync" }, { rootDir: dir, embedder: recorder("mock-1") });
+      const env = (await runDocOp({ op: "sync" }, { rootDir: dir, embedder: recorder("mock-1") })) as unknown as DocStoreView;
       deepStrictEqual(env.degradations, ["unavailable-embeddings-lease-held"]);
       strictEqual(env.store.lastSync.embedded, 0, "the fenced run embeds nothing");
-      ok(env.store.pending > 0, "and still reports the remainder");
+      ok(env.store.pending! > 0, "and still reports the remainder");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -208,16 +218,16 @@ describe("the embed lease (issue #718 S5)", () => {
     const dir = fixture(2);
     try {
       await writeLease(dir, "other-terminal", Date.now());
-      const env = await runDocOp({ op: "sync" }, { rootDir: dir, embedder: recorder("mock-1") });
+      const env = (await runDocOp({ op: "sync" }, { rootDir: dir, embedder: recorder("mock-1") })) as unknown as DocStoreView;
       deepStrictEqual(env.degradations, ["unavailable-embeddings-lease-held"]);
       strictEqual(env.store.lastSync.files_scanned, 0, "the fenced run never scans");
       strictEqual(env.store.lastSync.files_changed, 0, "the fenced run never chunks");
       strictEqual(env.store.lastSync.embedded, 0, "the fenced run embeds nothing");
       strictEqual(env.store.files, 0, "the corpus never entered the store");
       const { db } = await openDatabase(storePath(dir));
-      const chunksTable = db
+      const chunksTable = (db
         .prepare("select count(*) as n from sqlite_master where type='table' and name='chunks'")
-        .get().n;
+        .get() as { n: number }).n;
       db.close();
       strictEqual(chunksTable, 0, "the fenced run wrote no scan schema");
     } finally {
@@ -229,7 +239,7 @@ describe("the embed lease (issue #718 S5)", () => {
     const dir = fixture(2);
     try {
       await writeLease(dir, "other-terminal", Date.now());
-      const env = await runDocOp({ op: "sync" }, { rootDir: dir });
+      const env = (await runDocOp({ op: "sync" }, { rootDir: dir })) as unknown as DocStoreView;
       deepStrictEqual(env.degradations, ["unavailable-embeddings-lease-held"]);
       strictEqual(env.store.lastSync.files_scanned, 0, "the fenced keyword sync never scans");
       strictEqual(env.store.lastSync.embedded, 0);
@@ -242,31 +252,31 @@ describe("the embed lease (issue #718 S5)", () => {
     const dir = fixture(3);
     try {
       await syncIndex(dir);
-      let release;
-      const gate = new Promise((resolve) => {
+      let release: (() => void) | undefined;
+      const gate = new Promise<void>((resolve) => {
         release = resolve;
       });
-      let started;
-      const startedP = new Promise((resolve) => {
+      let started: (() => void) | undefined;
+      const startedP = new Promise<void>((resolve) => {
         started = resolve;
       });
-      const gated = {
+      const gated: EmbedTransport = {
         model: "mock-1",
-        async embed(texts) {
-          started();
+        async embed(texts: string[]): Promise<number[][]> {
+          started!();
           await gate;
-          return texts.map((_, i) => [i + 1, 0, 0]);
+          return texts.map((_: string, i: number) => [i + 1, 0, 0]);
         },
       };
       const winnerP = runDocOp({ op: "sync" }, { rootDir: dir, embedder: gated });
       await startedP;
 
-      const loser = await runDocOp({ op: "sync" }, { rootDir: dir, embedder: recorder("mock-1") });
+      const loser = (await runDocOp({ op: "sync" }, { rootDir: dir, embedder: recorder("mock-1") })) as unknown as DocStoreView;
       deepStrictEqual(loser.degradations, ["unavailable-embeddings-lease-held"]);
       strictEqual(loser.store.lastSync.files_scanned, 0, "the loser does not re-scan the store the pass owns");
 
-      release();
-      const winner = await winnerP;
+      release!();
+      const winner = (await winnerP) as unknown as DocStoreView;
       deepStrictEqual(winner.degradations, []);
       strictEqual(winner.store.pending, 0, "the owner embeds every chunk");
 
@@ -289,16 +299,16 @@ describe("the embed lease (issue #718 S5)", () => {
     try {
       await syncIndex(dir);
       const clock = virtualClock();
-      let release;
-      const gate = new Promise((resolve) => {
+      let release: (() => void) | undefined;
+      const gate = new Promise<void>((resolve) => {
         release = resolve;
       });
-      let started;
-      const startedP = new Promise((resolve) => {
+      let started: (() => void) | undefined;
+      const startedP = new Promise<void>((resolve) => {
         started = resolve;
       });
       const loser = recorder("mock-1", async () => {
-        started();
+        started!();
         await gate;
       });
       const pass = embedPendingChunks(dir, loser, { ...clock, pacing: PACED, random: () => 0 });
@@ -312,13 +322,13 @@ describe("the embed lease (issue #718 S5)", () => {
       db.close();
       strictEqual(taken.changes, 1, "the takeover landed on a live row");
 
-      release();
+      release!();
       const result = await pass;
       strictEqual(result.leaseHeld, true, "the loser learns it no longer owns the store");
       strictEqual(loser.state.calls, 1, "no further request is spent after the lease is lost");
 
       const { db: left } = await openDatabase(storePath(dir));
-      const pending = left.prepare("select count(*) as n from chunks where embedding is null").get().n;
+      const pending = (left.prepare("select count(*) as n from chunks where embedding is null").get() as { n: number }).n;
       left.close();
       ok(pending > 0, "the chunks it never sent stay pending instead of silently matching the owner's work");
     } finally {
@@ -340,7 +350,7 @@ describe("the embed lease (issue #718 S5)", () => {
       strictEqual(scanned.name, "LeaseLostError", "the scan reports the lost lease by name");
 
       const { db } = await openDatabase(storePath(dir));
-      const rows = db.prepare("select count(*) as n from chunks").get().n;
+      const rows = (db.prepare("select count(*) as n from chunks").get() as { n: number }).n;
       db.close();
       strictEqual(rows, 0, "the aborted scan wrote nothing");
     } finally {
