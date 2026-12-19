@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/shared-merge/index.ts obligations=contract,failure-path
 
 /**
- * shared-doc-merge.test.mjs — issue #498 (layer 2): the file-class git merge
+ * shared-doc-merge.test.ts — issue #498 (layer 2): the file-class git merge
  * driver over the repository's shared documents.
  *
  * Frozen-failure corpus:
@@ -37,7 +37,13 @@ import { V2_COLUMNS as COLUMNS, parseLedger } from "../src/telemetry/ledger.ts";
 const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const COMMAND = "shared-merge";
 const RUNTIME = process.env.AGENTIC_WORKFLOW_RUNTIME === "node" ? "node" : "bun";
-const run = (args, cwd) => spawnSync(RUNTIME, [SCRIPT, COMMAND, ...args], { cwd, encoding: "utf8" });
+const run = (args: string[], cwd: string) => spawnSync(RUNTIME, [SCRIPT, COMMAND, ...args], { cwd, encoding: "utf8" });
+
+interface FixtureRepo {
+  dir: string;
+  git: (args: string[]) => { status: number | null; stdout: string; stderr: string };
+  release: () => void;
+}
 
 const ROADMAP_BASE = [
   "# Roadmap",
@@ -76,7 +82,7 @@ const LOGS_BASE = [
 ].join("\n");
 
 /** An empty `tier-cost@2` ledger with the published column list. */
-function telemetryLedger(rows) {
+function telemetryLedger(rows: string[]): string {
   return [
     "# Ledger fixture",
     "",
@@ -94,8 +100,8 @@ function telemetryLedger(rows) {
 }
 
 /** One ledger row in the published column order. */
-function telemetryRow(source) {
-  const values = {
+function telemetryRow(source: string): string {
+  const values: Record<string, string> = {
     unit: "null", phase: "null", version: "null", model: "m",
     changed_paths: "0", tokens: "10", turns: "1",
     input_tokens: "4", output_tokens: "2", cache_read_tokens: "1", cache_write_tokens: "1", reasoning_tokens: "2",
@@ -105,9 +111,9 @@ function telemetryRow(source) {
 }
 
 /** One fixture git repository with the shared docs on `main`. */
-function fixtureRepo() {
+function fixtureRepo(): FixtureRepo {
   const dir = mkdtempSync(join(tmpdir(), "aw-shared-merge-"));
-  const git = (args) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" });
+  const git = (args: string[]): { status: number | null; stdout: string; stderr: string } => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" }) as { status: number | null; stdout: string; stderr: string };
   git(["init", "-q", "-b", "main"]);
   mkdirSync(join(dir, "docs", "workflow"), { recursive: true });
   writeFileSync(join(dir, "docs", "ROADMAP.md"), ROADMAP_BASE, "utf8");
@@ -146,7 +152,7 @@ function fixtureRepo() {
  * merging them in order gives git a true three-way merge with the driver in
  * the middle. All paths are absolute under the repo dir — never relative to
  * this process's cwd, which is the live checkout (the live-tree guard, §4). */
-function diverge(repo, name, relPath, transform) {
+function diverge(repo: FixtureRepo, name: string, relPath: string, transform: (before: string) => string): string {
   const { git, dir } = repo;
   git(["checkout", "-q", "-b", name]);
   const path = join(dir, relPath);
@@ -160,7 +166,7 @@ function diverge(repo, name, relPath, transform) {
   return name;
 }
 
-function divergeJson(repo, name, transform) {
+function divergeJson(repo: FixtureRepo, name: string, transform: (before: string) => string): string {
   return diverge(repo, name, "docs/workflow/SKILL_CONTEXT_BUDGETS.json", transform);
 }
 
@@ -352,7 +358,7 @@ test("FF-5 — two branches each appending a different LOGS entry merge into the
   const repo = fixtureRepo();
   try {
     run(["--install", "--repo", repo.dir], repo.dir);
-    const appendEntry = (stamp, summary) => (text) => `${text}\n## ${stamp} — fix/y — narrative\n- **Commits:** 2\n- **Summary:** ${summary}\n`;
+    const appendEntry = (stamp: string, summary: string) => (text: string): string => `${text}\n## ${stamp} — fix/y — narrative\n- **Commits:** 2\n- **Summary:** ${summary}\n`;
     const ours = diverge(repo, "ours", "docs/LOGS.md", appendEntry("2026-11-11T08:00:00Z", "ours entry"));
     const theirs = diverge(repo, "theirs", "docs/LOGS.md", appendEntry("2026-11-11T09:00:00Z", "theirs entry"));
     const advance = repo.git(["merge", "--no-edit", ours]);
@@ -376,7 +382,7 @@ test("FF-5 — the same LOGS entry appended with different bodies exits nonzero 
   const repo = fixtureRepo();
   try {
     run(["--install", "--repo", repo.dir], repo.dir);
-    const appendEntry = (stamp, summary) => (text) => `${text}\n## ${stamp} — fix/y — narrative\n- **Commits:** 2\n- **Summary:** ${summary}\n`;
+    const appendEntry = (stamp: string, summary: string) => (text: string): string => `${text}\n## ${stamp} — fix/y — narrative\n- **Commits:** 2\n- **Summary:** ${summary}\n`;
     diverge(repo, "ours", "docs/LOGS.md", appendEntry("2026-11-11T08:00:00Z", "ours body"));
     const theirs = diverge(repo, "theirs", "docs/LOGS.md", appendEntry("2026-11-11T08:00:00Z", "theirs body"));
     const advance = repo.git(["merge", "--no-edit", "ours"]);
@@ -418,7 +424,7 @@ test("F-630-7 — two branches each appending a ledger row merge into the union 
     const text = readFileSync(join(repo.dir, "docs/workflow/TIER_COST.md"), "utf8");
     assert.ok(!text.includes("<<<<<<<"), "no conflict marker survives the union");
     assert.ok(text.includes("pi:session=ours") && text.includes("pi:session=theirs"));
-    const parsed = parseLedger(text);
+    const parsed = parseLedger(text) as { error?: string; detail?: string; rows: Array<{ source: string }> };
     assert.equal(parsed.error, undefined, parsed.detail);
     assert.deepEqual(parsed.rows.map((row) => row.source).sort(), ["pi:session=ours", "pi:session=theirs"]);
   } finally {
@@ -482,7 +488,7 @@ test("F-630-9 — two branches each appending JSONL lines merge into the union, 
 test("F-630-10 — an unregistered path still refuses (the class map is exact)", () => {
   const dir = mkdtempSync(join(tmpdir(), "aw630-paths-"));
   try {
-    const side = (name, text) => {
+    const side = (name: string, text: string): string => {
       const file = join(dir, name);
       writeFileSync(file, text, "utf8");
       return file;
@@ -504,7 +510,7 @@ test("F-630-10 — an unregistered path still refuses (the class map is exact)",
 test("correction A4 — the plain form (%O %A %B %L %P) infers the class from the named path, and still refuses an unknown one", () => {
   const dir = mkdtempSync(join(tmpdir(), "aw630-plain-"));
   try {
-    const side = (name, text) => {
+    const side = (name: string, text: string): string => {
       const file = join(dir, name);
       writeFileSync(file, text, "utf8");
       return file;
@@ -515,7 +521,7 @@ test("correction A4 — the plain form (%O %A %B %L %P) infers the class from th
     // union must resolve exactly as the class-prefixed form resolves.
     const header = "| id | status | topic |";
     const sep = "|---|---|---|";
-    const row = (id, status, topic) => `| ${id} | ${status} | ${topic} |`;
+    const row = (id: number | string, status: string, topic: string): string => `| ${id} | ${status} | ${topic} |`;
     const baseText = `# Roadmap\n\n${header}\n${sep}\n${row(1, "done · [#1]", "a")}\n`;
     const oursText = `${baseText}${row(2, "open", "b")}\n`;
     const theirsText = `${baseText}${row(3, "open", "c")}\n`;
