@@ -55,7 +55,7 @@ const CRATE_COMMAND = "coverage-gap";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
-const fixtureScript = path.join(repoRoot, "scripts", "product-audit-gap-fixture.mjs");
+const fixtureScript = path.join(repoRoot, "scripts", "product-audit-gap-fixture.ts");
 const cli = CRATE_CLI;
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "coverage-gap-"));

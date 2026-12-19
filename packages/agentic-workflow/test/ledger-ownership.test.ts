@@ -442,7 +442,7 @@ const DECISION_BACKED_WRITERS = new Map([
   // demonstrated instead of assumed. It never writes the live record: the pair
   // is pinned by script AND ledger name, so every other script writing SPEC.md
   // still fails, and the block list stays intact for the repository within.
-  ["SPEC.md", new Set(["scripts/product-audit-gap-fixture.mjs"])],
+  ["SPEC.md", new Set(["scripts/product-audit-gap-fixture.ts"])],
   // Issue #650: the promotion sweep's fixture materializes a throwaway tree — a
   // guide, the two owner docs and one unit ledger — into a caller-supplied
   // directory (`seeded/` and `clean/`, always outside this repository), because
@@ -814,7 +814,7 @@ test("scan 2 passes the real tree and still recognises its declared annotator", 
     [
       "packages/agentic-workflow/src/runner/flow.ts → decisions.md",
       `${PROVENANCE_REL} → review-findings.md`,
-      "scripts/product-audit-gap-fixture.mjs → SPEC.md",
+      "scripts/product-audit-gap-fixture.ts → SPEC.md",
       "scripts/product-audit-promotion-fixture.ts → AGENTS.md",
       "scripts/product-audit-promotion-fixture.ts → ARCHITECTURAL_INVARIANTS.md",
       "scripts/product-audit-promotion-fixture.ts → ARCHITECTURE.md",

@@ -20,7 +20,7 @@
  * join over `seeded/` must yield exactly one gap per class; over `clean/`, zero.
  * The trees are written on demand outside the repository — never committed.
  *
- * Usage: bun scripts/product-audit-gap-fixture.mjs <target-dir>
+ * Usage: bun scripts/product-audit-gap-fixture.ts <target-dir>
  */
 
 import { spawnSync } from "node:child_process";
@@ -29,7 +29,7 @@ import path from "node:path";
 
 const target = process.argv[2];
 if (!target) {
-  console.error("usage: bun scripts/product-audit-gap-fixture.mjs <target-dir>");
+  console.error("usage: bun scripts/product-audit-gap-fixture.ts <target-dir>");
   process.exit(1);
 }
 
@@ -44,9 +44,9 @@ const INVENTORY_HEADER = [
   "gate-id | statement | carrier | file | section | token | surfaces | safety | recurrence | checkability | tier | stay-reason | rederive",
 ];
 
-const gateRow = (id, statement) => `${id} | ${statement} | script | tests/demo.test.mjs | - | demo token | - | 2 | 3 | 3 | script | - | -`;
+const gateRow = (id: string, statement: string): string => `${id} | ${statement} | script | tests/demo.test.mjs | - | demo token | - | 2 | 3 | 3 | script | - | -`;
 
-const unitDoc = (id, axis) => `# ${id}
+const unitDoc = (id: string, axis: string): string => `# ${id}
 
 ## Findings
 
@@ -58,7 +58,7 @@ const unitDoc = (id, axis) => `# ${id}
 
 `;
 
-const files = (axis, criteriaNotes, gates) => ({
+const files = (axis: string, criteriaNotes: string, gates: [string, string][]): Record<string, string> => ({
   "AGENTS.md": "# Fixture guide\n\nA throwaway project the coverage-gap join reads.\n",
   "docs/workflow/VERIFICATION_CRITERIA.md": [
     "# Verification criteria catalogue",
@@ -75,7 +75,7 @@ const files = (axis, criteriaNotes, gates) => ({
     "# Gate inventory",
     "",
     ...INVENTORY_HEADER,
-    ...gates.map(([id, statement]) => gateRow(id, statement)),
+    ...gates.map(([id, statement]: [string, string]) => gateRow(id, statement)),
     "```",
     "",
   ].join("\n"),
@@ -103,7 +103,7 @@ const TREES = {
 
 /** Run git in a fixture tree with identity passed per invocation (the
  *  repository's `-c`-only convention: no config file is ever written). */
-function git(dir, args) {
+function git(dir: string, args: string[]): string {
   const result = spawnSync(
     "git",
     ["-C", dir, "-c", "user.name=fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", ...args],
