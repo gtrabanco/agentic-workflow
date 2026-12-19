@@ -1,5 +1,5 @@
 /**
- * charter.test.mjs — the `charter` file service (unit 556, feature/556-engineering-interview).
+ * charter.test.ts — the `charter` file service (unit 556, feature/556-engineering-interview).
  *
  * `init-workspace` asks its engineering interview with prose, but the landing and
  * the bank's own check are deterministic: `charter state` reports what the project
@@ -20,6 +20,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import type { LandPayload } from "../src/charter/interview.ts";
 import {
   BANK_CONTRACT_ID,
   BOUNDARY_SLOT,
@@ -41,8 +42,8 @@ const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)
 const BANK_REL = "skills/init-workspace/references/ENGINEERING_INTERVIEW.md";
 const GUIDE_REL = "template/AGENTS.md";
 
-const read = (rel) => readFileSync(path.join(REPO, rel), "utf8");
-const run = (...args) => {
+const read = (rel: string): string => readFileSync(path.join(REPO, rel), "utf8");
+const run = (...args: string[]): { status: number | null; stdout: string; stderr: string } => {
   const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
@@ -55,15 +56,15 @@ function scratch() {
 }
 
 /** A guide carrying the slots a bank row can land in. */
-const guideFixture = (slots) =>
+const guideFixture = (slots: Array<[string, string]>): string =>
   `# AGENTS\n\n## Project charter\n\nIntro prose that is not a slot.\n\n${slots
     .map(([key, value]) => `- **${key}:** ${value}`)
     .join("\n")}\n\n## Commands\n\n- gate: \`true\`\n`;
 
 /** The cell contract plus the table a bank document carries. */
-function bankFixture(rows, { cells, header } = {}) {
+function bankFixture(rows: string[][], { cells, header }: { cells?: string[]; header?: string[] } = {}): string {
   const declared = cells ?? ["id", "layer", "question", "applies-when", "source", "toggles", "default", "lands-in"];
-  const row = (cellsToJoin) => `| ${cellsToJoin.join(" | ")} |`;
+  const row = (cellsToJoin: string[]): string => `| ${cellsToJoin.join(" | ")} |`;
   const columns = header ?? declared;
   return [
     "## The bank",
@@ -71,7 +72,7 @@ function bankFixture(rows, { cells, header } = {}) {
     "```text",
     BANK_CONTRACT_ID,
     "cell | shape | what it orders",
-    ...declared.map((cell) => `${cell} | <${cell}> | what ${cell} orders`),
+    ...declared.map((cell: string) => `${cell} | <${cell}> | what ${cell} orders`),
     "```",
     "",
     row(columns),
@@ -81,7 +82,18 @@ function bankFixture(rows, { cells, header } = {}) {
   ].join("\n");
 }
 
-const goodRow = (overrides = {}) => [
+interface GoodRowOverrides {
+  id?: string;
+  layer?: string;
+  question?: string;
+  applies?: string;
+  source?: string;
+  toggles?: string;
+  default?: string;
+  lands?: string;
+}
+
+const goodRow = (overrides: GoodRowOverrides = {}): string[] => [
   overrides.id ?? "OBJ-01",
   overrides.layer ?? "objectives",
   overrides.question ?? "What is this repository for?",
@@ -99,15 +111,15 @@ test("a slot is a `- **Key:** value` bullet inside `## Project charter`, and not
   const slots = readSlots(guide);
   assert.deepEqual(slots.map((slot) => slot.key), ["Project kind", "Repo purpose"]);
   const states = stateReport(guide);
-  assert.equal(states.find((row) => row.key === "Project kind").state, "placeholder");
-  assert.equal(states.find((row) => row.key === "Repo purpose").state, "filled");
+  assert.equal(states.find((row) => row.key === "Project kind")!.state, "placeholder");
+  assert.equal(states.find((row) => row.key === "Repo purpose")!.state, "filled");
 });
 
 test("the charter section is the one the crate already reads by heading, and its absence is not a guess", () => {
   assert.match(guideFixture([["Repo purpose", "a job"]]), /## Project charter/);
   const noSection = "# AGENTS\n\n## Commands\n\n- **Repo purpose:** something\n";
   assert.deepEqual(readSlots(noSection), []);
-  assert.throws(() => landAnswers({ guideText: noSection, payload: { date: "2026-11-16", answers: { "Repo purpose": "x" } } }), CharterRefusal);
+  assert.throws(() => landAnswers({ guideText: noSection, payload: { date: "2026-11-16", answers: { "Repo purpose": "x" }, defaults: {} } }), CharterRefusal);
 });
 
 // ── 1. The bank's own check (S8) ────────────────────────────────────────────
@@ -197,10 +209,10 @@ test("a pre-seeded team convention survives the landing pass while the placehold
     ["Testing strategy", "`unit plus integration, with a characterization test before any refactor`"],
     ["Team shape", "`<solo | small | large>`"],
   ]);
-  const payload = { date: "2026-11-16", answers: { "Testing strategy": "system-first", "Team shape": "small" } };
+  const payload: LandPayload = { date: "2026-11-16", answers: { "Testing strategy": "system-first", "Team shape": "small" }, defaults: {} };
   const result = landAnswers({ guideText, payload });
-  assert.equal(result.rows.find((row) => row.key === "Testing strategy").status, "kept");
-  assert.equal(result.rows.find((row) => row.key === "Team shape").status, "written");
+  assert.equal(result.rows.find((row) => row.key === "Testing strategy")!.status, "kept");
+  assert.equal(result.rows.find((row) => row.key === "Team shape")!.status, "written");
   assert.match(result.text, /\*\*Testing strategy:\*\* `unit plus integration, with a characterization test before any refactor`/);
   assert.match(result.text, /\*\*Team shape:\*\* small/);
   // Every byte that is not the written value is the guide's own.
@@ -210,9 +222,9 @@ test("a pre-seeded team convention survives the landing pass while the placehold
 test("an unanswered slot with a bank default lands as a dated assumption, and a default with no date is refused", () => {
   const guideText = guideFixture([["Team shape", "`<solo | small | large>`"], ["Repo purpose", "`<job>`"]]);
   const result = landAnswers({ guideText, payload: { date: "2026-11-16", answers: { "Repo purpose": "a job" }, defaults: { "Team shape": "small" } } });
-  assert.equal(result.rows.find((row) => row.key === "Team shape").status, "assumed");
+  assert.equal(result.rows.find((row) => row.key === "Team shape")!.status, "assumed");
   assert.match(result.text, /\*\*Team shape:\*\* assumed 2026-11-16 — small/);
-  assert.equal(result.rows.find((row) => row.key === "Repo purpose").status, "written");
+  assert.equal(result.rows.find((row) => row.key === "Repo purpose")!.status, "written");
   assert.throws(
     () => landAnswers({ guideText, payload: { answers: {}, defaults: { "Team shape": "small" } } }),
     (error) => error instanceof CharterRefusal && /date/.test(error.message),
@@ -221,14 +233,14 @@ test("an unanswered slot with a bank default lands as a dated assumption, and a 
 
 test("a slot nobody answered and no default covers is reported unanswered, never invented", () => {
   const guideText = guideFixture([["Team shape", "`<solo | small | large>`"]]);
-  const result = landAnswers({ guideText, payload: { date: "2026-11-16", answers: {} } });
+  const result = landAnswers({ guideText, payload: { date: "2026-11-16", answers: {}, defaults: {} } });
   assert.equal(result.rows[0].status, "unanswered");
   assert.equal(result.text, guideText);
 });
 
 test("an unknown slot key, and a malformed payload, are refused before any byte moves", () => {
   const guideText = guideFixture([["Repo purpose", "`<job>`"]]);
-  assert.throws(() => landAnswers({ guideText, payload: { date: "2026-11-16", answers: { Nope: "x" } } }), (error) => error instanceof CharterRefusal && /slot/.test(error.message));
+  assert.throws(() => landAnswers({ guideText, payload: { date: "2026-11-16", answers: { Nope: "x" }, defaults: {} } }), (error) => error instanceof CharterRefusal && /slot/.test(error.message));
   assert.throws(() => parseLandPayload("{ not json"), CharterRefusal);
   assert.throws(() => parseLandPayload('{"date":"2026-11-16","answers":[]}'), CharterRefusal);
   assert.throws(() => parseLandPayload('{"date":"16-11-2026","answers":{}}'), CharterRefusal);
@@ -236,7 +248,7 @@ test("an unknown slot key, and a malformed payload, are refused before any byte 
 
 test("the landing is deterministic: two runs over the same payload produce the same bytes", () => {
   const guideText = guideFixture([["Repo purpose", "`<job>`"]]);
-  const payload = { date: "2026-11-16", answers: { "Repo purpose": "a job" } };
+  const payload: LandPayload = { date: "2026-11-16", answers: { "Repo purpose": "a job" }, defaults: {} };
   assert.equal(landAnswers({ guideText, payload }).text, landAnswers({ guideText, payload }).text);
 });
 
@@ -258,7 +270,7 @@ test("the shipped bank declares the cell contract and twenty-one rows over the t
 
 test("the bank covers each technical area the interview asks about", () => {
   const rows = readBank(read(BANK_REL)).rows;
-  const area = (prefix) => rows.filter((row) => row.id.startsWith(prefix)).length;
+  const area = (prefix: string): number => rows.filter((row) => row.id.startsWith(prefix)).length;
   // 7, not 5: issue #743 added OBJ-06 (the active objective) and OBJ-07 (the
   // standing requirements) to the objectives layer.
   assert.equal(area("OBJ-"), 7);
@@ -426,7 +438,7 @@ test("`charter state --slots` prints the three states and exits 1 when the read 
     const payload = JSON.parse(json.stdout);
     assert.equal(payload.ok, false);
     assert.equal(payload.degraded, true);
-    assert.deepEqual(payload.slots.map((slot) => slot.state), ["slot absent"]);
+    assert.deepEqual(payload.slots.map((slot: { state: string }) => slot.state), ["slot absent"]);
 
     // The unnarrowed read keeps its own block byte for byte and never fails: it
     // reports what the guide carries, and `--slots` is the read that can be absent.
@@ -461,8 +473,8 @@ test("a `none — <why>` default is never stamped as an assumption — the slot 
     guideText,
     payload: { date: "2026-11-28", answers: {}, defaults: { "Active objective": "none — asking", "Team shape": "small" } },
   });
-  assert.equal(result.rows.find((row) => row.key === "Active objective").status, "unanswered");
-  assert.equal(result.rows.find((row) => row.key === "Team shape").status, "assumed");
+  assert.equal(result.rows.find((row) => row.key === "Active objective")!.status, "unanswered");
+  assert.equal(result.rows.find((row) => row.key === "Team shape")!.status, "assumed");
   assert.equal(/none — asking/.test(result.text), false, "the guide never records `none — asking` as a value");
   assert.match(result.text, /\*\*Active objective:\*\* `<the objective, dated>`/, "the placeholder is left byte-identical");
 });
@@ -478,27 +490,27 @@ test("a payload whose every default is `none — <why>` needs no date, because n
 
 test("a filled slot is overwritten only when the payload lists it in `replace`", () => {
   const guideText = guideFixture([["Active objective", "2026-11-01 — ship the runner"], ["Team shape", "solo"]]);
-  const kept = landAnswers({ guideText, payload: { date: "2026-11-28", answers: { "Active objective": "2026-11-28 — ship the server" } } });
-  assert.equal(kept.rows.find((row) => row.key === "Active objective").status, "kept");
+  const kept = landAnswers({ guideText, payload: { date: "2026-11-28", answers: { "Active objective": "2026-11-28 — ship the server" }, defaults: {} } });
+  assert.equal(kept.rows.find((row) => row.key === "Active objective")!.status, "kept");
   assert.equal(kept.text, guideText, "an unlisted answer never rewrites a filled slot");
 
   const replaced = landAnswers({
     guideText,
-    payload: { date: "2026-11-28", answers: { "Active objective": "2026-11-28 — ship the server" }, replace: ["Active objective"] },
+    payload: { date: "2026-11-28", answers: { "Active objective": "2026-11-28 — ship the server" }, defaults: {}, replace: ["Active objective"] },
   });
-  assert.equal(replaced.rows.find((row) => row.key === "Active objective").status, "replaced");
+  assert.equal(replaced.rows.find((row) => row.key === "Active objective")!.status, "replaced");
   assert.match(replaced.text, /\*\*Active objective:\*\* 2026-11-28 — ship the server/);
-  assert.equal(replaced.rows.find((row) => row.key === "Team shape").status, "kept", "every other filled slot stays kept");
+  assert.equal(replaced.rows.find((row) => row.key === "Team shape")!.status, "kept", "every other filled slot stays kept");
 });
 
 test("a `replace` entry with no matching answer, or one the guide does not carry, is refused", () => {
   const guideText = guideFixture([["Active objective", "2026-11-01 — ship the runner"]]);
   assert.throws(
-    () => landAnswers({ guideText, payload: { date: "2026-11-28", answers: {}, replace: ["Active objective"] } }),
+    () => landAnswers({ guideText, payload: { date: "2026-11-28", answers: {}, defaults: {}, replace: ["Active objective"] } }),
     (error) => error instanceof CharterRefusal && /replace/.test(error.message) && /answers/.test(error.message),
   );
   assert.throws(
-    () => landAnswers({ guideText, payload: { date: "2026-11-28", answers: { Nope: "x" }, replace: ["Nope"] } }),
+    () => landAnswers({ guideText, payload: { date: "2026-11-28", answers: { Nope: "x" }, defaults: {}, replace: ["Nope"] } }),
     (error) => error instanceof CharterRefusal && /slot/.test(error.message),
   );
   assert.throws(() => parseLandPayload('{"answers":{},"replace":"Active objective"}'), (error) => error instanceof CharterRefusal && /replace/.test(error.message));
