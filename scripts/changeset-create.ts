@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * changeset-create.mjs — creates the PR's changeset intent file by code
+ * changeset-create.ts — creates the PR's changeset intent file by code
  * (D-40-16): the affected packages and skills are derived from the modified
  * files (the committed range and the working tree), the semver from the
  * branch's conventional commits, and the file name is PR-first so names stay
@@ -22,7 +22,7 @@
  * No third-party dependencies (node builtins plus this repo's shared porcelain
  * status parser). Usage:
  *
- *   node scripts/changeset-create.mjs [--level patch|minor|major]
+ *   bun scripts/changeset-create.ts [--level patch|minor|major]
  *        [--message "..."] [--name <stem>] [--pr <number>] [--base <ref>]
  *        [--root DIR]
  *
@@ -41,7 +41,7 @@ const LEVELS = ["patch", "minor", "major"];
 
 function usage() {
   return [
-    "usage: bun scripts/changeset-create.mjs [--level patch|minor|major]",
+    "usage: bun scripts/changeset-create.ts [--level patch|minor|major]",
     "                     [--message \"...\"] [--name <stem>] [--pr <number>]",
     "                     [--base <ref>] [--root DIR]",
     "",
@@ -51,8 +51,18 @@ function usage() {
   ].join("\n");
 }
 
-function parseArgs(argv) {
-  const args = { level: null, message: null, name: null, pr: null, base: null, root: DEFAULT_ROOT };
+interface CliArgs {
+  level: string | null;
+  message: string | null;
+  name: string | null;
+  pr: string | null;
+  base: string | null;
+  root: string;
+  help?: boolean;
+}
+
+function parseArgs(argv: string[]): CliArgs {
+  const args: CliArgs = { level: null, message: null, name: null, pr: null, base: null, root: DEFAULT_ROOT };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--level") args.level = argv[++i];
@@ -67,30 +77,30 @@ function parseArgs(argv) {
   return args;
 }
 
-function fail(message) {
+function fail(message: string): never {
   console.error(`error: ${message}`);
   process.exit(1);
 }
 
-function git(root, args) {
+function git(root: string, args: string[]): string | null {
   const r = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
 /** Untrimmed read — a porcelain `-z` record's status starts with a space (` M path`),
  *  which a trim would eat before the 2-char status is even parsed. */
-function gitRaw(root, args) {
+function gitRaw(root: string, args: string[]): string | null {
   const r = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
   return r.status === 0 ? r.stdout : null;
 }
 
-function slug(text) {
+function slug(text: string): string {
   const s = String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return s || "changeset";
 }
 
 /** The changed paths: committed range vs base unioned with the working tree. */
-function changedFiles(root, base) {
+function changedFiles(root: string, base: string): string[] {
   const committed = git(root, ["diff", "--name-only", `${base}...HEAD`]) ?? "";
   const dirty = gitRaw(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]) ?? "";
   const files = new Set(committed.split("\n").filter(Boolean));
@@ -118,10 +128,10 @@ function changedFiles(root, base) {
  * the train. The title stays the branch's newest commit, which is what the
  * file name and the release-note body carry.
  */
-function inferLevel(root, base) {
+function inferLevel(root: string, base: string): { level: "major" | "minor" | "patch"; why: string; subject: string } {
   const log = gitRaw(root, ["log", "--pretty=%s%n%b%x1e", `${base}..HEAD`]) ?? "";
   const commits = log.split("\x1e").map((c) => c.trim()).filter(Boolean);
-  const subjectOf = (c) => c.split("\n")[0] ?? "";
+  const subjectOf = (c: string): string => c.split("\n")[0] ?? "";
   const subject = commits.length
     ? subjectOf(commits[0])
     : git(root, ["log", "-1", "--pretty=%s"]) ?? "";
@@ -139,16 +149,16 @@ function inferLevel(root, base) {
   return { level, why, subject };
 }
 
-function readPackages(root) {
+function readPackages(root: string): Map<string, string> {
   const dir = path.join(root, "packages");
-  const names = new Map(); // dirName → package name
+  const names = new Map<string, string>(); // dirName → package name
   if (!fs.existsSync(dir)) return names;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const pkgPath = path.join(dir, entry.name, "package.json");
     if (!fs.existsSync(pkgPath)) continue;
     try {
-      const json = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+      const json = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { name?: string };
       if (json.name) names.set(entry.name, json.name);
     } catch {
       // an unparsable manifest is not this tool's finding
@@ -157,9 +167,9 @@ function readPackages(root) {
   return names;
 }
 
-function readSkills(root) {
+function readSkills(root: string): Set<string> {
   const dir = path.join(root, "skills");
-  const names = new Set();
+  const names = new Set<string>();
   if (!fs.existsSync(dir)) return names;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory() && fs.existsSync(path.join(dir, entry.name, "SKILL.md"))) names.add(entry.name);
@@ -167,12 +177,12 @@ function readSkills(root) {
   return names;
 }
 
-function main() {
-  let args;
+function main(): void {
+  let args: CliArgs;
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (e) {
-    console.error(`error: ${e.message}\n${usage()}`);
+    console.error(`error: ${(e as Error).message}\n${usage()}`);
     process.exit(2);
   }
   if (args.help) {
@@ -188,11 +198,11 @@ function main() {
 
   const packages = readPackages(args.root);
   const skills = readSkills(args.root);
-  const affectedPackages = new Map(); // package name → dirName
-  const affectedSkills = new Set();
+  const affectedPackages = new Map<string, string>(); // package name → dirName
+  const affectedSkills = new Set<string>();
   for (const file of files) {
     const pkgMatch = /^packages\/([^/]+)\//.exec(file);
-    if (pkgMatch && packages.has(pkgMatch[1])) affectedPackages.set(packages.get(pkgMatch[1]), pkgMatch[1]);
+    if (pkgMatch && packages.has(pkgMatch[1])) affectedPackages.set(packages.get(pkgMatch[1]) as string, pkgMatch[1]);
     const skillMatch = /^skills\/([^/]+)\//.exec(file);
     if (skillMatch && skills.has(skillMatch[1])) affectedSkills.add(skillMatch[1]);
   }
@@ -202,7 +212,7 @@ function main() {
 
   const inferred = inferLevel(args.root, base);
 
-  let level = args.level;
+  let level: string | null = args.level;
   let derivation = "level overridden (--level)";
   if (level === null) {
     level = inferred.level;

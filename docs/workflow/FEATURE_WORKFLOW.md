@@ -120,7 +120,7 @@ skipped by triage.
 Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
 
 1. **In the PR** — create the changeset intent file by running
-   `bun scripts/changeset-create.mjs` (it derives the affected packages and
+   `bun scripts/changeset-create.ts` (it derives the affected packages and
    skills from the modified files, the semver from the branch's conventional
    commits, and the file name PR-first). One file per PR, as many entries as
    the change needs — the highest severity wins the train and each change

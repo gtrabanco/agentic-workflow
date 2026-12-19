@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/changeset-create.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/changeset-create.ts obligations=contract,failure-path
 
 /**
- * Corpus for scripts/changeset-create.mjs (D-40-16): the changeset intent
+ * Corpus for scripts/changeset-create.ts (D-40-16): the changeset intent
  * file is created by code — affected packages/skills derived from the
  * modified files (range + working tree), the semver from the branch's
  * conventional commits, the file
@@ -19,7 +19,7 @@ import test from "node:test";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const script = path.join(repoRoot, "scripts/changeset-create.mjs");
+const script = path.join(repoRoot, "scripts/changeset-create.ts");
 const GIT = ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false"];
 
 function fixture({ commits = [], dirty = [] } = {}) {
