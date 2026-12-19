@@ -16,7 +16,7 @@ description: >
 Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) before ending every turn; the **read-only profile** substitutes boxes 1–5 (the lint reports only — nothing was edited, committed, pushed, or created; its one sanctioned output is the git add + commit command block printed for the human, never executed). Skill-specific additions:
 
 ```
-✓ `bun scripts/skill-lint.mjs` ran and its report block is pasted verbatim
+✓ `bun scripts/skill-lint.ts` ran and its report block is pasted verbatim
   (a `PASS` verdict, or every `FINDING` line as printed)
 ✓ The eight authoring rules were checked against each changed SKILL.md
   (`references/DISCOVERY_AND_LINT.md`) — including the two machine-surface
@@ -50,8 +50,8 @@ anything, confirm you are in that repo (presence of `skills/` +
 The mechanical half is code:
 
 ```
-bun scripts/skill-lint.mjs                    # the whole tree — the sweep
-bun scripts/skill-lint.mjs --skill <name>     # only the skill(s) you changed
+bun scripts/skill-lint.ts                    # the whole tree — the sweep
+bun scripts/skill-lint.ts --skill <name>     # only the skill(s) you changed
 ```
 
 Paste its block verbatim. The nine checks (hidden comments, frontmatter tags,
@@ -94,7 +94,7 @@ print the next step:
 - **Never weaken a check to get a green** — a finding is repaired in the prose
   that caused it, or recorded as a decision in `references/CHECKS.md`; the
   patterns live in `packages/agentic-workflow/src/skills/screen.ts` (the
-  engine `scripts/skill-lint.mjs` runs) and are pinned by that CLI's suite,
+  engine `scripts/skill-lint.ts` runs) and are pinned by that CLI's suite,
   `scripts/skill-lint.test.mjs`.
 - If a skill file is not tracked by git (new file not yet added), say so in
   the report — the change-discovery step cannot see it.
@@ -109,8 +109,8 @@ be worked on from any agent:
 - **No per-skill `model:`/`effort:`** — a mid-tier model is enough; this is
   classification + lint bookkeeping. The content checks are code, so they give
   the same answer on any model.
-- **No `bun`-only assumption** — `bun scripts/skill-lint.mjs` is the form to
-  print. The fallback is `node scripts/skill-lint.mjs`: same argv, same block.
+- **No `bun`-only assumption** — `bun scripts/skill-lint.ts` is the form to
+  print. The fallback is `node scripts/skill-lint.ts`: same argv, same block.
 
 ## Relationship to other skills
 

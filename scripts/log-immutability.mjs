@@ -67,7 +67,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { contentFault } from "../packages/agentic-workflow/src/journal/fragment.ts";
-import { publishedRefs, unpublishedCommits } from "./published-refs.mjs";
+import { publishedRefs, unpublishedCommits } from "./published-refs.ts";
 
 const LOG = "docs/LOGS.md";
 const CARRIER = ".agentic-workflow/journal";

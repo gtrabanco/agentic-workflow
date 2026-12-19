@@ -214,7 +214,7 @@ existing guide instead of rewriting the project's own rules.
 
 `skill-lint` (formerly `bump-skill`, renamed when the per-skill bump ledger
 retired) lints this repository's authoring rules and runs the content checks
-(`bun scripts/skill-lint.mjs`) after any `SKILL.md` edit. It **reports and repairs
+(`bun scripts/skill-lint.ts`) after any `SKILL.md` edit. It **reports and repairs
 nothing**, and it bumps nothing: the train version is stamped by
 `scripts/release.mjs apply` at cut time and a skill change ships as a
 `.changeset/` intent file. It is `user-invocable: false` — invoke it through the

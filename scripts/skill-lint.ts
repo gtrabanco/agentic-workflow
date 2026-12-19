@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * skill-lint.mjs — the mechanical half of `skills/skill-lint` (fix #357).
+ * skill-lint.ts — the mechanical half of `skills/skill-lint` (fix #357).
  *
  * The nine checks it runs — a hidden HTML comment, an XML/HTML tag in the
  * frontmatter description, an invisible codepoint, an unpinned external URL, a
@@ -17,10 +17,10 @@
  * block and the exit codes, and the engine owns what a finding is.
  *
  * Usage
- *   bun scripts/skill-lint.mjs                     (node fallback, same argv)
- *   bun scripts/skill-lint.mjs --root <dir>        scan another tree's skills/
- *   bun scripts/skill-lint.mjs --skill <name> …    report the named skill(s) only
- *   bun scripts/skill-lint.mjs --json              the same verdict, machine shape
+ *   bun scripts/skill-lint.ts                     (node fallback, same argv)
+ *   bun scripts/skill-lint.ts --root <dir>        scan another tree's skills/
+ *   bun scripts/skill-lint.ts --skill <name> …    report the named skill(s) only
+ *   bun scripts/skill-lint.ts --json              the same verdict, machine shape
  *
  * Scope: every `*.md` under `<root>/skills/` — the `SKILL.md` and its
  * `references/`, because `npx skills add` ships the folder and an installing
@@ -61,17 +61,17 @@ import { SKILL_SCREEN_CHECKS, byPathThenLine, discoverSkillFiles, screenSkillTre
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function usage(message) {
+function usage(message: string): number {
   process.stderr.write(`skill-lint: ${message}\n`);
-  process.stderr.write("usage: bun scripts/skill-lint.mjs [--root <dir>] [--skill <name> ...] [--json]\n");
+  process.stderr.write("usage: bun scripts/skill-lint.ts [--root <dir>] [--skill <name> ...] [--json]\n");
   return 2;
 }
 
 /** The exit code the run ends on — the caller assigns it, never exits on it. */
-function main(argv) {
-  let root = null;
+function main(argv: string[]): number {
+  let root: string | null = null;
   let json = false;
-  const only = [];
+  const only: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--json") json = true;
@@ -131,7 +131,7 @@ function main(argv) {
 // the truncated chunk is already gone, so swallow EPIPE and keep the verdict's
 // code. Anything else is a real write failure and must not be hidden.
 for (const stream of [process.stdout, process.stderr]) {
-  stream.on("error", (error) => {
+  stream.on("error", (error: NodeJS.ErrnoException) => {
     if (error && error.code === "EPIPE") return;
     throw error;
   });

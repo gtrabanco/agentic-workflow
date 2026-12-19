@@ -118,7 +118,7 @@
     {
       "name": "skill-lint",
       "globs": [
-        "scripts/skill-lint.mjs",
+        "scripts/skill-lint.ts",
         "tests/skill-lint.test.mjs"
       ],
       "suites": [

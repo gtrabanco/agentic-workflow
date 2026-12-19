@@ -68,7 +68,7 @@ export const INVENTORY = Object.freeze([
   { path: `${HOOKS}/guard-command.sh`, rules: RULES_ALL },
   { path: `${HOOKS}/fullauto-merge.sh`, rules: RULES_ALL },
   { path: `${HOOKS}/git-identity-check.sh`, rules: RULES_ALL },
-  { path: `${HOOKS}/secret-scan.mjs`, rules: ["hardcoded-temp-fallback", "hardcoded-forge-cli"], note: "the scan's range fallback names the mainline ref — the one literal `hardcoded-remote` refuses. #487's range contract freezes that fallback and `template/` cannot import scripts/published-refs.mjs, so the exemption is recorded with its re-trigger in docs/features/552-template-secret-scan/SPEC.md §Future cost" },
+  { path: `${HOOKS}/secret-scan.mjs`, rules: ["hardcoded-temp-fallback", "hardcoded-forge-cli"], note: "the scan's range fallback names the mainline ref — the one literal `hardcoded-remote` refuses. #487's range contract freezes that fallback and `template/` cannot import scripts/published-refs.ts, so the exemption is recorded with its re-trigger in docs/features/552-template-secret-scan/SPEC.md §Future cost" },
   { path: `${HOOKS}/secret-scan.sh`, rules: RULES_ALL },
   { path: `${HOOKS}/index-sync.sh`, rules: RULES_ALL },
   { path: `${HOOKS}/turn-contract.sh`, rules: RULES_ALL },
@@ -77,7 +77,7 @@ export const INVENTORY = Object.freeze([
   { path: `${HOOKS}/adapters/pre-tool-guard.sh`, rules: RULES_ALL },
   { path: "packages/agentic-workflow/src/forge.ts", rules: [], note: "the declared home for every forge binary (unit 554: the hook decision moved into the crate)" },
   { path: "packages/agentic-workflow/src/temp.ts", rules: [], note: "the declared home for every temp directory candidate" },
-  { path: "scripts/published-refs.mjs", rules: [], note: "the declared home for the mainline ref names" },
+  { path: "scripts/published-refs.ts", rules: [], note: "the declared home for the mainline ref names" },
   { path: "scripts/push-identity-check.mjs", rules: ["hardcoded-temp-fallback"] },
   { path: "scripts/local-gate.mjs", rules: ["hardcoded-temp-fallback", "hardcoded-forge-cli"] },
 ]);

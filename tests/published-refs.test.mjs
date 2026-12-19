@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/published-refs.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/published-refs.ts obligations=contract,failure-path
 
 /**
  * published-refs.test.mjs — the range policy's sibling suite (issue #539).
@@ -23,7 +23,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { publishedRefs, unpublishedCommits } from "../scripts/published-refs.mjs";
+import { publishedRefs, unpublishedCommits } from "../scripts/published-refs.ts";
 
 const IDENTITY = { name: "Fixture Human", email: "human@example.com" };
 

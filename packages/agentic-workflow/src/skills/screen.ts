@@ -16,7 +16,7 @@
  * (delete) candidates (issue #834).
  *
  * It lives in the crate because the screen has two callers: this repository's
- * `scripts/skill-lint.mjs` (the authoring lint) and the `skills discover`
+ * `scripts/skill-lint.ts` (the authoring lint) and the `skills discover`
  * subcommand, which a target project runs against a candidate's tree before any
  * consent. One owner, one id set, one finding shape — a second copy would let
  * the two disagree about what "clean" means.

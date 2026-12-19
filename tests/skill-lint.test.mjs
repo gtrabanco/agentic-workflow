@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/skill-lint.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/skill-lint.ts obligations=contract,failure-path
 
 /**
- * skill-lint.test.mjs — the fixture corpus for `scripts/skill-lint.mjs`
+ * skill-lint.test.mjs — the fixture corpus for `scripts/skill-lint.ts`
  * (fix #357, obligations O2–O11, O14).
  *
  * One case per requested pattern, and the ablation of each: the pattern is
@@ -29,7 +29,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCANNER = path.join(repoRoot, "scripts/skill-lint.mjs");
+const SCANNER = path.join(repoRoot, "scripts/skill-lint.ts");
 const tmpBase = process.env.TMPDIR || "/var/tmp";
 
 /** A minimal skill that trips no check: the clean baseline every case varies. */

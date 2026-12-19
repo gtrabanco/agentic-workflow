@@ -1,6 +1,6 @@
 ## Skill content checks — smells and the supply chain
 
-`scripts/skill-lint.mjs` runs the nine checks below. This file owns what
+`scripts/skill-lint.ts` runs the nine checks below. This file owns what
 each check *means*, the shapes each one admits, and the smells this repository
 deliberately does not adopt; the patterns live in the crate's engine
 (`packages/agentic-workflow/src/skills/screen.ts`) — the same code the
@@ -56,6 +56,6 @@ suite's wall-clock bound.
 
 ### Report and next step
 
-`bun scripts/skill-lint.mjs` (the node fallback is the same argv) prints the
+`bun scripts/skill-lint.ts` (the node fallback is the same argv) prints the
 block above; paste it verbatim in your report. A finding is repaired by the
 author of the change — never by the lint.
