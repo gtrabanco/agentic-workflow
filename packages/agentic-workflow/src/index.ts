@@ -9,8 +9,8 @@
  * name set is pinned by `test/runner.exports.test.mjs`, so widening the public
  * API is a visible suite edit, never a silent one.
  *
- * The TypeScript reading is the mirrored projection `index.d.mts`; the plain
- * JS reading is the JSDoc beside each owning module.
+ * The TypeScript reading is the declaration the build emits to `dist/` for
+ * this barrel; the plain JS reading is the module here.
  */
 
 export {

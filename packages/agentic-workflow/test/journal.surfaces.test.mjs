@@ -92,7 +92,7 @@ test("AC9 the CI example and the post-receive example invoke the identical comma
   assert.match(doc, argv);
   // Forge-free by contract: the crate module never names a forge.
   const dir = path.join(repoRoot, "packages", "agentic-workflow", "src", "journal");
-  const hits = fs.readdirSync(dir).filter((file) => /\.[cm]?[jt]s$/u.test(file) && !file.endsWith(".d.mts"));
+  const hits = fs.readdirSync(dir).filter((file) => /\.[cm]?[jt]s$/u.test(file) && !file.endsWith(".d.ts"));
   assert.ok(hits.length > 0, "the journal modules exist");
   for (const file of hits) {
     assert.doesNotMatch(fs.readFileSync(path.join(dir, file), "utf8"), /github|gitlab|forge/iu, `${file} knows no forge`);

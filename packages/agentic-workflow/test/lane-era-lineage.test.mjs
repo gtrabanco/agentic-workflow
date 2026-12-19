@@ -678,16 +678,16 @@ test("audit-pr's gate keeps the close default — it passes no --stage", () => {
   assert.ok(!/runner unit-lineage[^\n]*--stage/.test(gates), "the merge gate reads the close stage by leaving --stage off");
 });
 
-// The pi package's `planLedger` guard imports this module (issue #842 S4), so it
-// ships a type projection beside it — the `tool-choice/policy.d.mts` convention.
-// The projection is compared against the module, never trusted: a runtime export
+// The pi package's `planLedger` guard imports this module (issue #842 S4), so
+// the tsc build emits a declaration for it — the `tool-choice/policy` convention.
+// The declaration is compared against the module, never trusted: a runtime export
 // with no declaration (or the reverse) is the drift this case exists to catch.
-test("the type projection declares exactly the module's exports (issue #842)", async () => {
-  const source = read("packages/agentic-workflow/src/unit-lineage/index.d.mts");
-  const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/g)].map((match) => match[1]);
+test("the emitted declaration declares exactly the module's exports (issue #842)", async () => {
+  const source = read("packages/agentic-workflow/dist/unit-lineage/index.d.ts");
+  const declared = [...source.matchAll(/export declare (?:const|function|interface|class) (\w+)/g)].map((match) => match[1]);
   const module = await import("../src/unit-lineage/index.ts");
   const runtime = Object.keys(module).filter((key) => key !== "default");
-  assert.deepEqual(declared.sort(), runtime.sort(), "index.d.mts and index.mjs export different names");
+  assert.deepEqual(declared.sort(), runtime.sort(), "index.d.ts and index.ts export different names");
 });
 
 test("the planLedger guard reads this module instead of a second obligations reader (issue #842 IR1)", () => {

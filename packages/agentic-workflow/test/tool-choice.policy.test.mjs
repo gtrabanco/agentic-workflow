@@ -228,20 +228,23 @@ test("F18 — the forwarded command keeps every non-violating segment byte for b
   assert.equal(forwardCommand("", ["grep-search"]), "");
 });
 
-test("F19 — each type projection declares exactly its module's exports", async () => {
+const declared = (source) => [
+  ...[...source.matchAll(/export declare (?:const|function|interface|class) (\w+)/gu)].map((match) => match[1]),
+  ...[...source.matchAll(/export \{([^}]+)\}/gu)].flatMap((match) =>
+    match[1].split(",").map((part) => part.split(/\s+as\s+/)[0].trim())),
+].filter((name) => name.length > 0);
+
+test("F19 — each emitted declaration declares exactly its module's exports", async () => {
   for (const [name, ext] of [["policy", "ts"], ["availability", "ts"]]) {
-    const source = readFileSync(new URL(`../src/tool-choice/${name}.d.mts`, import.meta.url), "utf8");
-    const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/gu)].map((match) => match[1]);
+    const source = readFileSync(new URL(`../dist/tool-choice/${name}.d.ts`, import.meta.url), "utf8");
     const module = await import(`../src/tool-choice/${name}.${ext}`);
     const runtime = Object.keys(module).filter((key) => key !== "default");
-    assert.deepEqual(declared.sort(), runtime.sort(), `${name}.d.mts and ${name}.${ext} export different names`);
+    assert.deepEqual(declared(source).sort(), runtime.sort(), `${name}.d.ts and ${name}.${ext} export different names`);
   }
   // The dependency advisory pass's comparison (issue #553) is imported by the pi
-  // package's durable-subagents shim (issue #755), so its projection is pinned here too.
-  const declared = [...readFileSync(new URL("../src/dependency/versions.d.mts", import.meta.url), "utf8")
-    .matchAll(/export declare (?:const|function|interface) (\w+)/gu)].map((match) => match[1]);
+  // package's durable-subagents shim (issue #755), so its declaration is pinned here too.
   const module = await import("../src/dependency/versions.ts");
-  assert.deepEqual(declared.sort(), Object.keys(module).sort(), "versions.d.mts and versions.mjs export different names");
+  assert.deepEqual(declared(readFileSync(new URL("../dist/dependency/versions.d.ts", import.meta.url), "utf8")).sort(), Object.keys(module).sort(), "versions.d.ts and versions.ts export different names");
 });
 
 test("F20 — availability comes from the doctor's resolver and an unresolvable answer is absent", () => {

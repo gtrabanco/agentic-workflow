@@ -149,14 +149,14 @@ test("foreignStatusPaths drops the header and returns the paths a sensor reasons
   assert.deepEqual(foreignStatusPaths("R  docs/workflow/TIER_COST.md -> docs/LOGS.md\n"), []);
 });
 
-test("the type projection declares exactly the module's exports", async () => {
-  // Same rule as `tool-choice/policy.d.mts` F19: the .d.mts beside the module
-  // is a projection, and its names never drift from the module's.
-  const source = readFileSync(new URL("../src/machine-ledger/index.d.mts", import.meta.url), "utf8");
-  const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/gu)].map((match) => match[1]);
+test("the emitted declaration declares exactly the module's exports", async () => {
+  // Same rule as `tool-choice/policy` F19: the tsc-emitted declaration
+  // in dist/ is the projection, and its names never drift from the module's.
+  const source = readFileSync(new URL("../dist/machine-ledger/index.d.ts", import.meta.url), "utf8");
+  const declared = [...source.matchAll(/export declare (?:const|function|interface|class) (\w+)/gu)].map((match) => match[1]);
   const module = await import("../src/machine-ledger/index.ts");
   const runtime = Object.keys(module).filter((key) => key !== "default");
-  assert.deepEqual(declared.sort(), runtime.sort(), "index.d.mts and index.mjs export different names");
+  assert.deepEqual(declared.sort(), runtime.sort(), "index.d.ts and index.ts export different names");
 });
 
 test("commits the named paths alone under the class subject and leaves a foreign staged file behind", () => {

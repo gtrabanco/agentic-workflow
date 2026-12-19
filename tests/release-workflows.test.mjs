@@ -534,6 +534,7 @@ test("every former remote check survives as a step of the local gate", () => {
   assert.deepEqual(ids, [
     "workspace-install",
     "schema-build",
+    "crate-build",
     "typecheck",
     "crate-suite-bun",
     "root-suite",

@@ -169,6 +169,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
   assert.deepEqual(ids, [
     "workspace-install",
     "schema-build",
+    "crate-build",
     "typecheck",
     "crate-suite-bun",
     "root-suite",
@@ -819,6 +820,7 @@ test("the hook body never carries a hard-coded checkout path", () => {
 /** The step ids a prose-only push must skip — the suites and the build their suites resolve. */
 const TEST_STEP_IDS = [
   "schema-build",
+  "crate-build",
   "typecheck",
   "crate-suite-bun",
   "root-suite",

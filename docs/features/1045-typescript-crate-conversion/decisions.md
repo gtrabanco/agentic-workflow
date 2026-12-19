@@ -29,3 +29,11 @@ residual-promise@1
 surface | consumer | date | owner
 unit:1045-typescript-crate-conversion | unit:1045-typescript-crate-conversion | 2026-12-18 | 1045 (P1's census and baseline serve every later phase of this same unit)
 ```
+
+## Justifications
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/review-passes-retired.test.mjs | P8 | 2026-12-18 | execute-phase | the case reads the findings-corpus module's source to confirm the retired axis token survives for historical rows; P7 renamed that module from `src/findings-corpus/index.mjs` to `index.ts`, so the path literal follows the rename and the assertion is untouched
+```

@@ -12,150 +12,150 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./src/index.d.mts",
+      "types": "./dist/index.d.ts",
       "import": "./src/index.ts",
       "require": "./src/index.ts"
     },
     "./bin/agentic-workflow.mjs": "./bin/agentic-workflow.mjs",
     "./config/api": {
-      "types": "./src/config/api.d.mts",
+      "types": "./dist/config/api.d.ts",
       "import": "./src/config/api.ts",
       "require": "./src/config/api.ts"
     },
     "./config/materialize": {
-      "types": "./src/config/materialize.d.mts",
+      "types": "./dist/config/materialize.d.ts",
       "import": "./src/config/materialize.ts",
       "require": "./src/config/materialize.ts"
     },
     "./dependency/versions": {
-      "types": "./src/dependency/versions.d.mts",
+      "types": "./dist/dependency/versions.d.ts",
       "import": "./src/dependency/versions.ts",
       "require": "./src/dependency/versions.ts"
     },
     "./doc/config": {
-      "types": "./src/doc/config.d.mts",
+      "types": "./dist/doc/config.d.ts",
       "import": "./src/doc/config.ts",
       "require": "./src/doc/config.ts"
     },
     "./doc/embeddings": {
-      "types": "./src/doc/embeddings.d.mts",
+      "types": "./dist/doc/embeddings.d.ts",
       "import": "./src/doc/embeddings.ts",
       "require": "./src/doc/embeddings.ts"
     },
     "./doc/retrieval": {
-      "types": "./src/doc/retrieval.d.mts",
+      "types": "./dist/doc/retrieval.d.ts",
       "import": "./src/doc/retrieval.ts",
       "require": "./src/doc/retrieval.ts"
     },
     "./doc/section-locator": {
-      "types": "./src/doc/section-locator.d.mts",
+      "types": "./dist/doc/section-locator.d.ts",
       "import": "./src/doc/section-locator.ts",
       "require": "./src/doc/section-locator.ts"
     },
     "./extensions/contract": {
-      "types": "./src/extensions/contract.d.mts",
+      "types": "./dist/extensions/contract.d.ts",
       "import": "./src/extensions/contract.ts",
       "require": "./src/extensions/contract.ts"
     },
     "./guard/git-identity": {
-      "types": "./src/guard/git-identity.d.mts",
+      "types": "./dist/guard/git-identity.d.ts",
       "import": "./src/guard/git-identity.ts",
       "require": "./src/guard/git-identity.ts"
     },
     "./journal/fragment": {
-      "types": "./src/journal/fragment.d.mts",
+      "types": "./dist/journal/fragment.d.ts",
       "import": "./src/journal/fragment.ts",
       "require": "./src/journal/fragment.ts"
     },
     "./log/publish": {
-      "types": "./src/log/publish.d.mts",
+      "types": "./dist/log/publish.d.ts",
       "import": "./src/log/publish.ts",
       "require": "./src/log/publish.ts"
     },
     "./log/render": {
-      "types": "./src/log/render.d.mts",
+      "types": "./dist/log/render.d.ts",
       "import": "./src/log/render.ts",
       "require": "./src/log/render.ts"
     },
     "./machine-ledger": {
-      "types": "./src/machine-ledger/index.d.mts",
+      "types": "./dist/machine-ledger/index.d.ts",
       "import": "./src/machine-ledger/index.ts",
       "require": "./src/machine-ledger/index.ts"
     },
     "./package.json": "./package.json",
     "./relay/dispatch": {
-      "types": "./src/relay/dispatch.d.mts",
+      "types": "./dist/relay/dispatch.d.ts",
       "import": "./src/relay/dispatch.ts",
       "require": "./src/relay/dispatch.ts"
     },
     "./relay/complete": {
-      "types": "./src/relay/complete.d.mts",
+      "types": "./dist/relay/complete.d.ts",
       "import": "./src/relay/complete.ts",
       "require": "./src/relay/complete.ts"
     },
     "./runner/catalog.json": "./src/runner/catalog.json",
     "./runner/extensions": {
-      "types": "./src/runner/extensions.d.mts",
+      "types": "./dist/runner/extensions.d.ts",
       "import": "./src/runner/extensions.ts",
       "require": "./src/runner/extensions.ts"
     },
     "./runner/help": {
-      "types": "./src/runner/help.d.mts",
+      "types": "./dist/runner/help.d.ts",
       "import": "./src/runner/help.ts",
       "require": "./src/runner/help.ts"
     },
     "./runner/registry": {
-      "types": "./src/runner/registry.d.mts",
+      "types": "./dist/runner/registry.d.ts",
       "import": "./src/runner/registry.ts",
       "require": "./src/runner/registry.ts"
     },
     "./runner/resolve": {
-      "types": "./src/runner/resolve.d.mts",
+      "types": "./dist/runner/resolve.d.ts",
       "import": "./src/runner/resolve.ts",
       "require": "./src/runner/resolve.ts"
     },
     "./telemetry/ledger": {
-      "types": "./src/telemetry/ledger.d.mts",
+      "types": "./dist/telemetry/ledger.d.ts",
       "import": "./src/telemetry/ledger.ts",
       "require": "./src/telemetry/ledger.ts"
     },
     "./telemetry/query": {
-      "types": "./src/telemetry/query.d.mts",
+      "types": "./dist/telemetry/query.d.ts",
       "import": "./src/telemetry/query.ts",
       "require": "./src/telemetry/query.ts"
     },
     "./telemetry/export": {
-      "types": "./src/telemetry/export.d.mts",
+      "types": "./dist/telemetry/export.d.ts",
       "import": "./src/telemetry/export.ts",
       "require": "./src/telemetry/export.ts"
     },
     "./telemetry/reconstruct": {
-      "types": "./src/telemetry/reconstruct.d.mts",
+      "types": "./dist/telemetry/reconstruct.d.ts",
       "import": "./src/telemetry/reconstruct.ts",
       "require": "./src/telemetry/reconstruct.ts"
     },
     "./telemetry/index": {
-      "types": "./src/telemetry/index.d.mts",
+      "types": "./dist/telemetry/index.d.ts",
       "import": "./src/telemetry/index.ts",
       "require": "./src/telemetry/index.ts"
     },
     "./tool-choice/availability": {
-      "types": "./src/tool-choice/availability.d.mts",
+      "types": "./dist/tool-choice/availability.d.ts",
       "import": "./src/tool-choice/availability.ts",
       "require": "./src/tool-choice/availability.ts"
     },
     "./tool-choice/policy": {
-      "types": "./src/tool-choice/policy.d.mts",
+      "types": "./dist/tool-choice/policy.d.ts",
       "import": "./src/tool-choice/policy.ts",
       "require": "./src/tool-choice/policy.ts"
     },
     "./unit-lineage": {
-      "types": "./src/unit-lineage/index.d.mts",
+      "types": "./dist/unit-lineage/index.d.ts",
       "import": "./src/unit-lineage/index.ts",
       "require": "./src/unit-lineage/index.ts"
     }
   },
-  "types": "./src/index.d.mts",
+  "types": "./dist/index.d.ts",
   "main": "./src/index.ts",
   "bin": {
     "agentic-workflow": "./bin/agentic-workflow.mjs"
@@ -167,14 +167,15 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "bun run --cwd ../agentic-workflow-schema build && bun ../../scripts/run-root-suite.mjs --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
+    "test": "bun run --cwd ../agentic-workflow-schema build && bun run build && bun ../../scripts/run-root-suite.mjs --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
     "build:compile": "bun scripts/build-compile.mjs",
     "bundle:template": "bun scripts/bundle-template.mjs",
     "clean:template": "bun scripts/bundle-template.mjs --clean",
-    "prepack": "bun run bundle:template",
+    "prepack": "bun run build && bun run bundle:template",
     "postpack": "bun run clean:template"
   },
   "files": [
+    "dist",
     "bin",
     "src",
     "examples",

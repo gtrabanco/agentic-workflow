@@ -306,8 +306,8 @@ describe("package contract (C9, S5, S6, S11)", () => {
     assert.match(lock, /"mdast-util-from-markdown": \["mdast-util-from-markdown@2\.1\.0"/, "the exact resolution is in the lockfile");
   });
 
-  it("declares every runtime export in the published type projection (C9, S5)", () => {
-    const projection = readRepo("packages/agentic-workflow/src/doc/section-locator.d.mts");
+  it("declares every runtime export in the published emitted declaration (C9, S5)", () => {
+    const projection = readRepo("packages/agentic-workflow/dist/doc/section-locator.d.ts");
     const declared = [...projection.matchAll(/^export declare (?:function|const|class) (\w+)/gm)].map((match) => match[1]);
     const runtime = ["SECTION_ERROR_CODES", "SectionLocatorError", "listSections", "locate", "remove", "replace", "splice"];
     assert.deepEqual(declared.sort(), runtime.slice().sort());

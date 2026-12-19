@@ -125,13 +125,26 @@ export interface LegReference {
   readonly source: string;
 }
 
+/** The `@jmfederico/pi-relay:workflow@1` sub-namespace record a dispatch carries. */
+export interface LegIdentityMetadata {
+  readonly namespace: string;
+  readonly schema: number;
+  readonly packetPath: string;
+  readonly relayName: string;
+  readonly leg: string | null;
+  readonly kind: string;
+  readonly tier: string;
+  readonly model: string;
+  readonly thinking: string;
+}
+
 /** One leg's composed identity: the session name and metadata a dispatch carries. */
 export interface LegIdentity {
   readonly leg: string | null;
   readonly kind: string;
   readonly tier: string;
   readonly name: string;
-  readonly metadata: Record<string, unknown>;
+  readonly metadata: LegIdentityMetadata;
 }
 
 /** The baton fields the pending-leg answer reads. */

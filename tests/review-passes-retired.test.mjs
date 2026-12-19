@@ -82,7 +82,7 @@ test("review-verify carries the absorbed judgment surface (AC wording vs. what s
 test("the retired axis vocabulary stays in the findings corpus for historical rows", () => {
   // Historical findings rows still carry the axis token; the corpus keeps the
   // token resolvable so old ledgers do not lose their axis.
-  const corpus = read("packages", "agentic-workflow", "src", "findings-corpus", "index.mjs");
+  const corpus = read("packages", "agentic-workflow", "src", "findings-corpus", "index.ts");
   assert.match(corpus, /"spec-drift"/, "the findings corpus keeps the historical axis token");
 });
 

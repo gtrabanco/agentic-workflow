@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.ts,packages/agentic-workflow/src/index.d.mts,packages/agentic-workflow/src/runner/registry.ts obligations=contract,distribution-contract
+// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.ts,packages/agentic-workflow/src/runner/registry.ts obligations=contract,distribution-contract
 /**
  * runner.exports.test.mjs — issue #859 P3: the versioned, typed library surface.
  *
@@ -12,9 +12,10 @@
  *
  *   enumerated  the map's key set is a closed list; adding a surface is a
  *               visible edit here, never a silent widening
- *   typed       each mapped module's dual is the `.d.mts` projection beside it,
+ *   typed       each mapped module's types are the tsc-emitted `.d.ts` the build
+ *               writes to `dist/` (D4: the hand-written `.d.mts` twins retired),
  *               compared against the module by this suite (names, not shapes —
- *               the projection rule the twin suites already pin)
+ *               the declaration rule the twin suites already pin)
  *   dead paths  no consumer imports `@gtrabanco/agentic-workflow/src/...`; the
  *               sweep is a real grep over the tree, so a recovery is a red here
  *
@@ -40,40 +41,41 @@ const pkg = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"));
 
 /**
  * The closed public subpath enumeration. `runtime` is the file the `import`
- * condition answers with; `types`, when present, is its `.d.mts` twin.
+ * condition answers with; `types`, when present, is the tsc-emitted declaration
+ * in `dist/` (built by `bun run build`; the crate suite builds first).
  */
 const MAP = {
-  ".": { types: "src/index.d.mts", runtime: "src/index.ts" },
+  ".": { types: "dist/index.d.ts", runtime: "src/index.ts" },
   "./bin/agentic-workflow.mjs": { runtime: "bin/agentic-workflow.mjs" },
   "./package.json": { runtime: "package.json" },
-  "./config/api": { types: "src/config/api.d.mts", runtime: "src/config/api.ts" },
-  "./config/materialize": { types: "src/config/materialize.d.mts", runtime: "src/config/materialize.ts" },
-  "./dependency/versions": { types: "src/dependency/versions.d.mts", runtime: "src/dependency/versions.ts" },
-  "./doc/config": { types: "src/doc/config.d.mts", runtime: "src/doc/config.ts" },
-  "./doc/embeddings": { types: "src/doc/embeddings.d.mts", runtime: "src/doc/embeddings.ts" },
-  "./doc/retrieval": { types: "src/doc/retrieval.d.mts", runtime: "src/doc/retrieval.ts" },
-  "./doc/section-locator": { types: "src/doc/section-locator.d.mts", runtime: "src/doc/section-locator.ts" },
-  "./extensions/contract": { types: "src/extensions/contract.d.mts", runtime: "src/extensions/contract.ts" },
-  "./guard/git-identity": { types: "src/guard/git-identity.d.mts", runtime: "src/guard/git-identity.ts" },
-  "./journal/fragment": { types: "src/journal/fragment.d.mts", runtime: "src/journal/fragment.ts" },
-  "./log/publish": { types: "src/log/publish.d.mts", runtime: "src/log/publish.ts" },
-  "./log/render": { types: "src/log/render.d.mts", runtime: "src/log/render.ts" },
-  "./machine-ledger": { types: "src/machine-ledger/index.d.mts", runtime: "src/machine-ledger/index.ts" },
-  "./relay/dispatch": { types: "src/relay/dispatch.d.mts", runtime: "src/relay/dispatch.ts" },
-  "./relay/complete": { types: "src/relay/complete.d.mts", runtime: "src/relay/complete.ts" },
+  "./config/api": { types: "dist/config/api.d.ts", runtime: "src/config/api.ts" },
+  "./config/materialize": { types: "dist/config/materialize.d.ts", runtime: "src/config/materialize.ts" },
+  "./dependency/versions": { types: "dist/dependency/versions.d.ts", runtime: "src/dependency/versions.ts" },
+  "./doc/config": { types: "dist/doc/config.d.ts", runtime: "src/doc/config.ts" },
+  "./doc/embeddings": { types: "dist/doc/embeddings.d.ts", runtime: "src/doc/embeddings.ts" },
+  "./doc/retrieval": { types: "dist/doc/retrieval.d.ts", runtime: "src/doc/retrieval.ts" },
+  "./doc/section-locator": { types: "dist/doc/section-locator.d.ts", runtime: "src/doc/section-locator.ts" },
+  "./extensions/contract": { types: "dist/extensions/contract.d.ts", runtime: "src/extensions/contract.ts" },
+  "./guard/git-identity": { types: "dist/guard/git-identity.d.ts", runtime: "src/guard/git-identity.ts" },
+  "./journal/fragment": { types: "dist/journal/fragment.d.ts", runtime: "src/journal/fragment.ts" },
+  "./log/publish": { types: "dist/log/publish.d.ts", runtime: "src/log/publish.ts" },
+  "./log/render": { types: "dist/log/render.d.ts", runtime: "src/log/render.ts" },
+  "./machine-ledger": { types: "dist/machine-ledger/index.d.ts", runtime: "src/machine-ledger/index.ts" },
+  "./relay/dispatch": { types: "dist/relay/dispatch.d.ts", runtime: "src/relay/dispatch.ts" },
+  "./relay/complete": { types: "dist/relay/complete.d.ts", runtime: "src/relay/complete.ts" },
   "./runner/catalog.json": { runtime: "src/runner/catalog.json" },
-  "./runner/extensions": { types: "src/runner/extensions.d.mts", runtime: "src/runner/extensions.ts" },
-  "./runner/help": { types: "src/runner/help.d.mts", runtime: "src/runner/help.ts" },
-  "./runner/registry": { types: "src/runner/registry.d.mts", runtime: "src/runner/registry.ts" },
-  "./runner/resolve": { types: "src/runner/resolve.d.mts", runtime: "src/runner/resolve.ts" },
-  "./telemetry/ledger": { types: "src/telemetry/ledger.d.mts", runtime: "src/telemetry/ledger.ts" },
-  "./telemetry/query": { types: "src/telemetry/query.d.mts", runtime: "src/telemetry/query.ts" },
-  "./telemetry/export": { types: "src/telemetry/export.d.mts", runtime: "src/telemetry/export.ts" },
-  "./telemetry/reconstruct": { types: "src/telemetry/reconstruct.d.mts", runtime: "src/telemetry/reconstruct.ts" },
-  "./telemetry/index": { types: "src/telemetry/index.d.mts", runtime: "src/telemetry/index.ts" },
-  "./tool-choice/availability": { types: "src/tool-choice/availability.d.mts", runtime: "src/tool-choice/availability.ts" },
-  "./tool-choice/policy": { types: "src/tool-choice/policy.d.mts", runtime: "src/tool-choice/policy.ts" },
-  "./unit-lineage": { types: "src/unit-lineage/index.d.mts", runtime: "src/unit-lineage/index.ts" },
+  "./runner/extensions": { types: "dist/runner/extensions.d.ts", runtime: "src/runner/extensions.ts" },
+  "./runner/help": { types: "dist/runner/help.d.ts", runtime: "src/runner/help.ts" },
+  "./runner/registry": { types: "dist/runner/registry.d.ts", runtime: "src/runner/registry.ts" },
+  "./runner/resolve": { types: "dist/runner/resolve.d.ts", runtime: "src/runner/resolve.ts" },
+  "./telemetry/ledger": { types: "dist/telemetry/ledger.d.ts", runtime: "src/telemetry/ledger.ts" },
+  "./telemetry/query": { types: "dist/telemetry/query.d.ts", runtime: "src/telemetry/query.ts" },
+  "./telemetry/export": { types: "dist/telemetry/export.d.ts", runtime: "src/telemetry/export.ts" },
+  "./telemetry/reconstruct": { types: "dist/telemetry/reconstruct.d.ts", runtime: "src/telemetry/reconstruct.ts" },
+  "./telemetry/index": { types: "dist/telemetry/index.d.ts", runtime: "src/telemetry/index.ts" },
+  "./tool-choice/availability": { types: "dist/tool-choice/availability.d.ts", runtime: "src/tool-choice/availability.ts" },
+  "./tool-choice/policy": { types: "dist/tool-choice/policy.d.ts", runtime: "src/tool-choice/policy.ts" },
+  "./unit-lineage": { types: "dist/unit-lineage/index.d.ts", runtime: "src/unit-lineage/index.ts" },
 };
 
 /** The names the root barrel publishes — the register-and-run story, pinned. */
@@ -115,7 +117,7 @@ test("EXP-2 no key re-opens the deep paths: no wildcard, no src/ specifier survi
   }
 });
 
-test("EXP-3 every mapped target exists, and each typed pair names an existing .d.mts twin beside its module", () => {
+test("EXP-3 every mapped target exists, and each typed pair names an emitted .d.ts the build wrote", () => {
   for (const [key, spec] of Object.entries(MAP)) {
     const run = mapTarget(key, "import");
     assert.ok(run, `${key} answers no import condition`);
@@ -124,9 +126,12 @@ test("EXP-3 every mapped target exists, and each typed pair names an existing .d
     if (spec.types) {
       const types = mapTarget(key, "types");
       assert.ok(types, `${key} declares no types condition`);
-      assert.ok(types.endsWith(".d.mts"), `${key}'s types condition is not a declaration twin: ${types}`);
-      assert.ok(existsSync(join(PKG_DIR, types)), `${key}'s types twin is missing: ${types}`);
-      assert.equal(dirname(runPath), dirname(join(PKG_DIR, types)), `${key}'s twin does not sit beside its module`);
+      assert.ok(types.endsWith(".d.ts"), `${key}'s types condition is not an emitted declaration: ${types}`);
+      assert.ok(existsSync(join(PKG_DIR, types)), `${key}'s emitted declaration is missing (run \`bun run build\`): ${types}`);
+      // The declaration mirrors the module's path under dist/: `src/a/b.ts` -> `dist/a/b.d.ts`.
+      const normalized = run.replace(/^\.\//, "");
+      const expected = `./${normalized.replace(/^src\//, "dist/").replace(/\.ts$/, ".d.ts")}`;
+      assert.equal(types, expected, `${key}'s declaration does not mirror its module`);
     }
   }
 });
@@ -162,16 +167,18 @@ test("EXP-7 the undocumented consumption shapes the change retires stay retired"
 });
 
 
-test("EXP-8 a twin never declares optional what the runtime requires: a registration without a help row is refused", async () => {
+test("EXP-8 the emitted declaration never declares optional what the runtime requires: a registration without a help row is refused", async () => {
   // justifies: the published declaration and the seam's validation agree on the
   // one field a registration cannot omit — a registration whose `help` is absent
-  // is refused at runtime, so the twin must type it required and a TS consumer
-  // must not be able to compile what the seam rejects.
-  const twin = readFileSync(join(PKG_DIR, "src/runner/registry.d.mts"), "utf8");
-  const block = twin.slice(twin.indexOf("export interface RunnerRegistrationSpec"), twin.indexOf("export interface RunnerRegistrationTool"));
-  assert.ok(block.length > 0, "registry.d.mts carries no RunnerRegistrationSpec block");
-  assert.doesNotMatch(block, /help\?:/u, "the twin declares `help` optional while the seam refuses a registration without `help.summary`");
-  assert.match(block, /^\s+help: RunnerRegistrationHelp;/mu, "the twin does not declare `help` as the required row the seam validates");
+  // is refused at runtime, so the emitted declaration must type it required and
+  // a TS consumer must not be able to compile what the seam rejects.
+  const twin = readFileSync(join(PKG_DIR, "dist/runner/registry.d.ts"), "utf8");
+  const start = twin.indexOf("export interface RunnerRegistrationSpec");
+  const end = twin.indexOf("\nexport ", start + 1);
+  const block = start === -1 ? "" : twin.slice(start, end === -1 ? undefined : end);
+  assert.ok(block.length > 0, "dist/runner/registry.d.ts carries no RunnerRegistrationSpec block");
+  assert.doesNotMatch(block, /help\?:/u, "the declaration declares `help` optional while the seam refuses a registration without `help.summary`");
+  assert.match(block, /^\s+help: RunnerRegistrationHelp;/mu, "the declaration does not declare `help` as the required row the seam validates");
   const { registerRunnerCommand } = await import(join(PKG_DIR, "src/runner/registry.ts"));
   assert.throws(
     () => registerRunnerCommand({ source: "EXP-8", name: "exp-8-no-help", command: () => 0 }),
@@ -180,20 +187,22 @@ test("EXP-8 a twin never declares optional what the runtime requires: a registra
   );
 });
 
-test("EXP-9 every relative specifier a published twin imports resolves to a file the crate ships", () => {
+test("EXP-9 every relative specifier a published declaration imports resolves to a declaration the crate ships", () => {
   // justifies: a consumer that resolves the declaration through the exports map
-  // must not inherit a broken import graph — a twin naming `./x.js` (a file this
-  // crate never ships) fails to type-check at the consumer, which is invisible
-  // to a `skipLibCheck` build that never imports it.
+  // must not inherit a broken import graph — an emitted declaration naming
+  // `./x.ts` (its source rewrite) resolves against the sibling `dist/x.d.ts`
+  // under NodeNext, so that pair must exist, or the consumer fails to type-check
+  // in a `skipLibCheck` build that never imports it.
   const offenders = [];
   for (const spec of Object.values(MAP)) {
     if (!spec.types) continue;
     const twinPath = join(PKG_DIR, spec.types);
     for (const match of readFileSync(twinPath, "utf8").matchAll(/from\s+["'](\.[^"']+)["']/gu)) {
       const abs = join(dirname(twinPath), match[1]);
-      const candidates = match[1].endsWith(".mjs") ? [abs, `${abs.slice(0, -4)}.d.mts`] : [abs];
+      const stem = abs.replace(/\.(?:ts|js|mts|mjs)$/, "");
+      const candidates = [`${stem}.d.ts`, `${stem}.ts`, abs];
       if (!candidates.some((candidate) => existsSync(candidate))) offenders.push(`${spec.types} → ${match[1]}`);
     }
   }
-  assert.deepEqual(offenders, [], "these twins import a specifier the crate does not ship");
+  assert.deepEqual(offenders, [], "these declarations import a specifier the crate does not ship");
 });

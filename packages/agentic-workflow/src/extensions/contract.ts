@@ -21,10 +21,10 @@
  *                                (declared in
  *                                `@gtrabanco/agentic-workflow-schema`)
  *
- * JSDoc types carry the TypeScript resolution for plain JS consumers; the
- * crate's exports map (`package.json`) points `types` at the `.d.mts` twin of
- * this file, so a TS project reads real declarations while a JS consumer keeps
- * reading the values here. Both read one shape.
+ * The crate's exports map (`package.json`) points `types` at the declaration
+ * the build emits to `dist/` for this file, so a TS project reads real
+ * declarations while a JS consumer keeps reading the values here. Both read
+ * one shape.
  */
 
 import { EXTENSION_STATES } from "@gtrabanco/agentic-workflow-schema";

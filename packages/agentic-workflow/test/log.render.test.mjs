@@ -214,14 +214,14 @@ test("LOF-16 a missing flag, an unknown operation and an unreadable file are ref
   }
 });
 
-/* ── the type projection cannot drift from the module ──────────────────── */
+/* ── the emitted declaration cannot drift from the module ──────────────── */
 
-test("LOF-17 each type projection declares exactly its module's exports", async () => {
+test("LOF-17 each emitted declaration declares exactly its module's exports", async () => {
   for (const name of ["render", "publish"]) {
     const module = await import(`../src/log/${name}.ts`);
-    const source = readFileSync(new URL(`../src/log/${name}.d.mts`, import.meta.url), "utf8");
+    const source = readFileSync(new URL(`../dist/log/${name}.d.ts`, import.meta.url), "utf8");
     const declared = [...source.matchAll(/export declare (?:const|function|class) (\w+)/gu)].map((match) => match[1]);
     const runtime = Object.keys(module).filter((key) => key !== "default");
-    assert.deepEqual(declared.sort(), runtime.sort(), `${name}.d.mts and ${name}.mjs export different names`);
+    assert.deepEqual(declared.sort(), runtime.sort(), `${name}.d.ts and ${name}.ts export different names`);
   }
 });

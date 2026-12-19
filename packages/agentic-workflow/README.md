@@ -33,12 +33,13 @@ consumer imports a mapped subpath at the pin
 specifier the map does not declare does not resolve — a wrong import fails at
 load time instead of reading whatever bytes a checkout happens to carry.
 `test/runner.exports.test.mjs` pins the map: the key set is a closed
-enumeration, every mapped file exists, every typed pair names a `.d.mts`
-twin beside its module, and no consumer imports the crate through `src/`.
+enumeration, every mapped file exists, every typed pair names the `.d.ts` the
+build emits to `dist/`, and no consumer imports the crate through `src/`.
 
-Two readings, one shape. TypeScript resolves the `types` condition to the real
-declaration twin; plain JS reads the JSDoc beside each owning module. Adding a
-surface is a suite edit, visible in review, never a silent widening.
+Two readings, one shape. TypeScript resolves the `types` condition to the
+emitted declaration in `dist/` (built by `bun run build`); plain JS reads the
+module in `src/`. Adding a surface is a suite edit, visible in review, never a
+silent widening.
 
 The bare package (`@gtrabanco/agentic-workflow`) is the register-and-run story
 a library consumer needs in one import: the extension contract

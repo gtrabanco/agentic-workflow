@@ -113,8 +113,23 @@ const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workf
  * (`<pkg>/tsconfig.bun-check.tsbuildinfo`) is machine state, not a committed artifact,
  * so the cache never decides a verdict the source cannot reproduce: the units that
  * judge the tree rebuild it from clean where staleness matters (the schema package's
- * generators run `tsc` unconditionally, not this step). */
+ * generators run `tsc` unconditionally, not this step).
+ *
+ * The dist producers run first: the crate's published `types` are the declarations
+ * its build emits (issue #1045 D4), and the crate's own typecheck resolves the
+ * schema package through the schema `types` condition — both are gitignored, so a
+ * cold checkout needs them built before `bun check` reads them. */
 function typecheckPackages({ root }) {
+  for (const rel of ["packages/agentic-workflow-schema", "packages/agentic-workflow"]) {
+    process.stdout.write(`typecheck: build ${rel} (its dist/ is what the type resolver reads)\n`);
+    const build = spawnSync(BUN, ["run", "build"], { cwd: path.join(root, rel), encoding: "utf8", env: stepEnv() });
+    if (build.stdout) process.stdout.write(build.stdout);
+    if (build.stderr) process.stderr.write(build.stderr);
+    if (build.error || build.status !== 0) {
+      process.stderr.write(`local-gate: typecheck build failed in ${rel} (bun run build exit ${build.status ?? "?"})\n`);
+      return build.status ?? 1;
+    }
+  }
   for (const rel of TYPECHECK_PACKAGES) {
     process.stdout.write(`typecheck: bun check --incremental ${rel}\n`);
     const result = spawnSync(BUN, ["check", "--incremental"], { cwd: path.join(root, rel), encoding: "utf8", env: stepEnv() });
@@ -251,6 +266,14 @@ export const STEPS = [
     argv: [BUN, "run", "build"],
     tests: true,
     mirrors: "root-suite job — Build the schema package",
+  },
+  {
+    id: "crate-build",
+    title: "Build the crate package (its dist/ declarations are the published types)",
+    cwd: "packages/agentic-workflow",
+    argv: [BUN, "run", "build"],
+    tests: true,
+    mirrors: "root-suite job — Build the crate package",
   },
   {
     id: "typecheck",
@@ -584,8 +607,12 @@ export function prepareRunnerSteps(steps, options = {}) {
 export const DEPS = {
   "workspace-install": [],
   "schema-build": ["workspace-install"],
-  "typecheck": ["workspace-install", "schema-build"],
-  "crate-suite-bun": ["workspace-install", "schema-build", "root-suite"],
+  // The crate's emitted declarations are the published `types` (issue #1045 D4):
+  // the pi packages' typecheck reads them through the mapped subpaths, so the
+  // build runs before the typecheck and before the crate suite that pins them.
+  "crate-build": ["workspace-install", "schema-build"],
+  "typecheck": ["workspace-install", "schema-build", "crate-build"],
+  "crate-suite-bun": ["workspace-install", "schema-build", "crate-build", "root-suite"],
   "root-suite": ["workspace-install", "schema-build"],
   "version-parity-content": [],
   // The projection check imports the crate's docs-generate module, whose
@@ -950,8 +977,8 @@ const suiteStepArgv = (runtime, pkg, timeout, suites) => [
 
 const SYNTHETIC_SUITE_STEPS = [
   { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: ".", argv: ["packages/agentic-workflow-schema/node_modules/.bin/tsc", "-p", "packages/agentic-workflow-schema/tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
-  { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
-  { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.mjs", "--check"] }], deps: ["workspace-install", "schema-build"], timeout: 60 },
+  { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
+  { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.mjs", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
 ];
 
 /**
@@ -972,7 +999,7 @@ function applySuiteSelection(steps, suites, { root }) {
 
   for (const step of steps) {
     if (!step.tests) { out.push(step); continue; }
-    if (step.id === "schema-build" || step.id === "typecheck") { out.push(step); continue; }
+    if (step.id === "schema-build" || step.id === "crate-build" || step.id === "typecheck") { out.push(step); continue; }
     if (step.id === "crate-suite-bun") {
       if (crateSuites.length === 0) { skipped.push(step); continue; }
       out.push({ ...step, argv: suiteStepArgv("bun", "packages/agentic-workflow", 30, crateSuites), cwd: ".", selectedSuites: true });
