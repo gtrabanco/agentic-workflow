@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/tier-cost.mjs obligations=contract,failure-path,distribution-contract
+// test-obligation: protects=scripts/tier-cost.ts obligations=contract,failure-path,distribution-contract
 
 /**
  * tier-cost.test.mjs — the measured acceptance's frozen corpus (issue #383,
@@ -14,7 +14,7 @@
  * The corpus is the fixture matrix below: a throwaway tree per case, never the
  * real project, so a red case names a shape and not a directory that happens to
  * be dirty. The suite lands before the module (the repo's red-first rule):
- * every case below fails on `ERR_MODULE_NOT_FOUND` until `scripts/tier-cost.mjs`
+ * every case below fails on `ERR_MODULE_NOT_FOUND` until `scripts/tier-cost.ts`
  * exists.
  */
 
@@ -29,7 +29,7 @@ import { tempRoot } from "../scripts/temp-root.ts";
 import { TELEMETRY_SAMPLE_FIELDS } from "../packages/agentic-workflow-schema/dist/index.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts/tier-cost.mjs");
+const CLI = path.join(ROOT, "scripts/tier-cost.ts");
 
 const {
   COLUMNS,
@@ -48,7 +48,7 @@ const {
   compare,
   ceremonyOf,
   resolveTier,
-} = await import("../scripts/tier-cost.mjs");
+} = await import("../scripts/tier-cost.ts");
 
 /** A throwaway project root; the caller fills it and it is removed by the OS. */
 function project(files) {
@@ -330,7 +330,7 @@ test("an empty ledger is a ledger: no samples aggregate to nothing and the compa
 });
 
 test("time is never a span: the module carries no wall-clock token, and no flag accepts a model's number", () => {
-  const source = fs.readFileSync(path.join(ROOT, "scripts/tier-cost.mjs"), "utf8");
+  const source = fs.readFileSync(path.join(ROOT, "scripts/tier-cost.ts"), "utf8");
   assert.doesNotMatch(source, /wall_clock|wall-clock|\belapsed\b|savings/i, "S4a: no span-shaped cell, no claim of a saving in minutes");
 
   const usage = spawnSync(process.execPath, [CLI, "aggregate", "--model", "cheap"], { encoding: "utf8" });
@@ -503,7 +503,7 @@ test("the CLI prints the per-tier cache fields (issue #631 S5)", () => {
 });
 
 test("the output block is one declared grammar and it names the verdicts the module emits (issue #631 S6)", async () => {
-  const { CACHE_HIT_RATE_VERDICTS } = await import("../scripts/tier-cost.mjs");
+  const { CACHE_HIT_RATE_VERDICTS } = await import("../scripts/tier-cost.ts");
   assert.deepEqual([...CACHE_HIT_RATE_VERDICTS], ["measured", "no-cache-fields", "no-input-tokens"],
     "the closed verdict set, oldest-name-first: a fourth token is a new block version, never a quiet addition");
 

@@ -2,7 +2,7 @@
 // must share one grammar, so the proof is a round trip and not two happy paths.
 //
 // The sink writes what the accumulator measured into the ledger the repository
-// owns; the repository's own reader (`scripts/tier-cost.mjs`) then has to accept
+// owns; the repository's own reader (`scripts/tier-cost.ts`) then has to accept
 // that row and read the same values back. A sink that invented a column order, or
 // a reader that trusted one, would pass alone and fail here.
 
@@ -14,7 +14,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { createLedgerSink } from "../dist/telemetry-sinks.js";
-import { parseLedger, readLedger, compare } from "../../../scripts/tier-cost.mjs";
+import { parseLedger, readLedger, compare } from "../../../scripts/tier-cost.ts";
 import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const DATE = "2026-11-03";

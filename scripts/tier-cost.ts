@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * tier-cost.mjs — the measured acceptance for the risk tiers (issue #383,
+ * tier-cost.ts — the measured acceptance for the risk tiers (issue #383,
  * `360b` of #360's `D360-1`; S9 of #360).
  *
  * The classifier says which tier a unit is. This module answers the other half:
@@ -50,6 +50,8 @@ import {
   TIER_COST_V3_CONTRACT_ID,
   V2_COLUMNS,
   parseLedger,
+  type LedgerRow,
+  type LedgerParse,
 } from "../packages/agentic-workflow/src/telemetry/ledger.ts";
 
 export {
@@ -71,7 +73,7 @@ export {
  * declares them: a passive unit opens no unit folder, runs no phases, keeps no
  * evidence table and takes no review pass.
  */
-export const CEREMONY_STEPS = Object.freeze(["unit-doc", "phases", "evidence-table", "review"]);
+export const CEREMONY_STEPS: readonly string[] = Object.freeze(["unit-doc", "phases", "evidence-table", "review"]);
 
 /** A comparison needs this many units before it may report anything. */
 export const MIN_UNITS_PER_TIER = 3;
@@ -90,13 +92,50 @@ export const MIN_UNITS_PER_TIER = 3;
  *  - `no-input-tokens` — the cells were read and they sum to zero input-side
  *    tokens, so the rate is undefined; a `0` there would claim a measured miss.
  */
-export const CACHE_HIT_RATE_VERDICTS = Object.freeze(["measured", "no-cache-fields", "no-input-tokens"]);
+export const CACHE_HIT_RATE_VERDICTS: readonly string[] = Object.freeze(["measured", "no-cache-fields", "no-input-tokens"]);
 
 /** The three cells a cache rate divides; a row answering all three is a cache row. */
 const CACHE_COLUMNS = Object.freeze(["input_tokens", "cache_read_tokens", "cache_write_tokens"]);
 
+/** One resolved ledger row: the parsed row plus the repository facts it reports. */
+export type ResolvedRow = LedgerRow;
+
+/** A group's summary — counts, sums, medians and the cache projection. */
+export interface GroupSummary {
+  units: number;
+  tokens_sum: number;
+  tokens_median: number | null;
+  turns_sum: number;
+  ceremony_skipped_sum: number;
+  rows_with_cache_fields: number;
+  cache_read_tokens_sum: number | null;
+  cache_write_tokens_sum: number | null;
+  cache_hit_rate: number | null;
+  cache_hit_rate_verdict: string;
+}
+
+/** A group's cache projection. */
+export interface CacheProjection {
+  rows_with_cache_fields: number;
+  cache_read_tokens_sum: number | null;
+  cache_write_tokens_sum: number | null;
+  cache_hit_rate: number | null;
+  cache_hit_rate_verdict: string;
+}
+
+/** The read answer: the parsed contract and rows, or a refusal naming its cause. */
+export type LedgerRead =
+  | { contract: string; columns: string[]; rows: LedgerRow[]; error?: undefined; detail?: undefined }
+  | { error: string; detail?: string; contract?: string };
+
+/** One tier that has fewer than the minimum samples. */
+export interface ShortTier {
+  tier: string;
+  units: number;
+}
+
 /** The project root a ledger path belongs to (`<root>/docs/workflow/TIER_COST.md`). */
-export function rootOfLedger(ledgerPath) {
+export function rootOfLedger(ledgerPath: string): string | null {
   const resolved = path.resolve(ledgerPath);
   if (path.basename(resolved) !== path.basename(LEDGER_PATH)) return null;
   const docs = path.dirname(path.dirname(resolved));
@@ -105,7 +144,7 @@ export function rootOfLedger(ledgerPath) {
 }
 
 /** The four delivered steps of a passive carrier's declared fields, or `null`. */
-function passiveTier(root, unit) {
+function passiveTier(root: string, unit: string): string | null {
   const carrier = path.join(root, "docs/passive", `${unit}.md`);
   if (!fs.existsSync(carrier)) return null;
   const match = /^tier\s*\|\s*([a-z]+)\s*\|/m.exec(fs.readFileSync(carrier, "utf8"));
@@ -113,7 +152,7 @@ function passiveTier(root, unit) {
 }
 
 /** The unit doc text of a unit, or `null` when the unit has none. */
-function unitDocOf(root, unit) {
+function unitDocOf(root: string, unit: string): string | null {
   for (const family of ["fix", "features"]) {
     const spec = path.join(root, "docs", family, unit, "SPEC.md");
     if (fs.existsSync(spec)) return fs.readFileSync(spec, "utf8");
@@ -127,7 +166,7 @@ function unitDocOf(root, unit) {
  * when the unit exists in neither carrier — a tier is never inferred from the
  * row it is about to validate.
  */
-export function resolveTier(root, unit) {
+export function resolveTier(root: string, unit: string): string | null {
   const passive = passiveTier(root, unit);
   if (passive !== null) return passive;
   const doc = unitDocOf(root, unit);
@@ -135,12 +174,12 @@ export function resolveTier(root, unit) {
 }
 
 /** The ceremony a unit recorded, against the four steps its tier owes. */
-export function ceremonyOf(root, unit) {
+export function ceremonyOf(root: string, unit: string): { recorded: number; skipped: number } {
   if (passiveTier(root, unit) !== null) return { recorded: 0, skipped: CEREMONY_STEPS.length };
   const doc = unitDocOf(root, unit);
   if (doc === null) return { recorded: 0, skipped: CEREMONY_STEPS.length };
 
-  const section = (title) => {
+  const section = (title: string): string => {
     const at = doc.indexOf(`\n## ${title}`);
     if (at === -1) return "";
     const rest = doc.slice(at + 1);
@@ -168,18 +207,19 @@ export function ceremonyOf(root, unit) {
  * one manual reconstruction would otherwise make every tier comparison over the
  * ledger fail. A *named* unit that does not resolve is still `unknown-unit`.
  */
-export function readLedger(root, text) {
+export function readLedger(root: string, text: string): LedgerRead {
   const parsed = parseLedger(text);
-  if (parsed.error !== undefined) return parsed;
+  if (!("rows" in parsed)) return parsed as LedgerRead;
 
-  const rows = [];
+  const rows: LedgerRow[] = [];
   for (const row of parsed.rows) {
     // `tier-cost@1`/`@2` write the literal `null`; `@3` reads it back as the
     // absence it declares. Either spelling is an unattributed reconstruction.
     if (row.unit === null || row.unit === "null") continue;
-    const recorded = resolveTier(root, row.unit);
-    if (recorded === null) return { error: "unknown-unit", detail: `${row.unit}: no unit doc and no passive carrier` };
-    const ceremony = ceremonyOf(root, row.unit);
+    const unit = String(row.unit);
+    const recorded = resolveTier(root, unit);
+    if (recorded === null) return { error: "unknown-unit", detail: `${unit}: no unit doc and no passive carrier` };
+    const ceremony = ceremonyOf(root, unit);
     // The tier and the ceremony are repository facts, resolved here: a stored copy
     // could only drift from the carrier it is supposed to report.
     rows.push({ ...row, tier: recorded, ceremony_recorded: ceremony.recorded, ceremony_skipped: ceremony.skipped });
@@ -188,7 +228,7 @@ export function readLedger(root, text) {
 }
 
 /** The median of a numeric list, averaged across the middle pair when even. */
-function median(values) {
+function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const middle = sorted.length >> 1;
@@ -196,10 +236,10 @@ function median(values) {
 }
 
 /** The rows that answered every cell the cache rate divides (#631). */
-const cacheRows = (rows) => rows.filter((row) => CACHE_COLUMNS.every((column) => typeof row[column] === "number"));
+const cacheRows = (rows: LedgerRow[]): LedgerRow[] => rows.filter((row) => CACHE_COLUMNS.every((column) => typeof row[column] === "number"));
 
 /** A ratio to four decimals — a rate the reader can recompute from the sums. */
-const ratio = (part, whole) => Math.round((part / whole) * 10000) / 10000;
+const ratio = (part: number | null, whole: number): number => Math.round(((part ?? 0) / whole) * 10000) / 10000;
 
 /**
  * One row set's cache projection (#631): the cached read and write totals, the
@@ -212,12 +252,12 @@ const ratio = (part, whole) => Math.round((part / whole) * 10000) / 10000;
  * absent (a `@1` ledger) and "nothing was cached" are different facts, and only
  * the second is a measurement.
  */
-function cacheProjection(rows) {
+function cacheProjection(rows: LedgerRow[]): CacheProjection {
   const carrying = cacheRows(rows);
-  const total = (column) => carrying.reduce((sum, row) => sum + row[column], 0);
+  const total = (column: string): number => carrying.reduce((sum, row) => sum + Number(row[column] ?? 0), 0);
   const read = carrying.length === 0 ? null : total("cache_read_tokens");
   const write = carrying.length === 0 ? null : total("cache_write_tokens");
-  const inputSide = carrying.length === 0 ? 0 : total("input_tokens") + read + write;
+  const inputSide = carrying.length === 0 ? 0 : total("input_tokens") + (read ?? 0) + (write ?? 0);
   const verdict = carrying.length === 0 ? "no-cache-fields" : inputSide === 0 ? "no-input-tokens" : "measured";
   return {
     rows_with_cache_fields: carrying.length,
@@ -229,13 +269,13 @@ function cacheProjection(rows) {
 }
 
 /** One group's summary — counts and medians, never a synthesised total. */
-function summarise(rows) {
+function summarise(rows: LedgerRow[]): GroupSummary {
   return {
     units: rows.length,
-    tokens_sum: rows.reduce((sum, row) => sum + row.tokens, 0),
-    tokens_median: median(rows.map((row) => row.tokens)),
-    turns_sum: rows.reduce((sum, row) => sum + row.turns, 0),
-    ceremony_skipped_sum: rows.reduce((sum, row) => sum + (row.ceremony_skipped ?? 0), 0),
+    tokens_sum: rows.reduce((sum, row) => sum + Number(row.tokens ?? 0), 0),
+    tokens_median: median(rows.map((row) => Number(row.tokens ?? 0))),
+    turns_sum: rows.reduce((sum, row) => sum + Number(row.turns ?? 0), 0),
+    ceremony_skipped_sum: rows.reduce((sum, row) => sum + Number(row.ceremony_skipped ?? 0), 0),
     ...cacheProjection(rows),
   };
 }
@@ -246,11 +286,11 @@ function summarise(rows) {
  * reports counts, sums and medians; the shape deliberately has no single figure,
  * because one number would be the claim S5 forbids.
  */
-export function aggregate(rows) {
+export function aggregate(rows: LedgerRow[]) {
   const risk = Object.fromEntries(RISK_TIER_KINDS.map((tier) => [tier, summarise(rows.filter((row) => row.tier === tier))]));
-  const size = { prose: [], small: [], large: [] };
+  const size: Record<string, LedgerRow[]> = { prose: [], small: [], large: [] };
   for (const row of rows) {
-    const { size_tier } = sizeTierOf({ tier: row.tier, paths_changed: row.changed_paths });
+    const { size_tier } = sizeTierOf({ tier: String(row.tier ?? ""), paths_changed: Number(row.changed_paths ?? 0) });
     size[size_tier].push(row);
   }
   const projection = cacheProjection(rows);
@@ -267,7 +307,7 @@ export function aggregate(rows) {
  * tier that has samples, the honest answer is `insufficient-corpus` and the
  * counts it saw — never a number invented from one or two units.
  */
-export function compare(rows, { min = MIN_UNITS_PER_TIER } = {}) {
+export function compare(rows: LedgerRow[], { min = MIN_UNITS_PER_TIER }: { min?: number } = {}) {
   const grouped = aggregate(rows);
   // No samples at all is the smallest corpus there is, so it names every tier
   // rather than passing as a clean bill; below the bound on a tier that has
@@ -288,16 +328,16 @@ export function compare(rows, { min = MIN_UNITS_PER_TIER } = {}) {
 }
 
 /** Print a JSON answer and exit with its own code. */
-function out(payload, code = 0) {
+function out(payload: unknown, code = 0): void {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   process.exitCode = code;
 }
 
 /** The CLI: `<read|aggregate|compare> --ledger <path>`, one closed flag set. */
-function main(argv) {
+function main(argv: string[]): void {
   const [command, ...rest] = argv;
-  const allowed = new Set(["ledger"]);
-  const flags = {};
+  const allowed = new Set<string>(["ledger"]);
+  const flags: Record<string, string> = {};
 
   for (let index = 0; index < rest.length; index += 1) {
     const arg = rest[index];
@@ -315,13 +355,13 @@ function main(argv) {
   }
   if (flags.ledger === undefined) return out({ error: "missing-flag", flag: "--ledger" }, 1);
 
-  const root = rootOfLedger(flags.ledger);
+  const root = rootOfLedger(flags.ledger as string);
   if (root === null) return out({ error: "ledger-outside-docs", path: flags.ledger, expected: `<root>/${LEDGER_PATH}` }, 1);
 
-  const read = readLedger(root, fs.readFileSync(flags.ledger, "utf8"));
+  const read = readLedger(root, fs.readFileSync(flags.ledger as string, "utf8"));
   if (read.error !== undefined) return out({ contract: TIER_COST_CONTRACT_ID, ...read }, 1);
 
-  const rows = read.rows;
+  const rows = read.rows as LedgerRow[];
   if (command === "read") return out({ contract: read.contract, columns: read.columns, rows });
   if (command === "aggregate") return out({ contract: read.contract, ...aggregate(rows) });
 

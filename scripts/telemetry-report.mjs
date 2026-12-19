@@ -23,7 +23,7 @@
  *    malformed date or an unreadable file exits 1 with a JSON error on stdout and
  *    the reason on stderr — never an empty table that reads like "no cost".
  *
- * Samples come from the ledger through `scripts/tier-cost.mjs`'s own parser, so
+ * Samples come from the ledger through `scripts/tier-cost.ts`'s own parser, so
  * `tier-cost@1` and `tier-cost@2` rows are read by the module that owns the
  * grammar. The schema package's built vocabulary supplies the field order and
  * `--schema`; the root gate rebuilds that `dist/` when it is stale.
@@ -36,7 +36,7 @@ import {
   TELEMETRY_SAMPLE_FIELDS,
   telemetrySampleJsonSchema,
 } from "../packages/agentic-workflow-schema/dist/index.js";
-import { parseLedger } from "./tier-cost.mjs";
+import { parseLedger } from "./tier-cost.ts";
 
 /** The document this command answers; a versioned id, like every other receipt. */
 export const REPORT_CONTRACT_ID = "telemetry-report@1";

@@ -2,7 +2,7 @@
  * ledger.ts — the telemetry sample's two destinations and the `tier-cost@N`
  * grammar they share (issue #504, re-homed by issue #624).
  *
- * The grammar used to live in `scripts/tier-cost.mjs` (the reader) and the two
+ * The grammar used to live in `scripts/tier-cost.ts` (the reader) and the two
  * appends in `packages/pi-agentic-workflow/src/telemetry-sinks.ts` (the producer).
  * The universal CLI needs the same two appends for a manual reconstruction
  * (#624), and a crate may not import `scripts/`, so the pair moved here: one

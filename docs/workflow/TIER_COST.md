@@ -2,12 +2,12 @@
 
 The classifier (`packages/agentic-workflow/src/runner/risk-tiers.mjs`) decides which tier a unit is; this
 ledger records what that tier cost, one row per measured session, and
-`scripts/tier-cost.mjs` reads it. It exists because #360's non-goal forbids a
+`scripts/tier-cost.ts` reads it. It exists because #360's non-goal forbids a
 ceremony reduction that cannot show its measured delta: a `passive` unit that
 skips the unit doc must be able to prove it skipped something.
 
 **Row contract.** The block below is the grammar; `tests/normative-drift.test.mjs`
-reads it (`normative-surfaces@1`) and `scripts/tier-cost.mjs` refuses a table whose
+reads it (`normative-surfaces@1`) and `scripts/tier-cost.ts` refuses a table whose
 header is not exactly its column list. A new column is a versioned grammar change,
 never an extra cell: `tier-cost@2` (issue #504) added the work's identity and the
 provider's token breakdown to the `@1` eight, `tier-cost@3` (issue #855) publishes
@@ -64,14 +64,14 @@ executed `toolCall`/`toolResult` names, `subcommands` from the
 user message's `<skill name>` tag, and `mcps` stays `null` — a catalog mention is
 an offer, never an observation. A row already reconstructed has its null corpus
 cells filled in place on the next `reconstruct write`, idempotently; a live row
-is never touched and a second run is a no-op. `scripts/tier-cost.mjs`
+is never touched and a second run is a no-op. `scripts/tier-cost.ts`
 skips an unattributed row instead of refusing the ledger, so a reconstruction
 never enters a tier or size comparison; a *named* unit that resolves to no carrier
 is still refused. The grammar itself is unchanged: its one reader and writer live
-in the crate's `src/telemetry/ledger.mjs`, and both `scripts/tier-cost.mjs` and
+in the crate's `src/telemetry/ledger.mjs`, and both `scripts/tier-cost.ts` and
 the Pi sink consume them.
 
-**What a row never carries.** No derived fact: the tier and the ceremony counts are repository facts that `scripts/tier-cost.mjs` resolves from the unit's own carrier at read time, so a stored copy could only drift.  No prompt text, no model output, no diff, no file
+**What a row never carries.** No derived fact: the tier and the ceremony counts are repository facts that `scripts/tier-cost.ts` resolves from the unit's own carrier at read time, so a stored copy could only drift.  No prompt text, no model output, no diff, no file
 content — and, in this table, no session span: the row's time is `model_ms` and
 `tool_ms`, measured at turn boundaries. The wider sample's `duration_ms` is the
 session's wall clock, asked for explicitly by #855 S3, and it lives in the JSONL
@@ -161,9 +161,9 @@ as sample rows.
 ## Reading it
 
 ```bash
-bun scripts/tier-cost.mjs read --ledger docs/workflow/TIER_COST.md
-bun scripts/tier-cost.mjs aggregate --ledger docs/workflow/TIER_COST.md
-bun scripts/tier-cost.mjs compare --ledger docs/workflow/TIER_COST.md
+bun scripts/tier-cost.ts read --ledger docs/workflow/TIER_COST.md
+bun scripts/tier-cost.ts aggregate --ledger docs/workflow/TIER_COST.md
+bun scripts/tier-cost.ts compare --ledger docs/workflow/TIER_COST.md
 ```
 
 The reader stops at the first line of the table that is not a row, so the samples

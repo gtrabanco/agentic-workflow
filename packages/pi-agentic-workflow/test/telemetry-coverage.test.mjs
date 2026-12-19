@@ -43,7 +43,7 @@ import {
   TIER_COST_V2_CONTRACT_ID,
   V2_COLUMNS,
   parseLedger,
-} from "../../../scripts/tier-cost.mjs";
+} from "../../../scripts/tier-cost.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");

@@ -19,7 +19,7 @@
  *   C4  a false passivity claim   — a scope whose computed tier is not `passive`
  *                                   is refused and routed to the standard
  *                                   ceremony; the tier is never an input
- *   C5  the record's consumers    — `scripts/tier-cost.mjs` reads the same bytes
+ *   C5  the record's consumers    — `scripts/tier-cost.ts` reads the same bytes
  *                                   (`#383`), and `list` enumerates what is there
  *   C6  the CLI's contract        — JSON on stdout, exit 0/1/2, a closed registry,
  *                                   repo-relative paths only
@@ -182,7 +182,7 @@ test("C4b the tier is not an input: a --tier flag is an unknown flag, not an ove
 test("C5 the written record is the one #383's cost instrument resolves a tier from", async () => {
   const dir = proseRepo();
   assert.equal(cer(addArgs("2026-11-06-prose"), dir).code, 0);
-  const { resolveTier, ceremonyOf } = (await import(path.join(ROOT, "scripts", "tier-cost.mjs"))) as {
+  const { resolveTier, ceremonyOf } = (await import(path.join(ROOT, "scripts", "tier-cost.ts"))) as {
     resolveTier: (dir: string, id: string) => string;
     ceremonyOf: (dir: string, id: string) => { recorded: number; skipped: number };
   };
