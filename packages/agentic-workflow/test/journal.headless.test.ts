@@ -36,12 +36,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { TestContext } from "node:test";
 import {
   JournalHeadlessError,
   headlessIdentity,
   parseHeadlessArgs,
   writeHeadlessJournal,
 } from "../src/journal/headless.ts";
+import type { HeadlessWriteOptions } from "../src/journal/headless.ts";
 import { parseFragmentName, readFragment, JOURNAL_DIR } from "../src/journal/fragment.ts";
 import { aggregateJournal } from "../src/journal/aggregate.ts";
 
@@ -60,9 +62,9 @@ const DECLARATION = Object.freeze({
 });
 
 /** A throwaway git repository: `main`, one empty commit, optional carrier/journal. */
-function makeRepo(t, { carrier = true, journal = false } = {}) {
+function makeRepo(t: TestContext, { carrier = true, journal = false }: { carrier?: boolean; journal?: boolean } = {}): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "aw471-"));
-  const git = (...args) =>
+  const git = (...args: string[]) =>
     spawnSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", ...args], {
       cwd: root,
       encoding: "utf8",
@@ -78,16 +80,30 @@ function makeRepo(t, { carrier = true, journal = false } = {}) {
   return root;
 }
 
-const carrierNames = (root) => fs.readdirSync(path.join(root, JOURNAL_DIR)).sort();
+const carrierNames = (root: string): string[] => fs.readdirSync(path.join(root, JOURNAL_DIR)).sort();
 
 const TIMESTAMP = "2026-11-15T10:15:00Z";
 const PINNED = { timestamp: TIMESTAMP };
+
+/** The receipt narrowed from `writeHeadlessJournal`'s open record onto its named cells. */
+interface HeadlessReceipt extends Record<string, unknown> {
+  ok?: boolean;
+  status?: string;
+  kind?: string;
+  name: string;
+  path?: string;
+  bytes?: number;
+  createdBy?: unknown;
+}
+
+const receiptOf = (options: HeadlessWriteOptions): HeadlessReceipt =>
+  writeHeadlessJournal(options) as HeadlessReceipt;
 
 // ── the declaration → one conforming fragment (S13, S14) ──────────────────
 
 test("S13 a headless declaration lands exactly one conforming narrative fragment", (t) => {
   const root = makeRepo(t);
-  const receipt = writeHeadlessJournal({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
+  const receipt = receiptOf({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
 
   assert.equal(receipt.ok, true);
   assert.equal(receipt.status, "written");
@@ -105,8 +121,8 @@ test("S13 a headless declaration lands exactly one conforming narrative fragment
 
 test("S14 the declaration's cells land in the block", (t) => {
   const root = makeRepo(t);
-  const receipt = writeHeadlessJournal({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
-  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
+  const receipt = receiptOf({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
+  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name)!.content;
 
   assert.match(content, /## 2026-11-15T10:15:00Z — main — headless ci run 42 by bot for #471/u);
   assert.match(content, /- \*\*Commits:\*\* 0/u);
@@ -119,13 +135,13 @@ test("S14 the declaration's cells land in the block", (t) => {
 
 test("S14 --files overrides the git-derived cell", (t) => {
   const root = makeRepo(t);
-  const receipt = writeHeadlessJournal({
+  const receipt = receiptOf({
     root,
     declaration: { ...DECLARATION, files: "actions/action.yml, actions/headless.mjs" },
     context: CONTEXT,
     timestamp: TIMESTAMP,
   });
-  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
+  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name)!.content;
   assert.match(content, /- \*\*Files:\*\* actions\/action\.yml, actions\/headless\.mjs/u);
 });
 
@@ -138,7 +154,7 @@ test("S14 a rendered block on stdin is validated and lands unchanged", (t) => {
     "- **Summary:** a caller supplied its own block.",
     "",
   ].join("\n");
-  const receipt = writeHeadlessJournal({
+  const receipt = receiptOf({
     root,
     declaration: { block },
     context: CONTEXT,
@@ -169,8 +185,8 @@ test("S17 provenance lands in the grammar's fields, not in a new one", (t) => {
   assert.equal(identity.session, "gha-42");
   assert.equal(identity.label, "headless ci run 42 by bot for #471");
 
-  const receipt = writeHeadlessJournal({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
-  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
+  const receipt = receiptOf({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
+  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name)!.content;
   const heading = content.slice(0, content.indexOf("\n"));
   assert.match(heading, /headless ci run 42 by bot/u, "workflow, run id and actor are in the heading label");
   assert.equal(heading.split(" — ").length, 3, "the heading keeps its three-cell grammar");
@@ -202,13 +218,13 @@ const CREATED_BY_CANONICAL = '{"tool":"pi","model":{"name":"glm-4.7","version":"
 
 test("#747 a carried created_by rides the heading label and the receipt", (t) => {
   const root = makeRepo(t);
-  const receipt = writeHeadlessJournal({
+  const receipt = receiptOf({
     root,
     declaration: { ...DECLARATION, createdBy: CREATED_BY_CANONICAL },
     context: CONTEXT,
     timestamp: TIMESTAMP,
   });
-  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
+  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name)!.content;
   assert.ok(
     content.includes(`headless ci run 42 by bot for #471 · created_by ${CREATED_BY_CANONICAL}`),
     "the label cell carries the canonical data",
@@ -235,8 +251,8 @@ test("#747 the pass-through composes canonically, key order normalized", (t) => 
     context: CONTEXT,
     timestamp: TIMESTAMP,
   });
-  const canonicalOf = (name) => {
-    const content = readFragment(path.join(root, JOURNAL_DIR), name).content;
+  const canonicalOf = (name: unknown): string | undefined => {
+    const content = readFragment(path.join(root, JOURNAL_DIR), name as string)!.content;
     return content.slice(0, content.indexOf("\n")).split(" · ").pop();
   };
   assert.equal(canonicalOf(object.name), `created_by ${CREATED_BY_CANONICAL}`, "a programmatic object is serialized canonically");
@@ -245,8 +261,8 @@ test("#747 the pass-through composes canonically, key order normalized", (t) => 
 
 test("#747 an absent created_by degrades explicitly: no token, receipt null", (t) => {
   const root = makeRepo(t);
-  const receipt = writeHeadlessJournal({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
-  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
+  const receipt = receiptOf({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
+  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name)!.content;
   assert.equal(receipt.createdBy, null, "the receipt names the absence");
   assert.doesNotMatch(content, /created_by/u, "an absent field is never invented");
 });
@@ -355,10 +371,10 @@ test("S14 a declaration with neither prose nor a block is refused", (t) => {
 
 test("S13 a second invocation for the same run is a no-op, never a duplicate", (t) => {
   const root = makeRepo(t);
-  const first = writeHeadlessJournal({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
-  const bytes = fs.readFileSync(first.path, "utf8");
+  const first = receiptOf({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
+  const bytes = fs.readFileSync(first.path!, "utf8");
 
-  const second = writeHeadlessJournal({
+  const second = receiptOf({
     root,
     declaration: { ...DECLARATION, summary: "a re-run with different prose" },
     context: CONTEXT,
@@ -366,7 +382,7 @@ test("S13 a second invocation for the same run is a no-op, never a duplicate", (
   });
   assert.equal(second.status, "already-present");
   assert.equal(second.name, first.name);
-  assert.equal(fs.readFileSync(first.path, "utf8"), bytes, "the existing entry is never rewritten");
+  assert.equal(fs.readFileSync(first.path!, "utf8"), bytes, "the existing entry is never rewritten");
   assert.deepEqual(carrierNames(root), [first.name]);
 });
 
@@ -389,7 +405,7 @@ test("S13 two different runs on one branch are two entries", (t) => {
 
 test("S15 the shipped aggregator consumes a headless fragment", (t) => {
   const root = makeRepo(t, { journal: true });
-  const receipt = writeHeadlessJournal({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
+  const receipt = receiptOf({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
   const result = aggregateJournal({ root });
   assert.deepEqual(result.appended, [receipt.name]);
   assert.deepEqual(carrierNames(root), [], "the fragment is consumed, not copied");
@@ -406,7 +422,7 @@ test("S15 the headless writer never touches the journal file", () => {
 
 // ── the CLI operation (S13, S14) ─────────────────────────────────────────
 
-const runCli = (cwd, args, env = {}) =>
+const runCli = (cwd: string, args: string[], env: NodeJS.ProcessEnv = {}) =>
   spawnSync(process.execPath, [BIN, ...args], {
     cwd,
     encoding: "utf8",
@@ -496,7 +512,7 @@ test("S17 the action passes its inputs through env, as a composite action requir
 
 // ── the adapter (S13, S16, S17) ──────────────────────────────────────────
 
-const adapterEnv = (root, extra = {}) => ({
+const adapterEnv = (root: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   ...process.env,
   GITHUB_WORKFLOW: "ci",
   GITHUB_RUN_ID: "42",
@@ -509,7 +525,7 @@ const adapterEnv = (root, extra = {}) => ({
   ...extra,
 });
 
-const runAdapter = (cwd, env) =>
+const runAdapter = (cwd: string, env: NodeJS.ProcessEnv) =>
   spawnSync(process.execPath, [ADAPTER], { cwd, encoding: "utf8", env });
 
 test("S13 the adapter honours AGENTIC_WORKFLOW_RUNNER and reports its outputs", (t) => {
@@ -572,7 +588,7 @@ test("S13 a re-run after aggregation is a no-op the journal already carries", (t
   const logPath = path.join(root, "docs", "LOGS.md");
   const logBefore = fs.readFileSync(logPath, "utf8");
 
-  const receipt = writeHeadlessJournal({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
+  const receipt = receiptOf({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
   assert.equal(
     receipt.status,
     "already-present",
@@ -580,7 +596,7 @@ test("S13 a re-run after aggregation is a no-op the journal already carries", (t
   );
   assert.equal(receipt.path, logPath, "the receipt names where the entry lives now");
   assert.equal(receipt.bytes, Buffer.byteLength(logBefore, "utf8"), "bytes describes the file the path names");
-  assert.equal(parseFragmentName(receipt.name).sessionId, "gha-42", "the reconstructed identity round-trips");
+  assert.equal(parseFragmentName(receipt.name)!.sessionId, "gha-42", "the reconstructed identity round-trips");
   assert.deepEqual(carrierNames(root), [], "nothing lands in the carrier");
   assert.equal(fs.readFileSync(logPath, "utf8"), logBefore, "detection is read-only — the log's bytes never move");
 
@@ -600,19 +616,19 @@ test("S13 a re-run after aggregation is a no-op the journal already carries", (t
  * two launchers print a writer receipt, and `node` records if it is ever
  * spawned directly (the adapter must only probe it, never run it).
  */
-function fakeRunner(t) {
+function fakeRunner(t: TestContext): { dir: string; write: (name: string, body: string) => void; argvOf: (name: string) => string | null } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aw471-run-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const receipt = JSON.stringify({ ok: true, name: "m.md", path: path.join(dir, "m.md"), status: "written" });
-  const argvScript = (name) => `printf '%s ' "$@" > "${dir}/${name}-argv.txt"\nprintf '%s\\n' '${receipt}'`;
-  const write = (name, body) => fs.writeFileSync(path.join(dir, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  const argvScript = (name: string) => `printf '%s ' "$@" > "${dir}/${name}-argv.txt"\nprintf '%s\\n' '${receipt}'`;
+  const write = (name: string, body: string) => fs.writeFileSync(path.join(dir, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
   write("bunx", argvScript("bunx"));
   write("npx", argvScript("npx"));
   // `node` is probed for its version (the crate's engines floor) and never
   // launched with the crate: the version branch deliberately records no argv,
   // so `argvOf("node")` still answers "the adapter probes node, never runs it".
   write("node", `if [ "$1" = "--version" ]; then echo "v26.13.0"; exit 0; fi\n${argvScript("node")}`);
-  const argvOf = (name) => {
+  const argvOf = (name: string): string | null => {
     const file = path.join(dir, `${name}-argv.txt`);
     return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
   };
