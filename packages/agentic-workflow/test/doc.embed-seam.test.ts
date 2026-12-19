@@ -53,7 +53,7 @@ import { syncIndex } from "../src/doc/sync.ts";
 const GIT_ID = ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"];
 
 /** A throwaway git repo carrying `files` (path → markdown). */
-function fixture(files) {
+function fixture(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "doc-seam-"));
   execFileSync("git", [...GIT_ID, "init", "-q"], { cwd: dir });
   for (const [rel, body] of Object.entries(files)) writeFileSync(join(dir, rel), body);
@@ -63,7 +63,7 @@ function fixture(files) {
 }
 
 /** A transport module written to `dir`: one factory call's arguments are kept on `seen`. */
-function transportModule(dir, name, body) {
+function transportModule(dir: string, name: string, body: string): string {
   const file = join(dir, name);
   writeFileSync(file, body);
   return file;
@@ -76,8 +76,8 @@ describe("resolveTransport — absence is unobservable (O6, AC1)", () => {
     const pacing = resolvePacing({ env: {} });
     const transport = await resolveTransport({ embedCfg: CONFIGURED, env: {}, pacing });
     const expected = pacedProvider(CONFIGURED, pacing);
-    strictEqual(transport.model, expected.model);
-    strictEqual(typeof transport.embed, "function");
+    strictEqual(transport!.model, expected!.model);
+    strictEqual(typeof transport!.embed, "function");
   });
 
   it("answers null with no injected transport and no configured provider", async () => {
@@ -104,7 +104,7 @@ describe("resolveTransport — the injected transport is validated, never truste
       );
       const pacing = resolvePacing({ env: {}, cli: { fetchTimeoutMs: 1234 } });
       const transport = await resolveTransport({ embedCfg: CONFIGURED, env: { [TRANSPORT_ENV]: file }, pacing });
-      strictEqual(transport.model, "donated");
+      strictEqual(transport!.model, "donated");
       const module = await import(file);
       deepStrictEqual(module.recorded(), {
         baseUrl: CONFIGURED.baseUrl,
@@ -128,7 +128,7 @@ describe("resolveTransport — the injected transport is validated, never truste
       );
       const pacing = resolvePacing({ env: {}, cli: { fetchTimeoutMs: 4321 } });
       const transport = await resolveTransport({ embedCfg: CONFIGURED, env: { [TRANSPORT_ENV]: file }, pacing });
-      strictEqual(transport.timeout, 4321);
+      strictEqual((transport as unknown as { timeout: number }).timeout, 4321);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -185,7 +185,7 @@ describe("resolveTransport — the injected transport is validated, never truste
         `,
       );
       const transport = await resolveTransport({ embedCfg: CONFIGURED, env: { [TRANSPORT_ENV]: file }, pacing: resolvePacing({ env: {} }) });
-      strictEqual(transport.model, "donated");
+      strictEqual(transport!.model, "donated");
       const module = await import(file);
       strictEqual(module.callCount(), 0);
     } finally {
@@ -202,7 +202,7 @@ describe("resolveTransport — the injected transport is validated, never truste
         `export default function createEmbedTransport() { return { model: "donated", async embed() { const e = new Error("429"); e.status = 429; e.retryAfter = 2; throw e; } }; }\n`,
       );
       const transport = await resolveTransport({ embedCfg: CONFIGURED, env: { [TRANSPORT_ENV]: file }, pacing: resolvePacing({ env: {} }) });
-      strictEqual(transport.model, "donated");
+      strictEqual(transport!.model, "donated");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -221,11 +221,11 @@ describe("resolveTransport — the injected transport is validated, never truste
         `,
       );
       const env = { [TRANSPORT_ENV]: file };
-      await syncIndex(root, { maxChunkChars: 6000, exclusions: [], env });
+      await syncIndex(root, { maxChunkChars: 6000, exclusions: [], env } as unknown as Parameters<typeof syncIndex>[1]);
       const embedCfg = resolveEmbedConfig({ config: {}, env: { ...env, AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL: "https://x/v1", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL: "m", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k" } });
       const pacing = resolvePacing({ env: {}, cli: { requestsPerMinute: 60000, maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 2 } });
       const transport = await resolveTransport({ embedCfg, env, pacing });
-      strictEqual(transport.model, "donated");
+      strictEqual(transport!.model, "donated");
       await rejects(() => embedPendingChunks(root, transport, { pacing, sleep: async () => {} }), /fetch failed/);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -250,7 +250,7 @@ describe("resolveTransport — the injected transport is validated, never truste
     try {
       const file = transportModule(dir, "transport.mjs", `export default function createEmbedTransport() { return { model: "donated", async embed(t) { return t.map(() => [1]); } }; }\n`);
       const transport = await resolveTransport({ embedCfg: CONFIGURED, env: { [TRANSPORT_ENV]: file }, pacing: resolvePacing({ env: {} }) });
-      strictEqual(transport.model, "donated");
+      strictEqual(transport!.model, "donated");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -280,7 +280,7 @@ describe("the error contract survives the seam (S5, AC3)", () => {
         `,
       );
       const env = { [TRANSPORT_ENV]: file };
-      await syncIndex(root, { maxChunkChars: 6000, exclusions: [], env });
+      await syncIndex(root, { maxChunkChars: 6000, exclusions: [], env } as unknown as Parameters<typeof syncIndex>[1]);
       const embedCfg = resolveEmbedConfig({ config: {}, env: { ...env, AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL: "https://x/v1", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL: "m", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k" } });
       const pacing = resolvePacing({ env: {}, cli: { batchSize: 32, requestsPerMinute: 60000, baseDelayMs: 1, maxDelayMs: 2 } });
       const transport = await resolveTransport({ embedCfg, env, pacing });
@@ -308,7 +308,7 @@ describe("the error contract survives the seam (S5, AC3)", () => {
         `,
       );
       const env = { [TRANSPORT_ENV]: file };
-      await syncIndex(root, { maxChunkChars: 6000, exclusions: [], env });
+      await syncIndex(root, { maxChunkChars: 6000, exclusions: [], env } as unknown as Parameters<typeof syncIndex>[1]);
       const embedCfg = resolveEmbedConfig({ config: {}, env: { ...env, AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL: "https://x/v1", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL: "m", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k" } });
       const pacing = resolvePacing({ env: {}, cli: { requestsPerMinute: 60000 } });
       const transport = await resolveTransport({ embedCfg, env, pacing });
@@ -328,8 +328,8 @@ describe("pacedProvider — the unchanged default", () => {
   it("still answers exactly makeOpenAIProvider's product for a configured provider", () => {
     const pacing = resolvePacing({ env: {} });
     const provider = pacedProvider(CONFIGURED, pacing);
-    strictEqual(provider.model, "embed-model");
-    strictEqual(typeof provider.embed, "function");
+    strictEqual(provider!.model, "embed-model");
+    strictEqual(typeof provider!.embed, "function");
   });
 
   it("is still null when nothing is configured", () => {
