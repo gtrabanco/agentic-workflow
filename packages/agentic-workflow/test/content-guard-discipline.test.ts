@@ -104,7 +104,7 @@ const SEAMS: Seam[] = [
  */
 const EXEMPT: Exemption[] = [
   {
-    file: "scripts/pin-watch.mjs",
+    file: "scripts/pin-watch.ts",
     why: "compares a pinned dependency version to a version string; the title never reaches prose, a verdict or a model",
   },
   {

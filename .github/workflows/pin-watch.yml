@@ -30,7 +30,7 @@ name: Pin watch
 # a single PR — the operator reviews and merges; `unit-lane` can be applied
 # to the PR for code adaptation if needed.
 #
-# Exit semantics of `scripts/pin-watch.mjs` (both modes):
+# Exit semantics of `scripts/pin-watch.ts` (both modes):
 #   0 — no drift, or all drifted dependencies already have their tracking issue
 #       (a weekly job that re-files a known drift must stay green, or the alert
 #       becomes the noise it was meant to avoid)
@@ -94,7 +94,7 @@ jobs:
             # needs one, and the repo must allow Actions to create PRs.
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            node scripts/pin-watch.mjs --file-pr
+            node scripts/pin-watch.ts --file-pr
           else
-            node scripts/pin-watch.mjs --file-issues
+            node scripts/pin-watch.ts --file-issues
           fi

@@ -1,6 +1,6 @@
 /**
  * lock — the committed lockfile as a read-only source of resolved versions
- * (issue #553, moved out of `scripts/pin-watch.mjs`).
+ * (issue #553, moved out of `scripts/pin-watch.ts`).
  *
  * A target project's pins live in its own lockfile, so the advisory pass reads
  * it here instead of assuming a `scripts/` copy exists. JSONC tolerance is one

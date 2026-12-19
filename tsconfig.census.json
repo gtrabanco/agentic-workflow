@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node"],
+    "typeRoots": ["packages/agentic-workflow/node_modules/@types"],
+    "skipLibCheck": true
+  },
+  "include": ["scripts/**/*.mjs", "scripts/**/*.ts"]
+}

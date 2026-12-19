@@ -1,7 +1,7 @@
-// test-obligation: protects=scripts/pin-watch.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/pin-watch.ts obligations=contract,failure-path
 
 /**
- * pin-watch.test.mjs — offline suite for scripts/pin-watch.mjs (feature 67 P3,
+ * pin-watch.test.mjs — offline suite for scripts/pin-watch.ts (feature 67 P3,
  * AC2, obligation O3, issue #219 decision D1's addendum).
  *
  * The watch reports dependency-pin drift on a schedule; the scheduled report
@@ -42,7 +42,7 @@ import {
   renderReport,
   watchedPackages,
   watchedPyPI,
-} from "../scripts/pin-watch.mjs";
+} from "../scripts/pin-watch.ts";
 
 const PI = "@gtrabanco/pi-agentic-workflow";
 const RUNNER = "@gtrabanco/agentic-workflow";
@@ -523,14 +523,14 @@ test("the workflow may write issues and runs the filing path", async () => {
   const workflow = readFileSync(WORKFLOW, "utf8");
 
   assert.match(workflow, /^\s*issues:\s*write\s*(?:#.*)?$/mu, "without issues: write the job cannot open the tracking issue");
-  assert.match(workflow, /pin-watch\.mjs\s+--file-issues/u, "the job never runs the issue-creation path");
+  assert.match(workflow, /pin-watch\.ts\s+--file-issues/u, "the job never runs the issue-creation path");
   assert.match(workflow, /GH_TOKEN:/u, "gh needs a token in the step's environment");
 });
 
 test("the workflow wires the pr mode with the write it needs and a commit identity", () => {
   const workflow = readFileSync(WORKFLOW, "utf8");
 
-  assert.match(workflow, /pin-watch\.mjs\s+--file-pr/u, "the bump PR path is dispatched, never wired to the cron");
+  assert.match(workflow, /pin-watch\.ts\s+--file-pr/u, "the bump PR path is dispatched, never wired to the cron");
   assert.match(workflow, /^\s*contents:\s*write\s*(?:#.*)?$/mu, "pushing the bump commit and its lock refresh needs contents: write");
   assert.match(workflow, /git config user\.name /u, "actions/checkout configures no commit identity — the bump commit needs one");
   assert.match(workflow, /MODE=\$\{\{ inputs\.mode \|\| 'issues' \}\}/u, "the schedule and the default dispatch run the issues mode — bumping is dispatch-only (PE-005)");
@@ -786,19 +786,19 @@ const PR_FINDINGS = [
 ];
 
 test("parseArgs reads three modes, refuses --file-pr beside --file-issues, and keeps the unknown/usage contract", () => {
-  assert.equal(parseArgs(["node", "scripts/pin-watch.mjs"]).mode, "check");
-  assert.equal(parseArgs(["node", "scripts/pin-watch.mjs", "--check"]).mode, "check");
-  assert.equal(parseArgs(["node", "scripts/pin-watch.mjs", "--file-issues"]).mode, "issues");
-  assert.equal(parseArgs(["node", "scripts/pin-watch.mjs", "--file-pr"]).mode, "pr");
-  assert.equal(parseArgs(["node", "scripts/pin-watch.mjs", "--repo", "o/r"]).repo, "o/r");
-  assert.equal(parseArgs(["node", "scripts/pin-watch.mjs"]).repo, "gtrabanco/agentic-workflow");
+  assert.equal(parseArgs(["node", "scripts/pin-watch.ts"]).mode, "check");
+  assert.equal(parseArgs(["node", "scripts/pin-watch.ts", "--check"]).mode, "check");
+  assert.equal(parseArgs(["node", "scripts/pin-watch.ts", "--file-issues"]).mode, "issues");
+  assert.equal(parseArgs(["node", "scripts/pin-watch.ts", "--file-pr"]).mode, "pr");
+  assert.equal(parseArgs(["node", "scripts/pin-watch.ts", "--repo", "o/r"]).repo, "o/r");
+  assert.equal(parseArgs(["node", "scripts/pin-watch.ts"]).repo, "gtrabanco/agentic-workflow");
 
-  const conflict = parseArgs(["node", "scripts/pin-watch.mjs", "--file-issues", "--file-pr"]);
+  const conflict = parseArgs(["node", "scripts/pin-watch.ts", "--file-issues", "--file-pr"]);
   assert.match(conflict.error, /--file-issues and --file-pr/u, "both filing modes at once is a usage error, never a silent preference");
   assert.equal(conflict.exit, 2);
-  const unknown = parseArgs(["node", "scripts/pin-watch.mjs", "--nonsense"]);
+  const unknown = parseArgs(["node", "scripts/pin-watch.ts", "--nonsense"]);
   assert.deepEqual(unknown.unknown, ["--nonsense"]);
-  const positional = parseArgs(["node", "scripts/pin-watch.mjs", "--repo", "o/r", "--stray"]);
+  const positional = parseArgs(["node", "scripts/pin-watch.ts", "--repo", "o/r", "--stray"]);
   assert.deepEqual(positional.unknown, ["--stray"], "the value of --repo is never mistaken for an unknown flag");
 });
 

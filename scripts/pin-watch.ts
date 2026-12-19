@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * pin-watch.mjs — dependency-pin drift watch (feature 67 P3, AC2, issue #219
+ * pin-watch.ts — dependency-pin drift watch (feature 67 P3, AC2, issue #219
  * decision D1's addendum; obligation O3).
  *
  * The Pi package's `dependencies` are exact pins on purpose (AGENTS.md →
@@ -78,10 +78,11 @@
  * CLIs, and all are injectable for the offline suite.
  *
  * Usage:
- *   node scripts/pin-watch.mjs [--check|--file-issues|--file-pr] [--json] [--repo <owner/name>]
+ *   node scripts/pin-watch.ts [--check|--file-issues|--file-pr] [--json] [--repo <owner/name>]
  */
 
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -95,15 +96,135 @@ import {
   semverGt,
   specKind,
 } from "./version-parity-gate.ts";
+import type { PinDegraded, PinNotice, PinSkip } from "./version-parity-gate.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // The lock reader is the crate's (issue #553): the shipped dependency advisory
 // pass reads a target project's lock with the same rule this watch uses.
 import { lockFileFor, parseLock, resolvedVersion } from "../packages/agentic-workflow/src/dependency/lock.ts";
+import type { ResolvedVersionInput } from "../packages/agentic-workflow/src/dependency/lock.ts";
 
 export { lockFileFor, parseLock, resolvedVersion };
 const REPO = "gtrabanco/agentic-workflow";
+
+/** One package the watch inspects, read from its manifest. */
+export interface WatchedPackage {
+  name: string;
+  dir: string;
+  dependencies: Record<string, string>;
+  peers: Record<string, string>;
+}
+
+/** One watched Python package. */
+export interface WatchedPyPI {
+  name: string;
+  binary: string;
+  expectedVersion: string | null;
+}
+
+/** One drift finding, from either the manifest half or the PyPI half. */
+export interface DriftFinding {
+  package?: string;
+  dir?: string;
+  dependency?: string;
+  pin?: string;
+  latest?: string;
+  localVersion?: string;
+  resolved?: string;
+  kind?: string;
+  registry?: string;
+  name?: string;
+  installed?: string;
+  repoUrl?: string | null;
+}
+
+export interface DegradedEntry {
+  package?: string;
+  name?: string;
+  message: string;
+}
+
+export interface SkippedEntry {
+  package?: string;
+  dir?: string;
+  name?: string;
+  message?: string;
+  reason?: string;
+}
+
+export interface NoticeEntry {
+  package?: string;
+  name?: string;
+  message: string;
+}
+
+/** The manifest half of the report. */
+export interface DriftResult {
+  ok: boolean;
+  findings: DriftFinding[];
+  degraded: DegradedEntry[];
+  skipped: SkippedEntry[];
+  notices: NoticeEntry[];
+  checked: number;
+}
+
+/** The PyPI half of the report. */
+export interface PyPIDriftResult {
+  ok: boolean;
+  findings: DriftFinding[];
+  degraded: DegradedEntry[];
+  skipped: SkippedEntry[];
+  checked: number;
+}
+
+export interface CollectedReport {
+  ok: boolean;
+  findings: DriftFinding[];
+  degraded: DegradedEntry[];
+  skipped: SkippedEntry[];
+  notices: NoticeEntry[];
+  checked: number;
+}
+
+/** One bump a `--file-pr` dispatch applies: `dependency` moves from `from` to `to`. */
+export interface Bump {
+  package: string;
+  dir: string;
+  dependency: string;
+  from: string;
+  to: string;
+}
+
+export interface IssuePlan {
+  title: string;
+  body: string;
+  name?: string;
+  registry?: string;
+  installed?: string;
+  latest?: string;
+  package?: string;
+  dependency?: string;
+  pin?: string;
+}
+
+export interface Issue {
+  number: number;
+  title: string;
+}
+
+export interface ParseArgsResult {
+  error?: string;
+  exit?: number;
+  unknown?: string[];
+  mode?: string;
+  json?: boolean;
+  repo?: string;
+}
+
+type Runner = (args: string[], options?: Record<string, unknown>) => SpawnSyncReturns<string>;
+type SpawnFn = (command: string, args: string[], options?: Record<string, unknown>) => SpawnSyncReturns<string>;
+type Probe = (bin: string, args: string[]) => string | null;
 
 /**
  * The packages whose pins are watched: every package under `packages/`, derived
@@ -111,13 +232,13 @@ const REPO = "gtrabanco/agentic-workflow";
  * by existing. A package that declares no pin contributes nothing rather than
  * erroring.
  */
-export function watchedPackages({ root = REPO_ROOT } = {}) {
-  const packages = [];
+export function watchedPackages({ root = REPO_ROOT }: { root?: string } = {}): WatchedPackage[] {
+  const packages: WatchedPackage[] = [];
   // Derived from the tree: a new package is watched by existing, and a package
   // the census forgets is exactly where a stale pin hides.
   for (const dir of packageDirs(root)) {
     const manifest = path.join(root, dir, "package.json");
-    let parsed;
+    let parsed: Record<string, unknown>;
     try {
       parsed = JSON.parse(fs.readFileSync(manifest, "utf8"));
     } catch {
@@ -130,14 +251,14 @@ export function watchedPackages({ root = REPO_ROOT } = {}) {
     // are ranges the host resolves, so they are judged against the lock's
     // resolution (issue #800) rather than against a spec the watch could bump.
     packages.push({
-      name: parsed.name ?? dir,
+      name: typeof parsed.name === "string" ? parsed.name : dir,
       dir,
       dependencies: {
-        ...(parsed.dependencies ?? {}),
-        ...(parsed.optionalDependencies ?? {}),
-        ...(parsed.devDependencies ?? {}),
+        ...((parsed.dependencies ?? {}) as Record<string, string>),
+        ...((parsed.optionalDependencies ?? {}) as Record<string, string>),
+        ...((parsed.devDependencies ?? {}) as Record<string, string>),
       },
-      peers: { ...(parsed.peerDependencies ?? {}) },
+      peers: { ...((parsed.peerDependencies ?? {}) as Record<string, string>) },
     });
   }
   return packages;
@@ -151,7 +272,7 @@ export function watchedPackages({ root = REPO_ROOT } = {}) {
  *
  * S5: extend pin-watch to check serena-agent on PyPI (installed vs latest).
  */
-export function watchedPyPI() {
+export function watchedPyPI(): WatchedPyPI[] {
   return [
     // `expectedVersion` is null: the installed version is read from the machine
     // at check time (see `installedVersion`), never pinned in this file.
@@ -165,17 +286,17 @@ export function watchedPyPI() {
 
 
 /** The newest of a version list, or null. */
-function newestOf(versions) {
-  let best = null;
+function newestOf(versions: string[] | null | undefined): string | null {
+  let best: string | null = null;
   for (const version of versions ?? []) if (best === null || semverGt(version, best)) best = version;
   return best;
 }
 
 /** Releases only: a nightly is not the news a weekly watch reports. */
-const stableOnly = (versions) => (versions ?? []).filter((v) => !String(v).includes("-"));
+const stableOnly = (versions: string[] | null | undefined): string[] => (versions ?? []).filter((v) => !String(v).includes("-"));
 
 /** `a` at or above `b`. Versions are normalized `x.y.z`, so equality is enough. */
-const semverGte = (a, b) => a === b || semverGt(a, b);
+const semverGte = (a: string, b: string): boolean => a === b || semverGt(a, b);
 
 /**
  * The single lower bound a peer spec declares, or null (issue #800).
@@ -186,7 +307,7 @@ const semverGte = (a, b) => a === b || semverGt(a, b);
  * the first comparator there would be exactly the silent pass this watch exists
  * to prevent, so the entry is skipped with its reason instead.
  */
-export function peerFloor(spec) {
+export function peerFloor(spec: unknown): string | null {
   const value = String(spec ?? "").trim();
   if (value === "" || /^(?:\*|x|latest)$/iu.test(value)) return null;
   const match = /^(?:>=|\^|~|=)?\s*v?(\d+\.\d+\.\d+)$/u.exec(value);
@@ -219,17 +340,24 @@ export function collectDrift({
   localVersions = {},
   resolveVersion = resolvedVersion,
   root = REPO_ROOT,
-}) {
-  const findings = [];
-  const degraded = [];
-  const skipped = [];
+}: {
+  packages: WatchedPackage[] | null | undefined;
+  fetchLatest: (name: string) => string;
+  fetchVersions: (name: string) => string[];
+  localVersions?: Record<string, string>;
+  resolveVersion?: (input: ResolvedVersionInput) => string | null;
+  root?: string;
+}): DriftResult {
+  const findings: DriftFinding[] = [];
+  const degraded: DegradedEntry[] = [];
+  const skipped: SkippedEntry[] = [];
   let checked = 0;
 
-  const notices = [];
+  const notices: NoticeEntry[] = [];
 
   for (const pkg of packages ?? []) {
-    const exact = {};
-    const partial = [];
+    const exact: Record<string, string> = {};
+    const partial: [string, string][] = [];
     for (const [name, spec] of Object.entries(pkg.dependencies ?? {})) {
       const kind = specKind(spec);
       if (kind === "exact") exact[name] = spec;
@@ -267,11 +395,11 @@ export function collectDrift({
     }
 
     for (const [name, spec] of partial) {
-      let versions;
+      let versions: string[];
       try {
         versions = fetchVersions(name);
       } catch (err) {
-        degraded.push({ package: pkg.name, name, message: `registry unreachable for ${name}: ${String(err?.message ?? err).split("\n")[0]}` });
+        degraded.push({ package: pkg.name, name, message: `registry unreachable for ${name}: ${String((err as Error)?.message ?? err).split("\n")[0]}` });
         continue;
       }
       checked += 1;
@@ -317,14 +445,14 @@ export function collectDrift({
         });
         continue;
       }
-      let versions;
+      let versions: string[];
       try {
         versions = fetchVersions(name);
       } catch (err) {
         degraded.push({
           package: pkg.name,
           name,
-          message: `registry unreachable for ${name}: ${String(err?.message ?? err).split("\n")[0]}`,
+          message: `registry unreachable for ${name}: ${String((err as Error)?.message ?? err).split("\n")[0]}`,
         });
         continue;
       }
@@ -376,12 +504,12 @@ export function collectDrift({
 }
 
 /** The stable token an issue title carries, so a later run recognises its own issue. */
-export function driftMarker(packageName, dependency) {
+export function driftMarker(packageName: string, dependency: string): string {
   return `${packageName}/${dependency}`;
 }
 
 /** The issue a PyPI finding would file. */
-export function pypiIssueFor(finding, { repo = REPO } = {}) {
+export function pypiIssueFor(finding: DriftFinding, { repo = REPO }: { repo?: string } = {}): IssuePlan {
   return {
     name: finding.name,
     registry: "pypi.org",
@@ -392,7 +520,7 @@ export function pypiIssueFor(finding, { repo = REPO } = {}) {
       `\`${finding.name}\` is at **${finding.installed}** on this machine,`,
       `but pypi.org published **${finding.latest}**.`,
       "",
-      "Reported by the scheduled pin watch (`scripts/pin-watch.mjs`; the PyPI half",
+      "Reported by the scheduled pin watch (`scripts/pin-watch.ts`; the PyPI half",
       "was added by issue #321). Upgrading should be a deliberate manual step",
       "never a side effect of other work.",
       "",
@@ -402,11 +530,11 @@ export function pypiIssueFor(finding, { repo = REPO } = {}) {
   };
 }
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 /** The issue a finding would file, naming the package and both versions. */
-export function issueFor(finding, { repo = REPO } = {}) {
-  const marker = driftMarker(finding.package, finding.dependency);
+export function issueFor(finding: DriftFinding, { repo = REPO }: { repo?: string } = {}): IssuePlan {
+  const marker = driftMarker(finding.package as string, finding.dependency as string);
   return {
     package: finding.package,
     dependency: finding.dependency,
@@ -427,7 +555,7 @@ export function issueFor(finding, { repo = REPO } = {}) {
           ? `but the local package in this repository carries **${finding.localVersion}**.`
           : `but the registry published **${finding.latest}**.`,
       "",
-      "Reported by the scheduled pin watch (`scripts/pin-watch.mjs`, feature 67",
+      "Reported by the scheduled pin watch (`scripts/pin-watch.ts`, feature 67",
       "AC2 / issue #219). The PR-time `version-parity-gate.ts --pins` half fails",
       "the same drift once it reaches a PR; this is the early warning in front of it.",
       "",
@@ -456,11 +584,17 @@ export function issueFor(finding, { repo = REPO } = {}) {
  * reused — including when the published version moved again, because the
  * operator is already tracking that dependency and a second issue is noise.
  */
-export function planIssues({ findings, openIssues = [] }) {
-  const open = [];
-  const reuse = [];
+export function planIssues({
+  findings,
+  openIssues = [],
+}: {
+  findings: DriftFinding[] | null | undefined;
+  openIssues?: Issue[] | null;
+}): { open: IssuePlan[]; reuse: { finding: DriftFinding; issue: Issue }[] } {
+  const open: IssuePlan[] = [];
+  const reuse: { finding: DriftFinding; issue: Issue }[] = [];
   for (const finding of findings ?? []) {
-    const marker = driftMarker(finding.package, finding.dependency);
+    const marker = driftMarker(finding.package as string, finding.dependency as string);
     const existing = (openIssues ?? []).find((issue) => new RegExp(escapeRegExp(marker), "u").test(issue.title ?? ""));
     if (existing) reuse.push({ finding, issue: existing });
     else open.push(issueFor(finding));
@@ -468,7 +602,7 @@ export function planIssues({ findings, openIssues = [] }) {
   return { open, reuse };
 }
 
-const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many: string = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 
 /**
  * The dispatch-time bump plan. Only exact pins are bumpable from a manifest:
@@ -478,9 +612,9 @@ const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one :
  * NOT do. A local-sibling drift bumps to the local version (the merge
  * publishes it); a registry drift bumps to the registry's latest.
  */
-export function planBumps({ findings }) {
-  const bumps = [];
-  const notes = [];
+export function planBumps({ findings }: { findings: DriftFinding[] | null | undefined }): { bumps: Bump[]; notes: string[] } {
+  const bumps: Bump[] = [];
+  const notes: string[] = [];
   for (const finding of findings ?? []) {
     if (finding.registry === "pypi.org") {
       notes.push(
@@ -509,7 +643,7 @@ export function planBumps({ findings }) {
       notes.push(`${finding.package}/${finding.dependency}: drift detected without a target version — bump it by hand.`);
       continue;
     }
-    bumps.push({ package: finding.package, dir: finding.dir, dependency: finding.dependency, from: finding.pin, to });
+    bumps.push({ package: finding.package as string, dir: finding.dir as string, dependency: finding.dependency as string, from: finding.pin as string, to });
   }
   return { bumps, notes };
 }
@@ -528,12 +662,12 @@ const PIN_FIELDS = ["dependencies", "optionalDependencies", "devDependencies"];
  * write: drift collected minutes ago may name a pin a newer commit moved, and
  * shipping half a bump is not an option.
  */
-export function applyBumps({ root, bumps }) {
-  const changed = [];
+export function applyBumps({ root, bumps }: { root: string; bumps: Bump[] | null | undefined }): string[] {
+  const changed: string[] = [];
   for (const bump of bumps ?? []) {
     const file = path.join(root, bump.dir, "package.json");
     const text = fs.readFileSync(file, "utf8");
-    const manifest = JSON.parse(text);
+    const manifest: Record<string, Record<string, string>> = JSON.parse(text);
     const field = PIN_FIELDS.find((name) => manifest[name] && bump.dependency in manifest[name]);
     if (!field) {
       throw new Error(`pin-watch: ${bump.dir}/package.json no longer carries ${bump.dependency} — the drift is stale, bump it by hand`);
@@ -551,14 +685,14 @@ export function applyBumps({ root, bumps }) {
  * it, and the working order for the reviewer. `null` both ways when there is
  * nothing to open — an empty PR is never the answer.
  */
-export function prFor({ bumps, notes, repo = REPO }) {
+export function prFor({ bumps, notes, repo = REPO }: { bumps: Bump[] | null | undefined; notes: string[]; repo?: string }): { title: string | null; body: string | null } {
   if ((bumps ?? []).length === 0) return { title: null, body: null };
   const title = `fix(deps): bump drifted pins watched by pin-watch`;
   const body = [
     "The scheduled pin watch found pins behind their target. This PR bumps every",
     "drifted **exact** pin it can address from a manifest; it changes nothing else.",
     "",
-    ...bumps.map(
+    ...(bumps ?? []).map(
       (bump) => `- \`${bump.package}/${bump.dependency}\`: ${bump.from} → ${bump.to} (\`${bump.dir}/package.json\`)`,
     ),
     "",
@@ -582,7 +716,10 @@ export function prFor({ bumps, notes, repo = REPO }) {
  * touch unrelated files. A failure is reported, never thrown — the PR opens
  * without a lock refresh and the body's note tells the reviewer why.
  */
-export function refreshLockfile({ cwd = REPO_ROOT, runner = spawnLockfileRunner } = {}) {
+export function refreshLockfile({
+  cwd = REPO_ROOT,
+  runner = spawnLockfileRunner,
+}: { cwd?: string; runner?: Runner } = {}): { ok: boolean; message?: string } {
   const result = runner(["install", "--lockfile-only"], { cwd });
   if (!result || result.status !== 0) {
     const message = (result?.stderr || result?.error?.message || "bun install --lockfile-only failed").trim().split("\n")[0];
@@ -592,20 +729,20 @@ export function refreshLockfile({ cwd = REPO_ROOT, runner = spawnLockfileRunner 
 }
 
 /** An absent `bun` degrades to a reproducible instruction instead of an error code. */
-function lockfileFallback(message) {
+function lockfileFallback(message: string): string {
   if (/spawn|ENOENT/u.test(message)) return "bun is not on PATH — run `bun install --lockfile-only` by hand and commit the lock";
   return message;
 }
 
-function spawnLockfileRunner(args, { cwd }) {
-  return spawnSync("bun", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 });
+function spawnLockfileRunner(args: string[], { cwd }: { cwd?: string } = {}): SpawnSyncReturns<string> {
+  return spawnSync("bun", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 }) as SpawnSyncReturns<string>;
 }
 
-function spawnGit(args) {
+function spawnGit(args: string[]): SpawnSyncReturns<string> {
   return spawnSync("git", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 });
 }
 
-function spawnGh(args) {
+function spawnGh(args: string[]): SpawnSyncReturns<string> {
   return spawnSync("gh", args, { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 });
 }
 
@@ -614,8 +751,26 @@ function spawnGh(args) {
  * files, one push, one `gh pr create`. Every spawned runner is injectable so
  * the offline suite proves the sequence without touching a repository.
  */
-export function publishPr({ repo, title, body, changes, branch, base = "main", git = spawnGit, gh = spawnGh }) {
-  const run = (runner, args) => {
+export function publishPr({
+  repo,
+  title,
+  body,
+  changes,
+  branch,
+  base = "main",
+  git = spawnGit,
+  gh = spawnGh,
+}: {
+  repo: string;
+  title: string;
+  body: string;
+  changes: string[];
+  branch: string;
+  base?: string;
+  git?: Runner;
+  gh?: Runner;
+}): string {
+  const run = (runner: Runner, args: string[]): SpawnSyncReturns<string> => {
     const result = runner(args);
     if (!result || result.status !== 0) {
       throw new Error((result?.stderr || result?.error?.message || `git ${args[0]} failed`).trim().split("\n")[0]);
@@ -631,13 +786,13 @@ export function publishPr({ repo, title, body, changes, branch, base = "main", g
 }
 
 /** A branch name two runs an hour apart cannot collide on. */
-function bumpBranch() {
+function bumpBranch(): string {
   const stamp = new Date().toISOString().replace(/[-:TZ]/gu, "").slice(0, 12); // yyyymmddhhmm
   return `fix/deps-pin-bump-${stamp}`;
 }
 
 /** The fixed human report. */
-export function renderReport(result, { repo = REPO } = {}) {
+export function renderReport(result: CollectedReport | DriftResult | PyPIDriftResult, { repo = REPO }: { repo?: string } = {}): string {
   const lines = [`PIN-WATCH — ${repo}`, `pins checked: ${result.checked}`];
   for (const entry of result.skipped) {
     // A skipped entry carries either `message` (the evaluator's own shape) or
@@ -655,7 +810,7 @@ export function renderReport(result, { repo = REPO } = {}) {
           : entry.name ?? "?";
     lines.push(`notice: ${label}: ${detail}`);
   }
-  for (const entry of result.notices ?? []) lines.push(`notice: ${entry.package ? `${entry.package}: ` : ""}${entry.message}`);
+  for (const entry of ("notices" in result ? result.notices ?? [] : [])) lines.push(`notice: ${entry.package ? `${entry.package}: ` : ""}${entry.message}`);
   for (const entry of result.degraded) lines.push(`::warning::${entry.message} — watch degraded, not failed`);
   for (const finding of result.findings) {
     if (finding.registry === "pypi.org") {
@@ -707,7 +862,7 @@ export function renderReport(result, { repo = REPO } = {}) {
  * `serena-agent` through `uv tool` and may have no pip binary at all.
  * `pip index versions` (pip ≥ 21.2) is the fallback.
  */
-export function pypiLatest(name) {
+export function pypiLatest(name: string): string {
   const viaApi = spawnSync("curl", ["-fsS", `https://pypi.org/pypi/${name}/json`], {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -737,7 +892,7 @@ export function pypiLatest(name) {
 }
 
 /** The version PyPI's JSON API payload reports, or null. Pure; the suite tests this. */
-export function parsePypiLatest(jsonText) {
+export function parsePypiLatest(jsonText: string): string | null {
   try {
     const parsed = JSON.parse(jsonText);
     const version = parsed?.info?.version;
@@ -761,7 +916,7 @@ export function parsePypiLatest(jsonText) {
  * stdout or null when the CLI is absent or fails; injectable so the offline
  * suite never touches the system.
  */
-export function installedVersion(entry, { probe = spawnProbe } = {}) {
+export function installedVersion(entry: WatchedPyPI & { name?: string } | null | undefined, { probe = spawnProbe }: { probe?: Probe } = {}): string | null {
   const name = entry?.name;
   if (!name) return null;
   if (entry.binary) {
@@ -787,7 +942,7 @@ export function installedVersion(entry, { probe = spawnProbe } = {}) {
 }
 
 /** One spawned probe: stdout, or null when the CLI is absent or fails. */
-function spawnProbe(bin, args) {
+function spawnProbe(bin: string, args: string[]): string | null {
   const result = spawnSync(bin, args, {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -804,10 +959,18 @@ function spawnProbe(bin, args) {
  * Drift = latest > installed. `readInstalled` is injectable so the offline
  * suite never touches the system.
  */
-export function collectPyPIDrift({ packages, fetchLatest, readInstalled = installedVersion }) {
-  const findings = [];
-  const degraded = [];
-  const skipped = [];
+export function collectPyPIDrift({
+  packages,
+  fetchLatest,
+  readInstalled = installedVersion,
+}: {
+  packages: WatchedPyPI[] | null | undefined;
+  fetchLatest: (name: string) => string;
+  readInstalled?: (entry: WatchedPyPI) => string | null;
+}): PyPIDriftResult {
+  const findings: DriftFinding[] = [];
+  const degraded: DegradedEntry[] = [];
+  const skipped: SkippedEntry[] = [];
   let checked = 0;
 
   for (const entry of packages ?? []) {
@@ -839,7 +1002,7 @@ export function collectPyPIDrift({ packages, fetchLatest, readInstalled = instal
         });
       }
     } catch (error) {
-      degraded.push({ name: entry.name, message: `PyPI check degraded: ${error.message}` });
+      degraded.push({ name: entry.name, message: `PyPI check degraded: ${(error as Error).message}` });
     }
   }
 
@@ -847,7 +1010,7 @@ export function collectPyPIDrift({ packages, fetchLatest, readInstalled = instal
 }
 
 /** The repository URL a finding's release notes live under, or null. */
-function npmRepoUrl(name) {
+function npmRepoUrl(name: string): string | null {
   const r = spawnSync("npm", ["view", name, "repository.url", "homepage", "--json"], {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -867,7 +1030,7 @@ function npmRepoUrl(name) {
 }
 
 /** `npm view <name> versions --json` as the in-range fetcher; throws on failure. */
-function npmVersions(name) {
+function npmVersions(name: string): string[] {
   const r = spawnSync("npm", ["view", name, "versions", "--json"], {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -882,7 +1045,7 @@ function npmVersions(name) {
 }
 
 /** npm view as the registry fetcher; throws on any failure (the degraded path). */
-export function npmLatest(name) {
+export function npmLatest(name: string): string {
   const result = spawnSync("npm", ["view", name, "version"], {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -896,7 +1059,7 @@ export function npmLatest(name) {
 }
 
 /** Every open issue's number and title — what the dedupe reads. */
-function openIssues(repo) {
+function openIssues(repo: string): Issue[] {
   const result = spawnSync(
     "gh",
     ["issue", "list", "--repo", repo, "--state", "open", "--limit", "200", "--json", "number,title"],
@@ -913,7 +1076,7 @@ function openIssues(repo) {
   }
 }
 
-function createIssue(repo, issue) {
+function createIssue(repo: string, issue: IssuePlan): string {
   const result = spawnSync("gh", ["issue", "create", "--repo", repo, "--title", issue.title, "--body", issue.body], {
     cwd: REPO_ROOT,
     encoding: "utf8",
@@ -933,7 +1096,7 @@ function createIssue(repo, issue) {
  * tracking issue and a bump PR asked one question twice, and guessing a
  * preference would be a silent choice.
  */
-export function parseArgs(argv) {
+export function parseArgs(argv: string[]): ParseArgsResult {
   const args = argv.slice(2);
   const fileIssues = args.includes("--file-issues");
   const filePr = args.includes("--file-pr");
@@ -941,7 +1104,7 @@ export function parseArgs(argv) {
   const repoIndex = args.indexOf("--repo");
   const repo = repoIndex === -1 ? REPO : (args[repoIndex + 1] ?? REPO);
   const unknown = args.filter(
-    (arg, index) =>
+    (arg: string, index: number) =>
       !["--check", "--file-issues", "--file-pr", "--json", "--repo"].includes(arg) && args[index - 1] !== "--repo",
   );
   if (fileIssues && filePr) {
@@ -951,19 +1114,21 @@ export function parseArgs(argv) {
   return { mode: filePr ? "pr" : fileIssues ? "issues" : "check", json, repo };
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const parsed = parseArgs(argv);
   if (parsed.error) {
     process.stderr.write(`pin-watch: ${parsed.error}\n`);
-    process.stderr.write("usage: bun scripts/pin-watch.mjs [--check|--file-issues|--file-pr] [--json] [--repo <owner/name>]\n");
-    return parsed.exit;
+    process.stderr.write("usage: bun scripts/pin-watch.ts [--check|--file-issues|--file-pr] [--json] [--repo <owner/name>]\n");
+    return parsed.exit as number;
   }
   if ((parsed.unknown?.length ?? 0) > 0) {
-    process.stderr.write(`pin-watch: unknown argument: ${parsed.unknown[0]}\n`);
-    process.stderr.write("usage: bun scripts/pin-watch.mjs [--check|--file-issues|--file-pr] [--json] [--repo <owner/name>]\n");
+    process.stderr.write(`pin-watch: unknown argument: ${parsed.unknown?.[0]}\n`);
+    process.stderr.write("usage: bun scripts/pin-watch.ts [--check|--file-issues|--file-pr] [--json] [--repo <owner/name>]\n");
     return 2;
   }
-  const { mode, json, repo } = parsed;
+  const mode = parsed.mode as string;
+  const json = parsed.json === true;
+  const repo = parsed.repo as string;
   const fileIssues = mode === "issues";
   const filePr = mode === "pr";
 
@@ -979,8 +1144,8 @@ function main(argv) {
   const allDegraded = [...npmResult.degraded, ...pypiResult.degraded];
   const allSkipped = [...npmResult.skipped, ...pypiResult.skipped];
   const checked = npmResult.checked + pypiResult.checked;
-  const allNotices = [...(npmResult.notices ?? []), ...(pypiResult.notices ?? [])];
-  const result = { ok: allFindings.length === 0, findings: allFindings, degraded: allDegraded, skipped: allSkipped, notices: allNotices, checked };
+  const allNotices = [...(npmResult.notices ?? [])];
+  const result: CollectedReport = { ok: allFindings.length === 0, findings: allFindings, degraded: allDegraded, skipped: allSkipped, notices: allNotices, checked };
   if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   else process.stdout.write(`${renderReport(result, { repo })}\n`);
 
@@ -1007,10 +1172,10 @@ function main(argv) {
       const full = lock.ok ? [...changes, "bun.lock"] : changes;
       if (!lock.ok) process.stdout.write(`::warning::${lock.message} — the PR opens without a lock refresh\n`);
       const pr = prFor({ bumps, notes, repo });
-      const url = publishPr({ repo, title: pr.title, body: pr.body, changes: full, branch: bumpBranch() });
+      const url = publishPr({ repo, title: pr.title as string, body: pr.body as string, changes: full, branch: bumpBranch() });
       process.stdout.write(`opened ${url}\n`);
     } catch (error) {
-      process.stdout.write(`::warning::bump PR failed: ${error.message}\n`);
+      process.stdout.write(`::warning::bump PR failed: ${(error as Error).message}\n`);
       return 1;
     }
     // A new PR is the actionable signal — the operator must look, the same
@@ -1023,7 +1188,7 @@ function main(argv) {
   // registry knows one. Best effort: an unreachable registry leaves it out.
   for (const finding of result.findings) {
     if (finding.registry !== "pypi.org" && finding.repoUrl === undefined) {
-      finding.repoUrl = npmRepoUrl(finding.dependency);
+      finding.repoUrl = npmRepoUrl(finding.dependency as string);
     }
   }
 
@@ -1031,13 +1196,13 @@ function main(argv) {
 
   // The open-issue list is fetched once and feeds both halves' dedupe: the
   // npm marker match and the PyPI title match read the same list.
-  let issues;
+  let issues: Issue[];
   try {
     issues = openIssues(repo);
   } catch (error) {
     // Filing is best-effort on a network host: report the drift loudly and let
     // the exit code carry the signal rather than crashing on a gh hiccup.
-    process.stdout.write(`::warning::issue planning failed: ${error.message}\n`);
+    process.stdout.write(`::warning::issue planning failed: ${(error as Error).message}\n`);
     return 1;
   }
 
@@ -1057,7 +1222,7 @@ function main(argv) {
       opened += 1;
     }
   } catch (error) {
-    process.stdout.write(`::warning::issue creation failed: ${error.message}\n`);
+    process.stdout.write(`::warning::issue creation failed: ${(error as Error).message}\n`);
     return 1;
   }
 
@@ -1068,7 +1233,7 @@ function main(argv) {
     try {
       for (const pyFinding of pypiFindings) {
         const existing = issues.find(
-          (issue) => issue.title && issue.title.includes(pyFinding.name),
+          (issue) => issue.title && issue.title.includes(pyFinding.name as string),
         );
         if (existing) {
           process.stdout.write(`reused open issue #${existing.number} for ${pyFinding.name} (PyPI)\n`);
@@ -1079,7 +1244,7 @@ function main(argv) {
         }
       }
     } catch (error) {
-      process.stdout.write(`::warning::PyPI issue creation failed: ${error.message}\n`);
+      process.stdout.write(`::warning::PyPI issue creation failed: ${(error as Error).message}\n`);
       return 1;
     }
   }

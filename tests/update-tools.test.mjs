@@ -24,7 +24,7 @@ import {
   renderReport,
   run,
 } from "../scripts/update-tools.ts";
-import * as pinWatch from "../scripts/pin-watch.mjs";
+import * as pinWatch from "../scripts/pin-watch.ts";
 
 describe("pin-watch logic is reused, not reimplemented (S3, PE-005)", () => {
   it("exports pin-watch's own detection/pin functions by identity", () => {
