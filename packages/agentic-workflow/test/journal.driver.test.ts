@@ -33,6 +33,7 @@ import {
   JOURNAL_ENTRY_VERSION,
 } from "../../agentic-workflow-schema/dist/index.js";
 import { renderEntry } from "../src/log/render.ts";
+import type { LogFacts } from "../src/log/render.ts";
 import { JOURNAL_DIR } from "../src/journal/fragment.ts";
 import { DEFAULT_LOG } from "../src/journal/aggregate.ts";
 import {
@@ -49,19 +50,31 @@ import {
   runDriverConformance,
 } from "../src/journal/driver.ts";
 import { entryToFacts, factsToEntry, normalizeEntry } from "../src/journal/entry.ts";
+import type { DriverEntry, JournalDriver } from "../src/journal/driver.ts";
+import type { JournalEntry } from "../src/journal/entry.ts";
+import type { PublisherResult } from "../src/log/publish.ts";
 
-function tmpRoot() {
+/** The driver answers the three operations through an open record; this view names the cells the cases read. */
+interface DriverView {
+  append(entry: unknown): { ok: boolean; error?: string } | Promise<{ ok: boolean; error?: string }>;
+  query(predicate: Record<string, unknown>): Promise<{ ok?: boolean; error?: string; entries: DriverEntry[] }>;
+  render(range: { from?: string; to?: string }): { ok?: boolean; error?: string; rendered?: string };
+}
+
+const view = (driver: JournalDriver): DriverView => driver as unknown as DriverView;
+
+function tmpRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "j374-driver-"));
 }
 
-function seedJournal(root) {
+function seedJournal(root: string): string {
   const journalPath = path.join(root, DEFAULT_LOG);
   fs.mkdirSync(path.dirname(journalPath), { recursive: true });
   fs.writeFileSync(journalPath, "# Session log\n\n<!-- append-only -->\n");
   return journalPath;
 }
 
-const FACTS = {
+const FACTS: LogFacts = {
   timestamp: "2026-11-07T10:00Z",
   branch: "feat/374-pluggable-session-journal",
   reason: "clear",
@@ -69,7 +82,7 @@ const FACTS = {
   files: ["packages/agentic-workflow/src/journal/driver.ts"],
 };
 
-const NARRATIVE_ENTRY = {
+const NARRATIVE_ENTRY: JournalEntry = {
   contract: JOURNAL_ENTRY_CONTRACT_ID,
   version: JOURNAL_ENTRY_VERSION,
   timestamp: "2026-11-07T10:59:26Z",
@@ -79,12 +92,12 @@ const NARRATIVE_ENTRY = {
   metadata: { dev_id: "d1", commit_hash: "abc1234" },
 };
 
-const MECHANICAL_ENTRY = {
+const MECHANICAL_ENTRY: JournalEntry = {
   ...factsToEntry(FACTS),
 };
 
 /** The driver factories both legs of the conformance suite run against. */
-const DRIVER_FACTORIES = [
+const DRIVER_FACTORIES: Array<[string, (root: string) => JournalDriver]> = [
   ["markdown", (root) => createMarkdownDriver({ root, journalPath: DEFAULT_LOG })],
   ["sqlite", (root) => createSqliteDriver({ root })],
 ];
@@ -97,7 +110,7 @@ test("factsToEntry round-trips into renderEntry byte-for-byte (AC4 golden seed)"
   const entry = factsToEntry(FACTS);
   assert.equal(entry.kind, "mechanical");
   assert.equal(renderEntryBlock(entry), renderEntry(FACTS));
-  const back = renderEntry(entryToFacts(entry));
+  const back = renderEntry(entryToFacts(entry)!);
   assert.equal(back, renderEntry(FACTS));
 });
 
@@ -122,7 +135,7 @@ for (const [driverName, factory] of DRIVER_FACTORIES) {
     const root = tmpRoot();
     try {
       if (driverName === "markdown") seedJournal(root);
-      const driver = factory(root);
+      const driver = view(factory(root));
       const appended = await driver.append(NARRATIVE_ENTRY);
       assert.equal(appended.ok, true, appended.error ?? "");
       const back = await driver.query({ keyword: "conformance" });
@@ -139,7 +152,7 @@ for (const [driverName, factory] of DRIVER_FACTORIES) {
     const root = tmpRoot();
     try {
       if (driverName === "markdown") seedJournal(root);
-      const driver = factory(root);
+      const driver = view(factory(root));
       await driver.append(MECHANICAL_ENTRY);
       await driver.append(NARRATIVE_ENTRY);
       const all = await driver.query({});
@@ -158,7 +171,7 @@ for (const [driverName, factory] of DRIVER_FACTORIES) {
     const root = tmpRoot();
     try {
       if (driverName === "markdown") seedJournal(root);
-      const driver = factory(root);
+      const driver = view(factory(root));
       await driver.append(MECHANICAL_ENTRY);
       const refused = await driver.append({ ...MECHANICAL_ENTRY, timestamp: "not-a-date" });
       assert.equal(refused.ok, false);
@@ -175,16 +188,16 @@ test("predicate parity: both drivers answer the same predicates with the same re
     const root = tmpRoot();
     try {
       if (name === "markdown") seedJournal(root);
-      const driver = factory(root);
+      const driver = view(factory(root));
       await driver.append(MECHANICAL_ENTRY);
       await driver.append(NARRATIVE_ENTRY);
       await driver.append({
         ...factsToEntry({ ...FACTS, timestamp: "2026-11-07T11:30Z", branch: "main" }),
       });
       return {
-        byBranch: (await driver.query({ branch: "main" })).entries.map((e) => e.timestamp),
-        byRange: (await driver.query({ dateRange: { from: "2026-11-07T11:00Z" } })).entries.map((e) => e.timestamp),
-        byKeyword: (await driver.query({ keyword: "STORE-DRIVER" })).entries.map((e) => e.timestamp),
+        byBranch: (await driver.query({ branch: "main" })).entries.map((e: JournalEntry) => e.timestamp),
+        byRange: (await driver.query({ dateRange: { from: "2026-11-07T11:00Z" } })).entries.map((e: JournalEntry) => e.timestamp),
+        byKeyword: (await driver.query({ keyword: "STORE-DRIVER" })).entries.map((e: JournalEntry) => e.timestamp),
         combined: (await driver.query({ branch: "main", dateRange: { to: "2026-11-07T11:00Z" } })).entries.length,
       };
     } finally {
@@ -204,7 +217,7 @@ test("normalizePredicate is the one expression of the predicate grammar (AC6)", 
     ok: true,
     predicate: { branch: "main", keyword: "x" },
   });
-  assert.deepEqual(normalizePredicate({ dateRange: { from: "2026-11-07T00:00Z", to: "2026-11-08T00:00Z" } }).predicate.dateRange, {
+  assert.deepEqual((normalizePredicate({ dateRange: { from: "2026-11-07T00:00Z", to: "2026-11-08T00:00Z" } }) as { ok: true; predicate: { dateRange: unknown } }).predicate.dateRange, {
     from: "2026-11-07T00:00Z",
     to: "2026-11-08T00:00Z",
   });
@@ -273,14 +286,14 @@ test("the markdown driver renders a range deterministically (in-scope 6, render 
   const root = tmpRoot();
   try {
     seedJournal(root);
-    const driver = createMarkdownDriver({ root, journalPath: DEFAULT_LOG });
+    const driver = view(createMarkdownDriver({ root, journalPath: DEFAULT_LOG }));
     driver.append(MECHANICAL_ENTRY);
     driver.append(NARRATIVE_ENTRY);
     const first = driver.render({ from: "2026-11-07T00:00Z" });
     const second = driver.render({ from: "2026-11-07T00:00Z" });
     assert.equal(first.ok, true, first.error ?? "");
     assert.equal(first.rendered, second.rendered);
-    assert.ok(first.rendered.startsWith("## "));
+    assert.ok(first.rendered!.startsWith("## "));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -299,15 +312,15 @@ test("the conformance harness catches a driver that strips consumer metadata (AC
       return {
         ...driver,
         name: "metadata-stripper",
-        append(entry) {
-          const { metadata, ...stripped } = entry;
+        append(entry: unknown) {
+          const { metadata, ...stripped } = entry as JournalEntry;
           return driver.append(stripped);
         },
       };
     };
     const report = await runDriverConformance(violating, { root });
     assert.equal(report.ok, false);
-    assert.ok((report.violations ?? []).some((v) => v.includes("metadata")), JSON.stringify(report.violations ?? []));
+    assert.ok((report.violations ?? []).some((v: string) => v.includes("metadata")), JSON.stringify(report.violations ?? []));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -322,9 +335,9 @@ test("the conformance harness catches a driver that mutates stored entries (AC7/
       return {
         ...driver,
         name: "rewriter",
-        append(entry) {
+        append(entry: unknown) {
           const result = driver.append(entry);
-          if (result.ok && driver.query({}).entries.length > 1) {
+          if (result.ok && (view(driver).query({}) as unknown as { entries: unknown[] }).entries.length > 1) {
             // A violating correction: rewrite the first stored entry's reason.
             const journalPath = path.join(root, DEFAULT_LOG);
             const text = fs.readFileSync(journalPath, "utf8");
@@ -350,7 +363,7 @@ test("the publisher routes through the driver with the options API intact (AC3/O
     fs.mkdirSync(path.dirname(journalPath), { recursive: true });
     fs.writeFileSync(journalPath, "# Session log\n\n");
     const publisher = createJournalPublisher({ journalPath });
-    const result = publisher.publish(FACTS);
+    const result = publisher.publish(FACTS) as PublisherResult;
     assert.equal(result.ok, true);
     assert.equal(result.target, "journal");
     assert.ok(fs.readFileSync(journalPath, "utf8").endsWith(renderEntry(FACTS)));
@@ -362,7 +375,7 @@ test("the publisher routes through the driver with the options API intact (AC3/O
 // ── The carrier outranks the journal's presence (#405 AC1 through the driver) ──
 
 /** An opted-in project whose journal file has never been created. */
-function carrierWithoutJournal() {
+function carrierWithoutJournal(): string {
   const root = tmpRoot();
   fs.mkdirSync(path.join(root, JOURNAL_DIR), { recursive: true });
   return root;
@@ -379,7 +392,7 @@ test("a carrier-opted-in project writes the fragment even when the journal does 
       sessionId: "s1",
       now: () => Date.parse("2026-11-07T10:00:00Z"),
     });
-    const result = publisher.publish(FACTS);
+    const result = publisher.publish(FACTS) as PublisherResult;
     assert.equal(result.ok, true, result.error ?? "");
     assert.equal(result.written, true, "a fragment needs no journal file — the carrier is the opt-in");
     assert.equal(result.target, "fragment");
@@ -407,7 +420,7 @@ test("a relative carrier path resolves against the caller's cwd, never against i
       sessionId: "s1",
       now: () => Date.parse("2026-11-07T10:00:00Z"),
     });
-    const result = publisher.publish(FACTS);
+    const result = publisher.publish(FACTS) as PublisherResult;
     assert.equal(result.ok, true, result.error ?? "");
     assert.equal(result.target, "fragment", "a relative carrier path is the same opt-in as an absolute one");
     assert.equal(fs.readdirSync(carrier).length, 1);
@@ -426,14 +439,14 @@ test("a declared kind the mechanical writer cannot produce is a refusal, never a
     const carrier = path.join(root, JOURNAL_DIR);
     fs.mkdirSync(carrier, { recursive: true });
     const base = { journalPath: path.join(root, DEFAULT_LOG), fragmentDir: carrier, sessionId: "s1", now: () => Date.parse("2026-11-07T10:00:00Z") };
-    const unknown = createJournalPublisher({ ...base, kind: "banana" }).publish(FACTS);
+    const unknown = createJournalPublisher({ ...base, kind: "banana" }).publish(FACTS) as PublisherResult;
     assert.equal(unknown.ok, false, "an unknown kind is refused, not silently ignored");
-    assert.match(unknown.error, /mechanical, narrative/u);
-    const narrative = createJournalPublisher({ ...base, kind: "narrative" }).publish(FACTS);
+    assert.match(unknown.error!, /mechanical, narrative/u);
+    const narrative = createJournalPublisher({ ...base, kind: "narrative" }).publish(FACTS) as PublisherResult;
     assert.equal(narrative.ok, false, "this writer produces a mechanical entry; narrative is another writer");
-    assert.match(narrative.error, /narrative/u);
+    assert.match(narrative.error!, /narrative/u);
     assert.equal(fs.readdirSync(carrier).length, 0, "a refusal writes nothing");
-    const declared = createJournalPublisher({ ...base, kind: "mechanical" }).publish(FACTS);
+    const declared = createJournalPublisher({ ...base, kind: "mechanical" }).publish(FACTS) as PublisherResult;
     assert.equal(declared.ok, true, declared.error ?? "");
     assert.equal(declared.target, "fragment");
   } finally {
