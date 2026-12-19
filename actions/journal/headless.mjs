@@ -11,7 +11,7 @@
  * project's journal file.
  *
  * Five rules, each a case in
- * `packages/agentic-workflow/test/journal.headless.test.mjs`:
+ * `packages/agentic-workflow/test/journal.headless.test.ts`:
  *
  *  - **The run's own context is the provenance.** `GITHUB_WORKFLOW`,
  *    `GITHUB_RUN_ID` and `GITHUB_ACTOR` are required; a missing one is a refusal

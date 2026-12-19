@@ -15,7 +15,7 @@
  *    writer, so the carrier check, the name self-check and the collision rule
  *    stay the writer's.
  *
- * Three rules, each a case in `test/journal.headless.test.mjs`:
+ * Three rules, each a case in `test/journal.headless.test.ts`:
  *
  *  - **Provenance rides the grammar's fields, and no field is added.** The run's
  *    workflow, run id and actor land in the heading label (the block owner's
