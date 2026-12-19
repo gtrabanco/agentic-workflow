@@ -450,10 +450,10 @@ const DECISION_BACKED_WRITERS = new Map([
   // that carries the owner docs a promotion cites. It never writes the live
   // record: every pair is pinned by script AND ledger name, so any other script
   // writing these four still fails and the block list stays intact within.
-  ["AGENTS.md", new Set(["scripts/product-audit-promotion-fixture.mjs"])],
-  ["ARCHITECTURE.md", new Set(["scripts/product-audit-promotion-fixture.mjs"])],
-  ["ARCHITECTURAL_INVARIANTS.md", new Set(["scripts/product-audit-promotion-fixture.mjs"])],
-  ["decisions.md", new Set(["scripts/product-audit-promotion-fixture.mjs", "packages/agentic-workflow/src/runner/flow.ts"])],
+  ["AGENTS.md", new Set(["scripts/product-audit-promotion-fixture.ts"])],
+  ["ARCHITECTURE.md", new Set(["scripts/product-audit-promotion-fixture.ts"])],
+  ["ARCHITECTURAL_INVARIANTS.md", new Set(["scripts/product-audit-promotion-fixture.ts"])],
+  ["decisions.md", new Set(["scripts/product-audit-promotion-fixture.ts", "packages/agentic-workflow/src/runner/flow.ts"])],
   // Issue #669: the lane driver is the one process that writes the unit's
   // decision ledger while staying off `SPEC.md` — the map forbids any script
   // from writing the unit doc, so the `--yes` override and the composed session
@@ -815,10 +815,10 @@ test("scan 2 passes the real tree and still recognises its declared annotator", 
       "packages/agentic-workflow/src/runner/flow.ts → decisions.md",
       `${PROVENANCE_REL} → review-findings.md`,
       "scripts/product-audit-gap-fixture.mjs → SPEC.md",
-      "scripts/product-audit-promotion-fixture.mjs → AGENTS.md",
-      "scripts/product-audit-promotion-fixture.mjs → ARCHITECTURAL_INVARIANTS.md",
-      "scripts/product-audit-promotion-fixture.mjs → ARCHITECTURE.md",
-      "scripts/product-audit-promotion-fixture.mjs → decisions.md",
+      "scripts/product-audit-promotion-fixture.ts → AGENTS.md",
+      "scripts/product-audit-promotion-fixture.ts → ARCHITECTURAL_INVARIANTS.md",
+      "scripts/product-audit-promotion-fixture.ts → ARCHITECTURE.md",
+      "scripts/product-audit-promotion-fixture.ts → decisions.md",
       "scripts/release.mjs → RUNNER.md",
       "scripts/release.mjs → SKILL.md",
     ],

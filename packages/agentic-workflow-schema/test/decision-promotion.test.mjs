@@ -44,7 +44,7 @@ const ROOT = path.resolve(HERE, "..", "..", "..");
 /** The crate's entry: the runner is the only invocation route (issue #858). */
 const CRATE_CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const MODULE_REL = "packages/agentic-workflow/src/decision-promotion/index.ts";
-const FIXTURE_REL = "scripts/product-audit-promotion-fixture.mjs";
+const FIXTURE_REL = "scripts/product-audit-promotion-fixture.ts";
 const RECEIPT = "decision-promotion@1";
 const RULE_SINCE = "2026-11-19";
 

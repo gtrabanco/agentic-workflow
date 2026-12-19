@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * product-audit-promotion-fixture.mjs — the `Decision promotion` dimension's
+ * product-audit-promotion-fixture.ts — the `Decision promotion` dimension's
  * calibration twin (issue #650 S6).
  *
  * A sweep that reports nothing is indistinguishable from a sweep that reads
@@ -13,7 +13,7 @@
  * it at a `mkdtemp` directory and removes it.
  *
  * Usage
- *   bun scripts/product-audit-promotion-fixture.mjs <dir>
+ *   bun scripts/product-audit-promotion-fixture.ts <dir>
  *   (node fallback, same argv)
  *
  * stdout: `promotion-fixture@1` and one line per tree it wrote. Exit 0 written;
@@ -69,13 +69,15 @@ export const SEEDS = Object.freeze({
   }),
 });
 
+type PromotionTree = keyof typeof SEEDS;
+
 /** Write one tree: the guide, the two owner docs and one ledger per unit. */
-export function writeTree(root, tree) {
+export function writeTree(root: string, tree: PromotionTree): number {
   fs.mkdirSync(path.join(root, "docs", "architecture"), { recursive: true });
   fs.writeFileSync(path.join(root, "AGENTS.md"), "# Guide\n\n- **Decision records:** `AGENTS.md`\n");
   fs.writeFileSync(path.join(root, "docs", "architecture", "ARCHITECTURE.md"), "# Architecture\n");
   fs.writeFileSync(path.join(root, "docs", "architecture", "ARCHITECTURAL_INVARIANTS.md"), "# Invariants\n");
-  for (const [slug, rows] of Object.entries(SEEDS[tree])) {
+  for (const [slug, rows] of Object.entries<string[]>(SEEDS[tree])) {
     const dir = path.join(root, "docs", "features", slug);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "decisions.md"), ["open-questions@1", ...rows, ""].join("\n"));
@@ -83,9 +85,9 @@ export function writeTree(root, tree) {
   return Object.keys(SEEDS[tree]).length;
 }
 
-export function writeFixture(dir) {
-  const counts = {};
-  for (const tree of Object.keys(SEEDS)) {
+export function writeFixture(dir: string): Record<PromotionTree, number> {
+  const counts = {} as Record<PromotionTree, number>;
+  for (const tree of Object.keys(SEEDS) as PromotionTree[]) {
     const root = path.join(dir, tree);
     fs.mkdirSync(root, { recursive: true });
     counts[tree] = writeTree(root, tree);
@@ -93,10 +95,10 @@ export function writeFixture(dir) {
   return counts;
 }
 
-function main(argv) {
-  const dir = argv.find((arg) => !arg.startsWith("-"));
+function main(argv: string[]): number {
+  const dir = argv.find((arg: string) => !arg.startsWith("-"));
   if (dir === undefined) {
-    process.stderr.write("usage: product-audit-promotion-fixture.mjs <dir>\n");
+    process.stderr.write("usage: product-audit-promotion-fixture.ts <dir>\n");
     return 2;
   }
   const counts = writeFixture(path.resolve(dir));
