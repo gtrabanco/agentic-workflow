@@ -17,21 +17,31 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { encodeVector, decodeVector, VECTOR_TAG } from "../src/doc/embeddings.ts";
-import { resolveEmbedConfig, makeOpenAIProvider } from "../src/doc/embeddings.ts";
-import { embedPendingChunks, storedEmbeddingModel, resolvePacing, DEFAULT_PACING } from "../src/doc/embeddings.ts";
+import {
+  encodeVector,
+  decodeVector,
+  VECTOR_TAG,
+  resolveEmbedConfig,
+  makeOpenAIProvider,
+  embedPendingChunks,
+  storedEmbeddingModel,
+  resolvePacing,
+  DEFAULT_PACING,
+  type EmbedTransport,
+  type ResolvedPacing,
+} from "../src/doc/embeddings.ts";
 import { syncIndex } from "../src/doc/sync.ts";
 import { storePath } from "../src/doc/store.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 
-let root;
+let root: string;
 
-function git(args) {
+function git(args: string[]): string {
   return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
 }
 
-function mockEmbedder(model, dim = 3) {
-  const state = { calls: 0, batches: [] };
+function mockEmbedder(model: string, dim = 3): { model: string; state: { calls: number; batches: number[] }; embed: EmbedTransport["embed"] } {
+  const state = { calls: 0, batches: [] as number[] };
   return {
     model,
     state,
@@ -127,7 +137,7 @@ describe("embeddings write path", () => {
   it("absent provider ⇒ sync embeds nothing and exits clean", async () => {
     const r = await syncIndex(root);
     const { db } = await openDatabase(storePath(root));
-    const embedded = db.prepare("select count(*) as n from chunks where embedding is not null").get().n;
+    const embedded = db.prepare("select count(*) as n from chunks where embedding is not null").get()!.n;
     db.close();
     strictEqual(embedded, 0);
     ok(r.filesScanned >= 2);
@@ -144,7 +154,7 @@ describe("embeddings write path", () => {
     const rows = db.prepare("select embedding, emb_model from chunks where embedding is not null").all();
     db.close();
     ok(rows.length >= 3);
-    for (const row of rows) {
+    for (const row of rows as Array<Record<string, any>>) {
       strictEqual(row.emb_model, "mock-1");
       // byte-wise tag check (bun returns plain Uint8Array, not Buffer)
       ok(
@@ -174,7 +184,7 @@ describe("embeddings write path", () => {
     const after = await chunkEmbeddings(root);
     // untouched file's vectors are byte-identical
     for (const [id, blob] of Object.entries(before)) {
-      if (id.startsWith("a.md")) deepStrictEqual([...after[id]], [...blob]);
+      if (id.startsWith("a.md")) deepStrictEqual([...after[id]], [...(blob as Uint8Array)]);
     }
     // changed file's chunks got fresh vectors
     ok(after["b.md#beta"].length > 0);
@@ -207,10 +217,11 @@ describe("embeddings write path", () => {
   });
 });
 
-async function chunkEmbeddings(root) {  const { db } = await openDatabase(storePath(root));
+async function chunkEmbeddings(root: string): Promise<Record<string, any>> {
+  const { db } = await openDatabase(storePath(root));
   const rows = db.prepare("select chunk_id, embedding from chunks where embedding is not null").all();
   db.close();
-  return Object.fromEntries(rows.map((r) => [r.chunk_id, r.embedding]));
+  return Object.fromEntries(rows.map((r: Record<string, any>) => [r.chunk_id, r.embedding]));
 }
 
 // makeOpenAIProvider is exercised for shape only — no network in tests.
@@ -230,30 +241,30 @@ describe("openai-compatible provider", () => {
 // 38 % embedded and unpinned (issue #443 background).
 
 /** A throwaway git repo carrying `files` (path → markdown). */
-function resilienceFixture(files) {
+function resilienceFixture(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "doc-pace-"));
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "init", "-q"], { cwd: dir });
-  for (const [rel, body] of Object.entries(files)) writeFileSync(join(dir, rel), body);
+  for (const [rel, body] of Object.entries(files)) writeFileSync(join(dir, rel), body as string);
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: dir });
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"], { cwd: dir });
   return dir;
 }
 
 /** `count` single-section files — one chunk each, so one batch each. */
-function manyFiles(count) {
-  const files = {};
+function manyFiles(count: number): Record<string, string> {
+  const files: Record<string, string> = {};
   for (let i = 0; i < count; i += 1) files[`f${String(i).padStart(3, "0")}.md`] = `# File ${i}\nbody ${i}\n`;
   return files;
 }
 
 /** A virtual clock so a paced run is measured without waiting. */
-function virtualClock() {
+function virtualClock(): { sleeps: number[]; now: () => number; sleep: (ms: number) => Promise<void> } {
   let t = 0;
-  const sleeps = [];
+  const sleeps: number[] = [];
   return {
     sleeps,
     now: () => t,
-    sleep: async (ms) => {
+    sleep: async (ms: number) => {
       sleeps.push(ms);
       t += ms;
     },
@@ -261,8 +272,13 @@ function virtualClock() {
 }
 
 /** A provider that records every batch it was handed. */
-function recordingEmbedder(model = "mock-1") {
-  const state = { calls: 0, batches: [] };
+interface RecordingState {
+  calls: number;
+  batches: string[][];
+}
+
+function recordingEmbedder(model = "mock-1"): { model: string; state: RecordingState; embed: EmbedTransport["embed"] } {
+  const state: RecordingState = { calls: 0, batches: [] };
   return {
     model,
     state,
@@ -275,8 +291,8 @@ function recordingEmbedder(model = "mock-1") {
 }
 
 /** A 429/500 carrying the machine-readable status the retry policy branches on. */
-function providerError(status, message) {
-  const error = new Error(message ?? `embeddings provider ${status}`);
+function providerError(status: number, message?: string): Error & { status: number; retryAfter?: number } {
+  const error = new Error(message ?? `embeddings provider ${status}`) as Error & { status: number; retryAfter?: number };
   error.status = status;
   return error;
 }
@@ -326,7 +342,7 @@ describe("S3/S9 sync resilience (D5)", () => {
       await syncIndex(dir);
       const clock = virtualClock();
       const inner = recordingEmbedder("mock-retry");
-      const flaky = {
+      const flaky: EmbedTransport = {
         model: inner.model,
         async embed(texts) {
           inner.state.calls += 1;
@@ -340,7 +356,7 @@ describe("S3/S9 sync resilience (D5)", () => {
       strictEqual(inner.state.calls, 21, "the 20th request is retried once");
       strictEqual(await storedEmbeddingModel(dir), "mock-retry");
       const { db } = await openDatabase(storePath(dir));
-      const pending = db.prepare("select count(*) as n from chunks where embedding is null").get().n;
+      const pending = db.prepare("select count(*) as n from chunks where embedding is null").get()!.n;
       db.close();
       strictEqual(pending, 0);
       ok(clock.sleeps.length >= 1, "the retry must back off before it re-sends");
@@ -393,7 +409,7 @@ describe("S3/S9 sync resilience (D5)", () => {
       // the pass stops (issue #540 narrowed this to retryable failures only).
       // Batches 1-2 landed and are committed, so the store's own pending
       // predicate is the resume point.
-      const failing = {
+      const failing: EmbedTransport & { calls: number } = {
         model: "mock-resume",
         calls: 0,
         async embed(texts) {
@@ -416,8 +432,8 @@ describe("S3/S9 sync resilience (D5)", () => {
       strictEqual(result.embedded, pending.length);
       // The already-embedded rows were never part of a re-sent batch.
       const resent = new Set(resumed.state.batches.flat());
-      for (const row of landed) strictEqual(resent.has(row.body), false, "an embedded chunk was re-sent");
-      for (const row of pending) strictEqual(resent.has(row.body), true, "a pending chunk was skipped");
+      for (const row of landed as Array<Record<string, any>>) strictEqual(resent.has(row.body), false, "an embedded chunk was re-sent");
+      for (const row of pending as Array<Record<string, any>>) strictEqual(resent.has(row.body), true, "a pending chunk was skipped");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -428,7 +444,7 @@ describe("S3/S9 sync resilience (D5)", () => {
     try {
       await syncIndex(dir);
       const clock = virtualClock();
-      const failing = {
+      const failing: EmbedTransport & { calls: number } = {
         model: "mock-pin",
         calls: 0,
         async embed(texts) {
@@ -449,7 +465,7 @@ describe("S3/S9 sync resilience (D5)", () => {
     try {
       await syncIndex(dir);
       const clock = virtualClock();
-      const bad = {
+      const bad: EmbedTransport & { calls: number } = {
         model: "mock-bad",
         calls: 0,
         async embed() {
@@ -479,7 +495,7 @@ describe("S3/S9 sync resilience (D5)", () => {
     try {
       await syncIndex(dir);
       const clock = virtualClock();
-      const provider = {
+      const provider: EmbedTransport & { calls: number } = {
         model: "mock-after",
         calls: 0,
         async embed(texts) {
@@ -522,25 +538,25 @@ describe("S3 bounded provider requests (issue #718)", () => {
   });
 
   it("S3: the provider's POST carries an AbortSignal that fires at the configured timeout", async () => {
-    let seen = null;
+    let seen: RequestInit | null = null;
     const provider = makeOpenAIProvider({
       baseUrl: "http://provider.test/v1",
       apiKey: "k",
       model: "m",
       fetchTimeoutMs: 25,
-      fetchImpl: (url, init) => {
+      fetchImpl: (url: string, init: RequestInit) => {
         seen = init;
         return new Promise((_, reject) => {
-          init.signal.addEventListener("abort", () => reject(init.signal.reason));
+          init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
         });
       },
     });
     await rejects(
       () => provider.embed(["x"]),
-      (error) => error.name === "TimeoutError" && error.status === undefined,
+      (error) => (error as Error & { status?: number }).name === "TimeoutError" && (error as Error & { status?: number }).status === undefined,
       "a stalled socket aborts instead of hanging the pass",
     );
-    ok(seen.signal instanceof AbortSignal);
+    ok(seen!.signal instanceof AbortSignal);
   });
 
   it("S3: a timed-out request rides the retry ladder and the pass completes", async () => {
@@ -554,15 +570,15 @@ describe("S3 bounded provider requests (issue #718)", () => {
         apiKey: "k",
         model: "mock-timeout",
         fetchTimeoutMs: 10,
-        fetchImpl: (url, init) => {
+        fetchImpl: ((url: string, init: RequestInit) => {
           calls += 1;
           if (calls === 1) {
             return new Promise((_, reject) => {
-              init.signal.addEventListener("abort", () => reject(init.signal.reason));
+              init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
             });
           }
           return Promise.resolve({ ok: true, json: async () => ({ data: [{ embedding: [1, 0, 0] }] }) });
-        },
+        }) as unknown as (url: string, init: RequestInit) => Promise<Response>,
       });
       const result = await embedPendingChunks(dir, provider, {
         sleep: clock.sleep,
@@ -582,9 +598,9 @@ describe("S3 bounded provider requests (issue #718)", () => {
 // ── Keyword-only paths (issue #816) ──────────────────────────────────────
 
 describe("keyword-only paths (issue #816)", () => {
-  let kwRoot;
+  let kwRoot: string;
 
-  function git2(args) {
+  function git2(args: string[]): string {
     return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: kwRoot, encoding: "utf8" });
   }
 
@@ -622,7 +638,7 @@ describe("keyword-only paths (issue #816)", () => {
 
     const { resolveKeywordOnly, storeStatsOn } = await import("../src/doc/embeddings.ts");
     const { loadConfig } = await import("../src/doc/config.ts");
-    const resolved = resolveKeywordOnly(loadConfig(kwRoot).index.keyword_only);
+    const resolved = resolveKeywordOnly(loadConfig(kwRoot).index?.keyword_only ?? null);
     deepStrictEqual(resolved, ["docs/LOGS.md"], "absent config resolves to the shipped default");
     const filtered = storeStatsOn(db, null, resolved);
     strictEqual(filtered.pending, 0, "the journal is never pending");
@@ -655,11 +671,11 @@ describe("keyword-only paths (issue #816)", () => {
       const e = mockEmbedder("mock-816-list");
       const r = await embedPendingChunks(tmp, e);
       const { db } = await openDatabase(storePath(tmp));
-      const underDocs = db.prepare("select count(*) as n from chunks where path like 'docs/%' and embedding is not null").get().n;
-      const inside = db.prepare("select count(*) as n from chunks where path like 'b.md%' and embedding is not null").get().n;
+      const underDocs = db.prepare("select count(*) as n from chunks where path like 'docs/%' and embedding is not null").get()!.n;
+      const inside = db.prepare("select count(*) as n from chunks where path like 'b.md%' and embedding is not null").get()!.n;
       db.close();
       strictEqual(underDocs, 0, "docs/ prefix chunks stay out of the provider bill");
-      ok(inside >= 1, `b.md embedded (${inside})`);
+      ok((inside as number) >= 1, `b.md embedded (${inside})`);
       ok(r.embedded >= 1);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
