@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/retention-declaration.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/retention-declaration.ts obligations=contract,failure-path
 
 /**
  * retention-declaration.test.mjs — the trim ceremony declaration's gate
@@ -19,10 +19,10 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { RECEIPT, TEMPLATES, checkTemplate, readDeclaration } from "../scripts/retention-declaration.mjs";
+import { RECEIPT, TEMPLATES, checkTemplate, readDeclaration } from "../scripts/retention-declaration.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts", "retention-declaration.mjs");
+const CLI = path.join(ROOT, "scripts", "retention-declaration.ts");
 
 const cleanup = [];
 const tempTree = () => {

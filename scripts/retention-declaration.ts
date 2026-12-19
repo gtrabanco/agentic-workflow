@@ -54,7 +54,40 @@ export const MATRIX = Object.freeze([
   ...UNIT_DOC_KEEP_FILES.map((file) => ({ path: file, disposition: "kept" })),
 ]);
 
-const USAGE = "usage: bun scripts/retention-declaration.mjs [--check] [--json]";
+const USAGE = "usage: bun scripts/retention-declaration.ts [--check] [--json]";
+
+/** One declaration row read from a template's retention-declaration block. */
+interface DeclarationRow {
+  path: string;
+  disposition: string;
+  note: string;
+}
+
+/** One finding, before its template is attached. */
+interface TemplateFinding {
+  code: string;
+  detail: string;
+}
+
+/** A template attached to each of its findings. */
+interface TreeFinding extends TemplateFinding {
+  template: string;
+}
+
+/** One template's checked result. */
+interface TemplateResult {
+  template: string;
+  rows: number;
+  findings: TemplateFinding[];
+}
+
+/** The whole tree's checked result — the machine envelope and its verdict. */
+interface TreeResult {
+  contract: string;
+  templates: TemplateResult[];
+  findings: TreeFinding[];
+  verdict: "PASS" | "BLOCKED";
+}
 
 /**
  * Read one template's declaration block.
@@ -64,9 +97,9 @@ const USAGE = "usage: bun scripts/retention-declaration.mjs [--check] [--json]";
  *
  * @returns {{rows: {path: string, disposition: string}[], errors: string[]}}
  */
-export function readDeclaration(text) {
-  const rows = [];
-  const errors = [];
+export function readDeclaration(text: unknown): { rows: DeclarationRow[]; errors: string[] } {
+  const rows: DeclarationRow[] = [];
+  const errors: string[] = [];
   const lines = String(text ?? "").split("\n");
   let index = -1;
   for (let at = 0; at < lines.length - 1; at += 1) {
@@ -80,7 +113,7 @@ export function readDeclaration(text) {
   while (end < lines.length && lines[end].trim() !== "```") end += 1;
   if (end >= lines.length) return { rows, errors: ["the declaration block has no closing fence"] };
   const body = lines.slice(index + 2, end);
-  let header = null;
+  let header: string | null = null;
   for (const line of body) {
     const trimmed = line.trim();
     if (trimmed === "" || trimmed.startsWith("#")) continue;
@@ -108,16 +141,16 @@ export function readDeclaration(text) {
  *
  * @returns {{template: string, rows: number, findings: {code: string, detail: string}[]}}
  */
-export function checkTemplate(template, text) {
+export function checkTemplate(template: string, text: unknown): TemplateResult {
   const parsed = readDeclaration(text);
-  const findings = [];
+  const findings: TemplateFinding[] = [];
   if (parsed.errors.some((error) => error === "no declaration block")) {
     return { template, rows: 0, findings: [{ code: "block-missing", detail: `no ${RETENTION_DECLARATION_CONTRACT} block` }] };
   }
   for (const error of parsed.errors) findings.push({ code: "block-malformed", detail: error });
-  const seen = new Set();
+  const seen = new Set<string>();
   for (const row of parsed.rows) {
-    if (!RETENTION_DECLARATION_DISPOSITIONS.includes(row.disposition)) {
+    if (!(RETENTION_DECLARATION_DISPOSITIONS as readonly string[]).includes(row.disposition)) {
       findings.push({ code: "row-disposition", detail: `${row.path} declares ${row.disposition}` });
       continue;
     }
@@ -144,8 +177,8 @@ export function checkTemplate(template, text) {
 }
 
 /** Check every template under `root`. */
-export function checkTree(root) {
-  const templates = [];
+export function checkTree(root: string): TreeResult {
+  const templates: TemplateResult[] = [];
   for (const template of TEMPLATES) {
     const abs = path.join(root, template);
     if (!fs.existsSync(abs)) {
@@ -154,12 +187,12 @@ export function checkTree(root) {
     }
     templates.push(checkTemplate(template, fs.readFileSync(abs, "utf8")));
   }
-  const findings = templates.flatMap((entry) => entry.findings.map((finding) => ({ template: entry.template, ...finding })));
+  const findings: TreeFinding[] = templates.flatMap((entry) => entry.findings.map((finding) => ({ template: entry.template, ...finding })));
   return { contract: RECEIPT, templates, findings, verdict: findings.length === 0 ? "PASS" : "BLOCKED" };
 }
 
-function render(document) {
-  const lines = [RECEIPT, `matrix | ${MATRIX.length}`];
+function render(document: TreeResult): string {
+  const lines: string[] = [RECEIPT, `matrix | ${MATRIX.length}`];
   for (const entry of document.templates) {
     lines.push(`template — ${entry.template} | rows ${entry.rows} | findings ${entry.findings.length}`);
   }
@@ -170,7 +203,7 @@ function render(document) {
   return `${lines.join("\n")}\n`;
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   let json = false;
   for (const arg of argv) {
