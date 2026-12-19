@@ -1,5 +1,5 @@
 /**
- * doctor.vehicle.test.mjs — the `dogfooding-vehicle` row (issue #611, S2).
+ * doctor.vehicle.test.ts — the `dogfooding-vehicle` row (issue #611, S2).
  *
  * The row answers one question with evidence: does this authoring session run
  * the working tree, and if not, how far behind is the release it runs instead?
@@ -30,6 +30,8 @@ import {
   parseCanaryTag,
   vehicleEvidence,
 } from "../src/doctor/vehicle.ts";
+import type { HostOps } from "../src/doctor/probes.ts";
+import type { DoctorEnvelope, DoctorRow } from "../src/doctor/doctor.ts";
 
 const README = readFileSync(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
 const VEHICLE_SOURCE = readFileSync(fileURLToPath(new URL("../src/doctor/vehicle.ts", import.meta.url)), "utf8");
@@ -42,8 +44,17 @@ const PINNED_PACKAGE = `${AGENT_DIR}/npm/node_modules/@gtrabanco/pi-agentic-work
 const CANARY = "v5.0.0-canary.20261118.2";
 
 /** The same injectable bundle the doctor suite uses, narrowed to what this row reads. */
-function fakeOps({ env = {}, tags = null, tagsStatus = 0, installed = "5.0.0-canary.20261118.2", files = {}, dirs = {} } = {}) {
-  const table = { ...files };
+interface FakeOpsOptions {
+  env?: NodeJS.ProcessEnv;
+  tags?: string[] | null;
+  tagsStatus?: number;
+  installed?: string | null;
+  files?: Record<string, string>;
+  dirs?: Record<string, string[]>;
+}
+
+function fakeOps({ env = {}, tags = null, tagsStatus = 0, installed = "5.0.0-canary.20261118.2", files = {}, dirs = {} }: FakeOpsOptions = {}): HostOps {
+  const table: Record<string, string> = { ...files };
   if (installed !== null) table[PINNED_PACKAGE] = JSON.stringify({ name: "@gtrabanco/pi-agentic-workflow", version: installed });
   table[BIN] = "#!/usr/bin/env node\n";
   return {
@@ -53,12 +64,15 @@ function fakeOps({ env = {}, tags = null, tagsStatus = 0, installed = "5.0.0-can
     arch: "x64",
     nodeVersion: "26.13.0",
     env,
-    binaryPath: (name) => (name === "bun" ? "/home/agent/.bun/bin/bun" : name === "node" ? "/usr/local/bin/node" : null),
+    runtime: "bun",
+    now: () => "2026-11-18T00:00:00Z",
+    binaryPath: (name: string) => (name === "bun" ? "/home/agent/.bun/bin/bun" : name === "node" ? "/usr/local/bin/node" : null),
     version: () => null,
-    readText: (path) => (path in table ? table[path] : null),
-    exists: (path) => path in table || path in dirs,
+    versionMany: async (names: readonly string[]) => new Map(names.map((name) => [name, null])),
+    readText: (path: string) => (path in table ? table[path] : null),
+    exists: (path: string) => path in table || path in dirs,
     listDir: () => [],
-    git: (_root, args) => {
+    git: (_root: string, args: readonly string[]) => {
       if (args[0] === "tag") return { status: tagsStatus, stdout: tagsStatus === 0 ? (tags ?? [CANARY]).join("\n") : "" };
       return { status: 1, stdout: "" };
     },
@@ -68,7 +82,7 @@ function fakeOps({ env = {}, tags = null, tagsStatus = 0, installed = "5.0.0-can
 }
 
 /** The healthy host every other check already passes, plus the vehicle row's inputs. */
-function healthyOps(overrides = {}) {
+function healthyOps(overrides: FakeOpsOptions = {}): HostOps {
   return fakeOps({
     env: { [VEHICLE_OVERRIDE]: `bun ${BIN}` },
     files: {
@@ -85,11 +99,11 @@ function healthyOps(overrides = {}) {
   });
 }
 
-const row = (envelope) => envelope.rows.find((candidate) => candidate.id === "dogfooding-vehicle");
+const row = (envelope: DoctorEnvelope): DoctorRow => envelope.rows.find((candidate: DoctorRow) => candidate.id === "dogfooding-vehicle")!;
 
 test("canary tags: the stamp is date-then-counter, and a stable tag is not a canary", () => {
   assert.deepEqual(parseCanaryTag(CANARY), { tag: CANARY, version: "5.0.0", date: "20261118", serial: 2 });
-  assert.deepEqual(parseCanaryTag("v5.0.0-canary.20261117.3").date, "20261117");
+  assert.deepEqual(parseCanaryTag("v5.0.0-canary.20261117.3")!.date, "20261117");
   assert.equal(parseCanaryTag("v4.10.0"), null, "a stable tag names no canary stamp");
   assert.equal(parseCanaryTag("canary"), null, "a tag without a stamp is not a canary");
   assert.equal(compareCanaryTag(CANARY, "v5.0.0-canary.20261118.1"), 1);
@@ -104,11 +118,11 @@ test("unarmed: the override is unset, the release is behind the newest canary, a
   assert.equal(evidence.behind, true);
   const verdict = evaluateVehicle(evidence);
   assert.equal(verdict.status, "unarmed");
-  assert.match(verdict.advisory, /20261113\.1/u, "the installed version is named");
-  assert.match(verdict.advisory, /v5\.0\.0-canary\.20261118\.2/u, "the newest canary tag is named");
+  assert.match(verdict.advisory!, /20261113\.1/u, "the installed version is named");
+  assert.match(verdict.advisory!, /v5\.0\.0-canary\.20261118\.2/u, "the newest canary tag is named");
   assert.equal(verdict.instruction, `export ${VEHICLE_OVERRIDE}='bun ${BIN}'`);
-  assert.match(verdict.advisory, /bun scripts\/release\.mjs apply --channel canary/u, "the canary cut is named");
-  assert.match(verdict.advisory, /pi install npm:@gtrabanco\/pi-agentic-workflow@canary/u, "the refresh is named");
+  assert.match(verdict.advisory!, /bun scripts\/release\.mjs apply --channel canary/u, "the canary cut is named");
+  assert.match(verdict.advisory!, /pi install npm:@gtrabanco\/pi-agentic-workflow@canary/u, "the refresh is named");
 });
 
 test("unarmed without a visible canary tag: the comparison degrades honestly and never reports ok", () => {
@@ -118,8 +132,8 @@ test("unarmed without a visible canary tag: the comparison degrades honestly and
   const verdict = evaluateVehicle(evidence);
   assert.notEqual(verdict.status, "ok");
   assert.equal(verdict.status, "unarmed");
-  assert.match(verdict.advisory, /no canary tag is visible/u);
-  assert.match(verdict.instruction, /git fetch --tags/u);
+  assert.match(verdict.advisory!, /no canary tag is visible/u);
+  assert.match(verdict.instruction!, /git fetch --tags/u);
 });
 
 test("ok: the override reaches this checkout's bin, and the installed/release facts stay in the evidence (AC3)", () => {
@@ -129,8 +143,8 @@ test("ok: the override reaches this checkout's bin, and the installed/release fa
   assert.equal(verdict.instruction, null);
   assert.equal(evidence.target, BIN);
   assert.equal(evidence.targetExists, true);
-  assert.equal(evidence.installed.version, "5.0.0-canary.20261118.2");
-  assert.equal(evidence.canary.tag, CANARY);
+  assert.equal(evidence.installed!.version, "5.0.0-canary.20261118.2");
+  assert.equal(evidence.canary!.tag, CANARY);
 });
 
 test("ok with a behind release: the row stays ok — the tree is the newer half — and still surfaces both versions (S2, O13)", () => {
@@ -138,8 +152,8 @@ test("ok with a behind release: the row stays ok — the tree is the newer half 
   assert.equal(evidence.behind, true);
   const verdict = evaluateVehicle(evidence);
   assert.equal(verdict.status, "ok");
-  assert.match(verdict.advisory, /5\.0\.0-canary\.20261113\.1/u);
-  assert.ok(verdict.advisory.includes(CANARY), "the newest canary tag is named");
+  assert.match(verdict.advisory!, /5\.0\.0-canary\.20261113\.1/u);
+  assert.ok(verdict.advisory!.includes(CANARY), "the newest canary tag is named");
 });
 
 test("stale: the override is applied but does not reach this checkout, so the vehicle in force is a release", () => {
@@ -156,7 +170,7 @@ test("unreachable: an armed path inside this checkout that does not exist is nev
   assert.equal(evidence.targetExists, false);
   const verdict = evaluateVehicle(evidence);
   assert.equal(verdict.status, "unreachable");
-  assert.match(verdict.advisory, /does not exist/u);
+  assert.match(verdict.advisory!, /does not exist/u);
 });
 
 test("not-applicable: a project without the crate source is not an authoring checkout", () => {
@@ -211,13 +225,13 @@ test("an unarmed row is instruct-only in the wizard's vocabulary, and prints the
   const found = row(envelope);
   assert.equal(found.status, "unarmed");
   assert.equal(found.move, "instruct-only");
-  assert.match(found.instruction, /^export AGENTIC_WORKFLOW_RUNNER='bun \/project\//u);
+  assert.match(found.instruction!, /^export AGENTIC_WORKFLOW_RUNNER='bun \/project\//u);
   assert.equal(found.evidence.vehicle.arming, found.instruction, "the row prints the one arming string it derived");
 });
 
 test("the rendered line prints the row's instruction exactly once (A1, external verify 2026-11-18)", async () => {
   const envelope = await runDoctor({ ops: healthyOps({ env: {} }) });
-  const instruction = row(envelope).instruction;
+  const instruction = row(envelope).instruction!;
   const rendered = renderDoctor(envelope);
   const copies = rendered.split(instruction).length - 1;
   assert.equal(copies, 1, `the arming line renders ${copies} times — the row derives one command and prints it once`);
