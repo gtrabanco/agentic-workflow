@@ -40,6 +40,7 @@ import {
   parseMigratedCarrier,
   phaseOfAxis,
   severityBandOf,
+  type CorpusFinding,
 } from "../src/findings-corpus/index.ts";
 import { COUNTERS, expectationFrom, readCarrier } from "../../../scripts/corpus-delta-check.mjs";
 
@@ -51,9 +52,9 @@ const CRATE_COMMAND = "findings-corpus";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CLI = CRATE_CLI;
 
-const cleanupDirs = [];
+const cleanupDirs: string[] = [];
 
-function tempTree() {
+function tempTree(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "findings-corpus-"));
   cleanupDirs.push(dir);
   return dir;
@@ -70,12 +71,17 @@ test.after(() => {
   cleanupDirs.length = 0;
 });
 
-function write(file, text) {
+function write(file: string, text: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
 }
 
-function run(args, opts = {}) {
+interface RunOptions {
+  cwd?: string;
+  env?: Record<string, string>;
+}
+
+function run(args: string[], opts: RunOptions = {}) {
   return spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], {
     cwd: opts.cwd || ROOT,
     encoding: "utf8",
@@ -83,7 +89,7 @@ function run(args, opts = {}) {
   });
 }
 
-function field(stdout, name) {
+function field(stdout: string, name: string): string | null {
   const match = stdout.match(new RegExp(`^${name} \\| (.*)$`, "m"));
   return match ? match[1] : null;
 }
@@ -217,7 +223,7 @@ test("harvest: the real tree matches the carrier's computed expectation", () => 
   // each delta against the scanner at the delta's own two commits.
   const { base, deltas } = readCarrier(ROOT);
   assert.ok(base !== null, "the carrier carries a readable base");
-  const expected = expectationFrom(base.counts, deltas);
+  const expected = expectationFrom(base.counts, deltas) as Record<string, number>;
   assert.equal(corpus.findings.length, expected.findings, "every finding row in either carrier is in the corpus — base plus the declared deltas");
   assert.equal(corpus.reviewMarks, expected.reviewMarks, "every review mark is base plus the declared deltas");
   // The carrier's counters and the counters this block asserts are one set: a
@@ -277,7 +283,7 @@ test("admission: a fold that repaired another path never admits the row", () => 
     resolveFold: () => ({ sha: "aaaaaaa", paths: ["scripts/other.mjs"] }),
   });
   assert.equal(admitted[0].status, "annotated");
-  assert.match(admitted[0].reason, /fold commit does not touch/);
+  assert.match(admitted[0].reason!, /fold commit does not touch/);
 });
 
 test("admission: both gates pass only for a repaired, recurring row", () => {
@@ -299,14 +305,14 @@ Cycle 1 — reviewed head 3333333333333333333333333333333333333333 (PR #2, open)
   });
   const admittedRows = admitAll.filter((row) => row.status === "admitted");
   assert.equal(admittedRows.length, 2, "the code axis recurs across two units and both folds repaired it");
-  assert.ok(admitAll.some((row) => row.status === "annotated" && /recurrence/.test(row.reason)));
+  assert.ok(admitAll.some((row) => row.status === "annotated" && /recurrence/.test(row.reason!)));
 });
 
 test("admission: a single occurrence is annotated data, never learning input", () => {
   const rows = parseLegacyLedger(LEGACY, { file: "docs/fix/1-x/review-findings.md", unit: "fix-1-x" }).findings;
   const out = admit(rows, { minRecurrence: 2, resolveFold: () => ({ sha: "a", paths: ["scripts/a.mjs"] }) });
   assert.ok(out.every((row) => row.status === "annotated"));
-  assert.ok(out.every((row) => /recurrence/.test(row.reason)));
+  assert.ok(out.every((row) => /recurrence/.test(row.reason!)));
 });
 
 test("attribution: a known axis names exactly one phase and its proposal", () => {
@@ -321,20 +327,20 @@ test("attribution: a known axis names exactly one phase and its proposal", () =>
       { klass: "source", axis: "code", status: "admitted", unit: "2-b" },
       { klass: "source", axis: "mystery", status: "admitted", unit: "1-a" },
       { klass: "source", axis: "mystery", status: "admitted", unit: "2-b" },
-    ],
+    ] as CorpusFinding[],
     { threshold: 2 },
   );
-  const known = classes.find((row) => row.axis === "code");
+  const known = classes.find((row) => row.axis === "code")!;
   assert.equal(known.phase, "gate");
-  assert.match(known.proposal, /GATE_INVENTORY/);
-  const unknown = classes.find((row) => row.axis === "mystery");
+  assert.match(known.proposal!, /GATE_INVENTORY/);
+  const unknown = classes.find((row) => row.axis === "mystery")!;
   assert.equal(unknown.phase, "unmapped");
   assert.equal(unknown.proposal, null);
 });
 
 test("severity: every legacy token normalizes into the published bands", () => {
   for (const token of ["critical", "high", "major", "med", "medium", "low", "minor", "info"]) {
-    assert.ok(SEVERITY_BANDS[severityBandOf(token)], `${token} has a band`);
+    assert.ok((SEVERITY_BANDS as Record<string, boolean>)[severityBandOf(token)], `${token} has a band`);
   }
   assert.equal(severityBandOf("SUGGESTION"), "below-floor");
   assert.equal(severityBandOf("BLOCKER"), "blocker");

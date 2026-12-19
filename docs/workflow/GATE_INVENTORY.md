@@ -53,7 +53,7 @@ the homes of the prose; this table is the index that makes them enumerable.
 
 ## The inventory
 
-findings-corpus | the findings corpus is harvested from both carriers, admission-gated and attributed | script | packages/agentic-workflow/test/findings-corpus.test.mjs | - | the real tree yields the counts the planning ledger froze | - | 3 | 3 | 3 | script | - | -
+findings-corpus | the findings corpus is harvested from both carriers, admission-gated and attributed | script | packages/agentic-workflow/test/findings-corpus.test.ts | - | the real tree yields the counts the planning ledger froze | - | 3 | 3 | 3 | script | - | -
 correction-budget | the correction budget is measured from the corpus, bounded, and stopped when spent | script | packages/agentic-workflow/test/correction-budget.test.ts | - | the budget is bounded and computed from the measured batch size | - | 2 | 3 | 3 | script | - | -
 differential-baseline | a base failure is an advisory; a base-pass/head-fail is a regression | script | packages/agentic-workflow/test/differential-baseline.test.ts | - | a base failure alone is an advisory | - | 3 | 3 | 3 | script | - | -
 ```text
