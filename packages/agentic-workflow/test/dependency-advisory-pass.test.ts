@@ -32,13 +32,24 @@ import {
   projectSeverity,
   renderReport,
   run,
+  type OsvFetchBatch,
+  type OsvFetchVuln,
+  type OsvQuery,
+  type OsvVuln,
+  type ResolvedPackage,
+  type SeverityProjection,
 } from "../src/dependency-advisory-pass/index.ts";
 import { semverGt } from "../../../scripts/version-parity-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
+interface ToyRepoOptions {
+  manifestDeps?: Record<string, string>;
+  packages?: Record<string, unknown[]> | null;
+}
+
 /** A toy repository: one manifest declaring a range, one lock stating the truth. */
-function toyRepo({ manifestDeps = { alpha: "^9.0.0" }, packages = null } = {}) {
+function toyRepo({ manifestDeps = { alpha: "^9.0.0" }, packages = null }: ToyRepoOptions = {}): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "dep-advisory-"));
   fs.mkdirSync(path.join(root, "packages", "a"), { recursive: true });
   fs.writeFileSync(
@@ -61,7 +72,7 @@ function toyRepo({ manifestDeps = { alpha: "^9.0.0" }, packages = null } = {}) {
   return root;
 }
 
-const cleanup = (root) => fs.rmSync(root, { recursive: true, force: true });
+const cleanup = (root: string): void => fs.rmSync(root, { recursive: true, force: true });
 
 /* ------------------------------------------------------------------ S5 */
 
@@ -105,7 +116,7 @@ test("a package the manifests do not declare is transitive, not direct", () => {
 
 /* ------------------------------------------------------- S6 (materiality) */
 
-const projection = {
+const projection: Record<string, SeverityProjection> = {
   CRITICAL: { severity: "critical", ladder: "BLOCKER", ledger: "high" },
   HIGH: { severity: "high", ladder: "CRITICAL", ledger: "high" },
   MODERATE: { severity: "moderate", ladder: "WARNING", ledger: "med" },
@@ -160,7 +171,7 @@ test("an advisory with no fixed event states no fix", () => {
 });
 
 test("blocking is exactly CRITICAL/HIGH with a fixed version — every other row is report-only", () => {
-  const cases = [
+  const cases: Array<[{ severity: string; fixed: string | null }, string]> = [
     [{ severity: "critical", fixed: "2.0.0" }, "blocking"],
     [{ severity: "high", fixed: "8.12.2" }, "blocking"],
     [{ severity: "high", fixed: null }, "report-only"],
@@ -201,17 +212,31 @@ const alphaModerate = {
   ],
 };
 
+interface OsvStubOptions {
+  batch?: unknown;
+  details?: Record<string, OsvVuln>;
+}
+
+interface OsvCalls {
+  batch: number;
+  details: string[];
+  queries?: OsvQuery[];
+}
+
 /** An injected OSV: one batch answer, then the full records by id. */
-function osvStub({ batch = { results: [{ vulns: [] }, { vulns: [{ id: "GHSA-beta-no-fix", modified: "x" }] }] }, details = { "GHSA-beta-no-fix": betaNoFix, "GHSA-beta-high": betaHigh } } = {}) {
-  const calls = { batch: 0, details: [] };
+function osvStub({
+  batch = { results: [{ vulns: [] }, { vulns: [{ id: "GHSA-beta-no-fix", modified: "x" }] }] },
+  details = { "GHSA-beta-no-fix": betaNoFix, "GHSA-beta-high": betaHigh },
+}: OsvStubOptions = {}): { calls: OsvCalls; fetchBatch: OsvFetchBatch; fetchVuln: OsvFetchVuln } {
+  const calls: OsvCalls = { batch: 0, details: [] };
   return {
     calls,
-    fetchBatch: async (queries) => {
+    fetchBatch: async (queries: OsvQuery[]) => {
       calls.batch += 1;
       calls.queries = queries;
       return batch;
     },
-    fetchVuln: async (id) => {
+    fetchVuln: async (id: string) => {
       calls.details.push(id);
       if (!(id in details)) throw new Error(`404 ${id}`);
       return details[id];
@@ -327,7 +352,7 @@ test("a detail read that fails is reported as degraded instead of silently clean
 
 /* ------------------------------------------------------- S7 (the report) */
 
-const rowsOf = (result) => result.rows;
+const rowsOf = (result: { rows: unknown[] }): unknown[] => result.rows;
 
 test("the report states the counts, the table and the report-only verdict", async () => {
   const root = toyRepo({
@@ -376,9 +401,9 @@ test("a degraded report warns and still says REPORT-ONLY", () => {
 
 /* ----------------------------------------------------------- S6 (the exit) */
 
-const buffer = () => {
-  const chunks = [];
-  return { chunks, write: (text) => chunks.push(text), text: () => chunks.join("") };
+const buffer = (): { chunks: string[]; write: (text: string) => void; text: () => string } => {
+  const chunks: string[] = [];
+  return { chunks, write: (text: string) => chunks.push(text), text: () => chunks.join("") };
 };
 
 test("run exits 0 with blocking rows present — the gate never reddens on an advisory", async () => {
@@ -483,7 +508,7 @@ test("the local gate runs the pass in the degraded-not-failed step", () => {
 const UNDICI_FIX_FLOOR = "8.12.2";
 
 /** The floor's violation message, or null when the resolved tree clears it. */
-function undiciFloorViolation(packages) {
+function undiciFloorViolation(packages: ResolvedPackage[]): string | null {
   const resolved = packages.find((entry) => entry.name === "undici");
   assert.ok(resolved, "undici is absent from the resolved tree — the advisory floor cannot be judged");
   if (!semverGt(UNDICI_FIX_FLOOR, resolved.version)) return null;
@@ -500,11 +525,11 @@ test("the committed tree resolves undici at or above the advisory fix floor", ()
   // because `pin-watch` and the pin gate read `packages/*` manifests and cannot
   // see a transitive resolution or the root override that now carries it.
   const violation = undiciFloorViolation(collectResolved({ root: ROOT }));
-  assert.equal(violation, null, violation);
+  assert.equal(violation, null, violation ?? undefined);
 });
 
 test("the floor assertion is not vacuous: a sub-floor resolution fails it", () => {
   const violation = undiciFloorViolation([{ name: "undici", version: "8.10.2", direct: false }]);
-  assert.match(violation, /undici resolves 8\.10\.2, below the 8\.12\.2 advisory fix floor/u);
+  assert.match(violation!, /undici resolves 8\.10\.2, below the 8\.12\.2 advisory fix floor/u);
   assert.equal(undiciFloorViolation([{ name: "undici", version: "8.12.2", direct: false }]), null);
 });
