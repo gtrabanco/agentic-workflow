@@ -178,7 +178,7 @@ test("the scope rule measures a feature-delivery diff: product code under packag
 test("the scope rule exempts structural/gate scripts: the sibling-suite law keeps them (the dated exception)", () => {
   assert.equal(classifyChangePath("scripts/local-gate.mjs"), "gate-script");
   assert.equal(classifyChangePath("tests/local-gate.test.mjs"), "gate-script");
-  assert.equal(classifyChangePath("scripts/structural-sibling-pins.mjs"), "gate-script");
+  assert.equal(classifyChangePath("scripts/structural-sibling-pins.ts"), "gate-script");
   assert.equal(classifyChangePath("docs/features/840-test-economy-ladder/SPEC.md"), "inert");
   assert.equal(classifyChangePath("skills/execute-phase/SKILL.md"), "inert");
 });

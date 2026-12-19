@@ -295,7 +295,7 @@ const READERS = new Set(["grep", "rg", "wc", "ls", "cat", "head", "tail", "test"
  */
 const REPORT_VALIDATORS = new Set([
   "scripts/vocabulary-probe.mjs",
-  "scripts/structural-sibling-pins.mjs",
+  "scripts/structural-sibling-pins.ts",
 ]);
 const VALIDATOR_SCRIPT = /^scripts\/[A-Za-z0-9._/-]+\.mjs$/;
 /**

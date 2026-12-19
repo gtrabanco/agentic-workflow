@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * structural-sibling-pins.mjs — the negative-capability pin scanners (unit 84,
+ * structural-sibling-pins.ts — the negative-capability pin scanners (unit 84,
  * issue #315 S3, the F37/F38/F39 class).
  *
  * Each scanner walks a directory of scripts and reports the lines that
@@ -74,8 +74,21 @@ const CARRIER_CELL = /\$\{\s*(?<![.\w])(id|file|axis|severity|klass|route|body)\
 /** A template push that emits a string into an envelope or observation list. */
 const TEMPLATE_PUSH = /\.push\(\s*`/;
 
+interface HeadingHit {
+  file: string;
+  repoFile: string;
+  line: number;
+  text: string;
+}
+
+interface FlattenViolation {
+  file: string;
+  line: number;
+  text: string;
+}
+
 /** `scripts/*.mjs` files (non-recursive), skipping the pin suites themselves. */
-function scriptFiles(directory) {
+function scriptFiles(directory: string): string[] {
   let entries;
   try {
     entries = fs.readdirSync(directory, { withFileTypes: true });
@@ -100,10 +113,10 @@ export const PINS_MAX_ENTRIES = 20_000;
  * checkout stays complete while a hostile or accidental directory cannot
  * turn one read into an unbounded scan.
  */
-export function headingSearchHits(directory, maxEntries = PINS_MAX_ENTRIES) {
-  const hits = [];
+export function headingSearchHits(directory: string, maxEntries = PINS_MAX_ENTRIES): HeadingHit[] {
+  const hits: HeadingHit[] = [];
   let visited = 0;
-  const walk = (current) => {
+  const walk = (current: string): void => {
     let entries;
     try {
       entries = fs.readdirSync(current, { withFileTypes: true });
@@ -148,7 +161,7 @@ export function headingSearchHits(directory, maxEntries = PINS_MAX_ENTRIES) {
  * the fence-blind-reader pattern. Keyed on the repository-relative path, so a
  * same-named file in a subdirectory is a violation, not a silent exemption.
  */
-export function headingSearchViolations(...directories) {
+export function headingSearchViolations(...directories: string[]): HeadingHit[] {
   return directories
     .flatMap((directory) => headingSearchHits(directory))
     .filter((hit) => !HEADING_READER_ALLOWLIST.has(hit.repoFile));
@@ -161,9 +174,9 @@ export function headingSearchViolations(...directories) {
  * `severity`, `klass`, `route` or `body` must pass it through `flattenCell(`
  * or `bounded(` on the same line.
  */
-export function flattenCoverageViolations(directory = MODULE_ROOT) {
-  const violations = [];
-  const scan = (absolute, display) => {
+export function flattenCoverageViolations(directory = MODULE_ROOT): FlattenViolation[] {
+  const violations: FlattenViolation[] = [];
+  const scan = (absolute: string, display: string): void => {
     let text;
     try {
       text = fs.readFileSync(absolute, "utf8");

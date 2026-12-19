@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/structural-sibling-pins.mjs obligations=convention
+// test-obligation: protects=scripts/structural-sibling-pins.ts obligations=convention
 
 /**
  * structural-sibling-pins.test.mjs — the negative-capability pins (unit 84,
@@ -26,7 +26,7 @@ import {
   flattenCoverageViolations,
   headingSearchHits,
   headingSearchViolations,
-} from "../scripts/structural-sibling-pins.mjs";
+} from "../scripts/structural-sibling-pins.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPTS = path.join(ROOT, "scripts");
