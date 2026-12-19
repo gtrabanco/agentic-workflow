@@ -3,12 +3,12 @@
 `open-questions@1` block (design/plan ask stage) and the `decision` rows that
 close it. Append-only: a later correction is a new row, never an edit.
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
-```
 
+```text
 `none — no questions: every claim was settled by provenance or research`
+```
 
 ## D-82-1 — pi-web detection is the session marker, never a probe (2026-11-05)
 

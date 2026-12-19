@@ -3,21 +3,18 @@
 Append-only. Open questions route back to their owning stage (`design`,
 `plan`, `unit-lane`, `init-workspace:<class>`).
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
-```
 
+```text
 none — no questions: every claim was settled by provenance or research
 (the channel decision is the research step's owner-directed verdict D1 below;
 the issue itself delegates the seam's contract shape to the design step —
 "the seam's contract is part of the design, not an afterthought" — and the
 pre-spec's `questions: none` recorded that delegation).
-
-```text
-open-questions@1
-id | date | type | question | blocks | search-receipt | options | route
 ```
+
+## Decision log (legacy pre-grammar table, kept verbatim)
 
 | id | date | kind | topic | source | statement | scope |
 |---|---|---|---|---|---|---|
@@ -45,6 +42,8 @@ justification | packages/pi-nan-agentic-workflow/test/embed-transport.test.mjs |
 residual-promise@1
 surface | consumer | date | owner
 ```
+
+## Residual promises (legacy pre-grammar table, kept verbatim)
 
 | surface | consumer | date | owner |
 |---|---|---|---|

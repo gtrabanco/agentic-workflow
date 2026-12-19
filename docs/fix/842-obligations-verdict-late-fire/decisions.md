@@ -14,7 +14,11 @@ approval | packages/agentic-workflow-schema/test/config-contract.test.mjs | P7 |
 
 ## Open questions
 
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+
 ```text
+legacy record (pre-grammar 6-column row, kept verbatim — answered by evidence, see D4):
 open-questions@1
 id | question | requested-by | search-led-to | options | answered
 Q1 | which stage the new push-time lineage step runs — the close stage (every row `verified`) or the plan stage (the ledger exists, the triage re-derives, no blank status) | this unit's triage (issue #842 does not say) | `skills/pre-execution-review/references/LEDGERS.md` §2's status lifecycle; the pre-push hook's own offline-subset rule; the existing `audit-pr` recipe | A close stage at push (blocks every WIP push until the unit is done) · B plan stage at push, close stage at the merge gate | answered in this session by evidence, no owner round: **B** — the close stage at push would refuse every push before a unit is finished, and the merge gate already runs the close stage; see D4

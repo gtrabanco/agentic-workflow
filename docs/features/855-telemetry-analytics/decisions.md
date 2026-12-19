@@ -2,9 +2,9 @@
 
 ## Stage 3 — ask
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
+```text
 none — no questions: the tracked issue names the deliverables, surfaces and ACs (receipts on each SPEC claim), the owner comment adds the reconstruction items (S9), and the chat turns added the privacy posture (S10/S10a/S14) and the default-in-scope corpus (S13) verbatim; the remaining choices — PR-detection method, anonymity granularity, writer shape, retention — are design-tier and ride the fused design+plan pass, with one per-session no-unit question surfaced at design if the tier-0 receipts cannot settle it
 ```
 

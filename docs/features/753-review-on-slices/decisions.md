@@ -1,6 +1,5 @@
 # Decisions — 753-review-on-slices
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
 Q1 | 2026-11-30 | open-question | Do the four sketch acceptance criteria (AC1 task-boundary parity, AC2 failed-assessment fail-closed, AC3 typed sensor-consumable verdict, AC4 the B3-3 ban enforced by a check) become this unit's acceptance criteria as written? | everything downstream — tasks, validators, the AC-hash freeze — hangs on the answered criteria set | user request (#753 §Acceptance criteria), design provenance search (sources.md INV-001), no repo surface pre-answers a modified set | Accept the sketch as written (recommended — it is the owner's own wording, test-enforced, and the 2026-11-28 A/B supports the enforcement-behind-shadow row) | Amend (state which AC and how) | Decide for me | Explain the options | design
@@ -9,13 +8,13 @@ Q3 | 2026-11-30 | open-question | Where does the verdict computation live in the
 Q4 | 2026-11-30 | open-question | What shape does the verdict carry? | AC2 + AC3: machine-readable degradation AND machine-readable due state with a closed vocabulary | #566 B3 clauses 1–2 (Specs S3/S4); refusal-vocabulary precedent (WRITER_REFUSAL_REASONS, DOC_DEGRADATIONS); sources.md INV-004 | `{kind: due|not_due, reasons[]}` closed vocabulary + a typed unavailability receipt that names the missing assessment (recommended — one carrier, clause-2 preserved, sensor-readable) | Boolean `review_due` only (cheapest; loses the named degradation AC2 demands) | Three-state kind with an `assessable:false` state (named states grow, clause 2 preserved; vocabulary larger) | Decide for me | Explain the options | design
 Q5 | 2026-11-30 | open-question | Which carrier does the AC4 ban check use? | AC4 refuses the B3-3 sentence "by a check, not only by memory" — the carrier choice decides where the allowlist lives | this session's scan: the only `under_budget` hits are the #566 record, the research report, ROADMAP and this unit's own S5 citation; IR13's narrow-allowlist rule; sources.md INV-006 | A suite beside the change in `packages/agentic-workflow/test/` scanning committed surfaces for the verbatim sentence with a narrow allowlist for the known-bug citations (#566's record, the research report, this unit's S5) (recommended — repo suite conventions, runs in the root gate) | The `secret-scan`-style guard inventory (a sibling allowlist file; greps outside suites — weaker locality) | Decide for me | Explain the options | design
 Q6 | 2026-11-30 | open-question | Name the sensor projection field the verdict reads into (AC3's "consumed by the sensor"). | the envelope field is pinned (`sensor-envelope-fields@1`), so the name, once published, stays | SENSOR_CORE.md:98-103 precedent `detail.risk_tier`; sources.md INV-005 | `detail.review_due: {kind, reasons}` mirroring the precedent (recommended — one classifier, one field family) | `detail.pending_review` (names the state, not the verdict; less literal for AC3) | Decide for me | Explain the options | design
-```
-
+```text
 The answers (`decision` rows, D#) land here when the owner closes each question.
 
 Search receipts: every Q cites where the repository was searched — the greps in
 sources.md (INV-001…INV-006), the ceremony family's registry file, the schema
 vocabularies file, the sensor core reference, and the #566/#753 issue texts.
+```
 
 ## Decisions (Stage 4)
 
@@ -36,8 +35,10 @@ D-753-5 | lane | 2026-11-30 — P6's `must-name` cells answer `yes` for both row
 D-753-6 | lane | 2026-11-30 — the per-PR release-notes route is a `.changeset/753-review-on-slices.md` intent naming the op (D-40-14's changesets convention, linted by `scripts/lint-changeset.mjs`, exit 0): CHANGELOG.md is stamped by `scripts/release.mjs apply` at cut and its version rows carry the equals-each rendered-fact pin, so a hand-appended in-flight row would disagree with the published train. The intent's body becomes the CHANGELOG release note at the next cut. scope: unit-only
 ```
 
+```text
 Search receipts for every closure live in the corresponding rows above (the same
 greps `sources.md` INV-001…INV-012 recorded).
+```
 
 ## Computation semantics (task P3, recorded by leg 3)
 
