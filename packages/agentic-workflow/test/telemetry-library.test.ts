@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/agentic-workflow/package.json obligations=contract,distribution-contract
 /**
- * telemetry-library.test.mjs — the package's reading surface for consumers
+ * telemetry-library.test.ts — the package's reading surface for consumers
  * (issue #855 S5, AC6).
  *
  * The ask is a bare import: `readTelemetry()`, `filterSamples()` and
@@ -26,7 +26,7 @@ import test from "node:test";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 /** One published sample, every field named. */
-function sample(overrides = {}) {
+function sample(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     unit: "855-telemetry-analytics",
     phase: "execute-phase",
@@ -60,7 +60,7 @@ function sample(overrides = {}) {
 }
 
 /** A throwaway project holding one JSONL store. */
-function project(samples) {
+function project(samples: readonly Record<string, unknown>[]): { root: string; jsonl: string } {
   const root = tempRoot("telemetry-library-");
   fs.mkdirSync(path.join(root, ".pi/.telemetry"), { recursive: true });
   const jsonl = path.join(root, ".pi/.telemetry/sessions.jsonl");
@@ -69,7 +69,7 @@ function project(samples) {
 }
 
 test("the three functions import from the package root", async () => {
-  const library = await import("@gtrabanco/agentic-workflow");
+  const library: Record<string, unknown> = await import("@gtrabanco/agentic-workflow");
   for (const name of ["readTelemetry", "filterSamples", "aggregateBy"]) {
     assert.equal(typeof library[name], "function", `${name} is exported from the package root`);
   }
@@ -113,6 +113,7 @@ test("readTelemetry answers the stores, filterSamples narrows them, aggregateBy 
 
   const groups = aggregateBy(read.samples, "unit");
   const unit = groups.find((group) => group.key === "855-telemetry-analytics");
+  assert.ok(unit, "the sample's unit is a group");
   assert.equal(unit.samples, 2);
   assert.equal(unit.tokens_sum, 1000, "an unmeasured member adds nothing");
   assert.equal(unit.unmeasured, 1);

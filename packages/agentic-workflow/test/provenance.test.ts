@@ -1,5 +1,5 @@
 /**
- * provenance.test.mjs — the document provenance stamp in the crate (issue
+ * provenance.test.ts — the document provenance stamp in the crate (issue
  * #462, unit docs/features/462-doc-provenance-stamp/).
  *
  * Written red-first: `src/edit/Provenance.ts` did not exist when this corpus
@@ -50,7 +50,7 @@ const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)
 const PACKAGE = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));
 
 /** A minimal spec-by-reference unit doc that satisfies the shape reader. */
-const SPEC_REF_DOC = (extra = []) =>
+const SPEC_REF_DOC = (extra: string[] = []): string =>
   [
     "# 462 — example",
     "",
@@ -98,7 +98,7 @@ const SPEC_REF_DOC = (extra = []) =>
   ].join("\n");
 
 /** A minimal legacy-unit doc, for the carrier derivation of the other shape. */
-const LEGACY_DOC = (extra = []) =>
+const LEGACY_DOC = (extra: string[] = []): string =>
   [
     "# 01 — example",
     "",
@@ -135,10 +135,10 @@ const LEGACY_DOC = (extra = []) =>
     "",
   ].join("\n");
 
-const withStamp = (stamp) => [`\`\`\`text`, serializeProvenance(stamp), "```", ""];
+const withStamp = (stamp: unknown): string[] => [`\`\`\`text`, serializeProvenance(stamp as Parameters<typeof serializeProvenance>[0]), "```", ""];
 
-const tmp = () => mkdtempSync(join(tmpdir(), "aw-provenance-"));
-const cleanup = (dir) => rmSync(dir, { recursive: true, force: true });
+const tmp = (): string => mkdtempSync(join(tmpdir(), "aw-provenance-"));
+const cleanup = (dir: string): void => rmSync(dir, { recursive: true, force: true });
 
 test("the crate mirrors the published contract and its own manifest versions", () => {
   assert.equal(DOC_PROVENANCE_CONTRACT_ID, "doc-provenance@1");
@@ -167,7 +167,7 @@ test("creation emits a valid stamp whose format matches the skeleton's carrier",
     assert.equal(value.schema, `@gtrabanco/agentic-workflow-schema@${PACKAGE.version}`);
     const headings = (text.match(/^## (.+)$/gmu) ?? []).map((h) => h.replace(/^## /, ""));
     assert.equal(value.format, deriveFormat(headings), "the stamp's format is the carrier's");
-    assert.deepEqual(Object.keys(value.grammars).sort(), [...DOC_FORMAT_GRAMMARS[value.format]].sort());
+    assert.deepEqual(Object.keys(value.grammars ?? {}).sort(), [...(value.format ? DOC_FORMAT_GRAMMARS[value.format] : [])].sort());
     assert.equal(text.indexOf("doc-provenance@1") < text.indexOf("## Specs"), true, "the stamp sits in the preamble, before the first section");
   } finally {
     cleanup(dir);
@@ -190,7 +190,7 @@ test("a re-cut restamps in place, keeping the document's own body", () => {
   }));
   const restamped = stampDocument(doc, toolVersions());
   const { value } = parseProvenance(restamped);
-  assert.equal(value.written_by, `agentic-workflow@${PACKAGE.version}`);
+  assert.equal(value?.written_by, `agentic-workflow@${PACKAGE.version}`);
   assert.equal(restamped.replace(/```text[\s\S]*?```/, ""), doc.replace(/```text[\s\S]*?```/, ""), "only the block changed");
 });
 
@@ -203,7 +203,7 @@ test("no per-edit operation touches the block", () => {
     const before = readFileSync(doc, "utf8");
     setSection(doc, "Next", "P3 — the next thing\n");
     const after = readFileSync(doc, "utf8");
-    const block = (text) => text.slice(text.indexOf("```text"), text.indexOf("```", text.indexOf("```text") + 3) + 3);
+    const block = (text: string): string => text.slice(text.indexOf("```text"), text.indexOf("```", text.indexOf("```text") + 3) + 3);
     assert.equal(block(after), block(before), "setSection leaves the stamp byte-identical");
   } finally {
     cleanup(dir);
@@ -364,7 +364,7 @@ test("#747 a carried created_by survives a re-stamp and a fresh stamp serializes
   const restamped = stampDocument(doc, toolVersions());
   const { value, errors } = parseProvenance(restamped);
   assert.deepEqual(errors, []);
-  assert.deepEqual(value.created_by, drafted.created_by, "the re-cut never silently drops the thinking provenance");
+  assert.deepEqual(value?.created_by, drafted.created_by, "the re-cut never silently drops the thinking provenance");
   assert.equal(restamped.replace(/```text[\s\S]*?```/, ""), doc.replace(/```text[\s\S]*?```/, ""), "only the block changed");
   // And the crate refuses a malformed shape with the same typed code.
   const malformed = stampDocument(SPEC_REF_DOC(), toolVersions()).replace(

@@ -1,5 +1,5 @@
 /**
- * resolve-passes.test.mjs — issue #201 AC3/AC4: the crate's `resolve-passes`
+ * resolve-passes.test.ts — issue #201 AC3/AC4: the crate's `resolve-passes`
  * producer.
  *
  * The resolver is the ONE owner of the fail-closed resolution chain: the
@@ -26,10 +26,10 @@ const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url)
 
 const GLOBAL_EMPTY = "{}";
 
-const receiptFor = (globalText, projectText, command = "review-change") =>
+const receiptFor = (globalText: string, projectText: string | null = null, command = "review-change") =>
   resolvePasses({ globalText, projectText, command });
 
-const rowFor = (name, globalText, projectText, command) =>
+const rowFor = (name: string, globalText: string, projectText: string | null = null, command = "review-change") =>
   receiptFor(globalText, projectText, command).passes[name];
 
 test("the vocabulary is the published one, imported rather than mirrored", async () => {
@@ -98,7 +98,7 @@ test("golden: inherit with no routed command degrades to the inline floor with a
   assert.equal(row.spawn, "inline");
   assert.equal(row.model, null);
   assert.equal(row.source, "floor");
-  assert.match(row.reason, /no routed model for commands\.review-change/);
+  assert.match(row.reason ?? "", /no routed model for commands\.review-change/);
 });
 
 test("golden: a chain passes through as a chain — the spawner probes it in order", () => {
@@ -227,8 +227,8 @@ test("fail-closed: a malformed selected command route (inherit's target) is a re
     commands: { "review-change": { model: "not-a-reference" } },
     passes: { "review-code": { model: "inherit" } },
   });
-  assert.throws(() => receiptFor(global), (e) => {
-    assert.match(e.message, /commands\.review-change\.model/);
+  assert.throws(() => receiptFor(global), (e: unknown) => {
+    assert.match((e as Error).message, /commands\.review-change\.model/);
     return true;
   });
 });

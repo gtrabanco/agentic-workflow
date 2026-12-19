@@ -1,7 +1,7 @@
 // test-obligation: protects=skills/triage-issue/references/ISSUE_PROCESS.md,packages/agentic-workflow/src/doctor/vehicle.ts obligations=contract,failure-path
 
 /**
- * triage-setup-defect.test.mjs — the triage route for a setup state (issue #611, S3).
+ * triage-setup-defect.test.ts — the triage route for a setup state (issue #611, S3).
  *
  * The false-bug class this pins: a session hits a runner refusal for a subcommand
  * that **exists in the working tree**, because the vehicle it runs is the
@@ -34,19 +34,31 @@ import { fileURLToPath } from "node:url";
 import { classifySetupState } from "../src/doctor/vehicle.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (relative) => readFileSync(path.join(ROOT, relative), "utf8");
+const read = (relative: string): string => readFileSync(path.join(ROOT, relative), "utf8");
 
 const ISSUE_PROCESS = "skills/triage-issue/references/ISSUE_PROCESS.md";
 const SKILL = "skills/triage-issue/SKILL.md";
 const GUIDE = "AGENTS.md";
 
+interface RouteRow {
+  id: string;
+  when: string;
+  classification: string;
+  move: string;
+}
+
+interface ParsedRoute {
+  header: string;
+  rows: RouteRow[];
+}
+
 /** The block as written: marker line, header, then the declared rows. */
-function parseRoute(text) {
+function parseRoute(text: string): ParsedRoute | null {
   const lines = String(text).split("\n");
   const marker = lines.findIndex((line) => line.trim() === "setup-defect-route@1");
   if (marker === -1) return null;
   const header = lines[marker + 1]?.trim() ?? "";
-  const rows = [];
+  const rows: RouteRow[] = [];
   for (const line of lines.slice(marker + 2)) {
     const trimmed = line.trim();
     if (trimmed === "" || trimmed.startsWith("```")) break;
@@ -59,6 +71,7 @@ function parseRoute(text) {
 
 const processText = read(ISSUE_PROCESS);
 const route = parseRoute(processText);
+const routeRows: RouteRow[] = route?.rows ?? [];
 
 test("the route is declared once, in the triage skill's own reference file (S3)", () => {
   assert.ok(route, `${ISSUE_PROCESS} declares the setup-defect-route@1 block`);
@@ -72,9 +85,9 @@ test("the route is declared once, in the triage skill's own reference file (S3)"
 
 test("the classifications are the three the decision table answers, and none is a triage verdict", () => {
   const allowed = new Set(["setup-defect", "code-bug", "unresolved"]);
-  for (const row of route.rows) assert.ok(allowed.has(row.classification), `${row.id}: ${row.classification}`);
+  for (const row of routeRows) assert.ok(allowed.has(row.classification), `${row.id}: ${row.classification}`);
   const verdictBlock = processText.slice(processText.indexOf("triage-verdict@1"));
-  for (const row of route.rows) {
+  for (const row of routeRows) {
     assert.ok(
       !new RegExp(`^${row.classification} \\|`, "mu").test(verdictBlock),
       `${row.classification} is a route outcome, never a verdict row`,
@@ -96,7 +109,7 @@ test("every declared row classifies what the shipped decision table answers (AC4
   // The inputs each row's `when` names, encoded here so the prose is decided by
   // the code rather than trusted. `true`/`false` is "the subcommand/skill exists
   // in the working tree".
-  const cases = {
+  const cases: Record<string, { vehicleStatus: string; subcommandInTree: boolean }[]> = {
     R1: [
       { vehicleStatus: "stale", subcommandInTree: true },
       { vehicleStatus: "unarmed", subcommandInTree: true },
@@ -114,8 +127,8 @@ test("every declared row classifies what the shipped decision table answers (AC4
       { vehicleStatus: "not-applicable", subcommandInTree: true },
     ],
   };
-  for (const row of route.rows) {
-    for (const input of cases[row.id]) {
+  for (const row of routeRows) {
+    for (const input of cases[row.id] ?? []) {
       const decision = classifySetupState(input);
       assert.equal(
         decision.classification,
@@ -128,7 +141,7 @@ test("every declared row classifies what the shipped decision table answers (AC4
 });
 
 test("a setup defect fires only on the issue's shape — refused, in-tree, stale or unarmed (AC4)", () => {
-  const fires = (input) => classifySetupState(input).classification === "setup-defect";
+  const fires = (input: { vehicleStatus: string; subcommandInTree: boolean }): boolean => classifySetupState(input).classification === "setup-defect";
   assert.equal(fires({ vehicleStatus: "stale", subcommandInTree: true }), true);
   assert.equal(fires({ vehicleStatus: "unarmed", subcommandInTree: true }), true);
   assert.equal(fires({ vehicleStatus: "stale", subcommandInTree: false }), false, "a genuine missing subcommand is never a setup state");

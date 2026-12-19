@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/ceremony/passive.ts obligations=contract,failure-path
 
 /**
- * ceremony-passive.test.mjs — the passive carrier's only writer (issue #384,
+ * ceremony-passive.test.ts — the passive carrier's only writer (issue #384,
  * unit `360c`; owner decisions `D360-5` and this unit's `D3`).
  *
  * The corpus, written BEFORE the module existed. `docs/passive/<id>.md` is a
@@ -37,6 +37,11 @@ import { fileURLToPath } from "node:url";
 import { cer, makeRepo } from "../../../scripts/ceremony/testing.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+interface PassiveRecord {
+  id: string;
+  paths: string[];
+}
+
 const CONTRACT = "passive-record@1";
 
 /** A fixture repo with two prose files (the passive scope every case reuses). */
@@ -53,7 +58,7 @@ function proseRepo() {
   return dir;
 }
 
-const addArgs = (id, extra = []) => [
+const addArgs = (id: string, extra: string[] = []): string[] => [
   "passive", "add",
   "--id", id,
   "--paths", "docs/workflow/SETUP.md,README.md",
@@ -63,10 +68,16 @@ const addArgs = (id, extra = []) => [
   ...extra,
 ];
 
-const recordPath = (dir, id) => path.join(dir, "docs", "passive", `${id}.md`);
+const recordPath = (dir: string, id: string): string => path.join(dir, "docs", "passive", `${id}.md`);
+
+interface RecordField {
+  name: string;
+  value: string;
+  description: string;
+}
 
 /** The record's `name | value | description` rows, in file order. */
-function recordFields(text) {
+function recordFields(text: string): RecordField[] {
   const block = /```text\npassive-record@1\n([\s\S]*?)```/.exec(text);
   assert.ok(block, "the record carries the declared fenced grammar");
   return block[1].split("\n").filter((line) => line.trim() !== "").map((line) => {
@@ -171,14 +182,17 @@ test("C4b the tier is not an input: a --tier flag is an unknown flag, not an ove
 test("C5 the written record is the one #383's cost instrument resolves a tier from", async () => {
   const dir = proseRepo();
   assert.equal(cer(addArgs("2026-11-06-prose"), dir).code, 0);
-  const { resolveTier, ceremonyOf } = await import(path.join(ROOT, "scripts", "tier-cost.mjs"));
+  const { resolveTier, ceremonyOf } = (await import(path.join(ROOT, "scripts", "tier-cost.mjs"))) as {
+    resolveTier: (dir: string, id: string) => string;
+    ceremonyOf: (dir: string, id: string) => { recorded: number; skipped: number };
+  };
   assert.equal(resolveTier(dir, "2026-11-06-prose"), "passive", "tier-cost reads the record's tier field");
   assert.deepEqual(ceremonyOf(dir, "2026-11-06-prose"), { recorded: 0, skipped: 4 },
     "and counts the four ceremony steps a passive unit skips");
 
   const listed = cer(["passive", "list"], dir);
   assert.equal(listed.code, 0);
-  assert.deepEqual(listed.json.records.map((record) => record.id), ["2026-11-06-prose"]);
+  assert.deepEqual(listed.json.records.map((record: PassiveRecord) => record.id), ["2026-11-06-prose"]);
   assert.deepEqual(listed.json.records[0].paths, ["docs/workflow/SETUP.md", "README.md"]);
 });
 
@@ -189,8 +203,8 @@ test("C5b list is sorted by id and reports a malformed record instead of crashin
 
   const listed = cer(["passive", "list"], dir);
   assert.equal(listed.code, 0, "a broken record is reported, never a crash");
-  assert.deepEqual(listed.json.records.map((record) => record.id), ["2026-10-30-a", "2026-11-01-b"]);
-  assert.deepEqual(listed.json.invalid.map((entry) => entry.id), ["2026-11-02-broken"]);
+  assert.deepEqual(listed.json.records.map((record: PassiveRecord) => record.id), ["2026-10-30-a", "2026-11-01-b"]);
+  assert.deepEqual(listed.json.invalid.map((entry: { id: string }) => entry.id), ["2026-11-02-broken"]);
 
   const read = cer(["passive", "read", "--id", "2026-11-02-broken"], dir);
   assert.equal(read.code, 2, "reading a broken record is a ceremonial block");
@@ -231,6 +245,7 @@ test("C6b add is deterministic: the same facts write the same bytes, and the rec
   const b = fs.readFileSync(recordPath(second, "2026-11-06-prose-sweep"), "utf8");
   assert.equal(a, b, "same facts → same bytes");
   assert.doesNotMatch(a, /\d{2}:\d{2}/, "the record carries no wall-clock");
-  assert.equal(recordFields(a).find((field) => field.name === "gate").value, "`node scripts/run-root-suite.mjs` · exit 0",
+  const field = recordFields(a).find((entry) => entry.name === "gate");
+  assert.equal(field?.value, "`node scripts/run-root-suite.mjs` · exit 0",
     "the gate field is the command and its exit, as the grammar declares it");
 });

@@ -433,7 +433,7 @@ test("S9: the two measured spawn-heavy suites carry their declared budget in the
   // box they crossed the 10s per-test budget (10035/10058ms and 10051ms on
   // 2026-11-15) while measuring ~2.1s idle (owner amendment S9).
   const allowlist = readAllowlist();
-  for (const file of ["packages/agentic-workflow/test/ceremony-passive.test.mjs", "packages/agentic-workflow/test/ceremony-unit-plan.test.ts"]) {
+  for (const file of ["packages/agentic-workflow/test/ceremony-passive.test.ts", "packages/agentic-workflow/test/ceremony-unit-plan.test.ts"]) {
     assert.equal(testBudgetFor(file, allowlist), 30_000, `${file} crossed the 10s per-test budget under load — its measured budget must be declared`);
     const entry = allowlist.get(file);
     assert.ok(entry.reason.trim(), `${file} declares why it needs the budget`);

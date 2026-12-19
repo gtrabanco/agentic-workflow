@@ -32,7 +32,7 @@
     "measured": "10.3s (.engram byte-identity case, gate load 4-wide) and 13.4s (whole file, standalone) under the bun leg, 2026-11-14; exceeded the previous 20000ms budget at 20066ms in a 4-worker root-suite run at b9a30ae37 2026-12-10 with other sessions' gates on the box, and 30.5s for the whole file standalone the same day — raised to 30000 with the same reason"
   },
   {
-    "path": "packages/agentic-workflow/test/ceremony-passive.test.mjs",
+    "path": "packages/agentic-workflow/test/ceremony-passive.test.ts",
     "timeoutMs": 30000,
     "reason": "the suite drives the shipped ceremony CLI end to end (passive add/read/list spawn the real bin per case), so its cost is the spawn itself; under the root gate's pool with concurrent sessions on the box that wall-clock inflated past the per-test budget while the same test measures ~2.2s idle — behaviour under test, not waste",
     "measured": "10035ms (C6 usage errors stay exit 1 with JSON on stdout) in a 6-worker root-suite run on 2026-11-15 at b8505a8f and 10058ms on a second attempt the same day at e864c710, both while two other sessions' gates ran on the same box; 2181ms idle for the same test at e864c710"

@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/self-supervising-diff/index.ts,packages/agentic-workflow/src/runner/diff-lines.ts obligations=contract,failure-path,boundary
 
 /**
- * self-supervising-diff.test.mjs — the judge-immunity detector's sibling suite
+ * self-supervising-diff.test.ts — the judge-immunity detector's sibling suite
  * (issue #812 S2, decision D7b).
  *
  * The defect class: the rules, vocabularies and scripts that *judge* a change
@@ -44,22 +44,24 @@ const repoRoot = path.resolve(here, "..", "..", "..");
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const COMMAND = "self-supervising-diff";
 
-let detector;
+type DetectorModule = typeof import("../src/self-supervising-diff/index.ts");
+
+let detector: DetectorModule | null;
 try {
   detector = await import("../src/self-supervising-diff/index.ts");
 } catch (error) {
   detector = null;
-  assert.fail(`the detector module must exist at packages/agentic-workflow/src/self-supervising-diff/index.ts (${error.message})`);
+  assert.fail(`the detector module must exist at packages/agentic-workflow/src/self-supervising-diff/index.ts (${(error as Error).message})`);
 }
 const { CONTRACT, SUPERVISORY_SURFACES, inspectSurfaces, scanDiff, pathMatches, report } = detector;
 
-const run = (args) => spawnSync(process.execPath, [BIN, COMMAND, ...args], { encoding: "utf8", cwd: repoRoot });
+const run = (args: string[]) => spawnSync(process.execPath, [BIN, COMMAND, ...args], { encoding: "utf8", cwd: repoRoot });
 
-const temp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `ssd-${name}-`));
-const remove = (dir) => fs.rmSync(dir, { recursive: true, force: true });
+const temp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `ssd-${name}-`));
+const remove = (dir: string) => fs.rmSync(dir, { recursive: true, force: true });
 
 // A minimal unified diff touching one added file, the shape `git diff` emits.
-function diffFor(files) {
+function diffFor(files: readonly string[]): string {
   const out = [];
   for (const file of files) {
     out.push(`diff --git a/${file} b/${file}`, `new file mode 100644`, "index 0000000..1111111", `--- /dev/null`, `+++ b/${file}`, "@@ -0,0 +1,2 @@", "+line one", "+line two");
@@ -173,11 +175,11 @@ test("the JSON envelope carries the same rows as the fixed block", () => {
 test("the --base form reads the diff from git and matches the --diff form on the same range", () => {
   const dir = temp("git");
   try {
-    const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    const git = (args: string[]) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
     git(["init", "-q"]);
     // The identity and signing settings ride each invocation (`-c`), never the
     // repo config — the git-config-writes gate refuses a config write.
-    const gitCommit = (message) =>
+    const gitCommit = (message: string) =>
       spawnSync(
         "git",
         ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", message],

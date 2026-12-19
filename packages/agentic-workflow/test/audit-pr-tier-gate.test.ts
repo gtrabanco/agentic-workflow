@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/audit-pr-gate/index.ts,skills/audit-pr/SKILL.md,skills/execute-phase/references/risk-tiers.md obligations=contract,failure-path,boundary
 
 /**
- * audit-pr-tier-gate.test.mjs — slice #829 of unit 974: the audit-pr session
+ * audit-pr-tier-gate.test.ts — slice #829 of unit 974: the audit-pr session
  * runs for the high tier only; a standard-tier PR closes receipt-only on the
  * machine gate + the `review-change:pass` receipt.
  *
@@ -54,7 +54,7 @@ const { tierCloseout, latestAuditGates } = auditGate;
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
-const read = (rel) => readFileSync(join(REPO_ROOT, rel), "utf8");
+const read = (rel: string): string => readFileSync(join(REPO_ROOT, rel), "utf8");
 const SHA = "a".repeat(40);
 const SHA2 = "b".repeat(40);
 
@@ -66,17 +66,18 @@ import {
 } from "../src/audit-pr-gate/index.ts";
 import { receiptStatus, renderReceiptBody } from "../src/review-receipt/index.ts";
 
-const reviewBody = (sha, extra = {}) =>
+const reviewBody = (sha: string, extra: Record<string, string> = {}): string =>
   renderReceiptBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none", ...extra });
 
-const allGates = (outcome = "pass") => Object.fromEntries(GATE_NAMES.map((name) => [name, outcome]));
+const allGates = (outcome = "pass"): Record<string, string> => Object.fromEntries(GATE_NAMES.map((name: string) => [name, outcome]));
 
-const run = (cmd, args, cwd) => {
+const run = (cmd: string, args: string[], cwd: string): { code: number; stdout: string; stderr: string } => {
   try {
     const stdout = execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     return { code: 0, stdout, stderr: "" };
   } catch (error) {
-    return { code: error.status ?? 1, stdout: error.stdout ?? "", stderr: error.stderr ?? "" };
+    const failure = error as { status?: number; stdout?: string; stderr?: string };
+    return { code: failure.status ?? 1, stdout: failure.stdout ?? "", stderr: failure.stderr ?? "" };
   }
 };
 
@@ -180,7 +181,7 @@ test("the risk-tiers.md tier table names both rows: standard's receipt-only clos
   const tiers = read("skills/execute-phase/references/risk-tiers.md");
   // The tier table's own rows begin with the tier as the first cell; other
   // tables in the file mention the tier names mid-row.
-  const rowFor = (name) => tiers.split("\n").find((line) => new RegExp("^\\|\\s*`" + name + "`\\s*\\|", "u").test(line.trim()));
+  const rowFor = (name: string): string | undefined => tiers.split("\n").find((line) => new RegExp("^\\|\\s*`" + name + "`\\s*\\|", "u").test(line.trim()));
   const highRow = rowFor("high");
   assert.ok(highRow, "the high row exists");
   assert.match(highRow, /\/review-change`, then `\/audit-pr/u, "the high row keeps the ordered terminal stage");

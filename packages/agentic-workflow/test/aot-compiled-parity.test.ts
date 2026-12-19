@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/shipped-resource.ts,packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/ceremony/unit.ts,packages/agentic-workflow/src/runner/ceremony/plan.ts,packages/agentic-workflow/src/audit-pr-gate/index.ts,packages/agentic-workflow/src/unit-lineage/index.ts,packages/agentic-workflow/src/promise-coherence/index.ts,packages/agentic-workflow/src/forge-read/shim.ts,packages/agentic-workflow/src/doctor/checks.ts obligations=boundary,failure-path
 
 /**
- * aot-compiled-parity.test.mjs — unit 1011, the compiled-mode parity of the
+ * aot-compiled-parity.test.ts — unit 1011, the compiled-mode parity of the
  * crate's own seams (review findings F1 and F2).
  *
  * The suite pins the two defects the coherence review proved against the
@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CRATE = path.resolve(HERE, "..");
 
-let scratch;
+let scratch: string;
 before(() => {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), "aot-parity-"));
 });
@@ -39,7 +39,7 @@ after(() => {
   fs.rmSync(scratch, { recursive: true, force: true });
 });
 
-const read = (relative) => fs.readFileSync(path.join(CRATE, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(CRATE, relative), "utf8");
 
 /* ------------------------------------------- D1: the topology catalog read */
 
@@ -106,9 +106,12 @@ test("D2: the crate entry resolver names the binary itself when embedded and the
   });
   assert.deepEqual(embedded, ["/tmp/agentic-workflow", "gate-receipt", "verify"], "an embedded entry answers itself, with no script path");
 
-  const seen = [];
+  const seen: { cmd: string; argv: string[]; options: object }[] = [];
   spawnCrateEntry(["unit-route", "--triage", "1011"], {
-    spawn: (cmd, argv, options) => seen.push({ cmd, argv, options }),
+    spawn: (cmd: string, argv: string[], options: object) => {
+      seen.push({ cmd, argv, options });
+      return undefined;
+    },
     embedded: true,
     execPath: "/tmp/agentic-workflow",
     options: { encoding: "utf8" },
@@ -141,7 +144,7 @@ test("D2: every seam site carries the entry resolver's argv in its spawn call", 
     ["src/promise-coherence/index.ts", /crate-entry\.ts/u],
     ["src/runner/ceremony/unit.ts", /crate-entry\.ts/u],
     ["src/runner/ceremony/plan.ts", /crate-entry\.ts/u],
-  ]) {
+  ] as const) {
     assert.match(read(file), call, `${file} routes its self-spawn through the crate entry resolver`);
   }
 });

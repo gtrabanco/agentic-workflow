@@ -44,7 +44,7 @@
  *
  * Read-only: it reads bytes and runs `git diff` for `--base`, writes nothing,
  * calls no network and holds no state between runs. Its sibling suite is
- * `packages/agentic-workflow/test/self-supervising-diff.test.mjs`, and its
+ * `packages/agentic-workflow/test/self-supervising-diff.test.ts`, and its
  * contract block is owned by `skills/review-change/references/REVIEW_PROCESS.md`.
  */
 
