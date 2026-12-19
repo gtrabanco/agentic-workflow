@@ -36,15 +36,16 @@ import {
   replace,
   splice,
 } from "../src/doc/section-locator.ts";
+import type { SectionSelector } from "../src/doc/section-locator.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const readRepo = (relative) => fs.readFileSync(path.join(REPO, relative), "utf8");
+const readRepo = (relative: string): string => fs.readFileSync(path.join(REPO, relative), "utf8");
 
 /** UTF-8 bytes of a slice, so "byte-identical" is compared as bytes. */
-const bytes = (text) => Buffer.from(text, "utf8");
+const bytes = (text: string): Buffer => Buffer.from(text, "utf8");
 
 /** The whole-point invariant: the splices carry every untouched byte through. */
-function assertOnlyRangeChanged(source, result) {
+function assertOnlyRangeChanged(source: string, result: { text: string; range: { start: number; end: number } }): void {
   const { range } = result;
   assert.equal(result.text.slice(0, range.start), source.slice(0, range.start));
   assert.equal(result.text.slice(result.text.length - (source.length - range.end)), source.slice(range.end));
@@ -99,7 +100,7 @@ describe("section table (C1, C2, C7)", () => {
   });
 
   it("spans a section to the next heading of depth <= its own, fence and quote included (C1, S4)", () => {
-    const section = locate(FENCE_TRAP, "Objective").section;
+    const section = locate(FENCE_TRAP, "Objective").section!;
     assert.equal(section.start, FENCE_TRAP.indexOf("## Objective"));
     assert.equal(section.end, FENCE_TRAP.indexOf("## Next steps"));
     const text = FENCE_TRAP.slice(section.start, section.end);
@@ -130,7 +131,7 @@ describe("section table (C1, C2, C7)", () => {
   });
 
   it("makes a depth-1 section span the whole document (C2)", () => {
-    const guide = locate(FENCE_TRAP, "Guide").section;
+    const guide = locate(FENCE_TRAP, "Guide").section!;
     assert.equal(guide.start, 0);
     assert.equal(guide.end, FENCE_TRAP.length);
   });
@@ -145,7 +146,7 @@ describe("section table (C1, C2, C7)", () => {
       ["Root", "Parent", "Child", "Grandchild"],
       ["Root", "Sibling"],
     ]);
-    const child = locate(md, ["Root", "Parent", "Child"]).section;
+    const child = locate(md, ["Root", "Parent", "Child"]).section!;
     assert.equal(child.start, md.indexOf("### Child"));
     assert.equal(child.end, md.indexOf("## Sibling"), "a level-3 section ends at the next level-2 heading");
   });
@@ -170,7 +171,7 @@ describe("selector resolution (C4, C6, S4, S10)", () => {
     assert.equal(range.kind, "line-range");
     assert.deepEqual(range.lines, [8, 8]);
     assert.equal(SELECTORS.slice(range.start, range.end), "| AC2 | bun test |\n");
-    assert.equal(range.section.title, "Evidence");
+    assert.equal(range.section!.title, "Evidence");
   });
 
   it("resolves a line-in-scope regex and joins adjacent matches into one range (C6)", () => {
@@ -187,13 +188,13 @@ describe("selector resolution (C4, C6, S4, S10)", () => {
 
   it("raises NO_MATCH for a selector that resolves to nothing (C4, S10)", () => {
     for (const selector of ["Nope", { path: ["Guide", "Nope"] }, { headingRegex: /^Nope$/ }, { line: "absent line" }]) {
-      assert.throws(() => locate(FENCE_TRAP, selector), (error) => error.code === "NO_MATCH" && error.matches === 0);
+      assert.throws(() => locate(FENCE_TRAP, selector), (error: unknown) => (error as { code?: string; matches?: number }).code === "NO_MATCH" && (error as { matches?: number }).matches === 0);
     }
   });
 
   it("raises AMBIGUOUS_MATCH when more than one section matches (C4, S10)", () => {
     const md = ["## A", "", "body", "", "## A", "", "other", ""].join("\n");
-    assert.throws(() => locate(md, "A"), (error) => {
+    assert.throws(() => locate(md, "A"), (error: unknown) => {
       assert.ok(error instanceof SectionLocatorError);
       assert.equal(error.code, "AMBIGUOUS_MATCH");
       assert.equal(error.matches, 2);
@@ -203,13 +204,13 @@ describe("selector resolution (C4, C6, S4, S10)", () => {
 
   it("raises AMBIGUOUS_MATCH for disjoint line matches and keeps adjacent ones a range (C6)", () => {
     const md = ["## A", "", "keep one", "drop", "keep two", "drop", ""].join("\n");
-    assert.throws(() => locate(md, { within: "A", line: "drop" }), (error) => error.code === "AMBIGUOUS_MATCH" && error.matches === 2);
+    assert.throws(() => locate(md, { within: "A", line: "drop" }), (error: unknown) => (error as { code?: string; matches?: number }).code === "AMBIGUOUS_MATCH" && (error as { matches?: number }).matches === 2);
   });
 
   it("rejects a malformed selector with the typed BAD_SELECTOR code (C4)", () => {
-    const malformed = [undefined, null, 42, {}, [], { heading: "A", path: ["A"] }, { headingRegex: "not-a-regexp" }, { line: 5 }, { within: "A" }, { line: "x", heading: "A" }, { line: "x", within: { line: "y" } }];
+    const malformed: unknown[] = [undefined, null, 42, {}, [], { heading: "A", path: ["A"] }, { headingRegex: "not-a-regexp" }, { line: 5 }, { within: "A" }, { line: "x", heading: "A" }, { line: "x", within: { line: "y" } }];
     for (const selector of malformed) {
-      assert.throws(() => locate(FENCE_TRAP, selector), (error) => error instanceof SectionLocatorError && error.code === "BAD_SELECTOR", `selector ${JSON.stringify(selector)}`);
+      assert.throws(() => locate(FENCE_TRAP, selector as SectionSelector), (error: unknown) => error instanceof SectionLocatorError && error.code === "BAD_SELECTOR", `selector ${JSON.stringify(selector)}`);
     }
   });
 
@@ -267,7 +268,7 @@ describe("lossless splice (C8, S3, S8)", () => {
   });
 
   it("reports 1-based inclusive lines that match the source (S4)", () => {
-    const section = locate(FENCE_TRAP, "Objective").section;
+    const section = locate(FENCE_TRAP, "Objective").section!;
     const lines = FENCE_TRAP.split("\n");
     assert.equal(lines[section.lines[0] - 1], "## Objective");
     assert.equal(lines[section.headingLines[0] - 1], "## Objective");
@@ -284,7 +285,7 @@ describe("lossless splice (C8, S3, S8)", () => {
 
   it("handles an empty document without inventing a section (S10)", () => {
     assert.deepEqual(listSections(""), []);
-    assert.throws(() => locate("", "Anything"), (error) => error.code === "NO_MATCH");
+    assert.throws(() => locate("", "Anything"), (error: unknown) => (error as { code?: string }).code === "NO_MATCH");
   });
 });
 
