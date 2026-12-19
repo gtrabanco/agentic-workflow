@@ -169,7 +169,7 @@ export function newestMatching(versions, spec) {
 /**
  * Pure decision core for --content. `changelogRowCount` is the number of
  * CHANGELOG rows stating headVersion inside the package's companion table
- * (CLI side fetches it from scripts/check-changelog-row.mjs — the single
+ * (CLI side fetches it from scripts/check-changelog-row.ts — the single
  * owner of that count).
  */
 export function evaluateContent({
@@ -392,13 +392,13 @@ function readPackageVersion(packageJsonPath) {
 }
 
 /**
- * Delegates the row count to check-changelog-row.mjs — the count's single owner.
+ * Delegates the row count to check-changelog-row.ts — the count's single owner.
  * The heading is the BACKTICKED scoped package name: the script's matcher is a
  * substring match, and "agentic-workflow" is contained in both sibling names,
  * so a basename heading would count rows across all three companion tables.
  */
 export function changelogRowCount(version, packageDir, packageName) {
-  const script = path.join(REPO_ROOT, "scripts", "check-changelog-row.mjs");
+  const script = path.join(REPO_ROOT, "scripts", "check-changelog-row.ts");
   const heading = `\`${packageName}\``;
   const r = spawnSync(process.execPath, [script, heading, version], {
     cwd: REPO_ROOT,

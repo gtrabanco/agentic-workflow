@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/check-changelog-row.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/check-changelog-row.ts obligations=contract,failure-path
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,7 +11,7 @@ import test from "node:test";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const script = path.join(repoRoot, "scripts/check-changelog-row.mjs");
+const script = path.join(repoRoot, "scripts/check-changelog-row.ts");
 
 const run = (args) =>
   spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8" });

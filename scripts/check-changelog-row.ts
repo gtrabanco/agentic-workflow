@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-changelog-row.mjs <table-heading> <version> [file]
+ * check-changelog-row.ts <table-heading> <version> [file]
  *
  * Prints how many `CHANGELOG.md` rows state <version> inside the table whose
  * `##`-level heading contains <table-heading>, and exits 0 only when that count
@@ -10,7 +10,7 @@
  *
  * Portable by design: plain Node ESM with node: builtins only (runs identically
  * under bun and node), no dependencies, no shell features, no git. Usage:
- *   bun scripts/check-changelog-row.mjs fold-findings 1.5.1
+ *   bun scripts/check-changelog-row.ts fold-findings 1.5.1
  *
  * Exit codes: 0 = exactly one row, 1 = not exactly one (fail closed), 2 = usage
  * or unreadable file.
@@ -19,16 +19,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const [heading, version, file] = process.argv.slice(2);
+const [heading, version, file]: (string | undefined)[] = process.argv.slice(2);
 if (!heading || !version) {
-  console.error("usage: check-changelog-row.mjs <table-heading> <version> [file]");
+  console.error("usage: check-changelog-row.ts <table-heading> <version> [file]");
   process.exit(2);
 }
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const changelogPath = file ? path.resolve(file) : path.join(root, "CHANGELOG.md");
+const changelogPath: string = file ? path.resolve(file) : path.join(root, "CHANGELOG.md");
 
-let text;
+let text: string;
 try {
   text = fs.readFileSync(changelogPath, "utf8");
 } catch {
