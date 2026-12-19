@@ -41,7 +41,7 @@ const SCRIPT = CRATE_CLI;
 const CORPUS_FILE = "skills/audit-docs/references/RESTATEMENT.md";
 
 /** One throwaway tree per case, cleaned by its own `try/finally`. */
-function toyRepo(files) {
+function toyRepo(files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aw646-sweep-"));
   for (const [rel, body] of Object.entries(files)) {
     const full = path.join(dir, rel);
@@ -84,7 +84,7 @@ One PR per unit of work, always against \`main\`. Red-first commits: the suite l
 first, observed failing.
 `;
 
-const run = (args) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], { encoding: "utf8" });
+const run = (args: string[]) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], { encoding: "utf8" });
 
 test("the checkout's sweep reads the root the command runs in (issue #553, #858)", () => {
   // The retired `scripts/` forwarder injected this checkout's root; the runner

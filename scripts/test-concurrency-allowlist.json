@@ -11,11 +11,11 @@
       "audit": "every case creates its own temp directory through the test helper and removes it; the module writes nothing shared"
     },
     {
-      "path": "packages/agentic-workflow/test/resolve-tiers.test.mjs",
+      "path": "packages/agentic-workflow/test/resolve-tiers.test.ts",
       "audit": "pure table-shaped unit cases over constant fixtures; no process globals, no filesystem mutation between cases"
     },
     {
-      "path": "packages/agentic-workflow/test/test-route.test.mjs",
+      "path": "packages/agentic-workflow/test/test-route.test.ts",
       "audit": "planner cases create an isolated temp map per case or read the committed map read-only; no shared mutable state"
     }
   ]

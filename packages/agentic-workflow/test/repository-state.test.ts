@@ -56,7 +56,7 @@ const scratch = tempRoot("aw646-state-");
 let fixtureIndex = 0;
 
 /** Write one fixture snapshot and answer its path. */
-function fixture(text) {
+function fixture(text: string): string {
   fixtureIndex += 1;
   const file = path.join(scratch, `snapshot-${fixtureIndex}.md`);
   fs.writeFileSync(file, text, "utf8");
@@ -94,7 +94,7 @@ const FOSSIL = `# Normalized Repository State
 const FRESH = FOSSIL.replace("Covers through | 2026-08-30", "Covers through | 2026-11-20")
   .replace("| AD-011 | Documentation is English-only permanently; bilingualism moved to the web layer. | 2026-11-19", "| AD-011 | Documentation is English-only permanently; bilingualism moved to the web layer. | 2026-11-20");
 
-const run = (args) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], { encoding: "utf8", env: { ...process.env, TZ: "UTC" } });
+const run = (args: string[]) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], { encoding: "utf8", env: { ...process.env, TZ: "UTC" } });
 
 test("the checkout's snapshot is read from the root the command runs in (issue #553, #858)", () => {
   // The retired `scripts/` forwarder injected this checkout's root; the runner

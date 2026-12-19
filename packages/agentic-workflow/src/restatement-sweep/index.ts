@@ -36,7 +36,7 @@
  * one `NOTE <rule> — <detail>` per dead seed, a tally, then `verdict`.
  * Exit: 0 `PASS` · 1 `FAIL` or `REFUSED` · 2 a usage error.
  *
- * Its sibling suite is `packages/agentic-workflow/test/restatement-sweep.test.mjs`.
+ * Its sibling suite is `packages/agentic-workflow/test/restatement-sweep.test.ts`.
  */
 
 import fs from "node:fs";

@@ -29,7 +29,7 @@ import {
 } from "../src/skills/discovery.ts";
 import { cleanup, tempTree, treeDigest, writeCandidates, writeConsent, writeSkill } from "./skills.fixtures.ts";
 
-const cleanCandidate = (tree, overrides = {}) => ({
+const cleanCandidate = (tree: string, overrides: Record<string, unknown> = {}) => ({
   name: "clean-reviewer",
   source: "https://github.com/example/clean-reviewer",
   author: "example",
@@ -117,7 +117,7 @@ test("each missing provenance cell excludes the candidate and is named", () => {
       assert.equal(row.provenance, "incomplete", `${field}: provenance is the reason`);
       assert.deepEqual(row.provenanceMissing, [field], `${field}: the missing cell is named`);
       assert.equal(row.decision, "skip");
-      assert.match(row.excludedReason, /provenance-incomplete/u);
+      assert.match(row.excludedReason!, /provenance-incomplete/u);
     }
   } finally {
     cleanup(root);
@@ -237,7 +237,7 @@ test("the block is one header, one row per candidate, a summary and a verdict", 
     const lines = renderDiscovery(report).trimEnd().split("\n");
     assert.match(lines[0], /^skill-discovery@1 — 2 candidate\(s\)/u);
     assert.equal(lines.filter((line) => line.startsWith("CANDIDATE ")).length, 2);
-    assert.match(lines.at(-2), /^summary: /u);
+    assert.match(lines.at(-2)!, /^summary: /u);
     assert.equal(lines.at(-1), "verdict: pass");
   } finally {
     cleanup(root);

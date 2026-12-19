@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 
 import { resolveTierReference, PassesError } from "../src/passes/resolve.ts";
 
-const tier = (name, globalText, projectText) => resolveTierReference({ tier: name, globalText, projectText });
+const tier = (name: string | undefined, globalText?: string, projectText?: string) => resolveTierReference({ tier: name, globalText, projectText });
 
 const CHEAP_ROUTE = "commands.execute-phase";
 const REVIEW_ROUTE = "commands.review-change";

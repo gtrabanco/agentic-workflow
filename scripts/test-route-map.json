@@ -38,11 +38,11 @@
       "name": "test-route",
       "globs": [
         "packages/agentic-workflow/src/test-route/index.ts",
-        "packages/agentic-workflow/test/test-route.test.mjs",
+        "packages/agentic-workflow/test/test-route.test.ts",
         "scripts/test-route-map.json"
       ],
       "suites": [
-        "packages/agentic-workflow/test/test-route.test.mjs"
+        "packages/agentic-workflow/test/test-route.test.ts"
       ]
     },
     {

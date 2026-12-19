@@ -36,7 +36,7 @@ const CRATE_COMMAND = "test-route";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SCRIPT = CRATE_CLI;
 
-const run = (args, options = {}) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], {
+const run = (args: string[], options: { cwd?: string; env?: Record<string, string> } = {}) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], {
   cwd: options.cwd ?? repoRoot,
   encoding: "utf8",
   env: { ...process.env, ...(options.env ?? {}) },
@@ -79,8 +79,8 @@ test("#318 S14: an unmatched path fails closed to the full suite", () => {
 });
 
 test("#318 S14: a route may never run fewer tests than the map's own globs justify", () => {
-  for (const file of ["packages/agentic-workflow/src/test-route/index.ts", "packages/agentic-workflow/test/test-route.test.mjs"]) {
-    const plan = planFor(file, loadMap(path.join(repoRoot, "scripts", "test-route-map.json")), { root: repoRoot, allSuites: allSuites() });
+  for (const file of ["packages/agentic-workflow/src/test-route/index.ts", "packages/agentic-workflow/test/test-route.test.ts"]) {
+    const plan = planFor([file], loadMap(path.join(repoRoot, "scripts", "test-route-map.json")), { root: repoRoot, allSuites: allSuites() });
     assert.ok(plan.suites.length > 0);
     assert.ok(plan.suites.length <= allSuites().length, "a route is a subset of the full gate");
   }

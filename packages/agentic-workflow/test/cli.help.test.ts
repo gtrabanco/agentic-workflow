@@ -24,11 +24,11 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const here = (...parts) => fileURLToPath(new URL(`../${parts.join("/")}`, import.meta.url));
+const here = (...parts: string[]) => fileURLToPath(new URL(`../${parts.join("/")}`, import.meta.url));
 const BIN = here("bin", "agentic-workflow.ts");
 
 /** Run the bin; both streams captured so a case can assert on either. */
-function run(...args) {
+function run(...args: string[]) {
   return spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8" });
 }
 
@@ -88,7 +88,7 @@ test("`help --json` answers a machine envelope with one row per subcommand", () 
   assert.equal(result.status, 0);
   const parsed = JSON.parse(result.stdout);
   assert.ok(Array.isArray(parsed.subcommands), "the envelope carries a subcommands array");
-  const named = new Set(parsed.subcommands.map((row) => row.name));
+  const named = new Set(parsed.subcommands.map((row: { name: string }) => row.name));
   for (const name of SUBCOMMANDS) {
     assert.ok(named.has(name), `the envelope carries a row for \`${name}\``);
   }
@@ -145,7 +145,7 @@ test("a `help` for an unknown subcommand is a usage error with candidates, never
 // evidence rows O1/O3 name (the deletion reproducer, the dispatch enumeration).
 
 /** The help-pointer lines one invocation printed, on either stream. */
-const pointerCount = (result) =>
+const pointerCount = (result: { stdout: string; stderr: string }) =>
   ((result.stdout + result.stderr).match(/Run `agentic-workflow help/gu) ?? []).length;
 
 test("config's closed registry failure names its legal operations and one help pointer", () => {

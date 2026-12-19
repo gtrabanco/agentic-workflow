@@ -19,7 +19,7 @@ import { REPO_ROOT, GUIDE_WITHOUT_NOTE, cleanup, tempTree, treeDigest, writeCand
 
 const BIN = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow.ts");
 
-const run = (args) => spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8", cwd: REPO_ROOT });
+const run = (args: string[]) => spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8", cwd: REPO_ROOT });
 
 test("discover prints the envelope and exits 0 when nothing is blocked", () => {
   const root = tempTree();
@@ -117,7 +117,7 @@ test("inventory exits 1 on a decay state and 0 when every row is ok", () => {
   const guide = path.join(tempTree(), "AGENTS.md");
   try {
     writeFileSync(guide, GUIDE_WITHOUT_NOTE, "utf8");
-    const register = (pin, installed) =>
+    const register = (pin: string, installed: string) =>
       run(["skills", "register", "--guide", guide, "--name", `row-${pin}-${installed}`, "--source", "https://github.com/example/f", "--pin", pin, "--installed", installed, "--axis", "review-design"]);
 
     assert.equal(register("2.1.0", "2026-11-16").status, 0);

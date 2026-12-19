@@ -27,7 +27,7 @@ after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 
 let counter = 0;
 /** A fresh fixture file per case, so no case can observe another's write. */
-function fixture(markdown) {
+function fixture(markdown: string): string {
   counter += 1;
   const file = path.join(ROOT, `fixture-${counter}.md`);
   fs.writeFileSync(file, markdown, "utf8");
@@ -51,7 +51,7 @@ const DOC = [
   "",
 ].join("\n");
 
-function run(args, stdin) {
+function run(args: string[], stdin?: string) {
   const result = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", input: stdin });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
