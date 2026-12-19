@@ -25,7 +25,7 @@ const SUB = "phase-lint";
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "phase-lint-corpus-"));
 
 /** Write one fixture and return its path. */
-function fixture(name, content) {
+function fixture(name: string, content: string): string {
   const file = path.join(TMP, name);
   fs.writeFileSync(file, content);
   return file;
@@ -37,7 +37,7 @@ function fixture(name, content) {
  *  spawned parity cases (`viaBun`) keep their spawn — the runtime sweep is the
  *  one barrier a seam call cannot observe. */
 let seamPhaseLint = null;
-function run(runtime, ...args) {
+function run(runtime: string, ...args: string[]): { status: number | null; stdout: string; stderr: string } | Promise<{ status: any; stdout: string; stderr: string }> | null {
   if (runtime === process.execPath && !process.env.NODE_TEST_CONTEXT) {
     // In-process seam (issue #1008 R1), except under `node --test`: there the
     // file is a runner child that reports its events as MessagePack over
@@ -47,23 +47,23 @@ function run(runtime, ...args) {
     // branch below runs the identical CLI).
     return (async () => {
       seamPhaseLint ??= (await import(BIN)).run;
-      const out = [];
-      const err = [];
+      const out: string[] = [];
+      const err: string[] = [];
       const status = await seamPhaseLint([SUB, ...args], {
-        stdout: { write: (chunk) => { out.push(String(chunk)); return true; } },
-        stderr: { write: (chunk) => { err.push(String(chunk)); return true; } },
+        stdout: { write: (chunk: string) => { out.push(String(chunk)); return true; } },
+        stderr: { write: (chunk: string) => { err.push(String(chunk)); return true; } },
       });
       return { status, stdout: out.join(""), stderr: err.join("") };
     })();
   }
   const result = spawnSync(runtime, [BIN, SUB, ...args], { encoding: "utf8" });
-  if (result.error && result.error.code === "ENOENT") return null;
+  if (result.error && (result.error as NodeJS.ErrnoException).code === "ENOENT") return null;
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 const bunAvailable = spawnSync("bun", ["--version"], { encoding: "utf8" }).status === 0;
 
-async function nodeRun(...args) {
+async function nodeRun(...args: string[]): Promise<{ status: number | null; stdout: string; stderr: string }> {
   const result = run(process.execPath, ...args);
   assert.ok(result, "node must run the linter");
   return result;
@@ -1027,7 +1027,7 @@ test("concurrent runs on the same plan agree byte for byte", async () => {
 
 test("the node fallback matches the bun first-class run", { skip: bunAvailable ? false : "bun not installed" }, async () => {
   const file = fixture("parity.md", VALID_PLAN);
-  const bun = run("bun", file);
+  const bun = run("bun", file) as { status: number | null; stdout: string; stderr: string };
   const node = await nodeRun(file);
   assert.equal(bun.status, node.status);
   assert.equal(bun.stdout, node.stdout);
@@ -1206,7 +1206,7 @@ test("a lone CR inside a heading never elides the phase", async () => {
 // Fold F45 — box 8's outcome vocabulary rejected the `exits N` / `exit code N`
 // forms, so a rule-satisfying Done-when false-BLOCKed the plan; the rejected
 // shape appears in this repository's own committed plans.
-const OUTCOME_FORM_PLAN = (done) => `# Outcome form\n\n### P1 — Docs phase\n\nLayer: docs. Done-when: ${done}\n\n- [ ] Create \`docs/x.md\`\n`;
+const OUTCOME_FORM_PLAN = (done: string) => `# Outcome form\n\n### P1 — Docs phase\n\nLayer: docs. Done-when: ${done}\n\n- [ ] Create \`docs/x.md\`\n`;
 
 test("the `exits N` and `exit code N` outcome forms satisfy box 8", async () => {
   const forms = [
@@ -1368,7 +1368,7 @@ test("a past-the-engine-limit target token agrees across runtimes (F57)", { skip
 // regex left the suite 57/57 green, so the frozen rule-1 shape could vanish
 // undetected (the acceptance quality floor makes the corpus the behavioral
 // contract).
-const joinerPlan = (title) => `# Joiner\n\n### P1 — ${title}\n\nLayer: docs. Done-when: \`grep -n x docs/x.md\` → matches.\n\n- [ ] Create \`docs/x.md\`\n`;
+const joinerPlan = (title: string) => `# Joiner\n\n### P1 — ${title}\n\nLayer: docs. Done-when: \`grep -n x docs/x.md\` → matches.\n\n- [ ] Create \`docs/x.md\`\n`;
 
 const JOINER_CASES = [
   { name: "word-and", title: "Parse and emit the tokens", message: "title joins deliverables with “and”/“y”" },
@@ -1402,7 +1402,7 @@ test("a single-deliverable title passes box 1 (word-joiner control, F58)", async
 // and sanitizeEcho's 120-char cap. Mutants in any of them would have survived
 // the suite.
 const F59_BODY = `Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.\n`;
-const f59Plan = (task, title = "Handle the config") => `# F59\n\n### P1 — ${title}\n\n${F59_BODY}\n- [ ] ${task}\n`;
+const f59Plan = (task: string, title = "Handle the config") => `# F59\n\n### P1 — ${title}\n\n${F59_BODY}\n- [ ] ${task}\n`;
 
 test("the box-6 `defer` verb form is pinned (F59)", async () => {
   const file = fixture("f59-defer.md", f59Plan("Defer the cleanup to P4"));
@@ -1968,7 +1968,7 @@ test("a real dotless target still maps by the `*.md` row (F77)", async () => {
 // laundered to PASS under the prior layer (F91). Fold F100 completes the rule:
 // the normalization matches the `Cf` *class*, so no sibling member can re-open
 // the same elision.
-const launderPlan = (ch) => `# Invisible heading
+const launderPlan = (ch: string) => `# Invisible heading
 
 ### P1 — Real phase
 
@@ -1997,7 +1997,7 @@ for (const [name, ch] of [
   ["U+FEFF zero-width no-break space", "\ufeff"],
 ]) {
   test(`an invisible char after the phase number does not elide the phase (F91/F100): ${name}`, async () => {
-    const file = fixture(`f91-invisible-${ch.codePointAt(0).toString(16)}.md`, launderPlan(ch));
+    const file = fixture(`f91-invisible-${ch.codePointAt(0)!.toString(16)}.md`, launderPlan(ch));
     const { status, stdout } = await nodeRun(file);
     assert.equal(status, 1, stdout);
     assert.ok(stdout.includes("P2 box-2: task 1 target `scripts/b.ts` belongs to layer config/infra, not docs"), stdout);
@@ -2824,12 +2824,12 @@ const CITATION_DOC = `# 72 — citation closure example
 const SKIP_72 = " (skip: the skeleton's criteria land with the consumer unit)";
 
 /** A sibling `decisions.md` whose promise block carries the given rows verbatim. */
-function siblingDecisions(rows) {
+function siblingDecisions(rows: string): string {
   return [`# Decisions — 72 citation closure`, "", "```text", "residual-promise@1", "surface | consumer | date | owner", rows, "```", ""].join("\n");
 }
 
 /** Write one citation fixture: the unit doc plus an optional sibling decisions file. */
-function citationFixture(dirName, docContent, decisionsContent) {
+function citationFixture(dirName: string, docContent: string, decisionsContent?: string): string {
   const dir = path.join(TMP, dirName);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "SPEC.md");

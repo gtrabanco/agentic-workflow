@@ -71,11 +71,11 @@
       "name": "phase-contract",
       "globs": [
         "packages/agentic-workflow/src/runner/sensors/phase-lint.ts",
-        "packages/agentic-workflow/test/phase-lint.test.mjs",
+        "packages/agentic-workflow/test/phase-lint.test.ts",
         "packages/agentic-workflow/src/runner/unit-doc-phases.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/phase-lint.test.mjs",
+        "packages/agentic-workflow/test/phase-lint.test.ts",
         "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs"
       ]
     },
@@ -88,7 +88,7 @@
       ],
       "suites": [
         "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs",
-        "packages/agentic-workflow/test/phase-lint.test.mjs",
+        "packages/agentic-workflow/test/phase-lint.test.ts",
         "tests/golden-fixture.test.mjs"
       ]
     },

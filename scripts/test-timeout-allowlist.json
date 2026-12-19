@@ -78,7 +78,7 @@
     "measured": "10046ms (S3 read-only-on-foreign-tree names no product-internal path) killed at the 10s default in a --bail root-pool run at 80e1b86fc on 2026-12-04 with family gates at load 7-14, zero assertion failures inside; the same case holds 4.4s with the declared permission at load 6.9 (15/15 suite)"
   },
   {
-    "path": "packages/agentic-workflow/test/phase-lint.test.mjs",
+    "path": "packages/agentic-workflow/test/phase-lint.test.ts",
     "timeoutMs": 30000,
     "suiteTimeoutMs": 240000,
     "reason": "the suite lints 162 plan and unit-doc fixtures through the real linter and its node-fallback subprocesses, so under concurrent agent gates on the box the per-test wall-clock inflates and the suite's accumulated spawn cost exceeded the shared 120s suite bound while 162 of 162 cases passed inside the timed-out run — the declared suite bound carries the load exactly as doc.structure's",
