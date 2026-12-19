@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/single-repo-leaks/index.mjs,packages/agentic-workflow/src/runner/help.ts,packages/agentic-workflow/src/test-obligation-tags/index.mjs,packages/agentic-workflow/src/dimension-regression/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/single-repo-leaks/index.ts,packages/agentic-workflow/src/runner/help.ts,packages/agentic-workflow/src/test-obligation-tags/index.mjs,packages/agentic-workflow/src/dimension-regression/index.mjs obligations=contract,failure-path
 
 /**
  * The single-repo-leak corpus (issue #717).
@@ -40,7 +40,7 @@ import {
   productPathFindings,
   renderReceipt,
   resolveProductRoot,
-} from "../src/single-repo-leaks/index.mjs";
+} from "../src/single-repo-leaks/index.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const BIN = path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");

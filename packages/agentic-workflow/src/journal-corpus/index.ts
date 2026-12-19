@@ -80,6 +80,97 @@ const FINDING_ID = /\bF(\d+)\b/u;
 const MARKDOWN = /\.md$/u;
 const BRANCHES_WITHOUT_UNIT = new Set(["main", "master", "trunk", "detached"]);
 
+/** One `## <stamp> — <branch> — <label>` entry heading. */
+export interface EntryHeading {
+  stamp: string;
+  branch: string;
+  label: string;
+}
+
+/** One parsed journal entry. */
+export interface JournalEntry extends EntryHeading {
+  line: number;
+  unit: string | null;
+}
+
+/** One journal signal row, before and after the corpus join. */
+export interface JournalRow {
+  carrier: string;
+  provenance: string;
+  digest: string;
+  unit: string | null;
+  date: string;
+  entry: string;
+  kind: string;
+  finding: string | null;
+  class: string | null;
+  joined: string | null;
+  axis: string | null;
+  klass: string | null;
+  reason: string | null;
+  text: string;
+}
+
+/** One correction class row. */
+export interface CorrectionClass {
+  class: string;
+  n: number;
+  reason: string;
+}
+
+/** One rework signal row. */
+export interface SessionSignal {
+  unit: string;
+  sessions: number;
+}
+
+/** One attributed recurring class. */
+export interface AttributedClass {
+  axis: string;
+  klass: string;
+  n: number;
+  phase: string;
+  proposal: unknown;
+  examples: string[];
+}
+
+/** The corpus join summary. */
+export interface JournalJoin {
+  rows: number;
+  corpusRows: number;
+  clusters: number;
+  unjoined: number;
+}
+
+/** The journal-corpus receipt model. */
+export interface JournalCorpusResult {
+  contract: string;
+  log: { path: string; present: boolean; entries: number };
+  fragments: { path: string; present: boolean; files: number };
+  entryCount: number;
+  skipped: number;
+  rows: JournalRow[];
+  signals: {
+    corrections: CorrectionClass[];
+    sessions: SessionSignal[];
+    falsePositives: JournalRow[];
+  };
+  attributes: AttributedClass[];
+  join: JournalJoin;
+  totalSignals: number;
+  verdict: string;
+}
+
+/** The options `buildJournalCorpus` accepts. */
+export interface JournalCorpusOptions {
+  recurrence?: number;
+}
+
+/** The options `main` accepts. */
+export interface JournalCorpusMainOptions {
+  root?: string;
+}
+
 /**
  * The entry heading's shape: `## <stamp> — <branch> — <label>`.
  *
@@ -88,7 +179,7 @@ const BRANCHES_WITHOUT_UNIT = new Set(["main", "master", "trunk", "detached"]);
  * so the writer and the audit cannot drift apart silently. A `## ` heading that
  * carries no stamp is prose (`## What happened`), never an entry.
  */
-export function parseEntryHeading(line) {
+export function parseEntryHeading(line: unknown): EntryHeading | null {
   if (!ENTRY_HEADING.test(String(line ?? ""))) return null;
   const parts = String(line).slice(3).split(SEPARATOR);
   if (parts.length < 2) return null;
@@ -103,7 +194,7 @@ export function parseEntryHeading(line) {
  * `feat-<unit>`/`fix-<unit>`. The trunk names no unit, and neither does an empty
  * branch — a session on `main` is triage, not rework of one unit.
  */
-export function unitOfBranch(branch) {
+export function unitOfBranch(branch: unknown): string | null {
   const raw = String(branch ?? "").trim();
   if (raw.length === 0) return null;
   const stripped = raw.replace(/^(?:feat|fix)[/-]/u, "").replaceAll("/", "-");
@@ -111,7 +202,7 @@ export function unitOfBranch(branch) {
   return stripped;
 }
 
-const findingOf = (line) => {
+const findingOf = (line: string): string | null => {
   const match = FINDING_ID.exec(line);
   return match === null ? null : `F${match[1]}`;
 };
@@ -123,12 +214,15 @@ const findingOf = (line) => {
  * fence primitives are the runner's own (`openFence`/`closesFence`), so this
  * reader grows no second fence rule.
  */
-export function parseJournalText(text, { file, carrier }) {
-  const entries = [];
-  const rows = [];
+export function parseJournalText(
+  text: unknown,
+  { file, carrier }: { file: string; carrier: string },
+): { entries: JournalEntry[]; rows: JournalRow[]; skipped: number } {
+  const entries: JournalEntry[] = [];
+  const rows: JournalRow[] = [];
   let skipped = 0;
-  let current = null;
-  let fence = null;
+  let current: JournalEntry | null = null;
+  let fence: ReturnType<typeof openFence> = null;
 
   String(text ?? "")
     .split("\n")
@@ -187,11 +281,11 @@ export function parseJournalText(text, { file, carrier }) {
  * `buildCorpus`. A row that resolves nothing keeps `joined: null` and the reason
  * it could not — never a bucket it did not earn.
  */
-export function joinJournalRows(rows, corpusRows) {
-  const index = new Map();
+export function joinJournalRows(rows: JournalRow[], corpusRows: Array<Record<string, any>>): JournalRow[] {
+  const index = new Map<string, Record<string, any>>();
   for (const row of corpusRows) index.set(`${row.unit}\u0000${row.id}`, row);
   return rows.map((row) => {
-    const joined = { ...row };
+    const joined: JournalRow = { ...row };
     if (joined.unit === null) {
       joined.reason = "no unit in the entry's branch";
     } else if (joined.finding === null) {
@@ -211,15 +305,16 @@ export function joinJournalRows(rows, corpusRows) {
   });
 }
 
-const byProvenance = (left, right) => left.provenance.localeCompare(right.provenance);
+const byProvenance = (left: JournalRow, right: JournalRow): number => left.provenance.localeCompare(right.provenance);
 
 /** One row per correction class: the count, and the reason a class is unjoined. */
-export function correctionClasses(rows) {
-  const groups = new Map();
+export function correctionClasses(rows: JournalRow[]): CorrectionClass[] {
+  const groups = new Map<string, { class: string; n: number; reasons: Set<string> }>();
   for (const row of rows) {
     if (row.kind !== "correction") continue;
-    if (!groups.has(row.class)) groups.set(row.class, { class: row.class, n: 0, reasons: new Set() });
-    const group = groups.get(row.class);
+    const key = row.class as string;
+    if (!groups.has(key)) groups.set(key, { class: key, n: 0, reasons: new Set() });
+    const group = groups.get(key) as { class: string; n: number; reasons: Set<string> };
     group.n += 1;
     if (row.reason !== null) group.reasons.add(row.reason);
   }
@@ -229,8 +324,8 @@ export function correctionClasses(rows) {
 }
 
 /** The rework signal: entries per unit, trunk excluded, no threshold applied. */
-export function sessionsPerUnit(entries) {
-  const counts = new Map();
+export function sessionsPerUnit(entries: JournalEntry[]): SessionSignal[] {
+  const counts = new Map<string, number>();
   for (const entry of entries) {
     if (entry.unit === null) continue;
     counts.set(entry.unit, (counts.get(entry.unit) ?? 0) + 1);
@@ -242,13 +337,16 @@ export function sessionsPerUnit(entries) {
 }
 
 /** Recurring joined classes, attributed through the corpus's own phase map. */
-export function attributeJournalClasses(rows, { recurrence = DEFAULT_RECURRENCE } = {}) {
-  const groups = new Map();
+export function attributeJournalClasses(
+  rows: JournalRow[],
+  { recurrence = DEFAULT_RECURRENCE }: JournalCorpusOptions = {},
+): AttributedClass[] {
+  const groups = new Map<string, { axis: string; klass: string; n: number; examples: string[] }>();
   for (const row of rows) {
     if (row.joined === null) continue;
-    const key = row.class;
-    if (!groups.has(key)) groups.set(key, { axis: row.axis, klass: row.klass, n: 0, examples: [] });
-    const group = groups.get(key);
+    const key = row.class as string;
+    if (!groups.has(key)) groups.set(key, { axis: row.axis as string, klass: row.klass as string, n: 0, examples: [] });
+    const group = groups.get(key) as { axis: string; klass: string; n: number; examples: string[] };
     group.n += 1;
     if (group.examples.length < 3) group.examples.push(row.provenance);
   }
@@ -261,7 +359,7 @@ export function attributeJournalClasses(rows, { recurrence = DEFAULT_RECURRENCE 
         klass: group.klass,
         n: group.n,
         phase: phase ?? "unmapped",
-        proposal: phase === null || phase === undefined ? null : PHASE_DESTINATION[phase],
+        proposal: phase === null || phase === undefined ? null : (PHASE_DESTINATION as Record<string, unknown>)[phase],
         examples: group.examples.sort(),
       };
     })
@@ -273,14 +371,14 @@ export function attributeJournalClasses(rows, { recurrence = DEFAULT_RECURRENCE 
  * writes nothing. The corpus is read only when the journal produced a row, so a
  * project whose journal records nothing pays nothing for the join.
  */
-export function buildJournalCorpus(root, { recurrence = DEFAULT_RECURRENCE } = {}) {
+export function buildJournalCorpus(root: string, { recurrence = DEFAULT_RECURRENCE }: JournalCorpusOptions = {}): JournalCorpusResult {
   const logPath = path.join(root, LOG_REL);
   const fragmentDir = path.join(root, FRAGMENTS_REL);
   const logPresent = fs.existsSync(logPath);
   const fragmentsPresent = fs.existsSync(fragmentDir);
 
-  const entries = [];
-  const rows = [];
+  const entries: JournalEntry[] = [];
+  const rows: JournalRow[] = [];
   let skipped = 0;
   let logEntries = 0;
 
@@ -304,16 +402,16 @@ export function buildJournalCorpus(root, { recurrence = DEFAULT_RECURRENCE } = {
     skipped += parsed.skipped;
   }
 
-  const joined = rows.length === 0
+  const joined: JournalRow[] = rows.length === 0
     ? []
-    : joinJournalRows(rows, buildCorpus(root, { resolveFold: () => null }).findings);
+    : joinJournalRows(rows, buildCorpus(root, { resolveFold: () => null }).findings as unknown as Array<Record<string, any>>);
 
   const corrections = correctionClasses(joined);
   const sessions = sessionsPerUnit(entries);
   const falsePositives = joined.filter((row) => row.kind === "refuted").sort(byProvenance);
   const attributes = attributeJournalClasses(joined, { recurrence });
 
-  const clusterCounts = new Map();
+  const clusterCounts = new Map<string, number>();
   for (const row of joined) {
     if (row.joined === null) continue;
     clusterCounts.set(row.joined, (clusterCounts.get(row.joined) ?? 0) + 1);
@@ -341,13 +439,13 @@ export function buildJournalCorpus(root, { recurrence = DEFAULT_RECURRENCE } = {
   };
 }
 
-const FALSE_POSITIVE_CELL = (row) =>
+const FALSE_POSITIVE_CELL = (row: JournalRow): string =>
   row.joined === null
     ? `${row.unit ?? "no-unit"} ${row.finding ?? "no-finding"} · unjoined — ${row.reason}`
     : `${row.unit} ${row.finding} · joined ${row.joined}`;
 
 /** The fixed receipt block: one line per read, per signal, per class, then the verdict. */
-export function renderReceipt(result) {
+export function renderReceipt(result: JournalCorpusResult): string {
   const lines = [JOURNAL_CORPUS_CONTRACT];
   lines.push(result.log.present ? `log | ${result.log.path} · entries ${result.log.entries}` : `log | absent · ${result.log.path}`);
   lines.push(
@@ -388,9 +486,9 @@ export function renderReceipt(result) {
 
 const USAGE = "usage: agentic-workflow journal-corpus [<dir> | --repo <dir>] [--recurrence <n>]";
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: JournalCorpusMainOptions = {}): number {
   let root = process.cwd();
-  let positional = null;
+  let positional: string | null = null;
   let recurrence = DEFAULT_RECURRENCE;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];

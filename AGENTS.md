@@ -406,7 +406,7 @@ regex to `rg`, symbols to the LSP; the index answers relevance, never truth.
 
 **Every CLI reports through the feedback channel.** A command that can take
 noticeable time says so — start, what it is doing, and how long it took — through
-the runner crate's `src/feedback/index.mjs`, which publishes `FEEDBACK_TIERS`
+the runner crate's `src/feedback/index.ts`, which publishes `FEEDBACK_TIERS`
 and takes the tier flags `--debug` and `--profile`. Every line goes to **stderr**: stdout and the envelope
 stay the machine receipt. A second progress convention, a private timer or a
 progress byte on stdout is the defect; the contract and its authoring rules are

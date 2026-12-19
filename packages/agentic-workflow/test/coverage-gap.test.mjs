@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/coverage-gap/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/coverage-gap/index.ts obligations=contract,failure-path
 
 /**
  * coverage-gap.test.mjs — the join's sibling suite (issue #590 S2/S6/S7/S8, S5).
@@ -45,7 +45,7 @@ import {
   parseCatalogue,
   readDetectors,
   renderReceipt,
-} from "../src/coverage-gap/index.mjs";
+} from "../src/coverage-gap/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

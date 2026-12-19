@@ -38,7 +38,7 @@ import { syncIndex, rebuildIndex } from "./sync.ts";
 import { queryIndex, statusIndex, storeValue } from "./query.ts";
 import { loadConfig, effectiveChunkLimit } from "./config.ts";
 import { resolveEmbedConfig, embedPendingChunks, embeddingStats, resolvePacing, openEmbedLease, resolveTransport, LeaseLostError } from "./embeddings.ts";
-import { NO_FEEDBACK } from "../feedback/index.mjs";
+import { NO_FEEDBACK } from "../feedback/index.ts";
 
 /** How many failure shapes and chunk locators the envelope repeats before summarising. */
 const REJECTION_DETAIL_LIMIT = 10;

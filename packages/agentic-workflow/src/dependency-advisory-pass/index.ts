@@ -53,8 +53,79 @@ import { packageDirs, semverGt } from "../dependency/versions.ts";
 
 let REPO_ROOT = process.cwd();
 
+/** One resolved package the lock names. */
+export interface ResolvedPackage {
+  name: string;
+  version: string;
+  direct: boolean;
+}
+
+/** One OSV query payload. */
+export interface OsvQuery {
+  package: { name: string; ecosystem: string };
+  version: string;
+}
+
+/** The severity projection (ladder + ledger scale). */
+export interface SeverityProjection {
+  severity: string;
+  ladder: string;
+  ledger: string;
+}
+
+/** One advisory row. */
+export interface AdvisoryRow extends SeverityProjection {
+  id: string;
+  package: string;
+  resolved: string;
+  direct: boolean;
+  impact: string;
+  fixed: string | null;
+  summary: string;
+  url: string;
+}
+
+/** One OSV vuln record (loose on purpose). */
+export type OsvVuln = Record<string, any>;
+
+/** The batched-query fetch seam. */
+export type OsvFetchBatch = (queries: OsvQuery[]) => Promise<unknown>;
+
+/** The per-id fetch seam. */
+export type OsvFetchVuln = (id: string) => Promise<OsvVuln>;
+
+/** One collected advisory block. */
+export interface CollectedAdvisories {
+  rows: AdvisoryRow[];
+  degraded: string[];
+  checked: number;
+}
+
+/** The `collectAdvisories` input. */
+export interface CollectAdvisoriesInput {
+  packages?: ResolvedPackage[];
+  fetchBatch: OsvFetchBatch;
+  fetchVuln: OsvFetchVuln;
+}
+
+/** The `run` input. */
+export interface DependencyAdvisoryRunInput {
+  root?: string;
+  argv?: string[];
+  json?: boolean;
+  fetchBatch?: OsvFetchBatch;
+  fetchVuln?: OsvFetchVuln;
+  write?: (text: string) => void;
+  writeErr?: (text: string) => void;
+}
+
+/** The options `main` accepts. */
+export interface DependencyAdvisoryMainOptions {
+  root?: string;
+}
+
 /** The project this pass reads: `--root`, else the working directory. */
-function setRoot(dir) {
+function setRoot(dir: string | undefined): void {
   if (dir) REPO_ROOT = path.resolve(dir);
 }
 const USAGE = "usage: dependency-advisory-pass [--root <dir>] [--json]  (node fallback, same argv)";
@@ -69,28 +140,29 @@ export const OSV_API = "https://api.osv.dev";
  * the same four buckets, so no second converter appears in the tree. A grade
  * nobody stated is `unknown`: reported, never blocking (`S8`).
  */
-const SEVERITY_TABLE = Object.freeze({
+const SEVERITY_TABLE: Record<string, SeverityProjection> = Object.freeze({
   CRITICAL: Object.freeze({ severity: "critical", ladder: "BLOCKER", ledger: "high" }),
   HIGH: Object.freeze({ severity: "high", ladder: "CRITICAL", ledger: "high" }),
   MODERATE: Object.freeze({ severity: "moderate", ladder: "WARNING", ledger: "med" }),
   LOW: Object.freeze({ severity: "low", ladder: "SUGGESTION", ledger: "low" }),
 });
-const UNKNOWN_SEVERITY = Object.freeze({ severity: "unknown", ladder: "WARNING", ledger: "med" });
+const UNKNOWN_SEVERITY: SeverityProjection = Object.freeze({ severity: "unknown", ladder: "WARNING", ledger: "med" });
 
 /** The first line of an error, for a one-line degradation note. */
-const reason = (error) => String(error?.message ?? error).split("\n")[0];
+const reason = (error: unknown): string =>
+  String((error as { message?: unknown } | null)?.message ?? error).split("\n")[0];
 
-const byBytes = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+const byBytes = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 /**
  * Every package the committed lock resolves, with the direct/transitive fact the
  * manifests supply (`S5`). A workspace member (`name@workspace:packages/x`) is not
  * a registry package and is not queried — there is nothing to ask OSV about.
  */
-export function collectResolved({ root = REPO_ROOT } = {}) {
-  const direct = new Set();
+export function collectResolved({ root = REPO_ROOT }: { root?: string } = {}): ResolvedPackage[] {
+  const direct = new Set<string>();
   for (const dir of packageDirs(root)) {
-    let manifest;
+    let manifest: Record<string, any>;
     try {
       manifest = JSON.parse(fs.readFileSync(path.join(root, dir, "package.json"), "utf8"));
     } catch (error) {
@@ -109,7 +181,7 @@ export function collectResolved({ root = REPO_ROOT } = {}) {
     throw new Error(`${path.relative(root, lockPath)} is unreadable: ${reason(error)}`);
   }
 
-  const packages = [];
+  const packages: ResolvedPackage[] = [];
   for (const [name, entry] of Object.entries(lock?.packages ?? {})) {
     const spec = Array.isArray(entry) ? String(entry[0] ?? "") : "";
     // The lock states `<name>@<version>`; a workspace link states a path and has
@@ -122,7 +194,7 @@ export function collectResolved({ root = REPO_ROOT } = {}) {
 }
 
 /** The batched OSV query payload: resolved versions only (`S5`). */
-export function buildQueries(packages) {
+export function buildQueries(packages: ResolvedPackage[] | undefined): OsvQuery[] {
   return (packages ?? []).map((entry) => ({
     package: { name: entry.name, ecosystem: "npm" },
     version: entry.version,
@@ -130,7 +202,7 @@ export function buildQueries(packages) {
 }
 
 /** The producer grade projected onto the ladder and the ledger scale (`S7`). */
-export function projectSeverity(vuln) {
+export function projectSeverity(vuln: OsvVuln | null | undefined): SeverityProjection {
   const raw = String(vuln?.database_specific?.severity ?? "").trim().toUpperCase();
   return SEVERITY_TABLE[raw] ?? UNKNOWN_SEVERITY;
 }
@@ -143,8 +215,8 @@ export function projectSeverity(vuln) {
  * first leg, which would name a fix from a line the tree is not on. Legs for
  * other packages in the same advisory are ignored.
  */
-export function fixedVersionFor(vuln, { name, version }) {
-  let best = null;
+export function fixedVersionFor(vuln: OsvVuln | null | undefined, { name, version }: { name: string; version: string }): string | null {
+  let best: string | null = null;
   for (const affected of vuln?.affected ?? []) {
     if (affected?.package?.name !== name) continue;
     for (const range of affected.ranges ?? []) {
@@ -159,7 +231,7 @@ export function fixedVersionFor(vuln, { name, version }) {
 }
 
 /** `S6`'s materiality rule, exactly: CRITICAL/HIGH **and** a fixed version. */
-export function classifyImpact({ severity, fixed }) {
+export function classifyImpact({ severity, fixed }: { severity: string; fixed: string | null }): string {
   const material = severity === "critical" || severity === "high";
   return material && fixed !== null ? "blocking" : "report-only";
 }
@@ -170,33 +242,33 @@ export function classifyImpact({ severity, fixed }) {
  * degraded path without a network (`S9`) and keeps the seam where a future client
  * would be swapped in.
  */
-export async function collectAdvisories({ packages, fetchBatch, fetchVuln }) {
+export async function collectAdvisories({ packages, fetchBatch, fetchVuln }: CollectAdvisoriesInput): Promise<CollectedAdvisories> {
   const checked = (packages ?? []).length;
   if (checked === 0) return { rows: [], degraded: [], checked };
 
-  let batch;
+  let batch: any;
   try {
     batch = await fetchBatch(buildQueries(packages));
   } catch (error) {
     return { rows: [], degraded: [`OSV query failed: ${reason(error)}`], checked };
   }
 
-  const hits = new Map();
-  const results = Array.isArray(batch?.results) ? batch.results : [];
-  results.forEach((result, index) => {
-    const entry = packages[index];
+  const hits = new Map<string, ResolvedPackage[]>();
+  const results: any[] = Array.isArray(batch?.results) ? batch.results : [];
+  results.forEach((result: any, index: number) => {
+    const entry = (packages as ResolvedPackage[])[index];
     if (!entry) return;
     for (const hit of result?.vulns ?? []) {
       if (typeof hit?.id !== "string" || hit.id === "") continue;
       if (!hits.has(hit.id)) hits.set(hit.id, []);
-      hits.get(hit.id).push(entry);
+      (hits.get(hit.id) as ResolvedPackage[]).push(entry);
     }
   });
 
-  const rows = [];
-  const degraded = [];
+  const rows: AdvisoryRow[] = [];
+  const degraded: string[] = [];
   for (const id of [...hits.keys()].sort(byBytes)) {
-    let vuln;
+    let vuln: OsvVuln;
     try {
       vuln = await fetchVuln(id);
     } catch (error) {
@@ -205,7 +277,7 @@ export async function collectAdvisories({ packages, fetchBatch, fetchVuln }) {
       continue;
     }
     const projection = projectSeverity(vuln);
-    for (const entry of hits.get(id)) {
+    for (const entry of hits.get(id) as ResolvedPackage[]) {
       const fixed = fixedVersionFor(vuln, entry);
       rows.push({
         id,
@@ -225,10 +297,11 @@ export async function collectAdvisories({ packages, fetchBatch, fetchVuln }) {
   return { rows, degraded, checked };
 }
 
-const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many = `${one}s`): string =>
+  `${count} ${count === 1 ? one : many}`;
 
 /** The fixed human report. Nothing here can fail the caller (`S6`). */
-export function renderReport({ rows, degraded, checked }) {
+export function renderReport({ rows, degraded, checked }: CollectedAdvisories): string {
   const advisories = rows.length;
   const blocking = rows.filter((row) => row.impact === "blocking").length;
   const reportOnly = advisories - blocking;
@@ -265,14 +338,14 @@ export function renderReport({ rows, degraded, checked }) {
 /* ------------------------------------------------------------------ OSV I/O */
 
 /** One OSV request — the only `fetch` in the tree, `S9`'s single dependency. */
-async function osvRequest(pathname, init) {
+async function osvRequest(pathname: string, init?: RequestInit): Promise<any> {
   const response = await fetch(`${OSV_API}${pathname}`, init);
   if (!response.ok) throw new Error(`OSV answered ${response.status} for ${pathname}`);
   return response.json();
 }
 
 /** The batched query: a POST, so it goes through the same error contract. */
-export const osvBatch = (queries) =>
+export const osvBatch = (queries: OsvQuery[]): Promise<any> =>
   osvRequest("/v1/querybatch", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -280,7 +353,7 @@ export const osvBatch = (queries) =>
   });
 
 /** The full record for one advisory id, where the severity and the fix live. */
-export const osvVuln = (id) => osvRequest(`/v1/vulns/${encodeURIComponent(id)}`);
+export const osvVuln = (id: string): Promise<any> => osvRequest(`/v1/vulns/${encodeURIComponent(id)}`);
 
 /* ------------------------------------------------------------------ the CLI */
 
@@ -296,11 +369,11 @@ export async function run({
   json = false,
   fetchBatch = osvBatch,
   fetchVuln = osvVuln,
-  write = (text) => process.stdout.write(text),
-  writeErr = (text) => process.stderr.write(text),
-} = {}) {
+  write = (text: string) => process.stdout.write(text),
+  writeErr = (text: string) => process.stderr.write(text),
+}: DependencyAdvisoryRunInput = {}): Promise<number> {
   let target = root;
-  const unknown = [];
+  const unknown: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--root") {
@@ -320,7 +393,7 @@ export async function run({
     return 2;
   }
 
-  let packages;
+  let packages: ResolvedPackage[];
   try {
     packages = collectResolved({ root: target });
   } catch (error) {
@@ -338,7 +411,10 @@ export async function run({
   return 0;
 }
 
-export async function main(argv = process.argv.slice(2), options = {}) {
+export async function main(
+  argv: string[] = process.argv.slice(2),
+  options: DependencyAdvisoryMainOptions = {},
+): Promise<number> {
   setRoot(options.root);
   return run({ argv, root: options.root ? path.resolve(options.root) : REPO_ROOT });
 }

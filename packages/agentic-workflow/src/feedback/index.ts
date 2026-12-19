@@ -61,6 +61,59 @@ const ESTIMATE_FLOOR_MS = 1000;
 
 const MARK = "feedback: ";
 
+/** The three feedback tiers, in precedence order. */
+export type FeedbackTier = "regular" | "debug" | "profile";
+
+/** The result of splitting the tier flags out of an argv. */
+export interface FeedbackArgs {
+  tier: FeedbackTier;
+  args: string[];
+}
+
+/** The timer seam `schedule` returns (a Node timer, with its unref). */
+export interface FeedbackTimer {
+  unref?: () => void;
+}
+
+/** The injectable seams `createFeedback` accepts. */
+export interface FeedbackOptions {
+  tier?: FeedbackTier;
+  quiet?: boolean;
+  subject?: string;
+  now?: () => number;
+  write?: (line: string) => void;
+  schedule?: (fn: () => void, ms: number) => FeedbackTimer | undefined;
+  register?: (fn: (code?: number) => void) => void;
+  startAfterMs?: number;
+  progressEveryMs?: number;
+}
+
+/** One closed stage the profile table reports. */
+export interface StageCost {
+  name: string;
+  ms: number;
+}
+
+/** One progress event. */
+export interface ProgressEvent {
+  done: number;
+  total: number;
+  unit?: string;
+  detail?: string;
+}
+
+/** The feedback channel every command speaks through. */
+export interface FeedbackChannel {
+  tier: string;
+  start(): void;
+  stage<T>(name: string, fn: () => T): T;
+  progress(event?: ProgressEvent): void;
+  detail(message: string): void;
+  done(summary: string): void;
+  profile(): void;
+  attach(): void;
+}
+
 /**
  * A duration as the lines print it: `820ms`, `1.24s`, `59.40s`, `2m 03s`.
  * Sub-second work keeps its milliseconds because that is the scale a slow
@@ -69,7 +122,7 @@ const MARK = "feedback: ";
  * @param {number} ms
  * @returns {string}
  */
-export function formatDuration(ms) {
+export function formatDuration(ms: number): string {
   const value = Number.isFinite(ms) && ms > 0 ? ms : 0;
   if (value < 1000) return `${Math.round(value)}ms`;
   if (value < 60_000) return `${(value / 1000).toFixed(2)}s`;
@@ -91,10 +144,10 @@ export function formatDuration(ms) {
  * @param {string[]} argv
  * @returns {{tier: "regular"|"debug"|"profile", args: string[]}}
  */
-export function parseFeedbackArgs(argv) {
-  const list = Array.isArray(argv) ? argv : [];
-  const args = [];
-  let tier = "regular";
+export function parseFeedbackArgs(argv: unknown): FeedbackArgs {
+  const list: string[] = Array.isArray(argv) ? argv : [];
+  const args: string[] = [];
+  let tier: FeedbackTier = "regular";
   for (const arg of list) {
     if (arg === "--debug") {
       if (tier !== "profile") tier = "debug";
@@ -110,78 +163,69 @@ export function parseFeedbackArgs(argv) {
 }
 
 /** Whether a value is one of the published tiers. */
-const isTier = (value) => FEEDBACK_TIERS.includes(value);
+const isTier = (value: unknown): value is FeedbackTier =>
+  (FEEDBACK_TIERS as readonly string[]).includes(value as string);
 
 /**
  * The channel. Every method is safe to call on any tier: a call the tier does
  * not cover prints nothing, so a caller never branches on the tier.
  *
- * @param {{
- *   tier?: "regular"|"debug"|"profile",
- *   quiet?: boolean,
- *   subject?: string,
- *   now?: () => number,
- *   write?: (line: string) => void,
- *   schedule?: (fn: () => void, ms: number) => { unref?: () => void } | undefined,
- *   register?: (fn: (code?: number) => void) => void,
- *   startAfterMs?: number,
- *   progressEveryMs?: number,
- * }} [options]
  */
-export function createFeedback(options = {}) {
-  const tier = isTier(options.tier) ? options.tier : "regular";
+export function createFeedback(options: FeedbackOptions = {}): FeedbackChannel {
+  const tier: FeedbackTier = isTier(options.tier) ? options.tier : "regular";
   const quiet = options.quiet === true;
   const subject = options.subject ?? "agentic-workflow";
   const now = options.now ?? (() => Date.now());
   // One synchronous write to fd 2: the exit hook runs after the event loop has
   // drained, where a buffered stream write can be lost on a pipe.
-  const write = options.write ?? ((line) => writeSync(2, `${line}\n`));
+  const write = options.write ?? ((line: string) => writeSync(2, `${line}\n`));
   const schedule =
     options.schedule ??
-    ((fn, ms) => {
+    ((fn: () => void, ms: number): FeedbackTimer => {
       const timer = setTimeout(fn, ms);
       // Never keep the process alive for a progress line.
       if (typeof timer.unref === "function") timer.unref();
-      return timer;
+      return timer as unknown as FeedbackTimer;
     });
-  const register = options.register ?? ((fn) => void process.on("exit", fn));
+  const register =
+    options.register ?? ((fn: (code?: number) => void) => void process.on("exit", fn as never));
   const startAfterMs = options.startAfterMs ?? FEEDBACK_START_AFTER_MS;
   const progressEveryMs = options.progressEveryMs ?? FEEDBACK_PROGRESS_EVERY_MS;
 
   const beganAt = now();
-  const stages = [];
+  const stages: StageCost[] = [];
   let announced = false;
   let finished = false;
-  let lastProgressAt = null;
-  let stageStartedAt = null;
-  let openStage = null;
+  let lastProgressAt: number | null = null;
+  let stageStartedAt: number | null = null;
+  let openStage: string | null = null;
   let profilePrinted = false;
 
-  const allowed = (kind) => {
+  const allowed = (kind: "regular" | "diagnostic" | "profile"): boolean => {
     if (kind === "regular") return tier === "regular" && !quiet;
     if (kind === "diagnostic") return tier !== "regular";
     return tier === "profile";
   };
   /** Whether the tier writes anything at all (`--quiet` mutes only the regular one). */
-  const speaks = () => tier !== "regular" || !quiet;
+  const speaks = (): boolean => tier !== "regular" || !quiet;
 
   /** The start line: printed by the first event, or by the threshold timer. */
-  function announce() {
+  function announce(): void {
     if (announced) return;
     announced = true;
     if (speaks()) write(`${MARK}start ${subject}`);
   }
 
-  function closeStage() {
+  function closeStage(): void {
     if (openStage === null) return;
-    const cost = now() - stageStartedAt;
+    const cost = now() - (stageStartedAt as number);
     stages.push({ name: openStage, ms: cost });
     if (allowed("diagnostic")) write(`${MARK}stage ${openStage} · ${formatDuration(cost)}`);
     openStage = null;
     stageStartedAt = null;
   }
 
-  const channel = {
+  const channel: FeedbackChannel = {
     tier,
 
     /** Announce now, whatever the threshold says. */
@@ -204,7 +248,7 @@ export function createFeedback(options = {}) {
      * @param {() => T} fn
      * @returns {T}
      */
-    stage(name, fn) {
+    stage<T>(name: string, fn: () => T): T {
       announce();
       closeStage();
       if (allowed("regular")) write(`${MARK}stage ${name}`);
@@ -217,7 +261,7 @@ export function createFeedback(options = {}) {
         closeStage();
         throw error;
       }
-      if (out && typeof out.then === "function") {
+      if (out && typeof (out as { then?: unknown }).then === "function") {
         return Promise.resolve(out).then(
           (value) => {
             closeStage();
@@ -227,7 +271,7 @@ export function createFeedback(options = {}) {
             closeStage();
             throw error;
           },
-        );
+        ) as unknown as T;
       }
       closeStage();
       return out;
@@ -242,7 +286,7 @@ export function createFeedback(options = {}) {
      *
      * @param {{done: number, total: number, unit?: string, detail?: string}} event
      */
-    progress({ done, total, unit = "", detail = "" } = {}) {
+    progress({ done, total, unit = "", detail = "" }: ProgressEvent = { done: 0, total: 0 }): void {
       announce();
       const percent = total > 0 ? Math.floor((done / total) * 100) : 0;
       const noun = unit === "" ? "" : ` ${unit}`;
@@ -250,7 +294,7 @@ export function createFeedback(options = {}) {
       if (allowed("regular")) {
         const atEnd = done >= total;
         const first = lastProgressAt === null;
-        if (!atEnd && !first && now() - lastProgressAt < progressEveryMs) return;
+        if (!atEnd && !first && now() - (lastProgressAt as number) < progressEveryMs) return;
         lastProgressAt = now();
         // The estimate is the observed rate applied to what is left; it is
         // printed only once it is worth reading.
@@ -275,7 +319,7 @@ export function createFeedback(options = {}) {
      *
      * @param {string} summary
      */
-    done(summary) {
+    done(summary: string): void {
       if (finished) return;
       finished = true;
       closeStage();
@@ -288,14 +332,14 @@ export function createFeedback(options = {}) {
      * command that declares no stages still answers — the whole run is one
      * `run` row — so `--profile` is never silent about where the time went.
      */
-    profile() {
+    profile(): void {
       if (!allowed("profile") || profilePrinted) return;
       profilePrinted = true;
       const elapsed = now() - beganAt;
-      const rows = stages.length > 0 ? stages : [{ name: "run", ms: elapsed }];
+      const rows: StageCost[] = stages.length > 0 ? stages : [{ name: "run", ms: elapsed }];
       // The share is of the printed total — the run's whole elapsed time — so a
       // row and the header can never disagree about where the time went.
-      const share = (ms) => (elapsed > 0 ? Math.round((ms / elapsed) * 100) : 0);
+      const share = (ms: number): number => (elapsed > 0 ? Math.round((ms / elapsed) * 100) : 0);
       const width = Math.max(...rows.map((s) => s.name.length));
       const lines = [`FEEDBACK PROFILE — ${subject} · total ${formatDuration(elapsed)}`];
       for (const stage of rows) {
@@ -313,7 +357,7 @@ export function createFeedback(options = {}) {
      * threshold, and report the exit in the closing line. Idempotent — the bin
      * installs it once for the whole process.
      */
-    attach() {
+    attach(): void {
       if (tier !== "regular") announce();
       else if (startAfterMs > 0) schedule(() => announce(), startAfterMs);
       else announce();
@@ -332,10 +376,10 @@ export function createFeedback(options = {}) {
  * embedded in another program) needs no branch. `stage` still runs the work and
  * returns its result.
  */
-export const NO_FEEDBACK = Object.freeze({
+export const NO_FEEDBACK: FeedbackChannel = Object.freeze({
   tier: "regular",
   start() {},
-  stage(_name, fn) {
+  stage<T>(_name: string, fn: () => T): T {
     return fn();
   },
   progress() {},

@@ -40,7 +40,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { createFeedback } from "../feedback/index.mjs";
+import { createFeedback } from "../feedback/index.ts";
 import { classifyPath } from "../test-impact/index.ts";
 
 /** The ladder's three owner-set ceilings, in order. Published, frozen, fixed. */

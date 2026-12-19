@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/dependency-advisory-pass/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/dependency-advisory-pass/index.ts obligations=contract,failure-path
 
 /**
  * dependency-advisory-pass.test.mjs — the pass's contract (issue #365 S5–S9).
@@ -32,7 +32,7 @@ import {
   projectSeverity,
   renderReport,
   run,
-} from "../src/dependency-advisory-pass/index.mjs";
+} from "../src/dependency-advisory-pass/index.ts";
 import { semverGt } from "../../../scripts/version-parity-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

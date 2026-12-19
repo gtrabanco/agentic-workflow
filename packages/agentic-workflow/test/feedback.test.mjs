@@ -30,7 +30,7 @@ import {
   createFeedback,
   formatDuration,
   parseFeedbackArgs,
-} from "../src/feedback/index.mjs";
+} from "../src/feedback/index.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
@@ -75,13 +75,13 @@ describe("feedback — the published vocabulary", () => {
           walk(full);
           continue;
         }
-        if (!entry.name.endsWith(".mjs")) continue;
+        if (!/\.(mjs|ts)$/.test(entry.name)) continue;
         if (/export function createFeedback\b/.test(readFileSync(full, "utf8"))) hits.push(full);
       }
     };
     walk(SRC);
     strictEqual(hits.length, 1, `createFeedback must have one home, found: ${hits.join(", ")}`);
-    ok(hits[0].endsWith(join("feedback", "index.mjs")));
+    ok(hits[0].endsWith(join("feedback", "index.ts")));
   });
 });
 

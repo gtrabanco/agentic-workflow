@@ -54,7 +54,7 @@ import {
 } from "@gtrabanco/agentic-workflow-schema";
 
 import { readRoadmapIndex, roadmapTableRows } from "../index-document.ts";
-import { createFeedback, parseFeedbackArgs } from "../feedback/index.mjs";
+import { createFeedback, parseFeedbackArgs } from "../feedback/index.ts";
 
 // The module's own names for the four published sets: the schema package owns the
 // tokens, this file owns the readable handle, and `vocabulary-parity` refuses a

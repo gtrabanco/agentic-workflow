@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/scripts/bundle-template.mjs,packages/agentic-workflow/package.json,packages/agentic-workflow/src/single-repo-leaks/index.mjs obligations=contract,distribution-contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/scripts/bundle-template.mjs,packages/agentic-workflow/package.json,packages/agentic-workflow/src/single-repo-leaks/index.ts obligations=contract,distribution-contract,failure-path
 
 // The crate's packed `template/` scaffold (issue #996, option A): the shipped
 // single-repo-leaks census refuses when the product root carries no `template/`,
@@ -15,7 +15,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { bundleTemplate, cleanTemplate, listTemplateFiles } from "../scripts/bundle-template.mjs";
-import { census } from "../src/single-repo-leaks/index.mjs";
+import { census } from "../src/single-repo-leaks/index.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const REPO_TEMPLATE = join(PKG_DIR, "..", "..", "template");

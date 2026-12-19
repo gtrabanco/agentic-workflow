@@ -44,8 +44,79 @@ import { sectionBounds } from "../runner/unit-doc-phases.ts";
 
 let SCRIPT_ROOT = process.cwd();
 
+/** One fact row of the snapshot's facts table. */
+export interface FactRecord {
+  id: string;
+  statement: string;
+  evidence: string;
+  status: string;
+  supersededBy?: string;
+}
+
+/** One accepted-decision row of the snapshot's decisions table. */
+export interface DecisionRecord {
+  id: string;
+  decision: string;
+  decided: string;
+}
+
+/** The structural header of the snapshot. */
+export interface SnapshotHeader {
+  snapshotId: string;
+  sourceRevision: string;
+  status: string;
+  coversThrough: string;
+  createdAt: string;
+}
+
+/** A parsed snapshot document. */
+export interface Snapshot extends SnapshotHeader {
+  facts: FactRecord[];
+  decisions: DecisionRecord[];
+}
+
+/** One staleness reason, in code order. */
+export interface Reasoning {
+  code: string;
+  detail: string;
+}
+
+/** The freshness verdict model `readRepositoryState` answers. */
+export interface RepositoryState {
+  contract: string;
+  snapshotId: string;
+  sourceRevision: string;
+  coversThrough: string;
+  createdAt: string;
+  decidedOn: string;
+  ttlDays: number;
+  verdict: string;
+  reasons: Reasoning[];
+  facts: FactRecord[];
+  decisions: DecisionRecord[];
+}
+
+/** The options `readRepositoryState` accepts. */
+export interface ReadRepositoryStateInput {
+  file?: string;
+  text?: string;
+  today?: string;
+  ttlDays?: number;
+}
+
+/** The options `main` accepts. */
+export interface RepositoryStateMainOptions {
+  root?: string;
+}
+
+/** A named fault: the reader refuses instead of answering a partial snapshot. */
+export interface SnapshotFault extends Error {
+  code: string;
+  detail: string;
+}
+
 /** The checkout this reads: `--root`/the caller's root, else the cwd. */
-function setRoot(dir) {
+function setRoot(dir: string | undefined): void {
   if (dir) SCRIPT_ROOT = path.resolve(dir);
 }
 const DEFAULT_SNAPSHOT = "docs/workflow/REPOSITORY_STATE.md";
@@ -74,9 +145,8 @@ const FACT_COLUMNS = ["ID", "Statement", "Evidence", "Status"];
 const DECISION_COLUMNS = ["ID", "Decision", "Decided", "Rationale", "Evidence"];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A named fault: the reader refuses instead of answering a partial snapshot. */
-function fault(code, detail) {
-  const error = new Error(`${code}: ${detail}`);
+function fault(code: string, detail: string): SnapshotFault {
+  const error = new Error(`${code}: ${detail}`) as SnapshotFault;
   error.code = code;
   error.detail = detail;
   return error;
@@ -85,7 +155,7 @@ function fault(code, detail) {
 /** One table row's cells. A `\|` inside a cell is an escaped pipe — markdown's own
  *  spelling — so it never splits, and the escape is undone in the value. */
 const ESCAPED_PIPE = "\u0000";
-const cells = (line) =>
+const cells = (line: string): string[] =>
   line
     .trim()
     .replace(/^\|/, "")
@@ -94,13 +164,13 @@ const cells = (line) =>
     .split("|")
     .map((cell) => cell.trim().replaceAll(ESCAPED_PIPE, "|"));
 
-const isTableRow = (line) => line.trim().startsWith("|");
-const isSeparator = (line) => /^\|[\s:-]+\|/.test(line.trim()) || /^\|(\s*:?-{3,}:?\s*\|)+$/.test(line.trim());
+const isTableRow = (line: string): boolean => line.trim().startsWith("|");
+const isSeparator = (line: string): boolean => /^\|[\s:-]+\|/.test(line.trim()) || /^\|(\s*:?-{3,}:?\s*\|)+$/.test(line.trim());
 
 /** The rows of the first table inside `## <heading>`, header included. The
  *  fence-aware section reader is the one definition (#308 F28/F39) — never an
  *  inline `## ` search here. */
-function sectionTable(text, heading) {
+function sectionTable(text: string, heading: string): string[][] | null {
   const bounds = sectionBounds(text, heading);
   if (bounds === null) return null;
   const body = text.slice(bounds[0], bounds[1]).split("\n").slice(1);
@@ -108,13 +178,13 @@ function sectionTable(text, heading) {
   return rows.length === 0 ? null : rows.map(cells);
 }
 
-function requireTable(text, heading, label) {
+function requireTable(text: string, heading: string, label: string): string[][] {
   const table = sectionTable(text, heading);
   if (table === null) throw fault("missing-table", `the snapshot declares no ${label} table under "## ${heading}"`);
   return table;
 }
 
-function requireColumns(table, expected, label) {
+function requireColumns(table: string[][], expected: string[], label: string): void {
   const header = table[0].map((cell) => cell.toLowerCase());
   const wanted = expected.map((cell) => cell.toLowerCase());
   if (header.length !== wanted.length) {
@@ -132,12 +202,12 @@ function requireColumns(table, expected, label) {
  * separately by `readRepositoryState` so a caller can judge a document it did
  * not get from disk.
  */
-export function parseSnapshot(text) {
-  const snapshot = {};
+export function parseSnapshot(text: string): Snapshot {
+  const snapshot = {} as Record<string, string>;
   const table = requireTable(text, "Snapshot", "snapshot");
   for (const row of table) {
     if (row.length !== 2) throw fault("ragged-row", `a snapshot field row carries ${row.length} cells, expected 2`);
-    const key = SNAPSHOT_FIELDS[row[0].toLowerCase()];
+    const key = SNAPSHOT_FIELDS[row[0].toLowerCase() as keyof typeof SNAPSHOT_FIELDS];
     if (key) snapshot[key] = row[1].replace(/`/g, "").trim();
   }
   for (const [label, key] of Object.entries(SNAPSHOT_FIELDS)) {
@@ -152,15 +222,15 @@ export function parseSnapshot(text) {
 
   const factRows = requireTable(text, "Repository facts", "facts");
   if (factRows.length < 2) throw fault("missing-table", "the facts table carries no rows");
-  const facts = factRows.slice(1).map((row) => {
+  const facts = factRows.slice(1).map((row): FactRecord => {
     if (row.length !== FACT_COLUMNS.length) {
       throw fault("ragged-row", `fact row ${row[0] ?? "?"} carries ${row.length} cells, expected ${FACT_COLUMNS.length}`);
     }
     const [id, statement, evidence, status] = row;
-    if (!FACT_STATUSES.includes(status)) {
+    if (!(FACT_STATUSES as readonly string[]).includes(status)) {
       throw fault("missing-field", `fact ${id}'s status "${status}" is outside ${FACT_STATUSES.join(" | ")}`);
     }
-    const record = { id, statement, evidence, status };
+    const record: FactRecord = { id, statement, evidence, status };
     if (status === "stale") {
       const superseded = /superseded-by:\s*([A-Za-z0-9-]+)/.exec(`${statement} ${evidence}`);
       if (superseded === null) {
@@ -174,7 +244,7 @@ export function parseSnapshot(text) {
   const decisionRows = requireTable(text, "Accepted decisions", "accepted decisions");
   if (decisionRows.length < 2) throw fault("missing-table", "the accepted-decisions table carries no rows");
   requireColumns(decisionRows, DECISION_COLUMNS, "accepted-decisions");
-  const decisions = decisionRows.slice(1).map((row) => {
+  const decisions = decisionRows.slice(1).map((row): DecisionRecord => {
     if (row.length !== DECISION_COLUMNS.length) {
       throw fault("ragged-row", `decision row ${row[0] ?? "?"} carries ${row.length} cells, expected ${DECISION_COLUMNS.length}`);
     }
@@ -185,21 +255,30 @@ export function parseSnapshot(text) {
     return { id, decision, decided };
   });
 
-  return { ...snapshot, facts, decisions };
+  return {
+    snapshotId: snapshot.snapshotId,
+    sourceRevision: snapshot.sourceRevision,
+    status: snapshot.status,
+    coversThrough: snapshot.coversThrough,
+    createdAt: snapshot.createdAt,
+    facts,
+    decisions,
+  };
 }
 
-const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 /**
  * Compute the verdict for one snapshot. `today` is injected so a suite can judge
  * a fixture at a fixed date instead of at the wall clock.
  */
-export function readRepositoryState({ file, text, today, ttlDays } = {}) {
-  const body = text ?? fs.readFileSync(file, "utf8");
+export function readRepositoryState({ file, text, today, ttlDays }: ReadRepositoryStateInput = {}): RepositoryState {
+  const body = text ?? fs.readFileSync(file as string, "utf8");
   const snapshot = parseSnapshot(body);
   const day = today ?? new Date().toISOString().slice(0, 10);
   const ttl = ttlDays ?? DEFAULT_TTL_DAYS;
-  const reasons = [];
+  const reasons: Reasoning[] = [];
 
   const newer = snapshot.decisions
     .filter((decision) => decision.decided > snapshot.coversThrough)
@@ -230,17 +309,17 @@ export function readRepositoryState({ file, text, today, ttlDays } = {}) {
   };
 }
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`repository-state: ${message}\n`);
   process.stderr.write("usage: repository-state [<snapshot>] [--ttl-days <n>] [--json]  (node fallback, same argv)\n");
-  process.exit(2);
+  return process.exit(2) as never;
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: RepositoryStateMainOptions = {}): number {
   setRoot(options.root);
-  let file = null;
-  let ttlDays = null;
-  let today = null;
+  let file: string | null = null;
+  let ttlDays: number | null = null;
+  let today: string | null = null;
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -271,11 +350,11 @@ export function main(argv = process.argv.slice(2), options = {}) {
   const target = file ?? path.join(SCRIPT_ROOT, DEFAULT_SNAPSHOT);
   if (!fs.existsSync(target)) usage(`${target} does not exist`);
 
-  let state;
+  let state: RepositoryState;
   try {
     state = readRepositoryState({ file: target, ttlDays: ttlDays ?? undefined, today: today ?? undefined });
   } catch (error) {
-    process.stderr.write(`repository-state: ${error.message}\n`);
+    process.stderr.write(`repository-state: ${(error as Error).message}\n`);
     return 1;
   }
 

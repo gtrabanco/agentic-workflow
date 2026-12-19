@@ -1,7 +1,7 @@
 # CLI feedback
 
 Every command this workflow ships reports through one channel: the runner
-crate's [`src/feedback/index.mjs`](../../packages/agentic-workflow/src/feedback/index.mjs).
+crate's [`src/feedback/index.ts`](../../packages/agentic-workflow/src/feedback/index.ts).
 This page is that contract's single owner — [`AGENTS.md`](../../AGENTS.md) states
 the rule and links here; a surface that restates part of it (the crate README's
 crate-surface section) names this page as its owner.
@@ -74,7 +74,7 @@ already reports its start (past the threshold) and its exit with the duration.
 A command that spends real time in named stages adopts the channel:
 
 ```js
-import { createFeedback } from "../src/feedback/index.mjs";
+import { createFeedback } from "../src/feedback/index.ts";
 
 const feedback = createFeedback({ tier, subject: "agentic-workflow <command>" });
 
@@ -110,7 +110,7 @@ Rules that bind the author of the next command:
   in `feedback.stage(name, fn)`, which is what makes the profile table real.
 - **stdout is not a diagnostics stream**: not one byte of progress goes to fd 1.
 - **A repo-own `scripts/` CLI** imports the same module by relative path
-  (`../packages/agentic-workflow/src/feedback/index.mjs`), the way
+  (`../packages/agentic-workflow/src/feedback/index.ts`), the way
   `src/session-close/index.mjs` and `src/writer/shared-merge.mjs` already import
   crate source. The mechanism is not duplicated there: #352 moved the runtime
   commands into the crate, so a copy under `scripts/` would be an orphan the day

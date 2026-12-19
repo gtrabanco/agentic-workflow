@@ -208,7 +208,7 @@
     {
       "name": "dependency-advisory-pass",
       "globs": [
-        "packages/agentic-workflow/src/dependency-advisory-pass/index.mjs",
+        "packages/agentic-workflow/src/dependency-advisory-pass/index.ts",
         "packages/agentic-workflow/test/dependency-advisory-pass.test.mjs"
       ],
       "suites": [

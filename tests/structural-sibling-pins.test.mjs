@@ -41,7 +41,12 @@ const RUNNER = path.join(ROOT, "packages", "agentic-workflow", "src", "runner");
 const CRATE = path.join(ROOT, "packages", "agentic-workflow", "src");
 const CRATE_COMMANDS = fs
   .readdirSync(CRATE, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(CRATE, entry.name, "index.mjs")))
+  .filter(
+    (entry) =>
+      entry.isDirectory() &&
+      (fs.existsSync(path.join(CRATE, entry.name, "index.mjs")) ||
+        fs.existsSync(path.join(CRATE, entry.name, "index.ts"))),
+  )
   .map((entry) => path.join(CRATE, entry.name));
 
 /* ------------------------------------------------------------------ pin A */

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/journal-corpus/index.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/journal-corpus/index.ts obligations=contract,failure-path
 
 /**
  * journal-corpus.test.mjs — the journal carrier's sibling suite (issue #616).
@@ -50,7 +50,7 @@ import {
   parseJournalText,
   renderReceipt,
   unitOfBranch,
-} from "../src/journal-corpus/index.mjs";
+} from "../src/journal-corpus/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -152,7 +152,7 @@ test("both renderers' bytes parse back, so the writer and the audit cannot disag
     timestamp: "2026-11-18T10:00:00Z",
     branch: "feat/616-journal-carrier",
     commits: { count: 2, range: "aaaaaaa…bbbbbbb" },
-    files: "packages/agentic-workflow/src/journal-corpus/index.mjs",
+    files: "packages/agentic-workflow/src/journal-corpus/index.ts",
     summary: "the narrative block",
     decisions: "one",
     next: "two",

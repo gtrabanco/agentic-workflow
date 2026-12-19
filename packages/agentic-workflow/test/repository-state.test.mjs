@@ -39,7 +39,7 @@ import {
   REASON_CODES,
   parseSnapshot,
   readRepositoryState,
-} from "../src/repository-state/index.mjs";
+} from "../src/repository-state/index.ts";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the

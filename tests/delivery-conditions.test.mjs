@@ -625,8 +625,8 @@ test("the five observed producers conform to exit-semantics@1 against a carrier-
   const bare = scratch(t);
   const observed = [
     ["restatement-sweep", "../packages/agentic-workflow/src/restatement-sweep/index.ts", ["--repo", bare], 1, "REFUSED"],
-    ["coverage-gap", "../packages/agentic-workflow/src/coverage-gap/index.mjs", ["--repo", bare], 1, "insufficient-input"],
-    ["journal-corpus", "../packages/agentic-workflow/src/journal-corpus/index.mjs", ["--repo", bare], 1, "insufficient-input"],
+    ["coverage-gap", "../packages/agentic-workflow/src/coverage-gap/index.ts", ["--repo", bare], 1, "insufficient-input"],
+    ["journal-corpus", "../packages/agentic-workflow/src/journal-corpus/index.ts", ["--repo", bare], 1, "insufficient-input"],
     ["retention-debt", "../packages/agentic-workflow/src/retention-debt/index.ts", ["--root", bare], 0, "PASS"],
     ["decision-promotion", "../packages/agentic-workflow/src/decision-promotion/index.ts", ["--root", bare], 0, "clean"],
   ];

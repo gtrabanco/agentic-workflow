@@ -492,7 +492,7 @@ are exhaustive — there is no fifth path a repair can take.
 
 ## CLI feedback — the three tiers (issue #424)
 
-One channel reports progress for every subcommand: `src/feedback/index.mjs`. The
+One channel reports progress for every subcommand: `src/feedback/index.ts`. The
 tiers are cumulative, the flags are consumed by the bin before any command's own
 grammar runs, and every line goes to **stderr** — stdout and the envelope stay the
 machine receipt, so a consumer that parses stdout is unaffected by any flag. The

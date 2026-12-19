@@ -74,6 +74,98 @@ export const PROBE_FIELD = "probe";
 /** How long one probe may run before it is reported as a skip. */
 export const PROBE_TIMEOUT_MS = 60_000;
 
+/** One registry row (the help registry's entry shape, loose on purpose). */
+export type RegistryEntry = Record<string, unknown> & {
+  family?: string;
+  resolution?: unknown;
+  probe?: unknown;
+};
+
+/** A registry keyed by published subcommand. */
+export type HelpRegistry = Record<string, RegistryEntry>;
+
+/** One declared subcommand row. */
+export interface DeclarationRow {
+  command: string;
+  family: string;
+  resolution: string | null;
+  probe: string | null;
+  probed: boolean;
+}
+
+/** One leak finding. */
+export interface LeakFinding {
+  code: string;
+  command: string;
+  detail: string;
+}
+
+/** The declaration half's result. */
+export interface DeclarationsResult {
+  rows: DeclarationRow[];
+  findings: LeakFinding[];
+}
+
+/** The probe runner's answer shape. */
+export interface ProbeRunResult {
+  status?: number | null;
+  signal?: string | null;
+  error?: { message?: string; code?: string } | null;
+  stdout?: string;
+  stderr?: string;
+  timedOut?: boolean;
+}
+
+/** The injected run seam. */
+export type ProbeRun = (input: { bin: string; argv: string[]; root: string }) => ProbeRunResult;
+
+/** The injected argv for `probeRows`. */
+export interface ProbeRowsInput {
+  rows: DeclarationRow[];
+  root: string;
+  productRoot?: string;
+  bin: string;
+  run: ProbeRun;
+}
+
+/** The probe half's result. */
+export interface ProbeRowsResult {
+  probed: string[];
+  findings: LeakFinding[];
+}
+
+/** The tally the receipt prints. */
+export interface CensusTally {
+  total: number;
+  probeable: number;
+  [key: string]: number;
+}
+
+/** The whole-run result the receipt renders. */
+export interface CensusResult {
+  fixture: boolean;
+  root: string;
+  tally: CensusTally;
+  probed: string[];
+  findings: LeakFinding[];
+  verdict: string;
+}
+
+/** The options `census` accepts. */
+export interface CensusOptions {
+  registry?: HelpRegistry;
+  productRoot?: string;
+  root?: string | null;
+  bin?: string;
+  run?: ProbeRun;
+}
+
+/** The context `main` accepts from the CLI. */
+export interface SingleRepoLeaksContext {
+  root?: string | null;
+  bin?: string;
+}
+
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /**
@@ -83,7 +175,7 @@ const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
  * measure the same tree, so neither can quietly mute the leak comparison
  * (issue #717, F3).
  */
-export function resolveProductRoot(explicit = null) {
+export function resolveProductRoot(explicit: string | null = null): string {
   if (explicit !== null && explicit !== undefined) return path.resolve(explicit);
   let candidate = PACKAGE_ROOT;
   for (;;) {
@@ -99,25 +191,25 @@ export function resolveProductRoot(explicit = null) {
  * registry carries. Pure over the registry, so a fixture registry takes the same
  * path as the shipped one.
  */
-export function declarations(registry) {
+export function declarations(registry: HelpRegistry | null | undefined): DeclarationsResult {
   const entries = Object.entries(registry ?? {});
-  const findings = [];
+  const findings: LeakFinding[] = [];
   if (entries.length === 0) {
     findings.push({ code: "empty-registry", command: "-", detail: "the help registry publishes no subcommand" });
     return { rows: [], findings };
   }
-  const rows = entries.map(([command, entry]) => {
+  const rows: DeclarationRow[] = entries.map(([command, entry]) => {
     const resolution = entry?.[RESOLUTION_FIELD];
     if (resolution === undefined) {
       findings.push({ code: "undeclared-command", command, detail: `declares no \`${RESOLUTION_FIELD}\` cell` });
-    } else if (!RESOLUTIONS.includes(resolution)) {
+    } else if (!(RESOLUTIONS as readonly string[]).includes(resolution as string)) {
       findings.push({ code: "unknown-resolution", command, detail: `declares \`${resolution}\`, which is not ${RESOLUTIONS.join("/")}` });
     }
     const probe = entry?.[PROBE_FIELD];
     return {
       command,
       family: entry?.family ?? "-",
-      resolution: resolution ?? null,
+      resolution: (resolution as string | undefined) ?? null,
       probe: typeof probe === "string" ? probe : null,
       probed: resolution === "project" && typeof probe === "string",
     };
@@ -126,15 +218,15 @@ export function declarations(registry) {
 }
 
 /** Path-shaped tokens a command's output carries, outside quoted command spans. */
-export function pathTokens(text) {
-  const tokens = new Set();
+export function pathTokens(text: unknown): string[] {
+  const tokens = new Set<string>();
   for (const match of String(text ?? "").matchAll(/(?:^|[\s`"'(=:])((?:packages|skills|template|scripts|docs|\.github|\.agentic-workflow)\/[A-Za-z0-9._@/-]+)/g)) {
     tokens.add(match[1].replace(/[.,;:]+$/, ""));
   }
   return [...tokens].sort();
 }
 
-const isFile = (target) => {
+const isFile = (target: string): boolean => {
   try {
     return fs.statSync(target).isFile();
   } catch {
@@ -143,7 +235,7 @@ const isFile = (target) => {
 };
 
 /** The measured root resolves only when it is a directory the probes can run in. */
-const rootStat = (target) => {
+const rootStat = (target: string): fs.Stats | null => {
   try {
     return fs.statSync(target);
   } catch {
@@ -156,8 +248,18 @@ const rootStat = (target) => {
  * measured root does not. A token the project itself owns is never a finding —
  * that is the difference between a declared convention and this class.
  */
-export function productPathFindings({ command, output, root, productRoot }) {
-  const findings = [];
+export function productPathFindings({
+  command,
+  output,
+  root,
+  productRoot,
+}: {
+  command: string;
+  output: string;
+  root: string;
+  productRoot: string;
+}): LeakFinding[] {
+  const findings: LeakFinding[] = [];
   for (const token of pathTokens(output)) {
     if (isFile(path.join(root, token))) continue;
     if (!isFile(path.join(productRoot, token))) continue;
@@ -171,7 +273,7 @@ export function productPathFindings({ command, output, root, productRoot }) {
 }
 
 /** Copy the seeded scaffold into the fixture, then add one project-owned tree. */
-export function buildFixture(dir, productRoot) {
+export function buildFixture(dir: string, productRoot: string): boolean {
   const scaffold = path.join(productRoot, "template");
   const seeded = fs.existsSync(scaffold);
   if (seeded) fs.cpSync(scaffold, dir, { recursive: true });
@@ -196,7 +298,7 @@ export function buildFixture(dir, productRoot) {
  * that never ran is never scored executed-and-clean: the fail-closed standard this
  * command exists to enforce applies to its own run (issue #717, F1).
  */
-function probeFailure(result) {
+function probeFailure(result: ProbeRunResult): string | null {
   if (result.timedOut === true) return `did not answer inside ${PROBE_TIMEOUT_MS} ms`;
   if (result.error) return `did not run: ${result.error.message ?? result.error}`;
   if (result.signal) return `was killed by ${result.signal}`;
@@ -208,11 +310,11 @@ function probeFailure(result) {
  * The probe half. `run` is injectable so a suite can drive the same code without
  * spawning the CLI; the default runs this crate's bin in the fixture root.
  */
-export function probeRows({ rows, root, productRoot = root, bin, run }) {
-  const findings = [];
-  const probed = [];
+export function probeRows({ rows, root, productRoot = root, bin, run }: ProbeRowsInput): ProbeRowsResult {
+  const findings: LeakFinding[] = [];
+  const probed: string[] = [];
   for (const row of rows.filter((entry) => entry.probed)) {
-    const argv = row.probe.trim() === "" ? [] : row.probe.trim().split(/\s+/);
+    const argv = (row.probe as string).trim() === "" ? [] : (row.probe as string).trim().split(/\s+/);
     const result = run({ bin, argv, root });
     const failure = probeFailure(result);
     if (failure !== null) {
@@ -227,14 +329,14 @@ export function probeRows({ rows, root, productRoot = root, bin, run }) {
 }
 
 /** The default runner: this crate's own bin, in the measured root. */
-export function defaultRun({ bin, argv, root, execPath = process.execPath }) {
+export function defaultRun({ bin, argv, root, execPath = process.execPath }: { bin: string; argv: string[]; root: string; execPath?: string }): ProbeRunResult {
   const result = spawnSync(execPath, [bin, ...argv], {
     cwd: root,
     encoding: "utf8",
     timeout: PROBE_TIMEOUT_MS,
     env: { ...process.env, AGENTIC_WORKFLOW_PROBE: "1" },
   });
-  const timedOut = result.error?.code === "ETIMEDOUT" || result.signal === "SIGTERM";
+  const timedOut = (result.error as NodeJS.ErrnoException | null)?.code === "ETIMEDOUT" || result.signal === "SIGTERM";
   return {
     status: result.status,
     signal: result.signal ?? null,
@@ -246,7 +348,7 @@ export function defaultRun({ bin, argv, root, execPath = process.execPath }) {
 }
 
 /** The fixed report block. */
-export function renderReceipt(result) {
+export function renderReceipt(result: CensusResult): string {
   const lines = [CONTRACT];
   lines.push(`root | ${result.fixture ? "consumer fixture" : "caller root"} · ${result.root}`);
   lines.push(`declared | ${result.tally.total} subcommand(s) · ${RESOLUTIONS.map((value) => `${value} ${result.tally[value] ?? 0}`).join(" · ")}`);
@@ -264,14 +366,20 @@ const USAGE = "usage: single-repo-leaks [--root <dir>] [--json]";
  * the product's own template and removed again, so the default run measures a
  * consumer shape without touching this checkout.
  */
-export function census({ registry, productRoot = resolveProductRoot(), root = null, bin = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs"), run = defaultRun } = {}) {
+export function census({
+  registry = {},
+  productRoot = resolveProductRoot(),
+  root = null,
+  bin = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs"),
+  run = defaultRun,
+}: CensusOptions = {}): CensusResult {
   const { rows, findings } = declarations(registry);
-  const tally = { total: rows.length, probeable: rows.filter((row) => row.probed).length };
+  const tally: CensusTally = { total: rows.length, probeable: rows.filter((row) => row.probed).length };
   for (const value of RESOLUTIONS) tally[value] = rows.filter((row) => row.resolution === value).length;
 
   const fixture = root === null;
-  let measuredRoot = root;
-  let scratch = null;
+  let measuredRoot: string | null = root;
+  let scratch: string | null = null;
   try {
     // A tree that cannot carry the comparison cannot answer it: without the
     // product's own scaffold a path this repository carries is indistinguishable
@@ -290,15 +398,15 @@ export function census({ registry, productRoot = resolveProductRoot(), root = nu
       measuredRoot = scratch;
       buildFixture(scratch, productRoot);
     }
-    const stats = rootStat(measuredRoot);
+    const stats = rootStat(measuredRoot as string);
     if (stats === null || !stats.isDirectory()) {
       const detail = stats === null ? `${measuredRoot} does not exist` : `${measuredRoot} is not a directory the probes can run in`;
       findings.push({ code: "missing-root", command: "-", detail });
-      return { fixture, root: measuredRoot, tally, probed: [], findings, verdict: "REFUSED" };
+      return { fixture, root: measuredRoot as string, tally, probed: [], findings, verdict: "REFUSED" };
     }
     const probe = probeRows({
       rows,
-      root: measuredRoot,
+      root: measuredRoot as string,
       productRoot,
       bin,
       run,
@@ -306,7 +414,7 @@ export function census({ registry, productRoot = resolveProductRoot(), root = nu
     findings.push(...probe.findings);
     return {
       fixture,
-      root: measuredRoot,
+      root: measuredRoot as string,
       tally,
       probed: probe.probed,
       findings,
@@ -318,8 +426,11 @@ export function census({ registry, productRoot = resolveProductRoot(), root = nu
 }
 
 /** CLI: `--root` and `--json`, nothing else. */
-export async function main(argv = process.argv.slice(2), context = {}) {
-  let root = null;
+export async function main(
+  argv: string[] = process.argv.slice(2),
+  context: SingleRepoLeaksContext = {},
+): Promise<number> {
+  let root: string | null = null;
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -338,7 +449,9 @@ export async function main(argv = process.argv.slice(2), context = {}) {
       return 2;
     }
   }
-  const { HELP_REGISTRY } = await import("../runner/help.ts");
+  const { HELP_REGISTRY } = (await import("../runner/help.ts")) as unknown as {
+    HELP_REGISTRY: HelpRegistry;
+  };
   const productRoot = resolveProductRoot(context.root ?? null);
   const result = census({ registry: HELP_REGISTRY, productRoot, root, bin: context.bin ?? path.join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs") });
   if (json) {

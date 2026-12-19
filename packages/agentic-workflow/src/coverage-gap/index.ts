@@ -105,18 +105,104 @@ export const COMMAND_HEADS = Object.freeze([
 const BACKTICK = /`([^`]+)`/g;
 const SEPARATOR = /^\|[-:| ]+\|$/;
 
+/** One criterion row of the catalogue's five-cell table. */
+export interface CatalogueCriterion {
+  name: string;
+  appliesTo: string;
+  provenance: string;
+  source: string;
+  notes: string;
+  tokens: string[];
+  line: number;
+}
+
+/** The parsed catalogue. */
+export interface Catalogue {
+  criteria: CatalogueCriterion[];
+}
+
+/** One detector gate. */
+export interface DetectorGate {
+  id: string;
+}
+
+/** One detector pass. */
+export interface DetectorPass {
+  name: string;
+  axis: string;
+}
+
+/** Where the detectors came from. */
+export interface DetectorSource {
+  gates: string;
+  passes: string;
+  narrowed: boolean;
+  profileReason: string;
+}
+
+/** The detectors half of the join. */
+export interface Detectors {
+  gates: DetectorGate[];
+  passes: DetectorPass[];
+  source: DetectorSource;
+}
+
+/** One gap row. */
+export interface GapRow {
+  kind: string;
+  subject: string;
+  detail: string;
+  evidence?: string;
+}
+
+/** The summary the corpus half supplies. */
+export interface CorpusSummary {
+  present: boolean;
+  admitted: number;
+  classes: Array<{ axis: string; klass: string; n: number }>;
+}
+
+/** The coverage-gap join's result model. */
+export interface CoverageGapResult {
+  contract: string;
+  catalogue: { present: boolean; path: string; criteria: number };
+  detectors: {
+    gates: number;
+    passes: number;
+    consuming: number;
+    source: DetectorSource;
+  };
+  corpus: { present: boolean; admitted: number; classes: number };
+  edges: Record<string, string>;
+  rows: GapRow[];
+  verdict: string;
+}
+
+/** The `evaluateCoverage` input. */
+export interface EvaluateCoverageInput {
+  catalogue: Catalogue | null | undefined;
+  detectors: Detectors;
+  corpus: CorpusSummary;
+  root: string;
+}
+
+/** The options `main` accepts. */
+export interface CoverageGapMainOptions {
+  root?: string;
+}
+
 /** A refusal the CLI reports and exits 1 on: a carrier that cannot be read is
  *  never a silently dropped row. */
 export class CoverageGapRefusal extends Error {
-  constructor(message) {
+  constructor(message: string) {
     super(message);
     this.name = "CoverageGapRefusal";
   }
 }
 
 /** The backticked tokens of a cell, in source order, deduplicated. */
-function tokensOf(text) {
-  const tokens = [];
+function tokensOf(text: unknown): string[] {
+  const tokens: string[] = [];
   for (const match of String(text ?? "").matchAll(BACKTICK)) {
     const token = match[1].trim();
     if (token && !tokens.includes(token)) tokens.push(token);
@@ -129,8 +215,8 @@ function tokensOf(text) {
  * shape; every other row (the header, a separator, a prose table with another
  * column count) is skipped, never guessed into a criterion.
  */
-export function parseCatalogue(text) {
-  const criteria = [];
+export function parseCatalogue(text: string): { criteria: CatalogueCriterion[] } {
+  const criteria: CatalogueCriterion[] = [];
   String(text).split("\n").forEach((line, index) => {
     const trimmed = line.trim();
     if (!trimmed.startsWith("|") || SEPARATOR.test(trimmed)) return;
@@ -150,11 +236,12 @@ export function parseCatalogue(text) {
   return { criteria };
 }
 
-const provenanceKnown = (value) =>
-  CRITERION_PROVENANCE_FIXED.includes(String(value ?? "").trim()) || CRITERION_PROVENANCE_DATED.test(String(value ?? "").trim());
+const provenanceKnown = (value: unknown): boolean =>
+  (CRITERION_PROVENANCE_FIXED as readonly string[]).includes(String(value ?? "").trim()) ||
+  CRITERION_PROVENANCE_DATED.test(String(value ?? "").trim());
 
 /** A path token resolves when it names a file or a directory in the project. */
-function pathResolves(token, root) {
+function pathResolves(token: string, root: string): boolean {
   const cleaned = String(token).replace(/:\d+(-\d+)?$/, "").replace(/\(.*\)$/, "").trim();
   if (cleaned === "" || cleaned.includes(" ")) return false;
   return fs.existsSync(path.join(root, cleaned));
@@ -165,9 +252,9 @@ function pathResolves(token, root) {
  * narrowed by the guide's `ceremony-profile@1` when it declares
  * `review-passes`. A pass entry names the axis it consumes.
  */
-export function readDetectors(root) {
+export function readDetectors(root: string): Detectors {
   const inventoryPath = path.join(root, INVENTORY_REL);
-  let gates = [];
+  let gates: DetectorGate[] = [];
   const inventoryPresent = fs.existsSync(inventoryPath);
   if (inventoryPresent) {
     const parsed = parseInventory(fs.readFileSync(inventoryPath, "utf8"));
@@ -184,7 +271,7 @@ export function readDetectors(root) {
   const guide = fs.existsSync(guidePath) ? fs.readFileSync(guidePath, "utf8") : "";
   const charter = guide === "" ? "" : charterSectionOf(guide);
   const profile = guide === "" ? null : readCeremonyProfile(charter === "" ? guide : charter);
-  let surfaces = [...CEREMONY_REVIEW_SURFACES];
+  let surfaces: string[] = [...CEREMONY_REVIEW_SURFACES];
   let narrowed = false;
   let profileReason = "no ceremony profile declared";
   if (profile !== null && "refusals" in profile && profile.ok === false) {
@@ -209,18 +296,21 @@ export function readDetectors(root) {
 }
 
 /** Resolve one backticked criterion token against the detectors. */
-function resolveToken(token, { root, detectors }) {
+function resolveToken(
+  token: string,
+  { root, detectors }: { root: string; detectors: Detectors },
+): { kind: string; id: string } | null {
   if (detectors.gates.some((gate) => gate.id === token)) return { kind: "gate", id: token };
   const pass = detectors.passes.find((entry) => entry.axis === token || entry.name === token || `review-${entry.axis}` === token);
   if (pass) return { kind: "pass", id: pass.axis };
   if (pathResolves(token, root)) return { kind: "path", id: token };
   const head = String(token).trim().split(/\s+/)[0];
-  if (COMMAND_HEADS.includes(head)) return { kind: "command", id: head };
+  if ((COMMAND_HEADS as readonly string[]).includes(head)) return { kind: "command", id: head };
   return null;
 }
 
 /** The axis tokens the detectors declare (a gate id names its own axis token). */
-function detectorAxes(detectors) {
+function detectorAxes(detectors: Detectors): Set<string> {
   return new Set([...detectors.gates.map((gate) => gate.id), ...detectors.passes.map((entry) => entry.axis)]);
 }
 
@@ -229,22 +319,22 @@ function detectorAxes(detectors) {
  * same code path. `corpus` is a summary (`present`, `admitted`, `classes`), so
  * this function never reads a ledger.
  */
-export function evaluateCoverage({ catalogue, detectors, corpus, root }) {
+export function evaluateCoverage({ catalogue, detectors, corpus, root }: EvaluateCoverageInput): CoverageGapResult {
   const cataloguePresent = catalogue !== null && catalogue !== undefined;
-  const criteria = cataloguePresent ? catalogue.criteria : [];
-  const rows = [];
-  const consumedGates = new Set();
+  const criteria = cataloguePresent ? (catalogue as Catalogue).criteria : [];
+  const rows: GapRow[] = [];
+  const consumedGates = new Set<string>();
 
   for (const criterion of criteria) {
-    const resolved = [];
-    const refused = [];
+    const resolved: Array<{ kind: string; id: string }> = [];
+    const refused: string[] = [];
     for (const token of criterion.tokens) {
       const answer = resolveToken(token, { root, detectors });
       if (answer === null) refused.push(token);
       else resolved.push(answer);
     }
     for (const answer of resolved) if (answer.kind === "gate") consumedGates.add(answer.id);
-    const problems = [];
+    const problems: string[] = [];
     if (!provenanceKnown(criterion.provenance)) problems.push(`provenance \`${criterion.provenance}\` is outside the closed set`);
     if (criterion.tokens.length === 0) problems.push("names none — no backticked check in Source / authority or Notes");
     if (resolved.length === 0 && refused.length > 0) problems.push(`names ${refused.join(", ")} — no detector resolves it`);
@@ -266,7 +356,7 @@ export function evaluateCoverage({ catalogue, detectors, corpus, root }) {
           kind: "class-uncovered",
           subject: `${klass.axis} × ${klass.klass}`,
           detail: `n ${klass.n} · no detector names the axis`,
-          evidence: "packages/agentic-workflow/src/findings-corpus/index.mjs#classes",
+          evidence: "packages/agentic-workflow/src/findings-corpus/index.ts#classes",
         });
       }
     }
@@ -319,14 +409,19 @@ export function evaluateCoverage({ catalogue, detectors, corpus, root }) {
 }
 
 /** The verdict, from the three input flags and the gap rows. */
-function verdictOf({ catalogue, detectors, corpus, rows }) {
+function verdictOf({ catalogue, detectors, corpus, rows }: {
+  catalogue: { present: boolean };
+  detectors: { source: DetectorSource };
+  corpus: { present: boolean };
+  rows: GapRow[];
+}): string {
   if (rows.length > 0) return `gaps ${rows.length}`;
   if (!catalogue.present && detectors.source.gates === "absent" && !corpus.present) return "insufficient-input";
   return "clean";
 }
 
 /** The fixed receipt block: inputs, edges, one line per gap, the verdict. */
-export function renderReceipt(result) {
+export function renderReceipt(result: CoverageGapResult): string {
   const lines = [result.contract];
   lines.push(
     result.catalogue.present
@@ -357,17 +452,17 @@ export function renderReceipt(result) {
 
 /** Read the three carriers and join them. Throws `CoverageGapRefusal` when a
  *  carrier exists but cannot be read. */
-export function buildCoverageGap(root) {
+export function buildCoverageGap(root: string): CoverageGapResult {
   const cataloguePath = path.join(root, CATALOGUE_REL);
   const catalogue = fs.existsSync(cataloguePath) ? parseCatalogue(fs.readFileSync(cataloguePath, "utf8")) : null;
   const detectors = readDetectors(root);
 
-  const corpus = buildCorpus(root, { resolveFold: makeGitFoldResolver(root) });
+  const corpus = buildCorpus(root, { resolveFold: makeGitFoldResolver(root) as unknown as () => null });
   if (corpus.unparsable.length > 0) {
     const detail = corpus.unparsable.map((row) => `${row.file}:${row.line} — ${row.reason}`).join("\n");
     throw new CoverageGapRefusal(`unparsable findings rows:\n${detail}`);
   }
-  const summary = {
+  const summary: CorpusSummary = {
     present: corpus.findings.length > 0,
     admitted: corpus.admitted.length,
     classes: corpus.classes.map((row) => ({ axis: row.axis, klass: row.klass, n: row.n })),
@@ -380,7 +475,7 @@ export function buildCoverageGap(root) {
 
 const USAGE = "usage: agentic-workflow coverage-gap [<dir> | --repo <dir>]";
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export function main(argv: string[] = process.argv.slice(2), options: CoverageGapMainOptions = {}): number {
   let root = process.cwd();
   let dirGiven = false;
   for (let index = 0; index < argv.length; index += 1) {
@@ -413,12 +508,12 @@ export function main(argv = process.argv.slice(2), options = {}) {
     }
   }
 
-  let result;
+  let result: CoverageGapResult;
   try {
     result = buildCoverageGap(root);
   } catch (error) {
     if (error instanceof CoverageGapRefusal) {
-      process.stderr.write(`coverage-gap: ${error.message}\n`);
+      process.stderr.write(`coverage-gap: ${(error as Error).message}\n`);
       return 1;
     }
     throw error;
