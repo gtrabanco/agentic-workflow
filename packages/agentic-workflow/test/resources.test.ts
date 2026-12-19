@@ -49,10 +49,10 @@ test("detect derives an envelope with conservative defaults from injected readin
   assert.equal(envelope.memory.availableBytes, 48 * GB);
   assert.equal(envelope.memory.effectiveLimitBytes, 64 * GB);
   assert.equal(envelope.cores, 32);
-  assert.equal(envelope.derived.parallelism, "max");
+  assert.equal(envelope.derived!.parallelism, "max");
   // serial on the small host: ≤4 GB or ≤2 cores
   const small = detectHost({ readings: smallVps });
-  assert.equal(small.derived.parallelism, "serial");
+  assert.equal(small.derived!.parallelism, "serial");
   assert.equal(small.memory.effectiveLimitBytes, 4 * GB);
 });
 
@@ -70,7 +70,7 @@ test("detect honors a cgroup limit tighter than the host memory", () => {
   assert.equal(envelope.memory.effectiveLimitBytes, 7 * GB);
   assert.equal(envelope.memory.cgroupLimitBytes, 7 * GB);
   // the derived parallelism reads the effective limit, not the raw host
-  assert.equal(envelope.derived.parallelism, 2);
+  assert.equal(envelope.derived!.parallelism, 2);
 });
 
 test("detect applies the operator's explicit caps (decision 6)", () => {
@@ -82,11 +82,11 @@ test("detect applies the operator's explicit caps (decision 6)", () => {
   assert.equal(envelope.threads, 2);
   assert.equal(envelope.caps.memoryCap, "12 of 64 GB");
   assert.equal(envelope.caps.threadCap, "2 of 80 threads");
-  assert.equal(envelope.derived.parallelism, 2);
+  assert.equal(envelope.derived!.parallelism, 2);
 });
 
 test("detect: explicit serial wins; an unknown cap string is a refusal", () => {
-  assert.equal(detectHost({ readings: bigHost, caps: { parallelism: "serial" } }).derived.parallelism, "serial");
+  assert.equal(detectHost({ readings: bigHost, caps: { parallelism: "serial" } }).derived!.parallelism, "serial");
   assert.throws(() => detectHost({ readings: bigHost, caps: { memoryCap: "12 GB" } }), /memoryCap/u);
   assert.throws(() => detectHost({ readings: bigHost, caps: { parallelism: 0 } }), /parallelism/u);
 });
@@ -100,10 +100,10 @@ test("admit refuses a spawn with no declared expectations (the 2026-10-27 blindn
   const envelope = detectHost({ readings: bigHost });
   const refusal = admitTrial({ task: "t1", expect: {}, envelope });
   assert.equal(refusal.verdict, "refuse");
-  assert.match(refusal.reason, /expected_duration/u);
+  assert.match(refusal.reason!, /expected_duration/u);
   const noReqs = admitTrial({ task: "t1", expect: { expected_duration: "5 min" }, envelope });
   assert.equal(noReqs.verdict, "refuse");
-  assert.match(noReqs.reason, /requirements/u);
+  assert.match(noReqs.reason!, /requirements/u);
 });
 
 test("admit refuses a requirement over the declared cap or the envelope", () => {
@@ -114,8 +114,8 @@ test("admit refuses a requirement over the declared cap or the envelope", () => 
     envelope,
   });
   assert.equal(refusal.verdict, "refuse");
-  assert.match(refusal.reason, /16 GB/u);
-  assert.ok(refusal.receipt.requirementBytes > refusal.receipt.capBytes, JSON.stringify(refusal.receipt));
+  assert.match(refusal.reason!, /16 GB/u);
+  assert.ok(refusal.receipt.requirementBytes! > refusal.receipt.capBytes!, JSON.stringify(refusal.receipt));
 
   const threads = admitTrial({
     task: "t3",
@@ -130,7 +130,7 @@ test("admit allows a bounded trial that fits, with a receipt", () => {
   const allow = admitTrial({ task: "t4", expect: EXPECT, envelope });
   assert.equal(allow.verdict, "allow");
   assert.equal(allow.contract, ADMIT_CONTRACT_ID);
-  assert.ok(allow.receipt.task === "t4" && allow.receipt.digest.length === 64);
+  assert.ok(allow.receipt.task === "t4" && allow.receipt.digest!.length === 64);
 });
 
 test("admit's anti-retry: an identical re-run after a bound-kill is blocked; a changed spec is not", () => {
@@ -142,7 +142,7 @@ test("admit's anti-retry: an identical re-run after a bound-kill is blocked; a c
     assert.equal(first.verdict, "allow");
     const receiptsDir = join(dir, "receipts");
     assert.ok(existsSync(receiptsDir), "the trial receipt is recorded");
-    const receiptPath = join(receiptsDir, `${first.receipt.digest.slice(0, 16)}.json`);
+    const receiptPath = join(receiptsDir, `${first.receipt.digest!.slice(0, 16)}.json`);
     const recorded = JSON.parse(readFileSync(receiptPath, "utf8"));
     assert.equal(recorded.verdict, "allow");
 
@@ -153,7 +153,7 @@ test("admit's anti-retry: an identical re-run after a bound-kill is blocked; a c
 
     const retry = admitTrial({ task: "t5", expect: EXPECT, envelope, recordDir: dir });
     assert.equal(retry.verdict, "refuse");
-    assert.match(retry.reason, /bound-kill/u);
+    assert.match(retry.reason!, /bound-kill/u);
     assert.equal(retry.receipt.priorTask, "t5");
 
     // A changed spec (split the task) is a new decision, not a retry.
@@ -193,7 +193,7 @@ test("CLI: resources detect prints the envelope and is structurally stable", () 
   const second = JSON.parse(b.stdout);
   assert.deepEqual(Object.keys(second), Object.keys(envelope));
   assert.deepEqual(Object.keys(second.memory), Object.keys(envelope.memory));
-  assert.equal(second.derived.parallelism, envelope.derived.parallelism);
+  assert.equal(second.derived.parallelism, envelope.derived!.parallelism);
 });
 
 test("CLI: resources admit refuses without expectations and allows a fitting trial", () => {
@@ -248,7 +248,7 @@ test("CLI: the kebab-case cap flags reach the envelope", () => {
   assert.equal(run.status, 0, run.stdout + run.stderr);
   const envelope = JSON.parse(run.stdout);
   assert.equal(envelope.memory.effectiveLimitBytes, 1024 ** 3, "the cap bounds the effective limit");
-  assert.equal(envelope.derived.parallelism, "serial", "a forced-low envelope derives serial");
+  assert.equal(envelope.derived!.parallelism, "serial", "a forced-low envelope derives serial");
   assert.equal(envelope.caps.memoryCap, "1 of 64 GB");
 });
 
@@ -279,7 +279,7 @@ test("admit accepts a machine expected_seconds and stamps recordedAt", () => {
     const expect2 = { ...EXPECT, expected_seconds: 300 };
     const run = admitTrial({ task: "t7", expect: expect2, envelope: detectHost({ readings: bigHost }), recordDir: dir });
     assert.equal(run.verdict, "allow");
-    const recorded = JSON.parse(readFileSync(join(dir, "receipts", `${run.receipt.digest.slice(0, 16)}.json`), "utf8"));
+    const recorded = JSON.parse(readFileSync(join(dir, "receipts", `${run.receipt.digest!.slice(0, 16)}.json`), "utf8"));
     assert.ok(Number.isFinite(Date.parse(recorded.recordedAt)), "recordedAt is an ISO stamp");
     assert.equal(recorded.expect.expected_seconds, 300);
   } finally {
@@ -419,7 +419,7 @@ test("CLI: resources check — unknown trial exits 2; over-estimate exits 0 with
   }
 });
 
-function admitTrial2(dir) {
+function admitTrial2(dir: string): void {
   const run = spawnSync(
     "bun",
     [BIN, "resources", "admit", "--task", "cli-check", "--expect", JSON.stringify({ expected_duration: "about 5 minutes", expected_seconds: 300, requirements: EXPECT.requirements }), "--record-dir", dir],

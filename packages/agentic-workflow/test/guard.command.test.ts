@@ -101,19 +101,25 @@ test("the read-tool path rule blocks an environment file", () => {
   assert.equal(decideCommand({ command: "", path: "/srv/app/envfile.md" }).allow, true);
 });
 
+function denyReason(command: string, filePath = ""): string {
+  const verdict = decideCommand({ command, path: filePath });
+  assert.equal(verdict.allow, false);
+  return verdict.allow === false ? verdict.reason : "";
+}
+
 test("the deny reasons name the rule, never a generic refusal", () => {
-  assert.match(decideCommand({ command: "gh pr merge 12", path: "" }).reason, /direct pull-request merge/u);
-  assert.match(decideCommand({ command: "glab mr merge 12", path: "" }).reason, /direct merge-request merge/u);
-  assert.match(decideCommand({ command: "gt pr merge 12", path: "" }).reason, /Gitea CLI/u);
-  assert.match(decideCommand({ command: "git merge feature", path: "" }).reason, /direct git merge/u);
-  assert.match(decideCommand({ command: "printenv API_KEY", path: "" }).reason, /environment-variable disclosure/u);
-  assert.match(decideCommand({ command: "cat .env", path: "" }).reason, /reading environment files/u);
-  assert.match(decideCommand({ command: "", path: ".env" }).reason, /reading environment files/u);
+  assert.match(denyReason("gh pr merge 12"), /direct pull-request merge/u);
+  assert.match(denyReason("glab mr merge 12"), /direct merge-request merge/u);
+  assert.match(denyReason("gt pr merge 12"), /Gitea CLI/u);
+  assert.match(denyReason("git merge feature"), /direct git merge/u);
+  assert.match(denyReason("printenv API_KEY"), /environment-variable disclosure/u);
+  assert.match(denyReason("cat .env"), /reading environment files/u);
+  assert.match(denyReason("", ".env"), /reading environment files/u);
 });
 
 // ── the allowlist: one whole command line per entry, absent allows nothing ────
 
-function allowlistFile(content) {
+function allowlistFile(content: string): string {
   const dir = mkdtempSync(path.join(scratch, "allow-"));
   const file = path.join(dir, "guard-allow.txt");
   writeFileSync(file, content);
@@ -143,13 +149,19 @@ test("the exact approved line passes and nothing else does", () => {
 
 // ── the CLI face ─────────────────────────────────────────────────────────────
 
-function cli(argv, stdin = "") {
-  const out = [];
-  const err = [];
+interface CliResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function cli(argv: string[], stdin = ""): CliResult {
+  const out: string[] = [];
+  const err: string[] = [];
   const code = main(argv, {
     stdin: () => stdin,
-    stdout: (text) => out.push(text),
-    stderr: (text) => err.push(text),
+    stdout: (text: string) => out.push(text),
+    stderr: (text: string) => err.push(text),
   });
   return { code, stdout: out.join(""), stderr: err.join("") };
 }

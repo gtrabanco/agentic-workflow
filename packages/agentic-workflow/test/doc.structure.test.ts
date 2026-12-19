@@ -27,8 +27,8 @@ import { parseUnitDocPhases } from "../src/runner/unit-doc-phases.ts";
 
 const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
-const DIRS = new Set();
-function scratch(name) {
+const DIRS = new Set<string>();
+function scratch(name: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `doc366-idx-${name}-`));
   DIRS.add(dir);
   return dir;
@@ -102,7 +102,7 @@ const CORPUS = [
   { path: "docs/notes.md", content: PLAIN },
 ];
 
-function run(args, { cwd } = {}) {
+function run(args: string[], { cwd }: { cwd?: string } = {}): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
@@ -116,7 +116,7 @@ describe("buildDocIndex (S5)", () => {
   });
 
   it("derives stable D5 section ids with `-2` dedupe through the shared function", () => {
-    const skill = index.files.find((f) => f.path === "skills/demo/SKILL.md");
+    const skill = index.files.find((f) => f.path === "skills/demo/SKILL.md")!;
     assert.deepEqual(
       skill.sections.map((s) => s.id),
       ["skills/demo/SKILL.md#one", "skills/demo/SKILL.md#repeat", "skills/demo/SKILL.md#repeat-2"],
@@ -124,20 +124,20 @@ describe("buildDocIndex (S5)", () => {
   });
 
   it("never treats a fenced `## Tasks` row as a phase", () => {
-    const skill = index.files.find((f) => f.path === "skills/demo/SKILL.md");
+    const skill = index.files.find((f) => f.path === "skills/demo/SKILL.md")!;
     assert.ok(!skill.sections.some((s) => s.id.endsWith("#tasks")));
   });
 
   it("parses frontmatter once per file (folded scalars included)", () => {
-    const skill = index.files.find((f) => f.path === "skills/demo/SKILL.md");
+    const skill = index.files.find((f) => f.path === "skills/demo/SKILL.md")!;
     assert.equal(skill.frontmatter.name, "demo-skill");
-    assert.match(skill.frontmatter.description, /Does demo things/);
+    assert.match(String(skill.frontmatter.description), /Does demo things/);
   });
 
   it("extracts skill triggers from the description's Triggers clause", () => {
-    const skill = index.files.find((f) => f.path === "skills/demo/SKILL.md");
+    const skill = index.files.find((f) => f.path === "skills/demo/SKILL.md")!;
     assert.deepEqual(skill.triggers, ["demo", "run demo", "go"]);
-    const plain = index.files.find((f) => f.path === "docs/notes.md");
+    const plain = index.files.find((f) => f.path === "docs/notes.md")!;
     assert.deepEqual(plain.triggers, []);
   });
 
@@ -176,8 +176,8 @@ describe("validateDocIndex (S5/AC5)", () => {
   it("rejects a deliberately invalid fixture", async () => {
     const bad = buildDocIndex(CORPUS);
     bad.version = 2;
-    bad.files[0].sections[0] = { title: "One", depth: 2, lines: [1, 2] }; // id dropped
-    bad.units[0].phases[0].status = "maybe";
+    bad.files[0].sections[0] = { title: "One", depth: 2, lines: [1, 2] } as unknown as (typeof bad.files)[0]["sections"][0]; // id dropped
+    bad.units[0].phases[0].status = "maybe" as unknown as "open";
     const { ok, errors } = await validateDocIndex(bad);
     assert.equal(ok, false);
     assert.ok(errors.length >= 3, `expected several errors, got ${JSON.stringify(errors)}`);
@@ -186,7 +186,7 @@ describe("validateDocIndex (S5/AC5)", () => {
 
 describe("doc index CLI (S5)", () => {
   const root = scratch("cli");
-  const git = (...args) => execFileSync("git", ["-c", "user.email=t@e", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
+  const git = (...args: string[]): string => execFileSync("git", ["-c", "user.email=t@e", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
   for (const { path: p, content } of CORPUS) {
     fs.mkdirSync(path.join(root, path.dirname(p)), { recursive: true });
     fs.writeFileSync(path.join(root, p), content);

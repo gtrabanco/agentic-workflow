@@ -48,10 +48,10 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const root = process.env.PROSE_GATE_REPO ? path.resolve(process.env.PROSE_GATE_REPO) : repoRoot;
 
 const tmpBase = process.env.TMPDIR || os.tmpdir();
-const fixtures = [];
+const fixtures: string[] = [];
 
 /** One throwaway tree per case; removed by the process exit hook below. */
-const fixture = (files) => {
+const fixture = (files: Record<string, string>): string => {
   const dir = fs.mkdtempSync(path.join(tmpBase, "prose-gate-"));
   fixtures.push(dir);
   for (const [relative, body] of Object.entries(files)) {
@@ -67,7 +67,7 @@ process.on("exit", () => {
 });
 
 /** A thead + one row, in the block's own grammar, built from an object. */
-const row = (overrides = {}) => ({
+const row = (overrides: Record<string, string | number> = {}): Record<string, string | number> => ({
   "gate-id": "gate-fixture",
   statement: "a fixture gate",
   carrier: "script",
@@ -84,7 +84,7 @@ const row = (overrides = {}) => ({
   ...overrides,
 });
 
-const block = (rows, directives = {}) => {
+const block = (rows: Array<Record<string, string | number>>, directives: Record<string, string> = {}): string => {
   const lines = [MARKER];
   for (const [name, value] of Object.entries(directives)) lines.push(`# ${name}: ${value}`);
   lines.push(COLUMNS.join(" | "));
@@ -93,19 +93,22 @@ const block = (rows, directives = {}) => {
 };
 
 /** The minimum files a fixture row can resolve against. */
-const baseFiles = (rows, directives) => ({
+const baseFiles = (rows: Array<Record<string, string | number>>, directives: Record<string, string> = {}): Record<string, string> => ({
   [INVENTORY_REL]: `# Inventory\n\n${block(rows, directives)}\n`,
   "tests/pin.test.mjs": `// the pin lives here\n`,
   "docs/owner.md": `# Owner\n\n## Rules\n\nthe rule lives here\n\n## Other\n\nnothing\n`,
   "tests/a-discipline.test.mjs": "// suite\n",
 });
 
-const reasons = (result) => result.errors.map((error) => error.reason);
+const reasons = (result: { errors: Array<{ reason: string }> }): string[] => result.errors.map((error) => error.reason);
 
-const inspectFixture = (rows, directives, extra = {}) =>
-  inspect(fixture({ ...baseFiles(rows, directives), ...extra }));
+const inspectFixture = (
+  rows: Array<Record<string, string | number>>,
+  directives: Record<string, string>,
+  extra: Record<string, string> = {},
+): ReturnType<typeof inspect> => inspect(fixture({ ...baseFiles(rows, directives), ...extra }));
 
-const countRows = (result) => result.rows.length;
+const countRows = (result: { rows: unknown[] }): number => result.rows.length;
 
 // --- The live head -----------------------------------------------------------
 
@@ -115,14 +118,14 @@ test("the repository's own inventory parses and every carrier resolves", () => {
   assert.ok(countRows(result) >= 20, `the inventory carries the gate set, saw ${countRows(result)} rows`);
   for (const entry of result.rows) {
     assert.ok(CARRIERS.includes(entry.carrier), `${entry["gate-id"]} names a carrier in the closed set`);
-    assert.ok(Number.isInteger(entry.line) && entry.line > 0, `${entry["gate-id"]} resolves to a reported line`);
+    assert.ok(Number.isInteger(entry.line) && (entry.line ?? 0) > 0, `${entry["gate-id"]} resolves to a reported line`);
   }
-  const tallies = result.rows.reduce((acc, entry) => ({ ...acc, [entry.carrier]: (acc[entry.carrier] ?? 0) + 1 }), {});
+  const tallies: Record<string, number> = result.rows.reduce((acc: Record<string, number>, entry) => ({ ...acc, [entry.carrier]: (acc[entry.carrier] ?? 0) + 1 }), {});
   assert.ok((tallies.script ?? 0) > 0 && (tallies.prose ?? 0) > 0, "the inventory names both carrier kinds it exists to separate");
 });
 
 test("the report prints the resolved file:line and a PASS verdict", () => {
-  const text = report(inspect(root));
+  const text: string = report(inspect(root));
   assert.match(text, /^verdict: PASS$/m);
   assert.match(text, /prose-gate-inventory — \d+ row\(s\)/);
   assert.match(text, /[A-Za-z0-9_./-]+\.(?:mjs|md):\d+ · priority/m, "an anchor is reported at a line, not as a remembered path");

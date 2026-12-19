@@ -86,7 +86,7 @@ guide-layer-budget | the always-loaded guide and its references stay inside decl
 guide-layer-one-home | a rule moved out of the guide is not restated in it | script | tests/guide-split.test.mjs | - | no non-trivial line is stated in both the core and a reference (S7) | - | 2 | 2 | 3 | script | - | -
 workflow-docs-index | every docs/workflow page is indexed and data files are not | script | tests/workflow-docs-index.test.mjs | - | the docs/workflow index covers the directory exactly | - | 2 | 2 | 3 | script | - | -
 inviolable-rules | the guide's always-loaded laws table is a checked surface: every row's owner pointer resolves to a real path with its heading or versioned block, and every state cell resolves to a published gate id, an existing path, a recorded reason or a named issue | script | tests/inviolable-rules.test.mjs | - | the live tree carries every seed law and resolves them all | inviolable-rules | 3 | 3 | 3 | script | - | -
-machine-ledger-commit | a ledger whose writer is machinery commits by machinery, in the zone its class declares, and the class's three sources agree | script | packages/agentic-workflow/test/machine-ledger-policy.test.mjs | - | describe the same rows | machine-ledger-commit-policy | 3 | 2 | 3 | script | - | -
+machine-ledger-commit | a ledger whose writer is machinery commits by machinery, in the zone its class declares, and the class's three sources agree | script | packages/agentic-workflow/test/machine-ledger-policy.test.ts | - | describe the same rows | machine-ledger-commit-policy | 3 | 2 | 3 | script | - | -
 ledger-ownership-map | one writer per ledger column set plus a declared annotator | script | packages/agentic-workflow/test/ledger-ownership.test.mjs | - | the map and both templates declare one owner and the annotator per ledger | ledger-ownership-map | 3 | 3 | 3 | script | - | -
 one-findings-carrier | a unit directory carries one findings carrier, never two | script | packages/agentic-workflow/test/ledger-ownership.test.mjs | - | a unit carries one findings carrier | findings-carrier | 2 | 3 | 3 | script | - | -
 normalizer-order | mutating normalizers run before the freeze, check-only after | script | tests/pre-execution-quality.test.mjs | - | normalizer inventory: one home, and every entry names its side of the freeze | - | 3 | 2 | 3 | script | - | -
@@ -127,7 +127,7 @@ npm-availability-gate | a publish signal (tag, pre-release, dist-tag) is emitted
 retrieval-toolchain | the retrieval store has one entry point and is never authority | script | packages/agentic-workflow/test/doc-discipline.test.mjs | - | no skill, hook, schema, or script outside the allowlist opens the store | - | 2 | 1 | 3 | script | - | -
 docs-language | no committed translated surface survives a push | script | packages/agentic-workflow/test/doc-discipline.test.mjs | - | no committed .es.md sibling survives the head | - | 2 | 3 | 3 | script | - | -
 activation-mount | the working-copy activation mount is never committed | script | packages/agentic-workflow/test/doc-discipline.test.mjs | - | the working-copy activation mount is never committed | - | 2 | 3 | 3 | script | - | -
-self-inventory | the inventory itself is a gate: rows, carriers and ranking re-check | script | packages/agentic-workflow/test/prose-gate-inventory.test.mjs | - | the repository's own inventory parses and every carrier resolves | - | 3 | 2 | 3 | script | - | -
+self-inventory | the inventory itself is a gate: rows, carriers and ranking re-check | script | packages/agentic-workflow/test/prose-gate-inventory.test.ts | - | the repository's own inventory parses and every carrier resolves | - | 3 | 2 | 3 | script | - | -
 docs-projection-current | the committed generated projection matches its sources on every push | script | packages/agentic-workflow/test/docs-generate.test.mjs | - | check: a stale page is named and exits 1 | - | 2 | 3 | 3 | script | - | -
 writer-driver-conformance | a writer driver that rewrites foreign bytes, drops lines, or accepts a stale read fails the shared conformance suite (issue #498) | script | packages/agentic-workflow/test/writer.driver.test.mjs | - | FF-5 — a writer that rewrites foreign bytes fails the conformance suite | writer-driver-contract | 2 | 2 | 3 | script | - | -
 relay-status-grammar | the Relay baton carries the closed state set and its leg, phase and evidence cursors | script | packages/agentic-workflow/test/relay-packet-check.test.mjs | - | a baton whose state is outside the closed set | relay-status-grammar | 2 | 3 | 3 | script | - | -
@@ -205,7 +205,7 @@ normalizer-order | machine-owner | tests/pre-execution-quality.test.mjs | eviden
 unit-doc-contract | machine-owner | packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs | evidence via the gate receipt
 scaffold-parity | machine-owner | tests/scaffold-parity.test.mjs | evidence via the gate receipt
 red-first-ordering | machine-owner | tests/red-first.test.mjs | evidence via the gate receipt
-machine-ledger-commit | machine-owner | packages/agentic-workflow/test/machine-ledger-policy.test.mjs | evidence via the gate receipt
+machine-ledger-commit | machine-owner | packages/agentic-workflow/test/machine-ledger-policy.test.ts | evidence via the gate receipt
 test-obligation-tags | machine-owner | packages/agentic-workflow/test/test-obligation-tags.test.mjs | evidence via the gate receipt
 one-findings-carrier | machine-owner | packages/agentic-workflow/test/ledger-ownership.test.mjs | evidence via the gate receipt
 unit-lineage | machine-owner | packages/agentic-workflow/test/obligations-invocation.test.ts | evidence via the gate receipt
@@ -230,7 +230,7 @@ documentation-currency | prose-only | AGENTS.md#Working rules | honest prose-onl
 ## Where it is consumed
 
 `packages/agentic-workflow/src/prose-gate-inventory/index.ts` runs in the root suite through
-`packages/agentic-workflow/test/prose-gate-inventory.test.mjs`, so every push re-derives the table.
+`packages/agentic-workflow/test/prose-gate-inventory.test.ts`, so every push re-derives the table.
 `execute-phase` and `fold-findings` executors read it after a compaction to learn
 which gates still bind and how they are carried; #227's deterministic unit-doc
 verifier reads it as the enumerated gate set, and #174's state contract can only

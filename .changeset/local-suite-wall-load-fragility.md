@@ -9,7 +9,7 @@ Two load-fragile measurements blocked every push from a shared box (the same
 class issue #882 records on a different suite), both with all assertions
 passing inside the red:
 
-- `doc.structure.test.mjs` crossed its 360 s suite wall because the run parsed
+- `doc.structure.test.ts` crossed its 360 s suite wall because the run parsed
   every tracked document three to four times: `sectionsWithIds` and
   `scanChunks` (and `buildDocIndex` in the next case) each re-parse the same
   bytes through `listSections`. The module now keeps a bounded ring of parsed

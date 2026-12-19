@@ -29,8 +29,14 @@ const SCRIPT = path.join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agen
 const CATALOG_PATH = path.join(REPO_ROOT, "packages/agentic-workflow/src/runner", "catalog.json");
 const CATALOG_FIXTURE = path.join(REPO_ROOT, "scripts", "fixtures", "catalog");
 
+interface SpawnResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
 /** The sandbox a test gets: the fixture tree plus its own copy of the catalog. */
-let sandbox;
+let sandbox: string;
 let copies = 0;
 
 /**
@@ -39,7 +45,7 @@ let copies = 0;
  * so a validation test mutates its own bytes and never the tracked
  * `packages/agentic-workflow/src/runner/catalog.json`.
  */
-const run = (args, { root = CATALOG_FIXTURE, catalog = CATALOG_PATH } = {}) => spawnSync(
+const run = (args: string[], { root = CATALOG_FIXTURE, catalog = CATALOG_PATH }: { root?: string; catalog?: string } = {}): SpawnResult => spawnSync(
   process.execPath,
   [SCRIPT, "unit-route", ...args],
   { encoding: "utf8", env: { ...process.env, UNIT_ROUTE_REPO: root, ...(catalog ? { UNIT_ROUTE_CATALOG: catalog } : {}) } },
@@ -50,7 +56,7 @@ const run = (args, { root = CATALOG_FIXTURE, catalog = CATALOG_PATH } = {}) => s
  * assert, then drop the copy. Serialized bytes the same way `catalog.json` ships
  * them, so a failure diff reads like the real file.
  */
-function withCatalog(mutate, assertions) {
+function withCatalog(mutate: (catalog: any) => void, assertions: (result: SpawnResult) => void): void {
   const copy = path.join(sandbox, `catalog-${++copies}.json`);
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, "utf8"));
   mutate(catalog);
@@ -62,7 +68,7 @@ function withCatalog(mutate, assertions) {
   }
 }
 
-const parseTextOutput = (stdout) => {
+const parseTextOutput = (stdout: string) => {
   return {
     id: /^TRIAGE — (.+?) \((.+)\)$/m.exec(stdout)?.[1] || null,
     type: /^TRIAGE — (.+?) \((.+)\)$/m.exec(stdout)?.[2] || null,
@@ -177,7 +183,7 @@ test("the aggregate budget is derived from the step tiers, not a second rule", (
   const result = run(["--triage", "91-docs-only", "--json"]);
   assert.equal(result.status, 0, result.stderr);
   const json = JSON.parse(result.stdout);
-  const anyStrong = json.steps.some((step) => json.tiers[step] === "strong");
+  const anyStrong = json.steps.some((step: string) => json.tiers[step] === "strong");
   assert.equal(json.budget, anyStrong ? "strong" : "cheap");
   assert.ok(json.tiers, "the JSON payload carries the per-step tiers");
 });

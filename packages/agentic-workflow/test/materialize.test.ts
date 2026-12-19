@@ -59,21 +59,24 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const GUIDE_REL = "template/AGENTS.md";
 
-const read = (rel) => readFileSync(path.join(REPO, rel), "utf8");
-const run = (...args) => {
+const read = (rel: string): string => readFileSync(path.join(REPO, rel), "utf8");
+const run = (...args: string[]): { status: number | null; stdout: string; stderr: string } => {
   const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
 
 /** One scratch tree per case, removed by the case that made it. */
-function scratch() {
+function scratch(): string {
   const root = mkdtempSync(path.join(tmpdir(), "materialize-test-"));
   mkdirSync(path.join(root, "docs"), { recursive: true });
   return root;
 }
 
 /** A guide whose charter carries the two slots this service reads. */
-const guideFixture = ({ boundaries = "`api → machine: eslint-plugin-boundaries`", driver = "`bun run capture`" } = {}) =>
+const guideFixture = ({
+  boundaries = "`api → machine: eslint-plugin-boundaries`",
+  driver = "`bun run capture`",
+}: { boundaries?: string | null; driver?: string | null } = {}): string =>
   [
     "# AGENTS",
     "",
@@ -91,7 +94,7 @@ const guideFixture = ({ boundaries = "`api → machine: eslint-plugin-boundaries
     .filter((line) => line !== "")
     .join("\n");
 
-const recordFixture = (rows) =>
+const recordFixture = (rows: string[]): string =>
   [
     "# Boundary enforcement record",
     "",
@@ -105,7 +108,7 @@ const recordFixture = (rows) =>
     "",
   ].join("\n");
 
-const mapFixture = (rows) =>
+const mapFixture = (rows: string[]): string =>
   [
     "# Feature map",
     "",
@@ -154,7 +157,7 @@ const unitFixture = ({ driver = true, digest = true, driverCommand = "bun run ca
   return ["# unit", "", "## Specs", "", "**S1 — a rule.**", "> the rule", "", criteria, evidence].join("\n");
 };
 
-const guideWithDriver = (declared) => guideFixture({ driver: declared ? "`bun run capture`" : null });
+const guideWithDriver = (declared: boolean): string => guideFixture({ driver: declared ? "`bun run capture`" : null });
 
 // ── the declared sets ───────────────────────────────────────────────────
 
@@ -234,7 +237,7 @@ test("a prose-only boundary with no recorded outcome is a pending item and a res
     recordText: null,
     featureMapText: null,
   });
-  const boundary = plan.rows.find((row) => row.kind === "boundary");
+  const boundary = plan.rows.find((row) => row.kind === "boundary")!;
   assert.equal(boundary.status, "pending");
   assert.equal(plan.verdict, "PENDING");
   assert.ok(plan.residuals.some((row) => row.kind === "boundary" && row.item === "web"));
@@ -264,7 +267,7 @@ test("a recorded forge issue is a legal outcome: the boundary is not silently pr
     recordText: recordFixture(["| web | prose-only | issue | #601 | 2026-11-17 |"]),
     featureMapText: null,
   });
-  const boundary = plan.rows.find((row) => row.kind === "boundary");
+  const boundary = plan.rows.find((row) => row.kind === "boundary")!;
   assert.equal(boundary.status, "recorded-issue");
   assert.ok(plan.residuals.every((row) => row.kind !== "boundary"));
 });
@@ -275,7 +278,7 @@ test("a declined boundary is recorded as a decision, not as residual debt", () =
     recordText: recordFixture(["| web | prose-only | declined | — | 2026-11-17 |"]),
     featureMapText: null,
   });
-  assert.equal(plan.rows.find((row) => row.kind === "boundary").status, "declined");
+  assert.equal(plan.rows.find((row) => row.kind === "boundary")!.status, "declined");
   assert.ok(plan.residuals.every((row) => row.kind !== "boundary"));
 });
 
@@ -285,7 +288,7 @@ test("a scaffold recorded while the charter still answers prose-only stays pendi
     recordText: recordFixture(["| web | prose-only | scaffold | tools/boundary.json | 2026-11-17 |"]),
     featureMapText: null,
   });
-  const boundary = plan.rows.find((row) => row.kind === "boundary");
+  const boundary = plan.rows.find((row) => row.kind === "boundary")!;
   assert.equal(boundary.status, "pending");
   assert.match(boundary.detail, /still answers prose-only/);
 });
@@ -333,6 +336,7 @@ test("a scaffolded rule the tree does not carry is a finding, not a silent pass"
   const result = checkMaterialization({
     guideText: guideFixture({ boundaries: "`web → prose-only`" }),
     recordText: recordFixture(["| web | prose-only | scaffold | tools/boundary.json | 2026-11-17 |"]),
+    invariantsText: null,
     pathExists: () => false,
     featureMapText: null,
   });
@@ -530,7 +534,7 @@ test("a second apply over the same outcome is idempotent and reports it kept", (
   assert.equal(second.verdict, "WRITTEN");
   assert.equal(second.rows[0].status, "kept");
   assert.equal(second.recordText, first.recordText);
-  assert.equal((second.recordText.match(/\| web \|/g) ?? []).length, 1);
+  assert.equal((second.recordText!.match(/\| web \|/g) ?? []).length, 1);
 });
 
 test("two runs over the same bytes produce the same bytes", () => {
@@ -711,7 +715,7 @@ test("the shipped template's boundary slot declares no boundary yet, and the pla
 // and `apply` already do — one case per frozen reproducer in external-verify.md.
 
 /** A map at the shipped template's columns, one row; the default-path corpus never reads `template/`. */
-const shippedMap = (row) =>
+const shippedMap = (row: string): string =>
   [
     "# Feature map",
     "",

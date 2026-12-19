@@ -26,20 +26,37 @@ import { MACHINE_LEDGER_CLASSES, MACHINE_LEDGER_ZONES, isMachineLedgerPath } fro
 import { STEPS } from "../../../scripts/local-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(ROOT, relative), "utf8");
+
+interface PolicyBlock {
+  header: string[];
+  rows: Array<Record<string, string>>;
+  directives: string[];
+}
+
+interface DeclaredMergePath {
+  path: string;
+  merge: string;
+}
+
+interface ParityInput {
+  block: PolicyBlock | null;
+  classes: ReadonlyArray<{ class: string; zone: string; paths?: readonly string[]; merge: string | null; subject: string }>;
+  attributes: DeclaredMergePath[];
+}
 
 const MAP_REL = "skills/pre-execution-review/references/LEDGERS.md";
 const MARKER = "machine-ledger-commit@1";
 
 /** One fenced `MARKER` block: header, data rows and `#` directives. */
-export function parsePolicyBlock(text, marker = MARKER) {
+export function parsePolicyBlock(text: string, marker = MARKER): PolicyBlock | null {
   const lines = String(text ?? "").split("\n");
   const opener = lines.findIndex((line) => /^\s*(?:```|~~~)/u.test(line) && lines[lines.indexOf(line) + 1]?.trim() === marker);
   const at = opener === -1 ? lines.findIndex((line, index) => line.trim() === marker && /^\s*(?:```|~~~)/u.test(lines[index - 1] ?? "")) : opener;
   if (at === -1) return null;
-  const rows = [];
-  const directives = [];
-  let header = null;
+  const rows: Array<Record<string, string>> = [];
+  const directives: string[] = [];
+  let header: string[] | null = null;
   for (let index = at + 1; index < lines.length; index += 1) {
     const line = lines[index];
     if (/^\s*(?:```|~~~)/u.test(line)) break;
@@ -62,8 +79,8 @@ export function parsePolicyBlock(text, marker = MARKER) {
 }
 
 /** The paths `.gitattributes` declares for the shared-merge classes. */
-export function declaredMergePaths(text) {
-  const lines = [];
+export function declaredMergePaths(text: string): DeclaredMergePath[] {
+  const lines: DeclaredMergePath[] = [];
   for (const line of String(text ?? "").split("\n")) {
     const match = /^(\S+)\s+merge=(agentic-shared-[a-z-]+)\s*$/u.exec(line.trim());
     if (match === null) continue;
@@ -76,8 +93,8 @@ export function declaredMergePaths(text) {
  * Both directions of the class's truth, as data: the block, the machine constant
  * and `.gitattributes` must describe the same rows. Returns one string per drift.
  */
-export function parityFaults({ block, classes, attributes }) {
-  const faults = [];
+export function parityFaults({ block, classes, attributes }: ParityInput): string[] {
+  const faults: string[] = [];
   if (block === null) return ["the machine-ledger-commit@1 block is missing or malformed"];
   const byClass = new Map(classes.map((row) => [row.class, row]));
   const blockIds = block.rows.map((row) => row.class);
@@ -119,7 +136,7 @@ export function parityFaults({ block, classes, attributes }) {
 test("the three sources name the same paths in both directions", () => {
   const block = parsePolicyBlock(read(MAP_REL));
   assert.notEqual(block, null, `${MARKER} is missing from ${MAP_REL}`);
-  assert.deepEqual(block.header, ["class", "paths", "merge", "zone", "commit-point", "subject"]);
+  assert.deepEqual(block!.header, ["class", "paths", "merge", "zone", "commit-point", "subject"]);
   const faults = parityFaults({ block, classes: MACHINE_LEDGER_CLASSES, attributes: declaredMergePaths(read(".gitattributes")) });
   assert.deepEqual(faults, []);
 });
@@ -128,25 +145,25 @@ test("an injected class on one side alone fails", () => {
   const block = parsePolicyBlock(read(MAP_REL));
   const attributes = declaredMergePaths(read(".gitattributes"));
 
-  const blockOnly = { ...block, rows: [...block.rows, { class: "shadow", paths: "docs/shadow.md", merge: "none", zone: "auto", "commit-point": "gate prelude", subject: "docs(shadow)" }] };
+  const blockOnly = { ...block!, rows: [...block!.rows, { class: "shadow", paths: "docs/shadow.md", merge: "none", zone: "auto", "commit-point": "gate prelude", subject: "docs(shadow)" }] };
   assert.match(parityFaults({ block: blockOnly, classes: MACHINE_LEDGER_CLASSES, attributes }).join("\n"), /the block declares class shadow/u);
 
   const machineOnly = [...MACHINE_LEDGER_CLASSES, { class: "shadow", zone: "auto", paths: ["docs/shadow.md"], subject: "docs(shadow)", merge: null }];
-  assert.match(parityFaults({ block, classes: machineOnly, attributes }).join("\n"), /the block omits class shadow/u);
+  assert.match(parityFaults({ block: block!, classes: machineOnly, attributes }).join("\n"), /the block omits class shadow/u);
 
   const attributeOnly = [...attributes, { path: "docs/shadow.md", merge: "agentic-shared-logs" }];
-  assert.match(parityFaults({ block, classes: MACHINE_LEDGER_CLASSES, attributes: attributeOnly }).join("\n"), /which no class row claims/u);
+  assert.match(parityFaults({ block: block!, classes: MACHINE_LEDGER_CLASSES, attributes: attributeOnly }).join("\n"), /which no class row claims/u);
 
   assert.deepEqual(parityFaults({ block: null, classes: MACHINE_LEDGER_CLASSES, attributes }), ["the machine-ledger-commit@1 block is missing or malformed"]);
 });
 
 test("every class row names its zone and its commit point", () => {
   const block = parsePolicyBlock(read(MAP_REL));
-  for (const row of block.rows) {
+  for (const row of block!.rows) {
     assert.ok(MACHINE_LEDGER_ZONES.includes(row.zone), `${row.class} zone`);
     assert.ok(row["commit-point"].trim() !== "", `${row.class} commit point`);
   }
-  const prefix = block.directives.find((line) => line.startsWith("# exempt-from-dirty-tree:"));
+  const prefix = block!.directives.find((line) => line.startsWith("# exempt-from-dirty-tree:"));
   assert.equal(prefix, "# exempt-from-dirty-tree: every row whose zone is not out-of-scope", "the exemption set is declared, never inferred by a reader");
 });
 

@@ -32,7 +32,7 @@
  * (an unknown flag, a missing flag value, or an unreadable record/diff).
  *
  * Read-only: it writes nothing, calls no network, and holds no state between
- * runs. Its sibling suite is `tests/adversarial-verdict.test.mjs`, and its
+ * runs. Its sibling suite is `packages/agentic-workflow/test/adversarial-verdict.test.ts`, and its
  * contract is the `adversarial-verdict@1` block owned by
  * `skills/review-change/references/ADVERSARIAL_SETUP.md`.
  */

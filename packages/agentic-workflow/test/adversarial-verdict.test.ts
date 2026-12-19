@@ -36,11 +36,11 @@ const COMMAND = "adversarial-verdict";
 
 const { validateRecord, formatReport } = await import("../src/adversarial-verdict/index.ts");
 
-const fixture = (name) => path.join(fixtures, name);
-const record = (name) => JSON.parse(fs.readFileSync(fixture(`${name}.json`), "utf8"));
-const diff = (name) => fs.readFileSync(fixture(`${name}.patch`), "utf8");
+const fixture = (name: string): string => path.join(fixtures, name);
+const record = (name: string): any => JSON.parse(fs.readFileSync(fixture(`${name}.json`), "utf8"));
+const diff = (name: string): string => fs.readFileSync(fixture(`${name}.patch`), "utf8");
 
-const codes = (result) => result.violations.map((violation) => violation.code);
+const codes = (result: { violations: Array<{ code: string }> }): string[] => result.violations.map((violation) => violation.code);
 
 /** The published machine, read from the built package — never a hand-kept list. */
 const runtime = await import("../../../scripts/schema-runtime.mjs").then((module) => module.loadSchemaRuntime());
@@ -48,7 +48,7 @@ const runtime = await import("../../../scripts/schema-runtime.mjs").then((module
 const HEAD = "c8b64d0b7a1f4c2e9d3b5a6f8c0e2d4b6a8c1e3f";
 
 /** A minimal valid row, so each case varies exactly the field it is about. */
-const row = (overrides = {}) => ({
+const row = (overrides: Record<string, unknown> = {}) => ({
   id: "F1",
   file: "scripts/review-state.mjs",
   line: 19,
@@ -63,7 +63,7 @@ const row = (overrides = {}) => ({
   ...overrides,
 });
 
-const recordOf = (findings, overrides = {}) => ({
+const recordOf = (findings: unknown[], overrides: Record<string, unknown> = {}) => ({
   contract: "adversarial-verdict@1", head: HEAD, cycle: 1, findings, ...overrides,
 });
 
@@ -108,7 +108,7 @@ test("S8 — the weak finding is killed with falsifying evidence and the real on
   assert.deepEqual(result.violations, [], "the shipped run record is valid");
   assert.equal(result.verdict, "PASS");
 
-  const byId = new Map(result.findings.map((finding) => [finding.id, finding]));
+  const byId = new Map(result.findings.map((finding: any) => [finding.id, finding]));
   assert.equal(byId.get("F1").verdict, "kill");
   assert.equal(byId.get("F1").evidenceKind, "falsifying");
   assert.equal(byId.get("F1").destination, "killed", "a killed finding is never persisted");
@@ -207,7 +207,7 @@ test("S10 — a re-scope target that is not a location is refused", () => {
 test("S1 — a finding the pass raised itself needs its own falsifying evidence from cycle 1", () => {
   const missing = validateRecord(record("record-new-without-evidence"), diff("diff-review-state"));
   assert.deepEqual(codes(missing), ["new-finding-needs-falsifying-evidence"]);
-  assert.equal(missing.record.cycle, 1, "the rule binds the pass's first cycle, not only later ones");
+  assert.equal(missing.record!.cycle, 1, "the rule binds the pass's first cycle, not only later ones");
   assert.equal(missing.persist.length, 0);
 
   const grounded = validateRecord(
@@ -226,7 +226,7 @@ test("S2 — the reflector input is diff-only and every reflector verdict carrie
 
 /* ---------------------------------------------------------------- CLI contract */
 
-const run = (args) => spawnSync(process.execPath, [script, COMMAND, ...args], { encoding: "utf8" });
+const run = (args: string[]): { status: number | null; stdout: string; stderr: string } => spawnSync(process.execPath, [script, COMMAND, ...args], { encoding: "utf8" });
 
 test("the conductor's command prints the fixed block and exits by verdict", () => {
   const ok = run(["--record", fixture("record-kill-confirm.json"), "--diff", fixture("diff-kill-confirm.patch")]);
