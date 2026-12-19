@@ -1,5 +1,5 @@
 /**
- * doctor.relay.test.mjs — the doctor's Relay dispatch capability row (issue #705).
+ * doctor.relay.test.ts — the doctor's Relay dispatch capability row (issue #705).
  *
  * The row answers a question the lane used to learn at the hand-off: can this
  * session chain Relay legs? The issue's own scope decision (`S7`) splits the
@@ -21,6 +21,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { renderDoctor, runDoctor } from "../src/doctor/doctor.ts";
+import type { DoctorEnvelope, DoctorRow } from "../src/doctor/doctor.ts";
 import {
   RELAY_BRIDGE_PROTOCOL,
   RELAY_PACKAGE,
@@ -28,6 +29,7 @@ import {
   evaluateRelay,
   relayEvidence,
 } from "../src/doctor/relay.ts";
+import type { HostOps } from "../src/doctor/probes.ts";
 import { DOCTOR_CHECK_STATUSES } from "../src/doctor/vocabulary.ts";
 
 const README = readFileSync(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
@@ -56,15 +58,23 @@ const RELAY_MANIFEST = JSON.stringify({
  * and every other face comes from the healthy fixture so `runDoctor` can build
  * the whole envelope over it.
  */
-function fakeOps({ env = {}, registered = "path", skills = ["relay", "relay-runner"], embedded = true, socket = true } = {}) {
-  const files = {
+interface FakeOpsOptions {
+  env?: NodeJS.ProcessEnv;
+  registered?: "path" | "npm" | null;
+  skills?: string[];
+  embedded?: boolean;
+  socket?: boolean;
+}
+
+function fakeOps({ env = {}, registered = "path", skills = ["relay", "relay-runner"], embedded = true, socket = true }: FakeOpsOptions = {}): HostOps {
+  const files: Record<string, string> = {
     [`${ROOT}/.bun-version`]: "1.4.4\n",
     [`${ROOT}/.serena/project.yml`]: "language_servers:\n  - typescript\n",
     [`${ROOT}/.gitattributes`]: "docs/ROADMAP.md merge=agentic-shared-roadmap\n",
     [`${ROOT}/scripts/local-gate.mjs`]: "// gate\n",
     [`${ROOT}/scripts/shared-doc-merge.mjs`]: "// driver\n",
   };
-  const dirs = { [`${ROOT}/.git/hooks`]: ["pre-push"], [`${ROOT}/.serena`]: ["project.yml"], [`${ROOT}/scripts`]: ["local-gate.mjs", "shared-doc-merge.mjs"] };
+  const dirs: Record<string, string[]> = { [`${ROOT}/.git/hooks`]: ["pre-push"], [`${ROOT}/.serena`]: ["project.yml"], [`${ROOT}/scripts`]: ["local-gate.mjs", "shared-doc-merge.mjs"] };
 
   if (registered !== null) {
     const source = registered === "path" ? EMBEDDED : `npm:${RELAY_PACKAGE}`;
@@ -89,19 +99,22 @@ function fakeOps({ env = {}, registered = "path", skills = ["relay", "relay-runn
   }
   if (socket) files[SOCKET] = "";
 
-  return {
+  const ops: Partial<HostOps> = {
     root: ROOT,
     home: HOME,
     platform: "linux",
     arch: "x64",
     nodeVersion: "26.13.0",
+    runtime: "node",
+    now: () => "2026-12-19T00:00:00.000Z",
     env,
-    binaryPath: (name) => (name === "node" ? "/usr/local/bin/node" : `/usr/bin/${name}`),
+    versionMany: async () => new Map(),
+    binaryPath: (name: string) => (name === "node" ? "/usr/local/bin/node" : `/usr/bin/${name}`),
     version: () => null,
-    readText: (path) => (path in files ? files[path] : null),
-    exists: (path) => path in files || path in dirs,
-    listDir: (path) => dirs[path] ?? [],
-    git: (_root, args) => {
+    readText: (path: string) => (path in files ? (files[path] as string) : null),
+    exists: (path: string) => path in files || path in dirs,
+    listDir: (path: string) => dirs[path] ?? [],
+    git: (_root: string, args: readonly string[]) => {
       if (args[0] === "rev-parse") return { status: 0, stdout: args.includes("--git-path") ? `${ROOT}/.git/hooks` : `${ROOT}/.git` };
       const key = args[args.length - 1];
       return key === "user.name" || key === "user.email" ? { status: 0, stdout: "An Operator" } : { status: 1, stdout: "" };
@@ -109,10 +122,11 @@ function fakeOps({ env = {}, registered = "path", skills = ["relay", "relay-runn
     ghAuth: () => ({ authenticated: true, detail: "Logged in" }),
     httpJson: async () => ({ ok: false, body: null }),
   };
+  return ops as HostOps;
 }
 
-const withEnv = (ops, env) => ({ ...ops, env });
-const rowOf = async (ops) => {
+const withEnv = (ops: HostOps, env: NodeJS.ProcessEnv): HostOps => ({ ...ops, env });
+const rowOf = async (ops: HostOps): Promise<{ envelope: DoctorEnvelope; row: DoctorRow }> => {
   const envelope = await runDoctor({ ops, inventoryText: README });
   const row = envelope.rows.find((candidate) => candidate.id === "relay");
   assert.ok(row, "the envelope carries the `relay` row");
@@ -129,7 +143,7 @@ test("the relay row answers one published status, and names its cause", async ()
     withEnv(fakeOps({ skills: ["relay"] }), { PI_WEB_SESSION: "1" }),
     withEnv(fakeOps(), { PI_WEB_SESSION: "1" }),
   ];
-  const statuses = [];
+  const statuses: string[] = [];
   for (const ops of fixtures) {
     const { row } = await rowOf(ops);
     assert.ok(DOCTOR_CHECK_STATUSES.includes(row.status), `${row.status} is a published status`);
@@ -174,8 +188,8 @@ test("pi-web marker present and no session daemon: unreachable, and the marker a
   const { row } = await rowOf(withEnv(fakeOps({ socket: false }), { PI_WEB_SESSION: "1" }));
   assert.equal(row.status, "unreachable");
   assert.equal(row.evidence.sessiond.present, false);
-  assert.match(row.advisory, new RegExp(`${RELAY_BRIDGE_PROTOCOL}|session daemon`, "u"));
-  assert.match(row.advisory, /execute-phase <NN-slug> P<k>/u);
+  assert.match(row.advisory!, new RegExp(`${RELAY_BRIDGE_PROTOCOL}|session daemon`, "u"));
+  assert.match(row.advisory!, /execute-phase <NN-slug> P<k>/u);
 });
 
 test("a configured daemon port is reported as a TCP endpoint, never as an absent socket", () => {
@@ -218,7 +232,7 @@ test("a declared package missing a skill is missing, and names the skill", async
   const { row } = await rowOf(withEnv(fakeOps({ skills: ["relay"] }), { PI_WEB_SESSION: "1" }));
   assert.equal(row.status, "missing");
   assert.equal(row.evidence.package.skills["relay-runner"], false);
-  assert.match(row.advisory, /relay-runner/u);
+  assert.match(row.advisory!, /relay-runner/u);
   assert.equal(row.move, "residual", "a package that is present but incomplete is its host's decision, not an operator command");
 });
 
@@ -227,8 +241,8 @@ test("absent under pi-web: the embedded path is named, npm is refused, and the i
   assert.equal(row.status, "missing");
   assert.equal(row.evidence.embedded.present, true);
   assert.equal(row.evidence.embedded.path, EMBEDDED);
-  assert.match(row.advisory, /private/u, "the advisory says why npm is not the route");
-  assert.match(row.advisory, /npm is not a route|not published on npm|private/u);
+  assert.match(row.advisory!, /private/u, "the advisory says why npm is not the route");
+  assert.match(row.advisory!, /npm is not a route|not published on npm|private/u);
   assert.equal(row.instruction, `pi install ${EMBEDDED}`);
   assert.equal(row.move, "instruct-only");
   assert.equal(row.route, "instruct-only", "the declared route is the operator's, never an installer's");
@@ -259,7 +273,7 @@ test("the probe spawns nothing, reads no network and writes nothing", () => {
     },
     ghAuth: () => {
       calls.ghAuth += 1;
-      return null;
+      return { authenticated: false, detail: "not probed" };
     },
     httpJson: async () => {
       calls.httpJson += 1;
