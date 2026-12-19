@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/bin/agentic-workflow.ts,packages/agentic-workflow/src/unit-lineage/index.ts obligations=contract,failure-path,boundary
 
 /**
- * obligations-invocation.test.mjs — the producer-time invocation point of the
+ * obligations-invocation.test.ts — the producer-time invocation point of the
  * obligations rule (issue #842 S2/S7, `AC3`).
  *
  * The rule was coded and audit-only: `classifyObligations` refused an absent,
@@ -37,7 +37,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
@@ -46,7 +46,7 @@ const LEDGER_HEADER =
   "| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |";
 
 /** A row in the nine-column shape with a real evidence cell. */
-const row = (status) =>
+const row = (status: string): string =>
   `| O1 | S1 | the plan declares its obligations | P1 | P1 | unit-lane:plan | \`bun test\` | the suite line in \`## Log\` | ${status} |`;
 const LEDGER_TABLE = `${LEDGER_HEADER}\n|---|---|---|---|---|---|---|---|---|\n${row("planned")}\n`;
 
@@ -55,7 +55,7 @@ const TRIAGE_BLOCK =
   "```text\nTRIAGE — 2999-plan-close (fix)\nSteps: plan, implement, evidence\nSkipped: release: not a feature\nBudget: strong\n```\n";
 
 /** A throwaway checkout whose `docs/<tree>/<slug>/SPEC.md` exists. */
-function workspace(t, tree = "features") {
+function workspace(t: TestContext, tree = "features"): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "obligations-plan-close-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, "docs", tree, SLUG), { recursive: true });
@@ -70,7 +70,7 @@ function workspace(t, tree = "features") {
  * home). The fix tree is served by creating in `docs/features` and moving the
  * document, because `unit-doc create` writes the feature home only.
  */
-function unitDoc(root, tree, { plan = "none", ledger = false } = {}) {
+function unitDoc(root: string, tree: string, { plan = "none", ledger = false }: { plan?: string; ledger?: boolean } = {}): string {
   fs.mkdirSync(path.join(root, "docs", "features", SLUG), { recursive: true });
   const created = spawnSync(process.execPath, [BIN, "unit-doc", SLUG, "create", "--dir", root], { encoding: "utf8" });
   assert.equal(created.status, 0, `fixture create failed: ${created.stdout}${created.stderr}`);
@@ -97,7 +97,7 @@ function unitDoc(root, tree, { plan = "none", ledger = false } = {}) {
   return docPath;
 }
 
-const validate = (root) =>
+const validate = (root: string) =>
   spawnSync(process.execPath, [BIN, "unit-doc", SLUG, "validate", "--dir", root], { encoding: "utf8", timeout: 120000 });
 
 test("plan done + no ledger home: the producer-time op fails, names the reason and the repair route", (t) => {
@@ -107,8 +107,8 @@ test("plan done + no ledger home: the producer-time op fails, names the reason a
   assert.equal(result.status, 1, `a plan-done doc with no ledger must fail: ${result.stdout}${result.stderr}`);
   const report = JSON.parse(result.stdout);
   assert.equal(report.ok, false, "the machine answer says the document is not ready");
-  assert.ok(report.violations.some((v) => /obligation ledger/.test(v)), `the violation names the missing ledger: ${report.violations.join(" | ")}`);
-  assert.ok(report.violations.some((v) => /\/execute-phase 2999-plan-close plan/.test(v)), "the violation carries the repair route");
+  assert.ok(report.violations.some((v: string) => /obligation ledger/.test(v)), `the violation names the missing ledger: ${report.violations.join(" | ")}`);
+  assert.ok(report.violations.some((v: string) => /\/execute-phase 2999-plan-close plan/.test(v)), "the violation carries the repair route");
 });
 
 test("plan done + the embedded home: the producer-time op passes", (t) => {
@@ -173,7 +173,7 @@ test("the section contract still refuses on its own — the plan-close check add
   const result = validate(root);
   assert.equal(result.status, 1);
   const report = JSON.parse(result.stdout);
-  assert.ok(report.violations.some((v) => /Missing section: Next/.test(v)), `the shape violation survives: ${report.violations.join(" | ")}`);
+  assert.ok(report.violations.some((v: string) => /Missing section: Next/.test(v)), `the shape violation survives: ${report.violations.join(" | ")}`);
 });
 
 // ── consumed fences (issue #917) ────────────────────────────────────────────
@@ -224,7 +224,7 @@ test("a corrupt consumed ledger refuses the plan-close op, naming the file and t
   assert.equal(result.status, 1, `a record nobody can read unambiguously must refuse: ${result.stdout}${result.stderr}`);
   const report = JSON.parse(result.stdout);
   assert.equal(report.ok, false);
-  const fence = report.violations.filter((v) => /consumed-fence/.test(v));
+  const fence = report.violations.filter((v: string) => /consumed-fence/.test(v));
   assert.equal(fence.length, 1, `one fence violation expected: ${report.violations.join(" | ")}`);
   assert.match(fence[0], /nested-opener/u);
   assert.match(fence[0], /docs\/fix\/2999-plan-close\/decisions\.md:\d+/u, "the message names the file and the opener line");

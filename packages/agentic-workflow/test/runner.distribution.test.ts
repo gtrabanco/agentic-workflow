@@ -1,5 +1,5 @@
 /**
- * runner.distribution.test.mjs — issue #352's distribution proof.
+ * runner.distribution.test.ts — issue #352's distribution proof.
  *
  * The claim under test is the one the whole unit exists for: *a project with no
  * clone of this repository can run every command the skills cite*. The proof is
@@ -42,8 +42,8 @@ function publishedCopy() {
 }
 
 /** Every file under `dir`, as paths relative to it. */
-function filesUnder(dir, base = dir) {
-  const out = [];
+function filesUnder(dir: string, base: string = dir): string[] {
+  const out: string[] = [];
   for (const name of readdirSync(dir)) {
     if (name === "node_modules") continue;
     const abs = join(dir, name);
@@ -53,12 +53,12 @@ function filesUnder(dir, base = dir) {
   return out;
 }
 
-const run = (cwd, ...args) => spawnSync(process.execPath, [join(cwd, "bin", "agentic-workflow.ts"), ...args], { cwd, encoding: "utf8" });
+const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [join(cwd, "bin", "agentic-workflow.ts"), ...args], { cwd, encoding: "utf8" });
 
 test("the published surface alone runs the runner, with no repository file behind it", () => {
   const root = publishedCopy();
   try {
-    const files = filesUnder(root).filter((f) => !f.startsWith("node_modules"));
+    const files = filesUnder(root).filter((f: string) => !f.startsWith("node_modules"));
     assert.ok(files.includes("bin/agentic-workflow.ts"), "the bin ships");
     assert.ok(files.includes("src/runner/cli.ts"), "the runner's dispatch table ships");
     assert.ok(files.includes("src/runner/catalog.json"), "the router's catalog ships with the package");
@@ -66,7 +66,7 @@ test("the published surface alone runs the runner, with no repository file behin
 
     // No shipped module may reach outside the package: a repository script
     // import would resolve on the authoring checkout and fail on a target.
-    for (const file of files.filter((f) => f.startsWith("src/") && f.endsWith(".mjs"))) {
+    for (const file of files.filter((f: string) => f.startsWith("src/") && f.endsWith(".mjs"))) {
       const text = readFileSync(join(root, file), "utf8");
       const imports = [...text.matchAll(/(?:from|require\()\s*"([^"]+)"/gu)].map((m) => m[1]);
       for (const spec of imports) {
@@ -105,8 +105,8 @@ test("the runner contract's subcommand table names every runner command", () => 
 
 test("no version literal is restated anywhere else the skills cite", () => {
   const skillsRoot = fileURLToPath(new URL("../../../skills/", import.meta.url));
-  const offenders = [];
-  const walk = (dir) => {
+  const offenders: string[] = [];
+  const walk = (dir: string): void => {
     for (const name of readdirSync(dir)) {
       const abs = join(dir, name);
       if (statSync(abs).isDirectory()) walk(abs);

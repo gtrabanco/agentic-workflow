@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/relay/dispatch.mjs,packages/agentic-workflow/src/relay/Packet.mjs obligations=contract,failure-path,determinism
 
 /**
- * relay-transport.test.mjs — `relay.transport` resolution (issue #963, S4/S5/S7).
+ * relay-transport.test.ts — `relay.transport` resolution (issue #963, S4/S5/S7).
  *
  * The contract under test:
  *   - `resolveTransport({ transport, env, extensions })` resolves one concrete
@@ -38,7 +38,7 @@ import { fileURLToPath } from "node:url";
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const UNIT = "963-relay-transport";
 
-let scratch;
+let scratch: string;
 let copies = 0;
 
 before(() => {
@@ -51,12 +51,12 @@ after(() => {
 
 const { resolveTransport, RELAY_TRANSPORT_SOURCE } = await import(
   "../src/relay/dispatch.ts"
-).catch((error) => {
-  throw new Error(`relay/dispatch.mjs did not import: ${error.message}`);
+).catch((error: unknown) => {
+  throw new Error(`relay/dispatch.mjs did not import: ${(error as Error).message}`);
 });
 const { PassesError } = await import("../src/passes/resolve.ts");
 
-function bridgeEnv(present = true) {
+function bridgeEnv(present = true): { PI_WEB_SESSION: string; PI_WEB_DATA_DIR: string } {
   const dir = path.join(scratch, `piweb-${++copies}`);
   fs.mkdirSync(dir, { recursive: true });
   if (present) fs.writeFileSync(path.join(dir, "sessiond.sock"), "");
@@ -64,7 +64,7 @@ function bridgeEnv(present = true) {
 }
 
 /** One project workspace with the two config files `relay tiers/check` read. */
-function workspace(config = {}) {
+function workspace(config: Record<string, unknown> = {}): string {
   const root = path.join(scratch, `ws-${++copies}`);
   fs.mkdirSync(path.join(root, "docs", "features", UNIT), { recursive: true });
   fs.writeFileSync(path.join(root, "docs", "features", UNIT, "SPEC.md"), `# 963 — ${UNIT}\n`);
@@ -73,7 +73,7 @@ function workspace(config = {}) {
   return root;
 }
 
-const tiersRoute = (file) =>
+const tiersRoute = (file: string): void =>
   fs.writeFileSync(
     file,
     JSON.stringify({
@@ -84,7 +84,7 @@ const tiersRoute = (file) =>
     }),
   );
 
-function routesFile() {
+function routesFile(): string {
   const file = path.join(scratch, `routes-${++copies}.json`);
   tiersRoute(file);
   return file;
@@ -193,14 +193,14 @@ test("transport: the receipt's source vocabulary is the published closed set", (
 
 /* --------------------------------------------------- relay tiers / relay check */
 
-const run = (args, { cwd = workspace(), env = {} } = {}) =>
+const run = (args: string[], { cwd = workspace(), env = {} }: { cwd?: string; env?: Record<string, string> } = {}) =>
   spawnSync(process.execPath, [BIN, "relay", ...args], {
     encoding: "utf8",
     cwd,
     env: { ...process.env, PI_WEB_SESSION: "", ...env },
   });
 
-const line = (stdout, name) => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
+const line = (stdout: string, name: string): string | null => new RegExp(`^${name}: (.+)$`, "m").exec(stdout)?.[1] ?? null;
 
 test("relay tiers prints the transport with its resolution source", () => {
   const result = run(["tiers", UNIT, "--global", routesFile()], { env: { PI_WEB_SESSION: "" } });

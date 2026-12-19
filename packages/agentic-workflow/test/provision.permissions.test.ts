@@ -1,4 +1,4 @@
-// provision.permissions.test.mjs — the plugin policy projection (issue #654,
+// provision.permissions.test.ts — the plugin policy projection (issue #654,
 // S6 bullet 3 / S9 / S11 bullet 2).
 //
 // "One claim per path": the project's guards are authored in
@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
+import type { GuardPluginDeclaration, GuardPluginDeclarations } from "@gtrabanco/agentic-workflow-schema";
 import {
   BASELINE_PERMISSION,
   permissionConfigPath,
@@ -26,13 +27,13 @@ import {
 
 const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
-const DENY_ENV = {
+const DENY_ENV: GuardPluginDeclaration = {
   kind: "deterministic",
   surface: "path",
   rules: [{ match: "**/.env", verdict: "deny", reason: "secrets never enter the agent's reach" }],
 };
 
-function freshRoot() {
+function freshRoot(): string {
   const root = mkdtempSync(join(tmpdir(), "aw-permissions-"));
   return root;
 }
@@ -40,19 +41,19 @@ function freshRoot() {
 /** Every CLI spawn pins the agent dir: the global `pi-agentic-workflow` config is
  *  read by the resolved merge, and an operator machine whose own agent file
  *  declares guards must not flip a suite that is about the project scope. */
-const cliEnv = (root) => ({ ...process.env, PI_CODING_AGENT_DIR: join(root, "empty-agent-dir") });
+const cliEnv = (root: string): NodeJS.ProcessEnv => ({ ...process.env, PI_CODING_AGENT_DIR: join(root, "empty-agent-dir") });
 
 /* ---------------------------------------------------------------- baseline */
 
 test("the projection carries the documented baseline: fail closed on bash, allow scratch outside the root", () => {
   const result = renderPermissionPolicy({ guards: {} });
   assert.equal(result.ok, true, JSON.stringify(result.issues));
-  assert.equal(result.permission["*"], "allow");
+  assert.equal(result.permission["*"] as string, "allow");
   assert.deepEqual(result.permission.external_directory, BASELINE_PERMISSION.external_directory);
-  assert.equal(result.permission.external_directory["*"], "ask", "outside the cwd asks by default");
-  assert.equal(result.permission.external_directory["/tmp/*"], "allow", "the scratch carve-out the retired guard had");
-  assert.equal(result.permission.bash["*"], "ask", "bash floors to ask");
-  assert.equal(result.permission.bash["rm -rf *"], "deny");
+  assert.equal((result.permission.external_directory as Record<string, string>)["*"], "ask", "outside the cwd asks by default");
+  assert.equal((result.permission.external_directory as Record<string, string>)["/tmp/*"], "allow", "the scratch carve-out the retired guard had");
+  assert.equal((result.permission.bash as Record<string, string>)["*"], "ask", "bash floors to ask");
+  assert.equal((result.permission.bash as Record<string, string>)["rm -rf *"], "deny");
   assert.match(result.text, /pi-permission-system\/config\.json/u, "the target path is in the header");
   assert.match(result.text, /pi-agentic-workflow/u, "the header names the authoring surface, so the copy is not mistaken for it");
 });
@@ -64,7 +65,7 @@ test("a declared guard lands after the baseline, so its rule wins", () => {
   assert.equal(result.ok, true, JSON.stringify(result.issues));
   const keys = Object.keys(result.permission.path);
   assert.equal(keys.includes("**/.env"), true);
-  assert.equal(result.permission.path["**/.env"], "deny");
+  assert.equal((result.permission.path as Record<string, string>)["**/.env"], "deny");
   assert.equal(keys.at(-1), "**/.env", "declarations are appended after the catch-alls");
   assert.match(result.text, /secrets never enter/u, "the reason travels into the projection as a comment");
 });
@@ -83,7 +84,7 @@ test("two guards disagreeing on one rule are refused instead of silently picking
 test("a model-backed guard contributes no rule: a static policy holds no model", () => {
   const result = renderPermissionPolicy({ guards: { judge: { kind: "model-backed", surface: "bash", rules: [{ match: "*", verdict: "deny" }] } } });
   assert.equal(result.ok, true, JSON.stringify(result.issues));
-  assert.equal(result.permission.bash["*"], "ask", "the baseline posture stands");
+  assert.equal((result.permission.bash as Record<string, string>)["*"], "ask", "the baseline posture stands");
 });
 
 /* -------------------------------------------------------------- write rules */

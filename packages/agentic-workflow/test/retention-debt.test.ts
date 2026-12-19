@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/retention-debt/index.ts obligations=contract,failure-path
 
 /**
- * retention-debt.test.mjs — the retention-debt producer (issue #651 S8).
+ * retention-debt.test.ts — the retention-debt producer (issue #651 S8).
  *
  * The product-audit dimension reuses the eligibility predicate instead of
  * re-deriving it, so this suite pins three things and nothing else: the receipt's
@@ -27,8 +27,8 @@ const CRATE_COMMAND = "retention-debt";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CLI = CRATE_CLI;
 
-const cleanup = [];
-const tempTree = () => {
+const cleanup: string[] = [];
+const tempTree = (): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "retention-debt-"));
   cleanup.push(dir);
   return dir;
@@ -38,13 +38,13 @@ test.after(() => {
   cleanup.length = 0;
 });
 
-const write = (root, rel, text) => {
+const write = (root: string, rel: string, text: string): void => {
   const abs = path.join(root, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, text);
 };
 
-const STAMP = (format, grammars) => `\`\`\`text
+const STAMP = (format: string, grammars: string): string => `\`\`\`text
 doc-provenance@1
 written_by: agentic-workflow@4.10.0
 schema: @gtrabanco/agentic-workflow-schema@4.10.0
@@ -167,7 +167,7 @@ none
 none
 `;
 
-const ROADMAP = (rows) => [
+const ROADMAP = (rows: string[]): string => [
   "# Roadmap",
   "",
   "## Features",
@@ -183,7 +183,7 @@ const ROADMAP = (rows) => [
   "",
 ].join("\n");
 
-const run = (args) => spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { encoding: "utf8" });
+const run = (args: string[]) => spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { encoding: "utf8" });
 
 test("the receipt declares the contract, the counts and the verdict", () => {
   const root = tempTree();
