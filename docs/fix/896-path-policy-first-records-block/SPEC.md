@@ -94,7 +94,7 @@ Frozen at the cut; the `ac-hash:` frontmatter line is this section's SHA-256.
 One criterion per requirement, each naming the check that proves it.
 
 1. **(S1, S2) Every block is read, in file order.** `bun test
-   packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the
+   packages/agentic-workflow/test/path-guard.engine.test.ts` exits 0 with the
    case where `parseRecords` over a `decisions.md` carrying two
    `path-protection-records@1` blocks returns every row of both, in file order —
    and the same case asserts the rows of the second block carry their own
@@ -107,7 +107,7 @@ One criterion per requirement, each naming the check that proves it.
    `foldFreezes === false`, and `renderPathGuardBlock` prints the same block as
    the same two rows merged into one block.
 3. **(S4) A block that cannot be read still fails closed.**
-   `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0
+   `bun test packages/agentic-workflow/test/path-guard.engine.test.ts` exits 0
    with the case where a *later* block carries no header row (or a row that
    violates the grammar) and `parseRecords` answers `ok: false`; and
    `rg -c 'lines.findIndex' packages/agentic-workflow/src/path-policy.mjs`
@@ -216,7 +216,7 @@ none
 
 ## Applicable tests
 
-- `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs`
+- `bun test packages/agentic-workflow/test/path-guard.engine.test.ts`
 - `bun test packages/agentic-workflow/test/path-guard.run.test.mjs`
 - `bun test scripts/path-protection.test.mjs`
 - `bun test scripts/repair-receipt.test.mjs`
@@ -266,13 +266,13 @@ P1…P7, dependency-topological, smallest within a ready set.
 - P1 — Cut the unit doc with both planning ledgers embedded, the frozen acceptance criteria and the triage block (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/896-path-policy-first-records-block/SPEC.md` prints `verdict PASS` AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/896-path-policy-first-records-block/SPEC.md` exits 0)
   (Implements: S1, S2, S3, S4, S5)
   - Relevant files: docs/fix/896-path-policy-first-records-block/SPEC.md
-- P2 — RED: land the case lines alone and observe every one of them fail on the unchanged parser (validator: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 1 AND `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 1 AND `bun test scripts/review-loop-discipline.test.mjs` exits 1)
+- P2 — RED: land the case lines alone and observe every one of them fail on the unchanged parser (validator: `bun test packages/agentic-workflow/test/path-guard.engine.test.ts` exits 1 AND `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 1 AND `bun test scripts/review-loop-discipline.test.mjs` exits 1)
   (Implements: S1, S2, S3, S4)
-  - Relevant files: packages/agentic-workflow/test/path-guard.engine.test.mjs, packages/agentic-workflow/test/path-guard.run.test.mjs, scripts/review-loop-discipline.test.mjs
-- P3 — The reader: `extractFencedBlocks` returns every block carrying the marker, `parseRecords` unions their rows (each block keeping its own header), `extractFencedBlock` is deleted (validator: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0)
+  - Relevant files: packages/agentic-workflow/test/path-guard.engine.test.ts, packages/agentic-workflow/test/path-guard.run.test.mjs, scripts/review-loop-discipline.test.mjs
+- P3 — The reader: `extractFencedBlocks` returns every block carrying the marker, `parseRecords` unions their rows (each block keeping its own header), `extractFencedBlock` is deleted (validator: `bun test packages/agentic-workflow/test/path-guard.engine.test.ts` exits 0 AND `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0)
   (Implements: S1, S2, S3, S4)
   - Relevant files: packages/agentic-workflow/src/path-policy.mjs
-- P4 — The declaration's disposition: a second `path-protection-plan@1` block refuses as `malformed-declaration` instead of obeying the first, and `FOLD_PROCESS` step 5 stops explaining itself with the removed limitation (validator: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 AND `bun test scripts/review-loop-discipline.test.mjs` exits 0)
+- P4 — The declaration's disposition: a second `path-protection-plan@1` block refuses as `malformed-declaration` instead of obeying the first, and `FOLD_PROCESS` step 5 stops explaining itself with the removed limitation (validator: `bun test packages/agentic-workflow/test/path-guard.engine.test.ts` exits 0 AND `bun test scripts/review-loop-discipline.test.mjs` exits 0)
   (Implements: S1, S4)
   - Relevant files: packages/agentic-workflow/src/path-policy.mjs, skills/fold-findings/references/FOLD_PROCESS.md, scripts/review-loop-discipline.test.mjs
 - P5 — The release intent, the projection and the differential over every records-carrying unit (validator: `bun scripts/lint-changeset.mjs .changeset/896-path-policy-first-records-block.md` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
@@ -323,9 +323,9 @@ whose receipt lands where `required-evidence` says.
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1 · S2 · S3 · A1 · PE-001 · PE-005 · PE-011 | **The frozen failure (issue #896's reproduction, PE-011):** the fold's `justification` row in one `path-protection-records@1` block and the owner's `approval` row in a second answer the checkpoint exactly as the same two rows merged into one block | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the `#896` case | the `E` line naming the case, both verdicts and the rendered block equality | verified |
-| O2 | S1 · S2 · PE-001 · PE-005 | Every block carrying the marker is read, in file order: the record set is the union, never the first block's rows | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the two-block union case | the `E` line naming the case and the rows it read | verified |
-| O3 | S4 · PE-002 | Fail-closed is preserved per block: a later block whose rows violate the grammar (or that carries no header row) makes the record set unreadable, never silently skipped | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the headerless-second-block and bad-later-row cases | the `E` line naming both cases | verified |
-| O4 | S4 · PE-003 | One declaration, refuse the second: a `path-protection-plan@1` appearing in two blocks answers `malformed-declaration` instead of obeying the first in silence — the disposition that differs from the append-only ledger's | P4 | P4 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the two-declaration refusal case | the `E` line naming the case and the refusal message | verified |
+| O2 | S1 · S2 · PE-001 · PE-005 | Every block carrying the marker is read, in file order: the record set is the union, never the first block's rows | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.ts` exits 0 with the two-block union case | the `E` line naming the case and the rows it read | verified |
+| O3 | S4 · PE-002 | Fail-closed is preserved per block: a later block whose rows violate the grammar (or that carries no header row) makes the record set unreadable, never silently skipped | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.ts` exits 0 with the headerless-second-block and bad-later-row cases | the `E` line naming both cases | verified |
+| O4 | S4 · PE-003 | One declaration, refuse the second: a `path-protection-plan@1` appearing in two blocks answers `malformed-declaration` instead of obeying the first in silence — the disposition that differs from the append-only ledger's | P4 | P4 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.ts` exits 0 with the two-declaration refusal case | the `E` line naming the case and the refusal message | verified |
 | O5 | S5 · PE-004 | Both consumers inherit the one reader with no call-site change: the CLI's block and the receipt's `PATH-GUARD` facts read the same record set | P3 | P3 | direct application (this session) | `bun test scripts/path-protection.test.mjs` exits 0 AND `bun test scripts/repair-receipt.test.mjs` exits 0 | the `E` lines with both suites' results | verified |
 | O6 | S5 · PE-001 | The single-block reader is retired, not kept beside its successor: no `extractFencedBlock` occurrence survives in the crate or its suites | P3 | P3 | direct application (this session) | `rg -c 'extractFencedBlock\b' packages/agentic-workflow/src packages/agentic-workflow/test` matches 0 AND `rg -c 'lines.findIndex' packages/agentic-workflow/src/path-policy.mjs` matches 0 | the `E` line with both counts | verified |
 | O7 | S2 · S3 · PE-006 | No unrequested verdict change: over every unit in this tree that carries a records block, the guard's answer at base and at head is identical except for the two-block case the issue names — the union widens the record set, and only the `unmatched-record` precedence can differ, which the differential reports row by row | P5 | P5 | direct application (this session) | the `mktemp -d` differential of the CLI: `git stash`-free base copy vs head, one run per `docs/**/decisions.md` carrying the marker, comparing `stdout` and exit | the `E` line with the per-unit comparison and the empty difference set | verified |
@@ -449,13 +449,13 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   block · exit 0 · `PATH-GUARD pass — approved`. Reproduced at base before any
   code changed (PE-011).
 - **E2** — 2026-12-09, RED at `866c6f11f`, the case lines alone on the unchanged
-  parser: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` ·
+  parser: `bun test packages/agentic-workflow/test/path-guard.engine.test.ts` ·
   exit 1 · 18 pass / 3 fail (`every records block answers the guard…`, `a later
   records block is read by the same grammar…`, `a plan declaration in a second
   block refuses…`); `bun test packages/agentic-workflow/test/path-guard.run.test.mjs`
   · exit 1 · 11 pass / 1 fail (`the 896 reproducer…`); `bun test
   scripts/review-loop-discipline.test.mjs` · exit 1 · the all-block pin fails.
-- **E3** — 2026-12-09, GREEN at `356ad8aa3`: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs`
+- **E3** — 2026-12-09, GREEN at `356ad8aa3`: `bun test packages/agentic-workflow/test/path-guard.engine.test.ts`
   · exit 0 · 20 pass / 1 fail (the two records cases green, the declaration case
   still red — its disposition is P4's) and `bun test
   packages/agentic-workflow/test/path-guard.run.test.mjs` · exit 0 · 12 pass / 0
@@ -569,7 +569,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `rg -c 'readFileSync\(decisionsFile' packages/agentic-workflow/src/path-guard.mjs`
   · exit 0 · `1` — the single decisions read; the file's other four
   `readFileSync` lines are the import and the policy, plan and spec reads.
-  Suites: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs`
+  Suites: `bun test packages/agentic-workflow/test/path-guard.engine.test.ts`
   · exit 0 · 21 pass / 0 fail · 358 ms; `bun test
   packages/agentic-workflow/test/path-guard.run.test.mjs` · exit 0 · 12 pass /
   0 fail · 880 ms — every test far inside the shared 10 s per-test budget.
@@ -723,7 +723,7 @@ none — the one soft relation is #880, already merged.
 
 | Scenario | Proving check |
 |---|---|
-| A single-block unit still answers the same verdict before and after | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs`, `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exit 0 with every pre-existing case unchanged |
+| A single-block unit still answers the same verdict before and after | `bun test packages/agentic-workflow/test/path-guard.engine.test.ts`, `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exit 0 with every pre-existing case unchanged |
 | The CLI's fixed block, exit codes and closed reasons are unchanged | `bun test scripts/path-protection.test.mjs` exits 0 |
 | The receipt's `PATH-GUARD` facts, quote and route are unchanged | `bun test scripts/repair-receipt.test.mjs` exits 0 |
 | A unit whose `decisions.md` carries several blocks answers as at base, when they were already read | the O7 differential over every `docs/**/decisions.md` carrying the marker |

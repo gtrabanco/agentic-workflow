@@ -29,13 +29,20 @@ import {
   resolvePathPolicy,
   serializeShippedPolicy,
 } from "../src/path-policy.ts";
+import type {
+  PathDeclaration,
+  PathGuardEvaluation,
+  PathPolicy,
+  PathRecord,
+  ResolvedPathPolicy,
+} from "../src/path-policy.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(here, "..", "bin", "path-guard.ts");
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
-const TMP = [];
+const TMP: string[] = [];
 
-function repo(name) {
+function repo(name: string): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), `path-guard-${name}-`));
   TMP.push(dir);
   execFileSync("git", ["init", "-q", "-b", "feat/unit", dir]);
@@ -43,7 +50,7 @@ function repo(name) {
   return dir;
 }
 
-function commitFile(dir, rel, content = "x\n") {
+function commitFile(dir: string, rel: string, content = "x\n"): void {
   const target = path.join(dir, rel);
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, content);
@@ -51,7 +58,7 @@ function commitFile(dir, rel, content = "x\n") {
   execFileSync("git", [...GIT_CONFIG, "-C", dir, "commit", "-q", "-m", `add ${rel}`]);
 }
 
-function runCli(dir, args) {
+function runCli(dir: string, args: string[]): { code: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: "utf8" });
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 }
@@ -65,19 +72,29 @@ freeze-after: P4
 kind | path | justification
 created | ** | all paths declared for the matrix`;
 
-const DECLARATION = parsePlanDeclaration(DECLARED).declaration;
-const POLICY = resolvePathPolicy(SHIPPED_PATH_POLICY, null);
+const DECLARATION: PathDeclaration = (parsePlanDeclaration(DECLARED) as { declaration: PathDeclaration }).declaration;
+const POLICY: ResolvedPathPolicy = resolvePathPolicy(SHIPPED_PATH_POLICY, null);
 
-function evaluate(changes, { phase = "P1", records = [], declaration = DECLARATION, policy = POLICY } = {}) {
-  return evaluatePathGuard({ changes, policy, declaration, records, phase });
+interface EvaluateOptions {
+  phase?: string;
+  records?: PathRecord[];
+  declaration?: PathDeclaration | null;
+  policy?: PathPolicy | ResolvedPathPolicy | null;
 }
 
-function justification(paths, phase = "P1") {
-  return { kind: "justification", paths: [paths].flat(), phase, date: "2026-09-18", authority: "execute-phase", justification: "why" };
+function evaluate(
+  changes: Array<{ path: string; operation: string }>,
+  { phase = "P1", records = [], declaration = DECLARATION, policy = POLICY }: EvaluateOptions = {},
+) {
+  return evaluatePathGuard({ changes, policy, declaration, records, phase } as PathGuardEvaluation);
 }
 
-function approval(paths, phase = "P5") {
-  return { kind: "approval", paths: [paths].flat(), phase, date: "2026-09-18", authority: "human-owner", justification: "owner said yes" };
+function justification(paths: string | string[], phase = "P1"): PathRecord {
+  return { kind: "justification", paths: ([paths] as string[][]).flat(), phase, date: "2026-09-18", authority: "execute-phase", justification: "why" };
+}
+
+function approval(paths: string | string[], phase = "P5"): PathRecord {
+  return { kind: "approval", paths: ([paths] as string[][]).flat(), phase, date: "2026-09-18", authority: "human-owner", justification: "owner said yes" };
 }
 
 /* ------------------------------------------------------------- vocabularies */
@@ -170,7 +187,7 @@ test("a removal or lowering is ignored and reported", () => {
 
 /* ---------------------------------------------------- matrix: freeze × class */
 
-const CLASS_PATHS = {
+const CLASS_PATHS: Record<string, string> = {
   tests: "tests/a.mjs",
   e2e: "e2e/a.mjs",
   "test-file": "src/a.test.mjs",
@@ -238,10 +255,10 @@ test("a declared create passes pre-freeze; an undeclared create is undeclared-te
   const declared = evaluate([{ path: "tests/a.mjs", operation: "create" }]);
   assert.equal(declared.verdict, "pass");
 
-  const narrow = parsePlanDeclaration(`path-protection-plan@1
+  const narrow = (parsePlanDeclaration(`path-protection-plan@1
 freeze-after: P4
 kind | path | justification
-created | tests/declared.mjs | only this one`).declaration;
+created | tests/declared.mjs | only this one`) as { declaration: PathDeclaration }).declaration;
   const undeclared = evaluate([{ path: "tests/other.mjs", operation: "create" }], { declaration: narrow });
   assert.equal(undeclared.verdict, "fail");
   assert.equal(undeclared.reason, "undeclared-test");
@@ -273,11 +290,11 @@ test("a malformed declaration fails closed", () => {
 
 const RECORDS_COLUMNS = "kind | paths | phase | date | authority | justification";
 
-function recordsBlock(rows) {
+function recordsBlock(rows: string[]): string {
   return ["```text", "path-protection-records@1", RECORDS_COLUMNS, ...rows, "```"].join("\n");
 }
 
-function planBlock(freezeAfter) {
+function planBlock(freezeAfter: string): string {
   return [
     "```text",
     "path-protection-plan@1",
@@ -302,13 +319,14 @@ test("every records block answers the guard, in file order (issue #896)", () => 
 
   const parsed = parseRecords(text);
   assert.equal(parsed.ok, true);
-  assert.deepEqual(parsed.records.map((record) => record.kind), ["justification", "approval"]);
-  assert.deepEqual(parsed.records.map((record) => record.authority), ["execute-phase", "human-owner"]);
-  assert.deepEqual(parsed.records.map((record) => record.phase), ["P7", "P7"]);
+  const okParsed = parsed as { ok: true; records: PathRecord[] };
+  assert.deepEqual(okParsed.records.map((record) => record.kind), ["justification", "approval"]);
+  assert.deepEqual(okParsed.records.map((record) => record.authority), ["execute-phase", "human-owner"]);
+  assert.deepEqual(okParsed.records.map((record) => record.phase), ["P7", "P7"]);
 
   // The frozen failure: the same two rows in one block always answered the
   // checkpoint, and the split pair answers it identically.
-  const result = evaluate([{ path: "tests/a.mjs", operation: "modify" }], { phase: "P7", records: parsed.records });
+  const result = evaluate([{ path: "tests/a.mjs", operation: "modify" }], { phase: "P7", records: okParsed.records });
   assert.equal(result.verdict, "pass");
   assert.equal(result.reason, "approved");
 });
@@ -324,18 +342,18 @@ test("a later records block is read by the same grammar, header included (issue 
   const badRow = [first, "", recordsBlock(["approval | tests/b.mjs | P7 | 2026-12-09 | execute-phase | auto"]), ""].join("\n");
   const parsed = parseRecords(badRow);
   assert.equal(parsed.ok, false, "a later block's row is validated, never trusted");
-  assert.match(parsed.message, /human-owner/);
+  assert.match(parsed.message!, /human-owner/);
 });
 
 test("a plan declaration in a second block refuses instead of obeying the first (issue #896)", () => {
   const parsed = parsePlanDeclaration([planBlock("P4"), "", planBlock("P7"), ""].join("\n"));
   assert.equal(parsed.ok, false, "two declarations are a contradiction, not a first-wins reading");
-  assert.match(parsed.message, /exactly one|two blocks/);
+  assert.match(parsed.message!, /exactly one|two blocks/);
 });
 
 test("records require the sanctioned authority per kind", () => {
   assert.equal(parseRecords("").ok, true);
-  assert.equal(parseRecords("").records.length, 0);
+  assert.equal((parseRecords("") as { records: PathRecord[] }).records.length, 0);
   const bad = `path-protection-records@1
 kind | paths | phase | date | authority | justification
 approval | tests/a.mjs | P5 | 2026-09-18 | execute-phase | auto`;
