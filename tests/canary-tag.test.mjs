@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/canary-tag.mjs obligations=contract,failure-path,distribution-contract
+// test-obligation: protects=scripts/canary-tag.ts obligations=contract,failure-path,distribution-contract
 
 /**
  * The canary tag's deterministic half (issue #679).
@@ -26,7 +26,7 @@ import test from "node:test";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const script = path.join(repoRoot, "scripts", "canary-tag.mjs");
+const script = path.join(repoRoot, "scripts", "canary-tag.ts");
 
 const run = (args, options = {}) =>
   spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8", ...options });

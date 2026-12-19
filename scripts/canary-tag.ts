@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * canary-tag.mjs — record a canary cut on the tree it actually published.
+ * canary-tag.ts — record a canary cut on the tree it actually published.
  *
  * A canary cut stages the train version into the declared manifests and into
  * `skills/runner-contract/references/RUNNER.md`, publishes those bytes, and then
@@ -28,16 +28,16 @@
  * `HEAD`.
  *
  * Usage:
- *   bun scripts/canary-tag.mjs snapshot [--root <dir>]
- *   bun scripts/canary-tag.mjs record --tag <tag> [--commit <sha>] [--root <dir>]
+ *   bun scripts/canary-tag.ts snapshot [--root <dir>]
+ *   bun scripts/canary-tag.ts record --tag <tag> [--commit <sha>] [--root <dir>]
  */
 
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
 const USAGE = [
-  "usage: bun scripts/canary-tag.mjs snapshot [--root <dir>]",
-  "       bun scripts/canary-tag.mjs record --tag <tag> [--commit <sha>] [--root <dir>]",
+  "usage: bun scripts/canary-tag.ts snapshot [--root <dir>]",
+  "       bun scripts/canary-tag.ts record --tag <tag> [--commit <sha>] [--root <dir>]",
 ].join("\n");
 
 const RELEASE_IDENTITY = ["-c", "user.name=agentic-workflow-release", "-c", "user.email=release@localhost"];
@@ -45,31 +45,43 @@ const TAG_SHAPE = /^v?[0-9A-Za-z][0-9A-Za-z._-]*$/u;
 
 /** The options each operation declares in its USAGE line — a flag of the
  * other operation is a usage error, never a flag read and ignored. */
-const OPERATION_OPTIONS = { snapshot: ["root"], record: ["root", "tag", "commit"] };
+const OPERATION_OPTIONS: Record<string, string[]> = { snapshot: ["root"], record: ["root", "tag", "commit"] };
 
-function refuse(reason) {
+interface ParsedOptions {
+  root: string;
+  tag: string | null;
+  commit: string | null;
+}
+
+interface GitResult {
+  ok: boolean;
+  out: string;
+  err: string;
+}
+
+function refuse(reason: string): never {
   process.stderr.write(`CANARY-TAG REFUSAL — ${reason}\n`);
   process.exit(2);
 }
 
-function usageError(reason) {
+function usageError(reason: string): never {
   process.stdout.write(`${USAGE}\n`);
   if (reason) process.stderr.write(`${reason}\n`);
   process.exit(1);
 }
 
 /** Run one git command in `root`; the receipt is captured, never printed raw. */
-function git(root, args, extra = []) {
+function git(root: string, args: string[], extra: string[] = []): GitResult {
   const result = spawnSync("git", [...extra, ...args], { cwd: root, encoding: "utf8" });
   return { ok: result.status === 0, out: (result.stdout ?? "").trim(), err: (result.stderr ?? "").trim() };
 }
 
-function requireRepo(root) {
+function requireRepo(root: string): void {
   const probe = git(root, ["rev-parse", "--git-dir"]);
   if (!probe.ok) refuse(`not a git repository: ${root}`);
 }
 
-function requireHead(root) {
+function requireHead(root: string): string {
   const head = git(root, ["rev-parse", "--verify", "HEAD^{commit}"]);
   if (!head.ok) refuse(`the repository has no commit to parent the staged tree: ${root}`);
   return head.out;
@@ -81,9 +93,9 @@ function requireHead(root) {
  * `--root` ran at cwd). A value that arrives but is empty still falls through
  * to the caller's own check, so those observed refusals stay byte-identical:
  * `record`'s missing-tag message, `--commit ""`'s unknown-commit refusal. */
-function parse(operation, args) {
+function parse(operation: string, args: string[]): ParsedOptions {
   const allowed = OPERATION_OPTIONS[operation] ?? [];
-  const parsed = { root: process.cwd(), tag: null, commit: null };
+  const parsed: ParsedOptions = { root: process.cwd(), tag: null, commit: null };
   for (let i = 0; i < args.length; i += 1) {
     const flag = args[i];
     if (flag === "--root" || flag === "--tag" || flag === "--commit") {
@@ -93,8 +105,8 @@ function parse(operation, args) {
       if (key === "root" && (value === undefined || value === "")) usageError("--root needs a value");
       if (key === "commit" && value === undefined) usageError("--commit needs a value");
       if (value !== undefined) i += 1;
-      if (key === "root") parsed.root = resolve(value);
-      else parsed[key] = value ?? null;
+      if (key === "root") parsed.root = resolve(value as string);
+      else parsed[key as "tag" | "commit"] = value ?? null;
     } else if (flag.startsWith("--root=")) {
       const value = flag.slice("--root=".length);
       if (value === "") usageError("--root needs a value");
@@ -113,7 +125,7 @@ function parse(operation, args) {
 }
 
 /** Materialize the staged tracked tree; print the commit a caller tags. */
-function snapshot(root) {
+function snapshot(root: string): void {
   requireRepo(root);
   const head = requireHead(root);
 
@@ -135,7 +147,7 @@ function snapshot(root) {
 }
 
 /** Record `tag` on `commit`; a same-tree tag is a no-op, another tree refuses. */
-function record(root, tag, commit) {
+function record(root: string, tag: string | null, commit: string | null): void {
   if (!tag) usageError("record needs --tag <tag>");
   if (!TAG_SHAPE.test(tag) || tag.includes("..")) usageError(`not a safe tag name: ${JSON.stringify(tag)}`);
   requireRepo(root);
@@ -163,7 +175,7 @@ function record(root, tag, commit) {
   process.stdout.write(`recorded ${tag} ${target.out}\n`);
 }
 
-function main(argv) {
+function main(argv: string[]): void {
   const [operation, ...rest] = argv;
   if (!operation || operation === "--help" || operation === "-h") {
     process.stdout.write(`${USAGE}\n`);
@@ -171,11 +183,11 @@ function main(argv) {
   }
   if (!OPERATION_OPTIONS[operation]) usageError(`unknown operation "${operation}"`);
 
-  let args;
+  let args: ParsedOptions;
   try {
     args = parse(operation, rest);
   } catch (error) {
-    usageError(error.message);
+    usageError((error as Error).message);
   }
 
   if (operation === "snapshot") snapshot(args.root);

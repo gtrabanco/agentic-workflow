@@ -465,7 +465,7 @@ jobs:
       # than their stable pin. Snapshot the staged tracked tree now, before the
       # publish and the restore; the tag step records that commit.
       - name: Snapshot the published tree for the tag
-        run: echo "RELEASE_COMMIT=$(bun scripts/canary-tag.mjs snapshot)" >> "$GITHUB_ENV"
+        run: echo "RELEASE_COMMIT=$(bun scripts/canary-tag.ts snapshot)" >> "$GITHUB_ENV"
       # Per package: run the exact-version gate (a canary already on
       # the registry skips) and publish under the channel dist-tag. Lifecycle
       # scripts are OFF: the gate above already ran, and `prepublishOnly` would
@@ -521,7 +521,7 @@ jobs:
           fi
           V=$(awk -F'\t' '{print $3; exit}' publish-plan.tsv)
           TARGET="${RELEASE_COMMIT:-$(git rev-parse HEAD)}"
-          bun scripts/canary-tag.mjs record --tag "v$V" --commit "$TARGET"
+          bun scripts/canary-tag.ts record --tag "v$V" --commit "$TARGET"
           git push origin "v$V"
           # AC-10's sibling: a forced canary base is named in the pre-release
           # body by the same one-line prepend — never a re-rendered backlog.

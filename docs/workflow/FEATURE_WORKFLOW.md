@@ -148,7 +148,7 @@ Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
    workspace, gates every package on its own test suite against the
    committed tree, stages the channel versions plus the pins pointing at a
    sibling cut in the same canary (`scripts/release.mjs publish-stage`),
-   snapshots the staged tree for the tag (`scripts/canary-tag.mjs`), publishes
+   snapshots the staged tree for the tag (`scripts/canary-tag.ts`), publishes
    with lifecycle scripts off, restores the worktree, and records the cut as a
    git tag on that staged tree + a GitHub **pre-release** (never `latest` on
    either surface), so a skills install at the tag cites the crate it shipped
