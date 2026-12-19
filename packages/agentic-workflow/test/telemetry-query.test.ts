@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/agentic-workflow/src/telemetry/query.ts obligations=contract,failure-path,boundary
 /**
- * telemetry-query.test.mjs — `telemetry query` and `telemetry export`
+ * telemetry-query.test.ts — `telemetry query` and `telemetry export`
  * (issue #855, unit `docs/features/855-telemetry-analytics/`).
  *
  * The corpus is a throwaway project (`mktemp -d`) holding a per-session JSONL
@@ -38,7 +38,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.join(HERE, "..", "bin", "agentic-workflow.ts");
 
 /** One published sample, every field named, with overrides per case. */
-function sample(overrides = {}) {
+type Sample = Record<string, string | number | null>;
+
+function sample(overrides: Sample = {}): Sample {
   return {
     unit: "855-telemetry-analytics",
     phase: "execute-phase",
@@ -72,7 +74,12 @@ function sample(overrides = {}) {
 }
 
 /** A throwaway project holding one JSONL store and, unless asked otherwise, a ledger. */
-function project({ samples, ledger = true } = {}) {
+interface ProjectOptions {
+  samples: Sample[];
+  ledger?: boolean;
+}
+
+function project({ samples, ledger = true }: ProjectOptions): { root: string; jsonl: string; ledger: string } {
   const root = tempRoot("telemetry-query-");
   fs.mkdirSync(path.join(root, ".pi/.telemetry"), { recursive: true });
   const jsonl = path.join(root, ".pi/.telemetry/sessions.jsonl");
@@ -86,7 +93,7 @@ function project({ samples, ledger = true } = {}) {
 }
 
 /** A `tier-cost@2` ledger, the generation a project's committed file declares. */
-function ledgerFixture(rows) {
+function ledgerFixture(rows: Sample[]): string {
   const columns = TELEMETRY_SAMPLE_FIELDS.slice(0, 16);
   const block = columns.map((column) => `${column} | \`x\` | what it holds`).join("\n");
   return [
@@ -106,15 +113,21 @@ function ledgerFixture(rows) {
 }
 
 /** Run the real binary with captured streams. */
-function run(argv, cwd) {
+interface RunResult {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function run(argv: string[], cwd: string): RunResult {
   const result = spawnSync(process.execPath, [BIN, "telemetry", ...argv], { cwd, encoding: "utf8" });
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 /** The rows of a CSV answer, quotes and doubled quotes honoured. */
-function csvRows(text) {
-  const rows = [];
-  let row = [];
+function csvRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
   let cell = "";
   let quoted = false;
   for (let at = 0; at < text.length; at += 1) {
@@ -156,7 +169,7 @@ function csvRows(text) {
 }
 
 /** Run a command that answers JSON on stdout, and parse it. */
-function json(argv, cwd) {
+function json(argv: string[], cwd: string): any {
   const result = run(argv, cwd);
   assert.equal(result.code, 0, `${argv.join(" ")} exited ${result.code}: ${result.stderr}`);
   return JSON.parse(result.stdout);
@@ -191,7 +204,7 @@ test("the filters intersect: PR, unit, model, phase and a day range narrow toget
   assert.equal(narrowed.rows[0].source, "pi:session=1");
 
   const byPhase = json(["query", "--root", root, "--phase", "execute-phase"], root);
-  assert.deepEqual(byPhase.rows.map((row) => row.source).sort(), ["pi:session=1", "pi:session=3"],
+  assert.deepEqual(byPhase.rows.map((row: Sample) => row.source).sort(), ["pi:session=1", "pi:session=3"],
     "a phase filter narrows to the phase it names, not to the last criterion");
 
   // Every fixture row rides issue 855 (the corpus was built for this unit), so
@@ -201,7 +214,7 @@ test("the filters intersect: PR, unit, model, phase and a day range narrow toget
   assert.equal(byIssue.samples, 4, "an issue filter keeps the samples the issue rode");
 
   const byAbsentIssue = json(["query", "--root", root, "--issue", "999"], root);
-  assert.deepEqual(byAbsentIssue.rows.map((row) => row.source), [],
+  assert.deepEqual(byAbsentIssue.rows.map((row: Sample) => row.source), [],
     "an issue no sample rode keeps nothing — the filters intersect, not default");
 });
 
@@ -229,36 +242,36 @@ test("aggregation groups by pr, unit, model and phase, summing only what was mea
   const { root } = project({ samples: CORPUS, ledger: false });
   const byUnit = json(["query", "--root", root, "--by", "unit"], root);
   assert.equal(byUnit.by, "unit");
-  const unit = byUnit.groups.find((group) => group.key === "855-telemetry-analytics");
+  const unit = byUnit.groups.find((group: Sample) => group.key === "855-telemetry-analytics");
   assert.equal(unit.samples, 3);
   assert.equal(unit.tokens_sum, 1500, "the null-token sample contributes nothing, and it is not counted as a zero");
   assert.equal(unit.unmeasured, 1, "the group says how many members answered no value");
 
   const byPr = json(["query", "--root", root, "--by", "pr"], root);
-  assert.deepEqual(byPr.groups.map((group) => group.key).sort(), ["(unnamed)", "856", "900"],
+  assert.deepEqual(byPr.groups.map((group: Sample) => group.key).sort(), ["(unnamed)", "856", "900"],
     "an absent PR is the unnamed group, never a guessed number");
-  const unnamed = byPr.groups.find((group) => group.key === "(unnamed)");
+  const unnamed = byPr.groups.find((group: Sample) => group.key === "(unnamed)");
   assert.equal(unnamed.samples, 1);
 
   for (const key of ["model", "phase"]) {
     const grouped = json(["query", "--root", root, "--by", key], root);
     assert.equal(grouped.by, key);
     assert.ok(grouped.groups.length > 0, `${key} answers groups`);
-    assert.ok(grouped.groups.every((group) => Array.isArray(group.key) === false));
+    assert.ok(grouped.groups.every((group: Sample) => Array.isArray(group.key) === false));
   }
 });
 
 test("elapsed time derives from the samples' own window, and is never stored", () => {
   const { root } = project({ samples: CORPUS, ledger: false });
   const byUnit = json(["query", "--root", root, "--by", "unit"], root);
-  const unit = byUnit.groups.find((group) => group.key === "855-telemetry-analytics");
+  const unit = byUnit.groups.find((group: Sample) => group.key === "855-telemetry-analytics");
   assert.equal(unit.started_at, "2026-12-07T09:00:00Z", "the earliest window edge wins");
   assert.equal(unit.ended_at, "2026-12-08T11:30:00Z", "the latest window edge wins");
   assert.equal(unit.elapsed_ms, Date.parse("2026-12-08T11:30:00Z") - Date.parse("2026-12-07T09:00:00Z"),
     "elapsed is the window the samples report, derived at read time");
 
   const byPhase = json(["query", "--root", root, "--by", "phase"], root);
-  const unnamed = byPhase.groups.find((group) => group.key === "(unnamed)");
+  const unnamed = byPhase.groups.find((group: Sample) => group.key === "(unnamed)");
   assert.equal(unnamed.elapsed_ms, null, "a group with no window answers null, never a made-up duration");
 });
 
@@ -341,7 +354,7 @@ test("a reconstructed-and-attributed corpus answers --by unit without a rollup s
   );
   const sessions = path.join(root, "agent", "sessions", "--project--");
   fs.mkdirSync(sessions, { recursive: true });
-  const transcript = (id, stamp, calls) =>
+  const transcript = (id: string, stamp: string, calls: Array<{ name: string; arguments: unknown }>): string =>
     [
       JSON.stringify({ type: "session", version: 3, id, timestamp: stamp, cwd: root }),
       JSON.stringify({ type: "model_change", id: "m1", parentId: null, timestamp: stamp, provider: "nan", modelId: "qwen3.6" }),
@@ -373,12 +386,12 @@ test("a reconstructed-and-attributed corpus answers --by unit without a rollup s
   assert.equal(JSON.parse(written.stdout).attribution.attributed, 1, "the worktree session answered a unit; the read-only one did not");
 
   const byUnit = json(["query", "--root", root, "--by", "unit"], root);
-  const keys = byUnit.groups.map((group) => group.key);
+  const keys = byUnit.groups.map((group: Sample) => group.key);
   assert.ok(keys.includes("424-attribution-honesty"), "the attributed reconstructed row forms its own unit group");
   assert.ok(keys.includes("(unnamed)"), "the unattributed reconstructed row stays unnamed, never guessed");
-  const attributed = byUnit.groups.find((group) => group.key === "424-attribution-honesty");
+  const attributed = byUnit.groups.find((group: Sample) => group.key === "424-attribution-honesty");
   assert.equal(attributed.samples, 1);
-  const unnamed = byUnit.groups.find((group) => group.key === "(unnamed)");
+  const unnamed = byUnit.groups.find((group: Sample) => group.key === "(unnamed)");
   assert.equal(unnamed.samples, 1);
   assert.equal(fs.existsSync(path.join(root, ".pi/.telemetry/units.jsonl")), false, "no rollup store is invented — the groups derive from the corpus");
 });
@@ -402,7 +415,7 @@ const PER_PHASE_CORPUS = [
 test("two phases of one session are two rows: --phase keeps only the phase it names, and the un-suffixed row is not that phase", () => {
   const { root } = project({ samples: PER_PHASE_CORPUS, ledger: false });
   const execute = json(["query", "--root", root, "--phase", "execute-phase"], root);
-  assert.deepEqual(execute.rows.map((row) => row.source).sort(), [
+  assert.deepEqual(execute.rows.map((row: Sample) => row.source).sort(), [
     `pi:session=s1${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`,
     `pi:session=s2${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`,
   ], "the phase filter answers only that phase's rows — the session's other phase and the un-suffixed row are gone");
@@ -413,27 +426,27 @@ test("two phases of one session are two rows: --phase keeps only the phase it na
   }
 
   const unitLane = json(["query", "--root", root, "--phase", "unit-lane"], root);
-  assert.deepEqual(unitLane.rows.map((row) => row.source), [`pi:session=s1${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}unit-lane`]);
+  assert.deepEqual(unitLane.rows.map((row: Sample) => row.source), [`pi:session=s1${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}unit-lane`]);
   assert.equal(unitLane.rows[0].tokens, 100, "the row carries its own phase's counts, not the session's total");
 
   const unnamed = json(["query", "--root", root, "--phase", "(unnamed)"], root);
-  assert.deepEqual(unnamed.rows.map((row) => row.source), ["pi:reconstruct=r1"],
+  assert.deepEqual(unnamed.rows.map((row: Sample) => row.source), ["pi:reconstruct=r1"],
     "an un-suffixed reconstructed row is the unnamed phase, never folded into a phase it does not name");
 });
 
 test("a group's sum counts only what the phase's rows measured: --by phase sums one phase, not the session's other rows", () => {
   const { root } = project({ samples: PER_PHASE_CORPUS, ledger: false });
   const byPhase = json(["query", "--root", root, "--by", "phase"], root);
-  const execute = byPhase.groups.find((group) => group.key === "execute-phase");
+  const execute = byPhase.groups.find((group: Sample) => group.key === "execute-phase");
   assert.equal(execute.samples, 2, "two rows measured execute-phase");
   assert.equal(execute.tokens_sum, 300, "only the execute-phase rows' tokens: 250 + 50, never the unit-lane row's 100");
   assert.equal(execute.turns_sum, 3);
   assert.equal(execute.tool_ms_sum, 25, "tool time sums only the rows that measured it (20 + 5)");
 
-  const unitLane = byPhase.groups.find((group) => group.key === "unit-lane");
+  const unitLane = byPhase.groups.find((group: Sample) => group.key === "unit-lane");
   assert.equal(unitLane.tokens_sum, 100, "the same session's other phase is its own group, counted once");
 
-  const unnamed = byPhase.groups.find((group) => group.key === "(unnamed)");
+  const unnamed = byPhase.groups.find((group: Sample) => group.key === "(unnamed)");
   assert.equal(unnamed.samples, 1);
   assert.equal(unnamed.tool_ms_sum, null, "a group whose one row never measured tool_ms sums to null, never zero");
   assert.equal(unnamed.unmeasured, 1, "the un-suffixed row is unmeasured on a core field and says so");
@@ -468,7 +481,7 @@ test("rollup: --rollup unit answers the elapsed aggregate per unit with its prov
   const rollup = json(["query", "--root", root, "--rollup", "unit"], root);
   assert.equal(rollup.rollup, "unit");
   assert.equal(rollup.by, "unit");
-  const unit = rollup.groups.find((group) => group.key === "855-telemetry-analytics");
+  const unit = rollup.groups.find((group: Sample) => group.key === "855-telemetry-analytics");
   assert.equal(unit.members, 3, "the member count is the group's own row count");
   assert.deepEqual(unit.sample_set, ["pi:session=1", "pi:session=2", "pi:session=4"], "the sample set the aggregate was computed from");
   assert.equal(unit.window.started_at, "2026-12-07T09:00:00Z");
@@ -476,7 +489,7 @@ test("rollup: --rollup unit answers the elapsed aggregate per unit with its prov
   assert.equal(unit.window.elapsed_ms, Date.parse("2026-12-08T11:30:00Z") - Date.parse("2026-12-07T09:00:00Z"));
 
   const by = json(["query", "--root", root, "--by", "unit"], root);
-  const same = by.groups.find((group) => group.key === "855-telemetry-analytics");
+  const same = by.groups.find((group: Sample) => group.key === "855-telemetry-analytics");
   assert.equal(unit.window.elapsed_ms, same.elapsed_ms, "the named aggregate agrees with the read-time derivation");
   assert.equal(unit.members, same.samples);
 });
@@ -484,10 +497,10 @@ test("rollup: --rollup unit answers the elapsed aggregate per unit with its prov
 test("rollup: an absent window rolls up absent — never a zero duration", () => {
   const { root } = project({ samples: CORPUS, ledger: false });
   const rollup = json(["query", "--root", root, "--rollup", "pr"], root);
-  const unnamed = rollup.groups.find((group) => group.key === "(unnamed)");
+  const unnamed = rollup.groups.find((group: Sample) => group.key === "(unnamed)");
   assert.equal(unnamed.window, null, "a group whose samples carry no window answers no window");
   assert.equal(unnamed.elapsed_ms, null);
-  const pr = rollup.groups.find((group) => group.key === "900");
+  const pr = rollup.groups.find((group: Sample) => group.key === "900");
   assert.equal(pr.window.elapsed_ms, 600_000, "a group with a window answers its elapsed time");
 });
 
