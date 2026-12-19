@@ -27,9 +27,9 @@ import { validateEnvelope } from "../src/doc/envelope.ts";
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.ts");
 
-let root;
+let root: string;
 
-function git(args) {
+function git(args: string[]): string {
   return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
 }
 
@@ -170,7 +170,7 @@ describe("doc session-log filter", () => {
     ok(env.results.length >= 1);
     for (const r of env.results) {
       strictEqual(r.path, join("docs", "LOGS.md"));
-      ok(r.meta.timestamp >= "2026-09-10", r.meta.timestamp);
+      ok((r.meta.timestamp as string) >= "2026-09-10", r.meta.timestamp as string);
     }
     ok(env.results.some((r) => r.meta.branch === "feat/beta"));
     ok(!env.results.some((r) => r.meta.branch === "feat/alpha"));
@@ -180,7 +180,7 @@ describe("doc session-log filter", () => {
     const env = await queryIndex(root, "quokkatine", { file: "docs/features/alpha-x" });
     ok(env.results.length === 2); // both entries touch docs/features/alpha-x/SPEC.md
     for (const r of env.results) {
-      ok(r.meta.files.includes("docs/features/alpha-x"));
+      ok((r.meta.files as string).includes("docs/features/alpha-x"));
     }
   });
 
@@ -289,7 +289,7 @@ describe("doc status reports the pending chunk count (issue #718 S4)", () => {
     // and everything else (this fixture synced without a provider) stays
     // pending.
     const { db } = await openDatabase(storePath(root));
-    const kw = db.prepare("select count(*) as n from chunks where path like 'docs/LOGS.md'").get().n;
+    const kw = (db.prepare("select count(*) as n from chunks where path like 'docs/LOGS.md'").get() as { n: number }).n;
     db.close();
     strictEqual(env.store.pending, env.store.chunks - kw);
     ok(env.store.pending > 0);
