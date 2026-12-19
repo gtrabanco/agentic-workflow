@@ -90,6 +90,14 @@ test("a planted wrong-tool usage string is the mechanical pin the sweep must sat
   assert.match(result.stdout, /^violation: usage-node \| scripts\/rogue\.mjs:1 \|/m);
 });
 
+test("a planted wrong-tool usage string in a converted .ts script is refused too (S3, S6)", () => {
+  const root = compliantTree("usage-node-ts");
+  write(root, "scripts/rogue.ts", "export const USAGE = 'usage: node scripts/rogue.ts';\n");
+  const result = runGate(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^violation: usage-node \| scripts\/rogue\.ts:1 \|/m);
+});
+
 test("the sanctioned bootstrap literal stays legal, and a vanished bootstrap script fails closed", () => {
   const root = compliantTree("bootstrap");
   const ids = violationIds(root);
