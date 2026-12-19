@@ -58,7 +58,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 import { SKILL_SURFACE_COUNT_MACHINES, deriveSkillSurfaceCounts } from "../../../scripts/skill-surface-counts.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

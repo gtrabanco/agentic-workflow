@@ -15,7 +15,7 @@ import path from "node:path";
 import { createJsonlSink } from "../dist/telemetry-sinks.js";
 import { createTelemetryWiring } from "../dist/extension/telemetry-wiring.js";
 import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const SAMPLE = {
   unit: "494-telemetry-by-turn",

@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 import { renderEntry } from "../src/log/render.ts";
 import { JOURNAL_DIR, fragmentName, parseFragmentName } from "../src/journal/fragment.ts";
 import { git, sandboxGitEnv } from "./fixtures.ts";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const binPath = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

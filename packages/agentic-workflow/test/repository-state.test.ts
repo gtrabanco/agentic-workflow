@@ -20,7 +20,7 @@
  * empty table each answer a named fault instead of a guess.
  *
  * Fixtures are written under `tempRoot()` — one tracked temp root per test file,
- * cleaned unconditionally on exit (`scripts/temp-root.mjs`).
+ * cleaned unconditionally on exit (`scripts/temp-root.ts`).
  */
 
 import assert from "node:assert/strict";
@@ -40,7 +40,7 @@ import {
   parseSnapshot,
   readRepositoryState,
 } from "../src/repository-state/index.ts";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */

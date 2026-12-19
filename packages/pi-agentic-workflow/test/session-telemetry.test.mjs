@@ -17,7 +17,7 @@ import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, TELEMETRY_SAMPLE_FIELDS } from "@
 
 import { createSessionTelemetry, phaseFromCommand, unitFromCommand } from "../dist/session-telemetry.js";
 import { readFileSync } from "node:fs";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** A clock the test owns, in milliseconds. */
 function clockAt(start = 0) {

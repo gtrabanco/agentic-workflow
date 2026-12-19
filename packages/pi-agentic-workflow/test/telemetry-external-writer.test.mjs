@@ -23,7 +23,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { createExternalWriterSink } from "../dist/telemetry-external-writer.js";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** One published sample, with the fields a case overrides. */
 function sample(overrides = {}) {

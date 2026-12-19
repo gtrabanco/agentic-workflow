@@ -49,7 +49,7 @@ import { fileURLToPath } from "node:url";
 
 import { CEREMONY_PROFILE_PIECES } from "@gtrabanco/agentic-workflow-schema";
 
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.join(HERE, "..", "bin", "agentic-workflow.ts");

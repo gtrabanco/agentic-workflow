@@ -34,7 +34,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { decidePublish } from "../scripts/npm-version-gate.mjs";
-import { tempRoot } from "../scripts/temp-root.mjs";
+import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(repoRoot, "scripts", "npm-version-gate.mjs");

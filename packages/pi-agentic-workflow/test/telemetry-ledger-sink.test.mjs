@@ -15,7 +15,7 @@ import path from "node:path";
 
 import { createLedgerSink } from "../dist/telemetry-sinks.js";
 import { parseLedger, readLedger, compare } from "../../../scripts/tier-cost.mjs";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const DATE = "2026-11-03";
 

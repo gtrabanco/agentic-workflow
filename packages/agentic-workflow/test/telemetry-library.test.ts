@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** One published sample, every field named. */
 function sample(overrides: Record<string, unknown> = {}): Record<string, unknown> {

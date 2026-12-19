@@ -38,7 +38,7 @@ import {
 } from "../src/audit-pr-gate/index.ts";
 import type { GateMap } from "../src/audit-pr-gate/index.ts";
 import { receiptStatus, renderReceiptBody } from "../src/review-receipt/index.ts";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** The receipt body builder, by its historical name in this file. */
 const reviewBody = renderReceiptBody;

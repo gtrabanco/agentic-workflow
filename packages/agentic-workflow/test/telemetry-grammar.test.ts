@@ -51,7 +51,7 @@ import {
   sessionKeyOf,
 } from "../src/telemetry/ledger.ts";
 import type { LedgerParse, LedgerRow, TelemetrySample } from "../src/telemetry/ledger.ts";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** A parsed ledger (its success arm): the cases all assert a well-formed read. */
 const rowsOf = (parsed: LedgerParse): { contract: string; rows: LedgerRow[] } => {

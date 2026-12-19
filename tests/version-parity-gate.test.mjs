@@ -39,7 +39,7 @@ import {
   PACKAGE_DIR,
   TRIGGER_PREFIXES,
 } from "../scripts/version-parity-gate.mjs";
-import { tempRoot } from "../scripts/temp-root.mjs";
+import { tempRoot } from "../scripts/temp-root.ts";
 
 const PKG = "@gtrabanco/pi-agentic-workflow";
 const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));

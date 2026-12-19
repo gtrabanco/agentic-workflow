@@ -45,7 +45,7 @@ import { CREDENTIAL_SHAPE_KINDS, redactCredentials } from "../src/credential-sha
 import { renderEntry } from "../src/log/render.ts";
 import { RULES, scanText } from "../../../template/.agentic-workflow/hooks/secret-scan.mjs";
 import { git, sandboxGitEnv } from "./fixtures.ts";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..", "..");

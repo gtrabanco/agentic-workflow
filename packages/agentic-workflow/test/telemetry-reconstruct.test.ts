@@ -35,7 +35,7 @@ import {
 } from "../src/telemetry/reconstruct.ts";
 import { V2_COLUMNS } from "../src/telemetry/ledger.ts";
 import type { ReconstructedRecord } from "../src/telemetry/reconstruct.ts";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES = path.join(HERE, "fixtures/telemetry-reconstruct/sessions");

@@ -25,7 +25,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { prFromBranch, resolveIdentity, unitIdentity } from "../dist/telemetry-identity.js";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** A project with one unit directory and, when asked, its unit doc. */
 function project({ unit = "855-telemetry-analytics", oneLine = null } = {}) {

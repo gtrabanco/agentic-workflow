@@ -7,7 +7,7 @@
  * session daemon behind the same disk I/O. This gate converts that leak class
  * into a red push: every scanned file that creates temp dirs must carry a
  * cleanup capability in the same file — an `rmSync` call, or the tracked
- * helper `tempRoot` (`scripts/temp-root.mjs`). The floor is fail-closed: no
+ * helper `tempRoot` (`scripts/temp-root.ts`). The floor is fail-closed: no
  * cleanup signal at all is a finding, never a warning.
  *
  * What it scans, over `--root` (default: this repository), every .mjs file

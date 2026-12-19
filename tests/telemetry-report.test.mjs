@@ -19,7 +19,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { tempRoot } from "../scripts/temp-root.mjs";
+import { tempRoot } from "../scripts/temp-root.ts";
 import { TELEMETRY_SAMPLE_FIELDS } from "../packages/agentic-workflow-schema/dist/index.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

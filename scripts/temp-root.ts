@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * temp-root.mjs — the tracked temp-root helper (issue #476).
+ * temp-root.ts — the tracked temp-root helper (issue #476).
  *
  * The incident: test suites created temp dirs and cleaned them only on the
  * happy path — or never — so every red run, killed runner or hung process
@@ -22,12 +22,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 
-const tracked = new Set();
+const tracked = new Set<string>();
 let hooksInstalled = false;
 
 /** Create a tracked temp directory (`mkdtempSync` under `base ?? tmpdir()`,
  *  the prefix included) and register it for unconditional cleanup. */
-export function tempRoot(prefix, base) {
+export function tempRoot(prefix: string, base?: string): string {
   const root = mkdtempSync(join(base ?? tmpdir(), prefix));
   tracked.add(root);
   ensureHooks();
@@ -35,13 +35,13 @@ export function tempRoot(prefix, base) {
 }
 
 /** The tracked roots, insertion order — read-only copy for tests. */
-export function trackedTempRoots() {
+export function trackedTempRoots(): string[] {
   return [...tracked];
 }
 
 /** Remove every tracked root now (recursive, force, per-root errors
  *  swallowed — a sweeper never makes teardown worse). Returns the count. */
-export function disposeTempRoots() {
+export function disposeTempRoots(): number {
   let removed = 0;
   for (const root of tracked) {
     try {
@@ -58,7 +58,7 @@ export function disposeTempRoots() {
 /** Install the process hooks exactly once: an exit hook plus SIGINT/SIGTERM
  *  handlers that dispose first and re-raise, so the default termination
  *  still applies after the cleanup ran. */
-function ensureHooks() {
+function ensureHooks(): void {
   if (hooksInstalled) return;
   hooksInstalled = true;
   process.on("exit", () => {

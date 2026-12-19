@@ -31,7 +31,7 @@ import test from "node:test";
 
 
 import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.mjs";
-import { tempRoot } from "../scripts/temp-root.mjs";
+import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(repoRoot, "scripts/release.mjs");

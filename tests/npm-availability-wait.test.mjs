@@ -69,7 +69,7 @@ import {
   sha1Hex,
   waitForAvailability,
 } from "../scripts/npm-availability-wait.mjs";
-import { tempRoot } from "../scripts/temp-root.mjs";
+import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scriptPath = path.join(repoRoot, "scripts", "npm-availability-wait.mjs");

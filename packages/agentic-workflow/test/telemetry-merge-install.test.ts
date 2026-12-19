@@ -36,7 +36,7 @@ import {
   missingAttributeLines,
   resolveDriverEntry,
 } from "../src/telemetry/merge-install.ts";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const CRATE_BIN = fileURLToPath(new URL("../bin/shared-merge.ts", import.meta.url));

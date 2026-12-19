@@ -28,7 +28,7 @@ import test from "node:test";
 import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
 
 import { runAutoReconstruct } from "../dist/telemetry-reconstruct-once.js";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** One Pi transcript the reader accepts, written into a throwaway agent store. */
 function agentStore(project, sessions = ["sess-one"]) {

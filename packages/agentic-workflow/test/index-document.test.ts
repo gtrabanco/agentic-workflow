@@ -34,7 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 import {
   FIX_INDEX_DOCUMENT,
   ROADMAP_DOCUMENT,

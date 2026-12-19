@@ -17,7 +17,7 @@ import { createTelemetryWiring, sessionChangedPaths } from "../dist/extension/te
 import { execFileSync } from "node:child_process";
 import { mergeConfigs } from "../dist/config/merge.js";
 import { BASE_CONFIG_SECTIONS, validateSectionValue } from "@gtrabanco/agentic-workflow-schema";
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** A `pi` double: it records handlers so the test can fire them. */
 function fakePi() {

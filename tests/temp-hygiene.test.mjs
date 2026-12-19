@@ -38,7 +38,7 @@ const tmpBase = process.env.TMPDIR || "/var/tmp";
 
 const MKDTEMP_LEAK = `import fs from "node:fs";\nimport os from "node:os";\nconst root = fs.mkdtempSync(path.join(os.tmpdir(), "leak-"));\n`;
 const MKDTEMP_CLEAN = `${MKDTEMP_LEAK}process.on("exit", () => fs.rmSync(root, { recursive: true, force: true }));\n`;
-const MKDTEMP_HELPER = `import { tempRoot } from "../scripts/temp-root.mjs";\nconst root = tempRoot("helper-");\n`;
+const MKDTEMP_HELPER = `import { tempRoot } from "../scripts/temp-root.ts";\nconst root = tempRoot("helper-");\n`;
 const MKDIR_TMPDIR_LEAK = `import fs from "node:fs";\nimport os from "node:os";\nimport path from "node:path";\nfs.mkdirSync(path.join(os.tmpdir(), "leak-dir-"));\n`;
 const TMPDIR_IMPORT_ONLY = `import os from "node:os";\nconsole.log(os.tmpdir());\n`;
 

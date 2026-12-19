@@ -45,7 +45,7 @@ import {
   suiteMemCapFor,
   testBudgetFor,
 } from "../scripts/run-root-suite.mjs";
-import { tempRoot } from "../scripts/temp-root.mjs";
+import { tempRoot } from "../scripts/temp-root.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "scripts", "run-root-suite.mjs");

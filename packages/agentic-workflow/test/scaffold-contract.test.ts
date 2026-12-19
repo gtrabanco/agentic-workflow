@@ -36,7 +36,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { tempRoot } from "../../../scripts/temp-root.mjs";
+import { tempRoot } from "../../../scripts/temp-root.ts";
 import * as engine from "../src/runner/sensors/scaffold-contract.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
