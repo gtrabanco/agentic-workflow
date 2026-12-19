@@ -1,6 +1,6 @@
 # sweep-breach — the F35 frozen failure
 
-> Fixture for `scripts/promise-coherence.test.mjs`: a fold repaired the cited
+> Fixture for `packages/agentic-workflow/test/promise-coherence.test.ts`: a fold repaired the cited
 > `## Next` pane but left the byte-identical verdict copy in a sibling surface.
 > The sweep declaration in the unit doc's `## Log` must make the gate refuse
 > this tree, naming this file:line, the regex and the observed count.

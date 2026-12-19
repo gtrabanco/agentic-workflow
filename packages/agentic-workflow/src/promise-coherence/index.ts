@@ -98,7 +98,7 @@
  * Read-only: it executes reader commands with `cwd` at the repository root and
  * never writes. No external dependencies.
  *
- * Deterministic approximations (pinned by `packages/agentic-workflow/test/promise-coherence.test.mjs`):
+ * Deterministic approximations (pinned by `packages/agentic-workflow/test/promise-coherence.test.ts`):
  * a `matches <N>` claim compares against the whole integer on stdout when the
  * output is one integer, else against the count of non-empty output lines; the
  * first recognised expectation after a command binds it; a formula's integer

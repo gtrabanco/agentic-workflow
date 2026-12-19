@@ -54,17 +54,17 @@
       ],
       "suites": [
         "packages/agentic-workflow/test/check-skill-context.test.ts",
-        "packages/agentic-workflow/test/promise-coherence.test.mjs"
+        "packages/agentic-workflow/test/promise-coherence.test.ts"
       ]
     },
     {
       "name": "promise-coherence",
       "globs": [
         "packages/agentic-workflow/src/promise-coherence/index.ts",
-        "packages/agentic-workflow/test/promise-coherence.test.mjs"
+        "packages/agentic-workflow/test/promise-coherence.test.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/promise-coherence.test.mjs"
+        "packages/agentic-workflow/test/promise-coherence.test.ts"
       ]
     },
     {
@@ -132,7 +132,7 @@
       ],
       "suites": [
         "packages/agentic-workflow/test/check-skill-context.test.ts",
-        "packages/agentic-workflow/test/promise-coherence.test.mjs",
+        "packages/agentic-workflow/test/promise-coherence.test.ts",
         "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
         "packages/agentic-workflow/test/continuation-discipline.test.ts",
         "packages/agentic-workflow/test/review-loop-discipline.test.ts"

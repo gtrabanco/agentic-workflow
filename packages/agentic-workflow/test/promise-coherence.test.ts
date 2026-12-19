@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/promise-coherence/index.ts obligations=contract,failure-path
 
 /**
- * promise-coherence.test.mjs — the guard's suite, and the frozen-failure corpus.
+ * promise-coherence.test.ts — the guard's suite, and the frozen-failure corpus.
  *
  * Every case here is a defect class the review loop found and no gate caught
  * during unit 258's 12 review→fold cycles (issue #305). The fixtures under
@@ -24,23 +24,26 @@ import process from "node:process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CLAIM_KINDS, REASON_CODES, main, sweepFiles } from "../src/promise-coherence/index.ts";
+import type { Claim, CoherenceResult } from "../src/promise-coherence/index.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 // The in-process pass resolves its repository root from the working directory
 // (the CLI's `--root` default), and this suite's fixtures and commands are
 // repo-relative: bind the pass to the repository root explicitly so the moved
 // home (`packages/<pkg>/test/`) does not change what it reads.
-const coherence = (paths) => main(paths, { root: ROOT });
+/** `main` answers the pass's result; the catch-path `{ lines, exitCode }` is widened here. */
+const asResult = (result: ReturnType<typeof main>): CoherenceResult => result as CoherenceResult;
+const coherence = (paths: string[]): CoherenceResult => asResult(main(paths, { root: ROOT }));
 /** The crate's entry: the runner is the only invocation route (issue #858). */
 const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 const FIXTURES = "scripts/fixtures/promise-coherence";
-const fixture = (name) => `${FIXTURES}/${name}`;
+const fixture = (name: string): string => `${FIXTURES}/${name}`;
 
 /** The failures of one run, by kind, for a readable assertion. */
-const failuresOf = (result) => result.claims.filter((claim) => claim.outcome === "fail");
-const claimsMatching = (result, pattern) => result.claims.filter((claim) => pattern.test(claim.claim));
+const failuresOf = (result: CoherenceResult): Claim[] => result.claims.filter((claim) => claim.outcome === "fail");
+const claimsMatching = (result: CoherenceResult, pattern: RegExp): Claim[] => result.claims.filter((claim) => pattern.test(claim.claim));
 
-test("#819 the claim-kind and reason vocabularies are closed and exported", () => {
+test("#819 the claim-kind and reason vocabularies are closed and exported", (): void => {
   // #819 the fold-claim recompute extends the closed set: one citation kind,
   // one fail-closed reason per recomputation answer (the diff does not contain
   // the target / the cited commit cannot be recomputed), and the recital
@@ -80,20 +83,20 @@ test("#819 the claim-kind and reason vocabularies are closed and exported", () =
 // #305 · F16 / F38 / F48 / F50 — a declared count that does not reproduce
 // ---------------------------------------------------------------------------
 
-test("#305 F16/F50: an Obligation row declaring `matches 4` while the command prints 0 fails closed", () => {
+test("#305 F16/F50: an Obligation row declaring `matches 4` while the command prints 0 fails closed", (): void => {
   const result = coherence([fixture("unit-doc-count.md")]);
   assert.equal(result.verdict, "BLOCKED: validator-mismatch");
 
-  const obligation = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("requires [a-z ]*input"));
+  const obligation = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("requires [a-z ]*input"))!;
   assert.ok(obligation, "the Obligation row's validator is read");
   assert.equal(obligation.outcome, "fail");
-  assert.match(obligation.observed, /^0 \(exit 1\)$/);
+  assert.match(obligation.observed!, /^0 \(exit 1\)$/);
   assert.equal(obligation.file, fixture("unit-doc-count.md"));
   assert.equal(obligation.line, 19, "the finding names the row's own line");
   assert.match(result.lines.join("\n"), /^Promise-coherence: validator scripts\/fixtures\/promise-coherence\/unit-doc-count\.md:19$/m);
 });
 
-test("#305 F38/F48: a task validator declaring `matches 4` against 7, and an Evidence row declaring 12 against 7", () => {
+test("#305 F38/F48: a task validator declaring `matches 4` against 7, and an Evidence row declaring 12 against 7", (): void => {
   const result = coherence([fixture("unit-doc-count.md")]);
   const task = claimsMatching(result, /changelog-sample\.md matches 4/)[0];
   const evidence = claimsMatching(result, /changelog-sample\.md matches 12/)[0];
@@ -102,16 +105,16 @@ test("#305 F38/F48: a task validator declaring `matches 4` against 7, and an Evi
   assert.equal(failuresOf(result).length, 3, "three declared counts, three failures — one per row");
 });
 
-test("#305 a claim the head does reproduce is reported as checked, never as a failure", () => {
+test("#305 a claim the head does reproduce is reported as checked, never as a failure", (): void => {
   const result = coherence([fixture("unit-doc-count.md")]);
-  const passing = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("matches 7") && claim.outcome === "pass");
+  const passing = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("matches 7") && claim.outcome === "pass")!;
   assert.ok(passing, "the row whose command returns 7 passes");
   assert.match(result.lines.join("\n"), /^claims: 6 checked · 0 skipped$/m);
 });
 
-test("#305 `exits <N>` is compared against the command's exit code, not its output", () => {
+test("#305 `exits <N>` is compared against the command's exit code, not its output", (): void => {
   const result = coherence([fixture("unit-doc-count.md")]);
-  const exitClaim = result.claims.find((claim) => claim.claim.includes("Required user inputs"));
+  const exitClaim = result.claims.find((claim) => claim.claim.includes("Required user inputs"))!;
   assert.equal(exitClaim.outcome, "pass");
   assert.equal(exitClaim.observed, "exit 0");
 });
@@ -120,7 +123,7 @@ test("#305 `exits <N>` is compared against the command's exit code, not its outp
 // #305 · the live reproducer — still on main today
 // ---------------------------------------------------------------------------
 
-test("#305 the closed unit 258 doc still declares `matches 12` for a command that returns 17", () => {
+test("#305 the closed unit 258 doc still declares `matches 12` for a command that returns 17", (): void => {
   // F16/F38/F50 were folded, then the folds moved the counts again. This is the
   // case that proves the class is live and not archaeology: the guard reads it
   // on demand, even though the default set skips closed units.
@@ -138,35 +141,35 @@ test("#305 the closed unit 258 doc still declares `matches 12` for a command tha
 // #305 · F55 — an acceptance promise about a shape the bytes contradict
 // ---------------------------------------------------------------------------
 
-test("#305 F55: a `3–5 line` promise against the shipped section's real length fails closed", () => {
+test("#305 F55: a `3–5 line` promise against the shipped section's real length fails closed", (): void => {
   const result = coherence([fixture("unit-doc-length.md")]);
   assert.match(result.verdict, /^BLOCKED: (?:claim-mismatch|unparseable-claim)$/);
-  const anchored = result.claims.find((claim) => claim.kind === "section-length" && claim.outcome === "fail" && claim.reason === "claim-mismatch");
+  const anchored = result.claims.find((claim) => claim.kind === "section-length" && claim.outcome === "fail" && claim.reason === "claim-mismatch")!;
   assert.ok(anchored, "the anchored length claim is recounted");
-  assert.match(anchored.observed, /^\d+ lines$/);
-  assert.ok(Number.parseInt(anchored.observed, 10) > 5, "the shipped section is longer than the promise");
+  assert.match(anchored.observed!, /^\d+ lines$/);
+  assert.ok(Number.parseInt(anchored.observed!, 10) > 5, "the shipped section is longer than the promise");
 });
 
-test("#305 F55: a length promise naming no file and no section is uncheckable, so it fails closed", () => {
+test("#305 F55: a length promise naming no file and no section is uncheckable, so it fails closed", (): void => {
   const result = coherence([fixture("unit-doc-length.md")]);
-  const unanchored = result.claims.find((claim) => claim.kind === "section-length" && claim.reason === "unparseable-claim");
+  const unanchored = result.claims.find((claim) => claim.kind === "section-length" && claim.reason === "unparseable-claim")!;
   assert.ok(unanchored, "the unanchored length promise is refused instead of skipped");
-  assert.match(unanchored.observed, /names no file and ## section/);
+  assert.match(unanchored.observed!, /names no file and ## section/);
 });
 
 // ---------------------------------------------------------------------------
 // #305 · F56 — a boundary that denies what the plan ships
 // ---------------------------------------------------------------------------
 
-test("#305 F56: Non-goals denying a new script while the tasks name one fails closed", () => {
+test("#305 F56: Non-goals denying a new script while the tasks name one fails closed", (): void => {
   const result = coherence([fixture("unit-doc-contradiction.md")]);
   assert.equal(result.verdict, "BLOCKED: contradicts-plan");
-  const contradiction = failuresOf(result).find((claim) => claim.kind === "contradiction");
+  const contradiction = failuresOf(result).find((claim) => claim.kind === "contradiction")!;
   assert.equal(contradiction.line, 10);
-  assert.match(contradiction.observed, /packages\/agentic-workflow\/src\/review-receipt\/index\.ts/);
+  assert.match(contradiction.observed!, /packages\/agentic-workflow\/src\/review-receipt\/index\.ts/);
 });
 
-test("#305 F56: the same Non-goals bullet naming the script itself is a stated boundary, not a contradiction", () => {
+test("#305 F56: the same Non-goals bullet naming the script itself is a stated boundary, not a contradiction", (): void => {
   // The rule is contradiction, not prohibition: a boundary that names the
   // exception it carves is exactly what the fold teaches authors to write.
   const directory = mkdtempSync(join(tmpdir(), "promise-coherence-"));
@@ -189,25 +192,25 @@ test("#305 F56: the same Non-goals bullet naming the script itself is a stated b
 // #305 · F18 / F26 / F27 — a budget narration the bytes no longer support
 // ---------------------------------------------------------------------------
 
-test("#305 F18: a narration naming a surface the branch deleted fails closed", () => {
+test("#305 F18: a narration naming a surface the branch deleted fails closed", (): void => {
   const result = coherence([fixture("manifest-f18.json")]);
-  const missing = failuresOf(result).find((claim) => claim.kind === "surface");
+  const missing = failuresOf(result).find((claim) => claim.kind === "surface")!;
   assert.equal(missing.claim, "docs/features/_TEMPLATE/LEDGERS.md");
   assert.equal(missing.observed, "absent");
   assert.equal(missing.reason, "surface-missing");
 });
 
-test("#305 F18: a narration claiming a phrase is gone while the surface still carries it fails closed", () => {
+test("#305 F18: a narration claiming a phrase is gone while the surface still carries it fails closed", (): void => {
   const result = coherence([fixture("manifest-f18.json")]);
-  const present = failuresOf(result).find((claim) => claim.kind === "removed-phrase");
+  const present = failuresOf(result).find((claim) => claim.kind === "removed-phrase")!;
   assert.equal(present.claim, "three-tier");
   assert.equal(present.reason, "phrase-present");
-  assert.match(present.observed, /present in skills\/init-workspace\//);
+  assert.match(present.observed!, /present in skills\/init-workspace\//);
 });
 
-test("#305 F26: `ceil(<A> x 1.10) = <B>` is recomputed exactly, never in floating point", () => {
+test("#305 F26: `ceil(<A> x 1.10) = <B>` is recomputed exactly, never in floating point", (): void => {
   const result = coherence([fixture("manifest-f18.json")]);
-  const formula = failuresOf(result).find((claim) => claim.kind === "formula" && claim.claim.includes("3664"));
+  const formula = failuresOf(result).find((claim) => claim.kind === "formula" && claim.claim.includes("3664"))!;
   assert.ok(formula, "ceil(3330 x 1.10) = 3664 is refused because 3330 x 1.10 is exactly 3663");
   assert.equal(formula.observed, "3663");
   // The same arithmetic is what makes the shipped manifest's 3663 correct: a
@@ -216,33 +219,33 @@ test("#305 F26: `ceil(<A> x 1.10) = <B>` is recomputed exactly, never in floatin
   assert.equal(head.verdict, "PASS", head.lines.join("\n"));
 });
 
-test("#1028 a comma-formatted estimate re-basis derives the entry's declared ceiling", () => {
+test("#1028 a comma-formatted estimate re-basis derives the entry's declared ceiling", (): void => {
   const result = coherence([fixture("manifest-formula-comma.json")]);
   assert.equal(result.verdict, "PASS", result.lines.join("\n"));
-  const estimate = result.claims.find((claim) => claim.kind === "formula" && claim.claim === "comma-estimate.mainEstimateMax = 8774");
+  const estimate = result.claims.find((claim) => claim.kind === "formula" && claim.claim === "comma-estimate.mainEstimateMax = 8774")!;
   assert.equal(estimate?.outcome, "pass", "ceil(7,976 x 1.10) = 8,774 derives the declared ceiling");
-  assert.match(estimate.observed, /derived by the entry: .*8774/);
+  assert.match(estimate.observed!, /derived by the entry: .*8774/);
 });
 
-test("#1028 a paired comma-formatted line re-basis derives the entry's line ceiling", () => {
+test("#1028 a paired comma-formatted line re-basis derives the entry's line ceiling", (): void => {
   const result = coherence([fixture("manifest-formula-comma.json")]);
   assert.equal(result.verdict, "PASS", result.lines.join("\n"));
-  const lines = result.claims.find((claim) => claim.kind === "formula" && claim.claim === "comma-pair.mainLinesMax = 1339");
+  const lines = result.claims.find((claim) => claim.kind === "formula" && claim.claim === "comma-pair.mainLinesMax = 1339")!;
   assert.equal(lines?.outcome, "pass", "ceil(1,217 x 1.10) = 1,339 derives the declared line ceiling");
-  assert.match(lines.observed, /derived by the entry: .*1339/);
+  assert.match(lines.observed!, /derived by the entry: .*1339/);
 });
 
-test("#1028 a comma-formatted formula with a wrong result still fails formula-mismatch", () => {
+test("#1028 a comma-formatted formula with a wrong result still fails formula-mismatch", (): void => {
   const result = coherence([fixture("manifest-formula-comma-wrong.json")]);
   assert.equal(result.verdict, "BLOCKED: formula-mismatch");
-  const arithmetic = failuresOf(result).find((claim) => claim.kind === "formula" && claim.claim.startsWith("ceil(") && claim.claim.includes("8775"));
+  const arithmetic = failuresOf(result).find((claim) => claim.kind === "formula" && claim.claim.startsWith("ceil(") && claim.claim.includes("8775"))!;
   assert.equal(arithmetic?.observed, "8774", "ceil(7,976 x 1.10) is exactly 8774, never 8775");
-  const underived = failuresOf(result).find((claim) => claim.claim === "comma-wrong.mainEstimateMax = 8774");
+  const underived = failuresOf(result).find((claim) => claim.claim === "comma-wrong.mainEstimateMax = 8774")!;
   assert.equal(underived?.reason, "formula-mismatch");
-  assert.match(underived.observed, /derived by the entry: 8775/);
+  assert.match(underived.observed!, /derived by the entry: 8775/);
 });
 
-test("#305 D1: a historical measurement basis is a disclosed skip line naming the basis, never silence", () => {
+test("#305 D1: a historical measurement basis is a disclosed skip line naming the basis, never silence", (): void => {
   const result = coherence([fixture("manifest-measure.json")]);
   const skips = result.lines.filter((line) => line.startsWith("skip: ") && line.includes("measured 3112 est / 246 lines"));
   assert.equal(skips.length, 1, result.lines.join("\n"));
@@ -252,7 +255,7 @@ test("#305 D1: a historical measurement basis is a disclosed skip line naming th
     "history is never judged against the head");
 });
 
-test("#305 a `measured … at the head` claim is re-measured against the skill's own bytes", () => {
+test("#305 a `measured … at the head` claim is re-measured against the skill's own bytes", (): void => {
   // The F18/F26 class in its most direct form: the narration states the size the
   // ceiling rests on, for the head. `check-skill-context.mjs` owns the metric —
   // the guard reads its numbers and never carries a second copy of the formula.
@@ -260,25 +263,25 @@ test("#305 a `measured … at the head` claim is re-measured against the skill's
   assert.equal(result.verdict, "BLOCKED: measure-mismatch");
   const claim = failuresOf(result)[0];
   assert.equal(claim.kind, "measure");
-  assert.match(claim.claim, /measured 9999 est \/ 9999 lines/);
-  assert.match(claim.observed, /^\d+ est \/ \d+ lines$/);
-  assert.ok(!claim.observed.includes("9999"));
+  assert.match(claim.claim!, /measured 9999 est \/ 9999 lines/);
+  assert.match(claim.observed!, /^\d+ est \/ \d+ lines$/);
+  assert.ok(!claim.observed!.includes("9999"));
 });
 
 // ---------------------------------------------------------------------------
 // #305 · F45 / F53 — a box instructing an invocation the skill cannot satisfy
 // ---------------------------------------------------------------------------
 
-test("#305 F45/F53: a Turn-contract box running the dispatcher without the artifact it requires fails closed", () => {
+test("#305 F45/F53: a Turn-contract box running the dispatcher without the artifact it requires fails closed", (): void => {
   const result = coherence([fixture("skills/undisclosed/SKILL.md")]);
   assert.equal(result.verdict, "BLOCKED: undisclosed-prerequisite");
   const claim = failuresOf(result)[0];
   assert.equal(claim.kind, "prerequisite");
-  assert.match(claim.claim, /needs-input\.mjs <unit-dir> needs SPEC\.md/);
-  assert.match(claim.observed, /never names SPEC\.md/);
+  assert.match(claim.claim!, /needs-input\.mjs <unit-dir> needs SPEC\.md/);
+  assert.match(claim.observed!, /never names SPEC\.md/);
 });
 
-test("#305 F53: the shipped skills that run the dispatcher from their box disclose the artifact", () => {
+test("#305 F53: the shipped skills that run the dispatcher from their box disclose the artifact", (): void => {
   // execute-phase and unit-lane name the invocation in the box; init-workspace
   // delegates to its §Consent and states the scratch folder in prose, so it
   // carries no invocation claim — asserted, so the day it gains one the
@@ -297,26 +300,26 @@ test("#305 F53: the shipped skills that run the dispatcher from their box disclo
 // #305 · the block contract
 // ---------------------------------------------------------------------------
 
-test("#305 the block is byte-stable across runs", () => {
+test("#305 the block is byte-stable across runs", (): void => {
   const first = coherence([fixture("unit-doc-count.md"), fixture("manifest-f18.json")]);
   const second = coherence([fixture("unit-doc-count.md"), fixture("manifest-f18.json")]);
   assert.deepEqual(first.lines, second.lines);
   assert.equal(first.exitCode, second.exitCode);
 });
 
-test("#305 an unreadable path is a failure, never a silent skip", () => {
+test("#305 an unreadable path is a failure, never a silent skip", (): void => {
   const result = coherence([`${FIXTURES}/does-not-exist.md`]);
   assert.equal(result.verdict, "BLOCKED: missing-document");
   assert.equal(result.exitCode, 1);
 });
 
-test("#305 a document with no extractable claim at all fails closed", () => {
+test("#305 a document with no extractable claim at all fails closed", (): void => {
   const result = coherence([fixture("no-claims.md")]);
   assert.equal(result.verdict, "BLOCKED: no-claims");
   assert.equal(result.exitCode, 1);
 });
 
-test("#305 an out-of-scope command is printed as a skip line and counted, never silently passed", () => {
+test("#305 an out-of-scope command is printed as a skip line and counted, never silently passed", (): void => {
   const result = coherence([fixture("unit-doc-skip.md")]);
   const skips = result.lines.filter((line) => line.startsWith("skip: "));
   assert.ok(skips.length >= 2, result.lines.join("\n"));
@@ -329,45 +332,45 @@ test("#305 an out-of-scope command is printed as a skip line and counted, never 
 // #315 · S2 — the sweep claim kind (the F35/F37/F38/F39 class)
 // ---------------------------------------------------------------------------
 
-test("#315 F35: a seeded stale survivor fails the sweep declaration naming file:line, regex and count", () => {
+test("#315 F35: a seeded stale survivor fails the sweep declaration naming file:line, regex and count", (): void => {
   const result = coherence([fixture("sweep-breach-unit-doc.md")]);
   assert.equal(result.verdict, "BLOCKED: sweep-mismatch");
-  const sweep = result.claims.find((claim) => claim.kind === "sweep");
+  const sweep = result.claims.find((claim) => claim.kind === "sweep")!;
   assert.ok(sweep, "the declaration is read as a sweep claim");
   assert.equal(sweep.outcome, "fail");
-  assert.match(sweep.observed, /1 match/);
-  assert.match(sweep.observed, /M1-VERDICT-COPY/);
-  assert.match(sweep.observed, /sweep-breach\/verdict\.md:\d+/);
+  assert.match(sweep.observed!, /1 match/);
+  assert.match(sweep.observed!, /M1-VERDICT-COPY/);
+  assert.match(sweep.observed!, /sweep-breach\/verdict\.md:\d+/);
   const block = result.lines.join("\n");
   assert.match(block, /^Promise-coherence: sweep scripts\/fixtures\/promise-coherence\/sweep-breach-unit-doc\.md:\d+$/m);
 });
 
-test("#315 D1: the stale form inside the fold's fenced evidence quote is exempt — a clean sweep passes", () => {
+test("#315 D1: the stale form inside the fold's fenced evidence quote is exempt — a clean sweep passes", (): void => {
   const result = coherence([fixture("sweep-clean-unit-doc.md")]);
   assert.equal(result.verdict, "PASS", result.lines.join("\n"));
-  const sweep = result.claims.find((claim) => claim.kind === "sweep");
+  const sweep = result.claims.find((claim) => claim.kind === "sweep")!;
   assert.equal(sweep.outcome, "pass");
-  assert.match(sweep.observed, /^0 matches/);
+  assert.match(sweep.observed!, /^0 matches/);
 });
 
-test("#315 AC4: a declaration outside the fixed grammar fails closed as unparseable", () => {
+test("#315 AC4: a declaration outside the fixed grammar fails closed as unparseable", (): void => {
   const result = coherence([fixture("sweep-unparseable-unit-doc.md")]);
   assert.equal(result.verdict, "BLOCKED: unparseable-claim");
-  const sweep = result.claims.find((claim) => claim.kind === "sweep");
+  const sweep = result.claims.find((claim) => claim.kind === "sweep")!;
   assert.equal(sweep.outcome, "fail");
-  assert.match(sweep.observed, /swept:\s*\/<pattern>\/<flags> → expected <n> in <glob>/);
+  assert.match(sweep.observed!, /swept:\s*\/<pattern>\/<flags> → expected <n> in <glob>/);
 });
 
-test("#315 F35 true shape: a stale copy in the declaring doc's own sibling section is counted, its Log is exempt", () => {
+test("#315 F35 true shape: a stale copy in the declaring doc's own sibling section is counted, its Log is exempt", (): void => {
   const result = coherence([fixture("sweep-same-doc-unit-doc.md")]);
   assert.equal(result.verdict, "BLOCKED: sweep-mismatch");
-  const sweep = result.claims.find((claim) => claim.kind === "sweep");
+  const sweep = result.claims.find((claim) => claim.kind === "sweep")!;
   assert.equal(sweep.outcome, "fail");
-  assert.match(sweep.observed, /1 match \(expected 0\)/);
-  assert.match(sweep.observed, /sweep-same-doc-unit-doc\.md:\d+/);
+  assert.match(sweep.observed!, /1 match \(expected 0\)/);
+  assert.match(sweep.observed!, /sweep-same-doc-unit-doc\.md:\d+/);
 });
 
-test("#315 F3: the declaring doc's Log exemption is in the scan's own units — non-ASCII does not misalign it", () => {
+test("#315 F3: the declaring doc's Log exemption is in the scan's own units — non-ASCII does not misalign it", (): void => {
   // The fixture's text before `## Log` is deliberately non-ASCII (each
   // em-dash, arrow and accented letter is a byte longer than the character
   // `sectionBounds` indexes by). With a byte cursor in `sweepCount` and a
@@ -381,12 +384,12 @@ test("#315 F3: the declaring doc's Log exemption is in the scan's own units — 
   );
   const result = coherence([fixture("sweep-selfquote-nonascii-unit-doc.md")]);
   assert.equal(result.verdict, "PASS", result.lines.join("\n"));
-  const sweep = result.claims.find((claim) => claim.kind === "sweep");
+  const sweep = result.claims.find((claim) => claim.kind === "sweep")!;
   assert.equal(sweep.outcome, "pass", "the declaring doc's own log quote is exempt");
-  assert.match(sweep.observed, /^0 matches/);
+  assert.match(sweep.observed!, /^0 matches/);
 });
 
-test("#315 F2: a doc-sourced pattern outside the sweep's bounds is refused before it is compiled", () => {
+test("#315 F2: a doc-sourced pattern outside the sweep's bounds is refused before it is compiled", (): void => {
   // Both declarations fit the line grammar; one is a quantified group over a
   // quantified body, the other a 240-character body. Compiled, the first is
   // the 83-second-per-line reproducer, so the bound answers in shape and size,
@@ -398,13 +401,13 @@ test("#315 F2: a doc-sourced pattern outside the sweep's bounds is refused befor
   const sweeps = result.claims.filter((claim) => claim.kind === "sweep");
   assert.equal(sweeps.length, 2, "both over-bound declarations are claims, neither is silently dropped");
   for (const claim of sweeps) assert.equal(claim.outcome, "fail");
-  assert.match(sweeps[0].observed, /catastrophic-backtracking/);
-  assert.match(sweeps[1].observed, /over the sweep bound of 200/);
-  assert.match(sweeps[0].observed, /refused before it ran/);
+  assert.match(sweeps[0].observed!, /catastrophic-backtracking/);
+  assert.match(sweeps[1].observed!, /over the sweep bound of 200/);
+  assert.match(sweeps[0].observed!, /refused before it ran/);
   assert.ok(elapsed < 5_000, `the refusal is a bound check, not a timed-out run (${elapsed} ms)`);
 });
 
-test("cycle-2 F15: quantified alternation, a curly group body and adjacent quantifier chains are refused before compile", () => {
+test("cycle-2 F15: quantified alternation, a curly group body and adjacent quantifier chains are refused before compile", (): void => {
   // The F2 pin watched `(x+)+` only. The measured class is wider: `(a|aa)+$
   //` costs 66 s on one line, `(a{2,})+` hides its quantifier from a scan for
   // */+ alone, and `a*a*a*b` overlaps without any group. All three are inside
@@ -418,13 +421,13 @@ test("cycle-2 F15: quantified alternation, a curly group body and adjacent quant
   assert.equal(sweeps.length, 3, "all three evading declarations are claims, none is silently dropped");
   for (const claim of sweeps) {
     assert.equal(claim.outcome, "fail");
-    assert.match(claim.observed, /refused before it ran/);
-    assert.match(claim.observed, /catastrophic-backtracking/);
+    assert.match(claim.observed!, /refused before it ran/);
+    assert.match(claim.observed!, /catastrophic-backtracking/);
   }
   assert.ok(elapsed < 5_000, `the bound answers in shape, not in a timed-out run (${elapsed} ms)`);
 });
 
-test("#315 F7: the walk honours its file ceiling instead of overshooting it", () => {
+test("#315 F7: the walk honours its file ceiling instead of overshooting it", (): void => {
   const dir = join(ROOT, "scripts", "fixtures", "promise-coherence");
   const all = sweepFiles(dir, "*.md");
   assert.ok(all.length > 3, `the corpus needs more than three files to prove the bound (${all.length})`);
@@ -435,30 +438,30 @@ test("#315 F7: the walk honours its file ceiling instead of overshooting it", ()
   assert.equal(sweepFiles(dir, "*.md").length, all.length, "the default ceiling is not the one in play here");
 });
 
-test("#315 F12: a report-validator claim is re-run instead of skipped, and each refusal names itself", () => {
+test("#315 F12: a report-validator claim is re-run instead of skipped, and each refusal names itself", (): void => {
   // The vacuity: every `(validator: …)` cell of a unit doc named a form this
   // pass could not run, so the document passed having checked nothing. Now the
   // bounded class is executed argv-style, and the refusals are specific enough
   // to read as a policy, not an oversight.
   const result = coherence([fixture("validator-runner-unit-doc.md")]);
   const claims = result.claims.filter((claim) => claim.kind === "validator");
-  const byCommand = (needle) => claims.find((claim) => claim.claim.includes(needle));
+  const byCommand = (needle: string): Claim | undefined => claims.find((claim) => claim.claim.includes(needle));
 
   const checked = byCommand("vocabulary-probe.mjs --root");
   assert.equal(checked?.outcome, "pass", "a committed report validator is re-run, not skipped");
   assert.equal(checked?.observed, "exit 1", "the report validator's real verdict is what the claim promised");
 
-  assert.match(byCommand("node --test")?.skip, /suite runner — this pass never executes the suite/);
-  assert.match(byCommand("runner promise-coherence")?.skip, /this gate itself/);
+  assert.match(byCommand("node --test")?.skip!, /suite runner — this pass never executes the suite/);
+  assert.match(byCommand("runner promise-coherence")?.skip!, /this gate itself/);
   assert.equal(byCommand("unit-route.mjs")?.skip, "command outside the reader allowlist", "not every committed script is a report validator");
-  assert.match(result.lines.at(-1), /^claims: 1 checked · 3 skipped$/, "the tally counts what was actually run");
+  assert.match(result.lines.at(-1)!, /^claims: 1 checked · 3 skipped$/, "the tally counts what was actually run");
 });
 
 // ---------------------------------------------------------------------------
 // cycle-2 · F14 / F17 — the doc-sourced execution surface is lexically bounded
 // ---------------------------------------------------------------------------
 
-test("F14/F17: a piped interpreter, an expansion, and an escaping validator root are refused by name and never executed", () => {
+test("F14/F17: a piped interpreter, an expansion, and an escaping validator root are refused by name and never executed", (): void => {
   // The reader path executed any command whose head was a reader as long as
   // the raw scan missed `;`/`&&`/`||`/`$( `/`>`/`<` — a single `|` into `node`,
   // an unquoted `$HOME`, and a quoted `$$` all reached a shell. The runner
@@ -472,7 +475,7 @@ test("F14/F17: a piped interpreter, an expansion, and an escaping validator root
   try {
     const result = coherence([fixture("shell-and-args-unit-doc.md")]);
     const claims = result.claims.filter((claim) => claim.kind === "validator");
-    const byCommand = (needle) => claims.find((claim) => claim.claim.includes(needle));
+    const byCommand = (needle: string): Claim | undefined => claims.find((claim) => claim.claim.includes(needle));
 
     assert.match(byCommand("cat README.md | node")?.skip ?? "", /pipeline stage is outside the reader allowlist \(node\)/);
     assert.match(byCommand("grep -c $HOME")?.skip ?? "", /shell expansion/);
@@ -490,7 +493,7 @@ test("F14/F17: a piped interpreter, an expansion, and an escaping validator root
   }
 });
 
-test("#305 the CLI prints the block and exits 1 on a failure, 0 on the head", () => {
+test("#305 the CLI prints the block and exits 1 on a failure, 0 on the head", (): void => {
   const failing = spawnSync(process.execPath, [CLI, "promise-coherence", fixture("unit-doc-count.md")], {
     cwd: ROOT,
     encoding: "utf8",
@@ -504,7 +507,7 @@ test("#305 the CLI prints the block and exits 1 on a failure, 0 on the head", ()
   assert.match(head.stdout, /^verdict PASS$/m);
 });
 
-test("#305 the repository's own head is coherent, and the default set is disclosed", () => {
+test("#305 the repository's own head is coherent, and the default set is disclosed", (): void => {
   const result = coherence([]);
   assert.equal(result.verdict, "PASS", result.lines.filter((line) => line.startsWith("Promise-coherence:")).join("\n"));
   const disclosure = result.lines.find((line) => line.startsWith("skip: closed units"));
@@ -518,7 +521,7 @@ test("#305 the repository's own head is coherent, and the default set is disclos
 // #305 · AC8 — the fold/fix scope is stated in the positive, everywhere
 // ---------------------------------------------------------------------------
 
-test("#305 the fold and implement steps state the batch as the change plus its dependents", () => {
+test("#305 the fold and implement steps state the batch as the change plus its dependents", (): void => {
   // `fold-findings` 1.9.0 owns the phrasing; the executor and the lane state the
   // same rule in the positive. The old "only the routed findings — nothing extra"
   // wording is what the 12-cycle loop kept re-discovering.
@@ -537,7 +540,7 @@ test("#305 the fold and implement steps state the batch as the change plus its d
   }
 });
 
-test("F20: the in-flight corpus rule lives in one owner, not two copies", () => {
+test("F20: the in-flight corpus rule lives in one owner, not two copies", (): void => {
   // Two gates each kept a byte-similar copy of the roadmap + fix-index row
   // grammar and the dated-progress filter; either could be edited and silently
   // disagree about which docs are live. The shared reader owns the rule now —
@@ -565,7 +568,7 @@ test("F20: the in-flight corpus rule lives in one owner, not two copies", () => 
   assert.match(shared, /ROADMAP_FIXES_HEADING/, "the shared reader owns both indexes");
 });
 
-test("F19: the sweep walk bounds entries visited, not only files pushed", () => {
+test("F19: the sweep walk bounds entries visited, not only files pushed", (): void => {
   // The F7 fix capped how many files a declaration may collect; nothing
   // bounded how many entries the walk below that ceiling still had to visit
   // and stat. The ceiling is now an entry budget, checked the same way the
@@ -583,7 +586,7 @@ test("F19: the sweep walk bounds entries visited, not only files pushed", () => 
   }
 });
 
-test("F18: an unreadable corpus file fails the sweep declaration closed, never a silent zero-match pass", () => {
+test("F18: an unreadable corpus file fails the sweep declaration closed, never a silent zero-match pass", (): void => {
   // The defect: `found ?? []` folded read failures into zero matches, so
   // `expected 0` passed over a file the scan never examined. The unreadable
   // surface is built under `.agentic-workflow/tmp/` — its tracked rule file
@@ -604,10 +607,10 @@ test("F18: an unreadable corpus file fails the sweep declaration closed, never a
     );
     const result = coherence([path.join(scratch, "unit-doc.md")]);
     assert.equal(result.verdict, "BLOCKED: sweep-mismatch", result.lines.join("\n"));
-    const sweep = result.claims.find((claim) => claim.kind === "sweep");
+    const sweep = result.claims.find((claim) => claim.kind === "sweep")!;
     assert.equal(sweep.outcome, "fail", "an unexamined file is never a zero-match pass");
-    assert.match(sweep.observed, /stale\.md/);
-    assert.match(sweep.observed, /could not be read/);
+    assert.match(sweep.observed!, /stale\.md/);
+    assert.match(sweep.observed!, /could not be read/);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -629,7 +632,7 @@ test("F18: an unreadable corpus file fails the sweep declaration closed, never a
  *  that a claim is reported at the line it was read from. The placeholder
  *  substitutions keep one line per template line, so template line numbers
  *  are the scratch doc's line numbers. */
-function fixturesLogLine(fixtureFile, token) {
+function fixturesLogLine(fixtureFile: string, token: string): number {
   const lines = readFileSync(join(ROOT, fixture(fixtureFile)), "utf8").split("\n");
   const at = lines.findIndex((line) => line.includes(token));
   assert.ok(at !== -1, `${fixture(fixtureFile)} carries the fold line ${token}`);
@@ -639,7 +642,7 @@ function fixturesLogLine(fixtureFile, token) {
 /** One bounded git call for the fold-citation scratch: an explicit identity,
  *  no signing, no hooks — a throwaway scratch never carries an operator's
  *  ambient config into the commits the recompute reads. Returns stdout. */
-function gitScratch(cwd, args) {
+function gitScratch(cwd: string, args: string[]): string {
   const run = spawnSync("git", [
     "-c", "user.name=fixture",
     "-c", "user.email=fixture@example.invalid",
@@ -655,9 +658,10 @@ function gitScratch(cwd, args) {
  *  hand the module's process-state root back to the repository at once — the
  *  state this main() form mutates must not outlive the test that asked for
  *  it, whatever else the test's assertions do. */
-function coherenceAtScratch(paths, root) {
+function coherenceAtScratch(paths: string[], root: string): CoherenceResult {
+  const result = main(paths, { root });
   try {
-    return main(paths, { root });
+    return asResult(result);
   } finally {
     main([fixture("no-claims.md")], { root: ROOT });
   }
@@ -695,7 +699,7 @@ function foldCitationScratch() {
   return { scratch, doc, shaA, shaB };
 }
 
-test("#819 S1/F18: the commit-diff containment recomputes a fold citation — true passes, persist-only refuses, no history refuses closed", () => {
+test("#819 S1/F18: the commit-diff containment recomputes a fold citation — true passes, persist-only refuses, no history refuses closed", (): void => {
   // Field data, PR #805 cycle 2 F18: the fold lines cited the persist commit,
   // a docs-only commit whose diff contains no repair, and the actual repair
   // landed in the fold commit behind it. The claim the machine recomputes is
@@ -727,7 +731,7 @@ test("#819 S1/F18: the commit-diff containment recomputes a fold citation — tr
   }
 });
 
-test("#819 one fold line may carry a true citation and a false recital — one claim per claim kind on the same line", () => {
+test("#819 one fold line may carry a true citation and a false recital — one claim per claim kind on the same line", (): void => {
   // Field class combination: F15's fold line cited the persist commit AND
   // recited a validator run. The recompute answers each claim of the line on
   // its own: a true citation passes while the recital riding it, compared at
@@ -742,13 +746,13 @@ test("#819 one fold line may carry a true citation and a false recital — one c
     assert.ok(recital, "the counted recital riding the citation is compared at the head");
     assert.equal(recital.outcome, "fail");
     assert.equal(recital.reason, "validator-mismatch");
-    assert.match(recital.claim, /grep -c "stale-form" docs\/notes\.md/);
+    assert.match(recital.claim!, /grep -c "stale-form" docs\/notes\.md/);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 });
 
-test("#819 S2/F17: a fold line's recital is re-run against the head and compared with its recital", () => {
+test("#819 S2/F17: a fold line's recital is re-run against the head and compared with its recital", (): void => {
   // Field data, PR #805 cycle 2 F17: the fold broadcast that a recited run
   // 'whose output matches' had landed, while the row it named was untouched
   // and the recited validator still returned 4 where the recital said 0. The
@@ -756,18 +760,18 @@ test("#819 S2/F17: a fold line's recital is re-run against the head and compared
   // head; the second line's recital reproduces and passes on the same corpus.
   const result = coherence([fixture("fold-recital-unit-doc.md")]);
   assert.equal(result.verdict, "BLOCKED: validator-mismatch", result.lines.join("\n"));
-  const falseRecital = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"stale-form\""));
+  const falseRecital = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"stale-form\""))!;
   assert.ok(falseRecital, "the recital is read from the fold line and re-run");
   assert.equal(falseRecital.outcome, "fail");
   assert.equal(falseRecital.reason, "validator-mismatch");
   assert.equal(falseRecital.observed, "4", "the recited 0 is compared against the reader's 4 — never broadcast");
   assert.equal(falseRecital.file, fixture("fold-recital-unit-doc.md"));
-  const trueRecital = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"declared-event\"") && claim.outcome === "pass");
+  const trueRecital = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"declared-event\"") && claim.outcome === "pass")!;
   assert.ok(trueRecital, "the recital that reproduces passes on the same corpus");
   assert.match(result.lines.join("\n"), /^Promise-coherence: validator scripts\/fixtures\/promise-coherence\/fold-recital-unit-doc\.md:\d+$/m);
 });
 
-test("#819 S2/S3: a suite-runner recital on a fold line stays a disclosed skip, refused by name", () => {
+test("#819 S2/S3: a suite-runner recital on a fold line stays a disclosed skip, refused by name", (): void => {
   // The suite runner is exactly the form that would re-enter the root gate,
   // so its recital is never executed — but never silently dropped either: the
   // skip line names why, counted as skipped, never as checked.
@@ -779,7 +783,7 @@ test("#819 S2/S3: a suite-runner recital on a fold line stays a disclosed skip, 
   assert.equal(result.claims.filter((claim) => claim.claim.includes("bun test") && claim.skip !== null).length, 1, "the suite recital is one disclosed skip");
 });
 
-test("#819 S2/F13: a fold line's rationale count is re-derived, and a prose-only count creates no claim (S4)", () => {
+test("#819 S2/F13: a fold line's rationale count is re-derived, and a prose-only count creates no claim (S4)", (): void => {
   // Field data, PR #805 cycle 2 F13: the fold delta's rationale misdescribed
   // the event it declared while the machine checked only the arithmetic. A
   // count a fold line states as a command and a recited number is re-run; a
@@ -787,7 +791,7 @@ test("#819 S2/F13: a fold line's rationale count is re-derived, and a prose-only
   // what S4 leaves it — non-machine-readable prose, outside the recompute.
   const result = coherence([fixture("fold-count-unit-doc.md")]);
   assert.equal(result.verdict, "BLOCKED: validator-mismatch", result.lines.join("\n"));
-  const count = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"declared-event\""));
+  const count = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"declared-event\""))!;
   assert.ok(count, "the rationale's count claim is read from the fold line");
   assert.equal(count.outcome, "fail");
   assert.equal(count.reason, "validator-mismatch");
@@ -796,7 +800,7 @@ test("#819 S2/F13: a fold line's rationale count is re-derived, and a prose-only
   assert.ok(!result.claims.some((claim) => claim.line === proseLine), `a prose-only fold line produces no claim — the S4 boundary holds: ${result.lines.join("\n")}`);
 });
 
-test("#819 regression: a clean fold whose claims are true and recomputable passes the recompute unchanged", () => {
+test("#819 regression: a clean fold whose claims are true and recomputable passes the recompute unchanged", (): void => {
   // The unit-doc's regression scope: the merge gate gains no false positive
   // on a fold whose claims are true. Every recital reproduces against the
   // committed corpus, so the recompute changes no verdict for it.
@@ -808,11 +812,11 @@ test("#819 regression: a clean fold whose claims are true and recomputable passe
   assert.ok(checked.some((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"stale-form\"")));
 });
 
-test("#819 the fold-fixture runs restore the pass's repository root", () => {
+test("#819 the fold-fixture runs restore the pass's repository root", (): void => {
   // The citation tests ran the pass from inside a throwaway scratch with a
   // root the module keeps as process state; the suite hands the root back at
   // its end, verified by a run that answers from the repository again.
-  const restored = main([fixture("no-claims.md")], { root: ROOT });
+  const restored = asResult(main([fixture("no-claims.md")], { root: ROOT }));
   assert.equal(restored.verdict, "BLOCKED: no-claims");
   assert.equal(restored.exitCode, 1);
 });
