@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // test-obligation: protects=packages/agentic-workflow/src/repair-receipt/index.ts,packages/agentic-workflow/src/repair-receipt/index.ts obligations=contract,failure-path,boundary
 /**
- * repair-receipt.test.mjs — issue #698: the fold's REPAIR-RECEIPT becomes a
+ * repair-receipt.test.ts — issue #698: the fold's REPAIR-RECEIPT becomes a
  * machine-consumable currency, and every failing condition fails closed.
  *
  * The prose block already promised the route vocabulary (`skills/fold-findings`);
@@ -28,6 +28,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { DeriveRouteInput, PathGuardFacts, RepairFacts } from "../src/repair-receipt/index.ts";
 import {
   REPAIR_CLASSES,
   REPAIR_ROUTES,
@@ -49,13 +50,35 @@ const SHA_B = "b".repeat(40);
 const SHA_C = "c".repeat(40);
 const DIGEST = "d".repeat(64);
 
-function run(cwd, ...args) {
+function run(cwd: string, ...args: string[]): { code: number; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [SCRIPT, COMMAND, ...args], { cwd, encoding: "utf8" });
   return { code: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
+interface FactsInput extends DeriveRouteInput {
+  paths?: string[];
+  gateStalePaths?: string[];
+  pathGuard?: PathGuardFacts;
+}
+
+interface FactsInput extends DeriveRouteInput {
+  paths?: string[];
+  gateStalePaths?: string[];
+  pathGuard?: PathGuardFacts;
+}
+
+interface ResolvedFacts {
+  classKind: string | null;
+  paths: string[];
+  openBlocking: number;
+  freeze: string | null;
+  acMatch: boolean;
+  gateOk: boolean;
+  gateStalePaths: string[];
+}
+
 /** A facts object the judge consumes; each case overrides one fact. */
-function facts(overrides = {}) {
+function facts(overrides: FactsInput = {}): ResolvedFacts {
   return {
     classKind: "ceremony",
     paths: ["docs/features/698-toy-unit/planning-obligations.md"],
@@ -65,22 +88,25 @@ function facts(overrides = {}) {
     gateOk: true,
     gateStalePaths: [],
     ...overrides,
-  };
+  } as ResolvedFacts;
 }
 
-function derivedOf(overrides = {}) {
+function derivedOf(overrides: FactsInput = {}): RepairFacts {
   const base = facts(overrides);
   return {
     unit: "698-toy-unit",
     classKind: base.classKind,
+    paths: base.paths,
     scope: repairScopeDigest({ reviewed: SHA_A, head: SHA_B, paths: base.paths }),
     acHash: DIGEST,
     gateDigest: DIGEST,
     openBlocking: base.openBlocking,
     freeze: base.freeze,
+    pathGuard: overrides.pathGuard ?? { verdict: "n/a", reason: null, phase: null, freezeAfter: "n/a", freeze: false, offenders: [], checked: 0 },
     acMatch: base.acMatch,
     gateOk: base.gateOk,
     gateStalePaths: base.gateStalePaths,
+    headSha: SHA_B,
   };
 }
 
@@ -96,7 +122,7 @@ test("the marker encodes the route and every piece of evidence it checked", () =
     gate: DIGEST,
     open: 0,
   });
-  const parsed = parseRepairReceipt(body);
+  const parsed = parseRepairReceipt(body)!;
   assert.equal(parsed.sha, SHA_B);
   assert.equal(parsed.unit, "698-toy-unit");
   assert.equal(parsed.reviewed, SHA_A);
@@ -133,7 +159,7 @@ test("a repaired, gate-green, acceptance-stable head is merge currency", () => {
   const derived = derivedOf();
   const body = renderRepairBody({
     sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
-    classKind: derived.classKind, route: "RE-REVIEW-SKIPPED", ac: derived.acHash, gate: derived.gateDigest, open: 0,
+    classKind: derived.classKind!, route: "RE-REVIEW-SKIPPED", ac: derived.acHash, gate: derived.gateDigest, open: 0,
   });
   const judged = judgeRepair({ marker: parseRepairReceipt(body), headSha: SHA_B, derived });
   assert.equal(judged.current, true);
@@ -190,13 +216,13 @@ test("a path-guard fail freezes the batch and the receipt quotes the verdict", (
   // Issue #880: the fold's checkpoint is a gate the facts carry, so a batch that
   // touches a protected path without its records derives the freeze route — the
   // fold never hand-picks it, and a marker that claims currency is not current.
-  const pathGuard = { verdict: "fail", reason: "approval-required", phase: "P7", freezeAfter: "P4", freeze: true };
+  const pathGuard: PathGuardFacts = { verdict: "fail", reason: "approval-required", phase: "P7", freezeAfter: "P4", freeze: true, offenders: [], checked: 0 };
   const derived = derivedOf({ freeze: "path-guard", pathGuard });
   assert.equal(deriveRoute(derived), "PATH-PROTECTION-ROUTE");
 
   const body = renderRepairBody({
     sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
-    classKind: derived.classKind, route: "PATH-PROTECTION-ROUTE", ac: derived.acHash,
+    classKind: derived.classKind!, route: "PATH-PROTECTION-ROUTE", ac: derived.acHash,
     gate: derived.gateDigest, open: 0, pathGuard,
   });
   assert.match(body, /^- Path guard: `PATH-GUARD fail — approval-required` at `P7` · freeze-after `P4`$/m);
@@ -209,7 +235,7 @@ test("a path-guard fail freezes the batch and the receipt quotes the verdict", (
   // batch the facts freeze is not current, and the reason names the route.
   const currencyBody = renderRepairBody({
     sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
-    classKind: derived.classKind, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
+    classKind: derived.classKind!, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
     gate: derived.gateDigest, open: 0, pathGuard,
   });
   const lying = judgeRepair({ marker: parseRepairReceipt(currencyBody), headSha: SHA_B, derived });
@@ -221,12 +247,12 @@ test("a degraded checkpoint is quoted and never freezes", () => {
   // A unit with no `path-protection-plan@1` to enforce: the fold cannot author a
   // declaration a freeze would need, so the verdict is quoted and the batch
   // keeps its own route.
-  const pathGuard = { verdict: "fail", reason: "malformed-declaration", phase: "P1", freezeAfter: "n/a", freeze: false };
+  const pathGuard: PathGuardFacts = { verdict: "fail", reason: "malformed-declaration", phase: "P1", freezeAfter: "n/a", freeze: false, offenders: [], checked: 0 };
   const derived = derivedOf({ pathGuard });
   assert.equal(deriveRoute(derived), "RE-REVIEW-SKIPPED");
   const body = renderRepairBody({
     sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
-    classKind: derived.classKind, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
+    classKind: derived.classKind!, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
     gate: derived.gateDigest, open: 0, pathGuard,
   });
   assert.match(body, /^- Path guard: `PATH-GUARD fail — malformed-declaration` at `P1` · freeze-after `n\/a`$/m);
@@ -234,10 +260,10 @@ test("a degraded checkpoint is quoted and never freezes", () => {
 });
 
 test("an unchecked checkpoint is stated as n/a, never as a silent pass", () => {
-  const derived = derivedOf({ pathGuard: { verdict: "n/a", reason: null, phase: null, freezeAfter: "n/a", freeze: false } });
+  const derived = derivedOf({ pathGuard: { verdict: "n/a", reason: null, phase: null, freezeAfter: "n/a", freeze: false, offenders: [], checked: 0 } });
   const body = renderRepairBody({
     sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
-    classKind: derived.classKind, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
+    classKind: derived.classKind!, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
     gate: derived.gateDigest, open: 0, pathGuard: derived.pathGuard,
   });
   assert.match(body, /^- Path guard: n\/a — .+$/m);
@@ -247,14 +273,14 @@ test("an unchecked checkpoint is stated as n/a, never as a silent pass", () => {
 test("the newest marker wins and an absent one judges nothing", () => {
   const one = renderRepairBody({ sha: SHA_A, unit: "698-toy-unit", reviewed: SHA_A, scope: DIGEST, classKind: "ceremony", route: "RE-REVIEW-SKIPPED", ac: DIGEST, gate: DIGEST, open: 0 });
   const two = one.replace(`sha=${SHA_A}`, `sha=${SHA_B}`);
-  assert.equal(latestRepairReceipt([{ body: one }, { body: two }]).sha, SHA_B);
+  assert.equal(latestRepairReceipt([{ body: one }, { body: two }])!.sha, SHA_B);
   assert.equal(latestRepairReceipt([{ body: "no marker here" }]), null);
 });
 
 test("emit refuses a head it cannot read and posts no commit", () => {
   const cwd = mkdtempSync(join(tmpdir(), "repair-emit-"));
   try {
-    const git = (...args) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", ...args], { cwd, encoding: "utf8" });
+    const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", ...args], { cwd, encoding: "utf8" });
     git("init", "-q");
     mkdirSync(join(cwd, "docs", "features", "698-toy-unit"), { recursive: true });
     writeFileSync(join(cwd, "docs", "features", "698-toy-unit", "SPEC.md"), "# 698 — toy\n");
@@ -278,8 +304,8 @@ test("emit posts one typed marker per verdict at the head", () => {
   // emit itself prints one marker at the repository's real HEAD.
   const cwd = mkdtempSync(join(tmpdir(), "repair-emit-verdict-"));
   try {
-    const git = (...args) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
-    const commit = (message) => {
+    const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
+    const commit = (message: string): string => {
       git("add", "-A", "--", ".");
       const done = git("commit", "-qm", message);
       assert.equal(done.status, 0, done.stderr);
@@ -310,7 +336,7 @@ test("emit posts one typed marker per verdict at the head", () => {
       });
       const markers = body.match(/<!-- fold-findings:repair /gu) ?? [];
       assert.equal(markers.length, 1, `${route}: exactly one marker`);
-      const parsed = parseRepairReceipt(body);
+      const parsed = parseRepairReceipt(body)!;
       assert.equal(parsed.sha, headSha, route);
       assert.equal(parsed.route, route, route);
     }
@@ -319,7 +345,7 @@ test("emit posts one typed marker per verdict at the head", () => {
     assert.equal(emitted.code, 0, emitted.stderr);
     const markers = emitted.stdout.match(/<!-- fold-findings:repair [^>]*-->/gu) ?? [];
     assert.equal(markers.length, 1, `emit printed ${markers.length} markers`);
-    const parsed = parseRepairReceipt(markers[0]);
+    const parsed = parseRepairReceipt(markers[0])!;
     assert.equal(parsed.sha, headSha, "the marker binds to the command's HEAD");
     assert.equal(parsed.unit, "698-toy-unit");
     assert.equal(parsed.reviewed, reviewedSha);
@@ -336,8 +362,8 @@ test("the facts re-derive end to end: ceremony repair is currency, a source delt
 
   const cwd = mkdtempSync(join(tmpdir(), "repair-facts-"));
   try {
-    const git = (...args) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
-    const commit = (message) => {
+    const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
+    const commit = (message: string): string => {
       git("add", "-A", "--", ".");
       const done = git("commit", "-qm", message);
       assert.equal(done.status, 0, done.stderr);
@@ -365,7 +391,7 @@ test("the facts re-derive end to end: ceremony repair is currency, a source delt
       "## Log",
       "",
     ].join("\n"));
-    const acceptanceHash = crypto.createHash("sha256").update(sectionText(readFileSync(specPath, "utf8"), "Acceptance criteria")).digest("hex");
+    const acceptanceHash = crypto.createHash("sha256").update(sectionText(readFileSync(specPath, "utf8"), "Acceptance criteria")!).digest("hex");
     writeFileSync(specPath, readFileSync(specPath, "utf8").replace("ac-hash: placeholder", `ac-hash: ${acceptanceHash}`));
     const base = commit("base");
 
@@ -422,8 +448,8 @@ test("the facts derive the path checkpoint at the unit's last declared phase (is
 
   const cwd = mkdtempSync(join(tmpdir(), "repair-guard-"));
   try {
-    const git = (...args) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
-    const commit = (message) => {
+    const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
+    const commit = (message: string): string => {
       git("add", "-A", "--", ".");
       const done = git("commit", "-qm", message);
       assert.equal(done.status, 0, done.stderr);
@@ -465,7 +491,7 @@ test("the facts derive the path checkpoint at the unit's last declared phase (is
       "## Log",
       "",
     ].join("\n"));
-    const acceptanceHash = crypto.createHash("sha256").update(sectionText(readFileSync(specPath, "utf8"), "Acceptance criteria")).digest("hex");
+    const acceptanceHash = crypto.createHash("sha256").update(sectionText(readFileSync(specPath, "utf8"), "Acceptance criteria")!).digest("hex");
     writeFileSync(specPath, readFileSync(specPath, "utf8").replace("ac-hash: placeholder", `ac-hash: ${acceptanceHash}`));
     mkdirSync(join(cwd, "packages/toy/test"), { recursive: true });
     writeFileSync(join(cwd, "packages/toy/test/case.test.mjs"), "test('a', () => {});\n");
