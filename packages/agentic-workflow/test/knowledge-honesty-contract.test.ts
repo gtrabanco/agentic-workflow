@@ -44,11 +44,11 @@ const SKILL = `${LANE}/SKILL.md`;
 /** The ordered stage set the lane's design and plan steps execute. */
 const STAGES = ["investigate", "orient", "ask", "decide"];
 
-const read = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(REPO, rel), "utf8");
 
 /** The `## `-level headings of a Markdown file, in document order. */
-function headings(md) {
-  return [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+function headings(md: string): string[] {
+  return [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1]!.trim());
 }
 
 /**
@@ -56,18 +56,18 @@ function headings(md) {
  * The heading carries the slug as its last word so the stage is also the
  * journal token a receipt names (`pre-execution-stage`).
  */
-function stageSlug(heading) {
+function stageSlug(heading: string): string | null {
   const match = /^Stage \d+ — ([a-z]+)$/.exec(heading);
-  return match ? match[1] : null;
+  return match ? (match[1] ?? null) : null;
 }
 
 /** The stage headings a reference carries, in order. */
-function stageHeadings(md) {
+function stageHeadings(md: string): string[] {
   return headings(md).filter((heading) => stageSlug(heading) !== null);
 }
 
 /** The body of the `## <title>` section, heading line excluded. */
-function section(md, title) {
+function section(md: string, title: string): string | undefined {
   const lines = md.split("\n");
   const start = lines.findIndex((line) => line === `## ${title}`);
   if (start === -1) return undefined;
@@ -77,8 +77,8 @@ function section(md, title) {
 }
 
 /** The fenced `text` blocks a section carries, opening marker stripped. */
-function textBlocks(body) {
-  return [...body.matchAll(/```text\n([\s\S]*?)```/g)].map((m) => m[1]);
+function textBlocks(body: string): string[] {
+  return [...body.matchAll(/```text\n([\s\S]*?)```/g)].map((m) => m[1] ?? "");
 }
 
 // --- the ordered stages ------------------------------------------------------
@@ -101,7 +101,7 @@ test("#303 S2: the stage slugs are the journal token, so they never repeat anoth
   const reserved = new Set(["spec", "plan"]);
   for (const rel of [DESIGN, PLAN]) {
     for (const slug of stageHeadings(read(rel)).map(stageSlug)) {
-      assert.ok(!reserved.has(slug), `${rel}: stage slug \`${slug}\` collides with the receipt vocabulary`);
+      assert.ok(!reserved.has(slug!), `${rel}: stage slug \`${slug}\` collides with the receipt vocabulary`);
     }
   }
 });
@@ -110,7 +110,9 @@ test("#303 S2: the stage slugs are the journal token, so they never repeat anoth
 
 test("#303 S2: orient runs a provenance search before any claim, and says where it looked", () => {
   for (const rel of [DESIGN, PLAN]) {
-    const orient = section(read(rel), stageHeadings(read(rel)).find((heading) => stageSlug(heading) === "orient"));
+    const heading = stageHeadings(read(rel)).find((candidate) => stageSlug(candidate) === "orient");
+    assert.ok(heading, `${rel}: no orient stage`);
+    const orient = section(read(rel), heading);
     assert.ok(orient, `${rel}: no orient stage`);
     assert.match(orient, /provenance/, `${rel}: orient must open with the provenance tier`);
     assert.match(orient, /where you looked|path:line/, `${rel}: orient must record where the search ran`);
@@ -159,12 +161,12 @@ test("#303 S1: the references publish the whole unit folder, not only decisions.
 // --- the published ledger rows are honest and parse with the real reader -----
 
 /** The published `open-questions@1` example block, as a reader input. */
-function publishedLedger(rel) {
+function publishedLedger(rel: string): string {
   // The example is read from the `## Stage 3 — ask` body and completed with the
   // `## Stage 4 — decide` row, because the two stages publish their rows apart:
   // one fence holds what the step asks, the other what it records.
   const md = read(rel);
-  const stage = (slug) => md.slice(md.indexOf(`— ${slug}`));
+  const stage = (slug: string): string => md.slice(md.indexOf(`— ${slug}`));
   const ask = stage("ask");
   const block = textBlocks(ask).find((body) => /^open-questions@1$/m.test(body));
   assert.ok(block, `${rel}: no open-questions@1 example — the ledger shape would be unpinned prose`);
@@ -176,12 +178,15 @@ function publishedLedger(rel) {
 test("#303 S1: the ledger rows the references publish parse with the real ledger reader", () => {
   for (const rel of [DESIGN, PLAN]) {
     const parsed = parseLedger(publishedLedger(rel));
-    assert.ok(parsed.ok, `${rel}: the published ledger is refused by the reader — ${parsed.reason} at ${parsed.where}`);
+    if (!parsed.ok) {
+      assert.fail(`${rel}: the published ledger is refused by the reader — ${parsed.reason} at ${parsed.where}`);
+    }
 
     const question = parsed.entries.find((entry) => entry.type === "open-question");
     assert.ok(question, `${rel}: the published example carries no open-question row`);
     assert.notEqual(question.searchReceipt, "none", `${rel}: the open question must carry a search receipt`);
-    assert.ok(question.options.length >= 2, `${rel}: the question must ride with researched options`);
+    const options = typeof question.options === "string" ? [question.options] : question.options;
+    assert.ok(options.length >= 2, `${rel}: the question must ride with researched options`);
 
     const answer = parsed.entries.find((entry) => entry.type === "decision");
     assert.ok(answer, `${rel}: the published example carries no decision row`);
@@ -189,7 +194,9 @@ test("#303 S1: the ledger rows the references publish parse with the real ledger
     assert.equal(answer.authority, "human-owner", `${rel}: only the owner closes a question`);
 
     const pending = resolvePending(parsed.entries);
-    assert.ok(pending.ok, `${rel}: ${pending.reason}`);
+    if (!pending.ok) {
+      assert.fail(`${rel}: ${pending.reason}`);
+    }
     assert.deepEqual(pending.pending, [], `${rel}: the published decision must actually close its question`);
   }
 });
@@ -273,7 +280,7 @@ const MIGRATED_JOURNALS = [
 ];
 
 /** What a cited source must begin with to sit outside this repository. */
-const EXTERNAL_SOURCE_MARKERS = [
+const EXTERNAL_SOURCE_MARKERS: string[] = [
   "~/",
   "$HOME",
   "curl ",
@@ -293,10 +300,17 @@ const ESCAPED_PIPE = "\u0001";
  * count differs from its header is not a claim row (an escaped `\|`, or a neighbouring
  * pane read under the last header), so it is skipped rather than guessed.
  */
-function provenanceRows(text) {
-  const rows = [];
-  let columns = null;
-  text.split("\n").forEach((line, index) => {
+interface ProvenanceRow {
+  line: number;
+  id: string;
+  source: string;
+  provenance: string;
+}
+
+function provenanceRows(text: string): ProvenanceRow[] {
+  const rows: ProvenanceRow[] = [];
+  let columns: { id: number; source: number; provenance: number; width: number } | null = null;
+  text.split("\n").forEach((line: string, index: number) => {
     const flat = line.split("\\|").join(ESCAPED_PIPE);
     if (!flat.startsWith("|")) return;
     const cells = flat.split("|").map((cell) => cell.trim().split(ESCAPED_PIPE).join("|"));
@@ -315,16 +329,16 @@ function provenanceRows(text) {
     if (!/^[A-Z]+-\d/.test(cells[columns.id] ?? "")) return;
     rows.push({
       line: index + 1,
-      id: cells[columns.id],
+      id: cells[columns.id] ?? "",
       source: cells[columns.source] ?? "",
-      provenance: cells[columns.provenance],
+      provenance: cells[columns.provenance] ?? "",
     });
   });
   return rows;
 }
 
 /** The first cited source of a row: quoting and any shell reader stripped. */
-function firstCitedSource(source) {
+function firstCitedSource(source: string): string {
   return (source.split(";")[0] ?? "")
     .trim()
     .replace(/^`/, "")
@@ -333,7 +347,7 @@ function firstCitedSource(source) {
 }
 
 test("#432 F1: no migrated journal row asserts `repository` for a source outside the repository", () => {
-  const offenders = [];
+  const offenders: string[] = [];
   let cited = 0;
   for (const rel of MIGRATED_JOURNALS) {
     for (const row of provenanceRows(read(rel))) {
