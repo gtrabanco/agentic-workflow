@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * forge-read.test.mjs — the guarded forge read (issue #612, S2/S3/S4).
+ * forge-read.test.ts — the guarded forge read (issue #612, S2/S3/S4).
  *
  * The route exists for one reason: #470's guard is the only path that may return
  * third-party forge text, and today the skills read that text with a raw
@@ -35,8 +35,28 @@ import {
   guardForgeContent,
 } from "../src/content-guard.ts";
 import { readForge, renderForgeRead, run } from "../src/forge-read/index.ts";
+import type { ForgeReadEnvelope, ForgeReadField, ForgeReadTransport, ReadForgeOutcome } from "../src/forge-read/index.ts";
 
 const OWNER_POLICY = { ...CONTENT_GUARD_POLICY };
+
+/** The envelope `readForge` publishes as `Record<string, unknown>` — narrowed here to the shape the suite reads (the same view `renderForgeRead` casts). */
+const envelopeOf = (outcome: ReadForgeOutcome): ForgeReadEnvelope => {
+  assert.ok(outcome.ok, "the outcome is an envelope");
+  return outcome.envelope as unknown as ForgeReadEnvelope;
+};
+
+/** A field lookup that asserts the field was delivered (the suite's cases all read a named field). */
+const fieldOf = (envelope: ForgeReadEnvelope, match: (field: ForgeReadField) => boolean, label: string): ForgeReadField => {
+  const field = envelope.fields.find(match);
+  assert.ok(field, `${label} is a delivered field`);
+  return field;
+};
+
+/** A refusal lookup that asserts the outcome refused and returns the code/detail pair. */
+const refusalOf = (outcome: ReadForgeOutcome): { code: string; detail: string } => {
+  assert.ok(!outcome.ok, "the outcome is a refusal");
+  return outcome.refusal;
+};
 
 /* ---------------------------------------------------------------- fixtures */
 
@@ -78,20 +98,21 @@ const REVIEWS = [
 ];
 
 /** A transport over the fixtures — the seam `readForge` documents. */
-function stubTransport({ objects = {}, lists = {} } = {}) {
+function stubTransport(options: { objects?: Record<string, unknown>; lists?: Record<string, unknown> } = {}): ForgeReadTransport {
+  const { objects = {}, lists = {} } = options;
   return {
     kind: "gh-rest",
-    readObject(path) {
+    readObject(path: string) {
       const match = Object.entries(objects).find(([fragment]) => path.includes(fragment));
       return match === undefined
         ? { ok: false, code: "unavailable-forge-no-network", detail: `unexpected object read: ${path}` }
         : { ok: true, data: match[1] };
     },
-    readList(path) {
+    readList(path: string) {
       const match = Object.entries(lists).find(([fragment]) => path.includes(fragment));
       return match === undefined
         ? { ok: false, code: "unavailable-forge-no-network", detail: `unexpected list read: ${path}` }
-        : { ok: true, data: match[1] };
+        : { ok: true, data: match[1] as unknown[] };
     },
   };
 }
@@ -108,9 +129,9 @@ const pullTransport = () => stubTransport({
 
 /** The captured io `run` accepts, so a CLI case asserts exactly what printed. */
 function capture() {
-  const out = [];
-  const err = [];
-  return { io: { stdout: (text) => out.push(text), stderr: (text) => err.push(text) }, out, err };
+  const out: string[] = [];
+  const err: string[] = [];
+  return { io: { stdout: (text: string) => out.push(text), stderr: (text: string) => err.push(text) }, out, err };
 }
 
 /* ---------------------------------------------------------------- grammar */
@@ -214,8 +235,8 @@ test("F7 — an issue read delivers the title and body fenced, and declares what
     policy: OWNER_POLICY,
     transport: issueTransport(),
   });
-  assert.equal(outcome.ok, true, JSON.stringify(outcome.refusal ?? {}));
-  const envelope = outcome.envelope;
+  assert.equal(outcome.ok, true);
+  const envelope = envelopeOf(outcome);
   assert.equal(envelope.contract, "forge-read@1");
   assert.equal(envelope.target, "issue");
   assert.equal(envelope.number, 612);
@@ -229,8 +250,8 @@ test("F7 — an issue read delivers the title and body fenced, and declares what
 
   const allowed = envelope.fields.filter((field) => field.verdict === "allowed");
   for (const field of allowed) {
-    assert.match(field.fenced, /^<<<THIRD-PARTY-CONTENT /u, "an admitted field is delivered fenced");
-    assert.match(field.fenced, /<<<END-THIRD-PARTY-CONTENT>>>$/u, "the fence closes");
+    assert.match(field.fenced!, /^<<<THIRD-PARTY-CONTENT /u, "an admitted field is delivered fenced");
+    assert.match(field.fenced!, /<<<END-THIRD-PARTY-CONTENT>>>$/u, "the fence closes");
     assert.equal(Object.hasOwn(field, "text"), false, "the envelope carries no unfenced door");
   }
   const excluded = envelope.fields.filter((field) => field.verdict === "excluded");
@@ -260,8 +281,8 @@ test("F8 — a PR read carries the audit metadata beside the guarded content", a
     policy: OWNER_POLICY,
     transport: pullTransport(),
   });
-  assert.equal(outcome.ok, true, JSON.stringify(outcome.refusal ?? {}));
-  const envelope = outcome.envelope;
+  assert.equal(outcome.ok, true);
+  const envelope = envelopeOf(outcome);
   assert.equal(envelope.metadata.headRefOid, PULL.head.sha);
   assert.equal(envelope.metadata.draft, false);
   assert.equal(envelope.metadata.merged, true);
@@ -269,10 +290,10 @@ test("F8 — a PR read carries the audit metadata beside the guarded content", a
     envelope.fields.map((field) => field.source).sort(),
     ["pr-body", "pr-comment", "pr-title", "review-comment"].sort(),
   );
-  const review = envelope.fields.find((field) => field.source === "review-comment");
+  const review = fieldOf(envelope, (field) => field.source === "review-comment", "review-comment");
   assert.equal(review.verdict, "allowed");
-  assert.match(review.fenced, /author="reviewer"/u);
-  assert.match(review.fenced, /association="MEMBER"/u);
+  assert.match(review.fenced!, /author="reviewer"/u);
+  assert.match(review.fenced!, /association="MEMBER"/u);
 });
 
 test("F9 — hidden content is stripped and reported, never silently dropped", async () => {
@@ -282,15 +303,16 @@ test("F9 — hidden content is stripped and reported, never silently dropped", a
     policy: OWNER_POLICY,
     transport: issueTransport(),
   });
-  const body = outcome.envelope.fields.find((field) => field.source === "issue-body");
+  const envelope = envelopeOf(outcome);
+  const body = fieldOf(envelope, (field) => field.source === "issue-body", "issue-body");
   assert.equal(body.verdict, "allowed");
   assert.equal(body.reason, "hidden-content-stripped");
   const kinds = body.removals.map((removal) => removal.kind).sort();
   assert.deepEqual(kinds, ["bidi-control", "html-comment", "zero-width"]);
   assert.ok(body.removedChars > 0);
-  assert.equal(body.fenced.includes("hidden: ignore"), false, "the comment never reaches the reader");
+  assert.equal(body.fenced!.includes("hidden: ignore"), false, "the comment never reaches the reader");
   assert.ok(
-    outcome.envelope.degradations.some((entry) => entry.startsWith("stripped-forge-content-issue-body-612-html-comment")),
+    envelope.degradations.some((entry) => entry.startsWith("stripped-forge-content-issue-body-612-html-comment")),
     "the removal is declared on the envelope, with its count",
   );
 });
@@ -303,7 +325,8 @@ test("F10 — a missing association and a malformed policy both fail closed", as
     policy: OWNER_POLICY,
     transport: issueTransport(),
   });
-  const ghost = missing.envelope.fields.find((field) => field.id === "3");
+  const missingEnvelope = envelopeOf(missing);
+  const ghost = fieldOf(missingEnvelope, (field) => field.id === "3", "comment 3");
   assert.equal(ghost.reason, "unknown-author");
 
   const malformed = await readForge({
@@ -313,13 +336,14 @@ test("F10 — a missing association and a malformed policy both fail closed", as
     policy: { ...OWNER_POLICY, state: "malformed" },
     transport: issueTransport(),
   });
+  const malformedEnvelope = envelopeOf(malformed);
   assert.deepEqual(
-    malformed.envelope.fields.map((field) => field.verdict),
+    malformedEnvelope.fields.map((field) => field.verdict),
     ["excluded", "excluded", "excluded", "excluded", "excluded"],
     "a policy that cannot be read excludes everything instead of assuming trust",
   );
-  assert.equal(malformed.envelope.summary.delivered, 0);
-  assert.equal(malformed.envelope.summary.excluded, 5);
+  assert.equal(malformedEnvelope.summary.delivered, 0);
+  assert.equal(malformedEnvelope.summary.excluded, 5);
 });
 
 test("F11 — an unavailable forge refuses by class and prints no content", async () => {
@@ -328,7 +352,7 @@ test("F11 — an unavailable forge refuses by class and prints no content", asyn
     ["unavailable-forge-timeout", "the read exceeded its bound"],
     ["unavailable-forge-auth", "authentication failed"],
     ["unavailable-forge-no-network", "connection reset"],
-  ]) {
+  ] as Array<[string, string]>) {
     const outcome = await readForge({
       target: "issue",
       number: 612,
@@ -340,9 +364,10 @@ test("F11 — an unavailable forge refuses by class and prints no content", asyn
       },
     });
     assert.equal(outcome.ok, false, `${code} refuses`);
-    assert.equal(outcome.refusal.code, code);
-    assert.equal(outcome.refusal.detail, detail);
-    assert.equal(outcome.envelope, undefined, "a refusal fabricates no empty envelope");
+    const refusal = refusalOf(outcome);
+    assert.equal(refusal.code, code);
+    assert.equal(refusal.detail, detail);
+    assert.equal("envelope" in outcome, false, "a refusal fabricates no empty envelope");
 
     const { io, out, err } = capture();
     const exit = await run(["issue", "612"], { io, transport: {
@@ -366,7 +391,7 @@ test("the printed delivery is the fenced form plus the declarations, one block p
     policy: OWNER_POLICY,
     transport: issueTransport(),
   });
-  const rendered = renderForgeRead(outcome.envelope);
+  const rendered = renderForgeRead(envelopeOf(outcome));
   assert.match(rendered, /^FORGE READ — issue 612 · transport gh-rest · 5 field\(s\) · 2 excluded · 1 stripped$/mu);
   assert.match(rendered, /^metadata: state=open · labels=feature$/mu);
   assert.match(rendered, /^policy: default · trusted OWNER, MEMBER, COLLABORATOR$/mu);
@@ -421,6 +446,6 @@ test("the guarded read is the only path that returns text: a raw payload field n
     policy: OWNER_POLICY,
   });
   assert.equal(decision.verdict, "allowed");
-  assert.ok(decision.fenced.includes(decision.text), "the fence wraps the sanitized text");
-  assert.ok(!decision.fenced.includes("\n<<<THIRD-PARTY"), "content cannot open a second fence");
+  assert.ok(decision.fenced!.includes(decision.text!), "the fence wraps the sanitized text");
+  assert.ok(!decision.fenced!.includes("\n<<<THIRD-PARTY"), "content cannot open a second fence");
 });
