@@ -3,7 +3,7 @@
 
 /**
  * release-binary.test.mjs — sibling suite of the release matrix contract
- * (`scripts/release-binary.mjs`, unit 1011 P5 / S4).
+ * (`scripts/release-binary.ts`, unit 1011 P5 / S4).
  *
  * The unit's release half: the compiled runner binary is published as a
  * GitHub Release asset with a SHA-256 sidecar, one asset per target of the
@@ -39,7 +39,7 @@ function jobBlock(text, job) {
 }
 
 async function contract() {
-  return import("../scripts/release-binary.mjs");
+  return import("../scripts/release-binary.ts");
 }
 
 /* ----------------------------------------------------------- the matrix */

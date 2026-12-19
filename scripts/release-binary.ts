@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * release-binary.mjs — the release contract of the AOT runner binary (unit 1011, S4).
+ * release-binary.ts — the release contract of the AOT runner binary (unit 1011, S4).
  *
  * One owner for what the release workflow publishes and how: the eight-target
  * matrix (six hosts plus the two linux libcs — `bun-linux-x64` and
@@ -34,7 +34,28 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
  * windows row carries no libc axis — and `os` is the GitHub runner label the
  * matrix row selects (`macos` is the only darwin label GitHub offers).
  */
-export const RELEASE_MATRIX = Object.freeze([
+/** One row of the eight-target release matrix. */
+export interface ReleaseMatrixRow {
+  target: string;
+  asset: string;
+  os: string;
+  libc?: string;
+}
+
+/** The digest + sidecar path `writeSidecar` returns. */
+export interface SidecarResult {
+  digest: string;
+  sidecarPath: string;
+}
+
+/** A CLI result: exit status plus the stdout and stderr strings. */
+export interface CliResult {
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+
+export const RELEASE_MATRIX: readonly ReleaseMatrixRow[] = Object.freeze([
   Object.freeze({ target: "bun-linux-x64", asset: "agentic-workflow-linux-x64", os: "linux", libc: "glibc" }),
   Object.freeze({ target: "bun-linux-arm64", asset: "agentic-workflow-linux-arm64", os: "linux", libc: "glibc" }),
   Object.freeze({ target: "bun-linux-x64-musl", asset: "agentic-workflow-linux-x64-musl", os: "linux", libc: "musl" }),
@@ -46,7 +67,7 @@ export const RELEASE_MATRIX = Object.freeze([
 ]);
 
 /** The sidecar's name: the asset's own name plus the algorithm extension. */
-export function sidecarName(asset) {
+export function sidecarName(asset: string): string {
   return `${asset}.sha256`;
 }
 
@@ -56,17 +77,17 @@ export function sidecarName(asset) {
  * filename is what it compares against, so the line names the asset, never a
  * path.
  */
-export function sidecarLine(digest, asset) {
+export function sidecarLine(digest: string, asset: string): string {
   return `${digest}  ${asset}\n`;
 }
 
 /** The SHA-256 digest of one file, lowercase hex. */
-export function fileDigest(filePath) {
+export function fileDigest(filePath: string): string {
   return createHash("sha256").update(readFileSync(filePath)).digest("hex");
 }
 
 /** Write `<asset>.sha256` beside an asset and return both the path and the digest. */
-export function writeSidecar(assetPath) {
+export function writeSidecar(assetPath: string): SidecarResult {
   const digest = fileDigest(assetPath);
   const sidecarPath = `${assetPath}.sha256`;
   writeFileSync(sidecarPath, sidecarLine(digest, path.basename(assetPath)));
@@ -84,7 +105,7 @@ export function writeSidecar(assetPath) {
  * the artifact to `outfile`. The compile surface owns the argv, the asset list
  * and the floor check — this only names the target and the destination.
  */
-export function compileTarget({ target, outfile, spawn = spawnSync } = {}) {
+export function compileTarget({ target, outfile, spawn = spawnSync }: { target?: string; outfile?: string; spawn?: typeof spawnSync } = {}) {
   if (!target || !outfile) throw new Error("compileTarget needs a target and an outfile");
   const outdir = path.dirname(path.resolve(outfile));
   const result = ensureCompileBuild({
@@ -94,7 +115,7 @@ export function compileTarget({ target, outfile, spawn = spawnSync } = {}) {
     outdir,
     version: crateVersionOfCrate(),
     spawn,
-  });
+  } as Parameters<typeof ensureCompileBuild>[0]);
   if (result.outcome !== "built") {
     return { outcome: result.outcome, detail: result.detail ?? `compile ${result.outcome}`, output: result.output };
   }
@@ -104,7 +125,7 @@ export function compileTarget({ target, outfile, spawn = spawnSync } = {}) {
   return { outcome: "built", ms: result.ms, target, outfile };
 }
 
-function crateVersionOfCrate() {
+function crateVersionOfCrate(): string {
   try {
     return JSON.parse(readFileSync(path.join(CRATE_PACKAGE_DIR, "package.json"), "utf8")).version ?? "0.0.0";
   } catch {
@@ -120,7 +141,7 @@ function crateVersionOfCrate() {
  * asset or a below-floor toolchain is a refusal on stderr with a non-zero
  * status, never a silent success.
  */
-export function runCli(argv) {
+export function runCli(argv: string[]): CliResult {
   const [command, ...rest] = argv;
   if (command === "matrix") {
     return { status: 0, stdout: `${JSON.stringify(RELEASE_MATRIX)}\n`, stderr: "" };
@@ -132,11 +153,12 @@ export function runCli(argv) {
       const result = writeSidecar(assetPath);
       return { status: 0, stdout: `${JSON.stringify(result)}\n`, stderr: "" };
     } catch (error) {
-      return { status: 1, stdout: "", stderr: `${error.code ?? "ERR"} ${error.message}\n` };
+      const err = error as { code?: string; message?: string } | null;
+      return { status: 1, stdout: "", stderr: `${err?.code ?? "ERR"} ${err?.message ?? ""}\n` };
     }
   }
   if (command === "compile") {
-    const flag = (name) => {
+    const flag = (name: string): string | null => {
       const index = rest.indexOf(name);
       return index === -1 ? null : rest[index + 1] ?? null;
     };
@@ -158,7 +180,7 @@ export function runCli(argv) {
   };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && path.resolve(process.argv[1]) === path.join(REPO_ROOT, "scripts", "release-binary.mjs")) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && path.resolve(process.argv[1]) === path.join(REPO_ROOT, "scripts", "release-binary.ts")) {
   const result = runCli(process.argv.slice(2));
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
