@@ -34,10 +34,37 @@ import { embedPendingChunks, encodeVector, decodeVector } from "../src/doc/embed
 import { openDatabase } from "../src/doc/sqlite.ts";
 import { storePath } from "../src/doc/store.ts";
 import { runDocOp } from "../src/doc/retrieval.ts";
+import type { DocEnvelope } from "../src/doc/envelope.ts";
+import type { RetrievalArgs } from "../src/doc/grammar.ts";
 
-let root;
+/** The retrieval branch's parse answer (`--query`/`--sync`/`--status`/`--rebuild`). */
+const retrieval = (argv: string[]): RetrievalArgs => parseDocArgs(argv) as RetrievalArgs;
 
-function git(args) {
+/** The envelope's `results` row. */
+interface ResultRow { path: string; section: string | null; lines: [number, number]; score: number; meta: Record<string, unknown> }
+
+/** The `store` record the sync/rebuild envelopes carry (typed at the seam). */
+interface StoreRecord {
+  path: string;
+  present: boolean;
+  files: number;
+  chunks: number;
+  pending: number;
+  model: string | null;
+  embedded?: number;
+  lastSync: { files_scanned: number; files_changed: number; files_deleted: number; embedded: number };
+  rejected?: { count: number; failures: Array<{ status: number; message: string }>; chunks: string[] };
+}
+
+/** Narrow the envelope's `store` to the record the assertions read. */
+const storeOf = (env: DocEnvelope): StoreRecord => env.store as StoreRecord;
+
+/** A typed view of the `queryIndex` answer (its result rows). */
+type QueryEnvelope = { ok: boolean; results: ResultRow[]; degradations: string[] };
+
+let root: string;
+
+function git(args: string[]): string {
   return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
 }
 
@@ -48,7 +75,7 @@ function git(args) {
 // asserted into existence. Here the query and the paraphrased doc share NO
 // word; they share only the axis the table assigns them, and the AC15 delta
 // is measured by the production cosine + RRF path over this table.
-function semanticEmbedder(model = "judge-1") {
+function semanticEmbedder(model = "judge-1"): { model: string; state: { calls: number }; embed(texts: string[]): Promise<number[][]> } {
   const state = { calls: 0 };
   const CONCEPT_AXES = Object.freeze({
     reliability: ["transient", "failure", "handling", "backoff", "retryable", "retry", "errors", "exponential", "delays", "jitter"],
@@ -56,14 +83,14 @@ function semanticEmbedder(model = "judge-1") {
   });
   const AXIS_VECTORS = Object.freeze({ reliability: [1, 0, 0], gardening: [0, 1, 0] });
   const UNKNOWN = [0, 0, 1]; // orthogonal: an all-unknown text matches nothing
-  const vectorFor = (text) => {
+  const vectorFor = (text: string): number[] => {
     const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
     let sum = [0, 0, 0];
     let known = 0;
     for (const w of words) {
       for (const [axis, members] of Object.entries(CONCEPT_AXES)) {
         if (members.includes(w)) {
-          const v = AXIS_VECTORS[axis];
+          const v = AXIS_VECTORS[axis as keyof typeof AXIS_VECTORS];
           sum = [sum[0] + v[0], sum[1] + v[1], sum[2] + v[2]];
           known += 1;
           break;
@@ -75,7 +102,7 @@ function semanticEmbedder(model = "judge-1") {
   return {
     model,
     state,
-    async embed(texts) {
+    async embed(texts: string[]): Promise<number[][]> {
       state.calls += 1;
       return texts.map(vectorFor);
     },
@@ -107,15 +134,15 @@ after(() => {
 
 describe("hybrid grammar", () => {
   it("parses --mode hybrid on a query", () => {
-    deepStrictEqual(parseDocArgs(["--query", "t", "--mode", "hybrid"]).mode, "hybrid");
-    deepStrictEqual(parseDocArgs(["--mode", "keyword", "--query", "t"]).mode, "keyword");
+    deepStrictEqual(retrieval(["--query", "t", "--mode", "hybrid"]).mode, "hybrid");
+    deepStrictEqual(retrieval(["--mode", "keyword", "--query", "t"]).mode, "keyword");
   });
 
   it("leaves the mode absent so the query path resolves it (S2/D2), and rejects the flag elsewhere or with an unknown value", () => {
     // Issue #443 D2: the grammar stops DEFAULTING the mode; an absent flag is
     // `undefined` (auto at query time), never `"keyword"`.
-    strictEqual(parseDocArgs(["--query", "t"]).mode, undefined);
-    strictEqual(parseDocArgs(["--query", "t", "--mode", "keyword"]).mode, "keyword");
+    strictEqual(retrieval(["--query", "t"]).mode, undefined);
+    strictEqual(retrieval(["--query", "t", "--mode", "keyword"]).mode, "keyword");
     throws(() => parseDocArgs(["--query", "t", "--mode", "quantum"]), /usage/i);
     throws(() => parseDocArgs(["--sync", "--mode", "hybrid"]), /usage/i);
     throws(() => parseDocArgs(["--query", "t", "--mode"]), /usage/i);
@@ -125,7 +152,7 @@ describe("hybrid grammar", () => {
 // ── S2 — auto resolution at query time (issue #443, decision D1) ─────────
 
 /** A throwaway git repo carrying `files` (path → markdown), synced but un-embedded. */
-function autoFixture(files) {
+function autoFixture(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "doc-auto-"));
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "init", "-q"], { cwd: dir });
   for (const [rel, body] of Object.entries(files)) writeFileSync(join(dir, rel), body);
@@ -211,7 +238,7 @@ describe("S4 read-only query path", () => {
       const e = semanticEmbedder();
       const env = await queryIndex(dir, "transient failure handling", {}, {}).catch(() => null);
       // auto with no injected provider: keyword + declared cause, and still 0 calls
-      deepStrictEqual(env.degradations, ["unavailable-embeddings-not-configured"]);
+      deepStrictEqual(env!.degradations, ["unavailable-embeddings-not-configured"]);
       const hybrid = await queryIndex(dir, "transient failure handling", {}, { embedder: e });
       strictEqual(e.state.calls, 1, "only the query embedding may hit the provider");
       ok(hybrid.ok);
@@ -352,7 +379,7 @@ describe("sync-side degradations (F45 — the AC17/AC18 sync half)", () => {
       const env = await runDocOp({ op: "sync" }, { rootDir: cfgRoot });
       strictEqual(env.ok, true);
       deepStrictEqual(env.degradations, ["unavailable-embeddings-provider-down"]);
-      deepStrictEqual(env.store.lastSync, {
+      deepStrictEqual(storeOf(env).lastSync, {
         files_scanned: 1,
         files_changed: 1,
         files_deleted: 0,
@@ -378,8 +405,8 @@ describe("sync-side degradations (F45 — the AC17/AC18 sync half)", () => {
       const env = await runDocOp({ op: "sync" }, { rootDir: cfgRoot });
       strictEqual(env.ok, true);
       deepStrictEqual(env.degradations, ["embeddings-model-mismatch"]);
-      deepStrictEqual(Object.keys(env.store.lastSync), ["files_scanned", "files_changed", "files_deleted", "embedded"]);
-      strictEqual(env.store.lastSync.embedded, 0);
+      deepStrictEqual(Object.keys(storeOf(env).lastSync), ["files_scanned", "files_changed", "files_deleted", "embedded"]);
+      strictEqual(storeOf(env).lastSync.embedded, 0);
     } finally {
       if (prev === undefined) delete process.env[ENV_KEY];
       else process.env[ENV_KEY] = prev;
@@ -396,10 +423,10 @@ describe("sync-side degradations (F45 — the AC17/AC18 sync half)", () => {
     try {
       const env = await runDocOp({ op: "sync" }, { rootDir: cfgRoot, embedder: semanticEmbedder("m1") });
       deepStrictEqual(env.degradations, []);
-      strictEqual(env.store.pending, 0);
-      strictEqual(env.store.model, "m1");
-      deepStrictEqual(Object.keys(env.store.lastSync), ["files_scanned", "files_changed", "files_deleted", "embedded"]);
-      ok(env.store.lastSync.embedded > 0);
+      strictEqual(storeOf(env).pending, 0);
+      strictEqual(storeOf(env).model, "m1");
+      deepStrictEqual(Object.keys(storeOf(env).lastSync), ["files_scanned", "files_changed", "files_deleted", "embedded"]);
+      ok(storeOf(env).lastSync.embedded > 0);
     } finally {
       if (prev === undefined) delete process.env[ENV_KEY];
       else process.env[ENV_KEY] = prev;
@@ -420,9 +447,9 @@ describe("sync-side degradations (F45 — the AC17/AC18 sync half)", () => {
       };
       const env = await runDocOp({ op: "sync" }, { rootDir: cfgRoot, embedder: dead });
       deepStrictEqual(env.degradations, ["unavailable-embeddings-provider-down"]);
-      strictEqual(env.store.model, null);
-      strictEqual(env.store.pending, env.store.chunks);
-      ok(env.store.pending > 0);
+      strictEqual(storeOf(env).model, null);
+      strictEqual(storeOf(env).pending, storeOf(env).chunks);
+      ok(storeOf(env).pending > 0);
     } finally {
       if (prev === undefined) delete process.env[ENV_KEY];
       else process.env[ENV_KEY] = prev;
@@ -435,7 +462,7 @@ describe("vector integrity fail-closed (F39/F40)", () => {
   it("a mixed-model store degrades instead of ranking across models (F39)", async () => {
     // corrupt ONE row's model pin under the fixture provider's own model
     const { db } = await openDatabase(storePath(root));
-    const row = db.prepare("select chunk_id from chunks where embedding is not null order by chunk_id limit 1").get();
+    const row = db.prepare("select chunk_id from chunks where embedding is not null order by chunk_id limit 1").get() as { chunk_id: string };
     db.prepare("update chunks set emb_model = 'judge-OLD' where chunk_id = ?").run(row.chunk_id);
     try {
       const env = await queryIndex(root, "backoff", {}, {
@@ -453,8 +480,8 @@ describe("vector integrity fail-closed (F39/F40)", () => {
 
   it("a dimension-mismatched stored vector degrades instead of silently truncating (F40)", async () => {
     const { db } = await openDatabase(storePath(root));
-    const row = db.prepare("select chunk_id from chunks where embedding is not null order by chunk_id limit 1").get();
-    const good = db.prepare("select embedding from chunks where chunk_id = ?").get(row.chunk_id).embedding;
+    const row = db.prepare("select chunk_id from chunks where embedding is not null order by chunk_id limit 1").get() as { chunk_id: string };
+    const good = (db.prepare("select embedding from chunks where chunk_id = ?").get(row.chunk_id) as { embedding: unknown }).embedding;
     // 5-float vector under the SAME model pin — a corrupt/foreign-shape vector
     db.prepare("update chunks set embedding = ? where chunk_id = ?").run(encodeVector([1, 2, 3, 4, 5]), row.chunk_id);
     try {
@@ -466,7 +493,7 @@ describe("vector integrity fail-closed (F39/F40)", () => {
       deepStrictEqual(env.degradations, ["embeddings-model-mismatch"]);
       ok(env.results.some((r) => r.path === "retry.md")); // keyword path intact
     } finally {
-      db.prepare("update chunks set embedding = ? where chunk_id = ?").run(good, row.chunk_id);
+      db.prepare("update chunks set embedding = ? where chunk_id = ?").run(good as never, row.chunk_id);
       db.close();
     }
   });
@@ -478,7 +505,7 @@ describe("sync rejection containment (S3/S4) and --rebuild embedding (S6)", () =
   const ENV_KEY = "DOC540_REJECT_KEY";
 
   /** A repo with a configured provider and `count` single-chunk files. */
-  function rejectionFixture(count = 3) {
+  function rejectionFixture(count = 3): string {
     const dir = mkdtempSync(join(tmpdir(), "doc-540-"));
     execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "init", "-q"], { cwd: dir });
     for (let i = 0; i < count; i += 1) writeFileSync(join(dir, `f${i}.md`), `# File ${i}\nbody ${i}\n`);
@@ -496,7 +523,7 @@ describe("sync rejection containment (S3/S4) and --rebuild embedding (S6)", () =
     return dir;
   }
 
-  async function withKey(fn) {
+  async function withKey<T>(fn: () => Promise<T>): Promise<T> {
     const prev = process.env[ENV_KEY];
     process.env[ENV_KEY] = "k";
     try {
@@ -514,26 +541,26 @@ describe("sync rejection containment (S3/S4) and --rebuild embedding (S6)", () =
         let calls = 0;
         const rejecting = {
           model: "m1",
-          async embed(texts) {
+          async embed(texts: string[]): Promise<number[][]> {
             calls += 1;
             if (calls === 2) {
-              const error = new Error("embeddings provider 400 Bad Request: Context length exceeded for model 'm1'");
+              const error = new Error("embeddings provider 400 Bad Request: Context length exceeded for model 'm1'") as Error & { status?: number };
               error.status = 400;
               throw error;
             }
-            return texts.map((_, i) => [i + 1, i + 2, i + 3]);
+            return texts.map((_: string, i: number) => [i + 1, i + 2, i + 3]);
           },
         };
         const env = await runDocOp({ op: "sync" }, { rootDir: dir, embedder: rejecting });
         strictEqual(env.ok, true);
         deepStrictEqual(env.degradations, ["embeddings-request-rejected"]);
-        strictEqual(env.store.lastSync.embedded, 2, "the survivors are counted, never zeroed");
-        strictEqual(env.store.rejected.count, 1);
-        strictEqual(env.store.rejected.failures[0].status, 400);
-        ok(/Context length exceeded/.test(env.store.rejected.failures[0].message), env.store.rejected.failures[0].message);
-        strictEqual(env.store.rejected.chunks.length, 1);
-        ok(env.store.rejected.chunks[0].startsWith("f1.md#"), JSON.stringify(env.store.rejected.chunks));
-        strictEqual(env.store.pending, 1, "the rejected chunk stays pending");
+        strictEqual(storeOf(env).lastSync.embedded, 2, "the survivors are counted, never zeroed");
+        strictEqual(storeOf(env).rejected!.count, 1);
+        strictEqual(storeOf(env).rejected!.failures[0].status, 400);
+        ok(/Context length exceeded/.test(storeOf(env).rejected!.failures[0].message), storeOf(env).rejected!.failures[0].message);
+        strictEqual(storeOf(env).rejected!.chunks.length, 1);
+        ok(storeOf(env).rejected!.chunks[0].startsWith("f1.md#"), JSON.stringify(storeOf(env).rejected!.chunks));
+        strictEqual(storeOf(env).pending, 1, "the rejected chunk stays pending");
       });
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -547,17 +574,17 @@ describe("sync rejection containment (S3/S4) and --rebuild embedding (S6)", () =
         const embedder = {
           model: "m1",
           state: { calls: 0 },
-          async embed(texts) {
+          async embed(texts: string[]): Promise<number[][]> {
             this.state.calls += 1;
-            return texts.map((_, i) => [i + 1, i + 2, i + 3]);
+            return texts.map((_: string, i: number) => [i + 1, i + 2, i + 3]);
           },
         };
         const env = await runDocOp({ op: "rebuild" }, { rootDir: dir, embedder });
         strictEqual(env.ok, true);
         deepStrictEqual(env.degradations, []);
-        strictEqual(env.store.pending, 0, "a rebuild never leaves the store keyword-only silently");
-        strictEqual(env.store.model, "m1");
-        strictEqual(env.store.embedded, 2);
+        strictEqual(storeOf(env).pending, 0, "a rebuild never leaves the store keyword-only silently");
+        strictEqual(storeOf(env).model, "m1");
+        strictEqual(storeOf(env).embedded, 2);
         ok(embedder.state.calls >= 1);
       });
     } finally {
@@ -574,8 +601,8 @@ describe("sync rejection containment (S3/S4) and --rebuild embedding (S6)", () =
       execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"], { cwd: dir });
       const env = await runDocOp({ op: "rebuild" }, { rootDir: dir });
       deepStrictEqual(env.degradations, ["unavailable-embeddings-not-configured"]);
-      strictEqual(env.store.embedded, 0);
-      strictEqual(env.store.model, null);
+      strictEqual(storeOf(env).embedded, 0);
+      strictEqual(storeOf(env).model, null);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -586,22 +613,31 @@ describe("sync rejection containment (S3/S4) and --rebuild embedding (S6)", () =
 
 describe("embed pass progress (issue #718 S2)", () => {
   /** The feedback channel's seam, recorded instead of written (issue #424). */
-  function progressFeedback() {
-    const events = { stages: [], progress: [], details: [] };
+  interface ProgressRow { done: number; total: number; unit: string; detail?: string }
+  interface FeedbackEvents { stages: string[]; progress: ProgressRow[]; details: string[] }
+  type ProgressFeedback = {
+    events: FeedbackEvents;
+    start: () => void;
+    stage: <T>(name: string, fn: () => T | Promise<T>) => T | Promise<T>;
+    progress: (row: ProgressRow) => void;
+    detail: (line: string) => void;
+  };
+  function progressFeedback(): ProgressFeedback {
+    const events: FeedbackEvents = { stages: [], progress: [], details: [] };
     return {
       events,
       start: () => {},
-      stage: async (name, fn) => {
+      stage: async <T>(name: string, fn: () => T | Promise<T>): Promise<T> => {
         events.stages.push(name);
         return fn();
       },
-      progress: (row) => events.progress.push(row),
-      detail: (line) => events.details.push(line),
+      progress: (row: ProgressRow) => events.progress.push(row),
+      detail: (line: string) => events.details.push(line),
     };
   }
 
   /** A throwaway repo with `count` one-chunk files and no provider configured. */
-  function progressFixture(count) {
+  function progressFixture(count: number): string {
     const dir = mkdtempSync(join(tmpdir(), "doc-718-progress-"));
     const gitArgs = ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"];
     execFileSync("git", [...gitArgs, "init", "-q"], { cwd: dir });
@@ -621,7 +657,7 @@ describe("embed pass progress (issue #718 S2)", () => {
       deepStrictEqual(env.degradations, []);
       const rows = feedback.events.progress.filter((row) => row.unit === "chunks");
       ok(rows.length >= 4, `one row per batch plus the final total, got ${JSON.stringify(rows)}`);
-      const last = rows.at(-1);
+      const last = rows.at(-1)!;
       strictEqual(last.done, last.total, "the pass ends with its own total");
       ok(last.total > 0);
       deepStrictEqual(feedback.events.stages, ["scan", "embed", "stats"]);
@@ -638,7 +674,7 @@ describe("embed pass progress (issue #718 S2)", () => {
       deepStrictEqual(env.degradations, []);
       const rows = feedback.events.progress.filter((row) => row.unit === "chunks");
       ok(rows.length >= 2, `a rebuild waits on the same pass, got ${JSON.stringify(rows)}`);
-      strictEqual(rows.at(-1).done, rows.at(-1).total);
+      strictEqual(rows.at(-1)!.done, rows.at(-1)!.total);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -648,7 +684,7 @@ describe("embed pass progress (issue #718 S2)", () => {
 // ── The keyword-only sync declaration (issue #718 S6) ─────────────────────
 
 describe("keyword-only sync declaration (issue #718 S6)", () => {
-  function keywordFixture() {
+  function keywordFixture(): string {
     const dir = mkdtempSync(join(tmpdir(), "doc-718-kw-"));
     const gitArgs = ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"];
     execFileSync("git", [...gitArgs, "init", "-q"], { cwd: dir });
@@ -675,8 +711,8 @@ describe("keyword-only sync declaration (issue #718 S6)", () => {
     try {
       const env = await runDocOp({ op: "sync" }, { rootDir: dir });
       deepStrictEqual(env.degradations, ["unavailable-embeddings-not-configured"]);
-      strictEqual(env.store.lastSync.embedded, 0);
-      ok(env.store.pending > 0, "the keyword-only corpus is stated, never silent");
+      strictEqual(storeOf(env).lastSync.embedded, 0);
+      ok(storeOf(env).pending > 0, "the keyword-only corpus is stated, never silent");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -686,10 +722,10 @@ describe("keyword-only sync declaration (issue #718 S6)", () => {
     const dir = keywordFixture();
     try {
       const embedded = await runDocOp({ op: "sync" }, { rootDir: dir, embedder: semanticEmbedder("m1") });
-      strictEqual(embedded.store.pending, 0);
+      strictEqual(storeOf(embedded).pending, 0);
       const warm = await runDocOp({ op: "sync" }, { rootDir: dir });
       deepStrictEqual(warm.degradations, [], "nothing is pending, so there is nothing to declare");
-      strictEqual(warm.store.pending, 0);
+      strictEqual(storeOf(warm).pending, 0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -713,7 +749,7 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
   const QUERY = "payload-007 alpha-f1";
 
   /** The embedder's own deterministic vector: word → FNV-1a → dim pivot. */
-  function s1VectorOf(text) {
+  function s1VectorOf(text: string): number[] {
     const out = new Array(DIMS).fill(0);
     const words = String(text).toLowerCase().match(/[a-z0-9]+/g) ?? [];
     for (const w of words) {
@@ -727,12 +763,12 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
     return out;
   }
 
-  function s1Embedder(model = "s1funnel") {
+  function s1Embedder(model = "s1funnel"): { model: string; state: { calls: number }; embed(texts: string[]): Promise<number[][]> } {
     const state = { calls: 0 };
     return {
       model,
       state,
-      async embed(texts) {
+      async embed(texts: string[]): Promise<number[][]> {
         state.calls += 1;
         return texts.map(s1VectorOf);
       },
@@ -742,7 +778,7 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
   /** The shipped similarity, mirrored statement for statement (query.mjs's
    *  cosine minus the F40 throw this fixture never hits): JS float
    *  arithmetic is spec-ordered, so the mirrored loop is float-identical. */
-  function cosineMirror(a, b) {
+  function cosineMirror(a: number[], b: number[]): number {
     let dot = 0;
     let na = 0;
     let nb = 0;
@@ -758,13 +794,14 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
 
   /** The shipped scan, verbatim: the baseline P3's rewrite is pinned against.
    *  Reads the same columns the shipped vectorTopK reads today. */
-  async function baselineRows(qv) {
+  interface BaselineRow { chunk_id: string; path: string; section: string | null; line_start: number; line_end: number; meta: string; embedding: unknown; sim: number }
+  async function baselineRows(qv: number[]): Promise<BaselineRow[]> {
     const { db } = await openDatabase(storePath(s1root));
     try {
       const rows = db
         .prepare("select chunk_id, path, section, line_start, line_end, meta, embedding from chunks where embedding is not null")
-        .all();
-      const scored = rows.map((r) => ({ ...r, sim: cosineMirror(decodeVector(r.embedding), qv) }));
+        .all() as unknown as BaselineRow[];
+      const scored = rows.map((r) => ({ ...r, sim: cosineMirror(decodeVector(r.embedding as Buffer), qv) }));
       scored.sort((a, b) => b.sim - a.sim || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
       return scored.slice(0, POOL);
     } finally {
@@ -774,17 +811,17 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
 
   /** The documented observation channel: capture every SQL statement the
    *  funnel prepares through the same prepare path every caller uses. */
-  function instrumented(db) {
-    const statements = [];
+  function instrumented(db: { prepare: (...args: any[]) => any }): string[] {
+    const statements: string[] = [];
     const orig = db.prepare.bind(db);
-    db.prepare = (sql, ...rest) => {
+    db.prepare = (sql: string, ...rest: unknown[]) => {
       statements.push(String(sql));
       return orig(sql, ...rest);
     };
     return statements;
   }
 
-  let s1root;
+  let s1root: string;
   before(async () => {
     s1root = mkdtempSync(join(tmpdir(), "doc-s1funnel-"));
     execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "init", "-q"], { cwd: s1root });
@@ -870,7 +907,7 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
 
   it("S1: a fake-shape embedded vector degrades with embeddings-model-mismatch — the rewritten scan fails closed too (fail-closed decode)", async () => {
     const { db: raw } = await openDatabase(storePath(s1root));
-    const row = raw.prepare("select chunk_id, embedding from chunks where embedding is not null order by chunk_id limit 1").get();
+    const row = raw.prepare("select chunk_id, embedding from chunks where embedding is not null order by chunk_id limit 1").get() as { chunk_id: string; embedding: unknown };
     const good = row.embedding;
     raw.prepare("update chunks set embedding = ? where chunk_id = ?").run(encodeVector([1, 2, 3]), row.chunk_id);
     try {
@@ -878,7 +915,7 @@ describe("S1 vector funnel — result identity + fetch minimality (975)", () => 
       deepStrictEqual(env.degradations, ["embeddings-model-mismatch"]);
       ok(env.results.some((r) => r.path.startsWith("d0")), "keyword results survive");
     } finally {
-      raw.prepare("update chunks set embedding = ? where chunk_id = ?").run(good, row.chunk_id);
+      raw.prepare("update chunks set embedding = ? where chunk_id = ?").run(good as never, row.chunk_id);
       raw.close();
     }
   });
