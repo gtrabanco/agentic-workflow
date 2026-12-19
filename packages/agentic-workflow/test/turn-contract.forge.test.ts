@@ -1,4 +1,4 @@
-// turn-contract.forge.test.mjs — the forge-aware box4 the scaffold's shim has
+// turn-contract.forge.test.ts — the forge-aware box4 the scaffold's shim has
 // carried since issue #546, now part of the engine it delegates to (unit 554).
 //
 // A forge is a fact about the checked remote, so these cases prove the two flags
@@ -24,14 +24,14 @@ const CLI = path.join(REPO_ROOT, "packages/agentic-workflow/bin/agentic-workflow
 
 const GIT_CONFIG = ["-c", "user.email=t@example.com", "-c", "user.name=test", "-c", "commit.gpgsign=false"];
 
-function git(cwd, ...args) {
+function git(cwd: string, ...args: string[]): string {
   const result = spawnSync("git", [...GIT_CONFIG, "-C", cwd, ...args], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
   return result.stdout.trim();
 }
 
 /** A forge CLI stub that answers `pr list …` with `$ANSWER` (a JSON array). */
-function forgeStub(binDir, name, answer) {
+function forgeStub(binDir: string, name: string, answer: string): string {
   const file = path.join(binDir, name);
   writeFileSync(
     file,
@@ -45,7 +45,11 @@ function forgeStub(binDir, name, answer) {
  * A checkout with a tracked branch, a bare `origin`, a `fork` remote whose host
  * says nothing, and the branch's own pull request answered by the stubs.
  */
-function fixture(name, { head = null } = {}) {
+interface FixtureOptions {
+  head?: string | null;
+}
+
+function fixture(name: string, { head = null }: FixtureOptions = {}) {
   const root = mkdtempSync(path.join(scratch, `${name}-`));
   // A home of its own, never the checkout: under `bun` the process's HOME is its
   // install root, so pointing HOME at the fixture repository made bun write
@@ -82,7 +86,7 @@ function fixture(name, { head = null } = {}) {
   return { root, env, sha };
 }
 
-function run(entry, repo, args, env = repo.env) {
+function run(entry: string, repo: { root: string; env: Record<string, string | undefined>; sha: string }, args: string[], env: Record<string, string | undefined> = repo.env) {
   return spawnSync(process.execPath, [entry, ...args], { cwd: repo.root, encoding: "utf8", env });
 }
 

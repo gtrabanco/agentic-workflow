@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // test-obligation: protects=packages/agentic-workflow/src/runner/sensors/workflow-status.ts,packages/agentic-workflow/src/runner/ceremony/review.ts obligations=contract,failure-path,boundary
 /**
- * workflow-status-review-due.test.mjs — the sensor projection of unit 753
+ * workflow-status-review-due.test.ts — the sensor projection of unit 753
  * (task P4, AC3): the `review_due` verdict the ceremony op computes joins the
  * envelope's `detail` projection as `detail.review_due: {kind, reasons}`,
  * mirroring the `detail.risk_tier` precedent (Q6/D2) — one classifier, one
@@ -37,7 +37,7 @@
  * invokes the schema.
  */
 
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -55,7 +55,7 @@ const GIT_ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.inv
  * match resolves on. `specBody` joins after the AC line — the tier block and
  * the Log the review-due computation reads.
  */
-function makeRepo(t, specBody, branch = "feat/750-fixture") {
+function makeRepo(t: TestContext, specBody: string | string[], branch = "feat/750-fixture"): string {
   const bodyText = Array.isArray(specBody) ? specBody.join("\n") : specBody;
   const root = mkdtempSync(join(tmpdir(), "review-due-sensor-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -83,7 +83,7 @@ function makeRepo(t, specBody, branch = "feat/750-fixture") {
     "- AC1 — the toy answers.",
     bodyText,
   ].join("\n"));
-  const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
+  const git = (...args: string[]): string => execFileSync("git", [...GIT_ID, ...args], { cwd: root, encoding: "utf8" }).trim();
   git("init", "-q", "-b", "main");
   git("add", "-A");
   git("commit", "-qm", "chore(750): fixture");
@@ -92,24 +92,25 @@ function makeRepo(t, specBody, branch = "feat/750-fixture") {
 }
 
 /** The sensor's full envelope, or the error the run refused with. */
-function envelopeOf(root) {
+function envelopeOf(root: string) {
   try {
     const stdout = execFileSync(process.execPath, [BIN, "workflow-status", "--json-only"], { cwd: root, encoding: "utf8" });
     return { code: 0, envelope: JSON.parse(stdout) };
   } catch (error) {
-    return { code: error.status ?? 1, stderr: error.stderr ?? "", stdout: error.stdout ?? "" };
+    const failure = error as { status?: number; stderr?: string; stdout?: string };
+    return { code: failure.status ?? 1, stderr: failure.stderr ?? "", stdout: failure.stdout ?? "" };
   }
 }
 
 /** The same ceremony receipt an executor reads, for the parity case. */
-function ceremonyDue(root) {
+function ceremonyDue(root: string) {
   const stdout = execFileSync(process.execPath, [BIN, "ceremony", "review", "due", "750-fixture"], { cwd: root, encoding: "utf8" });
   return JSON.parse(stdout);
 }
 
-const log = (entries) => ["## Log", "", ...entries].join("\n");
+const log = (entries: string[]): string => ["## Log", "", ...entries].join("\n");
 
-const tierBlock = (tier) => `## Risk tier\n\n- **Tier** — \`${tier}\`\n- **Task Size** — Understood + contained risk + resumable-from-diff\n`;
+const tierBlock = (tier: string): string => `## Risk tier\n\n- **Tier** — \`${tier}\`\n- **Task Size** — Understood + contained risk + resumable-from-diff\n`;
 
 test("detail.review_due projects the same verdict the ceremony op computes (parity)", (t) => {
   const root = makeRepo(t, [

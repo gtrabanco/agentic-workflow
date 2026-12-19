@@ -60,7 +60,7 @@ ship, and no skill cites them.
 - The subcommand table: `packages/agentic-workflow/src/runner/cli.mjs`.
 - The launcher choice: `packages/agentic-workflow/src/runner/resolve.ts`,
   printed by `runner resolve` and pinned to RUNNER.md's `runner-set@1` block by
-  `test/runner.resolve.test.mjs`.
+  `test/runner.resolve.test.ts`.
 - The crate's README: `packages/agentic-workflow/README.md` (one Commands row
   per subcommand, asserted by `test/cli.surface.test.ts`).
 - The pin: [RUNNER.md](references/RUNNER.md), stamped by

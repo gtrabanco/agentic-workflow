@@ -1,5 +1,5 @@
 /**
- * runner.resolve.test.mjs — the programmatic runner resolver (issue #555).
+ * runner.resolve.test.ts — the programmatic runner resolver (issue #555).
  *
  * The failure this removes: the runner was chosen in prose ("`bunx` first,
  * `npx` when bun is not installed"), so nothing that runs in code could answer
@@ -24,7 +24,7 @@
  * construction.
  */
 
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -50,7 +50,7 @@ const PIN = `<pin>`;
  * version the case pins. `bunx`/`npx` are never in the fixture: the resolver
  * chooses a launcher, it never assumes the launcher's own prefix exists.
  */
-function fixturePath(t, programs) {
+function fixturePath(t: TestContext, programs: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "aw555-path-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const [name, version] of Object.entries(programs)) {
@@ -61,7 +61,7 @@ function fixturePath(t, programs) {
   return dir;
 }
 
-const resolveWith = (dir, over = {}) =>
+const resolveWith = (dir: string, over: Record<string, unknown> = {}) =>
   resolveRunner({
     args: ["workflow-status", "--json-only"],
     env: { PATH: dir, AGENTIC_WORKFLOW_RUNNER: "" },
@@ -73,13 +73,13 @@ const resolveWith = (dir, over = {}) =>
 
 test("the closed set is bunx → npx --yes → pnpm dlx, in that order", () => {
   assert.deepEqual(
-    RUNNER_CANDIDATES.map((candidate) => candidate.id),
+    RUNNER_CANDIDATES.map((candidate: { id: string }) => candidate.id),
     ["bunx", "npx", "pnpm dlx"],
     "the order is the contract: it decides which launcher wins when several are installed",
   );
   for (const candidate of RUNNER_CANDIDATES) {
     assert.match(
-      renderInvocation(candidate, PIN, ["<subcommand>", "[args...]"]),
+      renderInvocation(candidate!, PIN, ["<subcommand>", "[args...]"]),
       /^[a-z][a-z ]* [^\n]*@gtrabanco\/agentic-workflow@<pin> <subcommand> \[args\.\.\.\]$/u,
       `${candidate.id} is one exact invocation, never a shell fallback`,
     );
@@ -183,11 +183,11 @@ test("an unreadable manifest floor is a refusal, never a guess", (t) => {
 // ── the one-home parity (S5, S9) ──────────────────────────────────────────
 
 /** Read one `id@1` block's rows, split on ` | ` and trimmed. */
-function blockRows(text, id) {
+function blockRows(text: string, id: string): string[][] {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.trim() === id);
   assert.notEqual(start, -1, `RUNNER.md declares ${id}`);
-  const rows = [];
+  const rows: string[][] = [];
   for (const line of lines.slice(start + 1)) {
     if (line.trim() === "") break;
     if (line.trim().startsWith("```")) break;
@@ -202,14 +202,14 @@ test("RUNNER.md's runner-set@1 and RUNNER_CANDIDATES are one value", () => {
   const rows = blockRows(text, "runner-set@1");
   assert.deepEqual(rows[0], ["candidate", "requires", "invocation"], "the set block declares its three columns");
 
-  const declared = rows.slice(1).map((row) => row[0]);
-  assert.deepEqual(declared, RUNNER_CANDIDATES.map((candidate) => candidate.id), "the ids and their order are the same list");
+  const declared = rows.slice(1).map((row: string[]) => row[0]);
+  assert.deepEqual(declared, RUNNER_CANDIDATES.map((candidate: { id: string }) => candidate.id), "the ids and their order are the same list");
 
   for (const row of rows.slice(1)) {
-    const candidate = RUNNER_CANDIDATES.find((entry) => entry.id === row[0]);
+    const candidate = RUNNER_CANDIDATES.find((entry: { id: string }) => entry.id === row[0]);
     assert.equal(
       row[2],
-      renderInvocation(candidate, PIN, ["<subcommand>", "[args...]"]),
+      renderInvocation(candidate!, PIN, ["<subcommand>", "[args...]"]),
       `${row[0]}'s invocation is rendered from code, never paraphrased`,
     );
   }
@@ -225,7 +225,7 @@ test("the pin the rendered-facts row recomputes is still in the contract", () =>
 
 // ── the command surface (`runner resolve`) ────────────────────────────────
 
-const runCli = (dir, ...args) =>
+const runCli = (dir: string, ...args: string[]) =>
   spawnSync(process.execPath, [BIN, "runner", "resolve", ...args], {
     encoding: "utf8",
     env: { PATH: dir, AGENTIC_WORKFLOW_RUNNER: "" },

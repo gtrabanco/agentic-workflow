@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/gate-receipt/index.ts obligations=contract,failure-path
 
 /**
- * gate-receipt.test.mjs — the runner and the consumption judgment (issue #409,
+ * gate-receipt.test.ts — the runner and the consumption judgment (issue #409,
  * unit docs/features/108-machine-gate-receipts/).
  *
  * The corpus was observed RED before `scripts/gate-receipt.mjs` existed. It
@@ -43,14 +43,14 @@ import {
 const SCRIPT = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const CRATE_COMMAND = "gate-receipt";
 const tmpBase = process.env.TMPDIR || os.tmpdir();
-const fixtures = [];
+const fixtures: string[] = [];
 
 process.on("exit", () => {
   for (const dir of fixtures) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 /** A throwaway project root with the files the closure signs and two it must not. */
-const toyProject = (files = {}) => {
+const toyProject = (files: Record<string, string> = {}): string => {
   const dir = fs.mkdtempSync(path.join(tmpBase, "gate-receipt-"));
   fixtures.push(dir);
   const base = {
@@ -80,7 +80,7 @@ const toyProject = (files = {}) => {
  * (`--json <path>` → `local-gate-result@1`) and its output is driven by the
  * `steps` payload baked into the file.
  */
-const writeGate = (root, steps, { garbage = false, noise = "gate log line\n" } = {}) => {
+const writeGate = (root: string, steps: Array<{ id: string; status: string; stderr_lines?: string[] }>, { garbage = false, noise = "gate log line\n" }: { garbage?: boolean; noise?: string } = {}): string => {
   const gate = path.join(root, "fixture-gate.mjs");
   fs.writeFileSync(gate, garbage
     ? `#!/usr/bin/env node\nprocess.stdout.write("this gate speaks no result document\\n");\n`
@@ -119,10 +119,10 @@ process.exit(steps.some((step) => step.status === "failed") ? 1 : 0);
   return gate;
 };
 
-const run = (root, argv) =>
+const run = (root: string, argv: string[]) =>
   spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...argv], { cwd: root, encoding: "utf8" });
 
-const receiptOf = (root) => JSON.parse(fs.readFileSync(path.join(root, GATE_RECEIPT_PATH), "utf8"));
+const receiptOf = (root: string) => JSON.parse(fs.readFileSync(path.join(root, GATE_RECEIPT_PATH), "utf8"));
 
 test("gate-receipt: the manifest closure signs gate inputs and never signs build output or dependencies", async () => {
   const root = toyProject();
@@ -191,7 +191,7 @@ test("gate-receipt: a green run writes the envelope and the full log", () => {
 
   const receipt = receiptOf(root);
   assert.equal(receipt.verdict, "pass");
-  assert.deepEqual(receipt.checks.map((check) => check.status), ["passed", "passed"]);
+  assert.deepEqual(receipt.checks.map((check: { status: string }) => check.status), ["passed", "passed"]);
   assert.ok(fs.existsSync(path.join(root, GATE_LOG_PATH)), "the full log is on disk");
   assert.match(fs.readFileSync(path.join(root, GATE_LOG_PATH), "utf8"), /this gate speaks no result document|gate log line/u);
   assert.doesNotMatch(JSON.stringify(receipt), /gate log line/u, "the log is referenced, never inlined");
@@ -209,7 +209,7 @@ test("gate-receipt: a red run names the failing check with bounded fragments", (
 
   const receipt = receiptOf(root);
   assert.equal(receipt.verdict, "fail");
-  const failed = receipt.checks.find((check) => check.status === "failed");
+  const failed = receipt.checks.find((check: { status: string }) => check.status === "failed");
   assert.equal(failed.id, "root-suite");
   assert.ok(failed.fragments.length <= 8);
   assert.ok(failed.fragments.length > 0);
@@ -280,7 +280,7 @@ test("gate-receipt: a missing or invalid receipt is a blocker, not an assumption
   assert.equal(judgement.consumed, false);
   assert.equal(judgement.verdict, "fail");
   assert.ok(judgement.blockers.length > 0);
-  assert.match(judgement.route, /runner gate-receipt run/u);
+  assert.match(judgement.route ?? "", /runner gate-receipt run/u);
 
   fs.mkdirSync(path.join(root, path.dirname(GATE_RECEIPT_PATH)), { recursive: true });
   fs.writeFileSync(path.join(root, GATE_RECEIPT_PATH), '{"contract":"nope"}\n');

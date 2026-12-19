@@ -38,7 +38,7 @@ install prompt would be a hang, not a question.
 
 The same order is implemented **once**, in
 `packages/agentic-workflow/src/runner/resolve.ts`: `runner resolve` prints the answer a caller spawns, and
-`packages/agentic-workflow/test/runner.resolve.test.mjs` refuses a drift between
+`packages/agentic-workflow/test/runner.resolve.test.ts` refuses a drift between
 this table and that module. A new candidate is one row here plus one entry there,
 in the same change — the set is a contract, not a list of habits.
 

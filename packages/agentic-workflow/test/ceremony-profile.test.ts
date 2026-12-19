@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/ceremony-profile.ts obligations=contract,failure-path
 
 /**
- * ceremony-profile.test.mjs — the dispatcher/catalog check for
+ * ceremony-profile.test.ts — the dispatcher/catalog check for
  * `ceremony-profile@1` (issue #436, unit docs/fix/436-ceremony-profile/).
  *
  * Written red-first: neither the runtime module nor the router check existed
@@ -40,11 +40,11 @@ const SCRIPT = path.join(REPO_ROOT, "packages", "agentic-workflow", "bin", "agen
 const FIXTURES = path.join(REPO_ROOT, "scripts", "fixtures", "ceremony-profile");
 const CATALOG_PATH = path.join(REPO_ROOT, "packages", "agentic-workflow", "src", "runner", "catalog.json");
 
-function scenario(name) {
+function scenario(name: string): string {
   return path.join(FIXTURES, name);
 }
 
-function runTriage(name, args = []) {
+function runTriage(name: string, args: string[] = []): { code: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [SCRIPT, "unit-route", "--triage", "900-check-unit", ...args], {
     cwd: REPO_ROOT,
     env: { ...process.env, UNIT_ROUTE_REPO: scenario(name) },
@@ -53,7 +53,7 @@ function runTriage(name, args = []) {
   return { code: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
-function readFixtureUnit(type, scope) {
+function readFixtureUnit(type: string, scope: string): string {
   return `---
 type: ${type}
 scope: ${scope}
@@ -119,7 +119,7 @@ issue: 436
 `;
 }
 
-const SCENARIOS = [
+const SCENARIOS: Array<[string, string[] | null]> = [
   ["no-profile", null],
   ["full-paid", ["docs-step: paid", "captures: paid", "review-passes: a11y, seo, design, brand, security, perf, debt, code, verify", "publish-gate: paid", "test-policy: paid"]],
   ["docs-discarded", ["docs-step: discarded"]],
@@ -231,7 +231,7 @@ test("a narrowed review-passes list is a recorded receipt; the review step itsel
   const json = runTriage("review-narrowed", ["--json"]);
   const answer = JSON.parse(json.stdout);
   assert.equal(answer.steps.includes("review"), true);
-  const narrowed = answer.profile.applied.find((entry) => entry.piece === "review-passes");
+  const narrowed = answer.profile.applied.find((entry: { piece: string }) => entry.piece === "review-passes");
   assert.ok(narrowed, JSON.stringify(answer.profile));
   assert.match(narrowed.receipt, /narrowed to a11y/);
 });
@@ -243,7 +243,7 @@ test("the minimal adopter runs without errors: every omission is a receipt, exit
   const answer = JSON.parse(json.stdout);
   assert.equal(answer.steps.includes("docs"), false);
   assert.equal(answer.steps.includes("evidence"), true);
-  const docsReceipt = answer.profile.applied.find((entry) => entry.piece === "docs-step");
+  const docsReceipt = answer.profile.applied.find((entry: { piece: string }) => entry.piece === "docs-step");
   assert.ok(docsReceipt, JSON.stringify(answer.profile));
 });
 
@@ -260,7 +260,7 @@ test("the consuming skill prose records a profile discard as a valid n/a route (
   // The acceptance promises this prose is pinned by a test: the receipt string
   // the router emits and the `n/a` route the lane/executor record must stay in
   // both consuming skill files. Whitespace-normalized because the prose wraps.
-  const normalize = (text) => text.replace(/\s+/g, " ");
+  const normalize = (text: string): string => text.replace(/\s+/g, " ");
   for (const rel of ["skills/execute-phase/SKILL.md", "skills/unit-lane/references/STEPS.md"]) {
     const text = normalize(fs.readFileSync(path.join(REPO_ROOT, rel), "utf8"));
     assert.match(text, /ceremony-profile@1: <piece> discarded by project charter/, rel);
@@ -274,7 +274,7 @@ test("the catalog declares no piece for the steps no profile may discard", () =>
   assert.ok(declaration, "catalog carries the ceremonyProfile declaration");
   assert.equal(declaration.schemaVersion, 1);
   assert.equal(declaration.contract, "ceremony-profile@1");
-  const mapped = Object.entries(declaration.stepPieces);
+  const mapped = Object.entries(declaration.stepPieces) as Array<[string, string]>;
   assert.ok(mapped.length > 0);
   for (const [step, piece] of mapped) {
     assert.ok((CEREMONY_PROFILE_PIECES).includes(piece), `${step} → unknown piece ${piece}`);
@@ -310,7 +310,7 @@ test("slice 10: a class below the executor role's accepted list discards the exe
   assert.equal(answer.steps.includes("docs"), false, JSON.stringify(answer.steps));
   assert.equal(answer.steps.includes("tests"), false, JSON.stringify(answer.steps));
   assert.equal(answer.steps.includes("review"), true, JSON.stringify(answer.steps));
-  assert.ok(answer.skipped.some((entry) => entry.reason.includes("model-capability: floor")), JSON.stringify(answer.skipped));
+  assert.ok(answer.skipped.some((entry: { reason: string }) => entry.reason.includes("model-capability: floor")), JSON.stringify(answer.skipped));
 });
 
 test("slice 10: a class below the reviewer floor declines the reviewer-role review passes, never the review step", () => {
@@ -322,7 +322,7 @@ test("slice 10: a class below the reviewer floor declines the reviewer-role revi
   const json = runTriage("capability-floor", ["--json"]);
   const answer = JSON.parse(json.stdout);
   assert.equal(answer.steps.includes("review"), true, JSON.stringify(answer.steps));
-  assert.ok(answer.profile.applied.some((entry) => entry.piece === "review-passes" && entry.step === null), JSON.stringify(answer.profile));
+  assert.ok(answer.profile.applied.some((entry: { piece: string; step: string | null }) => entry.piece === "review-passes" && entry.step === null), JSON.stringify(answer.profile));
 });
 
 test("slice 10: a malformed capability key fails closed with a named diagnostic, exit 2", () => {
