@@ -9,7 +9,7 @@
  * the setup-defect decision the triage route reads.
  *
  * Read-only by construction: the module is handed a fake `ops`, the same seam
- * `doctor.checks.test.mjs` uses, and nothing here touches the machine.
+ * `doctor.checks.test.ts` uses, and nothing here touches the machine.
  *
  * Written red-first (P2): `src/doctor/vehicle.ts` does not exist before this
  * suite.
