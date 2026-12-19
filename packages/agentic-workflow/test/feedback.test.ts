@@ -30,18 +30,33 @@ import {
   createFeedback,
   formatDuration,
   parseFeedbackArgs,
+  type FeedbackChannel,
+  type FeedbackOptions,
 } from "../src/feedback/index.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 
-const kindOf = (line) => (line.startsWith("feedback: ") ? line.slice(10).split(" ")[0] : null);
-const kinds = (lines) => lines.map(kindOf);
+const kindOf = (line: string): string | null => (line.startsWith("feedback: ") ? line.slice(10).split(" ")[0] : null);
+const kinds = (lines: string[]): Array<string | null> => lines.map(kindOf);
+
+/** A fake clock the channel's seams drive, plus the hooks it registers. */
+interface FakeClock {
+  t: number;
+  onExit?: (code?: number) => void;
+  flush?: () => void;
+}
+
+interface Harness {
+  channel: FeedbackChannel;
+  lines: string[];
+  clock: FakeClock;
+}
 
 /** A channel over a fake clock and a captured line sink. */
-function harness(options = {}) {
-  const lines = [];
-  const clock = { t: 1000 };
+function harness(options: Partial<FeedbackOptions> = {}): Harness {
+  const lines: string[] = [];
+  const clock: FakeClock = { t: 1000 };
   const channel = createFeedback({
     subject: options.subject ?? "agentic-workflow doc",
     ...options,
@@ -67,8 +82,8 @@ describe("feedback — the published vocabulary", () => {
   });
 
   it("defines createFeedback exactly once in the crate source (S4)", () => {
-    const hits = [];
-    const walk = (dir) => {
+    const hits: string[] = [];
+    const walk = (dir: string): void => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const full = join(dir, entry.name);
         if (entry.isDirectory()) {
@@ -137,14 +152,14 @@ describe("feedback — the regular tier (S2)", () => {
     clock.t += 1240;
     channel.start();
     channel.done("exit 0");
-    match(lines.at(-1), /· 1\.24s$/);
+    match(lines.at(-1)!, /· 1\.24s$/);
   });
 });
 
 describe("feedback — the threshold (S2, D3)", () => {
   it("announces once the threshold fires, and reports the exit in the done line", () => {
-    const lines = [];
-    const clock = { t: 1000 };
+    const lines: string[] = [];
+    const clock: FakeClock = { t: 1000 };
     const channel = createFeedback({
       subject: "agentic-workflow verify",
       now: () => clock.t,
@@ -160,17 +175,17 @@ describe("feedback — the threshold (S2, D3)", () => {
     channel.attach();
     deepStrictEqual(lines, [], "an attached channel prints nothing before the threshold");
     clock.t += FEEDBACK_START_AFTER_MS;
-    clock.flush();
+    clock.flush!();
     deepStrictEqual(kinds(lines), ["start"]);
     clock.t += 500;
-    clock.onExit(3);
+    clock.onExit!(3);
     deepStrictEqual(kinds(lines), ["start", "done"]);
-    match(lines.at(-1), /^feedback: done agentic-workflow verify · exit 3 · 750ms$/);
+    match(lines.at(-1)!, /^feedback: done agentic-workflow verify · exit 3 · 750ms$/);
   });
 
   it("keeps a fast universal run silent at the regular tier", () => {
-    const lines = [];
-    const clock = { t: 1000 };
+    const lines: string[] = [];
+    const clock: FakeClock = { t: 1000 };
     const channel = createFeedback({
       subject: "agentic-workflow config",
       now: () => clock.t,
@@ -182,7 +197,7 @@ describe("feedback — the threshold (S2, D3)", () => {
     });
     channel.attach();
     clock.t += 20;
-    clock.onExit(0);
+    clock.onExit!(0);
     deepStrictEqual(lines, [], "a 20 ms command writes nothing at the regular tier");
   });
 
@@ -219,13 +234,13 @@ describe("feedback — progress and the estimate (S2, S3)", () => {
     slow.channel.progress({ done: 1, total: 1000, unit: "files" });
     slow.clock.t += 5000;
     slow.channel.progress({ done: 2, total: 1000, unit: "files" });
-    match(slow.lines.at(-1), /· ~[0-9]+m [0-9]{2}s left$/);
+    match(slow.lines.at(-1)!, /· ~[0-9]+m [0-9]{2}s left$/);
 
     const fast = harness();
     fast.channel.progress({ done: 1, total: 2, unit: "files" });
     fast.clock.t += 1;
     fast.channel.progress({ done: 2, total: 2, unit: "files" });
-    strictEqual(fast.lines.at(-1).includes("left"), false, "no estimate for a sub-second rate");
+    strictEqual(fast.lines.at(-1)!.includes("left"), false, "no estimate for a sub-second rate");
   });
 });
 
@@ -359,7 +374,7 @@ function seedCorpus(files = 3) {
   return root;
 }
 
-const run = (args, cwd) => spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: "utf8" });
+const run = (args: string[], cwd: string) => spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: "utf8" });
 
 describe("doc CLI — the frozen reproducer (S2, S5)", () => {
   it("a sync on a fresh corpus reports start, its stages, the per-file progress and the duration", () => {
@@ -387,7 +402,7 @@ describe("doc CLI — the frozen reproducer (S2, S5)", () => {
       const profiled = run(["doc", "--sync", "--json-only", "--profile"], root);
       strictEqual(plain.status, 0, plain.stderr);
       strictEqual(profiled.status, 0, profiled.stderr);
-      const strip = (s) => {
+      const strip = (s: string): string => {
         const env = JSON.parse(s);
         delete env.store.path; // the store path is absolute, everything else must agree
         return JSON.stringify(env);
