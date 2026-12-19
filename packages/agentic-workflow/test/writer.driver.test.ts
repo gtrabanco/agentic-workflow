@@ -1,5 +1,5 @@
 /**
- * writer.driver.test.mjs — issue #498 (feature 498 shared-writer-driver): the
+ * writer.driver.test.ts — issue #498 (feature 498 shared-writer-driver): the
  * runtime writer driver over the repository's shared documents.
  *
  * Frozen-failure corpus:
@@ -30,7 +30,9 @@ import {
   writeShared,
   nodeWriter,
 } from "../src/writer/driver.ts";
+import type { ApplierResult, WriteSharedResult } from "../src/writer/driver.ts";
 import { runWriterConformance } from "../src/writer/conformance.ts";
+import type { ConformanceWriter } from "../src/writer/conformance.ts";
 
 const FIXTURE = [
   "lead prose line",
@@ -44,7 +46,7 @@ const FIXTURE = [
   "",
 ].join("\n");
 
-function scratch() {
+function scratch(): { dir: string; path: string; release: () => void } {
   const dir = mkdtempSync(join(tmpdir(), "aw-writer-driver-"));
   return {
     dir,
@@ -55,12 +57,12 @@ function scratch() {
   };
 }
 
-function seed(path, text = FIXTURE) {
+function seed(path: string, text: string = FIXTURE): void {
   writeFileSync(path, text, "utf8");
 }
 
 /** One edit: replace row `| 2 |` with new content. */
-const rowTwoEdit = (replacement) => (content) => {
+const rowTwoEdit = (replacement: string) => (content: string): ApplierResult => {
   const start = content.indexOf("| 2 | beta | idea | second |");
   if (start === -1) return { ok: false, reason: "invalid-document", detail: "row 2 not found" };
   return { ok: true, edits: [{ start, end: start + "| 2 | beta | idea | second |".length, replacement }] };
@@ -74,6 +76,14 @@ test("the refusal vocabulary is closed and frozen, with stale-read in it", () =>
   // `key-moved`) is a member of the one owner, never a stray string.
   assert.deepEqual([...WRITER_REFUSAL_REASONS], ["stale-read", "missing-file", "unreadable", "invalid-document", "key-moved"]);
 });
+
+/** A read receipt, narrowed: every assertion below seeds the file first. */
+function readOk(path: string): { ok: true; op: "read"; path: string; revision: string; bytes: string } {
+  const read = readShared(path);
+  assert.equal(read.ok, true);
+  if (!read.ok) throw new Error("unreachable: readShared refused a seeded file");
+  return read;
+}
 
 test("readShared answers a revision receipt: full sha256 + bytes", () => {
   const s = scratch();
@@ -93,7 +103,7 @@ test("FF-1 — a stale read is refused with a named rejection naming BOTH revisi
   const s = scratch();
   try {
     seed(s.path);
-    const first = readShared(s.path);
+    const first = readOk(s.path);
     // A concurrent writer moves the file forward.
     writeShared({ path: s.path, apply: rowTwoEdit("| 2 | beta | done | second |") });
     // The first writer's CAS write must refuse.
@@ -101,13 +111,12 @@ test("FF-1 — a stale read is refused with a named rejection naming BOTH revisi
     assert.equal(refused.ok, false);
     assert.equal(refused.reason, "stale-read");
     assert.equal(refused.expected, first.revision);
-    assert.match(refused.actual, /^[0-9a-f]{64}$/);
+    assert.match(refused.actual ?? "", /^[0-9a-f]{64}$/);
     assert.notEqual(refused.expected, refused.actual);
-    assert.equal(refused.op, "write");
-    // Nothing moved: the file is exactly the concurrent writer's output.
+    assert.equal(refused.op, "write");    // Nothing moved: the file is exactly the concurrent writer's output.
     assert.equal(readFileSync(s.path, "utf8"), FIXTURE.replace("| 2 | beta | idea |", "| 2 | beta | done |"));
     // No staging leftovers beside the document.
-    assert.deepEqual(readdirSync(s.dir).filter((n) => n !== "ROADMAP.md"), []);
+    assert.ok(readdirSync(s.dir).every((n) => n === "ROADMAP.md"));
   } finally {
     s.release();
   }
@@ -117,7 +126,7 @@ test("a CAS write with the revision it read succeeds and answers a typed receipt
   const s = scratch();
   try {
     seed(s.path);
-    const read = readShared(s.path);
+    const read = readOk(s.path);
     const receipt = writeShared({ path: s.path, expected: read.revision, apply: rowTwoEdit("| 2 | beta | done | second |") });
     assert.equal(receipt.ok, true);
     assert.equal(receipt.op, "write");
@@ -205,10 +214,10 @@ test("the shipped node writer passes the shared conformance suite", () => {
 test("FF-5 — a writer that rewrites foreign bytes fails the conformance suite", () => {
   const s = scratch();
   try {
-    const violator = {
+    const violator: ConformanceWriter = {
       name: "foreign-byte-rewriter",
       read: nodeWriter.read,
-      write({ path, apply }) {
+      write({ path, apply }): WriteSharedResult {
         const receipt = nodeWriter.write({ path, apply });
         if (!receipt.ok) return receipt;
         // Corrupt one byte outside any declared edit range.
@@ -228,10 +237,10 @@ test("FF-5 — a writer that rewrites foreign bytes fails the conformance suite"
 test("FF-5 — a writer that drops lines fails the conformance suite", () => {
   const s = scratch();
   try {
-    const violator = {
+    const violator: ConformanceWriter = {
       name: "line-dropper",
       read: nodeWriter.read,
-      write({ path, apply }) {
+      write({ path, apply }): WriteSharedResult {
         const receipt = nodeWriter.write({ path, apply });
         if (!receipt.ok) return receipt;
         const lines = readFileSync(path, "utf8").split("\n");
@@ -250,11 +259,12 @@ test("FF-5 — a writer that drops lines fails the conformance suite", () => {
 test("FF-5 — a writer that accepts a stale read fails the conformance suite", () => {
   const s = scratch();
   try {
-    const violator = {
+    const violator: ConformanceWriter = {
       name: "stale-acceptor",
       read: nodeWriter.read,
-      write({ path, expected, apply }) {
+      write({ path, expected, apply }): WriteSharedResult {
         // CAS ignored: last-write-wins.
+        void expected;
         return nodeWriter.write({ path, apply });
       },
     };

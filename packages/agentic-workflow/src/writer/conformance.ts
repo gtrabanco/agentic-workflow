@@ -5,7 +5,7 @@
  *
  * A driver that rewrites foreign bytes, drops lines, or accepts a stale read
  * fails it (issue #498 AC4) — the shipped fixtures in
- * `test/writer.driver.test.mjs` prove each violation class is caught.
+ * `test/writer.driver.test.ts` prove each violation class is caught.
  *
  * `runWriterConformance(writer, { root })`: `writer` is
  * `{ name, read(path), write({ path, expected, apply }) }` (the reference

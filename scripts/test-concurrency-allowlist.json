@@ -7,7 +7,7 @@
       "audit": "pure measurement cases: each reads its own inputs and asserts pure functions; no module-level mutable state and no shared fixture directory"
     },
     {
-      "path": "packages/agentic-workflow/test/writer.driver.test.mjs",
+      "path": "packages/agentic-workflow/test/writer.driver.test.ts",
       "audit": "every case creates its own temp directory through the test helper and removes it; the module writes nothing shared"
     },
     {
