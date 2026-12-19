@@ -34,7 +34,7 @@ import {
   readBank,
   readSlots,
   stateReport,
-} from "../src/charter/interview.mjs";
+} from "../src/charter/interview.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));

@@ -2,7 +2,7 @@
  * materialize.mjs — the verification-materialization file service (unit 557,
  * feature/557-verification-materialization, issue #564).
  *
- * The engineering interview (`src/charter/interview.mjs`) records what the team
+ * The engineering interview (`src/charter/interview.ts`) records what the team
  * answered; one of those answers is per-boundary *is this enforced by a machine,
  * or by prose only?* A `prose-only` answer is honest, and it is also the defect
  * the mapped talk warns about: a boundary that lives in a reviewer's memory is
@@ -41,7 +41,7 @@ import {
   MATERIALIZATION_OUTCOMES,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { BOUNDARY_SLOT, boundaryFindings, isPlaceholder, readSlots } from "../charter/interview.mjs";
+import { BOUNDARY_SLOT, boundaryFindings, isPlaceholder, readSlots } from "../charter/interview.ts";
 
 /** The charter's boundary slot, re-exported because it is the location this service reads. */
 export { BOUNDARY_SLOT };

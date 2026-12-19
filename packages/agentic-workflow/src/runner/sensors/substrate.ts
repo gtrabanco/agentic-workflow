@@ -40,7 +40,7 @@ import process from "node:process";
 
 import { SUBSTRATE_CLASSES } from "@gtrabanco/agentic-workflow-schema";
 
-import { isPlaceholder, readSlots } from "../../charter/interview.mjs";
+import { isPlaceholder, readSlots } from "../../charter/interview.ts";
 import { sectionText } from "../unit-doc-phases.ts";
 
 /** One class's census row. */

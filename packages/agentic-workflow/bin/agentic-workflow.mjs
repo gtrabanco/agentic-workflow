@@ -1145,7 +1145,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
       // ── charter — the engineering interview's landing and bank check (unit 556) ──
       case "charter": {
-        const { run: runCharter } = await import("../src/charter/interview.mjs");
+        const { run: runCharter } = await import("../src/charter/interview.ts");
         // The interview itself is prose (the answers are a conversation); this is the
         // deterministic half: where an answer lands (`state`/`land`) and whether a
         // question earned its place (`check`). `land` is the only writer.
