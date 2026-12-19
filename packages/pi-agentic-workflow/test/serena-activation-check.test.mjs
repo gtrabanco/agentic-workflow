@@ -4,7 +4,7 @@
 // (issue #321), the activation check must verify that the MCP registration path
 // is intact rather than the old bridge's tool registration.
 //
-// The test exercises `scripts/serena-activation-check.mjs` against the
+// The test exercises `scripts/serena-activation-check.ts` against the
 // package's own staging + packing pipeline, so the check's logic is tested,
 // not the live MCP registration (that requires a real `serena-agent` install).
 //

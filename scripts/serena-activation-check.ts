@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * serena-activation-check.mjs — feature 321 (issue #321).
+ * serena-activation-check.ts — feature 321 (issue #321).
  *
  * After replacing the @bacnh85/pi-serena bridge with native MCP registration,
  * this script validates that the MCP registration path is intact by exercising
@@ -15,7 +15,7 @@
  * is broken, 2 = the environment could not run the check. Everything written
  * lives under `os.tmpdir()` and is removed on exit, pass or fail.
  *
- * Usage: node scripts/serena-activation-check.mjs [--keep] [--json]
+ * Usage: node scripts/serena-activation-check.ts [--keep] [--json]
  *   --keep   leave the temp tree in place and print its path (debugging)
  *   --json   print the machine block instead of the human block
  */
@@ -33,7 +33,7 @@ const PACKAGE_NAME = "@gtrabanco/pi-agentic-workflow";
 const SERENA_DEPENDENCY = "@bacnh85/pi-serena";
 
 /** Print one fixed block and exit; `cannot-run` is the environment's fault, not the wiring's. */
-function stop(code, message, detail = []) {
+function stop(code: string, message: string, detail: readonly string[] = []): never {
   if (process.argv.includes("--json")) {
     process.stdout.write(
       `${JSON.stringify({ status: "failed", code, message, detail }, null, 2)}\n`,
@@ -47,7 +47,7 @@ function stop(code, message, detail = []) {
 }
 
 /** Run a command in `cwd`, returning trimmed stdout; a non-zero exit aborts the check. */
-function run(bin, args, { cwd = REPO_ROOT, label = `${bin} ${args.join(" ")}` } = {}) {
+function run(bin: string, args: readonly string[], { cwd = REPO_ROOT, label = `${bin} ${args.join(" ")}` }: { cwd?: string; label?: string } = {}): string {
   const result = spawnSync(bin, args, {
     cwd,
     encoding: "utf8",
@@ -67,9 +67,10 @@ function run(bin, args, { cwd = REPO_ROOT, label = `${bin} ${args.join(" ")}` } 
   return (result.stdout ?? "").trim();
 }
 
-function readVersion(packageJson) {
+function readVersion(packageJson: string): string {
   try {
-    return String(JSON.parse(fs.readFileSync(packageJson, "utf8")).version ?? "unknown");
+    const parsed = JSON.parse(fs.readFileSync(packageJson, "utf8")) as { version?: unknown };
+    return String(parsed.version ?? "unknown");
   } catch {
     return "unknown";
   }
@@ -80,7 +81,7 @@ function readVersion(packageJson) {
  * The bundle is built by the package's own bundler so the check ships exactly
  * the skill set the published tarball carries.
  */
-async function stagePackage(target) {
+async function stagePackage(target: string): Promise<void> {
   const { bundleSkills } = await import(
     pathToFileURL(path.join(PACKAGE_DIR, "scripts", "bundle-skills.mjs")).href
   );
@@ -88,7 +89,7 @@ async function stagePackage(target) {
   fs.cpSync(PACKAGE_DIR, target, {
     recursive: true,
     force: true,
-    filter: (source) => {
+    filter: (source: string): boolean => {
       const rel = path.relative(PACKAGE_DIR, source);
       if (rel === "") return true;
       const top = rel.split(path.sep)[0];
@@ -114,8 +115,12 @@ async function stagePackage(target) {
   // type resolution comes from the tree that built it: `typeRoots` and `paths`
   // are rewritten to the package's own installed toolchain.
   const tsconfig = path.join(target, "tsconfig.json");
-  const base = JSON.parse(fs.readFileSync(tsconfig, "utf8"));
-  const installed = (dep) => path.join(PACKAGE_DIR, "node_modules", dep);
+  type StagedPackageManifest = {
+    compilerOptions?: Record<string, unknown>;
+    [key: string]: unknown;
+  };
+  const base = JSON.parse(fs.readFileSync(tsconfig, "utf8")) as StagedPackageManifest;
+  const installed = (dep: string): string => path.join(PACKAGE_DIR, "node_modules", dep);
   fs.writeFileSync(
     tsconfig,
     `${JSON.stringify(
@@ -147,7 +152,7 @@ async function stagePackage(target) {
   });
 }
 
-async function main() {
+async function main(): Promise<void> {
   const keep = process.argv.includes("--keep");
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "serena-activation-"));
   process.on("exit", () => {
@@ -165,9 +170,10 @@ async function main() {
     ["pack", "--ignore-scripts", "--pack-destination", packs, "--json"],
     { cwd: staged, label: "npm pack (staged package)" },
   );
-  let tarball;
+  let tarball: string;
   try {
-    tarball = path.join(packs, JSON.parse(packed)[0].filename);
+    const report = JSON.parse(packed) as Array<{ filename: string }>;
+    tarball = path.join(packs, report[0].filename);
   } catch {
     stop(
       "cannot-run",
@@ -206,7 +212,12 @@ async function main() {
 
   // S2: verify the package's manifest does not reference the bridge
   const manifestPath = path.join(unpacked, "package.json");
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  type PackedManifest = {
+    dependencies?: Record<string, string>;
+    pi?: { extensions?: string[] };
+    [key: string]: unknown;
+  };
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as PackedManifest;
   if (manifest.dependencies?.[SERENA_DEPENDENCY]) {
     stop(
       "bridge-in-deps",
@@ -218,8 +229,8 @@ async function main() {
   }
 
   // S2: verify pi.extensions does not reference the bridge
-  const extEntries = manifest.pi?.extensions ?? [];
-  const bridgeEntry = extEntries.find((e) => e.includes(SERENA_DEPENDENCY));
+  const extEntries: string[] = manifest.pi?.extensions ?? [];
+  const bridgeEntry = extEntries.find((e: string): boolean => e.includes(SERENA_DEPENDENCY));
   if (bridgeEntry) {
     stop(
       "bridge-in-extensions",
