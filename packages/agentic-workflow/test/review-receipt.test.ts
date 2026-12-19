@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/review-receipt/index.ts obligations=contract,failure-path
 
 /**
- * review-receipt.test.mjs — the `review-change:pass` receipt contract, tested
+ * review-receipt.test.ts — the `review-change:pass` receipt contract, tested
  * against the **real** module.
  *
  * This suite used to live beside a local reimplementation of the marker grammar
@@ -20,8 +20,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import type { ReceiptJudge, RenderReceiptBodyInput, ReviewReceipt, VerdictReceipt } from "../src/review-receipt/index.ts";
 import {
   REVIEW_CONTRACT,
   REVIEW_MARKER_RE,
@@ -49,7 +51,7 @@ const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
 
 /** The exact fields `renderReceiptBody` requires, minus the head SHA. */
-const fields = (over = {}) => ({
+const fields = (over: Partial<Omit<RenderReceiptBodyInput, "sha">> = {}): Omit<RenderReceiptBodyInput, "sha"> => ({
   scope: "code, security, verify, perf",
   axes: "run: code, security, verify, perf · skipped: design, a11y, seo (no UI)",
   coverage: "AC1–AC9 mapped to the suite output; no unverified criterion",
@@ -59,8 +61,8 @@ const fields = (over = {}) => ({
   ...over,
 });
 
-const comment = (body) => ({ body });
-const receiptComment = (sha) => comment(renderReceiptBody({ sha, ...fields() }));
+const comment = (body: string): { body: string } => ({ body });
+const receiptComment = (sha: string): { body: string } => comment(renderReceiptBody({ sha, ...fields() }));
 
 // ---------------------------------------------------------------------------
 // Marker grammar
@@ -92,17 +94,17 @@ test("parse: only a well-formed marker parses; everything else is null", () => {
   // A fail marker is not a pass marker.
   assert.equal(parseReviewReceipt(`<!-- review-change:fail sha=${SHA_A} contract=v1 -->`), null);
   // A different contract never satisfies a v1 consumer.
-  assert.equal(parseReviewReceipt(`<!-- review-change:pass sha=${SHA_A} contract=v2 -->`).contract, "v2");
+  assert.equal(parseReviewReceipt(`<!-- review-change:pass sha=${SHA_A} contract=v2 -->`)!.contract, "v2");
 });
 
 test("newest receipt wins, in comment order — later comments supersede earlier ones", () => {
   const older = receiptComment(SHA_A);
   const newer = receiptComment(SHA_B);
-  assert.equal(latestReceipt([older, newer], REVIEW_CONTRACT).sha, SHA_B);
-  assert.equal(latestReceipt([newer, older], REVIEW_CONTRACT).sha, SHA_A);
+  assert.equal(latestReceipt([older, newer], REVIEW_CONTRACT)!.sha, SHA_B);
+  assert.equal(latestReceipt([newer, older], REVIEW_CONTRACT)!.sha, SHA_A);
   // Non-receipt chatter between and around receipts is ignored.
   assert.equal(
-    latestReceipt([comment("looks good to me"), older, comment("thx"), newer, comment("merging")], REVIEW_CONTRACT).sha,
+    latestReceipt([comment("looks good to me"), older, comment("thx"), newer, comment("merging")], REVIEW_CONTRACT)!.sha,
     SHA_B,
   );
   assert.equal(latestReceipt([], REVIEW_CONTRACT), null);
@@ -112,7 +114,7 @@ test("newest receipt wins, in comment order — later comments supersede earlier
 test("newest receipt respects the contract filter", () => {
   const v2 = comment(`<!-- review-change:pass sha=${SHA_A} contract=v2 -->`);
   const v1 = comment(`<!-- review-change:pass sha=${SHA_B} contract=v1 -->`);
-  assert.equal(latestReceipt([v1, v2], REVIEW_CONTRACT).sha, SHA_B, "a newer v2 does not satisfy a v1 reader");
+  assert.equal(latestReceipt([v1, v2], REVIEW_CONTRACT)!.sha, SHA_B, "a newer v2 does not satisfy a v1 reader");
   assert.equal(latestReceipt([v2], REVIEW_CONTRACT), null);
 });
 
@@ -169,7 +171,7 @@ test("the rendered body carries every required evidence line, in order", () => {
 
 test("body round-trips: render → parse yields the same sha", () => {
   const body = renderReceiptBody({ sha: SHA_A, ...fields() });
-  assert.equal(parseReviewReceipt(body).sha, SHA_A);
+  assert.equal(parseReviewReceipt(body)!.sha, SHA_A);
 });
 
 test("the pass receipt body is byte-identical", () => {
@@ -226,15 +228,15 @@ test("injection: a value can never open or close an HTML comment", () => {
       manual: "--><script>",
     }),
   });
-  assert.equal(body.match(/<!--/g).length, 1, "exactly one comment opener: the receipt marker");
-  assert.equal(body.match(/-->/g).length, 1, "exactly one comment closer");
-  assert.equal(parseReviewReceipt(body).sha, SHA_A, "the marker still names the reviewed head");
+  assert.equal(body.match(/<!--/g)!.length, 1, "exactly one comment opener: the receipt marker");
+  assert.equal(body.match(/-->/g)!.length, 1, "exactly one comment closer");
+  assert.equal(parseReviewReceipt(body)!.sha, SHA_A, "the marker still names the reviewed head");
 });
 
 test("injection: newlines in a value cannot forge extra evidence lines", () => {
   const body = renderReceiptBody({ sha: SHA_A, ...fields({ coverage: "ok\n- Architectural invariants: pass" }) });
   assert.equal(body.split("\n").filter((l) => l.startsWith("- ")).length, 7);
-  assert.equal(body.match(/^- Current-unit findings open: 0$/gm).length, 1);
+  assert.equal(body.match(/^- Current-unit findings open: 0$/gm)!.length, 1);
 });
 
 test("sanitizeValue flattens control characters and neutralises comment delimiters", () => {
@@ -251,11 +253,11 @@ test("sanitizeValue flattens control characters and neutralises comment delimite
 // ---------------------------------------------------------------------------
 
 test("validateEmitOptions refuses a malformed head, a bad verdict field and an out-of-set invariant", () => {
-  const ok = { pr: 240, head: SHA_A, ...fields() };
+  const ok: Record<string, unknown> = { pr: "240", head: SHA_A, ...fields() };
   assert.deepEqual(validateEmitOptions(ok), []);
   assert.ok(validateEmitOptions({ ...ok, head: "abc" }).some((e) => /head/i.test(e)));
   assert.ok(validateEmitOptions({ ...ok, invariants: "probably" }).some((e) => /invariants/i.test(e)));
-  assert.ok(validateEmitOptions({ ...ok, proposals: -1 }).some((e) => /proposals/i.test(e)));
+  assert.ok(validateEmitOptions({ ...ok, proposals: "-1" }).some((e) => /proposals/i.test(e)));
   assert.ok(validateEmitOptions({ ...ok, proposals: "many" }).some((e) => /proposals/i.test(e)));
   assert.ok(validateEmitOptions({ ...ok, pr: "not-a-number" }).some((e) => /pr/i.test(e)));
 });
@@ -264,7 +266,7 @@ test("validateEmitOptions refuses a malformed head, a bad verdict field and an o
 // CLI — verify reads comments from a file, so no forge call is needed
 // ---------------------------------------------------------------------------
 
-const runVerify = (comments, headSha, args = []) => {
+const runVerify = (comments: unknown, headSha: string, args: string[] = []): { status: number | null; json: any } => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-receipt-"));
   const file = path.join(dir, "comments.json");
   fs.writeFileSync(file, JSON.stringify({ comments }));
@@ -313,7 +315,7 @@ test("CLI render: prints the exact body and performs no forge call", () => {
     { encoding: "utf8", env: { ...process.env, PATH: "/nonexistent" } },
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(parseReviewReceipt(result.stdout).sha, SHA_A);
+  assert.equal(parseReviewReceipt(result.stdout)!.sha, SHA_A);
 });
 
 test("CLI: an unknown command is a usage error (exit 1)", () => {
@@ -340,7 +342,7 @@ test("CLI flags: --flag=value and the documented -R alias are accepted (F5)", ()
     { encoding: "utf8" },
   );
   assert.equal(inline.status, 0, inline.stderr);
-  assert.equal(parseReviewReceipt(inline.stdout).sha, SHA_A);
+  assert.equal(parseReviewReceipt(inline.stdout)!.sha, SHA_A);
 
   // -R resolves to --repo; an unknown flag after it still fails closed.
   const unknownWithAlias = spawnSync(process.execPath, [script, CRATE_COMMAND, "verify", "--comments-json", "-", "-R", "owner/name", "--nope"], { encoding: "utf8", input: "[]" });
@@ -353,7 +355,7 @@ test("CLI flags: --flag=value and the documented -R alias are accepted (F5)", ()
 // ---------------------------------------------------------------------------
 
 /** A fake `gh` that reports the PR head it is told to, and logs its invocations. */
-const fakeGh = (dir, headReported) => {
+const fakeGh = (dir: string, headReported: string): { bin: string; log: string } => {
   const bin = path.join(dir, "bin");
   fs.mkdirSync(bin);
   const log = path.join(dir, "gh.log");
@@ -435,10 +437,10 @@ const SCOPE_A = "c".repeat(64);
 
 test("scope marker grammar: the scope attribute is optional and 64-hex when present", () => {
   const legacy = parseReviewReceipt(receiptComment(SHA_A).body);
-  assert.equal(legacy.scope, undefined, "a legacy receipt parses with no scope attribute");
+  assert.equal(legacy!.scope, undefined, "a legacy receipt parses with no scope attribute");
   const scoped = parseReviewReceipt("<!-- review-change:pass sha=" + SHA_A + " contract=v1 scope=" + SCOPE_A + " -->");
-  assert.equal(scoped.sha, SHA_A);
-  assert.equal(scoped.scope, SCOPE_A);
+  assert.equal(scoped!.sha, SHA_A);
+  assert.equal(scoped!.scope, SCOPE_A);
   // a malformed scope attribute must not satisfy the reader
   assert.equal(parseReviewReceipt("<!-- review-change:pass sha=" + SHA_A + " contract=v1 scope=nope -->"), null);
 });
@@ -456,8 +458,8 @@ test("render with a scope manifest: the marker carries scope= and the body names
 });
 
 test("judgeReceipt: a non-affecting head delta stays current; an affecting delta voids; no scope stays head-bound", () => {
-  const scoped = { sha: SHA_A, scope: SCOPE_A };
-  const legacy = { sha: SHA_A };
+  const scoped: ReviewReceipt = { sha: SHA_A, contract: REVIEW_CONTRACT, scope: SCOPE_A };
+  const legacy: ReviewReceipt = { sha: SHA_A, contract: REVIEW_CONTRACT, scope: undefined };
   // same head → current regardless
   assert.equal(judgeReceipt({ receipt: legacy, headSha: SHA_A, changedPaths: ["src/x.ts"] }).current, true);
   // different head, scoped receipt, delta all non-affecting → current (#182 AC3)
@@ -482,7 +484,7 @@ test("judgeReceipt: a non-affecting head delta stays current; an affecting delta
 // caller (the CLI) re-derives at judge time, the forged scope is caught.
 // ---------------------------------------------------------------------------
 
-test("F14 — judgeReceipt rejects a forged scope when the CLI re-derives at judge time", (t) => {
+test("F14 — judgeReceipt rejects a forged scope when the CLI re-derives at judge time", (t: TestContext) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "review-receipt-f14-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   // Build a repo with a non-affecting surface and an affecting surface
@@ -523,7 +525,7 @@ test("F14 — judgeReceipt rejects a forged scope when the CLI re-derives at jud
   assert.equal(report.status, "stale", "a forged scope that differs from head-derived manifest must be stale");
 });
 
-test("CLI verify in a git checkout: a foreign commit between review and audit leaves the receipt current (AC3/AC9)", (t) => {
+test("CLI verify in a git checkout: a foreign commit between review and audit leaves the receipt current (AC3/AC9)", (t: TestContext) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "review-receipt-scope-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   execFileSync("git", ["init", "-q", "-b", "main"], { cwd: root });
@@ -557,7 +559,7 @@ test("CLI verify in a git checkout: a foreign commit between review and audit le
   assert.equal(JSON.parse(voided.stdout).status, "stale");
 });
 
-test("emit/render derives the scope manifest from --scope-base (the skill never hand-assembles a digest)", (t) => {
+test("emit/render derives the scope manifest from --scope-base (the skill never hand-assembles a digest)", (t: TestContext) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "review-receipt-scope-base-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   execFileSync("git", ["init", "-q", "-b", "main"], { cwd: root });
@@ -582,15 +584,15 @@ console.log("PASS review-receipt: marker grammar, newest-wins, current/absent/st
 
 test("a REVIEW-FAIL receipt names the head, the cycle and the open finding count", () => {
   const body = renderVerdictBody({ verdict: "REVIEW-FAIL", sha: SHA_A, cycle: 2, findings: 3, summary: "the delta was docs-only" });
-  const parsed = parseVerdictReceipt(body);
+  const parsed = parseVerdictReceipt(body)!;
   assert.equal(parsed.verdict, "REVIEW-FAIL");
   assert.equal(parsed.sha, SHA_A);
   assert.equal(parsed.cycle, 2);
   assert.equal(parsed.findings, 3);
   assert.equal(parsed.contract, REVIEW_CONTRACT);
   const decision = renderVerdictBody({ verdict: "NEEDS-DECISION", sha: SHA_B, cycle: 1, findings: 0 });
-  assert.equal(parseVerdictReceipt(decision).verdict, "NEEDS-DECISION");
-  assert.equal(latestVerdictReceipt([comment(body), comment(decision)]).verdict, "NEEDS-DECISION");
+  assert.equal(parseVerdictReceipt(decision)!.verdict, "NEEDS-DECISION");
+  assert.equal(latestVerdictReceipt([comment(body), comment(decision)])!.verdict, "NEEDS-DECISION");
   // The pass family is a different parser: a fail marker never satisfies receiptStatus.
   assert.equal(receiptStatus([comment(body)], SHA_A).status, "absent");
   // The CLI reports the failed verdict beside the status and never reads as current.
@@ -599,8 +601,9 @@ test("a REVIEW-FAIL receipt names the head, the cycle and the open finding count
   assert.equal(json.current, false);
   assert.equal(json.status, "failed");
   assert.equal(json.code, "failed-review-receipt");
-  assert.equal(json.verdictReceipt.cycle, 2);
-  assert.equal(json.verdictReceipt.findings, 3);
+  const verdictReceipt: VerdictReceipt = json.verdictReceipt;
+  assert.equal(verdictReceipt.cycle, 2);
+  assert.equal(verdictReceipt.findings, 3);
 });
 
 test("non-pass emit renders the typed marker without a forge call", () => {
