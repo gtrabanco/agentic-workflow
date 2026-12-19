@@ -1,4 +1,4 @@
-// provision.cli.test.mjs — the ask-first `rg` bootstrap (issue #269 remaining
+// provision.cli.test.ts — the ask-first `rg` bootstrap (issue #269 remaining
 // P1 scope). The module is injectable so no test installs, downloads or
 // touches a real manager; the CLI cases run the real binary for the surface
 // wiring only. Red-first against the missing module, per the repo rule.
@@ -11,24 +11,24 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 
 // RED: this import fails until packages/agentic-workflow/src/provision/rg.ts exists.
-import { provisionRg, PROVISION_VERDICTS } from "../src/provision/rg.ts";
+import { provisionRg, PROVISION_VERDICTS, type ProvisionRgOps, type ProvisionRgReceipt } from "../src/provision/rg.ts";
 
 const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 
-function freshRoot() {
+function freshRoot(): string {
   const root = mkdtempSync(join(tmpdir(), "aw-provision-"));
   return root;
 }
 
 /** Build a real gzipped ustar archive holding one 8-byte `/rg` member —
  * the tar reader is under test against the real container format. */
-async function buildGzipFixture(memberName) {
+async function buildGzipFixture(memberName: string): Promise<Buffer> {
   const zlib = await import("node:zlib");
   return zlib.gzipSync(buildTarFixture(memberName));
 }
 
-function buildTarFixture(memberName) {
-  const blocks = [];
+function buildTarFixture(memberName: string): Buffer {
+  const blocks: Buffer[] = [];
   const header = Buffer.alloc(512, 0);
   header.write(memberName, 0, "utf8");
   header.write("00000000010", 124, "utf8"); // size = 8 octal
@@ -42,9 +42,32 @@ function buildTarFixture(memberName) {
   return Buffer.concat(blocks);
 }
 
+interface FakeOpsOptions {
+  managers?: Record<string, boolean>;
+  installed?: boolean;
+  isRoot?: boolean;
+  interactive?: boolean;
+  yes?: boolean;
+  answers?: string[];
+  platform?: { platform: string; arch: string };
+  homeWritable?: boolean;
+  homeOnPath?: boolean;
+  download?: { bytes: Buffer } | null;
+  home?: string;
+  pinOverride?: Record<string, string> | null;
+}
+
+interface FakeCalls {
+  managers: string[][];
+  consent: Array<{ tool: string; source: string | null; action: string }>;
+  writes: string[];
+  gitignore: string[];
+  sudo?: boolean;
+}
+
 /** Recording fake ops. `managers` maps manager name -> true (available). */
-function fakeOps(root, { managers = {}, installed = false, isRoot = false, interactive = false, yes = false, answers = [], platform = { platform: "linux", arch: "x64" }, homeWritable = true, homeOnPath = true, download = null, home, pinOverride = null } = {}) {
-  const calls = { managers: [], consent: [], writes: [], gitignore: [] };
+function fakeOps(root: string, { managers = {}, installed = false, isRoot = false, interactive = false, yes = false, answers = [], platform = { platform: "linux", arch: "x64" }, homeWritable = true, homeOnPath = true, download = null, home, pinOverride = null }: FakeOpsOptions = {}): { calls: FakeCalls; ops: ProvisionRgOps } {
+  const calls: FakeCalls = { managers: [], consent: [], writes: [], gitignore: [] };
   return {
     calls,
     ops: {
@@ -54,37 +77,35 @@ function fakeOps(root, { managers = {}, installed = false, isRoot = false, inter
       isRoot: () => isRoot,
       now: () => "2026-11-10T00:00:00.000Z",
       pinOverride,
-      pinOverride,
       rgInstalled: () => installed,
-      managerAvailable: (name) => Boolean(managers[name]),
-      installWith: (name, args) => {
+      managerAvailable: (name: string) => Boolean(managers[name]),
+      installWith: (name: string, args: string[]) => {
         calls.managers.push([...args]);
-        calls.sudo = calls.sudo || args.some((a) => /sudo/.test(a));
+        calls.sudo = calls.sudo || args.some((a: string) => /sudo/.test(a));
         return { ok: true };
       },
-      ask: () => answers.shift() ?? "n",
-      fetch: async () => {
+      ask: (): Promise<string> => Promise.resolve(answers.shift() ?? "n"),
+      fetch: async (): Promise<{ ok: true; bytes: Buffer } | { ok: false }> => {
         if (!download) return { ok: false };
         return { ok: true, bytes: download.bytes };
       },
       platform: () => platform,
       homedir: () => home ?? join(root, "home"),
-      pathIncludes: (dir) => (dir.includes(".local/bin") ? homeOnPath : true),
-      canWrite: (dir) => (dir.includes(".local/bin") ? homeWritable : true),
+      pathIncludes: (dir: string) => (dir.includes(".local/bin") ? homeOnPath : true),
+      canWrite: (dir: string) => (dir.includes(".local/bin") ? homeWritable : true),
       exists: existsSync,
-      readText: (p) => readFileSync(p, "utf8"),
-      writeBinary: (p, bytes) => {
+      writeBinary: (p: string, bytes: Buffer) => {
         mkdirSync(join(p, ".."), { recursive: true });
         writeFileSync(p, bytes);
         calls.writes.push(p);
       },
       chmod: chmodSync,
-      readTextSafe: (p) => (existsSync(p) ? readFileSync(p, "utf8") : null),
-      appendText: (p, data) => {
+      readTextSafe: (p: string) => (existsSync(p) ? readFileSync(p, "utf8") : null),
+      appendText: (p: string, data: string) => {
         calls.gitignore.push(p);
         writeFileSync(p, existsSync(p) ? readFileSync(p, "utf8") + data : data);
       },
-      appendConsent: (record) => calls.consent.push(record),
+      appendConsent: (record) => { calls.consent.push(record as FakeCalls["consent"][number]); },
     },
   };
 }
@@ -98,7 +119,7 @@ test("verdicts are a closed set the receipt admits", () => {
 test("running as root installs nothing, ever", async () => {
   const root = freshRoot();
   const { ops, calls } = fakeOps(root, { isRoot: true, managers: { brew: true } });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.verdict, "refused-root");
   assert.equal(out.exitCode, 1);
   assert.deepEqual(calls.managers, []);
@@ -109,7 +130,7 @@ test("running as root installs nothing, ever", async () => {
 test("an rg already on PATH is skipped entirely (no consent, no manager)", async () => {
   const root = freshRoot();
   const { ops, calls } = fakeOps(root, { installed: true, managers: { brew: true } });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.verdict, "already-installed");
   assert.equal(out.exitCode, 0);
   assert.deepEqual(calls.managers, []);
@@ -120,7 +141,7 @@ test("an rg already on PATH is skipped entirely (no consent, no manager)", async
 test("non-interactive without --yes refuses before anything runs (ask-first)", async () => {
   const root = freshRoot();
   const { ops, calls } = fakeOps(root, { managers: { brew: true } });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.verdict, "refused-consent");
   assert.equal(out.exitCode, 1);
   assert.deepEqual(calls.managers, []);
@@ -131,7 +152,7 @@ test("non-interactive without --yes refuses before anything runs (ask-first)", a
 test("--yes is recorded consent: manager installs, the ledger gets the record, sudo never appears", async () => {
   const root = freshRoot();
   const { ops, calls } = fakeOps(root, { yes: true, managers: { brew: true, cargo: true } });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.verdict, "installed");
   assert.equal(out.exitCode, 0);
   assert.equal(out.method, "brew");
@@ -147,7 +168,7 @@ test("--yes is recorded consent: manager installs, the ledger gets the record, s
 test("manager order follows the issue's list: the first available wins", async () => {
   const root = freshRoot();
   const { ops, calls } = fakeOps(root, { yes: true, managers: { npm: true, cargo: true } });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.method, "cargo");
   assert.equal(calls.managers.length, 1);
   assert.equal(calls.managers[0][0], "cargo");
@@ -157,7 +178,7 @@ test("manager order follows the issue's list: the first available wins", async (
 test("an interactive ask is honored: yes installs, no refuses", async () => {
   const root = freshRoot();
   const yesRun = fakeOps(root, { managers: { pipx: true }, interactive: true, answers: ["y"] });
-  const yesOut = await provisionRg(yesRun.ops);
+  const yesOut: ProvisionRgReceipt = await provisionRg(yesRun.ops);
   assert.equal(yesOut.verdict, "installed");
   assert.equal(yesOut.method, "pipx");
   assert.equal(yesRun.calls.consent[0]?.source, "prompt");
@@ -165,7 +186,7 @@ test("an interactive ask is honored: yes installs, no refuses", async () => {
 
   const root2 = freshRoot();
   const noRun = fakeOps(root2, { managers: { pipx: true }, interactive: true, answers: ["n"] });
-  const noOut = await provisionRg(noRun.ops);
+  const noOut: ProvisionRgReceipt = await provisionRg(noRun.ops);
   assert.equal(noOut.verdict, "refused-consent");
   assert.deepEqual(noRun.calls.managers, []);
   rmSync(root2, { recursive: true, force: true });
@@ -174,7 +195,7 @@ test("an interactive ask is honored: yes installs, no refuses", async () => {
 test("no manager and an unsupported platform is a refusal with the manual hint", async () => {
   const root = freshRoot();
   const { ops, calls } = fakeOps(root, { yes: true, platform: { platform: "sunos", arch: "x64" } });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.verdict, "refused-unsupported-platform");
   assert.deepEqual(calls.managers, []);
   rmSync(root, { recursive: true, force: true });
@@ -183,7 +204,7 @@ test("no manager and an unsupported platform is a refusal with the manual hint",
 test("a downloaded artifact whose digest does not match the pin is refused before any byte lands", async () => {
   const root = freshRoot();
   const { ops, calls } = fakeOps(root, { yes: true, download: { bytes: Buffer.from("corrupted") } });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.verdict, "refused-digest-mismatch");
   assert.equal(out.exitCode, 1);
   assert.deepEqual(calls.writes, []);
@@ -203,10 +224,10 @@ test("the pinned binary lands in ~/.local/bin when writable and on $PATH", async
     download: { bytes },
     pinOverride: { "x86_64-unknown-linux-musl.tar.gz": digest },
   });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.verdict, "installed");
   assert.equal(out.method, "pinned-download");
-  assert.match(calls.writes.at(-1), /\.local\/bin\/rg$/);
+  assert.match(calls.writes.at(-1)!, /\.local\/bin\/rg$/);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -223,10 +244,10 @@ test("~/.local/bin unavailable falls back to .agentic-workflow/bin plus the giti
     homeOnPath: false,
     pinOverride: { "x86_64-unknown-linux-musl.tar.gz": digest },
   });
-  const out = await provisionRg(ops);
+  const out: ProvisionRgReceipt = await provisionRg(ops);
   assert.equal(out.verdict, "installed");
-  assert.match(calls.writes.at(-1), /\.agentic-workflow\/bin\/rg$/);
-  const ignored = readFileSync(join(root, ".gitignore"), "utf8");
+  assert.match(calls.writes.at(-1)!, /\.agentic-workflow\/bin\/rg$/);
+  const ignored: string = readFileSync(join(root, ".gitignore"), "utf8");
   assert.match(ignored, /\.agentic-workflow\/bin\//);
   rmSync(root, { recursive: true, force: true });
 });
