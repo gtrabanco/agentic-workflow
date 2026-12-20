@@ -1,4 +1,4 @@
-// runner-mapping-injection.test.mjs — the pi pack delivers the runner mapping
+// runner-mapping-injection.test.ts — the pi pack delivers the runner mapping
 // where it is executed (issue #696, AC1/AC2/AC4).
 //
 // The failure this pins: `skills/*/SKILL.md` cite `runner <subcommand>` and point
@@ -37,11 +37,11 @@ const BUNDLE = join(PKG_DIR, "skills");
 const RUNNER_MD = join(REPO_SKILLS, "runner-contract", "references", "RUNNER.md");
 
 const suite = () => import("../scripts/bundle-skills.mjs");
-const read = (path) => readFileSync(path, "utf8");
+const read = (path: string): string => readFileSync(path, "utf8");
 const bundledSlugs = () =>
   readdirSync(BUNDLE, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
+    .filter((entry: any) => entry.isDirectory())
+    .map((entry: any) => entry.name)
     .sort();
 
 /** The incident's own skills, plus the contract that owns the mapping. */
@@ -51,7 +51,7 @@ const NON_CITING = "review-a11y";
 
 test("M1 — the block is injected after the frontmatter of every skill that cites the symbolic form", async () => {
   const { citesRunnerCitation, runnerMappingText } = await suite();
-  const mapping = runnerMappingText(REPO_SKILLS);
+  const mapping = runnerMappingText(REPO_SKILLS) as string;
   assert.ok(mapping, "RUNNER.md publishes the mapping block");
   assert.ok(statSync(BUNDLE).isDirectory(), "the staged skill bundle exists (run bundle:skills)");
 
@@ -65,7 +65,7 @@ test("M1 — the block is injected after the frontmatter of every skill that cit
 
   // The general rule, recomputed skill for skill: the staged bundle's
   // block-presence set is the source tree's citation set.
-  const wrong = bundledSlugs().filter((slug) => {
+  const wrong = bundledSlugs().filter((slug: string) => {
     const expected = citesRunnerCitation(read(join(REPO_SKILLS, slug, "SKILL.md")));
     return read(join(BUNDLE, slug, "SKILL.md")).includes(mapping) !== expected;
   });
@@ -74,18 +74,18 @@ test("M1 — the block is injected after the frontmatter of every skill that cit
 
 test("M2 — a skill that does not cite the symbolic form carries no block", async () => {
   const { citesRunnerCitation, runnerMappingText } = await suite();
-  const mapping = runnerMappingText(REPO_SKILLS);
+  const mapping = runnerMappingText(REPO_SKILLS) as string;
   assert.equal(citesRunnerCitation(read(join(REPO_SKILLS, NON_CITING, "SKILL.md"))), false, `${NON_CITING} cites no runner command`);
   assert.equal(read(join(BUNDLE, NON_CITING, "SKILL.md")).includes(mapping), false, "the staged copy carries no block");
 
-  const carriers = bundledSlugs().filter((slug) => read(join(BUNDLE, slug, "SKILL.md")).includes(mapping));
+  const carriers = bundledSlugs().filter((slug: string) => read(join(BUNDLE, slug, "SKILL.md")).includes(mapping));
   assert.ok(carriers.length > 0, "something carries it");
   assert.ok(carriers.length < bundledSlugs().length, `a targeted rule, not a blanket preamble (${carriers.length} of ${bundledSlugs().length})`);
 });
 
 test("M3 — the injected text is byte-equal to RUNNER.md's canon block", async () => {
   const { runnerMappingText, RUNNER_MAPPING_MARKER } = await suite();
-  const mapping = runnerMappingText(REPO_SKILLS);
+  const mapping = runnerMappingText(REPO_SKILLS) as string;
   assert.equal(mapping.includes(`${RUNNER_MAPPING_MARKER}\n`), true, `the owner text carries the ${RUNNER_MAPPING_MARKER} marker line`);
   assert.ok(read(RUNNER_MD).includes(mapping), "the block the bundler reads is the one RUNNER.md publishes, byte for byte");
 
@@ -102,7 +102,7 @@ test("M3 — the injected text is byte-equal to RUNNER.md's canon block", async 
 
 test("M4 — the block names the tool, the by-name route, the honest fallback and the outside-pi pointer", async () => {
   const { runnerMappingText } = await suite();
-  const mapping = runnerMappingText(REPO_SKILLS);
+  const mapping = runnerMappingText(REPO_SKILLS) as string;
   assert.match(mapping, /`agentic_workflow_run`/u, "it names the tool");
   assert.match(mapping, /deferred/u, "it says the tools are deferred");
   assert.match(mapping, /by name in codemode/u, "the by-name call is the route it names first (S2's primary path)");
@@ -120,7 +120,7 @@ test("M4 — the block names the tool, the by-name route, the honest fallback an
 
 test("M5 — the injected block is inside its declared ceiling", async () => {
   const { runnerMappingText, RUNNER_MAPPING_ESTIMATE_MAX } = await suite();
-  const mapping = runnerMappingText(REPO_SKILLS);
+  const mapping = runnerMappingText(REPO_SKILLS) as string;
   const estimate = Math.ceil(Buffer.byteLength(mapping, "utf8") / 4);
   assert.ok(
     estimate <= RUNNER_MAPPING_ESTIMATE_MAX,
@@ -135,7 +135,7 @@ test("M5 — the injected block is inside its declared ceiling", async () => {
 // stands alone, and the rest of the citation is `args`.
 test("M7 — the block pins the call shape the runner door executes", async () => {
   const { runnerMappingText } = await suite();
-  const mapping = runnerMappingText(REPO_SKILLS);
+  const mapping = runnerMappingText(REPO_SKILLS) as string;
   assert.match(mapping, /`subcommand` is the service alone/u, "it says the service stands alone in `subcommand`");
   assert.match(mapping, /every later token an `args` entry/u, "it says the rest of the citation travels in `args`");
   assert.match(mapping, /`agentic_workflow_run`/u, "and it still names the tool that receives the call");
@@ -164,7 +164,7 @@ test("M6 — a toy skills tree proves the rule without the real tree", async (t)
   assert.equal(citesRunnerCitation("No runner here.\n"), false);
   assert.equal(citesRunnerCitation("A narrower runner later.\n"), false, "prose about a runner is not a citation");
 
-  const mapping = runnerMappingText(sourceDir);
+  const mapping = runnerMappingText(sourceDir) as string;
   assert.ok(mapping, "the toy tree's own RUNNER.md is the owner the fixture reads");
 
   bundleSkills({ sourceDir, targetDir });
@@ -177,8 +177,8 @@ test("M6 — a toy skills tree proves the rule without the real tree", async (t)
 
 test("M7 — the block is a normative surface the drift gate resolves", () => {
   const guide = read(join(REPO_ROOT, "AGENTS.md"));
-  const row = guide.split("\n").find((line) => line.startsWith("runner-mapping |"));
+  const row = guide.split("\n").find((line: string) => line.startsWith("runner-mapping |"));
   assert.ok(row, "AGENTS.md's normative-surfaces@1 declares the block");
-  assert.match(row, /\| skills\/runner-contract\/references\/RUNNER\.md \| block:runner-mapping@1 \|/u);
+  assert.match(row as string, /\| skills\/runner-contract\/references\/RUNNER\.md \| block:runner-mapping@1 \|/u);
   assert.match(read(RUNNER_MD), /```text\nrunner-mapping@1\n/u, "RUNNER.md publishes it under that id");
 });
