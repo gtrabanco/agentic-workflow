@@ -6,7 +6,7 @@
 //    `fuzzyFilter` (public from `@earendil-works/pi-tui` — verified exported
 //    since 1.1.0, against both the pinned 1.4.0 and the installed 1.6.1) plus
 //    the one constraint the host cannot express, a trailing `/` pinning the
-//    provider segment. It is unit-tested in `test/picker-filter.test.mjs`.
+//    provider segment. It is unit-tested in `test/picker-filter.test.ts`.
 //  - `createPickerComponent` wraps `@earendil-works/pi-tui`'s `SelectList` as a
 //    `Component` so the adapter (extension/index.ts) can drive it through
 //    `ctx.ui.custom()` — windowed rendering with a position indicator, typing

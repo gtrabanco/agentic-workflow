@@ -14,7 +14,7 @@
  *
  * The tuple is committed, so the extension builds with nothing but its own tree
  * (the gate's peer-floor leg type-checks `src/` alone). Drift is not silent:
- * `test/runner-subcommands.test.mjs` compares the committed bytes to this
+ * `test/runner-subcommands.test.ts` compares the committed bytes to this
  * script's rendering and the tuple to the live registry, so a crate subcommand
  * without a regenerated leaf is a red suite naming the missing name.
  *

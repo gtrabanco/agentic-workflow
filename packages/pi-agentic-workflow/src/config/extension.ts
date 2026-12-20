@@ -12,7 +12,7 @@
  * `.jsonc` or `.json5`, resolved by the shared rule) without importing this
  * package.
  *
- * `test/config-extension.test.mjs` pins the committed descriptor to this
+ * `test/config-extension.test.ts` pins the committed descriptor to this
  * module, so the published data and the runtime validator cannot drift.
  */
 

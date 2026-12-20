@@ -14,7 +14,7 @@
  * wait for a publish that a merge was supposed to perform.
  *
  * The census is derived from the tree, so a new package inherits the rule by
- * existing. `packages/*\/test/lockfile-policy.test.mjs` keeps the policy that
+ * existing. `packages/*\/test/lockfile-policy.test.ts` keeps the policy that
  * is still per-package (no `package-lock.json`, and every published spec is an
  * exact registry version); this file owns the lock's location and membership.
  */

@@ -712,7 +712,7 @@ function snapshotVerifySpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
  * `ceremony/*`) into every pi session's registration to learn a list the text
  * needs only when a search runs (finding F1). `scripts/runner-subcommands.mjs`
  * reads the pinned crate's `HELP_NAMES` at build time, and
- * `test/runner-subcommands.test.mjs` pins the projection against the live
+ * `test/runner-subcommands.test.ts` pins the projection against the live
  * registry — a subcommand published without a regenerated leaf is that suite's
  * red, never a silent miss.
  */
