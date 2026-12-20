@@ -1,4 +1,4 @@
-// jsonc.mjs — the one JSONC reader this package's data files need.
+// jsonc.ts — the one JSONC reader this package's data files need.
 //
 // `catalog/nan-catalog-2026-12.jsonc` is a recorded third-party document: it
 // carries comments (provenance notes) and bare `base_url:`-style keys exactly as
@@ -10,12 +10,8 @@
 /**
  * Parse JSONC text: comments removed, `//` inside string values (URLs) kept, and
  * bare object keys quoted.
- *
- * @param {string} text
- * @returns {unknown}
  */
-export function parseJsoncText(text) {
-  let out = "";
+export function parseJsoncText(text: string): unknown {
   let inString = false;
   let escaped = false;
   let token = "";
@@ -45,7 +41,7 @@ export function parseJsoncText(text) {
     }
     token += ch;
   }
-  out = token.replace(
+  const out = token.replace(
     /(^|[,{\n])(\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*):/gu,
     (m, lead, space, key, tail) => `${lead}${space}"${key}"${tail}:`,
   );

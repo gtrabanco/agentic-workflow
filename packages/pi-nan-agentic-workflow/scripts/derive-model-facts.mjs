@@ -43,7 +43,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { parseJsoncText } from "./jsonc.mjs";
+import { parseJsoncText } from "./jsonc.ts";
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
