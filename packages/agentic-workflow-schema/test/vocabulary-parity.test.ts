@@ -474,7 +474,7 @@ const LITERAL_DECLARATION = /^(?:export )?const ([A-Z][A-Z0-9_]+)[^=\n]*=\s*(Obj
 /** The names the schema package publishes from committed source (never `dist`: a
  *  drift gate that depended on a build would fail a fresh clone). */
 function schemaPublishedNames() {
-  const names = new Set();
+  const names = new Set<string>();
   for (const file of sourceFiles("packages/agentic-workflow-schema/src", [".ts"])) {
     for (const match of read(file).matchAll(/^export const ([A-Z][A-Z0-9_]+)/gmu)) names.add(match[1]);
   }
@@ -486,9 +486,9 @@ const importsFromSchema = (text, name) =>
   new RegExp(`(?:import|export)\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*"${SCHEMA_SPECIFIER.replace(/[/.]/g, "\\$&")}"`, "su").test(text);
 
 /** Literal declarations of a schema-published name, split by the named exception. */
-function literalCopies(relative, extensions, published) {
-  const defects = [];
-  const exempt = [];
+function literalCopies(relative: string, extensions: string[], published: Set<string>): { defects: Array<{ file: string; name: string }>; exempt: Array<{ file: string; name: string }> } {
+  const defects: Array<{ file: string; name: string }> = [];
+  const exempt: Array<{ file: string; name: string }> = [];
   for (const file of sourceFiles(relative, extensions)) {
     const text = read(file);
     const header = text.split("\n").slice(0, 40).join("\n");
@@ -643,12 +643,12 @@ test("#643 audit seed 1 — the severity projection is a projection, not a secon
 
 test("#643 audit seed 2 — a unit *type* set is never a section model", async () => {
   const { UNIT_DOC_TYPES } = await import("../../agentic-workflow/src/doc/structure.ts");
-  const sections = new Set(Object.values(UNIT_DOC_SECTION_SHAPES).flat());
+  const sections = new Set<string>(Object.values(UNIT_DOC_SECTION_SHAPES).flat() as string[][]);
   for (const type of UNIT_DOC_TYPES) {
-    assert.ok(!sections.has(type), `${type} is a unit type, not a document section`);
+    assert.ok(!sections.has(type as string), `${type} is a unit type, not a document section`);
   }
   for (const section of sections) {
-    assert.ok(!UNIT_DOC_TYPES.includes(section), `${section} is a document section, not a unit type`);
+    assert.ok(!(UNIT_DOC_TYPES as readonly string[]).includes(section), `${section} is a document section, not a unit type`);
   }
 });
 
