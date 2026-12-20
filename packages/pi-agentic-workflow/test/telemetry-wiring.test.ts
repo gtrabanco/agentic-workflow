@@ -1,4 +1,4 @@
-// telemetry-wiring.test.mjs — issue #383 P5: the accumulator has to be attached
+// telemetry-wiring.test.ts — issue #383 P5: the accumulator has to be attached
 // to a real session or the ledger stays empty forever.
 //
 // The wiring is a pure factory over a `pi`-shaped object (`on(event, handler)`),
@@ -14,6 +14,8 @@ import os from "node:os";
 import path from "node:path";
 
 import { createTelemetryWiring, sessionChangedPaths } from "../dist/extension/telemetry-wiring.js";
+import type { TelemetryWiringOptions } from "../dist/extension/telemetry-wiring.js";
+import type { TelemetrySample } from "../dist/session-telemetry.js";
 import { execFileSync } from "node:child_process";
 import { mergeConfigs } from "../dist/config/merge.js";
 import { BASE_CONFIG_SECTIONS, validateSectionValue } from "@gtrabanco/agentic-workflow-schema";
@@ -21,10 +23,10 @@ import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** A `pi` double: it records handlers so the test can fire them. */
 function fakePi() {
-  const handlers = new Map();
+  const handlers = new Map<string, (payload: any, ctx: any) => any>();
   return {
-    pi: { on: (event, handler) => handlers.set(event, handler) },
-    fire(event, payload = {}, ctx = {}) {
+    pi: { on: (event: string, handler: (payload: any, ctx: any) => any) => handlers.set(event, handler) },
+    fire(event: string, payload: Record<string, any> = {}, ctx: Record<string, any> = {}) {
       const handler = handlers.get(event);
       assert.ok(handler, `no handler registered for ${event}`);
       return handler(payload, ctx);
@@ -41,8 +43,8 @@ function project() {
 }
 
 /** A wiring over a recording sink and a clock the test owns. */
-function wiring(overrides = {}) {
-  const written = [];
+function wiring(overrides: Record<string, any> = {}) {
+  const written: TelemetrySample[] = [];
   const clock = overrides.clock ?? (() => 1_000);
   const instance = createTelemetryWiring({
     root: overrides.root ?? project(),
@@ -59,7 +61,7 @@ function wiring(overrides = {}) {
     now: clock,
     date: () => "2026-11-03",
     source: overrides.source,
-  });
+  } as TelemetryWiringOptions);
   return { instance, written };
 }
 
@@ -124,7 +126,7 @@ test("the session id comes from the start context when the caller injected none"
 
 test("the path count is the session's own work, measured when the sample is written", () => {
   const root = tempRoot("telemetry-paths-");
-  const run = (...args) => execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" });
+  const run = (...args: string[]): string => execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" });
   run("init", "-q");
   fs.mkdirSync(path.join(root, "docs/fix/383-measured-acceptance"), { recursive: true });
   fs.writeFileSync(path.join(root, "docs/fix/383-measured-acceptance/SPEC.md"), "# fix/383-measured-acceptance\n");
@@ -148,8 +150,8 @@ test("the path count is the session's own work, measured when the sample is writ
 
 test("two wirings with no session id still cannot share a source", () => {
   const root = project();
-  const sample = (instance) => {
-    const written = [];
+  const sample = (instance: ReturnType<typeof createTelemetryWiring>) => {
+    const written: TelemetrySample[] = [];
     const { pi, fire } = fakePi();
     instance.register(pi);
     instance.noteCommand("execute-phase", ["383"]);
@@ -158,9 +160,9 @@ test("two wirings with no session id still cannot share a source", () => {
     fire("session_shutdown");
     return written;
   };
-  const build = (sinks) => createTelemetryWiring({ root, enabled: true, sinks, changedPaths: () => 3, sessionStartSha: () => "abc", now: () => 1_000, date: () => "2026-11-03" });
-  const written = [];
-  const sink = { name: "recording", write: (value) => written.push(value) };
+  const build = (sinks: TelemetryWiringOptions["sinks"]) => createTelemetryWiring({ root, enabled: true, sinks, changedPaths: () => 3, sessionStartSha: () => "abc", now: () => 1_000, date: () => "2026-11-03" });
+  const written: TelemetrySample[] = [];
+  const sink = { name: "recording", write: (value: TelemetrySample) => written.push(value) };
   sample(build([sink]));
   sample(build([sink]));
   assert.equal(written.length, 2);
@@ -192,7 +194,7 @@ test("a command with no resolvable unit directory leaves the previous unit unset
 });
 
 test("the switch is one boolean, off by default, and a stray key is refused", () => {
-  const section = BASE_CONFIG_SECTIONS.find((entry) => entry.key === "telemetry");
+  const section = BASE_CONFIG_SECTIONS.find((entry) => entry.key === "telemetry")!;
   assert.deepEqual(validateSectionValue(section, { enabled: true }), []);
   assert.equal(validateSectionValue(section, { off: true }).length, 1, "an unknown telemetry key is a validation failure, not a silent no-op");
   assert.equal(validateSectionValue(section, { enabled: "yes" }).length, 1, "a non-boolean is refused");
@@ -201,7 +203,7 @@ test("the switch is one boolean, off by default, and a stray key is refused", ()
 
 test("a session's own scope is counted from git: its commits plus what is still uncommitted", () => {
   const root = tempRoot("telemetry-scope-");
-  const run = (...args) => execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" });
+  const run = (...args: string[]): string => execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" });
   run("init", "-q");
   fs.writeFileSync(path.join(root, "a.txt"), "a\n");
   run("add", ".");
@@ -354,17 +356,17 @@ test("a session start clears the phase in flight, so one session cannot inherit 
 // the latch: a broken destination fails on every emission, so an unlatched
 // report would be one line per settled run.
 
-const BROKEN_AND_WORKING = [
+const BROKEN_AND_WORKING: TelemetryWiringOptions["sinks"] = [
   { name: "tier-cost-ledger", write: () => { throw new Error("no tier-cost@2 block"); } },
 ];
 
 test("a refusing sink is reported once per sink per session, and the healthy sink receives every sample", () => {
-  const written = [];
-  const reports = [];
+  const written: TelemetrySample[] = [];
+  const reports: string[] = [];
   const live = wiring({
     changedPaths: () => 1,
-    sinks: [...BROKEN_AND_WORKING, { name: "recording", write: (sample) => written.push(sample) }],
-    onDegraded: (message) => reports.push(message),
+    sinks: [...BROKEN_AND_WORKING!, { name: "recording", write: (sample: TelemetrySample) => written.push(sample) }],
+    onDegraded: (message: string) => reports.push(message),
   }).instance;
   const { pi, fire } = fakePi();
   live.register(pi);
@@ -382,12 +384,12 @@ test("a refusing sink is reported once per sink per session, and the healthy sin
 });
 
 test("with no injected channel the report is one stderr line naming the sink", () => {
-  const chunks = [];
+  const chunks: string[] = [];
   const original = process.stderr.write;
-  process.stderr.write = (chunk) => {
+  process.stderr.write = ((chunk: unknown) => {
     chunks.push(String(chunk));
     return true;
-  };
+  }) as typeof process.stderr.write;
   try {
     const live = wiring({ changedPaths: () => 1, sinks: BROKEN_AND_WORKING }).instance;
     const { pi, fire } = fakePi();
@@ -406,12 +408,12 @@ test("with no injected channel the report is one stderr line naming the sink", (
 });
 
 test("a report channel that throws falls back to stderr, so the failure is never silent", () => {
-  const chunks = [];
+  const chunks: string[] = [];
   const original = process.stderr.write;
-  process.stderr.write = (chunk) => {
+  process.stderr.write = ((chunk: unknown) => {
     chunks.push(String(chunk));
     return true;
-  };
+  }) as typeof process.stderr.write;
   try {
     const live = wiring({
       changedPaths: () => 1,
@@ -435,13 +437,13 @@ test("a report channel that throws falls back to stderr, so the failure is never
 });
 
 test("off reports nothing at all — the switch is absence, not a silenced listener", () => {
-  const reports = [];
+  const reports: string[] = [];
   const { pi, registered } = fakePi();
   const instance = createTelemetryWiring({
     root: project(),
     enabled: false,
     sinks: BROKEN_AND_WORKING,
-    onDegraded: (message) => reports.push(message),
+    onDegraded: (message: string) => reports.push(message),
     changedPaths: () => 1,
     sessionStartSha: () => "abc123",
     now: () => 1_000,
@@ -459,7 +461,7 @@ test("off reports nothing at all — the switch is absence, not a silenced liste
 /** A clock the test owns, so the session's window is exact. */
 function mutableClock(start = 1_000) {
   let value = start;
-  return { now: () => value, set: (next) => { value = next; } };
+  return { now: () => value, set: (next: number) => { value = next; } };
 }
 
 test("the window runs from session_start to the run boundary, beside the model time", () => {
@@ -501,7 +503,7 @@ test("the corpus records the command, the skill it belongs to and the tool that 
 });
 
 test("the identity is read when the sample is written, for the unit the session is on", () => {
-  let identity = { pr: 856, issue: 855, title: "the widened telemetry" };
+  let identity: { pr: number | null; issue: number; title: string } = { pr: 856, issue: 855, title: "the widened telemetry" };
   const { instance, written } = wiring({ identity: () => identity });
   const { pi, fire } = fakePi();
   instance.register(pi);
@@ -532,9 +534,9 @@ test("the disabled stats reach the sample the sink receives", () => {
 
 test("the auto-reconstruct runs once per instance and its failure is reported, never thrown", () => {
   let runs = 0;
-  const reported = [];
+  const reported: string[] = [];
   const { instance } = wiring({
-    onDegraded: (message) => reported.push(message),
+    onDegraded: (message: string) => reported.push(message),
     autoReconstruct: () => {
       runs += 1;
       throw new Error("the ledger is not a ledger");
