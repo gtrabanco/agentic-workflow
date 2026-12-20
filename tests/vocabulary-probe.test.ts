@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/vocabulary-probe.ts obligations=contract,failure-path
 
 /**
- * vocabulary-probe.test.mjs — the validator probe's suite (unit 84, issue #315
+ * vocabulary-probe.test.ts — the validator probe's suite (unit 84, issue #315
  * S1, the F40 class).
  *
  * The frozen-failure corpus: the F40 defect (`kept deferred <date>` — a Future
@@ -19,13 +19,15 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runProbe, inFlightDocs } from "../scripts/vocabulary-probe.ts";
+import type { Violation } from "../scripts/vocabulary-probe.ts";
 import { ROADMAP_DOCUMENT } from "../packages/agentic-workflow/src/index-document.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FIXTURE_ROOT = path.join(ROOT, "scripts", "fixtures", "vocabulary-probe", "tree");
 
 /** The violations of one run, by vocabulary, for readable assertions. */
-const violationsOf = (result, vocab) => result.violations.filter((violation) => violation.vocab === vocab);
+const violationsOf = (result: { violations: Violation[] }, vocab: string): Violation[] =>
+  result.violations.filter((violation) => violation.vocab === vocab);
 
 test("#315 F40: the `kept deferred <date>` reproducer fails the probe naming file:line and token", () => {
   const result = runProbe(FIXTURE_ROOT);
@@ -143,9 +145,9 @@ test("the corpus rule is the documented one, re-derived from the indexes", () =>
  * parse of the published row shape, deliberately not the probe's code.
  */
 /** The body of one `## <heading>` section, or null — the oracle's own reader. */
-function indexSection(text, heading) {
+function indexSection(text: string, heading: string): string | null {
   const lines = text.split(/\r?\n/);
-  const body = [];
+  const body: string[] = [];
   let inside = false;
   for (const line of lines) {
     if (/^##\s+/.test(line)) {
@@ -157,10 +159,10 @@ function indexSection(text, heading) {
   return body.length === 0 ? null : body.join("\n");
 }
 
-function corpusFromTheIndexes(root) {
+function corpusFromTheIndexes(root: string): string[] {
   const settled = /done|discarded|superseded/i;
   const dated = /\d{4}-\d{2}-\d{2} \d{2}:\d{2} — /;
-  const rows = [];
+  const rows: string[] = [];
   const roadmap = path.join(root, ROADMAP_DOCUMENT);
   if (existsSync(roadmap)) {
     for (const line of readFileSync(roadmap, "utf8").split(/\r?\n/)) {

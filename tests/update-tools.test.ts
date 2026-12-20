@@ -1,7 +1,7 @@
 // test-obligation: protects=scripts/update-tools.ts obligations=contract,failure-path
 
 /**
- * update-tools.test.mjs — the offline suite for scripts/update-tools.ts
+ * update-tools.test.ts — the offline suite for scripts/update-tools.ts
  * (issue #331, unit fix/331-authoring-setup, S3).
  *
  * The rules under test: upgrade commands are exactly the documented ones,
@@ -24,6 +24,7 @@ import {
   renderReport,
   run,
 } from "../scripts/update-tools.ts";
+import type { ToolReport } from "../scripts/update-tools.ts";
 import * as pinWatch from "../scripts/pin-watch.ts";
 
 describe("pin-watch logic is reused, not reimplemented (S3, PE-005)", () => {
@@ -42,7 +43,7 @@ describe("collectToolReports — installed vs published (AC4)", () => {
       readGentleEngramInstalled: () => "0.4.2",
       fetchNpmLatest: () => "0.4.2",
     });
-    const serena = reports.find((r) => r.tool === "serena-agent");
+    const serena = reports.find((r) => r.tool === "serena-agent")!;
     assert.equal(serena.installed, "2.1.0");
     assert.equal(serena.published, "2.2.0");
     assert.equal(serena.drift, true);
@@ -66,7 +67,7 @@ describe("collectToolReports — installed vs published (AC4)", () => {
       readGentleEngramInstalled: () => "0.4.1",
       fetchNpmLatest: () => "0.4.2",
     });
-    const pkg = reports.find((r) => r.tool === "gentle-engram");
+    const pkg = reports.find((r) => r.tool === "gentle-engram")!;
     assert.equal(pkg.installed, "0.4.1");
     assert.equal(pkg.published, "0.4.2");
     assert.equal(pkg.drift, true);
@@ -100,14 +101,14 @@ describe("collectToolReports — installed vs published (AC4)", () => {
     for (const row of reports) {
       assert.equal(row.drift, false);
       assert.equal(row.degraded, true);
-      assert.match(row.note, /unreachable/);
+      assert.match(row.note ?? "", /unreachable/);
     }
   });
 });
 
 describe("--dry-run reports without changing anything (AC4)", () => {
   it("runs zero commands and prints both tools' current vs latest", () => {
-    const executed = [];
+    const executed: string[] = [];
     const result = run({
       dryRun: true,
       readSerenaInstalled: () => "2.1.0",
@@ -132,7 +133,7 @@ describe("--dry-run reports without changing anything (AC4)", () => {
 
 describe("upgrade mode runs exactly the documented commands (S3)", () => {
   it("executes `uv tool upgrade serena-agent` and `pi install npm:gentle-engram@latest`", () => {
-    const executed = [];
+    const executed: string[] = [];
     const result = run({
       dryRun: false,
       readSerenaInstalled: () => "2.1.0",
@@ -169,9 +170,9 @@ describe("upgrade mode runs exactly the documented commands (S3)", () => {
 describe("renderReport — the fixed report shape", () => {
   it("prints one line per tool plus a verdict, degraded rows included", () => {
     const text = renderReport([
-      { tool: "serena-agent", installed: "2.1.0", published: "2.2.0", drift: true },
-      { tool: "gentle-engram", installed: "0.4.2", published: null, drift: false, degraded: true, note: "npm unreachable" },
-    ]);
+      { tool: "serena-agent", registry: "PyPI", installed: "2.1.0", published: "2.2.0", drift: true, degraded: false, note: null },
+      { tool: "gentle-engram", registry: "npm", installed: "0.4.2", published: null, drift: false, degraded: true, note: "npm unreachable" },
+    ] satisfies ToolReport[]);
     assert.match(text, /serena-agent: installed 2\.1\.0 · published 2\.2\.0 · DRIFT/);
     assert.match(text, /gentle-engram: installed 0\.4\.2 · published unknown · degraded — npm unreachable/);
     assert.match(text, /VERDICT:/);

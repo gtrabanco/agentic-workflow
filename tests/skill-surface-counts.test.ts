@@ -2,7 +2,7 @@
 // test-obligation: protects=AGENTS.md,scripts/skill-surface-counts.ts obligations=contract,failure-path,boundary
 
 /**
- * skill-surface-counts.test.mjs — the skill surface, counted from the tree
+ * skill-surface-counts.test.ts — the skill surface, counted from the tree
  * (issue #668, S2).
  *
  * The class the counter closes: issue #663 was written with three stale skill
@@ -36,8 +36,14 @@ import { SKILL_SURFACE_COUNT_MACHINES, deriveSkillSurfaceCounts } from "../scrip
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(REPO, "scripts", "skill-surface-counts.ts");
 
+interface SkillFixture {
+  userInvocable: boolean;
+  metadataInternal?: boolean;
+  references?: boolean;
+}
+
 /** Write a `skills/<name>/SKILL.md` with the frontmatter shape the tree uses. */
-function writeSkill(root, name, { userInvocable, metadataInternal = false, references = false }) {
+function writeSkill(root: string, name: string, { userInvocable, metadataInternal = false, references = false }: SkillFixture): void {
   const dir = path.join(root, "skills", name);
   fs.mkdirSync(dir, { recursive: true });
   const front = ["---", `name: ${name}`, `user-invocable: ${userInvocable}`];
@@ -48,7 +54,7 @@ function writeSkill(root, name, { userInvocable, metadataInternal = false, refer
 }
 
 /** A tree with two user-facing skills, one internal and one metadata-internal. */
-function fourSkillTree() {
+function fourSkillTree(): string {
   const root = tempRoot("skill-surface-");
   writeSkill(root, "alpha", { userInvocable: true, references: true });
   writeSkill(root, "beta", { userInvocable: true });
@@ -57,13 +63,13 @@ function fourSkillTree() {
   return root;
 }
 
-const runCli = (args, cwd = REPO) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
+const runCli = (args: string[], cwd: string = REPO) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
 
-const refusalOf = (fn) => {
+const refusalOf = (fn: () => unknown): { message?: string } | null => {
   try {
     fn();
   } catch (error) {
-    return error;
+    return error as { message?: string };
   }
   return null;
 };
@@ -98,8 +104,8 @@ test("a skills/ entry with no SKILL.md is refused by name, never silently skippe
   fs.mkdirSync(path.join(root, "skills", "stray"), { recursive: true });
   const error = refusalOf(() => deriveSkillSurfaceCounts(root));
   assert.ok(error, "the tree cannot be classified");
-  assert.match(error.message, /missing-skill-file/);
-  assert.match(error.message, /skills\/stray/);
+  assert.match(error?.message ?? "", /missing-skill-file/);
+  assert.match(error?.message ?? "", /skills\/stray/);
 });
 
 test("a SKILL.md with no user-invocable line is refused, not counted as internal", () => {
@@ -107,8 +113,8 @@ test("a SKILL.md with no user-invocable line is refused, not counted as internal
   fs.writeFileSync(path.join(root, "skills", "beta", "SKILL.md"), "---\nname: beta\n---\n\n# beta\n");
   const error = refusalOf(() => deriveSkillSurfaceCounts(root));
   assert.ok(error, "an unclassifiable skill is a refusal");
-  assert.match(error.message, /missing-user-invocable/);
-  assert.match(error.message, /skills\/beta\/SKILL\.md/);
+  assert.match(error?.message ?? "", /missing-user-invocable/);
+  assert.match(error?.message ?? "", /skills\/beta\/SKILL\.md/);
 });
 
 test("an unknown user-invocable value is refused rather than coerced to a boolean", () => {
@@ -116,8 +122,8 @@ test("an unknown user-invocable value is refused rather than coerced to a boolea
   fs.writeFileSync(path.join(root, "skills", "beta", "SKILL.md"), "---\nname: beta\nuser-invocable: maybe\n---\n\n# beta\n");
   const error = refusalOf(() => deriveSkillSurfaceCounts(root));
   assert.ok(error, "a third state is a refusal");
-  assert.match(error.message, /unknown-user-invocable/);
-  assert.match(error.message, /maybe/);
+  assert.match(error?.message ?? "", /unknown-user-invocable/);
+  assert.match(error?.message ?? "", /maybe/);
 });
 
 test("metadata.internal true beside user-invocable true is a contradiction and refuses", () => {
@@ -125,8 +131,8 @@ test("metadata.internal true beside user-invocable true is a contradiction and r
   writeSkill(root, "delta", { userInvocable: true, metadataInternal: true });
   const error = refusalOf(() => deriveSkillSurfaceCounts(root));
   assert.ok(error, "the two flags cannot both hold");
-  assert.match(error.message, /contradictory-internal/);
-  assert.match(error.message, /skills\/delta\/SKILL\.md/);
+  assert.match(error?.message ?? "", /contradictory-internal/);
+  assert.match(error?.message ?? "", /skills\/delta\/SKILL\.md/);
 });
 
 test("the CLI publishes the same counts as the module and exits 0", () => {

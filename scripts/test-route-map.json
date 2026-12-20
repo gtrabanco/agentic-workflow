@@ -102,7 +102,7 @@
       "suites": [
         "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
         "packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs",
-        "tests/vocabulary-probe.test.mjs"
+        "tests/vocabulary-probe.test.ts"
       ]
     },
     {

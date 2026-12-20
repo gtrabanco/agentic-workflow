@@ -2,7 +2,7 @@
 // test-obligation: protects=.github/workflows obligations=contract,failure-path,convention
 
 /**
- * journal-carrier-ci.test.mjs — the carrier's forge-time check (issue #783 S2,
+ * journal-carrier-ci.test.ts — the carrier's forge-time check (issue #783 S2,
  * re-cut when the dead PR trigger was replaced by a workflow_run follower).
  *
  * The only machine gate over fragment *shape* used to be `journal-carrier-check`
@@ -69,16 +69,16 @@ const WORKFLOW = ".github/workflows/journal-carrier.yml";
 const JOURNAL_WORKFLOW = ".github/workflows/agentic-workflow-journal.yml";
 const CARRIER = ".agentic-workflow/journal";
 const CLI = "packages/agentic-workflow/bin/agentic-workflow.ts";
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 /** The gate step this workflow carries — the ONE owner of the command's argv. */
 const STEP = STEPS.find((entry) => entry.id === "journal-carrier-check");
 /** The command tail, minus the interpreter the gate spawns it with. */
-const COMMAND = STEP.argv.slice(1).join(" ");
+const COMMAND = STEP!.argv!.slice(1).join(" ");
 
 /** Every token appears in `text`, in order — the loose form a shell line needs
  *  (`bun run --cwd <dir> build` carries `run` and `build` without adjacency). */
-function assertTokensInOrder(text, tokens, label) {
+function assertTokensInOrder(text: string, tokens: string[], label: string): void {
   let cursor = 0;
   for (const token of tokens) {
     const at = text.indexOf(token, cursor);
@@ -124,10 +124,10 @@ test("CI-4 the job carries the prerequisites the gate declares for the step", ()
   for (const id of deps) {
     const dependency = STEPS.find((entry) => entry.id === id);
     assert.ok(dependency, `the prerequisite ${id} is a real step`);
-    const tokens = dependency.argv.slice(1);
+    const tokens = dependency.argv!.slice(1);
     assertTokensInOrder(workflow, tokens, `prerequisite ${id}`);
     if (dependency.cwd !== ".") {
-      assert.ok(workflow.includes(dependency.cwd), `prerequisite ${id} runs in ${dependency.cwd}, and the workflow must name that directory`);
+      assert.ok(workflow.includes(dependency.cwd!), `prerequisite ${id} runs in ${dependency.cwd}, and the workflow must name that directory`);
     }
   }
 });

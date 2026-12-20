@@ -283,7 +283,7 @@ path is refused with a `roadmap-moved` pointer at its new home — never a silen
 empty parse, never an empty index. The refusal is a clean diagnostic on every
 deterministic consumer (router, sensor, unit cycle, vocabulary probe, settle
 validator, ceremony CLI, crate `roadmap check`, schema snapshot), pinned by
-`tests/roadmap-moved.test.mjs` and the schema package's own `machine-contract`
+`tests/roadmap-moved.test.ts` and the schema package's own `machine-contract`
 suite. `ROADMAP_LEGACY_READ` stays as the documented
 rollback lever: setting it (or `AGENTIC_WORKFLOW_ROADMAP_LEGACY_READ=1` on an
 installed package) to `true` re-opens the alias for an emergency,

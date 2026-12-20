@@ -72,7 +72,7 @@ interface SectionRow {
   number: number;
 }
 
-interface Violation {
+export interface Violation {
   vocab: string;
   file: string;
   line: number;

@@ -25,7 +25,7 @@
  * tree. Its defensive catch around the same shared reader is exercised by the
  * vocabulary probe case below.
  *
- * Usage: node --test tests/roadmap-moved.test.mjs
+ * Usage: node --test tests/roadmap-moved.test.ts
  */
 
 import test from "node:test";
@@ -63,9 +63,9 @@ const FIXES = [
 const UNIT_SPEC = fs.readFileSync(path.join(REPO, "docs", "fix", "_TEMPLATE", "SPEC.md"), "utf8");
 
 /** A repository that only ever had the pre-319 layout. */
-function preMoveTree() {
+function preMoveTree(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "roadmap-moved-"));
-  const write = (relative, content) => {
+  const write = (relative: string, content: string): void => {
     const abs = path.join(root, relative);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content, "utf8");
@@ -80,7 +80,12 @@ function preMoveTree() {
   return root;
 }
 
-function run(args, { cwd, env = {} } = {}) {
+interface RunOptions {
+  cwd: string;
+  env?: Record<string, string>;
+}
+
+function run(args: string[], { cwd, env = {} }: RunOptions) {
   return spawnSync(process.execPath, args, {
     cwd,
     encoding: "utf8",
@@ -97,7 +102,7 @@ test.after(() => fs.rmSync(tree, { recursive: true, force: true }));
  * ceremony's JSON block), and no stdout that a driver could mistake for a
  * successful read.
  */
-function assertRefused(result, label, { stdoutEmpty = true } = {}) {
+function assertRefused(result: ReturnType<typeof run>, label: string, { stdoutEmpty = true }: { stdoutEmpty?: boolean } = {}): void {
   assert.notEqual(result.status, 0, `${label} must refuse the pre-move path (got exit 0)`);
   assert.match(`${result.stderr}${result.stdout}`, /roadmap-moved/, `${label} must name the closed code`);
   assert.match(`${result.stderr}${result.stdout}`, /docs\/ROADMAP\.md/, `${label} must point at the new path`);
