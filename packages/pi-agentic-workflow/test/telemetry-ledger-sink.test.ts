@@ -1,4 +1,4 @@
-// telemetry-ledger-sink.test.mjs — issue #383 O13: the producer and the reader
+// telemetry-ledger-sink.test.ts — issue #383 O13: the producer and the reader
 // must share one grammar, so the proof is a round trip and not two happy paths.
 //
 // The sink writes what the accumulator measured into the ledger the repository
@@ -16,6 +16,7 @@ import path from "node:path";
 import { createLedgerSink } from "../dist/telemetry-sinks.js";
 import { parseLedger, readLedger, compare } from "../../../scripts/tier-cost.ts";
 import { tempRoot } from "../../../scripts/temp-root.ts";
+import type { TelemetrySample } from "../dist/session-telemetry.js";
 
 const DATE = "2026-11-03";
 
@@ -40,8 +41,13 @@ const CURRENT_COLUMNS = [
   "model_ms", "tool_ms", "observed", "source",
 ];
 
+/** A sample with the fields the sink writes, typed at the loose boundary. */
+function sampleOf(fields: Record<string, string | number | null>): TelemetrySample {
+  return fields as unknown as TelemetrySample;
+}
+
 /** A ledger shaped exactly like `docs/workflow/TIER_COST.md`, rows included. */
-function ledgerText(rows = [], { contract = "tier-cost@1", columns = LEGACY_COLUMNS } = {}) {
+function ledgerText(rows: string[][] = [], { contract = "tier-cost@1", columns = LEGACY_COLUMNS }: { contract?: string; columns?: string[] } = {}) {
   const block = columns.map((c) => `${c} | \`x\` | what it holds`).join("\n");
   const header = `| ${columns.join(" | ")} |\n|${columns.map(() => "---").join("|")}|`;
   const body = rows.map((cells) => `\n| ${cells.join(" | ")} |`).join("");
@@ -49,7 +55,7 @@ function ledgerText(rows = [], { contract = "tier-cost@1", columns = LEGACY_COLU
 }
 
 /** A throwaway project carrying one unit doc, so a row's tier can be resolved. */
-function project(ledgerRows = [], ledgerOptions = {}) {
+function project(ledgerRows: string[][] = [], ledgerOptions: { contract?: string; columns?: string[] } = {}) {
   const root = tempRoot("ledger-sink-");
   fs.mkdirSync(path.join(root, "docs/fix/383-measured-acceptance"), { recursive: true });
   fs.writeFileSync(
@@ -62,16 +68,21 @@ function project(ledgerRows = [], ledgerOptions = {}) {
   return { root, ledgerPath };
 }
 
-const rowsOf = (ledgerPath) => parseLedger(fs.readFileSync(ledgerPath, "utf8")).rows;
+function parsedLedger(ledgerPath: string) {
+  const parsed = parseLedger(fs.readFileSync(ledgerPath, "utf8"));
+  if ("error" in parsed) throw new Error(`parseLedger refused: ${parsed.error} ${parsed.detail ?? ""}`);
+  return parsed as { contract: string; columns: string[]; rows: Array<Record<string, string | number | null>> };
+}
+const rowsOf = (ledgerPath: string) => parsedLedger(ledgerPath).rows;
 
 test("the sink appends one row in the ledger's own declared column order", () => {
   const { ledgerPath } = project();
-  createLedgerSink({ ledgerPath }).write(SAMPLE);
+  createLedgerSink({ ledgerPath }).write(sampleOf(SAMPLE));
 
   const rows = rowsOf(ledgerPath);
   assert.equal(rows.length, 1);
   for (const column of ["unit", "changed_paths", "tokens", "turns", "model_ms", "tool_ms", "observed", "source"]) {
-    assert.deepEqual(rows[0][column], SAMPLE[column], `the sink wrote the declared column ${column}`);
+    assert.deepEqual(rows[0][column], (SAMPLE as Record<string, any>)[column], `the sink wrote the declared column ${column}`);
   }
   assert.equal(rows[0].tier, undefined, "a derived fact is never stored: the reader resolves the tier from the carrier");
   assert.equal(rows[0].tokens, 1_500, "the repo reader coerces the numeric cells, and the sink wrote a number");
@@ -82,16 +93,16 @@ test("the sink appends one row in the ledger's own declared column order", () =>
 test("the sink is idempotent: the same sample twice is one row", () => {
   const { ledgerPath } = project();
   const sink = createLedgerSink({ ledgerPath });
-  sink.write(SAMPLE);
-  sink.write(SAMPLE);
+  sink.write(sampleOf(SAMPLE));
+  sink.write(sampleOf(SAMPLE));
   assert.equal(rowsOf(ledgerPath).length, 1, "a second shutdown for one session must not append a second row");
 });
 
 test("two sessions of the same unit on the same day are two rows", () => {
   const { ledgerPath } = project();
   const sink = createLedgerSink({ ledgerPath });
-  sink.write(SAMPLE);
-  sink.write({ ...SAMPLE, tokens: 2_000, source: "pi:session=def" });
+  sink.write(sampleOf(SAMPLE));
+  sink.write(sampleOf({ ...SAMPLE, tokens: 2_000, source: "pi:session=def" }));
   const rows = rowsOf(ledgerPath);
   assert.equal(rows.length, 2, "a second session measured the same day is a sample, not a duplicate");
   assert.deepEqual(rows.map((row) => row.source), ["pi:session=abc", "pi:session=def"]);
@@ -101,10 +112,10 @@ test("two sessions of the same unit on the same day are two rows", () => {
 test("the guard never swallows a different sample from another session", () => {
   const { ledgerPath } = project();
   const sink = createLedgerSink({ ledgerPath });
-  sink.write(SAMPLE);
+  sink.write(sampleOf(SAMPLE));
   for (const change of [{ tokens: 1 }, { turns: 9 }, { observed: "2026-11-04" }, { changed_paths: 0 }]) {
     const before = rowsOf(ledgerPath).length;
-    sink.write({ ...SAMPLE, ...change, source: `pi:session=other-${Object.keys(change)[0]}` });
+    sink.write(sampleOf({ ...SAMPLE, ...change, source: `pi:session=other-${Object.keys(change)[0]}` }));
     assert.equal(rowsOf(ledgerPath).length, before + 1, `a row differing in ${Object.keys(change)[0]} is a new sample`);
   }
 });
@@ -120,8 +131,8 @@ test("the guard never swallows a different sample from another session", () => {
 test("a later emission for the same source replaces its row instead of appending a second one", () => {
   const { ledgerPath } = project();
   const sink = createLedgerSink({ ledgerPath });
-  sink.write(SAMPLE);
-  sink.write({ ...SAMPLE, tokens: 2_000, turns: 7 });
+  sink.write(sampleOf(SAMPLE));
+  sink.write(sampleOf({ ...SAMPLE, tokens: 2_000, turns: 7 }));
   const rows = rowsOf(ledgerPath);
   assert.equal(rows.length, 1, "one session is one row, however many runs it settled");
   assert.equal(rows[0].tokens, 2_000, "the row carries the later, cumulative totals");
@@ -136,8 +147,8 @@ test("a live emission replaces the row a reconstruction wrote for the same sessi
   // not two sessions.
   const { ledgerPath } = project();
   const sink = createLedgerSink({ ledgerPath });
-  sink.write({ ...SAMPLE, tokens: 500, turns: 2, source: "pi:reconstruct=abc" });
-  sink.write({ ...SAMPLE, tokens: 9_000, turns: 20, source: "pi:session=abc" });
+  sink.write(sampleOf({ ...SAMPLE, tokens: 500, turns: 2, source: "pi:reconstruct=abc" }));
+  sink.write(sampleOf({ ...SAMPLE, tokens: 9_000, turns: 20, source: "pi:session=abc" }));
   const rows = rowsOf(ledgerPath);
   assert.equal(rows.length, 1, "one session is one row, whichever producer prefix names it");
   assert.equal(rows[0].tokens, 9_000, "the row carries the later, cumulative totals");
@@ -147,10 +158,10 @@ test("a live emission replaces the row a reconstruction wrote for the same sessi
 test("an upsert touches only its own row: the other sessions' rows stay byte-identical", () => {
   const { ledgerPath } = project();
   const sink = createLedgerSink({ ledgerPath });
-  sink.write(SAMPLE);
-  sink.write({ ...SAMPLE, source: "pi:session=def", tokens: 2_000 });
+  sink.write(sampleOf(SAMPLE));
+  sink.write(sampleOf({ ...SAMPLE, source: "pi:session=def", tokens: 2_000 }));
   const otherRow = fs.readFileSync(ledgerPath, "utf8").split("\n").find((line) => line.includes("pi:session=def"));
-  sink.write({ ...SAMPLE, tokens: 1_800 });
+  sink.write(sampleOf({ ...SAMPLE, tokens: 1_800 }));
   const rows = rowsOf(ledgerPath);
   assert.equal(rows.length, 2, "a second session keeps its own row");
   assert.equal(rows[0].source, "pi:session=abc", "the replaced row keeps its position");
@@ -169,8 +180,8 @@ test("a ledger that declares no source column cannot upsert, so a second sample 
   const { ledgerPath } = project([], { columns });
   const sink = createLedgerSink({ ledgerPath });
   const rowCount = () => fs.readFileSync(ledgerPath, "utf8").split("\n").filter((line) => line.startsWith("| 383")).length;
-  sink.write(SAMPLE);
-  sink.write({ ...SAMPLE, tokens: 2_000 });
+  sink.write(sampleOf(SAMPLE));
+  sink.write(sampleOf({ ...SAMPLE, tokens: 2_000 }));
   assert.equal(rowCount(), 2, "without an identity column the append contract stands: no invented key is guessed");
 });
 
@@ -178,9 +189,9 @@ test("the sink never rewrites an earlier row", () => {
   const { ledgerPath } = project();
   const before = fs.readFileSync(ledgerPath, "utf8");
   const sink = createLedgerSink({ ledgerPath });
-  sink.write(SAMPLE);
+  sink.write(sampleOf(SAMPLE));
   const afterFirst = fs.readFileSync(ledgerPath, "utf8");
-  sink.write({ ...SAMPLE, tokens: 2_000, source: "pi:session=def" });
+  sink.write(sampleOf({ ...SAMPLE, tokens: 2_000, source: "pi:session=def" }));
   const after = fs.readFileSync(ledgerPath, "utf8");
   assert.ok(afterFirst.startsWith(before), "the first write left every existing byte in place");
   assert.ok(after.startsWith(afterFirst), "the second write left the first row in place");
@@ -195,7 +206,7 @@ test("a ledger whose grammar disagrees with the sample is refused, never guessed
   const text = ledgerText().replace("| observed | source |\n", "| observed |\n").replace("|---|---|---|---|---|---|---|---|---|\n", "|---|---|---|---|---|---|---|---|\n");
   fs.writeFileSync(broken, text);
   const before = fs.readFileSync(broken, "utf8");
-  assert.throws(() => createLedgerSink({ ledgerPath: broken }).write(SAMPLE), "a disagreeing header is a refusal, not a row written blind");
+  assert.throws(() => createLedgerSink({ ledgerPath: broken }).write(sampleOf(SAMPLE)), "a disagreeing header is a refusal, not a row written blind");
   assert.equal(fs.readFileSync(broken, "utf8"), before, "a refused write leaves the ledger byte-identical");
 });
 
@@ -203,16 +214,18 @@ test("a ledger with no tier-cost block is refused", () => {
   const { root } = project();
   const missing = path.join(root, "docs/workflow/TIER_COST.md");
   fs.writeFileSync(missing, "# nothing here\n");
-  assert.throws(() => createLedgerSink({ ledgerPath: missing }).write(SAMPLE));
+  assert.throws(() => createLedgerSink({ ledgerPath: missing }).write(sampleOf(SAMPLE)));
 });
 
 test("round trip: the repository's reader accepts the sink's row and reads the same values", () => {
   const { root, ledgerPath } = project();
-  createLedgerSink({ ledgerPath }).write(SAMPLE);
+  createLedgerSink({ ledgerPath }).write(sampleOf(SAMPLE));
 
   const read = readLedger(root, fs.readFileSync(ledgerPath, "utf8"));
-  assert.equal(read.error, undefined, `the repo reader refused the sink's row: ${read.detail ?? ""}`);
-  const row = read.rows[0];
+  const readIssues = read as { error?: string; detail?: string };
+  assert.equal(readIssues.error, undefined, `the repo reader refused the sink's row: ${readIssues.detail ?? ""}`);
+  const ok = read as { contract: string; columns: string[]; rows: Array<Record<string, string | number | null>> };
+  const row = ok.rows[0]!;
   assert.equal(row.unit, SAMPLE.unit);
   assert.equal(row.tier, "standard", "the tier is derived from the carrier, exactly the fact the sink never stored");
   assert.equal(row.tokens, SAMPLE.tokens);
@@ -220,7 +233,7 @@ test("round trip: the repository's reader accepts the sink's row and reads the s
   assert.equal(row.model_ms, SAMPLE.model_ms);
   assert.equal(row.tool_ms, SAMPLE.tool_ms);
   assert.equal(row.changed_paths, SAMPLE.changed_paths);
-  assert.equal(compare(read.rows).verdict, "insufficient-corpus", "one unit is a corpus of one, and the comparison says so");
+  assert.equal(compare(ok.rows).verdict, "insufficient-corpus", "one unit is a corpus of one, and the comparison says so");
 });
 
 // --- the ledger is a file two sessions can reach at once -------------------
@@ -236,7 +249,7 @@ test("round trip: the repository's reader accepts the sink's row and reads the s
 // pin the append half and its no-lock shape.
 
 /** The lock a rewriting writer would need; the append-only one takes none. */
-const lockPath = (ledgerPath) => `${ledgerPath}.lock`;
+const lockPath = (ledgerPath: string) => `${ledgerPath}.lock`;
 
 test("concurrent writers all land, and no lock file is taken", async () => {
   const { root, ledgerPath } = project();
@@ -254,7 +267,7 @@ test("concurrent writers all land, and no lock file is taken", async () => {
   // per-row, and a session never races with itself (one process, one flush).
   const children = ["a", "b", "c", "d"].map((who) => spawn(process.execPath, [script, ledgerPath, who], { stdio: "ignore" }));
   const codes = await Promise.all(
-    children.map((child) => new Promise((resolve, reject) => {
+    children.map((child) => new Promise<number | null>((resolve, reject) => {
       child.on("error", reject);
       child.on("exit", (code) => resolve(code));
     })),
@@ -268,7 +281,7 @@ test("concurrent writers all land, and no lock file is taken", async () => {
 test("the writer appends: everything already in the ledger is a prefix of the result", () => {
   const { ledgerPath } = project();
   const before = fs.readFileSync(ledgerPath, "utf8");
-  createLedgerSink({ ledgerPath }).write(SAMPLE);
+  createLedgerSink({ ledgerPath }).write(sampleOf(SAMPLE));
   const after = fs.readFileSync(ledgerPath, "utf8");
   assert.ok(after.startsWith(before), "no byte of the ledger is rewritten");
   assert.equal(after.length, before.length + "| 383-measured-acceptance | 12 | 1500 | 4 | 9400 | 600 | 2026-11-03 | pi:session=abc |\n".length);
@@ -280,7 +293,7 @@ test("a samples table that is not the file's last section is refused", () => {
   // The writer appends; if prose follows the table, the row would land after it.
   fs.appendFileSync(ledgerPath, "\n## Reading it\n\nNothing else.\n");
   const before = fs.readFileSync(ledgerPath, "utf8");
-  assert.throws(() => createLedgerSink({ ledgerPath }).write(SAMPLE), /last section/);
+  assert.throws(() => createLedgerSink({ ledgerPath }).write(sampleOf(SAMPLE)), /last section/);
   assert.equal(fs.readFileSync(ledgerPath, "utf8"), before);
 });
 
@@ -288,7 +301,7 @@ test("a ledger whose last line is not a row is refused, never appended to blind"
   const { ledgerPath } = project();
   fs.appendFileSync(ledgerPath, "trailing words with no newline");
   const before = fs.readFileSync(ledgerPath, "utf8");
-  assert.throws(() => createLedgerSink({ ledgerPath }).write(SAMPLE), /must end with a newline/);
+  assert.throws(() => createLedgerSink({ ledgerPath }).write(sampleOf(SAMPLE)), /must end with a newline/);
   assert.equal(fs.readFileSync(ledgerPath, "utf8"), before);
 });
 
@@ -321,32 +334,32 @@ const CURRENT_SAMPLE = {
 
 test("a tier-cost@2 ledger gets the sixteen declared cells, in its own order", () => {
   const { root, ledgerPath } = project([], { contract: "tier-cost@2", columns: CURRENT_COLUMNS });
-  createLedgerSink({ ledgerPath }).write(CURRENT_SAMPLE);
+  createLedgerSink({ ledgerPath }).write(sampleOf(CURRENT_SAMPLE));
 
-  const parsed = parseLedger(fs.readFileSync(ledgerPath, "utf8"));
-  assert.equal(parsed.error, undefined, parsed.detail ?? "");
+  const parsed = parsedLedger(ledgerPath);
   assert.equal(parsed.contract, "tier-cost@2");
   assert.equal(parsed.rows.length, 1);
   const [row] = parsed.rows;
   for (const column of CURRENT_COLUMNS) {
-    assert.deepEqual(row[column], CURRENT_SAMPLE[column], `the sink wrote the declared column ${column}`);
+    assert.deepEqual(row[column], (CURRENT_SAMPLE as Record<string, any>)[column], `the sink wrote the declared column ${column}`);
   }
-  assert.equal(readLedger(root, fs.readFileSync(ledgerPath, "utf8")).rows[0].tier, "standard");
+  const readBack = readLedger(root, fs.readFileSync(ledgerPath, "utf8"));
+  assert.equal((readBack as { rows: Array<Record<string, string | number | null>> }).rows[0]!.tier, "standard");
 });
 
 test("a tier-cost@1 ledger still gets its eight cells — the grammar is negotiated, not assumed", () => {
   const { ledgerPath } = project();
-  createLedgerSink({ ledgerPath }).write(CURRENT_SAMPLE);
-  const parsed = parseLedger(fs.readFileSync(ledgerPath, "utf8"));
+  createLedgerSink({ ledgerPath }).write(sampleOf(CURRENT_SAMPLE));
+  const parsed = parsedLedger(ledgerPath);
   assert.equal(parsed.contract, "tier-cost@1");
   assert.deepEqual(parsed.columns, LEGACY_COLUMNS);
-  assert.deepEqual(Object.keys(parsed.rows[0]).sort(), [...LEGACY_COLUMNS].sort(), "the row carries exactly what the file declares");
-  assert.equal(parsed.rows[0].tokens, 1_500);
+  assert.deepEqual(Object.keys(parsed.rows[0]!).sort(), [...LEGACY_COLUMNS].sort(), "the row carries exactly what the file declares");
+  assert.equal(parsed.rows[0]!.tokens, 1_500);
 });
 
 test("a ledger declaring a column no sample carries is refused, never written blind", () => {
   const { ledgerPath } = project([], { contract: "tier-cost@2", columns: [...CURRENT_COLUMNS, "wall_clock"] });
   const before = fs.readFileSync(ledgerPath, "utf8");
-  assert.throws(() => createLedgerSink({ ledgerPath }).write(CURRENT_SAMPLE), /wall_clock/);
+  assert.throws(() => createLedgerSink({ ledgerPath }).write(sampleOf(CURRENT_SAMPLE)), /wall_clock/);
   assert.equal(fs.readFileSync(ledgerPath, "utf8"), before, "a refused write leaves the ledger byte-identical");
 });
