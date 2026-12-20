@@ -65,10 +65,10 @@ test("the pre-execution family answers without a promise (F67)", () => {
   assert.equal(typeof digestPreExecutionReviewReceipt(receipt), "string",
     "the receipt digest answers in place");
   const answer = comparePreExecutionReceiptToSnapshot(receipt, snapshot, snapshot, POLICY_VERSION);
-  assert.equal(typeof (answer as any).then, "undefined", "the freshness comparator answers in place");
+  assert.equal(typeof (answer as unknown as Record<string, any>).then, "undefined", "the freshness comparator answers in place");
   assert.deepEqual(answer, { fresh: true });
   const blessing = validatePreExecutionReceiptAgainstSnapshot(receipt, snapshot, POLICY_VERSION);
-  assert.equal(typeof (blessing as any).then, "undefined", "the blessing entry answers in place");
+  assert.equal(typeof (blessing as unknown as Record<string, any>).then, "undefined", "the blessing entry answers in place");
   assert.equal(blessing.ok, true, JSON.stringify(blessing.diagnostics ?? null));
 });
 
@@ -77,12 +77,12 @@ test("stage or unit identity mismatch is refused before any content comparison",
   const planSide = mustBuild(builtPlan());
   const receipt = await receiptBound(specSide);
   assert.equal(
-    ((await comparePreExecutionReceiptToSnapshot(receipt, specSide, planSide, POLICY_VERSION)) as any).reasonCode,
+    ((await comparePreExecutionReceiptToSnapshot(receipt, specSide, planSide, POLICY_VERSION)) as unknown as Record<string, any>).reasonCode,
     "invalid-stage",
   );
   const otherUnit = mustBuild(buildPreExecutionArtifactSnapshot(specInput({ unitId: "different" }) as never));
   assert.equal(
-    ((await comparePreExecutionReceiptToSnapshot(receipt, specSide, otherUnit, POLICY_VERSION)) as any).reasonCode,
+    ((await comparePreExecutionReceiptToSnapshot(receipt, specSide, otherUnit, POLICY_VERSION)) as unknown as Record<string, any>).reasonCode,
     "invalid-unit",
   );
 });
@@ -107,7 +107,7 @@ test("every stale dimension answers its own deterministic code", async () => {
     const receipt = await receiptBound(snapshot);
     const result = await comparePreExecutionReceiptToSnapshot(receipt, snapshot, mustBuild(current()), POLICY_VERSION);
     assert.equal(result.fresh, false, `${code} must be stale`);
-    assert.equal((result as any).reasonCode, code, `${code} answered ${(result as any).reasonCode}`);
+    assert.equal((result as unknown as Record<string, any>).reasonCode, code, `${code} answered ${(result as unknown as Record<string, any>).reasonCode}`);
   }
 });
 
@@ -121,8 +121,8 @@ test("the precedence is fixed: policy before context before source before revisi
     files: [{ kind: "spec", path: "docs/toy/SPEC.md", content: `${toySpec()}extra` }],
   }) as never));
   const result = await comparePreExecutionReceiptToSnapshot(receipt, snapshot, everything, "different-policy");
-  assert.equal((result as any).reasonCode, "stale-policy");
-  assert.equal(((await comparePreExecutionReceiptToSnapshot(receipt, snapshot, everything, POLICY_VERSION)) as any).reasonCode,
+  assert.equal((result as unknown as Record<string, any>).reasonCode, "stale-policy");
+  assert.equal(((await comparePreExecutionReceiptToSnapshot(receipt, snapshot, everything, POLICY_VERSION)) as unknown as Record<string, any>).reasonCode,
     "stale-context", "context outranks source and revision");
 });
 
@@ -133,7 +133,7 @@ test("a receipt bound to a foreign snapshot never reports fresh", async () => {
   const result = await comparePreExecutionReceiptToSnapshot(
     { ...receipt, snapshotDigest: "0".repeat(64) }, snapshot, other, POLICY_VERSION,
   );
-  assert.equal((result as any).reasonCode, "missing-receipt-snapshot");
+  assert.equal((result as unknown as Record<string, any>).reasonCode, "missing-receipt-snapshot");
 });
 
 test("mutate-then-revert with a rotated revision cannot resurrect a PASS (S6)", async () => {
@@ -156,11 +156,11 @@ test("mutate-then-revert with a rotated revision cannot resurrect a PASS (S6)", 
     "and the revision rotation still moves the snapshot digest",
   );
   const mutatedCheck = await comparePreExecutionReceiptToSnapshot(receipt, original, mutated, POLICY_VERSION);
-  assert.equal((mutatedCheck as any).reasonCode, "stale-artifact-content",
+  assert.equal((mutatedCheck as unknown as Record<string, any>).reasonCode, "stale-artifact-content",
     "a real edit outranks the revision rotation that accompanied it");
   const revertCheck = await comparePreExecutionReceiptToSnapshot(receipt, original, reverted, POLICY_VERSION);
   assert.equal(revertCheck.fresh, false, "an older PASS never revives");
-  assert.equal((revertCheck as any).reasonCode, "stale-artifact-revision");
+  assert.equal((revertCheck as unknown as Record<string, any>).reasonCode, "stale-artifact-revision");
 });
 
 test("a plan snapshot's parent binding is carried, compared, and never defaulted", async () => {
@@ -171,7 +171,7 @@ test("a plan snapshot's parent binding is carried, compared, and never defaulted
   assert.equal(reparented.parentSpecSnapshotDigest, specDigest, "the builder never invents a parent");
   const receipt = await receiptBound(plan);
   const drifted = await comparePreExecutionReceiptToSnapshot(receipt, plan, reparented, POLICY_VERSION);
-  assert.equal((drifted as any).reasonCode, "stale-parent",
+  assert.equal((drifted as unknown as Record<string, any>).reasonCode, "stale-parent",
     "a new Product revision invalidates the descendant Plan approval");
 });
 
@@ -238,13 +238,13 @@ test("a malformed freshness input answers a stable code instead of throwing", as
   for (const bad of [null, undefined, 0, "x", [], { contract: PRE_EXECUTION_RECEIPT_CONTRACT_ID }]) {
     const result = await comparePreExecutionReceiptToSnapshot(bad, snapshot, snapshot, POLICY_VERSION);
     assert.equal(result.fresh, false);
-    assert.equal((result as any).reasonCode, "missing-receipt-snapshot", `reviewed ${JSON.stringify(bad)}`);
+    assert.equal((result as unknown as Record<string, any>).reasonCode, "missing-receipt-snapshot", `reviewed ${JSON.stringify(bad)}`);
     assert.ok(PRE_EXECUTION_FRESHNESS_CODES.includes(result.reasonCode), String(result.reasonCode));
   }
   const receipt = await receiptBound(snapshot);
   for (const bad of [null, undefined, 0, "x", [], { contract: PRE_EXECUTION_RECEIPT_CONTRACT_ID }]) {
     const result = await comparePreExecutionReceiptToSnapshot(receipt, snapshot, bad, POLICY_VERSION);
-    assert.equal((result as any).reasonCode, "missing-receipt-snapshot", `current ${JSON.stringify(bad)}`);
+    assert.equal((result as unknown as Record<string, any>).reasonCode, "missing-receipt-snapshot", `current ${JSON.stringify(bad)}`);
   }
 });
 

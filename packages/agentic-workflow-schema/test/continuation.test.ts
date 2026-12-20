@@ -63,17 +63,17 @@ const validContinuation = (): Record<string, any> => ({
 
 test("an envelope without next.continuation stays valid (additive minor)", () => {
   const result = validateEnvelope(baseEnvelope());
-  assert.equal(result.ok, true, JSON.stringify((result as any).errors ?? null));
+  assert.equal(result.ok, true, JSON.stringify((result as unknown as Record<string, any>).errors ?? null));
   assert.equal("continuation" in result.envelope.next, false);
 });
 
 test("an envelope with a valid next.continuation validates under both entry points", () => {
   const value = baseEnvelope({ next: { ...baseEnvelope().next, continuation: validContinuation() } });
   const compat = validateEnvelope(value);
-  assert.equal(compat.ok, true, JSON.stringify((compat as any).errors ?? null));
+  assert.equal(compat.ok, true, JSON.stringify((compat as unknown as Record<string, any>).errors ?? null));
   assert.deepEqual(compat.envelope.next.continuation, validContinuation());
   const strict = validateEnvelopeV2Strict(value);
-  assert.equal(strict.ok, true, JSON.stringify((strict as any).errors ?? null));
+  assert.equal(strict.ok, true, JSON.stringify((strict as unknown as Record<string, any>).errors ?? null));
 });
 
 // ---------------------------------------------------------------------------

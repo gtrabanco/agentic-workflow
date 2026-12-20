@@ -115,7 +115,7 @@ test("P7: no standalone structural receipt validator is exported", () => {
 });
 
 test("P7: both entries accept unknown input and report through one result shape", async () => {
-  const planResult = validateVerificationPlanV1(makePlan()) as any;
+  const planResult = validateVerificationPlanV1(makePlan()) as unknown as Record<string, any>;
   assert.equal(planResult.ok, true);
   assert.deepEqual(Object.keys(planResult).sort(), ["ok", "plan"]);
 
@@ -217,7 +217,7 @@ test("P7: a successful plan result is a normalized own-property DTO", () => {
   const input = makePlan();
   const result = validateVerificationPlanV1(input);
   assert.equal(result.ok, true);
-  const plan = (result as any).plan;
+  const plan = (result as unknown as Record<string, any>).plan;
 
   assert.notEqual(plan, input, "returns a fresh object, not the submitted reference");
   assert.notEqual(plan.commands, input.commands, "commands array is copied");
@@ -265,7 +265,7 @@ test("P7: a successful receipt result is a normalized own-property DTO", async (
   const input = makeReceipt();
   const result = await validateVerificationReceiptAgainstPlan(input, makePlan());
   assert.equal(result.ok, true);
-  const receipt = (result as any).receipt;
+  const receipt = (result as unknown as Record<string, any>).receipt;
 
   assert.notEqual(receipt, input);
   assert.notEqual(receipt.results, input.results);
@@ -288,12 +288,12 @@ test("P7: digests are computed over normalized DTOs, not submitted objects", asy
   assert.equal(result.ok, true);
 
   assert.equal(
-    await digestVerificationPlan((result as any).plan),
+    await digestVerificationPlan((result as unknown as Record<string, any>).plan),
     await digestVerificationPlan(input as never),
     "normalized DTO and the equivalent plain literal digest identically",
   );
   assert.equal(
-    canonicalizeVerificationPlan((result as any).plan),
+    canonicalizeVerificationPlan((result as unknown as Record<string, any>).plan),
     canonicalizeVerificationPlan(input as never),
   );
 

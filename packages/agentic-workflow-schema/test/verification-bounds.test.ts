@@ -104,7 +104,7 @@ test("results: exactly the ceiling is accepted through the receipt entry", async
 
 test("results: one beyond the ceiling is rejected by the structural bound (129)", async () => {
   const p = plan([command({ id: "solo" })]);
-  const pv = validateVerificationPlanV1(p) as any;
+  const pv = validateVerificationPlanV1(p) as unknown as Record<string, any>;
   const rows = Array.from({ length: VERIFICATION_LIMITS.results + 1 }, () => row("solo"));
   const res = await validateVerificationReceiptAgainstPlan(await fullReceiptFor(pv.plan, rows), pv.plan);
   assertRejected(res, "results", "129 results");
@@ -132,12 +132,12 @@ test("commandId: bounded by the same idChars ceiling as plan ids", async () => {
   const at = "x".repeat(VERIFICATION_LIMITS.idChars);
   const pv = validateVerificationPlanV1(plan([command({ id: at })]));
   assert.equal(pv.ok, true);
-  const pvPlan = (pv as any).plan;
+  const pvPlan = (pv as unknown as Record<string, any>).plan;
   assert.equal((await validateVerificationReceiptAgainstPlan(await fullReceiptFor(pvPlan, [row(at)]), pvPlan)).ok, true);
 
   const p2 = validateVerificationPlanV1(plan([command({ id: "ok" })]));
   const over = "x".repeat(VERIFICATION_LIMITS.idChars + 1);
-  const p2Plan = (p2 as any).plan;
+  const p2Plan = (p2 as unknown as Record<string, any>).plan;
   const res = await validateVerificationReceiptAgainstPlan(await fullReceiptFor(p2Plan, [row(over)]), p2Plan);
   assertRejected(res, "commandId", "129-char commandId");
 });

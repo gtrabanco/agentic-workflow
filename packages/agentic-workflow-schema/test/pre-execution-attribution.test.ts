@@ -41,7 +41,7 @@ const CONTEXT_ID = "#146";
 const build = async (input: any): Promise<{ snapshot: any; digest: string }> => {
   const result = buildPreExecutionArtifactSnapshot(input);
   assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
-  return { snapshot: (result as any).snapshot, digest: await digestPreExecutionArtifactSnapshot((result as any).snapshot) };
+  return { snapshot: (result as unknown as Record<string, any>).snapshot, digest: await digestPreExecutionArtifactSnapshot((result as unknown as Record<string, any>).snapshot) };
 };
 
 /** The Product bytes a reviewer would have read at some other moment. */
@@ -129,8 +129,8 @@ test("the sensor's attribution answers exactly what the comparator answers", asy
       changedContexts: evidence.changedContexts ?? [],
     });
     assert.equal(attributed.fresh, structural.fresh, `${expected}: freshness flag drifted`);
-    assert.equal(attributed.reasonCode, (structural as any).reasonCode ?? undefined,
-      `${expected}: the sensor answered ${(attributed as any).reasonCode}`);
+    assert.equal(attributed.reasonCode, (structural as unknown as Record<string, any>).reasonCode ?? undefined,
+      `${expected}: the sensor answered ${(attributed as unknown as Record<string, any>).reasonCode}`);
     assert.ok(attributed.reasonCode === undefined || (PRE_EXECUTION_FRESHNESS_CODES as readonly string[]).includes(attributed.reasonCode),
       "the sensor may print no code outside the published vocabulary");
   }

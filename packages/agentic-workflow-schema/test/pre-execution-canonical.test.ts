@@ -56,7 +56,7 @@ test("the selector returns exactly the named blocks, in order, byte-stably", () 
   assert.equal(first.ok, true, JSON.stringify(first.errors ?? null));
   assert.match(first.content, /^# Toy feature/);
   assert.ok(first.content.includes("## References"), "last heading is References");
-  assert.equal(first.content, (select(text) as any).content, "pure and deterministic");
+  assert.equal(first.content, (select(text) as unknown as Record<string, any>).content, "pure and deterministic");
   assert.equal(first.byteLength, Buffer.byteLength(first.content, "utf8"));
   assert.equal(first.digest, createHash("sha256").update(first.content, "utf8").digest("hex"),
     "the digest is lowercase SHA-256 over the selection bytes");

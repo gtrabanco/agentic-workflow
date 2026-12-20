@@ -33,8 +33,8 @@ import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
 type Plan = Parameters<typeof canonicalizeVerificationPlan>[0];
 type Receipt = Parameters<typeof canonicalizeVerificationReceipt>[0];
 
-const planFixture = (): any => planVector() as any;
-const receiptFixture = (digest: string): any => receiptVector(digest) as any;
+const planFixture = (): any => planVector() as unknown as Record<string, any>;
+const receiptFixture = (digest: string): any => receiptVector(digest) as unknown as Record<string, any>;
 
 const BUDGET = "D14";
 const SECRET = "BOOM-secret-message";
