@@ -53,9 +53,9 @@ const NOW = () => Date.parse("2026-11-07T09:00:00Z");
  * fragment directory — the two opt-ins are independent, exactly as the shipped
  * writers treat them.
  */
-function project({ journal = false, carrier = false, commit = true } = {}) {
+function project({ journal = false, carrier = false, commit = true }: { journal?: boolean; carrier?: boolean; commit?: boolean } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "log-session-invocation-"));
-  const git = (args) => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
+  const git = (args: string[]): string => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
   git(["init", "-q", "-b", "test-branch"]);
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   if (journal) fs.writeFileSync(path.join(root, "docs/LOGS.md"), "# Session log\n\nentry bytes\n");
@@ -68,17 +68,17 @@ function project({ journal = false, carrier = false, commit = true } = {}) {
   return { root, git };
 }
 
-const cleanup = (root) => fs.rmSync(root, { recursive: true, force: true });
+const cleanup = (root: string): void => fs.rmSync(root, { recursive: true, force: true });
 
 /** `YYYYMMDDTHHMMSSZ` (the fragment name's second) → the same instant in ms. */
-function secondToMillis(second) {
+function secondToMillis(second: string): number {
   return Date.parse(
     `${second.slice(0, 4)}-${second.slice(4, 6)}-${second.slice(6, 8)}T${second.slice(9, 11)}:${second.slice(11, 13)}:${second.slice(13, 15)}Z`,
   );
 }
 
 /** The fixture journal's bytes back, or "" when the project has none. */
-const journalOf = (root) => {
+const journalOf = (root: string): string => {
   try {
     return fs.readFileSync(path.join(root, "docs/LOGS.md"), "utf8");
   } catch {
@@ -93,8 +93,8 @@ const journalOf = (root) => {
  * the seam — reading them back is what lets a case execute the hand-off instead
  * of restating its shape.
  */
-function renderedCalls(directive) {
-  const calls = [];
+function renderedCalls(directive: string): Array<{ subcommand: string; args: string[] }> {
+  const calls: Array<{ subcommand: string; args: string[] }> = [];
   for (const line of directive.split("\n")) {
     const at = line.indexOf("agentic_workflow_run ");
     if (at === -1) continue;
@@ -110,7 +110,7 @@ function renderedCalls(directive) {
 }
 
 /** The cells the directive leaves for the model, filled so the call can run. */
-const executableArgs = (call) => call.args.map((arg) => (/^<.*>$/u.test(arg) ? "fixture" : arg));
+const executableArgs = (call: { args: string[] }): string[] => call.args.map((arg: string) => (/^<.*>$/u.test(arg) ? "fixture" : arg));
 
 // ---------------------------------------------------------------------------
 // O2 — the record is written by the handler, before any turn runs (S1, S2, AC1)
@@ -295,14 +295,14 @@ test("O11: with no resolvable crate entry the absence is named, never papered ov
 
 test("S5: a project without a writer script answers through the crate's command", () => {
   const { root } = project({ journal: true });
-  const calls = [];
+  const calls: Array<[string, string[]]> = [];
   try {
     const { record, directive } = planInvocation({
       root,
       sessionId: SESSION,
       now: NOW,
       crateBin: "/opt/crate/bin/agentic-workflow.ts",
-      run: (bin, args) => {
+      run: (bin: string, args: readonly string[]) => {
         calls.push([bin, [...args]]);
         return { status: 0, stdout: "## 2026-11-20T00:00:00Z — feat/x — narrative\n- **Commits:** 0\n", stderr: "" };
       },
@@ -401,14 +401,14 @@ test("S5: the crate entry is the only writer route, so a stale project script is
   const { root } = project({ journal: true });
   fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
   fs.writeFileSync(path.join(root, "scripts", "session-close.mjs"), "// stale forwarder\n");
-  const calls = [];
+  const calls: string[][] = [];
   try {
     const { record } = planInvocation({
       root,
       sessionId: SESSION,
       now: NOW,
       crateBin: "/opt/crate/bin/agentic-workflow.ts",
-      run: (bin, args) => {
+      run: (bin: string, args: readonly string[]) => {
         calls.push([...args]);
         return { status: 0, stdout: "## facts\n", stderr: "" };
       },
@@ -514,7 +514,7 @@ test("composeDirective names the resolved target, the record path and the writer
   const { root } = project({ journal: true, carrier: true });
   try {
     const { record, directive } = planInvocation({ root, sessionId: SESSION, now: NOW });
-    assert.equal(composeDirective(readInvocationRecord(root, SESSION)), directive, "the directive is a function of the record, not of the call that wrote it");
+    assert.equal(composeDirective(readInvocationRecord(root, SESSION)!), directive, "the directive is a function of the record, not of the call that wrote it");
     assert.match(directive, new RegExp(record.path.replace(/[/.]/g, (c) => `\\${c}`)), "the exact path the entry must land at");
     assert.match(directive, /\.pi\/\.session-429-session\.log-session/);
     assert.match(directive, /Summary/, "the prose cells are the model's, and only those");
