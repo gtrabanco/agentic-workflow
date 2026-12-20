@@ -27,7 +27,7 @@ guide needs the upgraded pin. A partial profile that never declares the slot
 narrows nothing.
 
 **How to verify.** `bun test
-packages/agentic-workflow-schema/test/compressed-lane-profile.test.mjs` and
+packages/agentic-workflow-schema/test/compressed-lane-profile.test.ts` and
 `bun test packages/agentic-workflow-schema/test/ceremony-profile.test.mjs`.
 
 ## 2026-12-05 — the obligations ledger is enforced when the piece is due (issue #842)

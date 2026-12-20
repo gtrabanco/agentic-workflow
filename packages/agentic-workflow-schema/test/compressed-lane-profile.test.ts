@@ -33,9 +33,9 @@ import {
   serializeCeremonyProfile,
 } from "../dist/index.js";
 
-const fence = (body, marker = "```") => `${marker}\n${body}\n${marker}`;
+const fence = (body: string, marker = "```"): string => `${marker}\n${body}\n${marker}`;
 
-const block = (line) => fence(`ceremony-profile@1\n${line}`);
+const block = (line: string): string => fence(`ceremony-profile@1\n${line}`);
 
 test("the piece vocabulary carries the compressed-lane slot, last in the closed order", () => {
   assert.deepEqual([...CEREMONY_PROFILE_PIECES], [
@@ -50,38 +50,38 @@ test("the piece vocabulary carries the compressed-lane slot, last in the closed 
 });
 
 test("compressed-lane: paid opts the charter into the modulation", () => {
-  const result = readCeremonyProfile(block("compressed-lane: paid"));
+  const result = readCeremonyProfile(block("compressed-lane: paid"))!;
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.equal(result.profile.adoption["compressed-lane"], "paid");
-  assert.ok(CEREMONY_PROFILE_ADOPTIONS.includes("paid"));
+  assert.ok((CEREMONY_PROFILE_ADOPTIONS as readonly string[]).includes("paid"));
 });
 
 test("compressed-lane: discarded is the full ceremony, and an undeclared slot keeps today's behaviour", () => {
-  const discarded = readCeremonyProfile(block("compressed-lane: discarded"));
+  const discarded = readCeremonyProfile(block("compressed-lane: discarded"))!;
   assert.equal(discarded.ok, true);
   if (discarded.ok) assert.equal(discarded.profile.adoption["compressed-lane"], "discarded");
-  const undeclared = readCeremonyProfile(block("docs-step: paid"));
+  const undeclared = readCeremonyProfile(block("docs-step: paid"))!;
   assert.equal(undeclared.ok, true);
   if (undeclared.ok) assert.equal("compressed-lane" in undeclared.profile.adoption, false);
 });
 
 test("a compressed-lane adoption value outside the closed set is a typed refusal", () => {
-  const bad = readCeremonyProfile(block("compressed-lane: always"));
+  const bad = readCeremonyProfile(block("compressed-lane: always"))!;
   assert.equal(bad.ok, false);
   if (!bad.ok) assert.deepEqual(bad.refusals.map((r) => r.reason), ["unknown-adoption"]);
-  const twice = readCeremonyProfile(block("compressed-lane: paid\ncompressed-lane: discarded"));
+  const twice = readCeremonyProfile(block("compressed-lane: paid\ncompressed-lane: discarded"))!;
   assert.equal(twice.ok, false);
-  if (!twice.ok) assert.deepEqual(twice.refusals.map((r) => r.reason), ["duplicate-piece"]);
+  if (!twice.ok) assert.deepEqual(twice.refusals.map((r: any) => r.reason), ["duplicate-piece"]);
 });
 
 test("the serializer emits compressed-lane in the closed piece order and round-trips", () => {
-  const parsed = readCeremonyProfile(block("test-policy: paid\ncompressed-lane: paid"));
+  const parsed = readCeremonyProfile(block("test-policy: paid\ncompressed-lane: paid"))!;
   assert.equal(parsed.ok, true);
   if (!parsed.ok) return;
   const serialized = serializeCeremonyProfile(parsed.profile);
   assert.deepEqual(serialized.split("\n"), ["test-policy: paid", "compressed-lane: paid"]);
-  const reparsed = readCeremonyProfile(block(serialized));
+  const reparsed = readCeremonyProfile(block(serialized))!;
   assert.equal(reparsed.ok, true);
   if (reparsed.ok) assert.equal(reparsed.profile.adoption["compressed-lane"], "paid");
 });
