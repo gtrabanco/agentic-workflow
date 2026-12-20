@@ -28,7 +28,7 @@ import { deriveCommandRoute, type TierRoutingSetting } from "./preset.js";
  * The two routes the crate's relay tier resolver reads (owner:
  * `packages/agentic-workflow/src/passes/resolve.ts` `TIER_COMMANDS`). This
  * package owns the values it writes here; the crate owns the names it reads,
- * and `test/command-routes.test.mjs` refuses a drift between them.
+ * and `test/command-routes.test.ts` refuses a drift between them.
  */
 export const RELAY_TIER_COMMANDS = Object.freeze({ cheap: "execute-phase", strong: "review-change" } as const);
 

@@ -1,4 +1,4 @@
-// command-routes.test.mjs — the consented materialization of the relay tier
+// command-routes.test.ts — the consented materialization of the relay tier
 // routes (fix #873, S8).
 //
 // A preset-only install has no `commands.*` entry, so the Relay's tier
@@ -26,7 +26,7 @@ import {
 
 const tempRoot = () => mkdtempSync(join(tmpdir(), "nan-command-routes-"));
 
-function fixture({ project, global } = {}) {
+function fixture({ project, global }: { project?: string; global?: string } = {}) {
   const root = tempRoot();
   const cwd = join(root, "project");
   const agentDir = join(root, "agent");
@@ -37,7 +37,7 @@ function fixture({ project, global } = {}) {
   return { root, cwd, agentDir, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
-const projectPath = (cwd) => join(cwd, ".pi", "pi-agentic-workflow.json5");
+const projectPath = (cwd: string): string => join(cwd, ".pi", "pi-agentic-workflow.json5");
 
 test("the tier commands are the crate's own two routes", () => {
   assert.deepEqual({ ...RELAY_TIER_COMMANDS }, { cheap: "execute-phase", strong: "review-change" });
@@ -54,9 +54,9 @@ test("plan: an empty project gains both routes from the balanced default", () =>
       assert.deepEqual(fill.keys, ["model", "thinking"], `${fill.command}: both keys are absent`);
     }
     const cheap = plan.fills.find((fill) => fill.command === "execute-phase");
-    assert.deepEqual(cheap.route.model, PROFILE_LADDERS.balanced.commands["execute-phase"].model);
+    assert.deepEqual(cheap?.route.model, PROFILE_LADDERS.balanced.commands["execute-phase"].model);
     const strong = plan.fills.find((fill) => fill.command === "review-change");
-    assert.deepEqual(strong.route.model, PROFILE_LADDERS.balanced.commands["review-change"].model);
+    assert.deepEqual(strong?.route.model, PROFILE_LADDERS.balanced.commands["review-change"].model);
   } finally {
     f.cleanup();
   }
@@ -83,7 +83,7 @@ test("precedence: a user-written key survives, per key, and its sibling still fi
   try {
     const plan = planCommandRouteMaterialization({ cwd: f.cwd, agentDir: f.agentDir, projectTrusted: true });
     const cheap = plan.fills.find((fill) => fill.command === "execute-phase");
-    assert.deepEqual(cheap.keys, ["thinking"], "the operator's model is the instruction; only thinking is absent");
+    assert.deepEqual(cheap?.keys, ["thinking"], "the operator's model is the instruction; only thinking is absent");
     assert.deepEqual(
       plan.kept.filter((row) => row.command === "execute-phase").map((row) => `${row.scope}:${row.key}`),
       ["project:model"],
@@ -107,7 +107,7 @@ test("precedence: a global value is the operator's instruction too, so it is nev
   try {
     const plan = planCommandRouteMaterialization({ cwd: f.cwd, agentDir: f.agentDir, projectTrusted: true });
     const strong = plan.fills.find((fill) => fill.command === "review-change");
-    assert.deepEqual(strong.keys, ["model"], "the global thinking value wins and stays absent from the project write");
+    assert.deepEqual(strong?.keys, ["model"], "the global thinking value wins and stays absent from the project write");
     assert.deepEqual(
       plan.kept.filter((row) => row.command === "review-change").map((row) => `${row.scope}:${row.key}`),
       ["global:thinking"],
@@ -126,7 +126,7 @@ test("the selected posture decides the rungs, including an ordered selection's f
       projectTrusted: true,
       profile: "balanced",
     });
-    assert.equal(balanced.fills[0].route.model[0], PROFILE_LADDERS.balanced.commands["execute-phase"].model[0]);
+    assert.equal((balanced.fills[0]?.route.model as string[])[0], (PROFILE_LADDERS.balanced.commands["execute-phase"].model as string[])[0]);
     const ordered = planCommandRouteMaterialization({
       cwd: f.cwd,
       agentDir: f.agentDir,
@@ -181,15 +181,15 @@ test("refusals: an unparseable or malformed config, and an untrusted project, wr
 // ── The command handler ─────────────────────────────────────────────────
 
 const ui = () => {
-  const lines = [];
+  const lines: string[] = [];
   return {
     lines,
-    notify: (message) => lines.push(message),
+    notify: (message: string) => lines.push(message),
     confirm: async () => true,
   };
 };
 
-const loaded = (config = {}) => ({ ok: true, config, problems: [] });
+const loaded = (config: Record<string, unknown> = {}) => ({ ok: true, config, problems: [] }) as unknown as never;
 
 test("handler: a decline writes nothing; a confirmation writes and reports the receipt", async () => {
   const f = fixture();
@@ -251,16 +251,16 @@ test("relay: after the materialization the crate's resolver answers both tiers",
     t.skip("the sibling crate source is not present in this install");
     return;
   }
-  const { resolveTierReference } = await import(resolveSource.href);
+  const { resolveTierReference } = await import(resolveSource.href) as { resolveTierReference: (input: { tier: string; projectText: string }) => { model?: string; source?: string; thinking?: string } };
   const f = fixture();
   try {
     applyCommandRouteMaterialization({ cwd: f.cwd, agentDir: f.agentDir, projectTrusted: true });
     const projectText = readFileSync(projectPath(f.cwd), "utf8");
     const cheap = resolveTierReference({ tier: "cheap", projectText });
-    assert.equal(cheap.model, PROFILE_LADDERS.balanced.commands["execute-phase"].model[0]);
+    assert.equal(cheap.model, (PROFILE_LADDERS.balanced.commands["execute-phase"].model as string[])[0]);
     assert.equal(cheap.source, "commands.execute-phase");
     const strong = resolveTierReference({ tier: "strong", projectText });
-    assert.equal(strong.model, PROFILE_LADDERS.balanced.commands["review-change"].model[0]);
+    assert.equal(strong.model, (PROFILE_LADDERS.balanced.commands["review-change"].model as string[])[0]);
     assert.equal(strong.source, "commands.review-change");
     assert.equal(strong.thinking, PROFILE_LADDERS.balanced.commands["review-change"].thinking, "the ladder's thinking level travels");
   } finally {
