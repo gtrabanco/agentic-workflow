@@ -1,5 +1,5 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/extension/workflow-tools.ts,packages/pi-agentic-workflow/src/extension/index.ts obligations=contract,failure-path
-// telemetry-attribution.test.mjs — issue #690: the sample cannot exist without a
+// telemetry-attribution.test.ts — issue #690: the sample cannot exist without a
 // unit, and the unit comes from the command that was dispatched.
 //
 // The wiring's attribution gate had exactly one door in a session whose work
@@ -29,8 +29,8 @@ const PKG_ROOT = path.resolve(import.meta.dirname, "..");
 const UNIT = "690-telemetry-attr";
 
 /** Every scratch dir this file creates, removed when the file finishes. */
-const SCRATCH = [];
-function scratchDir(prefix) {
+const SCRATCH: string[] = [];
+function scratchDir(prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   SCRATCH.push(dir);
   return dir;
@@ -49,10 +49,10 @@ function project() {
 
 /** A `pi` double that keeps every handler, the way the wiring registers them. */
 function fakePi() {
-  const handlers = new Map();
+  const handlers = new Map<string, (payload: any, ctx: any) => any>();
   return {
-    pi: { on: (event, handler) => handlers.set(event, handler) },
-    fire(event, payload = {}, ctx = {}) {
+    pi: { on: (event: string, handler: (payload: any, ctx: any) => any) => handlers.set(event, handler) },
+    fire(event: string, payload: Record<string, any> = {}, ctx: Record<string, any> = {}) {
       const handler = handlers.get(event);
       assert.ok(handler, `no handler registered for ${event}`);
       return handler(payload, ctx);
@@ -66,49 +66,49 @@ function fakePi() {
  * `toolRegistrar` is what the adapter passes to `pi.registerTool`, so a recorder
  * here observes the objects a host receives.
  */
-async function registeredTools(workflowTools) {
+async function registeredTools(workflowTools: Record<string, any>) {
   const [{ createExtension }, { hostTool }] = await Promise.all([
     import("../dist/extension/factory.js"),
     import("../dist/extension/index.js"),
   ]);
-  const registered = [];
+  const registered: any[] = [];
   createExtension({
     registrar: { registerCommand: () => {} },
-    toolRegistrar: { registerTool: (tool) => registered.push(tool) },
+    toolRegistrar: { registerTool: (tool: any) => registered.push(tool) },
     surface: () => ({}),
     skillsDir: join(PKG_ROOT, "skills"),
     agentDir: join(os.tmpdir(), "paw-attribution-agentdir"),
-    hint: { shouldShow: () => false, markShown: () => {} },
+    hint: { pending: () => false, acknowledge: () => true } as never,
     settings: () => {},
     workflowTools,
     toolShipping: hostTool,
-  });
+  } as never);
   return registered;
 }
 
-const runnerOf = (tools) => tools.find((tool) => tool.name === "agentic_workflow_run");
+const runnerOf = (tools: any[]) => tools.find((tool: any) => tool.name === "agentic_workflow_run");
 
 /** The arguments pi hands a tool, in pi's order. */
-function hostCall(args, cwd) {
+function hostCall(args: any, cwd: string) {
   const signal = new AbortController().signal;
   const ctx = { cwd, sessionManager: {}, ui: { notify: () => {} } };
   return ["call-01HX", args, signal, () => {}, ctx];
 }
 
 /** A spawn seam that succeeds without running anything. */
-function okSpawn(record = []) {
-  return (request) => {
+function okSpawn(record: any[] = []) {
+  return (request: any) => {
     record.push(request);
     return Promise.resolve({ code: 0, stdout: "", stderr: "" });
   };
 }
 
 /** A wiring over a recording sink, sharing the scratch project. */
-function wiring(root, written) {
+function wiring(root: string, written: any[]) {
   return createTelemetryWiring({
     root,
     enabled: true,
-    sinks: [{ name: "recording", write: (sample) => written.push(sample) }],
+    sinks: [{ name: "recording", write: (sample: any) => written.push(sample) }] as never,
     changedPaths: () => 4,
     sessionStartSha: () => "abc123",
     sessionId: () => "s-690",
@@ -123,15 +123,15 @@ function wiring(root, written) {
 
 test("a unit-scoped subcommand through the runner door attributes the session, and the sample lands", async () => {
   const root = project();
-  const written = [];
+  const written: any[] = [];
   const telemetry = wiring(root, written);
   const { pi, fire } = fakePi();
   telemetry.register(pi);
   fire("session_start");
 
-  const tools = await registeredTools({ onRunnerCommand: (sub, args) => telemetry.noteCommand(sub, args), spawnScript: okSpawn() });
+  const tools = await registeredTools({ onRunnerCommand: (sub: string, args: string[]) => telemetry.noteCommand(sub, args), spawnScript: okSpawn() });
   const result = await runnerOf(tools).execute(...hostCall({ subcommand: "execute-phase", args: ["690", "P2"] }, root));
-  assert.equal(result.structuredContent.exitCode, 0, "the door ran the subcommand");
+  assert.equal((result.structuredContent as Record<string, any>).exitCode, 0, "the door ran the subcommand");
 
   fire("turn_end", { message: { usage: { totalTokens: 700 } } });
   fire("agent_settled");
@@ -151,19 +151,19 @@ test("the seam sees the subcommand and its arguments before the spawn, so the ch
   try {
     delete process.env.AG_WF_PHASE;
     const root = project();
-    const written = [];
+    const written: any[] = [];
     const telemetry = wiring(root, written);
-    const order = [];
+    const order: string[] = [];
     let phaseAtSpawn;
-    const seen = [];
-    const requested = [];
+    const seen: any[] = [];
+    const requested: any[] = [];
     const tools = await registeredTools({
-      onRunnerCommand: (sub, args) => {
+      onRunnerCommand: (sub: string, args: string[]) => {
         order.push("note");
         seen.push([sub, [...args]]);
         telemetry.noteCommand(sub, args);
       },
-      spawnScript: (request) => {
+      spawnScript: (request: any) => {
         order.push("spawn");
         phaseAtSpawn = process.env.AG_WF_PHASE;
         requested.push(request);
@@ -189,15 +189,15 @@ test("the seam sees the subcommand and its arguments before the spawn, so the ch
 
 test("a subcommand outside the unit vocabulary attributes nothing — no invented row", async () => {
   const root = project();
-  const written = [];
+  const written: any[] = [];
   const telemetry = wiring(root, written);
   const { pi, fire } = fakePi();
   telemetry.register(pi);
   fire("session_start");
-  const seen = [];
+  const seen: any[] = [];
 
   const tools = await registeredTools({
-    onRunnerCommand: (sub, args) => {
+    onRunnerCommand: (sub: string, args: string[]) => {
       seen.push([sub, [...args]]);
       telemetry.noteCommand(sub, args);
     },
@@ -213,13 +213,13 @@ test("a subcommand outside the unit vocabulary attributes nothing — no invente
 
 test("a unit command whose argument resolves to no unit directory attributes nothing", async () => {
   const root = project();
-  const written = [];
+  const written: any[] = [];
   const telemetry = wiring(root, written);
   const { pi, fire } = fakePi();
   telemetry.register(pi);
   fire("session_start");
 
-  const tools = await registeredTools({ onRunnerCommand: (sub, args) => telemetry.noteCommand(sub, args), spawnScript: okSpawn() });
+  const tools = await registeredTools({ onRunnerCommand: (sub: string, args: string[]) => telemetry.noteCommand(sub, args), spawnScript: okSpawn() });
   await runnerOf(tools).execute(...hostCall({ subcommand: "execute-phase", args: ["999"] }, root));
   fire("turn_end", { message: { usage: { totalTokens: 700 } } });
   fire("agent_settled");
@@ -233,7 +233,7 @@ test("a unit command whose argument resolves to no unit directory attributes not
 
 test("a seam that throws never costs the subcommand its run", async () => {
   const root = project();
-  const requested = [];
+  const requested: any[] = [];
   const tools = await registeredTools({
     onRunnerCommand: () => {
       throw new Error("bookkeeping is broken");
@@ -243,19 +243,19 @@ test("a seam that throws never costs the subcommand its run", async () => {
   const result = await runnerOf(tools).execute(...hostCall({ subcommand: "execute-phase", args: ["690"] }, root));
 
   assert.equal(requested.length, 1, "the subcommand ran anyway: a diagnostic failure is never the operator's failure");
-  assert.equal(result.structuredContent.exitCode, 0);
+  assert.equal((result.structuredContent as Record<string, any>).exitCode, 0);
   assert.equal(result.isError, undefined, "a successful subcommand is not reported as an error because its bookkeeping threw");
 });
 
 test("a host that injects no seam still gets a working runner door", async () => {
   const root = project();
-  const requested = [];
+  const requested: any[] = [];
   const tools = await registeredTools({ spawnScript: okSpawn(requested) });
   const result = await runnerOf(tools).execute(...hostCall({ subcommand: "unit-route", args: [UNIT] }, root));
 
   assert.equal(requested.length, 1, "the seam is optional: a session with telemetry off loses the sample, never the run");
   assert.deepEqual(
-    Object.keys(result.structuredContent).sort(),
+    Object.keys(result.structuredContent as Record<string, any>).sort(),
     ["exitCode", "stderr", "stdout", "subcommand"],
     "the door's result shape is unchanged by the seam",
   );
