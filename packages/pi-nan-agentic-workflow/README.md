@@ -655,7 +655,7 @@ allowed to stretch.
 | **Mechanical** | `audit-docs`, `log-session`, `workflow-status`, `discover-repository-state`, `resolve-repository-state` | off | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
 | **Unclassified** | `/advance`, spawned low-stakes tasks, anything unrouted | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
 
-Three rules bound the table, and `test/tier-routing.test.mjs` pins each one:
+Three rules bound the table, and `test/tier-routing.test.ts` pins each one:
 
 1. **Every chain ends on a no-counter model.** An alternative rung that is
    itself paid offers nothing once the pool is empty — it `402`s with the rest —

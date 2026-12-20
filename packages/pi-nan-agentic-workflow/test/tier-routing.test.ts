@@ -1,4 +1,4 @@
-// tier-routing.test.mjs — the NaN preset's tier policy and its profile
+// tier-routing.test.ts — the NaN preset's tier policy and its profile
 // catalog (issue #388 amendments 1 + 2; re-cut by fix #873; re-cut again by
 // feature #942 for the 2026-12.2 fleet, the `max` posture, the explicit
 // thinking ladder and the unlimited tail).
@@ -39,9 +39,9 @@ import {
   resolveTaskRoute,
 } from "../dist/preset.js";
 
-const ref = (id) => `${PROVIDER}/${id}`;
-const idOf = (modelRef) => modelRef.split("/")[1];
-const ids = (route) => route.model.map(idOf);
+const ref = (id: string): string => `${PROVIDER}/${id}`;
+const idOf = (modelRef: string): string => modelRef.split("/")[1] ?? "";
+const ids = (route: { model: string[] }): string[] => route.model.map(idOf);
 
 /** The three unlimited no-counter models, in catalog order. */
 const UNLIMITED = ["qwen4-35b-a3b", "qwen3.6", "gemma4"];
@@ -71,15 +71,23 @@ const FREE_HEAD = "qwen4-35b-a3b";
 const EXECUTION = ["execute-phase"]; const MECHANICAL = ["audit-docs", "log-session", "workflow-status", "discover-repository-state", "resolve-repository-state"];
 const JUDGMENT = ["audit-pr", "product-audit", "unit-lane", "review-change"];
 const CHEAP = ["triage-issue", "batch-scheduler"];
-const everyRoute = (ladder) => [ladder.default, ...Object.values(ladder.commands)];
-const chainOf = (profile, skill) => PROFILE_LADDERS[profile].commands[skill];
+const everyRoute = (ladder: { default?: unknown; commands: Record<string, unknown> }): RouteRow[] =>
+  [ladder.default as RouteRow, ...(Object.values(ladder.commands) as RouteRow[])];
+/** One route row as the assertions read it: the chain is always an array here. */
+interface RouteRow {
+  model: string[];
+  thinking: string;
+}
+
+const chainOf = (profile: string, skill: string): RouteRow =>
+  PROFILE_LADDERS[profile as keyof typeof PROFILE_LADDERS].commands[skill] as unknown as RouteRow;
 
 test("billing facts: every chat model the recorded fleet carries declares a tier", () => {
   assert.deepEqual(Object.keys(NAN_MODELS).sort(), [...UNLIMITED, ...CREDIT].sort(), "the tier map is the recorded fleet");
   assert.equal(Object.keys(NAN_MODELS).length, 18, "18 recorded members: the 3 no-counter plus the 15 priced ones");
   for (const id of UNLIMITED) assert.equal(NAN_MODELS[id], "free", `${id} has no counter and costs no credits, ever`);
   for (const id of CREDIT) assert.equal(NAN_MODELS[id], "paid", `${id} draws from the one shared credit pool`);
-  assert.ok(!Object.values(NAN_MODELS).includes("quota"), "the per-model allowance tier is gone with the pool model");
+  assert.ok(!(Object.values(NAN_MODELS) as string[]).includes("quota"), "the per-model allowance tier is gone with the pool model");
 });
 
 test("the zero-credit chain is derived from the billed tier map, in catalog order", () => {
@@ -104,8 +112,9 @@ test("every profile publishes a ladder for every routed command, within the 1-4 
     const ladder = PROFILE_LADDERS[name];
     assert.deepEqual(Object.keys(ladder.commands).sort(), [...ROUTED_COMMANDS].sort(), `${name} publishes a complete ladder`);
     for (const [skill, route] of Object.entries(ladder.commands)) {
-      assert.ok(route.model.length >= 1 && route.model.length <= 4, `${name}/${skill} carries a 1-4 chain`);
-      for (const modelRef of route.model) {
+      const chain = route.model as string[];
+      assert.ok(chain.length >= 1 && chain.length <= 4, `${name}/${skill} carries a 1-4 chain`);
+      for (const modelRef of chain) {
         assert.ok(modelRef.startsWith(`${PROVIDER}/`), `${name}/${skill} routes only ${PROVIDER} models`);
         assert.ok(NAN_MODELS[idOf(modelRef)] !== undefined, `${name}/${skill} rung ${idOf(modelRef)} is a published catalog model`);
       }
@@ -118,7 +127,7 @@ test("every profile publishes a ladder for every routed command, within the 1-4 
 test("every published chain ends on a no-counter model", () => {
   for (const name of PROFILES) {
     for (const route of everyRoute(PROFILE_LADDERS[name])) {
-      const tail = ids(route).at(-1);
+      const tail = ids(route).at(-1) ?? "";
       assert.equal(NAN_MODELS[tail], "free", `${name}/${ids(route).join(">")}: a paid tail 402s with the pool it was meant to escape`);
     }
   }
@@ -137,7 +146,7 @@ test("the cheap rows are one no-counter model, and the unclassified route is the
     for (const skill of CHEAP) {
       assert.deepEqual(chainOf(name, skill).model, [ref(FREE_HEAD)], `${name}/${skill}: a lookup runs on the strongest free model alone`);
     }
-    assert.deepEqual(PROFILE_LADDERS[name].default.model, [ref(FREE_HEAD)], `${name}/default: unclassified work is free work`);
+    assert.deepEqual(PROFILE_LADDERS[name].default?.model, [ref(FREE_HEAD)], `${name}/default: unclassified work is free work`);
   }
 });
 
@@ -169,7 +178,7 @@ test("the thinking scheme follows the row class", () => {
     for (const skill of [...CHEAP, ...MECHANICAL]) {
       assert.equal(chainOf(name, skill).thinking, expected.cheap, `${name}/${skill}: a lookup reasons not at all`);
     }
-    assert.equal(PROFILE_LADDERS[name].default.thinking, expected.cheap, `${name}/default: off`);
+    assert.equal(PROFILE_LADDERS[name].default?.thinking, expected.cheap, `${name}/default: off`);
   }
   for (const skill of JUDGMENT) {
     assert.equal(chainOf("no-credits-continue-working", skill).thinking, "high", `the degraded posture keeps its judgment level (free models still reason)`);
@@ -248,7 +257,7 @@ test("demotion set: only the mechanical one-way passes demote", () => {
 test("low-stakes routes (routing on) never name a paid model", () => {
   for (const name of PROFILES) {
     for (const skill of ROUTING_DEMOTE_COMMANDS) {
-      for (const modelRef of deriveCommandRoute(skill, { tierRouting: true, profile: name }).model) {
+      for (const modelRef of deriveCommandRoute(skill, { tierRouting: true, profile: name }).model as string[]) {
         assert.equal(NAN_MODELS[idOf(modelRef)], "free", `${name}/${skill}: ${modelRef} is free-tier only`);
       }
     }
@@ -327,7 +336,7 @@ test("the task-class catalog is closed data with boolean classifications and the
       assert.equal(entry.command, undefined, `${cls}: a low-stakes class names no command`);
       continue;
     }
-    assert.ok(ROUTED_COMMANDS.includes(entry.command), `${cls}: a strength-sensitive class names a routed command`);
+    assert.ok(ROUTED_COMMANDS.includes(entry.command ?? ""), `${cls}: a strength-sensitive class names a routed command`);
     assert.notEqual(entry.command, "triage-issue", `${cls}: never a cheap row`);
   }
 });
