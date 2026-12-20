@@ -20,7 +20,7 @@ import {
 
 const MINUTE = 60_000;
 
-function command(overrides = {}) {
+function command(overrides: Record<string, unknown> = {}): Record<string, any> {
   return {
     id: "cmd",
     stage: "fast",
@@ -35,8 +35,8 @@ function command(overrides = {}) {
   };
 }
 
-const planOf = (commands) => ({ contract: VERIFICATION_PLAN_CONTRACT_ID, commands });
-const row = (commandId) => ({
+const planOf = (commands: unknown[]): { contract: string; commands: unknown[] } => ({ contract: VERIFICATION_PLAN_CONTRACT_ID, commands });
+const row = (commandId: string): Record<string, any> => ({
   commandId,
   status: "passed",
   exitCode: 0,
@@ -53,9 +53,9 @@ const projection = (() => {
   const schema = JSON.parse(
     readFileSync(new URL("../verification-plan.schema.json", import.meta.url), "utf8"),
   );
-  return new Ajv({ strict: true }).compile(schema);
+  return new (Ajv as unknown as new (opts: { strict: boolean }) => { compile: (schema: unknown) => (data: unknown) => boolean })({ strict: true }).compile(schema);
 })();
-const projectionOk = (value) => projection(structuredClone(value)) === true;
+const projectionOk = (value: unknown): boolean => projection(structuredClone(value)) === true;
 
 // ---------------------------------------------------------------------------
 // Metadata (task: export frozen timeout-limit metadata)
@@ -117,7 +117,7 @@ test("each command answers for its own ceiling, the stage budget for its sum", (
   // 600001 + 60000 + 600001 = 1,260,002 ms, so the 900,000 ms fast-stage budget is
   // also broken — a different rule, reported as its own row at the crossing point.
   assertDiagnosticAt(result, "budget-exceeded", "/commands/2/timeoutMs");
-  assert.equal(result.diagnostics.length, 3, "the in-budget sibling stays silent");
+  assert.equal((result as any).diagnostics.length, 3, "the in-budget sibling stays silent");
 });
 
 // ---------------------------------------------------------------------------
@@ -182,7 +182,7 @@ test("the plan budget propagates through the receipt authority", async () => {
   const pv = validateVerificationPlanV1(planOf([command({ id: "solo" })]));
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(pv.plan),
+    planDigest: await digestVerificationPlan((pv as any).plan),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
