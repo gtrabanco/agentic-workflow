@@ -40,7 +40,7 @@ const {
   resolveSurfaceVocabulary,
   SURFACE_UNKNOWN_TOKEN,
   STATE_FILE_NAME,
-} = await import(scriptPath);
+} = (await import(scriptPath)) as Record<string, any>;
 
 const HEAD = "b8b1d8147b1ecb79ef92355a53309c2b82a3c3d2";
 
@@ -52,17 +52,17 @@ function scratchRoot() {
 }
 
 /** Dependency-table block as real issue bodies carry it (issue #433's shape). */
-function depsTable(rows) {
-  const lines = rows.map(([dep, kind, why]) => `| ${dep} | ${kind} | ${why} |`);
+function depsTable(rows: Array<[string, string, string]>): string {
+  const lines = rows.map(([dep, kind, why]: [string, string, string]) => `| ${dep} | ${kind} | ${why} |`);
   return ["## Dependencies", "", "| Depends on | Kind | Why |", "|---|---|---|", ...lines].join("\n");
 }
 
 /** Where/scope section as real issue bodies carry it. */
-function whereSection(paths) {
-  return ["## Where", "", paths.map((p) => `- \`${p}\``).join("\n")].join("\n");
+function whereSection(paths: string[]): string {
+  return ["## Where", "", paths.map((p: string) => `- \`${p}\``).join("\n")].join("\n");
 }
 
-function issue(number, title, body, blockedBy = [], labels = [], association = "OWNER") {
+function issue(number: number, title: string, body: string, blockedBy: any[] = [], labels: string[] = [], association = "OWNER"): Record<string, any> {
   return {
     number,
     title,
@@ -93,7 +93,7 @@ function roadmapDoc() {
 }
 
 /** Roadmap document with a `## Fixes` table carrying `rows` (issue/topic/status/notes). */
-function roadmapDocWithFixes(rows) {
+function roadmapDocWithFixes(rows: Array<[number, string, string, string]>): string {
   return [
     "# Roadmap",
     "",
@@ -106,12 +106,12 @@ function roadmapDocWithFixes(rows) {
     "",
     "| Issue | Topic | Status | Notes |",
     "|---|---|---|---|",
-    ...rows.map(([issue, topic, status, notes]) => `| [#${issue}](https://example.invalid/issues/${issue}) | ${topic} | ${status} | ${notes} |`),
+    ...rows.map(([issue, topic, status, notes]: [number, string, string, string]) => `| [#${issue}](https://example.invalid/issues/${issue}) | ${topic} | ${status} | ${notes} |`),
     "",
   ].join("\n");
 }
 
-const baseInput = (issues, root, overrides = {}) => ({
+const baseInput = (issues: any[], root: string, overrides: Record<string, any> = {}): Record<string, any> => ({
   issues,
   root,
   head: HEAD,
@@ -187,7 +187,7 @@ test("S5: an issue with an open native blocked-by lands in a later batch, named 
       issue(444, "Panel", whereSection(["packages/pi-web/src/panel.ts"]), [27]),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const batchOf = (n) => plan.batches.find((b) => b.lanes.some((l) => l.issues.some((i) => i.number === n)))?.n;
+    const batchOf = (n: any) => plan.batches.find((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => i.number === n)))?.n;
     assert.equal(batchOf(27), 1);
     assert.equal(batchOf(444), 2);
     assert.deepEqual(plan.blocked, [{ number: 444, blockers: [27], reason: "blocked-by 27 (open)" }]);
@@ -226,7 +226,7 @@ test("S5: a soft dep orders a same-surface pair inside one lane, never batches t
     const lane = plan.batches[0].lanes[0];
     assert.equal(lane.surface, "skills/doc-index");
     assert.deepEqual(
-      lane.issues.map((i) => i.number),
+      lane.issues.map((i: any) => i.number),
       [10, 11],
       "the soft target precedes its dependent in the shared lane",
     );
@@ -248,7 +248,7 @@ test("S5: a soft dep whose target is in a later batch pulls the dependent to a b
       issue(99, "Unrelated blocker of 10", whereSection(["packages/other/src/x.ts"])),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const batchOf = (n) => plan.batches.find((b) => b.lanes.some((l) => l.issues.some((i) => i.number === n)))?.n;
+    const batchOf = (n: any) => plan.batches.find((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => i.number === n)))?.n;
     assert.ok(batchOf(11) >= batchOf(10), "the soft-dependent never runs before its soft target");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -268,13 +268,13 @@ test("S5: two issues sharing one surface share one lane; disjoint surfaces get d
       issue(12, "Beta one", whereSection(["packages/beta/src/index.ts"])),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const lanesOf = (n) => plan.batches.flatMap((b) => b.lanes).filter((l) => l.issues.some((i) => i.number === n));
+    const lanesOf = (n: any) => plan.batches.flatMap((b: any) => b.lanes).filter((l: any) => l.issues.some((i: any) => i.number === n));
     assert.equal(lanesOf(10).length, 1, "each issue occupies exactly one lane");
     assert.equal(lanesOf(11).length, 1);
     assert.equal(lanesOf(10)[0], lanesOf(11)[0], "same surface, same lane");
     assert.notEqual(lanesOf(10)[0], lanesOf(12)[0], "disjoint surfaces, disjoint lanes");
     assert.deepEqual(
-      lanesOf(10)[0].issues.map((i) => i.number),
+      lanesOf(10)[0].issues.map((i: any) => i.number),
       [10, 11],
       "the shared lane serializes its occupants",
     );
@@ -299,9 +299,9 @@ test("B3: a tree-root token expands over the declared children, never a sibling 
       issue(31, "Alpha skill change", whereSection(["skills/alpha/SKILL.md"])),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const lanes = plan.batches.flatMap((b) => b.lanes);
-    assert.deepEqual(lanes.map((l) => l.surface), ["skills/alpha"], "the root token joins the child lane, it does not open one");
-    assert.deepEqual(lanes[0].issues.map((i) => i.number), [30, 31], "both serialize in the one real surface");
+    const lanes = plan.batches.flatMap((b: any) => b.lanes);
+    assert.deepEqual(lanes.map((l: any) => l.surface), ["skills/alpha"], "the root token joins the child lane, it does not open one");
+    assert.deepEqual(lanes[0].issues.map((i: any) => i.number), [30, 31], "both serialize in the one real surface");
     assert.equal(lanes[0].issues[1].reason.kind, "surface-conflict");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -316,7 +316,7 @@ test("B3: a root token with no declared child keeps the tree-root key, never a w
     const surfaces = extractSurfaces(`## In scope\n\n- \`skills/\`\n- \`packages/**\`\n- \`./scripts/batch-scheduler.mjs\`\n`);
     assert.deepEqual([...surfaces].sort(), ["packages", "scripts", "skills"], "no wildcard or trailing slash survives");
     const plan = buildBatchPlan(baseInput([issue(40, "Sweep", whereSection(["skills/**"]))], root));
-    assert.deepEqual(plan.batches[0].lanes.map((l) => l.surface), ["skills"], "the documented tree-root key");
+    assert.deepEqual(plan.batches[0].lanes.map((l: any) => l.surface), ["skills"], "the documented tree-root key");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -329,7 +329,7 @@ test("B3: a body with no Where/In scope section still names its surfaces (the do
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
     const body = "Fixes the emitter at `packages/beta/src/index.ts`; the golden runs over `skills/**`.";
     const plan = buildBatchPlan(baseInput([issue(50, "No sections", body)], root));
-    assert.deepEqual(plan.batches[0].lanes.map((l) => l.surface).sort(), ["packages/beta", "skills"], "the body is the fallback source");
+    assert.deepEqual(plan.batches[0].lanes.map((l: any) => l.surface).sort(), ["packages/beta", "skills"], "the body is the fallback source");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -362,12 +362,12 @@ const DECLARATION_AFTER_FENCE = [
 ].join("\n");
 
 /** A `## Surfaces` section as the templates and triage publish it. */
-function surfacesSection(keys, level = 2) {
-  return [`${"#".repeat(level)} Surfaces`, "", ...keys.map((key) => `- \`${key}\``)].join("\n");
+function surfacesSection(keys: string[], level = 2): string {
+  return [`${"#".repeat(level)} Surfaces`, "", ...keys.map((key: string) => `- \`${key}\``)].join("\n");
 }
 
 /** Write a unit doc (or only its folder) under the scratch root. */
-function unitDoc(root, folder, text) {
+function unitDoc(root: string, folder: string, text: string | null): string {
   const dir = path.join(root, folder);
   fs.mkdirSync(dir, { recursive: true });
   if (text !== null) fs.writeFileSync(path.join(dir, "SPEC.md"), text);
@@ -375,11 +375,11 @@ function unitDoc(root, folder, text) {
 }
 
 /** The lanes one issue occupies in a plan. */
-const lanesOfIssue = (plan, number) =>
+const lanesOfIssue = (plan: any, number: any) =>
   plan.batches
-    .flatMap((batch) => batch.lanes)
-    .filter((lane) => lane.issues.some((row) => row.number === number))
-    .map((lane) => lane.surface)
+    .flatMap((batch: any) => batch.lanes)
+    .filter((lane: any) => lane.issues.some((row: any) => row.number === number))
+    .map((lane: any) => lane.surface)
     .sort();
 
 test("F1: a fenced block is inert — a declaration after it resolves, one inside it never does", () => {
@@ -504,16 +504,16 @@ test("F5: two unknown-surface issues in one batch are one `blind-spot` finding; 
       issue(71, "Also declares nothing", "## Problem\n\nAlso no paths."),
     ];
     const plan = buildBatchPlan(baseInput(blind, root));
-    const spots = plan.findings.filter((finding) => finding.code === "blind-spot");
+    const spots = plan.findings.filter((finding: any) => finding.code === "blind-spot");
     assert.equal(spots.length, 1, "one finding for the batch, never one per issue");
     assert.deepEqual(spots[0].numbers, [70, 71], "naming every blind issue");
     assert.match(spots[0].detail, /batch 1/u, "and the batch the human must serialize");
 
     const single = buildBatchPlan(baseInput([blind[0]], root));
-    assert.deepEqual(single.findings.filter((finding) => finding.code === "blind-spot"), [], "one unknown is a degradation, not a finding");
+    assert.deepEqual(single.findings.filter((finding: any) => finding.code === "blind-spot"), [], "one unknown is a degradation, not a finding");
 
     const mixed = buildBatchPlan(baseInput([blind[0], issue(72, "Declares a surface", whereSection(["skills/alpha/SKILL.md"]))], root));
-    assert.deepEqual(mixed.findings.filter((finding) => finding.code === "blind-spot"), [], "one unknown beside a declared row is not a blind spot");
+    assert.deepEqual(mixed.findings.filter((finding: any) => finding.code === "blind-spot"), [], "one unknown beside a declared row is not a blind spot");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -532,7 +532,7 @@ test("F7: `--infer-surfaces` prints the block triage pastes, or the honest unkno
         issue(81, "Declares nothing", "## Problem\n\nNo paths."),
       ]),
     );
-    const infer = (number) =>
+    const infer = (number: any) =>
       spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--infer-surfaces", String(number)], { encoding: "utf8" });
 
     const fenced = infer(80);
@@ -646,7 +646,7 @@ test("F9: a `<…>` vocabulary placeholder is never a surface — no lane, and n
     assert.ok(plan.degraded.includes("surface-unknown-issue-84"), "and the plan reports it, never a silent lane");
     assert.deepEqual(lanesOfIssue(plan, 85), ["scripts"], "the real key beside the template example still lands; the placeholder never does");
     assert.deepEqual(lanesOfIssue(plan, 86), ["scripts"], "a placeholder in the body's own declaration is ignored the same way");
-    assert.ok(!lanesOfIssue(plan, 85).some((lane) => lane.includes("<")), "no lane ever contains a placeholder");
+    assert.ok(!lanesOfIssue(plan, 85).some((lane: any) => lane.includes("<")), "no lane ever contains a placeholder");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -724,10 +724,10 @@ test("S5: issues carry a size hint from their declared evidence and lanes an agg
       issue(11, "Large feature (L)", whereSection(["packages/pi-web/src/a.ts", "packages/pi-web/src/b.ts", "skills/alpha/SKILL.md", "skills/beta/SKILL.md"])),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const all = plan.batches.flatMap((b) => b.lanes.flatMap((l) => l.issues));
-    assert.equal(all.find((i) => i.number === 10).size_hint, "light");
-    assert.equal(all.find((i) => i.number === 11).size_hint, "heavy");
-    const alphaLane = plan.batches[0].lanes.find((l) => l.surface === "skills/alpha");
+    const all = plan.batches.flatMap((b: any) => b.lanes.flatMap((l: any) => l.issues));
+    assert.equal(all.find((i: any) => i.number === 10).size_hint, "light");
+    assert.equal(all.find((i: any) => i.number === 11).size_hint, "heavy");
+    const alphaLane = plan.batches[0].lanes.find((l: any) => l.surface === "skills/alpha");
     assert.equal(alphaLane.size_hint, "heavy", "a lane's hint is the max of its issues'");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -751,10 +751,10 @@ test("S5: `(X)` is not a size token and `(XL)` is", () => {
       issue(21, "Wide refactor (XL)", whereSection(["skills/beta/SKILL.md"])),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const all = plan.batches.flatMap((b) => b.lanes.flatMap((l) => l.issues));
-    assert.equal(all.find((i) => i.number === 20).size_hint, "light", "`(X)` is prose: the surface count decides");
-    assert.equal(all.find((i) => i.number === 21).size_hint, "heavy", "`(XL)` is a published token");
-    for (const lane of plan.batches.flatMap((b) => b.lanes)) {
+    const all = plan.batches.flatMap((b: any) => b.lanes.flatMap((l: any) => l.issues));
+    assert.equal(all.find((i: any) => i.number === 20).size_hint, "light", "`(X)` is prose: the surface count decides");
+    assert.equal(all.find((i: any) => i.number === 21).size_hint, "heavy", "`(XL)` is a published token");
+    for (const lane of plan.batches.flatMap((b: any) => b.lanes)) {
       assert.ok(
         ["light", "mixed", "heavy"].includes(lane.size_hint),
         `every lane carries a declared hint (batch-plan@4's enum), got ${JSON.stringify(lane.size_hint)} on ${lane.surface}`,
@@ -776,9 +776,9 @@ test("S5: `(X)` is not a size token and `(XL)` is", () => {
 // "launched", and a live lane with no unit doc read as launchable.
 
 /** The evidence map the CLI collects, built by hand for a pure-function test. */
-function evidenceFor(entries) {
-  const map = new Map();
-  for (const [number, entry] of Object.entries(entries)) {
+function evidenceFor(entries: Record<string, any>): Map<number, any> {
+  const map = new Map<number, any>();
+  for (const [number, entry] of Object.entries(entries) as Array<[string, any]>) {
     map.set(Number(number), {
       branches: entry.branches ?? [],
       pr: entry.pr ?? null,
@@ -804,7 +804,7 @@ test("V1: a unit doc on disk alone no longer marks an issue launched", () => {
     assert.deepEqual(plan.launched, [], "a unit doc is not evidence that the unit is still running");
     assert.equal(plan.summary.launched, 0);
     assert.ok(
-      plan.batches.some((b) => b.lanes.some((l) => l.issues.some((i) => i.number === 10))),
+      plan.batches.some((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => i.number === 10))),
       "a unit doc with no live branch or open PR is launchable",
     );
   } finally {
@@ -828,10 +828,10 @@ test("V2: an unmerged branch marks the issue in flight, naming the branch", () =
     assert.deepEqual(plan.launched, [
       { number: 10, evidence: "branch fix/10-alpha-skill-change + unit-doc docs/fix/10-alpha-skill-change" },
     ]);
-    assert.ok(!plan.batches.some((b) => b.lanes.some((l) => l.issues.some((i) => i.number === 10))), "in flight, never batched");
-    const alpha = plan.batches[0].lanes.find((lane) => lane.surface === "skills/alpha");
+    assert.ok(!plan.batches.some((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => i.number === 10))), "in flight, never batched");
+    const alpha = plan.batches[0].lanes.find((lane: any) => lane.surface === "skills/alpha");
     assert.equal(alpha.occupied_by, "branch fix/10-alpha-skill-change + unit-doc docs/fix/10-alpha-skill-change");
-    assert.equal(plan.batches[0].lanes.find((lane) => lane.surface === "skills/beta").occupied_by, null);
+    assert.equal(plan.batches[0].lanes.find((lane: any) => lane.surface === "skills/beta").occupied_by, null);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -854,7 +854,7 @@ test("V3: a merged branch or a merged PR is terminal — the issue is launchable
     });
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
     assert.deepEqual(plan.launched, [], "a merged unit doc is a finished unit, not an in-flight one");
-    assert.equal(plan.batches.flatMap((b) => b.lanes).flatMap((l) => l.issues).length, 2, "both are launchable");
+    assert.equal(plan.batches.flatMap((b: any) => b.lanes).flatMap((l: any) => l.issues).length, 2, "both are launchable");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -894,7 +894,7 @@ test("V4: an open forge PR marks the issue in flight; an unreadable forge degrad
 
     const broken = await collectLaunchEvidence({ root, ghBin: "definitely-not-a-binary" });
     assert.ok(
-      broken.degradations.some((d) => /^unavailable-forge-pr-list-/u.test(d)),
+      broken.degradations.some((d: any) => /^unavailable-forge-pr-list-/u.test(d)),
       "an unreadable forge is declared, never silent",
     );
     assert.equal(broken.evidence.size, 0, "no invented lifecycle evidence");
@@ -964,7 +964,7 @@ test("W1: two in-flight units on disjoint surfaces that rewrite one file are a f
       269: { branches: [{ name: "feat/269-efficient-context-targeting", merged: false }], files: ["scripts/docs-generate.mjs", "docs/workflow/README.md"] },
     });
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
-    const overlap = plan.findings.filter((f) => f.code === "file-overlap");
+    const overlap = plan.findings.filter((f: any) => f.code === "file-overlap");
     assert.equal(overlap.length, 1, "exactly one finding for the pair");
     assert.deepEqual(overlap[0].numbers, [269, 507], "both numbers, in issue order");
     assert.match(overlap[0].detail, /scripts\/docs-generate\.mjs/u);
@@ -1000,7 +1000,7 @@ test("W2: disjoint files and same-lane pairs emit no file-overlap", () => {
       issue(11, "B", whereSection(["packages/agentic-workflow/src/runner/unit-route.ts"])),
     ];
     assert.deepEqual(
-      buildBatchPlan(baseInput(shared, root, { launchEvidence: sameLane })).findings.filter((f) => f.code === "file-overlap"),
+      buildBatchPlan(baseInput(shared, root, { launchEvidence: sameLane })).findings.filter((f: any) => f.code === "file-overlap"),
       [],
       "one lane already serializes the pair, so there is nothing to report",
     );
@@ -1024,7 +1024,7 @@ test("W3: an issue with no branch evidence claims no files, and the detail is bo
       10: { branches: [{ name: "feat/10-a", merged: false }], files: ["docs/workflow/README.md"] },
     });
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: onlyDiff }));
-    const overlap = plan.findings.filter((f) => f.code === "file-overlap");
+    const overlap = plan.findings.filter((f: any) => f.code === "file-overlap");
     assert.equal(overlap.length, 1, "the branch diff alone establishes the overlap");
     assert.deepEqual(overlap[0].numbers, [10, 11]);
     assert.ok(overlap[0].detail.length <= 1024, "the detail stays inside the envelope's bound");
@@ -1041,17 +1041,17 @@ test("W3: an issue with no branch evidence claims no files, and the detail is bo
 // satisfied.
 
 /** The batch number an issue sits in, or undefined when it is not batched. */
-function batchOfIssue(plan, number) {
-  return plan.batches.find((batch) => batch.lanes.some((lane) => lane.issues.some((row) => row.number === number)))?.n;
+function batchOfIssue(plan: any, number: number): any {
+  return plan.batches.find((batch: any) => batch.lanes.some((lane: any) => lane.issues.some((row: any) => row.number === number)))?.n;
 }
 
 /** The one row a plan carries for an issue. */
-function issueRowOf(plan, number) {
-  return plan.batches.flatMap((batch) => batch.lanes).flatMap((lane) => lane.issues).find((row) => row.number === number);
+function issueRowOf(plan: any, number: number): any {
+  return plan.batches.flatMap((batch: any) => batch.lanes).flatMap((lane: any) => lane.issues).find((row: any) => row.number === number);
 }
 
 /** A body whose lane is declared and whose prose still names a file another lane claims. */
-function laneWithClaimedFile(lane, file) {
+function laneWithClaimedFile(lane: string, file: string): string {
   return [surfacesSection([lane]), "## Impact", "", `This unit rewrites \`${file}\`.`].join("\n\n");
 }
 
@@ -1073,7 +1073,7 @@ test("W4: two batched issues of one batch on different lanes that share one file
     assert.equal(batchOfIssue(plan, 11), 2, "the later member of the colliding pair waits one batch");
     assert.equal(batchOfIssue(plan, 13), 1, "a disjoint lane still runs beside #10 — the batch does not collapse");
     assert.deepEqual(
-      plan.findings.filter((f) => f.code === "file-overlap"),
+      plan.findings.filter((f: any) => f.code === "file-overlap"),
       [],
       "a pair the planner can serialize is never left as a finding",
     );
@@ -1103,7 +1103,7 @@ test("W5: the deferred row names the collision, and a hard-blocked dependent fol
     assert.equal(row.reason.kind, "file-overlap", "the row says why it is not in batch 1");
     assert.match(row.reason.detail, /#10/u, "the partner is named");
     assert.match(row.reason.detail, /docs\/workflow\/GATE_INVENTORY\.md/u, "the shared path is named");
-    assert.deepEqual(plan.findings.filter((f) => f.code === "file-overlap"), []);
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "file-overlap"), []);
     assert.deepEqual(
       plan.blocked,
       [{ number: 12, blockers: [11], reason: "blocked-by 11 (open)" }],
@@ -1130,7 +1130,7 @@ test("W6: a surface-unknown issue is serialized against the real lane whose file
     assert.ok(plan.degraded.includes("surface-unknown-issue-11"), "the blind row is still declared");
     assert.equal(batchOfIssue(plan, 10), 1);
     assert.equal(batchOfIssue(plan, 11), 2, "the blind issue waits instead of colliding with a real lane");
-    assert.deepEqual(plan.findings.filter((f) => f.code === "file-overlap"), []);
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "file-overlap"), []);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -1156,9 +1156,9 @@ test("W7: an in-flight unit's overlap with a deferred row stays a finding", () =
     const launchEvidence = evidenceFor({ 42: { branches: [{ name: "fix/42-running", merged: false }] } });
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
     assert.equal(batchOfIssue(plan, 41), 2, "the batched pair is still serialized out of batch 1");
-    const overlap = plan.findings.filter((f) => f.code === "file-overlap");
+    const overlap = plan.findings.filter((f: any) => f.code === "file-overlap");
     assert.deepEqual(
-      overlap.map((f) => f.numbers),
+      overlap.map((f: any) => f.numbers),
       [[41, 42]],
       "work that is running cannot be moved, so its overlap is reported wherever the partner lands",
     );
@@ -1220,7 +1220,7 @@ test("C1: a claim made in one lane never marks the sibling lanes", () => {
       issue(487, "Secret scan gate", whereSection(["scripts/secret-scan.mjs", "docs/workflow/GATE_INVENTORY.md", ".github/workflows/ci.yml"])),
     ];
     const plan = buildBatchPlan(baseInput(later, root, { previous: state, now: "2026-11-09T01:00:00.000Z" }));
-    const rows = plan.batches.flatMap((b) => b.lanes).flatMap((l) => l.issues.map((row) => [row.lane, row.claimed]));
+    const rows = plan.batches.flatMap((b: any) => b.lanes).flatMap((l: any) => l.issues.map((row: any) => [row.lane, row.claimed]));
     assert.deepEqual(rows.sort(), [[".github", undefined], ["docs", undefined], ["scripts", true]]);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -1235,7 +1235,7 @@ test("C2: the state keys claims by (number, lane), never by bare number", () => 
     const issues = [issue(10, "Alpha", whereSection(["skills/alpha/SKILL.md", "docs/ROADMAP.md"]))];
     const state = updateState(buildBatchPlan(baseInput(issues, root)), null, { now: "2026-11-09T00:00:00.000Z", head: HEAD });
     assert.deepEqual(Object.keys(state.claimed).sort(), ["10|docs", "10|skills/alpha"]);
-    for (const [key, entry] of Object.entries(state.claimed)) {
+    for (const [key, entry] of Object.entries(state.claimed) as Array<[string, any]>) {
       assert.match(key, /^\d+\|.+$/u, "every key names its lane");
       assert.equal(key, claimedKey(entry.batch === undefined ? 0 : 10, entry.lane), "the key is derived from the pair");
       assert.equal(state.claimed[key].lane, key.split("|")[1]);
@@ -1274,11 +1274,11 @@ test("C3: --mark-launched records the operator's launch under the pair key", () 
 const T0 = "2026-11-08T00:00:00.000Z";
 
 /** A v3 previous state carrying the given claim entries. */
-function previousState(claims, seen = {}) {
+function previousState(claims: Record<string, any>, seen: Record<string, any> = {}): Record<string, any> {
   return { version: 3, written_at: T0, source_revision: HEAD, claimed: claims, seen };
 }
 
-function claimOf(lane, lastSeen = T0, firstSeen = T0) {
+function claimOf(lane: string, lastSeen = T0, firstSeen = T0): Record<string, any> {
   return { batch: 1, lane, first_seen: firstSeen, last_seen: lastSeen, worktree: `feat/10-${lane.replace(/[^a-z0-9]+/giu, "-")}` };
 }
 
@@ -1291,7 +1291,7 @@ test("X1: a claim older than the 48h TTL expires and is reported as stale-claim"
     const previous = previousState({ "10|skills/alpha": claimOf("skills/alpha") });
     const plan = buildBatchPlan(baseInput(issues, root, { previous, now: "2026-11-11T00:00:00.000Z" }));
     assert.equal(plan.batches[0].lanes[0].issues[0].claimed, undefined, "an expired claim never reads claimed");
-    const stale = plan.findings.filter((f) => f.code === "stale-claim");
+    const stale = plan.findings.filter((f: any) => f.code === "stale-claim");
     assert.equal(stale.length, 1);
     assert.deepEqual(stale[0].numbers, [10]);
     assert.match(stale[0].detail, /10\|skills\/alpha/u, "the report names the claim key");
@@ -1329,7 +1329,7 @@ test("X3: terminal evidence expires a claim without waiting for the TTL", () => 
     const launchEvidence = evidenceFor({ 10: { branches: [{ name: "feat/10-alpha", merged: false }], pr: { number: 99, state: "MERGED" } } });
     const plan = buildBatchPlan(baseInput(issues, root, { previous, launchEvidence }));
     assert.equal(plan.batches[0].lanes[0].issues[0].claimed, undefined);
-    const stale = plan.findings.filter((f) => f.code === "stale-claim");
+    const stale = plan.findings.filter((f: any) => f.code === "stale-claim");
     assert.equal(stale.length, 1);
     assert.match(stale[0].detail, /landed|MERGED/u);
   } finally {
@@ -1369,7 +1369,7 @@ test("X5: a pre-v3 bare-number claim is reported once and never honored", () => 
     const previous = { version: 2, written_at: T0, source_revision: HEAD, claimed: { 10: claimOf("skills/alpha") }, seen: {} };
     const plan = buildBatchPlan(baseInput(issues, root, { previous, now: "2026-11-11T00:00:00.000Z" }));
     assert.equal(plan.batches[0].lanes[0].issues[0].claimed, undefined, "a bare number cannot name a lane");
-    const stale = plan.findings.filter((f) => f.code === "stale-claim");
+    const stale = plan.findings.filter((f: any) => f.code === "stale-claim");
     assert.equal(stale.length, 1);
     assert.match(stale[0].detail, /pre-v3|bare number/u);
     const state = updateState(plan, previous, { now: "2026-11-11T00:00:00.000Z", head: HEAD, openIssues: issues });
@@ -1417,7 +1417,7 @@ test("S7: a cyclic blocker wait is a finding and the cycle members are excluded 
     assert.equal(plan.findings.length, 1);
     assert.equal(plan.findings[0].code, "cycle");
     assert.deepEqual([...plan.findings[0].numbers].sort(), [10, 11]);
-    assert.ok(!plan.batches.some((b) => b.lanes.some((l) => l.issues.some((i) => [10, 11].includes(i.number)))));
+    assert.ok(!plan.batches.some((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => [10, 11].includes(i.number)))));
     assert.equal(plan.summary.findings, 1);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -1432,7 +1432,7 @@ test("S7: an orphaned soft dep (target missing) is a finding", () => {
     const deps = depsTable([["#999", "soft", "points at an issue that does not exist"]]);
     const issues = [issue(11, "Doc index queries", `${whereSection(["skills/doc-index/SKILL.md"])}\n\n${deps}`)];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const orphan = plan.findings.find((f) => f.code === "orphaned-soft-dep");
+    const orphan = plan.findings.find((f: any) => f.code === "orphaned-soft-dep");
     assert.ok(orphan, "the orphaned soft dep is reported");
     assert.deepEqual(orphan.numbers, [11]);
   } finally {
@@ -1448,7 +1448,7 @@ test("S7: a prose row declared hard with no native blocked-by is a #442 agreemen
     const deps = depsTable([["#10", "hard", "shared surface"]]);
     const issues = [issue(11, "Doc index queries", `${whereSection(["skills/doc-index/SKILL.md"])}\n\n${deps}`)];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const mismatch = plan.findings.find((f) => f.code === "prose-native-mismatch");
+    const mismatch = plan.findings.find((f: any) => f.code === "prose-native-mismatch");
     assert.ok(mismatch, "the prose/native disagreement is reported (the #442 contract)");
     assert.deepEqual(mismatch.numbers, [11]);
   } finally {
@@ -1462,10 +1462,11 @@ test("S7: a prose row declared hard with no native blocked-by is a #442 agreemen
 // satisfy it"). B5: a soft dep on the same in-flight issue was emitted as
 // `orphaned-soft-dep` ("neither open nor in the location index").
 
-function withInFlightUnit(root, number, slug) {
+function withInFlightUnit(root: string, number: number, slug: string): string {
   const dir = path.join(root, "docs", "fix", `${number}-${slug}`);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "SPEC.md"), "# unit\n");
+  return dir;
 }
 
 test("B4: an in-flight blocker is blocked, never a cyclic wait", () => {
@@ -1482,7 +1483,7 @@ test("B4: an in-flight blocker is blocked, never a cyclic wait", () => {
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
     assert.deepEqual(plan.findings, [], "an in-flight wait is a state, not an unresolvable spot");
     assert.deepEqual(plan.blocked, [{ number: 21, blockers: [20], reason: "blocked-by 20 (open, unit in flight)" }]);
-    assert.ok(!plan.batches.some((b) => b.lanes.some((l) => l.issues.some((i) => i.number === 21))), "never batched while the blocker runs");
+    assert.ok(!plan.batches.some((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => i.number === 21))), "never batched while the blocker runs");
     assert.equal(plan.summary.blocked, 1);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -1503,7 +1504,7 @@ test("B5: a soft dep on an in-flight unit is neither orphaned nor gating", () =>
     const launchEvidence = evidenceFor({ 20: { branches: [{ name: "fix/20-in-flight", merged: false }] } });
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
     assert.deepEqual(plan.findings, [], "a target that is open and in flight is not an orphan");
-    assert.deepEqual(plan.batches[0].lanes[0].issues.map((i) => i.number), [21], "a soft dep never gates");
+    assert.deepEqual(plan.batches[0].lanes[0].issues.map((i: any) => i.number), [21], "a soft dep never gates");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -1593,7 +1594,7 @@ test("L1: a first run (no previous state) reports every open issue as newly seen
       issue(11, "Beta change", whereSection(["skills/beta/SKILL.md"])),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    assert.deepEqual(plan.new_issues, issues.map((i) => ({ number: i.number, title: i.title })));
+    assert.deepEqual(plan.new_issues, issues.map((i: any) => ({ number: i.number, title: i.title })));
     assert.deepEqual(plan.closed_since, []);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -1706,7 +1707,7 @@ test("D3: a same-batch cross-lane open soft dep yields a soft-deps-open caveat n
       issue(11, "Lane A dependent", `${whereSection(["skills/alpha/SKILL.md"])}\n\n${deps}`),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const row = plan.batches[0].lanes.find((l) => l.surface === "skills/alpha").issues[0];
+    const row = plan.batches[0].lanes.find((l: any) => l.surface === "skills/alpha").issues[0];
     assert.equal(row.reason.kind, "soft-deps-open");
     assert.match(row.reason.detail, /#10/u, "the caveat names the open soft dep");
     assert.match(row.reason.detail, /batch 1/u, "the caveat names its batch");
@@ -1727,7 +1728,7 @@ test("D3: a soft dep delivered by a strictly earlier batch does not caveat", () 
       issue(21, "Batch 2 dependent", `${whereSection(["skills/alpha/SKILL.md"])}\n\n${deps}`, [19]),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const row = plan.batches.flatMap((b) => b.lanes).find((l) => l.surface === "skills/alpha").issues[0];
+    const row = plan.batches.flatMap((b: any) => b.lanes).find((l: any) => l.surface === "skills/alpha").issues[0];
     assert.equal(row.reason.kind, "satisfied-inputs", "an earlier-batch soft dep is a delivered input");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -1776,8 +1777,8 @@ test("P4: a non-declared Dependencies table shape degrades declared, naming the 
     const issues = [issue(307, "Non-standard tables", `${whereSection(["skills/alpha/SKILL.md"])}\n\n${featureTableBody}`)];
     const plan = buildBatchPlan(baseInput(issues, root));
     assert.deepEqual(plan.findings, [], "no false findings from non-conforming prose");
-    assert.equal(plan.degraded.filter((d) => d.includes("307")).length, 1, "one declared degradation naming the issue");
-    assert.match(plan.degraded.find((d) => d.includes("307")), /^unavailable-prose-dependencies-issue-307-/u);
+    assert.equal(plan.degraded.filter((d: any) => d.includes("307")).length, 1, "one declared degradation naming the issue");
+    assert.match(plan.degraded.find((d: any) => d.includes("307")), /^unavailable-prose-dependencies-issue-307-/u);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -1804,10 +1805,10 @@ test("P4: extractProseDependencies parses the declared form and refuses every ot
 // instead of a silent "no files".
 
 /** A git fixture: `main` with one commit, then a live branch touching `files`. */
-function liveBranchRepo(root, branch, files) {
-  const git = (args) => spawnSync("git", args, { cwd: root, encoding: "utf8" });
+function liveBranchRepo(root: string, branch: string, files: string[]): any {
+  const git = (args: any) => spawnSync("git", args, { cwd: root, encoding: "utf8" });
   const ident = ["-c", "user.email=fixture@example.invalid", "-c", "user.name=fixture", "-c", "commit.gpgsign=false"];
-  const commit = (message) => git([...ident, "commit", "-qm", message]);
+  const commit = (message: any) => git([...ident, "commit", "-qm", message]);
   assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
@@ -1825,7 +1826,7 @@ function liveBranchRepo(root, branch, files) {
 }
 
 /** A `gh` shim answering `pr list` with the rows it is given. */
-function prShim(root, rows) {
+function prShim(root: string, rows: any[]): string {
   const shim = path.join(root, "gh");
   fs.writeFileSync(
     shim,
@@ -1836,8 +1837,8 @@ function prShim(root, rows) {
 }
 
 /** The rows of a plan's first batch, flattened across its lanes. */
-function firstBatchRows(plan) {
-  return plan.batches[0].lanes.flatMap((lane) => lane.issues);
+function firstBatchRows(plan: any): any[] {
+  return plan.batches[0].lanes.flatMap((lane: any) => lane.issues);
 }
 
 test("CS1: a live branch whose diff covers part of the declared surfaces reports exactly the uncovered ones", async () => {
@@ -2048,13 +2049,13 @@ test("DL1: a failed git diff degrades declared, naming the issue, and reports no
       gitBin: gitShim,
       ghBin: prShim(root, [{ number: 622, headRefName: "feat/10-live", state: "CLOSED" }]),
     });
-    const declared = launch.degradations.filter((entry) => /^unavailable-launch-evidence-diff-issue-10-/u.test(entry));
+    const declared = launch.degradations.filter((entry: any) => /^unavailable-launch-evidence-diff-issue-10-/u.test(entry));
     assert.equal(declared.length, 1, `the failed diff is declared and names the issue (got ${JSON.stringify(launch.degradations)})`);
     assert.equal(launch.evidence.get(10).filesKnown, false, "an uncomputed diff is never `known`");
     const issues = [issue(10, "Leftover branch", whereSection(["scripts", "docs"]))];
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: launch.evidence }));
     assert.ok(
-      firstBatchRows(plan).every((row) => row.claimed_surface === undefined),
+      firstBatchRows(plan).every((row: any) => row.claimed_surface === undefined),
       "the degradation replaces the field — never a silent `no files` guess",
     );
   } finally {
@@ -2082,16 +2083,16 @@ test("SUM: the human summary lists one line per actionable issue and nothing whe
       },
     });
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
-    const lines = [];
-    printHumanSummary(plan, (line) => lines.push(line));
-    const claimed = lines.filter((line) => line.includes("claimed surfaces"));
+    const lines: string[] = [];
+    printHumanSummary(plan, (line: any) => lines.push(line));
+    const claimed = lines.filter((line: any) => line.includes("claimed surfaces"));
     assert.equal(claimed.length, 1, "one section line, never one per lane");
     assert.match(claimed[0], /#10: docs/u, "the partial-coverage issue is named with its uncovered surface");
     assert.doesNotMatch(claimed[0], /#11/u, "a no-branch issue is not actionable and is never listed");
 
-    const quiet = [];
-    printHumanSummary(buildBatchPlan(baseInput(issues, root)), (line) => quiet.push(line));
-    assert.deepEqual(quiet.filter((line) => line.includes("claimed surfaces")), [], "no field anywhere → no section");
+    const quiet: string[] = [];
+    printHumanSummary(buildBatchPlan(baseInput(issues, root)), (line: any) => quiet.push(line));
+    assert.deepEqual(quiet.filter((line: any) => line.includes("claimed surfaces")), [], "no field anywhere → no section");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -2124,13 +2125,13 @@ test("SUM2: the summary prints one line per issue that carries the field (O11, P
       },
     });
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
-    const lines = [];
-    printHumanSummary(plan, (line) => lines.push(line));
-    const claimed = lines.filter((line) => line.includes("claimed surfaces"));
+    const lines: string[] = [];
+    printHumanSummary(plan, (line: any) => lines.push(line));
+    const claimed = lines.filter((line: any) => line.includes("claimed surfaces"));
     assert.equal(claimed.length, 2, "one line per flagged issue — never one joined line");
     for (const number of [10, 11]) {
       assert.equal(
-        claimed.filter((line) => line.includes(`#${number}:`)).length,
+        claimed.filter((line: any) => line.includes(`#${number}:`)).length,
         1,
         `exactly one line names #${number}`,
       );
@@ -2178,7 +2179,7 @@ test("S2: an unavailable forge degrades declared, never a silent empty plan", as
   // The first available degradation must be the issues-file failure (content-guard
   // prefix is stripped by the test harness when the guard is unavailable); the issues
   // file error always starts with unavailable-.
-  const issuesFileDeg = degraded.degradations.find((d) => d.startsWith("unavailable-"));
+  const issuesFileDeg = degraded.degradations.find((d: any) => d.startsWith("unavailable-"));
   assert.ok(issuesFileDeg, `expected at least one unavailable-* degradation, got: ${degraded.degradations.join(", ")}`);
 });
 
@@ -2190,7 +2191,7 @@ test("S7: a prose-hard mismatch is suppressed (declared) when the relations are 
     const deps = depsTable([["#10", "hard", "shared surface"]]);
     const issues = [issue(11, "Doc index queries", `${whereSection(["skills/doc-index/SKILL.md"])}\n\n${deps}`)];
     const plan = buildBatchPlan(baseInput(issues, root, { relationsKnown: false }));
-    assert.equal(plan.findings.filter((f) => f.code === "prose-native-mismatch").length, 0, "no native data, no mismatch claim");
+    assert.equal(plan.findings.filter((f: any) => f.code === "prose-native-mismatch").length, 0, "no native data, no mismatch claim");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -2282,7 +2283,7 @@ test("B8: --remote names the forge on the issue list too", async () => {
     fs.chmodSync(shim, 0o755);
     const collected = await collectIssues({ ghBin: shim, remote: "git@github.com:owner/repo.git", root });
     assert.deepEqual(collected.degradations, [], "the documented scratch-origin case must not degrade");
-    assert.deepEqual(collected.issues.map((i) => i.number), [10]);
+    assert.deepEqual(collected.issues.map((i: any) => i.number), [10]);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -2333,7 +2334,7 @@ test("S4/AC9: an untrusted author's content is excluded and declared, a trusted 
       ]),
     );
     const collected = await collectIssues({ issuesFile, root: scratch });
-    const byNumber = new Map(collected.issues.map((entry) => [entry.number, entry]));
+    const byNumber = new Map<number, any>(collected.issues.map((entry: any) => [entry.number, entry]));
     assert.match(byNumber.get(40).body, /skills\/alpha\/SKILL\.md/u, "the trusted body is ingested");
     assert.equal(byNumber.get(41).body, "", "the untrusted body is not");
     assert.equal(byNumber.get(41).title, "", "the title is third-party content too: an untrusted author loses both fields");
@@ -2363,7 +2364,7 @@ test("S8: no association and no forge fails closed — unknown authors, declared
     );
     const collected = await collectIssues({ issuesFile, ghBin: "definitely-not-a-binary", root: scratch });
     assert.ok(
-      collected.degradations.some((code) => code.startsWith("unavailable-forge-associations-")),
+      collected.degradations.some((code: any) => code.startsWith("unavailable-forge-associations-")),
       `the unreadable association source is declared, got ${JSON.stringify(collected.degradations)}`,
     );
     assert.ok(
@@ -2412,16 +2413,16 @@ test("AC9: a guard decision rides the emitted plan without breaking batch-plan@4
       `the exclusion reaches the envelope, got ${JSON.stringify(plan.degraded)}`,
     );
     const excluded = plan.batches
-      .flatMap((batch) => batch.lanes)
-      .flatMap((lane) => lane.issues)
-      .find((row) => row.number === 41);
+      .flatMap((batch: any) => batch.lanes)
+      .flatMap((lane: any) => lane.issues)
+      .find((row: any) => row.number === 41);
     assert.ok(excluded !== undefined, "the excluded issue stays visible in the plan, with its number");
     assert.equal(excluded.title, "", "an excluded title is empty, never a placeholder the planner invented");
     assert.equal(excluded.worktree, "feat/41-unit", "the slug falls back to the declared `unit` when there is no title");
     const stripped = plan.batches
-      .flatMap((batch) => batch.lanes)
-      .flatMap((lane) => lane.issues)
-      .find((row) => row.number === 30);
+      .flatMap((batch: any) => batch.lanes)
+      .flatMap((lane: any) => lane.issues)
+      .find((row: any) => row.number === 30);
     assert.equal(stripped.title, "Payload unit", "a stripped title keeps its visible text");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -2435,7 +2436,7 @@ test("parity: the plan grammar inventory matches the emitted envelope and the sc
   const at = planSource.indexOf("batch-fields@1");
   const rows = [];
   for (const line of planSource.slice(at).split("\n").slice(1)) {
-    if (/^\s*\|/.test(line)) rows.push(line.split("|").map((c) => c.trim()).filter(Boolean));
+    if (/^\s*\|/.test(line)) rows.push(line.split("|").map((c: any) => c.trim()).filter(Boolean));
     else if (rows.length > 0) break;
   }
   const inventory = new Map();
@@ -2481,7 +2482,7 @@ test("parity: the plan grammar inventory matches the emitted envelope and the sc
       assert.ok(declaredReason.has(key), `the inventory declares reason.${key}`);
     }
     const { BATCH_PLAN_FIELDS } = await import("../dist/index.js");
-    const union = new Set([...inventory.values()].flatMap((s) => [...s]));
+    const union = new Set([...inventory.values()].flatMap((s: any) => [...s]));
     assert.deepEqual([...union].sort(), [...BATCH_PLAN_FIELDS].sort(), "the schema package's field list is the inventory's union");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -2511,12 +2512,12 @@ test("envelope: no owned surface keeps a superseded batch-plan token", () => {
     // batch-plan version bump — an unowned survivor is exactly the F51/F53 class.
     "docs/features/107-mechanization-inventory/INVENTORY.md",
   ];
-  const stale = [];
+  const stale: string[] = [];
   for (const rel of owned) {
     const lines = fs.readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8").split("\n");
-    lines.forEach((line, index) => {
+    lines.forEach((line: any, index: any) => {
       if (!/batch-plan@[123]/u.test(line)) return;
-      if (WRONG_VALUE_VECTOR.some((pattern) => pattern.test(line))) return;
+      if (WRONG_VALUE_VECTOR.some((pattern: any) => pattern.test(line))) return;
       stale.push(`${rel}:${index + 1}`);
     });
   }
@@ -2529,7 +2530,7 @@ test("envelope: no owned surface keeps a superseded batch-plan token", () => {
 
 const LAUNCHED = "2026-11-10T22:00:00.000Z";
 
-function launchedClaim(lane) {
+function launchedClaim(lane: string): Record<string, any> {
   return { ...claimOf(lane, "2026-11-10T22:30:00.000Z"), launched_at: LAUNCHED };
 }
 
@@ -2541,7 +2542,7 @@ test("A1: a launched claim with no worktree, branch or open PR left is evicted",
     const issues = [issue(10, "Alpha", whereSection(["skills/alpha/SKILL.md"]))];
     const previous = previousState({ "10|skills/alpha": launchedClaim("skills/alpha") });
     const plan = buildBatchPlan(baseInput(issues, root, { previous, now: "2026-11-11T00:00:00.000Z" }));
-    const stale = plan.findings.filter((f) => f.code === "stale-claim");
+    const stale = plan.findings.filter((f: any) => f.code === "stale-claim");
     assert.equal(stale.length, 1);
     assert.match(stale[0].detail, /worktree|branch|PR/u, "the report names what disappeared");
     assert.equal(plan.batches[0].lanes[0].issues[0].claimed, undefined);
@@ -2561,7 +2562,7 @@ test("A2: a launched claim backed by a worktree or a branch is not evicted", () 
       10: { branches: [{ name: "fix/10-alpha", merged: false }], worktree: "/repo/.worktrees/fix-10-alpha" },
     });
     const plan = buildBatchPlan(baseInput(issues, root, { previous, launchEvidence, now: "2026-11-11T00:00:00.000Z" }));
-    assert.deepEqual(plan.findings.filter((f) => f.code === "stale-claim"), []);
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "stale-claim"), []);
     // The issue is in flight, so its claim is not read in a lane; a sibling lane
     // pair proves the claim itself still stands in the state.
     const state = updateState(plan, previous, { now: "2026-11-11T00:00:00.000Z", head: HEAD, openIssues: issues, evidence: launchEvidence });
@@ -2592,9 +2593,9 @@ test("B1: a closed soft-dep target resolves and an open undelivered one is cavea
     // which is the resolution state S9 asks the plan to read.
     const previous = previousState({}, { "99": { title: "Long gone", batch: 2, lane: "docs", last_seen: "2026-11-08T00:00:00.000Z" } });
     const plan = buildBatchPlan(baseInput(issues, root, { previous }));
-    assert.deepEqual(plan.findings.filter((f) => f.code === "orphaned-soft-dep"), [], "a closed target is resolved, not an orphan");
-    assert.deepEqual(plan.closed_since.map((row) => row.number), [99], "the resolution is the lifecycle delta's own evidence");
-    const row = plan.batches.flatMap((b) => b.lanes).flatMap((l) => l.issues).find((r) => r.number === 11);
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "orphaned-soft-dep"), [], "a closed target is resolved, not an orphan");
+    assert.deepEqual(plan.closed_since.map((row: any) => row.number), [99], "the resolution is the lifecycle delta's own evidence");
+    const row = plan.batches.flatMap((b: any) => b.lanes).flatMap((l: any) => l.issues).find((r: any) => r.number === 11);
     assert.match(row.reason.detail, /#10/u, "the open target is named");
     assert.doesNotMatch(row.reason.detail, /#99/u, "the resolved target is not caveated");
   } finally {
@@ -2613,7 +2614,7 @@ test("B2: an unreadable open set is declared unknown, never resolved", () => {
       baseInput(issues, root, { degraded: ["unavailable-forge-issue-list-no-binary"], openSetKnown: false }),
     );
     assert.deepEqual(
-      plan.findings.filter((f) => f.code === "orphaned-soft-dep"),
+      plan.findings.filter((f: any) => f.code === "orphaned-soft-dep"),
       [],
       "an unreadable open set cannot distinguish an orphan from a closed target",
     );
@@ -2638,12 +2639,12 @@ test("C1: a non-declared table is partially parsed when a row names its kind", (
       issue(12, "Gamma", whereSection(["skills/gamma/SKILL.md"])),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    const degraded = plan.degraded.find((d) => d.includes("prose-dependencies-issue-11"));
+    const degraded = plan.degraded.find((d: any) => d.includes("prose-dependencies-issue-11"));
     assert.ok(degraded, "the shortfall is declared");
     assert.match(degraded, /2-of-2|2-of-2-rows/u, "what was parsed of what the table holds");
-    const gamma = plan.findings.find((f) => f.code === "prose-native-mismatch" && f.numbers[0] === 11);
+    const gamma = plan.findings.find((f: any) => f.code === "prose-native-mismatch" && f.numbers[0] === 11);
     assert.ok(gamma, "the hard row that was recovered feeds the #442 agreement check");
-    const row = plan.batches.flatMap((b) => b.lanes).flatMap((l) => l.issues).find((r) => r.number === 11);
+    const row = plan.batches.flatMap((b: any) => b.lanes).flatMap((l: any) => l.issues).find((r: any) => r.number === 11);
     assert.match(row.reason.detail, /#10/u, "the soft row that was recovered orders the issue after #10");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -2659,7 +2660,7 @@ test("C2: the #460 two-column corpus still yields nothing — recovery is not ha
     const issues = [issue(11, "Beta", `${whereSection(["skills/beta/SKILL.md"])}\n\n${table}`)];
     const plan = buildBatchPlan(baseInput(issues, root));
     assert.ok(
-      plan.degraded.some((d) => d.includes("prose-dependencies-issue-11-0-of-2") || d.includes("prose-dependencies-issue-11")),
+      plan.degraded.some((d: any) => d.includes("prose-dependencies-issue-11-0-of-2") || d.includes("prose-dependencies-issue-11")),
       "the shortfall is still declared",
     );
     assert.deepEqual(plan.findings, [], "no orphaned-soft-dep and no prose-native-mismatch from a Feature/Issue table");
@@ -2687,7 +2688,7 @@ test("D1: postponed, backlog and human-revision-needed issues leave the launchab
       { number: 12, labels: ["backlog"] },
       { number: 13, labels: ["human-revision-needed"] },
     ]);
-    assert.deepEqual(plan.batches.flatMap((b) => b.lanes).flatMap((l) => l.issues.map((r) => r.number)), [10]);
+    assert.deepEqual(plan.batches.flatMap((b: any) => b.lanes).flatMap((l: any) => l.issues.map((r: any) => r.number)), [10]);
     assert.deepEqual(plan.blocked, [], "a label block is a category of its own, not a blocked-by row");
     assert.equal(plan.summary.label_blocked, 3);
   } finally {
@@ -2706,7 +2707,7 @@ test("D2: a soft dep on a label-blocked issue is not an orphan", () => {
       issue(11, "Beta", whereSection(["skills/beta/SKILL.md"]), [], ["postponed"]),
     ];
     const plan = buildBatchPlan(baseInput(issues, root));
-    assert.deepEqual(plan.findings.filter((f) => f.code === "orphaned-soft-dep"), []);
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "orphaned-soft-dep"), []);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -2777,7 +2778,7 @@ test("docs: PLAN.md and SKILL.md state the landed claim, launch and overlap cont
 test("S9: the script contains no session spawn, worktree creation or unit launch", async () => {
   const src = fs.readFileSync(scriptPath, "utf8");
   for (const banned of ["spawn(", "execFile(", "worktree add", "gh pr create", "gh pr merge", "gh pr edit", "gh pr close", "gh run"]) {
-    const lines = src.split("\n").map((l, i) => [i + 1, l]).filter(([, l]) => l.includes(banned) && !l.trim().startsWith("//") && !l.trim().startsWith("*"));
+    const lines = src.split("\n").map((l: any, i: any) => [i + 1, l]).filter(([, l]) => l.includes(banned) && !l.trim().startsWith("//") && !l.trim().startsWith("*"));
     assert.deepEqual(lines, [], `no executable use of ${banned}`);
   }
   assert.ok(!/(fetch|XMLHttpRequest)\s*\(/.test(src), "no network call beyond the gh child process");
@@ -2793,7 +2794,7 @@ test("S9: the script contains no session spawn, worktree creation or unit launch
 // them passes.
 
 /** A consumer-shaped tree: an app under `src/`, its config, and migrations. */
-function consumerTree(root) {
+function consumerTree(root: string): void {
   for (const dir of ["src/pages/api", "src/shared/domain", "src/config", "migrations", "docs"]) {
     fs.mkdirSync(path.join(root, dir), { recursive: true });
   }
@@ -2801,14 +2802,14 @@ function consumerTree(root) {
 }
 
 /** The project-scope config file, written the way the CLI writes it (JSONC). */
-function projectConfig(root, value) {
+function projectConfig(root: string, value: any): void {
   const dir = path.join(root, ".pi");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "agentic-workflow.json"), typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`);
 }
 
 /** One live-branch evidence slot: the issue stays batched and its diff is known. */
-const knownDiff = (files) => ({
+const knownDiff = (files: any) => ({
   branches: [{ name: "fix/51-stale-branch", merged: false }],
   pr: { number: 900, state: "CLOSED" },
   worktree: null,
@@ -2817,12 +2818,12 @@ const knownDiff = (files) => ({
 });
 
 /** Every issue row a plan carries, in batch order. */
-const rowsOfPlan = (plan) => plan.batches.flatMap((batch) => batch.lanes).flatMap((lane) => lane.issues);
-const rowOf = (plan, number) => rowsOfPlan(plan).find((row) => row.number === number);
-const laneSurfacesOf = (plan) => plan.batches.flatMap((batch) => batch.lanes).map((lane) => lane.surface).sort();
+const rowsOfPlan = (plan: any) => plan.batches.flatMap((batch: any) => batch.lanes).flatMap((lane: any) => lane.issues);
+const rowOf = (plan: any, number: any) => rowsOfPlan(plan).find((row: any) => row.number === number);
+const laneSurfacesOf = (plan: any) => plan.batches.flatMap((batch: any) => batch.lanes).map((lane: any) => lane.surface).sort();
 
 /** The paste block `--infer-surfaces` prints. */
-const surfacesBlock = (keys) => `## Surfaces\n\n${keys.map((key) => `- \`${key}\``).join("\n")}\n`;
+const surfacesBlock = (keys: any) => `## Surfaces\n\n${keys.map((key: any) => `- \`${key}\``).join("\n")}\n`;
 
 test("S2: a foreign tree resolves the paths its body names, instead of degrading to surface-unknown", () => {
   const root = scratchRoot();
@@ -2904,7 +2905,7 @@ test("S6: --infer-surfaces prints the block for a foreign tree, and the advisory
         issue(43, "Nothing to name", "## Problem\n\nNo paths are named in this body."),
       ]),
     );
-    const infer = (number) =>
+    const infer = (number: any) =>
       spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--infer-surfaces", String(number)], {
         encoding: "utf8",
       });
@@ -2941,7 +2942,7 @@ test("S7: a consumer-shaped set plans in parallel lanes with no blind spot", () 
     assert.deepEqual(laneSurfacesOf(plan), ["migrations", "src/config", "src/pages", "src/shared"], "four disjoint lanes, runnable together");
     assert.equal(plan.summary.batches, 1, "disjoint lanes batch together, which is the parallelism the sensor exists for");
     assert.deepEqual(
-      plan.findings.filter((finding) => finding.code === "blind-spot"),
+      plan.findings.filter((finding: any) => finding.code === "blind-spot"),
       [],
       "no batch is presented as unverifiable",
     );
@@ -3021,7 +3022,7 @@ test("S9: an unreadable config degrades by name and the plan still prints", () =
       baseInput([issue(90, "Broken config", whereSection(["src/pages/api/ledger.ts"]))], root),
     );
     assert.ok(
-      plan.degraded.some((entry) => /^unavailable-surface-vocabulary-[a-z0-9-]+$/u.test(entry)),
+      plan.degraded.some((entry: any) => /^unavailable-surface-vocabulary-[a-z0-9-]+$/u.test(entry)),
       "a refused config is declared, never read as an undeclared project",
     );
     assert.ok(plan.degraded.includes("surface-unknown-issue-90"), "and no tree is discovered on its behalf");
@@ -3040,7 +3041,7 @@ test("S10: the shipped vocabulary has one owner and no second copy", () => {
     assert.ok(vocabulary.includes(`"${root}"`), `the shipped roots are declared once, in the owner (${root})`);
   }
   assert.deepEqual(
-    resolveSurfaceVocabulary({ root: repoRoot }).roots.map((entry) => entry.path.join("/")),
+    resolveSurfaceVocabulary({ root: repoRoot }).roots.map((entry: any) => entry.path.join("/")),
     ["skills", "packages", "scripts", "docs", "template", ".github"],
     "and the owner's list is the shipped one, in order",
   );
@@ -3090,13 +3091,13 @@ test("T2/#921: a planned fix row is triaged and stays satisfied-inputs", () => {
 // split into collision-free sub-groups instead of serializing whole.
 
 /** A body naming one surface lane and an explicit set of file claims. */
-function laneWithFiles(lane, files) {
-  return [surfacesSection([lane]), "## Impact", "", ...files.map((file) => `- \`${file}\``)].join("\n\n");
+function laneWithFiles(lane: string, files: string[]): string {
+  return [surfacesSection([lane]), "## Impact", "", ...files.map((file: any) => `- \`${file}\``)].join("\n\n");
 }
 
 /** The lane row a batch carries for a surface, or undefined. */
-function laneOf(plan, surface) {
-  return plan.batches.flatMap((batch) => batch.lanes).find((lane) => lane.surface === surface);
+function laneOf(plan: any, surface: string): any {
+  return plan.batches.flatMap((batch: any) => batch.lanes).find((lane: any) => lane.surface === surface);
 }
 
 /**
@@ -3115,10 +3116,10 @@ const COHESION_ISSUES = [
 ];
 
 /** Build the cohesion fixture at a scratch root whose roadmap is the empty doc. */
-function buildCohesionPlan(root, issues = COHESION_ISSUES) {
+function buildCohesionPlan(root: string, issues: any[] = COHESION_ISSUES): any {
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
-  return buildBatchPlan(baseInput(issues.map(([number, title, body]) => issue(number, title, body)), root));
+  return buildBatchPlan(baseInput(issues.map(([number, title, body]: [number, string, string]) => issue(number, title, body)), root));
 }
 
 test("X1: a docs lane of disjoint file tokens splits into sub-groups instead of serializing whole", () => {
@@ -3126,19 +3127,19 @@ test("X1: a docs lane of disjoint file tokens splits into sub-groups instead of 
   try {
     const plan = buildCohesionPlan(root);
     assert.deepEqual(
-      plan.findings.filter((f) => f.code === "file-overlap"),
+      plan.findings.filter((f: any) => f.code === "file-overlap"),
       [],
       "every pair the split presents together is provably disjoint",
     );
     const docsSurfaces = [
-      ...new Set(plan.batches.flatMap((batch) => batch.lanes).filter((lane) => lane.surface.startsWith("docs")).map((lane) => lane.surface)),
+      ...new Set(plan.batches.flatMap((batch: any) => batch.lanes).filter((lane: any) => lane.surface.startsWith("docs")).map((lane: any) => lane.surface)),
     ];
     assert.ok(docsSurfaces.length >= 2, `a lane of provably disjoint tokens splits into >1 lane — got ${JSON.stringify(docsSurfaces)}`);
     assert.equal(plan.summary.batches, 1, "the disjoint rows stay in the same wave — the split costs no extra wave");
     const lanes = plan.batches[0].lanes;
-    assert.ok(lanes.every((lane) => lane.issues.length > 0), "no empty lane is emitted beside the sub-groups");
+    assert.ok(lanes.every((lane: any) => lane.issues.length > 0), "no empty lane is emitted beside the sub-groups");
     assert.equal(
-      lanes.flatMap((lane) => lane.issues).filter((row) => [10, 11, 12, 13, 14].includes(row.number)).length,
+      lanes.flatMap((lane: any) => lane.issues).filter((row: any) => [10, 11, 12, 13, 14].includes(row.number)).length,
       5,
       "every docs row is still presented — the split drops nothing",
     );
@@ -3151,10 +3152,10 @@ test("X2: the split is declared, never silent — a `cohesion-split` reason row 
   const root = scratchRoot();
   try {
     const plan = buildCohesionPlan(root);
-    const docs = [10, 11, 12, 13, 14].map((number) => issueRowOf(plan, number));
+    const docs = [10, 11, 12, 13, 14].map((number: any) => issueRowOf(plan, number));
     for (const row of docs) assert.ok(row !== undefined, `row ${row?.number} is still presented`);
-    const split = docs.filter((row) => row.reason.kind === "cohesion-split");
-    assert.ok(split.length >= 2, `the split kind is declared on its members — got ${JSON.stringify(docs.map((row) => [row.number, row.reason.kind]))}`);
+    const split = docs.filter((row: any) => row.reason.kind === "cohesion-split");
+    assert.ok(split.length >= 2, `the split kind is declared on its members — got ${JSON.stringify(docs.map((row: any) => [row.number, row.reason.kind]))}`);
     for (const row of split) assert.ok(row.reason.detail.length > 0, "a split row names its sub-group or the token that bounds it");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -3168,13 +3169,13 @@ test("X3: a hub token (>=3 lane-mates) keeps its claimants serialized and the hu
     // The hub `docs/workflow/SKILL_AUTHORING.md` is claimed by #10, #11 and #12 —
     // three lane-mates — so those three keep one lane in order and the waiting
     // rows carry the hub name in the detail.
-    const rows = [10, 11, 12].map((number) => issueRowOf(plan, number));
-    assert.ok(rows.every((row) => row !== undefined), "the hub claimants stay presented");
-    const named = rows.filter((row) => /SKILL_AUTHORING/u.test(row.reason.detail));
-    assert.ok(named.length >= 1, `the gating hub is named on the row it serializes — got ${JSON.stringify(rows.map((row) => [row.number, row.reason.detail]))}`);
+    const rows = [10, 11, 12].map((number: any) => issueRowOf(plan, number));
+    assert.ok(rows.every((row: any) => row !== undefined), "the hub claimants stay presented");
+    const named = rows.filter((row: any) => /SKILL_AUTHORING/u.test(row.reason.detail));
+    assert.ok(named.length >= 1, `the gating hub is named on the row it serializes — got ${JSON.stringify(rows.map((row: any) => [row.number, row.reason.detail]))}`);
     const hubLane = laneOf(plan, rows[0].lane);
     assert.ok(hubLane !== undefined, "the hub claimants share one lane row");
-    const order = hubLane.issues.map((row) => row.number);
+    const order = hubLane.issues.map((row: any) => row.number);
     assert.ok(order.indexOf(11) > order.indexOf(10), `the hub serializes #11 behind #10 — got ${JSON.stringify(order)}`);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -3188,8 +3189,8 @@ test("X4: the disjoint supervisor (#13) is not serialized behind the hub's lane 
     // #13 and #14 share no token with #10/#11/#12 and none with each other, so
     // the split presents them in sub-group lanes instead of queueing them
     // behind the hub claimants in one serial `docs` lane.
-    const hubLane = laneOf(plan, [10, 11, 12].map((number) => issueRowOf(plan, number)).find((row) => row !== undefined).lane);
-    const hubMembers = hubLane.issues.map((row) => row.number);
+    const hubLane = laneOf(plan, [10, 11, 12].map((number: any) => issueRowOf(plan, number)).find((row: any) => row !== undefined).lane);
+    const hubMembers = hubLane.issues.map((row: any) => row.number);
     for (const free of [13, 14]) {
       assert.ok(!hubMembers.includes(free), `#${free} claims no hub token, so it is not serialized with the hub claimants — got ${JSON.stringify(hubMembers)}`);
       assert.ok(issueRowOf(plan, free) !== undefined, `#${free} is still presented`);
@@ -3230,16 +3231,16 @@ test("X5: a hub-less lane of provably disjoint tokens still splits into collisio
   const root = scratchRoot();
   try {
     const plan = buildCohesionPlan(root, HUBLESS_COHESION_ISSUES);
-    const docsSurfaces = [...new Set(plan.batches.flatMap((batch) => batch.lanes).filter((lane) => lane.surface.startsWith("docs")).map((lane) => lane.surface))];
+    const docsSurfaces = [...new Set(plan.batches.flatMap((batch: any) => batch.lanes).filter((lane: any) => lane.surface.startsWith("docs")).map((lane: any) => lane.surface))];
     assert.ok(docsSurfaces.length >= 2, `a lane of provably disjoint tokens splits into >1 lane even with no hub token — got ${JSON.stringify(docsSurfaces)}`);
     assert.equal(plan.summary.batches, 1, "the disjoint rows stay in the same wave — the split costs no extra wave");
-    const rows = HUBLESS_COHESION_ISSUES.map(([number]) => issueRowOf(plan, number));
+    const rows = HUBLESS_COHESION_ISSUES.map(([number]: any) => issueRowOf(plan, number));
     for (const row of rows) {
       assert.ok(row !== undefined, `row ${row?.number} is still presented`);
       assert.equal(row.reason.kind, "cohesion-split", `row ${row.number} declares the split — got ${row.reason.kind}`);
     }
-    assert.equal(new Set(rows.map((row) => row.lane)).size, docsSurfaces.length, "every sub-group lane carries the members that prove it apart");
-    assert.deepEqual(plan.findings.filter((f) => f.code === "file-overlap"), [], "the split separates only pairs it proves disjoint — no file-overlap finding");
+    assert.equal(new Set(rows.map((row: any) => row.lane)).size, docsSurfaces.length, "every sub-group lane carries the members that prove it apart");
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "file-overlap"), [], "the split separates only pairs it proves disjoint — no file-overlap finding");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -3257,11 +3258,11 @@ test("X6: a colliding free pair shares one serial sub-group lane; a disjoint fre
     // splitting them into two parallel lanes would be a file-overlap finding.
     assert.equal(left.lane, right.lane, `#13 and #14 share docs/k.md, so they serialize inside one sub-group lane — got ${left.lane} and ${right.lane}`);
     const pairLane = laneOf(plan, left.lane);
-    assert.ok(pairLane.issues.map((row) => row.number).indexOf(14) > pairLane.issues.map((row) => row.number).indexOf(13), "the colliding pair is ordered inside its lane");
+    assert.ok(pairLane.issues.map((row: any) => row.number).indexOf(14) > pairLane.issues.map((row: any) => row.number).indexOf(13), "the colliding pair is ordered inside its lane");
     // A member that collides with nobody is never fused beside them: it gets a
     // sub-group lane of its own.
     assert.notEqual(disjoint.lane, left.lane, `#15 collides with no lane-mate, so it is not serialized beside the colliding pair — got ${disjoint.lane}`);
-    assert.equal(plan.findings.filter((f) => f.code === "file-overlap").length, 0, "a serialized pair is never a finding");
+    assert.equal(plan.findings.filter((f: any) => f.code === "file-overlap").length, 0, "a serialized pair is never a finding");
     for (const row of [left, right, disjoint]) assert.equal(row.reason.kind, "cohesion-split", `row ${row.number} declares the split — got ${row.reason.kind}`);
     assert.equal(plan.summary.batches, 1, "the collision is serialized inside one wave, never deferred");
   } finally {
