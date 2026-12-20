@@ -37,7 +37,7 @@ import {
 
 const fence = (body: string, marker = "```"): string => `${marker}\n${body}\n${marker}`;
 
-const readProfile = (text: unknown): any => readCeremonyProfile(text as never) as any;
+const readProfile = (text: unknown): any => readCeremonyProfile(text as never);
 
 const FULL_BLOCK = fence(
   [
