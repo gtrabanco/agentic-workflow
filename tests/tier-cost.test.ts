@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/tier-cost.ts obligations=contract,failure-path,distribution-contract
 
 /**
- * tier-cost.test.mjs — the measured acceptance's frozen corpus (issue #383,
+ * tier-cost.test.ts — the measured acceptance's frozen corpus (issue #383,
  * `360b` of #360's `D360-1`).
  *
  * The instrument answers one question per unit: how many tokens did it cost,
@@ -50,8 +50,34 @@ const {
   resolveTier,
 } = await import("../scripts/tier-cost.ts");
 
+type LedgerParse = ReturnType<typeof parseLedger>;
+type LedgerRead = ReturnType<typeof readLedger>;
+type ParseOk = { contract: string; columns: string[]; rows: Array<Record<string, string | number | null>> };
+type ParseErr = { error: string; detail?: string };
+
+/** Narrow a `parseLedger` answer to the parsed arm (the type `rows`/`columns` live on). */
+const parsedOf = (parsed: LedgerParse): ParseOk => {
+  if ("error" in parsed && parsed.error !== undefined) throw new Error(`expected a parsed ledger, got ${JSON.stringify(parsed)}`);
+  return parsed as ParseOk;
+};
+/** Narrow a `parseLedger` refusal to its named cause. */
+const parseErrorOf = (parsed: LedgerParse): ParseErr => {
+  if (!("error" in parsed) || parsed.error === undefined) throw new Error(`expected a refusal, got ${JSON.stringify(parsed)}`);
+  return parsed as ParseErr;
+};
+/** Narrow a `readLedger` answer to the parsed arm. */
+const readOf = (read: LedgerRead): ParseOk => {
+  if ("error" in read && read.error !== undefined) throw new Error(`expected a read ledger, got ${JSON.stringify(read)}`);
+  return read as ParseOk;
+};
+/** Narrow a `readLedger` refusal to its named cause. */
+const readErrorOf = (read: LedgerRead): ParseErr => {
+  if (!("error" in read) || read.error === undefined) throw new Error(`expected a read refusal, got ${JSON.stringify(read)}`);
+  return read as ParseErr;
+};
+
 /** A throwaway project root; the caller fills it and it is removed by the OS. */
-function project(files) {
+function project(files: Record<string, string>): string {
   const dir = tempRoot("tier-cost-");
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.join(dir, path.dirname(rel)), { recursive: true });
@@ -61,11 +87,11 @@ function project(files) {
 }
 
 /** The ledger text a sample table is read out of: the grammar block + the rows. */
-function ledger(rows, columns = COLUMNS, contract = TIER_COST_CONTRACT_ID) {
-  const declarations = columns.map((c) => `${c} | \`x\` | what it holds`).join("\n");
+function ledger(rows: Array<Array<string | number>>, columns: readonly string[] = COLUMNS, contract: string = TIER_COST_CONTRACT_ID): string {
+  const declarations = columns.map((c: string) => `${c} | \`x\` | what it holds`).join("\n");
   const head = `| ${columns.join(" | ")} |`;
   const rule = `|${columns.map(() => "---").join("|")}|`;
-  const body = rows.map((cells) => `| ${cells.join(" | ")} |`).join("\n");
+  const body = rows.map((cells: Array<string | number>) => `| ${cells.join(" | ")} |`).join("\n");
   return `# Tier cost\n\n\`\`\`text\n${contract}\ncolumn | shape | what it holds\n${declarations}\n\`\`\`\n\n${head}\n${rule}\n${body}\n`;
 }
 
@@ -77,7 +103,7 @@ function ledger(rows, columns = COLUMNS, contract = TIER_COST_CONTRACT_ID) {
  * absence the grammar allows (#855).
  */
 function row(
-  unit,
+  unit: string,
   {
     phase = "execute-phase",
     version = "4.10.0",
@@ -105,9 +131,9 @@ function row(
     skills = "execute-phase",
     tools = "bash,edit",
     mcps = "serena",
-  } = {},
+  }: Record<string, unknown> = {},
 ) {
-  const cell = (value) => (value === null ? "null" : String(value));
+  const cell = (value: unknown): string => (value === null ? "null" : String(value));
   return [
     unit, phase, version, model, changed, tokens, turns,
     input, output, cacheRead, cacheWrite, reasoning, model_ms, tool_ms, observed, source,
@@ -116,8 +142,8 @@ function row(
 }
 
 /** One `tier-cost@2` row: the sixteen cells that grammar published. */
-function v2Row(unit, overrides = {}) {
-  const cells = {
+function v2Row(unit: string, overrides: Record<string, unknown> = {}): string[] {
+  const cells: Record<string, unknown> = {
     unit,
     phase: "execute-phase",
     version: "4.10.0",
@@ -136,16 +162,16 @@ function v2Row(unit, overrides = {}) {
     source: "pi:session=abc",
     ...overrides,
   };
-  return V2_COLUMNS.map((column) => (cells[column] === null ? "null" : String(cells[column])));
+  return V2_COLUMNS.map((column: string) => (cells[column] === null ? "null" : String(cells[column])));
 }
 
 /** One `tier-cost@1` row: the eight cells the earlier grammar published. */
-function legacyRow(unit, { changed = 4, tokens = 1000, turns = 3, model = 900, tool = 60, observed = "2026-11-03", source = "pi:session=abc" } = {}) {
+function legacyRow(unit: string, { changed = 4, tokens = 1000, turns = 3, model = 900, tool = 60, observed = "2026-11-03", source = "pi:session=abc" } = {}) {
   return [unit, changed, tokens, turns, model, tool, observed, source];
 }
 
 /** A unit doc that recorded a tier and carries the ceremony steps it owes. */
-function unitDoc(tier, { tasks = 2, evidence = 1, review = 1 } = {}) {
+function unitDoc(tier: string, { tasks = 2, evidence = 1, review = 1 }: { tasks?: number; evidence?: number; review?: number } = {}): string {
   const phaseLines = Array.from({ length: tasks }, (_, i) => `- P${i + 1} — a phase (validator: \`true\` exits 0)`).join("\n");
   const log = [
     ...Array.from({ length: evidence }, (_, i) => `- **E${i + 1}** — 2026-11-03, \`true\` · exit 0 · ok.`),
@@ -155,7 +181,7 @@ function unitDoc(tier, { tasks = 2, evidence = 1, review = 1 } = {}) {
 }
 
 /** A passive unit's carrier: the five declared fields, nothing else. */
-function passiveCarrier(id) {
+function passiveCarrier(id: string): string {
   return `passive-record@1\nid | \`${id}\` | the passive unit's stable id\ntier | passive | the verdict as the classifier emitted it\npaths | docs/x.md | the readback's own scope\nreadback | every changed file read and classified | the structural readback\ngate | \`true\` · exit 0 | the deterministic gate that ran beside it\n`;
 }
 
@@ -180,25 +206,21 @@ test("the instrument publishes every grammar and the exact column set of each", 
 });
 
 test("every grammar parses, and each read names the grammar it read", () => {
-  const current = parseLedger(ledger([row("111-a")]));
-  assert.equal(current.error, undefined);
+  const current = parsedOf(parseLedger(ledger([row("111-a")])));
   assert.equal(current.contract, "tier-cost@3");
   assert.deepEqual(current.columns, [...COLUMNS]);
 
-  const v2 = parseLedger(ledger([v2Row("111-a")], V2_COLUMNS, "tier-cost@2"));
-  assert.equal(v2.error, undefined, "a project on the #504 grammar keeps being read and written");
+  const v2 = parsedOf(parseLedger(ledger([v2Row("111-a")], V2_COLUMNS, "tier-cost@2")));
   assert.deepEqual(v2.columns, [...V2_COLUMNS]);
 
-  const legacy = parseLedger(ledger([legacyRow("111-a")], LEGACY_COLUMNS, "tier-cost@1"));
-  assert.equal(legacy.error, undefined, "a project still on the earlier grammar keeps being read");
+  const legacy = parsedOf(parseLedger(ledger([legacyRow("111-a")], LEGACY_COLUMNS, "tier-cost@1")));
   assert.equal(legacy.contract, "tier-cost@1");
   assert.deepEqual(legacy.columns, [...LEGACY_COLUMNS], "the row keeps the eight cells it was written with");
   assert.equal(legacy.rows[0].tokens, 1000);
 });
 
 test("the current grammar carries the phase, the version, the model and the breakdown", () => {
-  const parsed = parseLedger(ledger([row("111-a")]));
-  assert.equal(parsed.error, undefined);
+  const parsed = parsedOf(parseLedger(ledger([row("111-a")])));
   const [sample] = parsed.rows;
   assert.equal(sample.phase, "execute-phase");
   assert.equal(sample.version, "4.10.0");
@@ -214,26 +236,26 @@ test("the grammar is a versioned contract: two blocks or an unknown id are refus
   const mixed = `${ledger([row("111-a")])}\n# legacy\n\n\`\`\`text\n${
     `tier-cost@1\ncolumn | shape | what it holds\n${LEGACY_COLUMNS.map((c) => `${c} | \`x\` | what it holds`).join("\n")}\n`
   }\`\`\`\n`;
-  assert.equal(parseLedger(mixed).error, "ambiguous-grammar", "one grammar per ledger, chosen by the declared block");
+  assert.equal(parseErrorOf(parseLedger(mixed)).error, "ambiguous-grammar", "one grammar per ledger, chosen by the declared block");
 
   const unknown = ledger([row("111-a")]).replace("tier-cost@3", "tier-cost@9");
-  assert.equal(parseLedger(unknown).error, "unknown-grammar", "a grammar this reader does not know is refused, never guessed");
+  assert.equal(parseErrorOf(parseLedger(unknown)).error, "unknown-grammar", "a grammar this reader does not know is refused, never guessed");
 });
 
 test("the grammar is the header: an undeclared column is refused, a short row is refused", () => {
-  const ok = parseLedger(ledger([row("111-a")]));
+  const ok = parsedOf(parseLedger(ledger([row("111-a")])));
   assert.equal(ok.columns.length, COLUMNS.length);
   assert.equal(ok.rows.length, 1);
 
-  const extra = parseLedger(ledger([row("111-a")], [...COLUMNS, "wall_clock"]));
+  const extra = parseErrorOf(parseLedger(ledger([row("111-a")], [...COLUMNS, "wall_clock"])));
   assert.equal(extra.error, "undeclared-column");
-  assert.match(extra.detail, /wall_clock/);
+  assert.match(extra.detail!, /wall_clock/);
 
   const short = ledger([[...row("111-a").slice(0, 15)]]);
-  assert.equal(parseLedger(short).error, "row-shape");
+  assert.equal(parseErrorOf(parseLedger(short)).error, "row-shape");
 
   const float = ledger([[row("111-a")[0], ...row("111-a").slice(1, 5), "10.5", ...row("111-a").slice(6)]]);
-  assert.equal(parseLedger(float).error, "row-shape", "a count is an integer: a float cell is refused, never rounded");
+  assert.equal(parseErrorOf(parseLedger(float)).error, "row-shape", "a count is an integer: a float cell is refused, never rounded");
 });
 
 test("the tier comes from the unit's carrier at read time, and a unit with no carrier is refused", () => {
@@ -317,8 +339,7 @@ test("the comparison refuses below three units per tier and names the counts it 
 });
 
 test("an empty ledger is a ledger: no samples aggregate to nothing and the comparison blocks", () => {
-  const empty = parseLedger(ledger([]));
-  assert.equal(empty.error, undefined, "a fresh ledger carries the grammar and no samples — that is not a parse failure");
+  const empty = parsedOf(parseLedger(ledger([])));
   assert.deepEqual(empty.rows, []);
 
   const grouped = aggregate([]);
@@ -390,9 +411,9 @@ test("a reconstructed row is skipped: it names no unit and is not tier evidence 
 
 test("a named unit that resolves to no carrier still refuses the whole ledger", () => {
   const root = project({ "docs/fix/111-a/SPEC.md": unitDoc("standard") });
-  const read = readLedger(root, ledger([row("111-a"), row("999-ghost")]));
+  const read = readErrorOf(readLedger(root, ledger([row("111-a"), row("999-ghost")])));
   assert.equal(read.error, "unknown-unit", "the skip is narrow: only the literal null unit is a reconstruction");
-  assert.match(read.detail, /999-ghost/);
+  assert.match(read.detail!, /999-ghost/);
 });
 
 // --- Issue #631: the cache half of the measurement --------------------------
@@ -404,7 +425,7 @@ test("a named unit that resolves to no carrier still refuses the whole ledger", 
 // every key the command published before keeps its value.
 
 /** The cache cells of one group, as the size tier group carries them too. */
-const cacheOf = (group) => ({
+const cacheOf = (group: { cache_read_tokens_sum: number | null; cache_write_tokens_sum: number | null; cache_hit_rate: number | null; cache_hit_rate_verdict: string }) => ({
   read: group.cache_read_tokens_sum,
   write: group.cache_write_tokens_sum,
   rate: group.cache_hit_rate,
@@ -434,8 +455,7 @@ test("a ledger without the cache cells answers a verdict, never a silent zero (i
   // A `tier-cost@1` ledger is a real adopter: its eight columns carry no cache
   // cells, so the group must say so rather than report 0 read of 0.
   const root = project({ "docs/fix/111-a/SPEC.md": unitDoc("standard") });
-  const read = readLedger(root, ledger([legacyRow("111-a")], LEGACY_COLUMNS, "tier-cost@1"));
-  assert.equal(read.error, undefined);
+  const read = readOf(readLedger(root, ledger([legacyRow("111-a")], LEGACY_COLUMNS, "tier-cost@1")));
   const out = aggregate(read.rows);
   assert.deepEqual(cacheOf(out.by_risk_tier.standard), { read: null, write: null, rate: null, verdict: "no-cache-fields" });
   assert.equal(compare(read.rows).cache.verdict, "no-cache-fields", "the command names the precondition it is missing");
@@ -510,12 +530,14 @@ test("the output block is one declared grammar and it names the verdicts the mod
   const document = fs.readFileSync(path.join(ROOT, "docs/workflow/TIER_COST.md"), "utf8");
   const block = /```text\ntier-cost-compare@1\n([\s\S]*?)```/.exec(document);
   assert.notEqual(block, null, "docs/workflow/TIER_COST.md declares the comparison's output block as a fixed grammar");
+  assert.ok(block !== null);
   const declared = block[1].split("\n").filter((line) => line.trim() !== "").map((line) => line.split("|")[0].trim());
   for (const key of ["cache_read_tokens_sum", "cache_write_tokens_sum", "cache_hit_rate", "cache_hit_rate_verdict", "cache"]) {
     assert.ok(declared.includes(key), `the declared block names ${key}, the key the module emits`);
   }
   const verdictCell = block[1].split("\n").find((line) => line.startsWith("cache_hit_rate_verdict |"));
   assert.notEqual(verdictCell, undefined, "the block declares the verdict cell");
+  assert.ok(verdictCell !== undefined);
   for (const verdict of CACHE_HIT_RATE_VERDICTS) {
     assert.ok(verdictCell.includes(`\`${verdict}\``), `the block spells the ${verdict} verdict the module emits`);
   }

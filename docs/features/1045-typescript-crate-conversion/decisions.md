@@ -181,4 +181,5 @@ justification | tests/guide-split.test.ts | P12 | 2026-12-20 | execute-phase | t
 justification | tests/log-immutability.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/cli-coverage.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/worktree-prune-guard.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/tier-cost.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 ```

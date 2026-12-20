@@ -185,7 +185,7 @@ started projecting them under issue #631, so every risk tier and every size tier
 group answers the same five cells beside the counts it already answered — and so
 does the top-level `cache` roll-up, which is the command-level answer to "does
 this corpus measure cache at all". The block below is the output's fixed grammar
-(`tests/normative-drift.test.mjs` reads it, and `tests/tier-cost.test.mjs`
+(`tests/normative-drift.test.mjs` reads it, and `tests/tier-cost.test.ts`
 pins its verdict tokens to the module's exported set). **The row grammar does not
 move**: no column was added, so `tier-cost@2` stays the current one and no adopted
 ledger rewrites its declared block for a grammar it already writes.
