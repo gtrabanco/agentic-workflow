@@ -131,7 +131,7 @@ test("F1 — every touched command agrees with base but for the classifier", { t
     "tests/unit-doc-contract.test.mjs",
     "tests/scaffold-parity.test.mjs",
     "tests/normative-drift.test.mjs",
-    "tests/residue-dimensions.test.mjs",
+    "tests/residue-dimensions.test.ts",
   ]) {
     const onBase: number | null = runIn(suite(rel), base).status;
     const onHead: number | null = runIn(suite(rel), ROOT).status;

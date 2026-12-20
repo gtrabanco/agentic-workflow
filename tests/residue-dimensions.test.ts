@@ -37,8 +37,8 @@ const isChildRun = Boolean(process.env.RESIDUE_DIMENSIONS_REPO);
 const thisFile = fileURLToPath(import.meta.url);
 const generatorFile = path.join(repoRoot, "scripts", "product-audit-residue-fixture.ts");
 
-const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
-const safeRead = (rel) => {
+const read = (rel: string): string => fs.readFileSync(path.join(root, rel), "utf8");
+const safeRead = (rel: string): string | null => {
   try {
     return fs.readFileSync(path.join(root, rel), "utf8");
   } catch {
@@ -216,7 +216,7 @@ const STAGE_REFS = [
 /** Paragraphs of ≤ this many lines count as the reference's context window. */
 const REFERENCE_WINDOW = 4;
 
-function ownerVersionedBlock(text) {
+function ownerVersionedBlock(text: string): string[] | null {
   const fence = /```[a-zA-Z]*\n([\s\S]*?)```/g;
   for (const m of text.matchAll(fence)) {
     const lines = m[1].replace(/\n$/, "").split("\n");
@@ -264,8 +264,8 @@ test("every stage skill references the owner, never restates it (S10)", () => {
 });
 
 test("zero restatements: no rule-name occurrence outside the owner lacks an owner pointer (S10)", () => {
-  const offenders = [];
-  const walk = (dir) => {
+  const offenders: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
@@ -302,7 +302,7 @@ test("fixture generator yields the four seeds and a clean twin, deterministicall
   const dir1 = fs.mkdtempSync(path.join(os.tmpdir(), "residue-fixture-1-"));
   const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), "residue-fixture-2-"));
   try {
-    const run = (dir) =>
+    const run = (dir: string) =>
       spawnSync(process.execPath, [generatorFile, dir], { encoding: "utf8" });
     const r1 = run(dir1);
     assert.equal(r1.status, 0, r1.stderr);
@@ -313,7 +313,7 @@ test("fixture generator yields the four seeds and a clean twin, deterministicall
     const clean = path.join(dir1, "clean");
 
     // (a) duplicated grammar copy — the grammar block, byte-identical, in two places.
-    const blockOf = (text) => {
+    const blockOf = (text: string): string => {
       const start = text.indexOf("demo-grammar@1");
       assert.notEqual(start, -1, "grammar block missing");
       return text.slice(start, text.indexOf("\n\n", start) === -1 ? undefined : text.indexOf("\n\n", start));
@@ -362,7 +362,7 @@ test("fixture generator yields the four seeds and a clean twin, deterministicall
     assert.ok(fs.existsSync(path.join(clean, "docs", "api.md")));
 
     // Determinism: two runs produce byte-identical trees.
-    const snapshot = (base) =>
+    const snapshot = (base: string) =>
       fs
         .readdirSync(base, { recursive: true, encoding: "utf8" })
         .sort()
@@ -392,7 +392,7 @@ test("the fixture's clean twin carries zero residue of its own; seeded carries e
   assert.equal(run.status, 0, run.stderr);
   try {
     /** Symbols each tree defines or exports, and the files that name them. */
-    const unconsumed = (tree) => {
+    const unconsumed = (tree: string): string[] => {
       const base = path.join(dir, tree);
       const files = fs
         .readdirSync(base, { recursive: true, encoding: "utf8" })
@@ -407,7 +407,7 @@ test("the fixture's clean twin carries zero residue of its own; seeded carries e
       // A declared name is consumed when a surface OTHER than its own definition
       // names it as an identifier — an import, a call, or the doc that orders it
       // to exist. A path mention (`lib/main.js`) is not a call site.
-      const callSite = (name, body) =>
+      const callSite = (name: string, body: string): boolean =>
         new RegExp(`(?<![\\w./-])${name}(?![\\w-])`).test(body);
       return declared
         .filter(({ name, file }) => !Object.entries(text).some(([other, body]) => other !== file && callSite(name, body)))
@@ -424,7 +424,7 @@ test("the fixture's clean twin carries zero residue of its own; seeded carries e
 if (!isChildRun) {
   test("self-check: this file is the declared validator of the unit's obligations", () => {
     const obligations = read("docs/fix/340-deletion-reuse-obligations/planning-obligations.md");
-    assert.match(obligations, new RegExp(`residue-dimensions\\.test\\.mjs`));
+    assert.match(obligations, new RegExp(`residue-dimensions\\.test\\.(?:mjs|ts)`));
     assert.ok(fs.existsSync(thisFile));
   });
 }

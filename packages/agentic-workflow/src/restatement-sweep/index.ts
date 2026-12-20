@@ -6,7 +6,7 @@
  * the red-first mechanism twice inside one file (one copy dropping the E-lines
  * requirement), six skills worded the review-authority rule six ways, and
  * `TEST_IMPACT.md` asserted it was "never restated" while its own package
- * restated it. `tests/residue-dimensions.test.mjs` refuses only the rule names
+ * restated it. `tests/residue-dimensions.test.ts` refuses only the rule names
  * it is seeded with, and `packages/agentic-workflow-schema/test/normative-drift.test.mjs` reads versioned
  * grammars — prose copies with no id were invisible to both.
  *

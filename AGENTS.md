@@ -271,7 +271,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   enters this guide — or any doc — find the surface that owns it and link it.
   A second copy is allowed only where a consumer cannot reach the owner, and it
   must say whose it is (`IR11`). The detector that exists today covers one rule:
-  `tests/residue-dimensions.test.mjs` refuses a restatement of the no-assumption
+  `tests/residue-dimensions.test.ts` refuses a restatement of the no-assumption
   rule outside its owner; the general sweep is #646's.
 - **The runner is the only invocation route — `scripts/` is gate-only.** A
   product command is reached as `runner <subcommand>` (owner:

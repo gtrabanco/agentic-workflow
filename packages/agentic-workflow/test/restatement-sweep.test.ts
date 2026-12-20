@@ -8,7 +8,7 @@
  * The class regrows: TESTS.md restated the red-first mechanism twice *inside one
  * file*, one copy silently dropping the E-lines requirement, and no sweep owned
  * it — audits 1 and 2 missed every finding of the unit that filed this issue.
- * `tests/residue-dimensions.test.mjs` refuses only the rule names it is seeded
+ * `tests/residue-dimensions.test.ts` refuses only the rule names it is seeded
  * with, and `tests/normative-drift.test.mjs` reads versioned grammars, not
  * prose; the corpus in `skills/audit-docs/references/RESTATEMENT.md` is the seed
  * set the gap needs.

@@ -296,7 +296,7 @@ default: a request with no such surface owes none of them.
 This block is the **single normative owner** of the no-assumption rule for
 every stage — development, modification, deletion, planning, design, review,
 audit. Stage skills reference this block; they **never restate** it — a
-restatement is a defect (`scripts/residue-dimensions.test.mjs` counts them).
+restatement is a defect (`tests/residue-dimensions.test.ts` counts them).
 
 ```text
 ask-dont-infer@1
