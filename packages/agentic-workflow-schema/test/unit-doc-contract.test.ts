@@ -2,7 +2,7 @@
 // test-obligation: protects=docs/features/_TEMPLATE/SPEC.md,docs/fix/_TEMPLATE/SPEC.md,packages/agentic-workflow-schema/src/pre-execution.ts obligations=convention,contract
 
 /**
- * unit-doc-contract.test.mjs — one contract, four producers, zero drift.
+ * unit-doc-contract.test.ts — one contract, four producers, zero drift.
  *
  * `UNIT_DOC_REQUIRED_SECTIONS` is the single authority for the unit document's
  * required section list, but four surfaces must agree with it or a document one
@@ -36,10 +36,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(ROOT, relative), "utf8");
 
 /** The quoted strings of the first `[...]` literal that follows `after`. */
-function listAfter(text, after, file) {
+function listAfter(text: string, after: string, file: string): string[] {
   const start = text.indexOf(after);
   assert.notEqual(start, -1, `${file} no longer declares ${after}`);
   const open = text.indexOf("[", start + after.length - 1);
@@ -49,9 +49,9 @@ function listAfter(text, after, file) {
 }
 
 /** The `## ` headings of a Markdown document, fence-aware. */
-function headings(text) {
-  const out = [];
-  let fence = null;
+function headings(text: string): string[] {
+  const out: string[] = [];
+  let fence: string | null = null;
   for (const line of text.split(/\r?\n/)) {
     const run = /^\s*(`{3,}|~{3,})/.exec(line);
     if (run) {
@@ -304,7 +304,8 @@ test("#332 the scaffold unit templates carry the re-cut shape and lint clean", (
     try {
       stdout = execFileSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "phase-lint", path.join(ROOT, template)], { encoding: "utf8" });
     } catch (error) {
-      failed = `${template}: exit ${error.status}\n${error.stdout ?? ""}${error.stderr ?? ""}`;
+      const failure = error as { status?: number; stdout?: string; stderr?: string };
+      failed = `${template}: exit ${failure.status}\n${failure.stdout ?? ""}${failure.stderr ?? ""}`;
     }
     assert.equal(failed, null, failed ?? "");
     assert.match(stdout, /^verdict PASS$/m, `${template} did not lint PASS under the grammar it publishes`);
@@ -323,7 +324,7 @@ test("#332 init-workspace never teaches the retired shape as the new-unit shape"
     /14-section template used by new units/,
     /the 14-section\s+SPEC\.md/,
   ];
-  const teach = (relative) => refusals.some((pattern) => pattern.test(read(relative)));
+  const teach = (relative: string): boolean => refusals.some((pattern: RegExp) => pattern.test(read(relative)));
   const surfaces = ["skills/init-workspace/SKILL.md",
     ...fs.readdirSync(path.join(ROOT, "skills/init-workspace/references"))
       .filter((name) => name.endsWith(".md"))
@@ -338,7 +339,7 @@ test("#332 the scaffold templates the prose names are the files actually shipped
   // `ROADMAP` and `fix/_TEMPLATE` + `README`, but only the SPEC templates ship —
   // the consolidated index is `docs/ROADMAP.md`. Every named template is asserted
   // against the scaffold copy, not against a remembered shape.
-  const scaffold = (relative) => path.join("template", relative);
+  const scaffold = (relative: string): string => path.join("template", relative);
   for (const template of ["docs/features/_TEMPLATE/SPEC.md", "docs/fix/_TEMPLATE/SPEC.md"]) {
     assert.ok(fs.existsSync(path.join(ROOT, scaffold(template))), `the scaffold ships ${scaffold(template)}`);
   }
@@ -366,7 +367,8 @@ test("#308 both templates pass the grammar they publish, so a fresh unit lints c
     try {
       stdout = execFileSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "phase-lint", path.join(ROOT, template)], { encoding: "utf8" });
     } catch (error) {
-      failed = `${template}: exit ${error.status}\n${error.stdout ?? ""}${error.stderr ?? ""}`;
+      const failure = error as { status?: number; stdout?: string; stderr?: string };
+      failed = `${template}: exit ${failure.status}\n${failure.stdout ?? ""}${failure.stderr ?? ""}`;
     }
     assert.equal(failed, null, failed ?? "");
     assert.match(stdout, /^verdict PASS$/m, `${template} did not lint PASS under the grammar it publishes`);
@@ -403,7 +405,7 @@ const TEMPLATES_462 = [
 const SCHEMA_PROVENANCE_SOURCE = "packages/agentic-workflow-schema/src/doc-provenance.ts";
 
 /** The quoted strings of `export const NAME = [ … ]` in the schema source. */
-function schemaQuotedList(name) {
+function schemaQuotedList(name: string): string[] {
   const source = read(SCHEMA_PROVENANCE_SOURCE);
   const at = source.indexOf(`export const ${name} = [`);
   assert.notEqual(at, -1, `${SCHEMA_PROVENANCE_SOURCE} publishes ${name}`);
@@ -412,17 +414,17 @@ function schemaQuotedList(name) {
 }
 
 /** The `"family": N` pairs of the schema source's published generation map. */
-function schemaGrammarVersions() {
+function schemaGrammarVersions(): Record<string, number> {
   const source = read(SCHEMA_PROVENANCE_SOURCE);
   const at = source.indexOf("export const DOC_GRAMMAR_VERSIONS = Object.freeze({");
   assert.notEqual(at, -1, `${SCHEMA_PROVENANCE_SOURCE} publishes DOC_GRAMMAR_VERSIONS`);
   const close = source.indexOf("})", at);
-  const out = {};
+  const out: Record<string, number> = {};
   for (const m of source.slice(at, close).matchAll(/"([a-z0-9-]+)":\s*(\d+)/g)) out[m[1]] = Number(m[2]);
   return out;
 }
 
-const packageVersion = (dir) => JSON.parse(read(`${dir}/package.json`)).version;
+const packageVersion = (dir: string): string => JSON.parse(read(`${dir}/package.json`)).version;
 
 test("#462 the crate re-exports the schema package's published vocabulary", async () => {
   const provenance = await import(pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/edit/Provenance.ts")).href);
