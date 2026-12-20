@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/config/load.ts,packages/pi-agentic-workflow/src/config/health.ts obligations=contract,failure-path
 
-// config-health.test.mjs — a broken config file names itself (issue #915).
+// config-health.test.ts — a broken config file names itself (issue #915).
 //
 // The field report: a `pi-agentic-workflow.json` with a missing closing bracket
 // aborted three sessions in a row, and none of them named the file before the
