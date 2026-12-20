@@ -96,7 +96,7 @@ for (const script of REQUIRED_SCRIPTS) {
   if (!manifest.scripts?.[script]) failures.push(`scripts["${script}"] is not declared`);
 }
 for (const file of [
-  "scripts/generate-pre-execution-schemas.mjs",
+  "scripts/generate-pre-execution-schemas.ts",
   "scripts/check-pre-execution-package.ts",
 ]) {
   try {

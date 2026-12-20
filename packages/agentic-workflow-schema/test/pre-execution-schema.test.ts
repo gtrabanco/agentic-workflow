@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const GEN = join(ROOT, "scripts", "generate-pre-execution-schemas.mjs");
+const GEN = join(ROOT, "scripts", "generate-pre-execution-schemas.ts");
 
 interface Projection {
   file: string;

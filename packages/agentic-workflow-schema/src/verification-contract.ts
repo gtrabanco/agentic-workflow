@@ -8,7 +8,7 @@
  *   - runtime validation (`validateStructure` below, used by the two public
  *     authoritative entries in `index.ts`), and
  *   - the deterministic Draft-07 structural projection generator
- *     (`scripts/generate-verification-schemas.mjs`).
+ *     (`scripts/generate-verification-schemas.ts`).
  *
  * It is package-internal: it is not re-exported from the package root and the
  * published `exports` map does not expose it. The generated JSON Schemas are

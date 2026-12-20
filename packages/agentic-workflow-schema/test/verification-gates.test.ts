@@ -68,7 +68,7 @@ test("the schema check rebuilds before comparing, so a stale render cannot pass"
 });
 
 test("the generator check is deterministic and byte-exact", () => {
-  const generator = read("../scripts/generate-verification-schemas.mjs");
+  const generator = read("../scripts/generate-verification-schemas.ts");
   assert.match(generator, /--check/, "the generator supports check mode");
   assert.match(generator, /drift-free/, "check mode reports the compared file count");
   // Rendered output is compared byte-for-byte, not semantically.

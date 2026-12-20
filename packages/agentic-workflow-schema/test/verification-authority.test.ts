@@ -33,7 +33,7 @@ import {
   PROJECTION_FILES,
   renderProjection,
   checkProjections,
-} from "../scripts/generate-verification-schemas.mjs";
+} from "../scripts/generate-verification-schemas.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = join(__dirname, "..");

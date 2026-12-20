@@ -667,7 +667,7 @@ and transport checks; a Draft-07 match is not contract validity, and semantic ru
 enforced only by the two runtime entries above — each projection discloses them in
 its `$comment`. The projections are generated rather than hand-edited. In a source
 checkout, maintainers change the canonical definition; the only writer is
-`node scripts/generate-verification-schemas.mjs`, and the source-only drift check
+`node scripts/generate-verification-schemas.ts`, and the source-only drift check
 rebuilds before comparing bytes.
 
 **Source-checkout-only commands.** The published tarball intentionally omits the

@@ -114,7 +114,7 @@ test("AC9: the reference names the projections, their generator and their author
     for (const file of ["verification-plan.schema.json", "verification-receipt.schema.json"]) {
       assert.ok(text.includes(file), `${name} never mentions ${file}`);
     }
-    assert.match(text, /generate-verification-schemas\.mjs/, `${name} never names the generator`);
+    assert.match(text, /generate-verification-schemas\.(?:mjs|ts)/, `${name} never names the generator`);
     assert.match(text, /check:verification-schemas/, `${name} never names the drift check`);
     for (const entry of ["validateVerificationPlanV1", "validateVerificationReceiptAgainstPlan"]) {
       assert.ok(text.includes(entry), `${name} never documents ${entry}`);

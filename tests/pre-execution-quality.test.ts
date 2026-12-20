@@ -1574,9 +1574,9 @@ test("normalizer order: a mutating step scheduled after the freeze row is refuse
     { name: "edit the skill reference", mutates: true },
     { name: "rewrite the affected skill surfaces", mutates: true },
     { name: "npm run bundle:skills", mutates: true },
-    { name: "generate-pre-execution-schemas.mjs", mutates: true },
+    { name: "generate-pre-execution-schemas.ts", mutates: true },
     { name: "freeze (artifact snapshot / acceptance manifest)", mutates: false },
-    { name: "generate-pre-execution-schemas.mjs --check", mutates: false },
+    { name: "generate-pre-execution-schemas.ts --check", mutates: false },
     { name: "pre-execution-snapshot.mjs verify", mutates: false },
   ];
   assert.deepEqual(scheduleVerdict({ steps: legal, freezeAt: 4 }), { ok: true, offenders: [] });
@@ -1632,10 +1632,10 @@ test("normalizer inventory: one home, and every entry names its side of the free
   for (const [step, side] of [
     ["skill-lint", "n/a"], ["bun run bundle:skills", "before"],
     ["bun run build (packages/agentic-workflow-schema)", "before"],
-    ["generate-pre-execution-schemas.mjs", "before"],
-    ["generate-verification-schemas.mjs", "before"],
-    ["generate-pre-execution-schemas.mjs --check", "after"],
-    ["generate-verification-schemas.mjs --check", "after"],
+    ["generate-pre-execution-schemas.ts", "before"],
+    ["generate-verification-schemas.ts", "before"],
+    ["generate-pre-execution-schemas.ts --check", "after"],
+    ["generate-verification-schemas.ts --check", "after"],
     ["pre-execution-snapshot.mjs verify", "after"],
   ]) {
     assert.equal(byStep.get(step)?.side, side, `${step} must be inventoried on the \`${side}\` side`);
