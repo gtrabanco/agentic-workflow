@@ -593,7 +593,7 @@ The rule that orders these steps — and the fact that a post-freeze byte change
 the receipts that bound those bytes — is owned by
 `skills/execute-phase/references/PRE_EXECUTION_GATE.md` §"Normalizer order"; this list
 only says which of **our** steps rewrite bytes and where they sit relative to a
-snapshot or acceptance freeze. `tests/pre-execution-quality.test.mjs` parses this
+snapshot or acceptance freeze. `tests/pre-execution-quality.test.ts` parses this
 block and refuses the schedule if a mutating step is ever re-marked as a tail step.
 
 ```text

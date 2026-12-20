@@ -13,7 +13,7 @@
  * the frozen-failure corpus' exit condition).
  *
  * It also pins issue #329 S8: the deleted-skill guard in
- * `tests/pre-execution-quality.test.mjs` must be a skip the runner counts,
+ * `tests/pre-execution-quality.test.ts` must be a skip the runner counts,
  * never a silent green — under `node --test` and under `bun test`.
  *
  * Fixtures live in `os.tmpdir()` and are removed after the run.
@@ -196,7 +196,7 @@ test("this checkout is drift-free (the frozen-failure corpus' exit condition)", 
 });
 
 test("the deleted-skill guard is a visible skip under node --test and bun test (S8)", (t) => {
-  const file = path.join(repoRoot, "tests", "pre-execution-quality.test.mjs");
+  const file = path.join(repoRoot, "tests", "pre-execution-quality.test.ts");
 
   // The root suite already runs under `node --test`; a nested run needs the
   // parent's test context cleared or node refuses to execute the child file.

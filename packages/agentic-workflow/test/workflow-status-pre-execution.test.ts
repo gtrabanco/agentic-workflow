@@ -29,7 +29,7 @@
  * on the reachability of `mark-current` itself — which is the defect, not a paraphrase
  * of it. A regression of step 8 back to head-equality re-breaks this suite.
  *
- * Validators named: AC17 → tests/pre-execution-quality.test.mjs,
+ * Validators named: AC17 → tests/pre-execution-quality.test.ts,
  * AC18 → tests/ledger-ownership.test.mjs, AC20 → this file.
  *
  * The repo root is re-pointable so the same suite can be run against a tree

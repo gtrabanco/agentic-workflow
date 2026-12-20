@@ -25,26 +25,28 @@ const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-
 /** Re-pointable so the suite runs red against a pre-phase tree (P9's gotcha 3). */
 const root = process.env.PRE_EXECUTION_QUALITY_REPO ? path.resolve(process.env.PRE_EXECUTION_QUALITY_REPO) : repoRoot;
 // P8b: safeRead returns null for deleted skills.
-const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
-const safeRead = (relative) => {
+const read = (relative: string): string => fs.readFileSync(path.join(root, relative), "utf8");
+const safeRead = (relative: string): string | null => {
   try { return fs.readFileSync(path.join(root, relative), "utf8"); } catch { return null; }
 };
+/** Matcher-text view of an optional skill file: a deleted file is missing text. */
+const readOr = (relative: string): string => safeRead(relative) ?? "";
 
-const grounding = safeRead("skills/evidence-grounding/SKILL.md");
-const groundingRows = safeRead("skills/evidence-grounding/references/ROWS.md");
-const groundingReadiness = safeRead("skills/evidence-grounding/references/READINESS.md");
-const reviewSpec = safeRead("skills/review-spec/SKILL.md");
-const specChecks = safeRead("skills/review-spec/references/CHECKS.md");
-const specOutput = safeRead("skills/review-spec/references/OUTPUT.md");
-const designFeature = safeRead("skills/design-feature/SKILL.md");
-const designWrite = safeRead("skills/design-feature/references/WRITE_AND_UPSERT.md");
-const designRepair = safeRead("skills/design-feature/references/REPAIR.md");
-const designInterview = safeRead("skills/design-feature/references/INTERVIEW.md");
-const planFeature = safeRead("skills/plan-feature/SKILL.md");
-const planRouting = safeRead("skills/plan-feature/references/ROUTING.md");
-const fromIssue = safeRead("skills/plan-feature-from-issue/SKILL.md");
-const plugin = JSON.parse(read(".claude-plugin/plugin.json"));
-const skillsSh = JSON.parse(read("skills.sh.json"));
+const grounding = readOr("skills/evidence-grounding/SKILL.md");
+const groundingRows = readOr("skills/evidence-grounding/references/ROWS.md");
+const groundingReadiness = readOr("skills/evidence-grounding/references/READINESS.md");
+const reviewSpec = readOr("skills/review-spec/SKILL.md");
+const specChecks = readOr("skills/review-spec/references/CHECKS.md");
+const specOutput = readOr("skills/review-spec/references/OUTPUT.md");
+const designFeature = readOr("skills/design-feature/SKILL.md");
+const designWrite = readOr("skills/design-feature/references/WRITE_AND_UPSERT.md");
+const designRepair = readOr("skills/design-feature/references/REPAIR.md");
+const designInterview = readOr("skills/design-feature/references/INTERVIEW.md");
+const planFeature = readOr("skills/plan-feature/SKILL.md");
+const planRouting = readOr("skills/plan-feature/references/ROUTING.md");
+const fromIssue = readOr("skills/plan-feature-from-issue/SKILL.md");
+const plugin = JSON.parse(read(".claude-plugin/plugin.json")) as { skills: string[] };
+const skillsSh = JSON.parse(read("skills.sh.json")) as { groupings: Array<{ skills: string[] }> };
 
 // The manifest's skills array is a machine surface, so its order is a contract:
 // AGENTS.md § Conventions pins it to alphabetical, and issue #603's correction
@@ -99,13 +101,13 @@ const publishedFindingClasses = (() => {
   return [...declaration[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
 })();
 
-const squash1 = (t) => t.replace(/\s+/g, " ").trim();
+const squash1 = (t: string): string => t.replace(/\s+/g, " ").trim();
 
 // --- pure models of the contracted decision tables ----------------------------
 
 // evidence-grounding never emits a review verdict, and readiness is capped at
 // licensing a review request (SKILL.md "Hard rule — authority boundary").
-const outcomeFor = (step) => {
+const outcomeFor = (step: string): string[] => {
   if (step === "grounding") return GROUNDING_OUTCOMES;
   if (step === "readiness") return READINESS_OUTCOMES;
   if (step === "review-spec") return SPEC_VERDICTS;
@@ -113,10 +115,10 @@ const outcomeFor = (step) => {
   throw new Error(`unknown step: ${step}`);
 };
 
-const canEmitReviewPass = (step) => outcomeFor(step).some((v) => /REVIEW-PASS$/.test(v));
+const canEmitReviewPass = (step: string): boolean => outcomeFor(step).some((v) => /REVIEW-PASS$/.test(v));
 
 // Deterministic readiness: a failing box maps to one outcome by the fixed table.
-const readinessCondition = {
+const readinessCondition: Record<string, string> = {
   "missing-evidence": "NEEDS-EVIDENCE",
   "drifted-row": "NEEDS-EVIDENCE",
   "stale-row": "NEEDS-EVIDENCE",
@@ -127,7 +129,7 @@ const readinessCondition = {
   "invalid-phase-cut": "NEEDS-REPLAN",
 };
 
-const evaluateReadiness = ({ stage, failures = [] }) => {
+const evaluateReadiness = ({ stage, failures = [] }: { stage: string; failures?: string[] }): { stage: string; outcome: string; blockers: string[] } => {
   if (failures.length === 0) return { stage, outcome: "READY-FOR-REVIEW", blockers: [] };
   const outcomes = failures.map((f) => readinessCondition[f] ?? "NEEDS-EVIDENCE");
   const outcome = stage === "spec" && outcomes.includes("NEEDS-DESIGN")
@@ -139,7 +141,7 @@ const evaluateReadiness = ({ stage, failures = [] }) => {
 // Snapshot freshness precedence for the SPEC stage — same order the package's
 // PRE_EXECUTION_FRESHNESS_CODES declares (policy → context → source → revision →
 // content); the package remains the semantic authority.
-const SPEC_STAGE_FRESHNESS_ORDER = [
+const SPEC_STAGE_FRESHNESS_ORDER: Array<[string, (r: Record<string, any>, s: Record<string, any>) => boolean]> = [
   ["invalid-stage", (r, s) => r.stage !== s.stage || !["spec-review-pass", "spec-review-fail", "needs-design"].includes(r.verdict)],
   ["invalid-unit", (r, s) => r.unitId !== s.unitId],
   ["stale-policy", (r, s) => r.policyVersion !== s.policyVersion],
@@ -149,13 +151,17 @@ const SPEC_STAGE_FRESHNESS_ORDER = [
   ["stale-artifact-content", (r, s) => r.snapshotDigest !== s.snapshotDigest],
 ];
 
-const freshnessOf = (receipt, snapshot) => {
+const freshnessOf = (receipt: Record<string, any>, snapshot: Record<string, any>): string => {
   for (const [code, fails] of SPEC_STAGE_FRESHNESS_ORDER) if (fails(receipt, snapshot)) return code;
   return "fresh";
 };
 
 // The authority rules that turn a fresh receipt into an accepted gate input.
-const gateAccepts = (receipt, snapshot) => {
+interface GateDecision {
+  accepted: boolean;
+  reason: string;
+}
+const gateAccepts = (receipt: Record<string, any>, snapshot: Record<string, any>): GateDecision => {
   const freshness = freshnessOf(receipt, snapshot);
   if (freshness !== "fresh") return { accepted: false, reason: freshness };
   if (receipt.contract !== "agentic-workflow/pre-execution-review-receipt@1") return { accepted: false, reason: "substitute" };
@@ -164,14 +170,14 @@ const gateAccepts = (receipt, snapshot) => {
   if (receipt.contextClean !== true) return { accepted: false, reason: "self-approved" };
   if (receipt.authorExclusion === "enforced" && receipt.reviewer === receipt.authorId) return { accepted: false, reason: "self-approved" };
   const openMaterial = (receipt.findings ?? []).filter(
-    (f) => MATERIAL.includes(f.severity) && (f.resolution === "open" || f.verification === "unverified"),
+    (f: { severity?: string; resolution?: string; verification?: string }) => MATERIAL.includes(f.severity ?? "") && (f.resolution === "open" || f.verification === "unverified"),
   );
   if (openMaterial.length > 0) return { accepted: false, reason: "open-findings" };
   return { accepted: true, reason: "current" };
 };
 
 // An authoring write rotates the revision; a revert is still a write.
-const authoringEvent = (snapshot, { bytes, revert = false } = {}) => ({
+const authoringEvent = (snapshot: Record<string, any>, { bytes, revert = false }: { bytes?: string; revert?: boolean } = {}): Record<string, any> => ({
   ...snapshot,
   artifactRevisionId: `rev-${Math.random().toString(36).slice(2, 8)}`,
   ...(bytes === undefined ? {} : { snapshotDigest: bytes }),
@@ -180,7 +186,7 @@ const authoringEvent = (snapshot, { bytes, revert = false } = {}) => ({
 });
 
 // One review → one batch → one re-review; a second cycle is an anomaly.
-const repairCycle = ({ cycle, findingIds, changedSnapshot, newQuestion }) => {
+const repairCycle = ({ cycle, findingIds, changedSnapshot, newQuestion }: { cycle: number; findingIds: string[]; changedSnapshot?: boolean; newQuestion?: boolean }): Record<string, any> => {
   if (cycle <= 1) return { action: "repair-batch", batch: findingIds, reReview: 1 };
   const progress = changedSnapshot || newQuestion;
   return {
@@ -192,7 +198,7 @@ const repairCycle = ({ cycle, findingIds, changedSnapshot, newQuestion }) => {
 };
 
 // A current-unit obligation may not leave the unit without a user amendment.
-const exportObligation = ({ target, amended, approvedBy }) => {
+const exportObligation = ({ target, amended, approvedBy }: { target: string; amended: boolean; approvedBy?: string }): { allowed: boolean; reason: string } => {
   if (target === "follow-up-issue" && !amended) return { allowed: false, reason: "descope-without-amendment" };
   if (amended && approvedBy !== "user") return { allowed: false, reason: "amendment-needs-user-authority" };
   return { allowed: true, reason: amended ? "user-amended" : "stays-in-unit" };
@@ -200,7 +206,7 @@ const exportObligation = ({ target, amended, approvedBy }) => {
 
 // --- fixtures -----------------------------------------------------------------
 
-const digest = (seed) => seed.repeat(64).slice(0, 64);
+const digest = (seed: string): string => seed.repeat(64).slice(0, 64);
 const SNAPSHOT = Object.freeze({
   contract: "agentic-workflow/pre-execution-artifact-snapshot@1",
   stage: "spec",
@@ -212,7 +218,7 @@ const SNAPSHOT = Object.freeze({
   contexts: [{ kind: "roadmap-row", identifier: "28", presence: "present", digest: digest("2") }],
   policyVersion: "28-pre-execution-1",
 });
-const receipt = (over = {}) => ({
+const receipt = (over: Record<string, any> = {}): Record<string, any> => ({
   contract: "agentic-workflow/pre-execution-review-receipt@1",
   stage: "spec",
   verdict: "spec-review-pass",
@@ -324,7 +330,7 @@ test("unsupported, self-approved and non-current authority is refused determinis
     [receipt({ sourceRevision: "b".repeat(40) }), SNAPSHOT, "stale-source-revision"],
     [receipt({ artifactRevisionId: "rev-2" }), SNAPSHOT, "stale-artifact-revision"],
     [receipt({ snapshotDigest: digest("9") }), SNAPSHOT, "stale-artifact-content"],
-  ];
+  ] as Array<[Record<string, any>, Record<string, any>, string]>;
   for (const [r, s, expected] of cases) {
     const result = gateAccepts(r, s);
     assert.equal(result.accepted, false, JSON.stringify(result));
@@ -451,9 +457,9 @@ test("plan-feature fails closed without a current Product receipt", () => {
     [receipt({ stage: "plan", verdict: "plan-review-pass" }), SNAPSHOT, "wrong-stage"],
     [receipt({ contract: "agentic-workflow/verification-receipt@1" }), SNAPSHOT, "substitute"],
     [receipt({ reviewer: "author-1" }), SNAPSHOT, "self-approved"],
-  ]) {
+  ] as Array<[Record<string, any> | null, Record<string, any>, string]>) {
     const decision = !r ? { block: "missing" } : gateAccepts(r, s);
-    assert.ok(decision.block === "missing" || decision.accepted === false, `${code} must fail closed`);
+    assert.ok(("block" in decision && decision.block === "missing") || ("accepted" in decision && decision.accepted === false), `${code} must fail closed`);
   }
   assert.match(planRouting, /PRODUCT-REVIEW GATE — <NN>-<slug> BLOCKED/);
   assert.match(planRouting, /no bypass flag exists/i);
@@ -507,7 +513,7 @@ test("the new skills are distributed without the discovery-exclusion flag", () =
 });
 
 test("each P2 entrypoint stays within its progressive route", () => {
-  const routes = [
+  const routes: Array<[string, string, string[]]> = [
     ["design-feature", designFeature, ["INTERVIEW.md", "WRITE_AND_UPSERT.md", "UPSERT_EXAMPLE.md", "REPAIR.md", "PORTABILITY.md"]],
     ["review-spec", reviewSpec, ["CHECKS.md", "OUTPUT.md"]],
     ["evidence-grounding", grounding, ["ROWS.md", "READINESS.md", "DELEGATION.md"]],
@@ -520,7 +526,7 @@ test("each P2 entrypoint stays within its progressive route", () => {
     }
   }
   // one-hop only: no reference may reach another reference
-  for (const [name, body] of [["CHECKS.md", specChecks], ["OUTPUT.md", specOutput], ["ROWS.md", groundingRows], ["READINESS.md", groundingReadiness], ["REPAIR.md", designRepair], ["WRITE_AND_UPSERT.md", designWrite], ["INTERVIEW.md", designInterview]]) {
+  for (const [name, body] of [["CHECKS.md", specChecks], ["OUTPUT.md", specOutput], ["ROWS.md", groundingRows], ["READINESS.md", groundingReadiness], ["REPAIR.md", designRepair], ["WRITE_AND_UPSERT.md", designWrite], ["INTERVIEW.md", designInterview]] as Array<[string, string]>) {
     assert.ok(!/\]\((?:\.\.\/)?references\//.test(body), `${name} must not nest a reference link`);
   }
 });
@@ -546,30 +552,37 @@ test("review-spec routes every finding class to its owner and edits nothing", ()
 
 // --- P3: Plan review, ledgers, shared review policy -------------------------
 
-const reviewPlan = safeRead("skills/review-plan/SKILL.md");
-const planChecks = safeRead("skills/review-plan/references/CHECKS.md");
-const planEngChecks = safeRead("skills/review-plan/references/ENG-CHECKS.md");
-const planOutput = safeRead("skills/review-plan/references/OUTPUT.md");
+const reviewPlan = readOr("skills/review-plan/SKILL.md");
+const planChecks = readOr("skills/review-plan/references/CHECKS.md");
+const planEngChecks = readOr("skills/review-plan/references/ENG-CHECKS.md");
+const planOutput = readOr("skills/review-plan/references/OUTPUT.md");
 const policyOwner = read("skills/pre-execution-review/SKILL.md");
 const policyCycle = read("skills/pre-execution-review/references/POLICY.md");
 const policyLedgers = read("skills/pre-execution-review/references/LEDGERS.md");
 const snapshotRecipe = read("skills/pre-execution-review/references/SNAPSHOT.md");
-const scaffold = safeRead("skills/plan-feature-scaffold/SKILL.md");
-const scaffoldProcess = safeRead("skills/plan-feature-scaffold/references/SCAFFOLD_PROCESS.md");
-const planFix = safeRead("skills/plan-fix/SKILL.md");
+const scaffold = readOr("skills/plan-feature-scaffold/SKILL.md");
+const scaffoldProcess = readOr("skills/plan-feature-scaffold/references/SCAFFOLD_PROCESS.md");
+const planFix = readOr("skills/plan-fix/SKILL.md");
 // 61-P1: the features _TEMPLATE is the new single unit document.
 const featureTemplate = read("docs/features/_TEMPLATE/SPEC.md");
 const unitDocTemplate = featureTemplate;
 const fixTemplate = read("docs/fix/_TEMPLATE/SPEC.md");
 
-const LEDGER_COLUMNS = {
+const LEDGER_COLUMNS: Record<string, string> = {
   evidence: "id | claim-or-obligation | authority-kind | source-and-location | observed-revision | affected-decision-or-obligation | freshness | status | owner-or-next-evidence",
   obligations: "obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status",
   findings: "finding-id | stage | severity | class | snapshot-digest | claim | evidence | status | resolution-evidence | resolving-artifact-revision",
 };
 
 // Pure model of PLAN readiness + review (mirrors the skill decision tables).
-const planReadiness = (rows) => {
+interface PlanReadinessRows {
+  parentReceipt?: { verdict?: string } | null;
+  obligations: Array<{ phase?: string; validator?: string }>;
+  evidence: Array<{ freshness?: string }>;
+  assumptions: Array<{ unsampled?: boolean; status?: string }>;
+  gaps: Array<{ type?: string }>;
+}
+const planReadiness = (rows: PlanReadinessRows): string => {
   if (!rows.parentReceipt || rows.parentReceipt.verdict !== "SPEC-REVIEW-PASS") return "NEEDS-EVIDENCE";
   if (rows.obligations.some((o) => !o.phase || !o.validator)) return "NEEDS-REPLAN";
   if (rows.evidence.some((e) => e.freshness !== "current")) return "NEEDS-EVIDENCE";
@@ -578,7 +591,7 @@ const planReadiness = (rows) => {
   if (rows.gaps.some((g) => g.type === "unknown-ownership")) return "NEEDS-EVIDENCE";
   return "READY-FOR-REVIEW";
 };
-const planReview = (snapshot, findings) => {
+const planReview = (snapshot: { stage: string; unitKind?: string; hasProductHalf?: boolean }, findings: Array<{ class?: string; decidable?: boolean; severity: string; status?: string; verified?: boolean }>): string => {
   if (snapshot.stage !== "plan") return "invalid-stage";
   if (snapshot.unitKind === "fix" && snapshot.hasProductHalf) return "finding"; // D6
   // order mirrors review-plan/references/OUTPUT.md §Routes: an undecided product
@@ -603,7 +616,7 @@ test("plan readiness covers evidence, obligation, and scenario gaps without clai
   // readiness stage: plan boxes cover parent receipt, obligations, evidence, scenarios, phase-lint
   const planBoxes = groundingReadiness.match(/### `stage: plan` boxes\n+```([\s\S]+?)```/);
   assert.ok(planBoxes, "the stage:plan readiness box list must be present");
-  for (const [what, pat] of [["parent receipt", /SPEC-REVIEW-PASS/], ["obligations", /obligation-ledger|obligation ledger/], ["planning evidence", /planning-evidence\.md/], ["scenario/validator", /validator/], ["phase-lint", /phase-lint|phase lint|Phase-lint/], ["rollback", /rollback/], ["unresolved decisions", /unresolved decision|Open questions/]]) {
+  for (const [what, pat] of [["parent receipt", /SPEC-REVIEW-PASS/], ["obligations", /obligation-ledger|obligation ledger/], ["planning evidence", /planning-evidence\.md/], ["scenario/validator", /validator/], ["phase-lint", /phase-lint|phase lint|Phase-lint/], ["rollback", /rollback/], ["unresolved decisions", /unresolved decision|Open questions/]] as Array<[string, RegExp]>) {
     assert.ok(pat.test(planBoxes[1]), `stage:plan readiness must check ${what}`);
   }
 });
@@ -613,7 +626,7 @@ test("the planning ledger set is defined once, in the shared owner", () => {
   for (const name of ["Planning evidence", "Obligations", "Findings"]) {
     assert.ok(policyLedgers.includes(name), `LEDGERS must own the ${name} ledger`);
   }
-  const squash = (t) => t.replace(/\s+/g, " ").trim();
+  const squash = (t: string): string => t.replace(/\s+/g, " ").trim();
   const allSkillMd = fs.readdirSync(path.join(repoRoot, "skills"), { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .flatMap((d) => {
@@ -628,7 +641,7 @@ test("the planning ledger set is defined once, in the shared owner", () => {
   // evidence-grounding's ROWS.md; the ledger shapes are owned by the shared ledger
   // reference (F12 fold: the enforced owner now matches the declared owner — the
   // assertion strength is unchanged: still exactly-one-file plus a named owner).
-  const columnOwners = {
+  const columnOwners: Record<string, string> = {
     evidence: path.join("evidence-grounding", "references", "ROWS.md"),
     obligations: path.join("pre-execution-review", "references", "LEDGERS.md"),
     findings: path.join("pre-execution-review", "references", "LEDGERS.md"),
@@ -657,7 +670,7 @@ test("evidence and obligation ledgers are frozen with XS/S embedding rules", () 
   // keeps its legacy Planning evidence gate until P8b retires it)
   // 61-P1: the unit-doc template forbids scope growth in Non-goals instead of
   // a `deferred` obligation row (the deferred state lives in the roadmap).
-  const antiDeferral = [
+  const antiDeferral: Array<[string, string, RegExp]> = [
     ["unit-doc", unitDocTemplate, /Findings discovered during implementation never expand scope/],
     ["fix", fixTemplate, /no obligation is `deferred`|no `deferred` row/i],
   ];
@@ -710,7 +723,7 @@ test("plan review binds exact snapshots, enforces stage, and supports feature/fi
   assert.equal(planReview({ stage: "plan", unitKind: "feature" }, [{ severity: "medium", status: "open", verified: false, class: "product", decidable: false }]), "NEEDS-DESIGN");
   // snapshot rows differ per unit kind/size
   for (const [what, pat] of [["stage: plan snapshot", /stage: plan/], ["spec-product-v1", /spec-product-v1/], ["whole-file", /whole-file/], ["parent required", /parentSpecSnapshotDigest.*required|required.*parent/i], ["XS/S embed absent rows", /absent/]
-  ]) {
+  ] as Array<[string, RegExp]>) {
     assert.ok(pat.test(planChecks), `plan snapshot construction must cover ${what}`);
   }
   for (const kind of ["spec", "acceptance", "plan", "tasks", "testing", "decisions", "architecture-notes", "planning-evidence", "obligations"]) {
@@ -721,7 +734,7 @@ test("plan review binds exact snapshots, enforces stage, and supports feature/fi
 test("engineering checks cover phase cuts, validators, scenarios, and fix reproduction/root cause/rollback", () => {
   const checks = planEngChecks;
   for (const [what, pat] of [["architecture", /Architecture/], ["dependencies", /Dependency/], ["compatibility", /Compatibility/], ["security", /Security/], ["migration", /Migration/], ["recovery", /Recovery/], ["rollback", /Rollback/], ["operability", /Operability/], ["phase atomicity and order", /Phase atomicity and order/], ["validators", /Validators/], ["scenario coverage", /Scenario coverage/], ["source evidence", /Source evidence/], ["fix reproduction", /Reproduction/], ["fix root cause", /Root cause/], ["fix regression scope", /Regression scope/], ["fix rollback", /F4 \| Rollback/], ["wrong parent / stale lineage", /descendant lineage|invalidates/]
-  ]) {
+  ] as Array<[string, RegExp]>) {
     assert.ok(pat.test(checks) || pat.test(planChecks), `Engineering checks must cover ${what}`);
   }
   for (const row of ["| F1 | Reproduction |", "| F2 | Root cause |", "| F3 | Regression scope |"]) {
@@ -738,7 +751,7 @@ test("engineering checks cover phase cuts, validators, scenarios, and fix reprod
 test("findings union, dismissal, no-progress, and second-cycle diagnosis live in the shared owner", () => {
   assert.equal(/^user-invocable: false$/m.test(policyOwner), true, "pre-execution-review is internal");
   assert.match(policyOwner, /never prints|never (emit|issue)/i);
-  for (const [what, pat] of [["union, never majority", /Union, never majority/], ["counter-evidence dismissal", /Dismissal needs counter-evidence|dismissed`? only with/], ["same-model labelling", /same-model/], ["author exclusion", /authorExclusion|Author exclusion/], ["bounded critique/synthesis/arbitration", /critic|synthesizer|arbiter/], ["no quorum", /no quorum|never a vote|no majority/i], ["no-progress", /no-progress/], ["CONVERGENCE-ANOMALY", /CONVERGENCE-ANOMALY/]]) {
+  for (const [what, pat] of [["union, never majority", /Union, never majority/], ["counter-evidence dismissal", /Dismissal needs counter-evidence|dismissed`? only with/], ["same-model labelling", /same-model/], ["author exclusion", /authorExclusion|Author exclusion/], ["bounded critique/synthesis/arbitration", /critic|synthesizer|arbiter/], ["no quorum", /no quorum|never a vote|no majority/i], ["no-progress", /no-progress/], ["CONVERGENCE-ANOMALY", /CONVERGENCE-ANOMALY/]] as Array<[string, RegExp]>) {
     assert.ok(pat.test(policyCycle), `POLICY must state ${what}`);
   }
   assert.match(policyCycle, /CONVERGENCE-ANOMALY — <unit> <spec\|plan>/);
@@ -765,7 +778,7 @@ test("every receipt line the consumer parses is emitted by both stage templates 
   assert.ok(labels.length >= 10, `only ${labels.length} parsed labels found - the scan broke`);
   // One lineage line written two ways on purpose: a SPEC receipt has no parent and
   // states `Parent: null`, a plan receipt states `Parent SPEC snapshot: <64-hex>`.
-  const emitted = (text, label) => {
+  const emitted = (text: string, label: string): boolean => {
     if (new RegExp(`${label}:\\s*[^\\s\\n]`).test(text)) return true;
     if (label === "Parent SPEC snapshot") return /\bParent:\s*[^\s\n]/.test(text);
     if (label === "Parent") return /Parent SPEC snapshot:\s*[^\s\n]/.test(text);
@@ -816,7 +829,7 @@ test("P3 skills are registered and distributed", () => {
 });
 
 test("each P3 entrypoint routes to its references and stays one-hop", () => {
-  const routes = [
+  const routes: Array<[string, string, string[]]> = [
     ["review-plan", reviewPlan, ["CHECKS.md", "ENG-CHECKS.md", "OUTPUT.md"]],
     ["pre-execution-review", policyOwner, ["POLICY.md", "LEDGERS.md", "SNAPSHOT.md"]],
   ];
@@ -858,11 +871,11 @@ const REFUSAL_TEMPLATE_CELL = /Snapshot: <64-hex\|refused>/;
  * the form each stage's `OUTPUT.md` now states; it is not a second validator — the
  * refusal path is the only place where a value could be invented at all.
  */
-const bindingLineFor = ({ built, digest = null, reasonCodes = [] }) =>
+const bindingLineFor = ({ built, digest = null, reasonCodes = [] }: { built: boolean; digest?: string | null; reasonCodes?: string[] }): string =>
   built ? `- Snapshot: ${digest}` : `- Snapshot: refused \u00b7 Build: refused (${reasonCodes.join(", ")})`;
 
 /** Is a written `Snapshot:` value legal for the state the builder was in? */
-const snapshotValueIsLegal = ({ built, value }) => (built ? DIGEST64.test(value) : value === "refused");
+const snapshotValueIsLegal = ({ built, value }: { built: boolean; value: string }): boolean => (built ? DIGEST64.test(value) : value === "refused");
 
 test("a build the canonical builder refuses ends in one named form at both stages (F39)", () => {
   // The decision, computed: the two values this unit actually produced on 2026-09-02
@@ -885,8 +898,8 @@ test("a build the canonical builder refuses ends in one named form at both stage
   assert.equal(bindingLineFor({ built: true, digest: "a".repeat(64) }), `- Snapshot: ${"a".repeat(64)}`);
 
   // The text: both stage contracts state the pair, and state it identically.
-  const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const statedForm = (doc) => /```text\n(- Snapshot: refused[\s\S]*?)\n```/.exec(doc)?.[1];
+  const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const statedForm = (doc: string): string | undefined => /```text\n(- Snapshot: refused[\s\S]*?)\n```/.exec(doc)?.[1];
   for (const [stage, doc] of [["spec", specOutput], ["plan", planOutput]]) {
     assert.match(doc, REFUSAL_TEMPLATE_CELL, `review-${stage}: the template demands a digest with no alternative`);
     assert.match(doc, new RegExp(escaped(REFUSAL_FORM_LINE)), `review-${stage}: the refused build has no named form`);
@@ -917,7 +930,7 @@ const descope = read("skills/execute-phase/references/DESCOPE.md");
 const legacyAdoption = read("skills/pre-execution-review/references/POLICY.md");
 
 // The sensor's label table, as code: one label per stage, from bytes only.
-const receiptLabel = (receipt, stage, legacy = false) => {
+const receiptLabel = (receipt: Record<string, any> | null | undefined, stage: string, legacy = false): string => {
   if (legacy && !receipt) return "legacy";
   if (!receipt) return "missing";
   if (receipt.stage !== stage) return "wrong-stage";
@@ -931,7 +944,7 @@ const receiptLabel = (receipt, stage, legacy = false) => {
 const PASS_VERDICTS = ["SPEC-REVIEW-PASS", "PLAN-REVIEW-PASS"];
 
 // workflow-status step 6/6a: the label overrides the status-only command.
-const sensorRoute = ({ status, depsMet = true, spec, plan, legacy = false }) => {
+const sensorRoute = ({ status, depsMet = true, spec, plan, legacy = false }: { status: string; depsMet?: boolean; spec?: Record<string, any> | null; plan?: Record<string, any> | null; legacy?: boolean }): { bucket: string; next: string | null; label?: string } => {
   if (!depsMet) return { bucket: "blocked_units", next: null };
   if (status === "idea") return { bucket: "design_candidates", next: "/design-feature <slug>" };
   const specLabel = receiptLabel(spec, "spec", legacy && status === "defined");
@@ -947,14 +960,14 @@ const sensorRoute = ({ status, depsMet = true, spec, plan, legacy = false }) => 
 };
 
 // execute-phase's gate: only a current plan PASS admits an edit; --force never reaches it.
-const executeAdmits = ({ plan, legacy = false }) =>
+const executeAdmits = ({ plan, legacy = false }: { plan?: Record<string, any> | null; legacy?: boolean }): string =>
   receiptLabel(plan, "plan", legacy) === "current" ? "EDIT" : "PRE-EXECUTION GATE BLOCKED";
 
 // lane router's stage order (the former ship-roadmap).
-const NEXT_STAGE = {
+const NEXT_STAGE: Record<string, string> = {
   idea: "DESIGN", defined: "REVIEW-SPEC", planned: "REVIEW-PLAN", "in-progress": "EXECUTE",
 };
-const autopilotStage = ({ status, spec, plan, legacy = false }) => {
+const autopilotStage = ({ status, spec, plan, legacy = false }: { status: string; spec?: Record<string, any> | null; plan?: Record<string, any> | null; legacy?: boolean }): string => {
   if (status === "idea") return "DESIGN";
   if (status === "defined") {
     return receiptLabel(spec, "spec") === "current" ? "PLAN" : "REVIEW-SPEC";
@@ -966,7 +979,7 @@ const autopilotStage = ({ status, spec, plan, legacy = false }) => {
 };
 
 // review-implementation / pre-execution-review: split the open queue by owning stage before folding.
-const foldRoute = (findings, cycle = 1) => {
+const foldRoute = (findings: Array<{ owner?: string }>, cycle = 1): string => {
   const owners = new Set(findings.map((f) => f.owner));
   if (owners.has("plan")) return "BLOCKED → /plan-feature <unit> + /review-plan <unit>";
   if (owners.has("product")) return "BLOCKED → /design-feature <unit> + /review-spec <unit>";
@@ -974,8 +987,8 @@ const foldRoute = (findings, cycle = 1) => {
   return "fold-findings → review-change on the new HEAD";
 };
 
-const ok = (v) => ({ stage: "plan", verdict: "PLAN-REVIEW-PASS", boundDigest: v ?? "d1", observedDigest: v ?? "d1", recordedBy: "reviewer", authoredBy: "author" });
-const okSpec = (v) => ({ ...ok(v), stage: "spec", verdict: "SPEC-REVIEW-PASS" });
+const ok = (v?: string): Record<string, any> => ({ stage: "plan", verdict: "PLAN-REVIEW-PASS", boundDigest: v ?? "d1", observedDigest: v ?? "d1", recordedBy: "reviewer", authoredBy: "author" });
+const okSpec = (v?: string): Record<string, any> => ({ ...ok(v), stage: "spec", verdict: "SPEC-REVIEW-PASS" });
 
 test("route fixtures: current, stale and missing receipts select exactly one command each", () => {
   assert.deepEqual(
@@ -988,7 +1001,7 @@ test("route fixtures: current, stale and missing receipts select exactly one com
     ["self-approved", { ...ok(), recordedBy: "author" }],
     ["author-readiness", { ...ok(), kind: "readiness" }],
     ["substitute", { ...ok(), kind: "substitute" }],
-  ]) {
+  ] as Array<[string, Record<string, any> | null]>) {
     const routed = sensorRoute({ status: "planned", plan });
     assert.equal(routed.label, label, `${label} must be the label`);
     assert.equal(routed.bucket, "gate", `${label} is not startable`);
@@ -1122,7 +1135,7 @@ test("the snapshot sensor refuses escapes, never follows symlinks, and compares 
   // F14+F15+F17 fold regression: the sensor CLI must contain agent-supplied paths,
   // read artifacts through lstat only, and make the structural check meaningful by
   // comparing the receipt's recorded Policy against the current one.
-  const run = (args) => spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], { encoding: "utf8", cwd: root, timeout: 120000 });
+  const run = (args: string[]) => spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], { encoding: "utf8", cwd: root, timeout: 120000 });
   const unit = "28-evidence-grounded-spec-plan-review";
   for (const escape of ["../outside", "/etc", "docs/../../"]) {
     const r = run(["build", "--stage", "spec", "--unit", unit, "--dir", escape]);
@@ -1203,15 +1216,15 @@ const ledgerMap = read("skills/pre-execution-review/references/LEDGERS.md");
 const GATE_REJECTION_TYPES = ["dependency", "status", "phase-lint", "path-protection", "stale-or-missing-receipt"];
 
 // §8's fixed trace as code: type, reason and return route — or no trace at all.
-const rejectionTrace = (act) =>
-  GATE_REJECTION_TYPES.includes(act.type) && act.reason && act.route
+const rejectionTrace = (act: { type?: string; reason?: string; route?: string }): string | null =>
+  GATE_REJECTION_TYPES.includes(act.type ?? "") && act.reason && act.route
     ? [`GATE REJECTION — ${act.type}`, `Reason: ${act.reason}`, `Return route: ${act.route}`].join("\n")
     : null;
 
 // One durable home per terminal kind, written as the ownership map writes it:
 // `<ledger>#<skill>:<column-set>`. §8 names no home of its own — the map does — so
 // every value here is checked against `LEDGERS.md` in the fixture below.
-const MARK_HOME = {
+const MARK_HOME: Record<string, string> = {
   "review-verdict": "progress.md#review-spec:product-receipt",
   "plan-approval": "progress.md#review-plan:plan-receipt",
   "fold-completion": "review-findings.md#fold-findings:folded-flag",
@@ -1227,8 +1240,8 @@ const MARK_HOME = {
  * it was handed, so "zero side effects" is arithmetic over the same array rather
  * than an assertion about a message.
  */
-const applyTerminalAct = (marks, act, subjects) => {
-  const refusal = (code, reason) => ({ refusal: `MARK REPLAY — ${code}`, reason, writes: [], marks: [...marks] });
+const applyTerminalAct = (marks: Array<Record<string, any>>, act: Record<string, any>, subjects: Record<string, { kind: string; revision: string }>): { refusal: string | null; reason?: string; writes: string[]; marks: Array<Record<string, any>> } => {
+  const refusal = (code: string, reason: string): { refusal: string; reason: string; writes: string[]; marks: Array<Record<string, any>> } => ({ refusal: `MARK REPLAY — ${code}`, reason, writes: [], marks: [...marks] });
   if (act.kind === "gate-rejection" && rejectionTrace(act) === null) {
     return { refusal: "TRACE DEFECT — untyped rejection", reason: "a rejection names type, reason and route or not at all", writes: [], marks: [...marks] };
   }
@@ -1242,13 +1255,13 @@ const applyTerminalAct = (marks, act, subjects) => {
   return { refusal: null, writes: [MARK_HOME[act.kind]], marks: [...marks, { ...act, home: MARK_HOME[act.kind] }] };
 };
 
-const terminalSubjects = (revision) => Object.fromEntries([
+const terminalSubjects = (revision: string): Record<string, { kind: string; revision: string }> => Object.fromEntries([
   ["u28/spec-review", "review-verdict"], ["u28/plan-approval", "plan-approval"],
   ["u28/fold-completion", "fold-completion"],
   ...GATE_REJECTION_TYPES.map((type) => [`u28/gate-${type}`, "gate-rejection"]),
-].map(([key, kind]) => [key, { kind, revision }]));
+].map(([key, kind]) => [key, { kind, revision }])) as unknown as Record<string, { kind: string; revision: string }>;
 
-const terminalAct = (kind, subject, revision = "r7") => ({
+const terminalAct = (kind: string, subject: string, revision = "r7"): Record<string, any> => ({
   unit: "u28", subject, kind, revision,
   type: kind === "gate-rejection" ? subject.replace("gate-", "") : undefined,
   reason: "what the check read", route: "/execute-phase 28 P10",
@@ -1274,7 +1287,7 @@ test("terminal marks: each terminal act writes its durable mark in the same act"
     assert.ok(ledgerMap.includes(owner), `the map must declare owner "${owner}"`);
   }
   // and the trace a gate rejection prints names reason and return route
-  const trace = rejectionTrace(terminalAct("gate-rejection", "gate-phase-lint")).split("\n");
+  const trace = (rejectionTrace(terminalAct("gate-rejection", "gate-phase-lint")) as string).split("\n");
   assert.deepEqual(trace.map((line) => line.split(":")[0]), ["GATE REJECTION — phase-lint", "Reason", "Return route"]);
 });
 
@@ -1310,7 +1323,7 @@ test("replay: a stale, wrong or duplicate mark refuses with zero side effects", 
   const subjects = terminalSubjects("r7");
   const verdict = applyTerminalAct([], terminalAct("review-verdict", "spec-review"), subjects);
   assert.equal(verdict.marks.length, 1);
-  const cases = [
+  const cases: Array<[string, Record<string, any>, Record<string, { kind: string; revision: string }>]> = [
     ["duplicate", terminalAct("review-verdict", "spec-review"), subjects],
     ["stale", terminalAct("review-verdict", "spec-review", "r6"), terminalSubjects("r7")],
     ["wrong", terminalAct("fold-completion", "spec-review"), subjects],
@@ -1398,15 +1411,22 @@ const SOURCE_FIELDS = ["id", "class", "title", "publisher", "URL", "accessed_at"
  * `done`, its source id resolves, and the authoring skill's spot-check names it;
  * so `partial` and `blocked` are arithmetic here rather than adjectives in prose.
  */
-const validatedClaims = (artifact) => {
+interface DelegatedArtifact {
+  revision?: number;
+  outcome?: string;
+  sources: Array<{ id: string; class?: string; title?: string; publisher?: string; URL?: string; accessed_at?: string; excerpt?: string }>;
+  spotChecks: Array<{ claimId: string; result?: string; skill?: string }>;
+  claims: Array<{ id: string; sourceId: string; text?: string }>;
+}
+const validatedClaims = (artifact: DelegatedArtifact): string[] => {
   if (artifact.outcome !== "done") return [];
   const ids = new Set(artifact.sources.map((s) => s.id));
   const checked = new Set(artifact.spotChecks.filter((c) => c.result === "PASS").map((c) => c.claimId));
   return artifact.claims.filter((c) => ids.has(c.sourceId) && checked.has(c.id)).map((c) => c.id);
 };
-const delegatedEvidenceGate = (artifact) => (validatedClaims(artifact).length === 0 ? "NEEDS-EVIDENCE" : null);
+const delegatedEvidenceGate = (artifact: Parameters<typeof validatedClaims>[0]): string | null => (validatedClaims(artifact).length === 0 ? "NEEDS-EVIDENCE" : null);
 
-const delegatedRun = (over = {}) => ({
+const delegatedRun = (over: Record<string, any> = {}): DelegatedArtifact => ({
   revision: 3,
   outcome: "done",
   sources: [{ id: "SRC-1", class: "forge", title: "issue #146", publisher: "the forge", URL: "https://example.test/146", accessed_at: "2026-09-01", excerpt: "flow-integrity amendment" }],
@@ -1453,7 +1473,7 @@ test("delegated-evidence readiness: partial and blocked yield zero validated cla
 
 test("delegated-evidence turn: the pending state is written before any prompt, then the turn ends", () => {
   // persist-then-STOP as an ordering decision over the events a turn emits
-  const turn = (events) => {
+  const turn = (events: string[]): string => {
     const write = events.indexOf("persist-pending");
     const prompt = events.indexOf("prompt-user");
     if (prompt === -1) return "CLEAN-FLOW";
@@ -1502,10 +1522,10 @@ test("delegated-evidence role: read-only, outside the authoring context, in a na
   const directive = ledgerMap.match(/^# no-script-writer: (.+)$/m);
   assert.ok(directive, "the map keeps its no-script-writer directive");
   assert.ok(directive[1].includes("delegated-evidence.md"), "the artifact is declared on the directive line");
-  const rows = ledgerMap.match(/ledger-ownership@1\n([\s\S]+?)```/)[1].split("\n").filter((l) => l.includes("|") && !l.startsWith("truth-class"));
+  const rows = (ledgerMap.match(/ledger-ownership@1\n([\s\S]+?)```/) as RegExpMatchArray)[1].split("\n").filter((l) => l.includes("|") && !l.startsWith("truth-class"));
   assert.equal(rows.length, 7, "AC16's seven truth classes stay seven");
   // the revision counter only increases, and the rotation mechanism is the existing one
-  const admit = (onDisk, proposed) => (proposed > onDisk ? proposed : null);
+  const admit = (onDisk: number, proposed: number): number | null => (proposed > onDisk ? proposed : null);
   assert.equal(admit(3, 4), 4);
   assert.equal(admit(3, 3), null, "replaying the recorded revision is refused");
   assert.equal(admit(3, 2), null, "a lower revision is refused");
@@ -1517,7 +1537,7 @@ test("delegated-evidence role: read-only, outside the authoring context, in a na
 // AC19's ordering as arithmetic over a schedule: steps in order, each carrying its
 // `mutates` flag, plus the index of the freeze row. A mutating step at or after that
 // row is refused **by name**, so the refusal is a decision, not a wish.
-const scheduleVerdict = ({ steps, freezeAt }) => {
+const scheduleVerdict = ({ steps, freezeAt }: { steps: Array<{ name: string; mutates?: boolean }>; freezeAt: number }): { ok: boolean; offenders: string[] } => {
   const offenders = steps
     .filter((step, index) => step.mutates && index >= freezeAt)
     .map((step) => step.name);
@@ -1528,7 +1548,7 @@ const scheduleVerdict = ({ steps, freezeAt }) => {
 // than remembered: `side` is where the step sits relative to the freeze row.
 const INVENTORY_HEADER = "normalizer-inventory@1";
 const guide = read("AGENTS.md");
-const inventoryRows = () => {
+const inventoryRows = (): Array<{ step: string; kind: string; side: string }> | null => {
   const start = guide.indexOf(INVENTORY_HEADER);
   if (start === -1) return null;
   return guide.slice(start + INVENTORY_HEADER.length, guide.indexOf("```", start))
@@ -1541,9 +1561,9 @@ const inventoryRows = () => {
 // Schedule order comes from the `side` column; whether a step rewrites bytes comes
 // from its `kind`. That split is the whole point: re-marking a bundler as a tail step
 // does not make it non-mutating, it makes the schedule illegal.
-const inventorySchedule = (rows) => {
+const inventorySchedule = (rows: Array<{ step: string; kind: string; side: string }>): { steps: Array<{ name: string; mutates: boolean }>; freezeAt: number } => {
   const live = rows.filter((r) => r.side !== "n/a");
-  const step = (r) => ({ name: r.step, mutates: !/check-only/i.test(r.kind) });
+  const step = (r: { step: string; kind: string }): { name: string; mutates: boolean } => ({ name: r.step, mutates: !/check-only/i.test(r.kind) });
   const head = live.filter((r) => r.side === "before").map(step);
   const tail = live.filter((r) => r.side === "after").map(step);
   return { steps: [...head, { name: "freeze", mutates: false }, ...tail], freezeAt: head.length };
@@ -1659,7 +1679,7 @@ console.log("PASS pre-execution quality: grounding, Product/Plan readiness, revi
  * `O17`) and every gate stayed green, which is why the check below exists: the
  * fault is textual, so it is caught here and not by trusting the author.
  */
-function ledgerTableFault(text) {
+function ledgerTableFault(text: string): string | null {
   const lines = text.split("\n");
   const at = lines.findIndex((line) => /^##\s+Ledger\s*$/.test(line));
   if (at === -1) return null;
@@ -1687,8 +1707,8 @@ test("a unit ledger is one contiguous table: a blank line inside it orphans ever
   const ragged = "## Ledger\n\n| id | claim |\n|---|---|\n| O1 | one |\nnot a row\n";
 
   assert.equal(ledgerTableFault(clean), null, "a contiguous table is the passing shape");
-  assert.match(ledgerTableFault(split), /splits the table/, "the blank-line split is the fault this case exists to catch");
-  assert.match(ledgerTableFault(ragged), /is not a table row/);
+  assert.match(ledgerTableFault(split) ?? "", /splits the table/, "the blank-line split is the fault this case exists to catch");
+  assert.match(ledgerTableFault(ragged) ?? "", /is not a table row/);
 
   const offenders = [];
   let files = 0;

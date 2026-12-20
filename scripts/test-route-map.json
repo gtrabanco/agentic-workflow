@@ -159,7 +159,7 @@
       "suites": [
         "packages/agentic-workflow/test/ledger-ownership.test.ts",
         "packages/agentic-workflow/test/ledger-provenance.test.ts",
-        "tests/pre-execution-quality.test.mjs"
+        "tests/pre-execution-quality.test.ts"
       ]
     },
     {
@@ -170,7 +170,7 @@
         "scripts/pre-execution-*.schema.json"
       ],
       "suites": [
-        "tests/pre-execution-quality.test.mjs",
+        "tests/pre-execution-quality.test.ts",
         "packages/agentic-workflow/test/pre-execution-sensor.test.ts",
         "packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs",
         "tests/pre-execution-timeline.test.ts",
