@@ -2,7 +2,7 @@
 // test-obligation: protects=AGENTS.md,docs/workflow/SKILL_CONTEXT_BUDGETS.json obligations=convention
 
 /**
- * guide-split.test.mjs — the guide layer loads progressively, and nothing is said twice.
+ * guide-split.test.ts — the guide layer loads progressively, and nothing is said twice.
  *
  * `AGENTS.md` is read in full by every session, so its size is a cost every
  * session pays and its content is a promise the repository keeps. This suite is
@@ -37,13 +37,13 @@ const ROOT = process.env.GUIDE_SPLIT_ROOT
 const GUIDE = "AGENTS.md";
 const MANIFEST = "docs/workflow/SKILL_CONTEXT_BUDGETS.json";
 
-const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");
-const exists = (relative) => fs.existsSync(path.join(ROOT, relative));
-const guideText = () => read(GUIDE);
-const manifest = () => JSON.parse(read(MANIFEST));
+const read = (relative: string): string => fs.readFileSync(path.join(ROOT, relative), "utf8");
+const exists = (relative: string): boolean => fs.existsSync(path.join(ROOT, relative));
+const guideText = (): string => read(GUIDE);
+const manifest = (): { documents: { requiredFiles: string[]; files: Record<string, unknown> } } => JSON.parse(read(MANIFEST));
 
 /** The body of one `## ` section, fenced blocks included. */
-const section = (text, heading) => {
+const section = (text: string, heading: string): string | null => {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.trim() === `## ${heading}`);
   if (start === -1) return null;
@@ -52,21 +52,28 @@ const section = (text, heading) => {
   return (end === -1 ? rest : rest.slice(0, end)).join("\n");
 };
 
+/** The body of one `## ` section, asserted present so callers read a string. */
+const requireSection = (text: string, heading: string): string => {
+  const body = section(text, heading);
+  if (body === null) throw new Error(`missing ## ${heading}`);
+  return body;
+};
+
 /** `[label](target)` targets of one markdown section, anchors and URLs excluded. */
-const linksOf = (text) => [...text.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)]
+const linksOf = (text: string): string[] => [...text.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)]
   .map((match) => match[1].trim())
   .filter((target) => target !== "" && !target.startsWith("http") && !target.startsWith("#"));
 
 /** Lines a restatement check can compare: long enough to carry a rule, not a URL. */
 /** A line with its links removed — what is left is the prose a reader keeps. */
-const strippedProse = (line) => line
+const strippedProse = (line: string): string => line
   .replace(/\[[^\]]*\]\([^)]*\)/g, " ")
   .replace(/https?:\/\/\S+/g, " ")
   .replace(/\s+/g, " ")
   .trim();
 
-const comparable = (text) => {
-  const out = [];
+const comparable = (text: string): string[] => {
+  const out: string[] = [];
   for (const raw of text.split("\n")) {
     const line = raw.replace(/\s+/g, " ").trim();
     if (line.length < 40) continue;
@@ -80,13 +87,13 @@ const comparable = (text) => {
 };
 
 /** A line stated in both a core and a reference document. */
-const restatements = (core, reference) => {
+const restatements = (core: string, reference: string): string[] => {
   const referenceLines = new Set(comparable(reference));
   return comparable(core).filter((line) => referenceLines.has(line));
 };
 
 /** The reference docs the guide indexes, from its own `## Deep references` table. */
-const referencedDocs = () => {
+const referencedDocs = (): string[] => {
   const body = section(guideText(), "Deep references");
   assert.ok(body !== null, "AGENTS.md declares a `## Deep references` section");
   return linksOf(body);
@@ -215,7 +222,7 @@ test("instruction precedence states the requester's ladder A, in order (S11)", (
 });
 
 test("the runtime split is stated as measured, with the sweep that owns the rest (S14)", () => {
-  const body = section(guideText(), "Verification");
+  const body = requireSection(guideText(), "Verification");
   assert.match(body, /node --test/, "the suite runner is named");
   assert.match(body, /run-root-suite\.ts/, "the suite command is named");
   assert.match(body, /Cannot use test outside of the test runner/,
@@ -225,7 +232,7 @@ test("the runtime split is stated as measured, with the sweep that owns the rest
 });
 
 test("the testing rule states the sibling suite and the never-edit-a-test line (S15)", () => {
-  const body = section(guideText(), "Working rules");
+  const body = requireSection(guideText(), "Working rules");
   assert.match(body, /scripts\/x\.mjs` arrives with `tests\/x\.test\.mjs/, "a new script ships its sibling suite beside the residency rule");
   assert.match(body, /never by changing the code it judges|never by relaxing, deleting or skipping/,
     "the rule forbids editing a test to pass it");
@@ -241,7 +248,7 @@ test("the session-log hand-off is stated in the core (S16)", () => {
 });
 
 test("the ownership rule is stated, with its gate named (S17)", () => {
-  const body = section(guideText(), "Working rules");
+  const body = requireSection(guideText(), "Working rules");
   assert.match(body, /Every repetition names its owner/, "the rule is stated under its own name");
   assert.match(body, /find the surface that owns it and link it/, "the rule says what to do");
   assert.match(body, /residue-dimensions\.test\.ts/, "the rule names the gate that reads it");
@@ -253,7 +260,7 @@ test("the ownership rule is stated, with its gate named (S17)", () => {
 
 test("the authoring reference states the target-project guide's doctrine (S3)", () => {
   const authoring = read("docs/workflow/SKILL_AUTHORING.md");
-  const body = section(authoring, "The target project's guide");
+  const body = requireSection(authoring, "The target project's guide");
   assert.ok(body !== null, "SKILL_AUTHORING.md declares `## The target project's guide`");
   // The four doctrine elements, each named where the author of a scaffold reads it.
   assert.match(body, /always-loaded/i, "essentials live in the host guide");
@@ -298,7 +305,9 @@ test("the guide layer is inside the ceilings the manifest declares (S1, S7)", ()
     encoding: "utf8",
     cwd: ROOT,
   });
-  const report = JSON.parse(result.stdout);
+  const report = JSON.parse(result.stdout) as {
+    documents: Array<{ file: string; prose: number; machine: number }>;
+  };
   const guide = report.documents.find((row) => row.file === GUIDE);
   assert.ok(guide, "the report budgets the guide");
   assert.ok(guide.prose > 0 && guide.machine > 0, "the report splits prose from the machine region");
@@ -315,7 +324,7 @@ test("the pre-split tree is red, so the contract is not vacuous", () => {
   const result = spawnSync("git", ["show", "1c9375a1:AGENTS.md"], { encoding: "utf8", cwd: path.join(ROOT, "scripts", "..") });
   if (result.status !== 0) return; // a shallow or rewritten history: nothing to compare against
   const before = result.stdout;
-  const body = (text) => {
+  const body = (text: string): string | null => {
     const lines = text.split("\n");
     const start = lines.findIndex((line) => line.trim() === "## Deep references");
     if (start === -1) return null;
