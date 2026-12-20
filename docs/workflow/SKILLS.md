@@ -9,9 +9,9 @@ ownership, ledger-only after feature 61), the `review-change` findings engine
 `verification-contract` acceptance guard, and the workflow's own internal
 review pack: `review-code`, `review-security`, `review-verify`,
 `review-debt`, `review-design`, `review-a11y`, `review-brand`, `review-perf`,
-`review-seo`. Additionally, **7 metadata-internal** contracts not discoverable
+`review-seo`. Additionally, **8 metadata-internal** contracts not discoverable
 by the `skills` CLI (`skill-lint`, `performance-patterns`, `typescript-patterns`,
-`aw-apply`, `aw-review`, `issue-fold` and `pi-host-delta`; each carries
+`aw-apply`, `aw-review`, `issue-fold`, `author-issues` and `pi-host-delta`; each carries
 `metadata.internal: true`, which the CLI respects to exclude from `npx skills
 add` discovery). The 16 user-facing skills cover setup, repository-state discovery/resolution, the
 adaptive unit lane, execution, review, audit, finding folds, docs generation,
@@ -31,7 +31,10 @@ prompt commands, which name the skills as their source of truth.
 **issue-fold** is repo-only the same way: the forge's issue-reduction pass
 (fold families into umbrellas, close verified-fixed bugs, update the
 roadmap in the same change), invoked by the owner when the backlog needs
-reducing.
+reducing. **author-issues** is repo-only the same way: the forge's
+issue-authoring contract (reconcile before drafting, grounded claims,
+emitter-shaped `## Surfaces`, owner-confirmed payloads before any `gh`
+mutation).
 
 ## Which command drives what
 
@@ -192,6 +195,7 @@ roadmap registration are the lane's `plan` catalog step, reached from
 | `aw-apply` | The local minimal mode's apply arm for work on this repository itself (owner: `LOCAL_MODE.md`): routes through the computed tier and triage-issue's `one-shot` verdict first, otherwise applies inline — verbatim `S1..Sn`, ledgers frozen at cut, red-first tests, state through the writers — owner as external verifier. Repo-only; portable projection = the pi package's `/aw-apply` prompt |
 | `aw-review` | The local minimal mode's external verification arm: read-only by mechanics, the anti-self-verify check, blockers proved against the base commit, the already-recorded filter (`Known:` line), the ceremony scope, sibling sweep, spot check and the SHA-bound `EXTERNAL VERIFY` receipt. Repo-only; portable projection = the pi package's `/aw-review` prompt |
 | `issue-fold` | The forge's issue-reduction pass: classifies every open issue into exactly one verdict (in-progress/excluded · blocked · fixed-on-tree · foldable), closes verified-fixed bugs with reproduction evidence, folds same-surface families into one umbrella issue whose slices quote each origin issue's ACs verbatim, and follows the roadmap in the same change. Repo-only — folds this forge, never a target project's |
+| `author-issues` | The forge's issue-authoring contract: reconciles the open backlog first (extend an open issue's scope, merge duplicates, mark obsolete, or draft new — each outcome with its evidence), grounds every claim, keeps citations at `docs/research/ATTRIBUTION.md` + the README's `## References`, declares `## Surfaces` through the emitter and dependencies twice (prose + native `blocked-by`), and prints ready-to-run `gh` payloads — no mutation before the owner confirms the plan. Repo-only — authors this forge's issues, never a target project's |
 
 ## Invocation & arguments reference
 

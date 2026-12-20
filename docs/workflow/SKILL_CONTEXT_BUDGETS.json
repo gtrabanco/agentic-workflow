@@ -661,6 +661,12 @@
       "mainSources": {
         "the issue-fold internal skill (owner direction 2026-12-14)": "the forge issue-reduction pass carries the four-verdict classification, the fold-ruling checklist and the close/fold write steps. Measured at the change with `runner skill-context`: 2245 est / 170 lines; ceiling re-based ceil(2245 x 1.10) = 2470 (lines stay under the flat default), reason declared: new repo-internal skill, never distributed"
       }
+    },
+    "author-issues": {
+      "mainEstimateMax": 3458,
+      "mainSources": {
+        "the author-issues internal skill (2026-12-20)": "the forge issue-authoring contract carries the four-outcome backlog reconciliation, the grounding rule with its citation homes, the emitter-shaped Surfaces and twice-declared dependencies, and the owner-confirmed payload route. Measured at the change with `runner skill-context`: 3143 est / 235 lines; ceiling re-based ceil(3143 x 1.10) = 3458 (lines stay under the flat default), reason declared: new repo-internal skill, never distributed"
+      }
     }
   },
   "routes": {

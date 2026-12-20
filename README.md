@@ -26,7 +26,7 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 ## What's inside
 
 ```
-skills/                  39 source skills (16 user-facing + 16 workflow internals + 7 metadata-internal; 32 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, issue-fold and pi-host-delta are repo-only)
+skills/                  40 source skills (16 user-facing + 16 workflow internals + 8 metadata-internal; 32 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, issue-fold, pi-host-delta and author-issues are repo-only)
 packages/                four companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
                          its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
@@ -90,7 +90,7 @@ for you: the lane's triage-driven step selection (`unit-lane`), the executor
 `review-verify`, `review-debt`, `review-design`, `review-a11y`, `review-brand`,
 `review-perf`, `review-seo`), the workflow's own pre-execution evidence owner
 (`pre-execution-review`), the `orchestration-envelope` contract, and the repo-only
-`skill-lint` and `typescript-patterns` helpers, plus the repo-internal `aw-apply` / `aw-review` / `issue-fold` surfaces (all excluded from installation) — so **no external
+`skill-lint` and `typescript-patterns` helpers, plus the repo-internal `aw-apply` / `aw-review` / `issue-fold` / `author-issues` forge and authoring surfaces (all excluded from installation) — so **no external
 review skill is ever required**, on any agent, with any model. One disciplined
 path: **triage → catalog steps (design, implement, tests, evidence, review) →
 review the change → audit → merge.**
@@ -173,6 +173,7 @@ Projects that do not declare the document remain compatible.
 | `skill-lint` | After editing a SKILL.md or a reference beside one in this repo: runs the content checks (`bun scripts/skill-lint.mjs` — hidden comments, frontmatter tags, invisible codepoints, unpinned URLs, credential/exfiltration shapes, backslash paths, time-sensitive claims; rules in `references/CHECKS.md`), lints the authoring rules (every skill closes with a `→ Next:` block; phases are `P1, P2, …`, never `S1`/"Steps") and the machine-surface registration rules (every `user-invocable: true` skill has a matching alphabetical entry in `.claude-plugin/plugin.json`; internal skills carry `metadata.internal: true` to stay out of `npx skills add` discovery). Reports, never repairs — skills carry the unified train version, stamped by `scripts/release.mjs apply` at cut time (D-40-14), and a skill change ships via a `.changeset/` intent file. Was `bump-skill` (its per-skill bump ledger retired). Run before every commit that touches a skill. |
 | `aw-apply` | The local minimal mode's apply arm for work on this repository itself: routes the request through the computed tier (`ceremony tier classify`) and triage-issue's `one-shot` verdict first, and otherwise applies inline — verbatim `S1..Sn`, audit-compatible planning ledgers frozen at cut, fixtures first, red-first tests, state through the writers — with the owner as the external verifier. Repo-only (`metadata.internal: true`): the portable ceremony-free projection ships as the pi package's `/aw-apply` prompt; the reference page is [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md). |
 | `aw-review` | The local minimal mode's external verification arm — read-only by mechanics, an anti-self-verify check (it refuses to verify a change this same conversation applied), blockers proved against the base commit, the already-recorded filter (`Known:` receipt line), the ceremony scope that never demands what only the lane produces, a sibling sweep, a spot check and a SHA-bound `EXTERNAL VERIFY` receipt. Repo-only (`metadata.internal: true`); the portable projection ships as the pi package's `/aw-review` prompt. |
+| `author-issues` | The forge's issue-authoring contract: reconciles the open backlog before drafting (extend, duplicate, obsolete, new — each with evidence), grounds every claim (`path:line`, citations filed at `docs/research/ATTRIBUTION.md` + the README's `## References`, unmeasured work tagged `[HYPOTHESIS — MEASURE IN PILOT]`), emits emitter-shaped `## Surfaces` blocks and twice-declared dependencies (`## Dependencies` prose + native `blocked-by`), and prints ready-to-run `gh` payloads for the owner to confirm — no forge mutation runs before that confirmation. Repo-only (`metadata.internal: true`), specific to this repository's own forge and issue forms. |
 
 The review axes are **self-contained**: the bundled internal review pack covers
 code, security, verify, debt, design, a11y, brand, perf and SEO on any agent.
