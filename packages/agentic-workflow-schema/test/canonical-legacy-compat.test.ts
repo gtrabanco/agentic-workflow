@@ -27,15 +27,15 @@ import {
   digestReviewReceipt,
   digestVerificationPlan,
 } from "../dist/index.js";
-import { planVector } from "./fixtures/verification-vectors.mjs";
+import { planVector } from "./fixtures/verification-vectors.ts";
 import {
   legacyCollisionPair,
   legacyCompatCases,
-} from "./fixtures/canonical-legacy-corpus.mjs";
+} from "./fixtures/canonical-legacy-corpus.ts";
 import {
   LEGACY_CANONICAL_COLLISION,
   LEGACY_CANONICAL_VECTORS,
-} from "./fixtures/canonical-legacy-vectors.mjs";
+} from "./fixtures/canonical-legacy-vectors.ts";
 
 /** The feature-26 refusal that must never surface on a legacy export. */
 const GUARD_MESSAGE = /unsupported leaf/;

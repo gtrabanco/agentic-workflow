@@ -6,7 +6,7 @@ import {
   assertOnlyDiagnostic,
   codesOf,
   describeDiagnostics,
-} from "./fixtures/verification-diagnostics.mjs";
+} from "./fixtures/verification-diagnostics.ts";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

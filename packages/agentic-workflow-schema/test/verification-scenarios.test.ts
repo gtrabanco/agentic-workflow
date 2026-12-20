@@ -6,7 +6,7 @@ import {
   assertOnlyDiagnostic,
   codesOf,
   describeDiagnostics,
-} from "./fixtures/verification-diagnostics.mjs";
+} from "./fixtures/verification-diagnostics.ts";
 import {
   VERIFICATION_PLAN_CONTRACT_ID,
   VERIFICATION_RECEIPT_CONTRACT_ID,

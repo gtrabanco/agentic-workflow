@@ -137,7 +137,7 @@ export function boundSpec(overrides = {}) {
  * through `overrides.snapshotDigest`, which is exactly how a wrong binding is
  * produced on purpose.
  */
-export function receiptFor(_snapshot, overrides = {}) {
+export function receiptFor(_snapshot: unknown, overrides: Record<string, any> = {}): Record<string, any> {
   return {
     contract: PRE_EXECUTION_RECEIPT_CONTRACT_ID,
     id: "review-0001",

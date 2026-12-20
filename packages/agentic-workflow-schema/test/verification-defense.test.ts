@@ -28,7 +28,7 @@ import {
   VERIFICATION_CANONICAL_VECTORS,
   VERIFICATION_LIMITS,
 } from "../dist/index.js";
-import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
+import { planVector, receiptVector } from "./fixtures/verification-vectors.ts";
 
 type Plan = Parameters<typeof canonicalizeVerificationPlan>[0];
 type Receipt = Parameters<typeof canonicalizeVerificationReceipt>[0];

@@ -30,7 +30,7 @@ import {
   VERIFICATION_CANONICAL_VECTORS,
   VERIFICATION_LIMITS,
 } from "../dist/index.js";
-import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
+import { planVector, receiptVector } from "./fixtures/verification-vectors.ts";
 
 const LIMITS = VERIFICATION_LIMITS;
 const POINTER = /^(?:|\/(?:[A-Za-z][A-Za-z0-9]*|\d+)(?:\/(?:[A-Za-z][A-Za-z0-9]*|\d+))*)$/;

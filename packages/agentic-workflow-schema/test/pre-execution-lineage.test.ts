@@ -21,7 +21,7 @@ import {
   receiptFor,
   specInput,
   toySpec,
-} from "./fixtures/pre-execution-documents.mjs";
+} from "./fixtures/pre-execution-documents.ts";
 
 const builtSpec = (rev = "rev-1", overrides: Record<string, any> = {}): Record<string, any> =>
   buildPreExecutionArtifactSnapshot(specInput({ ...overrides, artifactRevisionId: rev }) as never);

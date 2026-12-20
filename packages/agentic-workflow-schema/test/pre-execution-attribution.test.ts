@@ -30,7 +30,7 @@ const {
 // of it fails during module resolution — before any guard could name the build
 // step (see scripts/schema-runtime.ts).
 const { PARENT, SHA1, planInput, specInput, toySpec } = await import(
-  "./fixtures/pre-execution-documents.mjs"
+  "./fixtures/pre-execution-documents.ts"
 );
 import { attributeFreshness } from "../../agentic-workflow/src/runner/sensors/pre-execution-snapshot.ts";
 

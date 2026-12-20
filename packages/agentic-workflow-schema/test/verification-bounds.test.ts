@@ -10,7 +10,7 @@ import {
   assertOnlyDiagnostic,
   codesOf,
   describeDiagnostics,
-} from "./fixtures/verification-diagnostics.mjs";
+} from "./fixtures/verification-diagnostics.ts";
 import { readFileSync } from "node:fs";
 import {
   VERIFICATION_PLAN_CONTRACT_ID,

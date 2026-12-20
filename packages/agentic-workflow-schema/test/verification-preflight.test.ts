@@ -28,7 +28,7 @@ import {
   assertDiagnosticAt,
   assertOnlyDiagnostic,
   hasDiagnostic,
-} from "./fixtures/verification-diagnostics.mjs";
+} from "./fixtures/verification-diagnostics.ts";
 
 const SECRET = "PREFLIGHT-BOOM-secret";
 /** The bound F99 names: a cardinality-illegal payload is refused within a

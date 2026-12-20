@@ -9,7 +9,7 @@ import {
   assertOnlyDiagnostic,
   codesOf,
   describeDiagnostics,
-} from "./fixtures/verification-diagnostics.mjs";
+} from "./fixtures/verification-diagnostics.ts";
 import {
   VERIFICATION_PLAN_CONTRACT_ID,
   VERIFICATION_RECEIPT_CONTRACT_ID,
@@ -23,7 +23,7 @@ import {
   compareVerificationReceiptToCurrent,
   VERIFICATION_CANONICAL_VECTORS,
 } from "../dist/index.js";
-import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
+import { planVector, receiptVector } from "./fixtures/verification-vectors.ts";
 
 function command(id: string, stage: string, stopOnFailure: boolean): Record<string, any> {
   return {

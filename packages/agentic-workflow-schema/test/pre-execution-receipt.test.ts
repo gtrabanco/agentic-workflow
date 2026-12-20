@@ -31,7 +31,7 @@ import {
   finding,
   receiptFor,
   toySpec,
-} from "./fixtures/pre-execution-documents.mjs";
+} from "./fixtures/pre-execution-documents.ts";
 
 const codes = (r: { diagnostics: Array<{ code: string }> }): string[] => r.diagnostics.map((d) => d.code);
 const codesOf = (r: unknown): string[] => codes(r as { diagnostics: Array<{ code: string }> });

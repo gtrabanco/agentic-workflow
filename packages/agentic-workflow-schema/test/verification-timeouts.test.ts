@@ -16,7 +16,7 @@ import {
   assertDiagnosticOn,
   assertOnlyDiagnostic,
   describeDiagnostics,
-} from "./fixtures/verification-diagnostics.mjs";
+} from "./fixtures/verification-diagnostics.ts";
 
 const MINUTE = 60_000;
 

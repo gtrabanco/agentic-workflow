@@ -42,7 +42,7 @@ const SOURCE_REVISION = "0123456789abcdef0123456789abcdef01234567";
 const UNIT_ID = "28-evidence-grounded-spec-plan-review";
 const POLICY_VERSION = "2026-08-30";
 
-const specSnapshotValue = {
+const specSnapshotValue: Record<string, any> = {
   contract: PRE_EXECUTION_SNAPSHOT_CONTRACT_ID,
   stage: "spec",
   unitKind: "feature",
@@ -69,7 +69,7 @@ const specSnapshotValue = {
   parentSpecSnapshotDigest: null,
 };
 
-const planSnapshotValue = {
+const planSnapshotValue: Record<string, any> = {
   contract: PRE_EXECUTION_SNAPSHOT_CONTRACT_ID,
   stage: "plan",
   unitKind: "feature",
@@ -103,7 +103,7 @@ const planSnapshotValue = {
   parentSpecSnapshotDigest: null, // replaced with the real Product digest below
 };
 
-const specReceiptValue = {
+const specReceiptValue: Record<string, any> = {
   contract: PRE_EXECUTION_RECEIPT_CONTRACT_ID,
   id: "spec-review-0001",
   stage: "spec",
@@ -130,7 +130,7 @@ const specReceiptValue = {
  * regression test for the canonical ordering (findings by id, parents by digest)
  * and not merely for the field projection.
  */
-const planReceiptValue = {
+const planReceiptValue: Record<string, any> = {
   contract: PRE_EXECUTION_RECEIPT_CONTRACT_ID,
   id: "plan-review-0002",
   stage: "plan",
@@ -178,11 +178,11 @@ const planReceiptValue = {
 
 // ESM is strict, so the binding fields are filled before anything is frozen: a
 // frozen literal could not carry the real digests at all.
-const specSnapshotDigest = await digestPreExecutionArtifactSnapshot(specSnapshotValue);
+const specSnapshotDigest = await digestPreExecutionArtifactSnapshot(specSnapshotValue as never);
 planSnapshotValue.parentSpecSnapshotDigest = specSnapshotDigest;
-const planSnapshotDigest = await digestPreExecutionArtifactSnapshot(planSnapshotValue);
+const planSnapshotDigest = await digestPreExecutionArtifactSnapshot(planSnapshotValue as never);
 specReceiptValue.snapshotDigest = specSnapshotDigest;
-const specReceiptDigest = await digestPreExecutionReviewReceipt(specReceiptValue);
+const specReceiptDigest = await digestPreExecutionReviewReceipt(specReceiptValue as never);
 planReceiptValue.snapshotDigest = planSnapshotDigest;
 planReceiptValue.parentReceipts[0].receiptDigest = specReceiptDigest;
 

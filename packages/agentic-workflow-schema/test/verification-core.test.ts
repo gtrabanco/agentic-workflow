@@ -6,7 +6,7 @@ import {
   assertOnlyDiagnostic,
   codesOf,
   describeDiagnostics,
-} from "./fixtures/verification-diagnostics.mjs";
+} from "./fixtures/verification-diagnostics.ts";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import {
@@ -812,7 +812,7 @@ test("mutating frozen vocabulary arrays throws in strict mode", async () => {
 // ---------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
-import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
+import { planVector, receiptVector } from "./fixtures/verification-vectors.ts";
 
 function computePlanDigest() {
   const canon = canonicalPlan(planVector());

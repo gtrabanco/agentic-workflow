@@ -21,7 +21,7 @@ import {
 } from "../dist/index.js";
 import {
   DIGEST_A, DIGEST_B, SHA1, SHA256, UNIT_ID, planSnapshot, specSnapshot, toySpec,
-} from "./fixtures/pre-execution-documents.mjs";
+} from "./fixtures/pre-execution-documents.ts";
 
 const codes = (result: any) => result.diagnostics.map((row: any) => row.code);
 const ok = (value: any): any => validatePreExecutionArtifactSnapshotV1(value);

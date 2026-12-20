@@ -36,7 +36,7 @@ export function planVector() {
 }
 
 /** Minimal valid `VerificationReceipt v1` bound to `planDigest` — vector[1]. */
-export function receiptVector(planDigest) {
+export function receiptVector(planDigest: string) {
   return {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,

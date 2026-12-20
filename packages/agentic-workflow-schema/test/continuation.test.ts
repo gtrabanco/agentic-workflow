@@ -27,7 +27,7 @@ import {
   FULL_VECTOR_DESCRIPTION,
   MINIMAL_VECTOR_DESCRIPTION,
   VECTOR_EVIDENCE_DIGEST,
-} from "./fixtures/continuation-vectors.mjs";
+} from "./fixtures/continuation-vectors.ts";
 
 const baseEnvelope = (overrides: Record<string, any> = {}): Record<string, any> => ({
   skill: "workflow-status",

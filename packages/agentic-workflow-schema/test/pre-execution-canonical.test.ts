@@ -30,9 +30,9 @@ import {
   planInput,
   specInput,
   toySpec,
-} from "./fixtures/pre-execution-documents.mjs";
+} from "./fixtures/pre-execution-documents.ts";
 import { sha256Hex, sha256HexSync } from "../dist/sha256.js";
-import vectors, { PRE_EXECUTION_VECTORS } from "./fixtures/pre-execution-vectors.mjs";
+import vectors, { PRE_EXECUTION_VECTORS } from "./fixtures/pre-execution-vectors.ts";
 
 const select = (text: unknown): any => selectSpecProduct(text as never);
 const canonicalize = (value: unknown): string => canonicalizePreExecutionArtifactSnapshot(value as never);

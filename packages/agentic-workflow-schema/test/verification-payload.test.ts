@@ -24,7 +24,7 @@ import {
   assertRedacted,
   codesOf,
   describeDiagnostics,
-} from "./fixtures/verification-diagnostics.mjs";
+} from "./fixtures/verification-diagnostics.ts";
 
 const bytes = (text: string): number => new TextEncoder().encode(text).length;
 
