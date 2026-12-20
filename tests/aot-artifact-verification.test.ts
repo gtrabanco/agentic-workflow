@@ -36,6 +36,7 @@ import {
   compileArgv,
   ensureCompileBuild,
   probeBunVersion,
+  supportsAot,
 } from "../scripts/compile-surface.ts";
 import type { Spawn } from "../scripts/compile-surface.ts";
 
@@ -54,9 +55,9 @@ after(() => {
 
 /* ------------------------------------------------ V1: the compile argv */
 
-test("V1: the argv carries --compile --trim and one --asset per shipped resource", () => {
+test("V1: the argv carries --compile --aot --trim and one --asset per shipped resource", () => {
   const argv = compileArgv({ outfile: path.join(scratch, "out") });
-  assert.deepEqual(argv.slice(0, 3), ["build", "--compile", "--trim"]);
+  assert.deepEqual(argv.slice(0, 4), ["build", "--compile", "--aot", "--trim"], "unit 1045 D2: --aot joins --compile --trim (real AOT, not JIT)");
   for (const asset of COMPILE_ASSETS) {
     const index = argv.indexOf("--asset");
     assert.notEqual(index, -1, "every asset is passed with --asset");
@@ -65,6 +66,21 @@ test("V1: the argv carries --compile --trim and one --asset per shipped resource
   assert.equal(argv.at(-3), "--outfile", "the outfile flag is addressed before its path and the entry");
   assert.equal(argv.at(-2), path.join(scratch, "out"), "the outfile path follows its flag");
   assert.equal(argv.at(-1), "bin/agentic-workflow.ts");
+});
+
+test("V1: aot:false is the recorded fallback argv — the JIT pair the pre-D2 contract shipped", () => {
+  const fallback = compileArgv({ outfile: path.join(scratch, "out"), aot: false });
+  assert.deepEqual(fallback.slice(0, 3), ["build", "--compile", "--trim"], "the fallback drops only --aot, never --trim");
+  assert.ok(!fallback.includes("--aot"));
+});
+
+test("V1: supportsAot reads the compiler's own flag help and answers false when the help cannot be read", () => {
+  const withFlag = () => ({ status: 0, stdout: "      --aot   (EXPERIMENTAL) Compile at build time\n", stderr: "" });
+  const withoutFlag = () => ({ status: 0, stdout: "      --compile   Generate a standalone executable\n", stderr: "" });
+  const broken = () => ({ status: 1, stdout: "", stderr: "error: unknown command" });
+  assert.equal(supportsAot(withFlag), true, "the flag's help line is the evidence");
+  assert.equal(supportsAot(withoutFlag), false, "a toolchain without the flag answers false, never an assumption");
+  assert.equal(supportsAot(broken), false, "an unreadable help answers false");
 });
 
 test("V1: a bun below the floor compiles without the trim flags and refuses below 1.5 otherwise", () => {

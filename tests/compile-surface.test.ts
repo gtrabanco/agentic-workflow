@@ -36,6 +36,7 @@ import {
   ensureCompileBuild,
   hostTargetFor,
   readCompileMarker,
+  supportsAot,
   writeCompileMarker,
 } from "../scripts/compile-surface.ts";
 
@@ -108,10 +109,11 @@ test("COMPILE_ASSETS is the exact set of shipped resources the compiled bundle r
   }
 });
 
-test("compileArgv: one host target, --trim, an explicit --asset per resource, no remove list (D4)", () => {
+test("compileArgv: one host target, --aot --trim, an explicit --asset per resource, no remove list (D2/D4)", () => {
   const argv = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin" });
   assert.equal(argv[0], "build");
   assert.ok(argv.includes("--compile"), "--compile is the AOT build mode");
+  assert.ok(argv.includes("--aot"), "unit 1045 D2: --aot is the real AOT path (--compile --trim alone is JIT)");
   assert.ok(argv.includes("--trim"), "--trim is the unit's contract");
   assert.ok(!argv.some((arg) => /trim\.remove/.test(arg)), "D4: no explicit remove list");
   assert.equal(argv.filter((arg) => arg === "--asset").length, COMPILE_ASSETS.length, "one --asset per resource");
@@ -119,6 +121,15 @@ test("compileArgv: one host target, --trim, an explicit --asset per resource, no
   assert.ok(argv.includes("--outfile"));
   assert.equal(argv[argv.indexOf("--outfile") + 1], "/tmp/out/bin");
   assert.equal(argv[argv.length - 1], "bin/agentic-workflow.ts", "the entry is the last positional");
+});
+
+test("compileArgv: aot:false is the recorded JIT fallback and supportsAot probes the flag's own help line", () => {
+  const fallback = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", aot: false });
+  assert.ok(!fallback.includes("--aot"), "the fallback drops --aot only");
+  assert.ok(fallback.includes("--trim"), "--trim stays in the fallback");
+  assert.equal(supportsAot(() => ({ status: 0, stdout: "      --aot   (EXPERIMENTAL)\n", stderr: "" })), true);
+  assert.equal(supportsAot(() => ({ status: 0, stdout: "      --compile\n", stderr: "" })), false);
+  assert.equal(supportsAot(() => ({ status: 1, stdout: "", stderr: "no" })), false);
 });
 
 /* -------------------------------------------------------------- the marker */
@@ -251,9 +262,27 @@ test("ensureCompileBuild: a probed >=1.5 version lets the compile run", () => {
     spawn: (bin, args) => {
       calls.push(args[0]);
       if (args[0] === "--version") return { status: 0, stdout: "1.5.0\n", stderr: "" };
+      if (args[0] === "build" && args[1] === "--help") return { status: 0, stdout: "      --aot   (EXPERIMENTAL)\n", stderr: "" };
       return { status: 0, stdout: "", stderr: "" };
     },
   });
   assert.equal(outcome.outcome, "built");
-  assert.deepEqual(calls, ["--version", "build"]);
+  assert.deepEqual(calls, ["--version", "build", "build"], "version probe, the --aot support probe, then the compile");
+});
+
+test("ensureCompileBuild: a toolchain without --aot takes the recorded fallback and the result names it", () => {
+  const argvSeen: string[][] = [];
+  const outcome = ensureCompileBuild({
+    packageDir: CRATE_PACKAGE_DIR,
+    bunVersion: "1.5.0",
+    outdir: mkdtempSync(path.join(tmpdir(), "compile-fallback-")),
+    spawn: (bin, args) => {
+      if (args[0] === "build" && args[1] === "--help") return { status: 0, stdout: "      --compile\n", stderr: "" };
+      argvSeen.push(args);
+      return { status: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.equal(outcome.outcome, "built");
+  assert.equal((outcome as { aot?: boolean }).aot, false, "the result reports the fallback, never a silent AOT claim");
+  assert.ok(argvSeen[0] && !argvSeen[0].includes("--aot"), "the compile ran the JIT argv");
 });
