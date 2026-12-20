@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/telemetry-report.ts obligations=contract,failure-path
 
 /**
- * telemetry-report.test.mjs — the report CLI (issue #504 S5).
+ * telemetry-report.test.ts — the report CLI (issue #504 S5).
  *
  * The corpus is the flag matrix the request spells: JSON by default, one filter
  * per documented key, two aggregations, a human table on request, and a refusal
@@ -34,13 +34,63 @@ const V2_COLUMNS = [
   "model_ms", "tool_ms", "observed", "source",
 ];
 
+/** One sample's constructing options for `row`. */
+interface RowOptions {
+  phase?: string;
+  model?: string;
+  tokens?: number;
+  observed?: string;
+  source?: string;
+  input?: number;
+  output?: number;
+}
+
+/** A per-session telemetry sample as the JSONL fixture holds it. */
+interface Sample {
+  unit: string;
+  phase: string;
+  version: string;
+  model: string;
+  changed_paths: number;
+  tokens: number;
+  turns: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  reasoning_tokens: number;
+  model_ms: number;
+  tool_ms: number;
+  observed: string;
+  source: string;
+}
+
+/** The options `project` accepts: ledger rows plus an optional JSONL stream. */
+interface ProjectOptions {
+  rows?: Array<Array<string | number>>;
+  jsonl?: Sample[] | null;
+}
+
+/** A throwaway project fixture: its dir, the ledger path, and the JSONL path when written. */
+interface Project {
+  dir: string;
+  ledger: string;
+  jsonlPath: string | null;
+}
+
+/** The options `run` accepts: the working directory and the expected exit code. */
+interface RunOptions {
+  cwd?: string;
+  status?: number;
+}
+
 /** One sample row, in the published column order. */
-function row(unit, { phase = "execute-phase", model = "glm5.3-flash", tokens = 1000, observed = "2026-11-10", source = "pi:session=a", input = 600, output = 300 } = {}) {
+function row(unit: string, { phase = "execute-phase", model = "glm5.3-flash", tokens = 1000, observed = "2026-11-10", source = "pi:session=a", input = 600, output = 300 }: RowOptions = {}): Array<string | number> {
   return [unit, phase, "4.10.0", model, 4, tokens, 3, input, output, 60, 20, 20, 900, 60, observed, source];
 }
 
 /** A ledger carrying the grammar block and the given rows. */
-function ledgerText(rows) {
+function ledgerText(rows: Array<Array<string | number>>): string {
   const block = V2_COLUMNS.map((column) => `${column} | \`x\` | what it holds`).join("\n");
   const header = `| ${V2_COLUMNS.join(" | ")} |\n|${V2_COLUMNS.map(() => "---").join("|")}|`;
   const body = rows.map((cells) => `\n| ${cells.join(" | ")} |`).join("");
@@ -48,12 +98,12 @@ function ledgerText(rows) {
 }
 
 /** A throwaway project with a ledger and, on request, a JSONL file. */
-function project({ rows = [row("111-a"), row("222-b", { phase: "review-change", tokens: 3000 }), row("111-a", { model: "deepseek-v4-flash", tokens: 500, observed: "2026-11-14" })], jsonl = null } = {}) {
+function project({ rows = [row("111-a"), row("222-b", { phase: "review-change", tokens: 3000 }), row("111-a", { model: "deepseek-v4-flash", tokens: 500, observed: "2026-11-14" })], jsonl = null }: ProjectOptions = {}): Project {
   const dir = tempRoot("telemetry-report-");
   fs.mkdirSync(path.join(dir, "docs/workflow"), { recursive: true });
   const ledger = path.join(dir, "docs/workflow/TIER_COST.md");
   fs.writeFileSync(ledger, ledgerText(rows));
-  let jsonlPath = null;
+  let jsonlPath: string | null = null;
   if (jsonl) {
     jsonlPath = path.join(dir, ".pi/.telemetry/sessions.jsonl");
     fs.mkdirSync(path.dirname(jsonlPath), { recursive: true });
@@ -63,15 +113,15 @@ function project({ rows = [row("111-a"), row("222-b", { phase: "review-change", 
 }
 
 /** Run the CLI and parse its stdout as JSON, asserting the exit code. */
-function run(args, { cwd = ROOT, status = 0 } = {}) {
+function run(args: string[], { cwd = ROOT, status = 0 }: RunOptions = {}) {
   const result = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd });
   assert.equal(result.status, status, `exit ${result.status} (expected ${status}): ${result.stderr}`);
   return result;
 }
 
-const json = (args, options) => JSON.parse(run(args, options).stdout);
+const json = (args: string[], options?: RunOptions): Record<string, any> => JSON.parse(run(args, options).stdout);
 
-const SAMPLE = {
+const SAMPLE: Sample = {
   unit: "111-a",
   phase: "review-change",
   version: "4.10.0",
@@ -113,7 +163,7 @@ test("--unit matches a directory name or its issue number, like the command that
   const { ledger } = project();
   const byNumber = json(["--ledger", ledger, "--unit", "111"]);
   assert.equal(byNumber.samples, 2, "the numeric prefix selects every sample of that issue");
-  assert.deepEqual([...new Set(byNumber.rows.map((entry) => entry.unit))], ["111-a"]);
+  assert.deepEqual([...new Set(byNumber.rows.map((entry: { unit: string }) => entry.unit))], ["111-a"]);
 
   const byName = json(["--ledger", ledger, "--unit", "222-b"]);
   assert.equal(byName.samples, 1);
@@ -162,7 +212,7 @@ test("--by phase groups the samples and sums what they carried", () => {
 test("--by unit groups by the unit directory", () => {
   const { ledger } = project();
   const report = json(["--ledger", ledger, "--by", "unit"]);
-  assert.deepEqual(report.groups.map((group) => group.key), ["222-b", "111-a"], "the most expensive unit leads, whichever directory it is");
+  assert.deepEqual(report.groups.map((group: { key: string }) => group.key), ["222-b", "111-a"], "the most expensive unit leads, whichever directory it is");
   assert.equal(report.groups[0].tokens_sum, 3000);
   assert.equal(report.groups[1].samples, 2);
   assert.equal(report.groups[1].tokens_sum, 1500);
@@ -180,6 +230,7 @@ test("--human renders the same data as a markdown table and nothing else", () =>
 
 test("--jsonl reads the per-session file instead of the ledger, and one source is the rule", () => {
   const { ledger, jsonlPath } = project({ jsonl: [SAMPLE, { ...SAMPLE, unit: "222-b", source: "pi:session=d" }] });
+  assert.ok(jsonlPath, "the fixture wrote a JSONL stream");
   const report = json(["--jsonl", jsonlPath]);
   assert.equal(report.source.kind, "jsonl");
   assert.equal(report.samples, 2);
@@ -201,6 +252,7 @@ test("--jsonl reads a cumulative stream as one row per session, the way the ledg
       { ...SAMPLE, tokens: 400, turns: 2, input_tokens: 240, output_tokens: 160 },
     ],
   });
+  assert.ok(jsonlPath, "the fixture wrote a JSONL stream");
 
   const report = json(["--jsonl", jsonlPath]);
   assert.equal(report.samples, 1, "one session's worth of lines is one sample, not one sample per settled run");
