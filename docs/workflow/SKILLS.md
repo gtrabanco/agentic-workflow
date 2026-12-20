@@ -2,20 +2,20 @@
 
 The skills that make up the agentic workflow, grouped by role.
 
-**16 user-facing skills** (one menu entry each) + the internal steps
+**17 user-facing skills** (one menu entry each) + the internal steps
 composed for you: `pre-execution-review` (the planning-ledger shapes and
 ownership, ledger-only after feature 61), the `review-change` findings engine
 `review-implementation`, the `phase-contract` lint contract, the
 `verification-contract` acceptance guard, and the workflow's own internal
 review pack: `review-code`, `review-security`, `review-verify`,
 `review-debt`, `review-design`, `review-a11y`, `review-brand`, `review-perf`,
-`review-seo`. Additionally, **8 metadata-internal** contracts not discoverable
+`review-seo`. Additionally, **7 metadata-internal** contracts not discoverable
 by the `skills` CLI (`skill-lint`, `performance-patterns`, `typescript-patterns`,
-`aw-apply`, `aw-review`, `issue-fold`, `author-issues` and `pi-host-delta`; each carries
+`aw-apply`, `aw-review`, `author-issues` and `pi-host-delta`; each carries
 `metadata.internal: true`, which the CLI respects to exclude from `npx skills
-add` discovery). The 16 user-facing skills cover setup, repository-state discovery/resolution, the
+add` discovery). The 17 user-facing skills cover setup, repository-state discovery/resolution, the
 adaptive unit lane, execution, review, audit, finding folds, docs generation,
-issue triage, session logging, workflow status, the batch scheduler and the
+issue triage, issue folding, session logging, workflow status, the batch scheduler and the
 ceremony-failure doctor. The former fixed pipeline
 (`design-feature` → `review-spec` → `plan-feature` → `review-plan`) and the
 autopilot role (`ship-roadmap`) are retired (feature 61): their work lives in
@@ -28,10 +28,7 @@ one language and one runtime, so it is never offered to a target project.
 repository's own development — the local minimal mode (owner: [`LOCAL_MODE.md`](LOCAL_MODE.md));
 their portable ceremony-free projections ship as the pi package's two `/aw-*`
 prompt commands, which name the skills as their source of truth.
-**issue-fold** is repo-only the same way: the forge's issue-reduction pass
-(fold families into umbrellas, close verified-fixed bugs, update the
-roadmap in the same change), invoked by the owner when the backlog needs
-reducing. **author-issues** is repo-only the same way: the forge's
+**author-issues** is repo-only the same way: the forge's
 issue-authoring contract (reconcile before drafting, grounded claims,
 emitter-shaped `## Surfaces`, owner-confirmed payloads before any `gh`
 mutation).
@@ -176,6 +173,7 @@ roadmap registration are the lane's `plan` catalog step, reached from
 | Skill | Role | Hands off to |
 |---|---|---|
 | `triage-issue` | Classify one-shot / fix-now / fix-in-unit / promote / postpone / wontfix / remove; a scope-membership check (before classification) routes an issue that already belongs to an open unit onto that unit's own branch; verify triggers vs. real code; every verdict records its criteria provenance and reads the project's ceremony profile before naming a surface; accepts several issues in one batch; `--prioritize-now` triages unresolved review findings and routes oversized work to a plan with new phases; `one-shot` runs inline on the owner's consent, `remove` is a measured deletion decision | `/unit-lane --fix <n>`, `execute-phase`/`fold-findings` (fix-in-unit), `/unit-lane --from-issue <n>`, or a dated comment |
+| `issue-fold` | Forge-agnostic issue-reduction pass (GitHub `gh`, GitLab `glab`, Gitea/Forgejo `tea`/`gt`, local Markdown fallback): detects the provider, normalizes open issues (`id · title · body · labels · surfaces · inFlight · state`), classifies each into in-progress/excluded · blocked · fixed-on-tree · foldable, folds only surface-cohesive families into one bounded umbrella (oversized groups promote to a phased `SPEC.md` Feature), protects `inFlight` issues, and previews the consolidation table + exact commands under `--dry-run` with an `open-questions@1` consent block before any `--apply` mutation; closures carry reproduction evidence and bidirectional links/labels | `/triage-issue <n…>` or `/batch-scheduler`; `/unit-lane --from-issue <NNN>` for a promoted group |
 
 ## Session
 
@@ -194,7 +192,6 @@ roadmap registration are the lane's `plan` catalog step, reached from
 | `performance-patterns` | Before "optimising" a hot path, or when `review-perf` needs a measured number: the sixteen-pattern catalogue with the ratios this repository measured per runtime (`references/PATTERNS.md`), the six mechanical detectors (`references/RULES.md`), the `scripts/perf-benchmarks.mjs` measurer and its `--check` parity gate. Repo-only — it names one language and one runtime, which the stack-agnostic rule forbids a shipped skill from doing (issue #870 D1) |
 | `aw-apply` | The local minimal mode's apply arm for work on this repository itself (owner: `LOCAL_MODE.md`): routes through the computed tier and triage-issue's `one-shot` verdict first, otherwise applies inline — verbatim `S1..Sn`, ledgers frozen at cut, red-first tests, state through the writers — owner as external verifier. Repo-only; portable projection = the pi package's `/aw-apply` prompt |
 | `aw-review` | The local minimal mode's external verification arm: read-only by mechanics, the anti-self-verify check, blockers proved against the base commit, the already-recorded filter (`Known:` line), the ceremony scope, sibling sweep, spot check and the SHA-bound `EXTERNAL VERIFY` receipt. Repo-only; portable projection = the pi package's `/aw-review` prompt |
-| `issue-fold` | The forge's issue-reduction pass: classifies every open issue into exactly one verdict (in-progress/excluded · blocked · fixed-on-tree · foldable), closes verified-fixed bugs with reproduction evidence, folds same-surface families into one umbrella issue whose slices quote each origin issue's ACs verbatim, and follows the roadmap in the same change. Repo-only — folds this forge, never a target project's |
 | `author-issues` | The forge's issue-authoring contract: reconciles the open backlog first (extend an open issue's scope, merge duplicates, mark obsolete, or draft new — each outcome with its evidence), grounds every claim, keeps citations at `docs/research/ATTRIBUTION.md` + the README's `## References`, declares `## Surfaces` through the emitter and dependencies twice (prose + native `blocked-by`), and prints ready-to-run `gh` payloads — no mutation before the owner confirms the plan. Repo-only — authors this forge's issues, never a target project's |
 
 ## Invocation & arguments reference
@@ -214,6 +211,7 @@ with no arguments uses the default stated here.
 | `execute-phase` | `/execute-phase <NN> [P<k>] \| --fix <n> [P<k>] [--max-attempts N] \| [--force]` | Target only → execute every remaining phase and close the unit. Explicit `P<k>` → execute exactly that phase. `--max-attempts N` bounds phase repair attempts (default 3). `--force` is the recorded user-only dependency/status override. |
 | `fold-findings` | `/fold-findings [finding-id …]` | No args: repairs the complete pending fix-now queue, grouping only compatible corrections. IDs restrict the queue. Every member still receives its own `FOLDED \| DISPUTED \| BLOCKED` result. |
 | `init-workspace` | `/init-workspace [target-dir]` | Defaults to the current directory. On a repo that already has the scaffold it auto-switches to **upgrade mode** (additive: proposes only the new/missing template blocks), which also reconciles and retires a legacy `CLAUDE.md` into `AGENTS.md` — with consent only. |
+| `issue-fold` | `/issue-fold [--dry-run] \| [--apply]` | Defaults to `--dry-run`: reads the forge (or local Markdown backlog), normalizes open issues, prints the consolidation table and exact mutation commands, and stops with an `open-questions@1` consent block. `--apply` runs the confirmed closes/folds and keeps roadmap rows plus `runner docs-generate --check` in sync. |
 | `log-session` | `/log-session [note]` | The optional note is prepended to the entry's Summary. |
 | `product-audit` | `/product-audit [path-or-area]` | Explicit invocation only: the audit runs when a measured trigger is met (`audit-trigger@1`) or the owner asks; an under-threshold invocation returns `insufficient-corpus`. Defaults to the whole product; a path/area narrows the sweep. Proposes only — never fixes. |
 | `resolve-repository-state` | `/resolve-repository-state <contradiction-id>` | Verifies both evidence sources and publishes the next frozen snapshot, or stops with explicit missing input. |

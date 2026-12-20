@@ -67,7 +67,8 @@
       "title": "Decide",
       "description": "Verify and classify tracked work before changing the roadmap or code.",
       "skills": [
-        "triage-issue"
+        "triage-issue",
+        "issue-fold"
       ]
     },
     {

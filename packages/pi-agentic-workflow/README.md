@@ -51,6 +51,7 @@ their own — they are composed by the ones above:
 | `/execute-phase` | Implement the remaining phases of a planned unit. |
 | `/fold-findings` | Repair persisted fix-now findings. |
 | `/init-workspace` | Adapt the workflow scaffold to a repository. |
+| `/issue-fold` | Reduce the open backlog: fold same-surface families, close verified-fixed bugs, preview before applying. |
 | `/log-session` | Log the session: the invocation is recorded and the entry target resolved by code; you write Summary, Decisions and Next. |
 | `/product-audit` | Audit the product surface, not just the diff. |
 | `/resolve-repository-state` | Resolve a contradiction in frozen facts. |

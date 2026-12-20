@@ -26,7 +26,7 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 ## What's inside
 
 ```
-skills/                  40 source skills (16 user-facing + 16 workflow internals + 8 metadata-internal; 32 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, issue-fold, pi-host-delta and author-issues are repo-only)
+skills/                  40 source skills (17 user-facing + 16 workflow internals + 7 metadata-internal; 33 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, pi-host-delta and author-issues are repo-only)
 packages/                four companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
                          its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
@@ -84,13 +84,13 @@ an optional provider optimization, never a correctness dependency. See
 
 ## The skills
 
-**16 user-facing skills** (one menu entry each) + internal contracts composed
+**17 user-facing skills** (one menu entry each) + internal contracts composed
 for you: the lane's triage-driven step selection (`unit-lane`), the executor
 (`execute-phase`), the internal review pack (`review-code`, `review-security`,
 `review-verify`, `review-debt`, `review-design`, `review-a11y`, `review-brand`,
 `review-perf`, `review-seo`), the workflow's own pre-execution evidence owner
 (`pre-execution-review`), the `orchestration-envelope` contract, and the repo-only
-`skill-lint` and `typescript-patterns` helpers, plus the repo-internal `aw-apply` / `aw-review` / `issue-fold` / `author-issues` forge and authoring surfaces (all excluded from installation) — so **no external
+`skill-lint` and `typescript-patterns` helpers, plus the repo-internal `aw-apply` / `aw-review` / `author-issues` forge and authoring surfaces (all excluded from installation) — so **no external
 review skill is ever required**, on any agent, with any model. One disciplined
 path: **triage → catalog steps (design, implement, tests, evidence, review) →
 review the change → audit → merge.**
@@ -148,6 +148,7 @@ Projects that do not declare the document remain compatible.
 | Skill          | What it does                                                                                               |
 | -------------- | ---------------------------------------------------------------------------------------------------------- |
 | `triage-issue` | Classifies an issue (one-shot / fix-now / fix-in-unit / promote / postpone / wontfix / remove) by **verifying its trigger against the code**; a scope-membership check (before classification) routes an issue that already belongs to an open unit onto that unit's own branch (`fix-in-unit`), never a new standalone unit; `one-shot` runs small understood work inline with the gate only, on the owner's consent, and never opens a unit; `remove` is a deletion decided by measurements (residual state, code-net band, impact sweep), never by judgment; every verdict records the provenance of the criteria it used (`workflow-generic` / `project-declared` / `stamped-assumption`) and reads the project's `ceremony-profile@1` before naming a surface; on fix-now + high severity, applies the injection-safe `urgent`/`fix-next` label it owns; on postpone/promote/wontfix, applies the matching disposition label it owns (`postponed`/`promoted`/`wontfix`); also triages persisted `product-audit` findings, unresolved review findings via `--prioritize-now`, and typed receipts (`EnvelopeFixNowFinding`, a gate receipt, or the local `EXTERNAL VERIFY` block), routing oversized work to a plan with new phases |
+| `issue-fold` | Forge-agnostic **issue-reduction pass** (GitHub `gh`, GitLab `glab`, Gitea/Forgejo `tea`/`gt`, local Markdown fallback): detects the provider, normalizes open issues (`id · title · body · labels · surfaces · inFlight · state`), classifies every issue into in-progress/excluded · blocked · fixed-on-tree · foldable, folds only surface-cohesive families into one bounded umbrella (oversized groups become a phased `SPEC.md` Feature), severs no in-flight work, and previews the consolidation table plus exact commands under `--dry-run` with an `open-questions@1` consent block before any `--apply` mutation; closes carry reproduction evidence and child issues keep bidirectional links + `duplicate`/`consolidated` labels. |
 
 ### Document
 
@@ -328,6 +329,13 @@ See **[`docs/workflow/FEATURE_WORKFLOW.md`](docs/workflow/FEATURE_WORKFLOW.md)**
      wontfix     → propose close
 ```
 
+Reduce the open backlog before triaging or scheduling:
+
+```
+/issue-fold [--dry-run]          # default preview: fold same-surface families, close verified-fixed bugs
+/issue-fold --apply              # mutate only after the owner confirms the open-questions@1 block
+```
+
 See **[`docs/workflow/ISSUE_WORKFLOW.md`](docs/workflow/ISSUE_WORKFLOW.md)**.
 
 ### Review, audit & classify
@@ -481,7 +489,7 @@ without selecting skills interactively, pass all published skill names to one
 ```sh
 npx skills remove --yes \
   audit-docs audit-pr skill-lint typescript-patterns discover-repository-state \
-  execute-phase fold-findings init-workspace log-session \
+  execute-phase fold-findings init-workspace issue-fold log-session \
   orchestration-envelope phase-contract product-audit \
   resolve-repository-state review-a11y review-brand review-change review-code \
   review-debt review-design review-implementation review-perf review-security \

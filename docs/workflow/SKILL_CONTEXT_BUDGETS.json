@@ -659,7 +659,8 @@
     "issue-fold": {
       "mainEstimateMax": 2470,
       "mainSources": {
-        "the issue-fold internal skill (owner direction 2026-12-14)": "the forge issue-reduction pass carries the four-verdict classification, the fold-ruling checklist and the close/fold write steps. Measured at the change with `runner skill-context`: 2245 est / 170 lines; ceiling re-based ceil(2245 x 1.10) = 2470 (lines stay under the flat default), reason declared: new repo-internal skill, never distributed"
+        "the issue-fold internal skill (owner direction 2026-12-14)": "the forge issue-reduction pass carries the four-verdict classification, the fold-ruling checklist and the close/fold write steps. Measured at the change with `runner skill-context`: 2245 est / 170 lines; ceiling re-based ceil(2245 x 1.10) = 2470 (lines stay under the flat default), reason declared: new repo-internal skill, never distributed",
+        "public multi-forge promotion": "issue-fold promoted from metadata-internal to a public multi-forge skill: provider detection (gh/glab/tea/local fallback), normalized issue record, deterministic grouping/cut rules, dry-run preview with open-questions@1 consent, and in-flight immutability. Measured with `runner skill-context`: 2331 est / 184 lines; stays inside the existing 2470 ceiling, no ceiling raised."
       }
     },
     "author-issues": {
