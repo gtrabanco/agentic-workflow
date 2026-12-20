@@ -1,4 +1,4 @@
-// embed-profile-e2e.test.mjs — the whole point of issue #541 (S2, S9 AC1).
+// embed-profile-e2e.test.ts — the whole point of issue #541 (S2, S9 AC1).
 //
 // A project with the two packages installed and **no hand-written
 // `index.json`**: the preset's profile is materialized by the console's action,
@@ -37,7 +37,7 @@ const DOCS = {
   "c.md": ["# Gamma", "", "gamma body", "", "- a bullet", "- another bullet"].join("\n"),
 };
 
-function git(cwd, args) {
+function git(cwd: string, args: string[]): string {
   return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], {
     cwd,
     encoding: "utf8",
@@ -46,12 +46,12 @@ function git(cwd, args) {
 }
 
 /** A deterministic embedder: one axis per known term, so vectors are stable and offline. */
-function fixtureEmbedder(model) {
+function fixtureEmbedder(model: string): { model: string; embed: (texts: string[]) => Promise<number[][]> } {
   const axes = { alpha: 0, beta: 1, gamma: 2, zanzibar: 3 };
   return {
     model,
-    async embed(texts) {
-      return texts.map((text) => {
+    async embed(texts: string[]) {
+      return texts.map((text: string) => {
         const vector = [0, 0, 0, 0];
         for (const [term, axis] of Object.entries(axes)) if (text.toLowerCase().includes(term)) vector[axis] += 1;
         vector[3] += 0.5; // a non-zero tail so no vector is degenerate
@@ -71,7 +71,7 @@ test("S9 AC1: a materialized preset profile embeds every chunk in one sync, no d
     git(root, ["commit", "-qm", "fixture"]);
 
     // 1. Nothing is hand-written: the profile is materialized from the preset.
-    const readFile = (path) => {
+    const readFile = (path: string): string | null => {
       try {
         return readFileSync(path, "utf8");
       } catch {
@@ -81,20 +81,21 @@ test("S9 AC1: a materialized preset profile embeds every chunk in one sync, no d
     const plan = planEmbedProfile({ root, entry: { provider: "acme", profile: PROFILE }, readFile });
     assert.equal(plan.present, false, "the fixture starts with no index.json at all");
     assert.ok(plan.fills.length > 0, "every value comes from the preset");
-    applyEmbedProfile({ root, plan, writeFile: (path, text) => writeFileSync(path, text) });
-    assert.deepEqual(JSON.parse(readFile(join(root, ".agentic-workflow", "index.json"))).provider, PROFILE);
+    applyEmbedProfile({ root, plan, writeFile: (path: string, text: string) => writeFileSync(path, text) });
+    assert.deepEqual(JSON.parse(readFile(join(root, ".agentic-workflow", "index.json")) as string).provider, PROFILE);
 
     // 2. The crate runs the sync the way `/aw-index` and a hook do.
     const envelope = await runDocOp({ op: "sync" }, { rootDir: root, embedder: fixtureEmbedder(PROFILE.model) });
+    const store = envelope.store as Record<string, any>;
 
     assert.deepEqual(envelope.degradations, [], "no unavailable-embeddings-* and no rejection");
     assert.equal(envelope.ok, true);
-    assert.equal(envelope.store.kind ?? envelope.store.present, envelope.store.present);
-    assert.equal(envelope.store.model, PROFILE.model, "the pinned model is the profile's");
-    assert.equal(envelope.store.pending, 0, "100% of the chunks are embedded");
-    assert.ok(envelope.store.chunks > 0, "the fixture really produced chunks");
-    assert.equal(envelope.store.lastSync.embedded, envelope.store.chunks, "the pass embedded every chunk it chunked");
-    assert.equal(envelope.store.rejected ?? null, null, "nothing was refused");
+    assert.equal(store.kind ?? store.present, store.present);
+    assert.equal(store.model, PROFILE.model, "the pinned model is the profile's");
+    assert.equal(store.pending, 0, "100% of the chunks are embedded");
+    assert.ok(store.chunks > 0, "the fixture really produced chunks");
+    assert.equal(store.lastSync.embedded, store.chunks, "the pass embedded every chunk it chunked");
+    assert.equal(store.rejected ?? null, null, "nothing was refused");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -109,7 +110,7 @@ test("S9 AC1: the second sync is a warm run — zero provider calls, still nothi
     git(root, ["add", "-A"]);
     git(root, ["commit", "-qm", "fixture"]);
 
-    const readFile = (path) => {
+    const readFile = (path: string): string | null => {
       try {
         return readFileSync(path, "utf8");
       } catch {
@@ -117,11 +118,11 @@ test("S9 AC1: the second sync is a warm run — zero provider calls, still nothi
       }
     };
     const plan = planEmbedProfile({ root, entry: { provider: "acme", profile: PROFILE }, readFile });
-    applyEmbedProfile({ root, plan, writeFile: (path, text) => writeFileSync(path, text) });
+    applyEmbedProfile({ root, plan, writeFile: (path: string, text: string) => writeFileSync(path, text) });
 
-    const calls = [];
+    const calls: number[] = [];
     const counting = fixtureEmbedder(PROFILE.model);
-    const embedder = { model: counting.model, embed: (texts) => (calls.push(texts.length), counting.embed(texts)) };
+    const embedder = { model: counting.model, embed: (texts: string[]) => (calls.push(texts.length), counting.embed(texts)) };
 
     await runDocOp({ op: "sync" }, { rootDir: root, embedder });
     assert.equal(calls.length, 1, "the first sync makes exactly one request");
@@ -129,8 +130,9 @@ test("S9 AC1: the second sync is a warm run — zero provider calls, still nothi
     const second = await runDocOp({ op: "sync" }, { rootDir: root, embedder });
     assert.equal(calls.length, 1, "a warm sync makes none");
     assert.deepEqual(second.degradations, []);
-    assert.equal(second.store.pending, 0);
-    assert.equal(second.store.lastSync.embedded, 0);
+    const secondStore = second.store as Record<string, any>;
+    assert.equal(secondStore.pending, 0);
+    assert.equal(secondStore.lastSync.embedded, 0);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -174,16 +176,16 @@ test("#719 AC6: a query through the tool seam resolves the default provider (no 
         body += chunk;
       });
       request.on("end", () => {
-        const { input } = JSON.parse(body);
+        const { input } = JSON.parse(body) as { input: string[] };
         const embedder = fixtureEmbedder(PROFILE.model);
-        embedder.embed(input).then((vectors) => {
+        embedder.embed(input).then((vectors: number[][]) => {
           response.writeHead(200, { "content-type": "application/json" });
-          response.end(JSON.stringify({ data: vectors.map((embedding, index) => ({ index, embedding })) }));
+          response.end(JSON.stringify({ data: vectors.map((embedding: number[], index: number) => ({ index, embedding })) }));
         });
       });
     });
-    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const port = server.address().port;
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    const port = (server.address() as { port: number }).port;
     const profile = { ...PROFILE, baseUrl: `http://127.0.0.1:${port}/v1` };
 
     try {
@@ -209,10 +211,10 @@ test("#719 AC6: a query through the tool seam resolves the default provider (no 
       //    environment the load seam exported.
       process.env.AGENTIC_WORKFLOW_RUNNER = `bun ${join(PKG_ROOT, "..", "agentic-workflow", "bin", "agentic-workflow.ts")}`;
       const search = createWorkflowTools().find((tool) => tool.name === "doc_search");
-      const result = await search.execute({ query: "zanzibar" }, root);
+      const result = await search!.execute({ query: "zanzibar" }, root);
 
       assert.equal(result.isError, undefined, "a hybrid answer is not a red gate");
-      const envelope = result.structuredContent;
+      const envelope = result.structuredContent as Record<string, any>;
       assert.equal(envelope.ok, true);
       assert.equal(envelope.command, "query");
       assert.deepEqual(
@@ -224,7 +226,7 @@ test("#719 AC6: a query through the tool seam resolves the default provider (no 
       assert.equal(envelope.results[0].path, "b.md", "the chunk naming the term ranks first");
       assert.deepEqual(envelope.results[0].lines.length, 2, "the 1-based inclusive line pair is typed");
     } finally {
-      await new Promise((resolve) => server.close(resolve));
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   } finally {
     restore();
