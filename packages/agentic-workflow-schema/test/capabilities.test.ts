@@ -179,7 +179,7 @@ const VOCABULARY = {
   requiredEvidence: SKILL_REQUIRED_EVIDENCE,
 };
 
-const profileBySkill = (skill) => {
+const profileBySkill = (skill: string): Record<string, any> => {
   const profile = WORKFLOW_SKILL_PROFILES.find((entry) => entry.skill === skill);
   assert.ok(profile, `missing built-in profile: ${skill}`);
   return profile;
@@ -188,15 +188,15 @@ const profileBySkill = (skill) => {
 // A capability-aware consumer facade: every vocabulary value must be in the
 // closed, exported vocabularies — otherwise it fails closed instead of
 // guessing from the skill name.
-function resolveCapabilities(profile) {
+function resolveCapabilities(profile: Record<string, any>): Record<string, any> {
   if (profile.capabilities === undefined) {
     throw new Error(`capabilities are absent for ${profile.skill}; failing closed (never infer from the skill name)`);
   }
   for (const [field, vocab] of Object.entries(VOCABULARY)) {
     const value = profile.capabilities[field];
     const values = Array.isArray(value) ? value : [value];
-    for (const item of values) {
-      if (!vocab.includes(item)) {
+    for (const item of values as unknown[]) {
+      if (!(vocab as readonly unknown[]).includes(item)) {
         throw new Error(`${profile.skill} declares unknown ${field}: ${item}`);
       }
     }
@@ -260,7 +260,7 @@ test("exported vocabularies and every profile are frozen at runtime (no widening
     assert.equal(Object.isFrozen(profile), true, `${profile.skill} is frozen`);
     assert.equal(Object.isFrozen(profile.capabilities), true, `${profile.skill}.capabilities is frozen`);
     for (const field of ["effects", "contextSources", "requiredEvidence"]) {
-      assert.equal(Object.isFrozen(profile.capabilities[field]), true, `${profile.skill}.capabilities.${field} is frozen`);
+      assert.equal(Object.isFrozen((profile.capabilities as Record<string, unknown>)[field]), true, `${profile.skill}.capabilities.${field} is frozen`);
     }
   }
 });
@@ -275,7 +275,7 @@ test("no undeclared fields on profiles or capability objects", () => {
   for (const profile of WORKFLOW_SKILL_PROFILES) {
     assert.deepEqual(Object.keys(profile).slice().sort(), ["capabilities", "nativeFallback", "output", "skill"]);
     assert.deepEqual(
-      Object.keys(profile.capabilities).slice().sort(),
+      Object.keys(profile.capabilities as Record<string, unknown>).slice().sort(),
       ["contextSources", "effects", "reasoning", "requiredEvidence", "role"]
     );
   }
