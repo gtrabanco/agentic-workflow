@@ -50,7 +50,7 @@
  * status when the delegate fails · 1 refused by policy or declined at the
  * prompt · 2 usage.
  *
- * Its sibling suite is `tests/worktree-prune-guard.test.mjs`.
+ * Its sibling suite is `tests/worktree-prune-guard.test.ts`.
  */
 
 import fs from "node:fs";

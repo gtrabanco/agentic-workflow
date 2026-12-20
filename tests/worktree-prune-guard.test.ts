@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/worktree-prune-guard.ts obligations=contract,failure-path
 
 /**
- * worktree-prune-guard.test.mjs — the fixture corpus for
+ * worktree-prune-guard.test.ts — the fixture corpus for
  * `scripts/worktree-prune-guard.ts` (issue #693).
  *
  * The guard reads `aw.worktreePrunePolicy` from git config and gates a worktree
@@ -21,8 +21,8 @@
  * `mktemp -d` under `TMPDIR || /var/tmp`, removed in a `finally`).
  *
  * Usage
- *   bun test tests/worktree-prune-guard.test.mjs     (the per-file bun-first rule)
- *   node --test tests/worktree-prune-guard.test.mjs  (the guaranteed fallback)
+ *   bun test tests/worktree-prune-guard.test.ts     (the per-file bun-first rule)
+ *   node --test tests/worktree-prune-guard.test.ts  (the guaranteed fallback)
  */
 
 import assert from "node:assert/strict";
@@ -33,6 +33,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+type GitHelper = (args: string[], opts?: Record<string, unknown>) => string;
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GUARD = path.join(repoRoot, "scripts/worktree-prune-guard.ts");
 const tmpBase = process.env.TMPDIR || "/var/tmp";
@@ -49,12 +50,12 @@ const IDENTITY = [
 /** A throwaway git repository (branch main, one seed commit) plus helpers.
  *  A thenable `run` (the ordering case) keeps the fixture alive until it
  *  settles: a sync finally-arm could not wait for it. */
-function withRepo(run) {
+function withRepo(run: (ctx: { root: string; git: GitHelper }) => unknown) {
   const root = fs.mkdtempSync(path.join(tmpBase, "worktree-prune-guard-"));
   const cleanup = () => fs.rmSync(root, { recursive: true, force: true });
   let outcome;
   try {
-    const git = (args, opts = {}) => {
+    const git: (args: string[], opts?: { encoding?: BufferEncoding }) => string = (args, opts = {}) => {
       const result = spawnSync("git", [...IDENTITY, ...args], { cwd: root, encoding: "utf8", ...opts });
       assert.equal(result.status, 0, `git ${args.join(" ")} failed:\n${result.stderr}`);
       return result.stdout;
@@ -68,20 +69,20 @@ function withRepo(run) {
     cleanup();
     throw error;
   }
-  if (outcome && typeof outcome.then === "function") return outcome.finally(cleanup);
+  if (outcome && typeof (outcome as Promise<unknown>).then === "function") return (outcome as Promise<unknown>).finally(cleanup);
   cleanup();
   return outcome;
 }
 
 /** A linked worktree under `<root>/wts/<name>` on its own branch. */
-function addWorktree(root, git, name) {
+function addWorktree(root: string, git: GitHelper, name: string): string {
   const target = path.join(root, "wts", name);
   git(["worktree", "add", "-q", "-b", `feat-${name}`, target]);
   return target;
 }
 
 /** Register a worktree, then remove its directory: the prunable state. */
-function addVanishedWorktree(root, git, name) {
+function addVanishedWorktree(root: string, git: GitHelper, name: string): string {
   const target = addWorktree(root, git, name);
   fs.rmSync(target, { recursive: true, force: true });
   return target;
@@ -89,7 +90,7 @@ function addVanishedWorktree(root, git, name) {
 
 /** Run the guard as a user would, with an explicit stdin for the `ask` cases.
  *  The 10 s bound turns a hang into a red assertion instead of a stuck suite. */
-function runGuard(root, args, { input = "", env = {}, timeout = 10_000 } = {}) {
+function runGuard(root: string, args: string[], { input = "", env = {}, timeout = 10_000 }: { input?: string; env?: Record<string, string>; timeout?: number } = {}) {
   const result = spawnSync(process.execPath, [GUARD, "--repo", root, ...args], {
     cwd: root,
     encoding: "utf8",
