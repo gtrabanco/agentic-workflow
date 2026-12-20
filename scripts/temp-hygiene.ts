@@ -29,7 +29,7 @@
  * one `FINDING <file> — NO-CLEANUP: …` line per finding in path order, a
  * tally, then the verdict. exit: 0 only when the verdict is `PASS`; 1 on
  * findings; 2 on usage. Read-only: it writes nothing. Its sibling suite is
- * `tests/temp-hygiene.test.mjs`.
+ * `tests/temp-hygiene.test.ts`.
  */
 
 import fs from "node:fs";

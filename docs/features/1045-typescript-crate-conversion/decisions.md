@@ -144,4 +144,5 @@ justification | tests/aot-artifact-verification.test.ts | P12 | 2026-12-20 | exe
 justification | tests/canary-tag.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/invocation-drift.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/workflow-docs-index.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/temp-hygiene.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 ```

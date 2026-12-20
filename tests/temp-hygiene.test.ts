@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/temp-hygiene.ts obligations=convention,contract
 
 /**
- * temp-hygiene.test.mjs — the fixture corpus for `scripts/temp-hygiene.ts`
+ * temp-hygiene.test.ts — the fixture corpus for `scripts/temp-hygiene.ts`
  * (issue #476).
  *
  * The gate is the static floor of the temp-leak defence: every file that
@@ -20,8 +20,8 @@
  * (`temp-hygiene`) does that on every push.
  *
  * Usage
- *   bun test tests/temp-hygiene.test.mjs     (the per-file bun-first rule)
- *   node --test tests/temp-hygiene.test.mjs  (the guaranteed fallback)
+ *   bun test tests/temp-hygiene.test.ts     (the per-file bun-first rule)
+ *   node --test tests/temp-hygiene.test.ts  (the guaranteed fallback)
  */
 
 import assert from "node:assert/strict";
@@ -44,7 +44,7 @@ const TMPDIR_IMPORT_ONLY = `import os from "node:os";\nconsole.log(os.tmpdir());
 
 /** A throwaway source tree: `{ "scripts/<name>.mjs": text, … }` under a
  *  scoped directory, removed in a `finally`. */
-function withTree(files, run) {
+function withTree(files: Record<string, string>, run: (root: string) => unknown): unknown {
   const root = fs.mkdtempSync(path.join(tmpBase, "temp-hygiene-"));
   try {
     for (const [file, content] of Object.entries(files)) {
@@ -58,7 +58,7 @@ function withTree(files, run) {
 }
 
 /** Run the gate over a fixture tree. */
-function gate(root, args = []) {
+function gate(root: string, args: string[] = []) {
   const result = spawnSync(process.execPath, [GATE, "--root", root, ...args], { encoding: "utf8" });
   assert.equal(result.status !== null, true, `the gate spawned (stderr: ${result.stderr})`);
   return result;
