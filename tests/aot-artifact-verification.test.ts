@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/compile-surface.ts,packages/agentic-workflow/bin/agentic-workflow.ts obligations=contract,boundary,failure-path
 
 /**
- * aot-artifact-verification.test.mjs — unit 1011 P7: the compiled artifact is
+ * aot-artifact-verification.test.ts — unit 1011 P7: the compiled artifact is
  * verified, not assumed.
  *
  *   V1 — the compile argv keeps the flags the artifact smoke needs and drops
@@ -37,13 +37,14 @@ import {
   ensureCompileBuild,
   probeBunVersion,
 } from "../scripts/compile-surface.ts";
+import type { Spawn } from "../scripts/compile-surface.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const CRATE = path.join(ROOT, "packages", "agentic-workflow");
 const ENTRY = path.join(CRATE, "bin", "agentic-workflow.ts");
 
-let scratch;
+let scratch: string;
 before(() => {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), "aot-artifact-"));
 });
@@ -108,7 +109,7 @@ test("V3: verifyCompiledArtifact smoke rows run through the binary and answer ex
 
 test("V3: the artifact verification reports unavailable when the binary is absent — never a pass", async () => {
   const { verifyCompiledArtifact } = await import("../scripts/compile-surface.ts");
-  const answer = verifyCompiledArtifact({ binary: path.join(scratch, "nope"), spawn: spawnSync });
+  const answer = verifyCompiledArtifact({ binary: path.join(scratch, "nope"), spawn: spawnSync as unknown as Spawn });
   assert.equal(answer.status, "unavailable");
   assert.match(answer.detail, /nope/u);
 });

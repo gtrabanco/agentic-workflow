@@ -28,7 +28,7 @@ import { tempRoot } from "../scripts/temp-root.ts";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(repoRoot, "scripts", "canary-tag.ts");
 
-const run = (args, options = {}) =>
+const run = (args: string[], options: Record<string, unknown> = {}) =>
   spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8", ...options });
 
 /** One throwaway repository with a committed baseline. */
@@ -42,15 +42,15 @@ function fixture() {
   return root;
 }
 
-function git(root, args) {
+function git(root: string, args: string[]): string {
   return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], {
     cwd: root,
     encoding: "utf8",
   }).trim();
 }
 
-const head = (root) => git(root, ["rev-parse", "HEAD"]);
-const tree = (root, rev) => git(root, ["rev-parse", `${rev}^{tree}`]);
+const head = (root: string): string => git(root, ["rev-parse", "HEAD"]);
+const tree = (root: string, rev: string): string => git(root, ["rev-parse", `${rev}^{tree}`]);
 
 // O2/O7: the snapshot is the staged tracked tree, materialized without moving
 // the branch or the worktree — the invariant that keeps `#stable` untouched.

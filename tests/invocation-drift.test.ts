@@ -35,7 +35,7 @@ const fixtures = fs.mkdtempSync(path.join(os.tmpdir(), "invocation-drift-"));
 
 process.on("exit", () => fs.rmSync(fixtures, { recursive: true, force: true }));
 
-const write = (root, rel, text) => {
+const write = (root: string, rel: string, text: string): void => {
   const abs = path.join(root, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, text);
@@ -47,7 +47,7 @@ const CARVE_OUT =
   "The suite's rule extends to the gate: `bun test scripts/<file>.test.mjs` is the per-file runner, `node --test scripts/<file>.test.mjs` is its fallback, the whole gate runs under either runtime, the CI leg `node scripts/run-root-suite.ts` wraps every suite process in two external bounds, and the per-test budget defaults to 10s per test with `scripts/test-timeout-allowlist.json` naming the measured exceptions.";
 
 /** A tree every rule accepts, so each case below plants exactly one defect. */
-function compliantTree(name) {
+function compliantTree(name: string): string {
   const root = path.join(fixtures, name);
   write(root, "AGENTS.md", `# Guide\n\n**Tool choice.** ${GUIDE_LINE}; both stay the documented fallback.\n\n${CARVE_OUT}\n`);
   write(root, "template/AGENTS.md", `# Guide\n\n**Shell-tool discipline.** ${GUIDE_LINE}.\n`);
@@ -66,12 +66,12 @@ function compliantTree(name) {
   return root;
 }
 
-function runGate(root) {
+function runGate(root: string) {
   const result = spawnSync(process.execPath, [gate, "--root", root], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-const violationIds = (root) => scan(root).violations.map((row) => row.id);
+const violationIds = (root: string): string[] => scan(root).violations.map((row) => row.id);
 
 test("a compliant tree passes with no violations (S1, S2, S3, S10)", () => {
   const root = compliantTree("compliant");

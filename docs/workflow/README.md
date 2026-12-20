@@ -48,7 +48,7 @@ This is the versioned, in-repo copy.
 ## Data
 
 Not pages — files this directory carries as machine input. Nothing here is a
-reading surface, and `tests/workflow-docs-index.test.mjs` keeps the split
+reading surface, and `tests/workflow-docs-index.test.ts` keeps the split
 exact: every other file in this directory must have a row above, and this one
 must not have one.
 

@@ -41,9 +41,9 @@ const SELF = "README.md";
  */
 function declared() {
   const text = fs.readFileSync(INDEX, "utf8");
-  const pages = [];
-  const data = [];
-  let section = null;
+  const pages: string[] = [];
+  const data: string[] = [];
+  let section: string[] | null = null;
   for (const line of text.split("\n")) {
     if (/^##\s+Pages\s*$/u.test(line)) {
       section = pages;
