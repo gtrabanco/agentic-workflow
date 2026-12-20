@@ -35,7 +35,7 @@ import {
 
 const packageRoot = new URL("..", import.meta.url).pathname;
 const schema = JSON.parse(readFileSync(`${packageRoot}/journal-entry.schema.json`, "utf8"));
-const ajv = new Ajv({ strict: true });
+const ajv = new (Ajv as unknown as new (opts: { strict: boolean }) => { compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown } })({ strict: true });
 const schemaValidates = ajv.compile(schema);
 
 const MECHANICAL = {
@@ -59,8 +59,8 @@ const NARRATIVE = {
   metadata: { dev_id: "d1", commit_hash: "abc1234", team: "platform", nested: { deep: [1, 2] } },
 };
 
-const bothWays = (value, ok) => {
-  const result = validateJournalEntry(value);
+const bothWays = (value: unknown, ok: boolean): Record<string, any> => {
+  const result = validateJournalEntry(value) as Record<string, any>;
   assert.equal(result.ok, ok, result.ok ? "" : result.reason);
   assert.equal(schemaValidates(value), ok, JSON.stringify(schemaValidates.errors ?? []));
   return result;
@@ -129,7 +129,7 @@ test("a narrative entry without a summary is refused; a mechanical one carries n
   const { summary, ...noSummary } = NARRATIVE;
   bothWays(noSummary, false);
   bothWays({ ...NARRATIVE, summary: "" }, false);
-  const mechanicalNoSummary = { ...MECHANICAL };
+  const mechanicalNoSummary: Record<string, unknown> = { ...MECHANICAL };
   delete mechanicalNoSummary.summary;
   bothWays(mechanicalNoSummary, true);
 });
