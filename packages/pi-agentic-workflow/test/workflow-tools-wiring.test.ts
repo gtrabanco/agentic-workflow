@@ -1,4 +1,4 @@
-// workflow-tools-wiring.test.mjs — issue #678: the host's call convention.
+// workflow-tools-wiring.test.ts — issue #678: the host's call convention.
 //
 // `workflow-tools.test.mjs` drives the Pi-free seam (`spec.execute(params, cwd)`),
 // which is not the seam that broke: the extension registered that spec object
@@ -29,8 +29,8 @@ import { join } from "node:path";
 const PKG_ROOT = path.resolve(import.meta.dirname, "..");
 
 /** Every scratch dir this file creates, removed when the file finishes. */
-const SCRATCH = [];
-function scratchDir(prefix) {
+const SCRATCH: string[] = [];
+function scratchDir(prefix: string) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   SCRATCH.push(dir);
   return dir;
@@ -45,15 +45,15 @@ after(() => {
  * `toolRegistrar` seam is what that adapter passes to `pi.registerTool` — so a
  * recorder here observes the same objects a host receives.
  */
-async function registeredTools(workflowTools = {}) {
+async function registeredTools(workflowTools: Record<string, unknown> = {}) {
   const [{ createExtension }, { hostTool }] = await Promise.all([
     import("../dist/extension/factory.js"),
     import("../dist/extension/index.js"),
   ]);
-  const registered = [];
+  const registered: any[] = [];
   createExtension({
     registrar: { registerCommand: () => {} },
-    toolRegistrar: { registerTool: (tool) => registered.push(tool) },
+    toolRegistrar: { registerTool: (tool: any) => registered.push(tool) },
     surface: () => ({}),
     skillsDir: join(PKG_ROOT, "skills"),
     agentDir: path.join(os.tmpdir(), "paw-wiring-agentdir"),
@@ -61,7 +61,7 @@ async function registeredTools(workflowTools = {}) {
     settings: () => {},
     workflowTools,
     toolShipping: hostTool,
-  });
+  } as never);
   return registered;
 }
 
@@ -91,21 +91,21 @@ function makeValidEnv() {
  * The spec-side `text` field is deliberately not read here — the adapter's job
  * is to stop that shape at the seam (issue #696).
  */
-function hostText(result) {
+function hostText(result: any): string {
   const blocks = Array.isArray(result?.content) ? result.content : [];
   return blocks
-    .filter((block) => block?.type === "text")
-    .map((block) => block.text)
+    .filter((block: any) => block?.type === "text")
+    .map((block: any) => block.text)
     .join("\n");
 }
 
-function hostCall(args, cwd) {
+function hostCall(args: unknown, cwd: string) {
   const signal = new AbortController().signal;
   const ctx = { cwd, sessionManager: {}, ui: { notify: () => {} } };
   return ["call-01HX", args, signal, () => {}, ctx];
 }
 
-const ARGS_BY_TOOL = {
+const ARGS_BY_TOOL: Record<string, any> = {
   agentic_workflow_status: {},
   agentic_workflow_diff_guard: { base: "HEAD" },
   agentic_workflow_phase_lint: { path: "docs/fix/678-deferred-tools-signature-bug/SPEC.md" },
@@ -161,11 +161,11 @@ test("every params-reading tool answers when the host calls it with the 5-arg co
 // ---------------------------------------------------------------------------
 
 test("status: the host's ctx.cwd is the project the sensor samples", async () => {
-  const calls = [];
+  const calls: any[] = [];
   const project = scratchDir("paw-wiring-status-");
   const registered = await registeredTools({
     bin: () => "bun",
-    runSensor: (cwd) => {
+    runSensor: (cwd: string) => {
       calls.push(cwd);
       return Promise.resolve({ ok: true, envelope: makeValidEnv() });
     },
@@ -178,11 +178,11 @@ test("status: the host's ctx.cwd is the project the sensor samples", async () =>
 });
 
 test("a gate tool spawns in the host's ctx.cwd", async () => {
-  const requests = [];
+  const requests: any[] = [];
   const project = scratchDir("paw-wiring-gate-");
   const registered = await registeredTools({
     bin: () => "bun",
-    spawnScript: (request) => {
+    spawnScript: (request: any) => {
       requests.push(request);
       return Promise.resolve({ code: 0, stdout: JSON.stringify({ lines: 0, files: 0, additions: 0, deletions: 0, maxLines: 400, maxFiles: 10, breach: false, base: "HEAD" }), stderr: "" });
     },
@@ -194,11 +194,11 @@ test("a gate tool spawns in the host's ctx.cwd", async () => {
 });
 
 test("agentic_workflow_run answers the issue's quoted reproducer", async () => {
-  const requests = [];
+  const requests: any[] = [];
   const project = scratchDir("paw-wiring-run-");
   const registered = await registeredTools({
     bin: () => "bun",
-    spawnScript: (request) => {
+    spawnScript: (request: any) => {
       requests.push(request);
       return Promise.resolve({ code: 0, stdout: "setup-env: ok\n", stderr: "" });
     },
