@@ -1,4 +1,4 @@
-// phase-batching.test.mjs — the NaN preset's phase-batching policy (issue
+// phase-batching.test.ts — the NaN preset's phase-batching policy (issue
 // #632).
 //
 // The capability record is data derived from the recorded catalog: a model's
@@ -35,10 +35,30 @@ const ELIGIBLE = Object.freeze({ risk_tier: "standard", size_tier: "small", rela
 
 const MODEL = `${PROVIDER}/glm5.3-flash`;
 
-const recommend = (overrides = {}) =>
-  recommendPhaseBatching({ model: MODEL, eligibility: ELIGIBLE, enabled: true, ...overrides });
+/** The recommendation input overrides a case may vary. */
+interface RecommendOverrides {
+  model?: string;
+  eligibility?: Record<string, unknown>;
+  enabled?: boolean;
+  [key: string]: unknown;
+}
 
-const assertValid = (doc, label) => {
+const recommend = (overrides: RecommendOverrides = {}) =>
+  recommendPhaseBatching({ model: MODEL, eligibility: ELIGIBLE, enabled: true, ...overrides } as never);
+
+/** The command's output document, narrowing the discriminated result. */
+const outputOf = (result: { ok: boolean; output?: string; error?: string }): string => {
+  assert.equal(result.ok, true, result.error);
+  return result.output ?? "";
+};
+
+/** The command's refusal, narrowing the discriminated result. */
+const errorOf = (result: { ok: boolean; output?: string; error?: string }): string => {
+  assert.equal(result.ok, false, result.output);
+  return result.error ?? "";
+};
+
+const assertValid = <T>(doc: T, label: string): T => {
   const result = validatePhaseBatching(doc);
   assert.deepEqual(result, { ok: true, errors: [] }, `${label}: ${result.errors.join(" | ")}`);
   return doc;
@@ -149,7 +169,7 @@ test("the eligibility gates: a high tier, a large unit or a Relay leg each decli
     [{ size_tier: "large" }, "size-tier-large"],
     [{ relay_in_flow: true }, "relay-in-flow"],
   ];
-  for (const [patch, expected] of cases) {
+  for (const [patch, expected] of cases as Array<[Record<string, unknown>, string]>) {
     const doc = assertValid(recommend({ eligibility: { ...ELIGIBLE, ...patch } }), expected);
     assert.equal(doc.reason, expected);
     assert.equal(doc.decision, "one-phase-per-turn");
@@ -294,21 +314,21 @@ test("the command refuses an unknown flag and an out-of-vocabulary value", () =>
     config: CONFIG_ON,
   });
   assert.equal(badTier.ok, false);
-  assert.match(badTier.error, /risk-tier/u);
+  assert.match(errorOf(badTier), /risk-tier/u);
 
   const badSize = phaseBatchingCommand({
     args: `--model ${MODEL} --risk-tier standard --size-tier enormous --phases 3`,
     config: CONFIG_ON,
   });
   assert.equal(badSize.ok, false);
-  assert.match(badSize.error, /size-tier/u);
+  assert.match(errorOf(badSize), /size-tier/u);
 
   const badPhases = phaseBatchingCommand({
     args: `--model ${MODEL} --risk-tier standard --size-tier small --phases 0`,
     config: CONFIG_ON,
   });
   assert.equal(badPhases.ok, false);
-  assert.match(badPhases.error, /phases/u);
+  assert.match(errorOf(badPhases), /phases/u);
 });
 
 test("the command prints the typed document, and it is the policy's own answer", () => {
@@ -317,21 +337,20 @@ test("the command prints the typed document, and it is the policy's own answer",
     config: CONFIG_ON,
     sessionModel: MODEL,
   });
-  assert.equal(result.ok, true, result.error);
-  const doc = JSON.parse(result.output);
+  const doc = JSON.parse(outputOf(result));
   assertValid(doc, "command output");
   assert.deepEqual(doc, recommend({ eligibility: { ...ELIGIBLE, phases_remaining: 3 } }));
 });
 
 test("the command reads the config switch: off is the shipped posture, on is the recommendation", () => {
   const args = "--risk-tier standard --size-tier small --phases 3";
-  assert.equal(JSON.parse(phaseBatchingCommand({ args, config: CONFIG_OFF, sessionModel: MODEL }).output).reason, "config-off");
+  assert.equal(JSON.parse(outputOf(phaseBatchingCommand({ args, config: CONFIG_OFF, sessionModel: MODEL }))).reason, "config-off");
   assert.equal(
-    JSON.parse(phaseBatchingCommand({ args, config: CONFIG_ON, sessionModel: MODEL }).output).decision,
+    JSON.parse(outputOf(phaseBatchingCommand({ args, config: CONFIG_ON, sessionModel: MODEL }))).decision,
     "batched-phases",
   );
   assert.equal(
-    JSON.parse(phaseBatchingCommand({ args, config: {}, sessionModel: MODEL }).output).reason,
+    JSON.parse(outputOf(phaseBatchingCommand({ args, config: {}, sessionModel: MODEL }))).reason,
     "config-off",
     "an absent section is the shipped OFF",
   );
@@ -342,7 +361,7 @@ test("the command takes `--relay` as a flag and `--model` over the session's mod
     args: `--model ${MODEL} --risk-tier standard --size-tier small --phases 3 --relay`,
     config: CONFIG_ON,
   });
-  const relayDoc = JSON.parse(relay.output);
+  const relayDoc = JSON.parse(outputOf(relay));
   assert.equal(relayDoc.reason, "relay-in-flow");
   assert.equal(relayDoc.eligibility.relay_in_flow, true);
 
@@ -351,7 +370,7 @@ test("the command takes `--relay` as a flag and `--model` over the session's mod
     config: CONFIG_ON,
     sessionModel: MODEL,
   });
-  assert.equal(JSON.parse(override.output).model, `${PROVIDER}/qwen3.8-flash`, "an explicit model wins over the session's");
+  assert.equal(JSON.parse(outputOf(override)).model, `${PROVIDER}/qwen3.8-flash`, "an explicit model wins over the session's");
 });
 
 test("the README documents the capability record and the command", () => {
@@ -382,12 +401,12 @@ test("the handler resolves the config, maps the session model and reports the do
   const cwd = join(root, "project");
   mkdirSync(agentDir, { recursive: true });
   mkdirSync(join(cwd, ".pi"), { recursive: true });
-  const notices = [];
+  const notices: Array<{ message: string; kind: string }> = [];
   const ctx = {
     cwd,
     model: { provider: PROVIDER, id: "glm5.3-flash" },
     isProjectTrusted: () => true,
-    ui: { notify: (message, kind) => notices.push({ message, kind }) },
+    ui: { notify: (message: string, kind?: string) => { notices.push({ message, kind: kind ?? "info" }); } },
   };
 
   try {
