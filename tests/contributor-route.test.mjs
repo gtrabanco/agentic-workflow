@@ -181,7 +181,7 @@ function ownlyGapsOf(text) {
 }
 
 test("S5: the touched-set case judges its own unit's branch and reports no subject for a stranger's", () => {
-  const stranger = ["scripts/corpus-delta-check.mjs", "tests/corpus-delta-check.test.mjs", "docs/fix/910-x/SPEC.md"];
+  const stranger = ["scripts/corpus-delta-check.ts", "tests/corpus-delta-check.test.mjs", "docs/fix/910-x/SPEC.md"];
   assert.equal(unitSubject(stranger), null, "a branch touching none of this unit's files carries no subject");
   const verdict = touchedSetVerdict(stranger);
   assert.equal(verdict.subject, null, "the verdict says so instead of refusing a legitimate path");

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/corpus-delta-check.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/corpus-delta-check.ts obligations=contract,failure-path
 
 /**
  * corpus-delta-check.test.mjs — the declared-delta corpus pins (issue #799).
@@ -61,9 +61,9 @@ import {
   validateDelta,
   verifyDelta,
   writeMeasurements,
-} from "../scripts/corpus-delta-check.mjs";
+} from "../scripts/corpus-delta-check.ts";
 
-const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "corpus-delta-check.mjs");
+const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "corpus-delta-check.ts");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const HUMAN = { name: "Fixture Human", email: "human@example.com" };

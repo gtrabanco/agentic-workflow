@@ -17,7 +17,7 @@ conflict. The pin is now data plus arithmetic.
   `contract`/`unit`/`event` (`persist`|`fold`|`review`)/`before`/`after`/`counts`
   (`findings`, `reviewMarks`)/`rowDigests`/`rationale`; anything missing,
   unknown or mistyped refuses closed naming the file and the field.
-- **`scripts/corpus-delta-check.mjs`** — reproduces every declared delta by
+- **`scripts/corpus-delta-check.ts`** — reproduces every declared delta by
   measuring the scanner (`src/findings-corpus/index.ts`, imported never copied)
   at the delta's own two commits, then requires `base + Σ deltas` to equal the
   measured tree: a declared `+3` where the scanner measures `+2`, an

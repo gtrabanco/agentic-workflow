@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * corpus-delta-check.mjs — the declared-delta corpus pins (issue #799).
+ * corpus-delta-check.ts — the declared-delta corpus pins (issue #799).
  *
  * The findings corpus was pinned by a frozen exact-equal block: every unit that
  * persisted, folded or reviewed findings re-pinned the same numbers, so two
@@ -59,6 +59,121 @@ import { Worker } from "node:worker_threads";
 import { buildCorpus, digestOf, isCorpusPath } from "../packages/agentic-workflow/src/findings-corpus/index.ts";
 
 export const CORPUS_DELTA_CONTRACT = "corpus-delta@1";
+
+export interface Counts {
+  findings: number;
+  reviewMarks: number;
+}
+
+export interface RowDigest {
+  file: string;
+  digest: string;
+}
+
+export interface CorpusDelta {
+  contract?: string;
+  unit: string;
+  event: string;
+  before: string;
+  after: string;
+  counts: Counts;
+  rowDigests: RowDigest[];
+  rationale?: string;
+  file?: string;
+}
+
+export interface CarrierBase {
+  contract: string;
+  sha: string;
+  counts: Counts;
+}
+
+export interface Carrier {
+  base: CarrierBase | null;
+  deltas: CorpusDelta[];
+  failures: string[];
+  files: string[];
+}
+
+export interface DeltaVerdict {
+  ok: boolean;
+  delta?: CorpusDelta;
+  reason?: string;
+}
+
+export interface MeasureSession {
+  corpusAt(rev: string): { findings: { provenance: string; [key: string]: unknown }[]; reviewMarks: number };
+  at(rev: string): Counts;
+  findingsByFile(rev: string): Map<string, number>;
+}
+
+type CorpusLike = { findings: { provenance: string; [key: string]: unknown }[]; reviewMarks: number };
+
+export interface MeasureTask {
+  key: string;
+  commit: string;
+}
+
+export interface MeasuredTask {
+  key: string;
+  commit: string;
+  counts: Counts;
+}
+
+export interface Measurer {
+  commit(sha: string): Counts;
+  findingsByFile(rev: string): Map<string, number>;
+  batchMeasure?(shas: string[], concurrency?: number): Promise<Map<string, Counts>>;
+  flush?(): void;
+  worktree(): Counts;
+  scans: string[];
+  readonly worktreeScans: number;
+}
+
+export interface CheckOptions {
+  root?: string;
+  base?: string;
+  measure?: Measurer;
+  ci?: boolean;
+}
+
+export interface CheckResult {
+  contract: string;
+  ok: boolean;
+  base: string | null;
+  range: { from: string | null; to: string | null } | null;
+  swept: { from: string; to: string; commits: number; offLineage: number } | null;
+  counts: { expectations: Counts | null; measured: Counts | null; deltas: Counts };
+  files: string[];
+  scans: string[];
+  worktreeScans: number;
+  failures: string[];
+}
+
+interface CliOptions {
+  check: boolean;
+  base: string | undefined;
+  root: string;
+  json: boolean;
+  ci: boolean;
+  refreeze: boolean;
+}
+
+interface CommitGraphNode {
+  sha: string;
+  parents: string[];
+}
+
+interface GitFile {
+  blob: string;
+  path: string;
+}
+
+interface Position {
+  unit: string;
+  event: string;
+  ordinal: number;
+}
 export const CARRIER = ".agentic-workflow/corpus-deltas";
 export const EVENTS = Object.freeze(["persist", "fold", "review"]);
 export const COUNTERS = Object.freeze(["findings", "reviewMarks"]);
@@ -101,11 +216,11 @@ exit: 0 pass · 1 refused · 2 usage`;
 
 class UsageError extends Error {}
 
-function git(root, args) {
+function git(root: string, args: string[]) {
   return spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: GIT_MAX_BUFFER });
 }
 
-function gitOut(root, args) {
+function gitOut(root: string, args: string[]): string | null {
   const result = git(root, args);
   return result.status === 0 ? result.stdout.replace(/\n$/, "") : null;
 }
@@ -118,14 +233,14 @@ function gitOut(root, args) {
  *  evidence of absence, so a failed `rev-parse` asks the object store by name and
  *  then retries once before this answers `null` — the same answer `rev-parse`
  *  would have given, only not from one contended read. */
-function resolveCommit(root, ref) {
+function resolveCommit(root: string, ref: string): string | null {
   if (typeof ref !== "string" || ref === "") return null;
   const direct = revParseCommit(root, ref);
   if (direct !== null) return direct;
   return peelCommit(root, ref) ?? revParseCommit(root, ref);
 }
 
-function revParseCommit(root, ref) {
+function revParseCommit(root: string, ref: string): string | null {
   const out = gitOut(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
   return out !== null && FULL_SHA.test(out) ? out : null;
 }
@@ -135,7 +250,7 @@ function revParseCommit(root, ref) {
  *  tag that points at one, and `<ref>^{commit} missing` for anything else. One
  *  object read, no revision walk — so it succeeds where a contended `rev-parse`
  *  answered nothing, and it still never resolves a non-commit. */
-function peelCommit(root, ref) {
+function peelCommit(root: string, ref: string): string | null {
   const answer = spawnSync("git", ["-C", root, "cat-file", "--batch-check"], {
     input: `${ref}^{commit}\n`,
     encoding: "utf8",
@@ -146,22 +261,23 @@ function peelCommit(root, ref) {
   return type === "commit" && FULL_SHA.test(oid) ? oid : null;
 }
 
-function isObject(value) {
+function isObject(value: unknown): value is Record<string, any> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 /** A counter block: exactly the pinned keys, each a non-negative integer — or,
  *  when `signed`, any integer: a fold removes the rows it closed, so the delta
  *  that declares one reads the movement the scanner measures. */
-function countsFault(counts, what, { signed = false } = {}) {
+function countsFault(counts: unknown, what: string, { signed = false }: { signed?: boolean } = {}): string | null {
   if (!isObject(counts)) return `${what} is not an object`;
+  const countsRec = counts as Record<string, unknown>;
   for (const key of Object.keys(counts)) {
-    if (!COUNTERS.includes(key)) return `${what} carries the unknown counter "${key}" (closed set: ${COUNTERS.join(", ")})`;
+    if (!(COUNTERS as readonly string[]).includes(key)) return `${what} carries the unknown counter "${key}" (closed set: ${COUNTERS.join(", ")})`;
   }
   for (const key of COUNTERS) {
-    if (!(key in counts)) return `${what} is missing the counter "${key}"`;
-    if (!Number.isInteger(counts[key])) return `${what}.${key} is not an integer`;
-    if (!signed && counts[key] < 0) return `${what}.${key} is not a non-negative integer`;
+    if (!(key in countsRec)) return `${what} is missing the counter "${key}"`;
+    if (!Number.isInteger(countsRec[key])) return `${what}.${key} is not an integer`;
+    if (!signed && (countsRec[key] as number) < 0) return `${what}.${key} is not a non-negative integer`;
   }
   return null;
 }
@@ -170,9 +286,10 @@ function countsFault(counts, what, { signed = false } = {}) {
  * The delta grammar, fail-closed. Returns `{ ok: true, delta }` with the closed
  * fields normalized, or `{ ok: false, reason }` naming the file and the field.
  */
-export function validateDelta(payload, { file = "<inline>" } = {}) {
-  const refuse = (reason) => ({ ok: false, reason: `${file}: ${reason}` });
+export function validateDelta(payload: unknown, { file = "<inline>" }: { file?: string } = {}): DeltaVerdict {
+  const refuse = (reason: string): DeltaVerdict => ({ ok: false, reason: `${file}: ${reason}` });
   if (!isObject(payload)) return refuse("the delta is not a JSON object");
+  const payloadRec = payload as Record<string, any>;
   for (const field of Object.keys(payload)) {
     if (!FIELDS.includes(field)) return refuse(`the unknown field "${field}" (closed set: ${FIELDS.join(", ")})`);
   }
@@ -183,41 +300,41 @@ export function validateDelta(payload, { file = "<inline>" } = {}) {
   if (payload.contract !== CORPUS_DELTA_CONTRACT) {
     return refuse(`the contract "${payload.contract}" is not ${CORPUS_DELTA_CONTRACT}`);
   }
-  if (typeof payload.unit !== "string" || payload.unit === "") return refuse('the field "unit" is not a non-empty string');
-  if (!EVENTS.includes(payload.event)) return refuse(`the event "${payload.event}" is outside the closed set (${EVENTS.join(", ")})`);
+  if (typeof payloadRec.unit !== "string" || payloadRec.unit === "") return refuse('the field "unit" is not a non-empty string');
+  if (!(EVENTS as readonly string[]).includes(payloadRec.event)) return refuse(`the event "${payloadRec.event}" is outside the closed set (${EVENTS.join(", ")})`);
   for (const field of ["before", "after"]) {
-    if (typeof payload[field] !== "string" || payload[field] === "") return refuse(`the field "${field}" is not a non-empty string`);
+    if (typeof payloadRec[field] !== "string" || payloadRec[field] === "") return refuse(`the field "${field}" is not a non-empty string`);
   }
-  const counts = countsFault(payload.counts, "the field \"counts\"", { signed: true });
+  const counts = countsFault(payloadRec.counts, "the field \"counts\"", { signed: true });
   if (counts !== null) return refuse(counts);
-  const digests = payload.rowDigests ?? [];
+  const digests = payloadRec.rowDigests ?? [];
   if (!Array.isArray(digests)) return refuse('the field "rowDigests" is not an array');
   for (const row of digests) {
     if (!isObject(row) || typeof row.file !== "string" || typeof row.digest !== "string" || row.digest === "") {
       return refuse('a "rowDigests" entry is not a { file, digest } pair of non-empty strings');
     }
   }
-  if (typeof payload.rationale !== "string" || payload.rationale.trim() === "") {
+  if (typeof payloadRec.rationale !== "string" || payloadRec.rationale.trim() === "") {
     return refuse('the field "rationale" is empty — a delta records why the corpus moved');
   }
   return {
     ok: true,
     delta: {
-      contract: payload.contract,
-      unit: payload.unit,
-      event: payload.event,
-      before: payload.before,
-      after: payload.after,
-      counts: { findings: payload.counts.findings, reviewMarks: payload.counts.reviewMarks },
-      rowDigests: digests.map((row) => ({ file: row.file, digest: row.digest })),
-      rationale: payload.rationale,
+      contract: payloadRec.contract,
+      unit: payloadRec.unit,
+      event: payloadRec.event,
+      before: payloadRec.before,
+      after: payloadRec.after,
+      counts: { findings: payloadRec.counts.findings, reviewMarks: payloadRec.counts.reviewMarks },
+      rowDigests: (digests as RowDigest[]).map((row) => ({ file: row.file, digest: row.digest })),
+      rationale: payloadRec.rationale,
     },
   };
 }
 
 /** The base's own counts: absolute, so non-negative — a signed counter is a
  *  delta's declared movement, never a base the pin freezes. */
-function baseCountsFault(counts, what) {
+function baseCountsFault(counts: unknown, what: string): string | null {
   return countsFault(counts, what);
 }
 
@@ -229,7 +346,7 @@ function baseCountsFault(counts, what) {
  * a global sort position: another unit's earlier-sorting file must not renumber
  * this one, which is the conflict the carrier exists to remove.
  */
-export function deltaNameFault(file, { unit, event, ordinal }) {
+export function deltaNameFault(file: string, { unit, event, ordinal }: Position): string | null {
   const match = NAME_SHAPE.exec(file);
   if (match === null) return `${file}: the name is not <YYYYMMDD>-<unit>-<event>-<n>.json`;
   const [, , nameUnit, nameEvent, nameOrdinal] = match;
@@ -246,8 +363,8 @@ export function deltaNameFault(file, { unit, event, ordinal }) {
  * repeat — that sequence is what the filename's `<n>` is checked against.
  * Returns the first fault, or `null`.
  */
-export function ordinalFault(positions) {
-  const namespaces = new Map();
+export function ordinalFault(positions: Position[]): string | null {
+  const namespaces = new Map<string, Map<number, string>>();
   for (const { unit, event, ordinal } of positions) {
     const key = `${unit}\u0000${event}`;
     const seen = namespaces.get(key) ?? new Map();
@@ -266,19 +383,19 @@ export function ordinalFault(positions) {
 }
 
 /** The declared deltas summed per counter. */
-export function declaredSum(deltas) {
-  const sum = { findings: 0, reviewMarks: 0 };
+export function declaredSum(deltas: CorpusDelta[]): Counts {
+  const sum: Counts = { findings: 0, reviewMarks: 0 };
   for (const delta of deltas) {
-    for (const counter of COUNTERS) sum[counter] += delta.counts[counter] ?? 0;
+    for (const counter of COUNTERS as readonly (keyof Counts)[]) sum[counter] += delta.counts[counter] ?? 0;
   }
   return sum;
 }
 
 /** The computed pin: the frozen base plus every declared delta. */
-export function expectationFrom(baseCounts, deltas) {
+export function expectationFrom(baseCounts: Counts, deltas: CorpusDelta[]): Counts {
   const sum = declaredSum(deltas);
-  const expected = {};
-  for (const counter of COUNTERS) expected[counter] = (baseCounts[counter] ?? 0) + sum[counter];
+  const expected: Counts = { findings: 0, reviewMarks: 0 };
+  for (const counter of COUNTERS as readonly (keyof Counts)[]) expected[counter] = (baseCounts[counter] ?? 0) + sum[counter];
   return expected;
 }
 
@@ -286,11 +403,11 @@ export function expectationFrom(baseCounts, deltas) {
  * The carrier as it stands on disk: the base and the validated deltas, sorted by
  * filename so the reading order is the one the repository shows.
  */
-export function readCarrier(root) {
+export function readCarrier(root: string): Carrier {
   const dir = path.join(root, CARRIER);
   const baseFile = path.join(dir, "base.json");
-  const failures = [];
-  let base = null;
+  const failures: string[] = [];
+  let base: CarrierBase | null = null;
   // The carrier is committed state, so it is read as committed state: a symlink
   // (to a file or to the deltas directory) is content the diff cannot show, and
   // a binary blob is text the walk cannot parse. Both refuse; neither is read.
@@ -308,17 +425,18 @@ export function readCarrier(root) {
     if (!read.ok) {
       failures.push(`${CARRIER}/base.json: ${read.reason}`);
     } else {
-      const payload = read.payload;
+      const payload: unknown = read.payload;
+      const payloadRec = payload as Record<string, any>;
       if (!isObject(payload)) {
         failures.push(`${CARRIER}/base.json: not a JSON object`);
-      } else if (payload.contract !== CORPUS_DELTA_CONTRACT) {
-        failures.push(`${CARRIER}/base.json: the contract "${payload.contract}" is not ${CORPUS_DELTA_CONTRACT}`);
-      } else if (typeof payload.sha !== "string" || !FULL_SHA.test(payload.sha)) {
+      } else if (payloadRec.contract !== CORPUS_DELTA_CONTRACT) {
+        failures.push(`${CARRIER}/base.json: the contract "${payloadRec.contract}" is not ${CORPUS_DELTA_CONTRACT}`);
+      } else if (typeof payloadRec.sha !== "string" || !FULL_SHA.test(payloadRec.sha)) {
         failures.push(`${CARRIER}/base.json: "sha" is not a full commit sha`);
       } else {
-        const fault = baseCountsFault(payload.counts, `${CARRIER}/base.json: the field "counts"`);
+        const fault = baseCountsFault(payloadRec.counts, `${CARRIER}/base.json: the field "counts"`);
         if (fault !== null) failures.push(fault);
-        else base = { contract: payload.contract, sha: payload.sha, counts: { findings: payload.counts.findings, reviewMarks: payload.counts.reviewMarks } };
+        else base = { contract: payloadRec.contract, sha: payloadRec.sha, counts: { findings: payloadRec.counts.findings, reviewMarks: payloadRec.counts.reviewMarks } };
       }
     }
   }
@@ -334,8 +452,8 @@ export function readCarrier(root) {
     failures.push(`${CARRIER}/deltas: is not a directory — an empty carrier is declared, never missing`);
   }
   const names = readable ? fs.readdirSync(deltasDir).filter((name) => name.endsWith(".json")).sort() : [];
-  const deltas = [];
-  const positions = [];
+  const deltas: CorpusDelta[] = [];
+  const positions: Position[] = [];
   for (const file of names) {
     const entry = path.join(deltasDir, file);
     if (fs.lstatSync(entry).isSymbolicLink()) {
@@ -349,19 +467,19 @@ export function readCarrier(root) {
     }
     const verdict = validateDelta(read.payload, { file });
     if (!verdict.ok) {
-      failures.push(verdict.reason);
+      failures.push(verdict.reason as string);
       continue;
     }
     // The name's ordinal is the delta's position in its own unit+event namespace.
-    const { unit, event } = verdict.delta;
-    const ordinal = positions.filter((slot) => slot.unit === unit && slot.event === event).length + 1;
+    const { unit, event } = verdict.delta as CorpusDelta;
+    const ordinal: number = positions.filter((slot) => slot.unit === unit && slot.event === event).length + 1;
     const nameFault = deltaNameFault(file, { unit, event, ordinal });
     if (nameFault !== null) {
       failures.push(nameFault);
       continue;
     }
     positions.push({ unit, event, ordinal });
-    deltas.push({ file, ...verdict.delta });
+    deltas.push({ file, ...(verdict.delta as CorpusDelta) });
   }
   const sequenceFault = ordinalFault(positions);
   if (sequenceFault !== null) failures.push(`${CARRIER}/deltas: ${sequenceFault}`);
@@ -369,17 +487,17 @@ export function readCarrier(root) {
 }
 
 /** One JSON file, or the reason the walk cannot read it — never an escape. */
-function readJson(file) {
-  let text;
+function readJson(file: string): { ok: true; payload: unknown } | { ok: false; reason: string } {
+  let text: string;
   try {
     text = fs.readFileSync(file, "utf8");
   } catch (error) {
-    return { ok: false, reason: `not readable (${error.message})` };
+    return { ok: false, reason: `not readable (${(error as Error).message})` };
   }
   try {
     return { ok: true, payload: JSON.parse(text) };
   } catch (error) {
-    return { ok: false, reason: `not JSON (${error.message})` };
+    return { ok: false, reason: `not JSON (${(error as Error).message})` };
   }
 }
 
@@ -390,7 +508,7 @@ function readJson(file) {
  * fetched in one `cat-file` batch (see `measureCommitAt`).
  * `now` (the working tree) is measured in place, which is what the pin asserts.
  */
-export function measureRange(root, before, after) {
+export function measureRange(root: string, before: string, after: string) {
   const start = measureCommitAt(root, before);
   const end = measureCommitAt(root, after);
   return {
@@ -408,7 +526,7 @@ export const measureAt = measureRange;
  * every file its own predicate names is fetched in one `cat-file` batch. No
  * temp directory, no `git archive`, no `tar` — the corpus that commit carries,
  * at one process per tree instead of one per file. */
-export function measureCommitAt(root, rev) {
+export function measureCommitAt(root: string, rev: string): Counts {
   return createMeasureSession(root).at(rev);
 }
 
@@ -422,15 +540,15 @@ export function measureCommitAt(root, rev) {
  * them, and the counters stay the reader's own answer: the parsers are the same
  * ones a clean checkout answers with.
  */
-export function createMeasureSession(root) {
-  const blobs = new Map();
-  const parsed = new Map();
+export function createMeasureSession(root: string): MeasureSession & { corpusAt(rev: string): any } {
+  const blobs = new Map<string, string>();
+  const parsed = new Map<string, Map<string, unknown>>();
   /** The full corpus a commit carries — rows and marks — read from the commit's
    *  own git objects. `at` reduces it to the two pinned counters;
    *  `findingsByFile` groups its rows by the carrier file they parse from.
    *  Both share the blob and parse caches below, so a second question about the
    *  same tree costs a map lookup, never a re-fetch. */
-  const corpusAt = (rev) => {
+  const corpusAt = (rev: string): any => {
     const resolved = resolveCommit(root, rev);
     if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
     const listing = readSetAt(root, resolved);
@@ -439,8 +557,8 @@ export function createMeasureSession(root) {
     // else, so there is nothing to read. Reaching one is ordinary now that
     // every commit of a range is measured.
     if (listing.length === 0) return { findings: [], reviewMarks: 0 };
-    const files = new Map();
-    const missing = [];
+    const files = new Map<string, string>();
+    const missing: GitFile[] = [];
     for (const file of listing) {
       const text = blobs.get(file.blob);
       if (text === undefined) missing.push(file);
@@ -480,10 +598,10 @@ export function createMeasureSession(root) {
 /** The files the reader opens at one commit: `docs/features` and `docs/fix`
  * listed once and filtered by the reader's own predicate, never a second copy
  * of the shape. */
-export function readSetAt(root, resolved) {
+export function readSetAt(root: string, resolved: string): GitFile[] {
   const listing = gitOut(root, ["ls-tree", "-r", "-z", "--full-tree", resolved, "--", "docs/features", "docs/fix"]);
   if (listing === null) return [];
-  const files = [];
+  const files: GitFile[] = [];
   for (const record of listing.split("\0")) {
     if (record === "") continue;
     const tab = record.indexOf("\t");
@@ -498,8 +616,8 @@ export function readSetAt(root, resolved) {
 
 /** Each file's bytes in one `cat-file` batch, keyed by the repo-relative path
  * the reader looks units up by. */
-export function readSetText(root, files) {
-  const contents = new Map();
+export function readSetText(root: string, files: GitFile[]): Map<string, string> {
+  const contents = new Map<string, string>();
   if (files.length === 0) return contents;
   const answer = spawnSync("git", ["-C", root, "cat-file", "--batch"], {
     input: `${files.map((file) => file.blob).join("\n")}\n`,
@@ -522,10 +640,10 @@ export function readSetText(root, files) {
 
 /** Measure a slice of trees in one worker thread: the worker imports this
  *  module's own reader entry, so both legs answer with the same parser. */
-function measureSlice(root, tasks) {
+function measureSlice(root: string, tasks: MeasureTask[]): Promise<MeasuredTask[]> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(MEASURE_WORKER, { workerData: { root, tasks } });
-    const settle = (finish, value) => {
+    const settle = (finish: (value: any) => void, value: unknown) => {
       Promise.resolve(worker.terminate()).then(() => finish(value), () => finish(value));
     };
     worker.once("message", (message) => {
@@ -540,10 +658,10 @@ function measureSlice(root, tasks) {
  *  startup is paid once per slice instead of once per measurement. A runtime
  *  that cannot start a worker measures in this thread — same answer, only the
  *  wall clock changes. */
-async function measureWithPool(root, tasks, size) {
+async function measureWithPool(root: string, tasks: MeasureTask[], size: number): Promise<MeasuredTask[]> {
   const slices = Math.max(1, Math.min(size, tasks.length));
   const perSlice = Math.ceil(tasks.length / slices);
-  const chunks = [];
+  const chunks: MeasureTask[][] = [];
   for (let index = 0; index < tasks.length; index += perSlice) chunks.push(tasks.slice(index, index + perSlice));
   try {
     const answers = await Promise.all(chunks.map((chunk) => measureSlice(root, chunk)));
@@ -554,7 +672,7 @@ async function measureWithPool(root, tasks, size) {
 }
 
 /** The scanner's counters over the working tree. */
-export function measureWorktree(root) {
+export function measureWorktree(root: string): Counts {
   return counters(buildCorpus(root, { resolveFold: () => null }));
 }
 
@@ -574,7 +692,7 @@ export function measureWorktree(root) {
  * and must not be paid twice. `null` when a commit carries neither tree: that is
  * the empty corpus, never a read failure.
  */
-function measurementKey(root, resolved) {
+function measurementKey(root: string, resolved: string): string | null {
   const features = gitOut(root, ["rev-parse", "--verify", "--quiet", `${resolved}:docs/features`]);
   const fix = gitOut(root, ["rev-parse", "--verify", "--quiet", `${resolved}:docs/fix`]);
   return features === null && fix === null ? null : `dirs:${features ?? "-"}:${fix ?? "-"}`;
@@ -583,8 +701,8 @@ function measurementKey(root, resolved) {
 /** The same keys for a whole range in one `cat-file --batch-check` instead of
  *  two probes per commit; a repository it cannot answer for falls back to the
  *  per-commit probe rather than losing its measurements. */
-function measurementKeys(root, commits) {
-  const keys = new Map();
+function measurementKeys(root: string, commits: string[]): Map<string, string | null> {
+  const keys = new Map<string, string | null>();
   if (commits.length === 0) return keys;
   const answer = spawnSync("git", ["-C", root, "cat-file", "--batch-check"], {
     input: `${commits.map((sha) => `${sha}:docs/features\n${sha}:docs/fix`).join("\n")}\n`,
@@ -607,7 +725,7 @@ function measurementKeys(root, commits) {
 /** `<oid>` from a `cat-file --batch-check` line that answered with a tree: the
  *  line reads `<oid> <type> <size>`, and a name git cannot resolve answers
  *  `<input> missing` — the name, never an oid, so it is not a key. */
-function treeOidAt(line) {
+function treeOidAt(line: unknown): string | null {
   const parts = String(line ?? "").trim().split(" ");
   return parts.length === 3 && parts[1] === "tree" && FULL_SHA.test(parts[0]) ? parts[0] : null;
 }
@@ -625,7 +743,7 @@ const MEASURE_CACHE_CONTRACT = "corpus-measurements@1";
  *  answer, so a reader this code is not retires them (see `scannerDigest`). */
 const READER_SOURCE_ROOT = "../packages/agentic-workflow/src";
 const READER_ENTRY = "../packages/agentic-workflow/src/findings-corpus/index.ts";
-let readerDigest = null;
+let readerDigest: string | null = null;
 
 /**
  * The corpus reader's own source closure, hashed. The cache is shared by
@@ -638,25 +756,25 @@ let readerDigest = null;
  * is a cache namespace, never a build graph: a bare or `node:` specifier cannot
  * carry the corpus grammar, so it is skipped rather than resolved.
  */
-export function scannerDigest() {
+export function scannerDigest(): string {
   if (readerDigest !== null) return readerDigest;
   const here = path.dirname(fileURLToPath(import.meta.url));
   const sourceRoot = path.resolve(here, READER_SOURCE_ROOT);
-  const rows = [];
-  const seen = new Set();
-  const queue = [path.resolve(here, READER_ENTRY)];
+  const rows: string[] = [];
+  const seen = new Set<string>();
+  const queue: string[] = [path.resolve(here, READER_ENTRY)];
   while (queue.length > 0) {
-    const file = queue.pop();
+    const file = queue.pop() as string;
     if (seen.has(file) || !file.startsWith(`${sourceRoot}${path.sep}`)) continue;
     seen.add(file);
-    let text;
+    let text: string;
     try {
       text = fs.readFileSync(file, "utf8");
     } catch {
       continue;
     }
     rows.push(`${path.relative(sourceRoot, file).split(path.sep).join("/")}\u0000${createHash("sha256").update(text).digest("hex")}`);
-    for (const match of text.matchAll(/from\s+"(\.[^"]*)"/gu)) queue.push(path.resolve(path.dirname(file), match[1]));
+    for (const match of text.matchAll(/from\s+"(\.[^"]*)"/gu)) queue.push(path.resolve(path.dirname(file), match[1] as string));
   }
   rows.sort();
   readerDigest = createHash("sha256").update(rows.join("\n")).digest("hex");
@@ -667,7 +785,7 @@ export function scannerDigest() {
  *  common dir, so a linked worktree resolves the checkout it was created from
  *  and never a second cache. A root outside a repository falls back to the
  *  checkout it was given. */
-export function measurementCacheDir(root) {
+export function measurementCacheDir(root: string): string {
   const common = gitOut(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
   let dir = common;
   if (dir === null) {
@@ -679,7 +797,7 @@ export function measurementCacheDir(root) {
   return path.join(shared, CACHE_DIR);
 }
 
-export function measurementCachePath(root) {
+export function measurementCachePath(root: string): string {
   return path.join(measurementCacheDir(root), CACHE_FILE);
 }
 
@@ -687,9 +805,9 @@ export function measurementCachePath(root) {
  *  when the file is absent, unreadable or not this contract's shape — the cache
  *  is an optimization, so a file it cannot parse is a cold cache, never a
  *  failure. */
-function readCache(file) {
-  const entries = new Map();
-  let payload;
+function readCache(file: string): Map<string, Counts> {
+  const entries = new Map<string, Counts>();
+  let payload: unknown;
   try {
     payload = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch {
@@ -699,16 +817,16 @@ function readCache(file) {
   for (const [key, counts] of Object.entries(payload.measurements)) {
     if (!isObject(counts)) continue;
     if (!COUNTERS.every((counter) => Number.isInteger(counts[counter]))) continue;
-    entries.set(key, counts);
+    entries.set(key, counts as Counts);
   }
   return entries;
 }
 
 /** The measurements this reader may trust, `key → counters`. Entries another
  *  reader recorded stay on disk for its own runs and are never read here. */
-export function readMeasurements(file, scanner = scannerDigest()) {
+export function readMeasurements(file: string, scanner: string = scannerDigest()): Map<string, Counts> {
   const prefix = `${scanner}\u0000`;
-  const mine = new Map();
+  const mine = new Map<string, Counts>();
   for (const [key, counts] of readCache(file)) {
     if (key.startsWith(prefix)) mine.set(key.slice(prefix.length), counts);
   }
@@ -720,9 +838,9 @@ export function readMeasurements(file, scanner = scannerDigest()) {
  *  read, and publishing re-reads what is on disk so a sibling's namespace
  *  survives this write. A write that cannot land is swallowed — the measurement
  *  it carries was already used. */
-export function writeMeasurements(file, entries, scanner = scannerDigest()) {
+export function writeMeasurements(file: string, entries: Map<string, Counts>, scanner: string = scannerDigest()): void {
   const prefix = `${scanner}\u0000`;
-  const measurements = {};
+  const measurements: Record<string, Counts> = {};
   for (const [key, counts] of readCache(file)) measurements[key] = counts;
   for (const [key, counts] of entries) measurements[`${prefix}${key}`] = counts;
   const temp = `${file}.${process.pid}.tmp`;
@@ -750,7 +868,7 @@ const CLAIM_STALE_MS = 5 * 60 * 1000;
 const CLAIM_WAIT_MS = 45000;
 const CLAIM_POLL_MS = 250;
 
-function sleep(ms) {
+function sleep(ms: number): Promise<void> {
   return new Promise((settle) => setTimeout(settle, ms));
 }
 
@@ -763,27 +881,27 @@ function sleep(ms) {
  * corpus. The persistent cache carries the same keys across runs, so a second
  * push pays only the corpora it added.
  */
-function measurer(root, options = {}) {
-  const trees = new Map();
-  const bySha = new Map();
+function measurer(root: string, options: { cache?: boolean } = {}): Measurer {
+  const trees = new Map<string, Counts>();
+  const bySha = new Map<string, string | null>();
   const session = createMeasureSession(root);
   // A sweep asks for the same commit through several legs — the batch, then the
   // per-commit read the graph walk does — and a full sha is already its own
   // answer: one `rev-parse` per distinct name, never one per question.
-  const resolved = new Map();
-  const resolve = (ref) => {
-    if (resolved.has(ref)) return resolved.get(ref);
+  const resolved = new Map<string, string | null>();
+  const resolve = (ref: string): string | null => {
+    if (resolved.has(ref)) return resolved.get(ref) ?? null;
     const sha = resolveCommit(root, ref);
     resolved.set(ref, sha);
     if (sha !== null) resolved.set(sha, sha);
     return sha;
   };
-  let worktree = null;
+  let worktree: Counts | null = null;
   const useCache = options.cache !== false;
   const cacheFile = useCache ? measurementCachePath(root) : null;
   const scanner = useCache ? scannerDigest() : null;
-  const persistentCache = useCache ? readMeasurements(cacheFile, scanner) : new Map();
-  const pending = new Map();
+  const persistentCache: Map<string, Counts> = useCache && cacheFile !== null ? readMeasurements(cacheFile, scanner as string) : new Map();
+  const pending = new Map<string, Counts>();
 
   /**
    * The claim on this clone's measurements: a directory beside the cache, whose
@@ -809,7 +927,7 @@ function measurer(root, options = {}) {
         fs.mkdirSync(claimPath);
         return true;
       } catch (error) {
-        if (error.code !== "EEXIST") return true;
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") return true;
         let stale = false;
         try {
           stale = Date.now() - fs.statSync(claimPath).mtimeMs > CLAIM_STALE_MS;
@@ -837,28 +955,28 @@ function measurer(root, options = {}) {
   /** Pick up whatever a claim holder published while this session waited. */
   const absorb = () => {
     if (cacheFile === null) return;
-    for (const [key, counts] of readMeasurements(cacheFile, scanner)) {
+    for (const [key, counts] of readMeasurements(cacheFile, scanner as string)) {
       if (!trees.has(key)) trees.set(key, counts);
     }
   };
 
-  const hit = (key) => {
+  const hit = (key: string | null): Counts | undefined => {
     const name = String(key);
     if (trees.has(name)) return trees.get(name);
     if (persistentCache.has(name)) {
-      trees.set(name, persistentCache.get(name));
+      trees.set(name, persistentCache.get(name) as Counts);
       return trees.get(name);
     }
     return undefined;
   };
-  const remember = (key, counts) => {
+  const remember = (key: string | null, counts: Counts): void => {
     const name = String(key);
     trees.set(name, counts);
     if (useCache) pending.set(name, counts);
   };
 
   return {
-    commit(sha) {
+    commit(sha: string): Counts {
       const commitSha = resolve(sha);
       if (commitSha === null) throw new Error(`${sha} does not resolve to a commit`);
       let key = bySha.get(commitSha);
@@ -877,24 +995,25 @@ function measurer(root, options = {}) {
     /** The attribution leg's per-file reader, over the run's own session so a
      *  refused commit's blob and parse caches are reused, never re-fetched
      *  (issue #884). Only the failure path calls it. */
-    findingsByFile(rev) {
+    findingsByFile(rev: string): Map<string, number> {
       return session.findingsByFile(rev);
     },
 
     /** Measure every corpus a batch of commits holds, on a worker pool. Returns
      *  a map of commit → counters, one entry per commit asked for. */
-    async batchMeasure(shas, concurrency = MEASURE_WORKERS) {
-      const commits = [...new Set(shas.map((sha) => resolve(sha)).filter(Boolean))];
+    async batchMeasure(shas: string[], concurrency: number = MEASURE_WORKERS): Promise<Map<string, Counts>> {
+      const commits = [...new Set(shas.map((sha) => resolve(sha)).filter((sha): sha is string => sha !== null))];
       const keys = measurementKeys(root, commits);
-      const wanted = new Map();
+      const wanted = new Map<string, { key: string | null; commit: string }>();
       for (const sha of commits) {
-        const key = keys.get(sha);
+        const key = keys.get(sha) ?? null;
         bySha.set(sha, key);
         if (hit(key) !== undefined) continue;
         if (!wanted.has(String(key))) wanted.set(String(key), { key, commit: sha });
       }
+      const measurerApi = this;
       if (wanted.size === 0) {
-        this.flush();
+        measurerApi.flush?.();
         return new Map();
       }
 
@@ -912,16 +1031,16 @@ function measurer(root, options = {}) {
       }
       try {
         if (wanted.size === 0) {
-          this.flush();
-          return new Map();
+          measurerApi.flush?.();
+          return new Map<string, Counts>();
         }
         const tasks = [...wanted.values()];
-        const measured = await measureWithPool(root, tasks, concurrency);
+        const measured = await measureWithPool(root, tasks as unknown as MeasureTask[], concurrency);
         for (const { key, commit, counts } of measured) {
           remember(key, counts);
-          this.scans.push(commit);
+          measurerApi.scans.push(commit);
         }
-        this.flush();
+        measurerApi.flush?.();
         return new Map(measured.map((entry) => [entry.commit, entry.counts]));
       } finally {
         if (held) release();
@@ -933,16 +1052,16 @@ function measurer(root, options = {}) {
      *  leaves it pending here, so the flush covers those entries too. */
     flush() {
       if (cacheFile === null || pending.size === 0) return;
-      writeMeasurements(cacheFile, pending, scanner);
+      writeMeasurements(cacheFile, pending, scanner as string);
       pending.clear();
     },
 
-    worktree() {
+    worktree(): Counts {
       worktree ??= measureWorktree(root);
       return worktree;
     },
     scans: [],
-    get worktreeScans() {
+    get worktreeScans(): number {
       return worktree === null ? 0 : 1;
     },
   };
@@ -955,8 +1074,8 @@ function measurer(root, options = {}) {
  * attributable. An `after` outside the range declares an event this push does
  * not carry.
  */
-export function rangeFault(root, before, after, base, boundary) {
-  const reachable = (ancestor, descendant) => isAncestor(root, ancestor, descendant);
+export function rangeFault(root: string, before: string, after: string, base: string | undefined, boundary: string | undefined): string | null {
+  const reachable = (ancestor: string, descendant: string): boolean => isAncestor(root, ancestor, descendant);
   if (!reachable(before, after)) {
     return "the range runs backwards — `before` must be an ancestor of `after`, because a delta measures the events between them";
   }
@@ -969,7 +1088,7 @@ export function rangeFault(root, before, after, base, boundary) {
   return null;
 }
 
-function counters(corpus) {
+function counters(corpus: { findings: unknown[]; reviewMarks: number }): Counts {
   return {
     findings: corpus.findings.length,
     reviewMarks: corpus.reviewMarks,
@@ -990,13 +1109,13 @@ function counters(corpus) {
  * on the existing line, never a second verdict and never a way to turn a refusal
  * into a pass.
  */
-export function attributeMovement(root, sha, findingsByFile) {
+export function attributeMovement(root: string, sha: string, findingsByFile: (rev: string) => Map<string, number>): { file: string; delta: number }[] {
   try {
     const parent = resolveCommit(root, `${sha}^`);
     const child = findingsByFile(sha);
-    const before = parent === null ? new Map() : findingsByFile(parent);
+    const before = parent === null ? new Map<string, number>() : findingsByFile(parent);
     const files = new Set([...child.keys(), ...before.keys()]);
-    const moved = [];
+    const moved: { file: string; delta: number }[] = [];
     for (const file of files) {
       const delta = (child.get(file) ?? 0) - (before.get(file) ?? 0);
       if (delta !== 0) moved.push({ file, delta });
@@ -1009,12 +1128,12 @@ export function attributeMovement(root, sha, findingsByFile) {
 }
 
 /** The `file:line` a carrier row parses from — the digest's own text. */
-function rowDigestsAt(root, rev, rel) {
+function rowDigestsAt(root: string, rev: string, rel: string): Set<string> | null {
   const resolved = resolveCommit(root, rev);
   if (resolved === null) return null;
   const blob = gitOut(root, ["show", `${resolved}:${rel}`]);
   if (blob === null) return null;
-  const digests = new Set();
+  const digests = new Set<string>();
   for (const line of blob.split("\n")) {
     if (line.startsWith("|")) digests.add(digestOf(line));
   }
@@ -1025,7 +1144,7 @@ function rowDigestsAt(root, rev, rel) {
  * Reproduce one declared delta by measuring the scanner at its own two commits.
  * A delta the measurement does not confirm is refused naming both numbers.
  */
-export function verifyDelta(root, delta, { file = delta.file ?? "<inline>", before, after, measure } = {}) {
+export function verifyDelta(root: string, delta: CorpusDelta, { file = delta.file ?? "<inline>", before, after, measure }: { file?: string; before?: string; after?: string; measure?: Measurer } = {}): { ok: boolean; reason?: string; measured?: Counts } {
   const scan = measure ?? measurer(root);
   const beforeSha = resolveCommit(root, delta.before);
   if (beforeSha === null) return { ok: false, reason: `${file}: "${delta.before}" does not resolve to a commit` };
@@ -1039,15 +1158,15 @@ export function verifyDelta(root, delta, { file = delta.file ?? "<inline>", befo
   const range = rangeFault(root, beforeSha, afterSha, baseline ?? undefined, boundary ?? undefined);
   if (range !== null) return { ok: false, reason: `${file}: ${range}` };
 
-  let measured;
+  let measured: Counts;
   try {
     const start = scan.commit(beforeSha);
     const end = scan.commit(afterSha);
     measured = { findings: end.findings - start.findings, reviewMarks: end.reviewMarks - start.reviewMarks };
   } catch (error) {
-    return { ok: false, reason: `${file}: ${error.message}` };
+    return { ok: false, reason: `${file}: ${(error as Error).message}` };
   }
-  for (const counter of COUNTERS) {
+  for (const counter of COUNTERS as readonly (keyof Counts)[]) {
     if (measured[counter] !== delta.counts[counter]) {
       return {
         ok: false,
@@ -1065,14 +1184,14 @@ export function verifyDelta(root, delta, { file = delta.file ?? "<inline>", befo
   return { ok: true, measured };
 }
 
-function isAncestor(root, sha, descendant) {
+function isAncestor(root: string, sha: string, descendant: string): boolean {
   return git(root, ["merge-base", "--is-ancestor", sha, descendant]).status === 0;
 }
 
 /** Every commit in `from..to`, oldest first, with its parents — the graph the
  *  realized-delta walk runs down. Reverse topological order guarantees a parent
  *  is visited before its children. */
-function commitGraph(root, from, to) {
+function commitGraph(root: string, from: string, to: string): CommitGraphNode[] {
   const text = gitOut(root, ["rev-list", "--reverse", "--topo-order", "--parents", `${from}..${to}`]);
   if (text === null) throw new Error(`git rev-list ${from}..${to} failed`);
   return text
@@ -1086,8 +1205,8 @@ function commitGraph(root, from, to) {
 
 /** The two counters as one comparable cell run, so a refusal reads like the
  *  verdict block instead of a JSON dump. */
-function counterCells(counts) {
-  return COUNTERS.map((counter) => `${counter} ${counts[counter]}`).join(" · ");
+function counterCells(counts: Counts): string {
+  return COUNTERS.map((counter) => `${counter} ${counts[counter as keyof Counts]}`).join(" · ");
 }
 
 /**
@@ -1103,10 +1222,10 @@ function counterCells(counts) {
  * `from` is compared too: when it is the carrier's own base, that comparison is
  * the leg that a base frozen with post-hoc counts fails at its own sha.
  */
-export async function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
-  const failures = [];
-  const realizedBefore = new Set();
-  const afterIndex = new Map();
+export async function sweepRange({ root, from, to, baseCounts, deltas, measure }: { root: string; from: string; to: string; baseCounts: Counts; deltas: CorpusDelta[]; measure: Measurer }): Promise<{ failures: string[]; commits: number; offLineage: string[] }> {
+  const failures: string[] = [];
+  const realizedBefore = new Set<number>();
+  const afterIndex = new Map<string, number[]>();
   deltas.forEach((delta, index) => {
     const after = resolveCommit(root, delta.after);
     // An unresolvable `after` is already refused by the delta's own leg; the
@@ -1118,9 +1237,9 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
     afterIndex.set(after, indexes);
   });
 
-  const realizedBy = new Map([[from, realizedBefore]]);
+  const realizedBy = new Map<string, Set<number>>([[from, realizedBefore]]);
   const graph = commitGraph(root, from, to);
-  const offLineage = [];
+  const offLineage: string[] = [];
   
   // Batch-measure all commits in parallel before walking the graph
   const allShas = [from, ...graph.map(c => c.sha)];
@@ -1128,8 +1247,8 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
     await measure.batchMeasure(allShas, 4); // 4 concurrent workers
   }
   
-  const compare = (sha, realized) => {
-    const expected = { findings: baseCounts.findings, reviewMarks: baseCounts.reviewMarks };
+  const compare = (sha: string, realized: Set<number>): void => {
+    const expected: Counts = { findings: baseCounts.findings, reviewMarks: baseCounts.reviewMarks };
     for (const index of realized) {
       expected.findings += deltas[index].counts.findings;
       expected.reviewMarks += deltas[index].counts.reviewMarks;
@@ -1139,7 +1258,7 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
       failures.push(`${sha.slice(0, 7)}: measurement failed — commit not in cache`);
       return;
     }
-    if (COUNTERS.every((counter) => expected[counter] === measured[counter])) return;
+    if (COUNTERS.every((counter) => expected[counter as keyof Counts] === measured[counter as keyof Counts])) return;
     // Issue #884: name the authoring path — the carrier file(s) whose open-finding
     // count moved at this commit — so the refusal points at the table that owes the
     // declaration. Additive: an unattributable movement keeps the current text.
@@ -1155,7 +1274,7 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
   
   compare(from, realizedBefore);
   for (const { sha, parents } of graph) {
-    const realized = new Set(realizedBefore);
+    const realized = new Set<number>(realizedBefore);
     for (const parent of parents) {
       for (const index of realizedBy.get(parent) ?? []) realized.add(index);
     }
@@ -1177,7 +1296,7 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
       const common = gitOut(root, ["merge-base", from, sha]);
       const baseline = common === null ? null : measure.commit(common);
       if (baseline !== null) {
-        const expectedOff = { findings: baseline.findings, reviewMarks: baseline.reviewMarks };
+        const expectedOff: Counts = { findings: baseline.findings, reviewMarks: baseline.reviewMarks };
         // Issue #930: the off-lineage branch owes only what its own lineage
         // moved. `realized` is seeded with `realizedBefore` — the deltas the
         // base lineage already realized — and `baseline` is the corpus at the
@@ -1189,13 +1308,13 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
         // ancestor of `common` (an in-range delta always qualifies).
         for (const index of realized) {
           const after = resolveCommit(root, deltas[index].after);
-          if (after !== null && isAncestor(root, after, sha) && !isAncestor(root, after, common)) {
+          if (after !== null && isAncestor(root, after, sha) && !isAncestor(root, after, common as string)) {
             expectedOff.findings += deltas[index].counts.findings;
             expectedOff.reviewMarks += deltas[index].counts.reviewMarks;
           }
         }
         const measuredOff = measure.commit(sha);
-        if (measuredOff !== null && !COUNTERS.every((counter) => expectedOff[counter] === measuredOff[counter])) {
+        if (measuredOff !== null && !COUNTERS.every((counter) => expectedOff[counter as keyof Counts] === measuredOff[counter as keyof Counts])) {
           failures.push(
             `${sha.slice(0, 7)}: the scanner measures ${counterCells(measuredOff)} but the branch's divergence point ${String(common).slice(0, 7)} accounts for ${counterCells(expectedOff)} — a corpus movement inside the merged branch that no delta declared`,
           );
@@ -1215,9 +1334,9 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
  * 
  * When `ci` is true, skips the per-commit sweep and verifies only endpoints.
  */
-export async function checkCorpusDeltas({ root = process.cwd(), base, measure, ci = false } = {}) {
+export async function checkCorpusDeltas({ root = process.cwd(), base, measure, ci = false }: CheckOptions = {}): Promise<CheckResult> {
   const carrier = readCarrier(root);
-  const failures = [...carrier.failures];
+  const failures: string[] = [...carrier.failures];
   const scan = measure ?? measurer(root);
   const baseSha = carrier.base === null ? null : resolveCommit(root, carrier.base.sha);
   if (carrier.base !== null && baseSha === null) {
@@ -1236,25 +1355,25 @@ export async function checkCorpusDeltas({ root = process.cwd(), base, measure, c
     // predates it. A delta the carrier's base already counts is the shim the
     // rule refuses; a delta the push already published is history.
     const verdict = verifyDelta(root, delta, { file: delta.file, before: baseSha ?? undefined, after: rangeEnd ?? undefined, measure: scan });
-    if (!verdict.ok) failures.push(verdict.reason);
+    if (!verdict.ok) failures.push(verdict.reason as string);
   }
 
-  let expectation = null;
-  let measured = null;
-  let swept = null;
+  let expectation: Counts | null = null;
+  let measured: Counts | null = null;
+  let swept: { from: string; to: string; commits: number; offLineage: number } | null = null;
   if (carrier.base !== null && rangeStart !== null) {
     expectation = expectationFrom(carrier.base.counts, carrier.deltas);
     try {
       measured = scan.worktree();
     } catch (error) {
-      failures.push(`the measurement failed: ${error.message}`);
+      failures.push(`the measurement failed: ${(error as Error).message}`);
     }
   }
   if (expectation !== null && measured !== null) {
-    for (const counter of COUNTERS) {
+    for (const counter of COUNTERS as readonly (keyof Counts)[]) {
       if (expectation[counter] !== measured[counter]) {
         failures.push(
-          `${CARRIER}: "${counter}" declares ${expectation[counter]} (base ${carrier.base.counts[counter]} + Σ deltas ${expectation[counter] - carrier.base.counts[counter]}) but the scanner measures ${measured[counter]} — a corpus change with no declared delta`,
+          `${CARRIER}: "${counter}" declares ${expectation[counter]} (base ${(carrier.base as CarrierBase).counts[counter as keyof Counts]} + Σ deltas ${expectation[counter] - (carrier.base as CarrierBase).counts[counter as keyof Counts]}) but the scanner measures ${measured[counter]} — a corpus change with no declared delta`,
         );
       }
     }
@@ -1271,7 +1390,7 @@ export async function checkCorpusDeltas({ root = process.cwd(), base, measure, c
       failures.push(...sweep.failures);
       swept = { from, to: rangeEnd, commits: sweep.commits, offLineage: sweep.offLineage.length };
     } catch (error) {
-      failures.push(`the sweep failed: ${error.message}`);
+      failures.push(`the sweep failed: ${(error as Error).message}`);
     }
   }
 
@@ -1289,8 +1408,8 @@ export async function checkCorpusDeltas({ root = process.cwd(), base, measure, c
   };
 }
 
-function parseArgs(argv) {
-  const opts = { check: false, base: undefined, root: process.cwd(), json: false, ci: false, refreeze: false };
+function parseArgs(argv: string[]): CliOptions {
+  const opts: CliOptions = { check: false, base: undefined, root: process.cwd(), json: false, ci: false, refreeze: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--check") opts.check = true;
@@ -1316,15 +1435,15 @@ function parseArgs(argv) {
   return opts;
 }
 
-function printBlock(payload) {
+function printBlock(payload: CheckResult): string {
   const { counts } = payload;
-  const line = (label, value) => `${label}: ${value === null ? "n/a" : value}`;
+  const line = (label: string, value: unknown): string => `${label}: ${value === null ? "n/a" : value}`;
   const lines = [
     `${CORPUS_DELTA_CONTRACT} — declared-delta corpus pins`,
     line("base", payload.base === null ? null : payload.base.slice(0, 7)),
     line("deltas", payload.files.length),
-    line("expectation", counts.expectations === null ? null : COUNTERS.map((c) => `${c} ${counts.expectations[c]}`).join(" · ")),
-    line("measured", counts.measured === null ? null : COUNTERS.map((c) => `${c} ${counts.measured[c]}`).join(" · ")),
+    line("expectation", counts.expectations === null ? null : COUNTERS.map((c) => `${c} ${(counts.expectations as Counts)[c as keyof Counts]}`).join(" · ")),
+    line("measured", counts.measured === null ? null : COUNTERS.map((c) => `${c} ${(counts.measured as Counts)[c as keyof Counts]}`).join(" · ")),
     line(
       "swept",
       payload.swept === null
@@ -1341,7 +1460,7 @@ function printBlock(payload) {
 }
 
 /** Re-freeze the carrier base at HEAD with current counts. */
-export function refreezeCarrier(root) {
+export function refreezeCarrier(root: string): { sha: string; counts: Counts } {
   const headSha = resolveCommit(root, "HEAD");
   if (headSha === null) throw new Error("HEAD does not resolve to a commit");
   
@@ -1367,13 +1486,13 @@ export function refreezeCarrier(root) {
   return { sha: headSha, counts };
 }
 
-async function main() {
-  let opts;
+async function main(): Promise<void> {
+  let opts: CliOptions;
   try {
     opts = parseArgs(process.argv.slice(2));
   } catch (error) {
     if (error instanceof UsageError) {
-      process.stderr.write(`${error.message}\n${USAGE}\n`);
+      process.stderr.write(`${(error as Error).message}\n${USAGE}\n`);
       process.exitCode = 2;
       return;
     }
@@ -1393,7 +1512,7 @@ async function main() {
 }
 
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (invokedDirectly) main().catch(error => {
+if (invokedDirectly) main().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });

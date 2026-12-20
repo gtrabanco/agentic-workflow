@@ -523,7 +523,7 @@ export function parseMigratedCarrier(text: unknown, { file, unit }: ParseCarrier
  *  corpus reads is one of them, so this set *is* the reader's input: a caller
  *  that measures a commit straight out of git selects its blobs with
  *  `isCorpusPath` instead of copying the shape
- *  (`scripts/corpus-delta-check.mjs`), and a file the reader never opens can
+ *  (`scripts/corpus-delta-check.ts`), and a file the reader never opens can
  *  never be mistaken for a corpus movement. */
 export const CORPUS_UNIT_FILES = Object.freeze(["SPEC.md", "review-findings.md"]);
 

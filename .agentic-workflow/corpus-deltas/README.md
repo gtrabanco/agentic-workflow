@@ -12,7 +12,7 @@ The pin is now **data plus arithmetic**:
 expected(counter) = base.counts[counter] + Σ deltas[*].counts[counter]
 ```
 
-`scripts/corpus-delta-check.mjs` verifies it on every push, and
+`scripts/corpus-delta-check.ts` verifies it on every push, and
 `scripts/findings-corpus.test.mjs` asserts it at runtime. Neither file mentions a
 count: a corpus-moving event is declared once, in its own file, and the number
 follows.

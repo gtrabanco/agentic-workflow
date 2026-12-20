@@ -13,7 +13,7 @@
 
 import { parentPort, workerData } from "node:worker_threads";
 
-import { createMeasureSession } from "./corpus-delta-check.mjs";
+import { createMeasureSession } from "./corpus-delta-check.ts";
 
 /** One measured tree of the parent's slice: the key it correlates by and the
  *  commit the session answers with the two pinned counters. */

@@ -42,7 +42,7 @@ import {
   severityBandOf,
   type CorpusFinding,
 } from "../src/findings-corpus/index.ts";
-import { COUNTERS, expectationFrom, readCarrier } from "../../../scripts/corpus-delta-check.mjs";
+import { COUNTERS, expectationFrom, readCarrier } from "../../../scripts/corpus-delta-check.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -219,11 +219,11 @@ test("harvest: the real tree matches the carrier's computed expectation", () => 
   // expectation is `base + Σ deltas` read at runtime. Adding a finding row, a
   // fold or a review mark means declaring a delta file — never editing this test,
   // which is what kept two concurrent units rewriting this block. The same sum is
-  // verified on every push by `scripts/corpus-delta-check.mjs`, which reproduces
+  // verified on every push by `scripts/corpus-delta-check.ts`, which reproduces
   // each delta against the scanner at the delta's own two commits.
   const { base, deltas } = readCarrier(ROOT);
   assert.ok(base !== null, "the carrier carries a readable base");
-  const expected = expectationFrom(base.counts, deltas) as Record<string, number>;
+  const expected = expectationFrom(base.counts, deltas) as unknown as Record<string, number>;
   assert.equal(corpus.findings.length, expected.findings, "every finding row in either carrier is in the corpus — base plus the declared deltas");
   assert.equal(corpus.reviewMarks, expected.reviewMarks, "every review mark is base plus the declared deltas");
   // The carrier's counters and the counters this block asserts are one set: a

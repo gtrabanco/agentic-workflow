@@ -324,7 +324,7 @@ export const STEPS = [
     id: "corpus-delta-check",
     title: "Declared corpus deltas reproduce and the sum matches the tree (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/corpus-delta-check.mjs", "--check"],
+    argv: [NODE, "scripts/corpus-delta-check.ts", "--check"],
     // Not a `tests:` step on purpose: the corpus pin moves with a finding row or
     // a review mark, and a prose-only push is exactly the push that moves one —
     // the push hook skips test-bearing steps on an empty impact verdict, so a
