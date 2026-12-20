@@ -119,10 +119,10 @@
       "name": "skill-lint",
       "globs": [
         "scripts/skill-lint.ts",
-        "tests/skill-lint.test.mjs"
+        "tests/skill-lint.test.ts"
       ],
       "suites": [
-        "tests/skill-lint.test.mjs"
+        "tests/skill-lint.test.ts"
       ]
     },
     {

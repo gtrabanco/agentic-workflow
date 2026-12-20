@@ -95,7 +95,7 @@ print the next step:
   that caused it, or recorded as a decision in `references/CHECKS.md`; the
   patterns live in `packages/agentic-workflow/src/skills/screen.ts` (the
   engine `scripts/skill-lint.ts` runs) and are pinned by that CLI's suite,
-  `scripts/skill-lint.test.mjs`.
+  `tests/skill-lint.test.ts`.
 - If a skill file is not tracked by git (new file not yet added), say so in
   the report — the change-discovery step cannot see it.
 

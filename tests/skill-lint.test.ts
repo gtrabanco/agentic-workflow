@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/skill-lint.ts obligations=contract,failure-path
 
 /**
- * skill-lint.test.mjs — the fixture corpus for `scripts/skill-lint.ts`
+ * skill-lint.test.ts — the fixture corpus for `scripts/skill-lint.ts`
  * (fix #357, obligations O2–O11, O14).
  *
  * One case per requested pattern, and the ablation of each: the pattern is
@@ -17,7 +17,7 @@
  * never reads or mutates the repository's own skills.
  *
  * Usage
- *   node --test tests/skill-lint.test.mjs     (the root gate's form)
+ *   node --test tests/skill-lint.test.ts     (the root gate's form)
  */
 
 import assert from "node:assert/strict";
@@ -49,10 +49,17 @@ Never — this file is a test fixture.
 1. Do nothing, report nothing.
 `;
 
-const body = (extra) => `\n## Process\n\n1. Do nothing.\n${extra}`;
+interface ScanResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  output: string;
+}
+
+const body = (extra: string): string => `\n## Process\n\n1. Do nothing.\n${extra}`;
 
 /** A throwaway tree carrying one `skills/<name>/SKILL.md` per entry. */
-function fixture(skills) {
+function fixture(skills: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(tmpBase, "skill-lint-"));
   for (const [name, text] of Object.entries(skills)) {
     fs.mkdirSync(path.join(root, "skills", name), { recursive: true });
@@ -61,7 +68,7 @@ function fixture(skills) {
   return root;
 }
 
-function withFixture(skills, run) {
+function withFixture<T>(skills: Record<string, string>, run: (root: string) => T): T {
   const root = fixture(skills);
   try {
     return run(root);
@@ -71,16 +78,16 @@ function withFixture(skills, run) {
 }
 
 /** Run the scanner over a fixture tree; `args` narrows it (`--skill`, `--json`). */
-function scan(root, args = []) {
+function scan(root: string, args: string[] = []): ScanResult {
   const result = spawnSync(process.execPath, [SCANNER, "--root", root, ...args], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: `${result.stdout}${result.stderr}` };
 }
 
 /** The finding lines the scanner printed, in order. */
-const findings = (stdout) => stdout.split("\n").filter((line) => line.startsWith("FINDING "));
+const findings = (stdout: string): string[] => stdout.split("\n").filter((line) => line.startsWith("FINDING "));
 
 /** Assert exactly one finding, of `id`, in `file`. */
-function assertSingleFinding(result, id, file) {
+function assertSingleFinding(result: ScanResult, id: string, file: string): void {
   assert.equal(result.status, 1, `expected a failing verdict, got:\n${result.output}`);
   const lines = findings(result.stdout);
   assert.equal(lines.length, 1, `expected one finding, got:\n${lines.join("\n")}\n${result.output}`);
@@ -89,15 +96,15 @@ function assertSingleFinding(result, id, file) {
 }
 
 /** Assert at least one finding of `id`, in `file`, with its own line. */
-function assertFindingOf(result, id, file) {
+function assertFindingOf(result: ScanResult, id: string, file: string): void {
   assert.equal(result.status, 1, `expected a failing verdict, got:\n${result.output}`);
-  const own = findings(result.stdout).filter((line) => line.startsWith(`FINDING ${id} `));
+  const own = findings(result.stdout).filter((line: string) => line.startsWith(`FINDING ${id} `));
   assert.equal(own.length, 1, `expected one ${id} finding, got:\n${findings(result.stdout).join("\n")}\n${result.output}`);
   assert.match(own[0], new RegExp(`^FINDING ${id} \\S+ .*${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\d+ — `), own[0]);
   assert.match(result.stdout, /^verdict: FAIL$/m, "the verdict line is FAIL");
 }
 
-function assertClean(result) {
+function assertClean(result: ScanResult): void {
   assert.equal(result.status, 0, `expected a passing verdict, got:\n${result.output}`);
   assert.deepEqual(findings(result.stdout), [], `expected no finding, got:\n${result.stdout}`);
   assert.match(result.stdout, /^verdict: PASS$/m, "the verdict line is PASS");
@@ -163,7 +170,7 @@ test("SL-03 flags invisible and zero-width codepoints (S4, O4)", () => {
     withFixture({ "invisible": CLEAN_SKILL + body(`\nA line with a hidden${codepoint}character.\n`) }, (root) => {
       const result = scan(root);
       assertSingleFinding(result, "SL-03", "SKILL.md");
-      assert.match(findings(result.stdout)[0], new RegExp(label.replace(/\+/, "\\+")), `the finding names ${label}`);
+      assert.match(findings(result.stdout)[0] ?? "", new RegExp(label.replace(/\+/, "\\+")), `the finding names ${label}`);
     });
   }
 });
@@ -224,7 +231,7 @@ test("SL-07 admits a provenance date (S8, O8)", () => {
 
 // ── SL-08 frontmatter flow scalars (issue #726 addendum) ───────────────────
 
-const hintSkill = (hint) => `---\nname: hint\nuser-invocable: false\nargument-hint: ${hint}\ndescription: >\n  A fixture skill.\n---\n\n## Process\n\n1. Do nothing.\n`;
+const hintSkill = (hint: string): string => `---\nname: hint\nuser-invocable: false\nargument-hint: ${hint}\ndescription: >\n  A fixture skill.\n---\n\n## Process\n\n1. Do nothing.\n`;
 
 test("SL-08 flags an unquoted argument-hint flow scalar (issue #726)", () => {
   for (const hint of ["[--unit <slug>]", "[finding-id …]", "{unit: slug}"]) {
@@ -248,7 +255,7 @@ test("--skill reports the named skill alone (O14)", () => {
     const subset = scan(root, ["--skill", "dirty-skill"]);
     assert.equal(subset.status, 1, subset.output);
     assert.equal(findings(subset.stdout).length, 1, subset.stdout);
-    assert.match(findings(subset.stdout)[0], /skills\/dirty-skill\/SKILL\.md/, subset.stdout);
+    assert.match(findings(subset.stdout)[0] ?? "", /skills\/dirty-skill\/SKILL\.md/, subset.stdout);
   });
 });
 
@@ -265,7 +272,7 @@ test("--json carries the same findings and the scanner writes nothing (O1)", () 
 
     const json = scan(root, ["--json"]);
     assert.equal(json.status, 1, json.output);
-    const payload = JSON.parse(json.stdout);
+    const payload = JSON.parse(json.stdout) as { verdict: string; findings: Array<{ id: string; file: string }> };
     assert.equal(payload.verdict, "FAIL");
     assert.deepEqual(payload.findings.map((finding) => finding.id), ["SL-01"]);
     assert.deepEqual(payload.findings.map((finding) => finding.file), ["skills/dirty/SKILL.md"]);
@@ -289,7 +296,7 @@ test("the linter's reference still owns a numbered authoring-rule list (O14)", (
   const reference = fs.readFileSync(path.join(repoRoot, "skills/skill-lint/references/DISCOVERY_AND_LINT.md"), "utf8");
   const numbered = reference.split("\n").filter((line) => /^\d+\. /.test(line));
   assert.ok(numbered.length > 0, "the reference no longer lists any authoring rule");
-  const ordinals = numbered.map((line) => Number(/^(\d+)\./.exec(line)[1]));
+  const ordinals = numbered.map((line: string) => Number(/^(\d+)\./.exec(line)?.[1] ?? "0"));
   assert.deepEqual(ordinals, ordinals.map((_, index) => index + 1), "the authoring rules are not numbered 1..n without gaps");
 });
 
@@ -310,7 +317,7 @@ test("SL-09 carries a warnings pane in --json (issue #834)", () => {
   withFixture({ smell: CLEAN_SKILL + body("A malformed read set is reported, never dropped.\n") }, (root) => {
     const result = scan(root, ["--json"]);
     assert.equal(result.status, 0);
-    const payload = JSON.parse(result.stdout);
+    const payload = JSON.parse(result.stdout) as { findings: unknown[]; warnings: Array<{ id: string; report: boolean }>; tally: { findings: number; warnings: number }; verdict: string };
     assert.deepEqual(payload.findings, []);
     assert.equal(payload.warnings.length, 1);
     assert.equal(payload.warnings[0].id, "SL-09");
@@ -354,7 +361,7 @@ test("the report block orders merged FINDING and REPORT lines by path, then line
       const paths = result.stdout
         .split("\n")
         .filter((line) => /^(?:FINDING|REPORT) /u.test(line))
-        .map((line) => /^\S+ \S+ \S+ (\S+?):\d+ — /u.exec(line)[1]);
+        .map((line: string) => /^\S+ \S+ \S+ (\S+?):\d+ — /u.exec(line)?.[1] ?? "");
       assert.deepEqual(paths, ["skills/aX/SKILL.md", "skills/ab/SKILL.md", "skills/ab/SKILL.md"], `the block orders every line by path, then line:\n${result.output}`);
       assert.match(result.stdout, /^REPORT SL-09 intent-only-smell skills\/aX\/SKILL\.md:\d+ — /m);
       assert.match(result.stdout, /^FINDING SL-01 html-comment skills\/ab\/SKILL\.md:\d+ — /m);
@@ -383,11 +390,11 @@ test("the shipped skills tree passes the sweep (S12, O11)", () => {
  * shipped tree already crosses that size; a fixture makes it a fixed, offline
  * measurement instead of a number that moves with every skill edit.
  */
-const oversizedSkill = (lines = 900) =>
+const oversizedSkill = (lines: number = 900): string =>
   `${CLEAN_SKILL}\n## Rules\n\n${Array.from({ length: lines }, () => "A malformed read set is reported, never dropped.").join("\n")}\n`;
 
 /** The tail every reader of the block depends on, absent when a write is lost. */
-const assertBlockTail = (result, lines) => {
+const assertBlockTail = (result: ScanResult, lines: number): void => {
   const last = JSON.stringify(result.stdout.slice(-120));
   assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 9 check\(s\) · root /m, `the header line is missing; tail: ${last}`);
   assert.match(result.stdout, new RegExp(`^warnings: ${lines} \\(report-only — they never fail the verdict\\)$`, "m"), `the warnings tally is missing; tail: ${last}`);
@@ -418,7 +425,7 @@ test("an early-closing pipe consumer keeps the exit code (issue #895)", async ()
     const child = spawn(process.execPath, [SCANNER, "--root", root], { stdio: ["ignore", "pipe", "pipe"] });
     let stderr = "";
     child.stderr.setEncoding("utf8");
-    child.stderr.on("data", (chunk) => {
+    child.stderr.on("data", (chunk: string) => {
       stderr += chunk;
     });
     await new Promise((resolve) => child.stdout.once("data", resolve));
