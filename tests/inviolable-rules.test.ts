@@ -69,7 +69,7 @@ const INVENTORY = [
   "prose-gate-inventory@1",
   "# gate-suites: scripts/*.test.mjs",
   "gate-id | statement | carrier | file | section | token | surfaces | safety | recurrence | checkability | tier | stay-reason | rederive",
-  "worktree-audit | the namespace guard | script | tests/worktree-guard.test.mjs | - | ADMIN_NAMESPACE | - | 2 | 2 | 3 | script | - | -",
+  "worktree-audit | the namespace guard | script | tests/worktree-guard.test.ts | - | ADMIN_NAMESPACE | - | 2 | 2 | 3 | script | - | -",
   "docs-language | no committed translation | script | tests/doc-discipline.test.mjs | - | no committed .es.md sibling survives the head | - | 2 | 3 | 3 | script | - | -",
   "```",
   "",

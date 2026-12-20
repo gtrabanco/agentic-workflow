@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/worktree-guard.ts obligations=contract,failure-path
 
 /**
- * worktree-guard.test.mjs — the fixture corpus for `scripts/worktree-guard.ts`
+ * worktree-guard.test.ts — the fixture corpus for `scripts/worktree-guard.ts`
  * (issue #476).
  *
  * The guard audits `git worktree list`: corrupted links (`CORRUPTED` — a
@@ -37,15 +37,15 @@
  * pruned) from an orphan (the finding as before).
  *
  * Usage
- *   bun test tests/worktree-guard.test.mjs     (the per-file bun-first rule)
- *   node --test tests/worktree-guard.test.mjs  (the guaranteed fallback)
+ *   bun test tests/worktree-guard.test.ts     (the per-file bun-first rule)
+ *   node --test tests/worktree-guard.test.ts  (the guaranteed fallback)
  */
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -53,14 +53,37 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const GUARD = path.join(repoRoot, "scripts/worktree-guard.ts");
 const tmpBase = process.env.TMPDIR || "/var/tmp";
 
+interface Repo {
+  root: string;
+  git: (args: string[], opts?: SpawnSyncOptions) => string;
+}
+
+interface GuardResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+interface SessionFields {
+  session: string;
+  pid: number;
+  host: string;
+  updated: number;
+}
+
+interface ParsedReport {
+  code?: string;
+  path?: string;
+}
+
 /** A throwaway git repository (branch main, one seed commit) plus helpers. */
-function withRepo(run) {
+function withRepo(run: (repo: Repo) => void): void {
   const root = fs.mkdtempSync(path.join(tmpBase, "worktree-guard-"));
   try {
-    const git = (args, opts = {}) => {
+    const git = (args: string[], opts: SpawnSyncOptions = {}): string => {
       const result = spawnSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", ...opts });
       assert.equal(result.status, 0, `git ${args.join(" ")} failed:\n${result.stderr}`);
-      return result.stdout;
+      return result.stdout as string;
     };
     git(["init", "-b", "main"]);
     fs.writeFileSync(path.join(root, "README.md"), "# fixture\n");
@@ -78,32 +101,32 @@ function withRepo(run) {
 
 /** Add a healthy worktree inside the fixture's legal home (`<root>/wts`):
  *  its own `.git` link file, git administration in `<root>/.git/worktrees`. */
-function addWorktree(git, root, name, args = []) {
+function addWorktree(git: Repo["git"], root: string, name: string, args: string[] = []): string {
   const target = path.join(root, "wts", name);
   git(["worktree", "add", ...args, target]);
   return target;
 }
 
-function guard(root, args = []) {
+function guard(root: string, args: string[] = []): GuardResult {
   const result = spawnSync(process.execPath, [GUARD, "--repo", root, "--home", path.join(root, "wts"), ...args], {
     encoding: "utf8",
   });
   assert.equal(result.status !== null, true, `the guard spawned (stderr: ${result.stderr})`);
-  return result;
+  return result as GuardResult;
 }
 
 /** Run the guard with no `--home`: the default-home cases read the shipped
  *  default (`<repo>/.worktrees` since issue #505), never a test override. */
-function guardDefault(root, args = []) {
+function guardDefault(root: string, args: string[] = []): GuardResult {
   const result = spawnSync(process.execPath, [GUARD, "--repo", root, ...args], {
     encoding: "utf8",
   });
   assert.equal(result.status !== null, true, `the guard spawned (stderr: ${result.stderr})`);
-  return result;
+  return result as GuardResult;
 }
 
 /** Escape a path for a `new RegExp` match against a guard output line. */
-function escapeRegExp(value) {
+function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
@@ -296,7 +319,7 @@ test("the default legal home is <repo>/.worktrees and other locations stay repor
  *  `worktree-session@1` shape its writer owns
  *  (`packages/pi-agentic-workflow/src/worktree-session.ts`). The guard reads the
  *  file, never the writer, so the fixture spells it exactly as the reader does. */
-function stampSession(root, name, fields) {
+function stampSession(root: string, name: string, fields: SessionFields): string {
   const dir = path.join(root, ".git", "worktrees", name);
   fs.writeFileSync(path.join(dir, "aw-session.json"), `${JSON.stringify({ contract: "worktree-session@1", ...fields })}\n`);
   return path.join(dir, "aw-session.json");
@@ -480,7 +503,7 @@ test("#913a a scope token that matches nothing is reported, never silent", () =>
 
     const json = guard(root, ["--scope", "fix/never-created", "--json"]);
     assert.equal(json.status, 0);
-    const parsed = JSON.parse(json.stdout);
+    const parsed = JSON.parse(json.stdout) as { reports: ParsedReport[] };
     assert.equal(parsed.reports.some((report) => report.code === "SCOPE" && report.path === "fix/never-created"), true, `the json carries the unmatched scope (${json.stdout})`);
   });
 });

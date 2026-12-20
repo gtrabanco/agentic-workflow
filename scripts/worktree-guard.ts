@@ -89,7 +89,7 @@
  * REPAIRED/PRUNED/SKIP/SUGGEST lines when pruning, the `REPORT <path> — <CODE>:`
  * lines (report-only: OUTSIDE, a foreign signature, a LIVE session), the
  * remaining tally, then the verdict. exit: 0 only when the verdict is `PASS`;
- * 1 on findings; 2 on usage. Its sibling suite is `tests/worktree-guard.test.mjs`.
+ * 1 on findings; 2 on usage. Its sibling suite is `tests/worktree-guard.test.ts`.
  */
 
 import fs from "node:fs";
