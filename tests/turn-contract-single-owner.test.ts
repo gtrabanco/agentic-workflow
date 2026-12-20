@@ -22,7 +22,7 @@ const CANONICAL_REL = "skills/orchestration-envelope/references/TURN_CONTRACT.md
 const CANONICAL_REF = "references/TURN_CONTRACT.md";
 
 /** The whole `## Turn contract` section of a SKILL.md (heading → next `## ` heading), or null. */
-function turnContractSection(text) {
+function turnContractSection(text: string): string | null {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => /^## Turn contract\b/.test(line));
   if (start === -1) return null;
@@ -36,7 +36,13 @@ function turnContractSection(text) {
   return lines.slice(start, end).join("\n");
 }
 
-function canonicalLoaders() {
+interface TurnContractCarrier {
+  skill: string;
+  section: string;
+  loads: boolean;
+}
+
+function canonicalLoaders(): TurnContractCarrier[] {
   return readdirSync(skillsRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => {
@@ -50,7 +56,7 @@ function canonicalLoaders() {
         loads: section.includes(CANONICAL_REF) || section.includes(CANONICAL_REL),
       };
     })
-    .filter(Boolean);
+    .filter((entry): entry is TurnContractCarrier => entry !== null);
 }
 
 test("the canonical turn contract exists and states its own single-owner rule", () => {

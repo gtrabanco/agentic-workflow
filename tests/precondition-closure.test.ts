@@ -37,10 +37,10 @@ const DESIGN = "skills/unit-lane/references/DESIGN.md";
 const PLAN = "skills/unit-lane/references/PLAN.md";
 const SKILL = "skills/unit-lane/SKILL.md";
 
-const read = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(REPO, rel), "utf8");
 
 /** The body of the `## <title>` section, heading line excluded. */
-function section(md, title) {
+function section(md: string, title: string): string | undefined {
   const lines = md.split("\n");
   const start = lines.findIndex((line) => line === `## ${title}`);
   if (start === -1) return undefined;
@@ -49,11 +49,16 @@ function section(md, title) {
   return (end === -1 ? rest : rest.slice(0, end)).join("\n");
 }
 
+interface Subsection {
+  title: string;
+  body: string;
+}
+
 /** The `### ` subsections of a section body, as {title, body}. */
-function subsections(body) {
-  const found = [];
+function subsections(body: string): Subsection[] {
+  const found: Array<{ title: string; lines: string[] }> = [];
   const lines = body.split("\n");
-  let current = null;
+  let current: { title: string; lines: string[] } | null = null;
   for (const line of lines) {
     const match = /^### (.+)$/.exec(line);
     if (match) {
@@ -68,7 +73,7 @@ function subsections(body) {
 
 // --- S1/S2: the deliverable exists, beside the three-direction closure -------
 
-function preconditionSection() {
+function preconditionSection(): string {
   const md = read(DESIGN);
   const orient = section(md, "Stage 2 — orient");
   assert.ok(orient !== undefined, "DESIGN.md carries the orient stage");
@@ -79,7 +84,7 @@ function preconditionSection() {
 
 test("#433 S1: the design stage-2 orient carries the named precondition-closure deliverable, beside the three-direction closure", () => {
   const body = preconditionSection();
-  const three = subsections(section(read(DESIGN), "Stage 2 — orient")).find(({ title }) =>
+  const three = subsections(section(read(DESIGN), "Stage 2 — orient")!).find(({ title }) =>
     /Three-direction closure/.test(title),
   );
   assert.ok(three, "the three-direction closure it sits beside is still there");

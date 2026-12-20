@@ -6,28 +6,49 @@ import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
-const gitBlobSha = (content) => {
+const gitBlobSha = (content: string): string => {
   const body = Buffer.from(content, "utf8");
   const head = Buffer.from(`blob ${body.length}\0`, "utf8");
   return crypto.createHash("sha1").update(head).update(body).digest("hex");
 };
 
-const dependencyFingerprint = ({ specDependsLine, roadmapRows }) =>
+interface DependencyInput {
+  specDependsLine: string;
+  roadmapRows: string[];
+}
+
+interface Receipt {
+  version: string;
+  fingerprint?: string;
+  fullyMerged?: boolean;
+  verified?: string;
+}
+
+interface ForceRecord {
+  date?: string;
+}
+
+interface FastPathVerdict {
+  eligible: boolean;
+  reason: string;
+}
+
+const dependencyFingerprint = ({ specDependsLine, roadmapRows }: DependencyInput): string =>
   gitBlobSha([specDependsLine, ...roadmapRows].join("\n"));
 
 const VERSION = "v1";
 
-const fastPathEligible = (receipt, localFingerprint, forceRecords) => {
+const fastPathEligible = (receipt: Receipt | null, localFingerprint: string, forceRecords: ForceRecord[]): FastPathVerdict => {
   if (!receipt) return { eligible: false, reason: "missing receipt" };
   if (receipt.version !== VERSION) return { eligible: false, reason: "older-version receipt" };
   if (typeof receipt.fingerprint !== "string" || receipt.fingerprint.length === 0)
     return { eligible: false, reason: "ambiguous receipt" };
   if (receipt.fingerprint !== localFingerprint) return { eligible: false, reason: "fingerprint mismatch" };
   if (receipt.fullyMerged !== true) return { eligible: false, reason: "unmet dependency" };
-  const recv = Date.parse(receipt.verified);
+  const recv = Date.parse(receipt.verified ?? "");
   if (!receipt.verified || !Number.isFinite(recv)) return { eligible: false, reason: "ambiguous receipt" };
   const laterForce = forceRecords.some((f) => {
-    const fd = Date.parse(f.date);
+    const fd = Date.parse(f.date ?? "");
     return !f.date || !Number.isFinite(fd) || fd > recv;
   });
   if (laterForce) return { eligible: false, reason: "prior --force" };

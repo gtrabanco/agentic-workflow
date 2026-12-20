@@ -96,7 +96,7 @@ Body sections every skill follows: `When to use`, `Step 0 — Discover the proje
 > profile** substitutes the commit/push/PR boxes). The canonical file owns the
 > docs-language rule, the closing `→ Next:` block, commit/push/PR and the
 > machine result — never restate them inline (owner:
-> `tests/turn-contract-single-owner.test.mjs` pins the rule). Skill-specific
+> `tests/turn-contract-single-owner.test.ts` pins the rule). Skill-specific
 > additions still state the deliverable in its fixed format; for executors:
 > git/forge commands actually **RUN** with sha/PR-URL pasted — describing an
 > action is not performing it. Weaker models drop end-of-document duties, so

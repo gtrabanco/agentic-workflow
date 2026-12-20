@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/identity-resolved.ts obligations=contract,failure-path
 
 /**
- * identity-resolved.test.mjs — the suite-borne identity verification gate
+ * identity-resolved.test.ts — the suite-borne identity verification gate
  * (issue #763 S4/AC4).
  *
  * The profile (`gitIdentity.approved`) was consulted at commit time by the
@@ -27,24 +27,46 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const SCRIPT = path.join(ROOT, "scripts", "identity-resolved.ts");
 
-const APPROVED = { name: "Fixture Human", email: "human@example.com" };
-const LEAK = { name: "t", email: "t@example.test" };
+interface Identity {
+  name: string;
+  email: string;
+}
+
+interface GitIdentityProfile {
+  enforce: string;
+  approved: Identity;
+}
+
+interface FixtureOptions {
+  gitIdentity?: GitIdentityProfile;
+  identity?: Identity;
+  globalIdentity?: Identity | null;
+}
+
+interface Fixture {
+  root: string;
+  home: string;
+}
+
+const APPROVED: Identity = { name: "Fixture Human", email: "human@example.com" };
+const LEAK: Identity = { name: "t", email: "t@example.test" };
 
 /** A throwaway repository with a private HOME and a throwaway global config. */
-function fixture(t, { gitIdentity, identity = APPROVED, globalIdentity = null } = {}) {
+function fixture(t: TestContext, { gitIdentity, identity = APPROVED, globalIdentity = null }: FixtureOptions = {}): Fixture {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "identity-resolved-"));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "identity-resolved-home-"));
   t.after(() => {
     fs.rmSync(root, { recursive: true, force: true });
     fs.rmSync(home, { recursive: true, force: true });
   });
-  const git = (args) =>
+  const git = (args: string[]) =>
     spawnSync("git", ["-C", root, ...args], {
       encoding: "utf8",
       env: { ...process.env, HOME: home, GIT_CONFIG_NOSYSTEM: "1" },
@@ -74,14 +96,14 @@ function fixture(t, { gitIdentity, identity = APPROVED, globalIdentity = null } 
   return { root, home };
 }
 
-function run(repo, extra = []) {
+function run(repo: Fixture, extra: string[] = []) {
   return spawnSync(process.execPath, [SCRIPT, "--root", repo.root, ...extra], {
     encoding: "utf8",
     env: { ...process.env, HOME: repo.home, PI_CODING_AGENT_DIR: repo.home, GIT_CONFIG_NOSYSTEM: "1" },
   });
 }
 
-const PROFILE = { enforce: "commit", approved: { name: APPROVED.name, email: APPROVED.email } };
+const PROFILE: GitIdentityProfile = { enforce: "commit", approved: { name: APPROVED.name, email: APPROVED.email } };
 
 test("RESOLVED-1 — a matching resolved identity passes and names what it verified", (t) => {
   const repo = fixture(t, { gitIdentity: PROFILE });
