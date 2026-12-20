@@ -8,7 +8,7 @@
  * and, in the exported scaffold, `template/.claude/hooks/log-session-end.sh`.
  * They agree because they all come through here: the CLI and the extension
  * import this module, and the hook is executed by
- * `packages/pi-agentic-workflow/test/auto-log-session-parity.test.mjs` so its
+ * `packages/pi-agentic-workflow/test/auto-log-session-parity.test.ts` so its
  * bytes are compared, never assumed.
  *
  * Three rules, each a test in `test/log.render.test.mjs`:

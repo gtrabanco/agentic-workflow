@@ -1,4 +1,4 @@
-// paged-select.test.mjs — AC6 (fix #214, PE-001, PE-012)
+// paged-select.test.ts — AC6 (fix #214, PE-001, PE-012)
 //
 // Pi-web rejects a select dialog that offers more than 24 options
 // (`EXTENSION_DIALOG_OPTION_LIMIT = 24`, PE-001). `pagedSelect` is the one helper
@@ -21,11 +21,11 @@ import {
 const TRAILING = "Type another reference…";
 
 /** A scripted select: records every dialog it was asked, answers from a queue. */
-function scriptedSelect(answers) {
-  const calls = [];
+function scriptedSelect(answers: Array<string | undefined>) {
+  const calls: Array<{ title: string; options: string[] }> = [];
   return {
     calls,
-    select: async (title, options) => {
+    select: async (title: string, options: string[]) => {
       calls.push({ title, options: [...options] });
       if (answers.length === 0) throw new Error("scriptedSelect exhausted its answers");
       return answers.shift();
@@ -34,7 +34,7 @@ function scriptedSelect(answers) {
 }
 
 /** `option-01` … `option-nn`, so sort order and page membership are obvious. */
-const options = (n) => Array.from({ length: n }, (_, i) => `option-${String(i + 1).padStart(2, "0")}`);
+const options = (n: number): string[] => Array.from({ length: n }, (_, i) => `option-${String(i + 1).padStart(2, "0")}`);
 
 test("AC6: a list plus its trailing option that fits the cap opens exactly one dialog", async () => {
   const exact = scriptedSelect(["option-03"]);
@@ -101,18 +101,18 @@ test("AC6: a data option that spells a pager label stays selectable (reserved la
   );
   assert.equal(calls.length, 1, "answering the data entry does not open another page");
 
-  const pager = calls[0].options.filter((option) => option !== TRAILING && !list.includes(option));
+  const pager = calls[0].options.filter((option: string) => option !== TRAILING && !list.includes(option));
   assert.equal(pager.length, 1, "page 1 still offers exactly one NEXT pager entry");
   assert.ok(pager[0].startsWith(PAGED_SELECT_NEXT), "the pager keeps the NEXT label as its base");
   assert.notEqual(pager[0], PAGED_SELECT_NEXT, "the colliding pager label is decorated, so both stay selectable");
 
   // Navigation through the decorated label still reaches the next page.
-  const navCalls = [];
+  const navCalls: Array<{ options: string[] }> = [];
   const navigated = await pagedSelect(
-    async (_title, dialogOptions) => {
+    async (_title: string, dialogOptions: string[]) => {
       navCalls.push({ options: [...dialogOptions] });
       if (navCalls.length === 1) {
-        return dialogOptions.find((option) => option !== TRAILING && !list.includes(option));
+        return dialogOptions.find((option: string) => option !== TRAILING && !list.includes(option));
       }
       return "option-25";
     },

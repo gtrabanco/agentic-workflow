@@ -1,4 +1,4 @@
-// auto-log-session-parity.test.mjs — the entry bytes are the hook's bytes
+// auto-log-session-parity.test.ts — the entry bytes are the hook's bytes
 // (feature #394, S8).
 //
 // The parity is executed, never asserted in prose: this suite runs
@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 
 import { buildFacts, createMarker, markerPath } from "../dist/auto-log-session.js";
 import { isRenderedEntry, renderEntry } from "@gtrabanco/agentic-workflow/log/render";
+import type { LogFacts } from "@gtrabanco/agentic-workflow/log/render";
 import { parseFragmentName } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 import { sandboxGitEnv } from "./git-sandbox.mjs";
@@ -36,7 +37,7 @@ const INITIAL = "# Session log\n\n";
 /** A throwaway repository with the journal the hooks append to. */
 function repo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "auto-log-parity-"));
-  const git = (args) => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
+  const git = (args: string[]): string => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
   git(["init", "-q", "-b", "main"]);
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, JOURNAL), INITIAL);
@@ -47,7 +48,7 @@ function repo() {
 }
 
 /** Run a template hook with a JSON payload on stdin, in `root`. */
-function hook(root, name, payload) {
+function hook(root: string, name: string, payload: Record<string, unknown>) {
   const result = spawnSync("bash", [path.join(HOOKS, name)], {
     cwd: root,
     input: JSON.stringify(payload),
@@ -63,7 +64,7 @@ function hook(root, name, payload) {
  * header, because the hook has no clock to inject — feeding it back to our
  * renderer is what makes the comparison byte-exact instead of pattern-based.
  */
-function hookedSession({ commits = 1 } = {}) {
+function hookedSession({ commits = 1 }: { commits?: number } = {}) {
   const { root, git } = repo();
   hook(root, "log-session-start.sh", { session_id: SESSION });
   // The hook's own starting point: read from git, not from its `.claude/`
@@ -93,14 +94,14 @@ test("AP-01 with a commit in its range, our append is the hook's append", () => 
   const { root, appended, timestamp, marker } = hookedSession({ commits: 1 });
   assert.equal(isRenderedEntry(appended.slice(1)), true, "the oracle still speaks the frozen three-line shape");
 
-  const facts = buildFacts({ root, marker, reason: "exit", now: () => Date.parse(timestamp) });
+  const facts = buildFacts({ root, marker, reason: "exit", now: () => Date.parse(timestamp) }) as LogFacts;
   assert.equal(`\n${renderEntry(facts)}`, appended);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
 test("AP-02 with no commit in its range, the zero-count shape is identical too", () => {
   const { root, appended, timestamp, marker } = hookedSession({ commits: 0 });
-  const facts = buildFacts({ root, marker, reason: "exit", now: () => Date.parse(timestamp) });
+  const facts = buildFacts({ root, marker, reason: "exit", now: () => Date.parse(timestamp) }) as LogFacts;
   assert.equal(`\n${renderEntry(facts)}`, appended);
   assert.match(appended, /- \*\*Commits:\*\* 0 `[0-9a-f]{4,40}…[0-9a-f]{4,40}`/u);
   fs.rmSync(root, { recursive: true, force: true });
@@ -108,7 +109,7 @@ test("AP-02 with no commit in its range, the zero-count shape is identical too",
 
 test("AP-03 the CLI reproduces the extension's entry from the same payload", () => {
   const { root, timestamp, marker } = hookedSession({ commits: 1 });
-  const facts = buildFacts({ root, marker, reason: "exit", now: () => Date.parse(timestamp) });
+  const facts = buildFacts({ root, marker, reason: "exit", now: () => Date.parse(timestamp) }) as LogFacts;
   const run = spawnSync(process.execPath, [CLI, "log", "render", "--facts", "-", "--raw"], {
     cwd: root,
     input: JSON.stringify(facts),
@@ -165,7 +166,7 @@ test("AP-05 in a carrier project the hook writes a fragment with the crate's nam
   // hook computed its path list before it wrote the fragment, so the comparison
   // needs the tree back in the state the hook saw (same rule as hookedSession).
   fs.rmSync(path.join(root, ".agentic-workflow", "journal", fragments[0]));
-  const facts = buildFacts({ root, marker: { sha: startSha, epoch: 0, iso: "1970-01-01T00:00Z" }, reason: "exit", now: () => Date.parse(timestamp) });
+  const facts = buildFacts({ root, marker: { sha: startSha, epoch: 0, iso: "1970-01-01T00:00Z" }, reason: "exit", now: () => Date.parse(timestamp) }) as LogFacts;
   assert.equal(content, renderEntry(facts));
   fs.rmSync(root, { recursive: true, force: true });
 });

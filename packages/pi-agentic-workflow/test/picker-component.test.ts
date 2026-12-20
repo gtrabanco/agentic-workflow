@@ -1,4 +1,4 @@
-// picker-component.test.mjs — F8 fold (fix #214)
+// picker-component.test.ts — F8 fold (fix #214)
 // The rich picker's open-time preselection. `PickerOptions.initial` is declared
 // "preselected when the picker opens (OB-3)" (src/routing/types.ts), pi-tui's
 // SelectList supports it (`setSelectedIndex`), and the console passes the value
@@ -15,16 +15,16 @@ const VALUES = ["model-01", "model-02", "model-03", "model-04"];
 
 /** The five theme hooks SelectList needs; the selected row keeps its `→ ` prefix. */
 const theme = {
-  selectedPrefix: (text) => `→ ${text}`,
-  selectedText: (text) => text,
-  description: (text) => text,
-  scrollInfo: (text) => text,
-  noMatch: (text) => `  ${text}`,
+  selectedPrefix: (text: string) => `→ ${text}`,
+  selectedText: (text: string) => text,
+  description: (text: string) => text,
+  scrollInfo: (text: string) => text,
+  noMatch: (text: string) => `  ${text}`,
 };
 
 /** Build the component over the fixed fixture and drive it with scripted keys. */
-function drive(keys, options = {}) {
-  const selected = [];
+function drive(keys: string[], options: Record<string, any> = {}) {
+  const selected: string[] = [];
   const component = createPickerComponent({
     items: VALUES.map((value) => ({ value, label: value })),
     maxVisible: 10,

@@ -1,4 +1,4 @@
-// skill-parity.test.mjs — AC2 (SPEC S2, D-E3; redefined by issue #410, and by
+// skill-parity.test.ts — AC2 (SPEC S2, D-E3; redefined by issue #410, and by
 // issue #696 for the runner mapping the bundle now delivers)
 //
 // Bundled skills are build copies, never sources: the staged bundle is the
@@ -30,7 +30,11 @@ import { loadProjectionManifest, rulesFor } from "../scripts/projection.mjs";
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const REPO_SKILLS = join(PKG_DIR, "..", "..", "skills");
 const BUNDLE_SKILLS = join(PKG_DIR, "skills");
-const MANIFEST = loadProjectionManifest(join(PKG_DIR, "projection-manifest.json"));
+const MANIFEST = loadProjectionManifest(join(PKG_DIR, "projection-manifest.json")) as unknown as {
+  contract: string;
+  version: number;
+  rules: Array<Record<string, any>>;
+};
 /** The runner mapping the bundle injects, read from its one owner (issue #696). */
 const RUNNER_MAPPING = runnerMappingText(REPO_SKILLS);
 
@@ -46,7 +50,7 @@ const bundledDirs = () =>
  * Assert two skill directories hold identical bytes for identical relative
  * paths, in both directions (no missing file, no hand-added file).
  */
-function assertByteIdentical(sourceDir, bundleDir, slug) {
+function assertByteIdentical(sourceDir: string, bundleDir: string, slug: string) {
   const fromSource = listFiles(sourceDir);
   const fromBundle = listFiles(bundleDir);
   assert.deepEqual(fromBundle, fromSource, `${slug}: bundle file set drifted from skills/ source`);
@@ -124,7 +128,7 @@ test("AC2: the projection never grows a skill (context budget on the stripped co
   // The same ceil(UTF-8 bytes / 4) measure the repo's context budgets use
   // (docs/workflow/SKILL_CONTEXT_BUDGETS.json). The projection removes or
   // pointerizes prose; it must never add weight.
-  const estimate = (text) => Math.ceil(Buffer.byteLength(text, "utf8") / 4);
+  const estimate = (text: string): number => Math.ceil(Buffer.byteLength(text, "utf8") / 4);
   for (const slug of expectedSlugs()) {
     const sourceDir = join(REPO_SKILLS, slug);
     const bundleDir = join(BUNDLE_SKILLS, slug);
@@ -147,7 +151,7 @@ test("AC2 fixture: bundling a toy skills tree applies the inclusion rule", (t) =
   const sourceDir = join(root, "skills");
   const targetDir = join(root, "bundle");
 
-  const writeSkill = (slug, frontmatter, body = "body\n") => {
+  const writeSkill = (slug: string, frontmatter: string, body: string = "body\n") => {
     mkdirSync(join(sourceDir, slug, "references"), { recursive: true });
     writeFileSync(join(sourceDir, slug, "SKILL.md"), `---\n${frontmatter}\n---\n${body}`);
     writeFileSync(join(sourceDir, slug, "references", "REF.md"), `reference for ${slug}\n`);
