@@ -248,7 +248,7 @@ test("vectors pass digest computation", async () => {
 // unrepresentable leaf silently dropped bytes, and `digest([]) === digest([fn])`
 // proved it. F100 then bounded where the fix may reach: the named refusal is
 // feature 26's contract, so it lives on the verification canonicalizers
-// (`verification-core.test.mjs` pins it there) while the pre-feature-26 exports
+// (`verification-core.test.ts` pins it there) while the pre-feature-26 exports
 // keep the bytes 3.3.0 published, per AC8. These two are the scoped statement on
 // the legacy side; `canonical-legacy-compat.test.mjs` holds the whole corpus
 // against vectors captured from the merge-base build.

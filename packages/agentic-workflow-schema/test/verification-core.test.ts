@@ -37,14 +37,24 @@ const fixtureTimeoutMs = Math.floor(VERIFICATION_LIMITS.fastStageTimeoutMs / VER
 // Helpers
 // ---------------------------------------------------------------------------
 
-function makePlan(commands) {
+const validatePlanDoc = (plan: unknown): any => validateVerificationPlanV1(plan as never);
+const validateReceiptDoc = (receipt: unknown, plan: unknown): any => validateVerificationReceiptAgainstPlan(receipt as never, plan as never);
+const verdict = (receipt: unknown, plan: unknown): string => deriveVerificationVerdict(receipt as never, plan as never) as string;
+const canonicalPlan = (plan: unknown): string => canonicalizeVerificationPlan(plan as never) as string;
+const canonicalReceipt = (receipt: unknown): string => canonicalizeVerificationReceipt(receipt as never) as string;
+const digestPlan = (plan: unknown): any => digestVerificationPlan(plan as never);
+const digestReceipt = (receipt: unknown): any => digestVerificationReceipt(receipt as never);
+const compareCurrent = (receipt: unknown, plan: unknown, snap: string, fp: string): any =>
+  compareVerificationReceiptToCurrent(receipt as never, plan as never, snap as never, fp as never);
+
+function makePlan(commands: Array<Record<string, any>>): Record<string, any> {
   return {
     contract: VERIFICATION_PLAN_CONTRACT_ID,
     commands,
   };
 }
 
-function makeValidPlanCommand(opts = {}) {
+function makeValidPlanCommand(opts: Record<string, any> = {}): Record<string, any> {
   return {
     id: opts.id || "cmd1",
     stage: opts.stage || "fast",
@@ -65,14 +75,14 @@ function makeValidPlan() {
   ]);
 }
 
-function makeValidReceipt(commands) {
+function makeValidReceipt(commands: Array<Record<string, any>>): Record<string, any> {
   return {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: "d".repeat(64),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
-    results: commands.map((cmd) => ({
+    results: commands.map((cmd: Record<string, any>) => ({
       commandId: cmd.id,
       status: "passed",
       exitCode: 0,
@@ -93,7 +103,7 @@ function makeValidReceipt(commands) {
 
 test("rejects result commandId not in plan", async () => {
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -105,7 +115,7 @@ test("rejects result commandId not in plan", async () => {
     ],
     verdict: "pass",
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateReceiptDoc(receipt, plan);
   assert.equal(result.ok, false);
   assertDiagnosticAt(result, "unknown-command", "/results/0/commandId");
 });
@@ -113,7 +123,7 @@ test("rejects result commandId not in plan", async () => {
 test("rejects result commandId outside declared order", async () => {
   // Results must appear in plan's declared order: lint (idx 0), test (idx 1)
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -126,7 +136,7 @@ test("rejects result commandId outside declared order", async () => {
     ],
     verdict: "pass",
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateReceiptDoc(receipt, plan);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-order", "commandId");
 });
@@ -139,7 +149,7 @@ test("rejects a full-stage result carried by a fast-stage receipt (F66)", async 
     makeValidPlanCommand({ id: "lint", stage: "fast" }),
     makeValidPlanCommand({ id: "build", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(planWithMixed);
+  const planDigest = await digestPlan(planWithMixed);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -152,7 +162,7 @@ test("rejects a full-stage result carried by a fast-stage receipt (F66)", async 
     ],
     verdict: "pass",
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, planWithMixed);
+  const result = await validateReceiptDoc(receipt, planWithMixed);
   assert.equal(result.ok, false);
   assertDiagnosticAt(result, "invalid-stage", "/results/1/commandId");
 });
@@ -164,7 +174,7 @@ test("accepts a fast-stage receipt that carries only fast-stage rows", async () 
     makeValidPlanCommand({ id: "lint", stage: "fast" }),
     makeValidPlanCommand({ id: "build", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(planWithMixed);
+  const planDigest = await digestPlan(planWithMixed);
   const mixedReceipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -182,13 +192,13 @@ test("accepts a fast-stage receipt that carries only fast-stage rows", async () 
     ],
     verdict: "pass",
   };
-  const result = await validateVerificationReceiptAgainstPlan(mixedReceipt, planWithMixed);
+  const result = await validateReceiptDoc(mixedReceipt, planWithMixed);
   assert.equal(result.ok, true); // fast receipt with only fast result is valid
 });
 
 test("planDigest must match", async () => {
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: "a".repeat(64), // wrong digest
@@ -200,7 +210,7 @@ test("planDigest must match", async () => {
     ],
     verdict: "pass",
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateReceiptDoc(receipt, plan);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "digest-mismatch", "planDigest");
 });
@@ -208,7 +218,7 @@ test("planDigest must match", async () => {
 test("stored verdict must match deriveVerificationVerdict", async () => {
   // A receipt with verdict "pass" but it should be "fail"
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -221,14 +231,14 @@ test("stored verdict must match deriveVerificationVerdict", async () => {
     ],
     verdict: "pass", // wrong — should be "fail"
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateReceiptDoc(receipt, plan);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "verdict-mismatch", "verdict");
 });
 
 test("accepts valid plan-bound receipt", async () => {
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -241,7 +251,7 @@ test("accepts valid plan-bound receipt", async () => {
     ],
     verdict: "pass",
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateReceiptDoc(receipt, plan);
   assert.equal(result.ok, true);
 });
 
@@ -253,7 +263,7 @@ test("all passed → pass", () => {
   const plan = makeValidPlan();
   const receipt = makeValidReceipt([{ id: "lint", stage: "fast" }, { id: "test", stage: "full" }]);
   receipt.stageRequested = "full";
-  const result = deriveVerificationVerdict(receipt, plan);
+  const result = verdict(receipt, plan);
   assert.equal(result, "pass");
 });
 
@@ -271,7 +281,7 @@ test("one failed → fail", () => {
     ],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdict(receipt, plan), "fail");
 });
 
 test("timed-out → fail", () => {
@@ -288,7 +298,7 @@ test("timed-out → fail", () => {
     ],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdict(receipt, plan), "fail");
 });
 
 test("infrastructure-error → fail", () => {
@@ -305,7 +315,7 @@ test("infrastructure-error → fail", () => {
     ],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdict(receipt, plan), "fail");
 });
 
 test("skipped without reason → incomplete", () => {
@@ -322,7 +332,7 @@ test("skipped without reason → incomplete", () => {
     ],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "incomplete");
+  assert.equal(verdict(receipt, plan), "incomplete");
 });
 
 test("skipped with reason on a required row without an attributed failure → fail, never pass (F47)", () => {
@@ -338,7 +348,7 @@ test("skipped with reason on a required row without an attributed failure → fa
     startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z",
     stdout: null, stderr: null, skipReason: "lint",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdict(receipt, plan), "fail");
 });
 
 test("missing result row (fast stage) → incomplete", () => {
@@ -358,7 +368,7 @@ test("missing result row (fast stage) → incomplete", () => {
     ],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "incomplete");
+  assert.equal(verdict(receipt, plan), "incomplete");
 });
 
 test("missing result row (full stage) → incomplete", () => {
@@ -366,7 +376,7 @@ test("missing result row (full stage) → incomplete", () => {
   const receipt = makeValidReceipt([{ id: "lint", stage: "fast" }]);
   receipt.stageRequested = "full";
   // Missing "test" command result
-  assert.equal(deriveVerificationVerdict(receipt, plan), "incomplete");
+  assert.equal(verdict(receipt, plan), "incomplete");
 });
 
 test("vacuous fast stage (no fast commands, fast receipt) → pass", () => {
@@ -383,7 +393,7 @@ test("vacuous fast stage (no fast commands, fast receipt) → pass", () => {
     results: [],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "pass");
+  assert.equal(verdict(receipt, plan), "pass");
 });
 
 // ---------------------------------------------------------------------------
@@ -392,7 +402,7 @@ test("vacuous fast stage (no fast commands, fast receipt) → pass", () => {
 
 test("canonicalizePlan preserves nulls and sorts keys", () => {
   const plan = makeValidPlan();
-  const canonical = canonicalizeVerificationPlan(plan);
+  const canonical = canonicalPlan(plan);
   const parsed = JSON.parse(canonical);
   // Keys should be sorted
   const keys = Object.keys(parsed);
@@ -403,7 +413,7 @@ test("canonicalizePlan with nested null", () => {
   const plan = makePlan([
     { ...makeValidPlanCommand({ id: "c1" }), workingDirectory: null },
   ]);
-  const canonical = canonicalizeVerificationPlan(plan);
+  const canonical = canonicalPlan(plan);
   assert.ok(canonical.includes('"workingDirectory":null'), "Should preserve nulls");
 });
 
@@ -419,7 +429,7 @@ test("canonicalizeReceipt preserves nulls and sorts keys", () => {
     ],
     verdict: "pass",
   };
-  const canonical = canonicalizeVerificationReceipt(receipt);
+  const canonical = canonicalReceipt(receipt);
   const parsed = JSON.parse(canonical);
   const keys = Object.keys(parsed);
   assert.ok(keys[0] < keys[1], "Keys should be sorted");
@@ -427,8 +437,8 @@ test("canonicalizeReceipt preserves nulls and sorts keys", () => {
 
 test("canonical forms are deterministic", () => {
   const plan = makeValidPlan();
-  const c1 = canonicalizeVerificationPlan(plan);
-  const c2 = canonicalizeVerificationPlan(plan);
+  const c1 = canonicalPlan(plan);
+  const c2 = canonicalPlan(plan);
   assert.deepStrictEqual(c1, c2);
 });
 
@@ -438,19 +448,19 @@ test("canonical forms are deterministic", () => {
 // exactly like an empty array: two different candidates, one digest.
 test("canonical form refuses a function leaf instead of emitting a non-canonical string", () => {
   const plan = makePlan([makeValidPlanCommand({ id: "c1", args: ["run", () => {}] })]);
-  assert.throws(() => canonicalizeVerificationPlan(plan), (err) =>
+  assert.throws(() => canonicalPlan(plan), (err) =>
     err instanceof TypeError && /unsupported leaf/.test(err.message));
 });
 
 test("canonical form refuses a symbol leaf", () => {
   const plan = makePlan([makeValidPlanCommand({ id: "c1", args: [Symbol("s")] })]);
-  assert.throws(() => canonicalizeVerificationPlan(plan), (err) =>
+  assert.throws(() => canonicalPlan(plan), (err) =>
     err instanceof TypeError && /unsupported leaf/.test(err.message));
 });
 
 test("canonical form names the bigint leaf instead of leaking the JSON serializer error", () => {
   const plan = makePlan([makeValidPlanCommand({ id: "c1", timeoutMs: 30000n })]);
-  assert.throws(() => canonicalizeVerificationPlan(plan), (err) =>
+  assert.throws(() => canonicalPlan(plan), (err) =>
     err instanceof TypeError && /unsupported leaf.*bigint/i.test(err.message));
 });
 
@@ -459,20 +469,20 @@ test("a function element never shares a canonical form with an empty array (F80)
   const lone = makePlan([makeValidPlanCommand({ id: "c1", args: [() => {}] })]);
   // Today `lone` canonicalizes identically to `empty`; after the guard the
   // unrepresentable one is refused, so the collision class cannot recur.
-  assert.equal(JSON.parse(canonicalizeVerificationPlan(empty)).commands[0].args.length, 0);
-  assert.throws(() => canonicalizeVerificationPlan(lone), TypeError);
+  assert.equal(JSON.parse(canonicalPlan(empty)).commands[0].args.length, 0);
+  assert.throws(() => canonicalPlan(lone), TypeError);
 });
 
 test("every canonical form the verification canonicalizers accept is parseable JSON", () => {
   const plan = makeValidPlan();
-  assert.doesNotThrow(() => JSON.parse(canonicalizeVerificationPlan(plan)));
+  assert.doesNotThrow(() => JSON.parse(canonicalPlan(plan)));
   assert.doesNotThrow(() =>
-    JSON.parse(canonicalizeVerificationReceipt(makeValidReceipt(plan.commands))));
+    JSON.parse(canonicalReceipt(makeValidReceipt(plan.commands))));
 });
 
 test("digestPlan returns 64-char lowercase hex", async () => {
   const plan = makeValidPlan();
-  const digest = await digestVerificationPlan(plan);
+  const digest = await digestPlan(plan);
   assert.ok(/^[a-f0-9]{64}$/.test(digest), "Should be 64-char lowercase hex");
 });
 
@@ -488,22 +498,22 @@ test("digestReceipt returns 64-char lowercase hex", async () => {
     ],
     verdict: "pass",
   };
-  const digest = await digestVerificationReceipt(receipt);
+  const digest = await digestReceipt(receipt);
   assert.ok(/^[a-f0-9]{64}$/.test(digest), "Should be 64-char lowercase hex");
 });
 
 test("digests are deterministic", async () => {
   const plan = makeValidPlan();
-  const d1 = await digestVerificationPlan(plan);
-  const d2 = await digestVerificationPlan(plan);
+  const d1 = await digestPlan(plan);
+  const d2 = await digestPlan(plan);
   assert.deepStrictEqual(d1, d2);
 });
 
 test("different plans produce different digests", async () => {
   const plan1 = makePlan([makeValidPlanCommand({ id: "a" })]);
   const plan2 = makePlan([makeValidPlanCommand({ id: "b" })]);
-  const d1 = await digestVerificationPlan(plan1);
-  const d2 = await digestVerificationPlan(plan2);
+  const d1 = await digestPlan(plan1);
+  const d2 = await digestPlan(plan2);
   assert.notStrictEqual(d1, d2);
 });
 
@@ -513,7 +523,7 @@ test("different plans produce different digests", async () => {
 
 test("fresh: all digests match and all results present", async () => {
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -526,13 +536,13 @@ test("fresh: all digests match and all results present", async () => {
     ],
     verdict: "pass",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: true });
 });
 
 test("stale-plan: plan digest differs", async () => {
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: "a".repeat(64), // different
@@ -542,13 +552,13 @@ test("stale-plan: plan digest differs", async () => {
     results: [],
     verdict: "pass",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: false, reasonCode: "stale-plan" });
 });
 
 test("stale-candidate-snapshot: digest differs", async () => {
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -558,13 +568,13 @@ test("stale-candidate-snapshot: digest differs", async () => {
     results: [],
     verdict: "pass",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: false, reasonCode: "stale-candidate-snapshot" });
 });
 
 test("stale-acceptance-fingerprint: fingerprint differs", async () => {
   const plan = makeValidPlan();
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -574,7 +584,7 @@ test("stale-acceptance-fingerprint: fingerprint differs", async () => {
     results: [],
     verdict: "pass",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: false, reasonCode: "stale-acceptance-fingerprint" });
 });
 
@@ -583,7 +593,7 @@ test("incomplete-missing-results: missing result rows", async () => {
     makeValidPlanCommand({ id: "lint", stage: "fast" }),
     makeValidPlanCommand({ id: "test", stage: "fast" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -596,7 +606,7 @@ test("incomplete-missing-results: missing result rows", async () => {
     ],
     verdict: "pass",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: false, reasonCode: "incomplete-missing-results" });
 });
 
@@ -604,7 +614,7 @@ test("incomplete-unjustified-skip: skipped without reason", async () => {
   const plan = makePlan([
     makeValidPlanCommand({ id: "lint", stage: "fast" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -616,7 +626,7 @@ test("incomplete-unjustified-skip: skipped without reason", async () => {
     ],
     verdict: "pass",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: false, reasonCode: "incomplete-unjustified-skip" });
 });
 
@@ -627,7 +637,7 @@ test("fresh: complete fast receipt is fresh even when full commands exist in pla
     makeValidPlanCommand({ id: "lint", stage: "fast" }),
     makeValidPlanCommand({ id: "deploy", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -639,7 +649,7 @@ test("fresh: complete fast receipt is fresh even when full commands exist in pla
     ],
     verdict: "pass",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: true });
 });
 
@@ -653,7 +663,7 @@ test("incomplete-stage-coverage: full receipt missing a full-stage command", asy
     makeValidPlanCommand({ id: "lint", stage: "fast" }),
     makeValidPlanCommand({ id: "deploy", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -666,7 +676,7 @@ test("incomplete-stage-coverage: full receipt missing a full-stage command", asy
     ],
     verdict: "pass",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: false, reasonCode: "incomplete-stage-coverage" });
 });
 
@@ -679,7 +689,7 @@ test("full receipt with coverage gap AND unjustified skip returns incomplete-unj
     makeValidPlanCommand({ id: "lint", stage: "fast" }),
     makeValidPlanCommand({ id: "deploy", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -694,7 +704,7 @@ test("full receipt with coverage gap AND unjustified skip returns incomplete-unj
     ],
     verdict: "incomplete",
   };
-  const result = await compareVerificationReceiptToCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, plan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: false, reasonCode: "incomplete-unjustified-skip" });
 });
 
@@ -707,7 +717,7 @@ test("compareVerificationReceiptToCurrent throws nothing on non-JSON-serializabl
   const plan = makePlan([makeValidPlanCommand()]);
   const badPlan = { ...plan, commands: [{ ...plan.commands[0], timeoutMs: 10n }] };
   const receipt = makeValidReceipt(plan.commands);
-  const result = await compareVerificationReceiptToCurrent(receipt, badPlan, "e".repeat(64), "f".repeat(64));
+  const result = await compareCurrent(receipt, badPlan, "e".repeat(64), "f".repeat(64));
   assert.deepStrictEqual(result, { fresh: false, reasonCode: "stale-plan" });
 });
 
@@ -738,7 +748,7 @@ test("vector payloads validate against the published JSON Schemas (AC5 JSON-Sche
   // AC5: vectors pass identically on the TypeScript path and the JSON-Schema path.
   // The canonical fixtures whose digests equal the published vectors must also
   // satisfy the shipped draft-07 schemas (ajv), not just the TS validators.
-  const ajv = new Ajv({ strict: true });
+  const ajv = new (Ajv as unknown as new (opts: { strict: boolean }) => { compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown } })({ strict: true });
   const planSchema = JSON.parse(readFileSync(new URL("../verification-plan.schema.json", import.meta.url), "utf8"));
   const receiptSchema = JSON.parse(readFileSync(new URL("../verification-receipt.schema.json", import.meta.url), "utf8"));
   const validatePlan = ajv.compile(planSchema);
@@ -779,7 +789,7 @@ test("exported vocabulary arrays are frozen at runtime", async () => {
     .map(([name]) => name);
   assert.ok(arrays.length >= 4, `found ${arrays.join(", ")}`);
   for (const name of arrays) {
-    assert.ok(Object.isFrozen(namespace[name]), `${name} must be frozen`);
+    assert.ok(Object.isFrozen((namespace as unknown as Record<string, unknown>)[name]), `${name} must be frozen`);
   }
 });
 
@@ -787,10 +797,10 @@ test("mutating frozen vocabulary arrays throws in strict mode", async () => {
   const namespace = await import("../dist/index.js");
   const frozen = Object.entries(namespace)
     .filter(([name, value]) => /^VERIFICATION_/.test(name) && Array.isArray(value))
-    .map(([, value]) => value);
+    .map(([, value]) => value) as unknown[][];
   for (const arr of frozen) {
     assert.throws(
-      () => { arr.push("__mutate_me__"); },
+      () => { (arr as string[]).push("__mutate_me__"); },
       { name: "TypeError" },
       `Expected ${arr.toString()} to throw on mutation`,
     );
@@ -805,12 +815,12 @@ import { createHash } from "node:crypto";
 import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
 
 function computePlanDigest() {
-  const canon = canonicalizeVerificationPlan(planVector());
+  const canon = canonicalPlan(planVector());
   return createHash("sha256").update(canon).digest("hex");
 }
 
-function computeReceiptDigest(planDigest) {
-  const canon = canonicalizeVerificationReceipt(receiptVector(planDigest));
+function computeReceiptDigest(planDigest: string): string {
+  const canon = canonicalReceipt(receiptVector(planDigest));
   return createHash("sha256").update(canon).digest("hex");
 }
 
