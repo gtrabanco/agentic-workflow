@@ -1,31 +1,39 @@
-// stateflow-dispatch.test.mjs — issue #174: the router's state-flow consult.
+// stateflow-dispatch.test.ts — issue #174: the router's state-flow consult.
 //
 // The router consults the lifecycle once per dispatch, after its own guards
 // pass and before the skill prompt is sent; a `"refuse-missing"` outcome is a
 // total refusal (no send, no model change — the AC12 shape); a
 // `"noop-missing"` warning is said once; and a `"none"` outcome leaves the
 // dispatch exactly as it was. The lifecycle here is a mock — its own rules are
-// stateflow-lifecycle.test.mjs's, and the shipped binding is the adapter
+// `stateflow-lifecycle.test.mjs`'s, and the shipped binding is the adapter
 // suite's. Written red-first (issue #174 P3).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createSession, configFor } from "./helpers/session.mjs";
+import { createSession, configFor as configForRaw } from "./helpers/session.mjs";
+
+const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> =>
+  configForRaw(overrides as never);
 
 const COMMAND = { name: "execute-phase", skill: "execute-phase" };
 const OTHER = { name: "design-feature", skill: "design-feature" };
 
+type SentMessage = { content: string };
+type Notice = { kind: string; message: string };
+const sentOf = (session: any): SentMessage[] => session.log.sendUserMessage as SentMessage[];
+const noticesOf = (session: any): Notice[] => session.log.notify as Notice[];
+
 /** A mock lifecycle recording the consults and scripting the outcomes. */
-function mockLifecycle(outcomeFor = () => ({ status: "none" })) {
-  const calls = { start: [], settle: [] };
+function mockLifecycle(outcomeFor: (command: string, config: unknown) => any = () => ({ status: "none" })) {
+  const calls: { start: Array<{ command: string; config: unknown }>; settle: boolean[] } = { start: [], settle: [] };
   return {
     calls,
-    start(command, config) {
+    start(command: string, config: unknown) {
       calls.start.push({ command, config });
       return outcomeFor(command, config);
     },
-    settle(aborted) {
+    settle(aborted: boolean) {
       calls.settle.push(aborted);
       return calls.start.length > 0;
     },
@@ -41,11 +49,11 @@ const enabledStateFlow = {
   onBackendMissing: "noop",
 };
 
-function sessionWith(lifecycle, configExtra = {}) {
+function sessionWith(lifecycle: unknown, configExtra: Record<string, unknown> = {}) {
   return createSession({
     config: configFor({ ...configExtra, stateFlow: enabledStateFlow }),
     stateFlow: lifecycle,
-  });
+  } as never);
 }
 
 test("the router consults the lifecycle with the command name and the loaded stateFlow config", async () => {
@@ -64,7 +72,7 @@ test("a started episode does not disturb the dispatch: the skill prompt is still
   const outcome = await session.dispatch(COMMAND, "P1");
   assert.equal(outcome.status, "dispatched");
   assert.deepEqual(
-    session.log.sendUserMessage.map((send) => send.content),
+    sentOf(session).map((send) => send.content),
     ["/skill:execute-phase P1"],
   );
   assert.deepEqual(session.log.setModel, [], "no model change unless a route says so");
@@ -92,8 +100,8 @@ test("a noop-missing outcome with warn=true warns once and the command still run
   await session.settle();
   const second = await session.dispatch(COMMAND, "P2");
   assert.equal(second.status, "dispatched");
-  const warnings = session.log.notify.filter((entry) => entry.kind === "warning");
-  assert.equal(warnings.length, 1, `exactly one warning: ${JSON.stringify(session.log.notify)}`);
+  const warnings = noticesOf(session).filter((entry) => entry.kind === "warning");
+  assert.equal(warnings.length, 1, `exactly one warning: ${JSON.stringify(noticesOf(session))}`);
   assert.match(warnings[0].message, /pi-state-flow/u);
   assert.match(warnings[0].message, /once/u);
 });
@@ -110,7 +118,7 @@ test("a restarted outcome does not disturb the dispatch either", async () => {
   const session = sessionWith(lifecycle);
   const outcome = await session.dispatch(COMMAND, "P2");
   assert.equal(outcome.status, "dispatched");
-  assert.deepEqual(session.log.sendUserMessage.map((send) => send.content), ["/skill:execute-phase P2"]);
+  assert.deepEqual(sentOf(session).map((send) => send.content), ["/skill:execute-phase P2"]);
 });
 
 test("a dispatch whose send fails clears the episode it just started", async () => {
@@ -132,5 +140,5 @@ test("the lifecycle is consulted for every command — it owns the allowlist gat
   await session.dispatch(OTHER, "");
   assert.equal(lifecycle.calls.start.length, 1, "consulted (and the mock returns none)");
   assert.equal(lifecycle.calls.start[0].command, "design-feature");
-  assert.deepEqual(session.log.sendUserMessage.map((send) => send.content), ["/skill:design-feature"]);
+  assert.deepEqual(sentOf(session).map((send) => send.content), ["/skill:design-feature"]);
 });
