@@ -1,5 +1,5 @@
 /**
- * quality-metrics.test.mjs — the `quality-metrics@1` contract (feature 558,
+ * quality-metrics.test.ts — the `quality-metrics@1` contract (feature 558,
  * issue #565, unit docs/features/558-quality-sensor/).
  *
  * The corpus was observed RED before `src/quality-metrics.ts` existed: it
@@ -40,8 +40,7 @@ import {
 
 const packageRoot = new URL("..", import.meta.url).pathname;
 const schema = JSON.parse(readFileSync(`${packageRoot}/quality-metrics.schema.json`, "utf8"));
-const ajv = new Ajv({ strict: true });
-const schemaValidates = ajv.compile(schema);
+const schemaValidates = new (Ajv as unknown as new (opts: { strict: boolean }) => { compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown } })({ strict: true }).compile(schema);
 
 /** The canonical vector: every metric, every confidence, every unit exercised. */
 const CANONICAL = {
@@ -104,14 +103,14 @@ const CANONICAL = {
 };
 
 /** A deep copy with `mutate` applied — every refusal case starts from the canonical. */
-function variant(mutate) {
+function variant(mutate: (copy: Record<string, any>) => void): Record<string, any> {
   const copy = structuredClone(CANONICAL);
   mutate(copy);
   return copy;
 }
 
-const refused = (doc, needle) => {
-  const result = validateQualityMetrics(doc);
+const refused = (doc: unknown, needle: string): void => {
+  const result = validateQualityMetrics(doc as never);
   assert.equal(result.ok, false, `refused: ${needle}`);
   assert.ok(
     result.errors.some((error) => error.includes(needle)),
@@ -174,30 +173,30 @@ test("the canonical document is accepted", () => {
 });
 
 test("an unknown top-level key is refused — there is no metadata escape", () => {
-  refused(variant((doc) => { doc.metadata = { note: "x" }; }), "metadata");
+  refused(variant((doc: any) => { doc.metadata = { note: "x" }; }), "metadata");
 });
 
 test("a missing metric is refused, and so is an unknown one", () => {
-  refused(variant((doc) => { delete doc.metrics.pr_volume; }), "pr_volume");
-  refused(variant((doc) => {
+  refused(variant((doc: any) => { delete doc.metrics.pr_volume; }), "pr_volume");
+  refused(variant((doc: any) => {
     doc.metrics.code_churn = { confidence: "measured", value: 1, unit: "count", reason: null, detail: "x", components: { opened_pulls: 1, merged_pulls: 0 } };
   }), "code_churn");
 });
 
 test("an unknown key inside a metric row is refused", () => {
-  refused(variant((doc) => { doc.metrics.pr_volume.sample = 3; }), "sample");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.sample = 3; }), "sample");
 });
 
 test("a component outside the metric's own set is refused", () => {
-  refused(variant((doc) => { doc.metrics.reversion_ratio.components.total_commits_x = 1; }), "total_commits_x");
+  refused(variant((doc: any) => { doc.metrics.reversion_ratio.components.total_commits_x = 1; }), "total_commits_x");
 });
 
 test("a component of the wrong metric is refused (the sets are per-metric, not a union)", () => {
-  refused(variant((doc) => { doc.metrics.reversion_ratio.components.deploys = 2; }), "deploys");
+  refused(variant((doc: any) => { doc.metrics.reversion_ratio.components.deploys = 2; }), "deploys");
 });
 
 test("every declared component must be present", () => {
-  refused(variant((doc) => { delete doc.metrics.escaped_defects.components.unit_docs; }), "unit_docs");
+  refused(variant((doc: any) => { delete doc.metrics.escaped_defects.components.unit_docs; }), "unit_docs");
 });
 
 // ---------------------------------------------------------------------------
@@ -205,34 +204,34 @@ test("every declared component must be present", () => {
 // ---------------------------------------------------------------------------
 
 test("an unavailable row requires a null value", () => {
-  refused(variant((doc) => { doc.metrics.escaped_defects.value = 0; }), "escaped_defects.value");
+  refused(variant((doc: any) => { doc.metrics.escaped_defects.value = 0; }), "escaped_defects.value");
 });
 
 test("an unavailable row requires a declared reason", () => {
-  refused(variant((doc) => { doc.metrics.escaped_defects.reason = null; }), "escaped_defects.reason");
+  refused(variant((doc: any) => { doc.metrics.escaped_defects.reason = null; }), "escaped_defects.reason");
 });
 
 test("a measured or derived row cannot carry a null value", () => {
-  refused(variant((doc) => { doc.metrics.pr_volume.value = null; }), "pr_volume.value");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.value = null; }), "pr_volume.value");
 });
 
 test("a measured or derived row cannot carry a reason", () => {
-  refused(variant((doc) => { doc.metrics.pr_volume.reason = "no-pulls-in-window"; }), "pr_volume.reason");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.reason = "no-pulls-in-window"; }), "pr_volume.reason");
 });
 
 test("an unknown confidence label is refused", () => {
-  refused(variant((doc) => { doc.metrics.pr_volume.confidence = "estimated"; }), "estimated");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.confidence = "estimated"; }), "estimated");
 });
 
 test("a reason is either a declared degradation or a no-observations code", () => {
   // A code the document does not declare in `degraded` is not a source failure.
-  refused(variant((doc) => {
+  refused(variant((doc: any) => {
     doc.metrics.escaped_defects.reason = "unavailable-forge-timeout";
     doc.metrics.escaped_defects.confidence = "unavailable";
     doc.metrics.escaped_defects.value = null;
   }), "degraded");
   // `no-<observation>` is the declared zero-observation reason and needs no degradation.
-  const accepted = variant((doc) => {
+  const accepted = variant((doc: any) => {
     doc.metrics.review_latency = { confidence: "unavailable", value: null, unit: "hours", reason: "no-reviews-in-window", detail: "no pull in the window carries a review", components: { reviewed_pulls: 0, opened_pulls: 3 } };
   });
   assert.equal(validateQualityMetrics(accepted).ok, true, validateQualityMetrics(accepted).errors.join(" · "));
@@ -243,31 +242,31 @@ test("a reason is either a declared degradation or a no-observations code", () =
 // ---------------------------------------------------------------------------
 
 test("a ratio stays inside 0..1", () => {
-  refused(variant((doc) => { doc.metrics.reversion_ratio.value = 1.5; }), "reversion_ratio.value");
-  refused(variant((doc) => { doc.metrics.reversion_ratio.value = -0.1; }), "reversion_ratio.value");
+  refused(variant((doc: any) => { doc.metrics.reversion_ratio.value = 1.5; }), "reversion_ratio.value");
+  refused(variant((doc: any) => { doc.metrics.reversion_ratio.value = -0.1; }), "reversion_ratio.value");
 });
 
 test("hours are non-negative numbers", () => {
-  refused(variant((doc) => { doc.metrics.lead_time_for_change.value = -2; }), "lead_time_for_change.value");
-  refused(variant((doc) => { doc.metrics.lead_time_for_change.value = "10.5"; }), "lead_time_for_change.value");
+  refused(variant((doc: any) => { doc.metrics.lead_time_for_change.value = -2; }), "lead_time_for_change.value");
+  refused(variant((doc: any) => { doc.metrics.lead_time_for_change.value = "10.5"; }), "lead_time_for_change.value");
 });
 
 test("a count row carries an integer and a non-count row does not", () => {
-  refused(variant((doc) => { doc.metrics.pr_volume.value = 2.5; }), "pr_volume.value");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.value = 2.5; }), "pr_volume.value");
 });
 
 test("the unit of a metric is fixed by the metric, not chosen by the producer", () => {
-  refused(variant((doc) => { doc.metrics.pr_volume.unit = "hours"; }), "pr_volume.unit");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.unit = "hours"; }), "pr_volume.unit");
 });
 
 test("a component value is a non-negative integer or null", () => {
-  refused(variant((doc) => { doc.metrics.pr_volume.components.opened_pulls = -1; }), "opened_pulls");
-  refused(variant((doc) => { doc.metrics.pr_volume.components.opened_pulls = 1.5; }), "opened_pulls");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.components.opened_pulls = -1; }), "opened_pulls");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.components.opened_pulls = 1.5; }), "opened_pulls");
 });
 
 test("a detail line is required and bounded", () => {
-  refused(variant((doc) => { doc.metrics.pr_volume.detail = ""; }), "pr_volume.detail");
-  refused(variant((doc) => { doc.metrics.pr_volume.detail = "x".repeat(QUALITY_METRICS_LIMITS.maxDetail + 1); }), "pr_volume.detail");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.detail = ""; }), "pr_volume.detail");
+  refused(variant((doc: any) => { doc.metrics.pr_volume.detail = "x".repeat(QUALITY_METRICS_LIMITS.maxDetail + 1); }), "pr_volume.detail");
 });
 
 // ---------------------------------------------------------------------------
@@ -275,25 +274,25 @@ test("a detail line is required and bounded", () => {
 // ---------------------------------------------------------------------------
 
 test("the window is an integer day count inside the published bounds", () => {
-  refused(variant((doc) => { doc.window.days = 0; }), "window.days");
-  refused(variant((doc) => { doc.window.days = 3651; }), "window.days");
-  refused(variant((doc) => { doc.window.days = 90.5; }), "window.days");
+  refused(variant((doc: any) => { doc.window.days = 0; }), "window.days");
+  refused(variant((doc: any) => { doc.window.days = 3651; }), "window.days");
+  refused(variant((doc: any) => { doc.window.days = 90.5; }), "window.days");
 });
 
 test("since and until are ISO instants and since is days before until", () => {
-  refused(variant((doc) => { doc.window.since = "yesterday"; }), "window.since");
-  refused(variant((doc) => { doc.window.until = "2026-11-16"; }), "window.until");
-  refused(variant((doc) => { doc.window.since = "2026-11-10T00:00:00.000Z"; }), "window.since");
+  refused(variant((doc: any) => { doc.window.since = "yesterday"; }), "window.since");
+  refused(variant((doc: any) => { doc.window.until = "2026-11-16"; }), "window.until");
+  refused(variant((doc: any) => { doc.window.since = "2026-11-10T00:00:00.000Z"; }), "window.since");
 });
 
 test("a degradation follows unavailable-<source>-<cause> and is unique", () => {
-  refused(variant((doc) => { doc.degraded = ["forge down"]; }), "degraded");
-  refused(variant((doc) => { doc.degraded = ["unavailable-forge-missing-cli", "unavailable-forge-missing-cli"]; }), "degraded");
+  refused(variant((doc: any) => { doc.degraded = ["forge down"]; }), "degraded");
+  refused(variant((doc: any) => { doc.degraded = ["unavailable-forge-missing-cli", "unavailable-forge-missing-cli"]; }), "degraded");
 });
 
 test("the source revision is a git revision or null, and nothing else", () => {
-  refused(variant((doc) => { doc.source_revision = "main"; }), "source_revision");
-  const noRepo = variant((doc) => { doc.source_revision = null; });
+  refused(variant((doc: any) => { doc.source_revision = "main"; }), "source_revision");
+  const noRepo = variant((doc: any) => { doc.source_revision = null; });
   assert.equal(validateQualityMetrics(noRepo).ok, true, validateQualityMetrics(noRepo).errors.join(" · "));
 });
 
@@ -307,21 +306,21 @@ test("the published JSON Schema accepts the canonical document", () => {
 
 test("the JSON Schema refuses every document the validator refuses", () => {
   const vectors = [
-    variant((doc) => { doc.metadata = { note: "x" }; }),
-    variant((doc) => { delete doc.metrics.pr_volume; }),
-    variant((doc) => { doc.metrics.pr_volume.sample = 3; }),
-    variant((doc) => { doc.metrics.reversion_ratio.components.deploys = 2; }),
-    variant((doc) => { doc.metrics.escaped_defects.value = 0; }),
-    variant((doc) => { doc.metrics.escaped_defects.reason = null; }),
-    variant((doc) => { doc.metrics.pr_volume.value = null; }),
-    variant((doc) => { doc.metrics.pr_volume.confidence = "estimated"; }),
-    variant((doc) => { doc.metrics.reversion_ratio.value = 1.5; }),
-    variant((doc) => { doc.metrics.pr_volume.value = 2.5; }),
-    variant((doc) => { doc.metrics.pr_volume.unit = "hours"; }),
-    variant((doc) => { doc.window.days = 0; }),
-    variant((doc) => { doc.window.since = "yesterday"; }),
-    variant((doc) => { doc.degraded = ["forge down"]; }),
-    variant((doc) => { doc.source_revision = "main"; }),
+    variant((doc: any) => { doc.metadata = { note: "x" }; }),
+    variant((doc: any) => { delete doc.metrics.pr_volume; }),
+    variant((doc: any) => { doc.metrics.pr_volume.sample = 3; }),
+    variant((doc: any) => { doc.metrics.reversion_ratio.components.deploys = 2; }),
+    variant((doc: any) => { doc.metrics.escaped_defects.value = 0; }),
+    variant((doc: any) => { doc.metrics.escaped_defects.reason = null; }),
+    variant((doc: any) => { doc.metrics.pr_volume.value = null; }),
+    variant((doc: any) => { doc.metrics.pr_volume.confidence = "estimated"; }),
+    variant((doc: any) => { doc.metrics.reversion_ratio.value = 1.5; }),
+    variant((doc: any) => { doc.metrics.pr_volume.value = 2.5; }),
+    variant((doc: any) => { doc.metrics.pr_volume.unit = "hours"; }),
+    variant((doc: any) => { doc.window.days = 0; }),
+    variant((doc: any) => { doc.window.since = "yesterday"; }),
+    variant((doc: any) => { doc.degraded = ["forge down"]; }),
+    variant((doc: any) => { doc.source_revision = "main"; }),
   ];
   for (const vector of vectors) {
     assert.equal(validateQualityMetrics(vector).ok, false, `the validator refuses ${JSON.stringify(vector).slice(0, 80)}`);
