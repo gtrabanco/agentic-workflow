@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PASS_NAMES } from "../dist/index.js";
 
-const packageFile = (rel) => fileURLToPath(new URL(`../${rel}`, import.meta.url));
+const packageFile = (rel: string): string => fileURLToPath(new URL(`../${rel}`, import.meta.url));
 
 // Issue #201 S1: the pass-name vocabulary is exactly the eleven spawned review
 // passes the issue's Mechanics 1 names. `passes.default` is deliberately NOT a
