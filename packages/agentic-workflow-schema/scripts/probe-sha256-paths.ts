@@ -15,7 +15,7 @@
  *   WebCrypto — the async `sha256Hex` every published digest already uses.
  *
  * Run it after `tsc` has built `dist/` (it reads the built package, exactly as
- * a consumer would): `node scripts/probe-sha256-paths.mjs`.
+ * a consumer would): `node scripts/probe-sha256-paths.ts`.
  */
 
 import assert from "node:assert/strict";
@@ -39,21 +39,21 @@ const CASES = [
   { name: "oversized", label: "oversized", text: oversized() },
 ];
 
-function bytesOf(text) {
+function bytesOf(text: string): number {
   return new TextEncoder().encode(text).length;
 }
 
 /** Median ns/op over `iterations` runs of one path, warm-up excluded. */
-function timeNs(makeRun, bytes) {
+function timeNs(makeRun: () => () => unknown, bytes: number): { median: number; bytes: number } {
   const run = makeRun();
   for (let i = 0; i < 3; i++) run();
-  const samples = [];
+  const samples: number[] = [];
   for (let i = 0; i < 25; i++) {
     const t0 = process.hrtime.bigint();
     run();
     samples.push(Number(process.hrtime.bigint() - t0));
   }
-  samples.sort((a, b) => a - b);
+  samples.sort((a: number, b: number) => a - b);
   return { median: samples[Math.floor(samples.length / 2)], bytes };
 }
 
@@ -64,7 +64,7 @@ console.log(`native    : ${nativePresent ? "exposed via process.getBuiltinModule
 console.log("");
 
 const processBuiltin = globalThis.process?.getBuiltinModule;
-const timings = { native: [], js: [] };
+const timings: { native: Array<{ median: number; bytes: number }>; js: Array<{ median: number; bytes: number }> } = { native: [], js: [] };
 let failures = 0;
 
 for (const testCase of CASES) {
@@ -74,9 +74,9 @@ for (const testCase of CASES) {
 
   // Withhold the binding for the duration of the pure-JS measurement: the
   // implementation looks it up per call, so this is what a browser sees.
-  globalThis.process.getBuiltinModule = undefined;
+  (globalThis.process as Record<string, any>).getBuiltinModule = undefined;
   const pureJs = sha256HexSync(testCase.text);
-  if (nativePresent) globalThis.process.getBuiltinModule = processBuiltin;
+  if (nativePresent) (globalThis.process as Record<string, any>).getBuiltinModule = processBuiltin;
 
   const ok = HEX64.test(withNative) && HEX64.test(pureJs) && HEX64.test(webCrypto) &&
     withNative === pureJs && pureJs === webCrypto;
@@ -90,7 +90,7 @@ for (const testCase of CASES) {
 
   if (nativePresent) {
     const native = timeNs(() => () => sha256HexSync(testCase.text), size);
-    globalThis.process.getBuiltinModule = undefined;
+    (globalThis.process as Record<string, any>).getBuiltinModule = undefined;
     const js = timeNs(() => () => sha256HexSync(testCase.text), size);
     globalThis.process.getBuiltinModule = processBuiltin;
     timings.native.push(native);
@@ -101,8 +101,8 @@ for (const testCase of CASES) {
 }
 
 if (nativePresent) {
-  const totalNative = timings.native.reduce((a, t) => a + t.median, 0);
-  const totalJs = timings.js.reduce((a, t) => a + t.median, 0);
+  const totalNative = timings.native.reduce((a: number, t) => a + t.median, 0);
+  const totalJs = timings.js.reduce((a: number, t) => a + t.median, 0);
   console.log(`summary   : one sync pass over the corpus costs ${(totalNative / 1000).toFixed(1)} us natively and ${(totalJs / 1000).toFixed(1)} us in pure JS -> the JS path is ${((totalJs / totalNative - 1) * 100).toFixed(0)}% more time than the native path`);
 }
 

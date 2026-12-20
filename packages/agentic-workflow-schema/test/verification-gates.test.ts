@@ -27,7 +27,7 @@ const bunLockText = read("../../../bun.lock");
  *  (tests/workspace-lock-policy.test.ts), and a sibling member's entries in
  *  the same file are none of this package's business. */
 const bunLockMember = JSON.parse(bunLockText.replace(/,(\s*[}\]])/g, "$1")).workspaces["packages/agentic-workflow-schema"];
-const benchSource = read("../scripts/bench-verification.mjs");
+const benchSource = read("../scripts/bench-verification.ts");
 
 /** Commands ACCEPTANCE v2 names as the finish line (AC7/AC9/AC10 + P13/P14). */
 const ACCEPTANCE_COMMANDS = [
@@ -139,7 +139,7 @@ test("files and exports agree on the shipped schema documents", () => {
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const benchPath = fileURLToPath(new URL("../scripts/bench-verification.mjs", import.meta.url));
+const benchPath = fileURLToPath(new URL("../scripts/bench-verification.ts", import.meta.url));
 
 test("F94: an explicit --commands 1 run is accepted, not self-rejected", () => {
   // A single-command plan divides the fast-stage budget by 1, which once
@@ -221,7 +221,7 @@ test("F112: the package gate passes from a checkout path with a space and a non-
   const checkout = join(tempRoot, "package");
   try {
     copyRecursive(packageDir, checkout);
-    const run = spawnSync(process.execPath, [join(checkout, "scripts", "check-verification-package.mjs")], {
+    const run = spawnSync(process.execPath, [join(checkout, "scripts", "check-verification-package.ts")], {
       encoding: "utf8",
     });
     assert.equal(

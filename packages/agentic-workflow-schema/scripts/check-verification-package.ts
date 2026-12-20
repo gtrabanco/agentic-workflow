@@ -20,7 +20,7 @@ const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The generated structural projections feature 26 must ship (AC7, AC9). */
 const REQUIRED_PROJECTIONS = ["verification-plan.schema.json", "verification-receipt.schema.json"];
 
-function run(...args) {
+function run(...args: string[]): string {
   return execFileSync(args[0], args.slice(1), { cwd: PACKAGE_ROOT, encoding: "utf8" });
 }
 
@@ -31,8 +31,8 @@ if (!entry?.files) {
   console.error("npm pack --json returned no file list");
   process.exit(1);
 }
-const shipped = new Set(entry.files.map((file) => file.path));
-const failures = [];
+const shipped = new Set<string>(entry.files.map((file: any) => file.path));
+const failures: string[] = [];
 
 // 1. Both generated projections must ship, and be listed in `files` so the
 //    requirement is visible in the manifest rather than emergent from npm rules.

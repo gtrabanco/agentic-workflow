@@ -27,7 +27,7 @@ import {
 
 const P95_CEILING_MS = 100;
 
-function arg(name, fallback) {
+function arg(name: string, fallback: number): number {
   const index = argv.indexOf(`--${name}`);
   if (index === -1 || index + 1 >= argv.length) return fallback;
   const value = Number(argv[index + 1]);

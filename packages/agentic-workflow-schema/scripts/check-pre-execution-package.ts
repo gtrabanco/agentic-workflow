@@ -2,7 +2,7 @@
 /**
  * Feature 28 AC7 — package-content gate for the pre-execution contracts.
  *
- * The mirror of `check-verification-package.mjs` for the new family: a projection
+ * The mirror of `check-verification-package.ts` for the new family: a projection
  * that exists in the repository but is not packed is invisible to consumers, and an
  * `exports` entry that points at an unpacked file breaks every import at runtime.
  * Naming the two new schemas, the five new runtime modules and the generator here is
@@ -53,7 +53,7 @@ const REQUIRED_SCRIPTS = [
 
 const DOC_FILES = ["README.md"];
 
-function run(...args) {
+function run(...args: string[]): string {
   return execFileSync(args[0], args.slice(1), { cwd: PACKAGE_ROOT, encoding: "utf8" });
 }
 
@@ -64,8 +64,8 @@ if (!entry?.files) {
   console.error("npm pack --json returned no file list");
   process.exit(1);
 }
-const shipped = new Set(entry.files.map((file) => file.path));
-const failures = [];
+const shipped = new Set<string>(entry.files.map((file: any) => file.path));
+const failures: string[] = [];
 
 // 1. Both projections ship, are listed in `files`, and are reachable by specifier.
 for (const projection of REQUIRED_PROJECTIONS) {
@@ -97,7 +97,7 @@ for (const script of REQUIRED_SCRIPTS) {
 }
 for (const file of [
   "scripts/generate-pre-execution-schemas.mjs",
-  "scripts/check-pre-execution-package.mjs",
+  "scripts/check-pre-execution-package.ts",
 ]) {
   try {
     readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -150,7 +150,7 @@ for (const projection of REQUIRED_PROJECTIONS) {
       failures.push(`${projection} declares ${String(contract)}, the runtime declares ${expected}`);
     }
   } catch (error) {
-    failures.push(`${projection} is not parseable JSON: ${error.message}`);
+    failures.push(`${projection} is not parseable JSON: ${(error as Error).message}`);
   }
 }
 
