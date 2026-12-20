@@ -1,4 +1,4 @@
-// config-contract.test.mjs — the unified config machine contract (issue #427).
+// config-contract.test.ts — the unified config machine contract (issue #427).
 //
 // The contract owns four things and nothing else:
 //   - the base feature section registry (keys, categories, defaults, schemas);
@@ -36,7 +36,7 @@ import {
   validateSectionValue,
 } from "../dist/index.js";
 
-const section = (key) => BASE_CONFIG_SECTIONS.find((entry) => entry.key === key);
+const section = (key: string): any => BASE_CONFIG_SECTIONS.find((entry) => entry.key === key);
 
 test("the base registry carries the feature sections the issue names", () => {
   const keys = BASE_CONFIG_SECTIONS.map((entry) => entry.key);
@@ -215,7 +215,7 @@ test("S2/D2: the retired guards section and the agentGuard mode are refused", ()
 });
 
 test("S4: extension section keys accept camelCase and kebab-case, nothing else", () => {
-  const descriptor = (key) => ({
+  const descriptor = (key: string): Record<string, any> => ({
     contract: CONFIG_EXTENSION_CONTRACT,
     key,
     file: "pkg",
@@ -322,7 +322,7 @@ test("S2/S4: a stem resolves across the three extensions with silent json → js
     "agentic-workflow.json5",
   ]);
 
-  const resolve = (present) => resolveConfigFileName("agentic-workflow", (name) => present.includes(name));
+  const resolve = (present: string[]): string => resolveConfigFileName("agentic-workflow", (name) => present.includes(name));
   assert.equal(resolve(["agentic-workflow.json5", "agentic-workflow.json", "agentic-workflow.jsonc"]), "agentic-workflow.json");
   assert.equal(resolve(["agentic-workflow.json5", "agentic-workflow.jsonc"]), "agentic-workflow.jsonc");
   assert.equal(resolve(["agentic-workflow.json5"]), "agentic-workflow.json5");
@@ -364,7 +364,7 @@ test("sanitize removes unknown keys and reports their paths", () => {
 });
 
 test("composeConfigSchema produces one object schema naming every section", () => {
-  const schema = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  const schema = composeConfigSchema(BASE_CONFIG_SECTIONS) as any;
   assert.equal(schema.type, "object");
   assert.equal(schema.additionalProperties, false);
   assert.deepEqual(Object.keys(schema.properties).sort(), BASE_CONFIG_SECTIONS.map((entry) => entry.key).sort());
@@ -446,7 +446,7 @@ test("the batchScheduler section declares the project's lane trees, and refuses 
   assert.equal(empty[0].path, "batchScheduler.surfaces[0]");
   assert.ok(validateSectionValue(entry, { surfacess: ["src"] }).length > 0, "an unknown key is refused by name");
 
-  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS) as any;
   assert.deepEqual(composed.properties.batchScheduler, entry.schema);
 });
 
@@ -483,7 +483,7 @@ test("the relay seam widens to four values with relays as the shipped default", 
   assert.equal(normalizeRelaySeam(undefined), "relays", "an absent key reads the shipped default");
   assert.equal(normalizeRelaySeam("auto"), "relays", "a refused value never selects a decided answer");
 
-  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS) as any;
   assert.deepEqual(composed.properties.relay, entry.schema);
 });
 
@@ -514,7 +514,7 @@ test("the relay transport vocabulary is closed to the shipped natives and defaul
   assert.equal(normalizeRelayTransport(undefined), "auto", "an absent transport resolves auto");
   assert.equal(normalizeRelayTransport("orca"), "auto", "a refused value never selects a concrete transport");
 
-  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS) as any;
   assert.deepEqual(composed.properties.relay, entry.schema);
 });
 
@@ -535,7 +535,7 @@ test("the #722-era relay config resolves byte-identically after the widening", (
   const legacyAbsent = {};
   assert.deepEqual(fillDefaults(legacyAbsent, entry.defaults), { seam: "relays", transport: "auto" });
 
-  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS) as any;
   assert.deepEqual(composed.properties.relay, entry.schema);
 });
 
@@ -565,7 +565,7 @@ test("#937: secretsScan is the extension point the scanner's closed rule table o
   assert.ok(validateSectionValue(entry, { extraRules: [{ ...rule, unexpected: true }] }).length > 0);
   assert.ok(validateSectionValue(entry, { extra: [] }).length > 0, "an unknown key is refused by name");
 
-  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS) as any;
   assert.deepEqual(composed.properties.secretsScan, entry.schema);
 });
 
