@@ -1,5 +1,5 @@
 /**
- * doc-provenance.test.mjs — the document provenance stamp contract (issue
+ * doc-provenance.test.ts — the document provenance stamp contract (issue
  * #462, unit docs/features/462-doc-provenance-stamp/).
  *
  * Written red-first: the module did not exist when this corpus landed. It pins
@@ -67,13 +67,15 @@ const CREATED_BY_REFUSALS = [
 
 const packageRoot = new URL("..", import.meta.url).pathname;
 const schema = JSON.parse(readFileSync(`${packageRoot}/doc-provenance.schema.json`, "utf8"));
-const ajv = new Ajv({ strict: true });
+const ajv = new (Ajv as unknown as new (opts: { strict: boolean }) => {
+  compile: (s: unknown) => ((data: unknown) => boolean) & { errors?: unknown };
+})({ strict: true });
 const schemaValidates = ajv.compile(schema);
 
 /** The canonical vector: a settled unit doc written by the crate (issue #651
  *  advanced the published generation; the @2 vector stays pinned below as the
  *  degradation case, because an older document is never refused for age). */
-const CANONICAL = {
+const CANONICAL: any = {
   contract: "doc-provenance@1",
   written_by: "agentic-workflow@4.10.0",
   schema: "@gtrabanco/agentic-workflow-schema@4.10.0",
@@ -88,14 +90,15 @@ const SPEC_REF_STAMP = {
   grammars: { "findings-table": 1, "log-kind": 1, "obligations": 1, "unit-doc": 1 },
 };
 
-const mutate = (patch) => ({ ...CANONICAL, ...patch });
-const clone = () => JSON.parse(JSON.stringify(CANONICAL));
+const mutate = (patch: Record<string, any>): any => ({ ...CANONICAL, ...patch });
+const clone = (): any => JSON.parse(JSON.stringify(CANONICAL));
 
 /** The #747 thinking-provenance vector: the published shape, one writer's set of values. */
 const CREATED_BY = { tool: "pi", model: { name: "example-model", version: "1.2.0" }, reasoning_effort: "high" };
 const WITH_CREATED_BY = { ...CANONICAL, created_by: CREATED_BY };
 
-const errorsOf = (value, options) => validateDocProvenance(value, options).errors.map((e) => e.code);
+const errorsOf = (value: any, options?: any): string[] =>
+  validateDocProvenance(value, options).errors.map((e) => e.code);
 
 test("the contract publishes one id, one field set and the three axes", () => {
   assert.equal(DOC_PROVENANCE_CONTRACT_ID, "doc-provenance@1");
@@ -116,7 +119,7 @@ test("the format vocabulary is <family>@<generation> and names the carrier's gra
     const family = formatFamilyOf(format);
     const generation = formatGenerationOf(format);
     assert.equal(family, "unit-doc", `${format} belongs to the unit-doc carrier family`);
-    assert.ok(Number.isInteger(generation) && generation >= 1, `${format} carries a generation`);
+    assert.ok(generation !== null && Number.isInteger(generation) && generation >= 1, `${format} carries a generation`);
     const grammars = DOC_FORMAT_GRAMMARS[format];
     assert.ok(Array.isArray(grammars) && grammars.length > 0, `${format} declares the grammar families its carrier publishes`);
     for (const grammar of grammars) assert.ok(DOC_GRAMMAR_FAMILIES.includes(grammar), `${format} names a published family (${grammar})`);
@@ -188,7 +191,7 @@ test("the carried block round-trips through parse and serialize deterministicall
   assert.deepEqual(parsed.value, CANONICAL);
   // Canonical (sorted) key order, whatever order the document used.
   const shuffled = doc.replace(/"log-kind":1,"obligations":1,"unit-doc":1/, '"unit-doc":1,"obligations":1,"log-kind":1');
-  assert.equal(serializeDocProvenance(parseDocProvenance(shuffled).value), block);
+  assert.equal(serializeDocProvenance(parseDocProvenance(shuffled).value!), block);
   assert.equal(parseDocProvenance("# no stamp here\n").value, null);
   assert.deepEqual(parseDocProvenance("# no stamp here\n").errors, []);
   const bad = parseDocProvenance(doc.replace("format: unit-doc@3", "format: unit-doc-spec-by-reference"));
@@ -239,7 +242,7 @@ test("an older format degrades inside the declared window and refuses outside it
   const outOfWindow = readDocProvenance(`\`\`\`text\n${serializeDocProvenance(mutate({ format: "unit-doc@2" }))}\n\`\`\``, narrowReader);
   assert.equal(outOfWindow.verdict, "refuse");
   assert.equal(outOfWindow.reason, "format-too-old");
-  assert.match(outOfWindow.note, /MIGRATION\.md/);
+  assert.match(outOfWindow.note ?? "", /MIGRATION\.md/);
 });
 
 test("a newer format refuses typed against the reader's own generation", () => {
@@ -310,7 +313,7 @@ test("#747 a created_by stamp validates, round-trips byte-identically and reads 
     /"tool":"pi".*$/u,
     'created_by: {"reasoning_effort":"high","model":{"version":"1.2.0","name":"example-model"},"tool":"pi"}',
   );
-  assert.equal(serializeDocProvenance(parseDocProvenance(shuffled).value), block);
+  assert.equal(serializeDocProvenance(parseDocProvenance(shuffled).value!), block);
   const reading = readDocProvenance(`\`\`\`text\n${block}\n\`\`\`\n`);
   assert.equal(reading.verdict, "current");
   assert.equal(reading.reason, "stamp-current");
