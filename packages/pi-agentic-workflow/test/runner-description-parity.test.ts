@@ -1,4 +1,4 @@
-// runner-description-parity.test.mjs — agentic_workflow_run's retrieval
+// runner-description-parity.test.ts — agentic_workflow_run's retrieval
 // document names every subcommand the published registry carries (issue #794,
 // AC1; unit 794-runner-mapping-discovery P1, red-first).
 //
@@ -26,7 +26,7 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
 /** The paired crate is a pinned dependency; its registry is the published truth. */
 const helpModule = await import(
-  pathToFileURL(require.resolve("@gtrabanco/agentic-workflow/runner/help"))
+  pathToFileURL(require.resolve("@gtrabanco/agentic-workflow/runner/help")).href
 );
 
 const FAMILIES = ["editing", "sensor", "guard", "lane", "forge", "knowledge", "tooling"];
@@ -35,16 +35,16 @@ async function loadModule() {
   return import("../dist/extension/workflow-tools.js");
 }
 
-function runnerDoor(tools) {
+function runnerDoor(tools: Array<{ name: string; description: string; exposure?: string; annotations?: { readOnlyHint?: boolean } }>) {
   const run = tools.find((tool) => tool.name === "agentic_workflow_run");
   assert.ok(run, "the generic runner door exists");
   return run;
 }
 
 test("the runner door's retrieval document names every subcommand the published registry carries", async () => {
-  const { HELP_NAMES } = helpModule;
+  const { HELP_NAMES } = helpModule as unknown as { HELP_NAMES: string[] };
   assert.ok(HELP_NAMES.length >= 79, `the registry publishes ${HELP_NAMES.length} subcommands`);
-  const { createWorkflowTools } = await loadModule();
+  const { createWorkflowTools } = (await loadModule()) as unknown as { createWorkflowTools: () => Array<{ name: string; description: string; exposure?: string; annotations?: { readOnlyHint?: boolean } }> };
   const door = runnerDoor(createWorkflowTools());
   const absent = HELP_NAMES.filter((name) => {
     const pattern = new RegExp(`\\b${name}\\b`, "u");
@@ -59,7 +59,7 @@ test("the runner door's retrieval document names every subcommand the published 
 });
 
 test("the retrieval document keeps the `help <subcommand>` pointer and the family index", async () => {
-  const { createWorkflowTools } = await loadModule();
+  const { createWorkflowTools } = (await loadModule()) as unknown as { createWorkflowTools: () => Array<{ name: string; description: string; exposure?: string; annotations?: { readOnlyHint?: boolean } }> };
   const door = runnerDoor(createWorkflowTools());
   assert.match(door.description, /help <subcommand>/u, "the door points at the CLI's own registry for exact ops and flags");
   for (const family of FAMILIES) {
@@ -68,7 +68,7 @@ test("the retrieval document keeps the `help <subcommand>` pointer and the famil
 });
 
 test("the door stays a deferred, read-only tool", async () => {
-  const { createWorkflowTools } = await loadModule();
+  const { createWorkflowTools } = (await loadModule()) as unknown as { createWorkflowTools: () => Array<{ name: string; description: string; exposure?: string; annotations?: { readOnlyHint?: boolean } }> };
   const door = runnerDoor(createWorkflowTools());
   assert.equal(door.exposure, "deferred", "enumeration rides the existing description, not a new declared surface");
   assert.equal(door.annotations?.readOnlyHint, true, "the door stays read-only");
