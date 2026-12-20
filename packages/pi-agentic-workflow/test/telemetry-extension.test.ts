@@ -1,4 +1,4 @@
-// telemetry-extension.test.mjs — issue #383: the sample's session identity is
+// telemetry-extension.test.ts — issue #383: the sample's session identity is
 // only worth anything if the shipped adapter asks for it.
 //
 // Everything else in this suite drives the wiring factory directly, and that is
@@ -44,12 +44,12 @@ async function shipped({ enabled = true } = {}) {
   writeFileSync(ledgerPath, ledgerText());
   writeFileSync(join(agentDir, "agentic-workflow.json"), JSON.stringify({ telemetry: { enabled } }));
 
-  const handlers = new Map();
-  const registered = new Map();
-  const notes = [];
+  const handlers = new Map<string, (payload: any, ctx: any) => any>();
+  const registered = new Map<string, { handler: (args: string, ctx: any) => any }>();
+  const notes: string[] = [];
   const api = {
-    on: (event, handler) => handlers.set(event, handler),
-    registerCommand: (name, command) => registered.set(name, command),
+    on: (event: string, handler: (payload: any, ctx: any) => any) => handlers.set(event, handler),
+    registerCommand: (name: string, command: { handler: (args: string, ctx: any) => any }) => registered.set(name, command),
     sendUserMessage: () => {},
     setModel: async () => true,
     getThinkingLevel: () => "medium",
@@ -62,7 +62,7 @@ async function shipped({ enabled = true } = {}) {
   process.env.PI_CODING_AGENT_DIR = agentDir;
   try {
     const { default: extension } = await import("../dist/extension/index.js");
-    extension(api);
+    extension(api as never);
   } finally {
     if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
     else process.env.PI_CODING_AGENT_DIR = previous;
@@ -75,7 +75,7 @@ async function shipped({ enabled = true } = {}) {
     isIdle: () => true,
     isProjectTrusted: () => true,
     ui: {
-      notify: (message) => notes.push(message),
+      notify: (message: string) => notes.push(message),
       select: () => undefined,
       input: () => undefined,
       confirm: () => undefined,
@@ -85,9 +85,9 @@ async function shipped({ enabled = true } = {}) {
   });
 
   /** One session over one unit, driven through the events Pi emits. */
-  const runSession = async ({ tokens }) => {
+  const runSession = async ({ tokens }: { tokens: number }) => {
     handlers.get("session_start")?.({}, context());
-    await registered.get("execute-phase").handler("383", context());
+    await registered.get("execute-phase")!.handler("383", context());
     handlers.get("turn_end")?.({ message: { usage: { totalTokens: tokens } } }, context());
     handlers.get("session_shutdown")?.({}, context());
   };
