@@ -93,16 +93,36 @@ export function devInstallGate(env: NodeJS.ProcessEnv | Record<string, string | 
 }
 
 /**
- * The argv `bun build` runs for the compile: `--compile` (AOT), `--trim`, one
- * `--asset` per embedded resource, the output path, and the entry last. No
- * `compile.trim.remove` list — D4 trusts the analyzer's own receipt.
+ * The argv `bun build` runs for the compile (unit 1045, D2): `--compile` plus
+ * `--aot` (real ahead-of-time machine code; `--compile --trim` alone is JIT),
+ * `--trim`, one `--asset` per embedded resource, the output path, and the entry
+ * last. No `compile.trim.remove` list — D4 trusts the analyzer's own receipt.
+ *
+ * `aot` defaults to true — the pinned bun 1.5.0 carries `--aot`, and D2 makes
+ * it the compile's own path. When the toolchain refuses the flag the caller
+ * falls back to the JIT argv (`aot: false`), recorded as the "si es posible"
+ * clause. `aot: false` is also the shape a caller asserting the fallback passes.
  */
-export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile }: { entry?: string; outfile?: string } = {}): string[] {
+export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile, aot = true }: { entry?: string; outfile?: string; aot?: boolean } = {}): string[] {
   if (!outfile) throw new Error("compileArgv needs an outfile");
-  const argv: string[] = ["build", "--compile", "--trim"];
+  const argv: string[] = ["build", "--compile"];
+  if (aot) argv.push("--aot");
+  argv.push("--trim");
   for (const asset of COMPILE_ASSETS) argv.push("--asset", asset);
   argv.push("--outfile", outfile, entry);
   return argv;
+}
+
+/**
+ * Whether the toolchain carries the `--aot` build flag (unit 1045, D2). The
+ * probe reads the compiler's own flag help through the injected spawn seam —
+ * an environment fact is measured, never assumed. A toolchain whose help
+ * cannot be read answers false (the caller takes the recorded fallback).
+ */
+export function supportsAot(spawn: Spawn): boolean {
+  const result = spawn("bun", ["build", "--help"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  if (result.error || result.status !== 0) return false;
+  return /^\s*--aot\b/mu.test(String(result.stdout ?? ""));
 }
 
 /** The crate's own manifest version — the version key the marker carries. */
@@ -230,6 +250,13 @@ export function probeBunVersion(spawn: Spawn): string | null {
  * starts a build — the refusal names the floor and the install hint (D5). The
  * version is injected when a caller already knows it; otherwise the probe
  * asks the toolchain itself.
+ *
+ * The AOT path (unit 1045, D2): the argv carries `--aot` when the toolchain
+ * supports it (`supportsAot`, measured through the same spawn seam). A toolchain
+ * that refuses the flag takes the recorded fallback — the JIT argv
+ * (`aot: false`, trim+bytecode measured at P20) — and the result reports which
+ * path built the binary. A build that asked for AOT and failed still surfaces
+ * the compiler's own output, never a silent retry that hides the refusal.
  */
 export function ensureCompileBuild({
   packageDir = CRATE_PACKAGE_DIR,
@@ -259,8 +286,9 @@ export function ensureCompileBuild({
   }
   const outfile = compileBinaryPath({ outdir, target });
   mkdirSync(outdir, { recursive: true });
+  const aot = supportsAot(spawn);
   const started = Date.now();
-  const result = spawn("bun", compileArgv({ entry: "bin/agentic-workflow.ts", outfile }), {
+  const result = spawn("bun", compileArgv({ entry: "bin/agentic-workflow.ts", outfile, aot }), {
     cwd: packageDir,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -280,7 +308,7 @@ export function ensureCompileBuild({
   }
   const hash = compileHashMarker({ target });
   writeCompileMarker(compileMarkerPath({ outdir, target, version }), hash);
-  return { outcome: "built", ms, target, outfile, hash, output };
+  return { outcome: "built", ms, target, outfile, hash, output, aot };
 }
 
 /**
