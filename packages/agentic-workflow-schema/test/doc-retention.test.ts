@@ -41,7 +41,7 @@ const SETTLED_HEADINGS = [...UNIT_DOC_SETTLED_SECTIONS];
 const SPEC_REF_HEADINGS = [...UNIT_DOC_SECTION_SHAPES["spec-by-reference"]];
 const LEGACY_HEADINGS = [...UNIT_DOC_SECTION_SHAPES.legacy];
 
-const stamp = (format) => [
+const stamp = (format: string): string => [
   "```text",
   "doc-provenance@1",
   "written_by: agentic-workflow@4.10.0",
@@ -76,7 +76,7 @@ test("the trim matrix is one published pair of disjoint sets", () => {
     "sources.md",
     "research.md",
   ]);
-  const overlap = UNIT_DOC_TRIM_FILES.filter((file) => UNIT_DOC_KEEP_FILES.includes(file));
+  const overlap = UNIT_DOC_TRIM_FILES.filter((file) => (UNIT_DOC_KEEP_FILES as readonly string[]).includes(file));
   assert.deepEqual(overlap, [], "a file is trimmable or kept, never both");
 });
 
@@ -119,7 +119,7 @@ test("the settled carrier derives the new format and keeps the older generations
 
 test("the eligibility predicate has one answer per state and a closed reason set", () => {
   const candidate = { status: "done", shape: "spec-by-reference", format: "unit-doc@2", dirty: false };
-  const verdict = classifyUnitRetention(candidate);
+  const verdict = classifyUnitRetention(candidate as never);
   assert.deepEqual(verdict, { state: "eligible", eligible: true, reason: "proved-merged-full-carrier" });
 
   const cases = [
@@ -131,15 +131,15 @@ test("the eligibility predicate has one answer per state and a closed reason set
     [{ ...candidate, dirty: true }, "dirty-unit-dir"],
     [{ ...candidate, shape: null }, "unknown-carrier"],
   ];
-  for (const [input, reason] of cases) {
-    const result = classifyUnitRetention(input);
+  for (const [input, reason] of cases as Array<[Record<string, unknown>, string]>) {
+    const result = classifyUnitRetention(input as never);
     assert.equal(result.eligible, false, `${reason} is not eligible`);
     assert.equal(result.reason, reason);
     assert.ok(RETENTION_STATES.includes(result.state), `${result.state} is a published state`);
   }
   // `done` is the only status that can be a candidate, and it is checked first:
   // an unstamped `done` unit is out of scope, not "older-format".
-  assert.equal(classifyUnitRetention({ ...candidate, format: null, dirty: true }).reason, "unstamped");
+  assert.equal(classifyUnitRetention({ ...candidate, format: null, dirty: true } as never).reason, "unstamped");
 });
 
 test("the docRetention base section ships keep-all and refuses an unknown key", () => {
@@ -160,7 +160,7 @@ test("the docRetention base section ships keep-all and refuses an unknown key", 
   assert.ok(validateSectionValue(section, { mode: "archive-everything" }).length > 0);
 
   const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
-  assert.deepEqual(composed.properties.docRetention, section.schema);
+  assert.deepEqual(composed.properties?.docRetention, section.schema);
 });
 
 test("the archive manifest binds every archived file by contentHash", () => {
