@@ -189,7 +189,7 @@
       "suites": [
         "tests/changeset-create.test.ts",
         "tests/lint-changeset.test.ts",
-        "tests/version-parity-gate.test.mjs"
+        "tests/version-parity-gate.test.ts"
       ]
     },
     {

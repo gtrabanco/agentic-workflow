@@ -1,7 +1,7 @@
 // test-obligation: protects=scripts/version-parity-gate.ts obligations=contract,failure-path,distribution-contract
 
 /**
- * version-parity-gate.test.mjs — offline, deterministic suite for
+ * version-parity-gate.test.ts — offline, deterministic suite for
  * scripts/version-parity-gate.ts (feature 75, issue #292).
  *
  * Covers the AC1/AC2 content matrix (trigger paths × version bumped ×
@@ -10,7 +10,7 @@
  * the registry fetcher is injected. No fixture repo: the content evaluator
  * takes the changed-file list and both versions as data.
  *
- * Run: node --test tests/version-parity-gate.test.mjs
+ * Run: node --test tests/version-parity-gate.test.ts
  */
 
 import assert from "node:assert/strict";
@@ -21,6 +21,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
+import type {
+  ChangesetIntentEntry,
+  ContentAllResult,
+  ContentResult,
+  PinsResult,
+} from "../scripts/version-parity-gate.ts";
 import {
   changedFilesSince,
   evaluateContent,
@@ -71,7 +77,7 @@ function gitPorcelain() {
 }
 
 /** The committed range alone, read independently of the module under test. */
-function gitCommittedSince(ref) {
+function gitCommittedSince(ref: string): string[] {
   const r = spawnSync("git", ["diff", "--name-only", `${ref}...HEAD`], { cwd: REPO_ROOT, encoding: "utf8" });
   return r.stdout.split("\n").filter(Boolean);
 }
@@ -117,11 +123,11 @@ test("isExactSemver accepts bare versions, rejects ranges and tags", () => {
 
 const BASE_VERSION = "0.19.1";
 
-function content(changedFiles, headVersion, changelogRowCount) {
+function content(changedFiles: string[], headVersion: string, changelogRowCount: number) {
   return evaluateContent({
     packageName: PKG,
     packageJsonPath: "packages/pi-agentic-workflow/package.json",
-    triggerPrefixes: TRIGGER_PREFIXES,
+    triggerPrefixes: [...TRIGGER_PREFIXES],
     changedFiles,
     baseVersion: BASE_VERSION,
     headVersion,
@@ -168,13 +174,13 @@ test("content: skills change + version bump + CHANGELOG row passes", () => {
 // changeset route (feature 40, issue #180 / O23)
 // ---------------------------------------------------------------------------
 
-const INTENT = { file: ".changeset/the-change.md", ok: true, entries: [{ pkg: PKG, level: "minor" }], error: null };
+const INTENT: ChangesetIntentEntry = { file: ".changeset/the-change.md", ok: true, entries: [{ pkg: PKG, level: "minor", kind: "package" }], error: null };
 
-function contentWithIntent(changedFiles, intent) {
+function contentWithIntent(changedFiles: string[], intent: ChangesetIntentEntry[]) {
   return evaluateContent({
     packageName: PKG,
     packageJsonPath: "packages/pi-agentic-workflow/package.json",
-    triggerPrefixes: TRIGGER_PREFIXES,
+    triggerPrefixes: [...TRIGGER_PREFIXES],
     changedFiles,
     baseVersion: BASE_VERSION,
     headVersion: BASE_VERSION,
@@ -191,14 +197,14 @@ test("content: a changeset file declaring the package satisfies the content half
 });
 
 test("content: a changeset file declaring a different package does NOT satisfy the gate", () => {
-  const other = { ...INTENT, entries: [{ pkg: "@gtrabanco/agentic-workflow-schema", level: "patch" }] };
+  const other: ChangesetIntentEntry = { ...INTENT, entries: [{ pkg: "@gtrabanco/agentic-workflow-schema", level: "patch", kind: "package" }] };
   const r = contentWithIntent(["skills/unit-lane/SKILL.md", ".changeset/the-change.md"], [other]);
   assert.equal(r.ok, false);
   assert.equal(r.code, "shipped-content-version");
 });
 
 test("content: a malformed changeset file fails closed (AC-16)", () => {
-  const bad = { file: ".changeset/bad.md", ok: false, entries: [], error: "empty body — a release note needs words" };
+  const bad: ChangesetIntentEntry = { file: ".changeset/bad.md", ok: false, entries: [], error: "empty body — a release note needs words" };
   const r = contentWithIntent(["skills/unit-lane/SKILL.md", ".changeset/bad.md"], [bad]);
   assert.equal(r.ok, false);
   assert.equal(r.code, "changeset-invalid");
@@ -217,7 +223,7 @@ test("content: no changeset intent keeps the historical rejection verbatim", () 
 // they are also the PR's own statement of WHICH surfaces it changed. The round-2
 // recheck caught by hand the case this closes: a batch that edited three skills
 // while the intent file named one. A package-level entry still covers everything.
-const skillIntent = (names, file = ".changeset/the-change.md") => ({
+const skillIntent = (names: string[], file = ".changeset/the-change.md"): ChangesetIntentEntry => ({
   file,
   ok: true,
   entries: names.map((name) => ({ pkg: name, kind: "skill", level: "minor" })),
@@ -330,7 +336,7 @@ test("changedFilesSince unions the uncommitted tree into the committed range", (
 // pins mode (AC1 registry half, AC3 degradation, O2, O3, D5)
 // ---------------------------------------------------------------------------
 
-function pins(deps, fetchLatest) {
+function pins(deps: Record<string, string>, fetchLatest: (name: string) => string): PinsResult {
   return evaluatePins({ packageName: PKG, dependencies: deps, fetchLatest });
 }
 
@@ -419,8 +425,8 @@ test("the trigger set names the skills content source and the wiring constants s
 const SCHEMA = "@gtrabanco/agentic-workflow-schema";
 const CRATE = "@gtrabanco/agentic-workflow";
 
-function threePackages({ schema = {}, crate = {}, pi = {} } = {}) {
-  const def = (name, dir, o) => ({
+function threePackages({ schema = {}, crate = {}, pi = {} }: { schema?: { head?: string; rows?: number }; crate?: { head?: string; rows?: number }; pi?: { head?: string; rows?: number } } = {}) {
+  const def = (name: string, dir: string, o: { head?: string; rows?: number }) => ({
     packageName: name,
     packageJsonPath: `packages/${dir}/package.json`,
     triggerPrefixes: contentTriggerPrefixes(`packages/${dir}`),
@@ -431,15 +437,17 @@ function threePackages({ schema = {}, crate = {}, pi = {} } = {}) {
   return [def(CRATE, "agentic-workflow", crate), def(SCHEMA, "agentic-workflow-schema", schema), def(PKG, "pi-agentic-workflow", pi)];
 }
 
-const declaring = (name, file = ".changeset/the-change.md") => ({
+const declaring = (name: string, file = ".changeset/the-change.md"): ChangesetIntentEntry => ({
   file,
   ok: true,
-  entries: [{ pkg: name, level: "patch" }],
+  entries: [{ pkg: name, level: "patch", kind: "package" }],
   error: null,
 });
 
-function failing(r, name) {
-  return r.results.find((x) => x.packageName === name);
+function failing(r: ContentAllResult, name: string): ContentResult {
+  const result = r.results.find((x) => x.packageName === name);
+  if (result === undefined) throw new Error(`no content verdict for ${name}`);
+  return result;
 }
 
 test("content-all: a schema-only change without bump or changeset fails — the gate covers every package", () => {
@@ -497,7 +505,7 @@ test("content-all: one failing package fails the whole gate", () => {
 });
 
 test("content-all: a malformed changeset fails closed even when it declares another package", () => {
-  const bad = { file: ".changeset/bad.md", ok: false, entries: [], error: "empty body — a release note needs words" };
+  const bad: ChangesetIntentEntry = { file: ".changeset/bad.md", ok: false, entries: [], error: "empty body — a release note needs words" };
   const r = evaluateContentAll({
     packages: threePackages(),
     changedFiles: ["packages/agentic-workflow-schema/src/index.ts", ".changeset/bad.md"],
@@ -545,7 +553,7 @@ test("changelogRowCount: the crate heading never counts the schema or pi tables"
 // --- a local package under packages/ is verified against the LOCAL version —
 // --- the one this merge will publish — not only against npmjs.
 
-function pinsLocal(deps, fetchLatest, localVersions) {
+function pinsLocal(deps: Record<string, string>, fetchLatest: (name: string) => string, localVersions: Record<string, string>): PinsResult {
   return evaluatePins({ packageName: PKG, dependencies: deps, fetchLatest, localVersions });
 }
 
@@ -682,7 +690,7 @@ test("pins: every exact pin on a local sibling names that sibling's current vers
 // D-40-15: skills are the Pi package's shipped content — a changeset
 // declaring a SKILL satisfies the Pi package's content half (and nothing else's).
 test("content-all: a skill-declaring changeset satisfies the Pi package, not its siblings", () => {
-  const intent = [{ file: ".changeset/skill.md", ok: true, entries: [{ pkg: "unit-lane", level: "patch", kind: "skill" }], error: null }];
+  const intent: ChangesetIntentEntry[] = [{ file: ".changeset/skill.md", ok: true, entries: [{ pkg: "unit-lane", level: "patch", kind: "skill" }], error: null }];
   const r = evaluateContentAll({
     packages: threePackages(),
     changedFiles: ["skills/unit-lane/SKILL.md", ".changeset/skill.md"],
