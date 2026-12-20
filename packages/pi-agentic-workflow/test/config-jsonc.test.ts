@@ -1,4 +1,4 @@
-// config-jsonc.test.mjs — `pi-agentic-workflow.json` is JSONC (issue #521).
+// config-jsonc.test.ts — `pi-agentic-workflow.json` is JSONC (issue #521).
 //
 // `docs/workflow/CONFIG.md` and this package's README both declare the two
 // config files JSONC, but the extension file was parsed with `JSON.parse`: a
@@ -20,14 +20,19 @@ import test from "node:test";
 import { configFilePaths, loadConfig } from "../dist/config/load.js";
 import { parseConfigFile } from "../dist/config/schema.js";
 
+const issuesOf = (result: ReturnType<typeof parseConfigFile>): Array<{ path?: string; message: string }> =>
+  (result as { issues?: Array<{ path?: string; message: string }> }).issues ?? [];
+const configOf = (result: ReturnType<typeof parseConfigFile>): Record<string, any> =>
+  (result as { config: Record<string, any> }).config;
+
 /** The paths `loadConfig` reads for one agent dir and one project root. */
-function pathsFor(agentDir, cwd) {
+function pathsFor(agentDir: string, cwd: string) {
   return configFilePaths(agentDir, cwd);
 }
 
 /** A reader over an in-memory path → text map; `null` is an absent file. */
-function readerFor(files) {
-  return (path) => files.get(path) ?? null;
+function readerFor(files: Map<string, string>) {
+  return (path: string): string | null => files.get(path) ?? null;
 }
 
 test("J1: the issue's commented file parses (S3 — a line comment is not a syntax error)", () => {
@@ -35,8 +40,8 @@ test("J1: the issue's commented file parses (S3 — a line comment is not a synt
   // "default": { "model": "inherit" }
   "stateFlow": { "enabled": false }
 }`);
-  assert.equal(result.ok, true, JSON.stringify(result.issues));
-  assert.deepEqual(result.config, { stateFlow: { enabled: false } });
+  assert.equal(result.ok, true, JSON.stringify(issuesOf(result)));
+  assert.deepEqual(configOf(result), { stateFlow: { enabled: false } });
 });
 
 test("J2: block comments and trailing commas parse (S5 — the declared JSONC surface)", () => {
@@ -45,8 +50,8 @@ test("J2: block comments and trailing commas parse (S5 — the declared JSONC su
   "onSettle": "restore",
   "profileOrder": ["work",],
 }`);
-  assert.equal(result.ok, true, JSON.stringify(result.issues));
-  assert.deepEqual(result.config, { onSettle: "restore", profileOrder: ["work"] });
+  assert.equal(result.ok, true, JSON.stringify(issuesOf(result)));
+  assert.deepEqual(configOf(result), { onSettle: "restore", profileOrder: ["work"] });
 });
 
 test("J3: a commented file loads end to end, consent included (S3 steps 3-5)", () => {
@@ -63,16 +68,16 @@ test("J3: a commented file loads end to end, consent included (S3 steps 3-5)", (
   });
   assert.equal(loaded.ok, true, JSON.stringify(loaded.problems));
   assert.deepEqual(loaded.problems, []);
-  assert.equal(loaded.config.memory.engram, true, "the base file's opt-in is read");
-  assert.equal(loaded.config.onSettle, "restore", "the extension file's value is read");
+  assert.equal((loaded.config as any).memory.engram, true, "the base file's opt-in is read");
+  assert.equal((loaded.config as any).onSettle, "restore", "the extension file's value is read");
 });
 
 test("J4: a plain-JSON file parses exactly as before (S5 — no behaviour change for JSON)", () => {
   const result = parseConfigFile(
     '{"default":{"model":"openai/gpt-5.2","thinking":"high"},"commands":{"unit-lane":{"thinking":"medium"}},"onUnavailableRoute":"stop","onSettle":"keep"}',
   );
-  assert.equal(result.ok, true, JSON.stringify(result.issues));
-  assert.deepEqual(result.config, {
+  assert.equal(result.ok, true, JSON.stringify(issuesOf(result)));
+  assert.deepEqual(configOf(result), {
     default: { model: "openai/gpt-5.2", thinking: "high" },
     commands: { "unit-lane": { thinking: "medium" } },
     onUnavailableRoute: "stop",
@@ -87,8 +92,8 @@ test("J5: a syntax error still fails at the root and now names its location (S4 
 }`);
   assert.equal(result.ok, false);
   assert.equal("config" in result, false, "a rejected file hands merge no config");
-  assert.deepEqual(result.issues.map((issue) => issue.path), ["$"]);
-  assert.match(result.issues[0].message, /invalid JSON: line 3:\d+: /u);
+  assert.deepEqual(issuesOf(result).map((issue) => issue.path), ["$"]);
+  assert.match(issuesOf(result)[0].message, /invalid JSON: line 3:\d+: /u);
 });
 
 test("J6: a broken file still fails the load closed (S4 — invalid is never a silent default)", () => {
@@ -120,38 +125,39 @@ test("J7: the native parser never widens the end-of-input boundary (S5a, #740 S1
     const result = parseConfigFile(text);
     assert.equal(result.ok, false, `${label} must be refused`);
     assert.equal("config" in result, false, `${label}: a refused file hands merge no config`);
-    assert.deepEqual(result.issues.map((issue) => issue.path), ["$"], label);
-    assert.match(result.issues[0].message, /invalid JSON: line \d+:\d+: /u, label);
+    assert.deepEqual(issuesOf(result).map((issue) => issue.path), ["$"], label);
+    assert.match(issuesOf(result)[0].message, /invalid JSON: line \d+:\d+: /u, label);
   }
 });
 
 test("J8: the native parser is the first reader, never the authority (S5a)", (t) => {
-  if (typeof globalThis.Bun?.JSONC?.parse !== "function") {
+  const native = (globalThis as any).Bun?.JSONC;
+  if (typeof native?.parse !== "function") {
     return t.skip("this runtime has no native JSONC parser");
   }
-  const original = globalThis.Bun.JSONC.parse;
+  const original = native.parse;
   let calls = 0;
   try {
-    globalThis.Bun.JSONC.parse = (text) => {
+    native.parse = (text: string): unknown => {
       calls += 1;
       return original(text);
     };
-    assert.equal(parseConfigFile('{"onSettle":"restore"}').config.onSettle, "restore");
+    assert.equal(configOf(parseConfigFile('{"onSettle":"restore"}')).onSettle, "restore");
     assert.equal(calls, 1, "the native parser is consulted once per file");
 
     // A native result can never become the config: the schema parse decides.
-    globalThis.Bun.JSONC.parse = () => ({ injected: true });
+    native.parse = () => ({ injected: true });
     const replaced = parseConfigFile('{"onSettle":"restore"}');
     assert.equal(replaced.ok, true);
-    assert.deepEqual(replaced.config, { onSettle: "restore" }, "the schema parse supplies the value");
+    assert.deepEqual(configOf(replaced), { onSettle: "restore" }, "the schema parse supplies the value");
 
     // A native failure is not a refusal on its own: the strict parse answers.
-    globalThis.Bun.JSONC.parse = () => {
+    native.parse = () => {
       throw new Error("native failure");
     };
     assert.equal(parseConfigFile('{"onSettle":"restore"}').ok, true);
   } finally {
-    globalThis.Bun.JSONC.parse = original;
+    native.parse = original;
   }
 });
 
