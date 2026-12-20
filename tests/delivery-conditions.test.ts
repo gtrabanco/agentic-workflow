@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/delivery-conditions/index.ts obligations=contract,failure-path,boundary
 
 /**
- * delivery-conditions.test.mjs — a delivery condition is re-checked by a machine
+ * delivery-conditions.test.ts — a delivery condition is re-checked by a machine
  * (issue #704).
  *
  * The defect class is not hypothetical: #301 documented the repair-receipt gap
@@ -24,8 +24,8 @@
  * the live forge, so the cases are deterministic and offline.
  *
  * Usage
- *   bun test tests/delivery-conditions.test.mjs
- *   node --test tests/delivery-conditions.test.mjs     (fallback)
+ *   bun test tests/delivery-conditions.test.ts
+ *   node --test tests/delivery-conditions.test.ts     (fallback)
  */
 
 import assert from "node:assert/strict";
@@ -33,12 +33,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const MODULE_REL = "packages/agentic-workflow/src/delivery-conditions/index.ts";
-const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(ROOT, relative), "utf8");
 
 // The module is imported at the suite's head so the red commit fails on the
 // missing module — the red-first obligation names this exact failure — and every
@@ -46,7 +47,14 @@ const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");
 const dc = await import("../packages/agentic-workflow/src/delivery-conditions/index.ts");
 
 /** One corpus entry, in the shape the guarded forge read produces. */
-const issue = (number, state, body = "", comments = []) => ({ number, state, body, comments });
+interface Issue {
+  number: number;
+  state: string;
+  body: string;
+  comments: string[];
+}
+
+const issue = (number: number, state: string, body = "", comments: string[] = []): Issue => ({ number, state, body, comments });
 
 /** The #301 bytes, verbatim from the comment that carried them (PE-003). */
 const S301 = {
@@ -57,20 +65,20 @@ const S301 = {
 };
 
 /** A throwaway directory, removed before the suite ends. */
-function scratch(t) {
+function scratch(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "delivery-conditions-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
 
 /** Run `fn` with stdout/stderr captured, so the exit contract is observable. */
-async function capture(fn) {
-  const out = [];
-  const err = [];
+async function capture(fn: () => unknown): Promise<{ code: unknown; stdout: string; stderr: string }> {
+  const out: string[] = [];
+  const err: string[] = [];
   const stdout = process.stdout.write.bind(process.stdout);
   const stderr = process.stderr.write.bind(process.stderr);
-  process.stdout.write = (chunk) => { out.push(String(chunk)); return true; };
-  process.stderr.write = (chunk) => { err.push(String(chunk)); return true; };
+  process.stdout.write = ((chunk: string | Uint8Array): boolean => { out.push(String(chunk)); return true; }) as typeof process.stdout.write;
+  process.stderr.write = ((chunk: string | Uint8Array): boolean => { err.push(String(chunk)); return true; }) as typeof process.stderr.write;
   try {
     const code = await fn();
     return { code, stdout: out.join(""), stderr: err.join("") };
@@ -150,7 +158,7 @@ test("the #301 comment's Spanish form is extracted", () => {
   const kinds = extracted.map((row) => row.kind);
   assert.ok(kinds.includes("covered-by"), "cerrada como cubierta por #N is a coverage condition");
   assert.ok(kinds.includes("reopen-when"), "reabrir … cuando #N is a reopen condition");
-  assert.deepEqual(extracted.find((row) => row.kind === "reopen-when").cites, [260]);
+  assert.deepEqual(extracted.find((row) => row.kind === "reopen-when")?.cites, [260]);
 });
 
 test("one case per published verdict, and no row left unjudged", () => {
@@ -588,7 +596,7 @@ test("identical recorded copies collapse to one finding (issue #301: the weekly 
 // ---------------------------------------------------------------------------
 
 /** The cells of one versioned block, as an array of trimmed cell arrays. */
-function blockRows(marker) {
+function blockRows(marker: string): string[][] {
   const text = read("packages/agentic-workflow/README.md");
   const opening = `\`\`\`text\n${marker}\n`;
   const at = text.indexOf(opening);
@@ -609,7 +617,7 @@ test("exit-semantics@1 joins REFUSAL and INSUFFICIENT-INPUT on exit 1 and is a d
   const byExit = new Map(body.map((cells) => [cells[0], cells]));
   for (const code of ["0", "1", "2"]) assert.ok(byExit.has(code), `exit ${code} is declared`);
 
-  const nonPass = byExit.get("1")[2].toLowerCase();
+  const nonPass = (byExit.get("1")?.[2] ?? "").toLowerCase();
   assert.match(nonPass, /refusal/u, "exit 1 names a refusal");
   assert.match(nonPass, /insufficient-input/u, "exit 1 names insufficient-input");
   assert.match(nonPass, /share/u, "exit 1 states the two classes share the code");
@@ -623,7 +631,7 @@ test("exit-semantics@1 joins REFUSAL and INSUFFICIENT-INPUT on exit 1 and is a d
 
 test("the five observed producers conform to exit-semantics@1 against a carrier-absent target", async (t) => {
   const bare = scratch(t);
-  const observed = [
+  const observed: Array<[string, string, string[], number, string]> = [
     ["restatement-sweep", "../packages/agentic-workflow/src/restatement-sweep/index.ts", ["--repo", bare], 1, "REFUSED"],
     ["coverage-gap", "../packages/agentic-workflow/src/coverage-gap/index.ts", ["--repo", bare], 1, "insufficient-input"],
     ["journal-corpus", "../packages/agentic-workflow/src/journal-corpus/index.ts", ["--repo", bare], 1, "insufficient-input"],
