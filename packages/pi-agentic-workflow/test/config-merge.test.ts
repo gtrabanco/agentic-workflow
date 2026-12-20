@@ -1,4 +1,4 @@
-// config-merge.test.mjs — AC5 + the AC12 loader leg (SPEC S5, S10, D-E5)
+// config-merge.test.ts — AC5 + the AC12 loader leg (SPEC S5, S10, D-E5)
 //
 // Two contracts live here because they are the same transaction: read the two
 // validated config files and produce one effective configuration. Project
@@ -14,10 +14,13 @@ import { mergeConfigs, effectiveRoute } from "../dist/config/merge.js";
 import { parseConfigFile } from "../dist/config/schema.js";
 import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
 
-const valid = (json, label) => {
+const issuesOf = (result: ReturnType<typeof parseConfigFile>): Array<{ path?: string; message: string }> =>
+  (result as { issues?: Array<{ path?: string; message: string }> }).issues ?? [];
+
+const valid = (json: string, label: string) => {
   const result = parseConfigFile(json);
-  assert.equal(result.ok, true, `${label}: expected valid config, got ${JSON.stringify(result.issues)}`);
-  return result.config;
+  assert.equal(result.ok, true, `${label}: expected valid config, got ${JSON.stringify(issuesOf(result))}`);
+  return (result as { config: NonNullable<Extract<ReturnType<typeof parseConfigFile>, { ok: true }>["config"]> }).config;
 };
 
 test("AC5: project command route overrides the global one", () => {
@@ -88,8 +91,9 @@ test("AC5: a keep-on-settle route is round-tripped by the schema", () => {
 test("AC5: an invalid settle policy is rejected naming the field", () => {
   const invalid = parseConfigFile('{"onSettle":"yolo"}');
   assert.equal(invalid.ok, false);
-  assert.deepEqual(invalid.issues.map((issue) => issue.path), ["$.onSettle"]);
-  assert.match(invalid.issues[0].message, /"keep" or "restore"/u);
+  const issues = issuesOf(invalid);
+  assert.deepEqual(issues.map((issue) => issue.path), ["$.onSettle"]);
+  assert.match(issues[0].message, /"keep" or "restore"/u);
 });
 
 test("AC5: an absent onSettle resolves to the shipped keep via the loader", () => {
@@ -149,7 +153,7 @@ test("AC7: a chain declared only at global scope survives into the merged route"
 
 test("AC7/OB-6: legacy `inherit` and single-string model files parse and merge unchanged", () => {
   const inheritCfg = valid('{"default":{"model":"inherit","thinking":"high"}}', "global");
-  assert.equal(inheritCfg.default.model, "inherit");
+  assert.equal(inheritCfg.default!.model, "inherit");
   assert.deepEqual(mergeConfigs(inheritCfg, {}).default, { model: "inherit", thinking: "high" });
 
   const singleCfg = valid('{"commands":{"unit-lane":{"model":"openai/gpt-5.2"}}}', "global");
@@ -161,46 +165,50 @@ test("AC7/OB-6: legacy `inherit` and single-string model files parse and merge u
 test("AC7/OB-11: a non-reference chain element is rejected naming the loaders model path", () => {
   const result = parseConfigFile('{"commands":{"unit-lane":{"model":["a/m1","not-a-reference"]}}}');
   assert.equal(result.ok, false);
-  assert.equal(result.issues.length, 1);
-  assert.deepEqual(result.issues.map((issue) => issue.path), ["$.commands.unit-lane.model"]);
-  assert.match(result.issues[0].message, /not-a-reference/u);
-  assert.ok(result.issues[0].message.includes('provider/modelId'), `expected a reference hint: ${result.issues[0].message}`);
+  const issues = issuesOf(result);
+  assert.equal(issues.length, 1);
+  assert.deepEqual(issues.map((issue) => issue.path), ["$.commands.unit-lane.model"]);
+  assert.match(issues[0].message, /not-a-reference/u);
+  assert.ok(issues[0].message.includes('provider/modelId'), `expected a reference hint: ${issues[0].message}`);
 });
 
 test("AC7/OB-6: a chain longer than 4 entries is rejected naming the limit", () => {
   const chain = ["a/m1", "a/m2", "a/m3", "a/m4", "a/m5"];
   const result = parseConfigFile(`{"commands":{"unit-lane":{"model":${JSON.stringify(chain)}}}}`);
   assert.equal(result.ok, false);
-  assert.equal(result.issues.length, 1);
-  assert.deepEqual(result.issues.map((issue) => issue.path), ["$.commands.unit-lane.model"]);
-  assert.match(result.issues[0].message, /4/u);
+  const issues = issuesOf(result);
+  assert.equal(issues.length, 1);
+  assert.deepEqual(issues.map((issue) => issue.path), ["$.commands.unit-lane.model"]);
+  assert.match(issues[0].message, /4/u);
 });
 
 test("AC7/OB-6: an empty chain array is rejected", () => {
   const result = parseConfigFile('{"commands":{"unit-lane":{"model":[]}}}');
   assert.equal(result.ok, false);
-  assert.equal(result.issues.length, 1);
-  assert.deepEqual(result.issues.map((issue) => issue.path), ["$.commands.unit-lane.model"]);
-  assert.match(result.issues[0].message, /non-empty/u);
+  const issues = issuesOf(result);
+  assert.equal(issues.length, 1);
+  assert.deepEqual(issues.map((issue) => issue.path), ["$.commands.unit-lane.model"]);
+  assert.match(issues[0].message, /non-empty/u);
 });
 
 test("AC7/OB-11: a single invalid element inside a chain is still rejected with the schema path shape", () => {
   const result = parseConfigFile('{"default":{"model":["a/m1",42]}}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((issue) => issue.path), ["$.default.model"]);
+  assert.deepEqual(issuesOf(result).map((issue) => issue.path), ["$.default.model"]);
 });
 
 test("AC12 loader leg: malformed JSON is an error object, never a silent inherit", () => {
   const result = parseConfigFile('{"default": {"model": "openai/gpt-5.2",}');
   assert.equal(result.ok, false);
-  assert.equal(result.issues.length, 1);
-  assert.equal(result.issues[0].path, "$");
-  assert.match(result.issues[0].message, /JSON/u);
+  const issues = issuesOf(result);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].path, "$");
+  assert.match(issues[0].message, /JSON/u);
   assert.equal("config" in result, false);
 });
 
 test("AC12 loader leg: schema violations name the offending path", () => {
-  const cases = [
+  const cases: Array<[string, string | null]> = [
     ['{"default":{"model":"not-a-provider-model"}}', "$.default.model"],
     ['{"default":{"model":42}}', "$.default.model"],
     ['{"default":{"thinking":"ultracode"}}', "$.default.thinking"],
@@ -222,7 +230,7 @@ test("AC12 loader leg: schema violations name the offending path", () => {
     }
     assert.equal(result.ok, false, `${json} must be rejected`);
     assert.deepEqual(
-      result.issues.map((issue) => issue.path),
+      issuesOf(result).map((issue) => issue.path),
       [expectedPath],
       `${json} unexpected issue paths`,
     );

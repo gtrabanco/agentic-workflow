@@ -1,4 +1,4 @@
-// preset-profiles.test.mjs — the seam's multi-profile contribution (issue #388
+// preset-profiles.test.ts — the seam's multi-profile contribution (issue #388
 // amendment 2).
 //
 // A companion preset may contribute SEVERAL named profiles (a per-posture
@@ -17,7 +17,7 @@ import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
 import { renderMergedConfig } from "../dist/settings/view.js";
 
 /** A multi-profile fixture: two named profiles with distinct ladders. */
-const LADDERS = {
+const LADDERS: Record<string, { default: { model: string[]; thinking: string }; commands: Record<string, { model: string[]; thinking: string }> }> = {
   strong: {
     default: { model: ["acme/flagship", "acme/big"], thinking: "inherit" },
     commands: { "execute-phase": { model: ["acme/flagship"], thinking: "high" } },
@@ -33,12 +33,12 @@ function registerMultiProfile() {
     provider: "acme",
     profiles: ["strong", "frugal"],
     defaultProfile: "frugal",
-    resolveProfile: ({ profile }) => LADDERS[profile ?? "frugal"],
+    resolveProfile: ({ profile }) => LADDERS[profile ?? "frugal"] as unknown as Parameters<typeof registerProviderPreset>[0]["resolveProfile"] extends (i: never) => infer R ? R : never,
   });
   return () => clearProviderPresets();
 }
 
-const avail = { providerAvailable: (p) => p === "acme" };
+const avail = { providerAvailable: (p: string) => p === "acme" };
 
 test("multi-profile: no presetProfile — the preset contributes its default profile entry", () => {
   const cleanup = registerMultiProfile();
@@ -133,7 +133,7 @@ test("multi-profile: a user-defined profile shadows a preset profile by its chai
       presetProfile: "stronk".replace("k", "g"),
       profiles: { "acme.strong": { default: { model: ["acme/mine"], thinking: "low" }, commands: {} } },
     };
-    const candidates = resolveProfileChain(config, "execute-phase", avail);
+    const candidates = resolveProfileChain(config as unknown as Parameters<typeof resolveProfileChain>[0], "execute-phase", avail);
     assert.equal(candidates[0].profile, "acme.strong");
     assert.equal(candidates[0].builtIn, false, "a user override is not a built-in route");
     assert.deepEqual(candidates[0].route, { model: ["acme/mine"], thinking: "low" });
@@ -166,7 +166,7 @@ test("multi-profile: legacy single-profile presets keep today's bare-name behavi
     // multi-profile preset falls back to its default entry and the legacy
     // preset contributes its bare entry regardless.
     const config = { ...DEFAULT_CONFIG, presetProfile: ["does-not-exist"] };
-    assert.deepEqual(effectiveProfileOrder(config, { providerAvailable: (p) => p === "legacy" || p === "acme" }), [
+    assert.deepEqual(effectiveProfileOrder(config, { providerAvailable: (p: string) => p === "legacy" || p === "acme" }), [
       "default",
       "acme.frugal",
       "legacy",
@@ -179,9 +179,13 @@ test("multi-profile: legacy single-profile presets keep today's bare-name behavi
 test("multi-profile: the view hint names the contributed profiles, not just the provider", () => {
   const cleanup = registerMultiProfile();
   try {
-    const lines = renderMergedConfig({ config: { ...DEFAULT_CONFIG, recommendedModels: true }, problems: [] }, [], {
-      providerAvailable: () => true,
-    });
+    const lines = renderMergedConfig(
+      { config: { ...DEFAULT_CONFIG, recommendedModels: true }, problems: [], ok: true, pathProtectionDegradations: [] } as unknown as Parameters<typeof renderMergedConfig>[0],
+      [],
+      {
+        providerAvailable: () => true,
+      },
+    );
     const hint = lines.find((line) => line.includes("recommended models: on"));
     assert.ok(hint, "the hint line exists");
     assert.ok(hint.includes("acme"), "the provider is named");
