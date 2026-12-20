@@ -25,7 +25,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 /** The plan every receipt in this suite is bound to. */
-function makePlan() {
+function makePlan(): Record<string, any> {
   return {
     contract: VERIFICATION_PLAN_CONTRACT_ID,
     commands: [
@@ -45,7 +45,7 @@ function makePlan() {
 }
 
 /** Two-command plan whose first entry fails fast — needed for skip attribution. */
-function makeFailFastPlan() {
+function makeFailFastPlan(): Record<string, any> {
   const plan = makePlan();
   plan.commands.unshift({
     ...plan.commands[0],
@@ -56,7 +56,7 @@ function makeFailFastPlan() {
   return plan;
 }
 
-function resultFor(overrides) {
+function resultFor(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     commandId: "lint",
     status: "passed",
@@ -72,8 +72,8 @@ function resultFor(overrides) {
 }
 
 const PLAN = makePlan();
-validateVerificationPlanV1(PLAN);
-const PLAN_DIGEST = await digestVerificationPlan(makePlan());
+validateVerificationPlanV1(PLAN as never);
+const PLAN_DIGEST = await digestVerificationPlan(makePlan() as never);
 
 // ---------------------------------------------------------------------------
 // Contract ID and vocabulary tests
@@ -102,7 +102,7 @@ test("the canonical definition names the published projection file", () => {
 test("rejects undeclared top-level fields", async () => {
   const receipt = makeValidReceipt();
   const bad = { ...receipt, extra: true };
-  const result = await validateVerificationReceiptAgainstPlan(bad, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(bad as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticAt(result, "unknown-field", "");
 });
@@ -121,14 +121,14 @@ test("rejects undeclared fields in results", async () => {
     skipReason: null,
     extraField: true,
   }];
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticAt(result, "unknown-field", "/results/0");
 });
 
 test("rejects wrong contract id", async () => {
   const receipt = makeValidReceipt();
-  const result = await validateVerificationReceiptAgainstPlan({ ...receipt, contract: "wrong/contract@0" }, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(({ ...receipt, contract: "wrong/contract@0" } as never), PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "contract");
 });
@@ -139,28 +139,28 @@ test("rejects wrong contract id", async () => {
 
 test("rejects invalid planDigest (not 64-hex)", async () => {
   const receipt = makeValidReceipt();
-  const result = await validateVerificationReceiptAgainstPlan({ ...receipt, planDigest: "not-a-digest" }, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(({ ...receipt, planDigest: "not-a-digest" } as never), PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "planDigest");
 });
 
 test("rejects invalid candidateSnapshotDigest (not 64-hex)", async () => {
   const receipt = makeValidReceipt();
-  const result = await validateVerificationReceiptAgainstPlan({ ...receipt, candidateSnapshotDigest: "abc" }, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(({ ...receipt, candidateSnapshotDigest: "abc" } as never), PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "candidateSnapshotDigest");
 });
 
 test("rejects invalid acceptanceFingerprint (not 64-hex)", async () => {
   const receipt = makeValidReceipt();
-  const result = await validateVerificationReceiptAgainstPlan({ ...receipt, acceptanceFingerprint: "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ" }, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(({ ...receipt, acceptanceFingerprint: "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ" } as never), PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "acceptanceFingerprint");
 });
 
 test("rejects uppercase hex digests", async () => {
   const receipt = makeValidReceipt();
-  const result = await validateVerificationReceiptAgainstPlan({ ...receipt, planDigest: "A".repeat(64) }, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(({ ...receipt, planDigest: "A".repeat(64 as never) } as never), PLAN);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "planDigest");
 });
@@ -171,7 +171,7 @@ test("rejects uppercase hex digests", async () => {
 
 test("rejects invalid stageRequested", async () => {
   const receipt = makeValidReceipt();
-  const result = await validateVerificationReceiptAgainstPlan({ ...receipt, stageRequested: "ultra" }, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(({ ...receipt, stageRequested: "ultra" } as never), PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "stageRequested");
 });
@@ -186,7 +186,7 @@ test("rejects duplicate result command ids", async () => {
     { commandId: "lint", status: "passed", exitCode: 0, signal: null, startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z", stdout: null, stderr: null, skipReason: null },
     { commandId: "lint", status: "passed", exitCode: 0, signal: null, startedAt: "2025-01-01T00:00:02Z", endedAt: "2025-01-01T00:00:03Z", stdout: null, stderr: null, skipReason: null },
   ];
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "duplicate-id", "commandId");
 });
@@ -196,7 +196,7 @@ test("reject commandId with NUL (F50)", async () => {
   receipt.results = [{
     commandId: "li\u0000nt", status: "passed", exitCode: 0, signal: null, startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z", stdout: null, stderr: null, skipReason: null,
   }];
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "commandId");
 });
@@ -206,7 +206,7 @@ test("reject signal with NUL (F50)", async () => {
   receipt.results = [{
     commandId: "lint", status: "timed-out", exitCode: null, signal: "SIG\u0000TERM", startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z", stdout: null, stderr: null, skipReason: null,
   }];
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "signal");
 });
@@ -216,7 +216,7 @@ test("reject skipReason with NUL (F50)", async () => {
   receipt.results = [{
     commandId: "lint", status: "skipped", exitCode: null, signal: null, startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z", stdout: null, stderr: null, skipReason: "lint\u0000x",
   }];
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "skipReason");
 });
@@ -228,7 +228,7 @@ test("reject skipReason with NUL (F50)", async () => {
 test("rejects invalid status", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].status = "cancelled";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "status");
 });
@@ -245,7 +245,7 @@ test("passed: requires exactly one of exitCode or signal", async () => {
     startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z",
     stdout: null, stderr: null, skipReason: null,
   };
-  let result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  let result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-exit-state", "status");
 
@@ -255,7 +255,7 @@ test("passed: requires exactly one of exitCode or signal", async () => {
     startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z",
     stdout: null, stderr: null, skipReason: null,
   };
-  result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-exit-state", "status");
 });
@@ -267,7 +267,7 @@ test("passed: valid with exitCode only", async () => {
     startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z",
     stdout: null, stderr: null, skipReason: null,
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -278,7 +278,7 @@ test("passed: valid with signal only", async () => {
     startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z",
     stdout: null, stderr: null, skipReason: null,
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -290,7 +290,7 @@ test("failed: exactly one of exitCode or signal", async () => {
     startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z",
     stdout: null, stderr: null, skipReason: null,
   };
-  let result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  let result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
 
   // exitCode present — valid (a failed row makes the derived verdict `fail`, D2)
@@ -300,7 +300,7 @@ test("failed: exactly one of exitCode or signal", async () => {
     startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z",
     stdout: null, stderr: null, skipReason: null,
   };
-  result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 
   // signal present — valid
@@ -309,7 +309,7 @@ test("failed: exactly one of exitCode or signal", async () => {
     startedAt: "2025-01-01T00:00:00Z", endedAt: "2025-01-01T00:00:01Z",
     stdout: null, stderr: null, skipReason: null,
   };
-  result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -321,7 +321,7 @@ test("timed-out: exitCode null, signal nullable", async () => {
     stdout: null, stderr: null, skipReason: null,
   };
   receipt.verdict = "fail";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -333,7 +333,7 @@ test("infrastructure-error: both exitCode and signal null", async () => {
     stdout: null, stderr: null, skipReason: null,
   };
   receipt.verdict = "fail";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -342,7 +342,7 @@ test("skipped: both exitCode and signal null", async () => {
   // only the D4 skipped-row matrix is under test.
   const plan = makeFailFastPlan();
   const receipt = makeValidReceipt();
-  receipt.planDigest = await digestVerificationPlan(plan);
+  receipt.planDigest = await digestVerificationPlan(plan as never);
   receipt.results = [
     {
       commandId: "setup", status: "failed", exitCode: 1, signal: null,
@@ -356,7 +356,7 @@ test("skipped: both exitCode and signal null", async () => {
     },
   ];
   receipt.verdict = "fail";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, plan as never);
   assert.equal(result.ok, true);
 });
 
@@ -367,7 +367,7 @@ test("skipped: both exitCode and signal null", async () => {
 test("rejects non-UTC timestamp", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].startedAt = "2025-01-01T00:00:00";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "startedAt");
 });
@@ -376,7 +376,7 @@ test("rejects startedAt > endedAt", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].startedAt = "2025-01-01T00:00:02Z";
   receipt.results[0].endedAt = "2025-01-01T00:00:01Z";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "endedAt");
 });
@@ -385,7 +385,7 @@ test("accepts equal timestamps", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].startedAt = "2025-01-01T00:00:00Z";
   receipt.results[0].endedAt = "2025-01-01T00:00:00Z";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -396,7 +396,7 @@ test("accepts equal timestamps", async () => {
 test("rejects empty evidence ref", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].stdout = { ref: "", bytes: 10, sha256: "a".repeat(64) };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "limit-exceeded", "ref");
 });
@@ -404,7 +404,7 @@ test("rejects empty evidence ref", async () => {
 test("rejects evidence ref > 1024 chars", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].stdout = { ref: "x".repeat(1025), bytes: 10, sha256: "a".repeat(64) };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "limit-exceeded", "ref");
 });
@@ -412,7 +412,7 @@ test("rejects evidence ref > 1024 chars", async () => {
 test("rejects evidence bytes < 0", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].stdout = { ref: "evidence-1", bytes: -1, sha256: "a".repeat(64) };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "limit-exceeded", "bytes");
 });
@@ -420,7 +420,7 @@ test("rejects evidence bytes < 0", async () => {
 test("rejects evidence sha256 not 64-hex", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].stdout = { ref: "evidence-1", bytes: 10, sha256: "invalid" };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-evidence", "sha256"); // D5 content rule owns its own code
 });
@@ -428,14 +428,14 @@ test("rejects evidence sha256 not 64-hex", async () => {
 test("accepts valid evidence reference", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].stdout = { ref: "evidence-1", bytes: 1024, sha256: "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789" };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
 test("accepts evidence ref exactly 1024 chars", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].stdout = { ref: "x".repeat(1024), bytes: 0, sha256: "0".repeat(64) };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -447,7 +447,7 @@ test("rejects non-null skipReason on non-skipped row", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].status = "passed";
   receipt.results[0].skipReason = "some reason";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-skip", "skipReason");
 });
@@ -456,7 +456,7 @@ test("accepts null skipReason on non-skipped row", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].status = "passed";
   receipt.results[0].skipReason = null;
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -464,7 +464,7 @@ test("rejects empty skipReason", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].status = "skipped";
   receipt.results[0].skipReason = "";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "limit-exceeded", "skipReason");
 });
@@ -473,7 +473,7 @@ test("rejects skipReason > 1024 chars", async () => {
   const receipt = makeValidReceipt();
   receipt.results[0].status = "skipped";
   receipt.results[0].skipReason = "x".repeat(1025);
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "limit-exceeded", "skipReason");
 });
@@ -483,7 +483,7 @@ test("accepts valid skipReason", async () => {
   // command that declares stopOnFailure.
   const plan = makeFailFastPlan();
   const receipt = makeValidReceipt();
-  receipt.planDigest = await digestVerificationPlan(plan);
+  receipt.planDigest = await digestVerificationPlan(plan as never);
   receipt.results = [
     {
       commandId: "setup", status: "failed", exitCode: 1, signal: null,
@@ -497,7 +497,7 @@ test("accepts valid skipReason", async () => {
     },
   ];
   receipt.verdict = "fail";
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, plan as never);
   assert.equal(result.ok, true);
 });
 
@@ -507,7 +507,7 @@ test("accepts valid skipReason", async () => {
 
 test("accepts a fully valid receipt", async () => {
   const receipt = makeValidReceipt();
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateVerificationReceiptAgainstPlan(receipt as never, PLAN as never);
   assert.equal(result.ok, true);
 });
 
@@ -538,7 +538,7 @@ test("schema is valid JSON with expected structure", () => {
 // Helper: create a minimal valid receipt
 // ---------------------------------------------------------------------------
 
-function makeValidReceipt() {
+function makeValidReceipt(): Record<string, any> {
   return {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: PLAN_DIGEST,
