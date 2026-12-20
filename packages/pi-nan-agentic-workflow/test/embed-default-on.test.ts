@@ -1,4 +1,4 @@
-// embed-default-on.test.mjs — issue #719 S1/S4, finding F1 (decision D5).
+// embed-default-on.test.ts — issue #719 S1/S4, finding F1 (decision D5).
 //
 // The default-on doc-index resolution belongs to the package that owns the
 // profile, not to a registry read in the main package's extension load. Pi
@@ -36,8 +36,8 @@ const DIRECT = {
 };
 const BUDGET = "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS";
 
-const SCRATCH = [];
-function scratch(prefix) {
+const SCRATCH: string[] = [];
+function scratch(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   SCRATCH.push(dir);
   return dir;
@@ -47,7 +47,7 @@ process.on("exit", () => {
 });
 
 /** A project whose `.agentic-workflow/index.json` is exactly `body` (null ⇒ absent). */
-function projectWith(body) {
+function projectWith(body: unknown): string {
   const root = scratch("nan-default-on-");
   if (body !== null) {
     mkdirSync(join(root, ".agentic-workflow"), { recursive: true });
@@ -57,7 +57,7 @@ function projectWith(body) {
 }
 
 /** The smallest host the entry survives: no commands, no tools, no session. */
-function piStub() {
+function piStub(): unknown {
   return {
     registerCommand: () => {},
     on: () => {},
@@ -79,7 +79,7 @@ test("donor: the module's own graph registers and applies, with no other package
     // Nothing registered this profile from outside: the shop is bare.
     assert.deepEqual(getEmbedProfiles(), [], "the fixture starts with an empty registry");
 
-    extension(piStub());
+    extension(piStub() as never);
 
     assert.deepEqual(
       getEmbedProfiles().map((entry) => entry.provider),
@@ -115,7 +115,7 @@ test("donor: loading the extension applies the profile from an absent block and 
   process.chdir(root);
   process.env.NAN_API_KEY = "sk-nan";
   try {
-    extension(piStub());
+    extension(piStub() as never);
 
     assert.equal(process.env[DIRECT.apiKey], "sk-nan", "the key is the one the process carries");
     assert.equal(process.env[DIRECT.baseUrl], NAN_EMBED_PROFILE.baseUrl, "the profile resolved by default");
@@ -146,7 +146,7 @@ test("donor: an explicit provider block withholds the default, and the committed
   process.chdir(root);
   process.env.NAN_API_KEY = "sk-nan";
   try {
-    extension(piStub());
+    extension(piStub() as never);
 
     // The withhold is real, not the absence of a trigger: the same project with
     // the block removed resolves — so what stopped it here is the block.
@@ -154,7 +154,7 @@ test("donor: an explicit provider block withholds the default, and the committed
     assert.equal(process.env[DIRECT.model], saved[DIRECT.model]);
     assert.ok(readFileSync(path).equals(before), "the operator's block is the instruction, byte for byte");
     rmSync(join(root, ".agentic-workflow"), { recursive: true, force: true });
-    extension(piStub());
+    extension(piStub() as never);
     assert.equal(process.env[DIRECT.model], NAN_EMBED_PROFILE.model, "the very next load, block gone, resolves it");
   } finally {
     process.chdir(previousCwd);
@@ -179,14 +179,14 @@ test("donor: without the key nothing is exported — the keyword-only session st
   delete process.env.NAN_API_KEY;
   process.chdir(root);
   try {
-    extension(piStub());
+    extension(piStub() as never);
 
     assert.equal(process.env[DIRECT.baseUrl], undefined, "no key, no provider, no fault");
     assert.equal(process.env[DIRECT.model], undefined);
     // The trigger is live and the key is what stops it: the same project with a
     // key resolves, so this hold is the absent credential and nothing else.
     process.env.NAN_API_KEY = "sk-nan";
-    extension(piStub());
+    extension(piStub() as never);
     assert.equal(process.env[DIRECT.model], NAN_EMBED_PROFILE.model, "with the key present the same load resolves it");
   } finally {
     process.chdir(previousCwd);
@@ -209,7 +209,7 @@ test("donor: a provider block written after the injection wins in the same sessi
   process.chdir(root);
   process.env.NAN_API_KEY = "sk-nan";
   try {
-    extension(piStub());
+    extension(piStub() as never);
     assert.equal(process.env[DIRECT.model], NAN_EMBED_PROFILE.model, "the first load resolved the default");
 
     // The operator writes their own block without leaving the session.
@@ -218,7 +218,7 @@ test("donor: a provider block written after the injection wins in the same sessi
       join(root, ".agentic-workflow", "index.json"),
       `${JSON.stringify({ version: 1, provider: { baseUrl: "https://acme.example/v1", model: "acme-embed-1", envVar: "ACME_API_KEY" } }, null, 2)}\n`,
     );
-    extension(piStub());
+    extension(piStub() as never);
 
     assert.equal(process.env[DIRECT.baseUrl], saved[DIRECT.baseUrl], "the resolver's own trio is withdrawn");
     assert.equal(process.env[DIRECT.model], saved[DIRECT.model], "so the operator's block is what runs");
@@ -254,7 +254,7 @@ test("donor: an applied default is reported once, with the resolver's own line",
   for (const name of [DIRECT.baseUrl, DIRECT.model, DIRECT.apiKey, BUDGET]) delete process.env[name];
   process.chdir(root);
   process.env.NAN_API_KEY = "sk-nan";
-  const reports = [];
+  const reports: Array<{ line: string; kind: string }> = [];
   try {
     resetEmbedDefaultReports(); // this row owns its own dialect of "the same line"
     applyEmbedDefault({ report: (line, kind) => reports.push({ line, kind }) });
@@ -285,7 +285,7 @@ test("donor: an unreadable config is reported as a warning carrying the error te
   const savedKey = process.env.NAN_API_KEY;
   process.chdir(root);
   process.env.NAN_API_KEY = "sk-nan";
-  const reports = [];
+  const reports: Array<{ line: string; kind: string }> = [];
   try {
     resetEmbedDefaultReports();
     applyEmbedDefault({ report: (line, kind) => reports.push({ line, kind }) });
@@ -307,7 +307,7 @@ test("donor: a withhold that carries no detail stays silent", () => {
   const savedKey = process.env.NAN_API_KEY;
   process.chdir(root);
   process.env.NAN_API_KEY = "sk-nan";
-  const reports = [];
+  const reports: Array<{ line: string; kind: string }> = [];
   try {
     resetEmbedDefaultReports();
     applyEmbedDefault({ report: (line, kind) => reports.push({ line, kind }) });
