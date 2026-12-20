@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/compile-surface.ts obligations=contract,failure-path,boundary
 
 /**
- * compile-surface.test.mjs — sibling suite of `scripts/compile-surface.ts`.
+ * compile-surface.test.ts — sibling suite of `scripts/compile-surface.ts`.
  *
  * The compile surface owns three contracts the AOT binary depends on
  * (unit 1011, S1 + S5): the bun floor that can compile+trim at all (D5), the
@@ -41,7 +41,7 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function scratchTree(files = {}) {
+function scratchTree(files: Record<string, string> = {}): string {
   const dir = mkdtempSync(path.join(tmpdir(), "compile-surface-"));
   for (const [rel, content] of Object.entries(files)) {
     const file = path.join(dir, rel);
@@ -83,6 +83,7 @@ test("hostTargetFor: the eight bun targets, and the two hosts this box can resol
 });
 
 test("HOST_TARGET is the target the host resolves to, and the compile surface names a real crate package", () => {
+  assert.ok(HOST_TARGET !== null, "this host resolves to a bun target");
   assert.match(HOST_TARGET, /^bun-(linux|darwin|windows)-(x64|arm64)$/);
   assert.equal(HOST_TARGET, hostTargetFor({ platform: process.platform, arch: process.arch }));
   assert.equal(CRATE_PACKAGE_DIR, path.join(ROOT, "packages", "agentic-workflow"));
@@ -202,9 +203,10 @@ test("ensureCompileBuild: below-floor build is refused with an install hint, and
     },
   });
   assert.equal(outcome.outcome, "below-floor");
-  assert.match(outcome.detail, /1\.4\.5/);
-  assert.match(outcome.detail, /1\.5\.0/);
-  assert.match(outcome.detail, /bun upgrade|bun@/u, "the refusal names the install action");
+  const detail = outcome.detail ?? "";
+  assert.match(detail, /1\.4\.5/);
+  assert.match(detail, /1\.5\.0/);
+  assert.match(detail, /bun upgrade|bun@/u, "the refusal names the install action");
   assert.equal(ran, false, "a below-floor toolchain never starts a compile");
 });
 
@@ -215,17 +217,17 @@ test("ensureCompileBuild: a compile that ran and failed is 'failed' with the com
     spawn: () => ({ status: 1, stdout: "", stderr: "error: could not resolve --trim\n" }),
   });
   assert.equal(outcome.outcome, "failed");
-  assert.match(outcome.output, /--trim/);
+  assert.match(outcome.output ?? "", /--trim/);
 });
 
 test("the crate package wires `build:compile` to the compile script (S1)", () => {
-  const manifest = JSON.parse(readFileSync(path.join(CRATE_PACKAGE_DIR, "package.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(path.join(CRATE_PACKAGE_DIR, "package.json"), "utf8")) as { scripts?: Record<string, string>; files?: string[] };
   assert.match(manifest.scripts?.["build:compile"] ?? "", /scripts\/build-compile\.mjs/u, "build:compile runs the compile entry");
   assert.ok(!(manifest.files ?? []).includes("dist-compile"), "the compiled output is gitignored build output, never packed");
 });
 
 test("ensureCompileBuild: with no injected version it probes `bun --version` and refuses below the floor (D5)", () => {
-  const calls = [];
+  const calls: Array<{ bin: string; args: string[] }> = [];
   const outcome = ensureCompileBuild({
     packageDir: CRATE_PACKAGE_DIR,
     bunVersion: null,
@@ -241,7 +243,7 @@ test("ensureCompileBuild: with no injected version it probes `bun --version` and
 });
 
 test("ensureCompileBuild: a probed >=1.5 version lets the compile run", () => {
-  const calls = [];
+  const calls: string[] = [];
   const outcome = ensureCompileBuild({
     packageDir: CRATE_PACKAGE_DIR,
     bunVersion: null,
