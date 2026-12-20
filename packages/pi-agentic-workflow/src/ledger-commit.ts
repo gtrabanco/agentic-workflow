@@ -9,7 +9,7 @@
  * tokens — and it runs under `bun` (the runner runtime: the AOT binary or the
  * crate entry), never a guessed one.
  *
- * Three rules, each a case in `test/ledger-commit.test.mjs`:
+ * Three rules, each a case in `test/ledger-commit.test.ts`:
  *
  *  - **One command, no second implementation.** The child is the crate's own
  *    `telemetry commit`, the same module the skills-only path and the gate use.

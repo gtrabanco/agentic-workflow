@@ -129,7 +129,7 @@ test("missing config is a quiet no-op (the startup notice is the wiring's one-ti
   assert.deepEqual(result.notices, []);
 });
 
-test("O12 (S8 fixture proof): a project fixture with a declared pre:commit check sees it run and block on failure (real spawn; the git interception half lives at test/hooks-wiring.test.mjs)", async () => {
+test("O12 (S8 fixture proof): a project fixture with a declared pre:commit check sees it run and block on failure (real spawn; the git interception half lives at test/hooks-wiring.test.ts)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "hooks-sandbox-"));
   try {
     mkdirSync(join(dir, ".pi"), { recursive: true });

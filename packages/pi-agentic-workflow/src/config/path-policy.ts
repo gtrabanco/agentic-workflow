@@ -5,7 +5,7 @@
  *
  * The canonical shipped defaults live in the producer crate
  * (`packages/agentic-workflow/src/path-policy.ts`); this file embeds a copy
- * whose parity is pinned by `test/path-protection.test.mjs`. The guard never
+ * whose parity is pinned by `test/path-protection.test.ts`. The guard never
  * weakens the shipped floor: an override may only union globs and raise a
  * requirement, and a removal or a lowering is ignored and reported.
  */

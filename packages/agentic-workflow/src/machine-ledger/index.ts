@@ -12,7 +12,7 @@
  * drags foreign rows in depending on timing.
  *
  * So the commit is mechanical, outside any session's lifetime, and spends zero
- * model tokens. Three rules, each a case in `test/machine-ledger-commit.test.mjs`:
+ * model tokens. Three rules, each a case in `test/machine-ledger-commit.test.ts`:
  *
  *  - **The class is declared once.** `MACHINE_LEDGER_CLASSES` owns the rows —
  *    path, zone, subject and the merge class `.gitattributes` declares — and the

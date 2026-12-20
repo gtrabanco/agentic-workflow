@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/machine-ledger/index.ts obligations=contract,failure-path,convention
 
 /**
- * machine-ledger-commit.test.mjs — the machine-owned ledger class and its one
+ * machine-ledger-commit.test.ts — the machine-owned ledger class and its one
  * commit (issue #727 S1a/S1b).
  *
  * The class exists because a ledger whose writer is a *process* can never be
