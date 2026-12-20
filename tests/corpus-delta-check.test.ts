@@ -1,8 +1,7 @@
-#!/usr/bin/env node
 // test-obligation: protects=scripts/corpus-delta-check.ts obligations=contract,failure-path
 
 /**
- * corpus-delta-check.test.mjs — the declared-delta corpus pins (issue #799).
+ * corpus-delta-check.test.ts — the declared-delta corpus pins (issue #799).
  *
  * The findings corpus used to be pinned by a frozen exact-equal block inside
  * `tests/findings-corpus.test.mjs`: every unit that persisted, folded or
@@ -62,14 +61,15 @@ import {
   verifyDelta,
   writeMeasurements,
 } from "../scripts/corpus-delta-check.ts";
+import type { CorpusDelta, Counts, Measurer } from "../scripts/corpus-delta-check.ts";
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "corpus-delta-check.ts");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const HUMAN = { name: "Fixture Human", email: "human@example.com" };
-const cleanupDirs = [];
+const cleanupDirs: string[] = [];
 
-function tempTree() {
+function tempTree(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-delta-"));
   cleanupDirs.push(dir);
   return dir;
@@ -85,19 +85,19 @@ test.after(() => {
   }
 });
 
-function write(root, rel, text) {
+function write(root: string, rel: string, text: string): void {
   const file = path.join(root, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
 }
 
-function git(root, args) {
+function git(root: string, args: string[]): string {
   const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
   assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.stderr}`);
   return result.stdout.trim();
 }
 
-function commit(root, message) {
+function commit(root: string, message: string): string {
   git(root, ["add", "-A"]);
   git(root, [
     "-c",
@@ -117,7 +117,7 @@ function commit(root, message) {
 
 /** A unit doc whose `## Findings` table holds `rows` open rows and whose Log
  *  holds `marks` review marks — the two counters the pin reads. */
-function unitDoc({ unit, rows = 0, marks = 0 }) {
+function unitDoc({ unit, rows = 0, marks = 0 }: { unit: string; rows?: number; marks?: number }): string {
   const findings = ["| id | S# / file:line | axis | severity | impact | class | route |", "|---|---|---|---|---|---|---|"];
   for (let i = 1; i <= rows; i++) {
     findings.push(`| F${i} | S1 (x) | code | high | fix-now | fold | fix |`);
@@ -128,29 +128,47 @@ function unitDoc({ unit, rows = 0, marks = 0 }) {
 }
 
 /** The shared shape of every delta fixture: one unit, one event, two counters. */
-function delta({ unit = "801-fixture", event = "persist", before, after, findings = 0, reviewMarks = 1, rationale = "fixture rationale" } = {}) {
+interface DeltaInput {
+  unit?: string;
+  event?: string;
+  before?: string;
+  after?: string;
+  findings?: number;
+  reviewMarks?: number;
+  rationale?: string;
+}
+
+function delta({
+  unit = "801-fixture",
+  event = "persist",
+  before,
+  after,
+  findings = 0,
+  reviewMarks = 1,
+  rationale = "fixture rationale",
+}: DeltaInput = {}): CorpusDelta {
   return {
     contract: CORPUS_DELTA_CONTRACT,
     unit,
     event,
-    before,
-    after,
+    before: before as string,
+    after: after as string,
     counts: { findings, reviewMarks },
     rowDigests: [],
     rationale,
-  };
+  } as CorpusDelta;
 }
 
-function writeDelta(root, name, payload) {
+function writeDelta(root: string, name: string, payload: unknown): void {
   write(root, path.join(CARRIER, "deltas", name), `${JSON.stringify(payload, null, 2)}\n`);
 }
 
-function writeBase(root, counts, sha) {
+function writeBase(root: string, counts: Counts, sha: string): void {
   write(root, path.join(CARRIER, "base.json"), `${JSON.stringify({ contract: CORPUS_DELTA_CONTRACT, sha, counts }, null, 2)}\n`);
 }
 
 /** A repository with one unit doc, an empty carrier, and its base commit. */
-function fixture() {
+function fixture(): string {
   const root = tempTree();
   git(root, ["init", "--quiet", "--initial-branch=main"]);
   write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 2, marks: 1 }));
@@ -165,7 +183,7 @@ function fixture() {
  *  corpora to measure instead of one: `base → event → declaration`. Returns the
  *  root and the event's `before` commit (the carrier's base stays the fixture's
  *  own first commit, as `writeBase` froze it). */
-function movingFixture() {
+function movingFixture(): { root: string; base: string; event: string } {
   const root = fixture();
   const base = git(root, ["rev-parse", "HEAD"]);
   write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
@@ -187,6 +205,7 @@ test("grammar: a well-formed delta validates and carries every closed field back
   const after = "a".repeat(40);
   const verdict = validateDelta(delta({ before, after }), { file: "20261203-801-fixture-persist-1.json" });
   assert.equal(verdict.ok, true, JSON.stringify(verdict));
+  assert.ok(verdict.delta);
   assert.equal(verdict.delta.unit, "801-fixture");
   assert.equal(verdict.delta.event, "persist");
   assert.deepEqual(verdict.delta.counts, { findings: 0, reviewMarks: 1 });
@@ -196,38 +215,38 @@ test("grammar: a missing closed field refuses closed and names the file and the 
   const before = "f".repeat(40);
   const after = "a".repeat(40);
   for (const field of ["unit", "event", "before", "after", "counts", "rationale"]) {
-    const payload = delta({ before, after });
+    const payload = delta({ before, after }) as unknown as Record<string, unknown>;
     delete payload[field];
     const verdict = validateDelta(payload, { file: `${field}.json` });
     assert.equal(verdict.ok, false, `${field} must not validate when absent`);
-    assert.match(verdict.reason, new RegExp(`${field}\\.json`), `the refusal names the file (${field})`);
-    assert.match(verdict.reason, new RegExp(field), `the refusal names the field (${field})`);
+    assert.match(verdict.reason ?? "", new RegExp(`${field}\\.json`), `the refusal names the file (${field})`);
+    assert.match(verdict.reason ?? "", new RegExp(field), `the refusal names the field (${field})`);
   }
 });
 
 test("grammar: an unknown event, counter key or field refuses closed", () => {
-  const payload = delta({ before: "f".repeat(40), after: "a".repeat(40) });
-  assert.equal(validateDelta({ ...payload, event: "archive" }, { file: "bad-event.json" }).ok, false, "an unknown event refuses");
-  assert.match(validateDelta({ ...payload, event: "archive" }, { file: "bad-event.json" }).reason, /archive/);
-  assert.equal(validateDelta({ ...payload, counts: { findings: 0, reviewMarks: 1, legacyLedgers: 2 } }, { file: "bad-counter.json" }).ok, false, "an unpinned counter refuses");
-  assert.match(validateDelta({ ...payload, counts: { findings: 0, reviewMarks: 1, legacyLedgers: 2 } }, { file: "bad-counter.json" }).reason, /legacyLedgers/);
-  assert.equal(validateDelta({ ...payload, extra: true }, { file: "bad-field.json" }).ok, false, "an unknown field refuses");
-  assert.match(validateDelta({ ...payload, extra: true }, { file: "bad-field.json" }).reason, /extra/);
+  const payload = delta({ before: "f".repeat(40), after: "a".repeat(40) }) as unknown as Record<string, unknown>;
+  assert.equal(validateDelta({ ...payload, event: "archive" } as unknown as CorpusDelta, { file: "bad-event.json" }).ok, false, "an unknown event refuses");
+  assert.match(validateDelta({ ...payload, event: "archive" } as unknown as CorpusDelta, { file: "bad-event.json" }).reason ?? "", /archive/);
+  assert.equal(validateDelta({ ...payload, counts: { findings: 0, reviewMarks: 1, legacyLedgers: 2 } } as unknown as CorpusDelta, { file: "bad-counter.json" }).ok, false, "an unpinned counter refuses");
+  assert.match(validateDelta({ ...payload, counts: { findings: 0, reviewMarks: 1, legacyLedgers: 2 } } as unknown as CorpusDelta, { file: "bad-counter.json" }).reason ?? "", /legacyLedgers/);
+  assert.equal(validateDelta({ ...payload, extra: true } as unknown as CorpusDelta, { file: "bad-field.json" }).ok, false, "an unknown field refuses");
+  assert.match(validateDelta({ ...payload, extra: true } as unknown as CorpusDelta, { file: "bad-field.json" }).reason ?? "", /extra/);
 });
 
 test("grammar: the delta name owns the unit's namespace — disjoint by construction", () => {
   assert.equal(deltaNameFault("20261203-801-fixture-persist-1.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), null);
-  assert.match(deltaNameFault("20261203-802-other-persist-1.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), /unit/);
-  assert.match(deltaNameFault("20261203-801-fixture-review-1.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), /event/);
-  assert.match(deltaNameFault("not-a-delta.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), /name/);
+  assert.match(deltaNameFault("20261203-802-other-persist-1.json", { unit: "801-fixture", event: "persist", ordinal: 1 }) ?? "", /unit/);
+  assert.match(deltaNameFault("20261203-801-fixture-review-1.json", { unit: "801-fixture", event: "persist", ordinal: 1 }) ?? "", /event/);
+  assert.match(deltaNameFault("not-a-delta.json", { unit: "801-fixture", event: "persist", ordinal: 1 }) ?? "", /name/);
 });
 
 test("arithmetic: a fold's signed counts sum into the expectation", () => {
   const base = { findings: 10, reviewMarks: 4 };
-  const deltas = [
+  const deltas: CorpusDelta[] = [
     { counts: { findings: 3, reviewMarks: 0 } },
     { counts: { findings: -2, reviewMarks: 0 } },
-  ];
+  ] as unknown as CorpusDelta[];
   assert.deepEqual(declaredSum(deltas), { findings: 1, reviewMarks: 0 }, "a fold removes the rows it closed");
   assert.deepEqual(expectationFrom(base, deltas), { findings: 11, reviewMarks: 4 });
 });
@@ -247,6 +266,7 @@ test("grammar: the fold event's counters are signed — a delta may declare the 
     file: "20261204-801-fixture-fold-1.json",
   });
   assert.equal(verdict.ok, true, JSON.stringify(verdict));
+  assert.ok(verdict.delta);
   assert.deepEqual(verdict.delta.counts, { findings: -1, reviewMarks: 0 }, "the signed counter is carried back, never zeroed");
   assert.equal(verifyDelta(root, verdict.delta, { file: "20261204-801-fixture-fold-1.json" }).ok, true, "the declared fold is the measurement");
 });
@@ -261,11 +281,11 @@ test("grammar: the base's own counts stay non-negative — a signed counter is a
 
 test("arithmetic: the expectation is the base plus every declared delta, summed per counter", () => {
   const base = { findings: 10, reviewMarks: 4 };
-  const deltas = [
+  const deltas: CorpusDelta[] = [
     { counts: { findings: 3, reviewMarks: 0 } },
     { counts: { findings: 0, reviewMarks: 2 } },
     { counts: { findings: 1, reviewMarks: 1 } },
-  ];
+  ] as unknown as CorpusDelta[];
   assert.deepEqual(declaredSum(deltas), { findings: 4, reviewMarks: 3 });
   assert.deepEqual(expectationFrom(base, deltas), { findings: 14, reviewMarks: 7 });
 });
@@ -281,25 +301,28 @@ test("arithmetic: a declared delta the scanner does not confirm refuses naming b
   assert.deepEqual(measured.declared, { findings: 1, reviewMarks: 1 }, "the scanner measures the event exactly");
 
   const honest = validateDelta(delta({ before, after, findings: 1, reviewMarks: 1 }), { file: "honest.json" });
+  assert.ok(honest.delta);
   assert.equal(verifyDelta(root, honest.delta, { file: "honest.json" }).ok, true);
 
   const inflated = validateDelta(delta({ before, after, findings: 3, reviewMarks: 1 }), { file: "20261203-801-fixture-persist-1.json" });
+  assert.ok(inflated.delta);
   const verdict = verifyDelta(root, inflated.delta, { file: "20261203-801-fixture-persist-1.json" });
   assert.equal(verdict.ok, false);
-  assert.match(verdict.reason, /20261203-801-fixture-persist-1\.json/, "the refusal names the delta file");
-  assert.match(verdict.reason, /findings/, "the refusal names the counter");
-  assert.match(verdict.reason, /declares 3/, "the refusal names the declared number");
-  assert.match(verdict.reason, /measures 1/, "the refusal names the measured number");
+  assert.match(verdict.reason ?? "", /20261203-801-fixture-persist-1\.json/, "the refusal names the delta file");
+  assert.match(verdict.reason ?? "", /findings/, "the refusal names the counter");
+  assert.match(verdict.reason ?? "", /declares 3/, "the refusal names the declared number");
+  assert.match(verdict.reason ?? "", /measures 1/, "the refusal names the measured number");
 });
 
 test("failure-path: a delta citing an unresolvable commit refuses closed", () => {
   const root = fixture();
   const head = git(root, ["rev-parse", "HEAD"]);
   const missing = validateDelta(delta({ before: "0".repeat(40), after: head }), { file: "unresolvable.json" });
+  assert.ok(missing.delta);
   const verdict = verifyDelta(root, missing.delta, { file: "unresolvable.json" });
   assert.equal(verdict.ok, false);
-  assert.match(verdict.reason, /unresolvable|does not resolve/i);
-  assert.match(verdict.reason, /unresolvable\.json/);
+  assert.match(verdict.reason ?? "", /unresolvable|does not resolve/i);
+  assert.match(verdict.reason ?? "", /unresolvable\.json/);
 });
 
 test("failure-path: digests that do not match the named carrier rows refuse closed", () => {
@@ -311,8 +334,8 @@ test("failure-path: digests that do not match the named carrier rows refuse clos
   payload.rowDigests = [{ file: "docs/features/801-fixture/SPEC.md", digest: "0000000000aa" }];
   const verdict = verifyDelta(root, payload, { file: "bad-digests.json" });
   assert.equal(verdict.ok, false);
-  assert.match(verdict.reason, /digest/i);
-  assert.match(verdict.reason, /docs\/features\/801-fixture\/SPEC\.md/);
+  assert.match(verdict.reason ?? "", /digest/i);
+  assert.match(verdict.reason ?? "", /docs\/features\/801-fixture\/SPEC\.md/);
 });
 
 test("failure-path: a counted corpus change with no declared delta refuses (the sum is not the measurement)", () => {
@@ -322,6 +345,7 @@ test("failure-path: a counted corpus change with no declared delta refuses (the 
   commit(root, "feat: an undeclared event");
   const carrier = readCarrier(root);
   assert.equal(carrier.deltas.length, 0);
+  assert.ok(carrier.base);
   const measured = measureAt(root, carrier.base.sha, "HEAD");
   const expectation = expectationFrom(carrier.base.counts, carrier.deltas);
   assert.notDeepEqual(expectation, measured.now, "the closed sum and the measurement disagree");
@@ -344,7 +368,7 @@ test("validation: one scan per run — each distinct commit is measured once, th
   // is asked for once, never once per leg: the scan the check repeats on every
   // push is the cost the compaction threshold is set against.
   assert.equal(new Set(scan.scans).size, scan.scans.length, "no commit is measured twice");
-  assert.equal(scan.scans.length, outcome.swept.commits, "the sweep asks for each commit of the range exactly once");
+  assert.equal(scan.scans.length, outcome.swept!.commits, "the sweep asks for each commit of the range exactly once");
   assert.equal(scan.worktreeScans, 1, "the working tree is read once per run");
 });
 
@@ -359,7 +383,7 @@ test("validation: the sweep memoizes by docs tree — an unchanged tree costs no
   }
   const outcome = await checkCorpusDeltas({ root, base: start });
   assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
-  assert.equal(outcome.swept.commits, 4, "every commit of the range is compared, the base state included");
+  assert.equal(outcome.swept!.commits, 4, "every commit of the range is compared, the base state included");
   assert.equal(outcome.scans.length, 1, "four commits, one documentation tree, one archive");
 });
 
@@ -382,7 +406,7 @@ test("validation: the measurement's identity is the two trees the reader walks �
   }
   const outcome = await checkCorpusDeltas({ root, base: start });
   assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
-  assert.equal(outcome.swept.commits, 4, "every commit of the range is compared, the base state included");
+  assert.equal(outcome.swept!.commits, 4, "every commit of the range is compared, the base state included");
   assert.equal(outcome.scans.length, 1, "four commits, one corpus the reader can read, one measurement");
 });
 
@@ -397,9 +421,9 @@ test("validation: the sweep measures the state the carrier accounts for at every
 
   const outcome = await checkCorpusDeltas({ root, base: start });
   assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
-  assert.equal(outcome.swept.from, start, "the sweep starts at the range's base, the later of the two");
-  assert.equal(outcome.swept.to, declared, "the sweep ends at the range's head");
-  assert.equal(outcome.swept.commits, 3, "the base state and the three commits it spans are all compared");
+  assert.equal(outcome.swept!.from, start, "the sweep starts at the range's base, the later of the two");
+  assert.equal(outcome.swept!.to, declared, "the sweep ends at the range's head");
+  assert.equal(outcome.swept!.commits, 3, "the base state and the three commits it spans are all compared");
 });
 
 test("failure-path: a net-zero undeclared pair between the endpoints is refused, naming the commit", async () => {
@@ -461,7 +485,7 @@ test("validation: the same net-zero pair declared by two deltas passes, and the 
 
 test("failure-path: a base whose counts are not the measurement at its own sha refuses", async () => {
   const root = fixture();
-  const stale = readCarrier(root).base.sha;
+  const stale = readCarrier(root).base!.sha;
   // The shape the compaction of 2026-12-05 left behind (issue #818's field data):
   // an undeclared rise, then a base frozen at the OLD sha carrying the NEW counts.
   write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
@@ -518,7 +542,7 @@ test("validation: the sweep starts at the carrier's base — an absorbed event b
 
   const outcome = await checkCorpusDeltas({ root, base: first });
   assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
-  assert.equal(outcome.swept.from, anchor, "the sweep starts at the carrier's base, never before it");
+  assert.equal(outcome.swept!.from, anchor, "the sweep starts at the carrier's base, never before it");
 });
 
 test("validation: an off-range delta is refused by both legs of the range rule", () => {
@@ -531,7 +555,7 @@ test("validation: an off-range delta is refused by both legs of the range rule",
   // base — before — after is the shape of every honest delta.
   assert.equal(rangeFault(root, base, event, base, declared), null);
   // The declaration is a separate commit on top of the event: also honest.
-  assert.equal(rangeFault(root, base, event, base), null);
+  assert.equal(rangeFault(root, base, event, base, undefined), null);
   // A delta whose whole range sits on a branch this push does not carry: both
   // endpoints are unreachable, which is the shape the rule refuses.
   const published = git(root, ["rev-parse", "HEAD"]);
@@ -541,7 +565,7 @@ test("validation: an off-range delta is refused by both legs of the range rule",
   write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 5, marks: 2 }));
   const sideAfter = commit(root, "feat: the side-branch event");
   git(root, ["checkout", "--quiet", "main"]);
-  assert.match(rangeFault(root, sideBefore, sideAfter, base, published), /off your branch/);
+  assert.match(rangeFault(root, sideBefore, sideAfter, base, published) ?? "", /off your branch/);
 });
 
 test("validation: a published delta still verifies on an update push — the carrier's own base decides the shim refusal, never the push range", async () => {
@@ -575,19 +599,19 @@ test("validation: a delta that starts before its own base refuses, naming the fi
     after: "HEAD",
   });
   assert.equal(verdict.ok, false);
-  assert.match(verdict.reason, /20261203-801-fixture-persist-1\.json/);
-  assert.match(verdict.reason, /already inside the integrated base/);
+  assert.match(verdict.reason ?? "", /20261203-801-fixture-persist-1\.json/);
+  assert.match(verdict.reason ?? "", /already inside the integrated base/);
 });
 
 test("grammar: a delta named outside its own unit-and-event ordinal namespace refuses closed", () => {
-  const at = (unit, event, ordinal) => ({ unit, event, ordinal });
+  const at = (unit: string, event: string, ordinal: number) => ({ unit, event, ordinal });
   // The ordinal is the position within the unit's own event kind, so a second
   // unit's first event never renumbers this one.
   assert.equal(ordinalFault([at("801-fixture", "persist", 1), at("802-other", "persist", 1)]), null);
   assert.equal(ordinalFault([at("801-fixture", "persist", 1), at("801-fixture", "persist", 2)]), null);
-  assert.match(ordinalFault([at("801-fixture", "persist", 2)]), /missing the ordinal 1/);
-  assert.match(ordinalFault([at("801-fixture", "persist", 1), at("801-fixture", "persist", 3)]), /missing the ordinal 2/);
-  assert.match(ordinalFault([at("801-fixture", "persist", 1), at("801-fixture", "persist", 1)]), /duplicate/);
+  assert.match(ordinalFault([at("801-fixture", "persist", 2)]) ?? "", /missing the ordinal 1/);
+  assert.match(ordinalFault([at("801-fixture", "persist", 1), at("801-fixture", "persist", 3)]) ?? "", /missing the ordinal 2/);
+  assert.match(ordinalFault([at("801-fixture", "persist", 1), at("801-fixture", "persist", 1)]) ?? "", /duplicate/);
 });
 
 test("failure-path: a carrier the walk cannot read refuses closed instead of escaping", () => {
@@ -666,6 +690,7 @@ test("check: a declared delta that the tree confirms passes, and the same tree w
 test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 90000 }, async () => {
   const carrier = readCarrier(ROOT);
   assert.deepEqual(carrier.failures, [], "the committed carrier validates");
+  assert.ok(carrier.base);
   assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
   // One check, one scan: the assertion reads the check's own measurement instead
   // of re-deriving it through a second subprocess, so a green tree cannot die on
@@ -683,9 +708,9 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   // 8.8-9.4s in the worst condition the issue records (six concurrent suite runs
   // of this file); the declared 30s is 3x that, and the sweep's cost still falls
   // to a compaction when the carrier README's trigger fires.
-  const result = await checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
+  const result = await checkCorpusDeltas({ root: ROOT, base: carrier.base!.sha });
   assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
-  assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");
+  assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base!.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");
   assert.deepEqual(result.counts.expectations, result.counts.measured, "base + Σ deltas equals the measurement");
   assert.equal(result.ok, true, "the check's own verdict, not a re-implementation of it");
 });
@@ -718,11 +743,11 @@ test("contract: measurements from another reader digest are discarded, never tru
   const file = measurementCachePath(root);
   assert.equal(path.dirname(file), path.join(path.resolve(root), ".agentic-workflow", "cache"), "a repository's own checkout holds the cache its worktrees share");
   const other = "a".repeat(64);
-  writeMeasurements(file, [["dirs:aa:bb", { findings: 9, reviewMarks: 9 }]], other);
+  writeMeasurements(file, new Map([["dirs:aa:bb", { findings: 9, reviewMarks: 9 }]]), other);
   assert.equal(readMeasurements(file, scannerDigest()).size, 0, "another reader's numbers are not this reader's");
   assert.deepEqual(readMeasurements(file, other).get("dirs:aa:bb"), { findings: 9, reviewMarks: 9 }, "the writer's own namespace still answers it");
 
-  writeMeasurements(file, [["dirs:cc:dd", { findings: 1, reviewMarks: 2 }]]);
+  writeMeasurements(file, new Map([["dirs:cc:dd", { findings: 1, reviewMarks: 2 }]]));
   assert.equal(readMeasurements(file, other).size, 1, "a write from this reader leaves the sibling namespace intact");
   assert.deepEqual(readMeasurements(file).get("dirs:cc:dd"), { findings: 1, reviewMarks: 2 }, "this reader reads back what it wrote");
   assert.match(scannerDigest(), /^[0-9a-f]{64}$/, "the reader's digest is a full sha-256");
@@ -769,7 +794,7 @@ test("failure-path: a claim entry the filesystem refuses never stalls the sweep"
   // directory) made `claim()` recurse without a bound: the run hung under bun
   // and overflowed the stack under node, so the push behind it never answered.
   const root = fixture();
-  const base = readCarrier(root).base.sha;
+  const base = readCarrier(root).base!.sha;
   const claim = `${measurementCachePath(root)}.claim`;
   fs.mkdirSync(path.dirname(claim), { recursive: true });
   fs.writeFileSync(claim, "");
@@ -790,38 +815,47 @@ test("contract: the budget row's reason cell names the measurement the check per
   // two directory trees straight out of git — a sibling surface asserting the
   // old truth beside this unit's own README, which says the opposite.
   const rows = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "test-timeout-allowlist.json"), "utf8"));
-  const row = rows.find((entry) => entry.path === "tests/corpus-delta-check.test.mjs");
+  const row = rows.find((entry: { path: string; reason: string }) => entry.path === "tests/corpus-delta-check.test.ts");
   assert.ok(row, "the suite's own allowlist row exists");
   assert.doesNotMatch(row.reason, /git archive/, "the reason cell describes the measurement the shipped check performs");
 });
 
-function run(root, args) {
-  return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+interface CliResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function run(root: string, args: string[]): CliResult {
+  return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" }) as unknown as CliResult;
 }
 
 /** A measurement seam that records what the check asked for, so the scan count
  *  is asserted instead of inferred from wall-clock time. It memoizes like the
  *  shipped measurer does — a commit asked for twice is one scan, which is the
  *  cost the check repeats on every push. */
-function counting(root) {
-  const scans = [];
-  const memo = new Map();
+function counting(root: string) {
+  const scans: string[] = [];
+  const memo = new Map<string, Counts>();
   let worktree = 0;
   return {
     scans,
     get worktreeScans() {
       return worktree;
     },
-    commit(sha) {
+    commit(sha: string): Counts {
       if (!memo.has(sha)) {
         scans.push(sha);
         memo.set(sha, measureCommitAt(root, sha));
       }
-      return memo.get(sha);
+      return memo.get(sha) as Counts;
     },
     worktree() {
       worktree++;
       return measureWorktree(root);
+    },
+    findingsByFile(_rev: string): Map<string, number> {
+      return new Map<string, number>();
     },
   };
 }
@@ -832,7 +866,7 @@ function counting(root) {
  *  corpus the freeze never saw. `mode` says what the side branch does to the
  *  corpus: `none` touches nothing under `docs/`, `move` lands one new row that
  *  survives the merge, `dip` drops a row and re-lands it (net zero). */
-function mergedFixture(mode) {
+function mergedFixture(mode: string) {
   const root = tempTree();
   git(root, ["init", "--quiet", "--initial-branch=main"]);
   write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 1, marks: 0 }));
@@ -877,7 +911,7 @@ test("lineage: a branch merged in from a cut older than the base is reported, ne
   const text = outcome.failures.join("\n");
   assert.equal(outcome.ok, true, `a branch that moved no corpus must not refuse: ${text}`);
   assert.doesNotMatch(text, /no delta declared/, "the false cause is not printed for an off-lineage commit");
-  assert.ok(outcome.swept.offLineage >= 1, "the off-lineage commits are counted, never silently dropped");
+  assert.ok(outcome.swept!.offLineage >= 1, "the off-lineage commits are counted, never silently dropped");
 });
 
 test("lineage: a net movement on the merged branch still refuses, naming the divergence point", async () => {
@@ -920,7 +954,7 @@ test("lineage: a delta realized on main before the divergence point never joins 
   const text = outcome.failures.join("\n");
   assert.equal(outcome.ok, true, `a branch that moved no corpus must not refuse even with a base lineage delta: ${text}`);
   assert.doesNotMatch(text, /no delta declared/, "the phantom expectation never prints");
-  assert.ok(outcome.swept.offLineage >= 1, "the off-lineage commits stay counted");
+  assert.ok(outcome.swept!.offLineage >= 1, "the off-lineage commits stay counted");
 });
 
 test("lineage: a merge-base that answers nothing is skipped and counted, never judged against a guess", async () => {
@@ -930,5 +964,5 @@ test("lineage: a merge-base that answers nothing is skipped and counted, never j
   const text = outcome.failures.join("\n");
   assert.equal(outcome.ok, true, `a severed lineage carries no judgment the branch could owe: ${text}`);
   assert.doesNotMatch(text, /no delta declared/, "the unresolvable probe never refuses on a guess");
-  assert.ok(outcome.swept.offLineage >= 1, "the severed commits stay counted, never silently dropped");
+  assert.ok(outcome.swept!.offLineage >= 1, "the severed commits stay counted, never silently dropped");
 });
