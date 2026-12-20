@@ -30,6 +30,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { scrubGitEnv } from "../scripts/git-env.ts";
@@ -45,12 +46,33 @@ const APPROVED = { name: "Fixture Human", email: "human@example.com" };
 const LEAK = { name: "t", email: "t@example.test" };
 const GUARD_REFUSAL = "is not the approved identity";
 
+/** The identity a fixture passes to git with `-c` flags. */
+interface Identity {
+  name: string;
+  email: string;
+}
+
+/** The options `runGit` accepts: a fixture identity plus extra environment. */
+interface RunGitOptions {
+  identity?: Identity;
+  extraEnv?: Record<string, string>;
+}
+
+/** A fixture checkout pair: the main tree, a linked worktree base, and the env to judge them with. */
+interface RepoFixture {
+  base: string;
+  root: string;
+  home: string;
+  trees: string;
+  extraEnv: Record<string, string>;
+}
+
 /**
  * The hook body a document carries: the first `<<'SH'` heredoc. The command line
  * is not part of the match on purpose — the body is what is installed, and it is
  * the thing the issue says is wrong.
  */
-function hookBody(file) {
+function hookBody(file: string): string {
   const text = fs.readFileSync(file, "utf8");
   const matches = [...text.matchAll(/<<'SH'\n([\s\S]*?)\nSH\n/gu)];
   assert.equal(matches.length, 1, `${path.relative(ROOT, file)} must carry exactly one installable hook body`);
@@ -59,9 +81,9 @@ function hookBody(file) {
 
 const BODY = hookBody(OWNER);
 
-const env = (extra = {}) => ({ ...scrubGitEnv(process.env), ...extra });
+const env = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => ({ ...scrubGitEnv(process.env), ...extra });
 
-function runGit(cwd, args, { identity = APPROVED, extraEnv = {} } = {}) {
+function runGit(cwd: string, args: string[], { identity = APPROVED, extraEnv = {} }: RunGitOptions = {}) {
   return spawnSync(
     "git",
     [
@@ -77,19 +99,19 @@ function runGit(cwd, args, { identity = APPROVED, extraEnv = {} } = {}) {
   );
 }
 
-function git(cwd, args, options) {
+function git(cwd: string, args: string[], options?: RunGitOptions) {
   const result = runGit(cwd, args, options);
   if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
   return result.stdout.trim();
 }
 
 /** Where git keeps this checkout's hooks — asked of git, never guessed. */
-function hooksDir(cwd) {
+function hooksDir(cwd: string): string {
   const printed = git(cwd, ["rev-parse", "--git-path", "hooks"]);
   return path.isAbsolute(printed) ? printed : path.resolve(cwd, printed);
 }
 
-function install(body, cwd) {
+function install(body: string, cwd: string): string {
   const dir = hooksDir(cwd);
   fs.mkdirSync(dir, { recursive: true });
   const target = path.join(dir, "pre-commit");
@@ -103,7 +125,7 @@ function install(body, cwd) {
  * not tracked, and therefore does not exist in a linked worktree. The profile is
  * tracked, so the worktree is judged against the same approved identity.
  */
-function fixture(t, { guard = true } = {}) {
+function fixture(t: TestContext, { guard = true }: { guard?: boolean } = {}): RepoFixture {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "aw-hook-install-"));
   const root = path.join(base, "main");
   const home = path.join(base, "home");
@@ -133,7 +155,7 @@ function fixture(t, { guard = true } = {}) {
 }
 
 /** A linked worktree with one staged file, ready for the commit under test. */
-function worktree(repo) {
+function worktree(repo: RepoFixture): string {
   const target = path.join(repo.trees, "wt");
   git(repo.root, ["worktree", "add", "-q", target, "-b", "feature"]);
   fs.writeFileSync(path.join(target, "work.txt"), "work\n");
@@ -141,7 +163,7 @@ function worktree(repo) {
   return target;
 }
 
-function commit(cwd, repo, identity = APPROVED) {
+function commit(cwd: string, repo: RepoFixture, identity: Identity = APPROVED) {
   return runGit(cwd, ["commit", "-m", "test"], { identity, extraEnv: repo.extraEnv });
 }
 
