@@ -1,7 +1,7 @@
 // test-obligation: protects=scripts/unit-cycle.ts obligations=contract,failure-path
 
 /**
- * unit-cycle.test.mjs — the coded delivery loop's control logic (red-first).
+ * unit-cycle.test.ts — the coded delivery loop's control logic (red-first).
  *
  * Every case pins a decision of `unit-cycle.ts`'s pure core: the state
  * machine (`decise`), the prompt builder (`renderPrompt`), the sensing helpers
@@ -32,6 +32,7 @@ import {
   OUTCOME,
   sensedDirtyFrom,
 } from "../scripts/unit-cycle.ts";
+import type { Action, CycleResult, CycleState } from "../scripts/unit-cycle.ts";
 import { checkUnitDoc } from "../packages/agentic-workflow/src/edit/Roadmap.ts";
 
 // ---------------------------------------------------------------------------
@@ -65,7 +66,7 @@ const BASE = {
   maxActions: 40,
 };
 
-const at = (patch) => ({ ...BASE, ...patch });
+const at = (patch: Partial<CycleState> = {}): CycleState => ({ ...BASE, ...patch });
 
 test("decide: the terminal state is done when the audit is merge-ready at the head", () => {
   assert.deepEqual(decide(at({})), { type: "stop", reason: "done" });
@@ -339,6 +340,7 @@ test("settleRoadmapRow: writes done · [#N](url) preserving every other cell, vi
     const result = settleRoadmapRow({ nn: "77", pr: 309, prUrl: "https://github.com/gtrabanco/agentic-workflow/pull/309" }, { cwd: tmp });
     assert.equal(result.ok, true, result.detail ?? "");
     const row = readFileSync(table, "utf8").split("\n").find((l) => l.startsWith("| 77 |"));
+    assert.ok(row, "the settled row is present");
     assert.match(row, /\| 77 \| `settle-me` \| done · \[#309\]\(https:\/\/github\.com\/gtrabanco\/agentic-workflow\/pull\/309\) \| 78 \| Issue \[#305\]/);
 
     // What the writer emits is exactly what the crate's own settle grader
@@ -361,14 +363,14 @@ test("settleRoadmapRow: writes done · [#N](url) preserving every other cell, vi
 // runCycle — the generic loop with an injected executor
 // ---------------------------------------------------------------------------
 
-const queued = (states) => {
+const queued = (states: CycleState[]) => {
   let i = 0;
   return async () => states[Math.min(i++, states.length - 1)];
 };
 
 test("runCycle: walks the chain to done and records every action", async () => {
   const log = [];
-  const seen = [];
+  const seen: string[] = [];
   const states = [
     at({ designed: false, key: "k1" }),
     at({ phasesDeclared: [], phasesDone: [], key: "k2" }),
@@ -380,7 +382,7 @@ test("runCycle: walks the chain to done and records every action", async () => {
   const result = await runCycle({
     sense: queued(states),
     act: async (action) => {
-      seen.push(action.type === "phase" ? `phase${action.n}` : action.step);
+      seen.push(action.type === "phase" ? `phase${action.n}` : action.type === "step" ? action.step : action.type);
     },
     log: (line) => log.push(line),
   });
@@ -430,7 +432,7 @@ test("decide: a Tasks section whose phase bullets do not parse stops with the gr
   const action = decide(at({ tasksMalformed: 6 }));
   assert.equal(action.type, "stop");
   assert.equal(action.reason, OUTCOME.FAILED);
-  assert.match(action.detail, /tasks-grammar/);
+  assert.match((action as Extract<Action, { type: "stop" }>).detail ?? "", /tasks-grammar/);
 });
 
 test("decide: a unit whose triage says n/a demands no catalog step", () => {
@@ -446,7 +448,7 @@ test("runCycle: an executor failure stops failed with the step named", async () 
     },
   });
   assert.equal(result.outcome, OUTCOME.FAILED);
-  assert.match(result.detail, /session exited 1/);
+  assert.match(result.detail ?? "", /session exited 1/);
 });
 
 test("runCycle: review and audit acts are exempt from the commit expectation", async () => {

@@ -293,7 +293,7 @@ folds within `--max-cycles` (default 2), and `audit-pr` — re-sensing the repo
 after every act and stopping only for manual input or a closed terminal state
 (exit 0 `done` · 2 `needs-input` with the verbatim `open-questions@1` block ·
 3 `budget-exhausted` · 4 `no-progress` · 5 `failed`). Its control decisions are
-pure functions proven offline by `scripts/unit-cycle.test.mjs`; skills stay
+pure functions proven offline by `tests/unit-cycle.test.ts`; skills stay
 the step contracts the loop invokes, never the loop itself. `--dry-run` prints
 the sensed state and the next action without spawning anything.
 

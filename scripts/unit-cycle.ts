@@ -7,7 +7,7 @@
  * tests, evidence, docs, release, the context-clean review whose receipt
  * passes, folds within a bounded budget, and audit-pr — re-sensing repository
  * state after every act. The control decisions are pure (`decide`) and proven
- * offline in `unit-cycle.test.mjs` with an injected executor; judgment steps
+ * offline in `tests/unit-cycle.test.ts` with an injected executor; judgment steps
  * are spawned as `pi -p` sessions, never re-derived by prose.
  *
  * Terminal outcomes are a closed set (also the process exit codes):
