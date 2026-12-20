@@ -38,10 +38,10 @@ const POLICY = "v1";
 const SPEC_PATH = "docs/toy/SPEC.md";
 const CONTEXT_ID = "#146";
 
-const build = async (input) => {
+const build = async (input: any): Promise<{ snapshot: any; digest: string }> => {
   const result = buildPreExecutionArtifactSnapshot(input);
   assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
-  return { snapshot: result.snapshot, digest: await digestPreExecutionArtifactSnapshot(result.snapshot) };
+  return { snapshot: (result as any).snapshot, digest: await digestPreExecutionArtifactSnapshot((result as any).snapshot) };
 };
 
 /** The Product bytes a reviewer would have read at some other moment. */
@@ -52,7 +52,7 @@ const editedSpec = () => toySpec({ Objective: "## Objective\n\nShip the other th
  * lines out of `progress.md`; the backticks and the `sha256:` prefix are the two
  * shapes the block is written in, so one case carries them.
  */
-const recordedFrom = (snapshot, digest, over = {}) => ({
+const recordedFrom = (snapshot: any, digest: any, over: Record<string, any> = {}): Record<string, any> => ({
   stage: snapshot.stage,
   unit: snapshot.unitId,
   unitKind: snapshot.unitKind,
@@ -64,19 +64,19 @@ const recordedFrom = (snapshot, digest, over = {}) => ({
   ...over,
 });
 
-const edited = (input, overrides) => ({
+const edited = (input: any, overrides: Record<string, any> = {}): Record<string, any> => ({
   ...input,
-  files: input.files.map((file) => (file.path === SPEC_PATH ? { ...file, content: editedSpec() } : file)),
+  files: input.files.map((file: any) => (file.path === SPEC_PATH ? { ...file, content: editedSpec() } : file)),
   ...overrides,
 });
 
-const contextsOn = (input, body) => ({
+const contextsOn = (input: any, body: string): Record<string, any> => ({
   ...input,
   contexts: [{ kind: "governing-issue", identifier: CONTEXT_ID, content: body }],
 });
 
 test("the sensor's attribution answers exactly what the comparator answers", async () => {
-  const cases = [
+  const cases: Array<[string, Record<string, any>, Record<string, any>, Record<string, any>]> = [
     ["stale-artifact-content", specInput(), edited(specInput()), { changedArtifacts: [SPEC_PATH] }],
     ["stale-context", specInput(), contextsOn(specInput(), "other issue body"), { changedContexts: [CONTEXT_ID] }],
     ["stale-source-revision", specInput(), { ...specInput(), sourceRevision: "f".repeat(40) }, {}],
@@ -129,9 +129,9 @@ test("the sensor's attribution answers exactly what the comparator answers", asy
       changedContexts: evidence.changedContexts ?? [],
     });
     assert.equal(attributed.fresh, structural.fresh, `${expected}: freshness flag drifted`);
-    assert.equal(attributed.reasonCode, structural.reasonCode ?? undefined,
-      `${expected}: the sensor answered ${attributed.reasonCode}`);
-    assert.ok(attributed.reasonCode === undefined || PRE_EXECUTION_FRESHNESS_CODES.includes(attributed.reasonCode),
+    assert.equal(attributed.reasonCode, (structural as any).reasonCode ?? undefined,
+      `${expected}: the sensor answered ${(attributed as any).reasonCode}`);
+    assert.ok(attributed.reasonCode === undefined || (PRE_EXECUTION_FRESHNESS_CODES as readonly string[]).includes(attributed.reasonCode),
       "the sensor may print no code outside the published vocabulary");
   }
 });
@@ -207,7 +207,7 @@ test("the timeline dimension is git-backed: the pure comparator cannot see it, t
   });
   assert.equal(attributed.fresh, false);
   assert.equal(attributed.reasonCode, "impossible-timeline", JSON.stringify(attributed));
-  assert.ok(PRE_EXECUTION_FRESHNESS_CODES.includes(attributed.reasonCode),
+  assert.ok((PRE_EXECUTION_FRESHNESS_CODES as readonly string[]).includes(attributed.reasonCode),
     "the sensor may print no code outside the published vocabulary");
 });
 
@@ -258,7 +258,7 @@ test("a `null` parent line reads as no lineage, not as a missing value", async (
   // D30: a fix unit has no Product half, so its plan snapshot binds no parent and
   // the receipt says so with a null-ish line. Every spelling of null must mean the
   // same null the snapshot carries — a real digest there must not pass.
-  const reviewed = await build(planInput(null, { unitKind: "fix" }));
+  const reviewed = await build(planInput(null as never, { unitKind: "fix" }));
   for (const shape of [null, "null", "`null`", "—", "none"]) {
     const attributed = attributeFreshness({
       recorded: recordedFrom(reviewed.snapshot, reviewed.digest, { parent: shape }),
