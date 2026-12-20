@@ -1,4 +1,4 @@
-// flow-command.test.mjs — the two lane entries: `/flow` and `/draft` (issue #669)
+// flow-command.test.ts — the two lane entries: `/flow` and `/draft` (issue #669)
 //
 // What this suite owns: the extension registers both names as first-class
 // commands (no SKILL.md, no catalogue entry), `/draft` always sends
@@ -18,14 +18,14 @@ import { modelRef } from "./helpers/session.mjs";
 
 /** A registrar double that records every name Pi was handed. */
 function recorder() {
-  const registered = new Map();
+  const registered = new Map<string, any>();
   return {
     registered,
-    registrar: { registerCommand: (name, options) => registered.set(name, options) },
+    registrar: { registerCommand: (name: string, options: any) => registered.set(name, options) } as never,
   };
 }
 
-const CTX = {
+const CTX: any = {
   cwd: "/fixture/repo",
   model: modelRef("anthropic/claude-sonnet-4-5"),
   isIdle: () => true,
@@ -61,21 +61,21 @@ const halted = [
 ].join("\n");
 
 /** One registered handler over an injected runner and dispatch. */
-function harness({ status = 0, stdout = proceeding, stderr = "" } = {}) {
+function harness({ status = 0, stdout = proceeding, stderr = "" }: { status?: number; stdout?: string; stderr?: string } = {}) {
   const { registered, registrar } = recorder();
-  const spawns = [];
-  const dispatched = [];
+  const spawns: any[] = [];
+  const dispatched: any[] = [];
   registerFlowCommands(registrar, {
-    launch: async (args) => ({ source: "test", program: "bun", argv: ["bun", "agentic-workflow", ...args] }),
-    run: (request) => {
+    launch: async (args: string[]) => ({ source: "test", program: "bun", argv: ["bun", "agentic-workflow", ...args] }),
+    run: (request: any) => {
       spawns.push(request);
       return { status, stdout, stderr };
     },
-    dispatch: async (command) => {
+    dispatch: async (command: string) => {
       dispatched.push(command);
       return true;
     },
-  });
+  } as never);
   return { registered, spawns, dispatched };
 }
 
@@ -112,7 +112,7 @@ test("the decision parser reads the driver's block, not a paraphrase of it", () 
     stop: "none",
     session: "phase-per-turn",
   });
-  assert.deepEqual(parseDecision(halted).stop, "after-plan (rule: tier-high)");
+  assert.deepEqual(parseDecision(halted)!.stop, "after-plan (rule: tier-high)");
   assert.equal(parseDecision(""), null, "an empty answer decides nothing");
 });
 
@@ -124,9 +124,9 @@ test("a proceeding answer hands the driver's next line to the router verbatim", 
 });
 
 test("a halt prints the block and dispatches nothing", async () => {
-  const notices = [];
+  const notices: any[] = [];
   const { registered, dispatched } = harness({ stdout: halted });
-  await registered.get(FLOW_COMMAND).handler("901-flow-fixture", { ...CTX, notify: (message, kind) => notices.push({ message, kind }) });
+  await registered.get(FLOW_COMMAND).handler("901-flow-fixture", { ...CTX, notify: (message: any, kind: any) => notices.push({ message, kind }) });
   assert.deepEqual(dispatched, [], "a stop is never dispatched past");
   assert.ok(notices.some((entry) => entry.message.includes("APPROVAL — 901-flow-fixture")), "the approval block is what the operator reads");
 });
@@ -146,9 +146,9 @@ test("/draft dispatches the planning step it was handed", async () => {
 });
 
 test("a driver refusal is reported as an error and dispatches nothing", async () => {
-  const notices = [];
+  const notices: any[] = [];
   const { registered, dispatched } = harness({ status: 1, stdout: "", stderr: "FLOW REFUSAL — unknown unit: 999-nope\n" });
-  await registered.get(FLOW_COMMAND).handler("999-nope", { ...CTX, notify: (message, kind) => notices.push({ message, kind }) });
+  await registered.get(FLOW_COMMAND).handler("999-nope", { ...CTX, notify: (message: any, kind: any) => notices.push({ message, kind }) });
   assert.deepEqual(dispatched, []);
   assert.ok(notices.some((entry) => entry.kind === "error" && entry.message.includes("FLOW REFUSAL — unknown unit")), "the refusal is surfaced verbatim");
 });
@@ -157,7 +157,7 @@ test("a driver refusal is reported as an error and dispatches nothing", async ()
 // parsed bootstrap decision dispatches the router's lane command verbatim, the
 // same shape a folder-resolved unit's answer takes, and a refusal surfaces by
 // name. The field values mirror the driver's own `renderBootstrap` body.
-const bootstrapBlock = (token, command, readSet) => [
+const bootstrapBlock = (token: string, command: string, readSet: string[]) => [
   `FLOW — ${token}`,
   `unit: ${token}`,
   "planned: no",
@@ -165,7 +165,7 @@ const bootstrapBlock = (token, command, readSet) => [
   "next-step: plan",
   `next: ${command}`,
   `read-set (${readSet.length}):`,
-  ...(readSet.length === 0 ? ["  (none)"] : readSet.map((entry) => `  ${entry}`)),
+  ...(readSet.length === 0 ? ["  (none)"] : readSet.map((entry: string) => `  ${entry}`)),
   `receipt: route=plan-from-issue · step=plan · tier=unset · continuation=/flow ${token}`,
 ].join("\n");
 
@@ -174,7 +174,7 @@ test("a bootstrap decision hands the router's lane command over verbatim, both b
     ["752", "/unit-lane --from-issue 752", ["docs/ROADMAP.md"]],
     ["663", "/unit-lane --fix 663", ["docs/fix/README.md"]],
   ];
-  for (const [token, command, readSet] of cases) {
+  for (const [token, command, readSet] of cases as Array<[string, string, string[]]>) {
     const { registered, spawns, dispatched } = harness({ stdout: bootstrapBlock(token, command, readSet) });
     await registered.get(FLOW_COMMAND).handler(token, CTX);
     assert.deepEqual(spawns[0].argv.slice(1), ["flow", token], `the runner runs the flow subcommand for the tracked issue ${token}`);
@@ -191,9 +191,9 @@ test("/draft dispatches the planning hand-off a bootstrap names", async () => {
 
 test("a bootstrap refusal surfaces by name and dispatches nothing, both doors", async () => {
   for (const entry of [FLOW_COMMAND, DRAFT_COMMAND]) {
-    const notices = [];
+    const notices: any[] = [];
     const { registered, dispatched } = harness({ status: 1, stdout: "", stderr: "FLOW REFUSAL — unknown unit: 999999\n" });
-    await registered.get(entry).handler("999999", { ...CTX, notify: (message, kind) => notices.push({ message, kind }) });
+    await registered.get(entry).handler("999999", { ...CTX, notify: (message: any, kind: any) => notices.push({ message, kind }) });
     assert.deepEqual(dispatched, [], `nothing dispatched for /${entry}`);
     assert.ok(notices.some((notice) => notice.kind === "error" && notice.message.includes("FLOW REFUSAL — unknown unit: 999999")), `the refusal is surfaced by name for /${entry}`);
   }
@@ -209,9 +209,9 @@ test("a door without a unit is refused by the door, before the runner runs", asy
     [DRAFT_COMMAND, "--stop-after design"],
   ];
   for (const [entry, args] of cases) {
-    const notices = [];
+    const notices: any[] = [];
     const { registered, spawns, dispatched } = harness();
-    await registered.get(entry).handler(args, { ...CTX, notify: (message, kind) => notices.push({ message, kind }) });
+    await registered.get(entry).handler(args, { ...CTX, notify: (message: any, kind: any) => notices.push({ message, kind }) });
     assert.equal(spawns.length, 0, `no runner launch for /${entry} with '${args}' (got ${spawns.length})`);
     assert.deepEqual(dispatched, [], `nothing dispatched for /${entry} with '${args}'`);
     assert.ok(
@@ -248,7 +248,7 @@ const P2_HAND = `/execute-phase ${TRIP_UNIT} P2 (tier: strong)`;
  * trip reads: `stop`, `session`, `next`, `fingerprint`). An entry that is not a
  * string is a scripted failure: the run exits with its status and stderr.
  */
-function flowBlock({ step, next, stop = "none", session = "single-session", fingerprint, stopAfter = "none", planned = "yes", approval = false }) {
+function flowBlock({ step, next, stop = "none", session = "single-session", fingerprint, stopAfter = "none", planned = "yes", approval = false }: Record<string, any>) {
   const block = [
     `FLOW — ${TRIP_UNIT}`,
     `unit: ${TRIP_UNIT}`,
@@ -289,14 +289,14 @@ function flowBlock({ step, next, stop = "none", session = "single-session", fing
  * schedule is a named refusal — an over-sensing loop can never pass by
  * accident, and an over-dispatching one shows in `dispatched`.
  */
-function tripHarness({ blocks, dispatchOutcome } = {}) {
+function tripHarness({ blocks, dispatchOutcome }: any = {}) {
   const { registered, registrar } = recorder();
-  const spawns = [];
-  const dispatched = [];
-  const notices = [];
-  const ctx = { ...CTX, notify: (message, kind) => notices.push({ message, kind }) };
+  const spawns: any[] = [];
+  const dispatched: any[] = [];
+  const notices: any[] = [];
+  const ctx = { ...CTX, notify: (message: any, kind: any) => notices.push({ message, kind }) };
   registerFlowCommands(registrar, {
-    launch: async (args) => ({ source: "test", program: "bun", argv: ["bun", "agentic-workflow", ...args] }),
+    launch: async (args: string[]) => ({ source: "test", program: "bun", argv: ["bun", "agentic-workflow", ...args] }),
     run: (request) => {
       const answer = blocks?.[spawns.length];
       spawns.push(request);
