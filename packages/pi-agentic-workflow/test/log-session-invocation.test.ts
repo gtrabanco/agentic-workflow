@@ -39,7 +39,7 @@ import {
   writeInvocationRecord,
 } from "../dist/log-session-invocation.js";
 
-import { sandboxGitEnv } from "./git-sandbox.mjs";
+import { sandboxGitEnv } from "./git-sandbox.ts";
 import { JOURNAL_DIR, parseFragmentName } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 const PKG_DIR = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");

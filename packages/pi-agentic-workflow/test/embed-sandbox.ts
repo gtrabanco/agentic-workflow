@@ -1,4 +1,4 @@
-// embed-sandbox.mjs — the doc-embedding variables a suite must never inherit
+// embed-sandbox.ts — the doc-embedding variables a suite must never inherit
 // from the operator's shell (issue #885 S4/S7).
 //
 // The resolver behind these suites reads the **process surface**: `processEnv`
@@ -34,7 +34,7 @@ const EMBED_ENV_PREFIX = "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_";
  * The published names this suite's decisions read or write: the crate's three
  * direct names plus the request budget the resolver exports beside them.
  */
-export const EMBED_ENV_NAMES = Object.freeze([...Object.values(EMBED_DIRECT_ENV), MAX_REQUEST_CHARS_ENV]);
+export const EMBED_ENV_NAMES: readonly string[] = Object.freeze([...Object.values(EMBED_DIRECT_ENV), MAX_REQUEST_CHARS_ENV]);
 
 /**
  * Open a decision window on `env`: every name under the family prefix plus the
@@ -42,16 +42,14 @@ export const EMBED_ENV_NAMES = Object.freeze([...Object.values(EMBED_DIRECT_ENV)
  * removed, and the returned closure puts back exactly what it found — a name
  * that was absent comes back absent.
  *
- * @param {{ env?: Record<string, string | undefined>, extraNames?: string[] }} [options]
- * @returns {() => void} the restore closure; safe to call more than once
  */
-export function sandboxEmbedEnv({ env = process.env, extraNames = [] } = {}) {
+export function sandboxEmbedEnv({ env = process.env, extraNames = [] }: { env?: Record<string, string | undefined>; extraNames?: string[] } = {}): () => void {
   const declared = new Set([...Object.keys(env).filter((name) => name.startsWith(EMBED_ENV_PREFIX)), ...EMBED_ENV_NAMES, ...extraNames]);
-  const saved = [...declared].map((name) => [name, env[name]]);
+  const saved: Array<[string, string | undefined]> = [...declared].map((name) => [name, env[name]]);
   for (const name of declared) delete env[name];
 
   let restored = false;
-  return function restore() {
+  return function restore(): void {
     if (restored) return;
     restored = true;
     for (const [name, value] of saved) {

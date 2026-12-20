@@ -25,7 +25,7 @@ import { isRenderedEntry, renderEntry } from "@gtrabanco/agentic-workflow/log/re
 import type { LogFacts } from "@gtrabanco/agentic-workflow/log/render";
 import { parseFragmentName } from "@gtrabanco/agentic-workflow/journal/fragment";
 
-import { sandboxGitEnv } from "./git-sandbox.mjs";
+import { sandboxGitEnv } from "./git-sandbox.ts";
 
 const PKG_DIR = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const HOOKS = path.resolve(PKG_DIR, "..", "..", "template", ".claude", "hooks");

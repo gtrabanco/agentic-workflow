@@ -18,8 +18,8 @@ import { createServer } from "node:http";
 
 import { runDocOp } from "@gtrabanco/agentic-workflow/doc/retrieval";
 import { applyEmbedProfile, planEmbedProfile } from "../dist/config/embed-profile.js";
-import { sandboxGitEnv } from "./git-sandbox.mjs";
-import { sandboxEmbedEnv } from "./embed-sandbox.mjs";
+import { sandboxGitEnv } from "./git-sandbox.ts";
+import { sandboxEmbedEnv } from "./embed-sandbox.ts";
 
 const PKG_ROOT = join(import.meta.dirname, "..");
 

@@ -20,7 +20,7 @@ import { spawnSync } from "node:child_process";
 const { renderSupervisorScript } = await import("../dist/conductor/index.js");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const RUNNER = join(HERE, "fixtures", "advance-runner.mjs");
+const RUNNER = join(HERE, "fixtures", "advance-runner.ts");
 const scratch = mkdtempSync(join(tmpdir(), "aw-crash-resume-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 

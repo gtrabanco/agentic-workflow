@@ -29,7 +29,7 @@ import { invocationMarkerPath, planInvocation } from "../dist/log-session-invoca
 import { JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
 import { ADVANCE_COMMAND, AW_INDEX_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../dist/routing/types.js";
 import { configFor, modelRef } from "./helpers/session.mjs";
-import { sandboxGitEnv } from "./git-sandbox.mjs";
+import { sandboxGitEnv } from "./git-sandbox.ts";
 
 const PKG_DIR = resolve(import.meta.dirname, "..");
 const BUNDLE_SKILLS = join(PKG_DIR, "skills");

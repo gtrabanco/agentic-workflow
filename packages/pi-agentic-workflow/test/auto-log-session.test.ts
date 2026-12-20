@@ -20,7 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { sandboxGitEnv } from "./git-sandbox.mjs";
+import { sandboxGitEnv } from "./git-sandbox.ts";
 import {
   JOURNAL_PATH,
   MARKER_DIR,

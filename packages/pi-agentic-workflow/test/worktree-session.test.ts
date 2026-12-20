@@ -22,7 +22,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { sandboxGitEnv } from "./git-sandbox.mjs";
+import { sandboxGitEnv } from "./git-sandbox.ts";
 import { SESSION_CONTRACT, stampWorktreeSession, stampPath } from "../dist/worktree-session.js";
 
 /** A throwaway repository with one commit and (unless `worktree` is null) one

@@ -1,6 +1,6 @@
-// advance-runner.mjs — a real conductor loop the crash fixture can kill.
+// advance-runner.ts — a real conductor loop the crash fixture can kill.
 //
-// Used only by `conductor-crash-resume.test.mjs`: the fixture's `fake-pi.sh`
+// Used only by `conductor-crash-resume.test.ts`: the fixture's `fake-pi.sh`
 // invokes this file exactly as the supervisor template invokes `pi -p "<args>"`,
 // so the SIGKILL lands on a live `runConductorLoop` with the real sensor spawn,
 // the real journal writer and the real reconcile gate.
@@ -31,14 +31,14 @@ const readLog = () => {
     return "";
   }
 };
-const writeLog = (line) => {
+const writeLog = (line: string): void => {
   mkdirSync(join(root, ".agentic-workflow"), { recursive: true });
   appendFileSync(logPath, `${line}\n`, "utf8");
 };
 
 const result = await runConductorLoop({
   cwd: root,
-  runnerBin: "bun",
+  runnerBin: "bun" as const,
   commandNames: new Set(["/skill:stage-1", "/skill:stage-2", "/skill:stage-3"]),
   attended: false,
   config: { iterationsCap: 12, runLogPath },

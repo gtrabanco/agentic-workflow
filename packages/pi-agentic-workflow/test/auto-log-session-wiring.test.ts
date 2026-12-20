@@ -29,7 +29,7 @@ import path from "node:path";
 import { createAutoLogSessionWiring } from "../dist/extension/auto-log-session-wiring.js";
 import { createTelemetryWiring } from "../dist/extension/telemetry-wiring.js";
 import { markerPath, readMarker } from "../dist/auto-log-session.js";
-import { sandboxGitEnv } from "./git-sandbox.mjs";
+import { sandboxGitEnv } from "./git-sandbox.ts";
 import { renderEntry } from "@gtrabanco/agentic-workflow/log/render";
 
 /** A `pi` double: it records handlers so the test can fire them. */

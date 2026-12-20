@@ -28,7 +28,7 @@ import { join } from "node:path";
 
 import { EMBED_DIRECT_ENV, applyEmbedDefaultOn, planEmbedDefaultOn, resetSelfExported } from "../dist/config/embed-profile.js";
 import { MAX_REQUEST_CHARS_ENV } from "@gtrabanco/agentic-workflow/doc/config";
-import { EMBED_ENV_NAMES, sandboxEmbedEnv } from "./embed-sandbox.mjs";
+import { EMBED_ENV_NAMES, sandboxEmbedEnv } from "./embed-sandbox.ts";
 
 /** The NaN profile's shape, as the companion package donates it (issue #541 S3). */
 const NAN_PROFILE = {
