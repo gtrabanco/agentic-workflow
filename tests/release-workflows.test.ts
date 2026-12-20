@@ -35,10 +35,10 @@ const PUBLISH = ".github/workflows/publish.yml";
 const ROOT_SUITE = ".github/workflows/root-suite.yml";
 const LOCAL_GATE = "scripts/local-gate.ts";
 
-const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 /** The YAML block of one top-level job (from its key to the next at 2-space indent). */
-function jobBlock(text, job) {
+function jobBlock(text: string, job: string) {
   const start = text.indexOf(`\n  ${job}:`);
   assert.ok(start !== -1, `job ${job} exists`);
   const rest = text.slice(start + 1);
@@ -580,11 +580,11 @@ test("every workflow reads the committed bun pin instead of hardcoding a version
     for (let i = 0; i < lines.length; i += 1) {
       if (!lines[i].includes("oven-sh/setup-bun")) continue;
       checked.push(name);
-      const indent = /^(\s*)/.exec(lines[i])[1].length;
+      const indent = /^(\s*)/.exec(lines[i])![1].length;
       let block = "";
       for (let j = i + 1; j < lines.length; j += 1) {
         const line = lines[j];
-        const lineIndent = /^(\s*)/.exec(line)[1].length;
+        const lineIndent = /^(\s*)/.exec(line)![1].length;
         if (line.trim() !== "" && lineIndent < indent) break;
         block += `${line}\n`;
       }

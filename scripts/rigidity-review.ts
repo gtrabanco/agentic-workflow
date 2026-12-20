@@ -31,7 +31,7 @@
  * Read-only: it reads files and prints. It writes nothing, runs nothing, calls no
  * network, and never repairs — the repair is deleting the literal it names.
  *
- * Its sibling suite is `tests/rigidity-review.test.mjs`.
+ * Its sibling suite is `tests/rigidity-review.test.ts`.
  */
 
 import fs from "node:fs";

@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/rigidity-review.ts obligations=contract,failure-path
 
 /**
- * rigidity-review.test.mjs — the gate step that audits the guards themselves
+ * rigidity-review.test.ts — the gate step that audits the guards themselves
  * (issue #546 S10).
  *
  * The guards this workflow ships lost their flexibility one literal at a time:
@@ -28,7 +28,7 @@ const ROOT = path.resolve(HERE, "..");
 const SCRIPT = path.join(ROOT, "scripts", "rigidity-review.ts");
 
 /** A copy of the two trees the inventory reads, in a throwaway directory. */
-function sandbox(t) {
+function sandbox(t: { after: (fn: () => void) => void }): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rigidity-review-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const sub of [
@@ -46,11 +46,11 @@ function sandbox(t) {
   return dir;
 }
 
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
-const hooksOf = (dir) => path.join(dir, "template", ".agentic-workflow", "hooks");
+const run = (args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+const hooksOf = (dir: string): string => path.join(dir, "template", ".agentic-workflow", "hooks");
 
 /** Append a line to a guard file and return the edit's 1-based line number. */
-function appendLine(file, line) {
+function appendLine(file: string, line: string): number {
   const before = fs.readFileSync(file, "utf8").split("\n").length;
   fs.appendFileSync(file, `${line}\n`);
   return before;

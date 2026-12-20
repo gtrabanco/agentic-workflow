@@ -118,5 +118,5 @@ A migrated command that nobody runs is a hole relocated. `check-skill-context`
 proved it: the script existed, every gate was green, and the live tree was red
 (issue #553's comment, 2026-11-15). So a command that replaces a repository check
 adds its caller in the same change — a `local-gate` step (`scripts/local-gate.mjs`
-`STEPS`, re-pinned by `tests/release-workflows.test.mjs`) or a live full-sweep
+`STEPS`, re-pinned by `tests/release-workflows.test.ts`) or a live full-sweep
 assertion in its own suite.

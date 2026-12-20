@@ -476,7 +476,7 @@ dependency questions (pinning, vendoring, deprecation) refine the domain
 layer's **Dependency policy** slot above — one home, never a second slot.
 
 - **Testing strategy:** suites beside each change, bun-first, plus the root gate whose worker runs the same per-file invocation
-- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.mjs (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.mjs + scripts/runner-launcher-drift.ts · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
+- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.ts (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.mjs + scripts/runner-launcher-drift.ts · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
 
   One entry per declared boundary, in the machine-checked shape:
   `<boundary> → machine: <mechanism>` or `<boundary> → prose-only`. Prose-only

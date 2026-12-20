@@ -2,7 +2,7 @@
 // test-obligation: protects=template/ obligations=convention
 
 /**
- * domain-separation.test.mjs — the machine core of IR7's boundary
+ * domain-separation.test.ts — the machine core of IR7's boundary
  * (owner decision 2026-11-28, the scaffold route of `materialize check`;
  * records: docs/fix/741-domain-separation-machine-core/decisions.md).
  *
@@ -58,8 +58,8 @@ const RULES = Object.freeze({
  * this sweep exists to catch.
  */
 function templateFiles() {
-  const files = [];
-  const walk = (abs, rel) => {
+  const files: Array<{ rel: string; abs: string }> = [];
+  const walk = (abs: string, rel: string): void => {
     for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
       const entryRel = rel ? `${rel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(path.join(abs, entry.name), entryRel);

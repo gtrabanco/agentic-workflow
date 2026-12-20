@@ -2,7 +2,7 @@
 // test-obligation: protects=.pi/settings.json,skills/aw-apply,skills/aw-review obligations=contract,distribution-contract,convention
 
 /**
- * internal-skills-loader.test.mjs — the clone-only loader route for the two
+ * internal-skills-loader.test.ts — the clone-only loader route for the two
  * repo-internal minimal-mode skills (owner decision 2026-12-12, the rename
  * unit; the owner-directed fast follow #938's PR recorded as deliberately
  * deferred).
@@ -48,7 +48,7 @@ const LOADER_SKILLS = Object.freeze([
 ]);
 
 /** `.pi/settings.json`'s `skills` array, parsed, or `null` without one. */
-export function declaredSkills(text) {
+export function declaredSkills(text: string): string[] | null {
   let parsed;
   try {
     parsed = JSON.parse(text.replace(/^\uFEFF/u, ""));
@@ -59,15 +59,15 @@ export function declaredSkills(text) {
 }
 
 /** The loader-token gaps a settings file leaves, from the empty file upward. */
-export function loaderGaps(text) {
+export function loaderGaps(text: string): string[] {
   const entries = declaredSkills(text);
   if (entries === null) return [...LOADER_SKILLS];
   return LOADER_SKILLS.filter((token) => !entries.includes(token));
 }
 
 /** What the internal flags block is missing: every skill must keep the flag. */
-export function internalFlagGaps(files) {
-  return files.filter((file) => {
+export function internalFlagGaps(files: string[]): string[] {
+  return files.filter((file: string) => {
     const text = readFileSync(path.join(ROOT, file), "utf8");
     return !/^metadata:[ \t]*$/m.test(text.split("---")[1] ?? "") ||
       !/^\s+internal: true$/m.test(text.split("---")[1] ?? "");
@@ -81,7 +81,7 @@ test("loader: the committed project settings name both renamed skills", () => {
 
 test("loader: every declared entry resolves from .pi/ and stays relative", () => {
   const entries = declaredSkills(readFileSync(SETTINGS, "utf8")) ?? [];
-  for (const entry of entries) {
+  for (const entry of entries as string[]) {
     assert.ok(entry.startsWith("../"), `entry ${entry} must resolve from .pi/ (relative), never from the repository root`);
     assert.ok(!path.isAbsolute(entry), `entry ${entry} must not be absolute — a clone-only carrier works on every machine`);
     assert.ok(

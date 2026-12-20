@@ -87,7 +87,7 @@ const SCOPED_ROOTS = Object.freeze([
   "template/",
   "packages/pi-agentic-workflow/",
   "tests/contributor-route.test.mjs",
-  "tests/internal-skills-loader.test.mjs",
+  "tests/internal-skills-loader.test.ts",
   "README.md",
   "skills/aw-apply/",
   "skills/aw-review/",

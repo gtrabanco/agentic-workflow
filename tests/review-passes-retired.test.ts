@@ -2,7 +2,7 @@
 // test-obligation: protects=skills/review-change/references/REVIEW_PROCESS.md,skills/review-change/references/ADVERSARIAL_SETUP.md,skills/review-verify/SKILL.md obligations=contract,convention
 
 /**
- * review-passes-retired.test.mjs — unit 972 P2 (slice 1 / #825 S2): the two
+ * review-passes-retired.test.ts — unit 972 P2 (slice 1 / #825 S2): the two
  * retired ceremony passes stay retired as pass surfaces.
  *
  * P1 replaced `workflow-discipline` and `spec-drift` with the gate-citation
@@ -25,7 +25,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+const read = (...parts: string[]): string => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 
 const PROCESS = read("skills", "review-change", "references", "REVIEW_PROCESS.md");
 const ADVERSARIAL = read("skills", "review-change", "references", "ADVERSARIAL_SETUP.md");
@@ -35,9 +35,9 @@ const VERIFY = read("skills", "review-verify", "SKILL.md");
 const RETIRED = ["workflow-discipline", "spec-drift"];
 
 /** Occurrences of one retired axis name across the review-change skill tree. */
-const occurrences = (tree, name) => {
+const occurrences = (tree: string, name: string): number => {
   let count = 0;
-  const walk = (dir) => {
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
