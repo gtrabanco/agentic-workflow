@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // test-obligation: protects=scripts/release.ts obligations=contract,failure-path,distribution-contract
 
 /**
@@ -36,8 +35,14 @@ import { tempRoot } from "../scripts/temp-root.ts";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(repoRoot, "scripts/release.ts");
 
-const run = (args) =>
-  spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8" });
+interface CliResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+const run = (args: string[]): CliResult =>
+  spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8" }) as unknown as CliResult;
 
 const PACKAGES = [
   "@gtrabanco/pi-agentic-workflow",
@@ -45,7 +50,19 @@ const PACKAGES = [
   "@gtrabanco/agentic-workflow",
 ];
 
-function fixture({ changesets = { "the-change.md": ["pi:patch"] }, bodies = {}, version = "1.0.0", git = false } = {}) {
+interface FixtureOptions {
+  changesets?: Record<string, string[]>;
+  bodies?: Record<string, string[]>;
+  version?: string;
+  git?: boolean;
+}
+
+function fixture({
+  changesets = { "the-change.md": ["pi:patch"] },
+  bodies = {},
+  version = "1.0.0",
+  git = false,
+}: FixtureOptions = {}) {
   const root = tempRoot("release-fixture-");
   for (const name of PACKAGES) {
     const dirName = name.replace("@gtrabanco/", "");
@@ -62,7 +79,7 @@ function fixture({ changesets = { "the-change.md": ["pi:patch"] }, bodies = {}, 
   const changesetDir = path.join(root, ".changeset");
   fs.mkdirSync(changesetDir, { recursive: true });
   // skills carry the train version — stamped by apply (D-40-14)
-  for (const [name, withVersion] of [["alpha", true], ["beta", false]]) {
+  for (const [name, withVersion] of [["alpha", true], ["beta", false]] as Array<[string, boolean]>) {
     const skillDir = path.join(root, "skills", name);
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(
@@ -70,13 +87,13 @@ function fixture({ changesets = { "the-change.md": ["pi:patch"] }, bodies = {}, 
       ["---", `name: ${name}`, ...(withVersion ? ["version: 0.9.0"] : []), 'user-invocable: false', "---", "", "## When to use", "", "Fixture skill.", ""].join("\n"),
     );
   }
-  const levels = { pi: "patch", schema: "minor", agentic: "major" };
+  const levels: Record<string, string> = { pi: "patch", schema: "minor", agentic: "major" };
   let i = 0;
   for (const [file, entries] of Object.entries(changesets)) {
     const fm = entries.map((e) => {
-      const [pkg, level] = e.split(":");
+      const [pkg, level]: [string, string | undefined] = e.split(":") as [string, string | undefined];
       const name = pkg === "pi" ? PACKAGES[0] : pkg === "schema" ? PACKAGES[1] : pkg === "agentic" ? PACKAGES[2] : pkg;
-      return `"${name}": ${level ?? levels[pkg]}`;
+      return `"${name}": ${level ?? levels[pkg as string]}`;
     });
     const body = bodies[file] ?? [`Change number ${++i} body line.`];
     fs.writeFileSync(
@@ -102,7 +119,7 @@ function fixture({ changesets = { "the-change.md": ["pi:patch"] }, bodies = {}, 
   return root;
 }
 
-const readPkgVersion = (root, name) =>
+const readPkgVersion = (root: string, name: string) =>
   JSON.parse(fs.readFileSync(path.join(root, "packages", name.replace("@gtrabanco/", ""), "package.json"), "utf8")).version;
 
 test("--help exits 0 under plain node (AC-01)", () => {
@@ -165,7 +182,7 @@ test("the changelog row summary is built from the changeset bodies, attributed p
   const result = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const changelog = fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8");
-  const tableOf = (name) => {
+  const tableOf = (name: string) => {
     const start = changelog.indexOf(`#### [\`${name}\`]`);
     return changelog.slice(start, changelog.indexOf("\n#### ", start));
   };
@@ -193,7 +210,7 @@ test("--summary overrides the changeset-derived summary", () => {
 // shows "What's New" from the file `pi.changelogPath` names, so the cut that
 // writes the root companion row writes that section too. Only a package that
 // declares the key gets a file: the declaration is the surface, not the writer.
-function declarePiChangelog(root, name, changelogPath = "./CHANGELOG.md") {
+function declarePiChangelog(root: string, name: string, changelogPath = "./CHANGELOG.md") {
   const manifestPath = path.join(root, "packages", name.replace("@gtrabanco/", ""), "package.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   manifest.pi = { changelogPath };
@@ -280,7 +297,7 @@ test("canary is deterministic at the same state (AC-12)", () => {
   const second = run(["plan", "--root", root, "--base", "1.0.0", "--channel", "canary", "--date", "2026-09-16"]);
   assert.equal(first.status, 0, first.stderr || first.stdout);
   assert.equal(second.status, 0, second.stderr || second.stdout);
-  const v = (r) => r.stdout.match(/\d+\.\d+\.\d+-canary\.\d+\.\d+/)?.[0];
+  const v = (r: CliResult) => r.stdout.match(/\d+\.\d+\.\d+-canary\.\d+\.\d+/)?.[0];
   assert.equal(v(first), v(second));
 });
 
@@ -720,7 +737,7 @@ test("a skill-declaring changeset feeds the train level and names the skills in 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /train version: 2\.0\.0/, "the skill's major wins the train");
   const changelog = fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8");
-  const row = changelog.split("\n").find((l) => l.startsWith("| 2.0.0 |"));
+  const row = changelog.split("\n").find((l) => l.startsWith("| 2.0.0 |")) ?? "";
   assert.match(row, /\(skills: unit-lane\)/, "the affected skill is named from the entry, not the body");
   assert.match(row, /The lane contract changes\./);
 });
@@ -747,10 +764,10 @@ test("each change lands in its own package's section, skills ride pi, undeclared
   const result = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const changelog = fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8");
-  const sectionOf = (name) => changelog.slice(changelog.indexOf(`#### [\`${name}\`]`));
-  const schemaRow = sectionOf("@gtrabanco/agentic-workflow-schema").split("\n").find((l) => l.startsWith("| 1.1.0 |"));
-  const piRow = sectionOf("@gtrabanco/pi-agentic-workflow").split("\n").find((l) => l.startsWith("| 1.1.0 |"));
-  const crateRow = sectionOf("@gtrabanco/agentic-workflow").split("\n").find((l) => l.startsWith("| 1.1.0 |"));
+  const sectionOf = (name: string) => changelog.slice(changelog.indexOf(`#### [\`${name}\`]`));
+  const schemaRow = sectionOf("@gtrabanco/agentic-workflow-schema").split("\n").find((l) => l.startsWith("| 1.1.0 |")) ?? "";
+  const piRow = sectionOf("@gtrabanco/pi-agentic-workflow").split("\n").find((l) => l.startsWith("| 1.1.0 |")) ?? "";
+  const crateRow = sectionOf("@gtrabanco/agentic-workflow").split("\n").find((l) => l.startsWith("| 1.1.0 |")) ?? "";
   assert.match(schemaRow, /Schema-only body\./);
   assert.doesNotMatch(schemaRow, /Lane body\./, "the schema section does not carry pi's change");
   assert.match(piRow, /Lane body\. \(skills: unit-lane\)/);
@@ -859,7 +876,7 @@ const STAMPED_TEMPLATE = [
   "",
 ].join("\n");
 
-function withTemplates(root) {
+function withTemplates(root: string) {
   for (const dir of TEMPLATE_STAMP_DIRS) {
     fs.mkdirSync(path.join(root, dir), { recursive: true });
     fs.writeFileSync(path.join(root, dir, "SPEC.md"), STAMPED_TEMPLATE);
@@ -905,7 +922,7 @@ const PROJECTION_MANIFEST_REL = "packages/pi-agentic-workflow/projection-manifes
 /** The stale-stamp reproducer: a runner pin file whose pin line sits inside a
  *  pointerized `## The invocation` section, plus a manifest hash-bound to the
  *  PRE-stamp body — exactly the shape the committed tree carries since #679. */
-function withProjectionPin(root, pin = "0.0.1") {
+function withProjectionPin(root: string, pin = "0.0.1") {
   const file = path.join(root, RUNNER_PIN_REL);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.mkdirSync(path.join(root, path.dirname(PROJECTION_MANIFEST_REL)), { recursive: true });
@@ -951,7 +968,7 @@ function withProjectionPin(root, pin = "0.0.1") {
   return file;
 }
 
-const readManifest = (root) => JSON.parse(fs.readFileSync(path.join(root, PROJECTION_MANIFEST_REL), "utf8"));
+const readManifest = (root: string) => JSON.parse(fs.readFileSync(path.join(root, PROJECTION_MANIFEST_REL), "utf8"));
 
 test("apply rebinds the projection digest the pin stamp invalidated (issue #723)", () => {
   const root = fixture({ changesets: { "a.md": ["agentic:minor"] } });
@@ -1002,7 +1019,7 @@ test("publish-stage rebinds the staged digest and prints the restore that covers
 const RUNNER_PIN_REL = "skills/runner-contract/references/RUNNER.md";
 
 /** Write the pin file into a fixture at `version`; absent → the tree has none. */
-function withRunnerPin(root, version) {
+function withRunnerPin(root: string, version: string) {
   const file = path.join(root, RUNNER_PIN_REL);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(
