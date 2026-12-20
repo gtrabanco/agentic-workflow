@@ -1,4 +1,4 @@
-// config-merge-stateflow.test.mjs — issue #174: `stateFlow` project-over-global.
+// config-merge-stateflow.test.ts — issue #174: `stateFlow` project-over-global.
 //
 // The merge granularity is the individual field, matching every other scalar
 // block in the file (`memory`, `telemetry`, `logSession`): a project that

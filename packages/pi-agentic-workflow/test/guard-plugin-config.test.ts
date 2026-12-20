@@ -1,4 +1,4 @@
-// guard-plugin-config.test.mjs — the `guardPlugins` config section (issue #654,
+// guard-plugin-config.test.ts — the `guardPlugins` config section (issue #654,
 // S6 bullet 3 / S9 / S11).
 //
 // A project declares its own guards here, in the pi extension file, and the
@@ -22,16 +22,19 @@ const DENY_ENV = {
   rules: [{ match: "**/.env", verdict: "deny", reason: "secrets" }],
 };
 
-const valid = (json, label) => {
+const issuesOf = (result: ReturnType<typeof parseConfigFile>): unknown =>
+  (result as unknown as { issues?: unknown }).issues;
+
+const valid = (json: string, label: string): any => {
   const result = parseConfigFile(json);
-  assert.equal(result.ok, true, `${label}: expected valid, got ${JSON.stringify(result.issues)}`);
-  return result.config;
+  assert.equal(result.ok, true, `${label}: expected valid, got ${JSON.stringify(issuesOf(result))}`);
+  return (result as unknown as { config: any }).config;
 };
 
-const refused = (json, needle, label) => {
+const refused = (json: string, needle: string, label: string): void => {
   const result = parseConfigFile(json);
   assert.equal(result.ok, false, `${label}: expected a refusal`);
-  const text = JSON.stringify(result.issues);
+  const text = JSON.stringify(issuesOf(result));
   assert.ok(text.includes(needle), `${label}: expected an issue naming ${needle}, got ${text}`);
 };
 
@@ -72,7 +75,7 @@ test("enabled resolves project-over-global, field by field", () => {
 });
 
 test("guards merge per name: a project declaration replaces the global one wholesale", () => {
-  const globalFile = { guardPlugins: { guards: { "no-dotenv": DENY_ENV } } };
+  const globalFile = { guardPlugins: { guards: { "no-dotenv": DENY_ENV } } } as never;
   const projectFile = {
     guardPlugins: {
       guards: {
@@ -80,7 +83,7 @@ test("guards merge per name: a project declaration replaces the global one whole
         "scratch": { kind: "deterministic", surface: "bash", rules: [{ match: "rm -rf *", verdict: "deny" }] },
       },
     },
-  };
+  } as never;
   const merged = mergeConfigs(globalFile, projectFile).guardPlugins;
   assert.deepEqual(Object.keys(merged.guards).sort(), ["no-dotenv", "scratch"], "the project's declaration joins, the global one it replaces does not survive");
   assert.equal(merged.guards["no-dotenv"].rules.length, 1);
@@ -90,7 +93,7 @@ test("guards merge per name: a project declaration replaces the global one whole
 /* ------------------------------------------------------------- descriptor */
 
 test("the published descriptor offers the section, closed at every level", () => {
-  const schema = PI_CONFIG_EXTENSION.schema.properties.guardPlugins;
+  const schema: any = ((PI_CONFIG_EXTENSION.schema.properties as unknown as Record<string, any>)!).guardPlugins;
   assert.ok(schema, "the descriptor publishes guardPlugins");
   assert.equal(schema.additionalProperties, false);
   assert.equal(schema.properties.guards.additionalProperties.additionalProperties, false, "a declaration admits no extra key");
