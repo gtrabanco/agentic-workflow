@@ -23,9 +23,9 @@ import {
   DIGEST_A, DIGEST_B, SHA1, SHA256, UNIT_ID, planSnapshot, specSnapshot, toySpec,
 } from "./fixtures/pre-execution-documents.mjs";
 
-const codes = (result) => result.diagnostics.map((row) => row.code);
-const ok = (value) => validatePreExecutionArtifactSnapshotV1(value);
-const rows = (result) => JSON.stringify(result.diagnostics.map((d) => [d.code, d.path]));
+const codes = (result: any) => result.diagnostics.map((row: any) => row.code);
+const ok = (value: any): any => validatePreExecutionArtifactSnapshotV1(value);
+const rows = (result: any) => JSON.stringify(result.diagnostics.map((d: any) => [d.code, d.path]));
 
 // ---------------------------------------------------------------------------
 // Published vocabulary and bounds
@@ -38,11 +38,11 @@ test("vocabularies are frozen, closed, and match the SPEC", () => {
   assert.deepEqual([...PRE_EXECUTION_CONTEXT_PRESENCE], ["present", "absent"]);
   for (const kind of ["spec", "acceptance", "plan", "tasks", "testing", "decisions",
     "architecture-notes", "planning-evidence", "obligations"]) {
-    assert.ok(PRE_EXECUTION_ARTIFACT_KINDS.includes(kind), `artifact kind ${kind} missing`);
+    assert.ok((PRE_EXECUTION_ARTIFACT_KINDS as readonly string[]).includes(kind), `artifact kind ${kind} missing`);
   }
   for (const kind of ["roadmap-row", "governing-issue", "normalized-repository-state",
     "architectural-invariants", "dependency-unit", "project-guide"]) {
-    assert.ok(PRE_EXECUTION_CONTEXT_KINDS.includes(kind), `context kind ${kind} missing`);
+    assert.ok((PRE_EXECUTION_CONTEXT_KINDS as readonly string[]).includes(kind), `context kind ${kind} missing`);
   }
   for (const list of [PRE_EXECUTION_STAGES, PRE_EXECUTION_UNIT_KINDS, PRE_EXECUTION_ARTIFACT_KINDS,
     PRE_EXECUTION_SELECTORS, PRE_EXECUTION_CONTEXT_KINDS, PRE_EXECUTION_CONTEXT_PRESENCE]) {
@@ -114,7 +114,7 @@ test("a prototype-inheriting object is not a contract document", () => {
 
 test("a required field missing from the own keys is named on its own pointer", () => {
   const submitted = specSnapshot();
-  delete submitted.stage;
+  delete (submitted as Record<string, any>).stage;
   const result = ok(submitted);
   assert.equal(result.ok, false);
   assert.deepEqual(
@@ -147,7 +147,7 @@ test("AC1: every undeclared key at every level is refused and names the containe
   assert.deepEqual([...root.diagnostics], [{ code: "unknown-field", path: "" }]);
 
   const row = specSnapshot();
-  row.artifacts[0].extraRow = 1;
+  (row.artifacts[0] as Record<string, any>).extraRow = 1;
   const rowResult = ok(row);
   assert.deepEqual([...rowResult.diagnostics], [{ code: "unknown-field", path: "/artifacts/0" }]);
 
@@ -171,7 +171,7 @@ test("AC1: closed enums reject near-miss values with invalid-value on that field
     const result = ok(specSnapshot({ [field]: value }));
     assert.equal(result.ok, false, `${field}=${value}`);
     assert.deepEqual(
-      result.diagnostics.filter((d) => d.code === "invalid-value").map((d) => d.path),
+      result.diagnostics.filter((d: any) => d.code === "invalid-value").map((d: any) => d.path),
       [`/${field}`],
       `${field}=${value} must answer exactly one vocabulary row on its own pointer`,
     );
@@ -188,7 +188,7 @@ test("AC1: artifact kind and selector vocabularies are closed", () => {
   assert.ok(codes(ok(badSelector)).includes("invalid-value"));
 
   const badType = specSnapshot();
-  badType.artifacts[0].selector = 1;
+  badType.artifacts[0].selector = 1 as never;
   assert.ok(codes(ok(badType)).includes("invalid-value"), "a non-string enum value is still refused");
 });
 
@@ -232,7 +232,7 @@ test("AC1: a SPEC-stage row of the wrong kind is refused at the kind (F65)", () 
   }));
   assert.ok(rows(wrongKind).includes('["invalid-value","/artifacts/0/kind"]'),
     `the offending member must be named, got ${rows(wrongKind)}`);
-  assert.equal(wrongKind.diagnostics.some((d) => d.path === "/artifacts/0/selector"), false,
+  assert.equal(wrongKind.diagnostics.some((d: any) => d.path === "/artifacts/0/selector"), false,
     "a correct selector must not be reported as the offender");
 
   // The selector half of the same clause keeps pointing at the selector.
@@ -291,7 +291,7 @@ test("RS14: the builder produces a parentless fix plan snapshot from caller byte
     contexts: [],
   });
   assert.equal(built.ok, true, JSON.stringify(built.diagnostics));
-  assert.equal(built.snapshot.parentSpecSnapshotDigest, null, "a fix plan roots its own lineage");
+  assert.equal(built.snapshot!.parentSpecSnapshotDigest, null, "a fix plan roots its own lineage");
   // The feature twin still refuses the same shape: the rule narrowed, it did not
   // become a suggestion.
   const feature = buildPreExecutionArtifactSnapshot({
@@ -456,7 +456,7 @@ test("AC1: artifact rows are unique by kind and path and byte-ordered by path", 
 // ---------------------------------------------------------------------------
 
 test("AC1: every cardinality ceiling is exact at the boundary and rejected one past it", () => {
-  const ledger = (n) => ({
+  const ledger = (n: number): Record<string, any> => ({
     kind: n === 0 ? "spec" : "acceptance",
     path: `docs/x/a-${String(n).padStart(3, "0")}.md`,
     selector: "whole-file",
@@ -472,7 +472,7 @@ test("AC1: every cardinality ceiling is exact at the boundary and rejected one p
   assert.ok(codes(ok(over)).includes("limit-exceeded"), "one row past the ceiling is refused");
   assert.equal(ok(at).ok, false, "duplicate kinds are refused independently of the ceiling");
 
-  const manyContexts = (n) => specSnapshot({
+  const manyContexts = (n: number): Record<string, any> => specSnapshot({
     contexts: Array.from({ length: n }, (_, i) => ({
       kind: "project-guide",
       identifier: `guide-${String(i).padStart(4, "0")}`,
@@ -531,7 +531,7 @@ test("AC1: diagnostics stay bounded, redacted, and never echo a submitted value"
 });
 
 test("a pathological document cannot make the validator allocate one diagnostic per field", () => {
-  const wide = { contract: PRE_EXECUTION_SNAPSHOT_CONTRACT_ID };
+  const wide: Record<string, any> = { contract: PRE_EXECUTION_SNAPSHOT_CONTRACT_ID };
   for (let i = 0; i < 500; i += 1) wide[`e${i}`] = 0;
   const result = ok(wide);
   assert.equal(result.ok, false);
