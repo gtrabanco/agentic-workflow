@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/red-first.ts obligations=contract,failure-path
 
 /**
- * red-first.test.mjs — the fixture corpus for `scripts/red-first.ts`
+ * red-first.test.ts — the fixture corpus for `scripts/red-first.ts`
  * (fix #382 obligations O1–O5; fix #806 obligations O1–O7 for the case rule).
  *
  * The gate reads a repository's git history and orders every
@@ -16,7 +16,7 @@
  * over it. The shipped tree's own history is the grandfathering pin.
  *
  * Usage
- *   node --test tests/red-first.test.mjs     (the root gate's form)
+ *   node --test tests/red-first.test.ts     (the root gate's form)
  */
 
 import assert from "node:assert/strict";
@@ -42,10 +42,16 @@ const NO_PAIR_TEST = `import { test } from "node:test";\ntest("structural gate",
  * `commit.gpgsign` cannot fail a fixture that commits nothing real).
  * `deletes` removes paths with `git rm`, so a later re-add counts as an add.
  */
-function withRepo(commits, run) {
+interface CommitSpec {
+  files?: Record<string, string>;
+  deletes?: string[];
+  message: string;
+}
+
+function withRepo(commits: CommitSpec[], run: (root: string, shas: string[]) => unknown): unknown {
   const root = fs.mkdtempSync(path.join(tmpBase, "red-first-"));
   try {
-    const git = (args) => {
+    const git = (args: string[]): string => {
       const result = spawnSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
       assert.equal(result.status, 0, `git ${args.join(" ")} failed:\n${result.stderr}`);
       return result.stdout;
@@ -68,8 +74,15 @@ function withRepo(commits, run) {
   }
 }
 
+interface GateResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  output: string;
+}
+
 /** Run the gate over a fixture repository. */
-function gate(root, args = []) {
+function gate(root: string, args: string[] = []): GateResult {
   const result = spawnSync(process.execPath, [GATE, "--repo", root, ...args], { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: `${result.stdout}${result.stderr}` };
 }
@@ -211,7 +224,7 @@ describe("a new describe block", () => {
 const COMMENT_EDIT = `${TEST_FILE}// a reworded comment, no case line\n`;
 
 /** The pair planted red-then-green, so a later commit has a suite to grow. */
-const pairCommits = (impl = "scripts/grow.mjs", suite = "tests/grow.test.mjs") => [
+const pairCommits = (impl = "scripts/grow.mjs", suite = "tests/grow.test.mjs"): CommitSpec[] => [
   { files: { [suite]: TEST_FILE }, message: "test: the suite lands red" },
   { files: { [impl]: IMPL_FILE }, message: "feat: the implementation lands green" },
 ];
@@ -225,9 +238,11 @@ test("a case addition inside the implementation's commit fails (O1)", () => {
     ],
     (root, shas) => {
       const result = gate(root);
+      const last = shas.at(-1);
+      const shortSha = last === undefined ? "" : last.slice(0, 7);
       assert.equal(result.status, 1, result.output);
       assert.match(result.stdout, /FINDING scripts\/grow\.mjs — tests\/grow\.test\.mjs adds \d+ case line\(s\) in the implementation's commit \([0-9a-f]{7}\)/, result.stdout);
-      assert.ok(result.stdout.includes(shas.at(-1).slice(0, 7)), `the finding names the commit:\n${result.stdout}`);
+      assert.ok(result.stdout.includes(shortSha), `the finding names the commit:\n${result.stdout}`);
       assert.match(result.stdout, /^verdict: FAIL$/m, result.stdout);
     },
   );
@@ -267,7 +282,8 @@ test("a violating commit already published on origin/main is grandfathered (IR2)
       { files: { "scripts/pub.mjs": `${IMPL_FILE}export const rule = 2;\n`, "tests/pub.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the rule and its case" },
     ],
     (root, shas) => {
-      const publish = spawnSync("git", ["update-ref", "refs/remotes/origin/main", shas.at(-1)], { cwd: root, encoding: "utf8" });
+      const last = shas.at(-1) ?? "";
+      const publish = spawnSync("git", ["update-ref", "refs/remotes/origin/main", last], { cwd: root, encoding: "utf8" });
       assert.equal(publish.status, 0, publish.stderr);
       const result = gate(root);
       assert.equal(result.status, 0, `published history must never be held red:\n${result.output}`);

@@ -27,6 +27,6 @@ bullet that owns the mechanism) and its carrier re-pointed in
 tests-step checklist cites it without a second wording, and `execute-phase`'s
 existing citation of the guide covers the widened rule with no new route budget
 — that route sits at its ceiling and a restatement would cost a re-basis the
-citation does not need. `tests/red-first.test.mjs` carries the corpus: nine
+citation does not need. `tests/red-first.test.ts` carries the corpus: nine
 cases pinning the failure states, the sanctioned orders, the grandfathering, the
 single-finding de-duplication, the scope boundary and the byte-stable report.

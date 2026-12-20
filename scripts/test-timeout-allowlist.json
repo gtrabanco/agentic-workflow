@@ -7,7 +7,7 @@
     "suiteTimeoutMs": 240000
   },
   {
-    "path": "tests/red-first.test.mjs",
+    "path": "tests/red-first.test.ts",
     "timeoutMs": 120000,
     "suiteTimeoutMs": 240000,
     "reason": "the shipped-history case walks the repository's full git history through the red-first gate — the cost is the walk itself, not waste; bun's own 5s default already failed this suite standalone before this unit (pre-existing, measured at f349d7b5), and the walk grows with every unit the repository lands — the 120s cover walks at up to ~4x the idle cost; the suite bound covers the walk plus the sibling cases under the same concurrency, since 60s+ of walk leaves the suite past the shared 120s default",
