@@ -244,7 +244,7 @@ test("the ownership rule is stated, with its gate named (S17)", () => {
   const body = section(guideText(), "Working rules");
   assert.match(body, /Every repetition names its owner/, "the rule is stated under its own name");
   assert.match(body, /find the surface that owns it and link it/, "the rule says what to do");
-  assert.match(body, /residue-dimensions\.test\.mjs/, "the rule names the gate that reads it");
+  assert.match(body, /residue-dimensions\.test\.ts/, "the rule names the gate that reads it");
 });
 
 // ---------------------------------------------------------------------------
