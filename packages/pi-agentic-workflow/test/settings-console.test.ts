@@ -1,4 +1,4 @@
-// settings-console.test.mjs — AC10 (SPEC S4, S11, D-P8) · view/save state transitions
+// settings-console.test.ts — AC10 (SPEC S4, S11, D-P8) · view/save state transitions
 //
 // The console edits ONE file at a time but must always show the MERGED result,
 // because "what will this command actually run on?" is the only question an
@@ -20,6 +20,10 @@ import { renderMergedConfig } from "../dist/settings/view.js";
 import { loadConfig, configFilePaths } from "../dist/config/load.js";
 import { registerProviderPreset, clearProviderPresets } from "../dist/config/presets.js";
 import { SETTINGS_COMMAND } from "../dist/routing/types.js";
+import type { SettingsUi } from "../dist/routing/types.js";
+
+/** A loose test double; the console only reads the methods it calls. */
+const asUi = (ui: Record<string, any>): SettingsUi => ui as unknown as SettingsUi;
 
 /** Issue #388: the console lists preset-contributed profiles from the seam
  *  registry, so these tests register a fixture preset (any provider name) and
@@ -46,13 +50,13 @@ const commands = ["design-feature", "execute-phase", "plan-feature"];
  *  console-level default) is declared with `repeat(value)`, which re-serves
  *  forever and can never mask a loop the fixture did not opt into. */
 const REPEAT = Symbol("scripted-repeat");
-const repeat = (value) => ({ [REPEAT]: value });
+const repeat = (value: any) => ({ [REPEAT]: value });
 
-function scriptedUi(answers) {
-  const asked = [];
-  const notify = [];
-  const consumed = new Set();
-  const serve = (title, kind, entry, { whole = false } = {}) => {
+function scriptedUi(answers: Record<string, any>) {
+  const asked: any[] = [];
+  const notify: Array<{ message: string; kind?: string }> = [];
+  const consumed = new Set<string>();
+  const serve = (title: string, kind: string, entry: any, { whole = false }: { whole?: boolean } = {}) => {
     asked.push(entry ?? { title, kind });
     if (!Object.hasOwn(answers, title)) throw new Error(`no scripted ${kind} answer for: ${title}`);
     const value = answers[title];
@@ -62,11 +66,8 @@ function scriptedUi(answers) {
     consumed.add(title);
     return value;
   };
-  return {
-    asked,
-    notify,
-    ui: {
-      select: async (title, options, blockedKind) => {
+  const ui = {
+      select: async (title: string, options: string[] = [], blockedKind?: string) => {
         // The ordered chain builder asks "Model chain for <target>?" after every
         // model pick; default it to Done so a single-model route needs no extra
         // answer. A test that builds a chain provides an explicit chainAction slot.
@@ -76,21 +77,25 @@ function scriptedUi(answers) {
         }
         return serve(title, "select", { title, kind: "select", options, blockedKind });
       },
-      pick: async (title, options, opts = {}) => {
+      pick: async (title: string, options: string[] = [], opts: Record<string, any> = {}) => {
         const value = serve(title, "pick", { title, kind: "pick", options, opts }, { whole: !!opts.multiple });
         // A multiple pick returns the whole selection; a single pick consumes a queue.
         if (opts.multiple) return Array.isArray(value) ? value : [value];
         return value;
       },
-      input: async (title, placeholder, blockedKind) => serve(title, "input", { title, kind: "input", blockedKind }),
-      confirm: async (title, message, blockedKind) => serve(title, "confirm", { title, kind: "confirm", blockedKind }),
-      notify: (message, kind) => notify.push({ message, kind }),
-    },
-    questions: () => asked.map((entry) => entry.title),
+      input: async (title: string, placeholder?: string, blockedKind?: string) => serve(title, "input", { title, kind: "input", blockedKind }),
+      confirm: async (title: string, message?: string, blockedKind?: string) => serve(title, "confirm", { title, kind: "confirm", blockedKind }),
+      notify: (message: string, kind?: string) => notify.push({ message, kind }),
+  };
+  return {
+    asked,
+    notify,
+    ui: asUi(ui),
+    questions: () => asked.map((entry: any) => entry.title),
   };
 }
 
-const readFrom = (map) => (path) => (path in map ? map[path] : null);
+const readFrom = (map: Record<string, string>) => (path: string): string | null => (path in map ? map[path]! : null);
 
 // Issue #493 (S5): the harness converts the whole hang class into a red
 // failure. The trap shipped on main via 68330216 (the #427 lane): a scalar
@@ -99,30 +104,30 @@ const readFrom = (map) => (path) => (path in map ? map[path] : null);
 // escape an operator's closed dialog maps to, never an infinite loop.
 test("scriptedUi trap: a scalar answer consumed a second time throws, and a dry array escapes with undefined", async () => {
   const harness = scriptedUi({ "Pick one": "first", "List": ["a", "b"] });
-  assert.equal(await harness.ui.select("Pick one"), "first");
-  await assert.rejects(() => harness.ui.select("Pick one"), /already consumed/);
-  assert.equal(await harness.ui.select("List"), "a");
-  assert.equal(await harness.ui.select("List"), "b");
-  assert.equal(await harness.ui.select("List"), undefined, "a dry array is the escape, not a loop");
+  assert.equal(await harness.ui.select("Pick one", []), "first");
+  await assert.rejects(() => harness.ui.select("Pick one", []) as Promise<unknown>, /already consumed/);
+  assert.equal(await harness.ui.select("List", []), "a");
+  assert.equal(await harness.ui.select("List", []), "b");
+  assert.equal(await harness.ui.select("List", []), undefined, "a dry array is the escape, not a loop");
 });
 
 test("scriptedUi trap: a re-asked opt-in repeat() re-serves forever, and a dead-end re-ask fails red in under 100 ms, never hangs", async () => {
   const harness = scriptedUi({ "Dead end": "only", "Loop": repeat("same") });
-  assert.equal(await harness.ui.confirm("Loop"), "same");
-  assert.equal(await harness.ui.confirm("Loop"), "same", "the declared repeat re-serves");
+  assert.equal(await harness.ui.confirm("Loop", ""), "same");
+  assert.equal(await harness.ui.confirm("Loop", ""), "same", "the declared repeat re-serves");
   const started = performance.now();
-  assert.equal(await harness.ui.confirm("Dead end"), "only");
-  await assert.rejects(() => harness.ui.confirm("Dead end"), /already consumed/);
+  assert.equal(await harness.ui.confirm("Dead end", ""), "only");
+  await assert.rejects(() => harness.ui.confirm("Dead end", "") as Promise<unknown>, /already consumed/);
   const elapsed = performance.now() - started;
   assert.ok(elapsed < 100, `the trap fired in ${elapsed.toFixed(1)} ms, never hangs`);
 });
 
 function writeCollector() {
-  const written = new Map();
-  return { written, writeFile: (path, text) => written.set(path, text) };
+  const written = new Map<string, string>();
+  return { written, writeFile: (path: string, text: string) => written.set(path, text) };
 }
 
-function consoleOver(files, { trusted = true, answers = {}, models, rich = true, routing } = {}) {
+function consoleOver(files: Record<string, string>, { trusted = true, answers = {}, models, rich = true, routing }: Record<string, any> = {}) {
   const collector = writeCollector();
   // P5 added the field chooser to every route edit. Default to "both" so the
   // pre-existing fixtures (which supply model + thinking answers) behave as
@@ -153,7 +158,7 @@ function consoleOver(files, { trusted = true, answers = {}, models, rich = true,
   return { ...collector, scripted, result };
 }
 
-const run = async (files, options) => {
+const run = async (files: Record<string, string>, options: Record<string, any>) => {
   const harness = consoleOver(files, options);
   return { outcome: await harness.result, ...harness };
 };
@@ -238,7 +243,7 @@ test("AC10: set the default route and save it to the global file", async () => {
   assert.equal(outcome.status, "saved");
   assert.equal(outcome.scope, "global");
   assert.equal(outcome.path, paths.global);
-  assert.deepEqual(JSON.parse(written.get(paths.global)), { default: { model: "openai/gpt-5.2", thinking: "high" } });
+  assert.deepEqual(JSON.parse(written.get(paths.global)!), { default: { model: "openai/gpt-5.2", thinking: "high" } });
   assert.match(
     scripted.notify.map((entry) => entry.message).join("\n"),
     /routing/iu,
@@ -262,7 +267,7 @@ test("AC10: set a per-command override and keep the rest of the file", async () 
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.commands, { "plan-feature": { model: "openai/gpt-5.6-sol", thinking: "max" } });
   assert.deepEqual(saved.default, { model: "openai/gpt-5.2", thinking: "low" }, "untouched keys survive");
   assert.equal(saved.onUnavailableRoute, "inherit");
@@ -285,7 +290,7 @@ test("AC10: a command chosen from the registry list is written as its exact refe
   );
 
   assert.equal(outcome.status, "saved");
-  assert.deepEqual(JSON.parse(written.get(paths.global)), {
+  assert.deepEqual(JSON.parse(written.get(paths.global)!), {
     commands: { "design-feature": { model: "openai/gpt-5.2", thinking: "low" } },
   });
 });
@@ -335,7 +340,7 @@ test("P4/OB-12: without a rich picker the console falls back to select/input and
   const modelQuestion = scripted.asked.find((entry) => entry.title === prompts.modelPicked("design-feature"));
   assert.equal(modelQuestion.kind, "select", "non-TUI falls back to the plain select");
   assert.ok(scripted.asked.every((entry) => entry.kind !== "pick"), "no rich picker was used");
-  assert.deepEqual(JSON.parse(written.get(paths.global)), {
+  assert.deepEqual(JSON.parse(written.get(paths.global)!), {
     commands: { "design-feature": { model: "openai/gpt-5.2", thinking: "low" } },
   });
 });
@@ -362,7 +367,7 @@ test("AC4/OB-3: changing only the model asks no thinking question and keeps the 
     !scripted.asked.some((entry) => entry.title === prompts.thinking("the default route")),
     "changing only the model asks no thinking question",
   );
-  assert.deepEqual(JSON.parse(written.get(paths.global)), { default: { model: "openai/gpt-5.2", thinking: "high" } });
+  assert.deepEqual(JSON.parse(written.get(paths.global)!), { default: { model: "openai/gpt-5.2", thinking: "high" } });
 });
 
 test("AC4/OB-3: changing only the thinking asks no model question and keeps the current model", async () => {
@@ -384,11 +389,11 @@ test("AC4/OB-3: changing only the thinking asks no model question and keeps the 
     !scripted.asked.some((entry) => /Model for the default route\?|Which model for the default route\?/u.test(entry.title)),
     "changing only the thinking asks no model question",
   );
-  assert.deepEqual(JSON.parse(written.get(paths.global)), { default: { model: "anthropic/claude-opus-4-5", thinking: "low" } });
+  assert.deepEqual(JSON.parse(written.get(paths.global)!), { default: { model: "anthropic/claude-opus-4-5", thinking: "low" } });
 });
 
 test("AC3/OB-3: editing a route without changing it saves a byte-identical file", async () => {
-  const pretty = (obj) => `${JSON.stringify(obj, null, 2)}\n`;
+  const pretty = (obj: unknown) => `${JSON.stringify(obj, null, 2)}\n`;
   const original = pretty({ commands: { "plan-feature": { model: "openai/gpt-5.2", thinking: "low" } } });
   const { outcome, written } = await run(
     { [paths.global]: original },
@@ -407,7 +412,7 @@ test("AC3/OB-3: editing a route without changing it saves a byte-identical file"
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(written.get(paths.global), original, "no change leaves the saved file byte-identical");
+  assert.equal(written.get(paths.global)!, original, "no change leaves the saved file byte-identical");
 });
 
 test("AC7/OB-3: the ordered chain builder saves the model as a chain in build order", async () => {
@@ -431,7 +436,7 @@ test("AC7/OB-3: the ordered chain builder saves the model as a chain in build or
   );
 
   assert.equal(outcome.status, "saved");
-  assert.deepEqual(JSON.parse(written.get(paths.global)), {
+  assert.deepEqual(JSON.parse(written.get(paths.global)!), {
     default: { model: ["a/m1", "b/m2", "c/m3"], thinking: "inherit" },
   });
 });
@@ -465,7 +470,7 @@ test("AC14/OB-17: editing a chain route opens the builder seeded with the value 
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.default.model, ["a/m1", "b/m2"], "Done with no change keeps the existing chain");
   const shown = scripted.notify.map((entry) => entry.message).join("\n");
   assert.match(shown, /a\/m1 → b\/m2/u, "the current chain is labelled in the edit flow");
@@ -494,7 +499,7 @@ test("AC14/OB-17: the seeded chain builder appends a fallback and remove-last tr
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.commands["plan-feature"].model, ["a/m1", "b/m2", "d/m4"], "append added a fallback, remove-last dropped c/m3, the seeded a/m1 + b/m2 tail survives; final = a/m1, b/m2, d/m4");
 });
 
@@ -518,7 +523,7 @@ test("AC5/OB-4: one bulk apply assigns model+thinking to two commands, matching 
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.commands, {
     "plan-feature": { model: "a/m1", thinking: "high" },
     "execute-phase": { model: "a/m1", thinking: "high" },
@@ -540,14 +545,14 @@ test("AC5/OB-4: one bulk clear removes several overrides in a single save", asyn
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.project));
+  const saved = JSON.parse(written.get(paths.project)!);
   assert.equal(saved.commands, undefined, "clearing the last overrides persists no empty map");
 });
 
 // --- Issue #752 S3: each dialog declares what it waits for ---
 
 /** The `blockedKind` a scripted dialog was asked with, by title. */
-const blockedKindOf = (scripted, title) => scripted.asked.find((entry) => entry.title === title)?.blockedKind;
+const blockedKindOf = (scripted: any, title: string) => scripted.asked.find((entry: any) => entry.title === title)?.blockedKind;
 
 test("the console declares the blocked kind of every dialog that can wait (issue #752)", async () => {
   // The non-rich path is the one that reaches "Add another?": without the picker
@@ -608,7 +613,7 @@ test("AC5/OB-4: a bulk route using a registry-missing reference warns per comman
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.commands, {
     "plan-feature": { model: "zzz/missing", thinking: "inherit" },
     "execute-phase": { model: "zzz/missing", thinking: "inherit" },
@@ -633,7 +638,7 @@ test("AC10: clearing a per-command override removes only that command", async ()
 
   assert.equal(outcome.status, "saved");
   assert.equal(outcome.scope, "project");
-  assert.deepEqual(JSON.parse(written.get(paths.project)), { commands: { "design-feature": { thinking: "low" } } });
+  assert.deepEqual(JSON.parse(written.get(paths.project)!), { commands: { "design-feature": { thinking: "low" } } });
 });
 
 // Pass-2 fold (F15): the console builds a cleaned file for validation and for the
@@ -654,11 +659,11 @@ test("AC10: clearing the last override persists no empty map", async () => {
     },
   );
 
-  const saved = JSON.parse(written.get(paths.project));
+  const saved = JSON.parse(written.get(paths.project)!);
   assert.deepEqual(saved, {}, "the cleaned draft reaches the disk — no `\"commands\": {}` residue");
 
   // What the console wrote is what the dispatcher reads back: inherit, not an error.
-  const loaded = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({ [paths.project]: written.get(paths.project) }) });
+  const loaded = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({ [paths.project]: written.get(paths.project)! }) });
   assert.equal(loaded.ok, true);
   assert.deepEqual(loaded.config.commands, {}, "an emptied override map is absent, not present-and-empty");
 });
@@ -676,7 +681,7 @@ test("AC10: set the settle keep/restore policy", async () => {
     },
   );
 
-  assert.deepEqual(JSON.parse(written.get(paths.global)), { onSettle: "restore" });
+  assert.deepEqual(JSON.parse(written.get(paths.global)!), { onSettle: "restore" });
 });
 
 test("AC10: setting the settle policy to keep is written explicitly, shadowing a lower scope", async () => {
@@ -694,8 +699,8 @@ test("AC10: setting the settle policy to keep is written explicitly, shadowing a
     },
   );
 
-  assert.deepEqual(JSON.parse(written.get(paths.project)), { onSettle: "keep" });
-  const loaded = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({ [paths.global]: '{"onSettle":"restore"}', [paths.project]: written.get(paths.project) }) });
+  assert.deepEqual(JSON.parse(written.get(paths.project)!), { onSettle: "keep" });
+  const loaded = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({ [paths.global]: '{"onSettle":"restore"}', [paths.project]: written.get(paths.project)! }) });
   assert.equal(loaded.config.onSettle, "keep", "the project keep wins over the global restore");
 });
 
@@ -852,23 +857,23 @@ test("AC10: what the console saves is what the dispatcher reads", async () => {
 
 test("AC10: a console that throws reports the failure instead of rejecting", async () => {
   const { createExtension } = await import("../dist/extension/factory.js");
-  const notified = [];
-  const registered = new Map();
+  const notified: any[] = [];
+  const registered = new Map<string, any>();
   const ctx = {
     cwd,
     isProjectTrusted: () => true,
-    notify: (message, kind) => notified.push([message, kind]),
+    notify: (message: string, kind?: string) => notified.push([message, kind]),
     availableModels: () => [],
     find: () => undefined,
     hasConfiguredAuth: () => false,
-    ui: { notify: (message, kind) => notified.push([message, kind]) },
+    ui: { notify: (message: string, kind?: string) => notified.push([message, kind]) },
   };
   createExtension({
-    registrar: { registerCommand: (name, command) => registered.set(name, command), on: () => {}, registerTool: () => {} },
-    surface: () => ({ notify: (message, kind) => notified.push([message, kind]) }),
+    registrar: { registerCommand: (name: string, command: any) => registered.set(name, command), on: () => {}, registerTool: () => {} },
+    surface: () => ({ notify: (message: string, kind?: string) => notified.push([message, kind]) }),
     skillsDir: join(process.cwd(), "skills"),
     agentDir,
-    hint: { shouldShow: () => false, markShown: () => {} },
+    hint: { pending: () => false, acknowledge: () => true } as never,
     settings: () => {
       throw new Error("EACCES: permission denied, open '/fixture/agent/pi-agentic-workflow.json'");
     },
@@ -876,10 +881,11 @@ test("AC10: a console that throws reports the failure instead of rejecting", asy
       ok: true,
       config: { default: { model: "inherit", thinking: "inherit" }, commands: {}, onUnavailableRoute: "stop" },
       problems: [],
+      pathProtectionDegradations: [],
     }),
-  });
+  } as never);
 
-  await registered.get(SETTINGS_COMMAND).handler("", ctx);
+  await (registered.get(SETTINGS_COMMAND) as Record<string, any>).handler("", ctx);
   assert.equal(notified.length, 1);
   assert.match(notified[0][0], /Settings could not be opened/u);
   assert.match(notified[0][0], /EACCES/u, "the operator sees why");
@@ -892,15 +898,15 @@ test("AC10: the shipped command, run through the real entry, writes the real glo
   process.env.PI_CODING_AGENT_DIR = join(root, "agent");
   try {
     const { default: extension } = await import("../dist/extension/index.js");
-    const registered = new Map();
+    const registered = new Map<string, any>();
     extension({
-      registerCommand: (name, options) => registered.set(name, options),
+      registerCommand: (name: string, options: any) => registered.set(name, options),
       sendUserMessage: () => {},
       setModel: async () => true,
       getThinkingLevel: () => "medium",
       setThinkingLevel: () => {},
       on: () => {},
-    });
+    } as never);
 
     const answer = {
       [prompts.scope]: "Global",
@@ -912,17 +918,17 @@ test("AC10: the shipped command, run through the real entry, writes the real glo
       [prompts.thinking("the default route")]: "low",
       [prompts.saveTo(join(root, "agent", "pi-agentic-workflow.json5"))]: true,
     };
-    const shown = [];
+    const shown: string[] = [];
     const ctx = {
       cwd: root,
       model: { provider: "anthropic", id: "claude-sonnet-4-5" },
       isIdle: () => true,
       isProjectTrusted: () => true,
       ui: {
-        notify: (message) => shown.push(message),
-        select: async (title) => take(answer, title),
-        input: async (title) => take(answer, title),
-        confirm: async (title) => take(answer, title),
+        notify: (message: string) => shown.push(message),
+        select: async (title: string) => take(answer, title),
+        input: async (title: string) => take(answer, title),
+        confirm: async (title: string) => take(answer, title),
       },
       modelRegistry: {
         find: () => undefined,
@@ -931,7 +937,7 @@ test("AC10: the shipped command, run through the real entry, writes the real glo
       },
     };
 
-    await registered.get("agentic-workflow-settings").handler("", ctx);
+    await (registered.get("agentic-workflow-settings") as Record<string, any>).handler("", ctx);
 
     const globalFile = configFilePaths(join(root, "agent"), root).global;
     assert.deepEqual(JSON.parse(readFileSync(globalFile, "utf8")), {
@@ -951,7 +957,7 @@ test("AC10: the shipped command, run through the real entry, writes the real glo
 });
 
 /** Consume one scripted answer, mirroring the harness above for the real entry. */
-function take(answer, title) {
+function take(answer: Record<string, any>, title: string) {
   const value = answer[title];
   if (value === undefined) throw new Error(`no scripted answer for: ${title}`);
   return Array.isArray(value) ? value.shift() : value;
@@ -983,10 +989,10 @@ test("AC10: an explicit inherit override is written, because it shadows a lower 
   );
 
   assert.equal(outcome.status, "saved");
-  assert.deepEqual(JSON.parse(written.get(paths.project)), {
+  assert.deepEqual(JSON.parse(written.get(paths.project)!), {
     commands: { "design-feature": { model: "inherit", thinking: "inherit" } },
   });
-  const loaded = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({ ...globalOnly(), [paths.project]: written.get(paths.project) }) });
+  const loaded = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({ ...globalOnly(), [paths.project]: written.get(paths.project)! }) });
   assert.deepEqual(loaded.config.commands["design-feature"], { model: "inherit", thinking: "inherit" }, "the override is what takes effect");
 });
 
@@ -1004,8 +1010,8 @@ test("AC10: re-arming the fail-closed policy from the project file is written", 
   );
 
   assert.equal(outcome.status, "saved");
-  assert.deepEqual(JSON.parse(written.get(paths.project)), { onUnavailableRoute: "stop" });
-  const loaded = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({ ...globalOnly(), [paths.project]: written.get(paths.project) }) });
+  assert.deepEqual(JSON.parse(written.get(paths.project)!), { onUnavailableRoute: "stop" });
+  const loaded = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({ ...globalOnly(), [paths.project]: written.get(paths.project)! }) });
   assert.equal(loaded.config.onUnavailableRoute, "stop", "fail-closed is back in force");
 });
 
@@ -1022,7 +1028,7 @@ test("AC10: saving a draft nobody edited reproduces the file instead of emptying
     },
   );
 
-  assert.deepEqual(JSON.parse(written.get(paths.global)), JSON.parse(existing), "a save never loses what it did not change");
+  assert.deepEqual(JSON.parse(written.get(paths.global)!), JSON.parse(existing), "a save never loses what it did not change");
 });
 
 function globalOnly() {
@@ -1137,8 +1143,8 @@ const overCapProviders = Array.from({ length: 30 }, (_, i) => `prov${String(i + 
 /** 30 models from one provider — the model dialog pages within it. */
 const singleProviderModels = Array.from({ length: 30 }, (_, i) => `solo/m${String(i + 1).padStart(2, "0")}`);
 
-const optionDialogs = (scripted) => scripted.asked.filter((entry) => Array.isArray(entry.options));
-const fitsCap = (scripted) => optionDialogs(scripted).every((entry) => entry.options.length <= SELECT_OPTION_LIMIT);
+const optionDialogs = (scripted: any) => scripted.asked.filter((entry: any) => Array.isArray(entry.options));
+const fitsCap = (scripted: any) => optionDialogs(scripted).every((entry: any) => entry.options.length <= SELECT_OPTION_LIMIT);
 
 test("settings console model picker: provider-first two-step over 30 models", async () => {
   const { outcome, written, scripted } = await run(
@@ -1158,7 +1164,7 @@ test("settings console model picker: provider-first two-step over 30 models", as
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).commands["plan-feature"].model, "delta/m3");
+  assert.equal(JSON.parse(written.get(paths.global)!).commands["plan-feature"].model, "delta/m3");
 
   const providerDialog = scripted.asked.find((entry) => entry.title === prompts.modelProvider("plan-feature"));
   assert.ok(providerDialog, "the provider dialog is asked before the model list");
@@ -1168,7 +1174,7 @@ test("settings console model picker: provider-first two-step over 30 models", as
   const modelDialog = scripted.asked.find((entry) => entry.title === prompts.modelPicked("plan-feature"));
   assert.ok(modelDialog, "the chosen provider's models come second");
   assert.ok(
-    modelDialog.options.every((option) => option.startsWith("delta/") || option === TYPED_OPTION),
+    modelDialog.options.every((option: string) => option.startsWith("delta/") || option === TYPED_OPTION),
     `only the chosen provider's models are offered: ${JSON.stringify(modelDialog.options)}`,
   );
   assert.equal(modelDialog.options.at(-1), TYPED_OPTION, "TYPED is last");
@@ -1194,7 +1200,7 @@ test("settings console model picker: provider-first two-step over 30 models in a
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).commands["plan-feature"].model, "beta/m5");
+  assert.equal(JSON.parse(written.get(paths.global)!).commands["plan-feature"].model, "beta/m5");
   const providerDialog = scripted.asked.find((entry) => entry.title === prompts.modelProvider("plan-feature"));
   assert.equal(providerDialog.kind, "select", "a pick-less UI drives the two-step through the select fallback (OB-12)");
   assert.ok(scripted.asked.every((entry) => entry.kind !== "pick"), "no rich picker is used");
@@ -1220,7 +1226,7 @@ test("settings console model picker: provider-first two-step over 30 providers",
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).commands["plan-feature"].model, "prov25/m1");
+  assert.equal(JSON.parse(written.get(paths.global)!).commands["plan-feature"].model, "prov25/m1");
   const pages = scripted.asked.filter((entry) => entry.title === prompts.modelProvider("plan-feature"));
   assert.equal(pages.length, 2, "the provider dialog itself paged");
   assert.ok(pages[0].options.includes(PAGED_SELECT_NEXT), "page 1 offers the pager");
@@ -1249,7 +1255,7 @@ test("settings console model picker: pages within one provider over 30 models", 
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).commands["plan-feature"].model, "solo/m25");
+  assert.equal(JSON.parse(written.get(paths.global)!).commands["plan-feature"].model, "solo/m25");
   const pages = scripted.asked.filter((entry) => entry.title === prompts.modelPicked("plan-feature"));
   assert.equal(pages.length, 2, "the model dialog paged within the provider");
   assert.ok(pages[0].options.includes(PAGED_SELECT_NEXT), "page 1 offers the pager");
@@ -1274,7 +1280,7 @@ test("settings console model picker: single-step preserved at 23 models", async 
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).default.model, "alpha/m9");
+  assert.equal(JSON.parse(written.get(paths.global)!).default.model, "alpha/m9");
   assert.ok(
     !scripted.asked.some((entry) => entry.title === prompts.modelProvider("the default route")),
     "no provider dialog below the cap",
@@ -1353,7 +1359,7 @@ test("settings console model picker: bounded command selection over 30 commands"
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.ok(!saved.commands.cmd25, "the command picked from page 2 was removed");
   assert.equal(Object.keys(saved.commands).length, 29);
   const pages = scripted.asked.filter((entry) => entry.title === prompts.command);
@@ -1384,7 +1390,7 @@ test("settings console model picker: bounded command multi-select rounds over 30
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.equal(saved.commands.cmd22.thinking, "low");
   assert.equal(saved.commands.cmd01.thinking, "low");
   const rounds = scripted.asked.filter((entry) => entry.title === prompts.command);
@@ -1419,7 +1425,7 @@ test("settings console model picker: the over-cap two-step preselects the value 
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).commands["plan-feature"].model, "beta/m9");
+  assert.equal(JSON.parse(written.get(paths.global)!).commands["plan-feature"].model, "beta/m9");
   const providerDialog = scripted.asked.find((entry) => entry.title === prompts.modelProvider("plan-feature"));
   assert.deepEqual(providerDialog.opts, { initial: "beta" }, "the provider in force is preselected");
   const modelDialog = scripted.asked.find((entry) => entry.title === prompts.modelPicked("plan-feature"));
@@ -1444,7 +1450,7 @@ test("settings console model picker: the over-cap two-step never leaks the value
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).commands["plan-feature"].model, "alpha/m2");
+  assert.equal(JSON.parse(written.get(paths.global)!).commands["plan-feature"].model, "alpha/m2");
   const providerDialog = scripted.asked.find((entry) => entry.title === prompts.modelProvider("plan-feature"));
   assert.deepEqual(providerDialog.opts, { initial: "beta" }, "the provider in force is still preselected");
   const modelDialog = scripted.asked.find((entry) => entry.title === prompts.modelPicked("plan-feature"));
@@ -1470,7 +1476,7 @@ test("settings console model picker: Type another reference from a paged dialog 
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).commands["plan-feature"].model, "custom/ref-9");
+  assert.equal(JSON.parse(written.get(paths.global)!).commands["plan-feature"].model, "custom/ref-9");
   const pages = scripted.asked.filter((entry) => entry.title === prompts.modelPicked("plan-feature"));
   assert.equal(pages.length, 2, "TYPED was answered from a paged (page-2) dialog");
   const asked = scripted.questions();
@@ -1499,7 +1505,7 @@ test("AC11: the console edits a named profile and saves into profiles.<name>", a
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.profiles?.work?.default, { model: "w/1", thinking: "high" }, "profile work has the default route");
   assert.equal(saved.default, undefined, "top-level default is not written for a named profile edit");
   // The notifications should include the profile-named info
@@ -1530,7 +1536,7 @@ test("AC11: rotate moves the chosen profile to the front and clears the demotion
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.profileOrder, ["work", "default"], "profileOrder has work first");
   assert.equal(cleared, 1, "clearProfileDemotion was called");
 });
@@ -1548,7 +1554,7 @@ test("AC11: toggling recommended models writes recommendedModels:false", async (
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.equal(saved.recommendedModels, false, "recommendedModels is written as false");
 });
 
@@ -1571,7 +1577,7 @@ test("AC11: saving with a preset provider available materializes recommendedMode
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.equal(saved.recommendedModels, true, "recommendedModels is materialized as true");
   } finally { done(); }
 });
@@ -1638,7 +1644,7 @@ test("AC11: selecting the default profile does not create a profiles.default ent
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.equal(saved.profiles, undefined, "no spurious profiles.default entry");
   assert.deepEqual(saved.default, { model: "w/1", thinking: "high" });
 });
@@ -1670,7 +1676,7 @@ test("F4: saving keeps the keys the console never prompts for — passes, subage
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.passes, existing.passes, "the pass routes survive a save");
   assert.deepEqual(saved.subagents, existing.subagents, "the subagent limits survive");
   assert.deepEqual(saved.default, { model: "openai/gpt-5.2", thinking: "low" }, "and the untouched route is still written");
@@ -1693,7 +1699,7 @@ test("#174: the console shows the effective stateFlow status and toggles enabled
   );
 
   assert.equal(outcome.status, "saved");
-  assert.deepEqual(JSON.parse(written.get(paths.global)).stateFlow, { enabled: true }, written.get(paths.global));
+  assert.deepEqual(JSON.parse(written.get(paths.global)!).stateFlow, { enabled: true }, written.get(paths.global)!);
   assert.ok(
     scripted.notify.some((entry) => entry.message.includes("stateFlow: enabled=false") && entry.message.includes("execute-phase, fold-findings")),
     `the status line names the effective allowlist: ${JSON.stringify(scripted.notify)}`,
@@ -1716,7 +1722,7 @@ test("#174: a command is added to the allowlist from the command registry", asyn
   );
 
   assert.equal(outcome.status, "saved");
-  assert.deepEqual(JSON.parse(written.get(paths.global)).stateFlow.commands, ["execute-phase", "fold-findings", "plan-feature"]);
+  assert.deepEqual(JSON.parse(written.get(paths.global)!).stateFlow.commands, ["execute-phase", "fold-findings", "plan-feature"]);
 });
 
 test("#174: a command is removed from the allowlist", async () => {
@@ -1735,7 +1741,7 @@ test("#174: a command is removed from the allowlist", async () => {
   );
 
   assert.equal(outcome.status, "saved");
-  assert.deepEqual(JSON.parse(written.get(paths.global)).stateFlow.commands, ["execute-phase"]);
+  assert.deepEqual(JSON.parse(written.get(paths.global)!).stateFlow.commands, ["execute-phase"]);
 });
 
 test("#174: the allowlist cannot be emptied — removing the last command is refused with a stated reason", async () => {
@@ -1754,7 +1760,7 @@ test("#174: the allowlist cannot be emptied — removing the last command is ref
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.deepEqual(saved.stateFlow.commands, ["execute-phase"], "the removal never lands");
   assert.ok(
     scripted.notify.some((entry) => entry.message.toLowerCase().includes("cannot be emptied")),
@@ -1778,7 +1784,7 @@ test("#174: the missing-backend policy is editable", async () => {
   );
 
   assert.equal(outcome.status, "saved");
-  assert.equal(JSON.parse(written.get(paths.global)).stateFlow.onBackendMissing, "refuse");
+  assert.equal(JSON.parse(written.get(paths.global)!).stateFlow.onBackendMissing, "refuse");
 });
 
 // ── Materialize default values into the config files (issue #600 S7) ────────
@@ -1806,7 +1812,7 @@ test("the console offers the materialize action, explains it, and runs the same 
     commands,
     readFile: readFrom({ [paths.project]: "{}" }),
     writeFile: () => {},
-    materializeDefaults: (options) => {
+    materializeDefaults: (options: any) => {
       called = options;
       return receipt;
     },
@@ -1954,6 +1960,6 @@ test("S4: toggling demotion persistence saves profileFallback.persist false", as
   );
 
   assert.equal(outcome.status, "saved");
-  const saved = JSON.parse(written.get(paths.global));
+  const saved = JSON.parse(written.get(paths.global)!);
   assert.equal(saved.profileFallback?.persist, false, "persistence was disabled in the edited scope");
 });
