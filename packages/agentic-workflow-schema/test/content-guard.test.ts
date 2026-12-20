@@ -86,7 +86,7 @@ test("contentGuard is a base feature section with the shipped strictest default"
 });
 
 test("the section refuses an unknown role, an unknown key and a scalar list", () => {
-  const ok = (value) => validateSectionValue(section, value);
+  const ok = (value: unknown): unknown[] => validateSectionValue(section!, value) as unknown as unknown[];
   assert.deepEqual(ok({}), []);
   assert.deepEqual(ok({ trustedRoles: ["OWNER"], allowLogins: ["alice"], denyLogins: [] }), []);
   assert.equal(ok({ trustedRoles: ["FRIEND"] }).length, 1, "an invented association is refused");
@@ -142,6 +142,6 @@ test("the merge never coerces a value it cannot read, so strict validation repor
 
 test("the composed schema publishes the section and a plain lookup sees it", () => {
   const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
-  assert.deepEqual(Object.keys(composed.properties).includes("contentGuard"), true);
-  assert.equal(composed.properties.contentGuard.additionalProperties, false);
+  assert.deepEqual(Object.keys(composed.properties ?? {}).includes("contentGuard"), true);
+  assert.equal(composed.properties?.contentGuard.additionalProperties, false);
 });
