@@ -2,7 +2,7 @@
 // test-obligation: protects=skills/review-implementation/references/FINDER_CONTRACT.md,skills/review-code/SKILL.md,skills/review-verify/SKILL.md obligations=contract,failure-path,convention
 
 /**
- * review-pack-preamble.test.mjs — the internal review pack's shared preamble has
+ * review-pack-preamble.test.ts — the internal review pack's shared preamble has
  * one owner (issue #667).
  *
  * The nine passes used to carry the preamble themselves: a scope body, a
@@ -42,7 +42,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(root, relative), "utf8");
 
 const OWNER = "skills/review-implementation/references/FINDER_CONTRACT.md";
 const OWNER_REF = `\`${OWNER}\``;
@@ -53,7 +53,7 @@ const FINDERS = ["a11y", "brand", "code", "design", "perf", "security", "seo", "
 const PASSES = [...FINDERS, "debt"];
 
 /** A section body: everything after its heading line, up to the next `## `. */
-const section = (text, heading) => {
+const section = (text: string, heading: string): string | null => {
   const lines = text.split("\n");
   const at = lines.findIndex((line) => line === heading);
   if (at === -1) return null;
@@ -63,7 +63,7 @@ const section = (text, heading) => {
 };
 
 /** The checklist item block: from the first `✓` item to the section's end. */
-const items = (body) => {
+const items = (body: string | null): string | null => {
   if (body === null) return null;
   const lines = body.split("\n");
   const at = lines.findIndex((line) => /^\s*(?:-\s+)?✓/.test(line));
@@ -71,10 +71,17 @@ const items = (body) => {
   return lines.slice(at).join("\n").replace(/\n+$/, "");
 };
 
-const md5 = (value) => crypto.createHash("md5").update(value).digest("hex").slice(0, 12);
+const md5 = (value: string | null): string =>
+  crypto.createHash("md5").update(value ?? "").digest("hex").slice(0, 12);
 
 /** Pre-change regions at the cut head, per pass. */
-const FROZEN = {
+interface FrozenPass {
+  items: string;
+  ret: string;
+  done: string;
+}
+
+const FROZEN: Record<string, FrozenPass> = {
   a11y: { items: "2032ab138cf2", ret: "f997a7e7b458", done: "e197643d5611" },
   brand: { items: "04c19c253280", ret: "cd784787909f", done: "e197643d5611" },
   code: { items: "8118956ac394", ret: "1270b307a77a", done: "e197643d5611" },
@@ -103,22 +110,22 @@ for (const heading of [
 // The checklist-discipline contract states the tally protocol and why it is not
 // a pointer: the protocol is evaluated in the pass's own output every run.
 const discipline = section(owner, "## Checklist discipline");
-assert.match(discipline, /EVERY checklist item — none is optional/, "the discipline states the every-item rule");
-assert.match(discipline, /marked `n\/a` with the reason/, "the discipline states the n/a rule");
-assert.match(discipline, /evaluated/, "the discipline names the tally's evaluated count");
-assert.match(discipline, /fabricated/, "the discipline states the fabricated-count failure");
-assert.match(discipline, /by reference/, "the discipline records why it stays inline rather than travelling by reference");
+assert.match(discipline ?? "", /EVERY checklist item — none is optional/, "the discipline states the every-item rule");
+assert.match(discipline ?? "", /marked `n\/a` with the reason/, "the discipline states the n/a rule");
+assert.match(discipline ?? "", /evaluated/, "the discipline names the tally's evaluated count");
+assert.match(discipline ?? "", /fabricated/, "the discipline states the fabricated-count failure");
+assert.match(discipline ?? "", /by reference/, "the discipline records why it stays inline rather than travelling by reference");
 
 // The bar's operative rule lives here, so a finder's pointer has something to
 // apply: the moved `review-loop-discipline` pin asserts the phrases per finder.
 const bar = section(owner, "## Materiality bar");
-assert.match(bar, /cite the rule it violates beside the evidence/, "the owner carries the cite-the-rule bar");
-assert.match(bar, /never pad the table/, "the owner carries the no-padding rule");
+assert.match(bar ?? "", /cite the rule it violates beside the evidence/, "the owner carries the cite-the-rule bar");
+assert.match(bar ?? "", /never pad the table/, "the owner carries the no-padding rule");
 
 // The transform variant is the debt pass's scope contract.
 const transform = section(owner, "## Transform discipline (`review-debt`)");
-assert.match(transform, /synthesized findings table/, "the transform variant names the debt pass's scope");
-assert.match(transform, /never rescans the diff/, "the transform variant keeps the no-rescan rule");
+assert.match(transform ?? "", /synthesized findings table/, "the transform variant names the debt pass's scope");
+assert.match(transform ?? "", /never rescans the diff/, "the transform variant keeps the no-rescan rule");
 
 // The owner names the nine passes it binds, so a reader sees the governed set.
 for (const pass of PASSES) {
