@@ -1,8 +1,7 @@
-#!/usr/bin/env node
 // test-obligation: protects=scripts/npm-availability-wait.ts obligations=contract,failure-path
 
 /**
- * npm-availability-wait.test.mjs — the post-publish availability gate (issue #481).
+ * npm-availability-wait.test.ts — the post-publish availability gate (issue #481).
  *
  * Incident (2026-11-09, run 42638128017): all three canary packages published,
  * but `@gtrabanco/agentic-workflow-schema@5.0.0-canary.20261109.1` returned 404
@@ -74,15 +73,23 @@ import { tempRoot } from "../scripts/temp-root.ts";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scriptPath = path.join(repoRoot, "scripts", "npm-availability-wait.ts");
 
-const bytesOf = (text) => new TextEncoder().encode(text);
-const digestOf = (text) => createHash("sha1").update(bytesOf(text)).digest("hex");
+const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
+const digestOf = (text: string): string => createHash("sha1").update(bytesOf(text)).digest("hex");
+
+interface FakeResponse {
+  ok: boolean;
+  status: number;
+  arrayBuffer(): Promise<ArrayBuffer>;
+  json(): Promise<unknown>;
+}
 
 /** A fake `Response` for the fields the gate reads. */
-const response = ({ status = 200, body = "", json = null }) => ({
+const response = ({ status = 200, body = "", json = null }: { status?: number; body?: string; json?: unknown } = {}): FakeResponse => ({
   ok: status >= 200 && status < 300,
   status,
   async arrayBuffer() {
-    return bytesOf(body).buffer;
+    const bytes = bytesOf(body);
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   },
   async json() {
     if (json === null) throw new Error("no json body");
@@ -90,8 +97,18 @@ const response = ({ status = 200, body = "", json = null }) => ({
   },
 });
 
+interface Packument {
+  name: string;
+  "dist-tags": { latest: string };
+  versions: Record<string, { version: string; dist?: { tarball: string; shasum: string } }>;
+}
+
 /** A packument listing one version with the shasum of the served bytes. */
-const packument = (name, version, { tarball, shasum, dist = true } = {}) => ({
+const packument = (
+  name: string,
+  version: string,
+  { tarball, shasum, dist = true }: { tarball?: string; shasum?: string; dist?: boolean } = {},
+): Packument => ({
   name,
   "dist-tags": { latest: version },
   versions: {
@@ -107,12 +124,17 @@ const packument = (name, version, { tarball, shasum, dist = true } = {}) => ({
   },
 });
 
+interface FakeClock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+
 /** A controllable clock: `sleep` advances the same `now` the gate reads. */
-const makeClock = (start = 0) => {
+const makeClock = (start = 0): FakeClock => {
   let now = start;
   return {
     now: () => now,
-    sleep: async (ms) => {
+    sleep: async (ms: number) => {
       now += ms;
     },
   };
@@ -122,8 +144,20 @@ const makeClock = (start = 0) => {
  * The cache-buster query is opaque to routing (a CDN serves the same packument
  * for any query string), so routes match on the URL path only; the raw URL,
  * query included, stays in the call log for the cache-bust assertions. */
-const makeFetch = (routes, calls = []) => {
-  const fn = async (url) => {
+type Route = FakeResponse | ((seen: number) => FakeResponse);
+
+interface FetchCall {
+  url: string;
+  status: number;
+}
+
+interface FakeFetch {
+  (url: string): Promise<FakeResponse>;
+  calls: FetchCall[];
+}
+
+const makeFetch = (routes: Record<string, Route>, calls: FetchCall[] = []): FakeFetch => {
+  const fn = (async (url: string): Promise<FakeResponse> => {
     const raw = String(url);
     const key = raw.split("?")[0];
     const route = routes[key];
@@ -134,17 +168,37 @@ const makeFetch = (routes, calls = []) => {
     const answer = typeof route === "function" ? route(calls.filter((c) => c.url.split("?")[0] === key).length) : route;
     calls.push({ url: raw, status: answer.status });
     return answer;
-  };
+  }) as FakeFetch;
   fn.calls = calls;
   return fn;
 };
 
-const registryOf = (name) => `${REGISTRY}/${name.replace("/", "%2F")}`;
-const tarballOf = (name, version) =>
+const registryOf = (name: string): string => `${REGISTRY}/${name.replace("/", "%2F")}`;
+const tarballOf = (name: string, version: string): string =>
   `${REGISTRY}/${name.replace("/", "%2F")}/-/${name.split("/").pop()}-${version}.tgz`;
 
-const runGate = async (packages, { fetchImpl, clock, timeoutMs = 5_000, intervalMs = 1_000, logger = () => {} }) => {
-  const events = [];
+interface RunGateOptions {
+  fetchImpl: FakeFetch;
+  clock: FakeClock;
+  timeoutMs?: number;
+  intervalMs?: number;
+  logger?: (event: EventRow) => void;
+}
+
+interface EventRow {
+  type: string;
+  name?: string;
+  version?: string;
+  attempts?: number;
+  shasum?: string;
+  reason?: string | null;
+}
+
+const runGate = async (
+  packages: Array<{ name: string; version: string }>,
+  { fetchImpl, clock, timeoutMs = 5_000, intervalMs = 1_000, logger = () => {} }: RunGateOptions,
+) => {
+  const events: EventRow[] = [];
   const result = await waitForAvailability({
     packages,
     timeoutMs,
@@ -168,7 +222,7 @@ test("REPRODUCER: a tarball returning 404 while its packument lists the version 
   const name = "@fixture/slow";
   const version = "5.0.0-canary.20261109.1";
   const body = `${name}@${version} tarball`;
-  const calls = [];
+  const calls: FetchCall[] = [];
   const fetchImpl = makeFetch(
     {
       [registryOf(name)]: response({ json: packument(name, version, { shasum: digestOf(body) }) }),
@@ -183,7 +237,10 @@ test("REPRODUCER: a tarball returning 404 while its packument lists the version 
     clock,
     intervalMs: 1_000,
   });
-  const order = [...calls.map((call) => ({ kind: "fetch", ...call })), ...events.map((event) => ({ kind: event.type, ...event }))];
+  const order: Array<Record<string, unknown>> = [
+    ...calls.map((call) => ({ kind: "fetch", ...call })),
+    ...events.map((event) => ({ kind: event.type, ...event })),
+  ];
   const firstAvailable = order.findIndex((entry) => entry.kind === "available");
   const lastTarball = order.map((entry) => entry.kind === "fetch" && entry.url === tarballOf(name, version));
   const first200 = lastTarball.lastIndexOf(true);
@@ -227,7 +284,7 @@ test("two packages: an early one never short-circuits the package still unavaila
   const { result } = await runGate([a, b], { fetchImpl, clock: makeClock(), intervalMs: 100 });
   assert.equal(result.ok, true);
   assert.equal(result.available.length, 2, "both packages are accounted for");
-  assert.equal(result.available.find((entry) => entry.name === b.name).attempts, 3);
+  assert.equal(result.available.find((entry) => entry.name === b.name)?.attempts, 3);
 });
 
 test("integrity: a 200 with bytes that do not hash to the shasum never reads available", async () => {
@@ -245,7 +302,7 @@ test("integrity: a 200 with bytes that do not hash to the shasum never reads ava
     intervalMs: 40,
   });
   assert.equal(result.ok, false, "a mismatch must never pass");
-  assert.match(result.failures[0].reason, /shasum mismatch/);
+  assert.match(result.failures[0].reason ?? "", /shasum mismatch/);
   assert.ok(events.every((event) => event.type !== "available"), "no availability signal for corrupted bytes");
 });
 
@@ -264,7 +321,7 @@ test("integrity: a 200 with bytes that do not hash to the shasum never reads ava
     intervalMs: 40,
   });
   assert.equal(result.ok, false, "a mismatch that survives the budget must fail the run, not warn");
-  assert.match(result.failures[0].reason, /shasum mismatch/);
+  assert.match(result.failures[0].reason ?? "", /shasum mismatch/);
   assert.ok(events.every((event) => event.type !== "available"), "no availability signal for corrupted bytes");
   assert.equal(result.warnings.length, 0, "integrity corruption is never degraded to a warning");
 });
@@ -287,9 +344,9 @@ test("timeout is a WARNING: the package is named, never reads available, and the
   assert.equal(result.warnings.length, 1);
   assert.equal(result.warnings[0].name, name);
   assert.equal(result.warnings[0].timedOut, true);
-  assert.match(result.warnings[0].reason, /404/);
-  assert.match(result.warnings[0].message, /@fixture\/missing-tarball@3\.0\.0/);
-  assert.match(result.warnings[0].message, /404/);
+  assert.match(result.warnings[0].reason ?? "", /404/);
+  assert.match(result.warnings[0].message ?? "", /@fixture\/missing-tarball@3\.0\.0/);
+  assert.match(result.warnings[0].message ?? "", /404/);
   assert.ok(events.every((event) => event.type !== "available"), "a timed-out package is never announced as available");
 });
 
@@ -310,7 +367,7 @@ test("the timeout verdict follows the last reason: only an integrity mismatch es
   assert.equal(result.ok, false, "the surviving mismatch fails the run");
   assert.equal(result.failures.length, 1);
   assert.equal(result.failures[0].name, corrupting.name);
-  assert.match(result.failures[0].reason, /shasum mismatch/);
+  assert.match(result.failures[0].reason ?? "", /shasum mismatch/);
   assert.equal(result.warnings.length, 1);
   assert.equal(result.warnings[0].name, lagging.name);
 });
@@ -330,7 +387,7 @@ test("fail closed: a version the packument never lists never reads available (a 
   assert.equal(result.ok, true, "the unlisted version degrades to a warning by the 2026-11-21 decision");
   assert.equal(result.available.length, 0);
   assert.equal(result.warnings.length, 1);
-  assert.match(result.warnings[0].reason, /does not list 4\.0\.0/);
+  assert.match(result.warnings[0].reason ?? "", /does not list 4\.0\.0/);
 });
 
 test("a malformed dist (no tarball or shasum) fails immediately instead of polling forever", async () => {
@@ -347,7 +404,7 @@ test("a malformed dist (no tarball or shasum) fails immediately instead of polli
     intervalMs: 1_000,
   });
   assert.equal(result.ok, false);
-  assert.match(result.failures[0].reason, /dist\.tarball/);
+  assert.match(result.failures[0].reason ?? "", /dist\.tarball/);
   assert.equal(clock.now(), 0, "no polling budget was spent: the registry state is malformed, not late");
 });
 
@@ -355,7 +412,7 @@ test("every packument probe carries a distinct cache-buster query (CDN staleness
   const name = "@fixture/cache-bust";
   const version = "1.0.0";
   const body = "cache-busted";
-  const calls = [];
+  const calls: FetchCall[] = [];
   const fetchImpl = makeFetch({
     // The version lands on the packument only after the first poll.
     [registryOf(name)]: (seen) =>
@@ -419,10 +476,10 @@ test("parsePlan reads the publish-plan.tsv name/version columns and skips blanks
 test("parseArgs collects explicit pairs and plan files, with the declared defaults", () => {
   assert.deepEqual(parseArgs([]), { packages: [], plan: null, timeoutMs: DEFAULT_TIMEOUT_MS, intervalMs: DEFAULT_INTERVAL_MS });
   const args = parseArgs(["--plan", "plan.tsv", "--timeout", "1m", "--interval", "250ms", "@scope/pkg@1.2.3"]);
-  assert.equal(args.plan, "plan.tsv");
-  assert.equal(args.timeoutMs, 60_000);
-  assert.equal(args.intervalMs, 250);
-  assert.deepEqual(args.packages, [{ name: "@scope/pkg", version: "1.2.3" }]);
+  assert.equal(args?.plan, "plan.tsv");
+  assert.equal(args?.timeoutMs, 60_000);
+  assert.equal(args?.intervalMs, 250);
+  assert.deepEqual(args?.packages, [{ name: "@scope/pkg", version: "1.2.3" }]);
   assert.equal(parseArgs(["--what"]), null);
 });
 
@@ -438,12 +495,12 @@ test("main: --plan waits for every row; explicit pairs work for a publish job", 
   const dir = tempRoot("npm-availability-wait-");
   const planPath = path.join(dir, "publish-plan.tsv");
   fs.writeFileSync(planPath, `${name}\tfixture\t${version}\tcanary\n`, "utf8");
-  const stderr = [];
-  const collect = (line) => stderr.push(line);
+  const stderr: string[] = [];
+  const collect = (line: string) => stderr.push(line);
   const planClock = makeClock();
   const deps = { fetchImpl, sleepImpl: planClock.sleep, now: planClock.now, writeErr: collect, writeOut: () => {} };
   assert.equal(await main(["--plan", planPath, "--timeout", "1s", "--interval", "100ms"], deps), 0);
-  assert.ok(stderr.some((line) => line.includes(`${name}@${version}`) && line.includes("available")));
+  assert.ok(stderr.some((line: string) => line.includes(`${name}@${version}`) && line.includes("available")));
 
   const pairClock = makeClock();
   const pairDeps = {
@@ -454,7 +511,6 @@ test("main: --plan waits for every row; explicit pairs work for a publish job", 
     sleepImpl: pairClock.sleep,
     now: pairClock.now,
     writeErr: collect,
-    writeOut: () => {},
   };
   assert.equal(await main(["plain@1.0.0"], pairDeps), 0);
 });
@@ -463,7 +519,7 @@ test("main: a timeout exits 0 with a WARNING naming the package on stderr", asyn
   const { main } = await import("../scripts/npm-availability-wait.ts");
   const name = "@fixture/never";
   const version = "9.9.9";
-  const err = [];
+  const err: string[] = [];
   const clock = makeClock();
   const code = await main([`${name}@${version}`, "--timeout", "80ms", "--interval", "20ms"], {
     fetchImpl: makeFetch({
@@ -472,18 +528,17 @@ test("main: a timeout exits 0 with a WARNING naming the package on stderr", asyn
     }),
     sleepImpl: clock.sleep,
     now: clock.now,
-    writeErr: (line) => err.push(line),
-    writeOut: () => {},
+    writeErr: (line: string) => err.push(line),
   });
   assert.equal(code, 0, "the timeout degrades to a warning (owner decision 2026-11-21)");
-  assert.ok(err.some((line) => line.includes(`${name}@${version}`) && line.includes("TIMEOUT") && line.includes("WARNING")));
+  assert.ok(err.some((line: string) => line.includes(`${name}@${version}`) && line.includes("TIMEOUT") && line.includes("WARNING")));
 });
 
 test("main: a fatal (malformed dist) exits non-zero and names the package", async () => {
   const { main } = await import("../scripts/npm-availability-wait.ts");
   const name = "@fixture/broken-dist";
   const version = "1.0.0";
-  const err = [];
+  const err: string[] = [];
   const clock = makeClock();
   const code = await main([`${name}@${version}`, "--timeout", "1s", "--interval", "20ms"], {
     fetchImpl: makeFetch({
@@ -491,11 +546,10 @@ test("main: a fatal (malformed dist) exits non-zero and names the package", asyn
     }),
     sleepImpl: clock.sleep,
     now: clock.now,
-    writeErr: (line) => err.push(line),
-    writeOut: () => {},
+    writeErr: (line: string) => err.push(line),
   });
   assert.equal(code, 1, "malformed registry state still fails the run");
-  assert.ok(err.some((line) => line.includes(`${name}@${version}`) && line.includes("FAILED")));
+  assert.ok(err.some((line: string) => line.includes(`${name}@${version}`) && line.includes("FAILED")));
   assert.equal(clock.now(), 0, "the fatal is immediate: no polling budget was spent");
 });
 
@@ -505,7 +559,7 @@ test("main: an empty plan is a no-op, not a usage error (run 46754848784)", asyn
   // report green with nothing to wait for instead of failing the job on a
   // plan that is empty rather than absent.
   const { main } = await import("../scripts/npm-availability-wait.ts");
-  const err = [];
+  const err: string[] = [];
   let probed = 0;
   const deps = {
     fetchImpl: async () => {
@@ -514,14 +568,13 @@ test("main: an empty plan is a no-op, not a usage error (run 46754848784)", asyn
     },
     sleepImpl: async () => {},
     now: () => 0,
-    writeErr: (line) => err.push(line),
-    writeOut: () => {},
+    writeErr: (line: string) => err.push(line),
   };
   const plan = path.join(tempRoot("npm-availability-wait-"), "publish-plan.tsv");
   fs.writeFileSync(plan, "");
   assert.equal(await main(["--plan", plan], deps), 0, "an empty plan publishes nothing, so there is nothing to wait for");
   assert.equal(probed, 0, "no registry call is made for an empty plan");
-  assert.ok(err.some((line) => line.includes("nothing to wait for")), "the no-op says so on stderr instead of passing silently");
+  assert.ok(err.some((line: string) => line.includes("nothing to wait for")), "the no-op says so on stderr instead of passing silently");
 
   // A header-only or blank-line plan parses the same way: still a no-op.
   fs.writeFileSync(plan, "\n\n");
@@ -530,13 +583,12 @@ test("main: an empty plan is a no-op, not a usage error (run 46754848784)", asyn
 
 test("main: usage errors exit 2 (no input, bad duration, unreadable plan)", async () => {
   const { main } = await import("../scripts/npm-availability-wait.ts");
-  const err = [];
+  const err: string[] = [];
   const deps = {
     fetchImpl: async () => response({ status: 404 }),
     sleepImpl: async () => {},
     now: () => 0,
-    writeErr: (line) => err.push(line),
-    writeOut: () => {},
+    writeErr: (line: string) => err.push(line),
   };
   assert.equal(await main([], deps), 2);
   assert.equal(await main(["plain@1.0.0", "--timeout", "soon"], deps), 2);
@@ -552,7 +604,7 @@ test("main: a plan that is read but declares no package exits 2 when it is not e
   // plan declares nothing (a legitimate cut), a non-blank one that declares
   // nothing failed to be read AS a plan, and both used to be refused.
   const { main } = await import("../scripts/npm-availability-wait.ts");
-  const err = [];
+  const err: string[] = [];
   let probed = 0;
   const deps = {
     fetchImpl: async () => {
@@ -561,8 +613,7 @@ test("main: a plan that is read but declares no package exits 2 when it is not e
     },
     sleepImpl: async () => {},
     now: () => 0,
-    writeErr: (line) => err.push(line),
-    writeOut: () => {},
+    writeErr: (line: string) => err.push(line),
   };
   const plan = path.join(tempRoot("npm-availability-wait-"), "publish-plan.tsv");
   fs.writeFileSync(plan, "this line is not a publish-plan row\n");

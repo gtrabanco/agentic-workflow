@@ -239,10 +239,10 @@
       "name": "npm-availability-wait",
       "globs": [
         "scripts/npm-availability-wait.ts",
-        "tests/npm-availability-wait.test.mjs"
+        "tests/npm-availability-wait.test.ts"
       ],
       "suites": [
-        "tests/npm-availability-wait.test.mjs"
+        "tests/npm-availability-wait.test.ts"
       ]
     },
     {
