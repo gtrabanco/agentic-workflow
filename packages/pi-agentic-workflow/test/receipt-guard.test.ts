@@ -1,4 +1,4 @@
-// receipt-guard.test.mjs — issue #182: the inline-receipt block and the
+// receipt-guard.test.ts — issue #182: the inline-receipt block and the
 // settled-turn dirty-worktree notice.
 //
 // `review-change` and `audit-pr` used to post their SHA-bound receipts by
@@ -34,7 +34,7 @@ test("#182: an inline `gh pr comment` merge-ready marker is blocked", () => {
     command: 'gh pr comment 182 --body "<!-- audit-pr:merge-ready sha=0123456789abcdef0123456789abcdef01234567 -->"',
   });
   assert.equal(decision.block, true);
-  assert.match(decision.reason, /"subcommand": "audit-pr-gate", "args": \["comment"/, "the repair names the runner's own tool call (issue #858)");
+  assert.match(decision.reason as string, /"subcommand": "audit-pr-gate", "args": \["comment"/, "the repair names the runner's own tool call (issue #858)");
 });
 
 test("#182: a `--body-file` receipt invocation is allowed", () => {
@@ -72,13 +72,13 @@ test("#182: a command mentioning the marker but not `gh pr comment` is allowed",
 test("#182: the block reason names the script that proves the receipt landed", () => {
   const review = receiptGuard({ toolName: "bash", command: 'gh pr comment 1 --body "review-change:pass"' });
   assert.equal(review.block, true);
-  assert.ok(review.reason.includes('"subcommand": "review-receipt", "args": ["emit"'), `reason must name the replacement: ${review.reason}`);
-  assert.match(review.reason, /unverifiable/);
+  assert.ok((review.reason as string).includes('"subcommand": "review-receipt", "args": ["emit"'), `reason must name the replacement: ${review.reason}`);
+  assert.match(review.reason as string, /unverifiable/);
 
   const audit = receiptGuard({ toolName: "bash", command: 'gh pr comment 1 --body "audit-pr:merge-ready"' });
   assert.equal(audit.block, true);
-  assert.ok(audit.reason.includes('"subcommand": "audit-pr-gate", "args": ["comment"'), `reason must name the replacement: ${audit.reason}`);
-  assert.match(audit.reason, /unverifiable/);
+  assert.ok((audit.reason as string).includes('"subcommand": "audit-pr-gate", "args": ["comment"'), `reason must name the replacement: ${audit.reason}`);
+  assert.match(audit.reason as string, /unverifiable/);
 });
 
 // --- agent_settled dirty-worktree notice ----------------------------------
@@ -91,17 +91,17 @@ test("#182: a clean worktree stays silent", () => {
 test("#182: a dirty worktree warns naming what is uncommitted", () => {
   const warning = dirtyWorktreeWarning(" M packages/pi-agentic-workflow/src/extension/index.ts\n?? scripts/review-receipt.mjs\n");
   assert.equal(typeof warning, "string");
-  assert.match(warning, /2/);
-  assert.match(warning, /index\.ts/);
-  assert.match(warning, /review-receipt\.mjs/);
+  assert.match(warning!, /2/);
+  assert.match(warning!, /index\.ts/);
+  assert.match(warning!, /review-receipt\.mjs/);
 });
 
 test("#182: a long dirty list is previewed and summarised", () => {
   const porcelain = Array.from({ length: 9 }, (_, i) => ` M file-${i}.ts`).join("\n");
   const warning = dirtyWorktreeWarning(porcelain);
-  assert.match(warning, /9/);
-  assert.match(warning, /\+4 more/);
-  assert.ok(!warning.includes("file-8.ts"), `the tail is summarised, not dumped: ${warning}`);
+  assert.match(warning!, /9/);
+  assert.match(warning!, /\+4 more/);
+  assert.ok(!warning!.includes("file-8.ts"), `the tail is summarised, not dumped: ${warning}`);
 });
 
 test("#727: a pending machine-owned ledger row never tells the model to commit it", () => {
@@ -115,14 +115,14 @@ test("#727: a pending machine-owned ledger row never tells the model to commit i
 test("#727: the settled-turn warning names the foreign files and not the ledger", () => {
   const warning = dirtyWorktreeWarning(" M docs/workflow/TIER_COST.md\n M src/app.ts\n");
   assert.equal(typeof warning, "string");
-  assert.match(warning, /src\/app\.ts/);
-  assert.ok(!warning.includes("TIER_COST"), `the ledger is never named as uncommitted work: ${warning}`);
+  assert.match(warning!, /src\/app\.ts/);
+  assert.ok(!warning!.includes("TIER_COST"), `the ledger is never named as uncommitted work: ${warning}`);
 });
 
 // --- settled-turn git probe -----------------------------------------------
 
 /** Run `fn` with a fake `git` first on PATH, then restore PATH and clean up. */
-const withFakeGit = (body, fn) => {
+const withFakeGit = (body: string, fn: (cwd: string) => void) => {
   const dir = mkdtempSync(join(tmpdir(), "receipt-guard-probe-"));
   const bin = join(dir, "bin");
   mkdirSync(bin);
@@ -144,7 +144,7 @@ test("#182: the settled-turn git probe has a 2000 ms timeout", () => {
 });
 
 test("#182: a hung git reads as a clean worktree without parking the turn", () => {
-  withFakeGit("setTimeout(() => process.exit(0), 10000);", (cwd) => {
+  withFakeGit("setTimeout(() => process.exit(0), 10000);", (cwd: string) => {
     const started = Date.now();
     const out = readGitStatusBounded(cwd);
     const elapsed = Date.now() - started;
@@ -154,10 +154,10 @@ test("#182: a hung git reads as a clean worktree without parking the turn", () =
 });
 
 test("#182: the probe returns porcelain on success and clean on any failure", () => {
-  withFakeGit('process.stdout.write(" M file.ts\\n");', (cwd) => {
+  withFakeGit('process.stdout.write(" M file.ts\\n");', (cwd: string) => {
     assert.equal(readGitStatusBounded(cwd), " M file.ts\n");
   });
-  withFakeGit("process.exit(1);", (cwd) => {
+  withFakeGit("process.exit(1);", (cwd: string) => {
     assert.equal(readGitStatusBounded(cwd), "");
   });
 });
