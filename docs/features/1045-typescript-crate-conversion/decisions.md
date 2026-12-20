@@ -188,4 +188,5 @@ justification | tests/tier-cost.test.ts | P12 | 2026-12-20 | execute-phase | the
 justification | tests/secret-scan.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/push-identity-check.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/discriminated-at.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/skill-lint.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 ```
