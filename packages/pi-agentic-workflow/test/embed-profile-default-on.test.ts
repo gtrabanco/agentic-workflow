@@ -1,4 +1,4 @@
-// embed-profile-default-on.test.mjs — issue #719 S1/S4: the NaN embedding
+// embed-profile-default-on.test.ts — issue #719 S1/S4: the NaN embedding
 // profile resolves by default.
 //
 // A pi session that carries the preset and the provider's key variable but no
@@ -42,8 +42,8 @@ const NAN_PROFILE = {
 /** What the preset's measured 6000×6 pair is worth as a request budget. */
 const NAN_MAX_REQUEST_CHARS = 36000;
 
-const SCRATCH = [];
-function scratch(prefix = "embed-default-on-") {
+const SCRATCH: string[] = [];
+function scratch(prefix: string = "embed-default-on-"): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   SCRATCH.push(dir);
   return dir;
@@ -53,7 +53,7 @@ process.on("exit", () => {
 });
 
 /** A project whose `.agentic-workflow/index.json` is exactly `body` (null ⇒ absent). */
-function projectWith(body) {
+function projectWith(body: Record<string, unknown> | null): string {
   const root = scratch();
   if (body !== null) {
     mkdirSync(join(root, ".agentic-workflow"), { recursive: true });
@@ -62,7 +62,7 @@ function projectWith(body) {
   return root;
 }
 
-function readFileOrNull(path) {
+function readFileOrNull(path: string): string | null {
   try {
     return readFileSync(path, "utf8");
   } catch {
@@ -107,7 +107,7 @@ test("default-on: an index.json carrying no `provider` key at all is the same ab
 
 test("default-on: a `provider: null` block is absent, not a declaration — the default applies", () => {
   const root = projectWith({ version: 1, provider: null });
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   const result = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
 
   assert.equal(result.plan.inject, true, "null is the shipped keyword-only default, never an operator block");
@@ -196,7 +196,7 @@ test("tuning: the default-on path exports the preset's measured pair as the requ
 
 test("wiring: applying the plan twice writes the same environment and re-reaches the same decision", () => {
   const root = projectWith(null);
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   const first = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
   const snapshot = { ...processEnv };
   const second = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
@@ -211,7 +211,7 @@ test("wiring: an operator's own exported value is never overwritten", () => {
   const root = projectWith(null);
   // An operator who exports the crate's own variables has already chosen a
   // provider; the default must not displace that choice.
-  const processEnv = { [EMBED_DIRECT_ENV.model]: "hand-picked-model" };
+  const processEnv: Record<string, string | undefined> = { [EMBED_DIRECT_ENV.model]: "hand-picked-model" };
   const result = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
 
   assert.equal(result.applied, false);
@@ -224,7 +224,7 @@ test("wiring: a broken index.json is reported, never thrown at the host", () => 
   const root = scratch();
   mkdirSync(join(root, ".agentic-workflow"), { recursive: true });
   writeFileSync(join(root, ".agentic-workflow", "index.json"), "{ not json");
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   const result = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
 
   assert.equal(result.applied, false);
@@ -247,7 +247,7 @@ test("unreadable: a config file the process may not read is refused, never throw
   const path = join(root, ".agentic-workflow", "index.json");
   writeFileSync(path, JSON.stringify({ version: 1 }));
   chmodSync(path, 0o000);
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   let result;
   try {
     result = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
@@ -258,19 +258,19 @@ test("unreadable: a config file the process may not read is refused, never throw
 
   assert.equal(result.applied, false, "an unreadable decision surface does not let a default through");
   assert.equal(result.plan.reason, "unreadable-config");
-  assert.match(result.plan.detail, /EACCES/, "the refusal carries the error text the operator has to act on");
+  assert.match(result.plan.detail as string, /EACCES/, "the refusal carries the error text the operator has to act on");
   assert.deepEqual(processEnv, {}, "and nothing is injected on a resolution it could not check");
 });
 
 test("unreadable: a config path that is a directory is refused, never thrown", () => {
   const root = scratch();
   mkdirSync(join(root, ".agentic-workflow", "index.json"), { recursive: true });
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   const result = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
 
   assert.equal(result.applied, false);
   assert.equal(result.plan.reason, "unreadable-config", "EISDIR is a read failure, not an absent block");
-  assert.match(result.plan.detail, /EISDIR/);
+  assert.match(result.plan.detail as string, /EISDIR/);
   assert.deepEqual(processEnv, {});
 });
 
@@ -293,7 +293,7 @@ const SELF_TRIO = {
 
 test("self-injection: a provider block written after the injection wins in the same session", () => {
   const root = projectWith(null);
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
   assert.deepEqual(processEnv, SELF_TRIO, "the first load exported the profile");
 
@@ -311,7 +311,7 @@ test("self-injection: a provider block written after the injection wins in the s
 
 test("self-injection: a second load plans the surface it found, not the one it wrote", () => {
   const root = projectWith(null);
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
   const second = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
 
@@ -322,7 +322,7 @@ test("self-injection: a second load plans the surface it found, not the one it w
 
 test("self-injection: a no-key withhold withdraws the trio a previous load exported", () => {
   const root = projectWith(null);
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
   const second = applyEmbedDefaultOn({ root, entry, env: {}, processEnv });
 
@@ -349,7 +349,7 @@ test("self-injection: a trio this resolver exported blocks nothing, so the withd
   const explicit = { baseUrl: "https://acme.example/v1", model: "acme-embed-1", envVar: "ACME_API_KEY" };
   const root = projectWith({ version: 1, provider: explicit });
   resetSelfExported();
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   applyEmbedDefaultOn({ root: projectWith(null), entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
   assert.deepEqual(processEnv, SELF_TRIO, "the first load exported the trio");
   const result = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
@@ -420,7 +420,7 @@ test("isolation: the fixture clears the complete set and restores it verbatim", 
     { UNRELATED: "kept" },
     "the three direct names, the request budget and the provider key are all outside the window, and nothing else moved",
   );
-  for (const name of EMBED_ENV_NAMES) assert.equal(host[name], undefined, `${name} is declared by the fixture`);
+  for (const name of EMBED_ENV_NAMES) assert.equal((host as Record<string, string | undefined>)[name], undefined, `${name} is declared by the fixture`);
 
   restore();
   assert.deepEqual(host, before, "the host's exports come back verbatim — the fixture borrows the process, it does not own it");
@@ -454,7 +454,7 @@ test("isolation: a foreign variable the fixture did not plant still withholds th
 test("integration: the exported environment resolves the profile through the crate's own resolver", async () => {
   const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/doc/embeddings");
   const root = projectWith(null);
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
 
   const resolved = resolveEmbedConfig({ config: {}, env: processEnv });
@@ -470,10 +470,10 @@ test("integration: with an explicit block the crate resolves the block, not the 
   const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/doc/embeddings");
   const explicit = { baseUrl: "https://acme.example/v1", model: "acme-embed-1", envVar: "ACME_API_KEY" };
   const root = projectWith({ version: 1, provider: explicit });
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan", ACME_API_KEY: "acme-key" }, processEnv });
 
-  const resolved = resolveEmbedConfig({ config: { provider: explicit }, env: { ...processEnv, ACME_API_KEY: "acme-key" } });
+  const resolved = resolveEmbedConfig({ config: { provider: explicit }, env: { ...processEnv, ACME_API_KEY: "acme-key" } }) as unknown as Record<string, any>;
   assert.equal(resolved.model, explicit.model);
   assert.equal(resolved.baseUrl, explicit.baseUrl);
 });
@@ -481,7 +481,7 @@ test("integration: with an explicit block the crate resolves the block, not the 
 test("integration: with no key the crate reports keyword-only", async () => {
   const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/doc/embeddings");
   const root = projectWith(null);
-  const processEnv = {};
+  const processEnv: Record<string, string | undefined> = {};
   applyEmbedDefaultOn({ root, entry, env: {}, processEnv });
 
   assert.deepEqual(resolveEmbedConfig({ config: {}, env: processEnv }), { configured: false });
@@ -501,7 +501,7 @@ test("integration: with no key the crate reports keyword-only", async () => {
 test("wiring: the entry never applies a registered profile — the default belongs to the preset's own module", async () => {
   const { registerProviderPreset, clearProviderPresets } = await import("../dist/config/presets.js");
   clearProviderPresets();
-  registerProviderPreset({ provider: "nan", embedProfile: NAN_PROFILE, resolveProfile: () => ({ default: { model: "nan/big", thinking: "inherit" } }) });
+  registerProviderPreset({ provider: "nan", embedProfile: NAN_PROFILE, resolveProfile: () => ({ default: { model: "nan/big", thinking: "inherit" }, commands: {} }) } as never);
   const root = projectWith(null);
   const previousCwd = process.cwd();
   const previousKey = process.env.NAN_API_KEY;
@@ -511,7 +511,7 @@ test("wiring: the entry never applies a registered profile — the default belon
   delete process.env[EMBED_DIRECT_ENV.model];
   try {
     const extension = (await import("../dist/extension/index.js")).default;
-    extension(piStub());
+    extension(piStub() as never);
 
     assert.equal(
       process.env[EMBED_DIRECT_ENV.model],
