@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   CANDIDATE_SNAPSHOT_CONTRACT_ID,
   validateCandidateSnapshotV1,
@@ -33,7 +34,7 @@ function validBase() {
   };
 }
 
-function validSnapshot(changedPaths = []) {
+function validSnapshot(changedPaths: unknown = []): Record<string, any> {
   const base = validBase();
   return {
     contract: CANDIDATE_SNAPSHOT_CONTRACT_ID,
@@ -82,7 +83,7 @@ test("rejects wrong contract id", () => {
 });
 
 test("rejects missing contract id", () => {
-  const snap = validSnapshot();
+  const snap: Record<string, any> = validSnapshot();
   delete snap.contract;
   const result = validateCandidateSnapshotV1(snap);
   assert.equal(result.ok, false);
@@ -102,7 +103,7 @@ test("rejects invalid objectFormat", () => {
 });
 
 test("rejects missing objectFormat", () => {
-  const snap = validSnapshot();
+  const snap: Record<string, any> = validSnapshot();
   delete snap.objectFormat;
   const result = validateCandidateSnapshotV1(snap);
   assert.equal(result.ok, false);
@@ -466,7 +467,7 @@ import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 
 // eslint-disable-next-line no-sync — schema parity test
-const snapshotSchema = require("../candidate-snapshot.schema.json");
+const snapshotSchema: Record<string, any> = JSON.parse(readFileSync(new URL("../candidate-snapshot.schema.json", import.meta.url), "utf8"));
 
 // Note: package.json does not list ajv as a dependency, so the parity test
 // uses a minimal manual JSON-Schema path rather than importing Ajv at runtime.
