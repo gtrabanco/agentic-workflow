@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/telemetry-external-writer.ts obligations=contract,failure-path
 /**
- * telemetry-external-writer.test.mjs — the operator's own egress (issue #855
+ * telemetry-external-writer.test.ts — the operator's own egress (issue #855
  * S14, AC17).
  *
  * The operator declares a program; this sink hands it the sample. Two rules:
@@ -26,7 +26,7 @@ import { createExternalWriterSink } from "../dist/telemetry-external-writer.js";
 import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** One published sample, with the fields a case overrides. */
-function sample(overrides = {}) {
+function sample(overrides: Record<string, unknown> = {}) {
   return {
     unit: "855-telemetry-analytics",
     phase: "execute-phase",
@@ -60,7 +60,7 @@ function sample(overrides = {}) {
 }
 
 /** A writer program the test owns: `cat > <file>` with the pinned node. */
-function writerScript(body) {
+function writerScript(body: string): { root: string; file: string } {
   const root = tempRoot("telemetry-writer-");
   const file = path.join(root, "writer.mjs");
   fs.writeFileSync(file, body);
@@ -80,7 +80,7 @@ test("the declared writer receives the sample as one JSON line, post-opt-out", (
   sink.write(sample());
   const lines = fs.readFileSync(out, "utf8").trim().split("\n");
   assert.equal(lines.length, 1, "one sample is one line");
-  const payload = JSON.parse(lines[0]);
+  const payload = JSON.parse(lines[0]) as Record<string, unknown>;
   assert.equal(payload.tokens, null, "a disabled stat travels as the absence it is, never as a value the operator switched off");
   assert.equal(payload.pr, 856);
   assert.equal(payload.duration_ms, 3_600_000, "the widened window travels too");
@@ -98,9 +98,10 @@ test("a writer that exits non-zero throws with its code and the tail of its stde
     process.stdin.on("end", () => { process.stderr.write("no more quota\\n"); process.exit(3); });
   `);
   const sink = createExternalWriterSink({ command: process.execPath, args: [file] });
-  assert.throws(() => sink.write(sample()), (error) => {
-    assert.match(error.message, /exited 3/);
-    assert.match(error.message, /no more quota/);
+  assert.throws(() => sink.write(sample()), (error: unknown) => {
+    const message = (error as Error).message;
+    assert.match(message, /exited 3/);
+    assert.match(message, /no more quota/);
     return true;
   });
 });

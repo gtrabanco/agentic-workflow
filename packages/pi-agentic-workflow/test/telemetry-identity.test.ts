@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/telemetry-identity.ts obligations=contract,failure-path,boundary
 /**
- * telemetry-identity.test.mjs — what a session can honestly say about the work
+ * telemetry-identity.test.ts — what a session can honestly say about the work
  * it is doing (issue #855 S1/S2, AC1/AC2).
  *
  * Three rules, one case each:
@@ -28,7 +28,7 @@ import { prFromBranch, resolveIdentity, unitIdentity } from "../dist/telemetry-i
 import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** A project with one unit directory and, when asked, its unit doc. */
-function project({ unit = "855-telemetry-analytics", oneLine = null } = {}) {
+function project({ unit = "855-telemetry-analytics", oneLine = null }: { unit?: string; oneLine?: string | null } = {}) {
   const root = tempRoot("telemetry-identity-");
   const dir = path.join(root, "docs/features", unit);
   fs.mkdirSync(dir, { recursive: true });
@@ -74,8 +74,8 @@ test("a unit that is not a directory name answers no identity at all", () => {
 
 test("the identity composes the branch and the unit, and never spawns a forge client", () => {
   const root = project({ oneLine: "the widened telemetry" });
-  const calls = [];
-  const git = (args) => {
+  const calls: string[][] = [];
+  const git = (args: string[]): string => {
     calls.push(args);
     return "  feature/pr-856-widened \n";
   };
