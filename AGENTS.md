@@ -229,7 +229,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   (`IR4`). The same gate refuses a commit that grows a suite's case lines while
   touching that script's implementation, so a new case lands in its own commit
   too; that half runs from its own introducing commit forward, and published
-  history is grandfathered (`IR2`). `tests/structural-sibling-pins.test.mjs`
+  history is grandfathered (`IR2`). `tests/structural-sibling-pins.test.ts`
   reads the tree, so an unpaired file fails the gate. A failing test is repaired by changing the code it judges —
   never by relaxing, deleting or skipping the assertion, and never by narrowing
   its input until it passes (`IR3`). A case that genuinely cannot hold is `n/a` with

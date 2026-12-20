@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/structural-sibling-pins.ts obligations=convention
 
 /**
- * structural-sibling-pins.test.mjs — the negative-capability pins (unit 84,
+ * structural-sibling-pins.test.ts — the negative-capability pins (unit 84,
  * issue #315 S3, the F37/F38/F39 class).
  *
  * Where the related surface is *code*, the durable check is a pin on the

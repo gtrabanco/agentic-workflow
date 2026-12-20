@@ -14,7 +14,7 @@
  * It is the cleanup capability the temp-hygiene floor
  * (`scripts/temp-hygiene.ts`) names beside `rmSync`: a file that creates
  * temp dirs through `tempRoot` satisfies the floor with no per-file
- * `try/finally` ceremony. Its sibling suite is `tests/temp-root.test.mjs`.
+ * `try/finally` ceremony. Its sibling suite is `tests/temp-root.test.ts`.
  */
 
 import { mkdtempSync, rmSync } from "node:fs";

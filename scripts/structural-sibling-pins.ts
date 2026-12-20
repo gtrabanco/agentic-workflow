@@ -8,7 +8,7 @@
  * reintroduce a defect class the fold loop already repaired twice. The pins
  * are pattern-level on purpose: the instance repairs rot, the pattern fails at
  * introduction. Every allowlist entry carries its reason, and the pin suite
- * (`tests/structural-sibling-pins.test.mjs`) proves each scanner is not
+ * (`tests/structural-sibling-pins.test.ts`) proves each scanner is not
  * vacuous with a fixture that reintroduces the pattern.
  */
 

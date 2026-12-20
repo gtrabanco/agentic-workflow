@@ -229,9 +229,9 @@ test("the testing rule states the sibling suite and the never-edit-a-test line (
   assert.match(body, /scripts\/x\.mjs` arrives with `tests\/x\.test\.mjs/, "a new script ships its sibling suite beside the residency rule");
   assert.match(body, /never by changing the code it judges|never by relaxing, deleting or skipping/,
     "the rule forbids editing a test to pass it");
-  assert.ok(exists("tests/structural-sibling-pins.test.mjs"),
+  assert.ok(exists("tests/structural-sibling-pins.test.ts"),
     "the rule names a gate that reads the tree, so it is enforced and not merely stated");
-  assert.match(body, /structural-sibling-pins\.test\.mjs/, "the rule cites its own gate");
+  assert.match(body, /structural-sibling-pins\.test\.ts/, "the rule cites its own gate");
 });
 
 test("the session-log hand-off is stated in the core (S16)", () => {

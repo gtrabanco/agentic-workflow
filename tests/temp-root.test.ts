@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/temp-root.ts obligations=contract,failure-path
 
 /**
- * temp-root.test.mjs — the contract for `scripts/temp-root.ts`, the tracked
+ * temp-root.test.ts — the contract for `scripts/temp-root.ts`, the tracked
  * temp-root helper the temp-hygiene floor (issue #476) names as a cleanup
  * capability.
  *
@@ -17,8 +17,8 @@
  * leak class itself is pinned by `scripts/temp-hygiene.ts`.
  *
  * Usage
- *   bun test tests/temp-root.test.mjs     (the per-file bun-first rule)
- *   node --test tests/temp-root.test.mjs  (the guaranteed fallback)
+ *   bun test tests/temp-root.test.ts     (the per-file bun-first rule)
+ *   node --test tests/temp-root.test.ts  (the guaranteed fallback)
  */
 
 import assert from "node:assert/strict";
