@@ -1,4 +1,4 @@
-// config-schema-phase-batching.test.mjs — the `phaseBatching` config key (issue #632).
+// config-schema-phase-batching.test.ts — the `phaseBatching` config key (issue #632).
 //
 // The model-aware phase-batching policy's switch. One optional scalar and no
 // coercion, the same discipline as `toolChoice`: it ships OFF, a misspelling is
@@ -13,16 +13,19 @@ import { mergeConfigs } from "../dist/config/merge.js";
 import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
 import { PI_CONFIG_EXTENSION } from "../dist/config/extension.js";
 
-const valid = (json, label) => {
+const issuesOf = (result: ReturnType<typeof parseConfigFile>): Array<{ path?: string; message: string }> =>
+  (result as { issues?: Array<{ path?: string; message: string }> }).issues ?? [];
+
+const valid = (json: string, label: string) => {
   const result = parseConfigFile(json);
-  assert.equal(result.ok, true, `${label}: expected valid, got ${JSON.stringify(result.issues)}`);
-  return result.config;
+  assert.equal(result.ok, true, `${label}: expected valid, got ${JSON.stringify(issuesOf(result))}`);
+  return (result as { config: NonNullable<Extract<ReturnType<typeof parseConfigFile>, { ok: true }>["config"]> }).config;
 };
 
-const refused = (json, path, label) => {
+const refused = (json: string, path: string, label: string) => {
   const result = parseConfigFile(json);
   assert.equal(result.ok, false, `${label}: expected a refusal`);
-  assert.deepEqual(result.issues.map((issue) => issue.path), [path], label);
+  assert.deepEqual(issuesOf(result).map((issue) => issue.path), [path], label);
 };
 
 test("phaseBatching: the object form parses", () => {
@@ -68,6 +71,6 @@ test("phaseBatching: the published descriptor carries the key with its shipped d
   assert.equal(properties.phaseBatching.type, "object");
   assert.equal(properties.phaseBatching.additionalProperties, false);
   assert.deepEqual(Object.keys(properties.phaseBatching.properties ?? {}), ["enabled"]);
-  assert.equal(properties.phaseBatching.properties.enabled.type, "boolean");
+  assert.equal((properties.phaseBatching.properties as Record<string, any>).enabled.type, "boolean");
   assert.deepEqual(PI_CONFIG_EXTENSION.defaults.phaseBatching, { enabled: false });
 });
