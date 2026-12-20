@@ -177,7 +177,7 @@ test("C2a the schema package publishes the tier vocabularies and the parity suit
   assert.match(source, /export const RISK_TIER_KINDS = Object\.freeze\(\["passive", "standard", "high"\]\)/);
   assert.match(source, /export const RISK_TIER_SIGNAL_KINDS = Object\.freeze\(\[/);
   assert.match(source, /export const RISK_TIER_REASONS = Object\.freeze\(\[/);
-  const parity = read("packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs");
+  const parity = read("packages/agentic-workflow-schema/test/vocabulary-parity.test.ts");
   assert.match(parity, /RISK_TIER_KINDS/, "the parity suite reads the new sets");
 });
 
