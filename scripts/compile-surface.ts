@@ -7,7 +7,7 @@
  * resources the compiled bundle reads through `--asset` (S3), the hash marker
  * over the compile inputs (S5), and the argv both the dev hook and the
  * `build:compile` script run. `scripts/run-root-suite.ts` consumes the dev
- * half; `packages/agentic-workflow/scripts/build-compile.mjs` consumes the
+ * half; `packages/agentic-workflow/scripts/build-compile.ts` consumes the
  * build half.
  *
  * Everything here is a pure decision over a path or a string so the suites can
@@ -151,7 +151,7 @@ function compileInputFiles(root: string): string[] {
     }
   };
   walk(base, "");
-  for (const rel of ["package.json", "scripts/build-compile.mjs"]) {
+  for (const rel of ["package.json", "scripts/build-compile.ts"]) {
     const full = path.join(root, "scripts", rel);
     try {
       statSync(full);

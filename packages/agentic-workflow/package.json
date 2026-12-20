@@ -168,7 +168,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "bun run --cwd ../agentic-workflow-schema build && bun run build && bun ../../scripts/run-root-suite.ts --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
-    "build:compile": "bun scripts/build-compile.mjs",
+    "build:compile": "bun scripts/build-compile.ts",
     "bundle:template": "bun scripts/bundle-template.ts",
     "clean:template": "bun scripts/bundle-template.ts --clean",
     "prepack": "bun run build && bun run bundle:template",

@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
-// build-compile.mjs — the AOT compile of the runner binary (unit 1011, S1).
+// build-compile.ts — the AOT compile of the runner binary (unit 1011, S1).
 //
 // `bun run build:compile` in the crate compiles the host target with
 // `bun compile --trim` through the one owner of the compile contract
-// (`scripts/compile-surface.mjs` at the repository root): the asset list, the
+// (`scripts/compile-surface.ts` at the repository root): the asset list, the
 // version floor, the output path and the hash marker. The binary and its
 // marker are gitignored build output under `dist-compile/`.
 //
@@ -21,9 +21,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const packageDir = path.dirname(here);
 const root = path.resolve(packageDir, "..", "..");
 
-const { COMPILE_OUTDIR, HOST_TARGET, compileBinaryPath, ensureCompileBuild } = await import(
-  path.join(root, "scripts", "compile-surface.mjs")
-);
+const { COMPILE_OUTDIR, HOST_TARGET, compileBinaryPath, ensureCompileBuild } = (await import(
+  path.join(root, "scripts", "compile-surface.ts")
+)) as typeof import("../../../scripts/compile-surface.ts");
 
 const requestedTarget = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? HOST_TARGET;
 if (requestedTarget === null) {
@@ -39,13 +39,13 @@ const result = ensureCompileBuild({
   target: requestedTarget,
   outdir: COMPILE_OUTDIR,
   version: manifest.version,
-  spawn: spawnSync,
+  spawn: spawnSync as unknown as Parameters<typeof ensureCompileBuild>[0]["spawn"],
 });
 
 if (result.outcome === "built") {
   const outfile = result.outfile ?? compileBinaryPath({ outdir: COMPILE_OUTDIR, target: requestedTarget });
   process.stderr.write(
-    `build:compile: ${requestedTarget} → ${path.relative(root, outfile)} (${(result.ms / 1000).toFixed(1)}s, ${existsSync(outfile) ? "present" : "MISSING"})\n`,
+    `build:compile: ${requestedTarget} → ${path.relative(root, outfile)} (${((result.ms ?? 0) / 1000).toFixed(1)}s, ${existsSync(outfile) ? "present" : "MISSING"})\n`,
   );
   process.exit(0);
 }

@@ -222,7 +222,7 @@ test("ensureCompileBuild: a compile that ran and failed is 'failed' with the com
 
 test("the crate package wires `build:compile` to the compile script (S1)", () => {
   const manifest = JSON.parse(readFileSync(path.join(CRATE_PACKAGE_DIR, "package.json"), "utf8")) as { scripts?: Record<string, string>; files?: string[] };
-  assert.match(manifest.scripts?.["build:compile"] ?? "", /scripts\/build-compile\.mjs/u, "build:compile runs the compile entry");
+  assert.match(manifest.scripts?.["build:compile"] ?? "", /scripts\/build-compile\.ts/u, "build:compile runs the compile entry");
   assert.ok(!(manifest.files ?? []).includes("dist-compile"), "the compiled output is gitignored build output, never packed");
 });
 
