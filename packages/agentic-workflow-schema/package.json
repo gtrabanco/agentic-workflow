@@ -81,7 +81,7 @@
     "check:verification-package": "bun scripts/check-verification-package.mjs",
     "check:pre-execution-schemas": "tsc && bun scripts/generate-pre-execution-schemas.mjs --check",
     "check:pre-execution-package": "bun scripts/check-pre-execution-package.mjs",
-    "test:pre-execution-docs": "bun test test/pre-execution-docs.test.mjs",
+    "test:pre-execution-docs": "bun test test/pre-execution-docs.test.ts",
     "bench:verification": "bun scripts/bench-verification.mjs",
     "probe:sha256-paths": "bun scripts/probe-sha256-paths.mjs",
     "test:verification-docs": "bun test test/verification-docs.test.mjs",

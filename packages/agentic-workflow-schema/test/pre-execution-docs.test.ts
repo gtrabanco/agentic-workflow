@@ -21,16 +21,16 @@ const README_EN = readFileSync(join(ROOT, "README.md"), "utf8");
 const schema = await import("../dist/index.js");
 
 /** The feature-28 section of a README, up to the next `## ` heading. */
-function featureSection(text) {
+function featureSection(text: string): string {
   const lines = text.split("\n");
-  const start = lines.findIndex((line) => /^## .*Pre-Execution Review/i.test(line));
+  const start = lines.findIndex((line: string) => /^## .*Pre-Execution Review/i.test(line));
   assert.ok(start >= 0, "no feature-28 section found");
-  const end = lines.findIndex((line, i) => i > start && line.startsWith("## "));
+  const end = lines.findIndex((line: string, i: number) => i > start && line.startsWith("## "));
   return lines.slice(start, end === -1 ? lines.length : end).join("\n");
 }
 
 /** Fenced TypeScript blocks inside the feature-28 section. */
-function tsBlocks(section) {
+function tsBlocks(section: string): string[] {
   return [...section.matchAll(/```ts\n([\s\S]*?)```/g)].map((match) => match[1]);
 }
 
@@ -40,7 +40,12 @@ const SECTIONS = { "README.md": featureSection(README_EN) };
 // AC8 — the statements a reader must be able to find
 // ---------------------------------------------------------------------------
 
-const CLAIMS = [
+interface Claim {
+  name: string;
+  en: RegExp;
+}
+
+const CLAIMS: Claim[] = [
   {
     name: "pre-execution purpose: no code exists yet",
     en: /before any code exists/i,
@@ -186,7 +191,7 @@ test("AC8: the example in the reference typechecks against the published types a
   assert.equal(EXAMPLES.length, 1, "exactly one feature-28 example");
   mkdirSync(TEMP_ROOT, { recursive: true });
   try {
-    EXAMPLES.forEach((block, index) => compileAndRun(index, block));
+    EXAMPLES.forEach((block: string, index: number) => compileAndRun(index, block));
   } finally {
     rmSync(TEMP_ROOT, { recursive: true, force: true });
   }
@@ -198,7 +203,7 @@ test("AC8: the example in the reference typechecks against the published types a
  * the harness rewrites to that relative specifier: the shipped entry point is the same
  * module, and a self-referential import would not prove anything about the local build.
  */
-function compileAndRun(index, block) {
+function compileAndRun(index: number, block: string): void {
   const dir = join(TEMP_ROOT, `example-${index}`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
@@ -228,16 +233,18 @@ function compileAndRun(index, block) {
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
   } catch (error) {
-    assert.fail(`example ${index + 1} does not typecheck:\n${error.stdout || error.stderr || error.message}`);
+    const failure = error as { stdout?: string; stderr?: string; message?: string };
+    assert.fail(`example ${index + 1} does not typecheck:\n${failure.stdout || failure.stderr || failure.message}`);
   }
-  let out;
+  let out: string = "";
   try {
     out = execFileSync(process.execPath, [join(dir, "example.ts")], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
   } catch (error) {
-    assert.fail(`example ${index + 1} failed at runtime:\n${error.stdout || ""}${error.stderr || error.message}`);
+    const failure = error as { stdout?: string; stderr?: string; message?: string };
+    assert.fail(`example ${index + 1} failed at runtime:\n${failure.stdout || ""}${failure.stderr || failure.message}`);
   }
   // The example prints an object, and the formatter differs by runtime: node
   // emits single-line, single-quoted JSON-ish output; bun emits multi-line with
