@@ -31,12 +31,12 @@ const PI_STEM = "pi-agentic-workflow";
 const schema = await import(join(root, "packages", "agentic-workflow-schema", "dist", "index.js"));
 
 /** The file a stem occupies in the committed project scope, by the runtime's own rule. */
-function resolveCommitted(stem) {
-  return schema.resolveConfigFileName(stem, (name) => existsSync(join(projectConfigDir, name)));
+function resolveCommitted(stem: string): string {
+  return schema.resolveConfigFileName(stem, (name: string) => existsSync(join(projectConfigDir, name)));
 }
 
 /** One committed config file, read the way the runtime reads it (JSON5). */
-function readConfig(stem) {
+function readConfig(stem: string): { name: string; value: any } {
   const name = resolveCommitted(stem);
   const path = join(projectConfigDir, name);
   const parsed = schema.parseJsonc(readFileSync(path, "utf8"));
@@ -57,14 +57,14 @@ test("the committed configs resolve by stem, and the middle extension is the one
 /** The base file's every key must be a declared section, and every value valid. */
 test("the committed base config declares only published sections, and each value is valid", () => {
   const { name, value: document } = readConfig(schema.BASE_CONFIG_STEM);
-  const declared = new Set(schema.BASE_CONFIG_SECTIONS.map((section) => section.key));
+  const declared = new Set(schema.BASE_CONFIG_SECTIONS.map((section: { key: string }) => section.key));
   const unknown = Object.keys(document).filter((key) => !declared.has(key));
   assert.deepEqual(
     unknown,
     [],
     `unknown top-level section(s) in .pi/${name}: ${unknown.join(", ")} — the reader ignores them and the project silently runs the shipped default`,
   );
-  for (const section of schema.BASE_CONFIG_SECTIONS) {
+  for (const section of schema.BASE_CONFIG_SECTIONS as Array<{ key: string }>) {
     if (document[section.key] === undefined) continue;
     assert.deepEqual(
       schema.validateSectionValue(section, document[section.key]),
