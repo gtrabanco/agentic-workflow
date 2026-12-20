@@ -57,8 +57,8 @@ const BINARY = "/home/agent/.local/bin/engram";
 
 /** A registrar that records what it was asked to write. */
 function recorder() {
-  const calls = [];
-  const register = (name, config) => calls.push({ name, config });
+  const calls: Array<{ name: string; config: { command?: string } }> = [];
+  const register = (name: string, config: { command?: string }) => calls.push({ name, config });
   return { calls, register };
 }
 
