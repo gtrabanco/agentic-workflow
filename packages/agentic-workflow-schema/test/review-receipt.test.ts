@@ -27,7 +27,7 @@ test("FINDING_SEVERITIES has exactly 5 values", () => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function validReceipt(findings = []) {
+function validReceipt(findings: unknown = []): Record<string, any> {
   return {
     contract: REVIEW_RECEIPT_CONTRACT_ID,
     id: "rcpt-001",
