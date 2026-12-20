@@ -14,6 +14,8 @@ import {
 // (as a row key, an allowed next intent, or an explicit recommendation/merge rule).
 // Every row key is a valid workflow intent.
 
+const decide = (input: unknown): Record<string, any> => decideWorkflowAction(input as never) as Record<string, any>;
+
 test("P1 exhaustiveness: all intents covered", () => {
   const covered = new Set();
 
@@ -63,7 +65,7 @@ test("P1 transition table is frozen", () => {
 
 // Every row has non-empty allowed when it should (sense-initial is the only empty-row case)
 test("P1 row keys cover profiled skills and none", () => {
-  const rowKeys = new Set(WORKFLOW_TRANSITION_TABLE.map((r) => r.key));
+  const rowKeys = new Set<string>(WORKFLOW_TRANSITION_TABLE.map((r) => r.key as string));
 
   // Verify the explicit row keys match the spec design:
   // none, init-workspace, status, discover-repository-state,
@@ -100,7 +102,7 @@ test("P1 row keys cover profiled skills and none", () => {
 // ---------------------------------------------------------------------------
 
 /** Build a common fresh outcome for a given skill and next intent. */
-function freshOutcome(skill, nextIntent, targets = []) {
+function freshOutcome(skill: string, nextIntent: string, targets: string[] = []): Record<string, any> {
   return {
     contract: "agentic-workflow/skill-outcome",
     version: 1,
@@ -116,7 +118,7 @@ function freshOutcome(skill, nextIntent, targets = []) {
 }
 
 /** Build a common frozen snapshot. */
-function frozenSnapshot() {
+function frozenSnapshot(): Record<string, any> {
   return {
     contract: "agentic-workflow/workflow-snapshot",
     version: 1,
@@ -132,7 +134,7 @@ function frozenSnapshot() {
 }
 
 /** Build a frozen snapshot with contradictions. */
-function contradictedSnapshot() {
+function contradictedSnapshot(): Record<string, any> {
   return {
     contract: "agentic-workflow/workflow-snapshot",
     version: 1,
@@ -150,7 +152,7 @@ function contradictedSnapshot() {
 }
 
 /** Build an unknown snapshot. */
-function unknownSnapshot() {
+function unknownSnapshot(): Record<string, any> {
   return {
     contract: "agentic-workflow/workflow-snapshot",
     version: 1,
@@ -170,7 +172,7 @@ const policy = {
   forgeWriteAuthorized: true,
 };
 
-function inputFor(snapshot, outcome, policyOverride) {
+function inputFor(snapshot: Record<string, any>, outcome: Record<string, any>, policyOverride?: Record<string, any>): Record<string, any> {
   return {
     snapshot,
     lastOutcome: outcome,
@@ -183,7 +185,7 @@ function inputFor(snapshot, outcome, policyOverride) {
 
 test("P3 scenario: fresh status → discover-repository-state invokes", () => {
   const outcome = freshOutcome("status", "discover-repository-state");
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "invoke");
   assert.equal(decision.intent, "discover-repository-state");
   assert.equal(decision.reasonCode, "invoke-proven-transition");
@@ -193,7 +195,7 @@ test("P3 scenario: fresh status → discover-repository-state invokes", () => {
 
 test("P3 scenario: stale revision returns sense-stale-revision", () => {
   const outcome = freshOutcome("status", "discover-repository-state");
-  const decision = decideWorkflowAction({
+  const decision = decide({
     snapshot: frozenSnapshot(),
     lastOutcome: outcome,
     lastOutcomeSourceRevision: "xyz999",
@@ -208,7 +210,7 @@ test("P3 scenario: stale revision returns sense-stale-revision", () => {
 
 test("P3 scenario: blocked outcome returns stop-blocked", () => {
   const outcome = { ...freshOutcome("status", "discover-repository-state"), status: "blocked", blockers: [{ kind: "dependency", id: "d1", scope: "unit", detail: "missing" }], questions: [] };
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "stop");
   assert.equal(decision.intent, "stop");
   assert.equal(decision.reasonCode, "stop-blocked");
@@ -219,7 +221,7 @@ test("P3 scenario: blocked outcome returns stop-blocked", () => {
 
 test("P3 scenario: needs-input outcome returns stop-needs-input", () => {
   const outcome = { ...freshOutcome("status", "discover-repository-state"), status: "needs-input", blockers: [], questions: [{ id: "q1", question: "what?", options: [] }] };
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "stop");
   assert.equal(decision.intent, "stop");
   assert.equal(decision.reasonCode, "stop-needs-input");
@@ -230,7 +232,7 @@ test("P3 scenario: needs-input outcome returns stop-needs-input", () => {
 
 test("P3 scenario: failed outcome returns stop-failed", () => {
   const outcome = { ...freshOutcome("status", "discover-repository-state"), status: "failed", blockers: [], questions: [], discoveries: [{ kind: "defect", scope: "current-unit", summary: "build failed", evidence_refs: [], proposed_intent: "status" }] };
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "stop");
   assert.equal(decision.intent, "stop");
   assert.equal(decision.reasonCode, "stop-failed");
@@ -241,18 +243,18 @@ test("P3 scenario: failed outcome returns stop-failed", () => {
 
 test("P3 scenario: contradictory snapshot with non-resolve proposal returns stop-contradiction", () => {
   const outcome = freshOutcome("status", "discover-repository-state");
-  const decision = decideWorkflowAction(inputFor(contradictedSnapshot(), outcome));
+  const decision = decide(inputFor(contradictedSnapshot(), outcome));
   assert.equal(decision.kind, "stop");
   assert.equal(decision.intent, "stop");
   assert.equal(decision.reasonCode, "stop-contradiction");
-  assert.ok(decision.evidenceRefs.some((r) => r.startsWith("contradiction:")));
+  assert.ok((decision.evidenceRefs as string[]).some((r: string) => r.startsWith("contradiction:")));
 });
 
 // Class 7: Unknown — unknown snapshot state → sense-missing-evidence
 
 test("P3 scenario: unknown snapshot state returns sense-missing-evidence", () => {
   const outcome = freshOutcome("status", "discover-repository-state");
-  const decision = decideWorkflowAction(inputFor(unknownSnapshot(), outcome));
+  const decision = decide(inputFor(unknownSnapshot(), outcome));
   assert.equal(decision.kind, "sense");
   assert.equal(decision.intent, "status");
   assert.equal(decision.reasonCode, "sense-missing-evidence");
@@ -263,7 +265,7 @@ test("P3 scenario: unknown snapshot state returns sense-missing-evidence", () =>
 
 test("P3 scenario: unauthorized effect returns stop-forbidden-transition", () => {
   const outcome = freshOutcome("status", "ask-human");
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "stop");
   assert.equal(decision.intent, "stop");
   assert.equal(decision.reasonCode, "stop-forbidden-transition");
@@ -286,7 +288,7 @@ test("P3 scenario: missing required evidence returns sense-missing-evidence", ()
     discoveries: [],
     evidence_refs: [], // missing required evidence
   };
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "sense");
   assert.equal(decision.intent, "status");
   assert.equal(decision.reasonCode, "sense-missing-evidence");
@@ -300,7 +302,7 @@ test("P3 scenario: review-change after status on frozen repo invokes", () => {
     ...freshOutcome("status", "review-change"),
     evidence_refs: ["current-candidate", "verification"],
   };
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "invoke");
   assert.equal(decision.intent, "review-change");
   assert.equal(decision.reasonCode, "invoke-proven-transition");
@@ -314,7 +316,7 @@ test("P3 scenario: audit-pr after review-change on frozen repo invokes", () => {
     ...freshOutcome("review-change", "audit-pr"),
     evidence_refs: ["current-candidate", "verification", "independent-review", "pull-request-state"],
   };
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "invoke");
   assert.equal(decision.intent, "audit-pr");
   assert.equal(decision.reasonCode, "invoke-proven-transition");
@@ -328,7 +330,7 @@ test("P3 scenario: merge after audit-pr on frozen repo invokes", () => {
     ...freshOutcome("audit-pr", "merge", ["merge"]),
     evidence_refs: ["current-candidate", "verification", "independent-review", "pull-request-state"],
   };
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   assert.equal(decision.kind, "invoke");
   assert.equal(decision.intent, "merge");
   assert.equal(decision.reasonCode, "invoke-proven-transition");
@@ -339,7 +341,7 @@ test("P3 scenario: merge after audit-pr on frozen repo invokes", () => {
 
 test("P3 target-contract: free-form extra targets forbidden", () => {
   const outcome = freshOutcome("audit-pr", "merge", ["merge", "extra-target"]);
-  const decision = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+  const decision = decide(inputFor(frozenSnapshot(), outcome));
   // audit-pr allows exactly 1 target; 2 → stop
   assert.ok(decision.kind === "stop" || decision.kind === "sense", "extra targets should be rejected");
 });
@@ -363,7 +365,7 @@ test("P3 fuzz: malformed input never throws and never produces invoke", () => {
   ];
   for (const bad of malforms) {
     assert.doesNotThrow(() => {
-      const result = decideWorkflowAction(bad);
+      const result = decide(bad);
       assert.notEqual(result.kind, "invoke", `${JSON.stringify(bad)} must never produce invoke`);
     });
   }
@@ -380,14 +382,15 @@ test("P3 fuzz: unrecognized values in fields never produce invoke", () => {
   ];
   for (const badSnapshot of badValues.slice(0, 2)) {
     assert.doesNotThrow(() => {
-      const result = decideWorkflowAction(inputFor(badSnapshot, outcome));
+      const result = decide(inputFor(badSnapshot, outcome));
       assert.notEqual(result.kind, "invoke");
     });
   }
   for (const badOutcome of badValues.slice(2)) {
     assert.doesNotThrow(() => {
-      const result = decideWorkflowAction(inputFor(snapshot, badOutcome));
-      assert.notEqual(result.kind, "invoke", `bad outcome ${badOutcome.status ?? badOutcome.version} must not invoke`);
+      const result = decide(inputFor(snapshot, badOutcome));
+      const suspect = badOutcome as Record<string, any>;
+      assert.notEqual(result.kind, "invoke", `bad outcome ${suspect.status ?? suspect.version} must not invoke`);
     });
   }
 });
@@ -397,7 +400,7 @@ test("P3 fuzz: random string intents never produce invoke", () => {
   for (const intent of randomIntents) {
     const outcome = { ...freshOutcome("status", intent), next: { intent, targets: [intent] } };
     assert.doesNotThrow(() => {
-      const result = decideWorkflowAction(inputFor(frozenSnapshot(), outcome));
+      const result = decide(inputFor(frozenSnapshot(), outcome));
       assert.notEqual(result.kind, "invoke", `random intent "${intent}" must not produce invoke`);
     });
   }
@@ -412,7 +415,7 @@ test("P3 determinism: identical input produces deeply equal decisions", () => {
   const outcome = freshOutcome("status", "discover-repository-state");
   const input = inputFor(snapshot, outcome);
 
-  const results = Array.from({ length: 100 }, () => decideWorkflowAction(input));
+  const results = Array.from({ length: 100 }, () => decide(input));
   const first = JSON.stringify(results[0]);
   for (const r of results.slice(1)) {
     assert.equal(JSON.stringify(r), first, "all results must be deeply equal");
