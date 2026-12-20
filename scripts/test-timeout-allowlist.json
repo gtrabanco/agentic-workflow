@@ -119,7 +119,7 @@
     "measured": "35.7s standalone (bun leg) at f4bfecb4 2026-12-11 under load 2-4; 68.0s standalone the same day under a busier box; twice killed at the shared 120s suite bound in push-gate root pools (121.1s, 120.9s) with zero assertion failures inside - the same load shape workflow-status-sensor's suiteTimeoutMs row records."
   },
   {
-    "path": "tests/run-root-suite.test.mjs",
+    "path": "tests/run-root-suite.test.ts",
     "timeoutMs": 30000,
     "reason": "the end-to-end SUITE MEMORY CAP case spawns the real runner over a fixture suite, so its cost is the spawn; idle it sits under bun's 5s default, but under the gate's 4-worker pool with concurrent agent sessions it crossed that default at 5047ms with no assertion failure inside (b9a30ae37, 2026-12-10). Spawn-per-case family standard: the row declares 30000, the value the family's other spawn suites carry; no assertion touched",
     "measured": "5047ms killed at bun's fixed 5000ms default under a 4-worker gate with concurrent sessions on the box, 2026-12-10; 60/60 green standalone the same day with an explicit timeout"

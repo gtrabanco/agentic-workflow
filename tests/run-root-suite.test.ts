@@ -1,8 +1,7 @@
-#!/usr/bin/env node
 // test-obligation: protects=scripts/run-root-suite.ts obligations=contract,failure-path,boundary
 
 /**
- * run-root-suite.test.mjs — the sibling suite of `scripts/run-root-suite.ts`.
+ * run-root-suite.test.ts — the sibling suite of `scripts/run-root-suite.ts`.
  *
  * The root gate is the slowest step a contributor waits on, so its contract is
  * a bounded worker pool, not one sequential process: the suites are distributed
@@ -45,7 +44,22 @@ import {
   suiteMemCapFor,
   testBudgetFor,
 } from "../scripts/run-root-suite.ts";
+import type {
+  AllowlistEntry,
+  ConcurrencyEntry,
+  ParsedArgs,
+  SchemaBuildResult,
+  SchemaDistState,
+  SuiteSpawnResult,
+} from "../scripts/run-root-suite.ts";
 import { tempRoot } from "../scripts/temp-root.ts";
+
+interface SpawnResult {
+  status: number | null;
+  stdout?: string;
+  stderr?: string;
+  error?: Error & { code?: string };
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "scripts", "run-root-suite.ts");
@@ -54,11 +68,16 @@ const SCRIPT = path.join(ROOT, "scripts", "run-root-suite.ts");
  * A scripted per-suite spawn: each named suite resolves with its step's status
  * after `delay` ms, and a `signal` abort resolves early as a kill.
  */
-function fakeSpawn(script = new Map()) {
-  const started = [];
+interface FakeStep {
+  delay?: number;
+  status?: number;
+}
+
+function fakeSpawn(script: Map<string, FakeStep> = new Map()) {
+  const started: string[] = [];
   let inflight = 0;
   let maxInflight = 0;
-  const spawnSuite = (file, signal) =>
+  const spawnSuite = (file: string, signal?: AbortSignal): Promise<SuiteSpawnResult> =>
     new Promise((resolve) => {
       started.push(file);
       inflight += 1;
@@ -66,7 +85,7 @@ function fakeSpawn(script = new Map()) {
       const step = script.get(file) ?? {};
       const finish = () => {
         inflight -= 1;
-        resolve({ status: step.status ?? 0 });
+        resolve({ status: step.status ?? 0, verdict: null, output: Buffer.alloc(0), ms: 0 });
       };
       if (!step.delay) {
         finish();
@@ -78,7 +97,7 @@ function fakeSpawn(script = new Map()) {
         () => {
           clearTimeout(timer);
           inflight -= 1;
-          resolve({ status: null, killed: true });
+          resolve({ status: null, verdict: null, output: Buffer.alloc(0), ms: 0, retrySkipped: "killed" });
         },
         { once: true },
       );
@@ -126,13 +145,13 @@ test("parseArgs: --suite-timeout and --suite-mem-cap override the bounds", () =>
 
 test("parseArgs: --suite-timeout refuses zero, negatives, non-numbers and a missing value", () => {
   for (const argv of [["--suite-timeout", "0"], ["--suite-timeout", "-5"], ["--suite-timeout", "soon"], ["--suite-timeout"]]) {
-    assert.throws(() => parseArgs(argv), undefined, `expected a refusal for ${JSON.stringify(argv)}`);
+    assert.throws(() => parseArgs(argv), Error, `expected a refusal for ${JSON.stringify(argv)}`);
   }
 });
 
 test("parseArgs: --suite-mem-cap refuses zero, negatives, non-numbers and a missing value", () => {
   for (const argv of [["--suite-mem-cap", "0"], ["--suite-mem-cap", "-64"], ["--suite-mem-cap", "lots"], ["--suite-mem-cap"]]) {
-    assert.throws(() => parseArgs(argv), undefined, `expected a refusal for ${JSON.stringify(argv)}`);
+    assert.throws(() => parseArgs(argv), Error, `expected a refusal for ${JSON.stringify(argv)}`);
   }
 });
 
@@ -143,7 +162,7 @@ test("parseArgs: a bare `--` separator is tolerated and dropped", () => {
 
 test("parseArgs: --jobs refuses zero, negatives, non-numbers and a missing value", () => {
   for (const argv of [["--jobs", "0"], ["--jobs", "-2"], ["--jobs", "many"], ["--jobs"]]) {
-    assert.throws(() => parseArgs(argv), undefined, `expected a refusal for ${JSON.stringify(argv)}`);
+    assert.throws(() => parseArgs(argv), Error, `expected a refusal for ${JSON.stringify(argv)}`);
   }
 });
 
@@ -178,7 +197,7 @@ test("--bail stops the dispatch at the first red and kills the in-flight suites"
   const fake = fakeSpawn(new Map([
     ["inflight", { delay: 30_000 }],
   ]));
-  const results = [];
+  const results: Array<[string, number | null]> = [];
   const exit = await runSuites({
     // Two workers: the first takes the instant red, the second the in-flight
     // suite — so the suites after the red are provably never dispatched.
@@ -186,7 +205,7 @@ test("--bail stops the dispatch at the first red and kills the in-flight suites"
     jobs: 2,
     bail: true,
     spawnSuite: (file, signal) => {
-      if (file === "fast-red") return Promise.resolve({ status: 1 });
+      if (file === "fast-red") return Promise.resolve({ status: 1, verdict: null, output: Buffer.alloc(0), ms: 0 });
       return fake.spawnSuite(file, signal);
     },
     onResult: (file, result) => results.push([file, result.status]),
@@ -258,21 +277,21 @@ test("readAllowlist: a suiteMemCapMb override must be a positive integer, 512 or
       file,
       JSON.stringify([{ path: "tests/a.test.mjs", timeoutMs: 60_000, suiteMemCapMb: memCapMb, reason: "fixture-heavy parses", measured: "1.9 GB resident, 2026-12-15" }]),
     );
-    assert.throws(() => readAllowlist(file), undefined, `expected a refusal for ${name}`);
+    assert.throws(() => readAllowlist(file), Error, `expected a refusal for ${name}`);
   }
   const ok = join(dir, "ok.json");
   writeFileSync(
     ok,
     JSON.stringify([{ path: "tests/a.test.mjs", timeoutMs: 60_000, suiteMemCapMb: 3072, reason: "fixture-heavy parses", measured: "1.9 GB resident, 2026-12-15" }]),
   );
-  assert.equal(readAllowlist(ok).get("tests/a.test.mjs").suiteMemCapMb, 3072);
+  assert.equal(readAllowlist(ok).get("tests/a.test.mjs")?.suiteMemCapMb, 3072);
 });
 
 test("suiteMemCapFor: a suite's own override wins over the shared cap; absence falls to the default", () => {
   const shared = 1536;
-  const allowlist = new Map([
+  const allowlist: Map<string, AllowlistEntry> = new Map([
     ["tests/big.test.mjs", { timeoutMs: 10_000, suiteMemCapMb: 3072, reason: "fixture-heavy parses", measured: "1.9 GB resident" }],
-    ["tests/small.test.mjs", { timeoutMs: 10_000, reason: "slow test" }],
+    ["tests/small.test.mjs", { timeoutMs: 10_000, reason: "slow test", measured: "" }],
   ]);
   assert.equal(suiteMemCapFor("tests/big.test.mjs", allowlist, shared), 3072);
   assert.equal(suiteMemCapFor("tests/small.test.mjs", allowlist, shared), shared);
@@ -285,10 +304,10 @@ test("the dispatch composes a suite's own suiteMemCapMb beside its suiteTimeoutM
   // is, so an entry declaring both carries both. No spawn, no kill — the
   // composition itself is the contract.
   const parsed = { suiteTimeoutMs: 120_000, suiteMemCapMb: 1536, testTimeoutMs: 10_000 };
-  const allowlist = new Map([
+  const allowlist: Map<string, AllowlistEntry> = new Map([
     ["tests/big.test.mjs", { timeoutMs: 10_000, suiteTimeoutMs: 240_000, suiteMemCapMb: 3072, reason: "fixture-heavy parses", measured: "1.9 GB resident" }],
   ]);
-  const bounds = (file) => ({
+  const bounds = (file: string) => ({
     ...parsed,
     suiteTimeoutMs: suiteBudgetFor(file, allowlist, parsed.suiteTimeoutMs),
     suiteMemCapMb: suiteMemCapFor(file, allowlist, parsed.suiteMemCapMb),
@@ -320,7 +339,7 @@ test("readAllowlist: malformed JSON, a bare entry, a missing reason or measured 
   for (const [name, content] of refusals) {
     const file = join(dir, `${name}.json`);
     writeFileSync(file, content);
-    assert.throws(() => readAllowlist(file), undefined, `expected a refusal for ${name}`);
+    assert.throws(() => readAllowlist(file), Error, `expected a refusal for ${name}`);
   }
 });
 
@@ -348,7 +367,7 @@ test("R5: readConcurrencyAllowlist refuses a missing audit or a non-suite path",
   writeFileSync(file, JSON.stringify({ version: 1, suites: [{ path: "tests/a.test.mjs", audit: "each case owns a temp dir" }] }));
   const allowlist = readConcurrencyAllowlist(file);
   assert.equal(allowlist.size, 1);
-  assert.match(allowlist.get("tests/a.test.mjs").audit, /temp dir/);
+  assert.match(allowlist.get("tests/a.test.mjs")?.audit ?? "", /temp dir/);
   for (const [name, payload] of [
     ["bad-json", "{ nope"],
     ["no-audit", JSON.stringify({ version: 1, suites: [{ path: "tests/a.test.mjs" }] })],
@@ -356,7 +375,7 @@ test("R5: readConcurrencyAllowlist refuses a missing audit or a non-suite path",
   ]) {
     const target = join(dir, `${name}.json`);
     writeFileSync(target, payload);
-    assert.throws(() => readConcurrencyAllowlist(target), undefined, `expected a refusal for ${name}`);
+    assert.throws(() => readConcurrencyAllowlist(target), Error, `expected a refusal for ${name}`);
   }
 });
 
@@ -436,6 +455,7 @@ test("S9: the two measured spawn-heavy suites carry their declared budget in the
   for (const file of ["packages/agentic-workflow/test/ceremony-passive.test.ts", "packages/agentic-workflow/test/ceremony-unit-plan.test.ts"]) {
     assert.equal(testBudgetFor(file, allowlist), 30_000, `${file} crossed the 10s per-test budget under load — its measured budget must be declared`);
     const entry = allowlist.get(file);
+    assert.ok(entry);
     assert.ok(entry.reason.trim(), `${file} declares why it needs the budget`);
     assert.ok(entry.measured.trim(), `${file} declares what was measured`);
   }
@@ -474,7 +494,7 @@ test("the suite spawned by the runner inherits no ambient git tracing (owner-rou
     assert.equal(env[`GIT_CONFIG_VALUE_${index}`], "false");
     assert.equal(env[`GIT_CONFIG_KEY_${Number(index) + 1}`], "user.name", "the fixture identity lands after the signing layer");
     assert.equal(env[`GIT_CONFIG_KEY_${Number(index) + 2}`], "user.email", "the fixture identity carries a non-routable email");
-    assert.ok(env[`GIT_CONFIG_VALUE_${Number(index) + 2}`].endsWith(".invalid"), "the fixture email is non-routable");
+    assert.ok((env[`GIT_CONFIG_VALUE_${Number(index) + 2}`] ?? "").endsWith(".invalid"), "the fixture email is non-routable");
     assert.equal(env.NODE_TEST_CONTEXT, undefined, "a suite never inherits its parent's test-runner context");
     assert.equal(env.PATH, process.env.PATH, "the rest of the environment is inherited");
   } finally {
@@ -495,39 +515,39 @@ test("timeoutKind: only the two timeout shapes classify, never assertions or the
   const { timeoutKind } = await import("../scripts/run-root-suite.ts");
   assert.equal(typeof timeoutKind, "function", "timeoutKind is exported for the retry contract");
   assert.equal(
-    timeoutKind({ status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) }),
+    timeoutKind({ status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0), ms: 0 }),
     "SUITE TIMEOUT",
     "the runner's external wall-clock verdict is a suite timeout",
   );
   assert.equal(
-    timeoutKind({ status: 1, verdict: null, output: Buffer.from("error: test timed out after 90000ms\n") }),
+    timeoutKind({ status: 1, verdict: null, output: Buffer.from("error: test timed out after 90000ms\n"), ms: 0 }),
     "TEST TIMEOUT",
     "bun's per-test timeout line is a timeout outcome",
   );
   assert.equal(
-    timeoutKind({ status: 1, verdict: null, output: Buffer.from("test at a.test.mjs:2:1\n  'test timed out after 300ms'\n") }),
+    timeoutKind({ status: 1, verdict: null, output: Buffer.from("test at a.test.mjs:2:1\n  'test timed out after 300ms'\n"), ms: 0 }),
     "TEST TIMEOUT",
     "node's per-test timeout line is a timeout outcome",
   );
   assert.equal(
-    timeoutKind({ status: 1, verdict: "SUITE MEMORY CAP", output: Buffer.from("heap grew") }),
+    timeoutKind({ status: 1, verdict: "SUITE MEMORY CAP", output: Buffer.from("heap grew"), ms: 0 }),
     null,
     "the memory cap is a resource fault, never a timeout retry",
   );
   assert.equal(
-    timeoutKind({ status: 1, verdict: null, output: Buffer.from("1 fail\nAssertionError: expected 2 to equal 3") }),
+    timeoutKind({ status: 1, verdict: null, output: Buffer.from("1 fail\nAssertionError: expected 2 to equal 3"), ms: 0 }),
     null,
     "an assertion failure is never classified as a timeout",
   );
-  assert.equal(timeoutKind({ status: 0, verdict: null, output: Buffer.from("test timed out after 1ms") }), null, "a green run is not a timeout");
+  assert.equal(timeoutKind({ status: 0, verdict: null, output: Buffer.from("test timed out after 1ms"), ms: 0 }), null, "a green run is not a timeout");
 });
 
 test("runSuites: a timed-out suite is retried alone after the pool drains and a green retry counts PASS", async () => {
   const calls = new Map();
   let inflight = 0;
   let maxDuringRetry = 0;
-  const events = [];
-  const spawnSuite = async (file) => {
+  const events: Array<{ file: string; attempt: number; start: boolean; inflight?: number }> = [];
+  const spawnSuite = async (file: string): Promise<SuiteSpawnResult> => {
     const attempt = (calls.get(file) ?? 0) + 1;
     calls.set(file, attempt);
     inflight += 1;
@@ -544,8 +564,8 @@ test("runSuites: a timed-out suite is retried alone after the pool drains and a 
     events.push({ file, attempt, start: false });
     return { status: 0, verdict: null, output: Buffer.alloc(0), ms: 5 };
   };
-  const results = [];
-  const deferred = [];
+  const results: Array<SuiteSpawnResult & { file: string }> = [];
+  const deferred: Array<SuiteSpawnResult & { file: string }> = [];
   const exit = await runSuites({
     suites: ["slow", "other"],
     jobs: 2,
@@ -560,6 +580,7 @@ test("runSuites: a timed-out suite is retried alone after the pool drains and a 
   assert.equal(deferred[0].file, "slow");
   assert.equal(results.length, 2, "each suite reaches one terminal result");
   const slow = results.find((row) => row.file === "slow");
+  assert.ok(slow);
   assert.equal(slow.status, 0, "the retried suite is green");
   assert.equal(slow.retried, true, "the terminal result names itself as a retry");
   assert.equal(slow.retriedFrom, "SUITE TIMEOUT", "the retry names the timeout it recovered from");
@@ -573,15 +594,15 @@ test("runSuites: multiple timeout retries run one at a time, never beside each o
   const calls = new Map();
   let inflight = 0;
   let maxDuringRetry = 0;
-  const spawnSuite = async (file) => {
+  const spawnSuite = async (file: string): Promise<SuiteSpawnResult> => {
     const attempt = (calls.get(file) ?? 0) + 1;
     calls.set(file, attempt);
     inflight += 1;
     if (attempt > 1) maxDuringRetry = Math.max(maxDuringRetry, inflight);
     await new Promise((resolve) => setTimeout(resolve, 5));
     inflight -= 1;
-    if (attempt === 1 && file !== "healthy") return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) };
-    return { status: 0, verdict: null, output: Buffer.alloc(0) };
+    if (attempt === 1 && file !== "healthy") return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0), ms: 0 };
+    return { status: 0, verdict: null, output: Buffer.alloc(0), ms: 0 };
   };
   const exit = await runSuites({ suites: ["slow-a", "slow-b", "healthy"], jobs: 3, spawnSuite });
   assert.equal(exit, 0);
@@ -592,13 +613,13 @@ test("runSuites: multiple timeout retries run one at a time, never beside each o
 
 test("runSuites: --bail does not abort the pool for a pending timeout retry", async () => {
   const calls = new Map();
-  const spawnSuite = async (file) => {
+  const spawnSuite = async (file: string): Promise<SuiteSpawnResult> => {
     const attempt = (calls.get(file) ?? 0) + 1;
     calls.set(file, attempt);
-    if (file === "slow" && attempt === 1) return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) };
-    return { status: 0, verdict: null, output: Buffer.alloc(0) };
+    if (file === "slow" && attempt === 1) return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0), ms: 0 };
+    return { status: 0, verdict: null, output: Buffer.alloc(0), ms: 0 };
   };
-  const results = [];
+  const results: Array<SuiteSpawnResult & { file: string }> = [];
   const exit = await runSuites({
     suites: ["slow", "other"],
     jobs: 1,
@@ -609,7 +630,7 @@ test("runSuites: --bail does not abort the pool for a pending timeout retry", as
   assert.equal(exit, 0, "a timeout pending its solo retry is not a bail red");
   assert.equal(calls.get("other"), 1, "the remaining suites still run before the retry");
   assert.equal(calls.get("slow"), 2);
-  assert.equal(results.find((row) => row.file === "slow").retried, true);
+  assert.equal(results.find((row) => row.file === "slow")?.retried, true);
 });
 
 // A1 (external-verify.md 2026-12-17): the stderr retry note must fire when the
@@ -617,10 +638,10 @@ test("runSuites: --bail does not abort the pool for a pending timeout retry", as
 // the defer note made that promise a lie the receipt could not keep.
 test("runSuites: the solo-retry note fires only when the retry actually spawns, never under a bail red", async () => {
   const notes = [];
-  const spawnSuite = async (file) =>
+  const spawnSuite = async (file: string): Promise<SuiteSpawnResult> =>
     file === "hang"
-      ? { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) }
-      : { status: 2, verdict: null, output: Buffer.from("AssertionError: first red") };
+      ? { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0), ms: 0 }
+      : { status: 2, verdict: null, output: Buffer.from("AssertionError: first red"), ms: 0 };
   await runSuites({
     suites: ["hang", "red"],
     jobs: 1,
@@ -631,15 +652,15 @@ test("runSuites: the solo-retry note fires only when the retry actually spawns, 
   assert.equal(notes.length, 0, "a retry the bail red cancels never announces itself");
 
   let calls = 0;
-  const solo = [];
+  const solo: Array<{ file: string; timeout: string }> = [];
   await runSuites({
     suites: ["slow"],
     jobs: 1,
     spawnSuite: async () => {
       calls += 1;
       return calls === 1
-        ? { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) }
-        : { status: 0, verdict: null, output: Buffer.alloc(0) };
+        ? { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0), ms: 0 }
+        : { status: 0, verdict: null, output: Buffer.alloc(0), ms: 0 };
     },
     onRetry: (file, timeout) => solo.push({ file, timeout }),
   });
@@ -648,13 +669,13 @@ test("runSuites: the solo-retry note fires only when the retry actually spawns, 
 
 test("runSuites: a solo retry that still times out fails with the timeout verdict and a non-zero exit", async () => {
   let calls = 0;
-  const results = [];
+  const results: Array<SuiteSpawnResult & { file: string }> = [];
   const exit = await runSuites({
     suites: ["hang"],
     jobs: 1,
     spawnSuite: async () => {
       calls += 1;
-      return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) };
+      return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0), ms: 0 };
     },
     onResult: (file, result) => results.push({ file, ...result }),
   });
@@ -668,13 +689,13 @@ test("runSuites: a solo retry that still times out fails with the timeout verdic
 
 test("runSuites: an assertion failure fails on the first attempt without retrying", async () => {
   let calls = 0;
-  const results = [];
+  const results: Array<SuiteSpawnResult & { file: string }> = [];
   const exit = await runSuites({
     suites: ["red"],
     jobs: 1,
     spawnSuite: async () => {
       calls += 1;
-      return { status: 2, verdict: null, output: Buffer.from("AssertionError: boom") };
+      return { status: 2, verdict: null, output: Buffer.from("AssertionError: boom"), ms: 0 };
     },
     onResult: (file, result) => results.push({ file, ...result }),
   });
@@ -691,7 +712,7 @@ test("runSuites: a memory-cap kill is never retried as a timeout", async () => {
     jobs: 1,
     spawnSuite: async () => {
       calls += 1;
-      return { status: 1, verdict: "SUITE MEMORY CAP", output: Buffer.from("heap") };
+      return { status: 1, verdict: "SUITE MEMORY CAP", output: Buffer.from("heap"), ms: 0 };
     },
   });
   assert.equal(calls, 1);
@@ -700,15 +721,15 @@ test("runSuites: a memory-cap kill is never retried as a timeout", async () => {
 
 test("runSuites: an inner per-test timeout is retried solo and a green retry passes", async () => {
   const calls = new Map();
-  const results = [];
+  const results: Array<SuiteSpawnResult & { file: string }> = [];
   const exit = await runSuites({
     suites: ["inner"],
     jobs: 1,
     spawnSuite: async (file) => {
       const attempt = (calls.get(file) ?? 0) + 1;
       calls.set(file, attempt);
-      if (attempt === 1) return { status: 1, verdict: null, output: Buffer.from("error: test timed out after 90000ms\n") };
-      return { status: 0, verdict: null, output: Buffer.alloc(0) };
+      if (attempt === 1) return { status: 1, verdict: null, output: Buffer.from("error: test timed out after 90000ms\n"), ms: 0 };
+      return { status: 0, verdict: null, output: Buffer.alloc(0), ms: 0 };
     },
     onResult: (file, result) => results.push({ file, ...result }),
   });
@@ -777,7 +798,7 @@ test("end-to-end: an inner per-test timeout recovered alone ends green", () => {
  *  own per-test timer (10 s by default) has not fired, so only the gate's
  *  external, signal-based killer can end it — the verdict must be named
  *  (`SUITE TIMEOUT`), never a silent pass (issue #493 S2, S7). */
-function writeHangingFixture(dir) {
+function writeHangingFixture(dir: string) {
   const file = join(dir, "hang.test.mjs");
   writeFileSync(
     file,
@@ -790,7 +811,7 @@ function writeHangingFixture(dir) {
 /** A suite that grows ~1.5 GB a few MB at a time and never finishes — the
  *  watchdog (250 ms sampling) must catch it long before the allocation lands
  *  when the cap is armed; without the cap it runs until the outer bound. */
-function writeAllocatingFixture(dir) {
+function writeAllocatingFixture(dir: string) {
   const file = join(dir, "alloc.test.mjs");
   writeFileSync(
     file,
@@ -856,10 +877,10 @@ test("end-to-end: a suite killed by --bail reports KILLED, never FAIL, and keeps
  * for every entry. Sizes and mtimes are set by the case that needs them, so the
  * predicate is exercised without touching this repository's own build output.
  */
-function schemaTree(files) {
+function schemaTree(files: Record<string, string>) {
   const root = tempRoot("root-suite-dist-");
   const packageDir = join(root, "packages", "agentic-workflow-schema");
-  for (const [rel, content] of Object.entries(files)) {
+  for (const [rel, content] of Object.entries(files) as Array<[string, string]>) {
     mkdirSync(path.dirname(join(packageDir, rel)), { recursive: true });
     writeFileSync(join(packageDir, rel), content);
   }
@@ -867,7 +888,7 @@ function schemaTree(files) {
 }
 
 /** Pin one path's mtime, so "older than its sources" is stated, never raced. */
-function stamp(file, secondsSinceEpoch) {
+function stamp(file: string, secondsSinceEpoch: number) {
   utimesSync(file, secondsSinceEpoch, secondsSinceEpoch);
 }
 
@@ -926,12 +947,12 @@ test("schemaBuildManager: the runner's own runtime picks the package manager", (
 });
 
 test("ensureSchemaBuild: runs the package's declared build script in the package directory", () => {
-  const calls = [];
+  const calls: Array<{ bin: string; args: string[]; cwd: unknown }> = [];
   const outcome = ensureSchemaBuild({
     manager: "bun",
     spawn: (bin, args, options) => {
       calls.push({ bin, args, cwd: options.cwd });
-      return { status: 0, stdout: "$ tsc\n", stderr: "" };
+      return { status: 0, stdout: "$ tsc\n", stderr: "" } as unknown as never;
     },
   });
   assert.deepEqual(calls, [{ bin: "bun", args: ["run", "build"], cwd: SCHEMA_PACKAGE_DIR }]);
@@ -941,20 +962,20 @@ test("ensureSchemaBuild: runs the package's declared build script in the package
 test("ensureSchemaBuild: an absent package manager is 'unavailable' — the dispatch is never blocked by a toolchain", () => {
   const outcome = ensureSchemaBuild({
     manager: "npm",
-    spawn: () => ({ status: null, error: Object.assign(new Error("spawn npm ENOENT"), { code: "ENOENT" }) }),
+    spawn: () => ({ status: null, error: Object.assign(new Error("spawn npm ENOENT"), { code: "ENOENT" }) }) as unknown as never,
   });
   assert.equal(outcome.outcome, "unavailable");
-  assert.match(outcome.detail, /npm/);
+  assert.match(outcome.detail ?? "", /npm/);
 });
 
 test("ensureSchemaBuild: a build that ran and failed is 'failed' and carries the compiler's own output", () => {
   const outcome = ensureSchemaBuild({
     manager: "bun",
-    spawn: () => ({ status: 2, stdout: "src/x.ts(1,1): error TS1005: ';' expected.\n", stderr: "" }),
+    spawn: () => ({ status: 2, stdout: "src/x.ts(1,1): error TS1005: ';' expected.\n", stderr: "" }) as unknown as never,
   });
   assert.equal(outcome.outcome, "failed");
   assert.equal(outcome.status, 2);
-  assert.match(outcome.output, /error TS1005/);
+  assert.match(outcome.output ?? "", /error TS1005/);
 });
 
 // The injected seam above proves the decision, never the default: a suite that
@@ -978,7 +999,7 @@ test("ensureSchemaBuild: a manager that does not exist is 'unavailable' for real
   const { packageDir } = schemaTree({});
   const outcome = ensureSchemaBuild({ manager: "not-a-real-package-manager-xyz", packageDir });
   assert.equal(outcome.outcome, "unavailable");
-  assert.match(outcome.detail, /ENOENT/);
+  assert.match(outcome.detail ?? "", /ENOENT/);
 });
 
 /* ------------------------------------------------ the dispatch decision */
@@ -989,7 +1010,7 @@ test("prepareSchemaRuntime: a current build is not rebuilt — the gate's own tr
     state: { status: "fresh", detail: "" },
     build: () => {
       built = true;
-      return { outcome: "built" };
+      return { outcome: "built", manager: "bun", ms: 0 } as SchemaBuildResult;
     },
   });
   assert.equal(decision.action, "current");
@@ -1016,16 +1037,16 @@ test("prepareSchemaRuntime: a missing build is rebuilt too — the fresh-clone c
 test("prepareSchemaRuntime: an unavailable toolchain is reported and the suites still run", () => {
   const decision = prepareSchemaRuntime({
     state: { status: "stale", detail: "dist is older than src" },
-    build: () => ({ outcome: "unavailable", detail: "npm is not available (ENOENT)" }),
+    build: () => ({ outcome: "unavailable", detail: "npm is not available (ENOENT)" }) as unknown as SchemaBuildResult,
   });
   assert.equal(decision.action, "unavailable");
-  assert.match(decision.detail, /npm is not available/);
+  assert.match(decision.detail ?? "", /npm is not available/);
 });
 
 test("prepareSchemaRuntime: a failed build is reported with its output, never swallowed", () => {
   const decision = prepareSchemaRuntime({
     state: { status: "stale", detail: "dist is older than src" },
-    build: () => ({ outcome: "failed", status: 2, output: "error TS1005" }),
+    build: () => ({ outcome: "failed", status: 2, output: "error TS1005" }) as unknown as SchemaBuildResult,
   });
   assert.equal(decision.action, "failed");
   assert.equal(decision.output, "error TS1005");
@@ -1034,11 +1055,11 @@ test("prepareSchemaRuntime: a failed build is reported with its output, never sw
 /* --------------------------------------------------------- the report */
 
 test("dispatchReport: a current build says nothing and stops nothing", () => {
-  assert.deepEqual(dispatchReport({ action: "current" }), { lines: [], stop: false });
+  assert.deepEqual(dispatchReport({ action: "current", state: { status: "fresh", detail: "" } }), { lines: [], stop: false });
 });
 
 test("dispatchReport: a rebuild is one line naming the build it replaced", () => {
-  const report = dispatchReport({ action: "rebuilt", state: { status: "stale" }, manager: "bun", ms: 450 });
+  const report = dispatchReport({ action: "rebuilt", state: { status: "stale", detail: "" }, manager: "bun", ms: 450 });
   assert.equal(report.stop, false);
   assert.equal(report.lines.length, 1);
   assert.match(report.lines[0], /^root gate: schema dist rebuilt in 0\.5s/);
@@ -1047,7 +1068,7 @@ test("dispatchReport: a rebuild is one line naming the build it replaced", () =>
 test("dispatchReport: an unavailable toolchain names the manual command and the dispatch continues", () => {
   const report = dispatchReport({
     action: "unavailable",
-    state: { status: "missing" },
+    state: { status: "missing", detail: "" },
     manager: "npm",
     detail: "npm is not available (ENOENT)",
   });
@@ -1061,7 +1082,7 @@ test("dispatchReport: an unavailable toolchain names the manual command and the 
 test("dispatchReport: a package that does not compile prints the compiler's output and stops the run", () => {
   const report = dispatchReport({
     action: "failed",
-    state: { status: "stale" },
+    state: { status: "stale", detail: "" },
     manager: "bun",
     status: 2,
     output: "src/x.ts(1,1): error TS1005: ';' expected.",
@@ -1119,7 +1140,7 @@ test("--dir, --cwd and --test-timeout select a second suite tree, and the defaul
 
 test("--test-timeout refuses zero, negatives, non-numbers and a missing value", () => {
   for (const value of ["0", "-1", "ten", undefined]) {
-    assert.throws(() => parseArgs(value === undefined ? ["--test-timeout"] : ["--test-timeout", value]), undefined, `expected a refusal for ${value}`);
+    assert.throws(() => parseArgs(value === undefined ? ["--test-timeout"] : ["--test-timeout", value]), Error, `expected a refusal for ${value}`);
   }
 });
 
@@ -1144,7 +1165,7 @@ test("a suite is spawned from the declared cwd with the path relative to it", ()
 
 test("the declared per-test budget is the child's own flag, on both runtimes", () => {
   assert.equal(testBudgetFor("packages/a/test/x.test.mjs", new Map(), 30_000), 30_000, "a caller's budget is the default for a tree with no allowlist entry");
-  assert.equal(testBudgetFor("tests/x.test.mjs", new Map([["tests/x.test.mjs", { timeoutMs: 60_000 }]]), 30_000), 60_000, "an allowlisted suite keeps its own budget");
+  assert.equal(testBudgetFor("tests/x.test.mjs", new Map<string, AllowlistEntry>([["tests/x.test.mjs", { timeoutMs: 60_000, reason: "r", measured: "m" }]]), 30_000), 60_000, "an allowlisted suite keeps its own budget");
   assert.deepEqual(argvFor("test/x.test.mjs", false, 30_000, "bun"), ["test", "--timeout=30000", "test/x.test.mjs"]);
   assert.deepEqual(argvFor("test/x.test.mjs", false, 30_000, "node"), ["--test", "--test-timeout=30000", "test/x.test.mjs"]);
 });
@@ -1254,11 +1275,11 @@ test("runDevCompileHook: disarmed by default — no marker read, no build, silen
     env: {},
     compileState: () => {
       touched = true;
-      return { status: "stale" };
+      return { status: "stale", detail: "" };
     },
     build: () => {
       touched = true;
-      return { outcome: "built" };
+      return { outcome: "built", manager: "bun", ms: 0 } as SchemaBuildResult;
     },
   });
   assert.equal(decision.action, "skipped");
@@ -1273,7 +1294,7 @@ test("runDevCompileHook: armed and fresh — the marker matches and nothing reco
     compileState: () => ({ status: "fresh", detail: "marker matches" }),
     build: () => {
       built = true;
-      return { outcome: "built" };
+      return { outcome: "built", manager: "bun", ms: 0 } as SchemaBuildResult;
     },
   });
   assert.equal(decision.action, "current");

@@ -260,10 +260,10 @@
       "name": "run-root-suite",
       "globs": [
         "scripts/run-root-suite.ts",
-        "tests/run-root-suite.test.mjs"
+        "tests/run-root-suite.test.ts"
       ],
       "suites": [
-        "tests/run-root-suite.test.mjs"
+        "tests/run-root-suite.test.ts"
       ]
     },
     {
@@ -274,7 +274,7 @@
       ],
       "suites": [
         "tests/local-gate.test.ts",
-        "tests/run-root-suite.test.mjs",
+        "tests/run-root-suite.test.ts",
         "packages/agentic-workflow/test/test-budget.test.ts"
       ]
     }
