@@ -26,7 +26,7 @@ const FULL_EVIDENCE = [
   `snapshot@${ROADMAP_DOCUMENT}:1`,
 ];
 
-function frozenSnapshot() {
+function frozenSnapshot(): Record<string, any> {
   return {
     contract: "agentic-workflow/workflow-snapshot",
     version: 1,
@@ -41,7 +41,7 @@ function frozenSnapshot() {
   };
 }
 
-function outcome(skill, nextIntent, evidence = FULL_EVIDENCE) {
+function outcome(skill: string, nextIntent: string, evidence: string[] = FULL_EVIDENCE): Record<string, any> {
   return {
     contract: "agentic-workflow/skill-outcome",
     version: 1,
@@ -56,17 +56,17 @@ function outcome(skill, nextIntent, evidence = FULL_EVIDENCE) {
   };
 }
 
-function decide(lastOutcome) {
+function decide(lastOutcome: unknown): Record<string, any> {
   return decideWorkflowAction({
     snapshot: frozenSnapshot(),
     lastOutcome,
     lastOutcomeSourceRevision: "abc123",
     policy,
-  });
+  } as never) as Record<string, any>;
 }
 
-const rowFor = (key) => WORKFLOW_TRANSITION_TABLE.find((row) => row.key === key);
-const profileFor = (skill) => WORKFLOW_SKILL_PROFILES.find((profile) => profile.skill === skill);
+const rowFor = (key: string) => WORKFLOW_TRANSITION_TABLE.find((row) => (row.key as string) === key);
+const profileFor = (skill: string) => WORKFLOW_SKILL_PROFILES.find((profile) => (profile.skill as string) === skill);
 
 test("the two review intents are declared, in planning order", () => {
   assert.ok(WORKFLOW_INTENTS.includes("review-spec"));
@@ -80,7 +80,7 @@ test("the pre-execution evidence token joins the closed vocabulary", () => {
   assert.ok(SKILL_REQUIRED_EVIDENCE.includes("pre-execution-review"));
   for (const prior of ["workflow-snapshot", "current-candidate", "verification", "independent-review",
     "audit", "issue-state", "pull-request-state"]) {
-    assert.ok(SKILL_REQUIRED_EVIDENCE.includes(prior), `${prior} still declared`);
+    assert.ok((SKILL_REQUIRED_EVIDENCE as readonly string[]).includes(prior), `${prior} still declared`);
   }
 });
 
@@ -90,11 +90,11 @@ test("both review profiles are read-only reviewers that require the pre-executio
     assert.ok(profile, `${skill} has no built-in profile`);
     assert.equal(profile.output, "skill-outcome-v1");
     assert.equal(profile.nativeFallback, "none");
-    assert.equal(profile.capabilities.role, "reviewer");
-    assert.equal(profile.capabilities.reasoning, "critical");
-    assert.deepEqual([...profile.capabilities.effects], ["repository-read"],
+    assert.equal(profile!.capabilities!.role, "reviewer");
+    assert.equal(profile!.capabilities!.reasoning, "critical");
+    assert.deepEqual([...profile!.capabilities!.effects], ["repository-read"],
       `${skill} reads and records; it never edits the artifact it judges`);
-    assert.deepEqual([...profile.capabilities.requiredEvidence], ["workflow-snapshot", "pre-execution-review"]);
+    assert.deepEqual([...profile!.capabilities!.requiredEvidence], ["workflow-snapshot", "pre-execution-review"]);
   }
 });
 
