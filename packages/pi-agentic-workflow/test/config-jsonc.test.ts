@@ -68,8 +68,8 @@ test("J3: a commented file loads end to end, consent included (S3 steps 3-5)", (
   });
   assert.equal(loaded.ok, true, JSON.stringify(loaded.problems));
   assert.deepEqual(loaded.problems, []);
-  assert.equal((loaded.config as any).memory.engram, true, "the base file's opt-in is read");
-  assert.equal((loaded.config as any).onSettle, "restore", "the extension file's value is read");
+  assert.equal((loaded.config as unknown as Record<string, any>).memory.engram, true, "the base file's opt-in is read");
+  assert.equal((loaded.config as unknown as Record<string, any>).onSettle, "restore", "the extension file's value is read");
 });
 
 test("J4: a plain-JSON file parses exactly as before (S5 — no behaviour change for JSON)", () => {
@@ -131,7 +131,7 @@ test("J7: the native parser never widens the end-of-input boundary (S5a, #740 S1
 });
 
 test("J8: the native parser is the first reader, never the authority (S5a)", (t) => {
-  const native = (globalThis as any).Bun?.JSONC;
+  const native = (globalThis as unknown as { Bun?: { JSONC?: { parse?: (text: string) => unknown } } }).Bun?.JSONC;
   if (typeof native?.parse !== "function") {
     return t.skip("this runtime has no native JSONC parser");
   }

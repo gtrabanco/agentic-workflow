@@ -239,7 +239,7 @@ function assertRerankRefused(rerankProfile: unknown, fragment: string) {
     () => registerProviderPreset(presetWithRerank(rerankProfile)),
     (error) => {
       const failure = error as TypeError;
-      assert.ok(error instanceof TypeError, `expected a TypeError, got ${(error as any)?.constructor?.name}`);
+      assert.ok(error instanceof TypeError, `expected a TypeError, got ${(error as { constructor?: { name?: string } })?.constructor?.name}`);
       assert.match(failure.message, /registerProviderPreset/);
       assert.match(failure.message, new RegExp(PROVIDER), "the refusal names the provider");
       assert.match(failure.message, new RegExp(fragment), `the refusal names the offending value — got: ${failure.message}`);
