@@ -1,4 +1,4 @@
-// serena-readiness.test.mjs — AC9 / AC6 (feature 67 P5, decision D5)
+// serena-readiness.test.ts — AC9 / AC6 (feature 67 P5, decision D5)
 //
 // The nudge answers one question a README cannot: does this project actually
 // have a Serena config the language server will use? It runs at session start
@@ -32,7 +32,7 @@ import {
 const REVISION = "4.1.0";
 
 /** A project root on disk, optionally carrying a `.serena/project.yml`. */
-function project({ config } = {}) {
+function project({ config }: { config?: string } = {}) {
   const root = mkdtempSync(join(tmpdir(), "paw-serena-project-"));
   if (config !== undefined) {
     mkdirSync(join(root, ".serena"), { recursive: true });
@@ -49,7 +49,7 @@ function agentDir() {
 }
 
 /** The gate exactly as the extension builds it: one latch file, one project. */
-function gate(agentDirPath, { revision = REVISION } = {}) {
+function gate(agentDirPath: string, { revision = REVISION }: { revision?: string } = {}) {
   return createSerenaReadinessGate({
     store: createSerenaReadinessStore({ path: stateFilePath(agentDirPath) }),
     revision,
@@ -118,9 +118,9 @@ test("serenaReadinessMessage names /init-workspace once and says why", () => {
     { kind: "missing" },
     { kind: "stale", detail: "language_servers is empty" },
     { kind: "outdated", recorded: "4.0.3", revision: REVISION },
-  ]) {
-    const message = serenaReadinessMessage(readiness);
-    assert.equal(message.match(new RegExp(INIT_WORKSPACE_COMMAND, "gu")).length, 1, `${readiness.kind}: names the command once`);
+  ] as Array<Record<string, unknown>>) {
+    const message = serenaReadinessMessage(readiness as never) as string;
+    assert.equal(message.match(new RegExp(INIT_WORKSPACE_COMMAND, "gu"))!.length, 1, `${readiness.kind as string}: names the command once`);
     assert.match(message, /^pi-agentic-workflow: /u);
     assert.match(message, /serena/iu);
   }
@@ -286,22 +286,22 @@ test("AC9: the first command dispatch announces the nudge, the second does not",
   const { SETTINGS_COMMAND } = await import("../dist/routing/types.js");
   const root = project();
   const dir = agentDir();
-  const notified = [];
+  const notified: Array<{ message: string; kind: string }> = [];
   try {
-    const registered = new Map();
+    const registered = new Map<string, any>();
     const ctx = {
       cwd: root,
       isIdle: () => true,
       isProjectTrusted: () => true,
-      notify: (message, kind) => notified.push({ message, kind }),
+      notify: (message: string, kind: string) => notified.push({ message, kind }),
       availableModels: () => [],
       find: () => undefined,
       hasConfiguredAuth: () => false,
-      ui: { notify: (message, kind) => notified.push({ message, kind }) },
+      ui: { notify: (message: string, kind: string) => notified.push({ message, kind }) },
     };
 
     createExtension({
-      registrar: { registerCommand: (name, command) => registered.set(name, command), on: () => {}, registerTool: () => {} },
+      registrar: { registerCommand: (name: string, command: unknown) => registered.set(name, command), on: () => {}, registerTool: () => {} },
       surface: () => ({ sendUserMessage: () => {}, setModel: async () => true, getThinkingLevel: () => "medium", setThinkingLevel: () => {} }),
       skillsDir: join(process.cwd(), "skills"),
       agentDir: dir,
@@ -311,7 +311,7 @@ test("AC9: the first command dispatch announces the nudge, the second does not",
       // with every field its dispatch path reads.
       loadConfig: () => ({ ok: true, config: mergeConfigs({}, {}), problems: [] }),
       serenaReadiness: gate(dir),
-    });
+    } as never);
 
     const command = registered.get("execute-phase");
     assert.ok(command, "the bundled catalogue registered a command to dispatch");
