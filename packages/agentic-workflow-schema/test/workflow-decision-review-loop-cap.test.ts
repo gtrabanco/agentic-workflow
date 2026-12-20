@@ -19,7 +19,7 @@ import {
   parseReceipts,
 } from "../../agentic-workflow/src/runner/sensors/pre-execution-contract.ts";
 
-function frozenSnapshot() {
+function frozenSnapshot(): Record<string, any> {
   return {
     contract: "agentic-workflow/workflow-snapshot",
     version: 1,
@@ -34,7 +34,7 @@ function frozenSnapshot() {
   };
 }
 
-function outcomeFor(skill, nextIntent, targets = []) {
+function outcomeFor(skill: string, nextIntent: string, targets: any[] = []): Record<string, any> {
   return {
     contract: "agentic-workflow/skill-outcome",
     version: 1,
@@ -51,13 +51,17 @@ function outcomeFor(skill, nextIntent, targets = []) {
 
 const policy = { allowedIntents: WORKFLOW_INTENTS, forgeWriteAuthorized: true };
 
-const inputFor = (skill, nextIntent, reviewLoopCycles) => ({
+const inputFor = (skill: string, nextIntent: string, reviewLoopCycles: any): any => ({
   snapshot: frozenSnapshot(),
   lastOutcome: outcomeFor(skill, nextIntent),
   lastOutcomeSourceRevision: "abc123",
   policy,
   reviewLoopCycles,
 });
+
+// The decoder takes a loose input document; the fixture builds the declared
+// shape, so the boundary cast stays in one place.
+const decide = (input: any): any => decideWorkflowAction(input);
 
 test("stop-review-loop-cap is a published stop code and the vocabulary keeps its spelling", () => {
   assert.ok(WORKFLOW_DECISION_STOP_CODES.includes("stop-review-loop-cap"));
@@ -73,7 +77,7 @@ test("stop-review-loop-cap is a published stop code and the vocabulary keeps its
 });
 
 test("two consecutive unconverged cycles refuse a third review-spec invocation", () => {
-  const decision = decideWorkflowAction(inputFor("design-feature", "review-spec", { spec: 2 }));
+  const decision = decide(inputFor("design-feature", "review-spec", { spec: 2 }));
   assert.equal(decision.kind, "stop");
   assert.equal(decision.intent, "ask-human");
   assert.equal(decision.reasonCode, "stop-review-loop-cap");
@@ -81,7 +85,7 @@ test("two consecutive unconverged cycles refuse a third review-spec invocation",
 });
 
 test("two consecutive unconverged cycles refuse a third review-plan invocation", () => {
-  const decision = decideWorkflowAction(inputFor("plan-feature", "review-plan", { plan: 2 }));
+  const decision = decide(inputFor("plan-feature", "review-plan", { plan: 2 }));
   assert.equal(decision.kind, "stop");
   assert.equal(decision.intent, "ask-human");
   assert.equal(decision.reasonCode, "stop-review-loop-cap");
@@ -90,17 +94,17 @@ test("two consecutive unconverged cycles refuse a third review-plan invocation",
 
 test("a PASS reset leaves the next cycle allowed", () => {
   for (const cycles of [0, 1]) {
-    const decision = decideWorkflowAction(inputFor("design-feature", "review-spec", { spec: cycles }));
+    const decision = decide(inputFor("design-feature", "review-spec", { spec: cycles }));
     assert.notEqual(decision.reasonCode, "stop-review-loop-cap",
       `count ${cycles} must not trigger the cap · ${JSON.stringify(decision)}`);
   }
   // The other stage's count never blocks this stage.
-  const decision = decideWorkflowAction(inputFor("design-feature", "review-spec", { plan: 5 }));
+  const decision = decide(inputFor("design-feature", "review-spec", { plan: 5 }));
   assert.notEqual(decision.reasonCode, "stop-review-loop-cap");
 });
 
 test("a needs-design outcome still routes to design-feature under the cap", () => {
-  const decision = decideWorkflowAction(inputFor("review-spec", "design-feature", { spec: 2 }));
+  const decision = decide(inputFor("review-spec", "design-feature", { spec: 2 }));
   assert.notEqual(decision.reasonCode, "stop-review-loop-cap",
     "the cap bounds review invocations, never the human route");
   assert.equal(decision.kind, "invoke");
@@ -108,7 +112,7 @@ test("a needs-design outcome still routes to design-feature under the cap", () =
 });
 
 test("an absent count never triggers the cap", () => {
-  const decision = decideWorkflowAction(inputFor("design-feature", "review-spec", undefined));
+  const decision = decide(inputFor("design-feature", "review-spec", undefined));
   assert.notEqual(decision.reasonCode, "stop-review-loop-cap");
 });
 
@@ -116,7 +120,7 @@ test("an absent count never triggers the cap", () => {
 // The counting rule, pinned against the helper the sensor projects
 // ---------------------------------------------------------------------------
 
-const receiptBlock = (stage, verdict, id) => [
+const receiptBlock = (stage: string, verdict: string, id: string): string => [
   `## Pre-execution review receipt v1 — ${stage}`,
   `- Review: ${id} · Snapshot: ${"a".repeat(64)} · Verdict: ${verdict}`,
   "",
