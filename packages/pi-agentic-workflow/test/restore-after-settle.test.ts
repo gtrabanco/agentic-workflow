@@ -1,4 +1,4 @@
-// restore-after-settle.test.mjs — AC7 (read-verified) + AC8 (SPEC S7, S14, D-P7, D-P14)
+// restore-after-settle.test.ts — AC7 (read-verified) + AC8 (SPEC S7, S14, D-P7, D-P14)
 //
 // The lifecycle contract has three parts, and the third is the one that bites in
 // real use: snapshot before applying, apply before dispatching, and put it back
@@ -8,7 +8,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createSession, configFor } from "./helpers/session.mjs";
+import { createSession, configFor as configForRaw } from "./helpers/session.mjs";
+
+const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> =>
+  configForRaw(overrides as never);
 
 const COMMAND = { name: "design-feature", skill: "design-feature" };
 const ROUTED = { "design-feature": { model: "openai/gpt-5.2", thinking: "max" } };
@@ -17,7 +20,7 @@ const AVAILABLE = { "openai/gpt-5.2": { auth: true } };
 /** This suite pins AC8 (the session returns after a routed turn), so every fixture
  *  opts into the `restore` settle policy explicitly — the shipped default is now
  *  `keep`. A fixture that wants to exercise `keep` belongs in the keep suite. */
-const restoreConfigFor = (config) => configFor({ ...config, onSettle: "restore" });
+const restoreConfigFor = (config: Record<string, unknown>) => configFor({ ...config, onSettle: "restore" });
 
 /** A session with a known starting point, routed through `ROUTED` under the restore-on-settle contract (AC8). */
 function routedSession(options = {}) {
@@ -34,7 +37,7 @@ test("AC7: the route is applied before the skill is dispatched, in Pi's order", 
   const session = routedSession();
   const outcome = await session.dispatch(COMMAND, "27-pi-agentic-workflow");
   assert.equal(outcome.status, "dispatched");
-  assert.equal(outcome.routed, true);
+  assert.equal((outcome as { routed?: boolean }).routed, true);
 
   assert.deepEqual(session.log.sequence, [
     "setModel:openai/gpt-5.2",
@@ -47,11 +50,11 @@ test("AC8: after settle, the session model id and thinking level equal the pre-d
   const session = routedSession();
 
   await session.dispatch(COMMAND, "x");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "openai/gpt-5.2");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "openai/gpt-5.2");
   assert.equal(session.state.thinking, "max", "the routed turn really did run on a different model");
 
   await session.settle();
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
   assert.equal(session.state.thinking, "low");
 });
 
@@ -69,12 +72,12 @@ test("AC7: an explicit inherit route never snapshots and never restores", async 
 
   const outcome = await session.dispatch(COMMAND, "x");
   assert.equal(outcome.status, "dispatched");
-  assert.equal(outcome.routed, false);
+  assert.equal((outcome as { routed?: boolean }).routed, false);
   assert.deepEqual(session.log.setModel, []);
   assert.deepEqual(session.log.setThinkingLevel, []);
 
   await session.settle();
-  assert.equal(session.state.model.provider, "anthropic");
+  assert.equal(session.state.model!.provider, "anthropic");
   assert.equal(session.state.thinking, "low");
 });
 
@@ -86,13 +89,13 @@ test("AC7: a thinking-only route restores the level and never touches the model"
   });
 
   const outcome = await session.dispatch(COMMAND, "x");
-  assert.equal(outcome.routed, true);
+  assert.equal((outcome as { routed?: boolean }).routed, true);
   assert.deepEqual(session.log.setModel, []);
   assert.equal(session.state.thinking, "xhigh");
 
   await session.settle();
   assert.equal(session.state.thinking, "low");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
 });
 
 test("AC7: a model the operator selects during the routed turn is not overwritten", async () => {
@@ -102,7 +105,7 @@ test("AC7: a model the operator selects during the routed turn is not overwritte
   session.operatorSelectsModel("anthropic/claude-haiku-4-5");
   await session.settle();
 
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-haiku-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-haiku-4-5");
   assert.match(session.notifications().join("\n"), /leaving the model you chose/iu);
 });
 
@@ -111,7 +114,7 @@ test("AC7: our own switch is not mistaken for the operator's", async () => {
   await session.dispatch(COMMAND, "x");
   // The double already replayed Pi's `model_select` for the routed switch above.
   await session.settle();
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
 });
 
 test("AC7: an operator thinking-level change survives the restore while the model does not", async () => {
@@ -122,7 +125,7 @@ test("AC7: an operator thinking-level change survives the restore while the mode
   await session.settle();
 
   assert.equal(session.state.thinking, "off", "their level wins");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5", "the routed model is still cleaned up");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5", "the routed model is still cleaned up");
 });
 
 test("AC7: settle without a routed turn is a no-op", async () => {
@@ -162,7 +165,7 @@ test("AC8: a route that only names a model still puts the thinking level back", 
   assert.equal(session.state.thinking, "medium", "the double reproduces Pi's side effect");
 
   await session.settle();
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
   assert.equal(session.state.thinking, "high", "restoring the model is not restoring the session");
 });
 
@@ -179,7 +182,7 @@ test("AC7/AC8: settle applies the model first and the thinking level last", asyn
   session.log.sequence.length = 0;
   await session.settle();
 
-  const restore = session.log.sequence.filter((entry) => entry.startsWith("setModel:") || entry.startsWith("setThinkingLevel:"));
+  const restore = (session.log.sequence as string[]).filter((entry) => entry.startsWith("setModel:") || entry.startsWith("setThinkingLevel:"));
   // The middle entry is Pi's side effect, not ours: restoring the model
   // re-derived thinking to the global default. The snapshot level going LAST is
   // what makes the session equal its start, and it is the only thing that can.
@@ -200,7 +203,7 @@ test("AC7: a late `model_select` carrying the model we applied is still our own 
   session.router.noteModelSelect({ provider: "openai", id: "gpt-5.2" });
   await session.settle();
 
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
   assert.deepEqual(session.notifications().filter((m) => /leaving the model you chose/iu.test(m)), []);
 });
 
@@ -223,7 +226,7 @@ test("AC7: a late `thinking_level_select` for the level our own switch derived i
   await session.settle();
 
   assert.equal(session.state.thinking, "high", "our own derived level is not the operator's choice");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
 });
 
 test("AC7: when the operator moves only the thinking level, the model comes back and their level stays", async () => {
@@ -238,7 +241,7 @@ test("AC7: when the operator moves only the thinking level, the model comes back
   session.operatorSelectsThinkingLevel("xhigh");
   await session.settle();
 
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5", "the model is restored");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5", "the model is restored");
   assert.equal(session.state.thinking, "xhigh", "the level they picked is not overwritten by the model restore");
 });
 
@@ -264,7 +267,7 @@ test("AC8: a clamped thinking level is still the router's own write, not an oper
 
   await session.settle();
   assert.equal(session.state.thinking, "low", "the operator's level comes back; the clamp was our own write");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
 });
 
 test("AC8: an operator who really did move the level still wins over a clamped route", async () => {
@@ -297,17 +300,17 @@ test("AC8: a routed turn that never settles has an operator release, and it rest
 
   session.state.idle = true; // the turn never started: the session is quiet again
   const blocked = await session.dispatch(COMMAND, "");
-  assert.equal(blocked.status, "refused", "idleness alone does not release it — the operator does");
+  assert.equal((blocked as { status?: string }).status, "refused", "idleness alone does not release it — the operator does");
 
-  assert.equal(await session.router.undoInFlight(session.ctx), true);
+  assert.equal(await session.router.undoInFlight((session as Record<string, any>).ctx), true);
   assert.equal(session.router.inFlight(), false);
   assert.equal(session.state.thinking, "low", "the abandoned turn's level was put back");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5", "and its model");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5", "and its model");
 
   const second = await session.dispatch(COMMAND, "");
   assert.equal(second.status, "dispatched", "the next command runs instead of refusing forever");
 
-  assert.equal(await session.settle().then(() => session.router.undoInFlight(session.ctx)), false, "nothing to undo once it settled");
+  assert.equal(await session.settle().then(() => session.router.undoInFlight((session as Record<string, any>).ctx)), false, "nothing to undo once it settled");
 });
 
 test("AC12: the in-flight refusal names the way out", async () => {
@@ -315,7 +318,7 @@ test("AC12: the in-flight refusal names the way out", async () => {
   await session.dispatch(COMMAND, "x");
   const second = await session.dispatch(COMMAND, "");
   assert.equal(second.status, "refused");
-  assert.match(second.message, /undo it with \/agentic-workflow-settings/u);
+  assert.match((second as { message?: string }).message ?? "", /undo it with \/agentic-workflow-settings/u);
 });
 
 // --- Audit (pass-2 §3 N-8 batch): the failure branches pass 2 proved the suite
@@ -340,7 +343,7 @@ test("AC8: restoring a session that had no model is said out loud, not a crash",
     session.notifications().some((message) => /nothing to restore/u.test(message)),
     `the missing snapshot is announced: ${JSON.stringify(session.notifications())}`,
   );
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "openai/gpt-5.2", "no restore is attempted with undefined");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "openai/gpt-5.2", "no restore is attempted with undefined");
   assert.equal(session.state.thinking, "low", "the level is still put back");
 });
 
@@ -375,12 +378,12 @@ test("AC8: a dispatch whose send throws puts the session back instead of wedging
 
   const outcome = await session.dispatch(COMMAND, "x");
   assert.equal(outcome.status, "refused", "nothing was dispatched, so the command did not run");
-  assert.equal(outcome.reason, "dispatch-failed");
-  assert.match(outcome.message, /compaction in progress/u, "the refusal names the real cause");
-  assert.match(outcome.message, /put back/u);
+  assert.equal((outcome as { reason?: string }).reason, "dispatch-failed");
+  assert.match((outcome as { message?: string }).message ?? "", /compaction in progress/u, "the refusal names the real cause");
+  assert.match((outcome as { message?: string }).message ?? "", /put back/u);
   assert.equal(session.router.inFlight(), false, "no turn ever started, so nothing is held");
   assert.equal(session.state.thinking, "low", "the applied level was rolled back");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
   assert.deepEqual(session.log.sendUserMessage, []);
 });
 
@@ -394,7 +397,7 @@ test("AC7: select events with no turn in flight are ignored, not remembered", as
   await session.settle();
 
   assert.equal(session.state.thinking, "low", "the pre-dispatch level was restored");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "anthropic/claude-opus-4-5");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "anthropic/claude-opus-4-5");
 });
 
 // --- Pass-3 fold: rules my own mutants survived.
@@ -426,7 +429,7 @@ test("AC8: the same rule for the console release — undo failure still clears t
   });
   await session.dispatch(COMMAND, "x");
 
-  await assert.rejects(() => session.router.undoInFlight(session.context()), /restore failed/u);
+  await assert.rejects(() => session.router.undoInFlight(session.context() as never), /restore failed/u);
   assert.equal(session.router.inFlight(), false, "an undo that fails mid-restore does not wedge the latch");
 });
 
@@ -450,17 +453,17 @@ test("AC9 (pi 1.2.0): a sendUserMessage throw after isIdle check leaves no half-
   });
 
   // Before dispatch: known starting state.
-  const beforeModel = `${session.state.model.provider}/${session.state.model.id}`;
+  const beforeModel = `${session.state.model!.provider}/${session.state.model!.id}`;
   const beforeThinking = session.state.thinking;
 
   const outcome = await session.dispatch(COMMAND, "x");
 
   assert.equal(outcome.status, "refused");
-  assert.equal(outcome.reason, "dispatch-failed");
-  assert.match(outcome.message, /put back/u);
+  assert.equal((outcome as { reason?: string }).reason, "dispatch-failed");
+  assert.match((outcome as { message?: string }).message ?? "", /put back/u);
 
   // No half-applied state: model and thinking are exactly as before.
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, beforeModel,
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, beforeModel,
     "model is back to pre-dispatch value");
   assert.equal(session.state.thinking, beforeThinking,
     "thinking is back to pre-dispatch value");
@@ -484,8 +487,8 @@ test("AC12: a dispatch-failed refusal on an inherit route does not claim a rollb
   });
 
   const outcome = await session.dispatch(COMMAND, "x");
-  assert.equal(outcome.reason, "dispatch-failed");
-  assert.doesNotMatch(outcome.message, /put back/u, "nothing was moved, so nothing was put back");
+  assert.equal((outcome as { reason?: string }).reason, "dispatch-failed");
+  assert.doesNotMatch((outcome as { message?: string }).message ?? "", /put back/u, "nothing was moved, so nothing was put back");
 });
 
 // --- AC7 (scope extension, pi 1.1.0): agent_settled.aborted handling ---
@@ -494,9 +497,9 @@ test("AC7: a settle with aborted=true does not restore the snapshot — model st
   // An aborted turn must not silently swap the session model underneath the operator.
   const session = routedSession();
   await session.dispatch(COMMAND, "x");
-  assert.equal(`${session.state.model.provider}/${session.state.model.id}`, "openai/gpt-5.2");
+  assert.equal(`${session.state.model!.provider}/${session.state.model!.id}`, "openai/gpt-5.2");
 
-  const beforeSettle = [...session.log.setModel]; // capture route calls
+  const beforeSettle = [...(session.log.setModel as string[])]; // capture route calls
   await session.settle(true); // aborted
   assert.equal(session.log.setModel.length, beforeSettle.length,
     "no additional setModel calls on abort");
@@ -525,7 +528,7 @@ test("AC7: a settle with aborted=true releases the latch — keep policy", async
   assert.equal(session.state.thinking, "max");
   assert.ok(session.router.inFlight(), "turn is in-flight before settle");
 
-  const beforeSettle = [...session.log.setModel];
+  const beforeSettle = [...(session.log.setModel as string[])];
   await session.settle(true); // aborted
   assert.equal(session.log.setModel.length, beforeSettle.length,
     "no additional setModel calls on abort");
@@ -541,7 +544,7 @@ test("AC7: a settle without aborted still restores (non-aborted path is unchange
   await session.dispatch(COMMAND, "x");
   assert.equal(session.state.thinking, "max");
 
-  const beforeSettle = [...session.log.setModel];
+  const beforeSettle = [...(session.log.setModel as string[])];
   await session.settle(false); // non-aborted
   assert.ok(session.log.setModel.length > beforeSettle.length, "restore still sends setModel");
 });
