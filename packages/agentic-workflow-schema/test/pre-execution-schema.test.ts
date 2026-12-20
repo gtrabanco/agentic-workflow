@@ -16,7 +16,15 @@ import Ajv from "ajv";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const GEN = join(ROOT, "scripts", "generate-pre-execution-schemas.mjs");
 
-const PROJECTIONS = [
+interface Projection {
+  file: string;
+  contract: string;
+  title: string;
+  rules: string[];
+  collectionRules: string[];
+}
+
+const PROJECTIONS: Projection[] = [
   {
     file: "pre-execution-artifact-snapshot.schema.json",
     contract: "agentic-workflow/pre-execution-artifact-snapshot@1",
@@ -41,14 +49,16 @@ const PROJECTIONS = [
   },
 ];
 
-const load = (entry) => JSON.parse(readFileSync(join(ROOT, entry.file), "utf8"));
+const load = (entry: Projection): Record<string, any> =>
+  JSON.parse(readFileSync(join(ROOT, entry.file), "utf8")) as Record<string, any>;
 
 test("committed projections equal the generated output (no hand-edits)", () => {
   execFileSync(process.execPath, [GEN], { cwd: ROOT, stdio: "pipe" });
   try {
     execFileSync(process.execPath, [GEN, "--check"], { cwd: ROOT, stdio: "pipe" });
   } catch (error) {
-    assert.fail(`generator reports drift after a clean run: ${error.stdout?.toString() || error.message}`);
+    const failure = error as { stdout?: { toString(): string }; message?: string };
+    assert.fail(`generator reports drift after a clean run: ${failure.stdout?.toString() || failure.message}`);
   }
 });
 
@@ -166,10 +176,10 @@ test("both projections are listed in package files and exports", () => {
 
 test("RS14: the compound parent rule projects to Draft-07 and agrees with the runtime", () => {
   const projection = load(PROJECTIONS[0]);
-  const fragments = projection.allOf.filter((fragment) => /\[plan-stage-requires-parent\]|\[fix-unit-has-no-product-parent\]/
-    .test(fragment.description ?? ""));
+  const fragments: Array<Record<string, any>> = (projection.allOf as Array<Record<string, any>>).filter((fragment) =>
+    /\[plan-stage-requires-parent\]|\[fix-unit-has-no-product-parent\]/.test(fragment.description ?? ""));
   assert.equal(fragments.length, 2, "both halves of the narrowed rule must be projected");
-  const parentRule = fragments.find((fragment) => fragment.description.startsWith("[plan-stage-requires-parent]"));
+  const parentRule = fragments.find((fragment) => (fragment.description as string).startsWith("[plan-stage-requires-parent]"))!;
   assert.ok(parentRule.if.allOf, "a conjunction of two siblings is projected as an `allOf` condition");
   assert.deepEqual(parentRule.if.allOf, [
     { properties: { stage: { const: "plan" } } },
@@ -177,9 +187,11 @@ test("RS14: the compound parent rule projects to Draft-07 and agrees with the ru
   ], "the projection states exactly the conjunction the runtime enforces");
 
   // Ajv, so the claim is checked by a real Draft-07 validator and not by reading.
-  const ajv = new Ajv({ strict: true });
+  const ajv = new (Ajv as unknown as new (opts: { strict: boolean }) => {
+    compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown };
+  })({ strict: true });
   const validate = ajv.compile(structuredClone(projection));
-  const document = (stage, unitKind, parent) => ({
+  const document = (stage: string, unitKind: string, parent: string | null): Record<string, any> => ({
     contract: "agentic-workflow/pre-execution-artifact-snapshot@1",
     stage, unitKind, unitId: "78-unit",
     sourceRevision: "0".repeat(40), artifactRevisionId: "rev-1",
@@ -189,7 +201,7 @@ test("RS14: the compound parent rule projects to Draft-07 and agrees with the ru
     parentSpecSnapshotDigest: parent,
   });
   const DIGEST = "c".repeat(64);
-  const cases = [
+  const cases: Array<[Record<string, any>, boolean]> = [
     [document("plan", "feature", DIGEST), true],
     [document("plan", "feature", null), false],
     [document("plan", "fix", null), true],
