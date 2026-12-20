@@ -1,4 +1,4 @@
-// guard-plugin.test.mjs — the guard-plugin contract (issue #654, S6 bullet 3 / S9).
+// guard-plugin.test.ts — the guard-plugin contract (issue #654, S6 bullet 3 / S9).
 //
 // One decision function, two carriers: the plugin's policy projection decides at
 // the gate, the authorizer link answers the asks the policy leaves open. This
@@ -10,6 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import type { GuardPluginDeclaration, GuardPluginRequest } from "../dist/index.js";
 import {
   GUARD_MODES,
   GUARD_PLUGIN_CONTRACT,
@@ -27,9 +28,9 @@ const DENY_ENV = {
   kind: "deterministic",
   surface: "path",
   rules: [{ match: "**/.env", verdict: "deny", reason: "secrets never enter the agent's reach" }],
-};
+} as unknown as GuardPluginDeclaration;
 
-const issuesText = (result) => JSON.stringify(result.issues ?? []);
+const issuesText = (result: any): string => JSON.stringify(result.issues ?? []);
 
 /* ----------------------------------------------------------- the vocabulary */
 
@@ -51,7 +52,7 @@ test("a well-formed declaration passes untouched", () => {
 });
 
 test("a declaration is refused by name at every level, never coerced", () => {
-  const refused = (value, needle, label) => {
+  const refused = (value: unknown, needle: string, label: string) => {
     const result = validateGuardPluginDeclaration(value);
     assert.equal(result.ok, false, `${label}: expected a refusal`);
     assert.ok(issuesText(result).includes(needle), `${label}: expected an issue naming ${needle}, got ${issuesText(result)}`);
@@ -82,7 +83,7 @@ test("the section is strict too: an unknown section key or a malformed guard nam
 
 /* --------------------------------------------------------------- decisions */
 
-const request = (surface, value) => ({ surface, value });
+const request = (surface: string, value: string): GuardPluginRequest => ({ surface, value });
 
 test("the last matching rule wins, and its reason travels with the verdict", () => {
   const declaration = {
@@ -93,14 +94,14 @@ test("the last matching rule wins, and its reason travels with the verdict", () 
       { match: "**/.env", verdict: "deny", reason: "secrets" },
       { match: "**/.env.example", verdict: "allow" },
     ],
-  };
+  } as unknown as GuardPluginDeclaration;
   assert.deepEqual(decideGuardPlugin(declaration, request("path", "/repo/.env")), { verdict: "deny", rule: 2, reason: "secrets" });
   assert.deepEqual(decideGuardPlugin(declaration, request("path", "/repo/.env.example")), { verdict: "allow", rule: 3 });
   assert.deepEqual(decideGuardPlugin(declaration, request("path", "/repo/src/a.ts")), { verdict: "allow", rule: 1 });
 });
 
 test("a rule without a verdict asks, and a value nothing matches defers", () => {
-  const declaration = { kind: "deterministic", surface: "bash", rules: [{ match: "sudo *" }] };
+  const declaration = { kind: "deterministic", surface: "bash", rules: [{ match: "sudo *" }] } as unknown as GuardPluginDeclaration;
   assert.deepEqual(decideGuardPlugin(declaration, request("bash", "sudo ls")), { verdict: "ask", rule: 1 });
   assert.deepEqual(decideGuardPlugin(declaration, request("bash", "ls")), { verdict: "defer" });
 });
@@ -110,10 +111,10 @@ test("a declaration for another surface has no opinion on this one", () => {
 });
 
 test("the chain answers in declaration order and the first non-defer wins", () => {
-  const chain = [
-    { name: "first", declaration: { kind: "deterministic", surface: "path", rules: [{ match: "*", verdict: "deny", reason: "first" }] } },
-    { name: "second", declaration: { kind: "deterministic", surface: "path", rules: [{ match: "*", verdict: "allow" }] } },
-  ];
+  const chain: Array<{ name: string; declaration: GuardPluginDeclaration }> = [
+    { name: "first", declaration: { kind: "deterministic", surface: "path", rules: [{ match: "*", verdict: "deny", reason: "first" }] } } as unknown as GuardPluginDeclaration,
+    { name: "second", declaration: { kind: "deterministic", surface: "path", rules: [{ match: "*", verdict: "allow" }] } } as unknown as GuardPluginDeclaration,
+  ] as unknown as Array<{ name: string; declaration: GuardPluginDeclaration }>;
   assert.deepEqual(decideGuardPluginChain(chain, request("path", "/repo/a.ts")), { verdict: "deny", rule: 1, reason: "first", guard: "first" });
   assert.deepEqual(decideGuardPluginChain([chain[1], chain[0]], request("path", "/repo/a.ts")), { verdict: "allow", rule: 1, guard: "second" });
   assert.deepEqual(decideGuardPluginChain(chain, request("bash", "ls")), { verdict: "defer" });
