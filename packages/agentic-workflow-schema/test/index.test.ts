@@ -10,7 +10,7 @@ import {
   ENVELOPE_STATES,
 } from "../dist/index.js";
 
-const VALID = {
+const VALID: Record<string, any> = {
   skill: "execute-phase",
   state: "READY_FOR_REVIEW",
   summary: "Fix 43 implemented, gate green, PR #14 opened.",
@@ -27,11 +27,11 @@ const VALID = {
   detail: null,
 };
 
-const wrap = (obj) => "Some prose before.\n\n```json\n" + JSON.stringify(obj, null, 1) + "\n```\n";
+const wrap = (obj: unknown): string => "Some prose before.\n\n```json\n" + JSON.stringify(obj, null, 1) + "\n```\n";
 
 test("extracts the LAST fenced json block", () => {
   const text = "```json\n{\"a\": 1}\n```\nmiddle text\n" + wrap(VALID);
-  const raw = extractLastJsonBlock(text);
+  const raw = extractLastJsonBlock(text) as string;
   assert.ok(raw.includes('"execute-phase"'));
 });
 
@@ -136,7 +136,7 @@ test("rejects a next.suggested item missing a required field", () => {
 test("reports invalid JSON in the last block", () => {
   const result = parseEnvelope("```json\n{not json}\n```");
   assert.equal(result.ok, false);
-  assert.ok(result.errors[0].startsWith("invalid JSON"));
+  assert.ok((result.errors[0] ?? "").startsWith("invalid JSON"));
 });
 
 test("parseEnvelope rejects a structurally invalid envelope (not just invalid JSON)", () => {
@@ -149,7 +149,7 @@ test("parseEnvelope rejects a structurally invalid envelope (not just invalid JS
 
 test("extracts the last block across CRLF line endings", () => {
   const text = "```json\r\n" + JSON.stringify(VALID) + "\r\n```\r\n";
-  const raw = extractLastJsonBlock(text);
+  const raw = extractLastJsonBlock(text) as string;
   assert.ok(JSON.parse(raw).skill === "execute-phase");
 });
 
@@ -177,12 +177,12 @@ test("accepts every documented enum value (no false positives)", () => {
 test("terminal + run-halt helpers", () => {
   assert.equal(isTerminal("HALT"), true);
   assert.equal(isTerminal("CONTINUE"), false);
-  assert.equal(isRunHalt({ ...VALID, state: "HALT" }), true);
+  assert.equal(isRunHalt({ ...VALID, state: "HALT" } as unknown as Parameters<typeof isRunHalt>[0]), true);
   assert.equal(
-    isRunHalt({ ...VALID, blockers: [{ kind: "substrate", id: "forge", scope: "run", detail: "down" }] }),
+    isRunHalt({ ...VALID, blockers: [{ kind: "substrate", id: "forge", scope: "run", detail: "down" }] } as unknown as Parameters<typeof isRunHalt>[0]),
     true
   );
-  assert.equal(isRunHalt(VALID), false);
+  assert.equal(isRunHalt(VALID as unknown as Parameters<typeof isRunHalt>[0]), false);
 });
 
 test("enum export is complete (11 states)", () => {
