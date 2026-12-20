@@ -607,7 +607,7 @@ export const EXTENSIONS_CONSENT_SCHEMA: JsonSchema = publish({
  * The secret scan's project-declared extension shapes (issue #937 S4).
  *
  * The closed provider rule table is the scanner's own (`RULES` in
- * `template/.agentic-workflow/hooks/secret-scan.mjs`), and this section never
+ * `template/.agentic-workflow/hooks/secret-scan.ts`), and this section never
  * restates it: a project that needs a shape the shipped table does not carry —
  * an internal token prefix, a house-format key — declares it here, and the
  * scanner matches it beside the shipped rules in the same pass.

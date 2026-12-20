@@ -123,7 +123,7 @@ function secretSandbox(): { dir: string; git: (args: string[]) => string } {
   const hooksRel = path.join("template", ".agentic-workflow", "hooks");
   fs.mkdirSync(path.join(dir, hooksRel), { recursive: true });
   fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, hooksRel, "secret-scan.mjs"), path.join(dir, hooksRel, "secret-scan.mjs"));
+  fs.copyFileSync(path.join(ROOT, hooksRel, "secret-scan.ts"), path.join(dir, hooksRel, "secret-scan.ts"));
   for (const name of ["secret-scan.test.ts", "secret-scan-allowlist.json"]) {
     const from = name === "secret-scan.test.ts" ? path.join(ROOT, "tests", name) : path.join(ROOT, "scripts", name);
     fs.copyFileSync(from, path.join(dir, name === "secret-scan.test.ts" ? path.join("tests", name) : path.join("scripts", name)));

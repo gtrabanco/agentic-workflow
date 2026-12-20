@@ -167,7 +167,7 @@ export const CONFIG_EXTENSIONS = Object.freeze([".json", ".jsonc", ".json5"]);
  * byte count — GitHub's own docs note the installation-token format is being
  * extended, which is why the GitHub floor is not an equality.
  */
-const PROVIDER_PATTERNS = Object.freeze([
+const PROVIDER_PATTERNS: ReadonlyArray<[string, RegExp]> = Object.freeze([
   ["github-token", /\bgh[pousr]_[A-Za-z0-9]{20,}\b/],
   ["github-token", /\bgithub_pat_[A-Za-z0-9_]{20,}\b/],
   ["gitlab-token", /\bglpat-[A-Za-z0-9_-]{20,}\b/],
@@ -247,14 +247,14 @@ stdout: one "ALLOWLISTED <file>:<line> — <rule>" line per allowlisted hit, one
 "FINDING <file>:<line> — <rule>: <detail>" line per finding, the tally, the
 verdict. exit: 0 pass · 1 findings · 2 usage`;
 
-function usage(message) {
+function usage(message: string) {
   process.stderr.write(`secret-scan: ${message}\n`);
   process.stderr.write(`${USAGE}\n`);
   process.exit(2);
 }
 
 /** Shannon entropy per character, base 2. The issue's "high-entropy payloads". */
-export function entropy(value) {
+export function entropy(value: unknown) {
   const text = String(value ?? "");
   if (text.length === 0) return 0;
   const counts = new Map();
@@ -268,7 +268,7 @@ export function entropy(value) {
 }
 
 /** A match is never echoed: a 4-character prefix and the length only. */
-export function redact(value) {
+export function redact(value: unknown) {
   const text = String(value ?? "");
   if (text.length <= 8) return `***(${text.length} chars)`;
   return `${text.slice(0, 4)}…(${text.length} chars)`;
@@ -276,7 +276,7 @@ export function redact(value) {
 
 /** A value that references something else is not a credential: `${{ … }}`,
  *  `${VAR}`, `<placeholder>`, `%(…)s`. */
-export function referenceFault(value) {
+export function referenceFault(value: unknown) {
   const text = String(value ?? "");
   if (/^\$\{[^}]*\}$/.test(text)) return "an interpolation, not a credential";
   if (/^\$[A-Za-z_][A-Za-z0-9_]*$/.test(text)) return "an interpolation, not a credential";
@@ -289,7 +289,7 @@ export function referenceFault(value) {
 }
 
 /** A documented placeholder is not a credential, and neither is filler. */
-export function placeholderFault(value) {
+export function placeholderFault(value: unknown) {
   const text = String(value ?? "");
   if (/^(?:x{3,}|\*{3,}|\.{3,}|-{3,}|_+|0+)$/.test(text)) return "a filler run, not a credential";
   const lowered = text.toLowerCase();
@@ -306,7 +306,7 @@ export function placeholderFault(value) {
  * entropy alone; an unmixed one has to clear a higher bar, because a run of
  * digits or a word with a hyphen is not a credential.
  */
-export function payloadFault(value) {
+export function payloadFault(value: unknown) {
   const text = String(value ?? "");
   if (text.length < PAYLOAD_MIN_LENGTH) return `too short: ${text.length} char(s)`;
   // A value that begins with `/` is an absolute path or a literal pattern
@@ -334,7 +334,7 @@ export function payloadFault(value) {
 const CANARY_MAX_LENGTH = 64;
 const CANARY_MAX_ENTRIES = 64;
 
-export function canaryPrefixFault(value) {
+export function canaryPrefixFault(value: unknown) {
   if (typeof value !== "string") return "is not a string";
   if (value === "") return "is empty";
   if (value.length > CANARY_MAX_LENGTH) return `exceeds ${CANARY_MAX_LENGTH} characters`;
@@ -350,7 +350,7 @@ export function canaryPrefixFault(value) {
   return null;
 }
 
-export function canariesFault(value) {
+export function canariesFault(value: unknown) {
   if (!Array.isArray(value)) return "must be an array of prefixes";
   if (value.length > CANARY_MAX_ENTRIES) return `declares ${value.length} prefixes; at most ${CANARY_MAX_ENTRIES} are supported`;
   for (let index = 0; index < value.length; index += 1) {
@@ -363,7 +363,7 @@ export function canariesFault(value) {
 /** Exact-prefix canary matching at a token boundary (issue #969): the declared
  *  prefix is a literal shape, never a regular expression, and the rest of the
  *  value never enters the finding. */
-function canaryMatches(text, prefix) {
+function canaryMatches(text: string, prefix: string) {
   if (typeof prefix !== "string" || prefix === "") return false;
   let from = 0;
   for (;;) {
@@ -379,11 +379,11 @@ function canaryMatches(text, prefix) {
  *  provider patterns so a house format reports under its declared name; a
  *  declared canary prefix (issue #969) adds the typed `secret-canary-match`
  *  finding and never echoes the matched value. */
-export function scanLine(line, extraRules = [], canaries = []) {
+export function scanLine(line: string, extraRules: Array<{ pattern: RegExp; name: string }> = [], canaries: readonly string[] = []) {
   const text = String(line ?? "");
-  const hits = [];
+  const hits: Array<{ rule: string; detail: string }> = [];
   const seen = new Set();
-  const add = (rule, detail) => {
+  const add = (rule: string, detail: string) => {
     if (seen.has(rule)) return;
     seen.add(rule);
     hits.push({ rule, detail });
@@ -412,8 +412,8 @@ export function scanLine(line, extraRules = [], canaries = []) {
 }
 
 /** A whole file's worth of lines, with their new-side line numbers. */
-export function scanText(text, extraRules = [], canaries = []) {
-  const findings = [];
+export function scanText(text: string, extraRules: Array<{ pattern: RegExp; name: string }> = [], canaries: readonly string[] = []) {
+  const findings: any[] = [];
   String(text ?? "")
     .split("\n")
     .forEach((line, at) => {
@@ -427,7 +427,7 @@ export function scanText(text, extraRules = [], canaries = []) {
  * Only `+` lines count: a range is judged by what it adds, so a secret the range
  * removes is the repair and never a finding.
  */
-export function addedLines(diffText) {
+export function addedLines(diffText: string) {
   const added = [];
   let file = null;
   let lineNumber = 0;
@@ -466,7 +466,7 @@ export function addedLines(diffText) {
 }
 
 /** The findings of a unified diff, one per finding per line. */
-export function scanDiff(diffText, extraRules = [], canaries = []) {
+export function scanDiff(diffText: string, extraRules: Array<{ pattern: RegExp; name: string }> = [], canaries: readonly string[] = []) {
   const findings = [];
   for (const entry of addedLines(diffText)) {
     for (const hit of scanLine(entry.text, extraRules, canaries)) {
@@ -477,7 +477,7 @@ export function scanDiff(diffText, extraRules = [], canaries = []) {
 }
 
 /** Every tracked path, sorted; `null` when this is not a git checkout. */
-export function trackedFiles(root) {
+export function trackedFiles(root: string): string[] | null {
   const result = spawnSync("git", ["-C", root, "ls-files", "-z"], { encoding: "utf8", maxBuffer: GIT_MAX_BUFFER });
   if (result.status !== 0) return null;
   return result.stdout.split("\0").filter(Boolean).sort();
@@ -493,7 +493,7 @@ export function trackedFiles(root) {
  * blank lines are prose, never paths. A negation (`!.env.example`) is kept
  * verbatim and matched as a pattern, because that is what the project wrote.
  */
-export function declaredSecretPaths(text) {
+export function declaredSecretPaths(text: string): string[] {
   const lines = String(text ?? "").split("\n").map((line) => line.trim());
   const start = lines.indexOf(SECRETS_SECTION_START);
   if (start === -1) return [];
@@ -503,7 +503,7 @@ export function declaredSecretPaths(text) {
 }
 
 /** The declarations of the root `.gitignore`, or `[]` when it has none. */
-export function readDeclaredSecretPaths(root) {
+export function readDeclaredSecretPaths(root: string): string[] {
   const file = path.join(root, GITIGNORE_REL);
   if (!fs.existsSync(file)) return [];
   try {
@@ -522,7 +522,7 @@ export function readDeclaredSecretPaths(root) {
  * The comparison runs against tracked paths only, so a directory entry is judged
  * by the files it contains.
  */
-function declarationMatches(declaration, file) {
+function declarationMatches(declaration: string, file: string) {
   const negated = declaration.startsWith("!");
   const pattern = negated ? declaration.slice(1) : declaration;
   if (pattern === "") return false;
@@ -550,7 +550,7 @@ function declarationMatches(declaration, file) {
  * compilation paid once per spelling, never once per
  * (declaration × file) pair.
  */
-function gitignorePathMatches(pattern, file) {
+function gitignorePathMatches(pattern: string, file: string) {
   return declarationRegExp(pattern).test(file);
 }
 
@@ -575,7 +575,7 @@ function gitignorePathMatches(pattern, file) {
  * reads it.
  */
 const declarationRegExpCache = new Map();
-function declarationRegExp(pattern) {
+function declarationRegExp(pattern: string) {
   let compiled = declarationRegExpCache.get(pattern);
   if (compiled === undefined) {
     const anchored = pattern.includes("/") && !pattern.startsWith("**/");
@@ -648,18 +648,18 @@ function declarationRegExp(pattern) {
  * carries is the only fact that separates them (a plain-JSON read shows the
  * project the pattern it wrote, byte for byte).
  */
-export function loadExtraRules(root) {
+export function loadExtraRules(root: string): { rules: Array<{ name: string; pattern: RegExp }>; canaries: string[]; errors: string[] } {
   const directory = path.join(root, PROJECT_CONFIG_DIR);
   for (const extension of CONFIG_EXTENSIONS) {
     const file = path.join(directory, `${CONFIG_STEM}${extension}`);
     if (!fs.existsSync(file)) continue;
     const named = reportPath(path.relative(root, file));
-    let parsed;
+    let parsed: Record<string, any>;
     try {
       const text = fs.readFileSync(file, "utf8");
-      parsed = JSON.parse(extension === ".json" ? text : stripJsonc(text));
+      parsed = JSON.parse(extension === ".json" ? text : stripJsonc(text)) as Record<string, any>;
     } catch (error) {
-      return { rules: [], canaries: [], errors: [`${named} is not valid JSON: ${error.message}`] };
+      return { rules: [], canaries: [], errors: [`${named} is not valid JSON: ${(error as Error).message}`] };
     }
     const section = parsed?.secretsScan;
     if (section === undefined) return { rules: [], canaries: [], errors: [] };
@@ -667,7 +667,7 @@ export function loadExtraRules(root) {
       return { rules: [], canaries: [], errors: [`${named} secretsScan must be an object`] };
     }
     const raw = section.extraRules;
-    const rules = [];
+    const rules: Array<{ name: string; pattern: RegExp }> = [];
     if (raw !== undefined) {
       const fault = extraRulesFault(raw);
       if (fault !== null) return { rules: [], canaries: [], errors: [`${named} secretsScan.extraRules ${fault}`] };
@@ -677,11 +677,11 @@ export function loadExtraRules(root) {
         try {
           rules.push({ name: entry.name, pattern: new RegExp(entry.pattern, "u") });
         } catch (error) {
-          return { rules: [], canaries: [], errors: [`${named} secretsScan.extraRules "${entry.name}" has a pattern that is not a valid regular expression: ${error.message}`] };
+          return { rules: [], canaries: [], errors: [`${named} secretsScan.extraRules "${entry.name}" has a pattern that is not a valid regular expression: ${(error as Error).message}`] };
         }
       }
     }
-    let canaries = [];
+    let canaries: string[] = [];
     if (section.canaries !== undefined) {
       const fault = canariesFault(section.canaries);
       if (fault !== null) return { rules: [], canaries: [], errors: [`${named} secretsScan.canaries ${fault}`] };
@@ -702,7 +702,7 @@ export function loadExtraRules(root) {
  * live character closes. The whole scan is one linear walk, so the cost stays
  * one pass over the file's bytes.
  */
-function stripJsonc(text) {
+function stripJsonc(text: string) {
   const source = String(text);
   let out = "";
   let index = 0;
@@ -751,7 +751,7 @@ function stripJsonc(text) {
 }
 
 /** Is the next character after comments and whitespace a container closer? */
-function closesAfter(source, from) {
+function closesAfter(source: string, from: number) {
   let index = from;
   const length = source.length;
   for (;;) {
@@ -772,7 +772,7 @@ function closesAfter(source, from) {
 
 /** The `extraRules` shape, as a reason or `null` — the same rules the schema
  *  package publishes, restated here because this file may not import it. */
-export function extraRulesFault(value) {
+export function extraRulesFault(value: unknown) {
   if (!Array.isArray(value)) return "must be an array of shapes";
   if (value.length > 64) return `declares ${value.length} shapes; at most 64 are supported`;
   for (const entry of value) {
@@ -806,15 +806,15 @@ export function extraRulesFault(value) {
  * The finding is about the file, not a line in it: `line` is `null`, and the
  * detail names the declaration the project wrote.
  */
-export function declaredSecretFindings(declarations, files) {
+export function declaredSecretFindings(declarations: string[], files: string[]) {
   if (declarations.length === 0) return [];
-  const negations = declarations.filter((declaration) => declaration.startsWith("!")).map((entry) => entry.slice(1));
-  const positive = declarations.filter((declaration) => !declaration.startsWith("!"));
+  const negations = declarations.filter((declaration: string) => declaration.startsWith("!")).map((entry: string) => entry.slice(1));
+  const positive = declarations.filter((declaration: string) => !declaration.startsWith("!"));
   const findings = [];
   for (const file of files) {
-    const declaration = positive.find((entry) => declarationMatches(entry, file));
+    const declaration = positive.find((entry: string) => declarationMatches(entry, file));
     if (declaration === undefined) continue;
-    if (negations.some((entry) => declarationMatches(entry, file))) continue;
+    if (negations.some((entry: string) => declarationMatches(entry, file))) continue;
     findings.push({
       file: reportPath(file),
       line: null,
@@ -829,7 +829,7 @@ export function declaredSecretFindings(declarations, files) {
  * The whole-tree pass — the fallback when no range resolves, and the mode that
  * makes an allowlist entry provable. A binary container is skipped and counted.
  */
-export function scanTree(root, extraRules = [], files = trackedFiles(root), canaries = []) {
+export function scanTree(root: string, extraRules: Array<{ pattern: RegExp; name: string }> = [], files: string[] | null = trackedFiles(root), canaries: readonly string[] = []) {
   if (files === null) return { ok: false, reason: `${root} is not a git checkout, so no tracked file can be read` };
   const findings = [];
   let binary = 0;
@@ -857,7 +857,7 @@ export function scanTree(root, extraRules = [], files = trackedFiles(root), cana
 
 /** `git <args>` in `root`, trimmed, or `null` — injected so the preference order
  *  stays testable without a repository. */
-function defaultGitQuery(root, args) {
+function defaultGitQuery(root: string, args: any) {
   const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
   return result.status === 0 ? result.stdout.trim() : null;
 }
@@ -871,7 +871,7 @@ function defaultGitQuery(root, args) {
  * a shallow CI clone and a hook that cannot prove its refs both land here, and
  * scanning everything is the fail-closed answer, not a skip.
  */
-export function resolveRange({ root = ".", explicit, gitQuery = defaultGitQuery } = {}) {
+export function resolveRange({ root = ".", explicit, gitQuery = defaultGitQuery }: { root?: string; explicit?: string | null; gitQuery?: (root: string, args: string[]) => string | null } = {}): { ok: true; mode: "range" | "tree"; base: string | null; head: string; source: string } {
   if (explicit !== undefined) return { ok: true, mode: "range", base: explicit, head: "HEAD", source: "flag" };
   const head = gitQuery(root, ["rev-parse", "--verify", "--quiet", "HEAD"]);
   for (const candidate of ["@{upstream}", "origin/main"]) {
@@ -886,7 +886,7 @@ export function resolveRange({ root = ".", explicit, gitQuery = defaultGitQuery 
 }
 
 /** The unified diff of a range, or `null` when git cannot produce one. */
-function collectDiff(root, base, head) {
+function collectDiff(root: string, base: string, head: string) {
   const result = spawnSync(
     "git",
     ["-C", root, "diff", "--no-color", "--unified=0", "--no-renames", "--no-ext-diff", base, head],
@@ -897,7 +897,7 @@ function collectDiff(root, base, head) {
 }
 
 /** The allowlist's shape, as a reason or `null`. */
-export function allowlistFault(value) {
+export function allowlistFault(value: unknown) {
   if (!Array.isArray(value)) return "is not an array of entries";
   for (const entry of value) {
     if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return "carries an entry that is not an object";
@@ -914,7 +914,7 @@ export function allowlistFault(value) {
 }
 
 /** Read and validate the allowlist. A malformed file is an error, never silence. */
-export function loadAllowlist(root, allowlistRel = DEFAULT_ALLOWLIST_REL) {
+export function loadAllowlist(root: string, allowlistRel = DEFAULT_ALLOWLIST_REL) {
   const file = path.join(root, allowlistRel);
   const named = reportPath(allowlistRel);
   if (!fs.existsSync(file)) return { entries: [], errors: [], file: null };
@@ -922,7 +922,7 @@ export function loadAllowlist(root, allowlistRel = DEFAULT_ALLOWLIST_REL) {
   try {
     parsed = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch (error) {
-    return { entries: [], errors: [`${named} is not valid JSON: ${error.message}`], file };
+    return { entries: [], errors: [`${named} is not valid JSON: ${(error as Error).message}`], file };
   }
   const fault = allowlistFault(parsed);
   if (fault !== null) return { entries: [], errors: [`${named} ${fault}`], file };
@@ -930,10 +930,10 @@ export function loadAllowlist(root, allowlistRel = DEFAULT_ALLOWLIST_REL) {
 }
 
 /** A root-relative path as the report spells it, on every platform. */
-const reportPath = (relative) => String(relative).split(path.sep).join("/");
+const reportPath = (relative: string) => String(relative).split(path.sep).join("/");
 
 /** `**` crosses a path separator, `*` alone does not, `?` is one character. */
-function globToRegExp(glob) {
+function globToRegExp(glob: any) {
   let out = "^";
   for (let index = 0; index < glob.length; index += 1) {
     const char = glob[index];
@@ -950,15 +950,15 @@ function globToRegExp(glob) {
   return new RegExp(`${out}$`);
 }
 
-const pathMatches = (glob, file) => globToRegExp(String(glob)).test(String(file));
+const pathMatches = (glob: any, file: string) => globToRegExp(String(glob)).test(String(file));
 
 /** Split the findings into what an entry narrows and what stands. */
-export function applyAllowlist(findings, entries) {
+export function applyAllowlist(findings: any[], entries: unknown[]) {
   const kept = [];
   const allowlisted = [];
   for (const finding of findings) {
     const entry = entries.find(
-      (candidate) =>
+      (candidate: any) =>
         (candidate.rule === "*" || candidate.rule === finding.rule) && pathMatches(candidate.path, finding.file),
     );
     if (entry) allowlisted.push({ ...finding, entry });
@@ -969,11 +969,11 @@ export function applyAllowlist(findings, entries) {
 
 /** An entry that narrows nothing is a finding of its own (whole-tree mode only):
  *  it is the check that keeps the allowlist from rotting into silence. */
-export function staleEntries(entries, findings, allowlistRel = DEFAULT_ALLOWLIST_REL) {
-  const stale = [];
+export function staleEntries(entries: any[], findings: any[], allowlistRel = DEFAULT_ALLOWLIST_REL) {
+  const stale: any[] = [];
   for (const entry of entries) {
     const matched = findings.some(
-      (finding) => (entry.rule === "*" || entry.rule === finding.rule) && pathMatches(entry.path, finding.file),
+      (finding: any) => (entry.rule === "*" || entry.rule === finding.rule) && pathMatches(entry.path, finding.file),
     );
     if (!matched) {
       stale.push({
@@ -987,11 +987,11 @@ export function staleEntries(entries, findings, allowlistRel = DEFAULT_ALLOWLIST
   return stale;
 }
 
-const label = (finding) => (finding.line === null ? finding.file : `${finding.file}:${finding.line}`);
+const label = (finding: any) => (finding.line === null ? finding.file : `${finding.file}:${finding.line}`);
 
 /** The fixed text block: allowlisted hits (visible, never silent), findings, the
  *  tally, the verdict. */
-export function report({ root, mode, base, head, scanned, skipped, binary, unreadable, allowlisted, findings, entries }) {
+export function report({ root, mode, base, head, scanned, skipped, binary, unreadable, allowlisted, findings, entries }: { root: string; mode: string; base: string | null; head: string | null; scanned: number; skipped: number; binary: number; unreadable: number; allowlisted: any[]; findings: any[]; entries: unknown[] }) {
   const scope =
     mode === "range"
       ? `range ${String(base).slice(0, 7)}..${String(head).slice(0, 7)}`
@@ -1008,8 +1008,8 @@ export function report({ root, mode, base, head, scanned, skipped, binary, unrea
   return lines.join("\n");
 }
 
-function parseArgs(argv) {
-  const options = { root: null, base: null, all: false, json: false, allowlist: DEFAULT_ALLOWLIST_REL };
+function parseArgs(argv: string[]): { root: string | null; base: string | null; all: boolean; json: boolean; allowlist: string } {
+  const options: { root: string | null; base: string | null; all: boolean; json: boolean; allowlist: string } = { root: null, base: null, all: false, json: false, allowlist: DEFAULT_ALLOWLIST_REL };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--root") {
@@ -1036,7 +1036,7 @@ function parseArgs(argv) {
 }
 
 /** The scan, as data: the caller decides what to print and which exit it earns. */
-export function inspect({ root = resolveRoot(), base = null, all = false, allowlist = DEFAULT_ALLOWLIST_REL } = {}) {
+export function inspect({ root = resolveRoot(), base = null, all = false, allowlist = DEFAULT_ALLOWLIST_REL }: { root?: string | null; base?: string | null; all?: boolean; allowlist?: string } = {}): Record<string, any> {
   if (root === null || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     return { ok: false, reason: `${root ?? process.cwd()} is not a directory` };
   }
@@ -1050,13 +1050,13 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
   if (extra.errors.length > 0) return { ok: false, reason: extra.errors.join("; ") };
 
   const range = all ? { mode: "tree", base: null, head: "HEAD" } : resolveRange({ root, explicit: base ?? undefined });
-  let raw = [];
+  let raw: any[] = [];
   let scanned = 0;
   let skipped = 0;
   let binary = 0;
   let unreadable = 0;
   if (range.mode === "range") {
-    const diff = collectDiff(root, range.base, range.head);
+    const diff = collectDiff(root, range.base!, range.head);
     if (diff === null) return { ok: false, reason: `--base ${range.base} does not resolve to a diff range in ${root}` };
     const lines = addedLines(diff);
     scanned = lines.length;
@@ -1064,11 +1064,11 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
   } else {
     const tree = scanTree(root, extra.rules, tracked, extra.canaries);
     if (!tree.ok) return { ok: false, reason: tree.reason };
-    scanned = tree.scanned;
-    skipped = tree.skipped;
-    binary = tree.binary;
-    unreadable = tree.unreadable;
-    raw = tree.findings;
+    scanned = tree.scanned ?? 0;
+    skipped = tree.skipped ?? 0;
+    binary = tree.binary ?? 0;
+    unreadable = tree.unreadable ?? 0;
+    raw = tree.findings ?? [];
   }
 
   const added = range.mode === "tree" ? staleEntries(allowlistFile.entries, raw, allowlist) : [];
@@ -1091,12 +1091,12 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
   };
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const options = parseArgs(argv);
   const root = options.root ?? resolveRoot();
   if (root === null) usage(`${process.cwd()} is not inside a git checkout, so no tracked file can be read`);
   const result = inspect({ root, base: options.base, all: options.all, allowlist: options.allowlist });
-  if (!result.ok) usage(result.reason);
+  if (!result.ok) usage(result.reason as string);
 
   const verdict = result.findings.length === 0 ? "PASS" : "FAIL";
   if (options.json) {
@@ -1110,12 +1110,12 @@ function main(argv) {
         scanned: result.scanned,
         skipped: result.skipped,
         allowlist: result.entries.length,
-        allowlisted: result.allowlisted.map(({ file, line, rule }) => ({ file, line, rule })),
-        findings: result.findings.map(({ file, line, rule, detail }) => ({ file, line, rule, detail })),
+        allowlisted: result.allowlisted.map(({ file, line, rule }: Record<string, any>) => ({ file, line, rule })),
+        findings: result.findings.map(({ file, line, rule, detail }: Record<string, any>) => ({ file, line, rule, detail })),
       })}\n`,
     );
   } else {
-    process.stdout.write(`${report({ root, ...result })}\n`);
+    process.stdout.write(`${report({ root: root as string, ...result } as never)}\n`);
   }
   return verdict === "PASS" ? 0 : 1;
 }

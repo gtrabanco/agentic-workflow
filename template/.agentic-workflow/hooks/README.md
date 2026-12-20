@@ -135,7 +135,7 @@ and what is deliberately not recommended — is
 
 ## Push-range secret scan
 
-`secret-scan.mjs` refuses a push whose **added lines** carry a credential shape —
+`secret-scan.ts` refuses a push whose **added lines** carry a credential shape —
 a private-key header, a provider token prefix, a high-entropy assignment, a
 password inside a connection string — on every tracked text path, with no
 directory exempt. `secret-scan.sh` is the runner: it resolves `bun`, else `node`,

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=template/.agentic-workflow/hooks/secret-scan.mjs obligations=contract,failure-path
+// test-obligation: protects=template/.agentic-workflow/hooks/secret-scan.ts obligations=contract,failure-path
 
 /**
  * secret-scan.test.ts — the corpus for the deterministic push-range secret scan
@@ -14,7 +14,7 @@
  * allowlist's two directions, and the exit codes that make the gate fail closed.
  *
  * Issue #552 moved the implementation out of `scripts/` and into the template
- * (`template/.agentic-workflow/hooks/secret-scan.mjs`), because the scan had to
+ * (`template/.agentic-workflow/hooks/secret-scan.ts`), because the scan had to
  * reach target projects while this repository's gate kept calling one file. The
  * corpus therefore imports the template module and drives the template's own
  * entry point: one implementation, two invocation sites, and the cases below
@@ -61,12 +61,12 @@ import {
   scanText,
   scanTree,
   trackedFiles,
-} from "../template/.agentic-workflow/hooks/secret-scan.mjs";
+} from "../template/.agentic-workflow/hooks/secret-scan.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The one implementation, at the path a scaffolded project carries it on. */
 const HOOKS_REL = path.join("template", ".agentic-workflow", "hooks");
-const SCRIPT = path.join(ROOT, HOOKS_REL, "secret-scan.mjs");
+const SCRIPT = path.join(ROOT, HOOKS_REL, "secret-scan.ts");
 const RUNNER = path.join(ROOT, HOOKS_REL, "secret-scan.sh");
 /** This repository's own allowlist: it stays where #487 shipped it (S10), so the
  *  gate hands it over instead of the module assuming a project path. */
@@ -587,13 +587,13 @@ test("a run from a subdirectory scans the whole working tree, never a narrowed c
 
 test("one implementation: the template module is the only scanner and the runner carries no rule", () => {
   const hooks = path.join(ROOT, HOOKS_REL);
-  const modules = fs.readdirSync(hooks).filter((name) => name.endsWith(".mjs")).sort();
-  assert.deepEqual(modules, ["secret-scan.mjs"], "the shipped hooks tree carries exactly one scanner module");
+  const modules = fs.readdirSync(hooks).filter((name) => name.endsWith(".ts")).sort();
+  assert.deepEqual(modules, ["secret-scan.ts"], "the shipped hooks tree carries exactly one scanner module");
   assert.equal(fs.existsSync(path.join(ROOT, "scripts", "secret-scan.mjs")), false, "the repository keeps no second copy");
   const runner = fs.readFileSync(RUNNER, "utf8");
   for (const rule of RULES) assert.ok(!runner.includes(rule), `the runner never re-states the rule ${rule}`);
   assert.doesNotMatch(runner, /PRIVATE KEY|gh\[pousr\]_|AKIA/u, "the runner carries no detection pattern");
-  assert.match(runner, /secret-scan\.mjs/u, "the runner names the one module it executes");
+  assert.match(runner, /secret-scan\.ts/u, "the runner names the one module it executes");
 });
 
 test("the runner is the second door onto the same scan: argv and the exit code are forwarded", () => {

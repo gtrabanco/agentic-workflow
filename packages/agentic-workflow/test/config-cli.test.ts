@@ -547,7 +547,7 @@ test("#937 O4: secretsScan.extraRules is a real consumer's key, not an orphan", 
     }
     const scan = spawnSync(
       process.execPath,
-      [new URL("../../../template/.agentic-workflow/hooks/secret-scan.mjs", import.meta.url).pathname, "--root", project, "--all"],
+      [new URL("../../../template/.agentic-workflow/hooks/secret-scan.ts", import.meta.url).pathname, "--root", project, "--all"],
       { encoding: "utf8" },
     );
     assert.equal(scan.status, 1, `the declared shape is a finding: ${scan.stdout}${scan.stderr}`);
@@ -584,7 +584,7 @@ test("#969: secretsScan.canaries drives the shipped scanner and refuses a full-t
     }
     const scan = spawnSync(
       process.execPath,
-      [new URL("../../../template/.agentic-workflow/hooks/secret-scan.mjs", import.meta.url).pathname, "--root", project, "--all"],
+      [new URL("../../../template/.agentic-workflow/hooks/secret-scan.ts", import.meta.url).pathname, "--root", project, "--all"],
       { encoding: "utf8" },
     );
     assert.equal(scan.status, 1, `the declared canary is a finding: ${scan.stdout}${scan.stderr}`);

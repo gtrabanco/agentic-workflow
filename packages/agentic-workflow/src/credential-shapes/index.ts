@@ -20,7 +20,7 @@
  *
  *  - **The shapes are a transposition, not an import.** The crate ships no
  *    secret scanner; the shipped one is the template hook
- *    (`template/.agentic-workflow/hooks/secret-scan.mjs`), which must run in a
+ *    (`template/.agentic-workflow/hooks/secret-scan.ts`), which must run in a
  *    project that installs nothing. So the rule set is copied here, and the
  *    suite pins it to the scanner twice: the kind set equals the scanner's
  *    `RULES`, and every fixture the scanner flags is clean after this pass. A

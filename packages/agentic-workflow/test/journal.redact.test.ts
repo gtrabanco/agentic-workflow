@@ -43,7 +43,7 @@ import { renderEntryBlock, renderEntryBlockReceipt } from "../src/journal/block.
 import { writeJournal } from "../src/journal/write.ts";
 import { CREDENTIAL_SHAPE_KINDS, redactCredentials } from "../src/credential-shapes/index.ts";
 import { renderEntry } from "../src/log/render.ts";
-import { RULES, scanText } from "../../../template/.agentic-workflow/hooks/secret-scan.mjs";
+import { RULES, scanText } from "../../../template/.agentic-workflow/hooks/secret-scan.ts";
 import { git, sandboxGitEnv } from "./fixtures.ts";
 import { tempRoot } from "../../../scripts/temp-root.ts";
 

@@ -537,7 +537,7 @@ export const STEPS: GateStep[] = [
     // as shipped; the allowlist is handed over as configuration because this
     // repository's file keeps the path it shipped with, while a project's
     // default lives under `.agentic-workflow/hooks/`.
-    argv: [NODE, "template/.agentic-workflow/hooks/secret-scan.mjs", "--allowlist", "scripts/secret-scan-allowlist.json"],
+    argv: [NODE, "template/.agentic-workflow/hooks/secret-scan.ts", "--allowlist", "scripts/secret-scan-allowlist.json"],
     // Not a `tests:` step on purpose: a prose-only push is exactly the leak path
     // — a token pasted into a fixture, a documentation example or a journal
     // fragment — so an empty impact verdict must never skip the scan, and the
