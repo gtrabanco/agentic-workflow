@@ -7,7 +7,7 @@
  * machine (`decise`), the prompt builder (`renderPrompt`), the sensing helpers
  * that read a unit doc as text, and the generic runner (`runCycle`) with an
  * injected executor. No network, no git, no pi spawn: the loop's control flow
- * must be provable offline, exactly like `pin-watch.test.mjs` proves the
+ * must be provable offline, exactly like `pin-watch.test.ts` proves the
  * watcher's.
  *
  * Terminal outcomes are a closed set (header of unit-cycle.ts):

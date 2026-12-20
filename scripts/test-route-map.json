@@ -111,7 +111,7 @@
         "packages/pi-agentic-workflow/**"
       ],
       "suites": [
-        "tests/pin-watch.test.mjs",
+        "tests/pin-watch.test.ts",
         "tests/npm-version-gate.test.ts"
       ]
     },
@@ -202,7 +202,7 @@
       ],
       "suites": [
         "tests/npm-version-gate.test.ts",
-        "tests/pin-watch.test.mjs"
+        "tests/pin-watch.test.ts"
       ]
     },
     {

@@ -1,7 +1,7 @@
 // test-obligation: protects=scripts/pin-watch.ts obligations=contract,failure-path
 
 /**
- * pin-watch.test.mjs — offline suite for scripts/pin-watch.ts (feature 67 P3,
+ * pin-watch.test.ts — offline suite for scripts/pin-watch.ts (feature 67 P3,
  * AC2, obligation O3, issue #219 decision D1's addendum).
  *
  * The watch reports dependency-pin drift on a schedule; the scheduled report
@@ -15,7 +15,7 @@
  * injected everywhere, and the issue plan is a pure function over an
  * already-fetched open-issue list.
  *
- * Run: node --test tests/pin-watch.test.mjs
+ * Run: node --test tests/pin-watch.test.ts
  */
 
 import assert from "node:assert/strict";
@@ -43,28 +43,40 @@ import {
   watchedPackages,
   watchedPyPI,
 } from "../scripts/pin-watch.ts";
+import type { DriftFinding, WatchedPackage, WatchedPyPI } from "../scripts/pin-watch.ts";
+
+/** The injected `git`/`gh` runner shape `publishPr`/`refreshLockfile` read: status with trimmed stdout/stderr. */
+interface RunnerStubReturn {
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+type RunnerStub = (args: string[]) => RunnerStubReturn;
+type RunnerOption = NonNullable<NonNullable<Parameters<typeof refreshLockfile>[0]>["runner"]>;
 
 const PI = "@gtrabanco/pi-agentic-workflow";
 const RUNNER = "@gtrabanco/agentic-workflow";
 
 /** Two synthetic offline packages — the real manifest no longer carries the bridge pin (issue #321), which the shipped-wiring test below asserts. */
-function packages(overrides = {}) {
+function packages(overrides: Record<string, Record<string, string>> = {}): WatchedPackage[] {
   return [
     {
       name: PI,
       dir: "packages/pi-agentic-workflow",
       dependencies: overrides[PI] ?? { "@bacnh85/pi-serena": "0.10.0" },
+      peers: {},
     },
     {
       name: RUNNER,
       dir: "packages/agentic-workflow",
       dependencies: overrides[RUNNER] ?? { typebox: "1.3.7" },
+      peers: {},
     },
   ];
 }
 
 /** A registry stub: `versions` maps a package name to its published latest. */
-function registry(versions) {
+function registry(versions: Record<string, string>): (name: string) => string {
   return (name) => {
     if (!(name in versions)) throw new Error(`404 ${name} not found`);
     return versions[name];
@@ -79,6 +91,7 @@ test("drift: a published version above the pin is a finding naming both versions
   const result = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.11.0", typebox: "1.3.7" }),
+    fetchVersions: () => [],
   });
 
   assert.equal(result.findings.length, 1);
@@ -96,8 +109,9 @@ test("drift: a published version above the pin is a finding naming both versions
 // every local pin to one version and the pipeline cannot produce a lagging one.
 test("drift: a pin on a local sibling that lags its package is not a finding — the gate rejects only a pin ahead of it", () => {
   const result = collectDrift({
-    packages: [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: { [RUNNER]: "0.4.0" } }],
+    packages: [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: { [RUNNER]: "0.4.0" }, peers: {} }],
     fetchLatest: registry({ [RUNNER]: "0.4.0" }),
+    fetchVersions: () => [],
     localVersions: { [RUNNER]: "0.5.0" },
   });
 
@@ -107,8 +121,9 @@ test("drift: a pin on a local sibling that lags its package is not a finding —
 
 test("drift: a pin on a local sibling that runs ahead of it is a finding naming the local version, and the bump targets it", () => {
   const result = collectDrift({
-    packages: [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: { [RUNNER]: "0.9.9" } }],
+    packages: [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: { [RUNNER]: "0.9.9" }, peers: {} }],
     fetchLatest: registry({ [RUNNER]: "0.4.0" }),
+    fetchVersions: () => [],
     localVersions: { [RUNNER]: "0.5.0" },
   });
 
@@ -131,6 +146,7 @@ test("drift: every package that declares exact pins is watched, not just the fir
   const result = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.10.0", typebox: "1.4.0" }),
+    fetchVersions: () => [],
   });
 
   assert.deepEqual(
@@ -151,6 +167,7 @@ test("drift: several findings in one package are all reported", () => {
           "@gtrabanco/agentic-workflow": "0.2.0",
           "@gtrabanco/agentic-workflow-schema": "4.6.0",
         },
+        peers: {},
       },
     ],
     fetchLatest: registry({
@@ -158,6 +175,7 @@ test("drift: several findings in one package are all reported", () => {
       "@gtrabanco/agentic-workflow": "0.2.0",
       "@gtrabanco/agentic-workflow-schema": "4.7.0",
     }),
+    fetchVersions: () => [],
   });
 
   assert.deepEqual(
@@ -174,6 +192,7 @@ test("clean: registry equal to every pin is no drift", () => {
   const result = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.10.0", typebox: "1.3.7" }),
+    fetchVersions: () => [],
   });
 
   assert.equal(result.ok, true);
@@ -185,6 +204,7 @@ test("clean: a registry behind the pin (an unpublished rollback) is not drift", 
   const result = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.9.0", typebox: "1.3.7" }),
+    fetchVersions: () => [],
   });
 
   assert.equal(result.ok, true);
@@ -193,14 +213,15 @@ test("clean: a registry behind the pin (an unpublished rollback) is not drift", 
 
 test("clean: a non-exact spec is skipped with its reason, never treated as drift", () => {
   const result = collectDrift({
-    packages: [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: { typebox: "^1.3.7" } }],
+    packages: [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: { typebox: "^1.3.7" }, peers: {} }],
     fetchLatest: registry({ typebox: "9.9.9" }),
+    fetchVersions: () => [],
   });
 
   assert.equal(result.ok, true);
   assert.deepEqual(result.findings, []);
   assert.equal(result.skipped.length, 1);
-  assert.match(result.skipped[0].message, /not an exact pin/u);
+  assert.match(result.skipped[0].message ?? "", /not an exact pin/u);
 });
 
 // ---------------------------------------------------------------------------
@@ -213,6 +234,7 @@ test("degraded: an unreachable registry never fails and never reads as drift", (
     fetchLatest: () => {
       throw new Error("ECONNREFUSED registry.npmjs.org");
     },
+    fetchVersions: () => [],
   });
 
   assert.equal(result.ok, true, "a network blip must not redden a scheduled run");
@@ -229,6 +251,7 @@ test("degraded: one unreachable dependency does not hide another's drift", () =>
       if (name === "typebox") throw new Error("timeout");
       return "0.11.0";
     },
+    fetchVersions: () => [],
   });
 
   assert.equal(result.ok, false);
@@ -250,6 +273,7 @@ test("dedupe: a drift with no matching open issue is opened once", () => {
   const findings = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.11.0", typebox: "1.3.7" }),
+    fetchVersions: () => [],
   }).findings;
 
   const plan = planIssues({ findings, openIssues: [] });
@@ -264,6 +288,7 @@ test("dedupe: an already-open issue is reused, never opened twice", () => {
   const findings = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.11.0", typebox: "1.3.7" }),
+    fetchVersions: () => [],
   }).findings;
 
   const openIssues = [
@@ -285,6 +310,7 @@ test("dedupe: a new drift for a dependency whose issue is already open is reused
   const findings = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.12.0", typebox: "1.3.7" }),
+    fetchVersions: () => [],
   }).findings;
 
   const openIssues = [{ number: 41, title: `chore(deps): pin drift in ${driftMarker(PI, "@bacnh85/pi-serena")}` }];
@@ -299,6 +325,7 @@ test("dedupe: findings for different dependencies map to their own issues", () =
   const findings = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.11.0", typebox: "1.4.0" }),
+    fetchVersions: () => [],
   }).findings;
 
   const plan = planIssues({
@@ -315,6 +342,7 @@ test("dedupe: the plan never mutates a manifest — it is issues only", () => {
   const findings = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.11.0", typebox: "1.4.0" }),
+    fetchVersions: () => [],
   }).findings;
   const plan = planIssues({ findings, openIssues: [] });
 
@@ -328,8 +356,8 @@ test("dedupe: the plan never mutates a manifest — it is issues only", () => {
 // inside, so "behind" means the lock fell out of date, not that a major exists
 // ---------------------------------------------------------------------------
 
-const partialPackage = (spec = "7") => [
-  { name: PI, dir: "packages/pi-agentic-workflow", dependencies: { typescript: spec } },
+const partialPackage = (spec: string = "7"): WatchedPackage[] => [
+  { name: PI, dir: "packages/pi-agentic-workflow", dependencies: { typescript: spec }, peers: {} },
 ];
 
 test("partial pin: a lock behind the registry's newest in range is a finding naming both versions", () => {
@@ -407,7 +435,7 @@ test("partial pin: an unreachable registry degrades the entry, never fails it", 
 
 test("a floating spec is never drift, and the report still names it", () => {
   const result = collectDrift({
-    packages: [{ name: RUNNER, dir: "packages/agentic-workflow", dependencies: { typebox: "^1.4.3" } }],
+    packages: [{ name: RUNNER, dir: "packages/agentic-workflow", dependencies: { typebox: "^1.4.3" }, peers: {} }],
     fetchLatest: () => "1.4.3",
     fetchVersions: () => ["1.4.3"],
     resolveVersion: () => "1.4.3",
@@ -424,13 +452,13 @@ test("report: an existing skipped-notice line keeps its label — peer support m
   // the evaluator's own message. Widening the watch must add peer lines, not
   // reword the ones an operator's scripts already read.
   const result = collectDrift({
-    packages: [{ name: RUNNER, dir: "packages/agentic-workflow", dependencies: { typebox: "^1.4.3" } }],
+    packages: [{ name: RUNNER, dir: "packages/agentic-workflow", dependencies: { typebox: "^1.4.3" }, peers: {} }],
     fetchLatest: () => "1.4.3",
     fetchVersions: () => ["1.4.3"],
     resolveVersion: () => "1.4.3",
   });
 
-  const line = renderReport(result).split("\n").find((l) => l.includes("typebox"));
+  const line = renderReport(result).split("\n").find((l) => l.includes("typebox")) ?? "";
   assert.ok(line.startsWith(`notice: ${RUNNER}: typebox:`), `the package stays the label of a pre-existing skip line: ${line}`);
   assert.ok(!line.includes(" · "), `no separator may enter a pre-existing skip line: ${line}`);
 });
@@ -438,7 +466,7 @@ test("report: an existing skipped-notice line keeps its label — peer support m
 test("the watch covers development pins, not just runtime ones", () => {
   const root = mkdtempSync(path.join(tmpdir(), "pin-watch-census-"));
   try {
-    const manifest = (name, body) => {
+    const manifest = (name: string, body: Record<string, unknown>) => {
       mkdirSync(path.join(root, "packages", name), { recursive: true });
       writeFileSync(path.join(root, "packages", name, "package.json"), JSON.stringify({ name, version: "1.0.0", ...body }, null, 2));
     };
@@ -463,7 +491,7 @@ test("a nightly outside the partial pin is not the news the report carries", () 
 
   assert.equal(result.findings.length, 0);
   const outside = result.notices.find((n) => /outside the partial pin/u.test(n.message));
-  assert.match(outside.message, /7\.0\.2 is published outside/u, "the stable release, not the nightly");
+  assert.match(outside?.message ?? "", /7\.0\.2 is published outside/u, "the stable release, not the nightly");
 });
 
 // ---------------------------------------------------------------------------
@@ -474,6 +502,7 @@ test("the report names every drift, its pin and its published version", () => {
   const result = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.11.0", typebox: "1.4.0" }),
+    fetchVersions: () => [],
   });
   const report = renderReport(result);
 
@@ -488,11 +517,12 @@ test("the report says no drift in the clean case and degrades visibly otherwise"
   const clean = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.10.0", typebox: "1.3.7" }),
+    fetchVersions: () => [],
   });
   assert.match(renderReport(clean), /VERDICT: PASS/u);
   assert.match(renderReport(clean), /no drift/u);
 
-  const degraded = collectDrift({ packages: packages(), fetchLatest: () => { throw new Error("offline"); } });
+  const degraded = collectDrift({ packages: packages(), fetchLatest: () => { throw new Error("offline"); }, fetchVersions: () => [] });
   assert.match(renderReport(degraded), /degraded/u);
   assert.match(renderReport(degraded), /VERDICT: PASS \(degraded\)/u);
 });
@@ -547,6 +577,7 @@ test("the watch discovers the shipped packages and their exact pins", () => {
   // Issue #321: the bridge pin is gone. The watch must not resurrect it — and
   // if it ever reappears in the manifest, that IS drift worth reporting.
   const pi = packages.find((pkg) => pkg.name === "@gtrabanco/pi-agentic-workflow");
+  assert.ok(pi);
   assert.ok(!("@bacnh85/pi-serena" in pi.dependencies), "the bridge pin is removed (issue #321) and must stay gone");
 });
 
@@ -564,6 +595,7 @@ test("the watch's report never proposes a bump — the fix is always a human PR"
   const result = collectDrift({
     packages: packages(),
     fetchLatest: registry({ "@bacnh85/pi-serena": "0.11.0", typebox: "1.3.7" }),
+    fetchVersions: () => [],
   });
   const report = renderReport(result);
 
@@ -577,7 +609,7 @@ test("the watch's report never proposes a bump — the fix is always a human PR"
 // ---------------------------------------------------------------------------
 
 /** A pypi stub: `versions` maps a package name to its published latest. */
-function pypiRegistry(versions) {
+function pypiRegistry(versions: Record<string, string>): (name: string) => string {
   return (name) => {
     if (!(name in versions)) throw new Error(`404 ${name} not found on PyPI`);
     return versions[name];
@@ -650,7 +682,7 @@ test("pypi skipped: a package not installed on the machine is skipped, never deg
   assert.deepEqual(result.findings, []);
   assert.equal(result.degraded.length, 0);
   assert.equal(result.skipped.length, 1);
-  assert.match(result.skipped[0].message, /not installed/u);
+  assert.match(result.skipped[0].message ?? "", /not installed/u);
 });
 
 test("pypi issue: the filed issue names the installed and published versions", () => {
@@ -670,7 +702,7 @@ test("pypi issue: the filed issue names the installed and published versions", (
 // ---------------------------------------------------------------------------
 
 /** A probe stub keyed by "<bin> <args...>" → stdout; a miss reads as absent/failed (null). */
-function probeStub(map) {
+function probeStub(map: Record<string, string>): (bin: string, args: string[]) => string | null {
   return (bin, args) => {
     const key = `${bin} ${args.join(" ")}`;
     return key in map ? map[key] : null;
@@ -678,9 +710,9 @@ function probeStub(map) {
 }
 
 test("installed-version: the tool's own binary answers first and the chain stops there", () => {
-  const calls = [];
+  const calls: string[] = [];
   const version = installedVersion(
-    { name: "serena-agent", binary: "serena" },
+    { name: "serena-agent", binary: "serena", expectedVersion: null },
     { probe: (bin, args) => { calls.push(`${bin} ${args.join(" ")}`); return "Serena 2.1.0\n"; } },
   );
 
@@ -690,7 +722,7 @@ test("installed-version: the tool's own binary answers first and the chain stops
 
 test("installed-version: `uv tool list` answers when the binary is absent", () => {
   const version = installedVersion(
-    { name: "serena-agent", binary: "serena" },
+    { name: "serena-agent", binary: "serena", expectedVersion: null },
     { probe: probeStub({ "uv tool list": "serena-agent v1.7.0\n- serena\n- serena-agent\n" }) },
   );
 
@@ -699,7 +731,7 @@ test("installed-version: `uv tool list` answers when the binary is absent", () =
 
 test("installed-version: `pip show` is the last fallback", () => {
   const version = installedVersion(
-    { name: "serena-agent", binary: "serena" },
+    { name: "serena-agent", binary: "serena", expectedVersion: null },
     { probe: probeStub({ "pip show serena-agent": "Name: serena-agent\nVersion: 1.7.0\n" }) },
   );
 
@@ -708,7 +740,7 @@ test("installed-version: `pip show` is the last fallback", () => {
 
 test("installed-version: a machine with none of the sources reports not installed", () => {
   const version = installedVersion(
-    { name: "serena-agent", binary: "serena" },
+    { name: "serena-agent", binary: "serena", expectedVersion: null },
     { probe: () => null },
   );
 
@@ -744,7 +776,7 @@ test("the watched entry carries the tool binary (`serena` for serena-agent)", ()
 });
 
 test("regression: a PyPI skipped entry prints its name, never `undefined` (differential pin)", () => {
-  const npm = collectDrift({ packages: packages(), fetchLatest: registry({ typebox: "1.3.7" }) });
+  const npm = collectDrift({ packages: packages(), fetchLatest: registry({ typebox: "1.3.7" }), fetchVersions: () => [] });
   const pypi = collectPyPIDrift({
     packages: watchedPyPI(),
     fetchLatest: pypiRegistry({ "serena-agent": "2.1.0" }),
@@ -794,7 +826,7 @@ test("parseArgs reads three modes, refuses --file-pr beside --file-issues, and k
   assert.equal(parseArgs(["node", "scripts/pin-watch.ts"]).repo, "gtrabanco/agentic-workflow");
 
   const conflict = parseArgs(["node", "scripts/pin-watch.ts", "--file-issues", "--file-pr"]);
-  assert.match(conflict.error, /--file-issues and --file-pr/u, "both filing modes at once is a usage error, never a silent preference");
+  assert.match(conflict.error ?? "", /--file-issues and --file-pr/u, "both filing modes at once is a usage error, never a silent preference");
   assert.equal(conflict.exit, 2);
   const unknown = parseArgs(["node", "scripts/pin-watch.ts", "--nonsense"]);
   assert.deepEqual(unknown.unknown, ["--nonsense"]);
@@ -865,12 +897,12 @@ test("prFor is one PR: it names every bump from → to and carries the non-bumpa
   const { bumps, notes } = planBumps({ findings: PR_FINDINGS });
   const { title, body } = prFor({ bumps, notes, repo: "o/r" });
 
-  assert.match(title, /^fix\(deps\): /u, "the PR is a dependency fix commit, conventionally named");
-  assert.match(body, /left-pad`: 1\.3\.0 → 1\.3\.1/u);
-  assert.match(body, /chalk`: 5\.0\.0 → 5\.1\.0/u);
-  assert.match(body, /zod/u, "the partial-pin note lands in the body");
-  assert.match(body, /serena-agent/u, "the PyPI note lands in the body");
-  assert.match(body, /Automated writed using a AI/u, "a body published on GitHub carries the required sign");
+  assert.match(title ?? "", /^fix\(deps\): /u, "the PR is a dependency fix commit, conventionally named");
+  assert.match(body ?? "", /left-pad`: 1\.3\.0 → 1\.3\.1/u);
+  assert.match(body ?? "", /chalk`: 5\.0\.0 → 5\.1\.0/u);
+  assert.match(body ?? "", /zod/u, "the partial-pin note lands in the body");
+  assert.match(body ?? "", /serena-agent/u, "the PyPI note lands in the body");
+  assert.match(body ?? "", /Automated writed using a AI/u, "a body published on GitHub carries the required sign");
 });
 
 test("prFor with no bumps opens nothing — an empty PR is never the answer", () => {
@@ -880,12 +912,12 @@ test("prFor with no bumps opens nothing — an empty PR is never the answer", ()
 });
 
 test("publishPr adds exactly the changed files, commits, pushes and opens one PR through gh", () => {
-  const calls = [];
-  const git = (args) => {
+  const calls: string[][] = [];
+  const git: RunnerStub = (args) => {
     calls.push(["git", ...args]);
     return { status: 0, stdout: "", stderr: "" };
   };
-  const gh = (args) => {
+  const gh: RunnerStub = (args) => {
     calls.push(["gh", ...args]);
     return { status: 0, stdout: "https://github.com/o/r/pull/9\n", stderr: "" };
   };
@@ -896,13 +928,13 @@ test("publishPr adds exactly the changed files, commits, pushes and opens one PR
     body: "body",
     changes: ["packages/demo/package.json", "bun.lock"],
     branch: "fix/deps-pin-bump-test",
-    git,
-    gh,
+    git: git as never,
+    gh: gh as never,
   });
 
   assert.equal(url, "https://github.com/o/r/pull/9");
   assert.deepEqual(
-    calls.map(([bin, ...args]) => `${bin} ${args.join(" ")}`),
+    calls.map(([bin, ...args]) => `${bin} ${(args as string[]).join(" ")}`),
     [
       "git checkout -b fix/deps-pin-bump-test",
       "git add packages/demo/package.json bun.lock",
@@ -915,9 +947,9 @@ test("publishPr adds exactly the changed files, commits, pushes and opens one PR
 });
 
 test("publishPr fails closed on a git failure, carrying the stderr — the run reddens instead of shipping half a PR", () => {
-  const git = (args) =>
+  const git: RunnerStub = (args) =>
     args[0] === "commit" ? { status: 1, stdout: "", stderr: "nothing to commit\n" } : { status: 0, stdout: "", stderr: "" };
-  const gh = () => {
+  const gh: RunnerStub = () => {
     throw new Error("gh must not run after a failed commit");
   };
 
@@ -929,20 +961,20 @@ test("publishPr fails closed on a git failure, carrying the stderr — the run r
         body: "b",
         changes: ["packages/demo/package.json"],
         branch: "br",
-        git,
-        gh,
+        git: git as never,
+        gh: gh as never,
       }),
     /nothing to commit/u,
   );
 });
 
 test("refreshLockfile regenerates the lock without installing, and a failure is reported, never thrown", () => {
-  const ok = refreshLockfile({ runner: () => ({ status: 0, stdout: "", stderr: "" }) });
+  const ok = refreshLockfile({ runner: (() => ({ status: 0, stdout: "", stderr: "" })) as unknown as RunnerOption });
   assert.deepEqual(ok, { ok: true });
 
-  const failed = refreshLockfile({ runner: () => ({ status: 1, stdout: "", stderr: "error: lockfile had changes\n" }) });
+  const failed = refreshLockfile({ runner: (() => ({ status: 1, stdout: "", stderr: "error: lockfile had changes\n" })) as unknown as RunnerOption });
   assert.equal(failed.ok, false);
-  assert.match(failed.message, /lockfile had changes/u);
+  assert.match(failed.message ?? "", /lockfile had changes/u);
 });
 
 // ---------------------------------------------------------------------------
@@ -959,7 +991,7 @@ test("refreshLockfile regenerates the lock without installing, and a failure is 
 // ---------------------------------------------------------------------------
 
 /** A synthetic package declaring peer dependencies beside its (here empty) pins. */
-const peerPackage = (peers) => [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: {}, peers }];
+const peerPackage = (peers: Record<string, string>): WatchedPackage[] => [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: {}, peers }];
 
 const HOST = "@earendil-works/pi-coding-agent";
 
@@ -1009,7 +1041,7 @@ test("peer: a wildcard peer declares no floor and is skipped with its reason, ne
   assert.equal(result.findings.length, 0);
   const skipped = result.skipped.find((entry) => entry.name === "@earendil-works/pi-tui");
   assert.ok(skipped, JSON.stringify(result.skipped));
-  assert.match(skipped.reason, /no floor/u);
+  assert.match(skipped.reason ?? "", /no floor/u);
 });
 
 test("peer: a compound range is skipped with its reason — the watch never guesses a floor", () => {
@@ -1023,7 +1055,7 @@ test("peer: a compound range is skipped with its reason — the watch never gues
   assert.equal(result.findings.length, 0, "a range with two floors has no single floor to judge");
   const skipped = result.skipped.find((entry) => entry.name === HOST);
   assert.ok(skipped, JSON.stringify(result.skipped));
-  assert.match(skipped.reason, /compound|single floor/u);
+  assert.match(skipped.reason ?? "", /compound|single floor/u);
 });
 
 test("peer: a lock below the declared floor is drift, even when the registry has not moved", () => {
@@ -1102,7 +1134,7 @@ test("peer: the bump planner never rewrites a peer spec — a floor is a range t
     resolveVersion: () => "1.7.0",
   });
 
-  const plan = planBumps({ findings: result.findings, root: "/nonexistent" });
+  const plan = planBumps({ findings: result.findings });
   assert.equal(plan.bumps.length, 0, "a peer finding is never a manifest bump");
   assert.ok(
     plan.notes.some((note) => note.includes(HOST) && /peer/u.test(note)),
