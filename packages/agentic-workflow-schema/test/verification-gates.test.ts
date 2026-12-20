@@ -19,7 +19,7 @@ import {
   symlinkSync,
 } from "node:fs";
 
-const read = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
+const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), "utf8");
 const manifest = JSON.parse(read("../package.json"));
 const bunLockText = read("../../../bun.lock");
 /** The root lock is JSONC (trailing commas); this member's block is what carries
@@ -123,7 +123,7 @@ test("files and exports agree on the shipped schema documents", () => {
     .filter((key) => key.endsWith(".schema.json"))
     .map((key) => key.replace(/^\.\//, ""))
     .sort();
-  const included = manifest.files.filter((entry) => entry.endsWith(".schema.json")).sort();
+  const included = manifest.files.filter((entry: string) => entry.endsWith(".schema.json")).sort();
   assert.deepEqual(exported, included, "a schema that ships must be importable, and vice versa");
   assert.ok(
     included.includes("./verification-plan.schema.json".slice(2)) &&
@@ -180,7 +180,7 @@ const packageDir = fileURLToPath(new URL("..", import.meta.url));
  * Replaces `cpSync` because Node 26's `cpSync` can throw ENOENT on `lstatSync`
  * for symlinks that target paths with special characters inside node_modules.
  */
-function copyRecursive(src, dest) {
+function copyRecursive(src: string, dest: string): void {
   let st;
   try {
     st = lstatSync(src);
