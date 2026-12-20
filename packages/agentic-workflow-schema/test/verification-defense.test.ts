@@ -30,13 +30,19 @@ import {
 } from "../dist/index.js";
 import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
 
+type Plan = Parameters<typeof canonicalizeVerificationPlan>[0];
+type Receipt = Parameters<typeof canonicalizeVerificationReceipt>[0];
+
+const planFixture = (): any => planVector() as any;
+const receiptFixture = (digest: string): any => receiptVector(digest) as any;
+
 const BUDGET = "D14";
 const SECRET = "BOOM-secret-message";
 
 /** A plan with `count` shape-plausible commands (the guard must fire on the
  *  declared cardinality, so the item content does not need to validate). */
-function widePlan(count) {
-  const base = planVector();
+function widePlan(count: number): Plan {
+  const base: any = planFixture();
   base.commands = Array.from({ length: count }, (_, i) => ({
     ...base.commands[0],
     id: `cmd-${String(i).padStart(4, "0")}`,
@@ -46,8 +52,8 @@ function widePlan(count) {
 
 /** A receipt carrying `count` result rows (shape-plausible; unbound is fine —
  *  the cardinality guard runs before any binding check). */
-function wideReceipt(count) {
-  const base = receiptVector("0".repeat(64));
+function wideReceipt(count: number): Receipt {
+  const base: any = receiptFixture("0".repeat(64));
   base.results = Array.from({ length: count }, (_, i) => ({
     ...base.results[0],
     commandId: `cmd-${String(i).padStart(4, "0")}`,
@@ -56,15 +62,15 @@ function wideReceipt(count) {
 }
 
 /** A plan whose canonical form crosses planBytes through one oversized field. */
-function fatPlan() {
-  const base = planVector();
+function fatPlan(): Plan {
+  const base: any = planFixture();
   base.commands[0].executable = "a".repeat(VERIFICATION_LIMITS.planBytes + 1024);
   return base;
 }
 
 /** A receipt whose canonical form crosses receiptBytes. */
-function fatReceipt() {
-  const base = receiptVector("0".repeat(64));
+function fatReceipt(): Receipt {
+  const base: any = receiptFixture("0".repeat(64));
   base.results[0].commandId = "b".repeat(VERIFICATION_LIMITS.receiptBytes + 1024);
   return base;
 }
@@ -72,8 +78,8 @@ function fatReceipt() {
 /** A valid plan object with one DECLARED root field that throws when read —
  *  not a JSON document: no `JSON.parse` result can carry it (F92's input-domain
  *  point). The getter must sit on a declared key or the walk never reads it. */
-function hostilePlan() {
-  const pv = validateVerificationPlanV1(planVector());
+function hostilePlan(): Plan {
+  const pv = validateVerificationPlanV1(planFixture());
   assert.equal(pv.ok, true, "the fixture plan must be valid");
   const value = pv.plan;
   Object.defineProperty(value, "commands", {
@@ -87,9 +93,9 @@ function hostilePlan() {
 }
 
 /** A hostile receipt for the same probe (getter on an inner result row). */
-function hostileReceipt() {
-  const rv = validateVerificationPlanV1(planVector());
-  const base = receiptVector("0".repeat(64));
+function hostileReceipt(): Receipt {
+  const rv = validateVerificationPlanV1(planFixture());
+  const base: any = receiptFixture("0".repeat(64));
   Object.defineProperty(base.results[0], "endedAt", {
     configurable: true,
     get() {
@@ -137,11 +143,11 @@ test("F91: the digest authorities inherit the guard (rejects, never hashes overs
 });
 
 test("F91: a contract-current plan/receipt still canonicalizes and digests", async () => {
-  const canonical = canonicalizeVerificationPlan(planVector());
+  const canonical = canonicalizeVerificationPlan(planFixture());
   assert.ok(canonical.startsWith("{"), "valid input flows through untouched");
   // The digest must still EQUAL the published vector — the guard may not
   // perturb the canonical form of contract-current input.
-  const digest = await digestVerificationPlan(planVector());
+  const digest = await digestVerificationPlan(planFixture());
   assert.equal(digest, VERIFICATION_CANONICAL_VECTORS[0].digest);
 });
 
@@ -155,7 +161,7 @@ test("F92: the plan authority maps a hostile getter failure to ONE redacted inva
 });
 
 test("F92: the receipt authority maps a hostile getter failure to ONE redacted invalid-type row", async () => {
-  const result = await validateVerificationReceiptAgainstPlan(hostileReceipt(), planVector());
+  const result = await validateVerificationReceiptAgainstPlan(hostileReceipt(), planFixture());
   assert.equal(result.ok, false);
   assert.equal(result.diagnostics.length, 1, `expected exactly one row: ${JSON.stringify(result.diagnostics)}`);
   assert.equal(result.diagnostics[0].code, "invalid-type");
@@ -168,7 +174,7 @@ test("F92: the receipt authority maps a hostile getter failure to ONE redacted i
 test("F92: the freshness predicate throws nothing on hostile input — it answers stale-plan", async () => {
   const hostile = hostilePlan();
   const result = await compareVerificationReceiptToCurrent(
-    receiptVector("0".repeat(64)),
+    receiptFixture("0".repeat(64)),
     hostile,
     "0".repeat(64),
     "0".repeat(64),
