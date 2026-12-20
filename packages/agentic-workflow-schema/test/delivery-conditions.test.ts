@@ -11,7 +11,7 @@ import {
 // re-checks. The four closed sets are the canonical declaration — the runner
 // module imports them instead of restating them, and the root suite's parity case
 // compares the issue process's declared table against the same tokens.
-const SETS = {
+const SETS: Record<string, string[]> = {
   DELIVERY_CONDITION_KINDS: ["covered-by", "reopen-when", "proceeds-when", "waits-for", "retire-when"],
   DELIVERY_CONDITION_VERDICTS: ["satisfied", "pending", "stalled", "unresolved"],
   DELIVERY_CONDITION_FINDINGS: ["covered-by-open", "condition-stalled", "condition-uncarried"],
@@ -34,7 +34,7 @@ test("each set is frozen, unique and slug-shaped", () => {
       DELIVERY_CONDITION_REFUSALS,
     }[name];
     assert.equal(Object.isFrozen(published), true, `${name} is frozen`);
-    assert.equal(new Set(published).size, published.length, `${name} has no duplicate member`);
+    assert.equal(new Set(published).size, published!.length, `${name} has no duplicate member`);
     for (const token of values) assert.match(token, /^[a-z][a-z0-9-]*$/u, `${name}: ${token} is a lowercase slug`);
   }
 });
