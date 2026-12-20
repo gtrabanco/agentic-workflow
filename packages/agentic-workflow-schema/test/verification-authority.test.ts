@@ -42,7 +42,7 @@ const PACKAGE_ROOT = join(__dirname, "..");
 // Fixtures — plain literals only (the authority surface must not need classes)
 // ---------------------------------------------------------------------------
 
-function makePlan(overrides = {}) {
+function makePlan(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     contract: VERIFICATION_PLAN_CONTRACT_ID,
     commands: [
@@ -62,9 +62,9 @@ function makePlan(overrides = {}) {
   };
 }
 
-const PLAN_DIGEST = await digestVerificationPlan(makePlan());
+const PLAN_DIGEST = await digestVerificationPlan(makePlan() as never);
 
-function makeReceipt(overrides = {}) {
+function makeReceipt(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: PLAN_DIGEST,
@@ -104,9 +104,9 @@ test("P7: exactly two feature-26 runtime validation entries are exported", () =>
 });
 
 test("P7: no standalone structural receipt validator is exported", () => {
-  assert.equal(pkg.validateVerificationReceiptV1, undefined);
-  assert.equal(pkg.verifyReceiptAgainstPlan, undefined);
-  assert.equal(pkg.validateVerificationReceipt, undefined);
+  assert.equal((pkg as Record<string, any>).validateVerificationReceiptV1, undefined);
+  assert.equal((pkg as Record<string, any>).verifyReceiptAgainstPlan, undefined);
+  assert.equal((pkg as Record<string, any>).validateVerificationReceipt, undefined);
   const dts = readFileSync(join(PACKAGE_ROOT, "dist", "index.d.ts"), "utf-8");
   assert.ok(
     !/export declare function validateVerificationReceiptV1/.test(dts),
@@ -115,11 +115,11 @@ test("P7: no standalone structural receipt validator is exported", () => {
 });
 
 test("P7: both entries accept unknown input and report through one result shape", async () => {
-  const planResult = validateVerificationPlanV1(makePlan());
+  const planResult = validateVerificationPlanV1(makePlan()) as any;
   assert.equal(planResult.ok, true);
   assert.deepEqual(Object.keys(planResult).sort(), ["ok", "plan"]);
 
-  const receiptResult = await validateVerificationReceiptAgainstPlan(
+  const receiptResult: any = await validateVerificationReceiptAgainstPlan(
     JSON.parse(JSON.stringify(makeReceipt())),
     JSON.parse(JSON.stringify(makePlan())),
   );
@@ -162,7 +162,7 @@ test("P7: duplicate and unplanned verification constants are not exported", () =
     "VERIFICATION_PLAN_SCHEMA_PATH",
     "VERIFICATION_RECEIPT_SCHEMA_PATH",
   ]) {
-    assert.equal(pkg[retired], undefined, `${retired} must not be public`);
+    assert.equal((pkg as Record<string, any>)[retired], undefined, `${retired} must not be public`);
   }
   const dts = readFileSync(join(PACKAGE_ROOT, "dist", "index.d.ts"), "utf-8");
   for (const retired of ["VERIFICATION_STAGE_REQUESTS", "VERIFICATION_WORKING_DIRECTORY_POLICIES"]) {
@@ -177,25 +177,23 @@ test("P7: duplicate and unplanned verification constants are not exported", () =
 test("P7: plan input with an inherited prototype is rejected", () => {
   const base = makePlan();
   const withInherited = Object.create(base);
-  const result = validateVerificationPlanV1(withInherited);
+  const result = validateVerificationPlanV1(withInherited as never);
   assert.equal(result.ok, false);
   assert.ok(result.diagnostics.length > 0);
 
   class Plan {
-    constructor() {
-      this.contract = VERIFICATION_PLAN_CONTRACT_ID;
-      this.commands = base.commands;
-    }
+    contract: string = VERIFICATION_PLAN_CONTRACT_ID;
+    commands: unknown = base.commands;
     get extra() {
       return "shadow";
     }
   }
-  assert.equal(validateVerificationPlanV1(new Plan()).ok, false);
+  assert.equal(validateVerificationPlanV1(new Plan() as never).ok, false);
 });
 
 test("P7: receipt input with an inherited prototype is rejected", async () => {
   const withInherited = Object.create(makeReceipt());
-  const result = await validateVerificationReceiptAgainstPlan(withInherited, makePlan());
+  const result = await validateVerificationReceiptAgainstPlan(withInherited as never, makePlan() as never);
   assert.equal(result.ok, false);
 });
 
@@ -219,7 +217,7 @@ test("P7: a successful plan result is a normalized own-property DTO", () => {
   const input = makePlan();
   const result = validateVerificationPlanV1(input);
   assert.equal(result.ok, true);
-  const plan = result.plan;
+  const plan = (result as any).plan;
 
   assert.notEqual(plan, input, "returns a fresh object, not the submitted reference");
   assert.notEqual(plan.commands, input.commands, "commands array is copied");
@@ -267,7 +265,7 @@ test("P7: a successful receipt result is a normalized own-property DTO", async (
   const input = makeReceipt();
   const result = await validateVerificationReceiptAgainstPlan(input, makePlan());
   assert.equal(result.ok, true);
-  const receipt = result.receipt;
+  const receipt = (result as any).receipt;
 
   assert.notEqual(receipt, input);
   assert.notEqual(receipt.results, input.results);
@@ -290,21 +288,21 @@ test("P7: digests are computed over normalized DTOs, not submitted objects", asy
   assert.equal(result.ok, true);
 
   assert.equal(
-    await digestVerificationPlan(result.plan),
-    await digestVerificationPlan(input),
+    await digestVerificationPlan((result as any).plan),
+    await digestVerificationPlan(input as never),
     "normalized DTO and the equivalent plain literal digest identically",
   );
   assert.equal(
-    canonicalizeVerificationPlan(result.plan),
-    canonicalizeVerificationPlan(input),
+    canonicalizeVerificationPlan((result as any).plan),
+    canonicalizeVerificationPlan(input as never),
   );
 
   const receipt = makeReceipt();
-  const receiptResult = await validateVerificationReceiptAgainstPlan(receipt, input);
+  const receiptResult: any = await validateVerificationReceiptAgainstPlan(receipt as never, input as never);
   assert.equal(receiptResult.ok, true);
   assert.equal(
-    await digestVerificationReceipt(receiptResult.receipt),
-    await digestVerificationReceipt(receipt),
+    await digestVerificationReceipt(receiptResult.receipt as never),
+    await digestVerificationReceipt(receipt as never),
   );
 });
 
@@ -372,14 +370,14 @@ test("P7: undeclared fields are rejected from the canonical field lists", () => 
   assertDiagnosticAt(plan, "unknown-field", "");
 
   const cmd = makePlan().commands[0];
-  cmd.extraCommandField = 1;
+  (cmd as Record<string, any>).extraCommandField = 1;
   const nested = validateVerificationPlanV1(makePlan({ commands: [cmd] }));
   assert.equal(nested.ok, false);
   assertDiagnosticAt(nested, "unknown-field", "/commands/0");
 });
 
 test("P7: every canonical bound is enforced by validation, not hard-coded twice", async () => {
-  const idMax = VERIFICATION_CONTRACT.plan.objects.VerificationCommandV1.fields.find((f) => f.key === "id").maxLength;
+  const idMax = VERIFICATION_CONTRACT.plan.objects.VerificationCommandV1.fields.find((f) => f.key === "id")!.maxLength!;
   const over = makePlan();
   over.commands[0].id = "x".repeat(idMax + 1);
   assert.equal(validateVerificationPlanV1(over).ok, false);
@@ -387,9 +385,9 @@ test("P7: every canonical bound is enforced by validation, not hard-coded twice"
   at.commands[0].id = "x".repeat(idMax);
   assert.equal(validateVerificationPlanV1(at).ok, true);
 
-  const refMax = VERIFICATION_CONTRACT.receipt.objects.EvidenceReferenceV1.fields.find((f) => f.key === "ref").maxLength;
+  const refMax = VERIFICATION_CONTRACT.receipt.objects.EvidenceReferenceV1.fields.find((f) => f.key === "ref")!.maxLength!;
   const receipt = makeReceipt();
-  receipt.results[0].stdout = { ref: "r".repeat(refMax + 1), bytes: 0, sha256: "a".repeat(64) };
+  receipt.results[0].stdout = { ref: "r".repeat(refMax + 1), bytes: 0, sha256: "a".repeat(64) } as never;
   const result = await validateVerificationReceiptAgainstPlan(receipt, makePlan());
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "limit-exceeded", "ref");
@@ -444,7 +442,7 @@ test("P7: each projection marks itself a non-authoritative structural projection
     assert.match(schema.$comment, /projection: structural-only/);
     assert.match(schema.description, /not a semantic authority|no semantic validity/i);
     // Machine-readable metadata stays Draft-07 legal: a strict Ajv compiles it.
-    const ajv = new Ajv({ strict: true });
+    const ajv = new (Ajv as unknown as new (opts: { strict: boolean }) => { compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown } })({ strict: true });
     assert.doesNotThrow(() => ajv.compile(structuredClone(schema)), `${file} compiles under strict Ajv`);
   }
 });
@@ -464,12 +462,12 @@ test("P7: every projectable structural fact of the definition is in the projecti
   assert.equal(plan.properties.commands.minItems, 1);
 
   const command = plan.$defs.VerificationCommandV1;
-  const stageField = VERIFICATION_CONTRACT.plan.objects.VerificationCommandV1.fields.find((f) => f.key === "stage");
+  const stageField = VERIFICATION_CONTRACT.plan.objects.VerificationCommandV1.fields.find((f) => f.key === "stage")!;
   assert.ok(stageField);
-  assert.deepEqual(command.properties.stage.enum, [...stageField.enum]);
-  const costField = VERIFICATION_CONTRACT.plan.objects.VerificationCommandV1.fields.find((f) => f.key === "costClass");
-  assert.deepEqual(command.properties.costClass.enum, [...costField.enum]);
-  const idField = VERIFICATION_CONTRACT.plan.objects.VerificationCommandV1.fields.find((f) => f.key === "id");
+  assert.deepEqual(command.properties.stage.enum, [...stageField.enum!]);
+  const costField = VERIFICATION_CONTRACT.plan.objects.VerificationCommandV1.fields.find((f) => f.key === "costClass")!;
+  assert.deepEqual(command.properties.costClass.enum, [...costField.enum!]);
+  const idField = VERIFICATION_CONTRACT.plan.objects.VerificationCommandV1.fields.find((f) => f.key === "id")!;
   assert.equal(command.properties.id.maxLength, idField.maxLength);
   assert.equal(command.properties.id.minLength, 1);
   assert.equal(command.properties.timeoutMs.exclusiveMinimum, 0);
@@ -477,14 +475,14 @@ test("P7: every projectable structural fact of the definition is in the projecti
   assert.equal(command.properties.stopOnFailure.type, "boolean");
 
   const result = receipt.$defs.VerificationResultV1;
-  const statusField = VERIFICATION_CONTRACT.receipt.objects.VerificationResultV1.fields.find((f) => f.key === "status");
-  assert.deepEqual(result.properties.status.enum, [...statusField.enum]);
+  const statusField = VERIFICATION_CONTRACT.receipt.objects.VerificationResultV1.fields.find((f) => f.key === "status")!;
+  assert.deepEqual(result.properties.status.enum, [...statusField.enum!]);
   assert.deepEqual(
     result.required,
     VERIFICATION_CONTRACT.receipt.objects.VerificationResultV1.fields.map((f) => f.key),
   );
   const evidence = receipt.$defs.EvidenceReferenceV1;
-  const shaField = VERIFICATION_CONTRACT.receipt.objects.EvidenceReferenceV1.fields.find((f) => f.key === "sha256");
+  const shaField = VERIFICATION_CONTRACT.receipt.objects.EvidenceReferenceV1.fields.find((f) => f.key === "sha256")!;
   assert.equal(evidence.properties.sha256.pattern, shaField.pattern);
   assert.equal(evidence.properties.bytes.minimum, 0);
 
@@ -511,8 +509,7 @@ test("P7: every projectable structural fact of the definition is in the projecti
 });
 
 test("P7: the structural projection agrees with the authoritative validator on fixtures", () => {
-  const ajv = new Ajv({ strict: true });
-  const planSchema = ajv.compile(JSON.parse(renderProjection("verification-plan.schema.json")));
+  const planSchema = new (Ajv as unknown as new (opts: { strict: boolean }) => { compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown } })({ strict: true }).compile(JSON.parse(renderProjection("verification-plan.schema.json")));
 
   const cases = [
     makePlan(),
@@ -541,7 +538,7 @@ test("P7: the two public entries are the only path to a verification PASS", asyn
   assert.equal(planResult.ok, true);
   const receiptResult = await validateVerificationReceiptAgainstPlan(makeReceipt(), planResult.plan);
   assert.equal(receiptResult.ok, true);
-  assert.equal(typeof pkg.validateVerificationReceiptV1, "undefined");
+  assert.equal(typeof (pkg as Record<string, any>).validateVerificationReceiptV1, "undefined");
   assert.equal(
     Object.keys(pkg).filter((name) => /^(validate|verify)[A-Za-z]*Verification|Verification[A-Za-z]*Validate/.test(name)).length,
     2,
@@ -569,7 +566,7 @@ test("a cross rule cannot report a code its family never published (F71)", () =>
     },
   };
   assert.throws(
-    () => assertCrossRuleVocabulary(typo, VERIFICATION_DIAGNOSTIC_CODES, "verification"),
+    () => assertCrossRuleVocabulary(typo as never, VERIFICATION_DIAGNOSTIC_CODES as never, "verification"),
     /cross rule "typo-pin" reports "invalid-exit-stat"/,
     "a code nobody publishes must break the import, not answer a caller",
   );
@@ -577,18 +574,18 @@ test("a cross rule cannot report a code its family never published (F71)", () =>
   // The shipped declarations pass, and the scan is not vacuous: rules do pin codes,
   // including the family-specific one the widened field exists for.
   assert.ok(
-    assertCrossRuleVocabulary(VERIFICATION_CONTRACT, VERIFICATION_DIAGNOSTIC_CODES, "verification").length > 0,
+    assertCrossRuleVocabulary(VERIFICATION_CONTRACT as never, VERIFICATION_DIAGNOSTIC_CODES as never, "verification").length > 0,
     "the verification family's own pins are checked against its own vocabulary",
   );
   assert.ok(
-    assertCrossRuleVocabulary(PRE_EXECUTION_CONTRACT, PRE_EXECUTION_DIAGNOSTIC_CODES, "pre-execution")
+    assertCrossRuleVocabulary(PRE_EXECUTION_CONTRACT as never, PRE_EXECUTION_DIAGNOSTIC_CODES as never, "pre-execution")
       .includes("invalid-topology"),
     "pre-execution pins invalid-topology, which the shared vocabulary does not carry",
   );
   // Checking any list is not enough: the family's own code is refused against the
   // shared one, so a guard wired to the wrong vocabulary cannot pass quietly.
   assert.throws(
-    () => assertCrossRuleVocabulary(PRE_EXECUTION_CONTRACT, VERIFICATION_DIAGNOSTIC_CODES, "pre-execution"),
+    () => assertCrossRuleVocabulary(PRE_EXECUTION_CONTRACT as never, VERIFICATION_DIAGNOSTIC_CODES as never, "pre-execution"),
     /invalid-topology/,
   );
 });
