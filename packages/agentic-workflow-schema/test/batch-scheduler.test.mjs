@@ -2501,7 +2501,7 @@ test("envelope: no owned surface keeps a superseded batch-plan token", () => {
   const owned = [
     "packages/agentic-workflow/src/batch-scheduler/index.ts",
     "packages/agentic-workflow-schema/src/batch-plan.ts",
-    "packages/agentic-workflow-schema/test/batch-plan.test.mjs",
+    "packages/agentic-workflow-schema/test/batch-plan.test.ts",
     "skills/batch-scheduler/SKILL.md",
     "skills/batch-scheduler/references/PLAN.md",
     "README.md",
