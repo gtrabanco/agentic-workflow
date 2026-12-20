@@ -42,7 +42,7 @@ const SECRET = "PREFLIGHT-BOOM-secret";
  *  measurement), so the anti-DoS property keeps its order of magnitude. */
 const REFUSAL_BOUND_MS = 250;
 
-function command(overrides = {}) {
+function command(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     id: "cmd",
     stage: "fast",
@@ -57,14 +57,14 @@ function command(overrides = {}) {
   };
 }
 
-function planOf(count) {
+function planOf(count: number): { contract: string; commands: Array<Record<string, any>> } {
   return {
     contract: VERIFICATION_PLAN_CONTRACT_ID,
     commands: Array.from({ length: count }, (_, i) => command({ id: `c${i}` })),
   };
 }
 
-function receiptOf(count) {
+function receiptOf(count: number): Record<string, any> {
   return {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: "a".repeat(64),
@@ -101,8 +101,8 @@ await validateVerificationReceiptAgainstPlan(receiptOf(4), planOf(4));
  * quiet. The quantity F99 bounds is the entry's own work, so the settle pass
  * keeps the measurement on that quantity instead of on the allocator's.
  */
-async function timed(label, run) {
-  let result;
+async function timed<T>(label: string, run: () => T | Promise<T>): Promise<{ result: T; elapsed: number }> {
+  let result: T | undefined;
   await run();
   let elapsed = Number.POSITIVE_INFINITY;
   for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -111,7 +111,7 @@ async function timed(label, run) {
     elapsed = Math.min(elapsed, performance.now() - started);
   }
   process.stdout.write(`  ${label}: ${elapsed.toFixed(2)} ms (min of 5)\n`);
-  return { result, elapsed };
+  return { result: result as T, elapsed };
 }
 
 test("F99: a 200,000-command plan is refused limit-exceeded within 50 ms", async () => {
@@ -198,19 +198,19 @@ test("F99: a multibyte document is measured in bytes, not UTF-16 units", () => {
  * serializer emits (sorted keys, compact separators), computed here so the
  * fixture's units/bytes split does not trust the code under test.
  */
-function canonicalOf(value) {
+function canonicalOf(value: unknown): string {
   if (value === null) return "null";
   const kind = typeof value;
   if (kind === "string" || kind === "number" || kind === "boolean") return JSON.stringify(value);
   if (Array.isArray(value)) {
     return "[" + value.map(canonicalOf).join(",") + "]";
   }
-  const keys = Object.keys(value).sort();
-  const fields = keys.map((key) => `${JSON.stringify(key)}:${canonicalOf(value[key])}`);
+  const keys = Object.keys(value as Record<string, unknown>).sort();
+  const fields = keys.map((key) => `${JSON.stringify(key)}:${canonicalOf((value as Record<string, unknown>)[key])}`);
   return "{" + fields.join(",") + "}";
 }
 
-const encode = (text) => new TextEncoder().encode(text);
+const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 test("F99: a payload over BOTH ceilings still answers exactly one root row", () => {
   const wide = planOf(VERIFICATION_LIMITS.commands + 1);
