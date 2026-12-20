@@ -68,7 +68,7 @@ function hookSandbox() {
   // and before the gate, so a fixture that asserts the gate's argv must also carry
   // a stub for it — a clone has the real script in the same place. The stub passes,
   // because these cases are about what the gate receives, not about attribution;
-  // `tests/push-identity-check.test.mjs` owns the verdict.
+  // `tests/push-identity-check.test.ts` owns the verdict.
   fs.writeFileSync(path.join(dir, "scripts", "push-identity-check.ts"), "process.exit(0);\n");
   return { parent, dir, git, recorded, hook: path.join(dir, ".git", "hooks", "pre-push") };
 }

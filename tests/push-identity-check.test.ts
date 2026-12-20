@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/push-identity-check.ts obligations=contract,failure-path
 
 /**
- * push-identity-check.test.mjs — the push-range authorship check (issue #514 S4).
+ * push-identity-check.test.ts — the push-range authorship check (issue #514 S4).
  *
  * Layer 2's last resort: the pi guard only sees what the model asks bash to run,
  * and the pre-commit hook only sees commits made in this checkout. A suite that
@@ -27,10 +27,27 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const SCRIPT = path.join(ROOT, "scripts", "push-identity-check.ts");
 
-const APPROVED = { name: "Fixture Human", email: "human@example.com" };
-const LEAK = { name: "t", email: "t@example.test" };
+interface Identity {
+  name: string;
+  email: string;
+}
 
-function git(cwd, args, identity = APPROVED) {
+interface GitIdentityProfile {
+  enforce: string;
+  approved: Identity;
+}
+
+interface Repo {
+  root: string;
+  base: string;
+  globalDir: string;
+  approved: Identity;
+}
+
+const APPROVED: Identity = { name: "Fixture Human", email: "human@example.com" };
+const LEAK: Identity = { name: "t", email: "t@example.test" };
+
+function git(cwd: string, args: string[], identity: Identity = APPROVED): string {
   const result = spawnSync(
     "git",
     ["-c", `user.name=${identity.name}`, "-c", `user.email=${identity.email}`, "-c", "commit.gpgsign=false", ...args],
@@ -40,13 +57,13 @@ function git(cwd, args, identity = APPROVED) {
   return result.stdout;
 }
 
-function writeProfile(root, gitIdentity) {
+function writeProfile(root: string, gitIdentity: GitIdentityProfile): void {
   fs.mkdirSync(path.join(root, ".pi"), { recursive: true });
   fs.writeFileSync(path.join(root, ".pi", "agentic-workflow.json"), JSON.stringify({ gitIdentity }, null, 2) + "\n");
 }
 
 /** A repository with one seed commit the range starts from. */
-function fixture(t, { gitIdentity, approved = APPROVED } = {}) {
+function fixture(t: TestContext, { gitIdentity, approved = APPROVED }: { gitIdentity?: GitIdentityProfile; approved?: Identity } = {}): Repo {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "push-identity-"));
   const globalDir = fs.mkdtempSync(path.join(os.tmpdir(), "push-identity-global-"));
   t.after(() => {
@@ -62,14 +79,14 @@ function fixture(t, { gitIdentity, approved = APPROVED } = {}) {
   return { root, base, globalDir, approved };
 }
 
-function commitAs(repo, identity, message) {
+function commitAs(repo: Repo, identity: Identity, message: string): string {
   fs.writeFileSync(path.join(repo.root, `${message}.txt`), `${message}\n`);
   git(repo.root, ["add", "-A"]);
   git(repo.root, ["commit", "-qm", message], identity);
   return git(repo.root, ["rev-parse", "HEAD"]).trim();
 }
 
-function run(repo, extra = []) {
+function run(repo: Repo, extra: string[] = []) {
   return spawnSync(
     process.execPath,
     [SCRIPT, "--root", repo.root, "--base", repo.base, ...extra],
@@ -78,11 +95,11 @@ function run(repo, extra = []) {
 }
 
 /** The fixture stand-in for a fetched remote: a published ref at one commit. */
-function publish(repo, sha, ref = "refs/remotes/origin/main") {
+function publish(repo: Repo, sha: string, ref: string = "refs/remotes/origin/main"): void {
   git(repo.root, ["update-ref", ref, sha]);
 }
 
-const PROFILE = { enforce: "commit-and-push", approved: { name: APPROVED.name, email: APPROVED.email } };
+const PROFILE: GitIdentityProfile = { enforce: "commit-and-push", approved: { name: APPROVED.name, email: APPROVED.email } };
 
 test("a clean range passes and names the commit count", (t) => {
   const repo = fixture(t, { gitIdentity: PROFILE });
@@ -122,7 +139,7 @@ test("no profile, or an enforce value that excludes push, is skipped and passes"
   assert.equal(skip.status, 0, skip.stdout + skip.stderr);
   assert.match(skip.stdout, /PUSH IDENTITY — skipped: no approved identity profile/);
 
-  for (const enforce of ["off", "commit"]) {
+  for (const enforce of ["off", "commit"] as string[]) {
     const repo = fixture(t, { gitIdentity: { enforce, approved: { name: APPROVED.name, email: APPROVED.email } } });
     commitAs(repo, LEAK, "leaked");
     const result = run(repo);
@@ -249,7 +266,7 @@ test("PASS: a published approved commit is skipped and the new one is verified (
 // ---------------------------------------------------------------------------
 
 /** The scope values, with the same two declared facts every case shares. */
-const SCOPE = (enforce) => ({ enforce, approved: { name: APPROVED.name, email: APPROVED.email } });
+const SCOPE = (enforce: string): GitIdentityProfile => ({ enforce, approved: { name: APPROVED.name, email: APPROVED.email } });
 
 /**
  * The multi-remote layout the issue's scenario table names: a fork the
@@ -257,7 +274,7 @@ const SCOPE = (enforce) => ({ enforce, approved: { name: APPROVED.name, email: A
  * from (`upstream`), with the current branch tracking the upstream one.
  * Remote URLs are throwaway paths — nothing is contacted, no network call runs.
  */
-function withRemotes(repo) {
+function withRemotes(repo: Repo): { branch: string; upstream: string; fork: string } {
   const branch = git(repo.root, ["branch", "--show-current"]).trim();
   for (const name of ["origin", "upstream"]) {
     git(repo.root, ["remote", "add", name, path.join(repo.root, ".git", `${name}.git`)]);
@@ -358,8 +375,9 @@ test("--remote naming a remote git does not know is a usage error (S3)", (t) => 
 // can never stand it down — and a failing check refuses the push. The body is
 // read as the script a clone installs, never a transcription of it.
 import { hookBody as emittedHookBody } from "../scripts/local-gate.ts";
+import type { TestContext } from "node:test";
 
-const harness = (marker) => emittedHookBody().indexOf(marker);
+const harness = (marker: string): number => emittedHookBody().indexOf(marker);
 
 test("HATCH-1 — the emitted hook runs the identity check before the hatch exit", () => {
   const body = emittedHookBody();
@@ -409,7 +427,7 @@ test("HATCH-4 — the installed hook executes the identity check before the hatc
   const hook = path.join(repo.root, ".git", "hooks", "pre-push");
   fs.writeFileSync(hook, emittedHookBody());
   const checker = path.join(repo.root, "scripts", "push-identity-check.ts");
-  const runHook = (checkExit) => {
+  const runHook = (checkExit: number) => {
     fs.mkdirSync(path.dirname(checker), { recursive: true });
     fs.writeFileSync(
       checker,
