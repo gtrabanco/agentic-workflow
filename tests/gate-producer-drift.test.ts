@@ -1,7 +1,7 @@
 // test-obligation: protects=scripts/gate-producer-drift.ts,skills/pre-execution-review/references/LEDGERS.md obligations=contract,failure-path,convention
 
 /**
- * gate-producer-drift.test.mjs — the producer's routing pin (issue #728, unit
+ * gate-producer-drift.test.ts — the producer's routing pin (issue #728, unit
  * `docs/features/728-gate-receipt-producer/`).
  *
  * The corpus is the field failure the issue measured: the gate receipt had
@@ -59,16 +59,17 @@ import {
 } from "../scripts/gate-producer-drift.ts";
 import { GATE_DEFAULT_SCRIPT, GATE_RESULT_SCHEMA } from "../packages/agentic-workflow/src/gate-receipt/index.ts";
 import { GATE_RESULT_SCHEMA as GATE_HANDSHAKE } from "../scripts/local-gate.ts";
+import type { AuditResult } from "../scripts/gate-producer-drift.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tmpBase = process.env.TMPDIR || os.tmpdir();
-const fixtures = [];
+const fixtures: string[] = [];
 
 process.on("exit", () => {
   for (const dir of fixtures) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-const write = (root, relative, body) => {
+const write = (root: string, relative: string, body: string): void => {
   const target = path.join(root, relative);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, body);
@@ -95,10 +96,10 @@ const OWNER_BLOCK = [
  * the owner requires. Each case mutates one surface, so the finding it earns
  * names the surface rather than the fixture.
  */
-const toyRoot = (overrides = {}) => {
+const toyRoot = (overrides: Record<string, string> = {}): string => {
   const dir = fs.mkdtempSync(path.join(tmpBase, "gate-producer-drift-"));
   fixtures.push(dir);
-  const base = {
+  const base: Record<string, string> = {
     [PRODUCER_OWNER]: `# Ledgers\n\n${OWNER_BLOCK}`,
     [TEMPLATE_GUIDE]: `# AGENTS\n\n\`\`\`text\ngate receipt | <the gate script that writes a \`local-gate-result@1\` document, or none>\n\`\`\`\n\nRun the gate as \`runner gate-receipt run\`.\n`,
     [GATE_DEFAULT_SCRIPT]: `export const GATE_RESULT_SCHEMA = "${GATE_RESULT_SCHEMA}";\n`,
@@ -145,7 +146,7 @@ const ISSUE_PROCESS = "skills/triage-issue/references/ISSUE_PROCESS.md";
  * runs the gate: the producer belongs to the inline route's record, not to the
  * document's neighbourhood.
  */
-const oneShotSection = (text) => {
+const oneShotSection = (text: string): string => {
   const start = text.indexOf("**one-shot** — the organic route");
   assert.notEqual(start, -1, `${ISSUE_PROCESS} no longer states the one-shot verdict`);
   const end = text.indexOf("- **fix-now** —", start);
@@ -186,6 +187,7 @@ test("gate-producer-drift: the template guide declares the handshake and the pro
     assert.ok(guide.includes(token), `${TEMPLATE_GUIDE} declares \`${token}\``);
   }
   const surface = audit({ root: REPO_ROOT }).surfaces.find((entry) => entry.path === TEMPLATE_GUIDE);
+  assert.ok(surface, `${TEMPLATE_GUIDE} is read as the template guide`);
   assert.deepEqual(surface.missing, [], "the shipped template declares every token");
 });
 
