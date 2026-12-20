@@ -1,4 +1,4 @@
-// ledger-commit.test.mjs — issue #727 S1a: the teardown commits the ledger it
+// ledger-commit.test.ts — issue #727 S1a: the teardown commits the ledger it
 // just wrote, with zero model tokens and without failing the session.
 //
 // Two halves, one contract. `createLedgerCommit` composes the spawn (the crate
@@ -17,7 +17,7 @@ import { createLedgerCommit } from "../dist/ledger-commit.js";
 import { createTelemetryWiring } from "../dist/extension/telemetry-wiring.js";
 
 /** Every scratch directory this suite makes, removed once the suite is done. */
-const scratch = [];
+const scratch: string[] = [];
 const sandbox = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-ledger-commit-"));
   scratch.push(dir);
@@ -28,15 +28,15 @@ test.after(() => {
 });
 
 function recorders() {
-  const lines = [];
-  const writes = [];
+  const lines: any[] = [];
+  const writes: any[] = [];
   return {
     lines,
     writes,
-    report: (message) => lines.push(message),
+    report: (message: any) => lines.push(message),
     sink: {
       name: "recorder",
-      write(sample) {
+      write(sample: any) {
         writes.push(sample);
       },
     },
@@ -45,19 +45,19 @@ function recorders() {
         writes.push({ teardown: true });
         return { status: "committed" };
       },
-    },
+    } as never,
   };
 }
 
 test("the teardown commits the ledger alone through the crate command at the runtime that launched pi", () => {
   const root = sandbox();
-  const calls = [];
+  const calls: any[] = [];
   const commit = createLedgerCommit({
     root,
     program: "bun",
     script: "/crate/bin/agentic-workflow.ts",
     env: { AGENTIC_WORKFLOW_RUNTIME: "bun" },
-    spawn: (program, argv, options) => {
+    spawn: (program: string, argv: readonly string[], options: any) => {
       calls.push({ program, argv, options });
       return { status: 0, stdout: JSON.stringify({ contract: "machine-ledger-commit@1", status: "committed", paths: ["docs/workflow/TIER_COST.md"] }), stderr: "" };
     },
@@ -82,7 +82,7 @@ test("the wiring commits after the final flush, once per session", () => {
   fs.mkdirSync(path.join(root, "docs", "fix", "727-machine-ledger-commits"), { recursive: true });
   const recorder = recorders();
   const events = new Map();
-  const pi = { on: (name, handler) => events.set(name, [...(events.get(name) ?? []), handler]) };
+  const pi = { on: (name: string, handler: any) => events.set(name, [...(events.get(name) ?? []), handler]) };
   const wiring = createTelemetryWiring({
     root,
     enabled: true,
@@ -114,8 +114,8 @@ test("the wiring commits after the final flush, once per session", () => {
 
 test("an absent crate reports once and never throws", () => {
   const root = sandbox();
-  const lines = [];
-  const commit = createLedgerCommit({ root, script: null, report: (message) => lines.push(message) });
+  const lines: any[] = [];
+  const commit = createLedgerCommit({ root, script: null, report: (message: string) => lines.push(message) });
   const first = commit.commit();
   const second = commit.commit();
   assert.equal(first.status, "skipped");
@@ -126,13 +126,13 @@ test("an absent crate reports once and never throws", () => {
 
 test("a failing spawn is reported, never thrown", () => {
   const root = sandbox();
-  const lines = [];
+  const lines: any[] = [];
   const commit = createLedgerCommit({
     root,
     program: "node",
     script: "/crate/bin/agentic-workflow.ts",
     spawn: () => ({ status: null, stdout: "", stderr: "", error: new Error("EAGAIN") }),
-    report: (message) => lines.push(message),
+    report: (message: string) => lines.push(message),
   });
   const outcome = commit.commit();
   assert.equal(outcome.status, "failed");
@@ -144,7 +144,7 @@ test("a disabled telemetry switch registers no commit", () => {
   const root = sandbox();
   const recorder = recorders();
   const events = new Map();
-  const pi = { on: (name, handler) => events.set(name, [...(events.get(name) ?? []), handler]) };
+  const pi = { on: (name: string, handler: any) => events.set(name, [...(events.get(name) ?? []), handler]) };
   const wiring = createTelemetryWiring({ root, enabled: false, sinks: [recorder.sink], ledgerCommit: recorder.ledgerCommit });
   wiring.register(pi);
   assert.equal(events.size, 0, "off registers no listener at all");
