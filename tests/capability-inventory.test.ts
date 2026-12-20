@@ -46,8 +46,8 @@ const DISCOVERY = "skills/init-workspace/references/BOOTSTRAP_DISCOVERY.md";
 const WRITE = "skills/init-workspace/references/BOOTSTRAP_WRITE.md";
 const UPGRADE = "skills/init-workspace/references/UPGRADE.md";
 
-const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
-const exists = (rel) => fs.existsSync(path.join(root, rel));
+const read = (rel: string): string => fs.readFileSync(path.join(root, rel), "utf8");
+const exists = (rel: string): boolean => fs.existsSync(path.join(root, rel));
 
 /** Path-like tokens a row may cite: a backticked repo path with an extension or a slash. */
 const EXTENSIONS = [".md", ".json", ".mjs", ".js", ".ts", ".yml", ".yaml", ".sh", ".toml"];
@@ -56,8 +56,8 @@ const PATH_SHAPE = /^[\w.@-]+(?:\/[\w.@-]+)*\/?$/;
 /* ------------------------------------------------------------------ readers */
 
 /** Split a markdown table row on unescaped pipes, dropping the outer edges. */
-function rowCells(line) {
-  const cells = [];
+function rowCells(line: string): string[] {
+  const cells: string[] = [];
   let current = "";
   for (let index = 0; index < line.length; index += 1) {
     const char = line[index];
@@ -76,11 +76,11 @@ function rowCells(line) {
 }
 
 /** The data rows of the table under `## <heading>`, header and separator dropped. */
-function tableRows(text, heading) {
+function tableRows(text: string, heading: string): string[][] {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.trim() === `## ${heading}`);
   if (start === -1) return [];
-  const rows = [];
+  const rows: string[][] = [];
   let separatorSeen = false;
   for (const line of lines.slice(start + 1)) {
     if (/^## /.test(line)) break;
@@ -99,19 +99,20 @@ function tableRows(text, heading) {
   return rows;
 }
 
-const subsystemRows = (text) => tableRows(text, "Cross-cutting subsystems");
-const roleRows = (text) => tableRows(text, "Roles");
+const subsystemRows = (text: string): string[][] => tableRows(text, "Cross-cutting subsystems");
+const roleRows = (text: string): string[][] => tableRows(text, "Roles");
 
 /** A cell still carrying the template's placeholder — the defect's own shape. */
-const isPlaceholder = (cell) => /^<[\s\S]*>$/.test(cell.trim().replace(/^`+|`+$/g, ""));
+const isPlaceholder = (cell: string): boolean => /^<[\s\S]*>$/.test(cell.trim().replace(/^`+|`+$/g, ""));
 
 /** Every placeholder cell in the document, as `row <n>, column <n> — <cell>`. */
-function placeholderCells(text) {
-  const out = [];
-  for (const [heading, rows] of [
+function placeholderCells(text: string): string[] {
+  const out: string[] = [];
+  const tables: Array<[string, string[][]]> = [
     ["Subsystem", subsystemRows(text)],
     ["Role", roleRows(text)],
-  ]) {
+  ];
+  for (const [heading, rows] of tables) {
     rows.forEach((cells, rowIndex) => {
       cells.forEach((cell, cellIndex) => {
         if (isPlaceholder(cell)) out.push(`${heading} row ${rowIndex + 1}, column ${cellIndex + 1} — ${cell}`);
@@ -122,7 +123,7 @@ function placeholderCells(text) {
 }
 
 /** The backticked, repo-path-shaped tokens of one cell. */
-function pathTokens(cell) {
+function pathTokens(cell: string): string[] {
   return [...cell.matchAll(/`([^`]+)`/g)]
     .map((match) => match[1].trim())
     .filter((token) => PATH_SHAPE.test(token) && !token.includes(" "))
@@ -130,10 +131,10 @@ function pathTokens(cell) {
 }
 
 /** The cited paths of one cell that actually exist in the read tree. */
-const citedPaths = (cell) => pathTokens(cell).filter((token) => exists(token.replace(/\/$/, "")));
+const citedPaths = (cell: string): string[] => pathTokens(cell).filter((token) => exists(token.replace(/\/$/, "")));
 
 /** A fenced `name@1` grammar block's data rows, keyed by its first cell. */
-function grammarRows(text, name) {
+function grammarRows(text: string, name: string): string[][] {
   const fence = /```text\n([\s\S]*?)```/g;
   for (const match of text.matchAll(fence)) {
     const lines = match[1].replace(/\n$/, "").split("\n");
@@ -152,8 +153,8 @@ function grammarRows(text, name) {
  * state nor the explicit unresolved form, or a row whose evidence cell cites no
  * repository path that exists.
  */
-function unprovenRows(text) {
-  const out = [];
+function unprovenRows(text: string): string[] {
+  const out: string[] = [];
   subsystemRows(text).forEach((cells, index) => {
     const [subsystem, state, , evidence = ""] = cells;
     const legal = /^(yes|partial|no)$/.test(state) || state.startsWith("unresolved — ");
@@ -165,8 +166,8 @@ function unprovenRows(text) {
 }
 
 /** The same rule for the role rows: `Granted where` must cite a real path. */
-function unprovenRoles(text) {
-  const out = [];
+function unprovenRoles(text: string): string[] {
+  const out: string[] = [];
   for (const cells of roleRows(text)) {
     const [role, , granted = ""] = cells;
     if (isPlaceholder(role) || isPlaceholder(granted)) {
@@ -179,7 +180,7 @@ function unprovenRoles(text) {
 }
 
 /** The candidate subsystems the exported template ships, in order. */
-const candidateNames = (text) => subsystemRows(text).map((cells) => cells[0]);
+const candidateNames = (text: string): string[] => subsystemRows(text).map((cells) => cells[0]);
 
 /* -------------------------------------------------- A. the defect, as bytes */
 
@@ -271,10 +272,10 @@ test("B1 — the discovery route carries the six ordered moves (#333 S1, S7)", (
     assert.ok(cells.slice(1).every((cell) => cell !== ""), `move \`${cells[0]}\` has an empty cell`);
   }
   const byMove = new Map(rows.map((cells) => [cells[0].trim(), cells.join(" | ")]));
-  assert.match(byMove.get("2 delete"), /without a question/, "the delete move asks no question");
-  assert.match(byMove.get("3 infer"), /one cited path|named repository path/, "the infer move names no evidence");
-  assert.match(byMove.get("5 forbid"), /never `no`|never no/i, "the forbid move allows a default `no`");
-  assert.match(byMove.get("5 forbid"), /template/, "the forbid move does not refuse the template's text");
+  assert.match(byMove.get("2 delete") ?? "", /without a question/, "the delete move asks no question");
+  assert.match(byMove.get("3 infer") ?? "", /one cited path|named repository path/, "the infer move names no evidence");
+  assert.match(byMove.get("5 forbid") ?? "", /never `no`|never no/i, "the forbid move allows a default `no`");
+  assert.match(byMove.get("5 forbid") ?? "", /template/, "the forbid move does not refuse the template's text");
 });
 
 test("B2 — the ask move is one batch, existence before state (#333 S3)", () => {
