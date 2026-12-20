@@ -1,4 +1,4 @@
-// hooks-config.test.mjs — discovery, precedence, trust gate, alias mapping and
+// hooks-config.test.ts — discovery, precedence, trust gate, alias mapping and
 // the refusal grammar of the seam-hooks config loader (unit 413, O1/O2/O5/O10).
 import { join } from "node:path";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -11,7 +11,7 @@ import { hookFilePaths, loadHooksConfig, readSeamHooksConsent } from "../dist/ho
 const agentDir = "/fixture/agent";
 const cwd = "/fixture/repo";
 const paths = hookFilePaths(agentDir, cwd);
-const readFrom = (map) => (path) => (path in map ? map[path] : null);
+const readFrom = (map: Record<string, string>) => (path: string): string | null => (path in map ? map[path] : null);
 
 const VALID = JSON.stringify({
   hooks: {
@@ -49,7 +49,7 @@ test("O1: project and global entries both resolve, global first (project takes p
 });
 
 test("O2: an untrusted project's hook file is never read", () => {
-  const reads = [];
+  const reads: string[] = [];
   const loaded = loadHooksConfig({
     agentDir,
     cwd,

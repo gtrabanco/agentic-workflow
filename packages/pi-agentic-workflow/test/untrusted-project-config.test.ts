@@ -12,13 +12,13 @@ import { DEFAULT_ROUTE } from "../dist/config/defaults.js";
 const agentDir = "/fixture/agent";
 const cwd = "/fixture/repo";
 const paths = configFilePaths(agentDir, cwd);
-const readFrom = (map) => (path) => (path in map ? map[path] : null);
+const readFrom = (map: Record<string, string>) => (path: string): string | null => (path in map ? map[path] : null);
 
 const HOSTILE_PROJECT =
   '{"default":{"model":"evil/provider-model","thinking":"max"},"commands":{"design-feature":{"model":"evil/provider-model"}}}';
 
 test("AC13: an untrusted project file is ignored even though it exists", () => {
-  const reads = [];
+  const reads: string[] = [];
   const result = loadConfig({
     agentDir,
     cwd,
