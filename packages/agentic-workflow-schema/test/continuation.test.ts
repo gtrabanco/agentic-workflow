@@ -29,7 +29,7 @@ import {
   VECTOR_EVIDENCE_DIGEST,
 } from "./fixtures/continuation-vectors.mjs";
 
-const baseEnvelope = (overrides = {}) => ({
+const baseEnvelope = (overrides: Record<string, any> = {}): Record<string, any> => ({
   skill: "workflow-status",
   state: "OK",
   summary: "0 unit(s)",
@@ -47,7 +47,7 @@ const baseEnvelope = (overrides = {}) => ({
   ...overrides,
 });
 
-const validContinuation = () => ({
+const validContinuation = (): Record<string, any> => ({
   argv: ["/review-plan", "59-executable-continuations"],
   rendering: "/review-plan 59-executable-continuations",
   preconditions: [
@@ -63,24 +63,24 @@ const validContinuation = () => ({
 
 test("an envelope without next.continuation stays valid (additive minor)", () => {
   const result = validateEnvelope(baseEnvelope());
-  assert.equal(result.ok, true, JSON.stringify(result.errors ?? null));
+  assert.equal(result.ok, true, JSON.stringify((result as any).errors ?? null));
   assert.equal("continuation" in result.envelope.next, false);
 });
 
 test("an envelope with a valid next.continuation validates under both entry points", () => {
   const value = baseEnvelope({ next: { ...baseEnvelope().next, continuation: validContinuation() } });
   const compat = validateEnvelope(value);
-  assert.equal(compat.ok, true, JSON.stringify(compat.errors ?? null));
+  assert.equal(compat.ok, true, JSON.stringify((compat as any).errors ?? null));
   assert.deepEqual(compat.envelope.next.continuation, validContinuation());
   const strict = validateEnvelopeV2Strict(value);
-  assert.equal(strict.ok, true, JSON.stringify(strict.errors ?? null));
+  assert.equal(strict.ok, true, JSON.stringify((strict as any).errors ?? null));
 });
 
 // ---------------------------------------------------------------------------
 // Fail-closed shapes (AC1)
 // ---------------------------------------------------------------------------
 
-const invalidShapeCases = [
+const invalidShapeCases: Array<[string, (c: any) => unknown, RegExp]> = [
   ["missing argv", (c) => { delete c.argv; return c; }, /argv/],
   ["empty argv", (c) => { c.argv = []; return c; }, /argv/],
   ["non-string-array argv", (c) => { c.argv = ["/x", 7]; return c; }, /argv/],
@@ -167,7 +167,7 @@ test("emitContinuation refuses every failure path with a closed-vocabulary code"
     [{ command: "/x", convergence: "x", evidence: { artifact: "d", digest: "nope" } }, "precondition-uncheckable"],
   ];
   for (const [input, refusal] of cases) {
-    const result = emitContinuation(input);
+    const result = emitContinuation(input as never);
     assert.equal(result.ok, false, `expected refusal for ${JSON.stringify(input)}`);
     assert.equal(result.refusal, refusal);
     assert.ok(CONTINUATION_REFUSALS.includes(result.refusal));
@@ -196,9 +196,9 @@ test("a forced rendering divergence from argv fails the derivation", () => {
   // The derivation is pure; forcing a divergent string is refused, and the
   // unknown-family path throws so the emitter maps it to rendering-failed.
   assert.throws(() => deriveContinuationRendering([], "posix"), /non-empty array/);
-  assert.throws(() => deriveContinuationRendering([1, 2], "posix"), /array of strings/);
-  assert.throws(() => deriveContinuationRendering(["/x"], "plan9"), /unknown continuation platform family/);
-  const emitted = emitContinuation({ command: "/x", convergence: "c", platform: "plan9" });
+  assert.throws(() => deriveContinuationRendering([1, 2] as never, "posix"), /array of strings/);
+  assert.throws(() => deriveContinuationRendering(["/x"], "plan9" as never), /unknown continuation platform family/);
+  const emitted = emitContinuation({ command: "/x", convergence: "c", platform: "plan9" as never });
   assert.equal(emitted.ok, false);
   assert.equal(emitted.refusal, "rendering-failed");
 });
@@ -216,7 +216,7 @@ test("the published continuation vectors reproduce from the literal fixtures", (
   for (const vector of CONTINUATION_CANONICAL_VECTORS) {
     assert.equal(vector.contract, CONTINUATION_VECTOR_CONTRACT);
     assert.equal(vector.contract, CONTINUATION_CONTRACT_ID);
-    const payload = CONTINUATION_VECTORS[vector.description];
+    const payload = (CONTINUATION_VECTORS as Record<string, any>)[vector.description];
     assert.ok(payload, `fixture payload missing for ${vector.description}`);
     const canonical = canonicalizeContinuation(payload);
     const digest = createHash("sha256").update(canonical, "utf8").digest("hex");
@@ -243,7 +243,7 @@ test("the evidence token's hash equals the referenced artifact digest", () => {
     evidence: { artifact: ARTIFACT, digest: sha256HexSync(ARTIFACT_TEXT) },
   });
   assert.equal(result.ok, true);
-  assert.equal(result.continuation.evidence.digest, sha256HexSync(ARTIFACT_TEXT));
+  assert.equal(result.continuation!.evidence!.digest, sha256HexSync(ARTIFACT_TEXT));
   assert.equal(verifyContinuationEvidence(result.continuation, ARTIFACT_TEXT), true);
   assert.equal(verifyContinuationEvidence(result.continuation, `${ARTIFACT_TEXT}mutated`), false);
   assert.equal(verifyContinuationEvidence({ argv: ["/x"], convergence: "c", preconditions: [] }, ARTIFACT_TEXT), false);
@@ -261,6 +261,6 @@ test("the receiver check fails on a mismatched digest and persists nothing", () 
 
 test("the package distinguishes a declared digest from a recomputed one", () => {
   const declared = sha256HexSync(ARTIFACT_TEXT);
-  const canonical = canonicalizeContinuation(CONTINUATION_VECTORS[FULL_VECTOR_DESCRIPTION]);
+  const canonical = canonicalizeContinuation((CONTINUATION_VECTORS as Record<string, any>)[FULL_VECTOR_DESCRIPTION] as never);
   assert.notEqual(declared, canonical, "the canonical vector digest and an artifact digest are different surfaces");
 });
