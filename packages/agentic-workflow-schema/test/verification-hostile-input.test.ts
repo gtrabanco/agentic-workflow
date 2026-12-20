@@ -34,22 +34,22 @@ import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
 
 const LIMITS = VERIFICATION_LIMITS;
 const POINTER = /^(?:|\/(?:[A-Za-z][A-Za-z0-9]*|\d+)(?:\/(?:[A-Za-z][A-Za-z0-9]*|\d+))*)$/;
-const over = (chars) => "x".repeat(chars + 1);
+const over = (chars: number): string => "x".repeat(chars + 1);
 const SECRET = "BOOM-secret-message";
 
 const PLAN_DIGEST = VERIFICATION_CANONICAL_VECTORS[0].digest;
 const EVIDENCE = () => ({ ref: "ci://logs/step-1", bytes: 128, sha256: "c".repeat(64) });
 
 /** The published vector with both evidence slots filled: every accessor is live. */
-function receiptFixture() {
-  const receipt = receiptVector(PLAN_DIGEST);
+function receiptFixture(): Record<string, any> {
+  const receipt = receiptVector(PLAN_DIGEST) as Record<string, any>;
   receipt.results[0].stdout = EVIDENCE();
   receipt.results[0].stderr = EVIDENCE();
   return receipt;
 }
 
 /** Every plan accessor, addressed from the fixture root, with a rule-breaching value. */
-const PLAN_CASES = [
+const PLAN_CASES: Array<[string, any]> = [
   ["contract", over(64)],
   ["commands", Array.from({ length: LIMITS.commands + 1 }, (_, i) => ({
     ...planVector().commands[0],
@@ -67,7 +67,7 @@ const PLAN_CASES = [
 ];
 
 /** Every receipt accessor, addressed from the fixture root, with a rule-breaching value. */
-const RECEIPT_CASES = [
+const RECEIPT_CASES: Array<[string, any]> = [
   ["contract", over(64)],
   ["planDigest", "0".repeat(63)],
   ["candidateSnapshotDigest", "0".repeat(63)],
@@ -100,18 +100,18 @@ const RECEIPT_CASES = [
  * (`commands/timeoutMs`); the document addresses its row by index
  * (`/commands/0/timeoutMs`), because that is the pointer D16 publishes.
  */
-const documentPath = (pointer) => {
+const documentPath = (pointer: string): string => {
   const [first, ...rest] = pointer.split("/");
   return rest.length === 0 ? `/${first}` : `/${first}/0/${rest.join("/")}`;
 };
 
-const parentOf = (path) => path.split("/").slice(0, -1).join("/");
-const keyOf = (path) => path.split("/").pop();
-const nodeAt = (root, path) =>
-  path === "" ? root : path.split("/").filter(Boolean).reduce((n, seg) => n[seg], root);
+const parentOf = (path: string): string => path.split("/").slice(0, -1).join("/");
+const keyOf = (path: string): string => path.split("/").pop() ?? "";
+const nodeAt = (root: any, path: string): any =>
+  path === "" ? root : path.split("/").filter(Boolean).reduce((n: any, seg: string) => n[seg], root);
 
 /** Swap a declared accessor for a getter that walks `values` one per read. */
-function arm(root, path, values) {
+function arm(root: any, path: string, values: any[]): { reads: () => number } {
   const holder = nodeAt(root, parentOf(path));
   const key = keyOf(path);
   let reads = 0;
@@ -128,9 +128,9 @@ function arm(root, path, values) {
 }
 
 /** Good/bad alternate, so no read position can be assumed safe. */
-const flip = (good, bad) => [good, bad, good, bad, good, bad];
+const flip = (good: any, bad: any): any[] => [good, bad, good, bad, good, bad];
 
-function assertRefusalIsRedacted(result, name) {
+function assertRefusalIsRedacted(result: any, name: string): void {
   assert.equal(result.ok, false, `${name} returned no refusal for a hostile document`);
   assert.equal(typeof result.truncated, "boolean", `${name} lost the D16 truncation flag`);
   assert.ok(result.diagnostics.length > 0, `${name} refused without a diagnostic`);
@@ -143,7 +143,7 @@ function assertRefusalIsRedacted(result, name) {
 }
 
 /** Property 1 — whatever the entry blesses, the same entry agrees it blesses. */
-async function assertDecidesOnOneDocument(result, revalidate, name) {
+async function assertDecidesOnOneDocument(result: any, revalidate: () => Promise<any>, name: string): Promise<void> {
   if (!result.ok) {
     assertRefusalIsRedacted(result, name);
     return;
@@ -156,19 +156,19 @@ async function assertDecidesOnOneDocument(result, revalidate, name) {
 }
 
 /** Property 3 — no live accessor may survive the capture into the caller's DTO. */
-function assertNoAccessors(node, seen = new Set()) {
+function assertNoAccessors(node: any, seen: Set<any> = new Set()): void {
   if (node === null || typeof node !== "object" || seen.has(node)) return;
   seen.add(node);
   for (const [key, value] of Object.entries(node)) {
     const descriptor = Object.getOwnPropertyDescriptor(node, key);
-    assert.equal(descriptor.get, undefined, `the blessed DTO still carries a live getter at ${key}`);
-    assert.equal(descriptor.set, undefined, `the blessed DTO still carries a setter at ${key}`);
+    assert.equal(descriptor!.get, undefined, `the blessed DTO still carries a live getter at ${key}`);
+    assert.equal(descriptor!.set, undefined, `the blessed DTO still carries a setter at ${key}`);
     assertNoAccessors(value, seen);
   }
 }
 
 /** Every declared accessor of a fixture, arrays descended once. */
-function declaredPaths(root, prefix = "", out = []) {
+function declaredPaths(root: any, prefix = "", out: string[] = []): string[] {
   if (Array.isArray(root)) {
     const first = root[0];
     if (first !== null && typeof first === "object") declaredPaths(first, `${prefix}/0`, out);
@@ -184,13 +184,13 @@ function declaredPaths(root, prefix = "", out = []) {
 }
 
 test("F97: the hostile corpus covers every accessor both contracts expose", () => {
-  const planCovered = new Set(PLAN_CASES.map(([p]) => documentPath(p)));
-  const receiptCovered = new Set(RECEIPT_CASES.map(([p]) => documentPath(p)));
+  const planCovered = new Set(PLAN_CASES.map(([p]: [string, any]) => documentPath(p)));
+  const receiptCovered = new Set(RECEIPT_CASES.map(([p]: [string, any]) => documentPath(p)));
   const planFixture = planVector();
   const receiptFixtureDocument = receiptFixture();
   // `/commands/0` and `/results/0` are the row frames the corpora address through
   // their fields, not accessors a caller can arm independently.
-  const uncovered = (fixture, covered) =>
+  const uncovered = (fixture: any, covered: Set<string>): string[] =>
     declaredPaths(fixture).filter((p) => !covered.has(p) && !/\/0$/.test(p));
   assert.deepEqual(uncovered(planFixture, planCovered), [], "uncovered plan accessor");
   assert.deepEqual(uncovered(receiptFixtureDocument, receiptCovered), [], "uncovered receipt accessor");
@@ -202,7 +202,7 @@ test("F97: the plan entry blesses only the document its own rules checked", asyn
     const plan = planVector();
     const good = nodeAt(plan, path);
     arm(plan, path, flip(good, bad));
-    const result = validateVerificationPlanV1(plan);
+    const result: any = validateVerificationPlanV1(plan as never);
     await assertDecidesOnOneDocument(
       result,
       () => Promise.resolve(validateVerificationPlanV1(result.plan)),
@@ -217,7 +217,7 @@ test("F97: the receipt entry blesses only the receipt its own rules checked", as
     const receipt = receiptFixture();
     const good = nodeAt(receipt, path);
     arm(receipt, path, flip(good, bad));
-    const result = await validateVerificationReceiptAgainstPlan(receipt, planVector());
+    const result: any = await validateVerificationReceiptAgainstPlan(receipt as never, planVector() as never);
     await assertDecidesOnOneDocument(
       result,
       () => validateVerificationReceiptAgainstPlan(result.receipt, planVector()),
@@ -232,7 +232,7 @@ test("F97: the receipt entry decides on one plan as well", async () => {
     const plan = planVector();
     const good = nodeAt(plan, path);
     arm(plan, path, flip(good, bad));
-    const result = await validateVerificationReceiptAgainstPlan(receiptFixture(), plan);
+    const result: any = await validateVerificationReceiptAgainstPlan(receiptFixture() as never, plan as never);
     if (result.ok) {
       assert.equal(result.receipt.planDigest, PLAN_DIGEST,
         `plan ${pointer}: a hostile plan cannot bless a different binding`);
@@ -245,12 +245,12 @@ test("F97: the receipt entry decides on one plan as well", async () => {
 });
 
 test("F97: each entry reads every submitted accessor at most once", async () => {
-  const watched = [];
+  const watched: Array<{ pointer: string; reads: () => number }> = [];
   // Holders are resolved against the pristine document BEFORE any getter exists:
   // walking `/commands/0/...` after arming `/commands` would make this harness the
   // noisiest reader in the room.
-  const install = (root, cases) => {
-    const targets = cases.map(([pointer]) => {
+  const install = (root: any, cases: Array<[string, any]>): void => {
+    const targets = cases.map(([pointer]: [string, any]) => {
       const path = documentPath(pointer);
       return { pointer, holder: nodeAt(root, parentOf(path)), key: keyOf(path) };
     });
@@ -276,8 +276,8 @@ test("F97: each entry reads every submitted accessor at most once", async () => 
   // One document per entry call: the watched plan answers the plan entry, the
   // watched receipt answers the receipt entry against a clean plan. Sharing one
   // watched document across both calls would count two legitimate captures.
-  assert.equal(validateVerificationPlanV1(plan).ok, true, "the watched plan must still validate");
-  assert.equal((await validateVerificationReceiptAgainstPlan(receipt, planVector())).ok, true,
+  assert.equal(validateVerificationPlanV1(plan as never).ok, true, "the watched plan must still validate");
+  assert.equal((await validateVerificationReceiptAgainstPlan(receipt as never, planVector() as never)).ok, true,
     "the watched receipt must still validate");
   assert.ok(watched.length > 30, "the corpus must be large enough to mean something");
 
@@ -290,13 +290,13 @@ test("F97: each entry reads every submitted accessor at most once", async () => 
 test("F97: a blessed DTO carries the snapshot and no live accessor", async () => {
   const plan = planVector();
   arm(plan, "/commands/0/timeoutMs", flip(30000, LIMITS.fastCommandTimeoutMs + 1));
-  const pv = validateVerificationPlanV1(plan);
+  const pv: any = validateVerificationPlanV1(plan as never);
   assert.equal(pv.ok, true, "the first observation is contract-current");
   assertNoAccessors(pv.plan);
 
   const receipt = receiptFixture();
   arm(receipt, "/results/0/exitCode", flip(0, 1.5));
-  const rv = await validateVerificationReceiptAgainstPlan(receipt, planVector());
+  const rv: any = await validateVerificationReceiptAgainstPlan(receipt as never, planVector() as never);
   assert.equal(rv.ok, true, "the first observation is contract-current");
   assertNoAccessors(rv.receipt);
 });
@@ -304,7 +304,7 @@ test("F97: a blessed DTO carries the snapshot and no live accessor", async () =>
 test("F97 reproduction: the fast-stage ceiling cannot be breached by a flipping timeout", () => {
   const plan = planVector();
   arm(plan, "/commands/0/timeoutMs", flip(30000, LIMITS.fastCommandTimeoutMs + 1));
-  const result = validateVerificationPlanV1(plan);
+  const result: any = validateVerificationPlanV1(plan as never);
   if (result.ok) {
     assert.equal(result.plan.commands[0].timeoutMs, 30000,
       "the entry blessed a timeout it never checked against the fast ceiling");
@@ -318,9 +318,9 @@ test("F97 reproduction: duplicate command ids cannot slip past the unique rule",
   const plan = planVector();
   plan.commands.push({ ...plan.commands[0], id: "test", costClass: "moderate" });
   arm(plan, "/commands/1/id", flip("test", "lint"));
-  const result = validateVerificationPlanV1(plan);
+  const result: any = validateVerificationPlanV1(plan as never);
   if (result.ok) {
-    const ids = result.plan.commands.map((c) => c.id);
+    const ids = result.plan.commands.map((c: any) => c.id);
     assert.equal(new Set(ids).size, ids.length, `the entry blessed duplicate ids: ${ids.join(",")}`);
     assert.deepEqual(ids, ["lint", "test"], "the DTO must carry the first observation");
   } else {
@@ -332,9 +332,9 @@ test("F97 reproduction: a flipping stage cannot re-scope an aggregate budget", (
   const plan = planVector();
   plan.commands.push({ ...plan.commands[0], id: "test", stage: "full", timeoutMs: 60000 });
   arm(plan, "/commands/1/stage", flip("full", "fast"));
-  const result = validateVerificationPlanV1(plan);
+  const result: any = validateVerificationPlanV1(plan as never);
   if (result.ok) {
-    assert.deepEqual(result.plan.commands.map((c) => c.stage), ["fast", "full"],
+    assert.deepEqual(result.plan.commands.map((c: any) => c.stage), ["fast", "full"],
       "the DTO stages differ from the stages the aggregate budget summed");
   } else {
     assertRefusalIsRedacted(result, "flipping stage");
@@ -349,7 +349,7 @@ test("F97 reproduction: a flipping verdict cannot bless a receipt the rows contr
   const plan = planVector();
   plan.commands[0].stopOnFailure = true;
   arm(receipt, "/verdict", flip("fail", "pass"));
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result: any = await validateVerificationReceiptAgainstPlan(receipt as never, plan as never);
   if (result.ok) {
     assert.equal(result.receipt.verdict, "fail",
       "the entry blessed a verdict it derived from another document");
@@ -367,7 +367,7 @@ test("F92 parity: a getter that throws at the plan root is one redacted invalid-
       throw new Error(SECRET);
     },
   });
-  const result = validateVerificationPlanV1(plan);
+  const result: any = validateVerificationPlanV1(plan as never);
   assert.equal(result.ok, false);
   assert.equal(result.diagnostics.length, 1, JSON.stringify(result.diagnostics));
   assert.deepEqual({ ...result.diagnostics[0] }, { code: "invalid-type", path: "" });
@@ -383,7 +383,7 @@ test("F92 parity: a throwing getter inside a command names that command", () => 
       throw new Error(SECRET);
     },
   });
-  const result = validateVerificationPlanV1(plan);
+  const result: any = validateVerificationPlanV1(plan as never);
   assert.equal(result.diagnostics.length, 1, JSON.stringify(result.diagnostics));
   assert.deepEqual({ ...result.diagnostics[0] }, { code: "invalid-type", path: "/commands/0" });
   assert.ok(!JSON.stringify(result).includes("BOOM"));
@@ -398,7 +398,7 @@ test("F92 parity: a throwing getter inside a result row names that row", async (
       throw new Error(SECRET);
     },
   });
-  const result = await validateVerificationReceiptAgainstPlan(receipt, planVector());
+  const result: any = await validateVerificationReceiptAgainstPlan(receipt as never, planVector() as never);
   assert.equal(result.ok, false);
   assert.equal(result.diagnostics.length, 1, JSON.stringify(result.diagnostics));
   assert.deepEqual({ ...result.diagnostics[0] }, { code: "invalid-type", path: "/results/0" });
@@ -414,7 +414,7 @@ test("F92 parity: a throwing getter on the plan a receipt is checked against is 
       throw new Error(SECRET);
     },
   });
-  const result = await validateVerificationReceiptAgainstPlan(receiptFixture(), plan);
+  const result: any = await validateVerificationReceiptAgainstPlan(receiptFixture() as never, plan as never);
   assert.equal(result.ok, false);
   assert.equal(result.diagnostics.length, 1, JSON.stringify(result.diagnostics));
   assert.deepEqual({ ...result.diagnostics[0] }, { code: "invalid-type", path: "/commands/0" });
