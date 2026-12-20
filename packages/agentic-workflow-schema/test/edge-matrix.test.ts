@@ -16,12 +16,12 @@ import {
 const FAKE_SHA1 = { algorithm: "sha1", hex: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
 const FP = "0".repeat(64);
 
-function hex(n) {
+function hex(n: number): string {
   // Generate a valid 40-char hex string, offset by n for uniqueness
   return Array(40).fill(0).map((_, i) => "abcdef"[(i + n) % 6]).join("");
 }
 
-function makeSnapshot(changedPaths = [], opts = {}) {
+function makeSnapshot(changedPaths: Array<Record<string, any>> = [], opts: Record<string, any> = {}): Record<string, any> {
   return {
     contract: CANDIDATE_SNAPSHOT_CONTRACT_ID,
     objectFormat: "sha1",
@@ -34,7 +34,7 @@ function makeSnapshot(changedPaths = [], opts = {}) {
   };
 }
 
-function makeReceipt(snapshotDigest = "", opts = {}) {
+function makeReceipt(snapshotDigest = "", opts: Record<string, any> = {}): Record<string, any> {
   return {
     contract: REVIEW_RECEIPT_CONTRACT_ID,
     id: opts.id || "rcpt-001",
@@ -56,7 +56,7 @@ function makeReceipt(snapshotDigest = "", opts = {}) {
 // ---------------------------------------------------------------------------
 
 test("validates a snapshot with > 32 changed paths", () => {
-  const entries = [];
+  const entries: Array<Record<string, any>> = [];
   for (let i = 0; i < 33; i++) {
     entries.push({
       path: `${String(i).padStart(2, "0")}.txt`,
@@ -74,7 +74,7 @@ test("validates a snapshot with > 32 changed paths", () => {
 });
 
 test("digest and compare work with > 32 paths", async () => {
-  const entries = [];
+  const entries: Array<Record<string, any>> = [];
   for (let i = 0; i < 50; i++) {
     entries.push({
       path: `${String(i).padStart(2, "0")}.txt`,
@@ -87,7 +87,7 @@ test("digest and compare work with > 32 paths", async () => {
     });
   }
   const snap = makeSnapshot(entries);
-  const digest = await digestCandidateSnapshot(snap);
+  const digest = await digestCandidateSnapshot(snap as never);
   assert.equal(digest.length, 64);
 });
 
@@ -185,12 +185,12 @@ test("validates type-changed with oldPath: null", () => {
 test("detects base change via digest mismatch (candidate unchanged)", async () => {
   const acceptedFP = await computeAcceptanceFingerprint([]);
   const snap1 = makeSnapshot([], { baseCommit: { ...FAKE_SHA1, hex: hex(0) }, candidateCommit: { ...FAKE_SHA1, hex: hex(1) }, acceptanceFingerprint: acceptedFP });
-  const digest1 = await digestCandidateSnapshot(snap1);
+  const digest1 = await digestCandidateSnapshot(snap1 as never);
   const receipt = makeReceipt(digest1);
 
   // Base changed
   const snap2 = makeSnapshot([], { baseCommit: { ...FAKE_SHA1, hex: hex(99) }, candidateCommit: { ...FAKE_SHA1, hex: hex(1) }, acceptanceFingerprint: acceptedFP });
-  const result = await compareReceiptToCurrentSnapshot(receipt, snap2, [], "v1");
+  const result = await compareReceiptToCurrentSnapshot(receipt as never, snap2 as never, [], "v1");
   assert.deepEqual(result, { fresh: false, reasonCode: "stale-base-tree" });
 });
 
@@ -201,12 +201,12 @@ test("detects base change via digest mismatch (candidate unchanged)", async () =
 test("detects candidate change via digest mismatch (base unchanged)", async () => {
   const acceptedFP = await computeAcceptanceFingerprint([]);
   const snap1 = makeSnapshot([], { baseCommit: { ...FAKE_SHA1, hex: hex(0) }, candidateCommit: { ...FAKE_SHA1, hex: hex(1) }, acceptanceFingerprint: acceptedFP });
-  const digest1 = await digestCandidateSnapshot(snap1);
+  const digest1 = await digestCandidateSnapshot(snap1 as never);
   const receipt = makeReceipt(digest1);
 
   // Candidate changed
   const snap2 = makeSnapshot([], { baseCommit: { ...FAKE_SHA1, hex: hex(0) }, candidateCommit: { ...FAKE_SHA1, hex: hex(99) }, acceptanceFingerprint: acceptedFP });
-  const result = await compareReceiptToCurrentSnapshot(receipt, snap2, [], "v1");
+  const result = await compareReceiptToCurrentSnapshot(receipt as never, snap2 as never, [], "v1");
   assert.deepEqual(result, { fresh: false, reasonCode: "stale-base-tree" });
 });
 
@@ -217,12 +217,12 @@ test("detects candidate change via digest mismatch (base unchanged)", async () =
 test("detects full revert (candidate reverted to base, manifest changed)", async () => {
   const acceptedFP = await computeAcceptanceFingerprint([]);
   const snap1 = makeSnapshot([{ path: "file.txt", status: "added", oldPath: null, mode: "100644", objectSha: { ...FAKE_SHA1, hex: hex(0) }, sizeBytes: 100, binary: false }], { acceptanceFingerprint: acceptedFP });
-  const digest1 = await digestCandidateSnapshot(snap1);
+  const digest1 = await digestCandidateSnapshot(snap1 as never);
   const receipt = makeReceipt(digest1);
 
   // Full revert: manifest cleared
   const snap2 = makeSnapshot([], { acceptanceFingerprint: acceptedFP });
-  const result = await compareReceiptToCurrentSnapshot(receipt, snap2, [], "v1");
+  const result = await compareReceiptToCurrentSnapshot(receipt as never, snap2 as never, [], "v1");
   assert.deepEqual(result, { fresh: false, reasonCode: "stale-base-tree" });
 });
 
