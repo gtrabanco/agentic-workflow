@@ -1,11 +1,11 @@
-// conductor-invoke.test.mjs — AC2 verbatim mapping; AC6 adversarial flags
+// conductor-invoke.test.ts — AC2 verbatim mapping; AC6 adversarial flags
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const { invocationFromDecision } = await import("../dist/conductor/index.js");
 
-function makeDecision(kind, overrides = {}) {
+function makeDecision(kind: "invoke" | "sense" | "stop", overrides: Record<string, unknown> = {}) {
   return { kind, intent: "discover-repository-state", targets: ["unit-62"], reasonCode: "invoke-proven-transition", evidenceRefs: ["snap@roadmap:1"], detail: "", ...overrides };
 }
 

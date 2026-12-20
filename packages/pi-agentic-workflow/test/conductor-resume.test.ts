@@ -1,4 +1,4 @@
-// conductor-resume.test.mjs — the reconcile verdict and the resume decision
+// conductor-resume.test.ts — the reconcile verdict and the resume decision
 //
 // S1: the resume runs the crash reconcile first and continues only on
 // CLEAN/RESUMABLE. S3: AMBIGUOUS halts for a human. The verdict is read from
@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 
 const { crashVerdict, decideResume, parseAdvanceFlags } = await import("../dist/conductor/index.js");
 
-function envelopeWith(crash) {
+function envelopeWith(crash: unknown) {
   return {
     detail: crash === undefined ? { repository_state: { status: "frozen" } } : { crash_recovery: crash },
   };

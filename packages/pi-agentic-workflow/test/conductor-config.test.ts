@@ -1,4 +1,4 @@
-// conductor-config.test.mjs — AC8: DEFAULT_CONDUCTOR_CONFIG + mergeAdvanceConfig
+// conductor-config.test.ts — AC8: DEFAULT_CONDUCTOR_CONFIG + mergeAdvanceConfig
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ test("AC8: mergeAdvanceConfig merges all fields", () => {
 });
 
 test("AC8: mergeAdvanceConfig ignores unknown keys", () => {
-  const merged = mergeAdvanceConfig({}, { iterationsCap: 8, __unknown__: true });
+  const merged = mergeAdvanceConfig({}, { iterationsCap: 8, __unknown__: true } as unknown as Parameters<typeof mergeAdvanceConfig>[1]);
   assert.equal(Object.keys(merged).length, 4);
 });
 
