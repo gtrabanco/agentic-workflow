@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/tmp-gc.ts obligations=contract,failure-path
 
 /**
- * tmp-gc.test.mjs — the fixture corpus for `scripts/tmp-gc.ts` (issue #476).
+ * tmp-gc.test.ts — the fixture corpus for `scripts/tmp-gc.ts` (issue #476).
  *
  * The GC is the backstop of the temp-leak defence: the static floor
  * (`scripts/temp-hygiene.ts`) stops new leak-capable files, but dirs a
@@ -19,8 +19,8 @@
  * the suite never lets the GC run against the machine's real roots.
  *
  * Usage
- *   bun test tests/tmp-gc.test.mjs     (the per-file bun-first rule)
- *   node --test tests/tmp-gc.test.mjs  (the guaranteed fallback)
+ *   bun test tests/tmp-gc.test.ts     (the per-file bun-first rule)
+ *   node --test tests/tmp-gc.test.ts  (the guaranteed fallback)
  */
 
 import assert from "node:assert/strict";
@@ -39,8 +39,16 @@ const tmpBase = process.env.TMPDIR || "/var/tmp";
 
 const SOURCE_WITH_PREFIX = `const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gc-fixture-"));\n`;
 
+interface SweepFixture {
+  root: string;
+  sources: string;
+  maxAgeMinutes: number;
+}
+
+type Entry = [string, number | null];
+
 /** A throwaway GC root plus a throwaway source tree declaring one prefix. */
-function withFixture(run, { entries = [], maxAgeMinutes = 120 } = {}) {
+function withFixture(run: (fixture: SweepFixture) => void, { entries = [], maxAgeMinutes = 120 }: { entries?: Entry[]; maxAgeMinutes?: number } = {}): void {
   const sources = fs.mkdtempSync(path.join(tmpBase, "tmp-gc-sources-"));
   const root = fs.mkdtempSync(path.join(tmpBase, "tmp-gc-root-"));
   try {
@@ -62,8 +70,14 @@ function withFixture(run, { entries = [], maxAgeMinutes = 120 } = {}) {
   }
 }
 
-function gc(args) {
-  const result = spawnSync(process.execPath, [GC, ...args], { encoding: "utf8" });
+interface GcResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function gc(args: string[]): GcResult {
+  const result = spawnSync(process.execPath, [GC, ...args], { encoding: "utf8" }) as GcResult;
   assert.equal(result.status !== null, true, `the GC spawned (stderr: ${result.stderr})`);
   return result;
 }
@@ -135,9 +149,9 @@ test("S9: a candidate a peer sweep removed between readdir and stat is skipped, 
     ({ root, sources }) => {
       const prefixes = discoverPrefixes(sources);
       const target = path.join(root, "gc-fixture-old");
-      const peerSwept = (full) => {
+      const peerSwept = (full: string): fs.Stats => {
         if (full === target) {
-          const error = new Error(`ENOENT: no such file or directory, lstat '${full}'`);
+          const error = new Error(`ENOENT: no such file or directory, lstat '${full}'`) as NodeJS.ErrnoException;
           error.code = "ENOENT";
           throw error;
         }
