@@ -148,8 +148,8 @@ test("the sample's field list is the ledger's column order, declared exactly onc
   assert.ok(Object.isFrozen(TELEMETRY_SAMPLE_FIELDS));
   for (const field of [
     "unit", "changed_paths", "tokens", "turns", "model_ms", "tool_ms", "observed", "source",
-  ]) {
-    assert.ok(TELEMETRY_SAMPLE_FIELDS.includes(field), `the tier-cost@1 column ${field} survives the widening (S4)`);
+  ] as string[]) {
+    assert.ok((TELEMETRY_SAMPLE_FIELDS as readonly string[]).includes(field), `the tier-cost@1 column ${field} survives the widening (S4)`);
   }
 });
 
@@ -196,7 +196,7 @@ test("the schema types each field: counts are non-negative integers, identity is
 
 test("the schema carries no prose: a machine surface explains itself elsewhere", () => {
   const schema = telemetrySampleJsonSchema();
-  const walk = (node, path) => {
+  const walk = (node: unknown, path: string): void => {
     if (node === null || typeof node !== "object") return;
     for (const [key, value] of Object.entries(node)) {
       assert.notEqual(key, "description", `${path} carries a description (S9: no prose in the telemetry output)`);
@@ -209,7 +209,7 @@ test("the schema carries no prose: a machine surface explains itself elsewhere",
 
 test("the canonical sample validates, and each way of breaking it is refused", async () => {
   const Ajv = (await import("ajv")).default;
-  const validate = new Ajv({ strict: true, allErrors: true }).compile(telemetrySampleJsonSchema());
+  const validate = new (Ajv as unknown as new (opts: { strict: boolean; allErrors: boolean }) => { compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown } })({ strict: true, allErrors: true }).compile(telemetrySampleJsonSchema());
   assert.equal(validate(SAMPLE), true, `the canonical sample must validate: ${JSON.stringify(validate.errors)}`);
 
   const broken = [
@@ -327,8 +327,8 @@ test("the spine keeps rejecting a null and the disable-able set stays the nullab
   const spine = [...TELEMETRY_NULLABLE_FIELDS].length;
   assert.equal(spine, TELEMETRY_SAMPLE_FIELDS.length - 3, "the three spine fields are the only non-nullable ones");
   for (const field of ["unit", "observed", "source"]) {
-    assert.equal(TELEMETRY_NULLABLE_FIELDS.includes(field), false, `${field} is the spine: a sample without it is unreadable`);
-    assert.equal(TELEMETRY_DISABLEABLE_FIELDS.includes(field), false, `${field} cannot be switched off by disabledStats`);
+    assert.equal((TELEMETRY_NULLABLE_FIELDS as readonly string[]).includes(field), false, `${field} is the spine: a sample without it is unreadable`);
+    assert.equal((TELEMETRY_DISABLEABLE_FIELDS as readonly string[]).includes(field), false, `${field} cannot be switched off by disabledStats`);
     assert.equal(telemetrySampleJsonSchema().properties[field].type, "string", `${field} is a required string in the schema`);
   }
   assert.deepEqual([...TELEMETRY_NULLABLE_FIELDS], [...TELEMETRY_DISABLEABLE_FIELDS], "disabled and unobserved stay one absence, never the spine");
