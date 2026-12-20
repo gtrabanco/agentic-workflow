@@ -69,12 +69,12 @@ const CANONICAL = {
   degradations: [],
 };
 
-const clone = (value) => JSON.parse(JSON.stringify(value));
-const reason = (doc) => validatePhaseBatching(doc).errors.join(" | ");
+const clone = (value: unknown): any => JSON.parse(JSON.stringify(value));
+const reason = (doc: unknown): string => validatePhaseBatching(doc as never).errors.join(" | ");
 
 /** A `one-phase-per-turn` document carrying one reason, with the capability
  *  block the reason implies. */
-function declined(token, overrides = {}) {
+function declined(token: string, overrides: Record<string, unknown> = {}): Record<string, any> {
   const doc = clone(CANONICAL);
   doc.decision = "one-phase-per-turn";
   doc.phases_per_context = 1;
