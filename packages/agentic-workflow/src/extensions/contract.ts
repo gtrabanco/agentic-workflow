@@ -54,7 +54,7 @@ export interface ExtensionDescriptor {
   contractVersion: number;
   /** The kebab-case subcommand the extension registers. */
   command: string;
-  /** The `.mjs` inside the extension's directory (default `<command>.mjs`). */
+  /** The `.ts`/`.mjs` module inside the extension's directory (default `<command>.ts`). */
   module?: string;
   /** Author metadata — the session record's fallback. */
   summary?: string;
@@ -111,13 +111,13 @@ export const EXTENSION_TOOL_EMPTY_PARAMETERS = Object.freeze({
 const EXTENSION_NAME_SHAPE = /^[a-z][a-z0-9-]*$/;
 
 /** A module specifier that stays inside the extension's own directory. */
-const MODULE_SPECIFIER = /^\.?\/?[A-Za-z0-9][A-Za-z0-9._-]*\.mjs$/u;
+const MODULE_SPECIFIER = /^\.?\/?[A-Za-z0-9][A-Za-z0-9._-]*\.(?:mjs|ts)$/u;
 
 /**
  * @typedef {object} ExtensionDescriptor
  * @property {number} contractVersion the descriptor version this install loads
  * @property {string} command            the kebab-case subcommand the extension registers
- * @property {string} [module]           the `.mjs` inside the extension's directory (default `<command>.mjs`)
+ * @property {string} [module]           the `.ts`/`.mjs` inside the extension's directory (default `<command>.ts`)
  * @property {string} [summary]          author metadata — the session record's fallback; the help row prints the registration's own summary
  * @property {string} [family]           author metadata — the help row's family comes from the registration
  *
@@ -170,7 +170,7 @@ export function validateExtensionDescriptor(
   }
   if (descriptor.module !== undefined && (typeof descriptor.module !== "string" || !MODULE_SPECIFIER.test(descriptor.module))) {
     reasons.push(
-      `module ${JSON.stringify(descriptor.module)} must be a single .mjs file name inside the extension's own directory — an extension never loads code from outside it`,
+      `module ${JSON.stringify(descriptor.module)} must be a single .ts or .mjs file name inside the extension's own directory — an extension never loads code from outside it`,
     );
   }
   if (descriptor.summary !== undefined && (typeof descriptor.summary !== "string" || descriptor.summary.trim() === "")) {
@@ -188,12 +188,12 @@ export function validateExtensionDescriptor(
 }
 
 /**
- * The module a descriptor names, defaulting to `<command>.mjs` in the
+ * The module a descriptor names, defaulting to `<command>.ts` in the
  * extension's own directory.
  *
  * @param {ExtensionDescriptor} descriptor
  * @returns {string}
  */
 export function extensionModuleName(descriptor: ExtensionDescriptor): string {
-  return typeof descriptor.module === "string" ? descriptor.module : `${descriptor.command}.mjs`;
+  return typeof descriptor.module === "string" ? descriptor.module : `${descriptor.command}.ts`;
 }

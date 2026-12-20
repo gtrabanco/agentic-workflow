@@ -1412,7 +1412,7 @@ carrying one descriptor and one ES module:
 ```text
 .agentic-workflow/extensions/demo/
 ├── extension.json      the descriptor
-└── demo-report.mjs     the module (default: <command>.mjs)
+└── demo-report.ts     the module (default: <command>.ts)
 ```
 
 The **directory name is the identity**: a descriptor that names another one is

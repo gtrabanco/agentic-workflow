@@ -1,5 +1,5 @@
 /**
- * surface-report.mjs — this repository's own extension (issue #859, D6).
+ * surface-report.ts — this repository's own extension (issue #859, D6).
  *
  * The registry's first real consumer. `runner surface-report` answers one
  * question nothing else answers: **what did this project load, in which state,
@@ -21,8 +21,8 @@
  */
 
 /** The report's success branch (declared in the descriptor's tool block below). */
-function report(session, composed) {
-  const owned = new Map();
+function report(session: Record<string, any>, composed: Record<string, any>): Record<string, any> {
+  const owned = new Map<string, string>();
   for (const extension of session.extensions) {
     for (const name of extension.commands) owned.set(name, extension.name);
   }
@@ -32,10 +32,10 @@ function report(session, composed) {
     consentFile: session.consentFile,
     state: session.state,
     commands: {
-      shipped: composed.names.filter((name) => !owned.has(name)),
-      extension: composed.names.filter((name) => owned.has(name)).map((name) => ({ name, owner: owned.get(name) })),
+      shipped: composed.names.filter((name: string) => !owned.has(name)),
+      extension: composed.names.filter((name: string) => owned.has(name)).map((name: string) => ({ name, owner: owned.get(name) })),
     },
-    extensions: session.extensions.map((extension) => ({
+    extensions: session.extensions.map((extension: Record<string, any>) => ({
       name: extension.name,
       state: extension.state,
       commands: [...extension.commands],
@@ -47,11 +47,11 @@ function report(session, composed) {
 /**
  * @param {{ registerRunnerCommand: Function, descriptor: object, resolveRunnerRegistry: Function, session: Function }} context
  */
-export function register({ registerRunnerCommand, descriptor, resolveRunnerRegistry, session }) {
+export function register({ registerRunnerCommand, descriptor, resolveRunnerRegistry, session }: { registerRunnerCommand: (spec: Record<string, any>) => void; descriptor: Record<string, any>; resolveRunnerRegistry: () => Record<string, any>; session: () => Record<string, any> | null }): void {
   registerRunnerCommand({
     source: "aw-surface",
     name: "surface-report",
-    command: (args) => {
+    command: (args: string[]) => {
       const current = session();
       if (current === null) {
         console.error("surface-report: the load session is still being composed — run it after the project loaded");
@@ -61,7 +61,7 @@ export function register({ registerRunnerCommand, descriptor, resolveRunnerRegis
       const json = args.includes("--json");
       if (json) console.log(JSON.stringify(payload, null, 2));
       else {
-        const loaded = payload.extensions.filter((entry) => entry.state === "loaded").map((entry) => entry.name);
+        const loaded = payload.extensions.filter((entry: Record<string, any>) => entry.state === "loaded").map((entry: Record<string, any>) => entry.name);
         console.log(`surface-report — ${payload.state} — ${loaded.length} extension(s) loaded: ${loaded.join(", ") || "none"}`);
         console.log(`  shipped commands: ${payload.commands.shipped.length}`);
         for (const entry of payload.commands.extension) console.log(`  ${entry.name} (${entry.owner})`);

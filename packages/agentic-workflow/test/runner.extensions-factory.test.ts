@@ -80,7 +80,7 @@ function addExtension(root: string, { name, descriptor, module }: { name: string
   const dir = join(root, ".agentic-workflow", "extensions", name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "extension.json"), JSON.stringify({ name, contractVersion: 1, ...descriptor }), "utf8");
-  writeFileSync(join(dir, `${descriptor.command}.mjs`), module, "utf8");
+  writeFileSync(join(dir, `${descriptor.command}.ts`), module, "utf8");
   return dir;
 }
 

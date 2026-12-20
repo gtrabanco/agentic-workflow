@@ -1,5 +1,5 @@
 /**
- * demo-report.mjs — the shipped example extension (issue #859, P4).
+ * demo-report.ts — the shipped example extension (issue #859, P4).
  *
  * An extension is one directory under `<project>/.agentic-workflow/extensions/`
  * carrying a descriptor (`extension.json`) and this module. Copy both, rename
@@ -40,7 +40,7 @@ const DEFAULT_SAMPLES = 3;
  * @param {{ limit?: number }} [params]
  * @returns {object}
  */
-function report(descriptor, { limit = DEFAULT_SAMPLES } = {}) {
+function report(descriptor: Record<string, any>, { limit = DEFAULT_SAMPLES }: { limit?: number } = {}): Record<string, any> {
   const wanted = Number.isInteger(limit) ? limit : DEFAULT_SAMPLES;
   const count = Math.min(Math.max(wanted, 0), MAX_SAMPLES);
   return {
@@ -102,11 +102,11 @@ const PARAMETERS = Object.freeze({
  *
  * @param {{ registerRunnerCommand: Function, descriptor: object }} context
  */
-export function register({ registerRunnerCommand, descriptor }) {
+export function register({ registerRunnerCommand, descriptor }: { registerRunnerCommand: (spec: Record<string, any>) => void; descriptor: Record<string, any> }): void {
   registerRunnerCommand({
     source: "demo",
     name: "demo-report",
-    command: (args) => {
+    command: (args: string[]) => {
       const flag = args.indexOf("--limit");
       const limit = flag === -1 ? undefined : Number.parseInt(args[flag + 1] ?? "", 10);
       console.log(JSON.stringify(report(descriptor, Number.isInteger(limit) ? { limit } : {})));
@@ -120,7 +120,7 @@ export function register({ registerRunnerCommand, descriptor }) {
     tool: {
       parameters: PARAMETERS,
       outputSchema: OUTPUT_SCHEMA,
-      execute: async (params) => ({ structuredContent: report(descriptor, params) }),
+      execute: async (params: { limit?: number }) => ({ structuredContent: report(descriptor, params) }),
     },
   });
 }

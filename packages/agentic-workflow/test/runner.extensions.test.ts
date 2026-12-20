@@ -84,7 +84,7 @@ function addExtension(root: string, options: AddExtensionOptions): string {
   mkdirSync(dir, { recursive: true });
   const doc: { name: string; contractVersion?: unknown; command?: string } & Record<string, unknown> = { name, ...(contractVersion === undefined ? {} : { contractVersion }), ...descriptor };
   writeFileSync(join(dir, "extension.json"), JSON.stringify(doc), "utf8");
-  if (module !== undefined) writeFileSync(join(dir, doc.command ? `${doc.command}.mjs` : "module.mjs"), module, "utf8");
+  if (module !== undefined) writeFileSync(join(dir, doc.command ? `${doc.command}.ts` : "module.ts"), module, "utf8");
   return dir;
 }
 
