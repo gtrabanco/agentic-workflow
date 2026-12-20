@@ -1,4 +1,4 @@
-// registration.test.mjs — the companion registers its preset into the main
+// registration.test.ts — the companion registers its preset into the main
 // package's seam (issue #388 AC3), now carrying its named profile catalog
 // (amendment 2): installing the companion restores model routing without user
 // config changes — under the default `balanced` posture when nothing is
@@ -25,11 +25,11 @@ const defaultEntry = `${PROVIDER}.${DEFAULT_PROFILE}`;
 
 test("extension: importing and invoking the extension registers the preset with its profile catalog", () => {
   try {
-    extension({});
+    extension({} as never);
     const preset = findProviderPreset(PROVIDER);
     assert.ok(preset, "the preset is registered");
     assert.equal(preset.provider, PROVIDER);
-    assert.deepEqual([...preset.profiles], ["max", "quality", "balanced", "economy", "no-credits-continue-working"]);
+    assert.deepEqual([...(preset.profiles ?? [])], ["max", "quality", "balanced", "economy", "no-credits-continue-working"]);
     assert.equal(preset.defaultProfile, DEFAULT_PROFILE);
   } finally {
     clearProviderPresets();
@@ -38,7 +38,7 @@ test("extension: importing and invoking the extension registers the preset with 
 
 test("seam sharing: the registry the companion fills is the registry the main package reads", () => {
   try {
-    extension({});
+    extension({} as never);
     assert.equal(findProviderPreset(PROVIDER)?.provider, PROVIDER);
   } finally {
     clearProviderPresets();
@@ -47,8 +47,8 @@ test("seam sharing: the registry the companion fills is the registry the main pa
 
 test("AC3: with the preset registered, routing resolves without any user config change — balanced by default", () => {
   try {
-    extension({});
-    const available = (p) => p === PROVIDER;
+    extension({} as never);
+    const available = (p: string) => p === PROVIDER;
     assert.deepEqual(effectiveProfileOrder(DEFAULT_CONFIG, { providerAvailable: available }), ["default", defaultEntry]);
     const candidates = resolveProfileChain(DEFAULT_CONFIG, "log-session", { providerAvailable: available });
     assert.equal(candidates[0].profile, defaultEntry);
@@ -63,8 +63,8 @@ test("AC3: with the preset registered, routing resolves without any user config 
 
 test("presetProfile selection travels through the merged config to the preset's resolver", () => {
   try {
-    extension({});
-    const available = (p) => p === PROVIDER;
+    extension({} as never);
+    const available = (p: string) => p === PROVIDER;
     const config = mergeConfigs({ presetProfile: ["quality", "economy"] }, {});
     assert.deepEqual(effectiveProfileOrder(config, { providerAvailable: available }), [
       "default",
@@ -84,7 +84,7 @@ test("presetProfile selection travels through the merged config to the preset's 
 
 test("tierRouting:false in the merged config restores the selected profile's published ladder through the seam", () => {
   try {
-    extension({});
+    extension({} as never);
     const config = mergeConfigs({ tierRouting: false, presetProfile: "balanced" }, {});
     const candidates = resolveProfileChain(config, "execute-phase", { providerAvailable: () => true });
     assert.deepEqual(candidates[0].route, PROFILE_LADDERS.balanced.commands["execute-phase"]);
