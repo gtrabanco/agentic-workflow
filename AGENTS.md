@@ -327,7 +327,7 @@ This repo has no application build. "Green" means:
   Nothing to re-bundle by hand: `skills/` at the repo root is the only skills
   tree in git, and the package stages its filtered copy at test and pack time
   (that copy is gitignored and deleted again by `postpack`).
-  `test/alias-coverage.test.mjs` and `test/skill-parity.test.mjs` read both
+  `test/alias-coverage.test.ts` and `test/skill-parity.test.ts` read both
   trees; the staged one is always rebuilt first, so it is never stale.
 
 ### Where the gate runs
