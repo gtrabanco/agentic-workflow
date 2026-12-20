@@ -1,4 +1,4 @@
-// conductor-supervisor.test.mjs — the operator-side restarter template
+// conductor-supervisor.test.ts — the operator-side restarter template
 //
 // S1: an external restarter re-invokes `advance` after process death. S2: a
 // killed run completes with zero human interaction. S3: a human-decision stop
@@ -18,7 +18,7 @@ const scratch = mkdtempSync(join(tmpdir(), "aw-supervisor-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 
 /** A fake `pi`: it records its calls and writes the journal row its MODE says. */
-function writeFakePi(dir) {
+function writeFakePi(dir: string): string {
   const path = join(dir, "fake-pi.sh");
   writeFileSync(path, `#!/bin/sh
 n=0
@@ -39,7 +39,7 @@ exit 0
   return path;
 }
 
-function scenario(mode, spec = {}) {
+function scenario(mode: string, spec: Record<string, unknown> = {}) {
   const dir = mkdtempSync(join(scratch, `${mode}-`));
   const piBin = writeFakePi(dir);
   const runLogPath = ".agentic-workflow/advance-run.log";
@@ -59,7 +59,7 @@ function scenario(mode, spec = {}) {
   return { dir, out, log, calls: existsSync(countFile) ? Number(readFileSync(countFile, "utf8")) : 0 };
 }
 
-const rowKinds = (log) => log.split("\n").filter(Boolean).map((l) => l.split(" — ")[1]);
+const rowKinds = (log: string): string[] => log.split("\n").filter(Boolean).map((l: string) => l.split(" — ")[1]);
 
 test("SV1: the template is a self-contained POSIX shell script naming the resume run", () => {
   const script = renderSupervisorScript({ cwd: "/tmp/project", piBin: "pi" });

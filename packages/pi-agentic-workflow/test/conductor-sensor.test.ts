@@ -1,11 +1,13 @@
-// conductor-sensor.test.mjs — AC3: spawn failure, non-JSON, schema-invalid, degraded → sensor-degraded; happy path
+// conductor-sensor.test.ts — AC3: spawn failure, non-JSON, schema-invalid, degraded → sensor-degraded; happy path
 
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 
-const { runSensor } = await import("../dist/conductor/index.js");
+const { runSensor: runSensorRaw } = await import("../dist/conductor/index.js");
+
+const runSensor = (cwd: string, bin: string): Promise<any> => runSensorRaw(cwd, bin as never);
 
 /**
  * A real directory to sample. These cases used to pass `"/fixture"` — a path
@@ -15,13 +17,13 @@ const { runSensor } = await import("../dist/conductor/index.js");
  */
 const FIXTURE = fs.mkdtempSync(`${os.tmpdir()}/paw-sensor-fixture-`);
 
-function writeSensor(content) {
+function writeSensor(content: string): string {
   const tmp = "/tmp/fake-sensor-" + Date.now() + ".sh";
   fs.writeFileSync(tmp, "#!/usr/bin/env node\n" + content + "\n", { mode: 0o755 });
   return tmp;
 }
 
-function makeValidEnv(overrides = {}) {
+function makeValidEnv(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     skill: "workflow-status", state: "OK", summary: "ready",
     unit: { type: "feature", id: "62", issue: 233, branch: "feat/62" },
@@ -57,7 +59,7 @@ test("AC3: invalid JSON → sensor-degraded", async () => {
 });
 
 test("AC3: schema-invalid (missing required key) → sensor-degraded", async () => {
-  const env = makeValidEnv(); delete env.state;
+  const env = makeValidEnv(); delete (env as { state?: unknown }).state;
   const tmp = writeSensor("console.log('```json\\n' + JSON.stringify(" + JSON.stringify(env) + ") + '\\n```\\n');");
   const result = await runSensor(FIXTURE, tmp);
   assert.equal(result.ok, false); assert.equal(result.refusal, "sensor-degraded"); fs.unlinkSync(tmp);

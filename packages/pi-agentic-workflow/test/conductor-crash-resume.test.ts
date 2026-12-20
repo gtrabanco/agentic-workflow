@@ -1,4 +1,4 @@
-// conductor-crash-resume.test.mjs — the frozen-failure reproducer
+// conductor-crash-resume.test.ts — the frozen-failure reproducer
 //
 // S2: `kill -9` in the middle of a multi-iteration advance run → the supervisor
 // restarts it → the run completes with zero human interaction. S3: an AMBIGUOUS
@@ -64,7 +64,7 @@ process.stdout.write(JSON.stringify(envelope));
 `;
 
 /** Provision a fixture project: the sensor stub, the fake pi, the supervisor. */
-function fixture(name, verdict = null) {
+function fixture(name: string, verdict: Record<string, any> | null = null) {
   const dir = mkdtempSync(join(scratch, `${name}-`));
   mkdirSync(join(dir, "scripts"), { recursive: true });
   // The sensor spawns the runner; `AGENTIC_WORKFLOW_RUNNER` points it at the stub,
@@ -99,7 +99,7 @@ exec bun "$RUNNER" "$@"
   return { dir, supervisorPath, logPath: join(dir, logPath) };
 }
 
-function runSupervisor({ dir, supervisorPath }, env = {}) {
+function runSupervisor({ dir, supervisorPath }: { dir: string; supervisorPath: string }, env: Record<string, string> = {}) {
   const out = spawnSync("sh", [supervisorPath], {
     encoding: "utf8",
     env: { ...process.env, ADVANCE_DIR: dir, RUNNER, AGENTIC_WORKFLOW_RUNNER: join(dir, "scripts", "workflow-status.mjs"), ...env },
@@ -108,12 +108,12 @@ function runSupervisor({ dir, supervisorPath }, env = {}) {
   return out;
 }
 
-const invocations = (dir) => {
+const invocations = (dir: string): string[] => {
   const p = join(dir, "invocations.log");
   return existsSync(p) ? readFileSync(p, "utf8").split("\n").filter(Boolean) : [];
 };
-const journalRows = (logPath) =>
-  readFileSync(logPath, "utf8").split("\n").filter(Boolean).map((line) => {
+const journalRows = (logPath: string): Array<{ kind: string | undefined; detail: string | undefined; iteration: string | undefined }> =>
+  readFileSync(logPath, "utf8").split("\n").filter(Boolean).map((line: string) => {
     const cells = line.split(" — ");
     return { kind: cells[1], detail: cells[2], iteration: cells[3] };
   });
@@ -126,14 +126,14 @@ test("CR1: SIGKILL mid-run → supervisor restarts → the run finishes with one
 
   const rows = journalRows(fx.logPath);
   const kinds = rows.map((r) => r.kind);
-  assert.equal(kinds.filter((k) => k === "run/start").length, 2, "two attempts: the killed one and the resumed one");
-  assert.equal(kinds.filter((k) => k === "run/stop").length, 1, "the killed attempt left no terminal row");
+  assert.equal(kinds.filter((k: string | undefined) => k === "run/start").length, 2, "two attempts: the killed one and the resumed one");
+  assert.equal(kinds.filter((k: string | undefined) => k === "run/stop").length, 1, "the killed attempt left no terminal row");
   assert.ok(kinds.includes("supervisor/restart"), "the restart is auditable");
   assert.ok(kinds.includes("resume/detected"), "the death is named");
   assert.ok(kinds.includes("resume/verdict:RESUMABLE"), "the reconcile verdict is recorded");
 
-  const detected = rows.find((r) => r.kind === "resume/detected");
-  assert.match(detected.detail, /r-\d+/u, "names the interrupted run id");
+  const detected = rows.find((r) => r.kind === "resume/detected")!;
+  assert.match(detected.detail!, /r-\d+/u, "names the interrupted run id");
   const stop = rows[rows.length - 1];
   assert.equal(stop.kind, "run/stop");
 });
