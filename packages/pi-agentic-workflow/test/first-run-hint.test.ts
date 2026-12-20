@@ -1,4 +1,4 @@
-// first-run-hint.test.mjs — AC11 (SPEC S9, D-E7)
+// first-run-hint.test.ts — AC11 (SPEC S9, D-E7)
 //
 // The hint is the only place the package explains that routing exists at all, so
 // it must show exactly once — not per command, not per session — and the
@@ -24,7 +24,7 @@ function tempAgentDir() {
 }
 
 /** A hint store over the real filesystem, exactly as the extension uses it. */
-function storeIn(agentDir) {
+function storeIn(agentDir: string) {
   return createHintStore({ path: stateFilePath(agentDir) });
 }
 
@@ -35,7 +35,7 @@ test("AC11: the first workflow-command dispatch shows the hint", async () => {
     const outcome = await session.dispatch(COMMAND, "x");
 
     assert.equal(outcome.status, "dispatched");
-    assert.equal(outcome.hintShown, true);
+    assert.equal((outcome as { hintShown?: boolean }).hintShown, true);
     const hint = session.notifications().find((message) => /per-command models are optional/iu.test(message));
     assert.ok(hint, `expected the hint in ${JSON.stringify(session.notifications())}`);
     assert.match(hint, /\/agentic-workflow-settings/u);
@@ -88,8 +88,8 @@ test("AC11: within one session the hint shows once even across several commands"
     await session.settle();
     const second = await session.dispatch({ name: "execute-phase", skill: "execute-phase" }, "two");
 
-    assert.equal(first.hintShown, true);
-    assert.equal(second.hintShown, false);
+    assert.equal((first as { hintShown?: boolean }).hintShown, true);
+    assert.equal((second as { hintShown?: boolean }).hintShown, false);
     assert.equal(
       session.notifications().filter((message) => /per-command models are optional/iu.test(message)).length,
       1,
@@ -111,7 +111,7 @@ test("AC11: a refused dispatch does not consume the hint", async () => {
 
     const idle = createSession({ hint: storeIn(agentDir) });
     const dispatched = await idle.dispatch(COMMAND, "x");
-    assert.equal(dispatched.hintShown, true, "the hint waited for a real dispatch");
+    assert.equal((dispatched as { hintShown?: boolean }).hintShown, true, "the hint waited for a real dispatch");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -124,7 +124,7 @@ test("AC11: unreadable or corrupt state means the hint is shown again, never an 
     const session = createSession({ hint: storeIn(agentDir) });
     const outcome = await session.dispatch(COMMAND, "x");
     assert.equal(outcome.status, "dispatched");
-    assert.equal(outcome.hintShown, true);
+    assert.equal((outcome as { hintShown?: boolean }).hintShown, true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
