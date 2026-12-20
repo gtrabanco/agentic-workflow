@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/runner/capabilities.ts obligations=contract,failure-path
 
 /**
- * capabilities.test.mjs — the capability analysis (issue #384, unit 360c).
+ * capabilities.test.ts — the capability analysis (issue #384, unit 360c).
  *
  * The frozen failure corpus, written BEFORE the analyser existed. Every case in
  * `F2`…`F8` is a removal the base classifier missed because it matched a list of
@@ -35,7 +35,7 @@
  * `CAPABILITY_BASE` re-points the base half of F1 at a base-commit tree, so the
  * red side is reproducible without editing this file:
  *   rm -rf /tmp/base-384 && git worktree add /tmp/base-384 91a7f39
- *   CAPABILITY_BASE=/tmp/base-384 node --test tests/capabilities.test.mjs
+ *   CAPABILITY_BASE=/tmp/base-384 node --test tests/capabilities.test.ts
  */
 
 import assert from "node:assert/strict";
@@ -67,11 +67,22 @@ const {
  * the one that pins its shape, so the integration cases live here — beside the
  * fixtures they are about — and never edit that frozen corpus.
  */
-const { classifyTier = () => null } = await import(
+interface TierSignal {
+  signal: string;
+}
+interface TierVerdict {
+  tier: string;
+  reason: string;
+  signals: TierSignal[];
+}
+interface TierModule {
+  classifyTier?: (files: Map<string, string> | Record<string, string> | null | undefined, options?: { resolve?: (rel: string) => string | null }) => TierVerdict;
+}
+const { classifyTier = (() => null) as unknown as (files: Map<string, string> | Record<string, string> | null | undefined, options?: { resolve?: (rel: string) => string | null }) => TierVerdict } = (await import(
   pathToFileURL(path.join(ROOT, "packages/agentic-workflow/src/runner/risk-tiers.ts")).href,
-).catch(() => ({}));
+).catch(() => ({}))) as TierModule;
 
-const analyze = (file, text, options) => analyseSource(file, text, options);
+const analyze = (file: string, text: string, options?: Record<string, unknown>) => analyseSource(file, text, options as never);
 
 /**
  * The frozen reproducers: `file → contents`, and the capability the analysis
@@ -134,7 +145,7 @@ const CORPUS = [
 ];
 
 /** A throwaway tree the transitive case resolves through (never in the worktree). */
-function tree(files) {
+function tree(files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "capabilities-"));
   for (const [rel, text] of Object.entries(files)) {
     const abs = path.join(dir, rel);
@@ -144,7 +155,7 @@ function tree(files) {
   return dir;
 }
 
-const resolverFor = (dir) => (rel) => {
+const resolverFor = (dir: string) => (rel: string): string | null => {
   try {
     return fs.readFileSync(path.join(dir, rel), "utf8");
   } catch {
@@ -175,7 +186,9 @@ test("F1 the analyser exists and loads (base commit: absent; the base classifier
   // Exactly one reproducer is already caught — the literal `rm -rf`, which is the
   // spelling the operation-name list did carry (and why it survived as long as it
   // did). The other eight are the miss this unit closes.
-  const baseTiers = await import(pathToFileURL(path.join(base, "scripts", "risk-tiers.ts")).href);
+  const baseTiers = (await import(pathToFileURL(path.join(base, "scripts", "risk-tiers.ts")).href)) as unknown as {
+    classifyTier: (files: Map<string, string> | Record<string, string> | null | undefined) => TierVerdict;
+  };
   const missed = CORPUS.filter(({ files }) => {
     const verdict = baseTiers.classifyTier(new Map(Object.entries(files)));
     return !verdict.signals.some((s) => s.signal === "destructive");
@@ -402,7 +415,7 @@ test("F17 a python method call on a value claims no provider capability", () => 
   // guessing (the opposite direction of the fail-closed rule).
   const value = analyze("scripts/tidy.py", "items = load()\nitems.remove(first)\n");
   assert.equal(value.destructive, null, "a value's own method is not a filesystem removal");
-  assert.ok(!value.effects.some((effect) => effect.capability === "filesystem-remove"),
+  assert.ok(!value.effects.some((effect: { capability: string }) => effect.capability === "filesystem-remove"),
     "no removal is claimed for a dotted call on an unimported name");
 
   const imported = analyze("scripts/clean.py", "import os\n\nos.remove(target)\n");
