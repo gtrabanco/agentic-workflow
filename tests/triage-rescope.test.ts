@@ -2,7 +2,7 @@
 // test-obligation: protects=skills/triage-issue/SKILL.md obligations=convention,contract
 
 /**
- * triage-rescope.test.mjs — the triage router's re-scoped vocabulary (issue #441).
+ * triage-rescope.test.ts — the triage router's re-scoped vocabulary (issue #441).
  *
  * `triage-issue` is the router of the ODD-hybrid direction (#307) and its
  * vocabulary predated it. This suite freezes what the re-scope adds:
@@ -44,8 +44,8 @@ import { fileURLToPath } from "node:url";
 import { schemaRuntimePath } from "../scripts/schema-runtime.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (relative) => readFileSync(path.join(ROOT, relative), "utf8");
-const exists = (relative) => existsSync(path.join(ROOT, relative));
+const read = (relative: string): string => readFileSync(path.join(ROOT, relative), "utf8");
+const exists = (relative: string): boolean => existsSync(path.join(ROOT, relative));
 
 const SKILL = "skills/triage-issue/SKILL.md";
 const ISSUE_PROCESS = "skills/triage-issue/references/ISSUE_PROCESS.md";
@@ -78,16 +78,16 @@ const ONE_SHOT_CONDITIONS = [
 /** One versioned block read: the fence whose first line is `<marker>`, de-indented.
  *  Blocks inside a list item are indented with it, so the common leading
  *  whitespace is stripped before the marker and the rows are read. */
-function versionedBlock(file, marker) {
+function versionedBlock(file: string, marker: string): string {
   const text = read(file);
   const bodies = [...text.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1]);
-  const deindent = (body) => {
+  const deindent = (body: string): string => {
     const lines = body.split("\n");
-    const indents = lines.filter((line) => line.trim() !== "").map((line) => line.length - line.trimStart().length);
+    const indents = lines.filter((line: string) => line.trim() !== "").map((line: string) => line.length - line.trimStart().length);
     const strip = indents.length === 0 ? 0 : Math.min(...indents);
-    return lines.map((line) => line.slice(Math.min(strip, line.length - line.trimStart().length))).join("\n");
+    return lines.map((line: string) => line.slice(Math.min(strip, line.length - line.trimStart().length))).join("\n");
   };
-  const block = bodies.map(deindent).find((body) => body.split("\n")[0].trim() === marker);
+  const block = bodies.map(deindent).find((body: string) => body.split("\n")[0].trim() === marker);
   assert.ok(block, `${file} carries no \`${marker}\` block`);
   return block;
 }
@@ -109,8 +109,8 @@ test("#441 the triage surface names every published verdict, token for token", (
   const block = versionedBlock(ISSUE_PROCESS, "triage-verdict@1");
   const named = block.split("\n")
     .slice(1)
-    .map((line) => line.split("|")[0].trim())
-    .filter((cell) => cell !== "" && cell !== "verdict");
+    .map((line: string) => line.split("|")[0].trim())
+    .filter((cell: string) => cell !== "" && cell !== "verdict");
   assert.deepEqual(named, [...TRIAGE_VERDICTS],
     "the `triage-verdict@1` block enumerates exactly the machine's verdicts, in its order");
 });
