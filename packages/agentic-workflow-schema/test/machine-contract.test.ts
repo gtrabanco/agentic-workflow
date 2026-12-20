@@ -13,7 +13,7 @@ import {
   WORKFLOW_SKILL_PROFILES,
 } from "../dist/index.js";
 
-const envelope = (overrides = {}) => ({
+const envelope = (overrides: Record<string, any> = {}): Record<string, any> => ({
   skill: "audit-pr",
   state: "BLOCKED",
   summary: "The audit found one blocking gate.",
@@ -31,8 +31,12 @@ const envelope = (overrides = {}) => ({
   ...overrides,
 });
 
-const fenced = (value) => `report\n\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\``;
-const packageFile = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
+const fenced = (value: unknown): string => `report\n\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\``;
+const packageFile = (name: string): string => fileURLToPath(new URL(`../${name}`, import.meta.url));
+
+/** Discriminated result reads: the ok=true arm carries `snapshot`, the ok=false arm `errors`. */
+const snapshotOf = (result: any): any => result.snapshot;
+const errorsOf = (result: any): string[] => result.errors;
 
 test("strict v2 requires detail and rejects unknown top-level keys", () => {
   const { detail: _detail, ...missingDetail } = envelope();
@@ -86,9 +90,9 @@ test("parseTurn normalizes the reported audit-pr native envelope without inventi
 
   assert.equal(result.ok, true);
   assert.equal(result.source, "envelope-v2-compat");
-  assert.equal(result.envelope.unit.id, "12-skill-lockfile");
-  assert.deepEqual(result.envelope.findings.issues_filed, []);
-  assert.deepEqual(result.envelope.blockers, [
+  assert.equal(result.envelope!.unit.id, "12-skill-lockfile");
+  assert.deepEqual(result.envelope!.findings.issues_filed, []);
+  assert.deepEqual(result.envelope!.blockers, [
     {
       kind: "gate",
       id: "review-receipt",
@@ -124,7 +128,7 @@ test("parseTurn moves the documented legacy design_candidates extension into det
 
   assert.equal(result.ok, true);
   assert.equal(result.source, "envelope-v2-compat");
-  assert.deepEqual(result.envelope.detail, { design_candidates: ["13-machine-contract"] });
+  assert.deepEqual(result.envelope!.detail, { design_candidates: ["13-machine-contract"] });
   assert.ok(result.diagnostics.some((entry) => entry.code === "design-candidates-moved"));
 });
 
@@ -232,8 +236,8 @@ test("machine profiles cover exactly the skills AWL can invoke", () => {
       "audit-pr",
     ],
   );
-  assert.equal(WORKFLOW_SKILL_PROFILES.find((profile) => profile.skill === "workflow-status").output, "envelope-v2");
-  assert.equal(WORKFLOW_SKILL_PROFILES.find((profile) => profile.skill === "audit-pr").output, "skill-outcome-v1");
+  assert.equal(WORKFLOW_SKILL_PROFILES.find((profile) => profile.skill === "workflow-status")!.output, "envelope-v2");
+  assert.equal(WORKFLOW_SKILL_PROFILES.find((profile) => profile.skill === "audit-pr")!.output, "skill-outcome-v1");
 });
 
 test("profiles fail closed when a sensor receives the wrong result contract or a skill is unknown", () => {
@@ -396,7 +400,7 @@ test("#319: the migration window is closed — a pre-move document path is not t
   // The pre-319 path is assembled rather than spelled: the single-occurrence
   // rule covers this tree, so no test restates it.
   const preMovePath = ["docs", "features", "ROADMAP.md"].join("/");
-  const compile = (path, content) => compileWorkflowSnapshot({
+  const compile = (path: string, content: string) => compileWorkflowSnapshot({
     sourceRevision: "0123456789abcdef",
     repository: { branch: "fix/134-machine-contract", headSha: "abcdef012345", dirty: false },
     documents: [{ path, content }],
@@ -404,14 +408,14 @@ test("#319: the migration window is closed — a pre-move document path is not t
 
   const preMove = compile(preMovePath, "| NN | Slug | Status | Depends on | Summary |\n|---|---|---|---|---|\n| 12 | `skill-lockfile` | in-progress | — | Machine contract |\n");
   assert.equal(preMove.ok, true);
-  assert.equal(preMove.snapshot.unit, null, "a document at the pre-move path yields no unit");
+  assert.equal(snapshotOf(preMove).unit, null, "a document at the pre-move path yields no unit");
   assert.ok(
-    preMove.snapshot.unknowns.some((entry) => entry.field === "unit"),
+    snapshotOf(preMove).unknowns.some((entry: any) => entry.field === "unit"),
     "the absence is reported as an unknown, never as an empty unit",
   );
 
   const canonical = compile(ROADMAP_DOCUMENT, "| NN | Slug | Status | Depends on | Summary |\n|---|---|---|---|---|\n| 12 | `skill-lockfile` | in-progress | — | Machine contract |\n");
-  assert.equal(canonical.snapshot.unit?.id, "12-skill-lockfile", "the published path is still read");
+  assert.equal(snapshotOf(canonical).unit?.id, "12-skill-lockfile", "the published path is still read");
 });
 
 test("#319 F3: an escaped pipe stays one cell, as it does in the crate", () => {
@@ -481,25 +485,25 @@ test("compileWorkflowSnapshot falls back to the active fix index when no feature
 // a phantom kind/reason, an extra key, and a second spelling of the field.
 test("strict v2 declares detail.review_due and refuses a verdict outside its closed sets", () => {
   const { detail: _detail, ...base } = envelope();
-  const withField = (reviewDue) => validateEnvelopeV2Strict({ ...base, detail: { review_due: reviewDue } });
+  const withField = (reviewDue: unknown) => validateEnvelopeV2Strict({ ...base, detail: { review_due: reviewDue } });
 
   const ok = withField({ kind: "due", reasons: ["escalation_line"] });
-  assert.equal(ok.ok, true, `a published verdict passes: ${JSON.stringify(ok.errors)}`);
+  assert.equal(ok.ok, true, `a published verdict passes: ${JSON.stringify(errorsOf(ok))}`);
 
   const phantomKind = withField({ kind: "ghost", reasons: [] });
   assert.equal(phantomKind.ok, false);
-  assert.ok(phantomKind.errors.some((line) => line.includes("detail.review_due.kind")), JSON.stringify(phantomKind.errors));
+  assert.ok(errorsOf(phantomKind).some((line: string) => line.includes("detail.review_due.kind")), JSON.stringify(errorsOf(phantomKind)));
 
   const phantomReason = withField({ kind: "not_due", reasons: ["ghost_reason"] });
   assert.equal(phantomReason.ok, false);
-  assert.ok(phantomReason.errors.some((line) => line.includes("detail.review_due.reasons")), JSON.stringify(phantomReason.errors));
+  assert.ok(errorsOf(phantomReason).some((line: string) => line.includes("detail.review_due.reasons")), JSON.stringify(errorsOf(phantomReason)));
 
   const extraKey = withField({ kind: "not_due", reasons: ["assessment_missing"], extra: 1 });
   assert.equal(extraKey.ok, false);
-  assert.ok(extraKey.errors.some((line) => line.includes("detail.review_due.extra")), JSON.stringify(extraKey.errors));
+  assert.ok(errorsOf(extraKey).some((line: string) => line.includes("detail.review_due.extra")), JSON.stringify(errorsOf(extraKey)));
 
   const absent = validateEnvelopeV2Strict({ ...base, detail: {} });
-  assert.equal(absent.ok, true, JSON.stringify(absent.errors));
+  assert.equal(absent.ok, true, JSON.stringify(errorsOf(absent)));
 });
 
 test("published JSON Schemas match the strict v2, outcome, and snapshot contracts", async () => {
