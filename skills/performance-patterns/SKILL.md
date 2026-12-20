@@ -1,7 +1,7 @@
 ---
 name: performance-patterns
 user-invocable: false
-version: 5.0.3
+version: 5.1.0-canary.20261220.1
 metadata:
   internal: true
 description: >
