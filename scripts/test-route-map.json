@@ -249,11 +249,11 @@
       "name": "local-gate",
       "globs": [
         "scripts/local-gate.ts",
-        "tests/local-gate.test.mjs",
+        "tests/local-gate.test.ts",
         "scripts/test-concurrency-allowlist.json"
       ],
       "suites": [
-        "tests/local-gate.test.mjs"
+        "tests/local-gate.test.ts"
       ]
     },
     {
@@ -273,7 +273,7 @@
         "docs/workflow/TEST_ECONOMY.md"
       ],
       "suites": [
-        "tests/local-gate.test.mjs",
+        "tests/local-gate.test.ts",
         "tests/run-root-suite.test.mjs",
         "packages/agentic-workflow/test/test-budget.test.ts"
       ]

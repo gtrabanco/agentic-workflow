@@ -65,7 +65,7 @@
  *
  * Exit: 0 all selected steps passed; 1 the first failed step; 2 usage error.
  *
- * Its sibling suite is `tests/local-gate.test.mjs`.
+ * Its sibling suite is `tests/local-gate.test.ts`.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -709,7 +709,7 @@ export function prepareRunnerSteps(steps: GateStep[], options: Parameters<typeof
  * overlapped the reader and each other, and a reader between two emissions
  * imports a half-written module: observed, intermittent). Every id must name a
  * declared step, the map is closed over STEPS, and the graph is acyclic — all
- * pinned by `tests/local-gate.test.mjs`.
+ * pinned by `tests/local-gate.test.ts`.
  */
 export const DEPS: Record<string, string[]> = {
   "workspace-install": [],

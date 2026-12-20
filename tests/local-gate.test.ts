@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/local-gate.ts obligations=contract,failure-path
 
 /**
- * local-gate.test.mjs — the sibling suite of `scripts/local-gate.ts`.
+ * local-gate.test.ts — the sibling suite of `scripts/local-gate.ts`.
  *
  * The gate's own contract is what keeps the local-first decision from rotting:
  * the step table must still carry one row per check the manual workflow used to
@@ -21,13 +21,23 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
+import type { GateStep, StepOutput } from "../scripts/local-gate.ts";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GATE = path.join(ROOT, "scripts", "local-gate.ts");
 
-const gate = (args, options = {}) =>
-  spawnSync(process.execPath, [GATE, ...args], { cwd: options.cwd ?? ROOT, encoding: "utf8" });
+/** The result of a spawned gate invocation — stdout is typed `string | NonSharedBuffer`
+ *  by the core `spawnSync` overload when an encoding is passed, so one boundary
+ *  cast keeps every `assert.equal(result.status, 0, result.stderr)` honest. */
+interface CliResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+const gate = (args: string[], options: { cwd?: string } = {}): CliResult =>
+  spawnSync(process.execPath, [GATE, ...args], { cwd: options.cwd ?? ROOT, encoding: "utf8" }) as unknown as CliResult;
 
 /** A commit identity for every fixture invocation — no fixture writes the
  *  caller's git configuration (`tests/git-config-writes.test.ts`). */
@@ -36,7 +46,7 @@ const FIXTURE_IDENTITY = ["-c", "user.name=Fixture Human", "-c", "user.email=fix
 /** A throwaway checkout. The hook installer asks git where the hooks live, so a
  *  fixture is a real repository — a directory that merely holds a `.git`
  *  directory is not a checkout, and the installer says so (issue #580). */
-function sandbox() {
+function sandbox(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "local-gate-"));
   const init = spawnSync("git", ["init", "-q", "-b", "main", dir], { encoding: "utf8" });
   assert.equal(init.status, 0, init.stderr);
@@ -45,11 +55,19 @@ function sandbox() {
 
 /** A throwaway repository with one commit and a stub gate, so a hook run proves
  *  which argv the gate receives and whether the gate ran at all. */
-function hookSandbox() {
+interface HookSandbox {
+  parent: string;
+  dir: string;
+  git: (args: string[]) => string;
+  recorded: string;
+  hook: string;
+}
+
+function hookSandbox(): HookSandbox {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), "local-gate-hook-"));
   const dir = path.join(parent, "repo");
   fs.mkdirSync(dir);
-  const git = (args) => {
+  const git = (args: string[]): string => {
     const result = spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
     assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.stderr}`);
     return result.stdout.trim();
@@ -77,24 +95,24 @@ const ZERO_SHA = "0".repeat(40);
 const SOME_SHA = "1".repeat(40);
 
 /** The ref line `pre-push` delivers for one pushed ref. */
-function refLine(localRef, localSha, remoteRef, remoteSha) {
+function refLine(localRef: string, localSha: string, remoteRef: string, remoteSha: string): string {
   return `${localRef} ${localSha} ${remoteRef} ${remoteSha}\n`;
 }
 
 /** Run the installed hook the way git does: the remote as `$1`, the refs on stdin. */
-function runHook(fixture, stdin) {
+function runHook(fixture: HookSandbox, stdin: string): CliResult {
   return spawnSync("bash", [fixture.hook, "origin", "git@example.test:fixture/repo.git"], {
     cwd: fixture.dir,
     encoding: "utf8",
     input: stdin,
-  });
+  }) as unknown as CliResult;
 }
 
 /** A throwaway checkout that is a real git repository carrying the shipped
  *  secret-scan step, so a gate-level run proves the step refuses a tree it
  *  judges. Identity travels per invocation with `git -c` — no fixture writes
  *  git configuration (`tests/git-config-writes.test.ts`). */
-function secretSandbox() {
+function secretSandbox(): { dir: string; git: (args: string[]) => string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "local-gate-secret-"));
   fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
   // The shipped step runs the template's one implementation (issue #552), so the
@@ -110,7 +128,7 @@ function secretSandbox() {
     const from = name === "secret-scan.test.ts" ? path.join(ROOT, "tests", name) : path.join(ROOT, "scripts", name);
     fs.copyFileSync(from, path.join(dir, name === "secret-scan.test.ts" ? path.join("tests", name) : path.join("scripts", name)));
   }
-  const git = (args) => {
+  const git = (args: string[]): string => {
     const result = spawnSync(
       "git",
       ["-c", "user.name=Fixture Human", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", ...args],
@@ -198,6 +216,8 @@ test("every former remote check survives as a step, and the ids are unique", () 
 test("the unit-lineage step judges the branch's unit at the plan stage, offline and outside the test gate", () => {
   const [step] = composeRunnerSteps(STEPS.filter((candidate) => candidate.id === "unit-lineage"));
   assert.ok(step, "the push-time lineage step exists (issue #842 AC4)");
+  assert.ok(step.argv, "a composed step carries an argv");
+  assert.ok(step.resolved, "a composed step names the resolver's verdict");
   assert.deepEqual(step.argv.slice(1), ["packages/agentic-workflow/bin/agentic-workflow.ts", "unit-lineage", "--branch", "--stage", "plan"],
     "the step resolves the branch's unit and judges the plan stage through the runner, never the close stage");
   assert.equal(step.resolved.source, "installed", "the checkout's own crate answers: the step is offline and judges the working copy");
@@ -215,6 +235,9 @@ test("every product step composes through the crate's runner, and its command is
   assert.ok(composed.length >= 3, `the product steps are declared as runner steps (found ${composed.length})`);
   const resolved = composeRunnerSteps(composed);
   for (const step of resolved) {
+    assert.ok(step.runner, `${step.id} declares its runner command`);
+    assert.ok(step.argv, `${step.id} composed an argv`);
+    assert.ok(step.resolved, `${step.id} composed a resolver verdict`);
     assert.ok(step.runner.command in RUNNER_COMMANDS, `${step.id} calls \`${step.runner.command}\`, which the runner table carries`);
     assert.deepEqual(step.argv.slice(1).slice(0, 2), ["packages/agentic-workflow/bin/agentic-workflow.ts", step.runner.command]);
     assert.equal(step.resolved.source, "installed", `${step.id} resolves the checkout's own crate`);
@@ -240,15 +263,19 @@ test("a runner step that cannot compose refuses the run, naming the resolver's a
 
 test("the AGENTIC_WORKFLOW_RUNNER override wins over the checkout's bin", () => {
   const [step] = STEPS.filter((candidate) => candidate.id === "unit-lineage");
+  assert.ok(step, "the unit-lineage step exists");
   const [composed] = composeRunnerSteps([step], { env: { AGENTIC_WORKFLOW_RUNNER: "bun /tmp/canary/bin/agentic-workflow.ts" } });
+  assert.ok(composed, "the step composed under the override");
+  assert.ok(composed.resolved, "the composition names its resolver source");
+  assert.ok(composed.argv, "the composition carries an argv");
   assert.equal(composed.resolved.source, "AGENTIC_WORKFLOW_RUNNER");
   assert.deepEqual(composed.argv.slice(0, 2), ["bun", "/tmp/canary/bin/agentic-workflow.ts"], "the documented override is honoured, tokenised");
 });
 
 test("every step names its former job, so a reader can trace it back", () => {
   for (const step of STEPS) {
-    assert.ok(step.title?.length > 0, `${step.id} carries a title`);
-    assert.ok(step.mirrors?.length > 0, `${step.id} names the workflow job it replaced`);
+    assert.ok(step.title && step.title.length > 0, `${step.id} carries a title`);
+    assert.ok(step.mirrors && step.mirrors.length > 0, `${step.id} names the workflow job it replaced`);
     assert.ok(step.run || Array.isArray(step.argv) || step.runner !== undefined, `${step.id} is runnable`);
   }
 });
@@ -276,6 +303,7 @@ test("journal-carrier-check fails on a malformed fixture carrier and moves no by
     );
     const step = STEPS.find((candidate) => candidate.id === "journal-carrier-check");
     assert.ok(step, "the carrier check is a declared gate step");
+    assert.ok(step.argv, "the carrier check declares an argv");
     const result = spawnSync(step.argv[0], [...step.argv.slice(1), "--dir", dir], {
       cwd: ROOT,
       encoding: "utf8",
@@ -301,6 +329,7 @@ test("journal-carrier-check fails a colliding entry slot, naming every file, and
     fs.writeFileSync(path.join(carrier, second), "## 2026-11-08T12:18:45Z — main — second\n- **Summary:** second entry\n");
     const step = STEPS.find((candidate) => candidate.id === "journal-carrier-check");
     assert.ok(step, "the carrier check is a declared gate step");
+    assert.ok(step.argv, "the carrier check declares an argv");
     const result = spawnSync(step.argv[0], [...step.argv.slice(1), "--dir", dir], {
       cwd: ROOT,
       encoding: "utf8",
@@ -468,12 +497,14 @@ test("--no-bail reaches the root suite's own pool, so one red cannot hide the re
   const { stepArgv } = await import("../scripts/local-gate.ts");
   const rootSuite = STEPS.find((step) => step.id === "root-suite");
   assert.ok(rootSuite, "the root-suite step still exists");
+  assert.ok(rootSuite.argv, "the root-suite step declares an argv");
   assert.equal(rootSuite.argv.includes("--bail"), false, "the table never decides the pool's bail");
   assert.deepEqual(stepArgv(rootSuite, { root: "/tmp/x", bail: true }).slice(-1), ["--bail"], "fail-fast carries into the pool");
   assert.equal(stepArgv(rootSuite, { root: "/tmp/x", bail: false }).includes("--bail"), false, "--no-bail is the pool's too");
   // A step that does not declare the flag never grows one: only the runner that
   // owns a bail flag receives it.
   const parity = STEPS.find((step) => step.id === "version-parity-content");
+  assert.ok(parity, "the version-parity-content step still exists");
   assert.equal(stepArgv(parity, { root: "/tmp/x", bail: true }).includes("--bail"), false);
 });
 
@@ -490,9 +521,9 @@ test("the dependency map is closed over the step table, acyclic and self-free", 
     assert.ok(Array.isArray(DEPS[step.id]), `${step.id} is missing from DEPS — the map is closed`);
   }
   // DFS from every id: no cycle may come back.
-  const visiting = new Set();
-  const done = new Set();
-  const visit = (id) => {
+  const visiting = new Set<string>();
+  const done = new Set<string>();
+  const visit = (id: string): void => {
     if (done.has(id)) return;
     assert.ok(!visiting.has(id), `the dependency graph has a cycle through ${id}`);
     visiting.add(id);
@@ -583,25 +614,38 @@ test("S9: the push hook passes an explicit, overridable jobs budget on every exe
   assert.equal((body.match(/\$jobs_flag/g) ?? []).length, 4, "all four exec lines carry the jobs budget");
 });
 
+/** One scripted step's behaviour in the mock runner. */
+interface MockRow {
+  ms?: number;
+  exit?: number;
+}
+
+interface MockEvent {
+  id: string;
+  event: "start" | "end";
+  running?: number;
+  exit?: number;
+}
+
 /** A mock runner: each step's duration and exit status come from its row. */
-function mockRunner(timeline) {
-  const events = [];
+function mockRunner(timeline: Record<string, MockRow>) {
+  const events: MockEvent[] = [];
   let running = 0;
   let maxObserved = 0;
-  const runStep = async (step) => {
-    const row = { ms: 5, exit: 0, ...timeline[step.id] };
+  const runStep = async (step: GateStep): Promise<number> => {
+    const row: MockRow = { ms: 5, exit: 0, ...timeline[step.id] };
     events.push({ id: step.id, event: "start", running: running + 1 });
     running += 1;
     maxObserved = Math.max(maxObserved, running);
-    await new Promise((resolve) => setTimeout(resolve, row.ms));
+    await new Promise((resolve) => setTimeout(resolve, row.ms ?? 5));
     running -= 1;
-    events.push({ id: step.id, event: "end", exit: row.exit });
-    return row.exit;
+    events.push({ id: step.id, event: "end", exit: row.exit ?? 0 });
+    return row.exit ?? 0;
   };
   return { runStep, events, peak: () => maxObserved };
 }
 
-const stepsOf = (...ids) => ids.map((id) => ({ id, title: id, argv: ["mock"] }));
+const stepsOf = (...ids: string[]): GateStep[] => ids.map((id) => ({ id, title: id, argv: ["mock"] }));
 
 test("scheduleSteps never starts a step before its dependencies passed", async () => {
   const graph = { a: [], b: ["a"], c: [] };
@@ -857,7 +901,7 @@ test("parseImpactVerdict reads the fixed TEST IMPACT block and nothing else", ()
 /** A fixture checkout whose optional stub entry answers with a scripted verdict.
  *  The stub stands where the crate's entry lives, because that is what the gate
  *  composes now (issue #858): a shim path would prove nothing. */
-function impactSandbox(stubBody) {
+function impactSandbox(stubBody: string | null): string {
   const dir = sandbox();
   if (stubBody !== null) {
     fs.mkdirSync(path.join(dir, "packages", "agentic-workflow", "bin"), { recursive: true });
@@ -866,7 +910,7 @@ function impactSandbox(stubBody) {
   return dir;
 }
 
-const plannedSteps = (stdout) =>
+const plannedSteps = (stdout: string): string[] =>
   stdout
     .split("\n")
     .filter((line) => line.startsWith("plan: "))
@@ -1016,7 +1060,7 @@ test("with --push-base and a targeted verdict the gate plans the minimal selecte
       routes: [{ name: "a", globs: ["packages/agentic-workflow/src/a.mjs"], suites: ["tests/a.test.mjs"] }],
     }));
     fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "a.mjs"), "// base\n");
-    const git = (args) => spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
+    const git = (args: string[]) => spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
     assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
     assert.equal(git(["add", "."]).status, 0);
     assert.equal(git(["commit", "-q", "-m", "base"]).status, 0);
@@ -1043,7 +1087,7 @@ test("with --push-base and an unmatched executable path the targeted plan fails 
     fs.mkdirSync(path.join(dir, "packages", "agentic-workflow", "src"), { recursive: true });
     fs.writeFileSync(path.join(dir, "scripts", "test-route-map.json"), JSON.stringify({ version: 1, routes: [] }));
     fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "unmapped.mjs"), "// base\n");
-    const git = (args) => spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
+    const git = (args: string[]) => spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
     assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
     assert.equal(git(["add", "."]).status, 0);
     assert.equal(git(["commit", "-q", "-m", "base"]).status, 0);
@@ -1064,6 +1108,8 @@ test("R6 retired: the node compat legs and the portability subset are gone (AC4,
   }
   assert.equal(fs.existsSync(path.join(ROOT, "scripts", "portability-subset.json")), false, "the declared portability subset is retired with the node leg");
   const bunStep = STEPS.find((step) => step.id === "crate-suite-bun");
+  assert.ok(bunStep, "the crate-suite-bun step still exists");
+  assert.ok(bunStep.argv, "the crate-suite-bun step declares an argv");
   assert.deepEqual(bunStep.argv.slice(0, 3), ["bun", "run", "test"], "the full corpus runs under the preferred runtime");
 });
 
@@ -1140,9 +1186,9 @@ test("gateResultDocument keeps the step table's facts and marks an unattempted s
     statuses: new Map([["root-suite", "passed"], ["schema-build", "failed"]]),
     exits: new Map([["root-suite", 0], ["schema-build", 1]]),
     durations: new Map([["root-suite", 12]]),
-    outputs: new Map([["schema-build", {
-      stdout: "x".repeat(OUTPUT_TAIL_BYTES + 10),
-      stderr: "not ok 1 - the failing case\n",
+    outputs: new Map<string, StepOutput>([["schema-build", {
+      stdout: Buffer.from("x".repeat(OUTPUT_TAIL_BYTES + 10)),
+      stderr: Buffer.from("not ok 1 - the failing case\n"),
     }]]),
     bail: true,
     jobs: 2,
@@ -1329,8 +1375,19 @@ test("--install-hook installs the shared hook from a worktree (issue #580)", () 
 
 const BUDGET_RECEIPT = "scripts/pre-push-budget.json";
 
+/** The shape of `scripts/pre-push-budget.json` the suite reads. */
+interface BudgetReceipt {
+  contract: string;
+  budgetSeconds: number;
+  host: string;
+  command: string[];
+  classes: { class: string; before: number; after: number }[];
+}
+
+const budgetReceipt = (): BudgetReceipt => JSON.parse(fs.readFileSync(path.join(ROOT, BUDGET_RECEIPT), "utf8")) as BudgetReceipt;
+
 test("the pre-push budget is declared once in code and its receipt records every change class inside it", () => {
-  const receipt = JSON.parse(fs.readFileSync(path.join(ROOT, BUDGET_RECEIPT), "utf8"));
+  const receipt = budgetReceipt();
   assert.equal(receipt.contract, "pre-push-budget@1");
   assert.equal(receipt.budgetSeconds, PRE_PUSH_BUDGET_SECONDS, "one owner: the code constant is the declaration, the receipt is the measurement");
   assert.equal(typeof receipt.host, "string");
@@ -1366,6 +1423,7 @@ test("the worktree-guard step inherits the pushed refs and the checkout, and no 
     "a run with no range still scopes to its own checkout",
   );
   const parity = STEPS.find((step) => step.id === "version-parity-content");
+  assert.ok(parity, "the version-parity-content step still exists");
   assert.equal(stepArgv(parity, { root: "/tmp/x", bail: true, pushRefs: ["refs/heads/fix/913-a"] }).includes("--scope"), false);
 });
 
@@ -1403,7 +1461,7 @@ test("a push that publishes several refs keeps every ref even with its base unpr
 });
 
 test("the receipt measures the command the hook runs, so a hook flag change cannot leave it describing another run", () => {
-  const receipt = JSON.parse(fs.readFileSync(path.join(ROOT, BUDGET_RECEIPT), "utf8"));
+  const receipt = budgetReceipt();
   for (const flag of ["--skip-network", "--jobs", "--push-base"]) {
     assert.ok(receipt.command.includes(flag), `the measured command carries ${flag}`);
     assert.ok(hookBody().includes(flag), `the hook still passes ${flag}`);
@@ -1418,9 +1476,9 @@ test("the receipt measures the command the hook runs, so a hook flag change cann
 // ---------------------------------------------------------------------------
 
 /** A throwaway checkout carrying the ledger class's path and one base commit. */
-function ledgerSandbox() {
+function ledgerSandbox(): { dir: string; gitIn: (args: string[]) => string } {
   const dir = sandbox();
-  const gitIn = (args) => {
+  const gitIn = (args: string[]): string => {
     const result = spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
     assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.stderr}`);
     return result.stdout.trim();

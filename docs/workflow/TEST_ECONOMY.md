@@ -89,7 +89,7 @@ missing/refusing runner, an unreadable map, a route with a missing suite or a
 targeted answer naming no suite falls closed to the full gate. The gate prints
 which test steps it skipped and why. The pure selection planner
 (`computeSelection`) and the fixed-block `parseImpactSuites` parser are pinned
-by `tests/local-gate.test.mjs`.
+by `tests/local-gate.test.ts`.
 
 ## Runtime-matrix dedup (R6/E)
 
