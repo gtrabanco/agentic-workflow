@@ -30,7 +30,7 @@ const gate = (args, options = {}) =>
   spawnSync(process.execPath, [GATE, ...args], { cwd: options.cwd ?? ROOT, encoding: "utf8" });
 
 /** A commit identity for every fixture invocation — no fixture writes the
- *  caller's git configuration (`tests/git-config-writes.test.mjs`). */
+ *  caller's git configuration (`tests/git-config-writes.test.ts`). */
 const FIXTURE_IDENTITY = ["-c", "user.name=Fixture Human", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false"];
 
 /** A throwaway checkout. The hook installer asks git where the hooks live, so a
@@ -93,7 +93,7 @@ function runHook(fixture, stdin) {
 /** A throwaway checkout that is a real git repository carrying the shipped
  *  secret-scan step, so a gate-level run proves the step refuses a tree it
  *  judges. Identity travels per invocation with `git -c` — no fixture writes
- *  git configuration (`tests/git-config-writes.test.mjs`). */
+ *  git configuration (`tests/git-config-writes.test.ts`). */
 function secretSandbox() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "local-gate-secret-"));
   fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });

@@ -29,7 +29,7 @@
  *     and the case that proves the entry is doing the work scans the same bytes
  *     with an empty allowlist;
  *   - every fixture repository passes its identity per `git -c` and never
- *     writes git configuration (`tests/git-config-writes.test.mjs`), and every
+ *     writes git configuration (`tests/git-config-writes.test.ts`), and every
  *     temp tree is removed by `t.after` (`scripts/temp-hygiene.ts`).
  */
 

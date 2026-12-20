@@ -2,7 +2,7 @@
 // test-obligation: protects=docs/fix/646-docs-skills-reconciliation/second-read.md,scripts/reading-coverage.ts obligations=convention,failure-path
 
 /**
- * reading-coverage.test.mjs — the full-read claim, made checkable (issue #646
+ * reading-coverage.test.ts — the full-read claim, made checkable (issue #646
  * S5a/B).
  *
  * The issue's own evidence was that a keyword sweep passed for a full read: the
@@ -28,7 +28,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "scripts", "reading-coverage.ts");
 const LEDGER = "docs/fix/646-docs-skills-reconciliation/second-read.md";
 
-function toyRepo(files) {
+function toyRepo(files: Record<string, string>) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aw646-coverage-"));
   for (const [rel, body] of Object.entries(files)) {
     const full = path.join(dir, rel);
@@ -38,7 +38,7 @@ function toyRepo(files) {
   return dir;
 }
 
-const block = (rows, directives = "") => `# Second read
+const block = (rows: string[], directives: string = "") => `# Second read
 
 \`\`\`text
 ${COVERAGE_MARKER}
@@ -47,7 +47,7 @@ ${rows.join("\n")}
 \`\`\`
 `;
 
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+const run = (args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
 
 // ── the frozen-failure corpus ───────────────────────────────────────────────
 

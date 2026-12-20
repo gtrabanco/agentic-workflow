@@ -2,7 +2,7 @@
 // test-obligation: protects=skills/runner-contract/references/RUNNER.md obligations=contract,failure-path,boundary,convention
 
 /**
- * runner-launcher-drift.test.mjs — the launcher-spelling pin (issue #710, S3/S4/S8).
+ * runner-launcher-drift.test.ts — the launcher-spelling pin (issue #710, S3/S4/S8).
  *
  * The residue #679's verification sketch named and never ran: a skill body that
  * spells the launcher itself (`agentic-workflow <subcommand>`) hands the agent an
@@ -67,14 +67,14 @@ const RUNNER_CONTRACT_TEXT = [
  * an injected case isolates the rule it is about instead of tripping the
  * sanctioned-form rule too.
  */
-function model(text, contract = RUNNER_CONTRACT_TEXT) {
+function model(text: string, contract: string = RUNNER_CONTRACT_TEXT) {
   return new Map([
     ["skills/demo/SKILL.md", text],
     ["skills/runner-contract/references/RUNNER.md", contract],
   ]);
 }
 
-const codes = (findings) => findings.map((finding) => finding.code);
+const codes = (findings: Array<{ code: string }>): string[] => findings.map((finding) => finding.code);
 
 test("L1 — the live tree orders the symbolic form and no bare launcher", () => {
   const { findings, checked, sanctioned, ordered, citations } = scanLauncherDrift(loadTree());

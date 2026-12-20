@@ -53,7 +53,7 @@ function makeHistory(commits) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "discriminated-at-"));
   const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
   // Identity and signing ride `-c` per invocation, never a written config
-  // (owner: tests/git-config-writes.test.mjs; #514).
+  // (owner: tests/git-config-writes.test.ts; #514).
   const IDENTITY = ["-c", "user.email=fixture@example.test", "-c", "user.name=Fixture", "-c", "commit.gpgsign=false"];
   const git = (...args) => spawnSync("git", [...IDENTITY, ...args], { cwd: dir, encoding: "utf8", env });
   git("init", "--quiet", "--initial-branch=main");

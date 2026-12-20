@@ -391,7 +391,7 @@ function toyRepo() {
   const git = (...args: string[]) =>
     spawnSync("git", args, { cwd: dir, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } });
   // The fixture identity rides each commit as `-c`, never as a config write
-  // (issue #514's rule, enforced by tests/git-config-writes.test.mjs).
+  // (issue #514's rule, enforced by tests/git-config-writes.test.ts).
   const commit = (message: string) =>
     spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", message], {
       cwd: dir,

@@ -36,7 +36,7 @@
  * exit: 0 no finding; 1 at least one finding; 2 usage error.
  *
  * Read-only: it writes nothing, calls no network and holds no state. Its sibling
- * suite is `tests/git-config-writes.test.mjs`, and its corpus lives in
+ * suite is `tests/git-config-writes.test.ts`, and its corpus lives in
  * `scripts/git-config-writes.cases.txt`.
  */
 

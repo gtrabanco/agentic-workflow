@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/published-refs.ts obligations=contract,failure-path
 
 /**
- * published-refs.test.mjs — the range policy's sibling suite (issue #539).
+ * published-refs.test.ts — the range policy's sibling suite (issue #539).
  *
  * Two push-range gates (`push-identity-check`, `log-immutability`) must judge
  * only what a local push can still affect. A commit already reachable from a
@@ -27,7 +27,7 @@ import { publishedRefs, unpublishedCommits } from "../scripts/published-refs.ts"
 
 const IDENTITY = { name: "Fixture Human", email: "human@example.com" };
 
-function git(cwd, args, identity = IDENTITY) {
+function git(cwd: string, args: string[], identity = IDENTITY) {
   const result = spawnSync(
     "git",
     ["-c", `user.name=${identity.name}`, "-c", `user.email=${identity.email}`, "-c", "commit.gpgsign=false", ...args],
@@ -38,7 +38,7 @@ function git(cwd, args, identity = IDENTITY) {
 }
 
 /** A throwaway repository with one commit per message; returns the shas in order. */
-function fixture(t, messages = ["a", "b", "c"]) {
+function fixture(t: { after: (fn: () => void) => void }, messages: string[] = ["a", "b", "c"]) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "published-refs-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   git(root, ["init", "-q", "-b", "main"]);

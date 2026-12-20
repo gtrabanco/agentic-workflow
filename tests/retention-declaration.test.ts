@@ -1,7 +1,7 @@
 // test-obligation: protects=scripts/retention-declaration.ts obligations=contract,failure-path
 
 /**
- * retention-declaration.test.mjs — the trim ceremony declaration's gate
+ * retention-declaration.test.ts — the trim ceremony declaration's gate
  * (issue #651 S9, decision D8).
  *
  * Every unit-doc template declares, beside itself, which carrier files a settle
@@ -24,7 +24,7 @@ import { RECEIPT, TEMPLATES, checkTemplate, readDeclaration } from "../scripts/r
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(ROOT, "scripts", "retention-declaration.ts");
 
-const cleanup = [];
+const cleanup: string[] = [];
 const tempTree = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "retention-declaration-"));
   cleanup.push(dir);
@@ -35,7 +35,7 @@ test.after(() => {
   cleanup.length = 0;
 });
 
-const block = (rows) => ["```text", RECEIPT, "path | disposition", ...rows, "```", ""].join("\n");
+const block = (rows: string[]) => ["```text", RECEIPT, "path | disposition", ...rows, "```", ""].join("\n");
 
 const COMPLETE = [
   "TASKS.md | trimmable",

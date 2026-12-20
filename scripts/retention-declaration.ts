@@ -22,7 +22,7 @@
  * file checked, one `finding — <code>` line per defect, then `verdict`. Exit: 0
  * every template agrees · 1 a refusal · 2 a usage error. Read-only.
  *
- * Its sibling suite is `tests/retention-declaration.test.mjs`.
+ * Its sibling suite is `tests/retention-declaration.test.ts`.
  */
 
 import fs from "node:fs";

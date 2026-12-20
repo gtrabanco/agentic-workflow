@@ -2,7 +2,7 @@
 // test-obligation: protects=.github/workflows/publish.yml obligations=contract,distribution-contract
 
 /**
- * release-binary.test.mjs — sibling suite of the release matrix contract
+ * release-binary.test.ts — sibling suite of the release matrix contract
  * (`scripts/release-binary.ts`, unit 1011 P5 / S4).
  *
  * The unit's release half: the compiled runner binary is published as a
@@ -27,10 +27,10 @@ import { test } from "node:test";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLISH = ".github/workflows/publish.yml";
 
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 /** The YAML block of one top-level job (from its key to the next at 2-space indent). */
-function jobBlock(text, job) {
+function jobBlock(text: string, job: string) {
   const start = text.indexOf(`\n  ${job}:`);
   assert.ok(start !== -1, `job ${job} exists`);
   const rest = text.slice(start + 1);

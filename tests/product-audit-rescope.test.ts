@@ -25,8 +25,8 @@
  *      that closes the external verify's F51/F53 class (sibling mentions of a
  *      truth retired in one surface), with dated records exempt by declaration
  *
- * Run: `bun test tests/product-audit-rescope.test.mjs`
- * (fallback `node --test tests/product-audit-rescope.test.mjs`).
+ * Run: `bun test tests/product-audit-rescope.test.ts`
+ * (fallback `node --test tests/product-audit-rescope.test.ts`).
  */
 
 import assert from "node:assert/strict";
@@ -35,7 +35,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 const skill = () => read("skills/product-audit/SKILL.md");
 const dimensions = () => read("skills/product-audit/references/AUDIT_DIMENSIONS.md");
@@ -96,7 +96,7 @@ const RETIRED_CADENCE_LITERALS = [
 const CADENCE_SWEEP_EXEMPT = ["docs/workflow/MIGRATION.md"];
 
 const sweepFiles = () => {
-  const found = new Set();
+  const found = new Set<string>();
   for (const skillDir of fs.readdirSync(path.join(repoRoot, "skills"), { withFileTypes: true })) {
     if (!skillDir.isDirectory()) continue;
     const base = path.join("skills", skillDir.name);
@@ -120,7 +120,7 @@ const sweepFiles = () => {
 };
 
 test("no live instruction surface keeps the retired periodic cadence (S4, the F51/F53 class)", () => {
-  const survivors = [];
+  const survivors: string[] = [];
   for (const rel of sweepFiles()) {
     const lines = read(rel).split("\n");
     lines.forEach((line, i) => {

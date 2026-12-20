@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/update-dev-tools.ts obligations=contract,failure-path
 
 /**
- * update-dev-tools.test.mjs — the decision contract for the one-shot tool
+ * update-dev-tools.test.ts — the decision contract for the one-shot tool
  * updater. The updater refreshes only what is already present (installs stay
  * `setup-env`'s job), so the suite pins the plan, never the execution: plan
  * determinism, per-tool commands, honest skips and the fail-closed refusals.
@@ -26,8 +26,16 @@ const unixBase = () => ({
   rg: { present: true },
 });
 
+interface PlanRow {
+  tool: string;
+  action: string;
+  command: string | null;
+  kind?: string;
+  reason?: string;
+}
+
 /** The plan row for one tool: exactly once per plan. */
-function rowOf(plan, tool) {
+function rowOf(plan: { steps: PlanRow[] }, tool: string): PlanRow {
   const rows = plan.steps.filter((step) => step.tool === tool);
   assert.equal(rows.length, 1, `exactly one ${tool} row`);
   return rows[0];
@@ -48,8 +56,8 @@ test("bun at or above the pin refreshes in place; behind the pin installs the pi
   const behind = updatePlan({ ...unixBase(), bun: { present: true, version: "1.2.10" }, bunPinned: "1.2.30" });
   const row = rowOf(behind, "bun");
   assert.equal(row.action, "upgrade");
-  assert.match(row.command, /bun-v1\.2\.30/u, "the pinned installer names the .bun-version build");
-  assert.match(row.command, /^curl -fsSL https:\/\/bun\.sh\/install/u);
+  assert.match(row.command!, /bun-v1\.2\.30/u, "the pinned installer names the .bun-version build");
+  assert.match(row.command!, /^curl -fsSL https:\/\/bun\.sh\/install/u);
 });
 
 test("upgrades never install: an absent tool is an honest skip naming setup-env", () => {

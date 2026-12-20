@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/git-config-writes.ts obligations=convention,contract,failure-path
 
 /**
- * git-config-writes.test.mjs — the repository's `-c`-only convention for test
+ * git-config-writes.test.ts — the repository's `-c`-only convention for test
  * suites, pinned mechanically (issue #514 S7, precedent
  * `tests/log-immutability.test.mjs`).
  *
@@ -56,7 +56,7 @@ function corpus() {
     });
 }
 
-function run(args, options = {}) {
+function run(args: string[], options: Record<string, unknown> = {}) {
   return spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8", cwd: ROOT, ...options });
 }
 
@@ -124,7 +124,7 @@ test("the scan reports path:line and never counts a comment or a non-git line", 
   assert.equal(hit[0].line, 2);
 });
 
-function fixtureTree(t, files) {
+function fixtureTree(t: { after: (fn: () => void) => void }, files: Record<string, string>) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "gw-cases-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const [relative, body] of Object.entries(files)) {
