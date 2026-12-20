@@ -2,7 +2,7 @@
 //
 // The profile is the pack's data, and the crate is its judge. Three things are
 // pinned here: the values (against the recorded catalog snapshot, in
-// `catalog-parity.test.mjs`), the registration through the provider-preset seam,
+// `catalog-parity.test.ts`), the registration through the provider-preset seam,
 // and the fact that the crate's own schema accepts the profile when the main
 // package materializes it — a bad value would be refused there, not shipped.
 

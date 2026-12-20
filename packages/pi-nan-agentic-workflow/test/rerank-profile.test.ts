@@ -39,7 +39,7 @@ interface CatalogModel {
 
 /** The recorded catalog snapshot, parsed: the file is JSONC (comments, and
  *  `base_url:`-style bare keys), so comments are stripped strings-aware and the
- *  bare keys quoted — the same reading `catalog-parity.test.mjs` does. */
+ *  bare keys quoted — the same reading `catalog-parity.test.ts` does. */
 function catalogOf(): { models: CatalogModel[]; rate_limits: { rerank_rpm: number } } {
   const text = readFileSync(new URL("../catalog/nan-catalog-2026-12.jsonc", import.meta.url), "utf8");
   let out = "";

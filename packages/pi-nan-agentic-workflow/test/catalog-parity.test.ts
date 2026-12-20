@@ -1,4 +1,4 @@
-// catalog-parity.test.mjs — the recorded catalog snapshot cannot drift from
+// catalog-parity.test.ts — the recorded catalog snapshot cannot drift from
 // the code or the prose that restate it (issue #388 amendment 2; re-captured
 // for the one-pool billing model and the December fleet by fix #873; re-cut for
 // the 2026-12.2 catalog and the routed-vs-catalog split by feature #942).
@@ -24,10 +24,57 @@ const CATALOG_PATH = "../catalog/nan-catalog-2026-12.jsonc";
 const readme = () => readFileSync(new URL("../README.md", import.meta.url), "utf8");
 const rawCatalog = () => readFileSync(new URL(CATALOG_PATH, import.meta.url), "utf8");
 
+/** One per-token rate cell the snapshot records. */
+interface RateCell {
+  credits_per_1m: number;
+}
+
+/** One catalog model row: the provider-fact cells this suite walks. */
+interface CatalogModel {
+  type: string;
+  slug: string;
+  billing?: string;
+  context?: number;
+  max_input: number;
+  cost: number;
+  premium_required?: boolean;
+  rolling_4h_limit?: number;
+  tool_calling?: string;
+  cache_mode?: string;
+  capabilities?: string[];
+  rates?: { input: RateCell; cached: RateCell; output: RateCell };
+  free_quota?: unknown;
+  credits_when_exceeded?: unknown;
+  routing?: string;
+  routing_reason?: string;
+}
+
+/** One subscription plan row the snapshot records. */
+interface CatalogPlan {
+  price_eur: number;
+  credits_per_month: number;
+  verification?: string;
+}
+
+/** One credit-pack row the snapshot records. */
+interface CatalogPack {
+  price_eur: number;
+  amount: number;
+}
+
+/** The recorded catalog snapshot. */
+interface Catalog {
+  base_url: string;
+  models: CatalogModel[];
+  subscriptions: CatalogPlan[];
+  credit_packs: CatalogPack[];
+  rate_limits: { requests_per_minute: number; rerank_rpm: number };
+}
+
 /** Strings-aware JSONC cleaner — comments removed, `//` inside string values
  *  (URLs) untouched, bare object keys quoted (the recorded snapshot carries
  *  `base_url:` style keys verbatim). */
-function parseJsoncText(text) {
+function parseJsoncText(text: string): Catalog {
   let out = "";
   let inString = false;
   let escaped = false;
@@ -58,7 +105,7 @@ function parseJsoncText(text) {
     }
     token += ch;
   }
-  out = token.replace(/(^|[,{\n])(\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*):/gu, (m, lead, space, key, tail) => `${lead}${space}"${key}"${tail}:`);
+  out = token.replace(/(^|[,{\n])(\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*):/gu, (_m: string, lead: string, space: string, key: string, tail: string) => `${lead}${space}"${key}"${tail}:`);
   return JSON.parse(out);
 }
 
@@ -96,19 +143,19 @@ const HELD_MODELS = [
 const rungModels = async () => {
   const { PROFILE_LADDERS } = await import("../dist/preset.js");
   const refs = Object.values(PROFILE_LADDERS).flatMap((ladder) =>
-    [ladder.default, ...Object.values(ladder.commands)].flatMap((route) => route.model),
+    [ladder.default, ...Object.values(ladder.commands)].flatMap((route) => (route?.model ?? []) as string[]),
   );
-  return new Set(refs.map((modelRef) => modelRef.split("/")[1]));
+  return new Set(refs.map((modelRef: string) => modelRef.split("/")[1]));
 };
 
 /** The tier the snapshot itself states: no counter → free, credits → paid. */
-function impliedTier(model) {
+function impliedTier(model: CatalogModel): string {
   return model.billing === "unlimited" ? "free" : "paid";
 }
 
 /** The catalog's chat rows a profile can route: the one population the
  *  capability record and the tier map bind. */
-const routedChatModels = (modelTiers) => CHAT_MODELS.filter((m) => Object.hasOwn(modelTiers, m.slug));
+const routedChatModels = (modelTiers: Record<string, string>): CatalogModel[] => CHAT_MODELS.filter((m) => Object.hasOwn(modelTiers, m.slug));
 
 test("catalog snapshot: the 1.10.0 catalog carries every chat model, and the routed fleet binds its tier", async () => {
   const { NAN_MODELS } = await import("../dist/preset.js");
@@ -139,7 +186,7 @@ test("catalog snapshot: a chat model without a rung states its verdict and its r
     assert.equal(model.routing, "catalog-only", `${model.slug}: a row without a rung declares routing: "catalog-only"`);
     assert.equal(typeof model.routing_reason, "string", `${model.slug}: the verdict carries its one-line reason`);
     assert.ok(
-      model.routing_reason.trim().length >= 40,
+      (model.routing_reason ?? "").trim().length >= 40,
       `${model.slug}: "${model.routing_reason}" is a label, not a reason — state the evidence that held it`,
     );
   }
@@ -150,9 +197,9 @@ test("catalog snapshot: a chat model without a rung states its verdict and its r
 });
 
 test("catalog snapshot: the December rows record the tool protocol and cache mode their verdicts read", () => {
-  const bySlug = Object.fromEntries(CHAT_MODELS.map((m) => [m.slug, m]));
+  const bySlug: Record<string, CatalogModel> = Object.fromEntries(CHAT_MODELS.map((m) => [m.slug, m]));
   for (const slug of DECEMBER_CANDIDATES) assert.ok(bySlug[slug], `the snapshot is missing ${slug}`);
-  const protocolOf = (id) => bySlug[id]?.tool_calling;
+  const protocolOf = (id: string): string | undefined => bySlug[id]?.tool_calling;
   assert.deepEqual(
     DECEMBER_CANDIDATES.filter((id) => protocolOf(id) === "responses-only").sort(),
     ["gpt-6-astra", "gpt-6.1-sol"],
@@ -187,9 +234,10 @@ test("catalog snapshot: the one-pool model replaced every per-model allowance", 
 
 test("catalog snapshot: the README quotes each credit model's tariff trio", () => {
   const doc = readme();
-  const trim = (n) => String(n).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1");
+  const trim = (n: number): string => String(n).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1");
   for (const model of CREDIT_MODELS) {
-    const trio = `${trim(model.rates.input.credits_per_1m)} / ${trim(model.rates.cached.credits_per_1m)} / ${trim(model.rates.output.credits_per_1m)}`;
+    const rates = model.rates as { input: RateCell; cached: RateCell; output: RateCell };
+    const trio = `${trim(rates.input.credits_per_1m)} / ${trim(rates.cached.credits_per_1m)} / ${trim(rates.output.credits_per_1m)}`;
     assert.ok(doc.includes(trio), `the README's tariff table does not quote ${model.slug}'s "${trio}" columns`);
   }
 });
@@ -199,15 +247,15 @@ test("catalog snapshot: the README states the one-pool arithmetic and the verifi
   assert.ok(!/free allowances reset/iu.test(doc), "the allowances-first prose is retired");
   assert.ok(!doc.includes("6.5 billion"), "the stale 6.5-billion figure is retired");
   assert.match(doc, /one pool/iu, "the README names the shared pool");
-  const withCommas = (n) => n.toLocaleString("en-US");
+  const withCommas = (n: number): string => n.toLocaleString("en-US");
   for (const plan of catalog.subscriptions) {
     assert.ok(
       doc.includes(`€${plan.price_eur}`) && doc.includes(`${withCommas(plan.credits_per_month)} credits`),
       `the README does not quote the €${plan.price_eur} → ${withCommas(plan.credits_per_month)} credits plan`,
     );
   }
-  const premium = catalog.subscriptions.find((plan) => plan.price_eur === 200);
-  assert.equal(premium.verification, "homepage-sourced, unverified against the portal", "the premium size carries its evidence class");
+  const premium = catalog.subscriptions.find((plan: CatalogPlan) => plan.price_eur === 200);
+  assert.equal(premium?.verification, "homepage-sourced, unverified against the portal", "the premium size carries its evidence class");
   assert.match(doc, /homepage-sourced/iu, "and the README repeats that class instead of claiming the portal");
   for (const pack of catalog.credit_packs) {
     assert.ok(doc.includes(`€${pack.price_eur}`), `the README does not quote the ${withCommas(pack.amount)}-credit pack at €${pack.price_eur}`);
@@ -220,7 +268,7 @@ test("catalog snapshot: the premium gate survives the re-cut", () => {
   assert.ok(premium, "the snapshot records the premium-required model");
   assert.equal(premium.slug, "glm5.3");
   assert.ok(readme().includes("premium plan required"), "the README flags the premium gate");
-  const rolling = premium.rolling_4h_limit;
+  const rolling = premium.rolling_4h_limit ?? 0;
   assert.ok(
     readme().includes(`${Math.round(rolling / 1_000_000)}M/4h`),
     "the README quotes the rolling-4h window",
@@ -281,11 +329,11 @@ test("catalog snapshot: the README documents the embedding profile and its key-g
 // is a fact the snapshot states, re-derived here from the recorded fields the
 // provider published. The *policy* numbers (how many phases a native harness
 // earns) are the preset's declared thresholds and are pinned by
-// `phase-batching.test.mjs`; this suite only refuses a record that disagrees
+// `phase-batching.test.ts`; this suite only refuses a record that disagrees
 // with the catalog it claims to mirror.
 
 /** The harness the snapshot documents: its own `capabilities[]` distinction. */
-function impliedHarness(model) {
+function impliedHarness(model: CatalogModel): string {
   const capabilities = model.capabilities ?? [];
   if (capabilities.includes("Tool calling (XML)")) return "xml";
   if (capabilities.includes("Tool calling")) return "native";
@@ -296,7 +344,7 @@ function impliedHarness(model) {
  *  engages on this route (the executor path sends no `cache_control`), so it is
  *  `flat` whatever its rate pair says; otherwise the pair decides, and a model
  *  that publishes none has stated no economics at all. */
-function impliedCachePosture(model) {
+function impliedCachePosture(model: CatalogModel): string {
   if (model.cache_mode === "opt-in") return "flat";
   const source = model.rates;
   const input = source?.input?.credits_per_1m;
@@ -354,7 +402,7 @@ test("catalog snapshot: the record names exactly the routed fleet, and no model 
 
 test("catalog snapshot: the declared window thresholds are the fleet's own bounds", async () => {
   const { NAN_PHASE_THRESHOLDS } = await import("../dist/phase-batching.js");
-  const contexts = CHAT_MODELS.map((model) => model.context);
+  const contexts = CHAT_MODELS.map((model) => model.context ?? 0);
   const largest = Math.max(...contexts);
   const smallest = Math.min(...contexts);
   // Re-cut by issue #695: the policy states a *band floor* ("a window of at

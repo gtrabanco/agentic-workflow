@@ -147,7 +147,7 @@ header read 11,375.7 / 14,000); the premium plan's 40,000 are
 **homepage-sourced and unverified against the portal**, and both the snapshot
 and this page say so rather than claiming a verification that did not happen.
 When the provider changes anything (rates, plans, the catalog), update that
-snapshot first; `test/catalog-parity.test.mjs` then fails on every tier map,
+snapshot first; `test/catalog-parity.test.ts` then fails on every tier map,
 ladder and README row that disagrees, walking you through the rest.
 
 ### The fleet
@@ -273,7 +273,7 @@ provider's exported model-facts catalog
 — never transcribed here. `bun run derive:model-facts` writes
 `src/model-capabilities.generated.ts`; `bun run check:model-facts` proves the
 committed copy is what the pinned provider facts derive; `test/model-facts.test.ts`
-pins the table below and `test/catalog-parity.test.mjs` pins the record against
+pins the table below and `test/catalog-parity.test.ts` pins the record against
 the recorded snapshot, so a provider change fails mechanically here first:
 
 | Model | Context window | Tool harness | Cache posture | Phases per context |
