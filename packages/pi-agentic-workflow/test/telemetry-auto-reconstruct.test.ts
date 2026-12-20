@@ -1,6 +1,6 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/telemetry-reconstruct-once.ts obligations=contract,failure-path,boundary
 /**
- * telemetry-reconstruct-once.test.mjs — an empty ledger fills itself from Pi's
+ * telemetry-auto-reconstruct.test.ts — an empty ledger fills itself from Pi's
  * own transcripts, once (issue #855 S11/S12, AC8).
  *
  * Four rules, one case each:
@@ -31,7 +31,7 @@ import { runAutoReconstruct } from "../dist/telemetry-reconstruct-once.js";
 import { tempRoot } from "../../../scripts/temp-root.ts";
 
 /** One Pi transcript the reader accepts, written into a throwaway agent store. */
-function agentStore(project, sessions = ["sess-one"]) {
+function agentStore(project: string, sessions: string[] = ["sess-one"]): string {
   const agent = tempRoot("telemetry-auto-agent-");
   const dir = path.join(agent, "sessions", "--project--");
   fs.mkdirSync(dir, { recursive: true });
@@ -46,7 +46,7 @@ function agentStore(project, sessions = ["sess-one"]) {
 }
 
 /** An empty ledger declaring the current grammar, with its published columns. */
-function emptyLedger(root) {
+function emptyLedger(root: string): string {
   const dir = path.join(root, "docs/workflow");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "TIER_COST.md");
@@ -56,7 +56,7 @@ function emptyLedger(root) {
 }
 
 /** One row in the published column order, with the values a case names. */
-function ledgerRow(values) {
+function ledgerRow(values: Record<string, unknown>): string {
   return `| ${TELEMETRY_SAMPLE_FIELDS.map((field) => String(values[field] ?? "null")).join(" | ")} |`;
 }
 
@@ -65,7 +65,7 @@ test("an empty ledger fills itself from the transcripts, into both destinations"
   const ledger = emptyLedger(root);
   const jsonFile = path.join(root, ".pi/.telemetry/sessions.jsonl");
   const agentDir = agentStore(root);
-  const reported = [];
+  const reported: string[] = [];
 
   const result = runAutoReconstruct({ root, ledgerPath: ledger, jsonFile, agentDir, report: (message) => reported.push(message) });
   assert.equal(result.status, "merged");
@@ -108,7 +108,7 @@ test("a ledger the reader refuses is reported, never thrown", () => {
   fs.mkdirSync(path.join(root, "docs/workflow"), { recursive: true });
   const ledger = path.join(root, "docs/workflow/TIER_COST.md");
   fs.writeFileSync(ledger, "# Tier cost\n\nnothing that declares a grammar\n");
-  const reported = [];
+  const reported: string[] = [];
   const result = runAutoReconstruct({
     root,
     ledgerPath: ledger,
