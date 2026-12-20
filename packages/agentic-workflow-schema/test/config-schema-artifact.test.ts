@@ -1,4 +1,4 @@
-// config-schema-artifact.test.mjs — the committed `config.schema.json` is the
+// config-schema-artifact.test.ts — the committed `config.schema.json` is the
 // generator's output (issue #427 M3). A hand-edited projection is a defect.
 
 import assert from "node:assert/strict";

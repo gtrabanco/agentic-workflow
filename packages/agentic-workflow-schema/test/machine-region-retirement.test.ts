@@ -1,7 +1,7 @@
 // test-obligation: protects=packages/agentic-workflow-schema/src/machine-region-retirement.ts obligations=contract,failure-path
 
 /**
- * machine-region-retirement.test.mjs — the report's published vocabulary
+ * machine-region-retirement.test.ts — the report's published vocabulary
  * (feature 808, issue #808).
  *
  * The gap this vocabulary closes: the guide's machine region only ever grew,

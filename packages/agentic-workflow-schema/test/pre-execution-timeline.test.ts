@@ -4,7 +4,7 @@
 // receipt (finish predating its recorded source revision's commit date beyond the
 // published skew) cannot be honest. The schema publishes the vocabulary member,
 // the skew constant, and the pure predicate; the git-backed sensor evaluates the
-// documented slot, and `tests/pre-execution-attribution.test.mjs` documents the
+// documented slot, and `packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs` documents the
 // composition. This suite pins the pure surface and its fail-open behaviour.
 import { test } from "node:test";
 import assert from "node:assert/strict";

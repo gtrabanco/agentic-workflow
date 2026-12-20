@@ -1,4 +1,4 @@
-// lockfile-policy.test.mjs — this package is bun-managed
+// lockfile-policy.test.ts — this package is bun-managed
 //
 // bun is the only package manager and the npm CLI is used for the publish step
 // only (Trusted Publishing + --provenance are npm-CLI-specific). The workspace
