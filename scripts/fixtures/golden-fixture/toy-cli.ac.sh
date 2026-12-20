@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.." || exit 1
 F=/tmp/fixture-1001.csv; rm -f "$F"
-CLI="bun scripts/fixtures/golden-fixture/toy-cli.mjs"
+CLI="bun scripts/fixtures/golden-fixture/toy-cli.ts"
 $CLI add n1 add n2 export-csv "$F" >/dev/null
 [ "$(wc -l < "$F")" -eq 3 ] || { echo "AC1 FAIL: expected header + 2 rows"; exit 1; }
 rm -f "$F"; $CLI export-csv "$F" >/dev/null

@@ -171,7 +171,7 @@ test("AC2: the read set carries the unit surfaces and the selected rows' cited p
     "docs/features/38-workflow-status-sensor-script/PLAN.md",
     "docs/features/38-workflow-status-sensor-script/TASKS.md",
     "docs/fix/_TEMPLATE/SPEC.md",
-    "scripts/phase-lint.mjs",
+    "scripts/phase-lint.ts",
   ]);
   assert.ok(!set.entries.includes("docs/LOGS.md"), "a path cited only by a FOLDED row is not in the replan read set");
 });

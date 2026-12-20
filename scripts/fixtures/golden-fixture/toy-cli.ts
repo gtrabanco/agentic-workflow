@@ -8,9 +8,9 @@
 //   toy-cli add a add b list export-csv out.csv
 import { writeFileSync } from "node:fs";
 
-const records = [];
+const records: Array<{ value: string }> = [];
 
-function csvEscape(value) {
+function csvEscape(value: string): string {
   return /[",\n\r]/.test(value) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
 }
 
