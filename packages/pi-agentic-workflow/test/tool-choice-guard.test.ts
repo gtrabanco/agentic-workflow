@@ -1,4 +1,4 @@
-// tool-choice-guard.test.mjs — the command-time carrier (issue #610).
+// tool-choice-guard.test.ts — the command-time carrier (issue #610).
 //
 // Two layers of certainty, in the order they can rot:
 //
@@ -30,18 +30,18 @@ const BLOCK = { ...DEFAULT_TOOL_CHOICE };
 test("F20 — a grep-as-search command is blocked and the reason names the rg equivalent", () => {
   const decision = enforceToolChoice("grep -n 'x' file", { config: BLOCK, availability: BOTH });
   assert.equal(decision.block, true);
-  assert.match(decision.reason, /rg -n 'x' file/);
-  assert.match(decision.reason, /AGENTS\.md/);
+  assert.match(decision.reason as string, /rg -n 'x' file/);
+  assert.match(decision.reason as string, /AGENTS\.md/);
   assert.equal(decision.command, undefined, "a block never carries a rewritten command");
 });
 
 test("F21 — a node-as-default command is blocked with the bun equivalent, and several violations are summarised", () => {
   const single = enforceToolChoice("node -e 'console.log(1)'", { config: BLOCK, availability: BOTH });
   assert.equal(single.block, true);
-  assert.match(single.reason, /bun -e 'console\.log\(1\)'/);
+  assert.match(single.reason as string, /bun -e 'console\.log\(1\)'/);
   const several = enforceToolChoice("node -p '1' && grep -n x file", { config: BLOCK, availability: BOTH });
   assert.equal(several.block, true);
-  assert.match(several.reason, /1 more in this command/);
+  assert.match(several.reason as string, /1 more in this command/);
 });
 
 test("F22 — sanctioned forms and filters pass untouched in block mode", () => {
@@ -70,7 +70,7 @@ test("F23 — rewrite mode forwards when the translation is exact and blocks whe
     availability: BOTH,
   });
   assert.equal(refused.block, true, "an inexact translation is never run as a different command");
-  assert.match(refused.reason, /adjust/i);
+  assert.match(refused.reason as string, /adjust/i);
 });
 
 test("F24 — a missing preferred tool stands the carrier down for that class only", () => {
@@ -86,7 +86,7 @@ test("F24 — a missing preferred tool stands the carrier down for that class on
 });
 
 test("F25 — a disabled carrier, and a command that is not a command, pass untouched", () => {
-  const disabled = { enabled: false, mode: "block" };
+  const disabled = { enabled: false, mode: "block" } as never;
   assert.deepEqual(enforceToolChoice("grep -n 'x' file", { config: disabled, availability: BOTH }), { block: false });
   assert.deepEqual(enforceToolChoice("", { config: BLOCK, availability: BOTH }), { block: false });
   assert.deepEqual(enforceToolChoice("grep -n 'unterminated", { config: BLOCK, availability: BOTH }), { block: false });
@@ -119,12 +119,12 @@ function piDouble() {
       setModel: async () => true,
       getThinkingLevel: () => "medium",
       setThinkingLevel: () => {},
-      on: (type, handler) => handlers.set(type, handler),
+      on: (type: string, handler: any) => handlers.set(type, handler),
     },
   };
 }
 
-function context(cwd) {
+function context(cwd: string) {
   return {
     cwd,
     model: { provider: "anthropic", id: "claude-sonnet-4-5" },
@@ -137,7 +137,7 @@ function context(cwd) {
 }
 
 /** A scratch project: a cwd, an isolated agent dir and a `PATH` we control. */
-function scratch(name, { tools = ["rg", "bun"], config, baseConfig } = {}) {
+function scratch(name: string, { tools = ["rg", "bun"], config, baseConfig }: Record<string, any> = {}) {
   const root = mkdtempSync(join(tmpdir(), `paw-tool-choice-${name}-`));
   const cwd = join(root, "repo");
   const agentDir = join(root, "agent");
@@ -154,7 +154,7 @@ function scratch(name, { tools = ["rg", "bun"], config, baseConfig } = {}) {
   return { root, cwd, agentDir, bin };
 }
 
-async function shippedEntry(project) {
+async function shippedEntry(project: any) {
   const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
   const previousPath = process.env.PATH;
   process.env.PI_CODING_AGENT_DIR = project.agentDir;
@@ -162,7 +162,7 @@ async function shippedEntry(project) {
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const double = piDouble();
-    extension(double.api);
+    extension(double.api as never);
     return double;
   } finally {
     if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
@@ -176,7 +176,7 @@ async function shippedEntry(project) {
  * availability answer is resolved on first use (the doctor's resolver, never a
  * second probe).
  */
-async function callInProcess(project, entry, event) {
+async function callInProcess(project: any, entry: any, event: any) {
   const previousPath = process.env.PATH;
   process.env.PATH = project.bin;
   try {
@@ -243,7 +243,7 @@ test("F29 — the shipped handler reads the disposition from the base file's gua
   const allowed = scratch("guard-allow", { baseConfig: { guard: { toolChoice: { mode: "allow" } } } });
   const denied = scratch("guard-deny", { baseConfig: { guard: { toolChoice: { mode: "deny" } } } });
   try {
-    for (const [project, expected] of [[allowed, false], [denied, true]]) {
+    for (const [project, expected] of [[allowed, false], [denied, true]] as Array<[any, boolean]>) {
       const entry = await shippedEntry(project);
       const call = { toolName: "bash", input: { command: "grep -n 'x' README.md" } };
       const decision = await callInProcess(project, entry, call);
