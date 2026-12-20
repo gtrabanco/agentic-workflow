@@ -1,4 +1,4 @@
-// bundle-lifecycle.test.mjs — the staged skill bundle is build output, not source.
+// bundle-lifecycle.test.ts — the staged skill bundle is build output, not source.
 //
 // The canonical skills live in the repository root `skills/` tree and nowhere
 // else. The package stages a filtered copy for packing, and that copy must never
@@ -21,7 +21,7 @@ import { bundleSkills, cleanBundle } from "../scripts/bundle-skills.mjs";
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const STAGED = join(PKG_DIR, "skills");
 
-const writeSkill = (root, slug, body = "body\n") => {
+const writeSkill = (root: string, slug: string, body = "body\n") => {
   mkdirSync(join(root, "skills", slug), { recursive: true });
   writeFileSync(join(root, "skills", slug, "SKILL.md"), `---\nname: ${slug}\nuser-invocable: true\n---\n${body}`);
 };
@@ -66,11 +66,11 @@ test("lifecycle: a rebuild wipes the staged copy instead of merging into it", (t
 test("lifecycle: the staged copy is gitignored and untracked", () => {
   // The point of the whole design: git holds exactly one skills tree. If this
   // fails, someone re-added the copy and the two-tree problem is back.
-  const git = (...args) => {
+  const git = (...args: string[]): string => {
     try {
       return execFileSync("git", args, { cwd: PKG_DIR, encoding: "utf8", timeout: 5000 });
     } catch (error) {
-      return error.stdout ?? "";
+      return (error as { stdout?: string }).stdout ?? "";
     }
   };
   const tracked = git("ls-files", "skills").trim();
