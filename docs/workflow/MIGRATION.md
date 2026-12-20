@@ -98,7 +98,7 @@ a zero-logic shim for the repository's own gate and suites.
 that release's skills, which name scripts its tree does not have; the fix is the
 pin, never a `scripts/` folder.
 
-**How to verify.** `bun test tests/cli-coverage.test.mjs` — it refuses a
+**How to verify.** `bun test tests/cli-coverage.test.ts` — it refuses a
 shipped citation that names a script path, a launcher or a restated version, and
 it is the gate that keeps this table honest.
 

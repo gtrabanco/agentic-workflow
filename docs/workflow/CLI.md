@@ -28,7 +28,7 @@ at the pin RUNNER.md carries". The words live there, the choice lives in code
 hard-codes `bunx @gtrabanco/agentic-workflow@4.10.0` re-opens the per-release
 maintenance the contract exists to remove.
 
-The rule is enforced, not remembered: `tests/cli-coverage.test.mjs` scans
+The rule is enforced, not remembered: `tests/cli-coverage.test.ts` scans
 every skill, refuses a `bun scripts/…`/`node scripts/…` citation, a launcher
 spelling and a restated pin, and exempts only a skill that declares
 `metadata.internal: true` in its frontmatter (this repository's own maintenance
@@ -78,7 +78,7 @@ string and the README.
 6. If the command replaces a repository script, a row in
    [`MIGRATION.md`](MIGRATION.md) naming the old path and the new command.
 
-`tests/cli-coverage.test.mjs` refuses a migrated command that reaches fewer
+`tests/cli-coverage.test.ts` refuses a migrated command that reaches fewer
 than all three of the router, the README and RUNNER.md, so step 3, 4 and 5 are
 checked rather than trusted.
 
@@ -88,7 +88,7 @@ The pattern this repository uses, and the reason it works: **the logic moves and
 the repository keeps no forwarder**. The crate's entry is what the gate, the
 suites and every skill call; a `scripts/<name>.mjs` file is this repository's own
 tooling and never a product command's second door (issue #858 retired the class
-that used to sit between the two — `tests/cli-coverage.test.mjs` fails on its
+that used to sit between the two — `tests/cli-coverage.test.ts` fails on its
 `// cli-command:` marker).
 
 1. Move the implementation to `src/<command>/index.mjs`, rewriting its crate

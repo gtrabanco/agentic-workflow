@@ -2,7 +2,7 @@
 // test-obligation: protects=skills,template,packages/agentic-workflow/README.md,skills/runner-contract/references/RUNNER.md,packages/agentic-workflow/src/runner/cli.ts,scripts/local-gate.ts obligations=distribution-contract,convention
 
 /**
- * cli-coverage.test.mjs — the unit that makes "no shipped skill cites a script"
+ * cli-coverage.test.ts — the unit that makes "no shipped skill cites a script"
  * a fact instead of a promise (issue #553 S1/S2/S3/S6/S7).
  *
  * The workflow ships `skills/` and a documentation scaffold; it does not ship a
@@ -44,8 +44,8 @@
  * than counting them).
  *
  * Usage
- *   bun test tests/cli-coverage.test.mjs
- *   node --test tests/cli-coverage.test.mjs        (the documented fallback)
+ *   bun test tests/cli-coverage.test.ts
+ *   node --test tests/cli-coverage.test.ts        (the documented fallback)
  *
  * Read-only: it reads bytes and imports the tables, which write nothing.
  */
@@ -77,15 +77,42 @@ export const SYMBOLIC_FORM = "runner";
 /** The four scripts that are this repository's own authoring tools (S6). */
 export const REPO_AUTHORING = Object.freeze(["skill-lint", "release", "version-parity-gate", "lint-changeset"]);
 
+/** One `scripts/<stem>.mjs` citation a markdown file carries. */
+export interface Citation {
+  script: string;
+  runner: string;
+  file: string;
+  line: number;
+  text: string;
+}
+
+/** A surviving `// cli-command:` forwarder under scripts/. */
+export interface MarkerFile {
+  script: string;
+  command: string;
+}
+
+/** One finding the shipped-skill scan produces. */
+export interface Finding {
+  code: string;
+  skill: string;
+  file: string;
+  line: number;
+  text?: string;
+  script?: string;
+  runner?: string;
+  fix?: string;
+}
+
 const CITATION = /\b(bun|node)\s+scripts\/([a-z0-9-]+)\.mjs/g;
 const LAUNCHER = /\b(bunx|npx|pnpm\s+dlx)\s+(?:--?\S+\s+)*@?[\w@/.-]*agentic-workflow/g;
 const PIN = /@gtrabanco\/agentic-workflow@(\d+\.\d+\.\d+|latest)/g;
 
-function read(file) {
+function read(file: string): string {
   return fs.readFileSync(file, "utf8");
 }
 
-function walk(dir, out = []) {
+function walk(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
@@ -119,8 +146,8 @@ export function readSkills() {
  * ("fenced verbatim quotes are not claims") — so a published `runner-pin@1`
  * value or a candidate table inside one is never read as a skill's citation.
  */
-export function proseLines(file) {
-  const lines = [];
+export function proseLines(file: string): Array<[number, string]> {
+  const lines: Array<[number, string]> = [];
   let fenced = false;
   for (const [index, line] of read(file).split("\n").entries()) {
     if (/^\s*```/u.test(line)) {
@@ -133,8 +160,8 @@ export function proseLines(file) {
 }
 
 /** Every `scripts/<stem>.mjs` a markdown file cites, with its file and line. */
-export function citations(file) {
-  const found = [];
+export function citations(file: string): Citation[] {
+  const found: Citation[] = [];
   for (const [index, line] of proseLines(file)) {
     for (const match of line.matchAll(CITATION)) {
       found.push({ script: match[2], runner: match[1], file, line: index, text: line.trim() });
@@ -151,9 +178,9 @@ export function citations(file) {
  * The class is retired (issue #858): this scanner is what pins it extinct, and
  * what a reintroduction fails against.
  */
-export function markerFiles(directory) {
-  const out = [];
-  let entries;
+export function markerFiles(directory: string): MarkerFile[] {
+  const out: MarkerFile[] = [];
+  let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(directory, { withFileTypes: true });
   } catch {
@@ -173,7 +200,7 @@ export function markerFiles(directory) {
  * surface every product command must reach (issue #352), so a second reader of
  * its text would be the drift this suite exists to refuse.
  */
-export function runnerCommands() {
+export function runnerCommands(): string[] {
   return Object.keys(RUNNER_COMMANDS).sort();
 }
 
@@ -182,7 +209,7 @@ export function runnerCommands() {
  * import block (`import { main as runX } from "../<path>"`). `null` when the
  * table names the command but no import proves a module.
  */
-export function runnerModuleOf(command) {
+export function runnerModuleOf(command: string): string | null {
   const text = read(RUNNER_TABLE);
   // The table is lazy (issue #1008 B2): an entry names its module in the
   // dynamic-import arrow, while older static entries named an import alias.
@@ -202,11 +229,13 @@ export function runnerModuleOf(command) {
  * one is tolerated. Every entry is re-checked, so the list cannot rot into a
  * silent exemption.
  */
-export const FLAG_DRIFT_ALLOWLIST = new Map([
+export const FLAG_DRIFT_ALLOWLIST: Map<string, [flag: string, reason: string]> = new Map([
   [
     "workflow-status",
-    "--rag",
-    "pre-existing (measured 2026-12-07, issue #858's lane): the README row and `help.mjs` declare `--rag`, no module parses it; repairing or withdrawing a documented flag is a product decision this unit does not own",
+    [
+      "--rag",
+      "pre-existing (measured 2026-12-07, issue #858's lane): the README row and `help.mjs` declare `--rag`, no module parses it; repairing or withdrawing a documented flag is a product decision this unit does not own",
+    ],
   ],
 ]);
 
@@ -216,16 +245,16 @@ export const FLAG_DRIFT_ALLOWLIST = new Map([
  * RUNNER.md row or a README row fails here instead of at a push (issue #858
  * S7's "the pin is never short").
  */
-export function gateComposedCommands() {
-  return STEPS.filter((step) => step.runner !== undefined).map((step) => step.runner.command);
+export function gateComposedCommands(): string[] {
+  return STEPS.flatMap((step) => (step.runner === undefined ? [] : [step.runner.command]));
 }
 
 /** The RUNNER.md `## Subcommands` rows: the first backticked token of each row. */
-export function runnerRows() {
+export function runnerRows(): Set<string> {
   const text = read(RUNNER_DOC);
   const start = text.indexOf("## Subcommands");
   assert.ok(start !== -1, "RUNNER.md carries no `## Subcommands` section");
-  const rows = new Set();
+  const rows = new Set<string>();
   for (const line of text.slice(start).split("\n")) {
     if (!line.startsWith("| `")) continue;
     for (const token of line.matchAll(/`([a-z0-9-]+)/gu)) rows.add(token[1]);
@@ -234,11 +263,11 @@ export function runnerRows() {
 }
 
 /** The README `## Commands` rows plus the usage line: every documented first token. */
-export function readmeCommands() {
+export function readmeCommands(): Set<string> {
   const text = read(README);
   const start = text.indexOf("## Commands");
   assert.ok(start !== -1, "the crate README carries no `## Commands` section");
-  const rows = new Set();
+  const rows = new Set<string>();
   for (const token of text.slice(start).matchAll(/^\| `([a-z0-9-]+)/gmu)) rows.add(token[1]);
   for (const token of text.slice(start).matchAll(/^usage: bunx @gtrabanco\/agentic-workflow@<pin> <([^>]+)>/gmu)) {
     for (const name of token[1].split("|")) rows.add(name);
@@ -247,9 +276,9 @@ export function readmeCommands() {
 }
 
 /** The two documentation surfaces a runner command must reach. */
-export function undocumented(commands = runnerCommands()) {
+export function undocumented(commands: string[] = runnerCommands()): Array<{ command: string; surface: string }> {
   const known = { runner: runnerRows(), readme: readmeCommands() };
-  const findings = [];
+  const findings: Array<{ command: string; surface: string }> = [];
   for (const command of commands) {
     for (const [surface, set] of Object.entries(known)) {
       if (!set.has(command)) findings.push({ command, surface });
@@ -259,8 +288,8 @@ export function undocumented(commands = runnerCommands()) {
 }
 
 /** The runner commands whose table entry resolves to no shipped module under `src/`. */
-export function orphanCommands(commands = runnerCommands()) {
-  const findings = [];
+export function orphanCommands(commands: string[] = runnerCommands()): Array<{ command: string; reason: string }> {
+  const findings: Array<{ command: string; reason: string }> = [];
   for (const command of commands) {
     const module = runnerModuleOf(command);
     if (module === null) findings.push({ command, reason: "the table names no crate import for it" });
@@ -271,9 +300,9 @@ export function orphanCommands(commands = runnerCommands()) {
 }
 
 /** The documented flags a command never parses, minus the allowlisted drift. */
-export function flagFindings(commands = runnerCommands()) {
+export function flagFindings(commands: string[] = runnerCommands()): Array<{ command: string; flag: string; module: string }> {
   const rows = readmeRows();
-  const findings = [];
+  const findings: Array<{ command: string; flag: string; module: string }> = [];
   for (const command of commands) {
     const row = rows.get(command);
     if (!row) continue; // the documentation row itself is the `undocumented-command` case
@@ -281,7 +310,7 @@ export function flagFindings(commands = runnerCommands()) {
     if (target === null || !fs.existsSync(target)) continue; // `orphan-command` owns this
     const source = read(target);
     for (const flag of new Set([...row.grammar.matchAll(/--[a-z][a-z0-9-]*/gu)].map((m) => m[0]))) {
-      if (!source.includes(flag) && FLAG_DRIFT_ALLOWLIST.get(command) !== flag) {
+      if (!source.includes(flag) && FLAG_DRIFT_ALLOWLIST.get(command)?.[0] !== flag) {
         findings.push({ command, flag, module: path.relative(ROOT, target) });
       }
     }
@@ -290,8 +319,8 @@ export function flagFindings(commands = runnerCommands()) {
 }
 
 /** Every shipped-skill finding the two citation rules produce. */
-export function shippedFindings() {
-  const findings = [];
+export function shippedFindings(): Finding[] {
+  const findings: Finding[] = [];
   for (const skill of readSkills()) {
     if (skill.internal) continue;
     for (const file of skill.files) {
@@ -322,15 +351,15 @@ export function shippedFindings() {
 }
 
 /** The scaffold's own citations: `template/` ships no `scripts/` tree. */
-export function templateFindings() {
-  const findings = [];
+export function templateFindings(): Array<{ citation: Citation; file: string }> {
+  const findings: Array<{ citation: Citation; file: string }> = [];
   for (const file of walk(TEMPLATE)) {
     for (const citation of citations(file)) findings.push({ citation, file });
   }
   return findings;
 }
 
-function describe(findings) {
+function describe(findings: any[]): string {
   return findings
     .map((finding) => {
       if (finding.citation) {
@@ -381,10 +410,10 @@ test("every runner command resolves to a module the package actually ships", () 
 });
 
 /** The `## Commands` rows: the command's grammar cell and the description beside it. */
-export function readmeRows() {
+export function readmeRows(): Map<string, { grammar: string; description: string }> {
   const text = read(README);
   const start = text.indexOf("## Commands");
-  const rows = new Map();
+  const rows = new Map<string, { grammar: string; description: string }>();
   for (const match of text.slice(start).matchAll(/^\| `([a-z0-9-]+)([^`]*)` \| (.+)$/gmu)) {
     rows.set(match[1], { grammar: match[2], description: match[3] });
   }
@@ -404,7 +433,7 @@ test("the flag-drift allowlist still names a real drift", () => {
   // An allowlist entry that no longer describes a defect is a silent exemption —
   // it would bless the next drift on the same command. Each row is re-checked,
   // so it cannot rot into one.
-  for (const [command, flag] of FLAG_DRIFT_ALLOWLIST) {
+  for (const [command, [flag]] of FLAG_DRIFT_ALLOWLIST) {
     const row = readmeRows().get(command);
     assert.ok(row, `${command} is allowlisted and must carry a documentation row`);
     assert.ok(row.grammar.includes(flag), `${command} no longer advertises ${flag} — drop the allowlist row`);
@@ -468,11 +497,11 @@ test("every command this repository's gate calls is a documented, module-backed 
  * name — the op list a row enumerates, when an alternation is there at all.
  * A row without one (or with a flag bracket first) enumerates nothing here.
  */
-export function runnerOpEnumerations() {
+export function runnerOpEnumerations(): Map<string, string[]> {
   const text = read(RUNNER_DOC);
   const start = text.indexOf("## Subcommands");
   assert.ok(start !== -1, "RUNNER.md carries no `## Subcommands` section");
-  const rows = new Map();
+  const rows = new Map<string, string[]>();
   for (const line of text.slice(start).split("\n")) {
     const match = line.match(/^\| `([a-z0-9-]+)([^`]*)`/u);
     if (!match) continue;
@@ -492,7 +521,7 @@ test("the runner contract's op enumeration is a promise the registry keeps", () 
   // is a declared op, so an argument alternation like `<unit|issue>` is never
   // mistaken for an op list; when it applies, the enumeration must equal the
   // registry in both directions.
-  const findings = [];
+  const findings: string[] = [];
   for (const [command, tokens] of runnerOpEnumerations()) {
     const ops = HELP_REGISTRY[command]?.ops;
     if (!Array.isArray(ops) || ops.length === 0) continue;
@@ -511,7 +540,7 @@ test("the runner contract's op enumeration is a promise the registry keeps", () 
 test("the symbolic form is legal in a shipped skill and the launcher forms are not", () => {
   // The rule is asserted by its own counter-example: the detector must catch the
   // three shapes, so a green run above means something (never a vacuous scan).
-  const corpus = [
+  const corpus: Array<[string, boolean]> = [
     ["bunx @gtrabanco/agentic-workflow@4.10.0 phase-lint x", true],
     ["npx --yes @gtrabanco/agentic-workflow@latest phase-lint x", true],
     ["pnpm dlx @gtrabanco/agentic-workflow phase-lint x", false],

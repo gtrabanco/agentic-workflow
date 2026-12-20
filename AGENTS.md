@@ -279,7 +279,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   a `scripts/<name>.mjs` file is this repository's own tooling — a gate step, an
   emitter, a suite — and never a skill's invocation route. The forwarder class
   that used to sit between the two was retired (issue [#858](https://github.com/gtrabanco/agentic-workflow/issues/858)):
-  `tests/cli-coverage.test.mjs` fails on a `// cli-command:` marker, so the
+  `tests/cli-coverage.test.ts` fails on a `// cli-command:` marker, so the
   ambiguity cannot come back one file at a time.
 
 ## Verification
@@ -476,7 +476,7 @@ dependency questions (pinning, vendoring, deprecation) refine the domain
 layer's **Dependency policy** slot above — one home, never a second slot.
 
 - **Testing strategy:** suites beside each change, bun-first, plus the root gate whose worker runs the same per-file invocation
-- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.ts (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.mjs + scripts/runner-launcher-drift.ts · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
+- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.ts (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.ts + scripts/runner-launcher-drift.ts · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
 
   One entry per declared boundary, in the machine-checked shape:
   `<boundary> → machine: <mechanism>` or `<boundary> → prose-only`. Prose-only

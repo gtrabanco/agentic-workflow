@@ -177,4 +177,7 @@ justification | tests/delivery-conditions.test.ts | P12 | 2026-12-20 | execute-p
 justification | tests/review-pack-preamble.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/triage-rescope.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/contributor-route.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/guide-split.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/log-immutability.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/cli-coverage.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 ```
