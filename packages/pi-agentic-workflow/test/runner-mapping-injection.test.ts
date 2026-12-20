@@ -36,7 +36,7 @@ const REPO_SKILLS = join(REPO_ROOT, "skills");
 const BUNDLE = join(PKG_DIR, "skills");
 const RUNNER_MD = join(REPO_SKILLS, "runner-contract", "references", "RUNNER.md");
 
-const suite = () => import("../scripts/bundle-skills.mjs");
+const suite = () => import("../scripts/bundle-skills.ts");
 const read = (path: string): string => readFileSync(path, "utf8");
 const bundledSlugs = () =>
   readdirSync(BUNDLE, { withFileTypes: true })

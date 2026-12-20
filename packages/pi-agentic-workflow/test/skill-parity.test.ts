@@ -3,7 +3,7 @@
 //
 // Bundled skills are build copies, never sources: the staged bundle is the
 // *declared projection* of the canonical repository `skills/` tree. Every file
-// must equal the projection `bundle-skills.mjs` declares for it — recomputed
+// must equal the projection `bundle-skills.ts` declares for it — recomputed
 // here, never trusted from the build: the manifest rules a file's own entry names,
 // plus the runner-mapping injection (issue #696) for a `SKILL.md` whose source
 // cites the symbolic `runner <subcommand>` form, with the block read from its one
@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { bundleSkills, listFiles, listSkills, projectSkillFile, runnerMappingText } from "../scripts/bundle-skills.mjs";
+import { bundleSkills, listFiles, listSkills, projectSkillFile, runnerMappingText } from "../scripts/bundle-skills.ts";
 import { loadProjectionManifest, rulesFor } from "../scripts/projection.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");

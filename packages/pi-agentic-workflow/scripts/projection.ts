@@ -1,6 +1,6 @@
 // projection.ts — the pack-time projection transform (issue #410).
 //
-// `bundle-skills.mjs` stopped being byte-copy: a repo-internal manifest
+// `bundle-skills.ts` stopped being byte-copy: a repo-internal manifest
 // (`projection-manifest.json` at the package root, outside the `files:`
 // whitelist — committed, never packed) declares which prose sections the pi
 // bundle drops or pointerizes, and this module applies those rules to the

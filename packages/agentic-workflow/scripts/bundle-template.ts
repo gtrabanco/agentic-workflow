@@ -6,7 +6,7 @@
 // install the crate's own directory is the product root, and npm's `files`
 // whitelist can only name paths inside the package directory — so the scaffold
 // is staged here at pack time from the repository root, exactly the pi
-// package's `bundle-skills.mjs` pattern: build output, gitignored, wiped and
+// package's `bundle-skills.ts` pattern: build output, gitignored, wiped and
 // rebuilt rather than merged into, and removed again by `postpack`.
 //
 // Lifecycle (package.json): `prepack` stages it for `npm pack`/`npm publish`,

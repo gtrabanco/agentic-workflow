@@ -83,7 +83,7 @@ function readVersion(packageJson: string): string {
  */
 async function stagePackage(target: string): Promise<void> {
   const { bundleSkills } = await import(
-    pathToFileURL(path.join(PACKAGE_DIR, "scripts", "bundle-skills.mjs")).href
+    pathToFileURL(path.join(PACKAGE_DIR, "scripts", "bundle-skills.ts")).href
   );
   fs.mkdirSync(target, { recursive: true });
   fs.cpSync(PACKAGE_DIR, target, {

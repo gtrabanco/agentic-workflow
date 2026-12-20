@@ -4,7 +4,7 @@
 // single-repo-leaks census refuses when the product root carries no `template/`,
 // and a package `files[]` entry can only name files inside the package
 // directory. The scaffold therefore stages from the canonical repository
-// `template/` tree at pack time — the pi package's `bundle-skills.mjs` pattern —
+// `template/` tree at pack time — the pi package's `bundle-skills.ts` pattern —
 // gitignored and removed again by `postpack`, one tree in git.
 
 import { test, type TestContext } from "node:test";

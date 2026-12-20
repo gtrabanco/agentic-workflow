@@ -68,7 +68,7 @@ const skillsDir = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "
 
 /**
  * The runner mapping the packaged skills carry (issue #696), read once from the
- * staged bundle's own `RUNNER.md` — the same owner text `bundle-skills.mjs`
+ * staged bundle's own `RUNNER.md` — the same owner text `bundle-skills.ts`
  * injects. Lazy and tolerant: a package without the bundle still refuses the
  * shell citation, it just points at the contract instead of quoting it.
  */

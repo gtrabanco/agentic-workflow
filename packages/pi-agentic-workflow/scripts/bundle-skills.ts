@@ -1,4 +1,4 @@
-// bundle-skills.mjs — build the package's skill bundle from the canonical
+// bundle-skills.ts — build the package's skill bundle from the canonical
 // repository `skills/` tree. `skills/` at the repo root is the single source of
 // truth: it is the only skills tree in git, and the copy this script stages
 // under the package is pack-time build output, gitignored and removed again by
@@ -52,6 +52,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { ProjectionError, applyProjection, loadProjectionManifest, rulesFor } from "./projection.ts";
+import type { ProjectionRule } from "@gtrabanco/agentic-workflow-schema";
 
 const SKILL_FILE = "SKILL.md";
 
@@ -94,7 +95,7 @@ const RUNNER_CITATION = /`runner (?:<[a-z][a-z0-9-]*>|[a-z][a-z0-9-]*)(?: [^`\n]
  * @param {string} skillsRoot
  * @returns {string | null} the fenced block, byte for byte
  */
-export function runnerMappingText(skillsRoot) {
+export function runnerMappingText(skillsRoot: string): string | null {
   const owner = join(resolve(skillsRoot), RUNNER_MAPPING_OWNER);
   if (!existsSync(owner)) return null;
   const text = readFileSync(owner, "utf8");
@@ -115,13 +116,13 @@ export function runnerMappingText(skillsRoot) {
  * @param {string} text
  * @returns {boolean}
  */
-export function citesRunnerCitation(text) {
+export function citesRunnerCitation(text: unknown): boolean {
   return RUNNER_CITATION.test(typeof text === "string" ? text : "");
 }
 
 /** The offset just after a leading `---` frontmatter block's closing line, or null. */
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
-function frontmatterEndOffset(text) {
+function frontmatterEndOffset(text: string): number | null {
   const bom = text.charCodeAt(0) === 0xfeff ? 1 : 0;
   const match = FRONTMATTER.exec(bom === 1 ? text.slice(1) : text);
   return match === null ? null : bom + match[0].length;
@@ -153,7 +154,7 @@ const CORE_NON_STRING =
  * @param {string} value
  * @returns {boolean}
  */
-function isQuotedScalar(value) {
+function isQuotedScalar(value: string): boolean {
   return /^"(?:[^"\\]|\\.)*"$/u.test(value) || /^'(?:[^']|'')*'$/u.test(value);
 }
 
@@ -165,7 +166,7 @@ function isQuotedScalar(value) {
  * @param {string} value
  * @returns {boolean}
  */
-function continuesBelow(value) {
+function continuesBelow(value: string): boolean {
   let depth = 0;
   let quote = null;
   for (const character of value) {
@@ -189,7 +190,7 @@ function continuesBelow(value) {
  * @param {string} value
  * @returns {boolean}
  */
-function isPlainScalar(value) {
+function isPlainScalar(value: string): boolean {
   if (value === "") return false;
   if (BLOCK_HEADER.test(value)) return true;
   if (continuesBelow(value)) return true;
@@ -206,7 +207,7 @@ function isPlainScalar(value) {
  * @param {string} value
  * @returns {string}
  */
-function quoteScalar(value) {
+function quoteScalar(value: string): string {
   return `"${value.replace(/\\/gu, "\\\\").replace(/"/gu, '\\"')}"`;
 }
 
@@ -224,7 +225,7 @@ function quoteScalar(value) {
  * @param {string} text
  * @returns {string}
  */
-export function normalizeArgumentHint(text) {
+export function normalizeArgumentHint(text: string): string {
   const at = frontmatterEndOffset(text);
   if (at === null) return text;
   const head = text.slice(0, at).replace(ARGUMENT_HINT_LINE, (line, prefix, raw) => {
@@ -245,7 +246,19 @@ export function normalizeArgumentHint(text) {
  * @param {{ source: string, rel: string, rules?: readonly object[], mapping?: string | null, context?: string }} options
  * @returns {string}
  */
-export function projectSkillFile({ source, rel, rules = [], mapping = null, context = "source" }) {
+export function projectSkillFile({
+  source,
+  rel,
+  rules = [],
+  mapping = null,
+  context = "source",
+}: {
+  source: string;
+  rel: string;
+  rules?: readonly ProjectionRule[];
+  mapping?: string | null;
+  context?: string;
+}): string {
   const projected = rules.length > 0 ? applyProjection(source, rules, context) : source;
   const hinted = rel === SKILL_FILE ? normalizeArgumentHint(projected) : projected;
   if (rel !== SKILL_FILE || mapping === null || !citesRunnerCitation(source)) return hinted;
@@ -259,7 +272,7 @@ export function projectSkillFile({ source, rel, rules = [], mapping = null, cont
  * @param {string} text
  * @returns {string | null}
  */
-function frontmatterBlock(text) {
+function frontmatterBlock(text: string): string | null {
   const lines = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).split(/\r?\n/);
   if (lines[0]?.trim() !== "---") return null;
   for (let i = 1; i < lines.length; i += 1) {
@@ -273,7 +286,7 @@ function frontmatterBlock(text) {
  * @param {string} text full SKILL.md contents
  * @returns {{ name: string | null, userInvocable: boolean, internal: boolean }}
  */
-export function parseSkillFrontmatter(text) {
+export function parseSkillFrontmatter(text: string): { name: string | null; userInvocable: boolean; internal: boolean } {
   const block = frontmatterBlock(text);
   if (block === null) return { name: null, userInvocable: false, internal: false };
 
@@ -306,10 +319,10 @@ export function parseSkillFrontmatter(text) {
  * @param {string} skillsRoot
  * @returns {Array<{ slug: string, dir: string, name: string, userInvocable: boolean, internal: boolean }>}
  */
-export function listSkills(skillsRoot) {
+export function listSkills(skillsRoot: string): Array<{ slug: string; dir: string; name: string; userInvocable: boolean; internal: boolean }> {
   const root = resolve(skillsRoot);
   if (!existsSync(root)) throw new Error(`skills root not found: ${root}`);
-  const found = [];
+  const found: Array<{ slug: string; dir: string; name: string; userInvocable: boolean; internal: boolean }> = [];
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const dir = join(root, entry.name);
@@ -333,8 +346,8 @@ export function listSkills(skillsRoot) {
  * @param {string} [prefix]
  * @returns {string[]}
  */
-export function listFiles(dir, prefix = "") {
-  const out = [];
+export function listFiles(dir: string, prefix = ""): string[] {
+  const out: string[] = [];
   for (const entry of readdirSync(join(dir, prefix), { withFileTypes: true })) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) out.push(...listFiles(dir, rel));
@@ -354,7 +367,7 @@ export function listFiles(dir, prefix = "") {
  * @param {string | null} mapping the runner mapping, read once per build
  * @returns {number} how many files were projected
  */
-function projectSkill(skill, stagedDir, rules, mapping) {
+function projectSkill(skill: { slug: string; dir: string }, stagedDir: string, rules: readonly ProjectionRule[], mapping: string | null): number {
   let projected = 0;
   for (const rel of listFiles(stagedDir)) {
     const fileRules = rulesFor(rules, `skills/${skill.slug}/${rel}`);
@@ -379,12 +392,12 @@ function projectSkill(skill, stagedDir, rules, mapping) {
  * @param {{ sourceDir: string, targetDir: string, manifestPath?: string }} options
  * @returns {{ included: string[], excluded: string[], files: number, projected: number }}
  */
-export function bundleSkills({ sourceDir, targetDir, manifestPath }) {
+export function bundleSkills({ sourceDir, targetDir, manifestPath }: { sourceDir: string; targetDir: string; manifestPath?: string }): { included: string[]; excluded: string[]; files: number; projected: number } {
   const source = resolve(sourceDir);
   const target = resolve(targetDir);
   const skills = listSkills(source);
-  const included = [];
-  const excluded = [];
+  const included: string[] = [];
+  const excluded: string[] = [];
 
   const rules = manifestPath !== undefined && existsSync(manifestPath)
     ? loadProjectionManifest(manifestPath).rules
@@ -425,7 +438,7 @@ export function bundleSkills({ sourceDir, targetDir, manifestPath }) {
  * copy cannot outlive the tarball it was built for.
  * @param {{ targetDir: string }} options
  */
-export function cleanBundle({ targetDir }) {
+export function cleanBundle({ targetDir }: { targetDir: string }): void {
   rmSync(resolve(targetDir), { recursive: true, force: true });
 }
 

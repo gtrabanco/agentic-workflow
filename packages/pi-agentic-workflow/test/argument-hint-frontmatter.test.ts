@@ -1,4 +1,4 @@
-// test-obligation: protects=skills,packages/pi-agentic-workflow/scripts/bundle-skills.mjs obligations=contract,distribution-contract,failure-path
+// test-obligation: protects=skills,packages/pi-agentic-workflow/scripts/bundle-skills.ts obligations=contract,distribution-contract,failure-path
 // argument-hint-frontmatter.test.ts — issue #726, defect 1.
 //
 // pi reads a skill's frontmatter with the `yaml` package's `parse` (the host's
@@ -21,7 +21,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 
-import { bundleSkills } from "../scripts/bundle-skills.mjs";
+import { bundleSkills } from "../scripts/bundle-skills.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const REPO_SKILLS = join(PKG_DIR, "..", "..", "skills");

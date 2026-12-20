@@ -185,7 +185,7 @@ outside-pi | outside pi, the launcher and pin come from `runner-contract/referen
 ```
 
 This block is the mapping's one owner (issue #696). A pi session that never opens
-this file still gets it: `packages/pi-agentic-workflow/scripts/bundle-skills.mjs`
+this file still gets it: `packages/pi-agentic-workflow/scripts/bundle-skills.ts`
 injects it after the frontmatter of every staged `SKILL.md` that cites the
 symbolic form, and the pi extension's bash seam answers a literal `runner …`
 shell call with the same bytes. Nothing else owns the wording — an edit here

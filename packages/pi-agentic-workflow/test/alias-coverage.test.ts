@@ -18,7 +18,7 @@ import { createExtension } from "../dist/extension/factory.js";
 import { ADVANCE_COMMAND, AW_INDEX_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../dist/routing/types.js";
 import { createRouter } from "../dist/routing/dispatch.js";
 import { configFor, modelRef } from "./helpers/session.mjs";
-import { listSkills, parseSkillFrontmatter } from "../scripts/bundle-skills.mjs";
+import { listSkills, parseSkillFrontmatter } from "../scripts/bundle-skills.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const repoSkills = resolve(PKG_DIR, "..", "..", "skills");

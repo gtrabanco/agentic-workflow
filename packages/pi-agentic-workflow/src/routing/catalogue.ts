@@ -8,7 +8,7 @@ import type { WorkflowCommand } from "./types.js";
  * named exactly after that skill's frontmatter `name:` (SPEC S3, D-P9).
  *
  * The rule is intentionally the bundler's rule, read from the OTHER side:
- * `scripts/bundle-skills.mjs` decides what ships at build time, this module
+ * `scripts/bundle-skills.ts` decides what ships at build time, this module
  * decides what is callable at runtime. Both scan the same three frontmatter
  * fields, and `test/skill-parity.test.mjs` + `test/alias-coverage.test.mjs`
  * pin the two views against the live tree, so a skill that stops being
@@ -30,7 +30,7 @@ export interface SkillMeta {
  *
  * `user-invocable` must say `true` to count: this repository's own rule
  * (AGENTS.md — the key "REQUIRED for it to appear in the agent's /command menu")
- * makes absence mean internal, and `scripts/bundle-skills.mjs` reads it the same
+ * makes absence mean internal, and `scripts/bundle-skills.ts` reads it the same
  * way. The two scanners agree because the rule is stated once per scanner and
  * pinned by `test/alias-coverage.test.mjs`, not because either default is safe.
  */

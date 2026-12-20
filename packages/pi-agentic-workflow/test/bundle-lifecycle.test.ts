@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { bundleSkills, cleanBundle } from "../scripts/bundle-skills.mjs";
+import { bundleSkills, cleanBundle } from "../scripts/bundle-skills.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const STAGED = join(PKG_DIR, "skills");

@@ -1,6 +1,6 @@
 // projection.test.ts — the pack-time projection (issue #410, SPEC S4/S6/S12).
 //
-// `bundle-skills.mjs` stops being byte-copy: a repo-internal manifest declares
+// `bundle-skills.ts` stops being byte-copy: a repo-internal manifest declares
 // which prose sections the pi bundle drops or pointerizes, the transform
 // resolves each rule through the #407 section locator, binds every removed
 // range by sha256, and fails closed with a distinct code per failure mode.

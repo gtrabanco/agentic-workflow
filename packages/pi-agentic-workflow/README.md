@@ -388,7 +388,7 @@ spells a launcher, so a session that has not read
 package's tree for a binary the contract never installs. Three surfaces close
 that gap, and exactly one of them owns the words:
 
-- **The bundle delivers the mapping.** `scripts/bundle-skills.mjs` splices the
+- **The bundle delivers the mapping.** `scripts/bundle-skills.ts` splices the
   `runner-mapping@1` block — owned by `RUNNER.md` — into every staged `SKILL.md`
   that cites the symbolic form, immediately after the frontmatter, so the
   mapping arrives with the skill and the first plausible reading is the tool.
