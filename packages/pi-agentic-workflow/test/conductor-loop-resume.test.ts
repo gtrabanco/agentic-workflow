@@ -1,4 +1,4 @@
-// conductor-loop-resume.test.mjs — run boundary rows and the reconcile gate
+// conductor-loop-resume.test.ts — run boundary rows and the reconcile gate
 //
 // S1: the loop runs the reconcile before continuing. S2/S4: every exit writes
 // the run boundary so a death is detectable and the resume is auditable. S3:
@@ -7,9 +7,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { runConductorLoop, DEFAULT_CONDUCTOR_CONFIG } = await import("../dist/conductor/index.js");
+const { runConductorLoop: runConductorLoopRaw, DEFAULT_CONDUCTOR_CONFIG } = await import("../dist/conductor/index.js");
+const runConductorLoop = (deps: Record<string, any>): Promise<any> => runConductorLoopRaw(deps as never);
 
-function makeEnv(crash = { verdict: "RESUMABLE", branches: [] }, overrides = {}) {
+function makeEnv(crash: Record<string, any> = { verdict: "RESUMABLE", branches: [] }, overrides: Record<string, any> = {}): Record<string, any> {
   return {
     skill: "workflow-status", state: "CONTINUE", summary: "ready",
     unit: { type: "fix", id: "284", issue: 284, branch: "feat/284-unattended-durability" },
@@ -27,19 +28,19 @@ function makeEnv(crash = { verdict: "RESUMABLE", branches: [] }, overrides = {})
 
 const INTERRUPTED = { runId: "r-1", pid: 4242, iteration: 1, lastInvocation: "/skill:execute-phase 284 P1" };
 
-function buildDeps(overrides = {}) {
-  const log = [];
-  const sent = [];
+function buildDeps(overrides: Record<string, any> = {}) {
+  const log: string[] = [];
+  const sent: string[] = [];
   let stopAfter = 1;
   const deps = {
     runSensor: async () => ({ ok: true, envelope: makeEnv() }),
     decide: () => (stopAfter-- > 0
       ? { kind: "invoke", intent: "execute-phase", targets: ["284", "P2"], reasonCode: "invoke-proven-transition", evidenceRefs: [], detail: "" }
       : { kind: "stop", intent: "stop", targets: [], reasonCode: "stop-blocked", evidenceRefs: [], detail: "done" }),
-    invocation: (d) => ({ ok: true, invocation: `/skill:${d.intent} ${d.targets.join(" ")}` }),
-    sendUserMessage: async (inv) => { sent.push(inv); return { ok: true }; },
+    invocation: (d: { intent: string; targets: string[] }) => ({ ok: true, invocation: `/skill:${d.intent} ${d.targets.join(" ")}` }),
+    sendUserMessage: async (inv: string) => { sent.push(inv); return { ok: true }; },
     gitProbe: async () => ({ porcelain: "", ahead: 0 }),
-    appendRunLog: (line) => log.push(line),
+    appendRunLog: (line: string) => log.push(line),
     config: { ...DEFAULT_CONDUCTOR_CONFIG },
     attended: true,
     judgeUrgency: () => ({ verdict: "no-urgent" }),
@@ -49,20 +50,20 @@ function buildDeps(overrides = {}) {
     resume: false,
     ...overrides,
   };
-  return { deps, log, sent, setStopAfter: (n) => { stopAfter = n; } };
+  return { deps, log, sent, setStopAfter: (n: number) => { stopAfter = n; } };
 }
 
-const kinds = (log) => log.map((l) => l.split(" — ")[1]);
+const kinds = (log: string[]): string[] => log.map((l: string) => l.split(" — ")[1]);
 
 test("L1: a plain run writes exactly one run/start and one run/stop around its iteration rows", async () => {
   const { deps, log } = buildDeps();
   await runConductorLoop(deps);
-  assert.equal(kinds(log).filter((k) => k === "run/start").length, 1);
-  assert.equal(kinds(log).filter((k) => k === "run/stop").length, 1);
+  assert.equal(kinds(log).filter((k: string) => k === "run/start").length, 1);
+  assert.equal(kinds(log).filter((k: string) => k === "run/stop").length, 1);
   assert.equal(log[0].split(" — ")[1], "run/start");
   assert.equal(log[log.length - 1].split(" — ")[1], "run/stop");
   assert.ok(log[0].includes("r-9 pid=777"));
-  assert.ok(!log.some((l) => /resume\//u.test(l)), "no reconcile row without an interruption");
+  assert.ok(!log.some((l: string) => /resume\//u.test(l)), "no reconcile row without an interruption");
 });
 
 test("L2: an interrupted RESUMABLE run writes detected + verdict and continues", async () => {
@@ -72,7 +73,7 @@ test("L2: an interrupted RESUMABLE run writes detected + verdict and continues",
   assert.ok(rows.includes("resume/detected"), "death row");
   assert.ok(rows.includes("resume/verdict:RESUMABLE"), "verdict row");
   assert.ok(sent.length >= 1, "the run continued");
-  const detected = log.find((l) => /resume\/detected/u.test(l));
+  const detected = log.find((l: string) => /resume\/detected/u.test(l))!;
   assert.ok(detected.includes("r-1"), "names the interrupted run");
 });
 
@@ -126,6 +127,6 @@ test("L8: the one-stage hand-off still returns CONTINUE and still writes its ter
   const { deps, log } = buildDeps();
   const result = await runConductorLoop({ ...deps, maxInvokes: 1 });
   assert.equal(result.banner, "ADVANCE: CONTINUE");
-  assert.equal(kinds(log).filter((k) => k === "run/stop").length, 1);
+  assert.equal(kinds(log).filter((k: string) => k === "run/stop").length, 1);
   assert.ok(log[log.length - 1].includes("continue"));
 });

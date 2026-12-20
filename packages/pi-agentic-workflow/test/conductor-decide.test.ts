@@ -1,4 +1,4 @@
-// conductor-decide.test.mjs — AC4: sense/stop/invoke mapping
+// conductor-decide.test.ts — AC4: sense/stop/invoke mapping
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,9 +11,10 @@ import {
   WORKFLOW_DECISION_INVOKE_CODES,
 } from "@gtrabanco/agentic-workflow-schema";
 
-const { decideFromEnvelope } = await import("../dist/conductor/index.js");
+const { decideFromEnvelope: decideFromEnvelopeRaw } = await import("../dist/conductor/index.js");
+const decideFromEnvelope = (input: Record<string, any>): Record<string, any> => decideFromEnvelopeRaw(input as never);
 
-function makeEnv(overrides = {}) {
+function makeEnv(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     skill: "workflow-status", state: "OK", summary: "ready",
     unit: { type: "feature", id: "62", issue: 233, branch: "main" },
@@ -29,7 +30,7 @@ function makeEnv(overrides = {}) {
   };
 }
 
-function makeOutcome(overrides = {}) {
+function makeOutcome(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     contract: "agentic-workflow/skill-outcome", version: 1, skill: "workflow-status",
     status: "completed", summary: "ok",
@@ -39,20 +40,20 @@ function makeOutcome(overrides = {}) {
   };
 }
 
-function makePolicy() {
-  return { allowedIntents: WORKFLOW_INTENTS, forgeWriteAuthorized: true };
+function makePolicy(): { allowedIntents: string[]; forgeWriteAuthorized: boolean } {
+  return { allowedIntents: WORKFLOW_INTENTS as unknown as string[], forgeWriteAuthorized: true };
 }
 
 test("AC4: invoke → kind=invoke", () => {
   const decision = decideFromEnvelope({ envelope: makeEnv(), lastOutcome: makeOutcome(), lastOutcomeSourceRevision: "abc123", policy: makePolicy() });
-  assert.equal(decision.kind, "invoke"); assert.ok(WORKFLOW_INTENTS.includes(decision.intent));
+  assert.equal(decision.kind, "invoke"); assert.ok(WORKFLOW_INTENTS.includes(decision.intent as never));
   assert.equal(decision.reasonCode, "invoke-proven-transition");
 });
 
 test("AC4: sense → kind=sense", () => {
   const decision = decideFromEnvelope({ envelope: makeEnv(), lastOutcome: makeOutcome(), lastOutcomeSourceRevision: "stale-rev", policy: makePolicy() });
   assert.equal(decision.kind, "sense"); assert.equal(decision.intent, "status");
-  assert.ok(WORKFLOW_DECISION_SENSE_CODES.includes(decision.reasonCode));
+  assert.ok(WORKFLOW_DECISION_SENSE_CODES.includes(decision.reasonCode as never));
 });
 
 test("AC4: stop-blocked → kind=stop", () => {
