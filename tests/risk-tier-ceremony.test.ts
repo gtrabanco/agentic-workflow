@@ -2,7 +2,7 @@
 // test-obligation: protects=skills/execute-phase/references/risk-tiers.md obligations=contract,failure-path
 
 /**
- * risk-tier-ceremony.test.mjs — the tier as *versioned grammar* and as ceremony
+ * risk-tier-ceremony.test.ts — the tier as *versioned grammar* and as ceremony
  * (issue #360), the half that must never be emitted by a model.
  *
  * Frozen failures this suite is the reproducer for:
@@ -28,15 +28,15 @@ import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const scrubbed = Array.from({ length: 3 }, () => path.join(os.tmpdir(), "risk-tier-scratch-"));
 for (const dir of scrubbed) fs.rmSync(dir, { recursive: true, force: true });
 after(() => { for (const dir of scrubbed) fs.rmSync(dir, { recursive: true, force: true }); });
 
-const run = (args, options = {}) =>
+const run = (args: string[], options: Record<string, unknown> = {}) =>
   spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", ...options });
 
-const git = (cwd, args) => {
+const git = (cwd: string, args: string[]): string => {
   const result = spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
   assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.stderr}`);
   return result.stdout;
@@ -81,7 +81,7 @@ test("C1a ceremony: a high-risk path prints high with its named signal", () => {
   assert.equal(result.status, 0, `stderr: ${result.stderr}`);
   const payload = JSON.parse(result.stdout);
   assert.equal(payload.tier, "high");
-  assert.deepEqual(payload.signals.map((s) => s.signal), ["ci"]);
+  assert.deepEqual(payload.signals.map((s: { signal: string }) => s.signal), ["ci"]);
 });
 
 test("C1b ceremony: the diff scope classifies HEAD against the merge base, no flag needed", () => {
@@ -119,7 +119,7 @@ test("C1d ceremony: the first uncommitted path is read whole, so a dirty CI work
   assert.ok(payload.paths.changed.includes(".github/workflows/root-suite.yml"),
     `the dirty path is reported whole (saw ${JSON.stringify(payload.paths.changed)})`);
   assert.equal(payload.tier, "high", "a dirty CI surface is high whatever column it occupies");
-  assert.deepEqual(payload.signals.map((s) => s.signal), ["ci"]);
+  assert.deepEqual(payload.signals.map((s: { signal: string }) => s.signal), ["ci"]);
 });
 
 test("C1c ceremony: `tier read --unit` answers the recorded tier of a unit, and refuses an unknown unit", () => {
@@ -269,9 +269,10 @@ test("C5b a passive record written from the grammar parses back to exactly its f
     "- readback — both files read in full: prose only, no code block a runtime executes",
     "- gate — `node scripts/run-root-suite.ts` · exit 0",
   ].join("\n");
-  const fields = record.split("\n").map((line) => /^- (\w+) — (.+)$/.exec(line)).filter(Boolean).map((m) => m[1]);
+  const fields = record.split("\n").map((line) => /^- (\w+) — (.+)$/.exec(line)).filter(Boolean).map((m) => m?.[1] ?? "");
   assert.deepEqual(fields, ["id", "tier", "paths", "readback", "gate"], "the record carries the grammar's five fields, in order");
   const grammar = /```text\npassive-record@1\n([\s\S]*?)```/.exec(read("skills/execute-phase/references/risk-tiers.md"));
+  assert.ok(grammar, "the passive carrier's grammar is fenced and versioned");
   const declared = grammar[1].split("\n").map((line) => line.split("|")[0].trim()).filter(Boolean);
   assert.deepEqual(fields, declared, "the written record and the declared grammar agree — no field the schema does not publish");
 });
