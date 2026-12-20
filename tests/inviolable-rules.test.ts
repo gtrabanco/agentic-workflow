@@ -2,7 +2,7 @@
 // test-obligation: protects=AGENTS.md,docs/workflow/GATE_INVENTORY.md obligations=contract,failure-path,convention
 
 /**
- * inviolable-rules.test.mjs — the guide's laws have a shape and a carrier.
+ * inviolable-rules.test.ts — the guide's laws have a shape and a carrier.
  *
  * `AGENTS.md`'s `## Inviolable rules` section lists the laws no session may
  * violate (issue #645 S1/S5). This suite is the gate's frozen-failure corpus:
@@ -22,8 +22,8 @@
  *                     or a `materialized:` path that does not exist
  *   reason-missing    a `soft-by-design:` row with no reason recorded
  *
- * `bun test tests/inviolable-rules.test.mjs` (bun-first) and
- * `node --test tests/inviolable-rules.test.mjs` (the guaranteed fallback) run
+ * `bun test tests/inviolable-rules.test.ts` (bun-first) and
+ * `node --test tests/inviolable-rules.test.ts` (the guaranteed fallback) run
  * the identical suite. Nothing here writes outside `os.tmpdir()`.
  */
 
@@ -75,7 +75,7 @@ const INVENTORY = [
   "",
 ].join("\n");
 
-const ROW = (overrides = {}) => {
+const ROW = (overrides: Record<string, string> = {}): string => {
   const row = {
     rule: "IR1-vocabulary-residency",
     statement: "a closed vocabulary has one owner and a consumer imports it",
@@ -86,7 +86,7 @@ const ROW = (overrides = {}) => {
   return `${row.rule} | ${row.statement} | ${row.owner} | ${row.state}`;
 };
 
-const guide = (rows) => [
+const guide = (rows: string[]): string => [
   "# AGENTS.md",
   "",
   "## Inviolable rules",
@@ -106,9 +106,9 @@ const guide = (rows) => [
 ].join("\n");
 
 /** A complete, compliant tree: the green baseline the refusals are measured against. */
-function compliantTree(name) {
+function compliantTree(name: string): { root: string; write: (rel: string, text: string) => void } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `inviolable-${name}-`));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string): void => {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text);
@@ -123,8 +123,8 @@ function compliantTree(name) {
   return { root, write };
 }
 
-const trees = [];
-const tree = (name) => {
+const trees: string[] = [];
+const tree = (name: string) => {
   const built = compliantTree(name);
   trees.push(built.root);
   return built;
@@ -134,10 +134,10 @@ process.on("exit", () => {
   for (const root of trees) fs.rmSync(root, { recursive: true, force: true });
 });
 
-const run = (root) =>
+const run = (root: string) =>
   spawnSync(process.execPath, [GATE, "--root", root], { encoding: "utf8" });
 
-const reasons = (result) =>
+const reasons = (result: { stdout: string; stderr: string }): string[] =>
   `${result.stdout}\n${result.stderr}`
     .split("\n")
     .map((line) => line.trim())
