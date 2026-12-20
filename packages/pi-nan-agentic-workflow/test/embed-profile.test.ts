@@ -1,4 +1,4 @@
-// embed-profile.test.mjs — the NaN doc-index embedding profile (issue #541).
+// embed-profile.test.ts — the NaN doc-index embedding profile (issue #541).
 //
 // The profile is the pack's data, and the crate is its judge. Three things are
 // pinned here: the values (against the recorded catalog snapshot, in
@@ -22,7 +22,7 @@ import extension from "../dist/extension.js";
 import { NAN_EMBED_PROFILE } from "../dist/embed-profile.js";
 import { PROVIDER } from "../dist/preset.js";
 
-const readOf = (root) => (path) => {
+const readOf = (_root: string) => (path: string): string | null => {
   try {
     return readFileSync(path, "utf8");
   } catch {
@@ -39,7 +39,7 @@ test("the profile is the provider's block, literal: endpoint, model, key variabl
   // No value the crate would have to invent: the two budgets it owns stay unset
   // (the crate's 90,000-char request budget already sits inside the model's
   // 32,768-token window), so the profile carries only what the provider states.
-  assert.equal(NAN_EMBED_PROFILE.max_request_chars, undefined);
+  assert.equal((NAN_EMBED_PROFILE as { max_request_chars?: number }).max_request_chars, undefined);
 });
 
 test("the profile's request footprint stays inside the model's input window", () => {
@@ -55,7 +55,7 @@ test("the profile's request footprint stays inside the model's input window", ()
 
 test("registration: the extension registers the profile on the preset, and the seam exposes it", () => {
   try {
-    extension({});
+    extension({} as never);
     assert.equal(findProviderPreset(PROVIDER)?.provider, PROVIDER);
     assert.deepEqual(findProviderPreset(PROVIDER)?.embedProfile, NAN_EMBED_PROFILE);
     const profiles = getEmbedProfiles();
@@ -75,11 +75,11 @@ test("the crate's schema accepts the profile: materializing it writes the block 
       entry: { provider: PROVIDER, profile: NAN_EMBED_PROFILE },
       readFile: readOf(root),
     });
-    let text = null;
+    let text: string | null = null;
     const result = applyEmbedProfile({ root, plan, writeFile: (_path, body) => (text = body) });
     assert.equal(result.wrote, true, "the crate accepted the candidate — a bad value would have refused here");
-    assert.deepEqual(JSON.parse(text).provider, NAN_EMBED_PROFILE);
-    assert.equal(JSON.parse(text).version, 1);
+    assert.deepEqual(JSON.parse(text ?? "").provider, NAN_EMBED_PROFILE);
+    assert.equal(JSON.parse(text ?? "").version, 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -91,11 +91,11 @@ test("a value the project already wrote survives the NaN profile's materializati
     mkdirSync(join(root, ".agentic-workflow"), { recursive: true });
     const path = join(root, ".agentic-workflow", "index.json");
     const mine = { version: 1, provider: { chunk_limit: 4000, pacing: { batchSize: 4 } } };
-    const readFile = () => JSON.stringify(mine);
+    const readFile = (): string => JSON.stringify(mine);
     const plan = planEmbedProfile({ root, entry: { provider: PROVIDER, profile: NAN_EMBED_PROFILE }, readFile });
-    let text = null;
+    let text: string | null = null;
     applyEmbedProfile({ root, plan, writeFile: (_path, body) => (text = body) });
-    const written = JSON.parse(text);
+    const written = JSON.parse(text ?? "");
     assert.equal(written.provider.chunk_limit, 4000, "the operator's limit wins");
     assert.equal(written.provider.pacing.batchSize, 4, "the operator's batch wins");
     assert.equal(written.provider.model, "qwen3-embedding", "the preset fills what was absent");
