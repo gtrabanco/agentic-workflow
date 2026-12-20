@@ -2,7 +2,7 @@
 // test-obligation: protects=template/AGENTS.md obligations=convention,distribution-contract
 
 /**
- * scaffold-guide.test.mjs — the template's own guide is neutral, visible and undated.
+ * scaffold-guide.test.ts — the template's own guide is neutral, visible and undated.
  *
  * `template/AGENTS.md` is the substrate `init-workspace` interviews and copies into
  * a target project, so three defect classes matter more there than anywhere else
@@ -30,12 +30,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEMPLATE = "template/AGENTS.md";
 
-const guide = () => fs.readFileSync(path.join(ROOT, TEMPLATE), "utf8");
+const guide = (): string => fs.readFileSync(path.join(ROOT, TEMPLATE), "utf8");
 
 /** `# ` headings outside fenced blocks — the document's own title structure. */
-const h1s = (text) => {
-  const out = [];
-  let fence = null;
+const h1s = (text: string): string[] => {
+  const out: string[] = [];
+  let fence: string | null = null;
   for (const line of text.split("\n")) {
     const run = /^\s*(`{3,})/.exec(line);
     if (run) {
@@ -49,7 +49,7 @@ const h1s = (text) => {
 };
 
 /** The HTML comments a rendered viewer would never show. */
-const hiddenBlocks = (text) => [...text.matchAll(/<!--([\s\S]*?)-->/g)].map((match) => match[1]);
+const hiddenBlocks = (text: string): string[] => [...text.matchAll(/<!--([\s\S]*?)-->/g)].map((match) => match[1]);
 
 /** Dated repository internals — meaningless inside a project that copied the file. */
 const INTERNAL_IDS = [/\bfeature[ -]\d+\b/i, /\bissue #\d+\b/i, /\bD-\d+-\d+\b/];
@@ -60,8 +60,8 @@ const INTERNAL_IDS = [/\bfeature[ -]\d+\b/i, /\bissue #\d+\b/i, /\bD-\d+-\d+\b/]
  * repository's history, which a copied file cannot resolve.
  */
 const NOTATION_OPEN = /Notation — forge numbers/;
-const datedIds = (text) => {
-  const hits = [];
+const datedIds = (text: string): string[] => {
+  const hits: string[] = [];
   let inNotation = false;
   for (const raw of text.split("\n")) {
     if (NOTATION_OPEN.test(raw)) inNotation = true;
@@ -76,7 +76,7 @@ const datedIds = (text) => {
 };
 
 /** The section body of `## <heading>`, fenced content included. */
-const section = (text, heading) => {
+const section = (text: string, heading: string): string | null => {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.trim().startsWith(`## ${heading}`));
   if (start === -1) return null;
@@ -99,7 +99,7 @@ test("the optional docs-site block is a visible section, not a comment (T1)", ()
   const text = guide();
   const body = section(text, "Docs site");
   assert.ok(body !== null, "the template declares `## Docs site` as a section");
-  const heading = text.split("\n").find((line) => line.trim().startsWith("## Docs site"));
+  const heading = text.split("\n").find((line) => line.trim().startsWith("## Docs site"))!;
   assert.match(heading, /optional/i, "the section says in its own heading that it is optional");
   assert.match(body, /```/, "the block is visibly fenced, so it renders in a copied file");
   assert.match(body, /format:/, "the block's slots are visible, not hidden");

@@ -22,9 +22,14 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const script = path.join(repoRoot, "scripts/changeset-create.ts");
 const GIT = ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false"];
 
-function fixture({ commits = [], dirty = [] } = {}) {
+interface FixtureSpec {
+  commits?: Array<[string, string, string?]>;
+  dirty?: Array<[string, string?]>;
+}
+
+function fixture({ commits = [], dirty = [] }: FixtureSpec = {}): string {
   const root = tempRoot("changeset-create-");
-  const run = (...args) => execFileSync("git", [...GIT, "-C", root, ...args], { encoding: "utf8" });
+  const run = (...args: string[]) => execFileSync("git", [...GIT, "-C", root, ...args], { encoding: "utf8" });
   fs.mkdirSync(path.join(root, "packages/pi-agentic-workflow"), { recursive: true });
   fs.writeFileSync(path.join(root, "packages/pi-agentic-workflow/package.json"),
     JSON.stringify({ name: "@gtrabanco/pi-agentic-workflow", version: "1.0.0" }, null, 2) + "\n");
@@ -47,12 +52,12 @@ function fixture({ commits = [], dirty = [] } = {}) {
   return root;
 }
 
-const run = (args, root) =>
+const run = (args: string[], root: string) =>
   spawnSync(process.execPath, [script, ...args, "--root", root], { encoding: "utf8" });
 
-const changesetFile = (root, name) => {
-  const file = fs.readdirSync(path.join(root, ".changeset")).find((f) => f.endsWith(".md"));
-  return { file, content: file ? fs.readFileSync(path.join(root, ".changeset", file), "utf8") : null };
+const changesetFile = (root: string): { file: string; content: string } => {
+  const file = fs.readdirSync(path.join(root, ".changeset")).find((f) => f.endsWith(".md"))!;
+  return { file, content: fs.readFileSync(path.join(root, ".changeset", file), "utf8") };
 };
 
 test("creates ONE file declaring the affected package and skill, level from the feat title", () => {

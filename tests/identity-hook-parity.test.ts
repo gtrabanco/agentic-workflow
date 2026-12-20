@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/push-identity-check.ts,scripts/git-config-writes.ts obligations=contract,failure-path
 
 /**
- * identity-hook-parity.test.mjs — one contract, one implementation, two carriers, one corpus
+ * identity-hook-parity.test.ts — one contract, one implementation, two carriers, one corpus
  * (issue #514 S3/S4).
  *
  * Layer 2 has two carriers: the commit hook — a shim a target project installs
@@ -28,6 +28,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -39,12 +40,40 @@ const CHECKER = path.join(ROOT, "scripts", "push-identity-check.ts");
 // entry point is named here.
 const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
-const APPROVED = { name: "Fixture Human", email: "human@example.com" };
-const LEAK = { name: "t", email: "t@example.test" };
+interface Identity {
+  name?: string;
+  email?: string;
+}
+
+interface CorpusRow {
+  label: string;
+  enforce: string | null;
+  approved: Identity | null;
+  identity: Identity;
+  hook: number;
+  checker: number;
+}
+
+interface FixtureOptions {
+  enforce: string | null;
+  approved: Identity | null;
+  identity: Identity;
+  jsonc?: boolean;
+}
+
+interface Fixture {
+  root: string;
+  home: string;
+  base: string;
+  identity: Identity;
+}
+
+const APPROVED: Identity = { name: "Fixture Human", email: "human@example.com" };
+const LEAK: Identity = { name: "t", email: "t@example.test" };
 
 /** `<enforce> | <approved json> | <commit identity> | <expected>` where expected
  *  is `<hook exit>+<checker exit>`; `-` means "the carrier is not responsible". */
-const CORPUS = [
+const CORPUS: CorpusRow[] = [
   { label: "both halves agree on a matching identity", enforce: "commit-and-push", approved: APPROVED, identity: APPROVED, hook: 0, checker: 0 },
   { label: "both halves agree a name is wrong", enforce: "commit-and-push", approved: APPROVED, identity: LEAK, hook: 1, checker: 1 },
   { label: "both halves agree an email is wrong", enforce: "commit-and-push", approved: APPROVED, identity: { name: APPROVED.name, email: LEAK.email }, hook: 1, checker: 1 },
@@ -61,7 +90,7 @@ const CORPUS = [
   { label: "enforce=commit-and-push-upstream accepts a matching identity in both", enforce: "commit-and-push-upstream", approved: APPROVED, identity: APPROVED, hook: 0, checker: 0 },
 ];
 
-function git(cwd, args, identity = APPROVED) {
+function git(cwd: string, args: string[], identity: Identity = APPROVED): string {
   const result = spawnSync(
     "git",
     ["-c", `user.name=${identity.name}`, "-c", `user.email=${identity.email}`, "-c", "commit.gpgsign=false", ...args],
@@ -71,7 +100,7 @@ function git(cwd, args, identity = APPROVED) {
   return result.stdout;
 }
 
-function fixture(t, { enforce, approved, identity, jsonc = false }) {
+function fixture(t: TestContext, { enforce, approved, identity, jsonc = false }: FixtureOptions): Fixture {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "identity-parity-"));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "identity-parity-home-"));
   t.after(() => {
@@ -98,7 +127,7 @@ function fixture(t, { enforce, approved, identity, jsonc = false }) {
   return { root, home, base, identity };
 }
 
-function runHook({ root, home, identity }) {
+function runHook({ root, home, identity }: Fixture) {
   return spawnSync("bash", [HOOK], {
     cwd: root,
     encoding: "utf8",
@@ -115,7 +144,7 @@ function runHook({ root, home, identity }) {
   });
 }
 
-function runChecker({ root, home, base }) {
+function runChecker({ root, home, base }: Fixture) {
   return spawnSync(process.execPath, [CHECKER, "--root", root, "--base", base], {
     encoding: "utf8",
     env: { ...process.env, HOME: home, PI_CODING_AGENT_DIR: home },

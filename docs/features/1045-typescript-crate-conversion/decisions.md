@@ -154,4 +154,7 @@ justification | tests/skill-surface-counts.test.ts | P12 | 2026-12-20 | execute-
 justification | tests/update-tools.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/vocabulary-probe.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 justification | tests/journal-carrier-ci.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/identity-hook-parity.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/scaffold-guide.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
+justification | tests/changeset-create.test.ts | P12 | 2026-12-20 | execute-phase | the P12 conversion renames this suite to a strict TypeScript file; the path-literal rewrite and inline type annotations follow the rename with no logic change
 ```
