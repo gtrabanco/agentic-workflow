@@ -1,4 +1,4 @@
-// model-facts.test.mjs — the derived capability record (issue #695).
+// model-facts.test.ts — the derived capability record (issue #695).
 //
 // The record the phase-batching policy reads is no longer hand-transcribed: it
 // is `src/model-capabilities.generated.ts`, written by
@@ -32,10 +32,40 @@ import {
 } from "../scripts/derive-model-facts.mjs";
 import * as deriveModule from "../scripts/derive-model-facts.mjs";
 
+/** One exported provider row, in the shape the generator passes to the core. */
+interface ProviderRow {
+  contextWindow: number;
+  toolCalling: string;
+  cacheMode: string;
+  provenance: { contextWindow: string; toolCalling: string; cacheMode: string };
+}
+
+/** One derived cell: the three data cells plus the provenance of each. */
+interface DerivedCell {
+  context_window: number;
+  tool_harness: string;
+  cache_posture: string;
+  provenance: { context_window: string; tool_harness: string; cache_posture: string };
+}
+
+/** The verdict the materiality rule returns. */
+interface DeriveVerdict {
+  status: string;
+  changes: string[];
+  unexported: string[];
+}
+
+/** The whole derivation result. */
+interface DeriveResult {
+  cells: Record<string, DerivedCell>;
+  pin: string | null;
+  verdict: DeriveVerdict;
+}
+
 const PACKAGE_ROOT = new URL("../", import.meta.url);
 
 /** One exported provider row, in the shape the generator passes to the core. */
-const providerRow = (over = {}) => ({
+const providerRow = (over: Partial<ProviderRow> = {}): ProviderRow => ({
   contextWindow: 1_048_576,
   toolCalling: "openai-tools",
   cacheMode: "automatic",
@@ -56,10 +86,20 @@ const RATES = Object.freeze({
   beta: { input: 7.5, cached: 0.8 },
 });
 
-const derive = (over = {}) =>
-  deriveModelCapabilities({ facts: FACTS, routedModels: FLEET, creditRates: RATES, pin: "9.9.9", ...over });
+interface DeriveInput {
+  facts?: Record<string, ProviderRow>;
+  routedModels?: readonly string[];
+  creditRates?: Record<string, { input: number; cached: number }>;
+  recorded?: Record<string, DerivedCell>;
+  recordedPin?: string;
+  pin?: string;
+  measuredProvenance?: Record<string, unknown>;
+}
 
-const cellsOf = (result) =>
+const derive = (over: DeriveInput = {}): DeriveResult =>
+  deriveModelCapabilities({ facts: FACTS, routedModels: FLEET, creditRates: RATES, pin: "9.9.9", ...over } as never) as DeriveResult;
+
+const cellsOf = (result: DeriveResult): Record<string, Omit<DerivedCell, "provenance">> =>
   Object.fromEntries(Object.entries(result.cells).map(([slug, cell]) => [slug, { ...cell, provenance: undefined }]));
 
 // ── The cell contract ────────────────────────────────────────────────────
@@ -80,7 +120,7 @@ test("derive: the artifact carries the three cells the policy reads and nothing 
 test("derive: a provider fact this policy never reads changes nothing", () => {
   const lean = derive();
   const verbose = derive({
-    facts: { alpha: providerRow({ billingClass: "credit-larger", maxTokensSemantics: "bounds-total", structuredOutput: true }), beta: FACTS.beta },
+    facts: { alpha: providerRow({ billingClass: "credit-larger", maxTokensSemantics: "bounds-total", structuredOutput: true } as Partial<ProviderRow>), beta: FACTS.beta },
   });
   assert.deepEqual(cellsOf(verbose), cellsOf(lean), "an unread fact cannot move the record");
   assert.equal(verbose.verdict.status, lean.verdict.status, "and it cannot move the materiality verdict either");
@@ -111,9 +151,9 @@ test("map: cache posture is the engagement fact crossed with this repository's c
     ["unsupported", { input: 10, cached: 1 }, "flat", "no cache at all means a prefix re-read costs the input rate"],
     ["unmeasured", { input: 10, cached: 1 }, "unmeasured", "an unmeasured engagement fact is a gap, not a saving"],
   ];
-  for (const [mode, pair, expected, why] of cases) {
+  for (const [mode, pair, expected, why] of cases as Array<[string, { input: number; cached: number } | undefined, string, string]>) {
     assert.equal(cachePostureOf(mode, pair), expected, `${mode} + ${JSON.stringify(pair)}: ${why}`);
-    assert.ok(PHASE_BATCHING_CACHE_POSTURES.includes(expected), `${expected} is a published posture`);
+    assert.ok((PHASE_BATCHING_CACHE_POSTURES as readonly string[]).includes(expected), `${expected} is a published posture`);
   }
   assert.throws(() => cachePostureOf("sometimes", undefined), /sometimes/u, "an unknown cache mode is refused by name");
 });
@@ -179,7 +219,7 @@ test("render: a provider that states no input falls back to the repository sourc
 test("render: the artifact's Source line is the cell the composer answers, not a second copy", () => {
   const { sourceCell } = deriveModule;
   const source = sourceCell("scripts/manual-overrides.ts");
-  const text = renderArtifact({ pin: "1.8.3", cells: derive().cells, source });
+  const text = renderArtifact({ pin: "1.8.3", cells: derive().cells, source: source as never });
   assert.ok(text.includes(`//   Source:      ${source}`), "the header line renders the composed cell verbatim");
 });
 
@@ -311,7 +351,7 @@ test("record: the phase count is this preset's policy, applied to the recorded f
   // The rule restated independently of the implementation: a model without the
   // executor harness holds one phase, a window at or above the large floor
   // holds the most, and anything above the small floor holds half as many.
-  const band = (facts) => {
+  const band = (facts: { tool_harness: string; context_window: number }): number => {
     if (facts.tool_harness !== "native") return NAN_PHASE_THRESHOLDS.phasesWithoutHarness;
     return facts.context_window >= NAN_PHASE_THRESHOLDS.largeContextWindow
       ? NAN_PHASE_THRESHOLDS.phasesOnLargeWindow
@@ -347,8 +387,8 @@ test("docs: the README's capability table quotes the shipped record", async () =
   const section = /\*\*The capability record\.\*\*([\s\S]*?)\*\*The policy\.\*\*/u.exec(doc);
   assert.ok(section, "the README keeps the capability-record section its table lives in");
   const table = section[1];
-  const window = (tokens) => (tokens >= 1_000_000 ? "1M" : `${Math.round(tokens / 1000)}K`);
-  const harness = { native: "OpenAI `tools`", xml: "XML", unmeasured: "not documented" };
+  const window = (tokens: number): string => (tokens >= 1_000_000 ? "1M" : `${Math.round(tokens / 1000)}K`);
+  const harness: Record<string, string> = { native: "OpenAI `tools`", xml: "XML", unmeasured: "not documented" };
   for (const [slug, capability] of Object.entries(NAN_MODEL_CAPABILITIES)) {
     const row = new RegExp(`^\\| \\*\\*${slug.replace(/[.]/gu, "\\.")}\\*\\* \\|.*$`, "mu").exec(table);
     assert.ok(row, `the README's capability table has no row for ${slug}`);

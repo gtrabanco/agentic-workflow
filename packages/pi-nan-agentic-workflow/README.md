@@ -272,7 +272,7 @@ provider's exported model-facts catalog
 (`@gtrabanco/pi-nan-provider`'s `NAN_MODEL_FACTS`, gtrabanco/pi-nan-provider#47)
 — never transcribed here. `bun run derive:model-facts` writes
 `src/model-capabilities.generated.ts`; `bun run check:model-facts` proves the
-committed copy is what the pinned provider facts derive; `test/model-facts.test.mjs`
+committed copy is what the pinned provider facts derive; `test/model-facts.test.ts`
 pins the table below and `test/catalog-parity.test.mjs` pins the record against
 the recorded snapshot, so a provider change fails mechanically here first:
 
