@@ -710,7 +710,7 @@ function snapshotVerifySpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
  * The names come from the projected leaf, never from a runtime read of the
  * registry: importing `help.mjs` here would pull its ~30-module graph (19
  * `ceremony/*`) into every pi session's registration to learn a list the text
- * needs only when a search runs (finding F1). `scripts/runner-subcommands.mjs`
+ * needs only when a search runs (finding F1). `scripts/runner-subcommands.ts`
  * reads the pinned crate's `HELP_NAMES` at build time, and
  * `test/runner-subcommands.test.ts` pins the projection against the live
  * registry — a subcommand published without a regenerated leaf is that suite's

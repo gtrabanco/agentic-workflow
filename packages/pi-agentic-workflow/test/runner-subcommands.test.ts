@@ -7,12 +7,12 @@
 // export a list, 46–110 ms cold in every pi session, while the text is consumed
 // only at deferred-search time (F1, review cycle 1). The extension therefore
 // imports `src/extension/runner-subcommands.generated.ts` — a leaf projected from
-// the live registry by `scripts/runner-subcommands.mjs` — and this suite is the
+// the live registry by `scripts/runner-subcommands.ts` — and this suite is the
 // pin between the two: a registry that grows without a regenerated leaf goes red
 // here naming the subcommands the leaf is missing, and a hand-edited leaf goes
 // red too, because its bytes must be exactly the generator's own output.
 //
-// test-obligation: protects=packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts,packages/pi-agentic-workflow/scripts/runner-subcommands.mjs obligations=contract,distribution-contract
+// test-obligation: protects=packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts,packages/pi-agentic-workflow/scripts/runner-subcommands.ts obligations=contract,distribution-contract
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 const PKG_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LEAF = join(PKG_DIR, "src", "extension", "runner-subcommands.generated.ts");
 
-const { loadPublishedNames, renderLeaf } = await import("../scripts/runner-subcommands.mjs");
+const { loadPublishedNames, renderLeaf } = await import("../scripts/runner-subcommands.ts");
 const published = await loadPublishedNames();
 
 async function leafNames() {
@@ -41,7 +41,7 @@ test("the leaf names exactly the subcommands the published registry carries", as
     { absent, extra },
     { absent: [], extra: [] },
     `the leaf carries ${leaf.length} of the registry's ${published.length} subcommands;`
-      + ` regenerate it with \`bun scripts/runner-subcommands.mjs\``,
+      + ` regenerate it with \`bun scripts/runner-subcommands.ts\``,
   );
 });
 
@@ -50,7 +50,7 @@ test("the leaf is the generator's own output, never a hand edit", async () => {
   assert.equal(
     committed,
     renderLeaf(published),
-    "the committed leaf differs from the generator's rendering — run `bun scripts/runner-subcommands.mjs`",
+    "the committed leaf differs from the generator's rendering — run `bun scripts/runner-subcommands.ts`",
   );
 });
 
