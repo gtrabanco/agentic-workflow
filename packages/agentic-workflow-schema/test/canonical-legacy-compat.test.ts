@@ -7,7 +7,7 @@
 // remain unchanged") and against the release's own "Additive release" record.
 //
 // Every vector here was captured by executing the merge-base build (see
-// `scripts/capture-legacy-vectors.mjs`), so this suite holds the candidate to the
+// `scripts/capture-legacy-vectors.ts`), so this suite holds the candidate to the
 // released bytes rather than to an opinion about them. The mirror risk is pinned in
 // the same file: the named guard must stay exactly where it is — the feature-26
 // verification canonicalizers.

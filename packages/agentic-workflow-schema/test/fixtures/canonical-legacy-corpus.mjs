@@ -1,6 +1,6 @@
 // P19 / F100 — the pre-feature-26 unsupported-leaf corpus.
 //
-// Shared by `scripts/capture-legacy-vectors.mjs` (which runs the MERGE-BASE build
+// Shared by `scripts/capture-legacy-vectors.ts` (which runs the MERGE-BASE build
 // over it) and `test/canonical-legacy-compat.test.mjs` (which runs the candidate),
 // so both sides feed byte-identical documents to the two builds.
 //
