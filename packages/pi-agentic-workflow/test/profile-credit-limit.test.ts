@@ -1,4 +1,4 @@
-// profile-credit-limit.test.mjs — slice 10 (S10, issue #812): the 402
+// profile-credit-limit.test.ts — slice 10 (S10, issue #812): the 402
 // `model_credit_limit_reached` fallback.
 //
 // test-obligation: protects=packages/pi-agentic-workflow/src/routing/dispatch.ts obligations=contract,failure-path
@@ -23,7 +23,9 @@ import assert from "node:assert/strict";
 
 import { parseConfigFile } from "../dist/config/schema.js";
 import { DEFAULT_PROFILE_FALLBACK, PROFILE_FALLBACK_ON_CREDIT_LIMIT } from "../dist/config/types.js";
-import { createSession, configFor } from "./helpers/session.mjs";
+import { createSession, configFor as configForRaw } from "./helpers/session.mjs";
+
+const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> => configForRaw(overrides as never);
 
 test("onCreditLimit is a published profileFallback vocabulary with a fall-to-next default", () => {
   assert.deepEqual([...PROFILE_FALLBACK_ON_CREDIT_LIMIT], ["fall-to-next", "stop"]);
@@ -32,12 +34,13 @@ test("onCreditLimit is a published profileFallback vocabulary with a fall-to-nex
 
 test("the schema accepts onCreditLimit and refuses an unknown value", () => {
   const good = parseConfigFile('{"profileFallback":{"onCreditLimit":"stop"}}');
-  assert.equal(good.ok, true, JSON.stringify(good.issues));
-  assert.equal(good.config.profileFallback.onCreditLimit, "stop");
+  const goodIssues = (good as { issues?: unknown }).issues;
+  assert.equal(good.ok, true, JSON.stringify(goodIssues));
+  assert.equal((good as { config: any }).config.profileFallback.onCreditLimit, "stop");
 
   const bad = parseConfigFile('{"profileFallback":{"onCreditLimit":"ignore"}}');
   assert.equal(bad.ok, false);
-  assert.equal(bad.issues[0].path, "$.profileFallback.onCreditLimit");
+  assert.equal((bad as { issues: Array<{ path: string }> }).issues[0].path, "$.profileFallback.onCreditLimit");
 });
 
 test("a 402 mid-turn falls to the next profile in the chain and re-sends under it", async () => {

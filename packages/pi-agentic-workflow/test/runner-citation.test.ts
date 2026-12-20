@@ -1,4 +1,4 @@
-// runner-citation.test.mjs — the shell form becomes one lesson, not one 127
+// runner-citation.test.ts — the shell form becomes one lesson, not one 127
 // (issue #696, AC6).
 //
 // The mapping's delivery (the injected block) is the primary path; this suite is
@@ -81,7 +81,7 @@ test("C3 — non-runner and path-qualified commands are untouched", async () => 
 /* ── the shipped handler ─────────────────────────────────────────────── */
 
 function piDouble() {
-  const handlers = new Map();
+  const handlers = new Map<string, (payload: any, ctx: any) => any>();
   return {
     handlers,
     api: {
@@ -90,12 +90,12 @@ function piDouble() {
       setModel: async () => true,
       getThinkingLevel: () => "medium",
       setThinkingLevel: () => {},
-      on: (type, handler) => handlers.set(type, handler),
+      on: (type: string, handler: (payload: any, ctx: any) => any) => handlers.set(type, handler),
     },
   };
 }
 
-function context(cwd) {
+function context(cwd: string) {
   return {
     cwd,
     model: { provider: "anthropic", id: "claude-sonnet-4-5" },
@@ -107,7 +107,7 @@ function context(cwd) {
   };
 }
 
-async function shippedEntry(project) {
+async function shippedEntry(project: { agentDir: string; bin: string }) {
   const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
   const previousPath = process.env.PATH;
   process.env.PI_CODING_AGENT_DIR = project.agentDir;
@@ -115,7 +115,7 @@ async function shippedEntry(project) {
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const double = piDouble();
-    extension(double.api);
+    extension(double.api as never);
     return double;
   } finally {
     if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
@@ -124,7 +124,7 @@ async function shippedEntry(project) {
   }
 }
 
-function scratch(name) {
+function scratch(name: string) {
   const root = mkdtempSync(join(tmpdir(), `paw-runner-citation-${name}-`));
   const cwd = join(root, "repo");
   const agentDir = join(root, "agent");
@@ -142,19 +142,19 @@ test("C4 — the shipped handler refuses the shell form before anything runs", a
     const entry = await shippedEntry(project);
     const mapping = ownerMapping();
     const call = { toolName: "bash", input: { command: "runner batch-scheduler --json" } };
-    const blocked = await entry.handlers.get("tool_call")(call, context(project.cwd));
+    const blocked = await entry.handlers.get("tool_call")!(call, context(project.cwd));
     assert.equal(blocked.block, true, "the shell form is refused");
     assert.match(blocked.reason, /batch-scheduler/u);
     assert.ok(blocked.reason.includes(mapping), "the refusal carries the canon block the bundle carries");
     assert.equal(call.input.command, "runner batch-scheduler --json", "a refusal never mutates the call it refused");
 
-    const allowed = await entry.handlers.get("tool_call")({ toolName: "bash", input: { command: "ls -la" } }, context(project.cwd));
+    const allowed = await entry.handlers.get("tool_call")!({ toolName: "bash", input: { command: "ls -la" } }, context(project.cwd));
     assert.equal(allowed?.block ?? false, false, "an ordinary command passes");
 
-    const pathQualified = await entry.handlers.get("tool_call")({ toolName: "bash", input: { command: "./runner x" } }, context(project.cwd));
+    const pathQualified = await entry.handlers.get("tool_call")!({ toolName: "bash", input: { command: "./runner x" } }, context(project.cwd));
     assert.equal(pathQualified?.block ?? false, false, "a path-qualified binary is a real command, never the citation");
 
-    const readTool = await entry.handlers.get("tool_call")({ toolName: "read", input: { path: "runner" } }, context(project.cwd));
+    const readTool = await entry.handlers.get("tool_call")!({ toolName: "read", input: { path: "runner" } }, context(project.cwd));
     assert.equal(readTool?.block ?? false, false, "a non-bash tool is never judged here");
   } finally {
     rmSync(project.root, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-// runner-prose.test.mjs — the pi package carries no runner invocation (issue #555).
+// runner-prose.test.ts — the pi package carries no runner invocation (issue #555).
 //
 // The owner's requirement, verbatim: the invocation prose lives in the skills,
 // the detection is programmatic, and pi stops carrying the prose. This suite is
@@ -31,8 +31,8 @@ const BUNDLE = join(PKG_DIR, "skills");
 const INVOCATION = /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow/u;
 
 /** Every file below `dir`, as absolute paths, skipping the named directories. */
-function walk(dir, skip = new Set()) {
-  const out = [];
+function walk(dir: string, skip: Set<string> = new Set()): string[] {
+  const out: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (skip.has(entry.name)) continue;
     const abs = join(dir, entry.name);
@@ -42,9 +42,9 @@ function walk(dir, skip = new Set()) {
   return out;
 }
 
-const offenders = (files) =>
+const offenders = (files: string[]): string[] =>
   files
-    .filter((file) => {
+    .filter((file: string) => {
       if (!/\.(?:md|mjs|cjs|ts|json)$/u.test(file)) return false;
       try {
         return INVOCATION.test(readFileSync(file, "utf8"));
@@ -52,7 +52,7 @@ const offenders = (files) =>
         return false;
       }
     })
-    .map((file) => relative(PKG_DIR, file));
+    .map((file: string) => relative(PKG_DIR, file));
 
 test("the packaged skills carry no runner invocation", () => {
   // The bundle is staged by `bun run bundle:skills` before this suite runs; its
@@ -80,7 +80,7 @@ test("the minimal-mode prompt templates are the one invocation-citing surface, b
   // other launcher citation anywhere else in the package, stays banned.
   const templates = walk(join(PKG_DIR, "prompts"));
   assert.deepEqual(
-    templates.map((file) => relative(PKG_DIR, file)).sort(),
+    templates.map((file: string) => relative(PKG_DIR, file)).sort(),
     ["prompts/aw-apply.md", "prompts/aw-review.md"],
     "the exemption is exactly the two minimal-mode templates",
   );
@@ -102,7 +102,7 @@ test("the projected contract keeps the pi route and drops the invocation", () =>
 
 test("the generic runner door is registered and documented", async () => {
   const { createWorkflowTools } = await import("../dist/extension/workflow-tools.js");
-  const names = createWorkflowTools().map((tool) => tool.name);
+  const names = createWorkflowTools().map((tool: { name: string }) => tool.name);
   assert.ok(names.includes("agentic_workflow_run"), `the bundled skills' citations need a door: ${names.join(", ")}`);
 
   const readme = readFileSync(join(PKG_DIR, "README.md"), "utf8");

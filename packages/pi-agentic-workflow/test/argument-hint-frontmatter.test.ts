@@ -1,5 +1,5 @@
 // test-obligation: protects=skills,packages/pi-agentic-workflow/scripts/bundle-skills.mjs obligations=contract,distribution-contract,failure-path
-// argument-hint-frontmatter.test.mjs — issue #726, defect 1.
+// argument-hint-frontmatter.test.ts — issue #726, defect 1.
 //
 // pi reads a skill's frontmatter with the `yaml` package's `parse` (the host's
 // own `dist/utils/frontmatter.js`), so a bare `[...]` `argument-hint:` is a flow
@@ -28,20 +28,20 @@ const REPO_SKILLS = join(PKG_DIR, "..", "..", "skills");
 const MANIFEST = join(PKG_DIR, "projection-manifest.json");
 
 /** pi's own extraction: strip a BOM, normalise newlines, take the first fence. */
-function frontmatterOf(text) {
+function frontmatterOf(text: string): string | null {
   const normalized = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   if (!normalized.startsWith("---")) return null;
   const end = normalized.indexOf("\n---", 3);
   return end === -1 ? null : normalized.slice(4, end);
 }
 
-function parseSkill(file) {
+function parseSkill(file: string): Record<string, any> {
   const block = frontmatterOf(readFileSync(file, "utf8"));
   assert.notEqual(block, null, `${file}: no frontmatter fence`);
-  return parseYaml(block);
+  return parseYaml(block as string) as Record<string, any>;
 }
 
-const skillDirs = (root) =>
+const skillDirs = (root: string): string[] =>
   readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -133,13 +133,13 @@ test("a raw flow-sequence hint is staged as a quoted string", (t) => {
   assert.deepEqual(result.included, ["unsafe"]);
 
   const staged = readFileSync(join(targetDir, "unsafe", "SKILL.md"), "utf8");
-  const frontmatter = parseYaml(frontmatterOf(staged));
+  const frontmatter = parseYaml(frontmatterOf(staged) as string) as Record<string, any>;
   assert.equal(frontmatter["argument-hint"], '[--unsafe "<x>"]', "the staged hint keeps its text");
   assert.match(staged, /^argument-hint: "\[--unsafe \\"<x>\\"\]"$/mu, "the staged hint is a double-quoted YAML string");
 });
 
 /** Stage one fixture skill whose frontmatter carries `lines`; returns its bytes. */
-function stageFixture(t, slug, lines) {
+function stageFixture(t: any, slug: string, lines: string[]): { source: string; staged: string } {
   const root = mkdtempSync(join(tmpdir(), "pi-aw-hint-shape-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const sourceDir = join(root, "skills");
@@ -157,7 +157,7 @@ function stageFixture(t, slug, lines) {
 // type, which is what leaves a hint the host cannot render.
 
 test("a block-scalar hint is staged byte-identical and still parses as a string", (t) => {
-  const shapes = [
+  const shapes: Array<[string, string[], string]> = [
     ["block-folded", ["argument-hint: >-", '  [--foo <bar>] [--search "<words>"]'], '[--foo <bar>] [--search "<words>"]'],
     ["block-literal", ["argument-hint: |", "  [--foo]"], "[--foo]\n"],
     ["block-comment-header", ["argument-hint: > # keep", "  [--foo]"], "[--foo]\n"],
@@ -166,12 +166,12 @@ test("a block-scalar hint is staged byte-identical and still parses as a string"
   for (const [slug, lines, expected] of shapes) {
     const { source, staged } = stageFixture(t, slug, lines);
     assert.equal(staged, source, `${slug}: a block-scalar header must ship byte-identical — quoting it breaks the frontmatter`);
-    assert.equal(parseYaml(frontmatterOf(staged))["argument-hint"], expected, `${slug}: the block content stays a string`);
+    assert.equal((parseYaml(frontmatterOf(staged) as string) as Record<string, any>)["argument-hint"], expected, `${slug}: the block content stays a string`);
   }
 });
 
 test("a comment-led or YAML-typed hint is staged as a string with its text", (t) => {
-  const shapes = [
+  const shapes: Array<[string, string, string]> = [
     ["comment-hint", "argument-hint: #726 reference", "#726 reference"],
     ["null-hint", "argument-hint: null", "null"],
     ["bool-hint", "argument-hint: true", "true"],
@@ -179,7 +179,7 @@ test("a comment-led or YAML-typed hint is staged as a string with its text", (t)
   ];
   for (const [slug, line, expected] of shapes) {
     const { staged } = stageFixture(t, slug, [line]);
-    const hint = parseYaml(frontmatterOf(staged))["argument-hint"];
+    const hint = (parseYaml(frontmatterOf(staged) as string) as Record<string, any>)["argument-hint"];
     assert.equal(typeof hint, "string", `${slug}: staged as ${Array.isArray(hint) ? "an array" : typeof hint}, not a string`);
     assert.equal(hint, expected, `${slug}: the hint text is the author's raw text`);
     assert.match(staged, /^argument-hint: "/mu, `${slug}: the staged value is a quoted YAML string`);
@@ -192,7 +192,7 @@ test("a quoted scalar with an invalid escape ships byte-identical (the source's 
   // at head alike — an authoring defect, never a staging regression.
   const { source, staged } = stageFixture(t, "bad-escape", ['argument-hint: "[foo\\q]"']);
   assert.equal(staged, source, "a quoted scalar is never re-quoted");
-  assert.throws(() => parseYaml(frontmatterOf(staged)), "the invalid escape stays the source's own defect");
+  assert.throws(() => parseYaml(frontmatterOf(staged) as string), "the invalid escape stays the source's own defect");
 });
 
 // The cycle-1 review corpus (F4/F5/F6): shapes the transform turned into a
@@ -204,7 +204,7 @@ test("every block-scalar header order ships byte-identical (F4)", (t) => {
   // digits (`>-2` and `>2-` alike), so a header test that admits one order
   // quotes the line and orphans its content — a PARSE-ERROR at this head where
   // the source parsed a string.
-  const shapes = [
+  const shapes: Array<[string, string[], string]> = [
     ["block-sign-digits", ["argument-hint: >-2", "  [--foo]"], "[--foo]"],
     ["block-sign-digits-literal", ["argument-hint: |+2", "  [--foo]"], "[--foo]\n"],
     ["block-digits-sign", ["argument-hint: >2-", "  [--foo]"], "[--foo]"],
@@ -212,14 +212,14 @@ test("every block-scalar header order ships byte-identical (F4)", (t) => {
   for (const [slug, lines, expected] of shapes) {
     const { source, staged } = stageFixture(t, slug, lines);
     assert.equal(staged, source, `${slug}: a block-scalar header ships byte-identical in either order`);
-    assert.equal(parseYaml(frontmatterOf(staged))["argument-hint"], expected, `${slug}: the block content stays a string`);
+    assert.equal((parseYaml(frontmatterOf(staged) as string) as Record<string, any>)["argument-hint"], expected, `${slug}: the block content stays a string`);
   }
 });
 
 test("a raw hint spanning frontmatter lines is never half-rewritten (F5)", (t) => {
   const { source, staged } = stageFixture(t, "multiline-flow", ["argument-hint: [--a,", "  b]"]);
   assert.equal(staged, source, "a value that continues on the next line is left alone, never quoted on its first line");
-  assert.deepEqual(parseYaml(frontmatterOf(staged))["argument-hint"], ["--a", "b"], "the source's own array type is its defect, not the staging's");
+  assert.deepEqual((parseYaml(frontmatterOf(staged) as string) as Record<string, any>)["argument-hint"], ["--a", "b"], "the source's own array type is its defect, not the staging's");
 });
 
 test("a duplicate argument-hint is staged with every line quoted and no wrong type (F6)", (t) => {
@@ -236,7 +236,7 @@ test("a duplicate argument-hint is staged with every line quoted and no wrong ty
   // shape is refused at base and at this head alike; what this fold guarantees is
   // that the transform never leaves an unquoted, wrong-typed sibling behind — read
   // with `uniqueKeys: false`, the last key wins and it is a string.
-  assert.throws(() => parseYaml(frontmatterOf(staged)), /Map keys must be unique/u, "the duplicate is refused by the YAML spec, not silently typed wrong");
-  const lenient = parseYaml(frontmatterOf(staged), { uniqueKeys: false })["argument-hint"];
+  assert.throws(() => parseYaml(frontmatterOf(staged) as string), /Map keys must be unique/u, "the duplicate is refused by the YAML spec, not silently typed wrong");
+  const lenient = (parseYaml(frontmatterOf(staged) as string, { uniqueKeys: false }) as Record<string, any>)["argument-hint"];
   assert.equal(lenient, "[--second <x>]", "the last key wins, and it is a string");
 });
