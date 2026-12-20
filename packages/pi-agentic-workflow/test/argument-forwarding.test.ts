@@ -1,4 +1,4 @@
-// argument-forwarding.test.mjs — AC4 (SPEC S3)
+// argument-forwarding.test.ts — AC4 (SPEC S3)
 //
 // The alias must behave exactly like typing the skill command itself: the
 // argument string reaches `/skill:<name>` whole, in order, with nothing added,
@@ -9,13 +9,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createSession, configFor } from "./helpers/session.mjs";
+import { createSession, configFor as configForRaw } from "./helpers/session.mjs";
 
-const dispatchCase = async (args) => {
+const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> =>
+  configForRaw(overrides as never);
+
+type SentMessage = { content: string; opts: { expandPromptTemplates?: boolean } };
+
+const dispatchCase = async (args: string): Promise<SentMessage[]> => {
   const session = createSession();
   const outcome = await session.dispatch({ name: "unit-lane", skill: "unit-lane" }, args);
   assert.equal(outcome.status, "dispatched");
-  return session.log.sendUserMessage;
+  return session.log.sendUserMessage as SentMessage[];
 };
 
 test("AC4: /unit-lane 27-pi-agentic-workflow forwards the skill and its argument verbatim", async () => {
@@ -57,5 +62,6 @@ test("AC4: the routed model is applied before the skill is dispatched", async ()
   assert.equal(outcome.status, "dispatched");
   assert.deepEqual(session.log.setModel, ["openai/gpt-5.2"]);
   assert.deepEqual(session.log.setThinkingLevel, ["high"]);
-  assert.equal(session.log.sendUserMessage[0].content, "/skill:unit-lane 27-pi-agentic-workflow");
+  const sent = session.log.sendUserMessage as SentMessage[];
+  assert.equal(sent[0].content, "/skill:unit-lane 27-pi-agentic-workflow");
 });
