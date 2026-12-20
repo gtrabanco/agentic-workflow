@@ -173,7 +173,7 @@
         "tests/pre-execution-quality.test.mjs",
         "packages/agentic-workflow/test/pre-execution-sensor.test.ts",
         "packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs",
-        "tests/pre-execution-timeline.test.mjs",
+        "tests/pre-execution-timeline.test.ts",
         "packages/agentic-workflow/test/pre-execution-wording-only-manifest.test.ts",
         "packages/agentic-workflow/test/pre-execution-receipt-parent.test.ts"
       ]

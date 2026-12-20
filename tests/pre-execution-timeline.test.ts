@@ -23,15 +23,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
 
-const git = (cwd, env, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env }).trim();
+const git = (cwd: string, env: NodeJS.ProcessEnv, ...args: string[]): string =>
+  execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env }).trim();
 
 /** A unit doc the `spec-product-v1` selector accepts (14-section, feature 61 + #305). */
-const specText = (objective = "Ship the thing.") => `# Toy unit
+const specText = (objective = "Ship the thing."): string => `# Toy unit
 
 ## Objective
 
@@ -94,10 +96,28 @@ const ACCEPTANCE = "# Acceptance\n\n- A1 the thing ships.\n";
 const GUIDE = "# Project guide\n\nRules.\n";
 const UNIT_DIR = "docs/features/99-toy";
 
-function makeRepo(t) {
+interface RunResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+interface Repo {
+  root: string;
+  write: (rel: string, text: string) => void;
+  commitAt: (message: string, dateIso: string) => string;
+  run: (...args: string[]) => RunResult;
+  build: (...args: string[]) => { digest: string; snapshot: {
+    sourceRevision: string;
+    artifactRevisionId: string;
+    [key: string]: unknown;
+  }; result: RunResult };
+}
+
+function makeRepo(t: TestContext): Repo {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "pre-exec-timeline-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (rel, text) => {
+  const write = (rel: string, text: string): void => {
     const abs = path.join(root, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text);
@@ -109,17 +129,17 @@ function makeRepo(t) {
   write(`${UNIT_DIR}/ACCEPTANCE.md`, ACCEPTANCE);
   write("AGENTS.md", GUIDE);
   git(root, process.env, "init", "-q", "-b", "main");
-  const commit = (message, dateIso) => {
+  const commit = (message: string, dateIso: string): string => {
     const env = { ...process.env, GIT_COMMITTER_DATE: dateIso, GIT_AUTHOR_DATE: dateIso };
     git(root, env, "add", "-A", "--", ".");
     git(root, env, "commit", "-qm", message);
     return git(root, env, "rev-parse", "HEAD");
   };
-  const commitAt = (message, dateIso) => commit(message, dateIso);
-  const run = (...args) => spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], {
+  const commitAt = (message: string, dateIso: string): string => commit(message, dateIso);
+  const run = (...args: string[]): RunResult => spawnSync(process.execPath, [BIN, "pre-execution-snapshot", ...args], {
     cwd: root, encoding: "utf8", timeout: 120000,
-  });
-  const build = (...args) => {
+  }) as RunResult;
+  const build = (...args: string[]) => {
     const r = run("build", ...args);
     assert.equal(r.status, 0, `build failed: ${r.stderr}`);
     const [observedDigest, ...rest] = r.stdout.split("\n");
@@ -128,8 +148,22 @@ function makeRepo(t) {
   return { root, write, commitAt, run, build };
 }
 
+interface ReceiptBlockInput {
+  stage: string;
+  digest: string;
+  sourceRevision: string;
+  artifactRevision: string;
+  verdict: string;
+  started?: string;
+  finished?: string;
+  parent?: string;
+  policy?: string;
+  unitKind?: string;
+  unit?: string;
+}
+
 /** A receipt block whose `Started/finished:` line is the given pair (or absent). */
-function receiptBlock({ stage, digest, sourceRevision, artifactRevision, verdict, started = "2026-08-31T00:00:00Z", finished = "2026-08-31T00:01:00Z", parent = "null", policy = "v1", unitKind = "feature", unit = "99-toy" }) {
+function receiptBlock({ stage, digest, sourceRevision, artifactRevision, verdict, started = "2026-08-31T00:00:00Z", finished = "2026-08-31T00:01:00Z", parent = "null", policy = "v1", unitKind = "feature", unit = "99-toy" }: ReceiptBlockInput): string {
   const parentLine = stage === "spec"
     ? `- Unit: ${unit} · Stage: ${stage} · Parent: null`
     : `- Unit: ${unit} · Stage: ${stage} · Unit kind: ${unitKind}\n- Parent SPEC snapshot: ${parent} · Parent Product receipt: rs-toy-001`;
@@ -145,7 +179,7 @@ ${parentLine}
 }
 
 /** Commit the planning artifacts at `dateIso` and return the snapshot/revision. */
-function setup(t, dateIso) {
+function setup(t: TestContext, dateIso: string): { f: Repo; revision: string; built: ReturnType<Repo["build"]> } {
   const f = makeRepo(t);
   const revision = f.commitAt("planning artifacts frozen", dateIso);
   const built = f.build("--stage", "spec", "--dir", UNIT_DIR, "--unit", "99-toy");
@@ -154,7 +188,12 @@ function setup(t, dateIso) {
 }
 
 /** Record a PASS receipt with the given finished timestamp and commit its write. */
-function record(f, built, finished, { sourceRevision = built.snapshot.sourceRevision, artifactRevision = built.snapshot.artifactRevisionId } = {}) {
+function record(
+  f: Repo,
+  built: ReturnType<Repo["build"]>,
+  finished: string,
+  { sourceRevision = built.snapshot.sourceRevision, artifactRevision = built.snapshot.artifactRevisionId }: { sourceRevision?: string; artifactRevision?: string } = {},
+): void {
   const block = receiptBlock({
     stage: "spec", digest: built.digest, sourceRevision, artifactRevision,
     verdict: "spec-review-pass", started: "2026-09-05T07:50:00Z", finished,
@@ -163,8 +202,8 @@ function record(f, built, finished, { sourceRevision = built.snapshot.sourceRevi
   f.commitAt("docs(99): record spec review receipt", "2026-09-06T10:00:00Z");
 }
 
-const verify = (f, extra = []) => f.run("verify", "--stage", "spec", "--dir", UNIT_DIR, "--unit", "99-toy", ...extra);
-const report = (r) => JSON.parse(r.stdout);
+const verify = (f: Repo, extra: string[] = []): RunResult => f.run("verify", "--stage", "spec", "--dir", UNIT_DIR, "--unit", "99-toy", ...extra);
+const report = (r: RunResult): Record<string, any> => JSON.parse(r.stdout);
 
 test("a back-dated receipt returns impossible-timeline at its own recorded revision", (t) => {
   // Source commit committed at 2026-09-06T09:00:00Z; finish ~25h earlier.
