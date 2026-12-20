@@ -26,7 +26,7 @@ import {
 const CANDIDATE = "e".repeat(64);
 const ACCEPTANCE = "f".repeat(64);
 
-function command(id, stage) {
+function command(id: string, stage: string): Record<string, any> {
   return {
     id,
     stage,
@@ -43,12 +43,12 @@ function command(id, stage) {
 // lint/test are fast-stage, deploy is full-stage: the stage of the MISSING
 // command is what separates `incomplete-missing-results` from
 // `incomplete-stage-coverage` — not the requested stage of the receipt.
-const PLAN = {
+const PLAN: any = {
   contract: VERIFICATION_PLAN_CONTRACT_ID,
   commands: [command("lint", "fast"), command("test", "fast"), command("deploy", "full")],
 };
 
-function result(commandId, status = "passed", skipReason = null) {
+function result(commandId: string, status: string = "passed", skipReason: string | null = null): Record<string, any> {
   const ran = status === "passed" || status === "failed";
   return {
     commandId,
@@ -64,7 +64,7 @@ function result(commandId, status = "passed", skipReason = null) {
 }
 
 /** Baseline: complete, current, every row passed. */
-async function baseline(overrides = {}) {
+async function baseline(overrides: Record<string, any> = {}): Promise<any> {
   const planDigest = await digestVerificationPlan(PLAN);
   return {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
@@ -78,11 +78,11 @@ async function baseline(overrides = {}) {
   };
 }
 
-const compare = (receipt, candidate = CANDIDATE, acceptance = ACCEPTANCE) =>
+const compare = (receipt: any, candidate: string = CANDIDATE, acceptance: string = ACCEPTANCE) =>
   compareVerificationReceiptToCurrent(receipt, PLAN, candidate, acceptance);
 
 /** Proves the mutation is the ONLY reason for the outcome. */
-async function assertSingleMutation(code, overrides) {
+async function assertSingleMutation(code: string, overrides: Record<string, any>): Promise<void> {
   const stale = await baseline(overrides);
   assert.deepStrictEqual(await compare(stale), { fresh: false, reasonCode: code });
   assert.deepStrictEqual(await compare(await baseline()), { fresh: true },
@@ -107,7 +107,7 @@ test("fresh: determination — repeated comparisons of the same inputs are deepl
 
 test("fresh: vacuous fast receipt (D9) is fresh — nothing fast is missing", async () => {
   // A plan whose fast set is empty: the fast receipt owes no rows at all (D9).
-  const fullOnlyPlan = { contract: VERIFICATION_PLAN_CONTRACT_ID, commands: [command("deploy", "full")] };
+  const fullOnlyPlan: any = { contract: VERIFICATION_PLAN_CONTRACT_ID, commands: [command("deploy", "full")] };
   const receipt = {
     ...(await baseline()),
     planDigest: await digestVerificationPlan(fullOnlyPlan),
@@ -221,7 +221,7 @@ test("incomplete precedence: missing results before unjustified skip before stag
 // ---------------------------------------------------------------------------
 
 test("matrix: every D1 code is reachable and no code answers two dimensions", async () => {
-  const cases = [
+  const cases: Array<[string, any, string, string]> = [
     ["stale-plan", await baseline({ planDigest: "a".repeat(64) }), CANDIDATE, ACCEPTANCE],
     ["stale-candidate-snapshot", await baseline(), "a".repeat(64), ACCEPTANCE],
     ["stale-acceptance-fingerprint", await baseline(), CANDIDATE, "a".repeat(64)],
@@ -236,12 +236,12 @@ test("matrix: every D1 code is reachable and no code answers two dimensions", as
     }), CANDIDATE, ACCEPTANCE],
   ];
 
-  const observed = [];
+  const observed: string[] = [];
   for (const [expected, receipt, candidate, acceptance] of cases) {
-    const out = await compare(receipt, candidate, acceptance);
+    const out: any = await compare(receipt, candidate, acceptance);
     assert.equal(out.fresh, false, `${expected} must not report fresh`);
     assert.equal(out.reasonCode, expected);
-    observed.push(out.reasonCode);
+    observed.push(out.reasonCode as string);
   }
   assert.deepEqual([...new Set(observed)].sort(), [...VERIFICATION_FRESHNESS_CODES].sort(),
     "each of the six codes answers exactly one distinct condition");
