@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/discriminated-at.ts obligations=contract,failure-path,boundary
 
 /**
- * discriminated-at.test.mjs — the sibling suite for `scripts/discriminated-at.ts`
+ * discriminated-at.test.ts — the sibling suite for `scripts/discriminated-at.ts`
  * (feature #919 S1/S2; obligations OB4, OB5).
  *
  * The check reads one unit doc and classifies every AC-evidence row's
@@ -31,8 +31,8 @@
  *   DISCRIMINATED-AT <PASS|FAIL|DEGRADED> — <reason>
  * exit 0 pass, 1 fail, 2 usage. Progress goes to stderr (IR12).
  *
- * Run: `bun test tests/discriminated-at.test.mjs`
- * (fallback `node --test tests/discriminated-at.test.mjs`).
+ * Run: `bun test tests/discriminated-at.test.ts`
+ * (fallback `node --test tests/discriminated-at.test.ts`).
  */
 
 import assert from "node:assert/strict";
@@ -43,19 +43,32 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+interface History {
+  dir: string;
+  git: (...args: string[]) => { stdout: string };
+  shas: string[];
+  cleanup: () => void;
+}
+
+interface GitOutput {
+  stdout: string;
+  stderr: string;
+  status: number | null;
+}
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CHECK = path.join(ROOT, "scripts", "discriminated-at.ts");
 
-const { classify, classifyUnitDoc, main } = await import("../scripts/discriminated-at.ts");
+const { classifyUnitDoc, main } = await import("../scripts/discriminated-at.ts");
 
 /** Build a throwaway repo whose history is exactly the given commits (message → files). */
-function makeHistory(commits) {
+function makeHistory(commits: Record<string, Record<string, string>>): History {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "discriminated-at-"));
   const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
   // Identity and signing ride `-c` per invocation, never a written config
   // (owner: tests/git-config-writes.test.ts; #514).
   const IDENTITY = ["-c", "user.email=fixture@example.test", "-c", "user.name=Fixture", "-c", "commit.gpgsign=false"];
-  const git = (...args) => spawnSync("git", [...IDENTITY, ...args], { cwd: dir, encoding: "utf8", env });
+  const git = (...args: string[]) => spawnSync("git", [...IDENTITY, ...args], { cwd: dir, encoding: "utf8", env });
   git("init", "--quiet", "--initial-branch=main");
   const shas = [];
   for (const [message, files] of Object.entries(commits)) {
@@ -75,7 +88,13 @@ function makeHistory(commits) {
  * A unit doc carrying one evidence row. `rows` is appended verbatim under the
  * section it names, so each case controls exactly the shape under test.
  */
-function unitDoc({ evidenceRows = [], logLines = [], obligationRows = [] } = {}) {
+function unitDoc(
+  {
+    evidenceRows = [],
+    logLines = [],
+    obligationRows = [],
+  }: { evidenceRows?: string[]; logLines?: string[]; obligationRows?: string[] } = {},
+): string {
   const evidence = evidenceRows.length
     ? ["## Evidence", "", "| AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |", "|---|---|---|---|---|", ...evidenceRows, "", ""].join("\n")
     : "";
@@ -86,7 +105,7 @@ function unitDoc({ evidenceRows = [], logLines = [], obligationRows = [] } = {})
   return ["# 999 — fixture", "", "## Acceptance criteria", "", "- **AC1** — the thing works.", "", evidence, obligations, log].join("\n");
 }
 
-const RECORD = (red, green) => `discriminated-at: ${red}, restored green at ${green}`;
+const RECORD = (red: string, green: string): string => `discriminated-at: ${red}, restored green at ${green}`;
 
 test("a recorded pair on an Evidence row classifies present and earns verified", () => {
   const { shas, cleanup } = makeHistory({
@@ -125,9 +144,10 @@ test("present-with-red carries the mutated run's failure beside the record", () 
 
   assert.equal(report.verdict, "PASS");
   const ac1 = report.rows.find((r) => r.id === "AC1");
+  assert.ok(ac1);
   assert.equal(ac1.state, "present-with-red", "a recorded failure upgrades the state");
   assert.equal(ac1.eligible, true);
-  assert.match(ac1.redEvidence, /2 pass \/ 1 fail/);
+  assert.match(ac1.redEvidence ?? "", /2 pass \/ 1 fail/);
 });
 
 test("an unannotated AC-evidence row caps at advisory and never earns verified", () => {
@@ -137,6 +157,7 @@ test("an unannotated AC-evidence row caps at advisory and never earns verified",
   );
 
   const ac1 = report.rows.find((r) => r.id === "AC1");
+  assert.ok(ac1);
   assert.equal(ac1.state, "absent");
   assert.equal(ac1.eligible, false, "absent never earns verified eligibility");
   assert.equal(ac1.cap, "advisory", "the cap is named, not implied");
@@ -154,7 +175,7 @@ test("a record whose red and green shas are the same commit is the F2 shape — 
   );
 
   assert.equal(report.verdict, "FAIL");
-  assert.equal(report.rows.find((r) => r.id === "AC1").state, "malformed");
+  assert.equal(report.rows.find((r) => r.id === "AC1")?.state, "malformed");
   const finding = report.findings.find((f) => f.code === "same-revision");
   assert.ok(finding, "one commit cannot both fail and pass");
   assert.equal(finding.row, "AC1", "the finding names the row");
@@ -172,6 +193,7 @@ test("a red claim with no recorded failure beside it is malformed", () => {
   // failing state, recorded on the row. A claim *of* red with no failure line
   // is the malformed case.
   const ac1 = report.rows.find((r) => r.id === "AC1");
+  assert.ok(ac1);
   assert.equal(ac1.state, "present");
   assert.equal(ac1.eligible, true);
 
@@ -200,6 +222,7 @@ test("a red claim with an exit but no pass/fail count is not recorded evidence",
   );
 
   const ac1 = report.rows.find((r) => r.id === "AC1");
+  assert.ok(ac1);
   assert.notEqual(ac1.state, "present-with-red", "an exit code alone never upgrades the state");
   assert.equal(ac1.state, "present", "the record still holds; only the red claim is unproven");
   assert.equal(ac1.redEvidence, null);
@@ -229,7 +252,7 @@ test("a single sha is not the ratified grammar — one malformed finding", () =>
   );
 
   assert.equal(report.verdict, "FAIL");
-  assert.equal(report.rows.find((r) => r.id === "AC1").state, "malformed");
+  assert.equal(report.rows.find((r) => r.id === "AC1")?.state, "malformed");
   assert.ok(report.findings.some((f) => f.code === "incomplete-record"));
 });
 
@@ -355,7 +378,7 @@ test("the checked-in unit doc's own records are the shape the check reads", () =
     "every state is one of the three the grammar publishes",
   );
   assert.deepEqual(
-    report.findings.filter((f) => f.severity === "blocker"),
+    report.findings.filter((f) => (f as { severity?: string }).severity === "blocker"),
     [],
     "the unit doc itself carries no malformed record",
   );
@@ -366,8 +389,8 @@ test("main() reports the same verdict through the exported entry point", () => {
   try {
     const docPath = path.join(dir, "SPEC.md");
     fs.writeFileSync(docPath, unitDoc({ evidenceRows: ["| AC1 | `bun tests/x.test.mjs` exits 0 | exit 0 | 3 pass / 0 fail | model |"] }));
-    const out = [];
-    const code = main([docPath], { stdout: (s) => out.push(s), stderr: () => {}, cwd: dir });
+    const out: string[] = [];
+    const code = main([docPath], { stdout: (s: string) => out.push(s), stderr: () => {} });
     assert.equal(code, 0);
     assert.match(out.join(""), /^DISCRIMINATED-AT PASS — /m);
   } finally {
