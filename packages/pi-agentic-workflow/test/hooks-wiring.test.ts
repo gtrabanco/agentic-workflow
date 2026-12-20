@@ -1,4 +1,4 @@
-// hooks-wiring.test.mjs — the extension adapter's seam triggers: session
+// hooks-wiring.test.ts — the extension adapter's seam triggers: session
 // lifecycle, git commit/push interception, and the degradation startup notice
 // (unit 413, O12).
 import { mkdtempSync, rmSync, writeFileSync, chmodSync, mkdirSync } from "node:fs";
@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 
 import { createHooksWiring } from "../dist/extension/hooks-wiring.js";
 
-function fixtureProject({ hooks, consent, failing }) {
+function fixtureProject({ hooks, consent, failing }: { hooks?: string; consent?: boolean; failing?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "hooks-wiring-"));
   const agentDir = join(dir, "agent");
   mkdirSync(join(dir, ".pi"), { recursive: true });
@@ -32,11 +32,11 @@ function fixtureProject({ hooks, consent, failing }) {
   };
 }
 
-const enabledPreCommit = (command) =>
+const enabledPreCommit = (command: string) =>
   JSON.stringify({ hooks: { "pre:commit": [{ enabled: true, hooks: [{ type: "command", command }] }] } });
 
-function makeCtx(dir, agentDir) {
-  const notices = [];
+function makeCtx(dir: string, agentDir: string) {
+  const notices: any[] = [];
   return {
     dir,
     agentDir,
@@ -44,12 +44,12 @@ function makeCtx(dir, agentDir) {
     ctx: {
       cwd: dir,
       isProjectTrusted: () => true,
-      ui: { notify: (message) => notices.push(message) },
+      ui: { notify: (message: any) => notices.push(message) },
     },
   };
 }
 
-const bashEvent = (command) => ({ toolName: "bash", input: { command } });
+const bashEvent = (command: string) => ({ toolName: "bash", input: { command } });
 
 test("O12 (S8): an intercepted `git commit` runs the declared pre:commit check and blocks on failure", async () => {
   const fixture = fixtureProject({ consent: true, failing: true });
@@ -144,7 +144,7 @@ test("non-git and status-only commands never trigger a seam", async () => {
     writeFileSync(join(fixture.dir, ".pi", "hooks.json"), enabledPreCommit("git --version"));
     assert.equal(await wiring.onToolCall(bashEvent("git status"), ctx), undefined);
     assert.equal(await wiring.onToolCall(bashEvent("echo git commit"), ctx), undefined);
-    assert.equal(await wiring.onToolCall({ toolName: "read", input: { path: "x" } }, ctx), undefined);
+    assert.equal(await wiring.onToolCall({ toolName: "read", input: { path: "x" } } as never, ctx), undefined);
   } finally {
     fixture.cleanup();
   }
@@ -153,10 +153,10 @@ test("non-git and status-only commands never trigger a seam", async () => {
 test("chained commands fire the seam once: `git add -A && git commit -m x`", async () => {
   const fixture = fixtureProject({ consent: true });
   const { ctx } = makeCtx(fixture.dir, fixture.agentDir);
-  const runs = [];
+  const runs: any[] = [];
   const wiring = createHooksWiring({
     agentDir: fixture.agentDir,
-    spawnHook: async (argv) => {
+    spawnHook: async (argv: string[]) => {
       runs.push(argv.join(" "));
       return { exitCode: 0, output: "", truncated: false, timedOut: false };
     },
@@ -191,10 +191,10 @@ test("pre:push intercepts `git push` and blocks a failing check", async () => {
 test("session:start/session:end run their declared seams through the same gates", async () => {
   const fixture = fixtureProject({ consent: true });
   const { ctx } = makeCtx(fixture.dir, fixture.agentDir);
-  const runs = [];
+  const runs: any[] = [];
   const wiring = createHooksWiring({
     agentDir: fixture.agentDir,
-    spawnHook: async (argv) => {
+    spawnHook: async (argv: string[]) => {
       runs.push(argv.join(" "));
       return { exitCode: 0, output: "", truncated: false, timedOut: false };
     },
@@ -257,10 +257,10 @@ test("O16: a failing session:start hook reports its teaching message — a sessi
 test("O17: the git matcher sees option values and environment prefixes, and only real git calls", async () => {
   const fixture = fixtureProject({ consent: true });
   const { ctx } = makeCtx(fixture.dir, fixture.agentDir);
-  const runs = [];
+  const runs: any[] = [];
   const wiring = createHooksWiring({
     agentDir: fixture.agentDir,
-    spawnHook: async (argv) => {
+    spawnHook: async (argv: string[]) => {
       runs.push(argv.join(" "));
       return { exitCode: 0, output: "", truncated: false, timedOut: false };
     },
@@ -315,10 +315,10 @@ test("O17: the git matcher sees option values and environment prefixes, and only
 test("O26 (DA2): a value-less legal git option never consumes a subcommand — `git --exec-path` prints, it does not commit", async () => {
   const fixture = fixtureProject({ consent: true });
   const { ctx } = makeCtx(fixture.dir, fixture.agentDir);
-  const runs = [];
+  const runs: any[] = [];
   const wiring = createHooksWiring({
     agentDir: fixture.agentDir,
-    spawnHook: async (argv) => {
+    spawnHook: async (argv: string[]) => {
       runs.push(argv.join(" "));
       return { exitCode: 0, output: "", truncated: false, timedOut: false };
     },
@@ -352,10 +352,10 @@ test("O26 (DA2): a value-less legal git option never consumes a subcommand — `
 test("O18: a separator inside a quoted argument never creates a phantom segment", async () => {
   const fixture = fixtureProject({ consent: true });
   const { ctx } = makeCtx(fixture.dir, fixture.agentDir);
-  const runs = [];
+  const runs: any[] = [];
   const wiring = createHooksWiring({
     agentDir: fixture.agentDir,
-    spawnHook: async (argv) => {
+    spawnHook: async (argv: string[]) => {
       runs.push(argv.join(" "));
       return { exitCode: 0, output: "", truncated: false, timedOut: false };
     },
@@ -383,10 +383,10 @@ test("O18: a separator inside a quoted argument never creates a phantom segment"
 test("O20: enabled without consent announces itself once and still spawns nothing", async () => {
   const fixture = fixtureProject({ failing: true });
   const { ctx, notices } = makeCtx(fixture.dir, fixture.agentDir);
-  const runs = [];
+  const runs: any[] = [];
   const wiring = createHooksWiring({
     agentDir: fixture.agentDir,
-    spawnHook: async (argv) => {
+    spawnHook: async (argv: string[]) => {
       runs.push(argv.join(" "));
       return { exitCode: 0, output: "", truncated: false, timedOut: false };
     },
