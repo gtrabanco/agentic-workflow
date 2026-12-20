@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts obligations=contract,failure-path,boundary,determinism
 
 /**
- * relay-dispatch-tool.test.mjs — the crate-owned leg-dispatch surface (issue
+ * relay-dispatch-tool.test.ts — the crate-owned leg-dispatch surface (issue
  * #963, S1/S2/S3/S3a/S4/S5/S10/S11; AC1/AC2/AC3/AC7).
  *
  * The contract under test:
@@ -47,10 +47,10 @@ const CHEAP = { model: "nan/deepseek-v4-flash", thinking: "off" };
 const STRONG = { model: "anthropic/claude-opus-4-5", thinking: "high" };
 const ROUTES = { commands: { "execute-phase": CHEAP, "review-change": STRONG } };
 
-const scratchDirs = [];
+const scratchDirs: string[] = [];
 
 /** A scratch project: a cwd, an isolated agent dir, a packet with its three documents. */
-function project({ baton = "State: Active\nLegs: 1 → 2\nPhase: P2\n", config = {}, global, env = {} } = {}) {
+function project({ baton = "State: Active\nLegs: 1 → 2\nPhase: P2\n", config = {}, global, env = {} }: { baton?: string | null; config?: Record<string, any>; global?: Record<string, any>; env?: Record<string, string> } = {}) {
   const root = mkdtempSync(join(tmpdir(), "paw-relay-tool-"));
   const cwd = join(root, "repo");
   const agentDir = join(root, "agent");
@@ -60,8 +60,8 @@ function project({ baton = "State: Active\nLegs: 1 → 2\nPhase: P2\n", config =
   writeFileSync(join(cwd, "docs", "features", SLUG, "SPEC.md"), `# 963 — ${SLUG}\n`);
   // The cross-tool sections (`relay`) live in the base file; the per-command
   // routes in the pi file — the same split the shipped scaffold uses.
-  const feature = {};
-  const pi = {};
+  const feature: Record<string, any> = {};
+  const pi: Record<string, any> = {};
   for (const [key, value] of Object.entries(config)) (key === "relay" ? feature : pi)[key] = value;
   if (Object.keys(pi).length > 0) writeFileSync(join(cwd, ".pi", "pi-agentic-workflow.json"), JSON.stringify(pi));
   if (Object.keys(feature).length > 0) writeFileSync(join(cwd, ".pi", "agentic-workflow.json"), JSON.stringify(feature));
@@ -88,10 +88,10 @@ function bridgeEnv() {
 }
 
 /** A bridge-shaped pi host: events emit synchronously, the accept receipt is captured. */
-function bridgeHost({ answers = true } = {}) {
-  const emitted = [];
+function bridgeHost({ answers = true }: { answers?: boolean } = {}) {
+  const emitted: Array<{ channel: string; payload: any }> = [];
   const events = {
-    emit: (channel, payload) => {
+    emit: (channel: string, payload: any) => {
       emitted.push({ channel, payload });
       if (answers) payload.accept?.(Promise.resolve({ sessionId: "sess-1", cwd: "/somewhere", model: "nan/deepseek-v4-flash" }));
     },
@@ -100,12 +100,12 @@ function bridgeHost({ answers = true } = {}) {
 }
 
 /** A subagent manager double: records what it was asked to run. */
-function managerDouble({ fail } = {}) {
-  const runs = [];
+function managerDouble({ fail }: { fail?: unknown } = {}) {
+  const runs: Array<any> = [];
   return {
     runs,
     manager: {
-      run: async (request) => {
+      run: async (request: Record<string, unknown>) => {
         if (fail !== undefined) throw fail;
         runs.push(request);
         return { id: "run-1", state: "running" };
@@ -119,24 +119,29 @@ function managerDouble({ fail } = {}) {
  * slot the subagents layer publishes (D3), so the tool reads it exactly as it
  * does in a live session. Returns a restore callback.
  */
-function installSharedManager(manager) {
+function installSharedManager(manager: unknown): () => void {
   const key = Symbol.for("pi-extensible-workflows.subagent-manager");
-  const previous = globalThis[key];
-  globalThis[key] = manager;
+  const slot = globalThis as unknown as Record<symbol, unknown>;
+  const previous = slot[key];
+  slot[key] = manager;
   return () => {
-    if (previous === undefined) delete globalThis[key];
-    else globalThis[key] = previous;
+    if (previous === undefined) delete slot[key];
+    else slot[key] = previous;
   };
 }
 
 const freshImport = async () => import("../dist/extension/relay-dispatch-tool.js");
 
-const send = (fixture, params, source = {}) => {
+const send = (
+  fixture: ReturnType<typeof project>,
+  params: { packet: string; leg: string; cwd?: string; model?: string; thinkingLevel?: string },
+  source: Record<string, any> = {},
+) => {
   const { host = { events: bridgeHost() }, manager, env = fixture.env, extensions } = source;
   return invoke(fixture, params, { host, manager, env, extensions });
 };
 
-async function invoke(fixture, params, source) {
+async function invoke(fixture: ReturnType<typeof project>, params: { packet: string; leg: string; cwd?: string; model?: string; thinkingLevel?: string }, source: Record<string, any>) {
   const module = await freshImport();
   return module.runRelayDispatch({
     packet: params.packet,
@@ -158,7 +163,7 @@ async function invoke(fixture, params, source) {
 
 test("O11 — the tool spec registers as agentic_workflow_dispatch_relay in the agentic-workflow namespace", async () => {
   const module = await freshImport();
-  const spec = module.relayDispatchToolSpec({ host: { events: bridgeHost() }, manager: managerDouble().manager });
+  const spec = module.relayDispatchToolSpec({ host: { events: bridgeHost().events as never }, manager: managerDouble().manager });
   assert.equal(spec.name, "agentic_workflow_dispatch_relay");
   assert.equal(spec.namespace.name, "agentic-workflow");
   assert.equal(spec.exposure, "deferred");
@@ -307,15 +312,16 @@ test("O2c — the shared manager handle is read from the subagents layer, never 
   try {
     const double = managerDouble();
     const key = Symbol.for("pi-extensible-workflows.subagent-manager");
-    const previous = globalThis[key];
-    globalThis[key] = double.manager;
+    const slot = globalThis as unknown as Record<symbol, unknown>;
+    const previous = slot[key];
+    slot[key] = double.manager;
     try {
       const module = await freshImport();
       const found = module.sharedSubagentManager();
       assert.equal(found, double.manager, "the one shared handle the subagents layer publishes");
     } finally {
-      if (previous === undefined) delete globalThis[key];
-      else globalThis[key] = previous;
+      if (previous === undefined) delete slot[key];
+      else slot[key] = previous;
     }
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
@@ -342,7 +348,7 @@ test("O3b — an explicit pi-web with no bridge refuses named, never a silent fa
   try {
     await assert.rejects(
       () => send(fixture, { packet: PACKET, leg: "2" }, { host: { events: bridgeHost({ answers: false }) }, env: {} }),
-      (error) => /pi-web/u.test(error.message) && /bridge/u.test(error.message),
+      (error: unknown) => /pi-web/u.test((error as Error).message) && /bridge/u.test((error as Error).message),
       "the refusal names the bridge's loss",
     );
   } finally {
@@ -362,9 +368,9 @@ test("O3c — a consented extension transport resolves but this tool has no exec
           send(fixture, { packet: PACKET, leg: "2" }, {
             host,
             env: bridgeEnv(),
-            extensions: [{ name: "orca-bridge", canDispatch: () => true }],
+            extensions: [{ name: "orca-bridge", canDispatch: () => true }] as never,
           }),
-        (error) => /orca-bridge/u.test(error.message) && /no executor|runner subcommand/u.test(error.message),
+        (error: unknown) => /orca-bridge/u.test((error as Error).message) && /no executor|runner subcommand/u.test((error as Error).message),
         "the resolved extension transport is named, never silently swapped for another",
       );
     } finally {
@@ -430,7 +436,7 @@ test("O6 — a workflow packet with no resolvable tier route refuses the dispatc
   try {
     await assert.rejects(
       () => send(fixture, { packet: PACKET, leg: "2" }),
-      (error) => /\$\.commands\.execute-phase/u.test(error.message) && /relay tiers/u.test(error.message),
+      (error: unknown) => /\$\.commands\.execute-phase/u.test((error as Error).message) && /relay tiers/u.test((error as Error).message),
       "the refusal names the JSON path and the repair",
     );
   } finally {
@@ -444,7 +450,7 @@ test("O6b — a packet missing a document refuses before any dispatch", async ()
     rmSync(join(fixture.cwd, PACKET, "log.md"));
     await assert.rejects(
       () => send(fixture, { packet: PACKET, leg: "2" }),
-      (error) => /log\.md/u.test(error.message),
+      (error: unknown) => /log\.md/u.test((error as Error).message),
       "the packet validation names the missing document",
     );
   } finally {
@@ -457,7 +463,7 @@ test("O6c — a legacy leg identity that is not 1–32 simple characters refuses
   try {
     await assert.rejects(
       () => send(fixture, { packet: PACKET, leg: "not a leg!" }),
-      (error) => /leg/u.test(error.message),
+      (error: unknown) => /leg/u.test((error as Error).message),
       "the leg identity is validated before any dispatch",
     );
   } finally {
@@ -470,7 +476,7 @@ test("O5 — a foreign packet outside the relay root is refused as not ours", as
   try {
     await assert.rejects(
       () => send(fixture, { packet: "some/other/packet", leg: "2" }),
-      (error) => /refused/u.test(error.message) && /packet/u.test(error.message),
+      (error: unknown) => /refused/u.test((error as Error).message) && /packet/u.test((error as Error).message),
       "a foreign packet keeps pi-relay's dispatch_relay",
     );
   } finally {
