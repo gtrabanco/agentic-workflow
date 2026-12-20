@@ -1,4 +1,4 @@
-// unavailable-stop.test.mjs — AC9 (SPEC S8, D-P13)
+// unavailable-stop.test.ts — AC9 (SPEC S8, D-P13)
 //
 // A configured model the session cannot actually use is the dangerous case: if
 // it silently fell back, the operator would believe the strong model ran. The
@@ -8,12 +8,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createSession, configFor } from "./helpers/session.mjs";
+import { createSession, configFor as configForRaw } from "./helpers/session.mjs";
+
+const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> =>
+  configForRaw(overrides as never);
+
+const sentOf = (session: any): Array<{ content: string }> => session.log.sendUserMessage as Array<{ content: string }>;
+const notifiedOf = (session: any): Array<{ kind: string; message: string }> => session.log.notify as Array<{ kind: string; message: string }>;
 
 const COMMAND = { name: "review-change", skill: "review-change" };
 const MISSING = { commands: { "review-change": { model: "anthropic/claude-opus-4-5" } } };
 
-const withRoute = (policy) =>
+const withRoute = (policy?: string) =>
   configFor({ ...MISSING, ...(policy ? { onUnavailableRoute: policy } : {}) });
 
 test("AC9: an unknown model stops by default, naming command, route, and the settings command", async () => {
@@ -31,7 +37,7 @@ test("AC9: an unknown model stops by default, naming command, route, and the set
   assert.deepEqual(session.log.setModel, []);
   assert.deepEqual(session.log.setThinkingLevel, []);
   assert.equal(session.state.thinking, "medium", "the session is untouched");
-  assert.ok(session.log.notify.some((entry) => entry.kind === "error"), "the operator was told, as an error");
+  assert.ok(notifiedOf(session).some((entry) => entry.kind === "error"), "the operator was told, as an error");
 });
 
 test("AC9: a known model without credentials stops too", async () => {
@@ -70,9 +76,9 @@ test("AC9: onUnavailableRoute `inherit` dispatches on the session model instead"
 
   const outcome = await session.dispatch(COMMAND, "x");
   assert.equal(outcome.status, "dispatched");
-  assert.equal(outcome.routed, false, "the turn ran on the model the session already had");
+  assert.equal((outcome as { routed?: boolean }).routed, false, "the turn ran on the model the session already had");
   assert.deepEqual(session.log.setModel, []);
-  assert.deepEqual(session.log.sendUserMessage.map((entry) => entry.content), ["/skill:review-change x"]);
+  assert.deepEqual(sentOf(session).map((entry) => entry.content), ["/skill:review-change x"]);
   assert.ok(
     session.notifications().some((message) => /runs on the current session model/u.test(message)),
     "the fallback is announced, not silent",
@@ -97,7 +103,7 @@ test("AC9: an explicit `inherit` route never fails closed on availability", asyn
 
   const outcome = await session.dispatch(COMMAND, "x");
   assert.equal(outcome.status, "dispatched");
-  assert.equal(outcome.routed, false);
+  assert.equal((outcome as { routed?: boolean }).routed, false);
 });
 
 test("AC9: a thinking-only route is not an availability problem", async () => {
@@ -108,7 +114,7 @@ test("AC9: a thinking-only route is not an availability problem", async () => {
 
   const outcome = await session.dispatch(COMMAND, "x");
   assert.equal(outcome.status, "dispatched");
-  assert.equal(outcome.routed, true);
+  assert.equal((outcome as { routed?: boolean }).routed, true);
   assert.deepEqual(session.log.setModel, []);
   assert.deepEqual(session.log.setThinkingLevel, ["high"]);
 });
@@ -128,8 +134,8 @@ test("AC9: a failed selection under the inherit policy dispatches on the session
 
   const outcome = await session.dispatch(COMMAND, "x");
   assert.equal(outcome.status, "dispatched", "inherit means the command still runs");
-  assert.equal(outcome.routed, false, "nothing was applied, so nothing needs restoring");
-  assert.deepEqual(session.log.sendUserMessage.map((entry) => entry.content), ["/skill:review-change x"]);
+  assert.equal((outcome as { routed?: boolean }).routed, false, "nothing was applied, so nothing needs restoring");
+  assert.deepEqual(sentOf(session).map((entry) => entry.content), ["/skill:review-change x"]);
   assert.ok(
     session.notifications().some((message) => /could not be selected, so it runs on the current session model/u.test(message)),
     `the failed select is announced: ${JSON.stringify(session.notifications())}`,
@@ -153,9 +159,9 @@ test("AC7/OB-8: a chain applies its first resolving + authed entry exactly once"
 
   const outcome = await session.dispatch(CHAIN, "x");
   assert.equal(outcome.status, "dispatched");
-  assert.equal(outcome.routed, true);
+  assert.equal((outcome as { routed?: boolean }).routed, true);
   assert.deepEqual(session.log.setModel, ["good/m1"], "exactly the first usable entry, one call");
-  assert.deepEqual(session.log.sendUserMessage.map((entry) => entry.content), ["/skill:review-change x"]);
+  assert.deepEqual(sentOf(session).map((entry) => entry.content), ["/skill:review-change x"]);
 });
 
 test("AC7/OB-8: a chain skips a no-auth entry and applies the next usable one", async () => {
@@ -211,9 +217,9 @@ test("AC7/OB-9: an exhausted chain under inherit runs the session model, naming 
 
   const outcome = await session.dispatch(CHAIN, "x");
   assert.equal(outcome.status, "dispatched");
-  assert.equal(outcome.routed, false);
+  assert.equal((outcome as { routed?: boolean }).routed, false);
   assert.deepEqual(session.log.setModel, [], "probing never calls setModel");
-  assert.deepEqual(session.log.sendUserMessage.map((entry) => entry.content), ["/skill:review-change x"]);
+  assert.deepEqual(sentOf(session).map((entry) => entry.content), ["/skill:review-change x"]);
   const note = session.notifications().find((message) => message.includes("missing/m1") && message.includes("noauth/m2"));
   assert.ok(note, `the explanation names both candidates: ${JSON.stringify(session.notifications())}`);
   assert.match(note, /no configured credentials/u);
