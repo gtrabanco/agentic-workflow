@@ -33,10 +33,11 @@ import {
   toySpec,
 } from "./fixtures/pre-execution-documents.mjs";
 
-const codes = (r) => r.diagnostics.map((d) => d.code);
-const rows = (r) => JSON.stringify(r.diagnostics);
-const ok = (v) => validatePreExecutionReviewReceiptV1(v);
-const structural = (overrides) => ok(receiptFor(null, overrides));
+const codes = (r: { diagnostics: Array<{ code: string }> }): string[] => r.diagnostics.map((d) => d.code);
+const codesOf = (r: unknown): string[] => codes(r as { diagnostics: Array<{ code: string }> });
+const rows = (r: { diagnostics: unknown }): string => JSON.stringify(r.diagnostics);
+const ok = (v: unknown): any => validatePreExecutionReviewReceiptV1(v);
+const structural = (overrides: Record<string, unknown>): any => ok(receiptFor(null, overrides));
 
 // ---------------------------------------------------------------------------
 // Published vocabulary
@@ -70,7 +71,7 @@ test("a minimal PASS receipt validates and normalizes to a copy", () => {
   const result = ok(submitted);
   assert.equal(result.ok, true, rows(result));
   assert.notEqual(result.receipt, submitted);
-  assert.equal(result.receipt.verdict, "spec-review-pass");
+  assert.equal(result.receipt!.verdict, "spec-review-pass");
 });
 
 test("an unknown contract id — including the candidate and verification families — is refused", () => {
@@ -81,7 +82,7 @@ test("an unknown contract id — including the candidate and verification famili
   ]) {
     const result = structural({ contract });
     assert.equal(result.ok, false);
-    assert.ok(codes(result).includes("invalid-value"), `${contract} refused`);
+    assert.ok(codesOf(result).includes("invalid-value"), `${contract} refused`);
   }
 });
 
@@ -105,7 +106,7 @@ test("the verdict/stage matrix is closed: spec verdicts need the spec stage and 
   for (const [stage, verdict, expected] of matrix) {
     const result = structural({ stage, verdict });
     assert.equal(result.ok, expected, `stage=${stage} verdict=${verdict} → ${expected}`);
-    if (!expected) assert.ok(codes(result).includes("invalid-stage"), `${verdict} names a stage error`);
+    if (!expected) assert.ok(codesOf(result).includes("invalid-stage"), `${verdict} names a stage error`);
   }
 });
 
@@ -126,7 +127,7 @@ test("findings carry the full bounded structure and unique stable ids", () => {
     ["severity", "blocker"], ["class", "style"], ["verification", "maybe"], ["resolution", "wontfix"],
   ]) {
     const result = structural({ verdict: "spec-review-fail", findings: [{ ...open, [field]: value }] });
-    assert.ok(codes(result).includes("invalid-value"),
+    assert.ok(codesOf(result).includes("invalid-value"),
       `${field}=${value} is outside the closed vocabulary · ${rows(result)}`);
   }
 
@@ -154,7 +155,7 @@ test("counter-evidence is the only dismissal route, and it must be recorded", ()
 // ---------------------------------------------------------------------------
 
 test("parent receipts are bounded, role-closed, digest-shaped, and unique", () => {
-  const parents = (n, role = "critic") => Array.from({ length: n }, (_, i) => ({
+  const parents = (n: number, role = "critic") => Array.from({ length: n }, (_, i) => ({
     role, receiptDigest: i.toString(16).padStart(64, "0"),
   }));
   assert.equal(structural({ parentReceipts: parents(3) }).ok, true,
@@ -206,7 +207,7 @@ test("opaque identities are bounded and never validated as content", () => {
 async function currentPair() {
   const built = boundSpec();
   assert.equal(built.ok, true, rows(built));
-  const snapshot = built.snapshot;
+  const snapshot = built.snapshot!;
   const receipt = receiptFor(snapshot, {
     snapshotDigest: await digestPreExecutionArtifactSnapshot(snapshot),
   });
@@ -232,7 +233,7 @@ test("a PASS carrying an open or unverified material finding is refused", async 
       { ...receipt, findings: [row] }, snapshot, POLICY_VERSION,
     );
     assert.equal(result.ok, false, `PASS with a ${label} finding must not stand`);
-    assert.ok(codes(result).includes("verdict-mismatch"), `${label} → verdict-mismatch · ${rows(result)}`);
+    assert.ok(codesOf(result).includes("verdict-mismatch"), `${label} → verdict-mismatch · ${rows(result)}`);
   }
 });
 
@@ -292,16 +293,16 @@ test("a wrong stage, a wrong snapshot digest, or a foreign receipt is refused", 
     { ...receipt, stage: "plan", verdict: "plan-review-pass" }, snapshot, POLICY_VERSION,
   );
   assert.equal(wrongStage.ok, false);
-  assert.ok(codes(wrongStage).includes("invalid-stage"), rows(wrongStage));
+  assert.ok(codesOf(wrongStage).includes("invalid-stage"), rows(wrongStage));
 
   const wrongDigest = await validatePreExecutionReceiptAgainstSnapshot(
     { ...receipt, snapshotDigest: "f".repeat(64) }, snapshot, POLICY_VERSION,
   );
   assert.equal(wrongDigest.ok, false);
-  assert.ok(codes(wrongDigest).includes("stale-snapshot"), rows(wrongDigest));
+  assert.ok(codesOf(wrongDigest).includes("stale-snapshot"), rows(wrongDigest));
 
   const stalePolicy = await validatePreExecutionReceiptAgainstSnapshot(receipt, snapshot, "2026-09-01");
-  assert.ok(codes(stalePolicy).includes("stale-policy"), "a PASS under a superseded policy is not current");
+  assert.ok(codesOf(stalePolicy).includes("stale-policy"), "a PASS under a superseded policy is not current");
 
   // A Plan snapshot is a different review target: a SPEC receipt cannot bless it,
   // even though both documents validate on their own.
@@ -335,7 +336,7 @@ test("author exclusion is enforced exactly where declared enforceable", async ()
     { ...receipt, authorId: receipt.reviewer }, snapshot, POLICY_VERSION,
   );
   assert.equal(reused.ok, false, "an enforcing runtime cannot bless self-approval");
-  assert.ok(codes(reused).includes("invalid-author"), rows(reused));
+  assert.ok(codesOf(reused).includes("invalid-author"), rows(reused));
 
   const notEnforceable = await validatePreExecutionReceiptAgainstSnapshot(
     { ...receipt, authorId: receipt.reviewer, authorExclusion: "not-enforceable" }, snapshot, POLICY_VERSION,
@@ -345,7 +346,7 @@ test("author exclusion is enforced exactly where declared enforceable", async ()
   const dirtyClaim = await validatePreExecutionReceiptAgainstSnapshot(
     { ...receipt, contextClean: false }, snapshot, POLICY_VERSION,
   );
-  assert.ok(codes(dirtyClaim).includes("invalid-context"), rows(dirtyClaim));
+  assert.ok(codesOf(dirtyClaim).includes("invalid-context"), rows(dirtyClaim));
 });
 
 test("model diversity is a truthful label, never a threshold", async () => {
@@ -375,7 +376,7 @@ test("no quorum exists: one unresolved material finding survives any parent topo
   };
   const result = await validatePreExecutionReceiptAgainstSnapshot(crowded, snapshot, POLICY_VERSION);
   assert.equal(result.ok, false, "votes never erase a material finding");
-  assert.ok(codes(result).includes("verdict-mismatch"), rows(result));
+  assert.ok(codesOf(result).includes("verdict-mismatch"), rows(result));
 
   const cleanArbiter = await validatePreExecutionReceiptAgainstSnapshot(
     { ...crowded, findings: [] }, snapshot, POLICY_VERSION,
@@ -392,7 +393,7 @@ test("an invalid parent topology is refused by the authoritative entry", async (
   };
   const result = await validatePreExecutionReceiptAgainstSnapshot(bad, snapshot, POLICY_VERSION);
   assert.equal(result.ok, false, "a plain reviewer cannot claim critic parents");
-  assert.ok(codes(result).includes("invalid-topology"), rows(result));
+  assert.ok(codesOf(result).includes("invalid-topology"), rows(result));
 });
 
 test("diagnostics stay bounded and redacted for hostile receipts", async () => {
@@ -421,7 +422,7 @@ test("a structurally invalid receipt never reaches semantic PASS", async () => {
     { ...receipt, unknownField: 1 }, snapshot, POLICY_VERSION,
   );
   assert.equal(result.ok, false);
-  assert.ok(codes(result).includes("unknown-field"), rows(result));
+  assert.ok(codesOf(result).includes("unknown-field"), rows(result));
 });
 
 test("a snapshot that is not a snapshot cannot be blessed", async () => {
