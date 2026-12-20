@@ -26,9 +26,9 @@ import {
   describeDiagnostics,
 } from "./fixtures/verification-diagnostics.mjs";
 
-const bytes = (text) => new TextEncoder().encode(text).length;
+const bytes = (text: string): number => new TextEncoder().encode(text).length;
 
-function command(overrides = {}) {
+function command(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     id: "cmd",
     stage: "fast",
@@ -43,8 +43,8 @@ function command(overrides = {}) {
   };
 }
 
-const planOf = (commands) => ({ contract: VERIFICATION_PLAN_CONTRACT_ID, commands });
-const row = (commandId, status = "passed") => ({
+const planOf = (commands: Array<Record<string, any>>): Record<string, any> => ({ contract: VERIFICATION_PLAN_CONTRACT_ID, commands });
+const row = (commandId: string, status = "passed"): Record<string, any> => ({
   commandId,
   status,
   exitCode: status === "passed" ? 0 : null,
@@ -67,25 +67,31 @@ const row = (commandId, status = "passed") => ({
 // ON or one byte OVER the budget probes one byte short through the public
 // path — canonical length grows 1:1 with the padding (asserted below), so the
 // probe pins the exact target. The validator-side assertions are unchanged.
-function planAtCanonicalBytes(target) {
-  const build = (pad) =>
+function planAtCanonicalBytes(target: number): Record<string, any> {
+  const build = (pad: number): Record<string, any> =>
     planOf([
       command({
-        args: Array.from({ length: VERIFICATION_LIMITS.argsPerCommand }, (_, i) =>
+        args: Array.from({ length: VERIFICATION_LIMITS.argsPerCommand }, (_: unknown, i: number) =>
           i === VERIFICATION_LIMITS.argsPerCommand - 1 ? "x".repeat(pad) : "a".repeat(VERIFICATION_LIMITS.argChars),
         ),
       }),
     ]);
-  const base = bytes(canonicalizeVerificationPlan(build(0)));
+  const base = bytes(canonicalPlan(build(0)));
   const pad = target - base;
   assert.ok(pad > 0 && pad <= VERIFICATION_LIMITS.argChars, `cannot reach ${target} bytes (pad ${pad})`);
   assert.equal(
-    bytes(canonicalizeVerificationPlan(build(pad - 1))),
+    bytes(canonicalPlan(build(pad - 1))),
     target - 1,
     "fixture must grow 1:1 with the padding (probe at target-1, one byte under the target)",
   );
   return build(pad);
 }
+
+const validatePlan = (plan: unknown): any => validateVerificationPlanV1(plan as never);
+const validateReceipt = (receipt: unknown, plan: unknown): any => validateVerificationReceiptAgainstPlan(receipt as never, plan as never);
+const canonicalPlan = (plan: unknown): string => canonicalizeVerificationPlan(plan as never) as string;
+const canonicalReceipt = (receipt: unknown): string => canonicalizeVerificationReceipt(receipt as never) as string;
+const digestPlan = (plan: unknown): any => digestVerificationPlan(plan as never);
 
 // ---------------------------------------------------------------------------
 // Canonical byte budgets (D14)
@@ -93,12 +99,12 @@ function planAtCanonicalBytes(target) {
 
 test("plan: a canonical form of exactly planBytes is accepted", () => {
   const at = planAtCanonicalBytes(VERIFICATION_LIMITS.planBytes);
-  assert.equal(validateVerificationPlanV1(at).ok, true, describeDiagnostics(validateVerificationPlanV1(at)));
+  assert.equal(validatePlan(at).ok, true, describeDiagnostics(validatePlan(at)));
 });
 
 test("plan: one byte beyond planBytes is rejected by the budget alone", () => {
   const over = planAtCanonicalBytes(VERIFICATION_LIMITS.planBytes + 1);
-  assertOnlyDiagnostic(validateVerificationPlanV1(over), "limit-exceeded", "", "over-budget plan");
+  assertOnlyDiagnostic(validatePlan(over), "limit-exceeded", "", "over-budget plan");
 });
 
 test("the byte budget is enforced before any plan-bound scan (no diagnostic flood)", async () => {
@@ -111,10 +117,10 @@ test("the byte budget is enforced before any plan-bound scan (no diagnostic floo
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
-    results: Array.from({ length: 40 }, (_, i) => row(`ghost-${i}`)),
+    results: Array.from({ length: 40 }, (_: unknown, i: number) => row(`ghost-${i}`)),
     verdict: "pass",
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, over);
+  const result = await validateReceipt(receipt, over);
   assertOnlyDiagnostic(result, "limit-exceeded", "", "40 unknown rows must add no diagnostics");
 });
 
@@ -122,13 +128,13 @@ test("the byte budget outranks every shape ceiling — one row, root path", asyn
   // 129 commands of maximum arg width violates BOTH the cardinality ceiling and
   // the byte budget. The budget is measured first, so it is the only answer.
   const wide = planOf(
-    Array.from({ length: VERIFICATION_LIMITS.commands + 1 }, (_, i) =>
+    Array.from({ length: VERIFICATION_LIMITS.commands + 1 }, (_: unknown, i: number) =>
       command({ id: `c${i}`, args: ["a".repeat(VERIFICATION_LIMITS.argChars), "b".repeat(VERIFICATION_LIMITS.argChars)] }),
     ),
   );
-  assertOnlyDiagnostic(validateVerificationPlanV1(wide), "limit-exceeded", "", "over-budget plan with 129 commands");
+  assertOnlyDiagnostic(validatePlan(wide), "limit-exceeded", "", "over-budget plan with 129 commands");
 
-  const maxRow = (i) => ({
+  const maxRow = (i: number): Record<string, any> => ({
     commandId: `c${i}`.padEnd(VERIFICATION_LIMITS.idChars, "z"),
     status: "timed-out",
     exitCode: null,
@@ -145,7 +151,7 @@ test("the byte budget outranks every shape ceiling — one row, root path", asyn
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
-    results: Array.from({ length: 200 }, (_, i) => maxRow(i)),
+    results: Array.from({ length: 200 }, (_: unknown, i: number) => maxRow(i)),
     verdict: "pass",
   };
   assert.ok(
@@ -157,48 +163,48 @@ test("the byte budget outranks every shape ceiling — one row, root path", asyn
     "the fixture must really cross the receipt budget",
   );
   assertOnlyDiagnostic(
-    await validateVerificationReceiptAgainstPlan(wideReceipt, planOf([command()])),
+    await validateReceipt(wideReceipt, planOf([command()])),
     "limit-exceeded", "", "over-budget receipt with 150 rows",
   );
 
   // Under the budget the ceiling that owns the field still answers for itself.
-  const smallButTooMany = { ...wideReceipt, results: Array.from({ length: 129 }, (_, i) => row(`c${i}`)) };
+  const smallButTooMany = { ...wideReceipt, results: Array.from({ length: 129 }, (_: unknown, i: number) => row(`c${i}`)) };
   assertDiagnosticAt(
-    await validateVerificationReceiptAgainstPlan(smallButTooMany, planOf([command()])),
+    await validateReceipt(smallButTooMany, planOf([command()])),
     "limit-exceeded", "/results",
   );
 });
 
 test("receipt: a shape-legal maximum-capacity receipt stays inside receiptBytes", async () => {
-  const pv = validateVerificationPlanV1(planOf(
-    Array.from({ length: VERIFICATION_LIMITS.results }, (_, i) => command({ id: `c${i}` })),
+  const pv = validatePlan(planOf(
+    Array.from({ length: VERIFICATION_LIMITS.results }, (_: unknown, i: number) => command({ id: `c${i}` })),
   ));
   assert.equal(pv.ok, true);
-  const results = pv.plan.commands.map((c) => ({
+  const results = pv.plan.commands.map((c: any) => ({
     ...row(c.id),
     stdout: { ref: "r".repeat(VERIFICATION_LIMITS.evidenceRefChars), bytes: 0, sha256: "a".repeat(64) },
     stderr: { ref: "s".repeat(VERIFICATION_LIMITS.evidenceRefChars), bytes: 0, sha256: "b".repeat(64) },
   }));
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(pv.plan),
+    planDigest: await digestPlan(pv.plan),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
     results,
     verdict: "pass",
   };
-  const size = bytes(canonicalizeVerificationReceipt(receipt));
+  const size = bytes(canonicalReceipt(receipt));
   assert.ok(size < VERIFICATION_LIMITS.receiptBytes, `max-capacity receipt is ${size} bytes vs ${VERIFICATION_LIMITS.receiptBytes}`);
-  const res = await validateVerificationReceiptAgainstPlan(receipt, pv.plan);
+  const res = await validateReceipt(receipt, pv.plan);
   assert.equal(res.ok, true, describeDiagnostics(res));
 });
 
 test("receipt: the skip-reason ceiling is the rule that answers one char past it", async () => {
-  const pv = validateVerificationPlanV1(planOf([command({ id: "solo", stopOnFailure: true })]));
+  const pv = validatePlan(planOf([command({ id: "solo", stopOnFailure: true })]));
   const base = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(pv.plan),
+    planDigest: await digestPlan(pv.plan),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
@@ -208,20 +214,20 @@ test("receipt: the skip-reason ceiling is the rule that answers one char past it
   // 1024 chars the length bound passes (only the D3 reference rule can complain),
   // one char beyond it is the bound that fires.
   const at1024 = "x".repeat(VERIFICATION_LIMITS.skipReasonChars);
-  const skip = (reason) => ({
+  const skip = (reason: string): Record<string, any> => ({
     ...base,
     results: [{ ...row("solo", "skipped"), skipReason: reason }],
     verdict: "incomplete",
   });
-  const inside = await validateVerificationReceiptAgainstPlan(skip(at1024), pv.plan);
+  const inside = await validateReceipt(skip(at1024), pv.plan);
   assert.equal(inside.ok, false);
   assert.ok(
-    !inside.diagnostics.some((d) => d.code === "limit-exceeded" && d.path.endsWith("/skipReason")),
+    !inside.diagnostics.some((d: any) => d.code === "limit-exceeded" && d.path.endsWith("/skipReason")),
     `1024 chars must satisfy the length bound — [${describeDiagnostics(inside)}]`,
   );
   assertDiagnosticOn(inside, "unknown-command", "skipReason", "a reason must name a declared command");
   assertDiagnosticOn(
-    await validateVerificationReceiptAgainstPlan(skip(at1024 + "y"), pv.plan),
+    await validateReceipt(skip(at1024 + "y"), pv.plan),
     "limit-exceeded", "skipReason", "skip reason beyond the ceiling",
   );
 });
@@ -231,45 +237,45 @@ test("receipt: the skip-reason ceiling is the rule that answers one char past it
 // ---------------------------------------------------------------------------
 
 test("receipt: an evidence reference is accepted at the ceiling and rejected one over", async () => {
-  const pv = validateVerificationPlanV1(planOf([command({ id: "solo" })]));
-  const ref = (n) => ({ ref: "r".repeat(n), bytes: 0, sha256: "a".repeat(64) });
+  const pv = validatePlan(planOf([command({ id: "solo" })]));
+  const ref = (n: number): Record<string, any> => ({ ref: "r".repeat(n), bytes: 0, sha256: "a".repeat(64) });
   const base = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(pv.plan),
+    planDigest: await digestPlan(pv.plan),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
     verdict: "pass",
   };
   assert.equal(
-    (await validateVerificationReceiptAgainstPlan(
+    (await validateReceipt(
       { ...base, results: [{ ...row("solo"), stdout: ref(VERIFICATION_LIMITS.evidenceRefChars) }] }, pv.plan)).ok,
     true,
   );
   assertDiagnosticOn(
-    await validateVerificationReceiptAgainstPlan(
+    await validateReceipt(
       { ...base, results: [{ ...row("solo"), stdout: ref(VERIFICATION_LIMITS.evidenceRefChars + 1) }] }, pv.plan),
     "limit-exceeded", "ref", "evidence ref beyond the ceiling",
   );
 });
 
 /** `n` commands each carrying exactly one violation (an unknown stage value). */
-const planWithViolations = (n) =>
-  planOf(Array.from({ length: n }, (_, i) => command({ id: `c${i}`, stage: "not-a-stage" })));
+const planWithViolations = (n: number): Record<string, any> =>
+  planOf(Array.from({ length: n }, (_: unknown, i: number) => command({ id: `c${i}`, stage: "not-a-stage" })));
 
 test("diagnostics stop at the published ceiling and say so", () => {
   const limit = VERIFICATION_LIMITS.diagnostics;
   assert.equal(limit, 50);
 
-  const under = validateVerificationPlanV1(planWithViolations(limit - 1));
+  const under = validatePlan(planWithViolations(limit - 1));
   assert.equal(under.diagnostics.length, limit - 1);
   assert.equal(under.truncated, false);
 
-  const exact = validateVerificationPlanV1(planWithViolations(limit));
+  const exact = validatePlan(planWithViolations(limit));
   assert.equal(exact.diagnostics.length, limit);
   assert.equal(exact.truncated, false, "exactly at the ceiling nothing was dropped");
 
-  const beyond = validateVerificationPlanV1(planWithViolations(limit + 1));
+  const beyond = validatePlan(planWithViolations(limit + 1));
   assert.equal(beyond.diagnostics.length, limit, "the ceiling is a hard allocation bound");
   assert.equal(beyond.truncated, true);
   assert.equal(beyond.diagnostics.at(-1).path, `/commands/${limit - 1}/stage`, "rows stay in document order");
@@ -277,7 +283,7 @@ test("diagnostics stop at the published ceiling and say so", () => {
 
 test("diagnostics are redacted rows: code + path, never a message or a value", () => {
   const sentinel = "SENTINEL-submitted-value-9d3f";
-  const result = validateVerificationPlanV1({
+  const result = validatePlan({
     contract: sentinel,
     [sentinel]: "leak",
     commands: [command({ id: sentinel, stage: sentinel, costClass: sentinel })],
@@ -291,13 +297,13 @@ test("diagnostics are redacted rows: code + path, never a message or a value", (
 
 test("every emitted code belongs to the published closed vocabulary", () => {
   const fixtures = [
-    validateVerificationPlanV1(null),
-    validateVerificationPlanV1({}),
-    validateVerificationPlanV1(planOf([])),
-    validateVerificationPlanV1(planOf([command({ id: "a" }), command({ id: "a" })])),
-    validateVerificationPlanV1(planOf([command({ timeoutMs: 0 })])),
-    validateVerificationPlanV1(planOf([command({ args: null })])),
-    validateVerificationPlanV1(planOf([command({ workingDirectoryPolicy: "relative-path", workingDirectory: "../x" })])),
+    validatePlan(null),
+    validatePlan({}),
+    validatePlan(planOf([])),
+    validatePlan(planOf([command({ id: "a" }), command({ id: "a" })])),
+    validatePlan(planOf([command({ timeoutMs: 0 })])),
+    validatePlan(planOf([command({ args: null })])),
+    validatePlan(planOf([command({ workingDirectoryPolicy: "relative-path", workingDirectory: "../x" })])),
   ];
   for (const failure of fixtures) {
     assert.equal(failure.ok, false);
@@ -316,7 +322,7 @@ test("VERIFICATION_DIAGNOSTIC_CODES is frozen and matches the SPEC vocabulary", 
     "invalid-stage", "invalid-exit-state", "invalid-evidence", "invalid-skip",
     "invalid-fail-fast", "digest-mismatch", "verdict-mismatch", "budget-exceeded",
   ]);
-  assert.throws(() => { VERIFICATION_DIAGNOSTIC_CODES.push("extra"); }, { name: "TypeError" });
+  assert.throws(() => { (VERIFICATION_DIAGNOSTIC_CODES as unknown as string[]).push("extra"); }, { name: "TypeError" });
 });
 
 // ---------------------------------------------------------------------------
@@ -324,32 +330,32 @@ test("VERIFICATION_DIAGNOSTIC_CODES is frozen and matches the SPEC vocabulary", 
 // ---------------------------------------------------------------------------
 
 test("semantic rejections report their own codes and pointers", async () => {
-  const pv = validateVerificationPlanV1(planOf([command({ id: "solo" })]));
+  const pv = validatePlan(planOf([command({ id: "solo" })]));
   const good = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(pv.plan),
+    planDigest: await digestPlan(pv.plan),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
     results: [row("solo")],
     verdict: "pass",
   };
-  assertDiagnosticAt(await validateVerificationReceiptAgainstPlan({ ...good, planDigest: "0".repeat(64) }, pv.plan),
+  assertDiagnosticAt(await validateReceipt({ ...good, planDigest: "0".repeat(64) }, pv.plan),
     "digest-mismatch", "/planDigest");
-  assertDiagnosticAt(await validateVerificationReceiptAgainstPlan({ ...good, verdict: "fail" }, pv.plan),
+  assertDiagnosticAt(await validateReceipt({ ...good, verdict: "fail" }, pv.plan),
     "verdict-mismatch", "/verdict");
-  assertDiagnosticAt(await validateVerificationReceiptAgainstPlan({ ...good, results: [row("ghost")] }, pv.plan),
+  assertDiagnosticAt(await validateReceipt({ ...good, results: [row("ghost")] }, pv.plan),
     "unknown-command", "/results/0/commandId");
-  assertDiagnosticAt(await validateVerificationReceiptAgainstPlan({ ...good, results: [row("solo"), row("solo")] }, pv.plan),
+  assertDiagnosticAt(await validateReceipt({ ...good, results: [row("solo"), row("solo")] }, pv.plan),
     "duplicate-id", "/results/1/commandId");
 
   // A fast-stage receipt that carries a FULL-stage row answers `invalid-stage`.
-  const mixed = validateVerificationPlanV1(planOf([
+  const mixed = validatePlan(planOf([
     command({ id: "quick", stage: "fast" }),
     command({ id: "heavy", stage: "full" }),
   ]));
-  const mixedDigest = await digestVerificationPlan(mixed.plan);
-  assertDiagnosticAt(await validateVerificationReceiptAgainstPlan({
+  const mixedDigest = await digestPlan(mixed.plan);
+  assertDiagnosticAt(await validateReceipt({
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: mixedDigest,
     candidateSnapshotDigest: "e".repeat(64),
@@ -360,16 +366,16 @@ test("semantic rejections report their own codes and pointers", async () => {
   }, mixed.plan), "invalid-stage", "/results/1/commandId");
 
   // A `full` receipt whose rows are out of declared order answers `invalid-order`.
-  assertDiagnosticAt(await validateVerificationReceiptAgainstPlan({
+  assertDiagnosticAt(await validateReceipt({
     ...good,
-    planDigest: await digestVerificationPlan(mixed.plan),
+    planDigest: await digestPlan(mixed.plan),
     stageRequested: "full",
     results: [row("heavy"), row("quick")],
   }, mixed.plan), "invalid-order", "/results/1/commandId");
 
   // Structural failures return first and alone: no semantic row is appended.
   assertDiagnosticAt(
-    await validateVerificationReceiptAgainstPlan({ ...good, extra: true }, pv.plan),
+    await validateReceipt({ ...good, extra: true }, pv.plan),
     "unknown-field", "",
   );
 });
@@ -377,7 +383,7 @@ test("semantic rejections report their own codes and pointers", async () => {
 test("payload bounds are projected where Draft-07 can express them", () => {
   const receiptSchema = JSON.parse(readFileSync(new URL("../verification-receipt.schema.json", import.meta.url), "utf8"));
   const result = receiptSchema.$defs.VerificationResultV1;
-  assert.equal(result.properties.skipReason.oneOf.find((b) => b.type === "string").maxLength, VERIFICATION_LIMITS.skipReasonChars);
+  assert.equal(result.properties.skipReason.oneOf.find((b: any) => b.type === "string").maxLength, VERIFICATION_LIMITS.skipReasonChars);
   assert.equal(receiptSchema.$defs.EvidenceReferenceV1.properties.ref.maxLength, VERIFICATION_LIMITS.evidenceRefChars);
   // The ceilings that Draft-07 cannot express are disclosed instead of faked.
   for (const file of ["verification-plan.schema.json", "verification-receipt.schema.json"]) {
@@ -394,33 +400,33 @@ test("payload bounds are projected where Draft-07 can express them", () => {
 
 /** One malformed payload per diagnostic code, produced through the public entries. */
 async function failurePerCode() {
-  const failures = [];
-  const push = async (result) => {
+  const failures: any[] = [];
+  const push = async (result: any) => {
     assert.equal(result.ok, false, "each battery fixture must be rejected");
     failures.push(result);
     return result;
   };
 
-  const drop = (c) => {
+  const drop = (c: Record<string, any>): Record<string, any> => {
     const { costClass, ...rest } = c;
     return rest;
   };
 
-  await push(validateVerificationPlanV1(planOf([command({ timeoutMs: "30000" })]))); // invalid-type
-  await push(validateVerificationPlanV1(planOf([drop(command())]))); // missing-field
-  await push(validateVerificationPlanV1({ ...planOf([command()]), junk: 1 })); // unknown-field
-  await push(validateVerificationPlanV1(planOf([command({ stage: "bogus" })]))); // invalid-value
+  await push(validatePlan(planOf([command({ timeoutMs: "30000" })]))); // invalid-type
+  await push(validatePlan(planOf([drop(command())]))); // missing-field
+  await push(validatePlan({ ...planOf([command()]), junk: 1 })); // unknown-field
+  await push(validatePlan(planOf([command({ stage: "bogus" })]))); // invalid-value
   await push(
-    validateVerificationPlanV1(planOf(Array.from({ length: VERIFICATION_LIMITS.commands + 1 }, (_, i) => command({ id: `c${i}` })))),
+    validatePlan(planOf(Array.from({ length: VERIFICATION_LIMITS.commands + 1 }, (_: unknown, i: number) => command({ id: `c${i}` })))),
   ); // limit-exceeded
-  await push(validateVerificationPlanV1(planOf([command({ id: "a" }), command({ id: "a" })]))); // duplicate-id
+  await push(validatePlan(planOf([command({ id: "a" }), command({ id: "a" })]))); // duplicate-id
 
-  const two = validateVerificationPlanV1(planOf([
+  const two = validatePlan(planOf([
     command({ id: "one", stopOnFailure: true }),
     command({ id: "two", stage: "full" }),
   ]));
-  const digest = await digestVerificationPlan(two.plan);
-  const bound = (overrides) => validateVerificationReceiptAgainstPlan(
+  const digest = await digestPlan(two.plan);
+  const bound = (overrides: Record<string, any>): any => validateReceipt(
     {
       contract: VERIFICATION_RECEIPT_CONTRACT_ID,
       planDigest: digest,
@@ -445,8 +451,8 @@ async function failurePerCode() {
   })); // invalid-fail-fast
   await push(await bound({ planDigest: "0".repeat(64) })); // digest-mismatch
   await push(await bound({ verdict: "fail" })); // verdict-mismatch
-  await push(validateVerificationPlanV1(planOf(
-    Array.from({ length: 4 }, (_, i) => command({ id: `b${i}`, timeoutMs: 400_000 })),
+  await push(validatePlan(planOf(
+    Array.from({ length: 4 }, (_: unknown, i: number) => command({ id: `b${i}`, timeoutMs: 400_000 })),
   ))); // budget-exceeded: four 400s fast commands break the 900s stage budget
   return failures;
 }
