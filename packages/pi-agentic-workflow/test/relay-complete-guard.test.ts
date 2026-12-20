@@ -30,9 +30,9 @@ const PACKET = `.agentic-workflow/relays/${SLUG}`;
 const STATUS = `${PACKET}/status.md`;
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
-const scratchDirs = [];
+const scratchDirs: string[] = [];
 
-function project({ baton } = {}) {
+function project({ baton }: { baton?: string } = {}) {
   const root = mkdtempSync(join(tmpdir(), "paw-relay-complete-"));
   const cwd = join(root, "repo");
   const agentDir = join(root, "agent");
@@ -53,10 +53,10 @@ function project({ baton } = {}) {
 
 const activeBaton = () =>
   `# Baton — ${SLUG}\n\nState: Active\nLegs: 3 → 4\nPhase: done\nReview: pending\nBlockers: none\n`;
-const completeBaton = (review) =>
+const completeBaton = (review: string): string =>
   `# Baton — ${SLUG}\n\nState: Complete\nLegs: 3 → 4\nPhase: done\nReview: ${review}\nBlockers: none\n`;
 
-const writeCall = (fixture, content, path = STATUS) => ({
+const writeCall = (fixture: any, content: string, path: string = STATUS) => ({
   toolName: "write",
   path,
   workspace: fixture.cwd,
@@ -71,7 +71,7 @@ test("G1 — a write leaving State: Complete with a coherence verdict is refused
   try {
     const decision = relayCompleteGuard(
       writeCall(fixture, completeBaton("attempted 2 of at most 3 — **APPROVED** at " + SHA)),
-    );
+    ) as Record<string, any>;
     assert.equal(decision.block, true, JSON.stringify(decision));
     assert.match(decision.reason, /a Complete verdict carries no current review receipt/);
     assert.match(decision.reason, /coherence verdict is evidence, not a receipt/);
@@ -114,7 +114,7 @@ test("G4 — an edit whose result leaves State: Complete with a fault is refused
         { oldText: "State: Active", newText: "State: Complete" },
         { oldText: "Review: pending", newText: `Review: attempted 1 — **APPROVED** at ${SHA}` },
       ],
-    });
+    } as never) as Record<string, any>;
     assert.equal(blocked.block, true, JSON.stringify(blocked));
     assert.match(blocked.reason, /a Complete verdict carries no current review receipt/);
 
@@ -124,7 +124,7 @@ test("G4 — an edit whose result leaves State: Complete with a fault is refused
       workspace: fixture.cwd,
       current: activeBaton(),
       edits: [{ oldText: "text that is not there", newText: "State: Complete" }],
-    });
+    } as never);
     assert.deepEqual(unapplicable, { block: false }, "a failed match is the edit tool's refusal, not this guard's");
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
@@ -150,7 +150,7 @@ test("G5 — a write outside the packet's status.md is never inspected", () => {
 /* -------------------------------------------------------- shipped handler */
 
 function piDouble() {
-  const handlers = new Map();
+  const handlers = new Map<string, (payload: any, ctx: any) => any>();
   return {
     handlers,
     api: {
@@ -159,12 +159,12 @@ function piDouble() {
       setModel: async () => true,
       getThinkingLevel: () => "medium",
       setThinkingLevel: () => {},
-      on: (type, handler) => handlers.set(type, handler),
+      on: (type: string, handler: (payload: any, ctx: any) => any) => handlers.set(type, handler),
     },
   };
 }
 
-function context(cwd) {
+function context(cwd: string) {
   return {
     cwd,
     model: { provider: "nan", id: "deepseek-v4-flash" },
@@ -176,13 +176,13 @@ function context(cwd) {
   };
 }
 
-async function shippedEntry(fixture) {
+async function shippedEntry(fixture: { agentDir: string }) {
   const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
   process.env.PI_CODING_AGENT_DIR = fixture.agentDir;
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const double = piDouble();
-    extension(double.api);
+    extension(double.api as never);
     return double;
   } finally {
     if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
@@ -201,12 +201,12 @@ test("G6 — the shipped tool_call handler blocks the transition write and leave
         content: completeBaton("attempted 2 of at most 3 — **APPROVED** at " + SHA),
       },
     };
-    const result = await entry.handlers.get("tool_call")(call, context(fixture.cwd));
+    const result: any = await entry.handlers.get("tool_call")!(call, context(fixture.cwd));
     assert.equal(result?.block, true, JSON.stringify(result));
     assert.match(result.reason, /a Complete verdict carries no current review receipt/);
     assert.match(result.reason, new RegExp(`runner relay check ${SLUG}`));
 
-    const read = await entry.handlers.get("tool_call")(
+    const read: any = await entry.handlers.get("tool_call")!(
       { toolName: "read", input: { path: STATUS } },
       context(fixture.cwd),
     );
