@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/bench-aot.ts obligations=contract,failure-path,convention
 
 /**
- * bench-aot.test.mjs — the contract of `scripts/bench-aot.ts` (unit 1045 P2, D5).
+ * bench-aot.test.ts — the contract of `scripts/bench-aot.ts` (unit 1045 P2, D5).
  *
  * The harness is the unit's benchmark-first / benchmark-last instrument: it
  * measures the compiled runner binary against `bun run` of the crate entry on
@@ -42,7 +42,7 @@ const BENCH = path.join(repoRoot, "scripts", "bench-aot.ts");
 const GATE = path.join(repoRoot, "scripts", "local-gate.ts");
 
 /** Run the harness; the caller reads `status`/`stdout`/`stderr`/`output`. */
-function bench(argv = [], options = {}) {
+function bench(argv: string[] = [], options: Record<string, unknown> = {}) {
   const result = spawnSync(process.execPath, [BENCH, ...argv], {
     cwd: repoRoot,
     encoding: "utf8",

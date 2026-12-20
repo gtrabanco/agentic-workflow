@@ -1,6 +1,6 @@
 // test-obligation: protects=scripts/pi-durable-spike.ts obligations=contract,failure-path
 
-// pi-durable-spike.test.mjs — issue #284 P2, the offline half of the spike.
+// pi-durable-spike.test.ts — issue #284 P2, the offline half of the spike.
 //
 // The substrate (`@earendil-works/pi-durable`) is experimental and is not a
 // dependency of this repository, so the suite pins what can hold without it:
@@ -99,7 +99,7 @@ test("SP6: with a scratch substrate installed, a killed lane resumes without re-
   const dir = mkdtempSync(join(tmpdir(), "aw-spike-lane-"));
   const script = new URL("./pi-durable-spike.ts", import.meta.url).pathname;
   const lane = ["--dir", dir, "--stage", "s1", "--stage", "s2", "--stage", "s3"];
-  const run = (extra) => spawnSync(process.execPath, [script, ...lane, ...extra], {
+  const run = (extra: string[]) => spawnSync(process.execPath, [script, ...lane, ...extra], {
     encoding: "utf8",
     env: { ...process.env },
     timeout: 120_000,

@@ -2,7 +2,7 @@
 // test-obligation: protects=skills/review-change/SKILL.md,skills/review-change/references/REVIEW_PROCESS.md,skills/review-change/references/ADVERSARIAL_SETUP.md,skills/unit-lane/references/STEPS.md,AGENTS.md obligations=contract,convention,failure-path
 
 /**
- * review-topology.test.mjs — the prose half of unit 823: the review's session
+ * review-topology.test.ts — the prose half of unit 823: the review's session
  * topology is owned once and cited everywhere else.
  *
  * The pins:
@@ -34,7 +34,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+const read = (...parts: string[]): string => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 
 const SKILL = read("skills", "review-change", "SKILL.md");
 const PROCESS = read("skills", "review-change", "references", "REVIEW_PROCESS.md");

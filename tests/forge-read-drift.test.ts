@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/forge-read-drift.ts obligations=contract,failure-path
 
 /**
- * forge-read-drift.test.mjs — the sanctioned-forms pin (issue #612, S4).
+ * forge-read-drift.test.ts — the sanctioned-forms pin (issue #612, S4).
  *
  * The bypass #612 closes was prose: the skills told a model to read a forge body
  * with a raw `gh … view --json body`, and no collection layer saw it. A gate that
@@ -48,7 +48,7 @@ const RUNNER_TABLE = [
  * every real tree must) and the runner contract's table — so an injected case
  * isolates the rule it is about instead of tripping the citation rule too.
  */
-function model(text, runner = RUNNER_TABLE) {
+function model(text: string, runner: string = RUNNER_TABLE) {
   return new Map([
     ["skills/demo/SKILL.md", text],
     ["skills/demo/references/READ.md", "`runner forge-read pr <n> --comments` reads the thread."],

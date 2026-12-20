@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/git-env.ts obligations=contract,failure-path
 
 /**
- * git-env.test.mjs — a gate step must not inherit the caller's repository.
+ * git-env.test.ts — a gate step must not inherit the caller's repository.
  *
  * `git push` runs its `pre-push` hook with `GIT_DIR` (and friends) exported. A
  * fixture that spawns `git init <dir>` inside a suite then re-initializes the
@@ -165,7 +165,7 @@ test("a real `bun test` run reaches the suite with the locators already gone", (
   );
   // A suite is never handed its parent's test-runner context: with
   // NODE_TEST_CONTEXT set, node's runner skips the file and exits 0.
-  const env = { ...process.env, GIT_DIR: "/real/.git", GIT_WORK_TREE: "/real", GIT_INDEX_FILE: "/real/.git/index", GIT_TRACE: "1", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k", NAN_API_KEY: "ambient-key" };
+  const env: NodeJS.ProcessEnv = { ...process.env, GIT_DIR: "/real/.git", GIT_WORK_TREE: "/real", GIT_INDEX_FILE: "/real/.git/index", GIT_TRACE: "1", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k", NAN_API_KEY: "ambient-key" };
   delete env.NODE_TEST_CONTEXT;
   const result = spawnSync(bun, ["test", "proof.test.mjs"], { cwd: dir, encoding: "utf8", env });
   const output = `${result.stdout}\n${result.stderr}`;
