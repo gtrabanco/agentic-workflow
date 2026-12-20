@@ -1,4 +1,4 @@
-// dispatch-refusals.test.mjs — AC12 (SPEC S10, D-P15, D-E5)
+// dispatch-refusals.test.ts — AC12 (SPEC S10, D-P15, D-E5)
 //
 // A refusal must be total: no skill expansion, no model change, no thinking
 // change — the session is exactly as it was. That is the whole point of refusing
@@ -7,7 +7,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createSession, configFor } from "./helpers/session.mjs";
+import { createSession, configFor as configForRaw } from "./helpers/session.mjs";
+
+const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> => configForRaw(overrides as never);
 import { loadConfig } from "../dist/config/load.js";
 import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
 
@@ -18,7 +20,7 @@ const routedCommands = { "plan-feature": { model: "openai/gpt-5.2", thinking: "h
 const AVAILABLE = { "openai/gpt-5.2": { auth: true } };
 
 /** Everything a refused dispatch must leave untouched. */
-function assertUntouched(session) {
+function assertUntouched(session: { log: { sendUserMessage: unknown[]; setModel: unknown[]; setThinkingLevel: unknown[] } }) {
   assert.deepEqual(session.log.sendUserMessage, [], "no skill expansion was sent");
   assert.deepEqual(session.log.setModel, [], "no model was selected");
   assert.deepEqual(session.log.setThinkingLevel, [], "no thinking level was set");
@@ -91,12 +93,12 @@ test("AC12: refusal is decided per dispatch, so editing a broken file needs no r
   const session = createSession({ models: AVAILABLE, loadConfig: () => loaded });
   const refused = await session.dispatch(COMMAND, "one");
   assert.equal(refused.status, "refused");
-  assert.equal(session.state.model.provider, "anthropic");
+  assert.equal(session.state.model!.provider, "anthropic");
 
   loaded = fixed;
   const accepted = await session.dispatch(COMMAND, "two");
   assert.equal(accepted.status, "dispatched");
-  assert.equal(session.state.model.provider, "openai", "the repaired route applies immediately");
+  assert.equal(session.state.model!.provider, "openai", "the repaired route applies immediately");
 });
 
 // --- F7 fold: "cannot read" is not "absent". A config file that exists but

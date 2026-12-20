@@ -1,4 +1,4 @@
-// permission-layer.test.mjs — the adoption's two halves (issue #654, S4 / S6 /
+// permission-layer.test.ts — the adoption's two halves (issue #654, S4 / S6 /
 // S9 / S11).
 //
 // The first half is a retirement: the first-party shell write guard is gone, so
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = join(here, "..");
 const repoRoot = join(packageRoot, "..", "..");
-const read = (path) => readFileSync(join(repoRoot, path), "utf8");
+const read = (path: string): string => readFileSync(join(repoRoot, path), "utf8");
 
 /* ------------------------------------------------------------- retirement */
 
@@ -46,9 +46,9 @@ test("no source in the package names the retired guard, its helpers or its modul
   assert.deepEqual(offenders, [], "a reintroduced name is the defect this pin exists for");
 });
 
-function walk(dir) {
+function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry): string[] => {
     const next = join(dir, entry.name);
     return entry.isDirectory() ? walk(next) : [next];
   });
@@ -113,7 +113,7 @@ test("the unified config guide offers the section and keeps path protection's ro
 /* -------------------------------------------- the shipped handler, end to end */
 
 function piDouble() {
-  const handlers = new Map();
+  const handlers = new Map<string, (payload: any, ctx: any) => any>();
   return {
     handlers,
     api: {
@@ -122,12 +122,12 @@ function piDouble() {
       setModel: async () => true,
       getThinkingLevel: () => "medium",
       setThinkingLevel: () => {},
-      on: (type, handler) => handlers.set(type, handler),
+      on: (type: string, handler: (payload: any, ctx: any) => any) => handlers.set(type, handler),
     },
   };
 }
 
-function context(cwd) {
+function context(cwd: string) {
   return {
     cwd,
     model: { provider: "anthropic", id: "claude-sonnet-4-5" },
@@ -138,13 +138,13 @@ function context(cwd) {
   };
 }
 
-async function shippedEntry(cwd, agentDir) {
+async function shippedEntry(cwd: string, agentDir: string) {
   const previous = process.env.PI_CODING_AGENT_DIR;
   process.env.PI_CODING_AGENT_DIR = agentDir;
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const double = piDouble();
-    extension(double.api);
+    extension(double.api as never);
     return double;
   } finally {
     if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;

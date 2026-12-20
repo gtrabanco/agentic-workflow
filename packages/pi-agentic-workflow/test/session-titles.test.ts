@@ -1,5 +1,5 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/session-titles.ts,packages/pi-agentic-workflow/src/extension/session-titles-wiring.ts obligations=contract,failure-path,boundary
-// session-titles.test.mjs — the session name follows the work (issue #857).
+// session-titles.test.ts — the session name follows the work (issue #857).
 //
 // The defect this closes is the raw skill XML a session list shows when a
 // workflow command is the session's first prompt: `<skill name="batch-scheduler"
@@ -32,32 +32,32 @@ import {
 import { registerSessionTitles } from "../dist/extension/session-titles-wiring.js";
 
 /** The prompt Pi builds from `/skill:<name> <args>` (agent-session.js). */
-function skillPrompt(name, args = "", body = "Do the thing.") {
+function skillPrompt(name: string, args: string = "", body: string = "Do the thing."): string {
   const block = `<skill name="${name}" location="/skills/${name}/SKILL.md">\nReferences are relative to /skills/${name}.\n\n${body}\n</skill>`;
   return args === "" ? block : `${block}\n\n${args}`;
 }
 
 /** A Pi-shaped double: the events this wiring registers, and a live name. */
-function piDouble(initialName) {
-  const handlers = new Map();
-  const set = [];
+function piDouble(initialName: string | undefined) {
+  const handlers = new Map<string, Array<(payload: any) => any>>();
+  const set: string[] = [];
   let name = initialName;
   return {
     handlers,
     set,
     name: () => name,
-    setSessionName(next) {
+    setSessionName(next: string) {
       set.push(next);
       name = next;
       for (const handler of handlers.get("session_info_changed") ?? []) handler({ type: "session_info_changed", name: next });
     },
     getSessionName: () => name,
-    on(event, handler) {
+    on(event: string, handler: (payload: any) => any) {
       const list = handlers.get(event) ?? [];
       list.push(handler);
       handlers.set(event, list);
     },
-    emit(event, payload) {
+    emit(event: string, payload: Record<string, any>) {
       for (const handler of handlers.get(event) ?? []) handler({ type: event, ...payload });
     },
   };
@@ -254,7 +254,7 @@ test("a prompt that names no skill changes nothing", () => {
 });
 
 test("a host without the naming API registers no listener", () => {
-  const registrations = [];
+  const registrations: string[] = [];
   registerSessionTitles({ on: (event) => registrations.push(event) });
   assert.deepEqual(registrations, []);
 });

@@ -1,4 +1,4 @@
-// model-profiles.test.mjs — AC1–AC7, AC9, AC13, AC15 (feature 63)
+// model-profiles.test.ts — AC1–AC7, AC9, AC13, AC15 (feature 63)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -24,26 +24,32 @@ const FIXTURE = {
     "execute-phase": { model: ["acme/big", "acme/small"], thinking: "inherit" },
     "log-session": { model: ["acme/big", "acme/small"], thinking: "inherit" },
   },
-};
+} as const;
 function registerFixture() {
   registerProviderPreset({
     provider: FIXTURE.provider,
     resolveProfile: () => ({
       default: { model: FIXTURE.default, thinking: "inherit" },
       commands: Object.fromEntries(Object.entries(FIXTURE.commands).map(([k, v]) => [k, { ...v }])),
-    }),
+    }) as never,
   });
   return () => clearProviderPresets();
 }
 
-const valid = (json, label) => {
+const issuesOf = (result: ReturnType<typeof parseConfigFile>): Array<{ path?: string; message: string }> =>
+  (result as { issues?: Array<{ path?: string; message: string }> }).issues ?? [];
+
+const configOf = (result: ReturnType<typeof parseConfigFile>): any =>
+  (result as { config: any }).config;
+
+const valid = (json: string, label: string = "valid"): any => {
   const result = parseConfigFile(json);
   assert.equal(
     result.ok,
     true,
-    `${label}: expected valid config, got ${JSON.stringify(result.issues)}`,
+    `${label}: expected valid config, got ${JSON.stringify(issuesOf(result))}`,
   );
-  return result.config;
+  return configOf(result);
 };
 
 // ---------------------------------------------------------------------------
@@ -53,13 +59,13 @@ const valid = (json, label) => {
 test("AC15: recommendedModels=true parses as boolean true", () => {
   const result = parseConfigFile('{"recommendedModels": true}');
   assert.equal(result.ok, true);
-  assert.equal(result.config.recommendedModels, true);
+  assert.equal(configOf(result).recommendedModels, true);
 });
 
 test("AC15: recommendedModels=string is rejected", () => {
   const result = parseConfigFile('{"recommendedModels": "yes"}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.recommendedModels"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.recommendedModels"]);
 });
 
 test("AC15: valid profile with default command parses", () => {
@@ -72,19 +78,19 @@ test("AC15: valid profile with default command parses", () => {
 test("AC15: profiles=string is rejected", () => {
   const result = parseConfigFile('{"profiles": "x"}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profiles"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profiles"]);
 });
 
 test("AC15: profiles.work=string is rejected", () => {
   const result = parseConfigFile('{"profiles": {"work": "x"}}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profiles.work"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profiles.work"]);
 });
 
 test("AC15: profiles.work.bogus is rejected", () => {
   const result = parseConfigFile('{"profiles": {"work": {"bogus": 1}}}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profiles.work.bogus"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profiles.work.bogus"]);
 });
 
 test("AC15: profileOrder with values is ok", () => {
@@ -96,13 +102,13 @@ test("AC15: profileOrder with values is ok", () => {
 test("AC15: profileOrder empty array is rejected", () => {
   const result = parseConfigFile('{"profileOrder": []}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profileOrder"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profileOrder"]);
 });
 
 test("AC15: profileOrder with empty string is rejected", () => {
   const result = parseConfigFile('{"profileOrder": ["work", ""]}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profileOrder"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profileOrder"]);
 });
 
 test("AC15: profileFallback valid parses", () => {
@@ -117,37 +123,37 @@ test("AC15: profileFallback valid parses", () => {
 test("AC15: profileFallback.applyTo=invalid is rejected", () => {
   const result = parseConfigFile('{"profileFallback":{"applyTo":"nope"}}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profileFallback.applyTo"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profileFallback.applyTo"]);
 });
 
 test("AC15: profileFallback.resume=invalid is rejected", () => {
   const result = parseConfigFile('{"profileFallback":{"resume":"nope"}}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profileFallback.resume"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profileFallback.resume"]);
 });
 
 test("AC15: profileFallback.retryAfterSeconds=0 is rejected", () => {
   const result = parseConfigFile('{"profileFallback":{"retryAfterSeconds":0}}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profileFallback.retryAfterSeconds"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profileFallback.retryAfterSeconds"]);
 });
 
 test("AC15: profileFallback.retryAfterSeconds=1.5 is rejected", () => {
   const result = parseConfigFile('{"profileFallback":{"retryAfterSeconds":1.5}}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profileFallback.retryAfterSeconds"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profileFallback.retryAfterSeconds"]);
 });
 
 test("AC15: profileFallback.bogus is rejected", () => {
   const result = parseConfigFile('{"profileFallback":{"bogus":1}}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profileFallback.bogus"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profileFallback.bogus"]);
 });
 
 test("AC15: profileFallback=string is rejected", () => {
   const result = parseConfigFile('{"profileFallback": "x"}');
   assert.equal(result.ok, false);
-  assert.deepEqual(result.issues.map((i) => i.path), ["$.profileFallback"]);
+  assert.deepEqual(issuesOf(result).map((i) => i.path), ["$.profileFallback"]);
 });
 
 // ---------------------------------------------------------------------------
@@ -187,7 +193,7 @@ test("AC5: profile commands merge key-by-key", () => {
   );
   const merged = mergeConfigs(a, b);
   assert.deepEqual(
-    merged.profiles.work.commands["execute-phase"],
+    merged.profiles!.work!.commands!["execute-phase"],
     { model: "a/1", thinking: "high" },
   );
 });
@@ -235,7 +241,7 @@ test("AC5: profileFallback merges key-by-key", () => {
 
 const fixtureUp = () => {
   const done = registerFixture();
-  return { opts: { providerAvailable: (p) => p === FIXTURE.provider }, done };
+  return { opts: { providerAvailable: (p: string) => p === FIXTURE.provider }, done };
 };
 const fixtureDown = { providerAvailable: () => false };
 

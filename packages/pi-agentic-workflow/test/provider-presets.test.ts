@@ -1,4 +1,4 @@
-// provider-presets.test.mjs — the provider-preset contribution seam (issue #388).
+// provider-presets.test.ts — the provider-preset contribution seam (issue #388).
 //
 // The main package is provider-neutral: vendor ladders arrive at runtime from
 // installed companion packages through `registerProviderPreset`. With no preset
@@ -34,13 +34,13 @@ const FIXTURE_PROFILE = {
 function registerFixture() {
   registerProviderPreset({
     provider: "acme",
-    resolveProfile: ({ config }) => {
+    resolveProfile: ({ config }: { config: Record<string, any> }) => {
       // The seam hands the merged config over so a companion can honor
       // generic routing switches (e.g. tierRouting) without the main package
       // knowing about them.
-      return config.tierRouting === false
+      return (config.tierRouting === false
         ? { ...FIXTURE_PROFILE, default: { model: ["acme/small"], thinking: "inherit" } }
-        : FIXTURE_PROFILE;
+        : FIXTURE_PROFILE) as never;
     },
   });
 }
@@ -179,19 +179,19 @@ test("seam: a user-defined profile with the preset's name is not built-in", () =
 });
 
 test("seam: the merged config is handed to the preset's resolver", () => {
-  let seen;
+  let seen: Record<string, any> | undefined;
   registerProviderPreset({
     provider: "acme",
-    resolveProfile: (input) => {
+    resolveProfile: (input: { config: Record<string, any> }) => {
       seen = input.config;
-      return FIXTURE_PROFILE;
+      return FIXTURE_PROFILE as never;
     },
   });
   try {
     const config = mergeConfigs({}, { tierRouting: false, profiles: {} });
     resolveProfileChain(config, "log-session", { providerAvailable: () => true });
-    assert.equal(seen.tierRouting, false);
-    assert.equal(seen.recommendedModels, true);
+    assert.equal(seen!.tierRouting, false);
+    assert.equal(seen!.recommendedModels, true);
   } finally {
     clearProviderPresets();
   }
@@ -226,22 +226,23 @@ const RERANK_FIXTURE = {
 };
 
 /** A minimal preset carrying one rerank profile (and nothing else new). */
-const presetWithRerank = (rerankProfile) => ({
+const presetWithRerank = (rerankProfile?: unknown) => ({
   provider: PROVIDER,
   rerankProfile,
   resolveProfile: () => ({ default: { model: ["acme/big"], thinking: "inherit" }, commands: {} }),
-});
+}) as never;
 
 /** Register one preset and assert the expected TypeError message fragment. */
-function assertRerankRefused(rerankProfile, fragment) {
+function assertRerankRefused(rerankProfile: unknown, fragment: string) {
   clearProviderPresets();
   assert.throws(
     () => registerProviderPreset(presetWithRerank(rerankProfile)),
     (error) => {
-      assert.ok(error instanceof TypeError, `expected a TypeError, got ${error?.constructor?.name}`);
-      assert.match(error.message, /registerProviderPreset/);
-      assert.match(error.message, new RegExp(PROVIDER), "the refusal names the provider");
-      assert.match(error.message, new RegExp(fragment), `the refusal names the offending value — got: ${error.message}`);
+      const failure = error as TypeError;
+      assert.ok(error instanceof TypeError, `expected a TypeError, got ${(error as any)?.constructor?.name}`);
+      assert.match(failure.message, /registerProviderPreset/);
+      assert.match(failure.message, new RegExp(PROVIDER), "the refusal names the provider");
+      assert.match(failure.message, new RegExp(fragment), `the refusal names the offending value — got: ${failure.message}`);
       return true;
     },
   );
@@ -314,13 +315,13 @@ test("rerank: the slot is independent of the embed profile (both ride one regist
   clearProviderPresets();
   try {
     registerProviderPreset({
-      ...presetWithRerank(RERANK_FIXTURE),
+      ...(presetWithRerank(RERANK_FIXTURE) as Record<string, unknown>),
       embedProfile: {
         baseUrl: "https://acme.example/v1",
         model: "acme-embed-1",
         envVar: "ACME_API_KEY",
       },
-    });
+    } as never);
     const preset = findProviderPreset(PROVIDER);
     assert.deepEqual(preset?.rerankProfile, RERANK_FIXTURE, "the rerank slot survives beside the embed profile");
     assert.equal(preset?.embedProfile?.model, "acme-embed-1");

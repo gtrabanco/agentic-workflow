@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/extension/log-session-command.ts,packages/agentic-workflow/src/telemetry obligations=contract,convention
 
 /**
- * telemetry-coverage.test.mjs — a command and its telemetry move together
+ * telemetry-coverage.test.ts — a command and its telemetry move together
  * (issue #504 S2, S6, S7, S8).
  *
  * The invariant the request states in code: **new command → register telemetry;
@@ -46,12 +46,12 @@ import {
 } from "../../../scripts/tier-cost.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(ROOT, relative), "utf8");
 
 /** The `name:` and `user-invocable:` frontmatter of one skill, loosely read. */
-function frontmatter(text) {
+function frontmatter(text: string): Record<string, string> {
   const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-  const fields = {};
+  const fields: Record<string, string> = {};
   if (block === null) return fields;
   for (const line of block[1].split("\n")) {
     const match = /^([a-z-]+):\s*(.*)$/.exec(line);
@@ -61,9 +61,9 @@ function frontmatter(text) {
 }
 
 /** The commands the skills tree publishes: a skill with `user-invocable: true`. */
-function skillCommands() {
+function skillCommands(): Array<{ name: string; source: string }> {
   const root = path.join(ROOT, "skills");
-  const commands = [];
+  const commands: Array<{ name: string; source: string }> = [];
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const skill = path.join(root, entry.name, "SKILL.md");
@@ -107,7 +107,7 @@ function commandSurface() {
  * The crossing: every command has a label, and every label names a command.
  * Answers the findings rather than throwing, so the mutations can be asserted.
  */
-export function crossCoverage(labels, commands) {
+export function crossCoverage(labels: Iterable<string>, commands: Map<string, unknown>): Record<string, any> {
   const published = new Set(labels);
   const dispatched = new Set(commands.keys());
   return {
@@ -155,11 +155,11 @@ test("the ledger's grammar is the published field list, in the published order",
     "the @1 eight are the fields the earlier sample carried: the widening is additive",
   );
   const document = read("docs/workflow/TIER_COST.md");
-  const parsed = parseLedger(document);
+  const parsed = parseLedger(document) as Record<string, any>;
   assert.equal(parsed.error, undefined, `the ledger document does not satisfy its own grammar: ${parsed.detail ?? ""}`);
   assert.equal(parsed.contract, TIER_COST_V2_CONTRACT_ID,
     "this repository's ledger keeps the grammar it was written in: a project's ledger is never rewritten to follow a reader");
-  assert.deepEqual(parsed.columns, [...COLUMNS_BY_CONTRACT[TIER_COST_V2_CONTRACT_ID]],
+  assert.deepEqual(parsed.columns, [...(COLUMNS_BY_CONTRACT as Record<string, readonly string[]>)[TIER_COST_V2_CONTRACT_ID]],
     "the committed table's header is that grammar's published column list");
   assert.ok(
     document.includes(TIER_COST_LEGACY_CONTRACT_ID),
