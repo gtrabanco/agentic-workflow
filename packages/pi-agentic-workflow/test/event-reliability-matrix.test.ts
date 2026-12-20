@@ -1,4 +1,4 @@
-// event-reliability-matrix.test.mjs — issue #623 S1/S2/S3: the extension's own
+// event-reliability-matrix.test.ts — issue #623 S1/S2/S3: the extension's own
 // event surface has to be documented against the host it runs in.
 //
 // The defect this pins is a silent one: every listener is invisible to a reader
@@ -23,8 +23,8 @@ const EXTENSION_DIR = fileURLToPath(new URL("../src/extension/", import.meta.url
 const CONFIG_DOC = fileURLToPath(new URL("../../../docs/workflow/CONFIG.md", import.meta.url));
 
 /** The events the extension registers, read from the source, never listed here. */
-function registeredEvents() {
-  const events = new Set();
+function registeredEvents(): string[] {
+  const events = new Set<string>();
   for (const name of readdirSync(EXTENSION_DIR).filter((entry) => entry.endsWith(".ts"))) {
     const text = readFileSync(join(EXTENSION_DIR, name), "utf8");
     for (const match of text.matchAll(/pi\.on\("([a-z0-9_]+)"/gu)) events.add(match[1]);
@@ -33,7 +33,7 @@ function registeredEvents() {
 }
 
 /** The cells of a row, with the boundary pipes dropped. */
-function cellsOf(line) {
+function cellsOf(line: string): string[] {
   const cells = line.split("|").map((cell) => cell.trim());
   if (cells[0] === "") cells.shift();
   if (cells.at(-1) === "") cells.pop();
@@ -61,7 +61,7 @@ const HOST_COLUMNS = ["tui", "web", "headless"];
 const COLUMNS = ["event", "listeners", "fires", ...HOST_COLUMNS, "reliability", "effect", "gap"];
 
 /** The vocabulary a directive publishes: the cells after its name. */
-function vocabulary(directives, name) {
+function vocabulary(directives: string[][], name: string): Set<string> {
   const directive = directives.find(([directiveName]) => directiveName === name);
   assert.ok(directive, `the matrix declares no ${name} directive`);
   return new Set(directive.slice(1));
@@ -97,7 +97,7 @@ test("every row answers all three hosts, the reliability verdict and both column
     assert.equal(cells.length, 9, `${cells[0]} carries ${cells.length} cells, not the declared 9`);
     const [event, listeners, fires, tui, web, headless, verdict, effect, gap] = cells;
     assert.ok(listeners !== "" && fires !== "", `${event} names no listener or no firing condition`);
-    for (const [host, cell] of [["tui", tui], ["web", web], ["headless", headless]]) {
+    for (const [host, cell] of [["tui", tui], ["web", web], ["headless", headless]] as Array<[string, string]>) {
       assert.equal(hostCells.has(cell), true, `${event}'s ${host} cell is ${JSON.stringify(cell)}, outside the declared vocabulary`);
     }
     assert.equal(reliability.has(verdict), true, `${event}'s reliability is ${JSON.stringify(verdict)}, outside the declared vocabulary`);
