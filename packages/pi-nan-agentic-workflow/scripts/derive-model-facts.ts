@@ -1,4 +1,4 @@
-// derive-model-facts.mjs — generates the preset's phase-batching capability
+// derive-model-facts.ts — generates the preset's phase-batching capability
 // record from the provider's exported model-facts catalog (issue #695).
 //
 // What this replaces: `src/phase-batching.ts` used to carry `RECORDED_FACTS`, a
@@ -30,9 +30,9 @@
 // installed the last time someone ran this.
 //
 // Usage
-//   bun scripts/derive-model-facts.mjs --write    # rewrite the artifact
-//   bun scripts/derive-model-facts.mjs --check    # verify the committed one
-//   bun scripts/derive-model-facts.mjs            # print the fresh artifact
+//   bun scripts/derive-model-facts.ts --write    # rewrite the artifact
+//   bun scripts/derive-model-facts.ts --check    # verify the committed one
+//   bun scripts/derive-model-facts.ts            # print the fresh artifact
 //
 // Exit: 0 identical / immaterial / printed · 1 material (stale artifact, or a
 // routed model the provider does not export) · 2 usage error · 3 the provider
@@ -53,7 +53,7 @@ const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 export const ARTIFACT_PATH = "src/model-capabilities.generated.ts";
 
 /** The recorded cells, in the order the artifact writes them. */
-export const RECORD_CELL_KEYS = Object.freeze(["context_window", "tool_harness", "cache_posture"]);
+export const RECORD_CELL_KEYS: readonly string[] = Object.freeze(["context_window", "tool_harness", "cache_posture"]);
 
 /** Where the marketplace facts come from, and the credit tariff the cache
  *  comparison reads — recorded in the artifact's provenance block. */
@@ -113,7 +113,7 @@ export const MEASURED_CELL_PROVENANCE = Object.freeze({
  * @param {string | null | undefined} providerSource the provider's stated input
  * @returns {string} the cell the provenance block and the record both carry
  */
-export function sourceCell(providerSource) {
+export function sourceCell(providerSource: string | null | undefined): string {
   const stated = typeof providerSource === "string" && providerSource.trim() !== "" ? providerSource.trim() : null;
   const origin = stated === null ? PROVIDER_PROVENANCE.source : `${stated} (${PROVIDER_PROVENANCE.source})`;
   return `${origin}, ${SOURCE_SURFACE}`;
@@ -132,9 +132,9 @@ const TOOL_HARNESS_BY_PROTOCOL = Object.freeze({
  * @param {string} toolCalling
  * @returns {"native" | "xml" | "unmeasured"}
  */
-export function toolHarnessOf(toolCalling) {
+export function toolHarnessOf(toolCalling: string): "native" | "xml" | "unmeasured" {
   const harness = Object.hasOwn(TOOL_HARNESS_BY_PROTOCOL, toolCalling)
-    ? TOOL_HARNESS_BY_PROTOCOL[toolCalling]
+    ? (TOOL_HARNESS_BY_PROTOCOL as Record<string, "native" | "xml" | "unmeasured">)[toolCalling]
     : undefined;
   if (harness === undefined) {
     throw new TypeError(
@@ -158,7 +158,7 @@ export function toolHarnessOf(toolCalling) {
  * @param {{ input: number, cached: number } | undefined} rates
  * @returns {"discounted" | "flat" | "unmeasured"}
  */
-export function cachePostureOf(cacheMode, rates) {
+export function cachePostureOf(cacheMode: string, rates?: { input: number; cached: number }): "discounted" | "flat" | "unmeasured" {
   switch (cacheMode) {
     case "unmeasured":
       return "unmeasured";
@@ -182,8 +182,8 @@ export function cachePostureOf(cacheMode, rates) {
 }
 
 /** The three recorded cells plus their inherited source ids, for one model. */
-function cellOf(row, rates, measuredCell = undefined) {
-  const provenance = {
+function cellOf(row: Record<string, any>, rates?: { input: number; cached: number }, measuredCell?: Record<string, string>): Record<string, any> {
+  const provenance: Record<string, string> = {
     context_window: row.provenance.contextWindow,
     tool_harness: row.provenance.toolCalling,
     cache_posture: row.provenance.cacheMode,
@@ -199,11 +199,11 @@ function cellOf(row, rates, measuredCell = undefined) {
 
 /** Refuse a measured-provenance override that names an unknown cell or an
  *  undeclared local source id. Fail closed at the boundary, never a silent cell. */
-function validateMeasuredProvenance(measuredProvenance) {
+function validateMeasuredProvenance(measuredProvenance: Record<string, Record<string, string>>): void {
   const declared = Object.keys(MEASURED_PROVENANCE_SOURCES);
   for (const [slug, cells] of Object.entries(measuredProvenance ?? {})) {
     for (const [cell, sourceId] of Object.entries(cells ?? {})) {
-      if (!RECORD_CELL_KEYS.includes(cell)) {
+      if (!(RECORD_CELL_KEYS as readonly string[]).includes(cell)) {
         throw new TypeError(
           `derive-model-facts: measured provenance names unknown cell "${String(cell)}" for ${slug} — expected ${RECORD_CELL_KEYS.join(" | ")}`,
         );
@@ -219,8 +219,8 @@ function validateMeasuredProvenance(measuredProvenance) {
 
 /** Every recorded value, flattened to `slug.cell` so two derivations compare
  *  and report as one list. */
-function flatCells(cells) {
-  const flat = {};
+function flatCells(cells: Record<string, Record<string, any>>): Record<string, any> {
+  const flat: Record<string, any> = {};
   for (const [slug, cell] of Object.entries(cells)) {
     for (const key of RECORD_CELL_KEYS) flat[`${slug}.${key}`] = cell[key];
     for (const key of RECORD_CELL_KEYS) flat[`${slug}.provenance.${key}`] = cell.provenance[key];
@@ -229,10 +229,10 @@ function flatCells(cells) {
 }
 
 /** The recorded cells that moved, each as `slug.cell: old → new`. */
-function diffCells(recorded, fresh) {
+function diffCells(recorded: Record<string, Record<string, any>> | undefined, fresh: Record<string, Record<string, any>>): string[] {
   const before = flatCells(recorded ?? {});
   const after = flatCells(fresh);
-  const changes = [];
+  const changes: string[] = [];
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     if (before[key] === after[key]) continue;
     const from = key in before ? String(before[key]) : "(absent)";
@@ -267,28 +267,44 @@ function diffCells(recorded, fresh) {
  *   recorded pin stays), `material` (a cell moved or this is the first cut) and
  *   `unexported` (a routed model the provider does not publish — a hole).
  */
-export function deriveModelCapabilities({ facts, routedModels, creditRates = {}, recorded, recordedPin, pin, measuredProvenance = {} }) {
+export function deriveModelCapabilities({
+  facts,
+  routedModels,
+  creditRates = {},
+  recorded,
+  recordedPin,
+  pin,
+  measuredProvenance = {},
+}: {
+  facts: Record<string, Record<string, any>>;
+  routedModels: readonly string[];
+  creditRates?: Record<string, { input: number; cached: number }>;
+  recorded?: Record<string, Record<string, any>>;
+  recordedPin?: string | null;
+  pin: string;
+  measuredProvenance?: Record<string, Record<string, string>>;
+}): { cells: Record<string, Record<string, any>>; pin: string | null; verdict: { status: "identical" | "immaterial" | "material" | "unexported"; changes: string[]; unexported: string[] } } {
   const unexported = [...routedModels].filter((slug) => !Object.hasOwn(facts, slug)).sort();
   if (unexported.length > 0) {
     return { cells: {}, pin: recordedPin ?? null, verdict: { status: "unexported", changes: [], unexported } };
   }
 
   validateMeasuredProvenance(measuredProvenance);
-  const cells = {};
+  const cells: Record<string, Record<string, any>> = {};
   for (const slug of routedModels) cells[slug] = cellOf(facts[slug], creditRates[slug], measuredProvenance[slug]);
 
   const changes = diffCells(recorded, cells);
   const status = changes.length > 0 ? "material" : recordedPin === pin ? "identical" : "immaterial";
   // `material` records the installed release; an immaterial release keeps the
   // one that first asserted these facts, so the file does not churn.
-  const recordedPinFor = status === "material" ? pin : recordedPin;
+  const recordedPinFor = status === "material" ? pin : (recordedPin ?? null);
 
   return { cells, pin: recordedPinFor, verdict: { status, changes, unexported: [] } };
 }
 
 /** The provenance block the artifact opens with — the vendored-data rule applied
  *  to generated data: source, author, the exact version copied, and the license. */
-function provenanceHeader(pin, modelCount, source) {
+function provenanceHeader(pin: string | null, modelCount: number, source: string): string {
   return [
     "// GENERATED FILE — do not edit. `bun run derive:model-facts` writes it;",
     "// `bun run check:model-facts` verifies the committed copy against the pin.",
@@ -335,7 +351,7 @@ export interface GeneratedCapabilityFacts {
 /** The artifact's text: the header, the provenance constants, then one row per
  *  routed model in the preset's order. A pure function of its input — no
  *  timestamp, no map iteration accident — so two runs write identical bytes. */
-export function renderArtifact({ pin, cells, source = PROVIDER_PROVENANCE.source }) {
+export function renderArtifact({ pin, cells, source = PROVIDER_PROVENANCE.source }: { pin: string | null; cells: Record<string, Record<string, any>>; source?: string }): string {
   const slugs = Object.keys(cells);
   const rows = slugs.map((slug) => {
     const cell = cells[slug];
@@ -377,10 +393,10 @@ export function renderArtifact({ pin, cells, source = PROVIDER_PROVENANCE.source
 
 /** Read this package's recorded tariff snapshot: the credit pair per model,
  *  which is the half of the cache-posture question the provider cannot answer. */
-function creditRates(root) {
-  const snapshot = parseJsoncText(fs.readFileSync(path.join(root, PROVIDER_PROVENANCE.credit_tariff), "utf8"));
-  const rates = {};
-  for (const model of snapshot.models ?? []) {
+function creditRates(root: string): Record<string, { input: number; cached: number }> {
+  const snapshot = parseJsoncText(fs.readFileSync(path.join(root, PROVIDER_PROVENANCE.credit_tariff), "utf8")) as Record<string, any>;
+  const rates: Record<string, { input: number; cached: number }> = {};
+  for (const model of (snapshot.models ?? []) as Array<Record<string, any>>) {
     if (model.type !== "chat") continue;
     const pair = model.credits_when_exceeded ?? model.rates;
     const input = pair?.input?.credits_per_1m;
@@ -392,11 +408,11 @@ function creditRates(root) {
 
 /** The committed artifact's cells and pin, or `undefined` when it is absent or
  *  unreadable (a corrupt file is a stale artifact, not a reason to stop). */
-async function readArtifact(root) {
+async function readArtifact(root: string): Promise<{ cells: Record<string, Record<string, any>>; pin: string } | undefined> {
   const file = path.join(root, ARTIFACT_PATH);
   if (!fs.existsSync(file)) return undefined;
   try {
-    const module = await import(pathToFileURL(file).href);
+    const module = (await import(pathToFileURL(file).href)) as { MODEL_CAPABILITY_FACTS: Record<string, Record<string, any>>; MODEL_CAPABILITY_PROVENANCE: { version: string } };
     return { cells: module.MODEL_CAPABILITY_FACTS, pin: module.MODEL_CAPABILITY_PROVENANCE.version };
   } catch {
     return undefined;
@@ -406,42 +422,50 @@ async function readArtifact(root) {
 /** The installed provider's exported facts, version and catalog meta, or a reason
  *  it cannot be read. The meta is what names the generation input a release used
  *  — versioned provider data the provenance cell must follow, never copy. */
-async function readProvider(root) {
+type ProviderRead =
+  | { facts: Record<string, Record<string, any>>; version: string; meta?: Record<string, any>; error: undefined }
+  | { error: unknown; facts?: undefined; version?: undefined; meta?: undefined };
+
+async function readProvider(root: string): Promise<ProviderRead> {
   try {
-    const factsModule = await import(`${PROVIDER_PROVENANCE.package}/src/model-facts.ts`);
+    const factsModule = (await import(`${PROVIDER_PROVENANCE.package}/src/model-facts.ts`)) as {
+      NAN_MODEL_FACTS: Record<string, Record<string, any>>;
+      NAN_MODEL_FACTS_META: Record<string, any>;
+    };
     const manifest = JSON.parse(
       fs.readFileSync(path.join(root, "node_modules", PROVIDER_PROVENANCE.package, "package.json"), "utf8"),
-    );
+    ) as { version: string };
     return {
       facts: factsModule.NAN_MODEL_FACTS,
       version: manifest.version,
       meta: factsModule.NAN_MODEL_FACTS_META,
+      error: undefined,
     };
   } catch (error) {
     return { error };
   }
 }
 
-async function main(argv) {
+async function main(argv: string[]): Promise<number> {
   const args = argv.slice(2);
-  const mode = args.find((arg) => arg === "--write" || arg === "--check");
-  const unknown = args.filter((arg) => arg !== "--write" && arg !== "--check");
+  const mode = args.find((arg: string) => arg === "--write" || arg === "--check");
+  const unknown = args.filter((arg: string) => arg !== "--write" && arg !== "--check");
   if (unknown.length > 0 || args.length > 1) {
     console.error(`derive-model-facts: unexpected arguments: ${unknown.join(" ") || args.join(" ")}`);
-    console.error("Usage: bun scripts/derive-model-facts.mjs [--write | --check]");
+    console.error("Usage: bun scripts/derive-model-facts.ts [--write | --check]");
     return 2;
   }
 
   const provider = await readProvider(PACKAGE_ROOT);
-  if (provider.error !== undefined) {
+  if (!("facts" in provider) || provider.facts === undefined) {
     console.error(
-      `derive-model-facts: SKIP — cannot read ${PROVIDER_PROVENANCE.package}'s exported facts (${provider.error.message}).`,
+      `derive-model-facts: SKIP — cannot read ${PROVIDER_PROVENANCE.package}'s exported facts (${(provider.error as { message?: string }).message}).`,
     );
     console.error("  This generator runs under bun: the provider publishes TypeScript sources, which node refuses to strip under node_modules.");
     return 3;
   }
 
-  const { NAN_MODELS } = await import(pathToFileURL(path.join(PACKAGE_ROOT, "src/preset.ts")).href);
+  const { NAN_MODELS } = (await import(pathToFileURL(path.join(PACKAGE_ROOT, "src/preset.ts")).href)) as { NAN_MODELS: Record<string, unknown> };
   const recordedModule = await readArtifact(PACKAGE_ROOT);
   const derived = deriveModelCapabilities({
     facts: provider.facts,
@@ -466,7 +490,7 @@ async function main(argv) {
     for (const change of derived.verdict.changes) console.error(`  ${change}`);
   }
 
-  const text = renderArtifact({ pin: derived.pin, cells: derived.cells, source: sourceCell(provider.meta?.source) });
+  const text = renderArtifact({ pin: derived.pin, cells: derived.cells, source: sourceCell(provider.meta?.source as string | undefined) });
 
   if (mode === undefined) {
     process.stdout.write(text);

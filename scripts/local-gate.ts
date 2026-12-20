@@ -1089,7 +1089,7 @@ const suiteStepArgv = (runtime: string, pkg: string, timeout: number, suites: st
 const SYNTHETIC_SUITE_STEPS: { id: string; pkg: string; pre?: { cwd?: string; argv: string[] }[]; post?: { cwd?: string; argv: string[] }[]; deps: string[]; timeout: number }[] = [
   { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: ".", argv: ["packages/agentic-workflow-schema/node_modules/.bin/tsc", "-p", "packages/agentic-workflow-schema/tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
   { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
-  { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.mjs", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
+  { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.ts", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
 ];
 
 /**

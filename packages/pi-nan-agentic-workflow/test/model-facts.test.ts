@@ -2,7 +2,7 @@
 //
 // The record the phase-batching policy reads is no longer hand-transcribed: it
 // is `src/model-capabilities.generated.ts`, written by
-// `scripts/derive-model-facts.mjs` from `@gtrabanco/pi-nan-provider`'s exported
+// `scripts/derive-model-facts.ts` from `@gtrabanco/pi-nan-provider`'s exported
 // `NAN_MODEL_FACTS`. This suite owns the derivation's obligations — the cell
 // contract, the mapping matrix, the materiality rule that keeps an immaterial
 // provider release from lighting four packages, the provenance every cell
@@ -29,8 +29,8 @@ import {
   deriveModelCapabilities,
   renderArtifact,
   toolHarnessOf,
-} from "../scripts/derive-model-facts.mjs";
-import * as deriveModule from "../scripts/derive-model-facts.mjs";
+} from "../scripts/derive-model-facts.ts";
+import * as deriveModule from "../scripts/derive-model-facts.ts";
 
 /** One exported provider row, in the shape the generator passes to the core. */
 interface ProviderRow {
