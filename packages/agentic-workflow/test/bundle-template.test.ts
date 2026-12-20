@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/scripts/bundle-template.mjs,packages/agentic-workflow/package.json,packages/agentic-workflow/src/single-repo-leaks/index.ts obligations=contract,distribution-contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/scripts/bundle-template.ts,packages/agentic-workflow/package.json,packages/agentic-workflow/src/single-repo-leaks/index.ts obligations=contract,distribution-contract,failure-path
 
 // The crate's packed `template/` scaffold (issue #996, option A): the shipped
 // single-repo-leaks census refuses when the product root carries no `template/`,
@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { bundleTemplate, cleanTemplate, listTemplateFiles } from "../scripts/bundle-template.mjs";
+import { bundleTemplate, cleanTemplate, listTemplateFiles } from "../scripts/bundle-template.ts";
 import { census } from "../src/single-repo-leaks/index.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
@@ -67,7 +67,7 @@ test("bundleTemplate stages the scaffold with its hidden files, wipes stale copi
 test("the crate manifest ships the staged template and keeps it out of git", () => {
   const manifest = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"));
   assert.ok(manifest.files.includes("template"), "files[] names the staged template");
-  assert.match(manifest.scripts["bundle:template"] ?? "", /bundle-template\.mjs/, "the staging script is a package script");
+  assert.match(manifest.scripts["bundle:template"] ?? "", /bundle-template\.ts/, "the staging script is a package script");
   assert.match(manifest.scripts.prepack ?? "", /bundle:template/, "prepack stages the scaffold");
   assert.match(manifest.scripts.postpack ?? "", /clean:template/, "postpack removes the staged copy");
   assert.match(readFileSync(join(PKG_DIR, ".gitignore"), "utf8"), /^template\/$/mu, "the staged template is gitignored");

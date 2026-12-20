@@ -1,4 +1,4 @@
-// bundle-template.mjs — stage the repository's canonical `template/` scaffold
+// bundle-template.ts — stage the repository's canonical `template/` scaffold
 // into the crate for packing (issue #996, option A).
 //
 // The shipped `single-repo-leaks` census resolves the product root by looking
@@ -14,8 +14,8 @@
 // `--ignore-scripts`) calls the same script explicitly before publishing.
 //
 // Usage
-//   bun scripts/bundle-template.mjs            (stage the scaffold)
-//   bun scripts/bundle-template.mjs --clean    (remove the staged copy)
+//   bun scripts/bundle-template.ts            (stage the scaffold)
+//   bun scripts/bundle-template.ts --clean    (remove the staged copy)
 //   (node fallback, same argv)
 
 import { cpSync, existsSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -27,13 +27,11 @@ const SKIP_PARTS = new Set([".git", "node_modules"]);
 
 /**
  * Every file under `root`, repo-relative and sorted, skipping VCS/install noise.
- * @param {string} root
- * @returns {string[]}
  */
-export function listTemplateFiles(root) {
+export function listTemplateFiles(root: string): string[] {
   const base = resolve(root);
-  const rows = [];
-  const walk = (dir) => {
+  const rows: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (SKIP_PARTS.has(entry.name)) continue;
       const full = join(dir, entry.name);
@@ -47,10 +45,8 @@ export function listTemplateFiles(root) {
 
 /**
  * Wipe and restage the scaffold from `sourceDir` into `targetDir`.
- * @param {{ sourceDir: string, targetDir: string }} options
- * @returns {{ files: number }}
  */
-export function bundleTemplate({ sourceDir, targetDir }) {
+export function bundleTemplate({ sourceDir, targetDir }: { sourceDir: string; targetDir: string }): { files: number } {
   const source = resolve(sourceDir);
   const target = resolve(targetDir);
   if (!existsSync(source) || !statSync(source).isDirectory()) {
@@ -72,9 +68,8 @@ export function bundleTemplate({ sourceDir, targetDir }) {
 /**
  * Remove the staged scaffold. `postpack` runs this; an absent directory is not
  * an error.
- * @param {{ targetDir: string }} options
  */
-export function cleanTemplate({ targetDir }) {
+export function cleanTemplate({ targetDir }: { targetDir: string }): void {
   rmSync(resolve(targetDir), { recursive: true, force: true });
 }
 
@@ -87,7 +82,7 @@ if (invokedDirectly) {
   };
   const unknown = process.argv.slice(2).filter((arg) => arg !== "--clean");
   if (unknown.length > 0) {
-    process.stderr.write(`bundle-template: unknown argument ${unknown[0]}\nusage: bundle-template.mjs [--clean]\n`);
+    process.stderr.write(`bundle-template: unknown argument ${unknown[0]}\nusage: bundle-template.ts [--clean]\n`);
     process.exit(2);
   }
   if (process.argv.includes("--clean")) {
