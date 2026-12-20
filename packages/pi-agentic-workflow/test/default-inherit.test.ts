@@ -1,4 +1,4 @@
-// default-inherit.test.mjs — AC6 (SPEC S6, D-P6)
+// default-inherit.test.ts — AC6 (SPEC S6, D-P6)
 //
 // Zero-config is the normal path: no files on disk resolve to the shipped
 // `inherit` route, and an empty override list is `inherit`, not an error. The
@@ -24,7 +24,7 @@ const cwd = "/fixture/repo";
 const paths = configFilePaths(agentDir, cwd);
 
 /** Loader over an in-memory filesystem; a path that is absent reads as null. */
-const readFrom = (map) => (path) => (path in map ? map[path] : null);
+const readFrom = (map: Record<string, string>) => (path: string): string | null => (path in map ? map[path] : null);
 
 test("AC6: no config files anywhere resolve to the shipped inherit default", () => {
   const result = loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom({}) });
@@ -206,7 +206,7 @@ test("AC6: a real global file on disk is picked up without an injected reader", 
 // touch the session at all. The resolution half lives above; this is the part
 // that needed the dispatcher, which is why it was sequenced into P3.
 
-function zeroConfigRouter(root) {
+function zeroConfigRouter(root: string) {
   const session = createSession({
     loadConfig: () => loadConfig({ agentDir: join(root, "agent"), cwd: join(root, "repo"), projectTrusted: true }),
     knownCommands: ["plan-feature", SETTINGS_COMMAND],
@@ -224,7 +224,7 @@ test("AC6: a zero-config dispatch never calls setModel or setThinkingLevel", asy
     assert.equal(outcome.routed, false, "nothing was routed, so nothing can be restored");
     assert.deepEqual(session.log.setModel, []);
     assert.deepEqual(session.log.setThinkingLevel, []);
-    assert.deepEqual(session.log.sendUserMessage.map((entry) => entry.content), [
+    assert.deepEqual(session.log.sendUserMessage.map((entry: { content: string }) => entry.content), [
       "/skill:plan-feature 27-pi-agentic-workflow",
     ]);
 

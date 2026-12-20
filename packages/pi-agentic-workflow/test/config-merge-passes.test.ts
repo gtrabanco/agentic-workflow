@@ -1,4 +1,4 @@
-// config-merge-passes.test.mjs — issue #201 AC2/O2: `passes` merges
+// config-merge-passes.test.ts — issue #201 AC2/O2: `passes` merges
 // project-over-global at entry and per route-key granularity, the same
 // transaction rule every other route scope uses. Written red-first.
 
@@ -10,10 +10,10 @@ import { parseConfigFile } from "../dist/config/schema.js";
 import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
 import { PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
 
-const valid = (json, label) => {
+const valid = (json: string, label: string) => {
   const result = parseConfigFile(json);
-  assert.equal(result.ok, true, `${label}: expected valid config, got ${JSON.stringify(result.issues)}`);
-  return result.config;
+  assert.equal(result.ok, true, `${label}: expected valid config, got ${JSON.stringify((result as { issues?: unknown[] }).issues ?? [])}`);
+  return (result as unknown as { config: Record<string, any> }).config;
 };
 
 test("a project pass entry that sets only model keeps the global thinking", () => {

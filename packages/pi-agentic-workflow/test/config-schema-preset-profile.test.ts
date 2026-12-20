@@ -1,4 +1,4 @@
-// config-schema-preset-profile.test.mjs — the `presetProfile` config key
+// config-schema-preset-profile.test.ts — the `presetProfile` config key
 // (issue #388 amendment 2).
 //
 // Generic selection surface for multi-profile presets: the profile names a
@@ -16,10 +16,10 @@ import assert from "node:assert/strict";
 import { parseConfigFile } from "../dist/config/schema.js";
 import { mergeConfigs } from "../dist/config/merge.js";
 
-const valid = (json, label) => {
+const valid = (json: string, label: string) => {
   const result = parseConfigFile(json);
-  assert.equal(result.ok, true, `${label}: expected valid, got ${JSON.stringify(result.issues)}`);
-  return result.config;
+  assert.equal(result.ok, true, `${label}: expected valid, got ${JSON.stringify((result as { issues?: unknown[] }).issues ?? [])}`);
+  return (result as { config: Record<string, any> }).config;
 };
 
 test("presetProfile: a single profile name parses", () => {

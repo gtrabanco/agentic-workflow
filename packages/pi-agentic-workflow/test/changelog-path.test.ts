@@ -1,4 +1,4 @@
-// changelog-path.test.mjs — issue #694 S3: the packages' release notes have a door.
+// changelog-path.test.ts — issue #694 S3: the packages' release notes have a door.
 //
 // Pi shows an extension's "What's New" by reading the changelog the package
 // declares (`pi.changelogPath`, resolved inside the package root, defaulting to
@@ -41,7 +41,7 @@ const PI_PACKAGES = [
 });
 
 /** The `## [x.y.z] - <date>` sections of a changelog, in file order (newest first). */
-function sections(text) {
+function sections(text: string) {
   const found = [];
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i += 1) {
@@ -128,7 +128,7 @@ test("a shipped section reads the root companion row the cut seeds it from (issu
       .split("\n")
       .find((line) => line.startsWith(`| ${newest.version} |`));
     assert.ok(row !== undefined, `${pkg.dir}: ${newest.version} has no root companion row inside ${pkg.manifest.name}'s table`);
-    const cell = row.split(" | ").at(-1).replace(/\s*\|\s*$/u, "").trim();
+    const cell = (row.split(" | ").at(-1) ?? "").replace(/\s*\|\s*$/u, "").trim();
     assert.equal(
       newest.body.replace(/\\`/gu, "`"),
       cell.replace(/\\`/gu, "`").replace(/\\\\/gu, "\\"),
@@ -138,7 +138,7 @@ test("a shipped section reads the root companion row the cut seeds it from (issu
 });
 
 /** The heading the cut's own `insertCompanionRow` parks a row under. */
-const companionTableAnchor = (pkg) => `#### [${BACKTICK}${pkg.manifest.name}${BACKTICK}](packages/${pkg.dir}/)`;
+const companionTableAnchor = (pkg: { dir: string; manifest: { name: string } }) => `#### [${BACKTICK}${pkg.manifest.name}${BACKTICK}](packages/${pkg.dir}/)`;
 
 test("every package that declares a changelog is a Pi package the workspace ships", () => {
   // The reader walks the two directories this workspace publishes as Pi

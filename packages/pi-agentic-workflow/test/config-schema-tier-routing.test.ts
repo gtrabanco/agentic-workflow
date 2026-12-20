@@ -1,4 +1,4 @@
-// config-schema-tier-routing.test.mjs — the `tierRouting` config key (issue #388 amendment 1).
+// config-schema-tier-routing.test.ts — the `tierRouting` config key (issue #388 amendment 1).
 //
 // Generic opt-out surface for tier-aware presets: a global flag
 // (`tierRouting: false`) or per-skill overrides (`tierRouting: { skills: { … } }`).
@@ -11,10 +11,10 @@ import assert from "node:assert/strict";
 import { parseConfigFile } from "../dist/config/schema.js";
 import { mergeConfigs } from "../dist/config/merge.js";
 
-const valid = (json, label) => {
+const valid = (json: string, label: string) => {
   const result = parseConfigFile(json);
-  assert.equal(result.ok, true, `${label}: expected valid, got ${JSON.stringify(result.issues)}`);
-  return result.config;
+  assert.equal(result.ok, true, `${label}: expected valid, got ${JSON.stringify((result as { issues?: unknown[] }).issues ?? [])}`);
+  return (result as { config: Record<string, any> }).config;
 };
 
 test("tierRouting: boolean shorthand parses", () => {

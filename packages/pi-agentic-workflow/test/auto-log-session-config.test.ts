@@ -1,4 +1,4 @@
-// auto-log-session-config.test.mjs — the `logSession` switch (issue #427,
+// auto-log-session-config.test.ts — the `logSession` switch (issue #427,
 // absorbing #394): its boolean-like vocabulary, its strict publisher block and
 // its resolution across the two config files.
 //
@@ -15,8 +15,8 @@ import { configFilePaths, loadConfig } from "../dist/config/load.js";
 const agentDir = "/fixture/agent";
 const cwd = "/fixture/repo";
 const paths = configFilePaths(agentDir, cwd);
-const readFrom = (map) => (path) => (path in map ? map[path] : null);
-const load = (map) => loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom(map) });
+const readFrom = (map: Record<string, string>) => (path: string): string | null => (path in map ? map[path] : null);
+const load = (map: Record<string, string>) => loadConfig({ agentDir, cwd, projectTrusted: true, readFile: readFrom(map) });
 
 test("ACFG-01 the shipped default is disabled and declares no publisher", () => {
   assert.deepEqual(DEFAULT_CONFIG.logSession, { enabled: false, publisher: null });

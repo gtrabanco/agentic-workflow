@@ -1,4 +1,4 @@
-// config-schema-subagents.test.mjs — issue #260 AC5: the `subagents` config
+// config-schema-subagents.test.ts — issue #260 AC5: the `subagents` config
 // key (owner decision 6, 2026-10-28 — optional resource-limit configuration).
 //
 // The strict-validator contract is unchanged: only the documented keys, only
@@ -13,11 +13,14 @@ import assert from "node:assert/strict";
 
 import { parseConfigFile } from "../dist/config/schema.js";
 
+const issuesOf = (result: ReturnType<typeof parseConfigFile>): Array<{ path?: string; message: string }> =>
+  (result as { issues?: Array<{ path?: string; message: string }> }).issues ?? [];
+
 test("a fully-declared subagents key is accepted", () => {
   const result = parseConfigFile(
     '{"subagents":{"parallelism":"auto","memoryCap":"12 of 64 GB","threadCap":"2 of 80 threads"}}',
   );
-  assert.equal(result.ok, true, JSON.stringify(result.issues ?? []));
+  assert.equal(result.ok, true, JSON.stringify(issuesOf(result)));
   assert.deepEqual(result.config.subagents, {
     parallelism: "auto",
     memoryCap: "12 of 64 GB",
@@ -28,7 +31,7 @@ test("a fully-declared subagents key is accepted", () => {
 test("every documented parallelism value is accepted", () => {
   for (const value of ["serial", "auto", 1, 4, 12]) {
     const result = parseConfigFile(`{"subagents":{"parallelism":${JSON.stringify(value)}}}`);
-    assert.equal(result.ok, true, `${JSON.stringify(value)}: ${JSON.stringify(result.issues ?? [])}`);
+    assert.equal(result.ok, true, `${JSON.stringify(value)}: ${JSON.stringify(issuesOf(result))}`);
   }
 });
 
@@ -37,15 +40,15 @@ test("an invalid parallelism is rejected at $.subagents.parallelism", () => {
     const result = parseConfigFile(`{"subagents":{"parallelism":${JSON.stringify(value)}}}`);
     assert.equal(result.ok, false, `expected rejection for ${JSON.stringify(value)}`);
     assert.ok(
-      result.issues.some((i) => i.path === "$.subagents.parallelism"),
-      JSON.stringify(result.issues),
+      issuesOf(result).some((i) => i.path === "$.subagents.parallelism"),
+      JSON.stringify(issuesOf(result)),
     );
   }
 });
 
 test("cap strings must match the <n> of <m> <unit> shape", () => {
   const good = parseConfigFile('{"subagents":{"memoryCap":"12 of 64 GB","threadCap":"2 of 80 threads"}}');
-  assert.equal(good.ok, true, JSON.stringify(good.issues ?? []));
+  assert.equal(good.ok, true, JSON.stringify(issuesOf(good)));
 
   const badMemory = parseConfigFile('{"subagents":{"memoryCap":"12 GB"}}');
   assert.equal(badMemory.ok, false);
@@ -66,9 +69,9 @@ test("cap strings must match the <n> of <m> <unit> shape", () => {
 test("unknown inner keys are rejected; pre-existing keys stay byte-identical", () => {
   const unknown = parseConfigFile('{"subagents":{"parallelism":"auto","explode":true}}');
   assert.equal(unknown.ok, false);
-  assert.ok(unknown.issues.some((i) => i.path.startsWith("$.subagents.explode")), JSON.stringify(unknown.issues));
+  assert.ok(issuesOf(unknown).some((i) => i.path?.startsWith("$.subagents.explode")), JSON.stringify(issuesOf(unknown)));
 
   const absent = parseConfigFile('{"default":{"model":"inherit","thinking":"inherit"}}');
-  assert.equal(absent.ok, true, JSON.stringify(absent.issues ?? []));
+  assert.equal(absent.ok, true, JSON.stringify(issuesOf(absent)));
   assert.equal(absent.config.subagents, undefined);
 });

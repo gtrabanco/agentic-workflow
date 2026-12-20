@@ -1,4 +1,4 @@
-// config-merge-subagents.test.mjs — issue #260 AC5: `subagents` merges
+// config-merge-subagents.test.ts — issue #260 AC5: `subagents` merges
 // project-over-global at key granularity, the same rule the routes and the
 // `passes` entries follow. Written red-first.
 
@@ -9,10 +9,10 @@ import { mergeConfigs } from "../dist/config/merge.js";
 import { parseConfigFile } from "../dist/config/schema.js";
 import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
 
-const valid = (json, label) => {
+const valid = (json: string, label: string) => {
   const result = parseConfigFile(json);
-  assert.equal(result.ok, true, `${label}: expected valid config, got ${JSON.stringify(result.issues)}`);
-  return result.config;
+  assert.equal(result.ok, true, `${label}: expected valid config, got ${JSON.stringify((result as { issues?: unknown[] }).issues ?? [])}`);
+  return (result as unknown as { config: Record<string, any> }).config;
 };
 
 test("subagents merges per key, project over global", () => {

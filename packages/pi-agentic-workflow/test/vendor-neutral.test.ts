@@ -1,4 +1,4 @@
-// vendor-neutral.test.mjs — issue #388's measurable lock-in gate.
+// vendor-neutral.test.ts — issue #388's measurable lock-in gate.
 //
 // The main package ships provider-neutral: no `nan` provider id may appear in
 // src or README (issue #388 AC1), and `skills/log-session/SKILL.md` names no
@@ -18,7 +18,7 @@ import { join, relative } from "node:path";
 const PKG_ROOT = new URL("..", import.meta.url).pathname;
 const REPO_ROOT = new URL("../../..", import.meta.url).pathname;
 
-function* walk(dir) {
+function* walk(dir: string): Generator<string> {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     const stat = statSync(full);
@@ -32,7 +32,7 @@ function* walk(dir) {
 }
 
 /** Every /nan/i whole-word occurrence that is not the JS literal `NaN`. */
-export function vendorLiterals(text) {
+export function vendorLiterals(text: string): number[] {
   const hits = [];
   for (const match of text.matchAll(/\bnan\b/giu)) {
     if (match[0] === "NaN") continue;
