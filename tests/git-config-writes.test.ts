@@ -4,7 +4,7 @@
 /**
  * git-config-writes.test.ts — the repository's `-c`-only convention for test
  * suites, pinned mechanically (issue #514 S7, precedent
- * `tests/log-immutability.test.mjs`).
+ * `tests/log-immutability.test.ts`).
  *
  * The defect this closes: a suite mutates a *fixture* repository's identity with
  * `git config user.email …`. When the fixture's resolution fails (a `GIT_DIR`

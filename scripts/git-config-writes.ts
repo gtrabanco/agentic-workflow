@@ -12,7 +12,7 @@
  *
  * Passing identity per invocation — `git -c user.name=… -c user.email=…
  * -c commit.gpgsign=false …` — has no second target: the value exists for that
- * one process and nowhere else. `tests/log-immutability.test.mjs` established
+ * one process and nowhere else. `tests/log-immutability.test.ts` established
  * the convention; this gate keeps every later suite on it.
  *
  * Scope: the carriers where a test writes git config —

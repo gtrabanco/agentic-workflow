@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/log-immutability.ts obligations=contract,failure-path
 
 /**
- * log-immutability.test.mjs — the aggregator-only write path for the journal,
+ * log-immutability.test.ts — the aggregator-only write path for the journal,
  * tested against throwaway git repositories.
  *
  * Once the fragment carrier is opted in, `docs/LOGS.md` has exactly one legal
@@ -25,6 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { aggregatorCommit, checkWorkingTree, resolveBase } from "../scripts/log-immutability.ts";
@@ -36,6 +37,8 @@ const CARRIER = ".agentic-workflow/journal";
 const HUMAN = { name: "Fixture Human", email: "human@example.com" };
 const BOT = { name: "journal-bot", email: "journal-bot@users.noreply.github.com" };
 
+interface Identity { name: string; email: string }
+
 const BASE_ENTRY = `## 2026-11-01T10:00:00Z — main — manual
 - **Commits:** 0
 - **Files:** —
@@ -44,13 +47,13 @@ const BASE_ENTRY = `## 2026-11-01T10:00:00Z — main — manual
 - **Next:** Nothing.
 `;
 
-function run(cwd, args, env = {}) {
+function run(cwd: string, args: string[], env: Record<string, string> = {}) {
   return spawnSync("node", [script, ...args], { cwd, encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "true", ...env } });
 }
 
 /** A local shell: no GitHub Actions context reaches the child (issue #706). */
-function runLocal(cwd, args, env = {}) {
-  const local = { ...process.env, ...env };
+function runLocal(cwd: string, args: string[], env: Record<string, string> = {}) {
+  const local: NodeJS.ProcessEnv = { ...process.env, ...env };
   delete local.GITHUB_ACTIONS;
   delete local.GITHUB_ACTOR;
   return spawnSync("node", [script, ...args], { cwd, encoding: "utf8", env: local });
@@ -58,7 +61,7 @@ function runLocal(cwd, args, env = {}) {
 
 /** One `git` invocation. Every commit-carrying call passes its identity with
  *  `-c`, so no fixture (and no checkout) ever has git config written to it. */
-function git(cwd, args, identity = HUMAN) {
+function git(cwd: string, args: string[], identity: Identity = HUMAN) {
   const result = spawnSync(
     "git",
     [`-c`, `user.name=${identity.name}`, `-c`, `user.email=${identity.email}`, `-c`, `commit.gpgsign=false`, ...args],
@@ -71,7 +74,7 @@ function git(cwd, args, identity = HUMAN) {
 /** A throwaway repository: LOGS.md seeded with one entry, one pending fragment
  *  in an opted-in carrier, both committed. Returns the helpers plus the base
  *  revision the range checks diff against. */
-function fixture(t) {
+function fixture(t: TestContext) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "log-immutable-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
@@ -87,11 +90,11 @@ function fixture(t) {
     base: git(root, ["rev-parse", "HEAD"]).trim(),
     git,
     /** Append one conforming entry block to the log (or replace its bytes). */
-    editLog(replacement, append) {
+    editLog(replacement: string, append?: boolean) {
       const current = fs.readFileSync(path.join(root, LOG), "utf8");
       fs.writeFileSync(path.join(root, LOG), append ? current + replacement : replacement);
     },
-    commit(message, identity = HUMAN) {
+    commit(message: string, identity: Identity = HUMAN) {
       git(root, ["add", "-A"]);
       git(root, ["commit", "-q", "-m", message], identity);
       return git(root, ["rev-parse", "HEAD"]).trim();
@@ -116,7 +119,7 @@ const CONFORMING_2 = `## 2026-11-03T10:00:00Z — feat/y — narrative
 `;
 
 /** The fixture stand-in for a fetched remote: a published ref at one commit. */
-function publish(fx, sha, ref = "refs/remotes/origin/main") {
+function publish(fx: { root: string }, sha: string, ref = "refs/remotes/origin/main") {
   git(fx.root, ["update-ref", ref, sha]);
 }
 
@@ -133,8 +136,8 @@ test("aggregatorCommit: the closed identity set", () => {
 });
 
 test("resolveBase: explicit flag, then env, then upstream/origin merge-base, then HEAD", () => {
-  const calls = [];
-  const gitQuery = (root, args) => {
+  const calls: string[] = [];
+  const gitQuery = (root: string, args: string[]): string | null => {
     calls.push(args.join(" "));
     if (args[0] === "rev-parse" && args[1] === "--verify") return null;
     return null;
@@ -145,7 +148,7 @@ test("resolveBase: explicit flag, then env, then upstream/origin merge-base, the
   assert.ok(calls.some((line) => line.includes("@{upstream}")), "falls through to the upstream");
 });
 
-test("PASS: a journal past spawnSync's 1 MiB default maxBuffer still reads (the live-tree find)", (t) => {
+test("PASS: a journal past spawnSync's 1 MiB default maxBuffer still reads (the live-tree find)", (t: TestContext) => {
   const fx = fixture(t);
   // A real year-old journal is >1 MiB; the default spawnSync maxBuffer killed
   // `git show <base>:docs/LOGS.md` on the live tree (the gate's first
@@ -165,7 +168,7 @@ test("PASS: a journal past spawnSync's 1 MiB default maxBuffer still reads (the 
 // Range checks against throwaway repositories
 // ---------------------------------------------------------------------------
 
-test("PASS: a local push that touches neither the log nor the carrier", (t) => {
+test("PASS: a local push that touches neither the log nor the carrier", (t: TestContext) => {
   const fx = fixture(t);
   fs.writeFileSync(path.join(fx.root, "untouched.txt"), "changed\n");
   fx.commit("an unrelated change");
@@ -174,7 +177,7 @@ test("PASS: a local push that touches neither the log nor the carrier", (t) => {
   assert.match(result.stdout, /verdict: PASS/);
 });
 
-test("PASS: the aggregator appends a conforming block and consumes its fragment", (t) => {
+test("PASS: the aggregator appends a conforming block and consumes its fragment", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   fx.commit("bot: append the entry", BOT);
@@ -183,7 +186,7 @@ test("PASS: the aggregator appends a conforming block and consumes its fragment"
   assert.match(result.stdout, /verdict: PASS/);
 });
 
-test("PASS: the aggregator deletes a consumed fragment", (t) => {
+test("PASS: the aggregator deletes a consumed fragment", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   fx.commit("bot: append the entry", BOT);
@@ -193,7 +196,7 @@ test("PASS: the aggregator deletes a consumed fragment", (t) => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
-test("PASS: a session adds a pending fragment — the door stays open", (t) => {
+test("PASS: a session adds a pending fragment — the door stays open", (t: TestContext) => {
   const fx = fixture(t);
   fs.writeFileSync(path.join(fx.root, CARRIER, "20261102T090000Z-feat-x-narrative-local.md"), `${CONFORMING}\n`);
   fx.commit("session: write the fragment");
@@ -201,7 +204,7 @@ test("PASS: a session adds a pending fragment — the door stays open", (t) => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
-test("FAIL log-hand-appended: a session appends to docs/LOGS.md, however conforming", (t) => {
+test("FAIL log-hand-appended: a session appends to docs/LOGS.md, however conforming", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   fx.commit("session: hand-append the entry");
@@ -211,7 +214,7 @@ test("FAIL log-hand-appended: a session appends to docs/LOGS.md, however conform
   assert.match(result.stdout, /verdict: FAIL/);
 });
 
-test("FAIL log-rewritten: an existing entry line is edited", (t) => {
+test("FAIL log-rewritten: an existing entry line is edited", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(fs.readFileSync(path.join(fx.root, LOG), "utf8").replace("The seed entry", "A REWRITTEN entry"), false);
   fx.commit("session: rewrite the past", BOT);
@@ -220,7 +223,7 @@ test("FAIL log-rewritten: an existing entry line is edited", (t) => {
   assert.match(result.stdout, /log-rewritten/, "even the bot's identity cannot launder a rewrite");
 });
 
-test("PASS: an append separated by a blank line is a heading extension (the aggregator's byte shape)", (t) => {
+test("PASS: an append separated by a blank line is a heading extension (the aggregator's byte shape)", (t: TestContext) => {
   const fx = fixture(t);
   // The aggregator appends `\n` + the fragment block, so after the log's last
   // entry the suffix is a blank-line separator followed by the `## ` heading.
@@ -233,7 +236,7 @@ test("PASS: an append separated by a blank line is a heading extension (the aggr
   assert.match(result.stdout, /verdict: PASS/);
 });
 
-test("FAIL log-block-malformed: an appended block that is not newline-terminated", (t) => {
+test("FAIL log-block-malformed: an appended block that is not newline-terminated", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING.trimEnd(), true);
   fx.commit("bot: append a truncated block", BOT);
@@ -242,7 +245,7 @@ test("FAIL log-block-malformed: an appended block that is not newline-terminated
   assert.match(result.stdout, /log-block-malformed/);
 });
 
-test("FAIL fragment-hand-deleted: a session deletes a pending fragment", (t) => {
+test("FAIL fragment-hand-deleted: a session deletes a pending fragment", (t: TestContext) => {
   const fx = fixture(t);
   fs.rmSync(path.join(fx.root, CARRIER, "20261101T090000Z-main-narrative-local.md"));
   fx.commit("session: play the aggregator");
@@ -252,7 +255,7 @@ test("FAIL fragment-hand-deleted: a session deletes a pending fragment", (t) => 
   assert.match(result.stdout, /20261101T090000Z-main-narrative-local\.md/);
 });
 
-test("FAIL fragment-hand-edited: a session edits a pending fragment", (t) => {
+test("FAIL fragment-hand-edited: a session edits a pending fragment", (t: TestContext) => {
   const fx = fixture(t);
   fs.writeFileSync(path.join(fx.root, CARRIER, "20261101T090000Z-main-narrative-local.md"), "## edited\n");
   fx.commit("session: touch up a fragment");
@@ -261,7 +264,7 @@ test("FAIL fragment-hand-edited: a session edits a pending fragment", (t) => {
   assert.match(result.stdout, /fragment-hand-edited/);
 });
 
-test("FAIL log-local-push: a local push cannot publish a docs/LOGS.md change even under the bot identity (issue #706)", (t) => {
+test("FAIL log-local-push: a local push cannot publish a docs/LOGS.md change even under the bot identity (issue #706)", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   fx.commit("bot: append the entry", BOT);
@@ -271,7 +274,7 @@ test("FAIL log-local-push: a local push cannot publish a docs/LOGS.md change eve
   assert.match(result.stdout, /docs\/LOGS\.md/);
 });
 
-test("PASS: the GitHub Action's push may publish the aggregated journal (issue #706)", (t) => {
+test("PASS: the GitHub Action's push may publish the aggregated journal (issue #706)", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   fx.commit("bot: append the entry", BOT);
@@ -280,7 +283,7 @@ test("PASS: the GitHub Action's push may publish the aggregated journal (issue #
   assert.match(result.stdout, /verdict: PASS/);
 });
 
-test("PASS: the bot actor env certifies the merge identity in CI", (t) => {
+test("PASS: the bot actor env certifies the merge identity in CI", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   fx.commit("merge: integration resolution", { name: "GitHub", email: "noreply@github.com" });
@@ -292,7 +295,7 @@ test("PASS: the bot actor env certifies the merge identity in CI", (t) => {
 // Issue #539 — judge only never-published commits
 // ---------------------------------------------------------------------------
 
-test("PASS: a published hand-append is not re-judged (S5)", (t) => {
+test("PASS: a published hand-append is not re-judged (S5)", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   publish(fx, fx.commit("published hand-append"));
@@ -303,7 +306,7 @@ test("PASS: a published hand-append is not re-judged (S5)", (t) => {
   assert.match(result.stdout, /verdict: PASS/);
 });
 
-test("PASS: a journal that extends the published tip passes (S5)", (t) => {
+test("PASS: a journal that extends the published tip passes (S5)", (t: TestContext) => {
   // The incident's shape: main's own journal was rewritten after the branch's
   // baseline, so the merged journal extends the *published* tip and can never
   // extend the branch's old baseline. Judging it against the old base refused
@@ -318,7 +321,7 @@ test("PASS: a journal that extends the published tip passes (S5)", (t) => {
   assert.match(result.stdout, /verdict: PASS/);
 });
 
-test("FAIL log-hand-appended: a new hand-append fails beside a published one (S6)", (t) => {
+test("FAIL log-hand-appended: a new hand-append fails beside a published one (S6)", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   publish(fx, fx.commit("published hand-append"));
@@ -332,7 +335,7 @@ test("FAIL log-hand-appended: a new hand-append fails beside a published one (S6
   assert.match(result.stdout, /Log-immutability: 1 violations/);
 });
 
-test("PASS: a fragment the published history deleted is not blamed on a merge (S5)", (t) => {
+test("PASS: a fragment the published history deleted is not blamed on a merge (S5)", (t: TestContext) => {
   // The aggregator's own consumption, already published, must not be attributed
   // to the local merge that carries it — the deletion is not this push's act.
   const fx = fixture(t);
@@ -352,7 +355,7 @@ test("PASS: a fragment the published history deleted is not blamed on a merge (S
 // Working tree (pre-commit) half
 // ---------------------------------------------------------------------------
 
-test("FAIL: an uncommitted edit to an existing entry is refused before any commit", (t) => {
+test("FAIL: an uncommitted edit to an existing entry is refused before any commit", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(fs.readFileSync(path.join(fx.root, LOG), "utf8").replace("seed entry", "edited entry"), false);
   const result = checkWorkingTree({ root: fx.root });
@@ -360,7 +363,7 @@ test("FAIL: an uncommitted edit to an existing entry is refused before any commi
   assert.equal(result.violations[0].code, "log-rewritten");
 });
 
-test("FAIL: an uncommitted pending-fragment deletion is refused before any commit", (t) => {
+test("FAIL: an uncommitted pending-fragment deletion is refused before any commit", (t: TestContext) => {
   const fx = fixture(t);
   fs.rmSync(path.join(fx.root, CARRIER, "20261101T090000Z-main-narrative-local.md"));
   const result = checkWorkingTree({ root: fx.root });
@@ -368,7 +371,7 @@ test("FAIL: an uncommitted pending-fragment deletion is refused before any commi
   assert.equal(result.violations[0].code, "fragment-hand-deleted");
 });
 
-test("PASS: a carrier placeholder's deletion is not a lost entry — fragments only, like-for-like", (t) => {
+test("PASS: a carrier placeholder's deletion is not a lost entry — fragments only, like-for-like", (t: TestContext) => {
   const fx = fixture(t);
   fs.writeFileSync(path.join(fx.root, CARRIER, ".gitkeep"), "");
   fx.commit("track the carrier placeholder");
@@ -381,14 +384,14 @@ test("PASS: a carrier placeholder's deletion is not a lost entry — fragments o
 // CLI surface
 // ---------------------------------------------------------------------------
 
-test("usage: a missing --base value is exit 2", (t) => {
+test("usage: a missing --base value is exit 2", (t: TestContext) => {
   const fx = fixture(t);
   const result = run(fx.root, ["--base"]);
   assert.equal(result.status, 2);
   assert.match(result.stderr, /--base needs a revision/);
 });
 
-test("the fixed output block names the base and the tally", (t) => {
+test("the fixed output block names the base and the tally", (t: TestContext) => {
   const fx = fixture(t);
   fx.editLog(CONFORMING, true);
   fx.commit("session: hand-append");
