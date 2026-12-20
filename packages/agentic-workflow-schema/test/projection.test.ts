@@ -33,16 +33,16 @@ import {
   validateGuardVerdictV1,
 } from "../dist/index.js";
 
-const packageFile = (rel) => fileURLToPath(new URL(`../${rel}`, import.meta.url));
-const fixture = (rel) => JSON.parse(readFileSync(packageFile(`test/fixtures/projection/${rel}`), "utf8"));
+const packageFile = (rel: string): string => fileURLToPath(new URL(`../${rel}`, import.meta.url));
+const fixture = (rel: string): any => JSON.parse(readFileSync(packageFile(`test/fixtures/projection/${rel}`), "utf8"));
 
-const ajv = new Ajv({ strict: true });
+const ajv = new (Ajv as unknown as new (opts: { strict: boolean }) => { compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown } })({ strict: true });
 const manifestSchema = JSON.parse(readFileSync(packageFile("projection-manifest.schema.json"), "utf8"));
 const guardSchema = JSON.parse(readFileSync(packageFile("guard-verdict.schema.json"), "utf8"));
 const schemaValidatesManifest = ajv.compile(manifestSchema);
 const schemaValidatesGuard = ajv.compile(guardSchema);
 
-const malformed = (value) => {
+const malformed = (value: unknown): string => {
   const result = validateProjectionManifestV1(value);
   assert.equal(result.ok, false, "the validator accepts a fixture the schema must refuse");
   return result.errors.join("\n");
@@ -173,7 +173,7 @@ test("the published schemas and the validators agree on every closed vocabulary"
   assert.deepEqual(manifestSchema.definitions.rule.properties.op.enum, [...PROJECTION_OPS]);
   assert.deepEqual(manifestSchema.definitions.rule.properties.contentHash.pattern, `^${PROJECTION_HASH_ALGORITHMS[0]}:[0-9a-f]{64}$`);
   assert.deepEqual(
-    manifestSchema.definitions.selector.oneOf.map((branch) => branch.required[0]),
+    manifestSchema.definitions.selector.oneOf.map((branch: { required: string[] }) => branch.required[0]),
     [...PROJECTION_SELECTOR_KINDS],
   );
   assert.equal(guardSchema.properties.contract.const, GUARD_VERDICT_CONTRACT_ID);
