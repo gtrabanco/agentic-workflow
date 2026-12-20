@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decideWorkflowAction, WORKFLOW_INTENTS, WORKFLOW_SKILL_PROFILES } from "../dist/index.js";
+import { decideWorkflowAction, WORKFLOW_INTENTS } from "../dist/index.js";
+
+const decide = (input: unknown): Record<string, any> => decideWorkflowAction(input as never) as Record<string, any>;
 
 /** Build a frozen snapshot for property tests. */
-function frozenSnapshot() {
+function frozenSnapshot(): Record<string, any> {
   return {
     contract: "agentic-workflow/workflow-snapshot",
     version: 1,
@@ -21,7 +23,7 @@ function frozenSnapshot() {
 const policy = { allowedIntents: WORKFLOW_INTENTS, forgeWriteAuthorized: true };
 
 /** Build a valid outcome for a given skill → nextIntent. */
-function makeOutcome(skill, nextIntent, targets = [], status = "completed") {
+function makeOutcome(skill: string, nextIntent: string, targets: string[] = [], status = "completed"): Record<string, any> {
   return {
     contract: "agentic-workflow/skill-outcome",
     version: 1,
@@ -36,7 +38,7 @@ function makeOutcome(skill, nextIntent, targets = [], status = "completed") {
   };
 }
 
-function inputFor(snapshot, outcome, rev) {
+function inputFor(snapshot: Record<string, any>, outcome: Record<string, any>, rev?: string): Record<string, any> {
   return {
     snapshot,
     lastOutcome: outcome,
@@ -52,30 +54,30 @@ test("property/fuzz: randomized field mutations never produce invoke", () => {
 
   const malformations = [
     // null/undefined/prim value inputs
-    () => decideWorkflowAction(null),
-    () => decideWorkflowAction(undefined),
-    () => decideWorkflowAction(42),
-    () => decideWorkflowAction("string"),
-    () => decideWorkflowAction(true),
-    () => decideWorkflowAction([]),
+    () => decide(null),
+    () => decide(undefined),
+    () => decide(42),
+    () => decide("string"),
+    () => decide(true),
+    () => decide([]),
     // Malformed input object
-    () => decideWorkflowAction({ lastOutcome: null, policy }),
-    () => decideWorkflowAction({ snapshot: "not-an-object", lastOutcome: validOutcome, policy }),
-    () => decideWorkflowAction({ snapshot: {}, lastOutcome: validOutcome, policy }),
-    () => decideWorkflowAction({ snapshot, lastOutcome: "not-object", policy }),
-    () => decideWorkflowAction({ snapshot, lastOutcome: {}, policy }),
-    () => decideWorkflowAction({ snapshot, lastOutcome: validOutcome, policy: "not-object" }),
-    () => decideWorkflowAction({ snapshot, lastOutcome: validOutcome, policy: {} }),
+    () => decide({ lastOutcome: null, policy }),
+    () => decide({ snapshot: "not-an-object", lastOutcome: validOutcome, policy }),
+    () => decide({ snapshot: {}, lastOutcome: validOutcome, policy }),
+    () => decide({ snapshot, lastOutcome: "not-object", policy }),
+    () => decide({ snapshot, lastOutcome: {}, policy }),
+    () => decide({ snapshot, lastOutcome: validOutcome, policy: "not-object" }),
+    () => decide({ snapshot, lastOutcome: validOutcome, policy: {} }),
     // Malformed snapshot
-    () => decideWorkflowAction(inputFor({ ...snapshot, version: "not-number" }, validOutcome)),
-    () => decideWorkflowAction(inputFor({ ...snapshot, contract: null }, validOutcome)),
-    () => decideWorkflowAction(inputFor({ ...snapshot, sourceRevision: 123 }, validOutcome)),
+    () => decide(inputFor({ ...snapshot, version: "not-number" }, validOutcome)),
+    () => decide(inputFor({ ...snapshot, contract: null }, validOutcome)),
+    () => decide(inputFor({ ...snapshot, sourceRevision: 123 }, validOutcome)),
     // Malformed outcome
-    () => decideWorkflowAction(inputFor(snapshot, { ...validOutcome, version: "not-number" })),
-    () => decideWorkflowAction(inputFor(snapshot, { ...validOutcome, skill: 123 })),
-    () => decideWorkflowAction(inputFor(snapshot, { ...validOutcome, status: "bogus" })),
-    () => decideWorkflowAction(inputFor(snapshot, { ...validOutcome, next: "not-object" })),
-    () => decideWorkflowAction(inputFor(snapshot, { ...validOutcome, next: { intent: "discover-repository-state" } })),
+    () => decide(inputFor(snapshot, { ...validOutcome, version: "not-number" })),
+    () => decide(inputFor(snapshot, { ...validOutcome, skill: 123 })),
+    () => decide(inputFor(snapshot, { ...validOutcome, status: "bogus" })),
+    () => decide(inputFor(snapshot, { ...validOutcome, next: "not-object" })),
+    () => decide(inputFor(snapshot, { ...validOutcome, next: { intent: "discover-repository-state" } })),
   ];
 
   for (const fn of malformations) {
@@ -88,7 +90,7 @@ test("property/determinism: same input always returns same decision", () => {
   const snapshot = frozenSnapshot();
   const outcome = makeOutcome("status", "discover-repository-state");
   const resultStrs = Array.from({ length: 50 }, () =>
-    JSON.stringify(decideWorkflowAction(inputFor(snapshot, outcome))),
+    JSON.stringify(decide(inputFor(snapshot, outcome))),
   );
   const first = resultStrs[0];
   for (let i = 1; i < resultStrs.length; i++) {
@@ -101,7 +103,7 @@ test("property/determinism: same input always returns same decision", () => {
 test("property: built-in terminal actions without profiles are allowed", () => {
   const snapshot = frozenSnapshot();
   const outcome = makeOutcome("audit-pr", "merge", ["merge"], "completed");
-  const result = decideWorkflowAction(inputFor(snapshot, outcome));
+  const result = decide(inputFor(snapshot, outcome));
   assert.equal(result.kind, "invoke");
   assert.equal(result.intent, "merge");
   assert.equal(result.reasonCode, "invoke-proven-transition");
