@@ -13,7 +13,7 @@ sessions improvised onto an authoring working copy instead of the tool.
 The enumeration is now derived, not hand-listed: `runnerRunSpec` renders the
 subcommand line from `PUBLISHED_RUNNER_SUBCOMMANDS`, the leaf
 `packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts`
-that `packages/pi-agentic-workflow/scripts/runner-subcommands.mjs` projects at
+that `packages/pi-agentic-workflow/scripts/runner-subcommands.ts` projects at
 build time from the pinned `@gtrabanco/agentic-workflow` pair's published
 `HELP_NAMES`, so registering the door reads a constant instead of loading the
 registry's module graph. Drift is red, never silent: a registry subcommand the
