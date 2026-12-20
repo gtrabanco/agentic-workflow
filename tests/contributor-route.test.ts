@@ -2,7 +2,7 @@
 // test-obligation: protects=CONTRIBUTING.md,docs/workflow/LOCAL_MODE.md,template/docs/workflow/LOCAL_MODE.md,AGENTS.md obligations=contract,convention,distribution-contract
 
 /**
- * contributor-route.test.mjs — the contributor route is discoverable and it
+ * contributor-route.test.ts — the contributor route is discoverable and it
  * states the boundary (issue #890 S1, S3, S4, S5).
  *
  * Three claims, one reader each, because each one fails silently in a different
@@ -36,10 +36,10 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string): string => readFileSync(path.join(ROOT, rel), "utf8");
 
 /** The dogfooding paragraph, from its bold lead to the next blank-line-separated paragraph. */
-export function dogfoodingParagraph(guide) {
+export function dogfoodingParagraph(guide: string): string {
   const start = guide.indexOf("**Dogfooding model");
   if (start === -1) return "";
   const rest = guide.slice(start);
@@ -48,7 +48,7 @@ export function dogfoodingParagraph(guide) {
 }
 
 /** What the guide's authoring paragraph must cite, and what it currently cites. */
-export function dogfoodingGaps(guide) {
+export function dogfoodingGaps(guide: string): string[] {
   const paragraph = dogfoodingParagraph(guide);
   return ["/aw-apply", "/aw-review", "docs/workflow/LOCAL_MODE.md"].filter((token) => !paragraph.includes(token));
 }
@@ -62,7 +62,7 @@ const OWNER_ONLY = Object.freeze([
 ]);
 
 /** What `CONTRIBUTING.md` must carry, and what a copy is missing. */
-export function contributingGaps(text) {
+export function contributingGaps(text: string): string[] {
   const required = [
     "runner setup-env --check",
     "bun",
@@ -75,7 +75,7 @@ export function contributingGaps(text) {
 }
 
 /** The two shapes the template copy must name, plus the statement that it is not the lane. */
-export function templateFastPathGaps(text) {
+export function templateFastPathGaps(text: string): string[] {
   const required = ["aw-apply", "aw-review", "not the lane"];
   return required.filter((token) => !text.includes(token));
 }
@@ -86,7 +86,7 @@ const SCOPED_ROOTS = Object.freeze([
   "docs/",
   "template/",
   "packages/pi-agentic-workflow/",
-  "tests/contributor-route.test.mjs",
+  "tests/contributor-route.test.ts",
   "tests/internal-skills-loader.test.ts",
   "README.md",
   "skills/aw-apply/",
@@ -100,13 +100,13 @@ const SCOPED_ROOTS = Object.freeze([
 ]);
 
 /** Every changed path the issue's in-scope list does not cover. */
-export function outsideScope(files) {
+export function outsideScope(files: readonly string[]): string[] {
   return files.filter((file) => !SCOPED_ROOTS.some((root) => file === root || file.startsWith(root)));
 }
 
 /** The branch's changed paths: the committed range plus anything still uncommitted. */
-function branchFiles() {
-  const git = (args) => {
+function branchFiles(): string[] {
+  const git = (args: string[]): string[] => {
     try {
       return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
     } catch {
@@ -176,7 +176,7 @@ test("S5: the branch touches nothing outside the issue's in-scope roots", () => 
 });
 
 /** `contributingGaps` restricted to the owner-only tokens — the mutation case's oracle. */
-function ownlyGapsOf(text) {
+function ownlyGapsOf(text: string): string[] {
   return OWNER_ONLY.map(([, token]) => token).filter((token) => !text.includes(token));
 }
 
@@ -207,7 +207,7 @@ test("S5: another unit's branch carries no subject even when it edits this unit'
 
 /** The touched-set verdict for a branch: its subject (null when the branch is
  *  not this unit's delivery) and every path the frozen root list refuses. */
-export function touchedSetVerdict(files, unit = null) {
+export function touchedSetVerdict(files: readonly string[], unit: string | null = null): { subject: string[] | null; outside: string[] } {
   const subject = unit === UNIT_ID ? unitSubject(files) : null;
   return { subject, outside: subject === null ? [] : outsideScope(files) };
 }
@@ -225,13 +225,13 @@ const UNIT_ID = "890";
  * like this unit's delivery — so the case refused another unit's legitimate
  * paths. The branch name is the declaration; the file set never was one.
  */
-export function branchUnit(name) {
+export function branchUnit(name: string | null | undefined): string | null {
   const match = /^(?:fix|feat|feature|docs|chore)\/(\d+)-/u.exec(String(name ?? "").trim());
   return match === null ? null : match[1];
 }
 
 /** The branch this checkout is on, or `""` when git cannot answer. */
-function currentBranch() {
+function currentBranch(): string {
   try {
     return execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
   } catch {
@@ -258,7 +258,7 @@ const UNIT_FILES = Object.freeze([
 ]);
 
 /** The unit's own files a branch touched — null when it touched none of them. */
-export function unitSubject(files) {
+export function unitSubject(files: readonly string[]): string[] | null {
   const touched = [...new Set(files)].filter((file) => UNIT_FILES.includes(file));
   return touched.length === 0 ? null : touched;
 }
