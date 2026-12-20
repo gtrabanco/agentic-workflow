@@ -1,4 +1,4 @@
-// mutation-table.test.mjs — the cheap half of `bun run mutation`.
+// mutation-table.test.ts — the cheap half of `bun run mutation`.
 //
 // The full run applies every mutant to a mirror of the repository: minutes of
 // build-and-test work, so it is not in the ordinary gate. Two failure modes it
