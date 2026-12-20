@@ -1,4 +1,4 @@
-// folded-description.test.mjs — #165
+// folded-description.test.ts — #165
 //
 // `readSkillMeta()` registers a command's frontmatter `description:`. Every
 // optimised skill in this repo declares that field as a YAML folded block
@@ -99,7 +99,7 @@ test("the real bundled catalogue reports real descriptions, never \">\"", () => 
 
   const review = catalogue.commands.find((command) => command.name === "review-change");
   assert.ok(review, "review-change is in the catalogue");
-  assert.match(review.description, /Review a change with only applicable internal axes/su);
+  assert.match(review.description ?? "", /Review a change with only applicable internal axes/su);
 });
 
 test("a real bundled skill's parsed description equals its frontmatter folded text", () => {

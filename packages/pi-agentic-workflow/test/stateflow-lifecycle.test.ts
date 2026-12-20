@@ -1,4 +1,4 @@
-// stateflow-lifecycle.test.mjs — issue #174: the Pi-free episode lifecycle.
+// stateflow-lifecycle.test.ts — issue #174: the Pi-free episode lifecycle.
 //
 // The lifecycle owns three rules and nothing else: the allowlist gate (only
 // the allowlisted commands ever reach the backend), ownership (the package
@@ -104,7 +104,7 @@ test("backend missing + noop (default): the command proceeds, the warning fires 
   const lifecycle = createStateFlowLifecycle(backend);
   const first = lifecycle.start("execute-phase", enabled);
   assert.equal(first.status, "noop-missing");
-  assert.equal(first.warn, true);
+  assert.equal(first.status === "noop-missing" && first.warn, true);
   const second = lifecycle.start("fold-findings", enabled);
   assert.equal(second.status, "noop-missing");
   assert.equal(second.warn, false, "the backend-missing warning fires once, not per command");
@@ -124,7 +124,7 @@ test("backend missing + noop for one command does not silence a later refuse pol
   const backend = mockBackend({ present: false });
   const lifecycle = createStateFlowLifecycle(backend);
   const first = lifecycle.start("execute-phase", enabled);
-  assert.equal(first.warn, true);
+  assert.equal(first.status === "noop-missing" && first.warn, true);
   const second = lifecycle.start("fold-findings", { ...enabled, onBackendMissing: "refuse" });
   assert.equal(second.status, "refuse-missing");
 });

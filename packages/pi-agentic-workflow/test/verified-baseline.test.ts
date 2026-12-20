@@ -1,4 +1,4 @@
-// verified-baseline.test.mjs — the README's verified-pi record and the manifest's
+// verified-baseline.test.ts — the README's verified-pi record and the manifest's
 // peer floor are one fact with two readers, so they must not drift.
 //
 // `README.md` → `## Notes` states two things a consumer reads at a glance: the
@@ -32,7 +32,7 @@ const BASELINE = /Also verified against Pi (\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})
 /** The floor the package was verified down to: `peer floor Pi 0.99.1`. */
 const FLOOR_CLAIM = /peer floor Pi (\d+\.\d+\.\d+)/;
 
-const atLeast = (a, b) => {
+const atLeast = (a: string, b: string) => {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);
   for (let i = 0; i < 3; i += 1) if (pa[i] !== pb[i]) return pa[i] > pb[i];

@@ -1,4 +1,4 @@
-// runner-subcommands.test.mjs — the subcommand leaf `agentic_workflow_run`'s
+// runner-subcommands.test.ts — the subcommand leaf `agentic_workflow_run`'s
 // retrieval document is built from (issue #794, finding F1).
 //
 // The description names every subcommand the paired crate's published registry
@@ -35,8 +35,8 @@ async function leafNames() {
 
 test("the leaf names exactly the subcommands the published registry carries", async () => {
   const leaf = await leafNames();
-  const absent = published.filter((name) => !leaf.includes(name));
-  const extra = leaf.filter((name) => !published.includes(name));
+  const absent = published.filter((name: string) => !(leaf as string[]).includes(name));
+  const extra = leaf.filter((name: string) => !(published as readonly string[]).includes(name));
   assert.deepEqual(
     { absent, extra },
     { absent: [], extra: [] },

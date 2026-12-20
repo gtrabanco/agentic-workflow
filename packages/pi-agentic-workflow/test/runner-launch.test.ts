@@ -1,4 +1,4 @@
-// runner-launch.test.mjs — pi's consumption of the one runner resolver (issue #555).
+// runner-launch.test.ts — pi's consumption of the one runner resolver (issue #555).
 //
 // pi never chooses a runner in prose: the crate ships as this package's own
 // dependency, so the first answer is its bin under the runtime that launched pi.
@@ -34,7 +34,7 @@ const crateVersion = JSON.parse(readFileSync(new URL(`../../agentic-workflow/pac
 const crateBin = new URL(`../../agentic-workflow/bin/agentic-workflow.ts`, import.meta.url).pathname;
 
 /** A PATH holding only the programs the case declares, each printing its version. */
-function fixturePath(t, programs) {
+function fixturePath(t: { after: (fn: () => void) => void }, programs: Record<string, string>) {
   const dir = mkdtempSync(join(tmpdir(), "paw555-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const [name, version] of Object.entries(programs)) {

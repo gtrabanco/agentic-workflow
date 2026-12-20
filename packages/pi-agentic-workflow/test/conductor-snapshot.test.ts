@@ -1,4 +1,4 @@
-// conductor-snapshot.test.mjs — AC11: envelope→WorkflowSnapshot pure mapping
+// conductor-snapshot.test.ts — AC11: envelope→WorkflowSnapshot pure mapping
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ test("AC11: unit.type → snapshot.unit.kind", () => {
 
 test("AC11: unit.type=feature", () => {
   const snap = snapshotFromEnvelope(makeEnv({ unit: { type: "feature", id: "10-my-feature", issue: null, branch: null } }));
-  assert.equal(snap.unit.kind, "feature"); assert.equal(snap.unit.id, "10-my-feature");
+  assert.equal(snap.unit!.kind, "feature"); assert.equal(snap.unit!.id, "10-my-feature");
 });
 
 test("AC11: phase → snapshot.phase", () => {

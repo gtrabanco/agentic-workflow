@@ -1,4 +1,4 @@
-// picker-filter.test.mjs — issue #694 S2: the picker's narrowing is the host's.
+// picker-filter.test.ts — issue #694 S2: the picker's narrowing is the host's.
 //
 // Rewritten before the swap, deliberately: the previous corpus (feature 154,
 // OB-2) pinned an in-package subsequence filter built on a premise that turned
@@ -39,7 +39,7 @@ const REFS = [
   "acme/nanite-7",
 ];
 
-const sorted = (refs) => [...refs].sort();
+const sorted = (refs: string[]) => [...refs].sort();
 
 test("an empty query returns every reference in the offered order", () => {
   assert.deepEqual(narrowReferences("", REFS), REFS);

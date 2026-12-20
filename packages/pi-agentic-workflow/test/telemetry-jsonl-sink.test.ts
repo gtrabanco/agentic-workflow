@@ -1,4 +1,4 @@
-// telemetry-jsonl-sink.test.mjs — issue #504 S3: a session's sample also lands
+// telemetry-jsonl-sink.test.ts — issue #504 S3: a session's sample also lands
 // as one JSON object per line, beside the markdown ledger.
 //
 // The ledger is a document a human reads and a reader parses; a JSONL file is
@@ -53,8 +53,8 @@ function project() {
 }
 
 /** The lines of a JSONL file, parsed. */
-function lines(file) {
-  return fs.readFileSync(file, "utf8").split("\n").filter((line) => line !== "").map((line) => JSON.parse(line));
+function lines(file: string): Array<Record<string, unknown>> {
+  return fs.readFileSync(file, "utf8").split("\n").filter((line) => line !== "").map((line) => JSON.parse(line) as Record<string, unknown>);
 }
 
 test("one sample is one line of JSON, carrying exactly the published field set", () => {

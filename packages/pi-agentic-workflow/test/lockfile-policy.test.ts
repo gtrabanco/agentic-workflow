@@ -1,4 +1,4 @@
-// lockfile-policy.test.mjs — every published spec must resolve outside this repo
+// lockfile-policy.test.ts — every published spec must resolve outside this repo
 //
 // The workspace keeps ONE lockfile at the repository root (scripts/
 // workspace-lock-policy.test.mjs owns its location and membership), so this
@@ -44,7 +44,7 @@ test("dependency specs are pinned registry versions (publish-safe)", () => {
   const offenders = [];
   for (const section of ["dependencies", "devDependencies"]) {
     for (const [name, spec] of Object.entries(pkg[section] ?? {})) {
-      if (!PINNED_SPEC.test(spec)) offenders.push(`${name}: ${spec} (${section})`);
+      if (!PINNED_SPEC.test(spec as string)) offenders.push(`${name}: ${spec} (${section})`);
     }
   }
   assert.ok(

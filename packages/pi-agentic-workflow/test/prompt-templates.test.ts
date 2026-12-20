@@ -40,14 +40,14 @@ const MANIFEST = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"))
 const EXPECTED = ["aw-apply", "aw-review"];
 
 /** The host's own extraction: strip a BOM, normalize newlines, take the first fence. */
-export function frontmatterOf(text) {
+export function frontmatterOf(text: string): string | null {
   const normalized = text.replace(/^\uFEFF/u, "").replace(/\r\n/gu, "\n").replace(/\r/gu, "\n");
   if (!normalized.startsWith("---")) return null;
   const end = normalized.indexOf("\n---", 3);
   return end === -1 ? null : normalized.slice(4, end);
 }
 
-const read = (name) => readFileSync(join(PROMPTS, `${name}.md`), "utf8");
+const read = (name: string) => readFileSync(join(PROMPTS, `${name}.md`), "utf8");
 const templates = () => readdirSync(PROMPTS).filter((file) => file.endsWith(".md")).map((file) => file.slice(0, -3)).sort();
 
 test("S2: the package ships exactly the two templates the issue names", () => {
@@ -58,7 +58,7 @@ for (const name of EXPECTED) {
   test(`S2: /${name} parses through the host reader`, () => {
     const block = frontmatterOf(read(name));
     assert.notEqual(block, null, `${name}: no frontmatter fence`);
-    const meta = parseYaml(block);
+    const meta = parseYaml(block!);
     assert.equal(typeof meta.description, "string", `${name}: description is the completion text and must be a string`);
     assert.ok(meta.description.trim().length > 20, `${name}: the description must say what the command is for`);
     // The failure the host produces is silence: a flow sequence rejects the file.
@@ -240,7 +240,7 @@ test("S2: every slot the argument-hint declares is substituted by the body", () 
   // expansion silently drops — the external-verify B1 class.
   for (const name of EXPECTED) {
     const text = read(name);
-    const hint = String(parseYaml(frontmatterOf(text))["argument-hint"]);
+    const hint = String(parseYaml(frontmatterOf(text)!)["argument-hint"]);
     const slots = [...hint.matchAll(/<[^>]+>|\[[^\]]+\]/gu)].length;
     const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/u, "");
     // `$ARGUMENTS`/`$@` insert every argument, so they cover every declared slot.
