@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createHintStore, stateFilePath } from "../dist/routing/state.js";
-import { createSession } from "./helpers/session.mjs";
+import { createSession } from "./helpers/session.ts";
 
 const COMMAND = { name: "plan-feature", skill: "plan-feature" };
 

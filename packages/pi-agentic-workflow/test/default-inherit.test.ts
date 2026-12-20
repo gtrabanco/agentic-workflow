@@ -17,7 +17,7 @@ import { effectiveRoute } from "../dist/config/merge.js";
 import { DEFAULT_CONFIG, DEFAULT_ROUTE } from "../dist/config/defaults.js";
 import { SHIPPED_PATH_POLICY } from "../dist/config/path-policy.js";
 import { SETTINGS_COMMAND } from "../dist/routing/types.js";
-import { createSession } from "./helpers/session.mjs";
+import { createSession } from "./helpers/session.ts";
 
 const agentDir = "/fixture/agent";
 const cwd = "/fixture/repo";

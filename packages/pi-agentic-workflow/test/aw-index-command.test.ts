@@ -17,7 +17,7 @@ import { createExtension } from "../dist/extension/factory.js";
 import { readCatalogue } from "../dist/routing/catalogue.js";
 import { AW_INDEX_COMMAND, ADVANCE_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../dist/routing/types.js";
 import { renderIndexReport, derivedTimeoutMs, MAX_DERIVED_TIMEOUT_MS } from "../dist/extension/aw-index-command.js";
-import { configFor, modelRef } from "./helpers/session.mjs";
+import { configFor, modelRef } from "./helpers/session.ts";
 
 const PKG_DIR = resolve(import.meta.dirname, "..");
 const REPO_SKILLS = resolve(PKG_DIR, "..", "..", "skills");

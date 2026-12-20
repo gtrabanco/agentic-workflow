@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createSession, configFor as configForRaw } from "./helpers/session.mjs";
+import { createSession, configFor as configForRaw } from "./helpers/session.ts";
 
 const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> =>
   configForRaw(overrides as never);

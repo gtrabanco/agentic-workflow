@@ -22,7 +22,7 @@ import test from "node:test";
 
 import { configFilePaths, loadConfig } from "../dist/config/load.js";
 import { writeConfigFile } from "../dist/settings/store.js";
-import { createSession } from "./helpers/session.mjs";
+import { createSession } from "./helpers/session.ts";
 
 /** The issue's reproduction: a project config whose closing brace is missing. */
 const TRUNCATED = '{\n  "onSettle": "restore"\n';

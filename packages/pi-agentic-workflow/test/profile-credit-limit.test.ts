@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 
 import { parseConfigFile } from "../dist/config/schema.js";
 import { DEFAULT_PROFILE_FALLBACK, PROFILE_FALLBACK_ON_CREDIT_LIMIT } from "../dist/config/types.js";
-import { createSession, configFor as configForRaw } from "./helpers/session.mjs";
+import { createSession, configFor as configForRaw } from "./helpers/session.ts";
 
 const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> => configForRaw(overrides as never);
 
