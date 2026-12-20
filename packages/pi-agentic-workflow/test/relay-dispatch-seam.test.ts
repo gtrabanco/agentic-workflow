@@ -1,5 +1,5 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/extension/relay-dispatch-wiring.ts,packages/pi-agentic-workflow/src/routing/relay-dispatch.ts obligations=contract,failure-path,boundary
-// relay-dispatch-seam.test.mjs — the lane's dispatch seam (issue #863).
+// relay-dispatch-seam.test.ts — the lane's dispatch seam (issue #863).
 //
 // The defect this suite freezes: the 859 relay resolved the leg tiers correctly
 // and still dispatched legs 1 and 3 on the conductor's own model, because the
@@ -32,10 +32,10 @@ const REVIEW_ROUTE = "review-change";
 const CHEAP = { model: "nan/deepseek-v4-flash", thinking: "off" };
 const STRONG = { model: "anthropic/claude-opus-4-5", thinking: "high" };
 
-const scratchDirs = [];
+const scratchDirs: string[] = [];
 
 /** A scratch project: a cwd, an isolated agent dir, a packet and its baton. */
-function project({ baton = "State: Active\nLegs: none → 1\nPhase: P1\n", config = {}, global } = {}) {
+function project({ baton = "State: Active\nLegs: none → 1\nPhase: P1\n", config = {}, global }: { baton?: string | null; config?: Record<string, unknown>; global?: unknown } = {}) {
   const root = mkdtempSync(join(tmpdir(), "paw-relay-dispatch-"));
   const cwd = join(root, "repo");
   const agentDir = join(root, "agent");
@@ -56,9 +56,12 @@ function project({ baton = "State: Active\nLegs: none → 1\nPhase: P1\n", confi
 /** Both routes configured, the shipped shape a conductor's project carries. */
 const ROUTES = { commands: { [EXECUTE_ROUTE]: CHEAP, [REVIEW_ROUTE]: STRONG } };
 
-const wiringFor = (fixture, overrides = {}) => createRelayDispatchWiring({ agentDir: fixture.agentDir, ...overrides });
+type Fixture = { root: string; cwd: string; agentDir: string };
 
-const dispatch = (fixture, input = {}) => ({
+const wiringFor = (fixture: Fixture, overrides: Record<string, unknown> = {}) =>
+  createRelayDispatchWiring({ agentDir: fixture.agentDir, ...overrides } as never);
+
+const dispatch = (fixture: Fixture, input: Record<string, unknown> = {}) => ({
   toolName: RELAY_DISPATCH_TOOL,
   input: { packet: PACKET, leg: "1", ...input },
   cwd: fixture.cwd,
@@ -200,8 +203,8 @@ test("O6 — an unresolvable route blocks the dispatch, naming the JSON path", (
 test("O7 — the seam reads the packet and the two config files, and nothing else", () => {
   const fixture = project({ config: ROUTES, global: { commands: { [REVIEW_ROUTE]: STRONG } } });
   try {
-    const reads = [];
-    const readFile = (path) => {
+    const reads: string[] = [];
+    const readFile = (path: string): string | null => {
       reads.push(path);
       try {
         return readFileSync(path, "utf8");
@@ -237,12 +240,12 @@ function piDouble() {
       setModel: async () => true,
       getThinkingLevel: () => "medium",
       setThinkingLevel: () => {},
-      on: (type, handler) => handlers.set(type, handler),
+      on: (type: string, handler: unknown) => handlers.set(type, handler),
     },
   };
 }
 
-function context(cwd, trusted = true) {
+function context(cwd: string, trusted: boolean = true) {
   return {
     cwd,
     model: { provider: "nan", id: "glm5.3-flash" },
@@ -254,13 +257,13 @@ function context(cwd, trusted = true) {
   };
 }
 
-async function shippedEntry(fixture) {
+async function shippedEntry(fixture: Fixture) {
   const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
   process.env.PI_CODING_AGENT_DIR = fixture.agentDir;
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const double = piDouble();
-    extension(double.api);
+    extension(double.api as never);
     return double;
   } finally {
     if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
