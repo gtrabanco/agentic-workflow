@@ -1,4 +1,4 @@
-// auto-log-session.test.mjs — the facts builder and the marker store (feature
+// auto-log-session.test.ts — the facts builder and the marker store (feature
 // #394, S5/S9/S11), with no pi and no live session.
 //
 // Two halves, and they are deliberately separate from the wiring suite: this one
@@ -41,7 +41,7 @@ import { normalizeFacts } from "@gtrabanco/agentic-workflow/log/render";
 /** A throwaway git repository; `root` is the project root. */
 function repo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "auto-log-session-"));
-  const run = (args, cwd = root) => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: sandboxGitEnv() });
+  const run = (args: string[], cwd: string = root): string => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: sandboxGitEnv() });
   run(["init", "-q", "-b", "main"]);
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, JOURNAL_PATH), "# Session log\n\n");
@@ -92,7 +92,7 @@ test("AM-04 outside a git repository there is no marker and no half-written stat
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "auto-log-session-nogit-"));
   assert.equal(createMarker({ root, sessionId: "s1" }), null);
   assert.equal(fs.existsSync(path.join(root, MARKER_DIR)), false);
-  assert.equal(buildFacts({ root, sessionId: "s1", reason: "quit" }), null);
+  assert.equal(buildFacts({ root, marker: null, reason: "quit" }), null);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -102,7 +102,7 @@ test("AM-05 a detached HEAD is named `detached`, not left empty", () => {
   run(["checkout", "-q", "--detach", "HEAD"]);
   // The branch is a fact of the *shutdown*, not of the marker: a session can
   // switch branches, and the hook reads it at the end for the same reason.
-  assert.equal(buildFacts({ root, marker, reason: "quit" }).branch, "detached");
+  assert.equal(buildFacts({ root, marker, reason: "quit" })!.branch, "detached");
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -141,11 +141,11 @@ test("AM-07 the facts payload is the frozen contract, and it validates against t
   const { root } = repo();
   const record = createMarker({ root, sessionId: "s1", now: () => Date.parse("2026-11-04T15:12:00Z") });
   const facts = buildFacts({ root, marker: record, reason: "quit", now: () => Date.parse("2026-11-04T16:00:29Z") });
-  assert.deepEqual(Object.keys(facts).sort(), ["branch", "commits", "files", "reason", "timestamp"]);
-  assert.equal(facts.timestamp, "2026-11-04T16:00Z");
-  assert.equal(facts.reason, "quit");
-  assert.deepEqual(facts.commits, { count: 0, range: `${record.sha}…${record.sha}` });
-  const result = normalizeFacts(facts);
+  assert.deepEqual(Object.keys(facts!).sort(), ["branch", "commits", "files", "reason", "timestamp"]);
+  assert.equal(facts!.timestamp, "2026-11-04T16:00Z");
+  assert.equal(facts!.reason, "quit");
+  assert.deepEqual(facts!.commits, { count: 0, range: `${record!.sha}…${record!.sha}` });
+  const result = normalizeFacts(facts!);
   assert.equal(result.ok, true, result.ok ? "" : result.reason);
   fs.rmSync(root, { recursive: true, force: true });
 });
@@ -160,17 +160,17 @@ test("AM-08 the range grows with the session's commits and keeps both short shas
   run(["add", "."]);
   run(["commit", "-q", "-m", "two"]);
   const facts = buildFacts({ root, marker: record, reason: "quit", now: () => 0 });
-  assert.equal(facts.commits.count, 2);
-  assert.equal(facts.commits.range, `${record.sha}…${shortSha(root)}`);
-  assert.match(facts.commits.range, /^[0-9a-f]{4,40}…[0-9a-f]{4,40}$/u);
+  assert.equal(facts!.commits.count, 2);
+  assert.equal(facts!.commits.range, `${record!.sha}…${shortSha(root)}`);
+  assert.match(facts!.commits.range, /^[0-9a-f]{4,40}…[0-9a-f]{4,40}$/u);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
 test("AM-09 without a marker the entry says so instead of inventing a range", () => {
   const { root } = repo();
   const facts = buildFacts({ root, marker: null, reason: "quit", now: () => 0 });
-  assert.deepEqual(facts.commits, { count: 0, range: null });
-  assert.equal(facts.branch, "main");
+  assert.deepEqual(facts!.commits, { count: 0, range: null });
+  assert.equal(facts!.branch, "main");
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -201,7 +201,7 @@ test("AM-12 the git reader ignores ambient GIT_DIR-style environment, so a run i
   Object.assign(process.env, leakVars);
   try {
     const facts = buildFacts({ root, marker: null, reason: "quit", now: () => 0 });
-    assert.equal(facts.branch, "main");
+    assert.equal(facts!.branch, "main");
   } finally {
     process.env = saved;
     fs.rmSync(decoy, { recursive: true, force: true });
@@ -226,7 +226,7 @@ test("AM-11 the timestamp is a UTC minute stamp, the hook's own precision", () =
 // session. It is a sweeper, never an adoption: nothing here reads a marker.
 
 /** A marker file carrying the epoch the sweep compares, in the writer's own shape. */
-function seedMarker(root, sessionId, epochSeconds) {
+function seedMarker(root: string, sessionId: string, epochSeconds: number) {
   fs.mkdirSync(path.join(root, MARKER_DIR), { recursive: true });
   fs.writeFileSync(markerPath(root, sessionId), `abc1234 ${epochSeconds} 2026-11-01T00:00Z\n`);
 }
