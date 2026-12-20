@@ -21,11 +21,18 @@ import {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function makePlan(commands) {
+const verdictOf = (receipt: unknown, plan: unknown): string => deriveVerificationVerdict(receipt as never, plan as never) as string;
+const compareCurrent = (receipt: unknown, plan: unknown, snap: string, fp: string): any =>
+  compareVerificationReceiptToCurrent(receipt as never, plan as never, snap as never, fp as never);
+const digestPlan = (plan: unknown): any => digestVerificationPlan(plan as never);
+const validateReceipt = (receipt: unknown, plan: unknown): any => validateVerificationReceiptAgainstPlan(receipt as never, plan as never);
+const validatePlan = (plan: unknown): any => validateVerificationPlanV1(plan as never);
+
+function makePlan(commands: Array<Record<string, any>>): Record<string, any> {
   return { contract: VERIFICATION_PLAN_CONTRACT_ID, commands };
 }
 
-function makePlanCommand(opts = {}) {
+function makePlanCommand(opts: Record<string, any> = {}): Record<string, any> {
   return {
     id: opts.id || "cmd1",
     stage: opts.stage || "fast",
@@ -39,7 +46,7 @@ function makePlanCommand(opts = {}) {
   };
 }
 
-function makeResult(cmdId, status, opts = {}) {
+function makeResult(cmdId: string, status: string, opts: Record<string, any> = {}): Record<string, any> {
   // D4 matrix: passed/failed need exactly one of exitCode/signal;
   // timed-out: exitCode null, signal nullable; infra-error: both null; skipped: both null
   let exitCode = undefined;
@@ -80,7 +87,7 @@ test("scenario: fast success — plan fast only, all passed → verdict pass", a
   const plan = makePlan([
     makePlanCommand({ id: "lint", stage: "fast" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -90,7 +97,7 @@ test("scenario: fast success — plan fast only, all passed → verdict pass", a
     results: [makeResult("lint", "passed")],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "pass");
+  assert.equal(verdictOf(receipt, plan), "pass");
 });
 
 test("scenario: fast fail-fast — lint failed → verdict fail", async () => {
@@ -98,7 +105,7 @@ test("scenario: fast fail-fast — lint failed → verdict fail", async () => {
     makePlanCommand({ id: "lint", stage: "fast", stopOnFailure: true }),
     makePlanCommand({ id: "test", stage: "fast" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -112,7 +119,7 @@ test("scenario: fast fail-fast — lint failed → verdict fail", async () => {
     ],
     verdict: "fail",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdictOf(receipt, plan), "fail");
 });
 
 // ---------------------------------------------------------------------------
@@ -125,7 +132,7 @@ test("scenario: full success — all passed → verdict pass", async () => {
     makePlanCommand({ id: "build", stage: "full" }),
     makePlanCommand({ id: "test", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -139,7 +146,7 @@ test("scenario: full success — all passed → verdict pass", async () => {
     ],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "pass");
+  assert.equal(verdictOf(receipt, plan), "pass");
 });
 
 test("scenario: full fail-fast — build failed, test skipped with D3 attribution", async () => {
@@ -148,7 +155,7 @@ test("scenario: full fail-fast — build failed, test skipped with D3 attributio
     makePlanCommand({ id: "build", stage: "full", stopOnFailure: true }),
     makePlanCommand({ id: "test", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -162,7 +169,7 @@ test("scenario: full fail-fast — build failed, test skipped with D3 attributio
     ],
     verdict: "fail",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdictOf(receipt, plan), "fail");
 });
 
 // ---------------------------------------------------------------------------
@@ -171,7 +178,7 @@ test("scenario: full fail-fast — build failed, test skipped with D3 attributio
 
 test("scenario: timeout — distinct from failure, verdict fail", async () => {
   const plan = makePlan([makePlanCommand({ id: "test", stage: "full" })]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -181,12 +188,12 @@ test("scenario: timeout — distinct from failure, verdict fail", async () => {
     results: [makeResult("test", "timed-out", { signal: "SIGTERM" })],
     verdict: "fail",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdictOf(receipt, plan), "fail");
 });
 
 test("scenario: infrastructure-error — distinct from failure, verdict fail", async () => {
   const plan = makePlan([makePlanCommand({ id: "test", stage: "full" })]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -196,7 +203,7 @@ test("scenario: infrastructure-error — distinct from failure, verdict fail", a
     results: [makeResult("test", "infrastructure-error", { exitCode: null, signal: null })],
     verdict: "fail",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdictOf(receipt, plan), "fail");
 });
 
 // ---------------------------------------------------------------------------
@@ -208,7 +215,7 @@ test("scenario: skipped with valid reason → fail (not incomplete)", async () =
     makePlanCommand({ id: "lint", stage: "fast", stopOnFailure: true }),
     makePlanCommand({ id: "test", stage: "fast" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -221,12 +228,12 @@ test("scenario: skipped with valid reason → fail (not incomplete)", async () =
     ],
     verdict: "fail",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "fail");
+  assert.equal(verdictOf(receipt, plan), "fail");
 });
 
 test("scenario: skipped without reason → incomplete", async () => {
   const plan = makePlan([makePlanCommand({ id: "lint", stage: "fast" })]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -236,7 +243,7 @@ test("scenario: skipped without reason → incomplete", async () => {
     results: [makeResult("lint", "skipped", { skipReason: null })],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "incomplete");
+  assert.equal(verdictOf(receipt, plan), "incomplete");
 });
 
 // ---------------------------------------------------------------------------
@@ -248,7 +255,7 @@ test("scenario: missing results → incomplete-missing-results", async () => {
     makePlanCommand({ id: "lint", stage: "fast" }),
     makePlanCommand({ id: "test", stage: "fast" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -258,8 +265,8 @@ test("scenario: missing results → incomplete-missing-results", async () => {
     results: [makeResult("lint", "passed")], // test missing
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "incomplete");
-  const freshness = await compareVerificationReceiptToCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
+  assert.equal(verdictOf(receipt, plan), "incomplete");
+  const freshness = await compareCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
   assert.deepStrictEqual(freshness, { fresh: false, reasonCode: "incomplete-missing-results" });
 });
 
@@ -272,7 +279,7 @@ test("scenario: requested-full coverage gap → incomplete-stage-coverage", asyn
     makePlanCommand({ id: "lint", stage: "fast" }),
     makePlanCommand({ id: "deploy", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -286,8 +293,8 @@ test("scenario: requested-full coverage gap → incomplete-stage-coverage", asyn
     verdict: "pass",
   };
   // deriveVerificationVerdict checks the full required set (all commands) → incomplete
-  assert.equal(deriveVerificationVerdict(receipt, plan), "incomplete");
-  const freshness = await compareVerificationReceiptToCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
+  assert.equal(verdictOf(receipt, plan), "incomplete");
+  const freshness = await compareCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
   assert.deepStrictEqual(freshness, { fresh: false, reasonCode: "incomplete-stage-coverage" });
 });
 
@@ -299,7 +306,7 @@ test("scenario: vacuous fast (no fast commands, fast receipt) → pass", async (
   const plan = makePlan([
     makePlanCommand({ id: "deploy", stage: "full" }),
   ]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -309,7 +316,7 @@ test("scenario: vacuous fast (no fast commands, fast receipt) → pass", async (
     results: [],
     verdict: "pass",
   };
-  assert.equal(deriveVerificationVerdict(receipt, plan), "pass");
+  assert.equal(verdictOf(receipt, plan), "pass");
 });
 
 // ---------------------------------------------------------------------------
@@ -318,7 +325,7 @@ test("scenario: vacuous fast (no fast commands, fast receipt) → pass", async (
 
 test("scenario: stale candidate snapshot", async () => {
   const plan = makePlan([makePlanCommand({ id: "lint", stage: "fast" })]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -328,13 +335,13 @@ test("scenario: stale candidate snapshot", async () => {
     results: [makeResult("lint", "passed")],
     verdict: "pass",
   };
-  const freshness = await compareVerificationReceiptToCurrent(receipt, plan, "c".repeat(64), "b".repeat(64));
+  const freshness = await compareCurrent(receipt, plan, "c".repeat(64), "b".repeat(64));
   assert.deepStrictEqual(freshness, { fresh: false, reasonCode: "stale-candidate-snapshot" });
 });
 
 test("scenario: stale acceptance fingerprint", async () => {
   const plan = makePlan([makePlanCommand({ id: "lint", stage: "fast" })]);
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -344,23 +351,23 @@ test("scenario: stale acceptance fingerprint", async () => {
     results: [makeResult("lint", "passed")],
     verdict: "pass",
   };
-  const freshness = await compareVerificationReceiptToCurrent(receipt, plan, "a".repeat(64), "c".repeat(64));
+  const freshness = await compareCurrent(receipt, plan, "a".repeat(64), "c".repeat(64));
   assert.deepStrictEqual(freshness, { fresh: false, reasonCode: "stale-acceptance-fingerprint" });
 });
 
 test("scenario: stale plan", async () => {
   const plan = makePlan([makePlanCommand({ id: "lint", stage: "fast" })]);
-  await digestVerificationPlan(plan);
+  await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: "c".repeat(64), // valid hex, differs from digestVerificationPlan(plan)
+    planDigest: "c".repeat(64), // valid hex, differs from digestPlan(plan)
     candidateSnapshotDigest: "a".repeat(64),
     acceptanceFingerprint: "b".repeat(64),
     stageRequested: "fast",
     results: [makeResult("lint", "passed")],
     verdict: "pass",
   };
-  const freshness = await compareVerificationReceiptToCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
+  const freshness = await compareCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
   assert.deepStrictEqual(freshness, { fresh: false, reasonCode: "stale-plan" });
 });
 
@@ -372,7 +379,7 @@ test("scenario: path traversal rejected in plan validation", () => {
   const plan = makePlan([
     makePlanCommand({ id: "cmd1", stage: "fast", workingDirectoryPolicy: "relative-path", workingDirectory: "../parent" }),
   ]);
-  const result = validateVerificationPlanV1(plan);
+  const result = validatePlan(plan);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-value", "workingDirectory");
 });
@@ -382,7 +389,7 @@ test("scenario: duplicate command id rejected in plan validation", () => {
     makePlanCommand({ id: "dup", stage: "fast" }),
     makePlanCommand({ id: "dup", stage: "full" }),
   ]);
-  const result = validateVerificationPlanV1(plan);
+  const result = validatePlan(plan);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "duplicate-id", "id");
 });
@@ -392,10 +399,10 @@ test("scenario: validate → canonicalize → digest → compare pipeline works 
     makePlanCommand({ id: "lint", stage: "fast" }),
     makePlanCommand({ id: "test", stage: "full" }),
   ]);
-  const planResult = validateVerificationPlanV1(plan);
+  const planResult = validatePlan(plan);
   assert.equal(planResult.ok, true);
 
-  const planDigest = await digestVerificationPlan(plan);
+  const planDigest = await digestPlan(plan);
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest,
@@ -408,12 +415,12 @@ test("scenario: validate → canonicalize → digest → compare pipeline works 
     ],
     verdict: "pass",
   };
-  const receiptResult = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const receiptResult = await validateReceipt(receipt, plan);
   assert.equal(receiptResult.ok, true);
 
-  const verdict = deriveVerificationVerdict(receipt, plan);
+  const verdict = verdictOf(receipt, plan);
   assert.equal(verdict, "pass");
 
-  const freshness = await compareVerificationReceiptToCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
+  const freshness = await compareCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
   assert.deepStrictEqual(freshness, { fresh: true });
 });
