@@ -35,7 +35,9 @@ import {
   serializeCeremonyProfile,
 } from "../dist/index.js";
 
-const fence = (body, marker = "```") => `${marker}\n${body}\n${marker}`;
+const fence = (body: string, marker = "```"): string => `${marker}\n${body}\n${marker}`;
+
+const readProfile = (text: unknown): any => readCeremonyProfile(text as never) as any;
 
 const FULL_BLOCK = fence(
   [
@@ -73,7 +75,7 @@ test("the review-passes surface set derives from PASS_NAMES (classify is interna
 });
 
 test("a valid block parses to the declared adoption map and paid surfaces", () => {
-  const result = readCeremonyProfile(FULL_BLOCK);
+  const result = readProfile(FULL_BLOCK);
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.equal(result.profile.contract, "ceremony-profile@1");
@@ -87,12 +89,12 @@ test("a valid block parses to the declared adoption map and paid surfaces", () =
 });
 
 test("an absent block is a degradation, never an error (null, no refusals)", () => {
-  assert.equal(readCeremonyProfile("no block here\n\n```text\nplain\n```\n"), null);
-  assert.equal(readCeremonyProfile(""), null);
+  assert.equal(readProfile("no block here\n\n```text\nplain\n```\n"), null);
+  assert.equal(readProfile(""), null);
 });
 
 test("a block with no declarations is valid: every piece keeps the catalog default", () => {
-  const result = readCeremonyProfile(fence("ceremony-profile@1"));
+  const result = readProfile(fence("ceremony-profile@1"));
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.deepEqual(result.profile.adoption, {});
@@ -100,10 +102,10 @@ test("a block with no declarations is valid: every piece keeps the catalog defau
 });
 
 test("an unknown contract version is a typed refusal, never silently ignored", () => {
-  const result = readCeremonyProfile(fence("ceremony-profile@2\ndocs-step: paid"));
+  const result = readProfile(fence("ceremony-profile@2\ndocs-step: paid"));
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.deepEqual(result.refusals.map((r) => r.reason), ["bad-contract-id"]);
+  assert.deepEqual(result.refusals.map((r: any) => r.reason), ["bad-contract-id"]);
 });
 
 test("unknown piece, adoption value and surface are refused, never read optimistically", () => {
@@ -112,10 +114,10 @@ test("unknown piece, adoption value and surface are refused, never read optimist
     ["docs-step: always", "unknown-adoption"],
     ["review-passes: a11y, smell", "unknown-review-surface"],
   ]) {
-    const result = readCeremonyProfile(fence(`ceremony-profile@1\n${body}`));
+    const result = readProfile(fence(`ceremony-profile@1\n${body}`));
     assert.equal(result.ok, false, body);
     if (result.ok) continue;
-    assert.deepEqual(result.refusals.map((r) => r.reason), [reason], body);
+    assert.deepEqual(result.refusals.map((r: any) => r.reason), [reason], body);
   }
 });
 
@@ -124,25 +126,25 @@ test("a malformed line and a duplicate piece are typed refusals", () => {
     ["docs-step paid", "malformed-line"],
     ["docs-step: paid\ndocs-step: discarded", "duplicate-piece"],
   ]) {
-    const result = readCeremonyProfile(fence(`ceremony-profile@1\n${body}`));
+    const result = readProfile(fence(`ceremony-profile@1\n${body}`));
     assert.equal(result.ok, false, body);
     if (result.ok) continue;
-    assert.deepEqual(result.refusals.map((r) => r.reason), [reason], body);
+    assert.deepEqual(result.refusals.map((r: any) => r.reason), [reason], body);
   }
 });
 
 test("review-passes: none discards every surface; an empty value is refused", () => {
-  const none = readCeremonyProfile(fence("ceremony-profile@1\nreview-passes: none"));
+  const none = readProfile(fence("ceremony-profile@1\nreview-passes: none"));
   assert.equal(none.ok, true);
   if (none.ok) assert.deepEqual(none.profile.reviewPasses, []);
 
-  const empty = readCeremonyProfile(fence("ceremony-profile@1\nreview-passes:"));
+  const empty = readProfile(fence("ceremony-profile@1\nreview-passes:"));
   assert.equal(empty.ok, false);
-  if (!empty.ok) assert.deepEqual(empty.refusals.map((r) => r.reason), ["empty-review-passes"]);
+  if (!empty.ok) assert.deepEqual(empty.refusals.map((r: any) => r.reason), ["empty-review-passes"]);
 });
 
 test("blank and comment lines among valid declarations are ignored, not refusals", () => {
-  const result = readCeremonyProfile(fence("ceremony-profile@1\ndocs-step: paid\n\n# a comment\ncaptures: paid"));
+  const result = readProfile(fence("ceremony-profile@1\ndocs-step: paid\n\n# a comment\ncaptures: paid"));
   assert.equal(result.ok, true);
 });
 
@@ -160,20 +162,20 @@ test("every published refusal is reachable — the vocabulary carries no phantom
   };
   const produced = new Set();
   for (const [reason, body] of Object.entries(corpus)) {
-    const result = readCeremonyProfile(fence(body));
+    const result = readProfile(fence(body));
     assert.ok(result !== null && !result.ok, `${reason}: the corpus input must be refused`);
     if (result === null || result.ok) continue;
     assert.ok(
-      result.refusals.some((refusal) => refusal.reason === reason),
-      `${reason}: its corpus input produced ${result.refusals.map((refusal) => refusal.reason).join(",")}`,
+      result.refusals.some((refusal: any) => refusal.reason === reason),
+      `${reason}: its corpus input produced ${result.refusals.map((refusal: any) => refusal.reason).join(",")}`,
     );
-    for (const refusal of result.refusals) produced.add(refusal.reason);
+    for (const refusal of result.refusals as Array<{ reason: string }>) produced.add(refusal.reason);
   }
   for (const reason of CEREMONY_PROFILE_REFUSALS) {
     assert.ok(produced.has(reason), `published refusal ${reason} is unreachable — no input produces it`);
   }
   for (const reason of produced) {
-    assert.ok(CEREMONY_PROFILE_REFUSALS.includes(reason), `emitted refusal ${reason} is not published`);
+    assert.ok((CEREMONY_PROFILE_REFUSALS as readonly string[]).includes(reason as string), `emitted refusal ${reason} is not published`);
   }
 });
 
@@ -185,17 +187,17 @@ test("the parser reads the FIRST profile block only and skips foreign fences", (
     FULL_BLOCK,
     fence("ceremony-profile@2\ndocs-step: paid"),
   ].join("\n");
-  const result = readCeremonyProfile(doc);
+  const result = readProfile(doc);
   assert.equal(result.ok, true);
   if (result.ok) assert.deepEqual(result.profile.reviewPasses, ["a11y", "seo"]);
 });
 
 test("the profile round-trips through the canonical serializer", () => {
-  const result = readCeremonyProfile(FULL_BLOCK);
+  const result = readProfile(FULL_BLOCK);
   assert.equal(result.ok, true);
   if (!result.ok) return;
   const serialized = serializeCeremonyProfile(result.profile);
-  const reparsed = readCeremonyProfile(fence(`${CEREMONY_PROFILE_CONTRACT_ID}\n${serialized}`));
+  const reparsed = readProfile(fence(`${CEREMONY_PROFILE_CONTRACT_ID}\n${serialized}`));
   assert.equal(reparsed.ok, true);
   if (!reparsed.ok) return;
   assert.deepEqual(reparsed.profile.adoption, result.profile.adoption);
@@ -203,7 +205,7 @@ test("the profile round-trips through the canonical serializer", () => {
 });
 
 test("the serializer emits pieces in the closed order and names none for empty passes", () => {
-  const result = readCeremonyProfile(FULL_BLOCK);
+  const result = readProfile(FULL_BLOCK);
   assert.equal(result.ok, true);
   if (!result.ok) return;
   const lines = serializeCeremonyProfile(result.profile).split("\n");
@@ -214,7 +216,7 @@ test("the serializer emits pieces in the closed order and names none for empty p
     "publish-gate: paid",
     "test-policy: discarded",
   ]);
-  const none = readCeremonyProfile(fence("ceremony-profile@1\nreview-passes: none"));
+  const none = readProfile(fence("ceremony-profile@1\nreview-passes: none"));
   assert.equal(none.ok, true);
   if (none.ok) assert.equal(serializeCeremonyProfile(none.profile), "review-passes: none");
 });
