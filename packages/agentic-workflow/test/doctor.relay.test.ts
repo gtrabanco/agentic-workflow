@@ -71,10 +71,10 @@ function fakeOps({ env = {}, registered = "path", skills = ["relay", "relay-runn
     [`${ROOT}/.bun-version`]: "1.4.4\n",
     [`${ROOT}/.serena/project.yml`]: "language_servers:\n  - typescript\n",
     [`${ROOT}/.gitattributes`]: "docs/ROADMAP.md merge=agentic-shared-roadmap\n",
-    [`${ROOT}/scripts/local-gate.mjs`]: "// gate\n",
+    [`${ROOT}/scripts/local-gate.ts`]: "// gate\n",
     [`${ROOT}/scripts/shared-doc-merge.mjs`]: "// driver\n",
   };
-  const dirs: Record<string, string[]> = { [`${ROOT}/.git/hooks`]: ["pre-push"], [`${ROOT}/.serena`]: ["project.yml"], [`${ROOT}/scripts`]: ["local-gate.mjs", "shared-doc-merge.mjs"] };
+  const dirs: Record<string, string[]> = { [`${ROOT}/.git/hooks`]: ["pre-push"], [`${ROOT}/.serena`]: ["project.yml"], [`${ROOT}/scripts`]: ["local-gate.ts", "shared-doc-merge.mjs"] };
 
   if (registered !== null) {
     const source = registered === "path" ? EMBEDDED : `npm:${RELAY_PACKAGE}`;

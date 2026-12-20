@@ -11,7 +11,7 @@
  *
  * Why it lives here: issue #552's owner decision — "secret scan sin el local-gate
  * debe estar en el template de agentic workflow" — a target project has no
- * `scripts/local-gate.mjs`, so the scan cannot depend on it. This file is the
+ * `scripts/local-gate.ts`, so the scan cannot depend on it. This file is the
  * one implementation; `secret-scan.sh` beside it is the runner a project arms as
  * a `pre-push` hook, and the repository that ships it calls this same file from
  * its own gate step. A second copy anywhere is the defect.

@@ -90,7 +90,7 @@ function healthyOps(overrides: FakeOpsOptions = {}): HostOps {
       [`${ROOT}/.serena/project.yml`]: "language_servers:\n  - typescript\n",
       [`${ROOT}/.serena/project.local.yml`]: "language_servers:\n  - typescript\n",
       [`${ROOT}/.gitattributes`]: "",
-      [`${ROOT}/scripts/local-gate.mjs`]: "//\n",
+      [`${ROOT}/scripts/local-gate.ts`]: "//\n",
       [`${AGENT_DIR}/settings.json`]: JSON.stringify({ packages: ["npm:gentle-engram@latest"] }),
       [`${AGENT_DIR}/npm/node_modules/gentle-engram/package.json`]: JSON.stringify({ version: "0.8.0" }),
     },

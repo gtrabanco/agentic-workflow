@@ -358,7 +358,7 @@ owner | the step that runs a verification gate — `execute-phase` (the step gat
 command | `runner gate-receipt run` — the gate is executed by the producer, never beside it, so a step pays one gate run and not two
 mark-slot | `manifest <sha>` carries the receipt's `manifest.digest`, so the mark names the bytes the receipt signed rather than a run nobody can re-derive
 ordering | the producer is the step's **last signed-byte write**: it runs after the step's final document edit and before the commit that closes the step, because one later signed write (`docs/**`, `skills/**`, `scripts/**`, `template/**`, `packages/**/*`) makes the receipt stale
-precondition | the project's gate is a script that writes a `local-gate-result@1` document when given `--json <path>` — this repository's `scripts/local-gate.mjs` is; the project declares that script where its commands live (`AGENTS.md` §Commands in the scaffold)
+precondition | the project's gate is a script that writes a `local-gate-result@1` document when given `--json <path>` — this repository's `scripts/local-gate.ts` is; the project declares that script where its commands live (`AGENTS.md` §Commands in the scaffold)
 absent | with no such script, run the project's declared gate command directly and record the mark without a manifest slot, naming the absence — a receipt whose per-check rows cannot be produced is `degraded` by contract, so it is never fabricated
 ```
 

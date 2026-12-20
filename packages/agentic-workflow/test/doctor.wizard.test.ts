@@ -56,7 +56,7 @@ function fixture(): string {
     ].join("\n"),
   );
   writeFileSync(
-    path.join(root, "scripts", "local-gate.mjs"),
+    path.join(root, "scripts", "local-gate.ts"),
     [
       'import { mkdirSync, writeFileSync } from "node:fs";',
       'mkdirSync(".git/hooks", { recursive: true });',
@@ -65,7 +65,7 @@ function fixture(): string {
       "",
     ].join("\n"),
   );
-  for (const script of ["shared-doc-merge.mjs", "local-gate.mjs"]) chmodSync(path.join(root, "scripts", script), 0o755);
+  for (const script of ["shared-doc-merge.mjs", "local-gate.ts"]) chmodSync(path.join(root, "scripts", script), 0o755);
   return root;
 }
 
@@ -95,7 +95,7 @@ test("without --yes the wizard prints the plan, writes nothing and says so (S6)"
     assert.deepEqual(receipt.declined.sort(), ["git-hooks", "merge-drivers"]);
     assert.equal(existsSync(path.join(root, LEDGER)), false, "no ledger line without consent");
     assert.equal(spawnSync("git", ["config", "--local", "--get", "merge.agentic-shared-roadmap.driver"], { cwd: root }).status, 1, "the driver stays un-armed");
-    assert.match(receipt.instructions.join("\n"), /local-gate\.mjs --install-hook/u, "the plan carries the exact command");
+    assert.match(receipt.instructions.join("\n"), /local-gate\.ts --install-hook/u, "the plan carries the exact command");
 
     const human = run(root, "setup");
     assert.match(human.stdout, /SETUP — /u);

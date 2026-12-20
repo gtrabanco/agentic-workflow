@@ -39,7 +39,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BENCH = path.join(repoRoot, "scripts", "bench-aot.ts");
-const GATE = path.join(repoRoot, "scripts", "local-gate.mjs");
+const GATE = path.join(repoRoot, "scripts", "local-gate.ts");
 
 /** Run the harness; the caller reads `status`/`stdout`/`stderr`/`output`. */
 function bench(argv = [], options = {}) {

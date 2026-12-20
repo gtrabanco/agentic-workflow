@@ -332,7 +332,7 @@ This repo has no application build. "Green" means:
 
 ### Where the gate runs
 
-The gate is local-first (owner decision 2026-11-04): `bun scripts/local-gate.mjs`
+The gate is local-first (owner decision 2026-11-04): `bun scripts/local-gate.ts`
 runs every check the remote gate runs, in the same order. Independent steps run
 concurrently in a bounded worker pool (`--jobs`, one worker per CPU capped at 6
 by default) under a dependency graph that holds apart the steps that would race
@@ -345,7 +345,7 @@ skips a failed step's transitive dependents instead). `--install-hook` writes a
 skips the code-side test steps, issue #940; no ref update or deletions only
 publish nothing and exit 0 before any range step; an unprovable base leaves the
 range-bound steps dropped). A checkout carrying the old hook reinstalls it with
-`bun scripts/local-gate.mjs --install-hook` (works from a worktree); the installed
+`bun scripts/local-gate.ts --install-hook` (works from a worktree); the installed
 hook passes `--jobs auto` (load-sized, `AGENTIC_WORKFLOW_GATE_JOBS` overrides).
 The shared-document classes (issue #498, plus #630's telemetry class) arm the
 same way: `.gitattributes` names each class's paths, `runner shared-merge
@@ -448,7 +448,7 @@ item is recorded as a **dated assumption** (`assumed <YYYY-MM-DD> — <value>;
 surfaced and re-confirmed by the first unit that needs it`), never re-asked at
 every bootstrap, never a silent default:
 
-- **Tests & gate policy:** a green `bun scripts/local-gate.mjs` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `runner skill-context`
+- **Tests & gate policy:** a green `bun scripts/local-gate.ts` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `runner skill-context`
 - **Dependency policy:** exact pins in one bun-workspace lockfile; vendored code keeps a provenance header (source, author, version, license); no backward-compat support — a superseded surface is deleted in the change that supersedes it
 - **Documentation policy:** docs drive the work; generated surfaces (`docs/generated/`, the roadmap tables) are written only by `runner docs-generate`; committed docs are English-only (permanent); documentation currency ships with the unit
 - **Required tooling:** bun-first with the node fallback (`AGENTIC_WORKFLOW_RUNTIME` override), `rg` over `grep`, the `gh` CLI — availability is checked every session via `runner setup-env --check`, never assumed

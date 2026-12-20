@@ -56,7 +56,7 @@ const toyProject = (files: Record<string, string> = {}): string => {
   const base = {
     "bun.lock": "lockfile\n",
     "package.json": '{"name":"toy"}\n',
-    "scripts/local-gate.mjs": "// gate\n",
+    "scripts/local-gate.ts": "// gate\n",
     "skills/demo/SKILL.md": "# demo\n",
     "docs/ROADMAP.md": "# roadmap\n",
     "packages/demo/package.json": '{"name":"demo"}\n',
@@ -128,7 +128,7 @@ test("gate-receipt: the manifest closure signs gate inputs and never signs build
   const root = toyProject();
   const entries = await buildManifest(root);
   const paths = entries.map((entry) => entry.path);
-  for (const required of ["bun.lock", "package.json", "scripts/local-gate.mjs", "skills/demo/SKILL.md", "docs/ROADMAP.md", "packages/demo/src/index.js", "packages/demo/test/index.test.mjs"]) {
+  for (const required of ["bun.lock", "package.json", "scripts/local-gate.ts", "skills/demo/SKILL.md", "docs/ROADMAP.md", "packages/demo/src/index.js", "packages/demo/test/index.test.mjs"]) {
     assert.ok(paths.includes(required), `closure signs ${required}`);
   }
   for (const excluded of ["packages/demo/dist/index.js", "node_modules/left-pad/index.js", ".agentic-workflow/note.txt"]) {

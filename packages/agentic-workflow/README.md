@@ -478,7 +478,7 @@ are exhaustive — there is no fifth path a repair can take.
 - **`ask-consent-write`** — the repair is the *project's own* installer, never a
   second implementation of it: `runner shared-merge --install` for the
   shared-document drivers, `runner docs-generated-merge --install` for the
-  projection, `scripts/local-gate.mjs --install-hook` for this repository's
+  projection, `scripts/local-gate.ts --install-hook` for this repository's
   pre-push hook. The
   wizard runs it only after an explicit yes (`--yes <id>` or the terminal
   question), records the consent once in `.agentic-workflow/provision-log.jsonl`,

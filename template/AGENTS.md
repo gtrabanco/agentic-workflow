@@ -238,7 +238,7 @@ gate receipt | <the gate script that writes a `local-gate-result@1` document whe
 
 With `none` the lane runs your gate command directly and the unit carries no
 gate receipt; a project that wants one wraps its steps in such a script (this
-repository's is `scripts/local-gate.mjs`). The rule the lane applies, and its
+repository's is `scripts/local-gate.ts`). The rule the lane applies, and its
 six fields, are owned by `skills/pre-execution-review/references/LEDGERS.md`
 §The producer.
 

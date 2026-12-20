@@ -574,7 +574,7 @@ test("declaredGateAbsence reads a gate-ran mark with no manifest slot that names
   const dir = tempRoot("audit-pr-absence-");
   const unitDir = path.join(dir, "docs", "features", "42-demo");
   fs.mkdirSync(unitDir, { recursive: true });
-  const spec = ["# 42 — demo", "", "## Log", "", "- **G1** — 2026-12-16, GATE-RAN | HEAD " + SHA_A + " | `bun scripts/local-gate.mjs` | exit 0 — no handshake gate declared, ran the gate command directly", ""].join("\n");
+  const spec = ["# 42 — demo", "", "## Log", "", "- **G1** — 2026-12-16, GATE-RAN | HEAD " + SHA_A + " | `bun scripts/local-gate.ts` | exit 0 — no handshake gate declared, ran the gate command directly", ""].join("\n");
   fs.writeFileSync(path.join(unitDir, "SPEC.md"), spec);
   const absence = declaredGateAbsence({ root: dir, unit: "42-demo" });
   assert.ok(absence, "the absent mark is read as a declared absence");

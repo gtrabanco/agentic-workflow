@@ -101,7 +101,7 @@ function healthyOps(overrides: FakeOpsOptions = {}): HostOps {
     [`${ROOT}/.serena/project.yml`]: "language_servers:\n  - typescript\n  - bash\n",
     [`${ROOT}/.serena/project.local.yml`]: "language_servers:\n  - typescript\n",
     [`${ROOT}/.gitattributes`]: "docs/ROADMAP.md merge=agentic-shared-roadmap\ndocs/generated/** merge=docs-generated\n",
-    [`${ROOT}/scripts/local-gate.mjs`]: "// the project's gate installer\n",
+    [`${ROOT}/scripts/local-gate.ts`]: "// the project's gate installer\n",
     [MERGE_INSTALLER_BIN]: "// the crate's merge-driver installer\n",
     [`${AGENT_DIR}/settings.json`]: JSON.stringify({ packages: ["npm:gentle-engram@latest", "npm:pi-clear"] }),
     [`${AGENT_DIR}/npm/node_modules/gentle-engram/package.json`]: JSON.stringify({ version: "0.8.0" }),
@@ -118,7 +118,7 @@ function healthyOps(overrides: FakeOpsOptions = {}): HostOps {
     bins,
     versions,
     files,
-    dirs: { [`${ROOT}/.git/hooks`]: ["pre-push"], [`${ROOT}/.serena`]: ["project.yml", "project.local.yml"], [`${ROOT}/scripts`]: ["local-gate.mjs"] },
+    dirs: { [`${ROOT}/.git/hooks`]: ["pre-push"], [`${ROOT}/.serena`]: ["project.yml", "project.local.yml"], [`${ROOT}/scripts`]: ["local-gate.ts"] },
     git,
     http,
     ghAuth: { authenticated: true, detail: "Logged in to github.com as operator" },
@@ -294,11 +294,11 @@ test("a missing pre-push hook is unarmed when the project ships the gate install
   const row = check(envelope, "git-hooks");
   assert.equal(row.status, "unarmed");
   assert.equal(row.move, "ask-consent-write");
-  assert.match(row.action!.display!, /local-gate\.mjs --install-hook/u);
+  assert.match(row.action!.display!, /local-gate\.ts --install-hook/u);
 });
 
 test("a project with no gate installer has no hook contract: not-applicable, no advisory", async () => {
-  const ops = withoutPath(healthyOps(), `${ROOT}/scripts/local-gate.mjs`);
+  const ops = withoutPath(healthyOps(), `${ROOT}/scripts/local-gate.ts`);
   const envelope = await runDoctor({ ops, inventoryText: README });
   const row = check(envelope, "git-hooks");
   assert.equal(row.status, "not-applicable");

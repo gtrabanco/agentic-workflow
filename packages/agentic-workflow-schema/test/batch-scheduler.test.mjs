@@ -956,11 +956,11 @@ test("W1: two in-flight units on disjoint surfaces that rewrite one file are a f
     fs.mkdirSync(path.join(root, "docs"), { recursive: true });
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
     const issues = [
-      issue(507, "Driver write", whereSection(["scripts/local-gate.mjs"])),
+      issue(507, "Driver write", whereSection(["scripts/local-gate.ts"])),
       issue(269, "Context targeting", whereSection(["docs/workflow/README.md"])),
     ];
     const launchEvidence = evidenceFor({
-      507: { branches: [{ name: "fix/507-driver-write", merged: false }], files: ["scripts/docs-generate.mjs", "scripts/local-gate.mjs"] },
+      507: { branches: [{ name: "fix/507-driver-write", merged: false }], files: ["scripts/docs-generate.mjs", "scripts/local-gate.ts"] },
       269: { branches: [{ name: "feat/269-efficient-context-targeting", merged: false }], files: ["scripts/docs-generate.mjs", "docs/workflow/README.md"] },
     });
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
@@ -992,8 +992,8 @@ test("W2: disjoint files and same-lane pairs emit no file-overlap", () => {
     assert.deepEqual(buildBatchPlan(baseInput(issues, root, { launchEvidence: disjoint })).findings, []);
 
     const sameLane = evidenceFor({
-      10: { branches: [{ name: "feat/10-a", merged: false }], files: ["scripts/local-gate.mjs"] },
-      11: { branches: [{ name: "feat/11-b", merged: false }], files: ["scripts/local-gate.mjs"] },
+      10: { branches: [{ name: "feat/10-a", merged: false }], files: ["scripts/local-gate.ts"] },
+      11: { branches: [{ name: "feat/11-b", merged: false }], files: ["scripts/local-gate.ts"] },
     });
     const shared = [
       issue(10, "A", whereSection(["packages/agentic-workflow/src/runner/unit-route.ts"])),
@@ -1015,7 +1015,7 @@ test("W3: an issue with no branch evidence claims no files, and the detail is bo
     fs.mkdirSync(path.join(root, "docs"), { recursive: true });
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
     const issues = [
-      issue(10, "A", whereSection(["scripts/local-gate.mjs"])),
+      issue(10, "A", whereSection(["scripts/local-gate.ts"])),
       issue(11, "B", whereSection(["docs/workflow/README.md"])),
     ];
     // A's declared scripts/* token puts it in the scripts lane; only its branch
@@ -3111,7 +3111,7 @@ const COHESION_ISSUES = [
   [12, "Recipe doc", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md"])],
   [13, "Retention doc", laneWithFiles("docs", ["docs/workflow/RETENTION.md"])],
   [14, "Research doc", laneWithFiles("docs", ["docs/research/2026-12-16-865-cohesion-probe.md"])],
-  [15, "Gate driver", laneWithFiles("scripts", ["scripts/local-gate.mjs"])],
+  [15, "Gate driver", laneWithFiles("scripts", ["scripts/local-gate.ts"])],
 ];
 
 /** Build the cohesion fixture at a scratch root whose roadmap is the empty doc. */

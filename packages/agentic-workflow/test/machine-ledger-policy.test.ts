@@ -23,7 +23,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { MACHINE_LEDGER_CLASSES, MACHINE_LEDGER_ZONES, isMachineLedgerPath } from "../src/machine-ledger/index.ts";
-import { STEPS } from "../../../scripts/local-gate.mjs";
+import { STEPS } from "../../../scripts/local-gate.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (relative: string): string => fs.readFileSync(path.join(ROOT, relative), "utf8");

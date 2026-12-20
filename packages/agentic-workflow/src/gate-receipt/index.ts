@@ -2,7 +2,7 @@
  * gate-receipt — the machine receipt for the project verification gate
  * (issue #409, unit `docs/features/108-machine-gate-receipts/`).
  *
- * The gate already exists (`scripts/local-gate.mjs`); what it prints is a human
+ * The gate already exists (`scripts/local-gate.ts`); what it prints is a human
  * log. This runner turns one run into the `gate-receipt@1` document the review
  * and audit passes consume — exit codes, per-check verdicts and bounded failing
  * fragments — and keeps the full log on disk, referenced and never inlined.
@@ -21,7 +21,7 @@
  * `partial-gate-selection` — a subset is never merge evidence.
  *
  * The gate handshake is declared: `<gate> --json <path>` writes a
- * `local-gate-result@1` document (`scripts/local-gate.mjs` does; a project's own
+ * `local-gate-result@1` document (`scripts/local-gate.ts` does; a project's own
  * gate script can). Anything else — no document, an unreadable one, a foreign
  * schema token — is a **degraded** receipt with a bounded raw tail and the
  * `unrecognized-gate-output` reason. It is never a silent pass.
@@ -60,7 +60,7 @@ export const GATE_RESULT_SCHEMA = "local-gate-result@1";
  * root. It is a named constant because the drift gate that keeps the producer
  * reachable reads this home instead of restating the path (issue #728).
  */
-export const GATE_DEFAULT_SCRIPT = "scripts/local-gate.mjs";
+export const GATE_DEFAULT_SCRIPT = "scripts/local-gate.ts";
 
 /** One signed manifest entry. */
 export interface ManifestEntry {

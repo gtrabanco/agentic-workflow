@@ -248,7 +248,7 @@
     {
       "name": "local-gate",
       "globs": [
-        "scripts/local-gate.mjs",
+        "scripts/local-gate.ts",
         "tests/local-gate.test.mjs",
         "scripts/test-concurrency-allowlist.json"
       ],

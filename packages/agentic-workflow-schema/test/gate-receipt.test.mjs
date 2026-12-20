@@ -61,16 +61,16 @@ const CANONICAL = {
   provenance: {
     head_sha: HEAD,
     generated_at: GENERATED_AT,
-    gate_command: ["bun", "scripts/local-gate.mjs", "--skip-network"],
+    gate_command: ["bun", "scripts/local-gate.ts", "--skip-network"],
   },
   manifest: {
     digest: digestGateManifest([
       { path: "bun.lock", sha256: SHA_A },
-      { path: "scripts/local-gate.mjs", sha256: SHA_B },
+      { path: "scripts/local-gate.ts", sha256: SHA_B },
     ]),
     entries: [
       { path: "bun.lock", sha256: SHA_A },
-      { path: "scripts/local-gate.mjs", sha256: SHA_B },
+      { path: "scripts/local-gate.ts", sha256: SHA_B },
     ],
   },
   gate: { exit_code: 0, duration_ms: 12_000, log_ref: ".agentic-workflow/gate/gate-receipt.log" },
@@ -255,10 +255,10 @@ test("gate-receipt: the whole document is bounded by a declared byte budget", ()
 test("gate-receipt: the digest is canonical — order-insensitive at the input and stable across runs", () => {
   const forward = digestGateManifest([
     { path: "bun.lock", sha256: SHA_A },
-    { path: "scripts/local-gate.mjs", sha256: SHA_B },
+    { path: "scripts/local-gate.ts", sha256: SHA_B },
   ]);
   const reverse = digestGateManifest([
-    { path: "scripts/local-gate.mjs", sha256: SHA_B },
+    { path: "scripts/local-gate.ts", sha256: SHA_B },
     { path: "bun.lock", sha256: SHA_A },
   ]);
   assert.equal(forward, reverse);
@@ -278,7 +278,7 @@ test("gate-receipt: the receipt digest covers the whole document", async () => {
 test("gate-receipt: freshness is the manifest, never the HEAD sha", async () => {
   const entries = [
     { path: "bun.lock", sha256: SHA_A },
-    { path: "scripts/local-gate.mjs", sha256: SHA_B },
+    { path: "scripts/local-gate.ts", sha256: SHA_B },
   ];
   assert.deepEqual(await compareGateReceiptToCurrent(CANONICAL, entries), { fresh: true });
 
@@ -287,7 +287,7 @@ test("gate-receipt: freshness is the manifest, never the HEAD sha", async () => 
   assert.deepEqual(await compareGateReceiptToCurrent(laterHead, entries), { fresh: true });
 
   // One signed byte changes: stale, and the changed path is named.
-  const changed = [{ path: "bun.lock", sha256: SHA_B }, { path: "scripts/local-gate.mjs", sha256: SHA_B }];
+  const changed = [{ path: "bun.lock", sha256: SHA_B }, { path: "scripts/local-gate.ts", sha256: SHA_B }];
   assert.deepEqual(await compareGateReceiptToCurrent(CANONICAL, changed), {
     fresh: false,
     reasonCode: "stale-manifest",

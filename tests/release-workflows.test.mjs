@@ -33,7 +33,7 @@ import test from "node:test";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLISH = ".github/workflows/publish.yml";
 const ROOT_SUITE = ".github/workflows/root-suite.yml";
-const LOCAL_GATE = "scripts/local-gate.mjs";
+const LOCAL_GATE = "scripts/local-gate.ts";
 
 const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
@@ -506,7 +506,7 @@ test("the dispatch version input is shape-checked and never expanded unquoted in
 // The root gate's trigger — the same contract class, one workflow over.
 // Owner decision 2026-11-04: the gate is local-first, so the workflow carries
 // no push and no pull-request trigger and no path filter, and it delegates to
-// `scripts/local-gate.mjs` instead of transcribing the step list. The cases
+// `scripts/local-gate.ts` instead of transcribing the step list. The cases
 // below bind the two facts that matter: nothing runs on a push, and no check
 // that a job used to carry disappears with it. The rule itself lives in
 // `AGENTS.md` → Verification → "Where the gate runs".
@@ -521,7 +521,7 @@ test("the root gate is manual-only: nothing here runs on a push or a pull reques
 
 test("the remote gate delegates to the local one instead of transcribing it", () => {
   const gate = read(ROOT_SUITE);
-  assert.match(gate, /node scripts\/local-gate\.mjs/, "the job runs the same script a contributor runs");
+  assert.match(gate, /node scripts\/local-gate\.ts/, "the job runs the same script a contributor runs");
   // A second copy of the step list is the drift the decision exists to prevent.
   const job = jobBlock(gate, "local-gate");
   assert.doesNotMatch(job, /bun run test|run-root-suite\.mjs|version-parity-gate\.mjs|dependency-advisory-pass/,
@@ -566,7 +566,7 @@ test("every former remote check survives as a step of the local gate", () => {
 test("the local-first decision names its owner in the workflow and the guide", () => {
   const header = read(ROOT_SUITE).slice(0, read(ROOT_SUITE).indexOf("\non:"));
   assert.match(header, /AGENTS\.md/, "the rule's owner is named where the wiring lives");
-  assert.match(header, /pre-push|local-gate\.mjs/, "the header says how a branch is checked before a merge");
+  assert.match(header, /pre-push|local-gate\.ts/, "the header says how a branch is checked before a merge");
   assert.match(read("AGENTS.md"), /### Where the gate runs/, "the guide owns the rule");
 });
 

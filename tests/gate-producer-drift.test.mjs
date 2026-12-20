@@ -58,7 +58,7 @@ import {
   render,
 } from "../scripts/gate-producer-drift.ts";
 import { GATE_DEFAULT_SCRIPT, GATE_RESULT_SCHEMA } from "../packages/agentic-workflow/src/gate-receipt/index.ts";
-import { GATE_RESULT_SCHEMA as GATE_HANDSHAKE } from "../scripts/local-gate.mjs";
+import { GATE_RESULT_SCHEMA as GATE_HANDSHAKE } from "../scripts/local-gate.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tmpBase = process.env.TMPDIR || os.tmpdir();
@@ -238,7 +238,7 @@ test("gate-producer-drift: a block missing one field is a finding naming the fie
 });
 
 test("gate-producer-drift: the producer's default gate is this repository's real handshake gate", () => {
-  assert.equal(GATE_DEFAULT_SCRIPT, "scripts/local-gate.mjs");
+  assert.equal(GATE_DEFAULT_SCRIPT, "scripts/local-gate.ts");
   assert.equal(GATE_RESULT_SCHEMA, "local-gate-result@1");
   assert.equal(GATE_HANDSHAKE, GATE_RESULT_SCHEMA, "the gate publishes the token the receipt consumes");
   assert.ok(fs.existsSync(path.join(REPO_ROOT, GATE_DEFAULT_SCRIPT)), `${GATE_DEFAULT_SCRIPT} exists`);

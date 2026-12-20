@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=skills,template,packages/agentic-workflow/README.md,skills/runner-contract/references/RUNNER.md,packages/agentic-workflow/src/runner/cli.ts,scripts/local-gate.mjs obligations=distribution-contract,convention
+// test-obligation: protects=skills,template,packages/agentic-workflow/README.md,skills/runner-contract/references/RUNNER.md,packages/agentic-workflow/src/runner/cli.ts,scripts/local-gate.ts obligations=distribution-contract,convention
 
 /**
  * cli-coverage.test.mjs — the unit that makes "no shipped skill cites a script"
@@ -59,7 +59,7 @@ import { fileURLToPath } from "node:url";
 
 import { HELP_REGISTRY } from "../packages/agentic-workflow/src/runner/help.ts";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
-import { STEPS } from "../scripts/local-gate.mjs";
+import { STEPS } from "../scripts/local-gate.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = path.join(ROOT, "skills");

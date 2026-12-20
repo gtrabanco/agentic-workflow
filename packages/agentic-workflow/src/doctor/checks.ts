@@ -434,7 +434,7 @@ export const CHECK_PROBES: readonly CheckProbe[] = Object.freeze([
       return {
         hooksPath: resolved,
         entries: ops.listDir(resolved),
-        installer: { present: ops.exists(at(ops, "scripts", "local-gate.mjs")), path: at(ops, "scripts", "local-gate.mjs") },
+        installer: { present: ops.exists(at(ops, "scripts", "local-gate.ts")), path: at(ops, "scripts", "local-gate.ts") },
       };
     },
     evaluate: (evidence, ctx) => {
@@ -443,13 +443,13 @@ export const CHECK_PROBES: readonly CheckProbe[] = Object.freeze([
       return {
         status: "unarmed",
         advisory: `the project ships the local gate but ${evidence.hooksPath} carries no pre-push hook — the offline subset never runs before a push`,
-        instruction: "scripts/local-gate.mjs --install-hook",
+        instruction: "scripts/local-gate.ts --install-hook",
         action: {
           id: "git-hooks",
           program: ctx.ops.runtime ?? process.execPath,
           args: [evidence.installer.path, "--install-hook"],
           cwd: ctx.ops.root,
-          display: "scripts/local-gate.mjs --install-hook",
+          display: "scripts/local-gate.ts --install-hook",
           label: "the pre-push hook",
         },
       };

@@ -482,11 +482,11 @@ test("the review pack names the carrier, not a self-report", () => {
 
 test("the local gate runs the pass in the degraded-not-failed step", () => {
   // The remote workflow delegates to the local gate (owner decision 2026-11-04),
-  // so the carrier of the step list is `scripts/local-gate.mjs`.
+  // so the carrier of the step list is `scripts/local-gate.ts`.
   const workflow = fs.readFileSync(path.join(ROOT, ".github/workflows/root-suite.yml"), "utf8");
-  assert.match(workflow, /node scripts\/local-gate\.mjs/u, "the manual gate runs the local gate");
+  assert.match(workflow, /node scripts\/local-gate\.ts/u, "the manual gate runs the local gate");
 
-  const gate = fs.readFileSync(path.join(ROOT, "scripts/local-gate.mjs"), "utf8");
+  const gate = fs.readFileSync(path.join(ROOT, "scripts/local-gate.ts"), "utf8");
   const step = gate.slice(gate.indexOf(`id: "dependency-advisories"`));
   const block = step.slice(0, step.indexOf("\n  },"));
   assert.match(block, /runner: \{ command: "dependency-advisory-pass"/u, "the registry step carries the advisory pass through the runner (issue #858)");

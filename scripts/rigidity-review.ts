@@ -85,7 +85,7 @@ export const INVENTORY: readonly GuardEntry[] = Object.freeze([
   { path: "packages/agentic-workflow/src/temp.ts", rules: [], note: "the declared home for every temp directory candidate" },
   { path: "scripts/published-refs.ts", rules: [], note: "the declared home for the mainline ref names" },
   { path: "scripts/push-identity-check.ts", rules: ["hardcoded-temp-fallback"] },
-  { path: "scripts/local-gate.mjs", rules: ["hardcoded-temp-fallback", "hardcoded-forge-cli"] },
+  { path: "scripts/local-gate.ts", rules: ["hardcoded-temp-fallback", "hardcoded-forge-cli"] },
 ]);
 
 export interface Finding {

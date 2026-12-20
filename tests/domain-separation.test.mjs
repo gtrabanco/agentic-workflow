@@ -29,7 +29,7 @@
  * Sanctioned source-repo content that stays legal: the npm package names
  * (`@gtrabanco/agentic-workflow(-schema)`), the skills install instruction and
  * its source-repo link (`template/AGENTS.md` § Skills), and the marked source
- * example `scripts/local-gate.mjs` in `template/AGENTS.md` § gate receipt.
+ * example `scripts/local-gate.ts` in `template/AGENTS.md` § gate receipt.
  * Every other direction of the boundary — a project decision entering a
  * skills/docs/product surface, a product rule entering a project surface —
  * remains product-audit's person-run domain-drift sweep (IR7, soft by design).

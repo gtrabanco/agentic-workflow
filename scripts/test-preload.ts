@@ -3,7 +3,7 @@
  * test-preload.ts — the per-file and per-package-suite half of the git-env rule
  * (issue #514 S9, `scripts/git-env.ts` owns the rule).
  *
- * `scripts/run-root-suite.ts` and `scripts/local-gate.mjs` scrub the repository
+ * `scripts/run-root-suite.ts` and `scripts/local-gate.ts` scrub the repository
  * locators before they spawn a suite, so a gate run from `git push`'s pre-push
  * hook cannot re-initialise the caller's checkout. A developer running one file
  * (`bun test tests/x.test.mjs`) or a package's own suite (`bun run test` in

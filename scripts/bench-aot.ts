@@ -33,7 +33,7 @@
  *   bun scripts/bench-aot.ts --help
  *
  * The harness is a benchmark, never a gate: it is never composed into
- * `scripts/local-gate.mjs` or the root suite. Its sibling suite is
+ * `scripts/local-gate.ts` or the root suite. Its sibling suite is
  * `tests/bench-aot.test.mjs`. Read-only: it spawns the two modes, writes
  * nothing, calls no network.
  */

@@ -352,12 +352,12 @@ test("--remote naming a remote git does not know is a usage error (S3)", (t) => 
 
 /* ── issue #763 S2/AC1: the hatch cannot skip attribution ───────────────── */
 
-// The `pre-push` hook is a generated bash body (`hookBody()` in `local-gate.mjs`).
+// The `pre-push` hook is a generated bash body (`hookBody()` in `local-gate.ts`).
 // Two facts are asserted, in the order the contract states them: the identity
 // check runs *before* the hatch exit — so `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`
 // can never stand it down — and a failing check refuses the push. The body is
 // read as the script a clone installs, never a transcription of it.
-import { hookBody as emittedHookBody } from "../scripts/local-gate.mjs";
+import { hookBody as emittedHookBody } from "../scripts/local-gate.ts";
 
 const harness = (marker) => emittedHookBody().indexOf(marker);
 

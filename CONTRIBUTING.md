@@ -66,7 +66,7 @@ Then run the gate once, before you change anything, so you know what green looks
 like on your machine:
 
 ```sh
-bun scripts/local-gate.mjs
+bun scripts/local-gate.ts
 ```
 
 ### Work in a worktree, never on `main`

@@ -317,7 +317,7 @@ test("verify accepts a real receipt mark: the repo's HEAD sha and a past date", 
 test("verify resolves a receipt whose HEAD sha wraps onto a continuation line", () => {
   const wrapped = BASE_DOC.replace(
     "## Log\n",
-    `## Log\n- **G1** — 2026-11-08, the offline gate at HEAD\n  ${realSha} · \`bun scripts/local-gate.mjs\` · exit 0 · PASS\n`,
+    `## Log\n- **G1** — 2026-11-08, the offline gate at HEAD\n  ${realSha} · \`bun scripts/local-gate.ts\` · exit 0 · PASS\n`,
   );
   const { path, cleanup } = writeDoc(wrapped);
   try {
@@ -339,8 +339,8 @@ test("verify refuses a truncated receipt sha without the ellipsis, on either lin
   // without-HEAD refusal never fired either — the sha passed unverified. The
   // entry read closes it on the head line and on a continuation alike.
   for (const receipt of [
-    `- **G1** — 2026-11-08, GATE-RAN | HEAD 9addb0bc9 | \`bun scripts/local-gate.mjs\` | exit 0\n`,
-    `- **G1** — 2026-11-08, the gate at HEAD\n  9addb0bc9 · \`bun scripts/local-gate.mjs\` · exit 0\n`,
+    `- **G1** — 2026-11-08, GATE-RAN | HEAD 9addb0bc9 | \`bun scripts/local-gate.ts\` | exit 0\n`,
+    `- **G1** — 2026-11-08, the gate at HEAD\n  9addb0bc9 · \`bun scripts/local-gate.ts\` · exit 0\n`,
   ]) {
     const doc = BASE_DOC.replace("## Log\n", `## Log\n${receipt}`);
     const { path, cleanup } = writeDoc(doc);

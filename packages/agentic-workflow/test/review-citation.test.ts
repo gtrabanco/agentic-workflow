@@ -57,7 +57,7 @@ const currentJudged = (digest = "digest-fixture"): FixtureJudgement => ({
   digest,
 });
 
-const staleJudged = (changed = "scripts/local-gate.mjs"): FixtureJudgement => ({
+const staleJudged = (changed = "scripts/local-gate.ts"): FixtureJudgement => ({
   status: "stale",
   verdict: "fail",
   consumed: false,
@@ -106,7 +106,7 @@ test("a current green receipt folds as a pass row carrying the receipt digest as
 test("AC2 — a stale receipt produces a re-run finding, never a silent pass", async () => {
   const report = asReport(await buildCitationReport({
     classes: [citationClass({ gate_class: "commit-format", evidence: "gate-receipt" })],
-    judge: () => staleJudged("scripts/local-gate.mjs"),
+    judge: () => staleJudged("scripts/local-gate.ts"),
   }));
   assert.equal(report.verdict, "fail");
   assert.equal(report.rows[0].outcome, "rerun");
@@ -199,7 +199,7 @@ test("the live judge path folds a real current receipt as pass and a stale one a
   try {
     fs.mkdirSync(path.join(dir, ".agentic-workflow/gate"), { recursive: true });
     fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "scripts/local-gate.mjs"), "// gate\n");
+    fs.writeFileSync(path.join(dir, "scripts/local-gate.ts"), "// gate\n");
     fs.writeFileSync(path.join(dir, "bun.lock"), "lock\n");
     const entries = await buildManifest(dir);
     const receipt = await assembleReceipt({
@@ -226,7 +226,7 @@ test("the live judge path folds a real current receipt as pass and a stale one a
     assert.equal(reportFresh.rows[0].digest, receipt.manifest.digest);
 
     // Mutate a signed byte: the receipt is now stale and must route to re-run.
-    fs.writeFileSync(path.join(dir, "scripts/local-gate.mjs"), "// gate changed\n");
+    fs.writeFileSync(path.join(dir, "scripts/local-gate.ts"), "// gate changed\n");
     const stale = await judgeGateReceipt({ root: dir });
     const reportStale = asReport(await buildCitationReport({
       classes: [citationClass({ gate_class: "commit-format", evidence: "gate-receipt" })],

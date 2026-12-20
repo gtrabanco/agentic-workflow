@@ -62,7 +62,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { DEPS, STEPS } from "../scripts/local-gate.mjs";
+import { DEPS, STEPS } from "../scripts/local-gate.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOW = ".github/workflows/journal-carrier.yml";
@@ -106,7 +106,7 @@ test("CI-2 the workflow runs the gate step's argv instead of a copy", () => {
   read(WORKFLOW)
     .split("\n")
     .some((line) => line.includes(COMMAND)) ||
-    assert.fail(`the workflow must run "${COMMAND}" — the tokens come from scripts/local-gate.mjs STEPS, so the two carriers cannot drift`);
+    assert.fail(`the workflow must run "${COMMAND}" — the tokens come from scripts/local-gate.ts STEPS, so the two carriers cannot drift`);
 });
 
 test("CI-3 a refusal is never masked into a green run", () => {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/local-gate.mjs obligations=contract,failure-path
+// test-obligation: protects=scripts/local-gate.ts obligations=contract,failure-path
 
 /**
- * local-gate.test.mjs — the sibling suite of `scripts/local-gate.mjs`.
+ * local-gate.test.mjs — the sibling suite of `scripts/local-gate.ts`.
  *
  * The gate's own contract is what keeps the local-first decision from rotting:
  * the step table must still carry one row per check the manual workflow used to
@@ -20,11 +20,11 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.mjs";
+import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GATE = path.join(ROOT, "scripts", "local-gate.mjs");
+const GATE = path.join(ROOT, "scripts", "local-gate.ts");
 
 const gate = (args, options = {}) =>
   spawnSync(process.execPath, [GATE, ...args], { cwd: options.cwd ?? ROOT, encoding: "utf8" });
@@ -61,7 +61,7 @@ function hookSandbox() {
   const recorded = path.join(parent, "argv.txt");
   fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
   fs.writeFileSync(
-    path.join(dir, "scripts", "local-gate.mjs"),
+    path.join(dir, "scripts", "local-gate.ts"),
     `import fs from "node:fs";\nfs.writeFileSync(${JSON.stringify(recorded)}, process.argv.slice(2).join(" "));\n`,
   );
   // Issue #763 S2: the hook runs the push-range identity check *before* the hatch
@@ -465,7 +465,7 @@ test("--no-bail reaches the root suite's own pool, so one red cannot hide the re
   // one place a `--no-bail` run exists to say "these four are red" reported the
   // first red and killed the three suites in flight beside it. The flag is the
   // gate's decision, taken at run time, never a table constant.
-  const { stepArgv } = await import("../scripts/local-gate.mjs");
+  const { stepArgv } = await import("../scripts/local-gate.ts");
   const rootSuite = STEPS.find((step) => step.id === "root-suite");
   assert.ok(rootSuite, "the root-suite step still exists");
   assert.equal(rootSuite.argv.includes("--bail"), false, "the table never decides the pool's bail");
@@ -553,7 +553,7 @@ test("S9: every dist writer is chained and no reader overlaps a writer", () => {
 });
 
 test("S9: --jobs auto sizes the pool from the load, capped at the default", async () => {
-  const { autoJobs } = await import("../scripts/local-gate.mjs");
+  const { autoJobs } = await import("../scripts/local-gate.ts");
   assert.equal(typeof autoJobs, "function", "autoJobs is exported for the hook's sizing policy");
   assert.equal(autoJobs(0.2, 6, 4), 4, "an idle machine keeps the default");
   assert.equal(autoJobs(3, 6, 4), 2, "half the cores busy halves the pool");
@@ -744,7 +744,7 @@ test("--install-hook writes an executable pre-push that runs the offline subset"
     const body = fs.readFileSync(hook, "utf8");
     assert.equal(body, hookBody());
     assert.ok((fs.statSync(hook).mode & 0o111) !== 0, "the hook is executable, or git ignores it");
-    assert.match(body, /scripts\/local-gate\.mjs" --skip-network/);
+    assert.match(body, /scripts\/local-gate\.ts" --skip-network/);
     assert.match(body, /AGENTIC_WORKFLOW_SKIP_LOCAL_GATE/);
     assert.match(body, /git rev-parse --show-toplevel/, "the hook works from any subdirectory");
   } finally {
@@ -1351,7 +1351,7 @@ test("the worktree-guard step inherits the pushed refs and the checkout, and no 
   // `worktreeScope`, and `stepArgv` is the one place the run-time scope reaches
   // it: the pushed refs first, then the checkout the gate runs in (so a local run
   // with no range still judges the tree it measures).
-  const { stepArgv } = await import("../scripts/local-gate.mjs");
+  const { stepArgv } = await import("../scripts/local-gate.ts");
   const worktree = STEPS.find((step) => step.id === "worktree-guard");
   assert.ok(worktree, "the worktree-guard step still exists");
   assert.equal(worktree.worktreeScope, true, "the step declares that it owns an audited scope");

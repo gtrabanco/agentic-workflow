@@ -62,7 +62,7 @@ const GATE_COMMAND_ID_PREFIX = "gate:";
 export const VERIFY_HOME = ".agentic-workflow/verify";
 
 /** The project gate script the full stage wraps through the handshake (INV-019). */
-export const GATE_DEFAULT_SCRIPT = "scripts/local-gate.mjs";
+export const GATE_DEFAULT_SCRIPT = "scripts/local-gate.ts";
 
 /** The gate's handshake document schema token (`local-gate-result@1`). */
 export const GATE_RESULT_SCHEMA = "local-gate-result@1";

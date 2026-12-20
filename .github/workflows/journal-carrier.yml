@@ -27,7 +27,7 @@
 # aggregation tees into its run summary.
 #
 # The command is not written here: it is the argv the local gate's
-# `journal-carrier-check` step declares (`scripts/local-gate.mjs` STEPS), and
+# `journal-carrier-check` step declares (`scripts/local-gate.ts` STEPS), and
 # `tests/journal-carrier-ci.test.mjs` fails when the two drift — two copies of
 # one grammar is the split the journal's own contract forbids.
 #

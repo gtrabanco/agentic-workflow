@@ -145,7 +145,7 @@ function gateReceipt(root: string, name: string, overrides: Record<string, unkno
     schema: "gate-receipt@1",
     verdict: "pass",
     degraded: [],
-    provenance: { head_sha: "a".repeat(40), generated_at: "2026-12-17T10:00:00Z", gate_command: ["bun", "scripts/local-gate.mjs"] },
+    provenance: { head_sha: "a".repeat(40), generated_at: "2026-12-17T10:00:00Z", gate_command: ["bun", "scripts/local-gate.ts"] },
     manifest: { digest: "b".repeat(64), entries: [] },
     gate: { exit_code: 0, duration_ms: 1234, log_ref: "docs/workflow/gate.log" },
     checks: [{ id: "root-suite", status: "passed", exit_code: 0, duration_ms: 1234, fragments: [] }],

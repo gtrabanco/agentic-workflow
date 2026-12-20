@@ -174,7 +174,7 @@ test("--smoke --json emits one row per case with the reader's fields", () => {
 });
 
 test("the bench is never composed into the repository gate", () => {
-  const gate = fs.readFileSync(path.join(repoRoot, "scripts", "local-gate.mjs"), "utf8");
+  const gate = fs.readFileSync(path.join(repoRoot, "scripts", "local-gate.ts"), "utf8");
   assert.doesNotMatch(gate, /perf-benchmarks/u, "a timing step in local-gate is the flaky gate this repository forbids");
 });
 

@@ -197,7 +197,7 @@ test("S5: another unit's branch carries no subject even when it edits this unit'
   // claimed every branch that touched `AGENTS.md` and then refused its
   // legitimate `scripts/` paths (issue #940's branch was the first). The subject
   // is the unit the branch name declares, never a shared file.
-  const guideEditingStranger = [...UNIT_FILES, "scripts/local-gate.mjs", "docs/fix/940-x/SPEC.md"];
+  const guideEditingStranger = [...UNIT_FILES, "scripts/local-gate.ts", "docs/fix/940-x/SPEC.md"];
   assert.equal(branchUnit("fix/940-push-range-tree-state"), "940", "a unit branch names its own number");
   assert.equal(branchUnit("fix/890-contributor-route"), UNIT_ID, "this unit's own branch resolves to it");
   assert.equal(branchUnit("local-first-gate"), null, "a branch with no unit number declares no subject");

@@ -48,20 +48,20 @@
  * step the gate cannot run is a check that silently did not happen.
  *
  * Usage
- *   bun scripts/local-gate.mjs                   # every step, fail-fast
- *   bun scripts/local-gate.mjs --list            # step ids, one per line
- *   bun scripts/local-gate.mjs --only a,b        # a subset, in table order
- *   bun scripts/local-gate.mjs --skip-network    # the offline subset
- *   bun scripts/local-gate.mjs --push-base <rev> # skip test steps on an empty impact verdict
- *   bun scripts/local-gate.mjs --remote <name>    # the remote that is being pushed to
- *   bun scripts/local-gate.mjs --jobs 2          # cap the worker count
- *   bun scripts/local-gate.mjs --jobs auto       # size the pool from the load average (what the push hook passes)
- *   bun scripts/local-gate.mjs --no-bail         # run everything, report all
- *   bun scripts/local-gate.mjs --dry-run         # print the plan, run nothing
- *   bun scripts/local-gate.mjs --json <path>     # also write the machine result document
- *   bun scripts/local-gate.mjs --install-hook    # write .git/hooks/pre-push
- *   bun scripts/local-gate.mjs --install-hook --force   # replace a foreign hook
- *   bun scripts/local-gate.mjs --repo <dir>      # gate another checkout
+ *   bun scripts/local-gate.ts                   # every step, fail-fast
+ *   bun scripts/local-gate.ts --list            # step ids, one per line
+ *   bun scripts/local-gate.ts --only a,b        # a subset, in table order
+ *   bun scripts/local-gate.ts --skip-network    # the offline subset
+ *   bun scripts/local-gate.ts --push-base <rev> # skip test steps on an empty impact verdict
+ *   bun scripts/local-gate.ts --remote <name>    # the remote that is being pushed to
+ *   bun scripts/local-gate.ts --jobs 2          # cap the worker count
+ *   bun scripts/local-gate.ts --jobs auto       # size the pool from the load average (what the push hook passes)
+ *   bun scripts/local-gate.ts --no-bail         # run everything, report all
+ *   bun scripts/local-gate.ts --dry-run         # print the plan, run nothing
+ *   bun scripts/local-gate.ts --json <path>     # also write the machine result document
+ *   bun scripts/local-gate.ts --install-hook    # write .git/hooks/pre-push
+ *   bun scripts/local-gate.ts --install-hook --force   # replace a foreign hook
+ *   bun scripts/local-gate.ts --repo <dir>      # gate another checkout
  *
  * Exit: 0 all selected steps passed; 1 the first failed step; 2 usage error.
  *
@@ -77,7 +77,9 @@ import { fileURLToPath } from "node:url";
 
 import { scrubGitEnv } from "./git-env.ts";
 import { resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.ts";
+import type { RunnerEnv, InstalledRunner, RunnerProbe } from "../packages/agentic-workflow/src/runner/resolve.ts";
 import { loadMap as loadRouteMap, planFor as planRouteFor } from "../packages/agentic-workflow/src/test-route/index.ts";
+import type { RouteMap } from "../packages/agentic-workflow/src/test-route/index.ts";
 import { classifyPath } from "../packages/agentic-workflow/src/test-impact/index.ts";
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -88,7 +90,7 @@ export const CRATE_ENTRY = path.join("packages", "agentic-workflow", "bin", "age
 /** The header sentence that marks a hook as this gate's own. It is
  *  interpolated into the body, so a marker that no longer matches the body it
  *  generates cannot happen (issue #580). */
-const HOOK_MARKER = "installed by `bun scripts/local-gate.mjs --install-hook`";
+const HOOK_MARKER = "installed by `bun scripts/local-gate.ts --install-hook`";
 
 /**
  * The declared pre-push budget (issue #598 S4). The offline subset a push runs
@@ -106,6 +108,111 @@ export const PRE_PUSH_BUDGET_RECEIPT = "scripts/pre-push-budget.json";
  * from the four-worker cap under the existing timeout/memory watchdogs. */
 export const DEFAULT_JOBS_CAP = 6;
 
+export interface GateStep {
+  id: string;
+  title: string;
+  cwd?: string;
+  argv?: string[];
+  network?: boolean;
+  tests?: boolean;
+  mirrors?: string;
+  treeState?: boolean;
+  pushBase?: boolean;
+  worktreeScope?: boolean;
+  bailFlag?: boolean;
+  prelude?: boolean;
+  pre?: { cwd?: string; argv: string[] }[];
+  post?: { cwd?: string; argv: string[] }[];
+  runner?: { command: string; args: string[] };
+  run?: (options: { root: string }) => number | Promise<number>;
+  selectedSuites?: boolean;
+  resolved?: { source: string; attempts: { id: string; ok: boolean; reason: string }[] };
+}
+
+export interface GateOptions {
+  root: string;
+  only: string[] | null;
+  skipNetwork: boolean;
+  pushBase: string | null;
+  pushRefs: string[];
+  bail: boolean;
+  jobs: number | null;
+  dryRun: boolean;
+  json: string | null;
+  list: boolean;
+  installHook: boolean;
+  force: boolean;
+  remote: string | null;
+}
+
+export interface StepOutput {
+  stdout: Buffer;
+  stderr: Buffer;
+}
+
+export type OnSpawnOutput = (step: GateStep, stdout: Buffer, stderr: Buffer) => void;
+
+export interface StepBounds {
+  suiteTimeoutMs?: number;
+  suiteMemCapMb?: number;
+  concurrent?: boolean;
+}
+
+export interface SelectionResult {
+  mode: string;
+  suites: string[];
+  detail: string;
+}
+
+export interface ImpactAnswer {
+  verdict: string | null;
+  suites?: string[];
+  detail: string;
+}
+
+export interface WallReport {
+  lines: string[];
+  rows: { suite: string; cost: number }[];
+  over: boolean;
+}
+
+export interface GateResultDocument {
+  schema: string;
+  status: number;
+  bail: boolean;
+  jobs: number;
+  duration_ms: number;
+  steps: {
+    id: string;
+    title: string;
+    status: string;
+    exit_code: number | null;
+    duration_ms: number;
+    stdout_tail: string;
+    stderr_tail: string;
+  }[];
+}
+
+export interface ScheduleResult {
+  failures: GateStep[];
+  skipped: GateStep[];
+  statuses: Map<string, string>;
+  status: number;
+}
+
+export interface PreparedRunnerSteps {
+  steps: GateStep[];
+  unresolved: { id: string; program: string; reason: string }[];
+}
+
+export interface StepSelectionOptions {
+  root?: string;
+  pushBase?: string | null;
+  remote?: string | null;
+  bail?: boolean;
+  pushRefs?: string[];
+}
+
 const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
 
 /** R8: type-check the TS packages with `bun check --incremental` (faster than tsc; a
@@ -119,7 +226,7 @@ const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workf
  * its build emits (issue #1045 D4), and the crate's own typecheck resolves the
  * schema package through the schema `types` condition — both are gitignored, so a
  * cold checkout needs them built before `bun check` reads them. */
-function typecheckPackages({ root }) {
+function typecheckPackages({ root }: { root: string }): number {
   for (const rel of ["packages/agentic-workflow-schema", "packages/agentic-workflow"]) {
     process.stdout.write(`typecheck: build ${rel} (its dist/ is what the type resolver reads)\n`);
     const build = spawnSync(BUN, ["run", "build"], { cwd: path.join(root, rel), encoding: "utf8", env: stepEnv() });
@@ -162,7 +269,7 @@ function typecheckPackages({ root }) {
  * lower bound (a tag, `*`, a floating range) returns null and the step refuses
  * to run — a guard silently pinned to the wrong version proves nothing.
  */
-export function peerFloor(spec) {
+export function peerFloor(spec: unknown): string | null {
   const match = /^(?:>=|\^|~|=)?\s*(\d+\.\d+(?:\.\d+)?)/.exec(String(spec ?? "").trim());
   return match ? match[1] : null;
 }
@@ -177,9 +284,9 @@ const PI_TUI = "@earendil-works/pi-tui";
  * published name. The compat guard needs the directory a dependency lives in,
  * and the workspace is the only place that answers it without a registry.
  */
-export function workspacePackageDirs(root) {
-  const dirs = new Map();
-  let manifest;
+export function workspacePackageDirs(root: string): Map<string, string> {
+  const dirs = new Map<string, string>();
+  let manifest: { workspaces?: unknown[] };
   try {
     manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   } catch {
@@ -188,7 +295,7 @@ export function workspacePackageDirs(root) {
   for (const pattern of manifest.workspaces ?? []) {
     if (!String(pattern).endsWith("/*")) continue;
     const base = path.join(root, String(pattern).slice(0, -2));
-    let entries;
+    let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(base, { withFileTypes: true });
     } catch {
@@ -198,7 +305,7 @@ export function workspacePackageDirs(root) {
       if (!entry.isDirectory()) continue;
       const dir = path.join(base, entry.name);
       try {
-        const workspace = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+        const workspace: { name?: unknown } = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
         if (typeof workspace.name === "string") dirs.set(workspace.name, dir);
       } catch {
         // A directory without a manifest is not a workspace package.
@@ -224,9 +331,9 @@ export function workspacePackageDirs(root) {
  * for the caller to report — a dropped dependency turns back into the silent
  * TS2307 above.
  */
-export function piCompatInstalls(manifest, leg, workspaceDirByName) {
+export function piCompatInstalls(manifest: Record<string, any>, leg: string, workspaceDirByName: Map<string, string>): { specs: string[]; missing: string[] } {
   const specs = [`${PI_PEER}@${leg}`, `${PI_TUI}@${leg}`];
-  const missing = [];
+  const missing: string[] = [];
   for (const [name, spec] of Object.entries(manifest.dependencies ?? {})) {
     const dir = workspaceDirByName.get(name);
     if (!dir) {
@@ -250,7 +357,7 @@ export function piCompatInstalls(manifest, leg, workspaceDirByName) {
  * `mirrors` field names the former job so a reader can trace a step back to the
  * workflow it replaced; `release-workflows.test.mjs` pins the id set.
  */
-export const STEPS = [
+export const STEPS: GateStep[] = [
   {
     id: "workspace-install",
     title: "Workspace install (frozen lockfile)",
@@ -541,10 +648,10 @@ export const STEPS = [
  * @returns {object} the step with `argv` and `resolved: { source, attempts }`
  * @throws {Error} the resolver's refusal (`no runner resolved: …`)
  */
-export function composeRunnerStep(step, { root = SCRIPT_ROOT, env = process.env, installed, probe = null } = {}) {
+export function composeRunnerStep(step: GateStep, { root = SCRIPT_ROOT, env = process.env, installed, probe = null }: { root?: string; env?: RunnerEnv; installed?: InstalledRunner | null; probe?: RunnerProbe | null } = {}): GateStep & { resolved: { source: string; attempts: { id: string; ok: boolean; reason: string }[] } } {
   const entry = path.join(root, CRATE_ENTRY);
   const answer = resolveRunner({
-    args: [step.runner.command, ...(step.runner.args ?? [])],
+    args: [step.runner!.command, ...(step.runner!.args ?? [])],
     env,
     installed: installed === undefined ? { program: NODE, script: entry } : installed,
     ...(probe === null ? {} : { probe }),
@@ -561,7 +668,7 @@ export function composeRunnerStep(step, { root = SCRIPT_ROOT, env = process.env,
  * Throws on the first step the resolver cannot compose — the caller decides
  * whether that is a refusal or a report.
  */
-export function composeRunnerSteps(steps, options = {}) {
+export function composeRunnerSteps(steps: GateStep[], options: Parameters<typeof composeRunnerStep>[1] = {}): GateStep[] {
   return steps.map((step) => (step.runner === undefined ? step : composeRunnerStep(step, options)));
 }
 
@@ -570,9 +677,9 @@ export function composeRunnerSteps(steps, options = {}) {
  * with the resolver's own reason, so `--dry-run` can plan the gate on a checkout
  * that cannot run it yet and a real run can refuse before the first step.
  */
-export function prepareRunnerSteps(steps, options = {}) {
-  const composed = [];
-  const unresolved = [];
+export function prepareRunnerSteps(steps: GateStep[], options: Parameters<typeof composeRunnerStep>[1] = {}): PreparedRunnerSteps {
+  const composed: GateStep[] = [];
+  const unresolved: { id: string; program: string; reason: string }[] = [];
   for (const step of steps) {
     if (step.runner === undefined) {
       composed.push(step);
@@ -582,7 +689,7 @@ export function prepareRunnerSteps(steps, options = {}) {
       composed.push(composeRunnerStep(step, options));
     } catch (error) {
       composed.push(step);
-      unresolved.push({ id: step.id, program: step.runner.command, reason: error instanceof Error ? error.message : String(error) });
+      unresolved.push({ id: step.id, program: step.runner!.command, reason: error instanceof Error ? error.message : String(error) });
     }
   }
   return { steps: composed, unresolved };
@@ -604,7 +711,7 @@ export function prepareRunnerSteps(steps, options = {}) {
  * declared step, the map is closed over STEPS, and the graph is acyclic — all
  * pinned by `tests/local-gate.test.mjs`.
  */
-export const DEPS = {
+export const DEPS: Record<string, string[]> = {
   "workspace-install": [],
   "schema-build": ["workspace-install"],
   // The crate's emitted declarations are the published `types` (issue #1045 D4):
@@ -666,7 +773,7 @@ export const DEPS = {
 
 /** The default worker count: one per CPU, capped at DEFAULT_JOBS_CAP (6) under
  * the existing timeout/memory watchdogs (issue #1008 R5/D3). */
-export function defaultJobs() {
+export function defaultJobs(): number {
   return Math.min(DEFAULT_JOBS_CAP, Math.max(1, os.availableParallelism?.() ?? os.cpus().length));
 }
 
@@ -676,10 +783,10 @@ export function defaultJobs() {
  * Pure in its inputs so the policy is tested against a fixture load instead
  * of the machine's own. */
 export function autoJobs(
-  load = os.loadavg()[0],
-  cpus = Math.max(1, os.availableParallelism?.() ?? os.cpus().length),
-  cap = defaultJobs(),
-) {
+  load: number = os.loadavg()[0],
+  cpus: number = Math.max(1, os.availableParallelism?.() ?? os.cpus().length),
+  cap: number = defaultJobs(),
+): number {
   if (load >= cpus) return 1;
   if (load >= cpus / 2) return Math.min(2, cap);
   return Math.max(1, Math.min(cap, cpus));
@@ -710,8 +817,8 @@ export const WALL_REPORT_TOP = 10;
  * (N.Ns)` line per suite. The wall report reads exactly the gate's own cost
  * lines — never a side timing channel.
  */
-export function parseSuiteCosts(text) {
-  const costs = new Map();
+export function parseSuiteCosts(text: unknown): Map<string, number> {
+  const costs = new Map<string, number>();
   for (const line of String(text).split("\n")) {
     const match = /^(?:PASS|FAIL)\s+(\S+\.test\.(?:mjs|ts))\s+\((\d+(?:\.\d+)?)s\)/.exec(line.trim());
     if (!match) continue;
@@ -726,8 +833,8 @@ export function parseSuiteCosts(text) {
  * wall as its budget line and the slowest suites with their measured costs.
  * Pure in its inputs — the suite tests it against a fixture cost map.
  */
-export function wallReport({ costs, seconds, wallSeconds = WALL_BUDGET_SECONDS, top = WALL_REPORT_TOP } = {}) {
-  const rows = [...(costs ?? new Map()).entries()]
+export function wallReport({ costs, seconds, wallSeconds = WALL_BUDGET_SECONDS, top = WALL_REPORT_TOP }: { costs?: Map<string, number> | null; seconds: number; wallSeconds?: number; top?: number } = { seconds: 0 }): WallReport {
+  const rows = [...(costs ?? new Map<string, number>()).entries()]
     .map(([suite, cost]) => ({ suite, cost }))
     .sort((left, right) => right.cost - left.cost || left.suite.localeCompare(right.suite))
     .slice(0, top);
@@ -735,7 +842,7 @@ export function wallReport({ costs, seconds, wallSeconds = WALL_BUDGET_SECONDS, 
   if (rows.length === 0) {
     lines.push("wall: no per-suite cost lines were measured in this run");
   } else {
-    lines.push(`wall: slowest suites (top ${rows.length} of ${(costs ?? new Map()).size} measured)`);
+    lines.push(`wall: slowest suites (top ${rows.length} of ${(costs ?? new Map<string, number>()).size} measured)`);
     for (const row of rows) lines.push(`  ${row.cost.toFixed(1)}s  ${row.suite}`);
   }
   return { lines, rows, over: typeof seconds === "number" && seconds > wallSeconds };
@@ -748,7 +855,7 @@ export function wallReport({ costs, seconds, wallSeconds = WALL_BUDGET_SECONDS, 
  * output tail per stream. Steps whose prerequisites failed under `--no-bail`, or
  * that were never dispatched under fail-fast, are `not-run` — never `passed`.
  */
-export function gateResultDocument({ steps, statuses, exits = new Map(), durations = new Map(), outputs = new Map(), bail = true, jobs = 1, durationMs = 0, status = 0 }) {
+export function gateResultDocument({ steps, statuses, exits = new Map(), durations = new Map(), outputs = new Map(), bail = true, jobs = 1, durationMs = 0, status = 0 }: { steps: GateStep[]; statuses: Map<string, string>; exits?: Map<string, number>; durations?: Map<string, number>; outputs?: Map<string, StepOutput>; bail?: boolean; jobs?: number; durationMs?: number; status?: number }): GateResultDocument {
   return {
     schema: GATE_RESULT_SCHEMA,
     status,
@@ -761,7 +868,7 @@ export function gateResultDocument({ steps, statuses, exits = new Map(), duratio
         id: step.id,
         title: step.title,
         status: statuses.get(step.id) ?? "not-run",
-        exit_code: exits.has(step.id) ? exits.get(step.id) : null,
+        exit_code: exits.has(step.id) ? (exits.get(step.id) as number) : null,
         duration_ms: Math.max(0, Math.round(durations.get(step.id) ?? 0)),
         stdout_tail: output ? String(output.stdout ?? "").slice(-OUTPUT_TAIL_BYTES) : "",
         stderr_tail: output ? String(output.stderr ?? "").slice(-OUTPUT_TAIL_BYTES) : "",
@@ -787,26 +894,30 @@ export function gateResultDocument({ steps, statuses, exits = new Map(), duratio
  * for its duration — workers stall behind it, which is why it stays a network
  * step the push hook skips.
  */
-export async function scheduleSteps(runnable, runStep, { jobs = defaultJobs(), bail = true, deps = DEPS } = {}) {
+export async function scheduleSteps(
+  runnable: GateStep[],
+  runStep: (step: GateStep) => Promise<number>,
+  { jobs = defaultJobs(), bail = true, deps = DEPS }: { jobs?: number; bail?: boolean; deps?: Record<string, string[]> } = {},
+): Promise<ScheduleResult> {
   const byId = new Map(runnable.map((step) => [step.id, step]));
-  const statuses = new Map(); // id -> "passed" | "failed" | "skipped"
-  const running = new Set();
-  const failures = [];
-  const skipped = [];
+  const statuses = new Map<string, string>(); // id -> "passed" | "failed" | "skipped"
+  const running = new Set<string>();
+  const failures: GateStep[] = [];
+  const skipped: GateStep[] = [];
   let stop = false;
-  let firstExit = null;
-  let waiters = [];
-  const notify = () => {
+  let firstExit: number | null = null;
+  let waiters: (() => void)[] = [];
+  const notify = (): void => {
     const pending = waiters;
     waiters = [];
     for (const resolve of pending) resolve();
   };
-  const wait = () => new Promise((resolve) => {
+  const wait = (): Promise<void> => new Promise((resolve) => {
     waiters.push(resolve);
   });
 
-  const prerequisites = (step) => (deps[step.id] ?? []).filter((id) => byId.has(id));
-  const pickReady = () =>
+  const prerequisites = (step: GateStep): string[] => (deps[step.id] ?? []).filter((id) => byId.has(id));
+  const pickReady = (): GateStep | undefined =>
     runnable.find(
       (step) =>
         !statuses.has(step.id) &&
@@ -814,7 +925,7 @@ export async function scheduleSteps(runnable, runStep, { jobs = defaultJobs(), b
         prerequisites(step).every((id) => statuses.get(id) === "passed"),
     );
 
-  const skipDependents = (failedId) => {
+  const skipDependents = (failedId: string): void => {
     let changed = true;
     while (changed) {
       changed = false;
@@ -833,7 +944,7 @@ export async function scheduleSteps(runnable, runStep, { jobs = defaultJobs(), b
     }
   };
 
-  const worker = async () => {
+  const worker = async (): Promise<void> => {
     for (;;) {
       if (stop) return;
       const step = pickReady();
@@ -846,7 +957,7 @@ export async function scheduleSteps(runnable, runStep, { jobs = defaultJobs(), b
       // in-flight steps never exceeds the worker count and the pool cannot
       // resolve while a dispatched step is still in flight.
       running.add(step.id);
-      let exit;
+      let exit: number;
       try {
         exit = await runStep(step);
       } catch {
@@ -885,7 +996,7 @@ export async function scheduleSteps(runnable, runStep, { jobs = defaultJobs(), b
  * class is append-only; the next cycle carries the row), while a failed commit
  * fails the gate: a commit git refused is a real defect, not a timing artifact.
  */
-async function machineLedgerPrelude({ root }) {
+async function machineLedgerPrelude({ root }: { root: string }): Promise<number> {
   const module = await import(new URL("../packages/agentic-workflow/src/machine-ledger/index.ts", import.meta.url).href);
   const outcome = module.commitMachineLedgers({ root, zone: "auto" });
   const where = outcome.paths.length === 0 ? "nothing pending" : outcome.paths.join(", ");
@@ -903,8 +1014,8 @@ async function machineLedgerPrelude({ root }) {
  * the push (issue #546). A step carrying `bailFlag` inherits the gate's
  * fail-fast decision (see the root-suite row).
  */
-export function stepArgv(step, { root, pushBase = null, remote = null, bail = true, pushRefs = [] } = {}) {
-  const argv = step.argv.slice(1);
+export function stepArgv(step: GateStep, { root, pushBase = null, remote = null, bail = true, pushRefs = [] }: StepSelectionOptions & { root: string } = { root: "" }): string[] {
+  const argv = (step.argv ?? []).slice(1);
   if (step.pushBase === true && pushBase) argv.push("--root", root, "--base", pushBase);
   if (step.pushBase === true && remote) argv.push("--remote", remote);
   // Issue #913: a step that owns an audited scope receives the refs this push
@@ -919,17 +1030,17 @@ export function stepArgv(step, { root, pushBase = null, remote = null, bail = tr
   return argv;
 }
 
-async function runCommandAsync(step, program, argv, cwd, onSpawnOutput) {
+async function runCommandAsync(step: GateStep, program: string, argv: string[], cwd: string, onSpawnOutput: OnSpawnOutput): Promise<number> {
   return await new Promise((resolve) => {
     const child = spawn(program, argv, {
       cwd,
       stdio: ["ignore", "pipe", "pipe"],
       env: stepEnv(),
     });
-    const out = [];
-    const err = [];
-    child.stdout.on("data", (chunk) => out.push(chunk));
-    child.stderr.on("data", (chunk) => err.push(chunk));
+    const out: Buffer[] = [];
+    const err: Buffer[] = [];
+    child.stdout?.on("data", (chunk: Buffer) => out.push(chunk));
+    child.stderr?.on("data", (chunk: Buffer) => err.push(chunk));
     child.on("error", (error) => {
       onSpawnOutput(step, Buffer.from(`local-gate: could not run ${program}: ${error.message}\n`), Buffer.alloc(0));
       resolve(1);
@@ -942,13 +1053,13 @@ async function runCommandAsync(step, program, argv, cwd, onSpawnOutput) {
 }
 
 /** Resolve one auxiliary (pre/post) command against the gated root. */
-function auxArgv(entry, root) {
+function auxArgv(entry: { cwd?: string; argv: string[] }, root: string): { program: string; argv: string[]; cwd: string } {
   const [first, ...rest] = entry.argv;
   const rootRelative = /^(?:packages|scripts)\//.test(first) && !path.isAbsolute(first);
   return { program: rootRelative ? path.resolve(root, first) : first, argv: rest, cwd: path.join(root, entry.cwd ?? ".") };
 }
 
-async function runStepAsync(step, root, onSpawnOutput, options = {}) {
+async function runStepAsync(step: GateStep, root: string, onSpawnOutput: OnSpawnOutput, options: StepSelectionOptions = {}): Promise<number> {
   if (step.run) return step.run({ root });
   for (const entry of step.pre ?? []) {
     const { program, argv, cwd } = auxArgv(entry, root);
@@ -956,7 +1067,7 @@ async function runStepAsync(step, root, onSpawnOutput, options = {}) {
     if (exit !== 0) return exit;
   }
   const argv = stepArgv(step, { ...options, root });
-  const exit = await runCommandAsync(step, step.argv[0], argv, path.join(root, step.cwd ?? "."), onSpawnOutput);
+  const exit = await runCommandAsync(step, (step.argv as string[])[0], argv, path.join(root, step.cwd ?? "."), onSpawnOutput);
   if (exit !== 0) return exit;
   for (const entry of step.post ?? []) {
     const { program, argv: postArgv, cwd } = auxArgv(entry, root);
@@ -966,7 +1077,7 @@ async function runStepAsync(step, root, onSpawnOutput, options = {}) {
   return 0;
 }
 
-const suiteStepArgv = (runtime, pkg, timeout, suites) => [
+const suiteStepArgv = (runtime: string, pkg: string, timeout: number, suites: string[]): string[] => [
   runtime === "bun" ? BUN : NODE,
   "scripts/run-root-suite.ts",
   "--dir", `${pkg}/test`,
@@ -975,7 +1086,7 @@ const suiteStepArgv = (runtime, pkg, timeout, suites) => [
   ...suites,
 ];
 
-const SYNTHETIC_SUITE_STEPS = [
+const SYNTHETIC_SUITE_STEPS: { id: string; pkg: string; pre?: { cwd?: string; argv: string[] }[]; post?: { cwd?: string; argv: string[] }[]; deps: string[]; timeout: number }[] = [
   { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: ".", argv: ["packages/agentic-workflow-schema/node_modules/.bin/tsc", "-p", "packages/agentic-workflow-schema/tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
   { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
   { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.mjs", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
@@ -985,11 +1096,11 @@ const SYNTHETIC_SUITE_STEPS = [
  * Narrow the gate's test steps to the suites a targeted verdict selected
  * (issue #1008 R4). Steps with no selected suite are skipped and named.
  */
-function applySuiteSelection(steps, suites, { root }) {
-  const out = [];
-  const skipped = [];
-  const extraDeps = {};
-  const suitesUnder = (prefix) => suites.filter((suite) => suite.startsWith(prefix));
+function applySuiteSelection(steps: GateStep[], suites: string[], { root }: { root: string }): { steps: GateStep[]; skipped: GateStep[]; extraDeps: Record<string, string[]> } {
+  const out: GateStep[] = [];
+  const skipped: GateStep[] = [];
+  const extraDeps: Record<string, string[]> = {};
+  const suitesUnder = (prefix: string): string[] => suites.filter((suite) => suite.startsWith(prefix));
   const crateSuites = suitesUnder("packages/agentic-workflow/test/");
   const schemaSuites = suitesUnder("packages/agentic-workflow-schema/test/");
   const piSuites = suitesUnder("packages/pi-agentic-workflow/test/");
@@ -1007,13 +1118,13 @@ function applySuiteSelection(steps, suites, { root }) {
     }
     if (step.id === "root-suite") {
       if (rootSuites.length === 0) { skipped.push(step); continue; }
-      out.push({ ...step, argv: [step.argv[0], "scripts/run-root-suite.ts", ...rootSuites], selectedSuites: true });
+      out.push({ ...step, argv: [(step.argv as string[])[0], "scripts/run-root-suite.ts", ...rootSuites], selectedSuites: true });
       continue;
     }
     out.push(step);
   }
 
-  const selectedByPkg = new Map([
+  const selectedByPkg = new Map<string, string[]>([
     ["packages/agentic-workflow-schema", schemaSuites],
     ["packages/pi-agentic-workflow", piSuites],
     ["packages/pi-nan-agentic-workflow", nanSuites],
@@ -1039,20 +1150,20 @@ function applySuiteSelection(steps, suites, { root }) {
 }
 
 const USAGE = [
-  "usage: bun scripts/local-gate.mjs [--list] [--only <id,id>] [--skip-network]",
+  "usage: bun scripts/local-gate.ts [--list] [--only <id,id>] [--skip-network]",
   "                                    [--push-base <rev>] [--push-ref <ref>]... [--no-bail]",
   "                                    [--jobs <n|auto>] [--dry-run] [--json <path>]",
   "                                    [--install-hook [--force]] [--repo <dir>]",
   "       (node fallback, same argv)",
 ].join("\n");
 
-function usage(message) {
+function usage(message: string): never {
   process.stderr.write(`local-gate: ${message}\n${USAGE}\n`);
   process.exit(2);
 }
 
-function parseArgs(argv) {
-  const options = {
+function parseArgs(argv: string[]): GateOptions {
+  const options: GateOptions = {
     root: SCRIPT_ROOT,
     only: null,
     skipNetwork: false,
@@ -1077,7 +1188,7 @@ function parseArgs(argv) {
     } else if (arg === "--only") {
       const value = argv[index + 1];
       if (!value) usage("--only needs a comma-separated step list");
-      options.only = value.split(",").map((id) => id.trim()).filter(Boolean);
+      options.only = value.split(",").map((id: string) => id.trim()).filter(Boolean);
       index += 1;
     } else if (arg === "--push-base") {
       const value = argv[index + 1];
@@ -1131,9 +1242,9 @@ function parseArgs(argv) {
 }
 
 /** The one check that is not a single command: the two pi legs of `tsc --noEmit`. */
-function piCompatGuard({ root }) {
+function piCompatGuard({ root }: { root: string }): number {
   const pkg = path.join(root, "packages/pi-agentic-workflow");
-  const manifest = JSON.parse(fs.readFileSync(path.join(pkg, "package.json"), "utf8"));
+  const manifest: Record<string, any> = JSON.parse(fs.readFileSync(path.join(pkg, "package.json"), "utf8"));
   const spec = manifest.peerDependencies?.[PI_PEER];
   const floor = peerFloor(spec);
   if (!floor) {
@@ -1179,17 +1290,17 @@ function piCompatGuard({ root }) {
  * `test-impact` command prints. Anything else — no block, an empty value — is
  * not a verdict, and no verdict never means skip.
  */
-export function parseImpactVerdict(stdout) {
+export function parseImpactVerdict(stdout: unknown): string | null {
   const match = /^verdict:\s*(\S.*?)\s*$/m.exec(String(stdout ?? ""));
   return match ? match[1] : null;
 }
 
 /** The suite list of the fixed TEST IMPACT block (`suites (N):` then indented paths). */
-export function parseImpactSuites(stdout) {
+export function parseImpactSuites(stdout: unknown): string[] {
   const lines = String(stdout ?? "").split("\n");
   const start = lines.findIndex((line) => /^suites \(\d+\):$/.test(line.trim()));
   if (start === -1) return [];
-  const suites = [];
+  const suites: string[] = [];
   for (let index = start + 1; index < lines.length; index += 1) {
     const line = lines[index];
     if (line.trim() === "") continue;
@@ -1200,7 +1311,7 @@ export function parseImpactSuites(stdout) {
 }
 
 /** The changed paths of one push range, or `{ paths: null, error }` when git refuses. */
-function readChangedPaths(root, base) {
+function readChangedPaths(root: string, base: string): { paths: string[] | null; error: string | null } {
   const result = spawnSync("git", ["-C", root, "diff", "--name-only", "--no-color", base], { encoding: "utf8" });
   if (result.error || result.status !== 0) {
     const first = String(result.stderr ?? "").split("\n").find((line) => line.trim()) ?? `git diff ${base} failed`;
@@ -1219,7 +1330,7 @@ function readChangedPaths(root, base) {
  * test steps; `targeted` runs the union of both sets; any refusal, unreadable
  * map, missing route or unknown suite answers `full` (fail closed).
  */
-export function computeSelection({ root, base, impact, changedPaths, changedError = null, map, allSuites = [] }) {
+export function computeSelection({ root, base, impact, changedPaths, changedError = null, map, allSuites = [] }: { root: string; base: string; impact: ImpactAnswer | null; changedPaths: string[] | null; changedError?: string | null; map?: RouteMap | null; allSuites?: string[] }): SelectionResult {
   if (!impact || impact.verdict === "empty") {
     return { mode: "empty", suites: [], detail: impact?.detail ?? "test-impact: empty" };
   }
@@ -1229,10 +1340,10 @@ export function computeSelection({ root, base, impact, changedPaths, changedErro
   if (!Array.isArray(changedPaths)) {
     return { mode: "full", suites: [], detail: `changed paths could not be read: ${changedError ?? "unknown error"}` };
   }
-  const normalized = changedPaths.map((entry) => String(entry).replace(/\\/g, "/").replace(/^\.\//, ""));
-  const executable = normalized.filter((entry) => classifyPath(entry) === "executable");
+  const normalized = changedPaths.map((entry: string) => String(entry).replace(/\\/g, "/").replace(/^\.\//, ""));
+  const executable = normalized.filter((entry: string) => classifyPath(entry) === "executable");
   const routeMap = map ?? loadRouteMap(path.join(root, "scripts", "test-route-map.json"));
-  let routeSuites = [];
+  let routeSuites: string[] = [];
   if (executable.length > 0) {
     const plan = planRouteFor(executable, routeMap, { root, allSuites });
     if (plan.route === "full-suite") {
@@ -1257,7 +1368,7 @@ export function computeSelection({ root, base, impact, changedPaths, changedErro
  * non-zero exit or an unreadable block all answer `null` — the caller then runs
  * the full gate, because a skip is only ever earned by a proven `empty`.
  */
-function checkImpact(root, base) {
+function checkImpact(root: string, base: string): ImpactAnswer {
   let answer;
   try {
     answer = resolveRunner({ args: ["test-impact", "--base", base], installed: { program: NODE, script: path.join(root, CRATE_ENTRY) } });
@@ -1399,15 +1510,15 @@ fi
 
 if command -v bun >/dev/null 2>&1; then
   if [ -n "\$base" ]; then
-    exec bun "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag \$refs_flag --push-base "\$base"
+    exec bun "\$root/scripts/local-gate.ts" --skip-network \$remote_flag \$jobs_flag \$refs_flag --push-base "\$base"
   fi
-  exec bun "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag \$refs_flag
+  exec bun "\$root/scripts/local-gate.ts" --skip-network \$remote_flag \$jobs_flag \$refs_flag
 fi
 if command -v node >/dev/null 2>&1; then
   if [ -n "\$base" ]; then
-    exec node "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag \$refs_flag --push-base "\$base"
+    exec node "\$root/scripts/local-gate.ts" --skip-network \$remote_flag \$jobs_flag \$refs_flag --push-base "\$base"
   fi
-  exec node "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag \$refs_flag
+  exec node "\$root/scripts/local-gate.ts" --skip-network \$remote_flag \$jobs_flag \$refs_flag
 fi
 
 # Neither runtime is installed: the gate cannot run, so the push is refused with
@@ -1426,7 +1537,7 @@ exit 1
  * builds its units (issue #580). `null` is "not a checkout", never "install
  * nowhere".
  */
-function hooksDir(root) {
+function hooksDir(root: string): string | null {
   const result = spawnSync("git", ["-C", root, "rev-parse", "--git-path", "hooks"], { encoding: "utf8" });
   if (result.status !== 0) return null;
   const printed = result.stdout.trim();
@@ -1434,7 +1545,7 @@ function hooksDir(root) {
   return path.isAbsolute(printed) ? printed : path.resolve(root, printed);
 }
 
-function installHook({ root, force }) {
+function installHook({ root, force }: { root: string; force: boolean }): number {
   const hooks = hooksDir(root);
   if (hooks === null) usage(`${root} is not a git checkout`);
   fs.mkdirSync(hooks, { recursive: true });
@@ -1455,12 +1566,12 @@ function installHook({ root, force }) {
   fs.writeFileSync(target, body, { mode: 0o755 });
   fs.chmodSync(target, 0o755);
   process.stdout.write(`local-gate: installed ${target}\n`);
-  process.stdout.write(`local-gate: full gate before a merge: bun scripts/local-gate.mjs\n`);
+  process.stdout.write(`local-gate: full gate before a merge: bun scripts/local-gate.ts\n`);
   return 0;
 }
 
 /** The steps this run selects, in table order. */
-function selectSteps(options) {
+function selectSteps(options: GateOptions): GateStep[] {
   if (options.only) {
     const known = new Set(STEPS.map((step) => step.id));
     for (const id of options.only) {
@@ -1485,7 +1596,7 @@ export function stepEnv() {
   return scrubGitEnv();
 }
 
-async function main(argv) {
+async function main(argv: string[]): Promise<number> {
   const startedAt = Date.now();
   const options = parseArgs(argv);
 
@@ -1511,8 +1622,8 @@ async function main(argv) {
   // `roadmap-settle` red while the push answered `empty`). A genuinely inert
   // range keeps its skip: the `tests: true` steps are the only ones whose
   // input the range provably does not move.
-  const skippedByImpact = [];
-  let extraDeps = {};
+  const skippedByImpact: GateStep[] = [];
+  let extraDeps: Record<string, string[]> = {};
   if (options.pushBase) {
     const impact = checkImpact(options.root, options.pushBase);
     const changed = readChangedPaths(options.root, options.pushBase);
@@ -1584,12 +1695,12 @@ async function main(argv) {
     const unresolved = new Map(prepared.unresolved.map((row) => [row.id, row.reason]));
     for (const step of prepared.steps) {
       process.stdout.write(`plan: ${step.id} — ${step.title}\n`);
-      if (step.selectedSuites) process.stdout.write(`  selected: ${step.argv.join(" ")}\n`);
+      if (step.selectedSuites) process.stdout.write(`  selected: ${(step.argv as string[]).join(" ")}\n`);
       if (step.runner === undefined) continue;
       process.stdout.write(
         step.argv === undefined
           ? `  runner: unresolved — ${unresolved.get(step.id)}\n`
-          : `  runner: ${step.resolved.source} · ${step.argv.join(" ")}\n`,
+          : `  runner: ${(step.resolved as { source: string }).source} · ${(step.argv as string[]).join(" ")}\n`,
       );
     }
     return 0;
@@ -1633,13 +1744,13 @@ async function main(argv) {
   const started = Date.now();
   const total = pooled.length;
   let dispatched = 0;
-  const exits = new Map();
-  const durations = new Map();
-  const outputs = new Map();
+  const exits = new Map<string, number>();
+  const durations = new Map<string, number>();
+  const outputs = new Map<string, StepOutput>();
   // Every measured suite cost the step runners printed (`PASS <file> (N.Ns)`),
   // read from the full stream as it flows — the wall report's only source.
-  const suiteCosts = new Map();
-  const onSpawnOutput = (step, stdout, stderr) => {
+  const suiteCosts = new Map<string, number>();
+  const onSpawnOutput: OnSpawnOutput = (step, stdout, stderr) => {
     if (stdout.length > 0) process.stdout.write(stdout);
     if (stderr.length > 0) process.stderr.write(stderr);
     for (const [suite, cost] of parseSuiteCosts(stdout.toString("utf8"))) {
@@ -1658,7 +1769,7 @@ async function main(argv) {
       const stepStarted = Date.now();
       // The counter numbers the pool's own dispatch: preludes are reported
       // before it, so they never shift the numerator (issue #727 F8).
-      process.stdout.write(`\n[${dispatched}/${total}] ${step.id} — ${step.title}${step.resolved ? ` · runner ${step.resolved.source}` : ""}\n`);
+      process.stdout.write(`\n[${dispatched}/${total}] ${step.id} — ${step.title}${step.resolved ? ` · runner ${(step.resolved as { source: string }).source}` : ""}\n`);
       const exit = await runStepAsync(step, options.root, onSpawnOutput, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail, pushRefs: options.pushRefs });
       exits.set(step.id, exit);
       durations.set(step.id, Date.now() - stepStarted);
@@ -1695,7 +1806,7 @@ async function main(argv) {
     if (options.bail) {
       const first = result.failures[0];
       process.stderr.write(`\nlocal-gate: FAILED at ${first.id} (${first.mirrors})\n`);
-      process.stderr.write(`local-gate: fix it, then re-run \`bun scripts/local-gate.mjs\`\n`);
+      process.stderr.write(`local-gate: fix it, then re-run \`bun scripts/local-gate.ts\`\n`);
     } else {
       for (const step of result.failures) {
         process.stderr.write(`local-gate: FAILED ${step.id} (${step.mirrors})\n`);
