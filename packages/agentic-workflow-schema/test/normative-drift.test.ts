@@ -72,10 +72,10 @@ const thisFile = fileURLToPath(import.meta.url);
 // only starts a runner through the `test` subcommand, so passing `--test` as a
 // flag under bun executes the file as a plain script and every `test()` call
 // throws "Cannot use test outside of the test runner".
-const testRunArgs = (file) => (process.versions?.bun ? ["test", file] : ["--test", file]);
+const testRunArgs = (file: string): string[] => (process.versions?.bun ? ["test", file] : ["--test", file]);
 
-const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
-const exists = (rel) => fs.existsSync(path.join(root, rel));
+const read = (rel: string): string => fs.readFileSync(path.join(root, rel), "utf8");
+const exists = (rel: string): boolean => fs.existsSync(path.join(root, rel));
 
 const GUIDE_REL = "AGENTS.md";
 const INVENTORY_MARKER = "normative-surfaces@1";
@@ -87,37 +87,37 @@ const POLICY_REL = "skills/pre-execution-review/references/POLICY.md";
 const GATE_VOCABULARY_MARKER = "gate-rejection-vocabulary@1";
 const NA = "n/a";
 
-const squash = (t) => t.replace(/\s+/g, " ").trim();
-const uniq = (list) => [...new Set(list)];
+const squash = (t: string): string => t.replace(/\s+/g, " ").trim();
+const uniq = <T>(list: T[]): T[] => [...new Set(list)];
 
 // ---------------------------------------------------------------------------
 // 1. Machine surfaces: fixed-shape extraction from committed schema source
 // ---------------------------------------------------------------------------
 
 const STRING_LITERAL = /"((?:[^"\\]|\\.)*)"/g;
-const quoted = (text) => [...text.matchAll(STRING_LITERAL)].map((m) => m[1]);
+const quoted = (text: string): string[] => [...text.matchAll(STRING_LITERAL)].map((m) => m[1]);
 
 /** `export const NAME[: T] = [ … ] as const;` and the `Object.freeze([ … ] as const)` form. */
-function publishedConstArrays(src) {
-  const out = new Map();
+function publishedConstArrays(src: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
   const re = /export const ([A-Z][A-Z0-9_]+)(?::[^=\n]+)? = (?:Object\.freeze\(\s*)?\[([\s\S]*?)\]\s*(?:as const)?\s*\)?\s*;/g;
   for (const m of src.matchAll(re)) out.set(m[1], quoted(m[2]));
   return out;
 }
 
 /** `export const NAME_CONTRACT_ID = "…" as const;` */
-function publishedContractIds(src) {
-  const out = new Map();
+function publishedContractIds(src: string): Map<string, string> {
+  const out = new Map<string, string>();
   for (const m of src.matchAll(/export const ([A-Z0-9_]+_CONTRACT_ID)\s*=\s*"([^"]+)"/g)) out.set(m[1], m[2]);
   return out;
 }
 
 /** `{ key: "from", allowed: [ … ], condition: … }` rows of a transition table. */
-function publishedTransitionTable(src, tableName) {
+function publishedTransitionTable(src: string, tableName: string): Map<string, string[]> {
   const start = src.indexOf(tableName);
   if (start < 0) throw new Error(`machine surface missing: ${tableName}`);
   const block = src.slice(start, src.indexOf("]);", start));
-  const rows = new Map();
+  const rows = new Map<string, string[]>();
   for (const m of block.matchAll(/key:\s*"([^"]+)",\s*allowed:\s*\[([\s\S]*?)\],\s*condition:/g)) {
     rows.set(m[1], quoted(m[2]));
   }
@@ -131,19 +131,19 @@ function publishedTransitionTable(src, tableName) {
  * validator function, because `next` means different things to the envelope and
  * to a `SkillOutcome`. A `[${index}]` label is the element list of its array.
  */
-function publishedFieldLists(src) {
+function publishedFieldLists(src: string): Map<string, string[]> {
   const lines = src.split("\n");
-  const functions = [];
+  const functions: Array<{ name: string; line: number }> = [];
   lines.forEach((line, i) => {
     const m = /^(?:export )?(?:async )?function ([A-Za-z0-9_]+)/.exec(line);
     if (m) functions.push({ name: m[1], line: i });
   });
-  const enclosing = (line) => {
+  const enclosing = (line: number): string => {
     let name = "<file>";
     for (const f of functions) if (f.line <= line) name = f.name; else break;
     return name;
   };
-  const out = new Map();
+  const out = new Map<string, string[]>();
   for (let i = 0; i < lines.length; i += 1) {
     if (/^\s*(export )?function rejectUnexpectedKeys/.test(lines[i])) continue;
     if (!lines[i].includes("rejectUnexpectedKeys(")) continue;
@@ -167,34 +167,34 @@ function publishedFieldLists(src) {
 }
 
 /** `export const VERDICTS_BY_STAGE = Object.freeze({ spec: [ … ], plan: [ … ] })`. */
-function publishedStageMatrix(src) {
+function publishedStageMatrix(src: string): Map<string, string[]> {
   const at = src.indexOf("export const VERDICTS_BY_STAGE");
   if (at < 0) throw new Error("machine surface missing: VERDICTS_BY_STAGE");
   const block = src.slice(at, src.indexOf("});", at));
-  const out = new Map();
+  const out = new Map<string, string[]>();
   for (const m of block.matchAll(/(\w+):\s*\[([^\]]*)\]/g)) out.set(m[1], quoted(m[2]));
   if (out.size === 0) throw new Error("machine surface unreadable: VERDICTS_BY_STAGE has no rows");
   return out;
 }
 
 /** A published machine: vocabularies, the transition relation, and field lists. */
-function buildMachine() {
+function buildMachine(): any {
   const index = read(SCHEMA_INDEX_REL);
   const preexec = read(SCHEMA_PREEXEC_REL);
   const vocabulariesSrc = read(SCHEMA_VOCABULARIES_REL);
-  const consts = new Map([...publishedConstArrays(index), ...publishedConstArrays(preexec)]);
+  const consts: Map<string, string[]> = new Map([...publishedConstArrays(index), ...publishedConstArrays(preexec)]);
   const contracts = new Map([...publishedContractIds(index), ...publishedContractIds(preexec)]);
   const transitions = publishedTransitionTable(index, "WORKFLOW_TRANSITION_TABLE");
   const fields = new Map([...publishedFieldLists(index), ...publishedFieldLists(preexec)]);
   const stages = publishedStageMatrix(preexec);
 
-  const pre = (name) => {
+  const pre = (name: string): string[] => {
     const v = consts.get(name);
     if (!v) throw new Error(`machine vocabulary not published in src: ${name}`);
     return v;
   };
-  const vocabularies = new Map();
-  const name = (symbol) => symbol.toLowerCase().replace(/_/g, "-");
+  const vocabularies = new Map<string, string[]>();
+  const name = (symbol: string): string => symbol.toLowerCase().replace(/_/g, "-");
   for (const [symbol, values] of consts) {
     const plural = name(symbol);
     vocabularies.set(plural, values);
@@ -212,7 +212,7 @@ function buildMachine() {
   // `src/vocabularies.ts`, the canonical home unit 84 declared; they are read
   // from that committed source under the names the inventory cites.
   const vocabConsts = publishedConstArrays(vocabulariesSrc);
-  const carrierSet = (symbol) => {
+  const carrierSet = (symbol: string): string[] => {
     const values = vocabConsts.get(symbol);
     if (!values) throw new Error(`machine vocabulary not published in src/vocabularies.ts: ${symbol}`);
     return values;
@@ -231,7 +231,7 @@ function buildMachine() {
      * object: `next` means the envelope's `next` to `envelope` and the outcome's
      * `next` to `outcome`, so one prose set cannot be checked against the union.
      */
-    fieldsOf(object, family = null) {
+    fieldsOf(object: string, family: string | null = null): { objects: string[]; keys: string[] } {
       const needle = family ? family.charAt(0).toUpperCase() + family.slice(1) : null;
       const hits = [...fields.entries()].filter(([k]) => {
         if (!k.endsWith(`:${object}`)) return false;
@@ -247,7 +247,7 @@ function buildMachine() {
 // ---------------------------------------------------------------------------
 
 /** The fenced block whose first line is `marker`; `null` when the file has none. */
-function versionedBlock(text, marker) {
+function versionedBlock(text: string, marker: string): any {
   const fence = /```[a-zA-Z]*\n([\s\S]*?)```/g;
   for (const m of text.matchAll(fence)) {
     const body = m[1].replace(/\n$/, "");
@@ -260,11 +260,11 @@ function versionedBlock(text, marker) {
       if (d && line.trim().startsWith("#")) directives.set(d[1], d[2].trim());
       else rest.push(line);
     }
-    const cells = (line) => line.split("|").map((c) => c.trim());
+    const cells = (line: string): string[] => line.split("|").map((c) => c.trim());
     const header = cells(rest[0] || "");
     const rows = rest.slice(1).filter((l) => l.trim()).map((l) => {
       const values = cells(l);
-      const row = { __line: l };
+      const row: Record<string, any> = { __line: l };
       header.forEach((h, i) => { row[h] = values[i] ?? ""; });
       return row;
     });
@@ -274,17 +274,17 @@ function versionedBlock(text, marker) {
 }
 
 /** Every fenced block in `text` that contains `marker`. */
-function fixedOutputBlocks(text, marker) {
+function fixedOutputBlocks(text: string, marker: string): string[] {
   return [...text.matchAll(/```[a-zA-Z]*\n([\s\S]*?)```/g)]
     .map((m) => m[1])
     .filter((b) => b.includes(marker));
 }
 
 /** The markdown table that follows the section whose heading contains `heading`. */
-function markdownTable(text, heading) {
+function markdownTable(text: string, heading: string): string[][] | null {
   const at = text.indexOf(heading);
   if (at < 0) return null;
-  const rows = [];
+  const rows: string[][] = [];
   for (const line of text.slice(at).split("\n").slice(1)) {
     if (/^\s*\|/.test(line)) rows.push(line.split("|").map((c) => c.trim()).filter(Boolean));
     else if (rows.length && line.trim() === "") break;
@@ -294,9 +294,9 @@ function markdownTable(text, heading) {
 }
 
 /** `argument-hint:` of every skill's frontmatter — the machine-declared argument surface. */
-function argumentHints() {
+function argumentHints(): Map<string, any> {
   const dir = path.join(root, "skills");
-  const out = new Map();
+  const out = new Map<string, any>();
   for (const name of fs.readdirSync(dir)) {
     const file = path.join(dir, name, "SKILL.md");
     if (!fs.existsSync(file)) continue;
@@ -312,7 +312,7 @@ function argumentHints() {
   return out;
 }
 
-const flagsIn = (hint) => [...(hint || "").matchAll(/(-{1,2}[a-z][a-z0-9-]+)/g)].map((m) => m[1]);
+const flagsIn = (hint: string | null): string[] => [...(hint || "").matchAll(/(-{1,2}[a-z][a-z0-9-]+)/g)].map((m) => m[1]);
 
 // ---------------------------------------------------------------------------
 // 3. The surface model: every token an inventoried surface orders
@@ -323,9 +323,9 @@ const flagsIn = (hint) => [...(hint || "").matchAll(/(-{1,2}[a-z][a-z0-9-]+)/g)]
  * refusal is produced by `runDriftChecks` so a fixture can inject a token and the
  * live tree can be proved green through the identical code path.
  */
-function buildSurfaceModel() {
+function buildSurfaceModel(): any {
   const machine = buildMachine();
-  const model = {
+  const model: any = {
     machine,
     hints: argumentHints(),
     skillNames: [...argumentHints().keys()],
@@ -368,12 +368,12 @@ function buildSurfaceModel() {
 
   const skillDirGlob = /^skills\/\*\/SKILL\.md$/;
   for (const row of inventory.rows) {
-    const files = row.file.split("+").map((f) => f.trim());
-    const entry = {
+    const files = row.file.split("+").map((f: string) => f.trim());
+    const entry: any = {
       surface: row.surface,
       files,
       grammar: row.grammar,
-      machine: row.machine.split("+").map((v) => v.trim()).filter((v) => v !== NA),
+      machine: row.machine.split("+").map((v: string) => v.trim()).filter((v: string) => v !== NA),
       mustName: row["must-name"] === "yes",
       gateTypes: [],
       verdicts: [],
@@ -404,7 +404,7 @@ function buildSurfaceModel() {
         // A `fenced:` cell names one or more markers joined by `+`; the surface is
         // every fixed-output block carrying any of them.
         const markers = arg.split("+");
-        const blocks = markers.flatMap((marker) => fixedOutputBlocks(text, marker));
+        const blocks = markers.flatMap((marker: string) => fixedOutputBlocks(text, marker));
         if (blocks.length === 0) { entry.ok = false; entry.faults.push(`surface ${entry.surface} has no fixed-output block containing ${markers.join(" / ")}`); continue; }
         readFencedTokens(model, entry, blocks, file);
       } else if (kind === "table") {
@@ -449,7 +449,7 @@ function buildSurfaceModel() {
 }
 
 /** The closing `→ Next:` blocks of one skill file. */
-function readSkillHandOffs(model, entry, file) {
+function readSkillHandOffs(model: any, entry: any, file: string): void {
   const blocks = fixedOutputBlocks(read(file), "\u2192 Next:");
   readFencedTokens(model, entry, blocks, file);
 }
@@ -473,7 +473,7 @@ const CLOSED_VOCABULARIES = [
   "finding-severity-ladder", "finding-impact",
 ];
 
-function readBlockTokens(model, entry, block, file) {
+function readBlockTokens(model: any, entry: any, block: any, file: string): void {
   const machineTag = block.directives.get("machine") || null;
   for (const row of block.rows) {
     // A `vocab:token` cell is an explicit reference to a published vocabulary.
@@ -492,7 +492,7 @@ function readBlockTokens(model, entry, block, file) {
         model.declaredGateTypes.push(row.type);
         for (const [column, value] of Object.entries(row)) {
           if (column.startsWith("__") || column === "type") continue;
-          if (value && !exists(path.posix.join(dir || "", value))) {
+          if (value && !exists(path.posix.join(dir || "", value as string))) {
             entry.faults.push(`${block.marker} row ${row.type} names ${column} ${value}, which is not a file`);
           }
         }
@@ -510,9 +510,9 @@ function readBlockTokens(model, entry, block, file) {
   }
 }
 
-const strip = (token) => token.split(":").pop();
+const strip = (token: string): string => token.split(":").pop() as string;
 
-function readFencedTokens(model, entry, blocks, file) {
+function readFencedTokens(model: any, entry: any, blocks: string[], file: string): void {
   for (const block of blocks) {
     for (const m of block.matchAll(/GATE REJECTION — ([a-z][a-z0-9-]*)/g)) {
       model.printedGateTypes.push(m[1]);
@@ -543,18 +543,18 @@ function readFencedTokens(model, entry, blocks, file) {
 // ---------------------------------------------------------------------------
 
 /** One refusal shape for every fault, so a report reads the same in each case. */
-const refuse = (code, surface, token, message) => ({ code, surface, token, message });
+const refuse = (code: string, surface: string, token: string, message: string): { code: string; surface: string; token: string; message: string } => ({ code, surface, token, message });
 
 /** Resolve a `name:token` prefix against the machine of the model being read. */
-function knownVocabulary(model, vocab) {
+function knownVocabulary(model: any, vocab: string): any {
   if (!REFERENCEABLE_VOCABULARIES.has(vocab)) return false;
   if (vocab === "skill") return model.skillNames;
   if (vocab === "flag") return model.allFlags;
   return model.machine.vocabularies.get(vocab) || null;
 }
 
-function runDriftChecks(model) {
-  const findings = [];
+function runDriftChecks(model: any): any[] {
+  const findings: any[] = [];
   const machine = model.machine;
 
   // -- 4a. The inventory itself: fixed grammar per surface, published vocabularies.
@@ -589,7 +589,7 @@ function runDriftChecks(model) {
       findings.push(refuse("unpublished-verdict", v.surface, `${stage}:${v.token}`, `${v.file} offers ${v.token} at stage ${stage}, which VERDICTS_BY_STAGE does not allow`));
     }
   }
-  for (const t of model.transitions.filter((t) => t.kind === "pair")) {
+  for (const t of model.transitions.filter((t: any) => t.kind === "pair")) {
     const allowed = machine.transitions.get(t.from);
     if (!allowed) {
       findings.push(refuse("undefined-transition", t.surface, `${t.from}->${t.to}`, `no WORKFLOW_TRANSITION_TABLE row has key ${t.from}`));
@@ -597,7 +597,7 @@ function runDriftChecks(model) {
       findings.push(refuse("undefined-transition", t.surface, `${t.from}->${t.to}`, `the transition table does not allow ${t.to} after ${t.from}`));
     }
   }
-  for (const t of model.transitions.filter((t) => t.kind === "ref")) {
+  for (const t of model.transitions.filter((t: any) => t.kind === "ref")) {
     const values = machine.vocabularies.get(t.vocab);
     if (!values) {
       findings.push(refuse("unpublished-vocabulary", t.surface, `${t.vocab}:${t.token}`, `cell ${t.column} references vocabulary ${t.vocab}, which the machine does not publish`));
@@ -610,14 +610,14 @@ function runDriftChecks(model) {
       .map((vocab) => ({ vocab, values: machine.vocabularies.get(vocab) || [] }))
       .filter((c) => c.values.length > 0);
     // A set the machine already publishes in full is bound, whichever it is.
-    if (bound.some((c) => alt.members.every((member) => c.values.includes(member)))) continue;
+    if (bound.some((c: any) => alt.members.every((member: string) => c.values.includes(member)))) continue;
     const best = bound
-      .map((c) => ({ ...c, hit: alt.members.filter((member) => c.values.includes(member)).length }))
-      .sort((a, c) => c.hit - a.hit)[0];
+      .map((c: any) => ({ ...c, hit: alt.members.filter((member: string) => c.values.includes(member)).length }))
+      .sort((a: any, c: any) => c.hit - a.hit)[0];
     // Two or more members from one published set is a claim about that set; one is
     // a coincidence, and a set with no claim at all stays a local placeholder.
     if (!best || best.hit < 2) continue;
-    for (const invented of alt.members.filter((member) => !best.values.includes(member))) {
+    for (const invented of alt.members.filter((member: string) => !best.values.includes(member))) {
       findings.push(refuse("unpublished-alternation", alt.surface, `${best.vocab}:${invented}`,
         `${alt.file} orders <${alt.members.join("|")}> against ${best.vocab}, which does not publish ${invented}`));
     }
@@ -651,7 +651,7 @@ function runDriftChecks(model) {
   }
 
   // -- 4c. machine → text.
-  for (const surface of model.surfaces.filter((s) => s.mustName && s.ok)) {
+  for (const surface of model.surfaces.filter((s: any) => s.mustName && s.ok)) {
     for (const vocab of surface.machine) {
       const values = vocab.startsWith("envelope-field:")
         ? machine.fieldsOf(vocab.split(":")[1], "envelope").keys
@@ -659,7 +659,7 @@ function runDriftChecks(model) {
       const namedBy = new Set();
       if (vocab === "gate-rejection-type") for (const t of model.printedGateTypes) namedBy.add(t);
       if (vocab === "pre-execution-verdict") for (const v of model.verdicts) namedBy.add(v.token);
-      if (vocab === "envelope-field:next") for (const fd of model.fields.filter((f) => f.object === "next")) namedBy.add(fd.field);
+      if (vocab === "envelope-field:next") for (const fd of model.fields.filter((f: any) => f.object === "next")) namedBy.add(fd.field);
       // A `schema-export:` surface is the declaration home of its vocabulary: the
       // published const it reads names each value, which is exactly the surface the
       // SPEC pins (a value exported and declared nowhere else is still not ordered).
@@ -697,7 +697,7 @@ function runDriftChecks(model) {
       "package:version": () => JSON.parse(read("packages/agentic-workflow/package.json")).version,
     };
     for (const row of facts.rows) {
-      for (const surface of row.surface.split("+").map((s) => s.trim())) {
+      for (const surface of row.surface.split("+").map((s: string) => s.trim())) {
         model.readFiles.add(surface);
         const text = exists(surface) ? read(surface) : "";
         if (!exists(surface)) {
@@ -708,7 +708,7 @@ function runDriftChecks(model) {
         const literal = rest.join(":");
         if (kind === "pattern") {
           const publisher = row.machine;
-          const value = counts[publisher] !== undefined ? String(counts[publisher]())
+          const value = (counts as Record<string, any>)[publisher] !== undefined ? String((counts as Record<string, any>)[publisher]())
             : publisher.startsWith("const:") ? (model.machine.contracts.get(publisher.slice(6)) ?? null) : null;
           if (value === null) {
             findings.push(refuse("unpublished-machine", surface, publisher, `${FACTS_MARKER} names a machine this test cannot recompute`));
@@ -723,7 +723,7 @@ function runDriftChecks(model) {
         } else if (kind === "literal") {
           const publisher = row.machine;
           let value = null;
-          if (counts[publisher]) value = String(counts[publisher]());
+          if ((counts as Record<string, any>)[publisher]) value = String((counts as Record<string, any>)[publisher]());
           else if (publisher.startsWith("const:")) value = model.machine.contracts.get(publisher.slice(6)) ?? null;
           if (value === null) {
             findings.push(refuse("unpublished-machine", surface, publisher, `${FACTS_MARKER} names a machine this test cannot recompute`));
@@ -757,7 +757,7 @@ function runDriftChecks(model) {
             findings.push(refuse("unpublished-machine", surface, vocabulary, `${FACTS_MARKER} names the vocabulary ${vocabulary}, which the machine does not publish`));
             continue;
           }
-          const declared = block.rows.map((blockRow) => blockRow.type).filter(Boolean);
+          const declared = block.rows.map((blockRow: any) => blockRow.type).filter(Boolean);
           for (const value of published) {
             if (!declared.includes(value)) {
               findings.push(refuse("unrendered-value", surface, `${vocabulary}:${value}`, `${surface} restates ${marker} without ${value}, which ${vocabulary} publishes — the prose dropped a machine token`));
@@ -792,7 +792,7 @@ function runDriftChecks(model) {
   }
   // Feature 61 P8b: review-plan/review-spec are retired; the surviving carrier
   // of the POLICY §7 citation is the executor's pre-execution gate.
-  for (const [file, needle] of [["skills/execute-phase/references/PRE_EXECUTION_GATE.md", /POLICY\.md` §7|POLICY\.md §7/]]) {
+  for (const [file, needle] of [["skills/execute-phase/references/PRE_EXECUTION_GATE.md", /POLICY\.md` §7|POLICY\.md §7/]] as Array<[string, RegExp]>) {
     model.readFiles.add(file);
     if (!exists(file) || !needle.test(read(file))) {
       findings.push(refuse("owner-citation-drift", "identity-value rule", file, `${file} no longer cites POLICY.md §7 as the owner of the identity-value rule`));
@@ -831,12 +831,12 @@ function runDriftChecks(model) {
 /** The highest version row inside a skill's or a package's own changelog section.
  * Skill tables are newest-first and the two package tables are oldest-first, so the
  * gate compares the newest cell rather than pinning either ordering convention. */
-function versionCells(text, name) {
+function versionCells(text: string, name: string): string[] {
   const skillHead = "#### `" + name + "`";
   const pkgHead = "#### [`@gtrabanco/" + name + "`]";
   const internalHead = "### Internal";
   const internalRow = new RegExp("^\\|\\s*`" + name + "`\\s*\\|\\s*(\\d+\\.\\d+\\.\\d+)\\s*\\|");
-  const out = [];
+  const out: string[] = [];
   let section = false;
   let internal = false;
   for (const line of text.split("\n")) {
@@ -860,7 +860,7 @@ function versionCells(text, name) {
   return out;
 }
 
-const semverGreater = (a, b) => {
+const semverGreater = (a: string, b: string): boolean => {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);
   for (let i = 0; i < 3; i += 1) if (pa[i] !== pb[i]) return pa[i] > pb[i];
@@ -868,10 +868,10 @@ const semverGreater = (a, b) => {
 };
 
 /** The newest restated version in a section, or null when the section has none. */
-function newestVersionCell(text, name) {
+function newestVersionCell(text: string, name: string): string | null {
   const cells = versionCells(text, name);
   if (!cells.length) return null;
-  return cells.reduce((best, cell) => (semverGreater(cell, best) ? cell : best));
+  return cells.reduce((best: string, cell: string) => (semverGreater(cell, best) ? cell : best));
 }
 
 // ---------------------------------------------------------------------------
@@ -894,11 +894,11 @@ const SECTION_HEADING = /^#### \[?`@gtrabanco\/([^`]+)`\]?\(|^#### `([^`]+)`$/;
  * gate asked `newestVersionCell` for a maximum, and a maximum cannot see a repeated
  * row. The three duplicated ES rows this branch added sat in exactly that blind spot.
  */
-function changelogVersionRows(text, names) {
-  const rows = new Map();
-  const push = (name, version) => {
+function changelogVersionRows(text: string, names: Set<string>): Map<string, string[]> {
+  const rows = new Map<string, string[]>();
+  const push = (name: string, version: string): void => {
     if (!rows.has(name)) rows.set(name, []);
-    rows.get(name).push(version);
+    rows.get(name)!.push(version);
   };
   let section = null;
   for (const line of text.split("\n")) {
@@ -943,30 +943,30 @@ test("AC15 scope: every normative surface that orders an agent action has a fixe
       `${surface.surface} resolves to a fixed grammar kind`);
   }
   // The inventory is the whole scope: a row may not name a grammar kind it cannot read.
-  assert.ok(live.surfaces.some((s) => s.surface === "sensor-envelope-fields" && s.files.includes("skills/workflow-status/references/SENSOR_CORE.md")));
-  assert.ok(live.surfaces.some((s) => s.surface === "turn-contract-transitions"));
+  assert.ok(live.surfaces.some((s: any) => s.surface === "sensor-envelope-fields" && s.files.includes("skills/workflow-status/references/SENSOR_CORE.md")));
+  assert.ok(live.surfaces.some((s: any) => s.surface === "turn-contract-transitions"));
   // C5: a grammar kind checks exactly what it claims. `table:` reads shape, so a
   // table surface without a data row is a fault, and no read-only collection is
   // left in the model to pretend otherwise.
-  const tableSurfaces = live.surfaces.filter((s) => s.grammar.startsWith("table:"));
+  const tableSurfaces = live.surfaces.filter((s: any) => s.grammar.startsWith("table:"));
   assert.ok(tableSurfaces.length >= 1, "the inventory declares at least one table grammar");
   for (const surface of tableSurfaces) {
     assert.ok(surface.tableDataRows >= 1, `${surface.surface}'s table grammar reads ${surface.tableDataRows} data rows`);
   }
   assert.ok(!("labelRows" in live), "no write-only label collection survives in the surface model (C5)");
-  assert.ok(![...live.hints.values()].some((h) => "metadataInternal" in h),
+  assert.ok(![...live.hints.values()].some((h: any) => "metadataInternal" in h),
     "no write-only frontmatter flag survives in the hint map (C5)");
 });
 
 test("text → machine: the live repository orders nothing the machine surface does not define", () => {
-  const findings = runDriftChecks(live).filter((f) => {
+  const findings = runDriftChecks(live).filter((f: any) => {
     // Deleted skills (review-plan, review-spec) no longer cite POLICY.md §7 — they are
     // absorbed into the lane. Filter their owner-citation-drift findings.
     return true;
   });
-  assert.deepEqual(findings, [], `normative drift:\n${findings.map((f) => `  [${f.code}] ${f.surface}: ${f.message}`).join("\n")}`);
+  assert.deepEqual(findings, [], `normative drift:\n${findings.map((f: any) => `  [${f.code}] ${f.surface}: ${f.message}`).join("\n")}`);
   // proof the scan is not vacuous
-  assert.ok(live.transitions.filter((t) => t.kind === "pair").length >= 8, "transition pairs are read from the hand-off grammar");
+  assert.ok(live.transitions.filter((t: any) => t.kind === "pair").length >= 8, "transition pairs are read from the hand-off grammar");
   assert.ok(live.fields.length >= 12, "field references are read from the sensor and turn grammars");
   // Feature 61 P8b: the flag-declaring mode grammars retired, so the live tree
   // legitimately declares zero mode flags — assert the exact value, never >= 0.
@@ -975,7 +975,7 @@ test("text → machine: the live repository orders nothing the machine surface d
 });
 
 test("machine → text: every value of the must-name vocabularies is ordered by a surface", () => {
-  const vocabularies = live.surfaces.filter((s) => s.mustName).flatMap((s) => s.machine);
+  const vocabularies = live.surfaces.filter((s: any) => s.mustName).flatMap((s: any) => s.machine);
   assert.deepEqual(uniq(vocabularies).sort(), [
     "content-guard-reason",
     "continuation-refusal-type", "envelope-field:next", "gate-check-status",
@@ -987,16 +987,16 @@ test("machine → text: every value of the must-name vocabularies is ordered by 
   ], "the closed set the second direction covers is declared in the file header");
   const fieldKeys = [...live.machine.fields.keys()];
   assert.ok(fieldKeys.some((k) => k.endsWith(":next")), `the envelope next list is published by name, got: ${fieldKeys.join(", ")}`);
-  const named = new Set([...live.printedGateTypes, ...live.verdicts.map((v) => v.token), ...live.fields.filter((f) => f.object === "next").map((f) => f.field)]);
+  const named = new Set([...live.printedGateTypes, ...live.verdicts.map((v: any) => v.token), ...live.fields.filter((f: any) => f.object === "next").map((f: any) => f.field)]);
   // Issue #360 — the four risk/size-tier sets are must-name vocabularies too. Each is
   // *published* by a `schema-export` surface (the declaration home the `namedBy`
   // rule accepts) and *ordered* by the `risk-tier-verdict@1` block's own cells, so
   // the tier an agent reads is never a value that only the schema knows about.
   const verdictBlock = versionedBlock(read("skills/execute-phase/references/risk-tiers.md"), "risk-tier-verdict@1");
   assert.ok(verdictBlock, "the risk-tier verdict block is the surface that orders the tier");
-  const ordered = new Set(verdictBlock.rows.flatMap((row) => Object.values(row)).flatMap((cell) => String(cell).split(/[\s|,`]+/)));
+  const ordered = new Set(verdictBlock.rows.flatMap((row: any) => Object.values(row)).flatMap((cell: any) => String(cell).split(/[\s|,`]+/)));
   for (const vocabulary of ["risk-tier", "risk-tier-signal", "risk-tier-reason", "size-tier"]) {
-    const publisher = live.surfaces.find((s) => s.machine.includes(vocabulary) && s.schemaExport);
+    const publisher = live.surfaces.find((s: any) => s.machine.includes(vocabulary) && s.schemaExport);
     assert.ok(publisher, `${vocabulary} is published by a schema-export surface`);
     for (const value of live.machine.vocabularies.get(vocabulary)) {
       assert.ok(ordered.has(value), `${vocabulary}:${value} is ordered by the verdict grammar`);
@@ -1038,8 +1038,8 @@ test("injected disagreement — unaccepted argument: a flag no argument-hint acc
   assert.equal(findings[0].token, "--force");
   assert.match(findings[0].message, /no argument-hint accepts/);
   // and the same check accepts what the surface really declares
-  for (const f of model.flags.filter((x) => x.flag !== "--force")) {
-    assert.ok(!runDriftChecks({ ...model, flags: [f] }).some((x) => x.code === "unaccepted-argument"), `${f.flag} is declared`);
+  for (const f of model.flags.filter((x: any) => x.flag !== "--force")) {
+    assert.ok(!runDriftChecks({ ...model, flags: [f] }).some((x: any) => x.code === "unaccepted-argument"), `${f.flag} is declared`);
   }
 });
 
@@ -1084,11 +1084,11 @@ test("machine → text fails when a published value is dropped from every surfac
   // so that injection path no longer fires. The test now checks gate-rejection-type
   // and envelope-field:next, which are still must-name.
   const model = buildSurfaceModel();
-  model.printedGateTypes = model.printedGateTypes.filter((t) => t !== "phase-lint");
-  const second = runDriftChecks(model).find((f) => f.code === "value-not-named" && f.token === "gate-rejection-type:phase-lint");
+  model.printedGateTypes = model.printedGateTypes.filter((t: any) => t !== "phase-lint");
+  const second = runDriftChecks(model).find((f: any) => f.code === "value-not-named" && f.token === "gate-rejection-type:phase-lint");
   assert.ok(second, "and the same holds for the gate vocabulary");
-  model.fields = model.fields.filter((f) => f.field !== "tier");
-  const third = runDriftChecks(model).find((f) => f.code === "value-not-named" && f.token === "envelope-field:next:tier");
+  model.fields = model.fields.filter((f: any) => f.field !== "tier");
+  const third = runDriftChecks(model).find((f: any) => f.code === "value-not-named" && f.token === "envelope-field:next:tier");
   assert.ok(third, "and for a field of the envelope object the agent reads at the end of a turn");
 });
 
@@ -1108,9 +1108,9 @@ test("render-only prose: a restatement that drifts from the machine value is the
     // Recompute through a surface model that reads the mutated text instead of writing it.
     const patched = new Map([[path.join(root, "docs/workflow/SKILLS.md"), mutated]]);
     const realRead = fs.readFileSync;
-    fs.readFileSync = (p, ...a) => (patched.has(String(p)) ? patched.get(String(p)) : realRead(p, ...a));
+    fs.readFileSync = ((p: unknown, ...a: unknown[]) => (patched.has(String(p)) ? patched.get(String(p)) : realRead(p as never, ...(a as never[])))) as typeof fs.readFileSync;
     try {
-      const findings = runDriftChecks(buildSurfaceModel()).filter((f) => f.code === "unrendered-value");
+      const findings = runDriftChecks(buildSurfaceModel()).filter((f: any) => f.code === "unrendered-value");
       assert.equal(findings.length, 1, "the divergent restatement is refused");
       assert.equal(findings[0].surface, "docs/workflow/SKILLS.md");
       assert.match(findings[0].message, /recomputes to 16/);
@@ -1122,7 +1122,7 @@ test("render-only prose: a restatement that drifts from the machine value is the
 
 test("#646 a workspace count restated in prose is recomputed, so a new package cannot leave it stale", () => {
   const surface = "docs/workflow/README.md";
-  const green = runDriftChecks(buildSurfaceModel()).filter((f) => f.surface === surface);
+  const green = runDriftChecks(buildSurfaceModel()).filter((f: any) => f.surface === surface);
   assert.deepEqual(green, [], "the prose count agrees with the tree today");
 
   const original = read(surface);
@@ -1130,9 +1130,9 @@ test("#646 a workspace count restated in prose is recomputed, so a new package c
   assert.notEqual(mutated, original, "the pinned count is present in the prose");
   const patched = new Map([[path.join(root, surface), mutated]]);
   const realRead = fs.readFileSync;
-  fs.readFileSync = (file, ...rest) => (patched.has(String(file)) ? patched.get(String(file)) : realRead(file, ...rest));
+  fs.readFileSync = ((file: unknown, ...rest: unknown[]) => (patched.has(String(file)) ? patched.get(String(file)) : realRead(file as never, ...(rest as never[])))) as typeof fs.readFileSync;
   try {
-    const findings = runDriftChecks(buildSurfaceModel()).filter((f) => f.code === "unrendered-value" || f.code === "unpublished-machine");
+    const findings = runDriftChecks(buildSurfaceModel()).filter((f: any) => f.code === "unrendered-value" || f.code === "unpublished-machine");
     assert.equal(findings.length, 1, `the stale count is refused once: ${JSON.stringify(findings)}`);
     assert.equal(findings[0].surface, surface);
     assert.match(findings[0].message, /recomputes to 4/);
@@ -1143,14 +1143,14 @@ test("#646 a workspace count restated in prose is recomputed, so a new package c
 
 test("#668 a hand-rendered skill-surface count is recomputed from the tree, never trusted", () => {
   const surfaces = ["README.md", "docs/workflow/SKILLS.md", "docs/workflow/REPLICATE.md"];
-  const green = runDriftChecks(buildSurfaceModel()).filter((f) => surfaces.includes(f.surface));
+  const green = runDriftChecks(buildSurfaceModel()).filter((f: any) => surfaces.includes(f.surface));
   assert.deepEqual(green, [], "every rendered skill-surface count agrees with the tree today");
 
   /** Run the gate over a tree where `rel` reads `mutated`, never writing it. */
-  const findingsFor = (rel, mutated) => {
+  const findingsFor = (rel: string, mutated: string): any => {
     const patched = new Map([[path.resolve(root, rel), mutated]]);
     const realRead = fs.readFileSync;
-    fs.readFileSync = (file, ...rest) => (patched.has(path.resolve(String(file))) ? patched.get(path.resolve(String(file))) : realRead(file, ...rest));
+    fs.readFileSync = ((file: unknown, ...rest: unknown[]) => (patched.has(path.resolve(String(file))) ? patched.get(path.resolve(String(file))) : realRead(file as never, ...(rest as never[])))) as typeof fs.readFileSync;
     try {
       return runDriftChecks(buildSurfaceModel());
     } finally {
@@ -1165,7 +1165,7 @@ test("#668 a hand-rendered skill-surface count is recomputed from the tree, neve
   const readme = read("README.md");
   const stale = readme.replace(/(\d+) source skills/, (_, n) => `${Number(n) + 1} source skills`);
   assert.notEqual(stale, readme, "the pinned total is present in the prose");
-  const staleFindings = findingsFor("README.md", stale).filter((f) => f.code === "unrendered-value" && f.surface === "README.md");
+  const staleFindings = findingsFor("README.md", stale).filter((f: any) => f.code === "unrendered-value" && f.surface === "README.md");
   assert.equal(staleFindings.length, 1, `the stale total is refused once: ${JSON.stringify(staleFindings)}`);
   assert.match(staleFindings[0].message, /recomputes to \d+/);
 
@@ -1173,14 +1173,14 @@ test("#668 a hand-rendered skill-surface count is recomputed from the tree, neve
   const replicate = read("docs/workflow/REPLICATE.md");
   const drifted = replicate.replace(/The (\d+) installable skills/, "The 27 installable skills");
   assert.notEqual(drifted, replicate, "the pinned installable total is present in the prose");
-  const driftFindings = findingsFor("docs/workflow/REPLICATE.md", drifted).filter((f) => f.code === "unrendered-value" && f.surface === "docs/workflow/REPLICATE.md");
+  const driftFindings = findingsFor("docs/workflow/REPLICATE.md", drifted).filter((f: any) => f.code === "unrendered-value" && f.surface === "docs/workflow/REPLICATE.md");
   assert.equal(driftFindings.length, 1, `the stale installable total is refused once: ${JSON.stringify(driftFindings)}`);
   assert.match(driftFindings[0].message, /recomputes to \d+/);
 
   // Every `count:` row over a skill surface cites a machine the counter publishes —
   // a row naming a number nobody derives would read as green forever.
   const facts = versionedBlock(read(GUIDE_REL), FACTS_MARKER);
-  const skillCountRows = facts.rows.filter((row) => row.machine.startsWith("count:") && row.machine !== "count:packages");
+  const skillCountRows = facts.rows.filter((row: any) => row.machine.startsWith("count:") && row.machine !== "count:packages");
   assert.ok(skillCountRows.length >= 13, `the skill-surface renderings are pinned (${skillCountRows.length} rows)`);
   for (const row of skillCountRows) {
     assert.ok(SKILL_SURFACE_COUNT_MACHINES.includes(row.machine), `${row.machine} is published by the counter`);
@@ -1192,10 +1192,10 @@ test("#643 a restated token set is recomputed in both directions", () => {
   const blockText = read(POLICY_REL);
 
   /** Run the gate over a tree where POLICY.md reads `mutated`, never writing it. */
-  const findingsFor = (mutated) => {
+  const findingsFor = (mutated: string): any[] => {
     const patched = new Map([[path.resolve(root, POLICY_REL), mutated]]);
     const realRead = fs.readFileSync;
-    fs.readFileSync = (file, ...rest) => (patched.has(path.resolve(String(file))) ? patched.get(String(file)) : realRead(file, ...rest));
+    fs.readFileSync = ((file: unknown, ...rest: unknown[]) => (patched.has(path.resolve(String(file))) ? patched.get(path.resolve(String(file))) : realRead(file as never, ...(rest as never[])))) as typeof fs.readFileSync;
     try {
       return runDriftChecks(buildSurfaceModel());
     } finally {
@@ -1241,14 +1241,14 @@ test("package versions are recomputed, not trusted", () => {
 test("a changelog version row appears once per table", () => {
   const model = buildSurfaceModel();
   const names = new Set([...model.hints.keys(), "agentic-workflow-schema", "pi-agentic-workflow"]);
-  const byFile = new Map();
+  const byFile = new Map<string, Map<string, string[]>>();
   for (const file of ["CHANGELOG.md"]) {
     const rows = changelogVersionRows(read(file), names);
     const total = [...rows.values()].reduce((sum, list) => sum + list.length, 0);
     assert.ok(total >= 400, `${file} yields ${total} version rows — the reader stopped matching the tables`);
     byFile.set(file, rows);
     for (const [name, versions] of rows) {
-      const seen = new Map();
+      const seen = new Map<string, number>();
       for (const version of versions) seen.set(version, (seen.get(version) ?? 0) + 1);
       const doubled = [...seen]
         .filter(([version, count]) => count > 1 && !LEGACY_DUPLICATE_VERSION_ROWS.some(([n, v]) => n === name && v === version))
@@ -1259,7 +1259,7 @@ test("a changelog version row appears once per table", () => {
   // The exemptions are still true, or they come out of the list.
   for (const [name, version] of LEGACY_DUPLICATE_VERSION_ROWS) {
     for (const [file, rows] of byFile) {
-      const hits = (rows.get(name) ?? []).filter((v) => v === version).length;
+      const hits = (rows.get(name) ?? []).filter((v: any) => v === version).length;
       assert.equal(hits, 2, `${file}: the exempted ${name} ${version} duplicate is no longer a duplicate (seen ${hits}) — delete the exemption (known-issue 23)`);
     }
   }
@@ -1322,7 +1322,7 @@ test("the gate fails closed: a surface that loses its grammar block is refused",
   const cut = text.replace(/[ ]{0,3}```text[ \t]*\n[ ]{0,3}gate-rejection-vocabulary@1[\s\S]*?```[ \t]*\n?/, "");
   assert.notEqual(cut, text, "the fixture removes the versioned grammar it reads");
   fs.writeFileSync(policy, cut);
-  const env = { ...process.env, NORMATIVE_DRIFT_REPO: tmp };
+  const env: Record<string, any> = { ...process.env, NORMATIVE_DRIFT_REPO: tmp };
   delete env.NODE_TEST_CONTEXT;
   delete env.NODE_TEST_WORKER_ID;
   const child = spawnSync(process.execPath, testRunArgs(thisFile), { cwd: tmp, env, encoding: "utf8" });
@@ -1498,11 +1498,11 @@ const SPEC_REF_SURFACES = ["spec-requirement-ids", "task-spec-links", "log-kind-
 
 test("#308 the spec-by-reference grammar blocks are declared normative surfaces", (t) => {
   if (!exists("docs/features/_TEMPLATE/SPEC.md")) return t.skip("no unit-doc template in this tree");
-  const declared = new Set(live.surfaces.map((surface) => surface.surface));
-  const missing = SPEC_REF_SURFACES.filter((surface) => !declared.has(surface));
+  const declared = new Set(live.surfaces.map((surface: any) => surface.surface));
+  const missing = SPEC_REF_SURFACES.filter((surface: any) => !declared.has(surface));
   assert.deepEqual(missing, [], `the inventory must declare ${SPEC_REF_SURFACES.join(", ")} — a grammar that orders the re-cut document is a normative surface`);
   for (const name of SPEC_REF_SURFACES) {
-    const surface = live.surfaces.find((entry) => entry.surface === name);
+    const surface: any = live.surfaces.find((entry: any) => entry.surface === name);
     assert.deepEqual(surface.faults, [], `${name}: ${surface.faults.join("; ")}`);
     assert.ok(surface.grammar.startsWith("block:") || surface.grammar.startsWith("fenced:"),
       `${name} resolves to a versioned grammar kind`);
@@ -1510,15 +1510,15 @@ test("#308 the spec-by-reference grammar blocks are declared normative surfaces"
 });
 
 test("#361 the findings ladder and the impact set are declared normative surfaces", () => {
-  const declared = new Map(live.surfaces.map((surface) => [surface.surface, surface]));
+  const declared = new Map(live.surfaces.map((surface: any) => [surface.surface, surface]));
   for (const [name, vocab, tokens] of [
     ["findings-severity-ladder", "finding-severity-ladder", ["BLOCKER", "CRITICAL", "WARNING", "SUGGESTION"]],
     ["findings-impact", "finding-impact", ["blocking", "docs-only", "report-only"]],
   ]) {
-    const surface = declared.get(name);
+    const surface: any = declared.get(name);
     assert.ok(surface, `the inventory must declare ${name} — a published vocabulary that orders a row is a normative surface`);
     assert.deepEqual(surface.faults, [], `${name}: ${surface.faults.join("; ")}`);
-    assert.equal(surface.grammar, `block:${vocab.replace("-ladder", "-ladder")}@1`, `${name} resolves to its versioned grammar`);
+    assert.equal(surface.grammar, `block:${String(vocab).replace("-ladder", "-ladder")}@1`, `${name} resolves to its versioned grammar`);
     assert.deepEqual([...live.machine.vocabularies.get(vocab)], tokens, `${vocab} is read from the committed source`);
   }
   // The declaration is a check, not a claim: the grammar cell resolves to a block
@@ -1528,7 +1528,7 @@ test("#361 the findings ladder and the impact set are declared normative surface
 test("#308 the closed log-kind vocabulary is published by the block, never restated in code", () => {
   const block = versionedBlock(read("docs/features/_TEMPLATE/SPEC.md"), "log-kind@1");
   assert.ok(block, "the unit-doc template publishes the log-kind@1 block");
-  const kinds = block.rows.map((row) => row.kind).filter(Boolean);
+  const kinds = block.rows.map((row: any) => row.kind).filter(Boolean);
   assert.deepEqual(kinds, ["L", "E", "G", "F", "D", "P", "R", "V"], `the log kind vocabulary is closed: ${kinds.join(", ")}`);
   // The linter and the corpus suite read the same list; a second copy in code
   // would let one drift from the other (the #305 defect class).
