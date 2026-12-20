@@ -15,6 +15,10 @@ import {
 } from "../dist/index.js";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
+
+const AjvCtor = Ajv as unknown as new (opts: { strict: boolean }) => {
+  compile: (schema: unknown) => (data: unknown) => boolean;
+};
 import { VERIFICATION_CONTRACT } from "../dist/verification-contract.js";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -63,7 +67,7 @@ test("schema is valid JSON with expected structure", () => {
 
 test("workingDirectory schema pattern matches the TS validator (F41 parity)", () => {
   const schemaPath = join(__dirname, "../verification-plan.schema.json");
-  const ajv = new Ajv({ strict: true });
+  const ajv = new AjvCtor({ strict: true });
   const validate = ajv.compile(JSON.parse(readFileSync(schemaPath, "utf-8")));
   const baseCmd = {
     id: "lint", stage: "fast", executable: "npm", args: ["run", "lint"],
