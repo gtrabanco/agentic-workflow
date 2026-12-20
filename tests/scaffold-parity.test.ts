@@ -43,8 +43,20 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const root = process.env.SCAFFOLD_PARITY_ROOT ? path.resolve(process.env.SCAFFOLD_PARITY_ROOT) : repoRoot;
 const fixtureRoot = path.join(repoRoot, "scripts", "fixtures", "scaffold-parity");
 
-const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
-const readFixture = (rel) => fs.readFileSync(path.join(fixtureRoot, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(root, rel), "utf8");
+const readFixture = (rel: string): string => fs.readFileSync(path.join(fixtureRoot, rel), "utf8");
+
+/** One Markdown heading as the fence-aware reader scans it. */
+interface Heading {
+  level: number;
+  text: string;
+}
+
+/** A retired artifact token with the sentence shape that may still name it. */
+interface RetiredToken {
+  token: string;
+  legacy: RegExp;
+}
 
 /** The scaffold tree, exactly the files `init-workspace` copies. */
 const SCAFFOLD = "template";
@@ -78,12 +90,12 @@ const RETIRED = Object.freeze([
  * being demanded of a feature template, and is what makes the two surfaces drift
  * visibly instead of silently.
  */
-function requiredSections(rel) {
+function requiredSections(rel: string): string[] {
   return headings(read(rel)).filter((heading) => heading.level === 2).map((heading) => heading.text);
 }
 
 /** The section list the contract publishes, read from its owner — never copied. */
-function ownerSpecRefSections() {
+function ownerSpecRefSections(): string[] {
   const owner = fs.readFileSync(path.join(repoRoot, "packages/agentic-workflow-schema/src/pre-execution.ts"), "utf8");
   const at = owner.indexOf("UNIT_DOC_SPEC_REF_SECTIONS = Object.freeze(");
   assert.notEqual(at, -1, "the schema package no longer publishes UNIT_DOC_SPEC_REF_SECTIONS");
@@ -97,9 +109,9 @@ function ownerSpecRefSections() {
  * level is the whole point: `# Findings` is not `## Findings`, and the contract
  * reads `## ` only, so a wrong level silently removes a section from the shape.
  */
-function headings(text) {
-  const out = [];
-  let fence = null;
+function headings(text: string): Heading[] {
+  const out: Heading[] = [];
+  let fence: string | null = null;
   for (const line of text.split(/\r?\n/)) {
     const run = /^\s*(`{3,}|~{3,})/.exec(line);
     if (run) {
@@ -120,10 +132,10 @@ function headings(text) {
  * that exact text; any other level carrying the name is reported, because that
  * is precisely the drift a `^## ` reader cannot see.
  */
-function shapeFailures(text, required) {
+function shapeFailures(text: string, required: string[]): string[] {
   const found = headings(text);
-  const failures = [];
-  const at = (section) => found.findIndex((heading) => heading.level === 2 && heading.text === section);
+  const failures: string[] = [];
+  const at = (section: string): number => found.findIndex((heading) => heading.level === 2 && heading.text === section);
   let cursor = -1;
   for (const section of required) {
     const index = found.findIndex((heading) => heading.text === section);
@@ -154,10 +166,10 @@ function shapeFailures(text, required) {
 }
 
 /** `path:line — token` for every scaffold line naming a retired artifact. */
-function retiredOffenders(tree) {
+function retiredOffenders(tree: string): string[] {
   const base = path.join(tree);
-  const offenders = [];
-  const walk = (dir) => {
+  const offenders: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {

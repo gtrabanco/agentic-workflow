@@ -2,7 +2,7 @@
  * scaffold-contract.ts — the scaffold contract that travels (issue #701).
  *
  * The failure this closes is a distribution gap, not a code defect.
- * `tests/scaffold-parity.test.mjs` compares the vendor's export with its repo
+ * `tests/scaffold-parity.test.ts` compares the vendor's export with its repo
  * twin, but it runs *in the vendor repo over the export*: it never reaches a
  * consumer install, so nothing re-checks the templates a consumer keeps after
  * drift, an upgrade, or a local edit. A fresh relay then writes a unit doc the

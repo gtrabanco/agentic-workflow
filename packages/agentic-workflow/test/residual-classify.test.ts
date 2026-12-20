@@ -129,7 +129,7 @@ test("F1 — every touched command agrees with base but for the classifier", { t
 
   for (const rel of [
     "tests/unit-doc-contract.test.mjs",
-    "tests/scaffold-parity.test.mjs",
+    "tests/scaffold-parity.test.ts",
     "tests/normative-drift.test.mjs",
     "tests/residue-dimensions.test.ts",
   ]) {
