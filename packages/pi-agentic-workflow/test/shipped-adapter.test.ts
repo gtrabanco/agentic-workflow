@@ -26,32 +26,39 @@ import { createExtension } from "../dist/extension/factory.js";
 
 const bundleSkills = join(import.meta.dirname, "..", "skills");
 
+/** The adapter's rich picker, loose-double cast at the ExtensionContext boundary. */
+function pickerOf(ctx: unknown) {
+  const pick = richUi(ctx as never).pick;
+  assert.ok(pick, "the rich picker seam is present");
+  return pick as (title: string, options: readonly string[], opts?: { initial?: string; multiple?: boolean }) => Promise<string | readonly string[] | undefined>;
+}
+
 /** Let every already-started `settle()` run to completion. */
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 /** A Pi-shaped API that records the handlers instead of registering them. */
-function piDouble(options = {}) {
-  const calls = { setModel: [], setThinkingLevel: [], sendUserMessage: [], notify: [], registerMcpServer: [], registerTool: [] };
+function piDouble(options: Record<string, any> = {}) {
+  const calls: Record<string, any[]> = { setModel: [], setThinkingLevel: [], sendUserMessage: [], notify: [], registerMcpServer: [], registerTool: [] };
   // Stateful like a session: `setThinkingLevel` moves the level the router reads
   // back, so settle's "only write when it differs" guard is exercised too.
-  const state = { thinking: options.thinking ?? "medium" };
-  const handlers = new Map();
-  const registered = new Map();
+  const state: { thinking?: any; model?: any } = { thinking: options.thinking ?? "medium" };
+  const handlers = new Map<string, any>();
+  const registered = new Map<string, any>();
   const recorder = {
-    registerCommand: (name, command) => registered.set(name, command),
+    registerCommand: (name: string, command: any) => registered.set(name, command),
   };
   const api = {
-    registerCommand: (name, command) => {
+    registerCommand: (name: string, command: any) => {
       registered.set(name, { ...command, name });
       recorder.registerCommand(name, command);
     },
-    sendUserMessage: (content, sendOptions) => calls.sendUserMessage.push([content, sendOptions]),
-    setModel: async (model) => {
+    sendUserMessage: (content: string, sendOptions: any) => calls.sendUserMessage.push([content, sendOptions]),
+    setModel: async (model: any) => {
       calls.setModel.push(model);
       return options.rejectModelSwitch ? false : true;
     },
     getThinkingLevel: () => state.thinking,
-    setThinkingLevel: (level) => {
+    setThinkingLevel: (level: any) => {
       calls.setThinkingLevel.push(level);
       state.thinking = level;
     },
@@ -60,19 +67,19 @@ function piDouble(options = {}) {
     // telemetry or journal switches are on, the wirings register more on the
     // same events) — compose in registration order instead of last-writer-wins,
     // or a second listener silently silences the first.
-    on: (type, handler) => {
+    on: (type: string, handler: (...args: any[]) => any) => {
       const previous = handlers.get(type);
-      handlers.set(type, previous ? (...args) => { previous(...args); return handler(...args); } : handler);
+      handlers.set(type, previous ? (...args: any[]) => { previous(...args); return handler(...args); } : handler);
     },
     // Engram provisioning reaches both structurally (the peer floor is a range),
     // so the double can say what the host could see. `mcpServers` is the
     // operator's own list; an empty one makes the `mcp.json` files the only
     // declaration surface, which is exactly the F6 case.
-    registerMcpServer: (name, config) => calls.registerMcpServer.push([name, config]),
+    registerMcpServer: (name: string, config: any) => calls.registerMcpServer.push([name, config]),
     // Issue #274: the deferred workflow tools register at load; the double
     // records the registrations without exercising them.
-    registerTool: (tool) => calls.registerTool.push(tool),
-    getMcpServers: () => (options.mcpServers ?? []).map((name) => ({ name })),
+    registerTool: (tool: any) => calls.registerTool.push(tool),
+    getMcpServers: () => (options.mcpServers ?? []).map((name: string) => ({ name })),
     // Issue #174: the State Flow backend is detected through the session's
     // command list; the double scripts what the host could see.
     getCommands: () => options.commands ?? [],
@@ -80,13 +87,13 @@ function piDouble(options = {}) {
   // Pi applies an operator's choice to the session and *then* emits the event, so
   // the doubles below do the same: mutate, then notify. Otherwise the router's
   // "only write when it differs" guard sees a session that never moved.
-  const operatorSelectsThinking = (level) => {
+  const operatorSelectsThinking = (level: any) => {
     state.thinking = level;
-    handlers.get("thinking_level_select")({ level });
+    handlers.get("thinking_level_select")!({ level });
   };
-  const operatorSelectsModel = (model) => {
+  const operatorSelectsModel = (model: any) => {
     state.model = model;
-    handlers.get("model_select")({ model });
+    handlers.get("model_select")!({ model });
   };
   return { api, calls, handlers, registered, operatorSelectsThinking, operatorSelectsModel };
 }
@@ -98,14 +105,14 @@ function piDouble(options = {}) {
  */
 const FEATURE_KEYS = new Set(["logSession", "memory", "telemetry", "guard", "advance", "pathProtection"]);
 
-function splitConfig(config) {
-  const feature = {};
-  const pi = {};
+function splitConfig(config: Record<string, any>) {
+  const feature: Record<string, any> = {};
+  const pi: Record<string, any> = {};
   for (const [key, value] of Object.entries(config)) (FEATURE_KEYS.has(key) ? feature : pi)[key] = value;
   return { feature, pi };
 }
 
-async function shippedEntry({ globalConfig, projectConfig, ...piOptions } = {}) {
+async function shippedEntry({ globalConfig, projectConfig, ...piOptions }: Record<string, any> = {}) {
   const root = mkdtempSync(join(tmpdir(), "paw-adapter-"));
   const agentDir = join(root, "agent");
   const cwd = join(root, "repo");
@@ -128,21 +135,21 @@ async function shippedEntry({ globalConfig, projectConfig, ...piOptions } = {}) 
   process.env.PI_CODING_AGENT_DIR = agentDir;
   try {
     const { default: extension } = await import("../dist/extension/index.js");
-    extension(double.api);
+    extension(double.api as never);
   } finally {
     if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
     else process.env.PI_CODING_AGENT_DIR = previous;
   }
 
   /** The `ExtensionContext` Pi would hand a command handler or an event. */
-  const context = (over = {}) => ({
+  const context = (over: Record<string, any> = {}) => ({
     cwd,
     model: over.model ?? { provider: "anthropic", id: "claude-sonnet-4-5" },
     isIdle: () => over.isIdle ?? true,
     isProjectTrusted: () => over.trusted ?? true,
-    ui: { notify: (message, kind) => double.calls.notify.push([message, kind]), select: () => undefined, input: () => undefined, confirm: () => undefined },
+    ui: { notify: (message: string, kind: any) => double.calls.notify.push([message, kind]), select: () => undefined, input: () => undefined, confirm: () => undefined },
     modelRegistry: {
-      find: (provider, modelId) =>
+      find: (provider: string, modelId: string) =>
         provider === "openai" && modelId === "gpt-5.2" ? { provider: "openai", id: "gpt-5.2" } : undefined,
       hasConfiguredAuth: () => true,
       getAll: () => [{ provider: "openai", id: "gpt-5.2" }],
@@ -173,7 +180,7 @@ test("AC13 through the adapter: the project config is read from Pi's cwd, and on
 
     await entry.registered.get("unit-lane").handler("", entry.context({ trusted: true }));
     assert.deepEqual(
-      entry.calls.setModel.map((model) => `${model.provider}/${model.id}`),
+      entry.calls.setModel.map((model: any) => `${model.provider}/${model.id}`),
       ["openai/gpt-5.2"],
       "the same file, trusted, does route it",
     );
@@ -238,16 +245,16 @@ test("AC7 through the adapter: a model the operator picked mid-turn is left in p
 test("AC10 through the adapter: the console is offered the commands that were registered", async () => {
   const entry = await shippedEntry();
   try {
-    const asked = [];
+    const asked: any[] = [];
     // Answer: edit the global file, then set a command override — recording what
     // the console offered at each step.
     const answers = ["the global file (~", prompts.setOverride];
     const ctx = entry.context();
-    ctx.ui.select = async (title, options) => {
+    ctx.ui.select = async (title: string, options: any) => {
       asked.push([title, options]);
       return answers.shift();
     };
-    ctx.ui.input = async (title) => {
+    ctx.ui.input = async (title: string) => {
       asked.push([title, []]);
       return undefined; // cancel the model reference → back to the menu → cancel
     };
@@ -279,7 +286,7 @@ test("AC13 through the factory: an untrusted project is never read, even when th
     mkdirSync(join(cwd, ".pi"), { recursive: true });
     mkdirSync(agentDir, { recursive: true });
     writeFileSync(join(cwd, ".pi", "pi-agentic-workflow.json"), JSON.stringify({ default: { model: "openai/gpt-5.2" } }));
-    const readPaths = [];
+    const readPaths: string[] = [];
     const double = piDouble();
     const { router } = createExtension({
       registrar: { registerCommand: () => {} },
@@ -287,19 +294,19 @@ test("AC13 through the factory: an untrusted project is never read, even when th
       skillsDir: bundleSkills,
       agentDir,
       hint: { pending: () => false, acknowledge: () => {} },
-      loadConfig: (ctx) =>
+      loadConfig: (ctx: any) =>
         createLoader({ agentDir, cwd: ctx.cwd, projectTrusted: ctx.isProjectTrusted(), readPaths })(),
-    });
+    } as never);
     const ctx = {
       cwd,
       isIdle: () => true,
       isProjectTrusted: () => false,
       notify: () => {},
-      find: (provider, modelId) => (provider === "openai" && modelId === "gpt-5.2" ? { provider, id: modelId } : undefined),
+      find: (provider: string, modelId: string) => (provider === "openai" && modelId === "gpt-5.2" ? { provider, id: modelId } : undefined),
       hasConfiguredAuth: () => true,
       availableModels: () => [{ provider: "openai", id: "gpt-5.2" }],
     };
-    await router.dispatch({ name: "unit-lane", skill: "unit-lane" }, "", ctx);
+    await router.dispatch({ name: "unit-lane", skill: "unit-lane" }, "", ctx as never);
     assert.deepEqual(readPaths, [join(agentDir, "pi-agentic-workflow.json5"), join(agentDir, "agentic-workflow.json5")], "the project files are not opened");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -308,18 +315,19 @@ test("AC13 through the factory: an untrusted project is never read, even when th
 
 // Real loader, with the read list recorded.
 const { loadConfig } = await import("../dist/config/load.js");
-function createLoader({ agentDir, cwd, projectTrusted, readPaths }) {
+function createLoader({ agentDir, cwd, projectTrusted, readPaths }: { agentDir: string; cwd: string; projectTrusted: boolean; readPaths: string[] }) {
   return () =>
     loadConfig({
       agentDir,
       cwd,
       projectTrusted,
-      readFile: (path) => {
+      readFile: (path: string) => {
         readPaths.push(path);
         try {
           return readFileSync(path, "utf8");
         } catch (error) {
-          if (error.code === "ENOENT" || error.code === "ENOTDIR") return null;
+          const code = (error as { code?: string }).code;
+          if (code === "ENOENT" || code === "ENOTDIR") return null;
           throw error;
         }
       },
@@ -352,14 +360,14 @@ test("AC7 through the adapter: a level the operator moved mid-turn survives the 
 // --- fix #214, P4: the non-TUI pick fallback is bounded (AC8, PE-002) ---
 
 /** A non-TUI context whose `select` records every dialog and answers from a queue. */
-function nonTuiContext(answers) {
-  const selects = [];
+function nonTuiContext(answers: any[]) {
+  const selects: any[] = [];
   return {
     selects,
     ctx: {
       mode: "non-tui",
       ui: {
-        select: async (title, offered) => {
+        select: async (title: string, offered: string[]) => {
           selects.push({ title, options: [...offered] });
           if (answers.length === 0) throw new Error("no scripted answer left");
           return answers.shift();
@@ -382,8 +390,8 @@ function nonTuiContext(answers) {
  * that component with the scripted keys, capturing both the built component and
  * what `done` received.
  */
-function tuiContext(keys) {
-  const captured = {};
+function tuiContext(keys: any[]) {
+  const captured: Record<string, any> = {};
   return {
     captured,
     ctx: {
@@ -395,14 +403,14 @@ function tuiContext(keys) {
         input: async () => undefined,
         confirm: async () => false,
         notify: () => {},
-        custom: async (factory, customOpts) => {
+        custom: async (factory: any, customOpts: any) => {
           captured.customOpts = customOpts;
           return new Promise((resolve) => {
             const component = factory(
               {},
-              { bold: (text) => text, inverse: (text) => text, italic: (text) => text },
+              { bold: (text: string) => text, inverse: (text: string) => text, italic: (text: string) => text },
               {},
-              (value) => {
+              (value: any) => {
                 captured.result = value;
                 resolve(value);
               },
@@ -420,7 +428,7 @@ test("the adapter TUI pick preselects the value in force", async () => {
   const options = ["model-01", "model-02", "model-03", "model-04"];
   const { ctx, captured } = tuiContext(["\r"]);
 
-  const picked = await richUi(ctx).pick("Pick a model", options, { initial: "model-03" });
+  const picked = await pickerOf(ctx)("Pick a model", options, { initial: "model-03" });
 
   assert.equal(picked, "model-03", "Enter accepts the preselected value, not the first option");
   assert.equal(captured.result, "model-03", "the adapter forwarded `initial` into the component");
@@ -429,7 +437,7 @@ test("the adapter TUI pick preselects the value in force", async () => {
 test("the picker overlay reports blocked program status while it waits (issue #694)", async () => {
   const { ctx, captured } = tuiContext(["\r"]);
 
-  await richUi(ctx).pick("Pick a model", ["model-01", "model-02"]);
+  await pickerOf(ctx)("Pick a model", ["model-01", "model-02"]);
 
   assert.equal(captured.customOpts?.overlay, true, "the picker is still an overlay");
   assert.deepEqual(
@@ -443,19 +451,19 @@ test("the picker overlay reports blocked program status while it waits (issue #6
 // kind of blocked program status (OSC 7501) they wait for. The adapter is the one
 // place the seam meets the host, so the kind crosses here or nowhere.
 test("the dialog seam forwards the blocked kind the host renders (issue #752)", async () => {
-  const calls = [];
+  const calls: any[] = [];
   const ctx = {
     mode: "non-tui",
     ui: {
-      select: async (...args) => {
+      select: async (...args: any[]) => {
         calls.push(["select", ...args]);
         return "a";
       },
-      input: async (...args) => {
+      input: async (...args: any[]) => {
         calls.push(["input", ...args]);
         return "typed";
       },
-      confirm: async (...args) => {
+      confirm: async (...args: any[]) => {
         calls.push(["confirm", ...args]);
         return true;
       },
@@ -466,7 +474,7 @@ test("the dialog seam forwards the blocked kind the host renders (issue #752)", 
     },
   };
 
-  const ui = richUi(ctx);
+  const ui = richUi(ctx as never);
   assert.equal(await ui.select("Pick one", ["a"], "question"), "a");
   assert.equal(await ui.input("Name", "slug", "question"), "typed");
   assert.equal(await ui.confirm("Write it?", "/fixture/path", "permission"), true);
@@ -489,11 +497,11 @@ test("the dialog seam forwards the blocked kind the host renders (issue #752)", 
 
 test("the adapter TUI pick keeps the first option when nothing is in force", async () => {
   const single = tuiContext(["\r"]);
-  assert.equal(await richUi(single.ctx).pick("Pick a model", ["model-01", "model-02"]), "model-01");
+  assert.equal(await pickerOf(single.ctx)("Pick a model", ["model-01", "model-02"]), "model-01");
 
   const unmatched = tuiContext(["\r"]);
   assert.equal(
-    await richUi(unmatched.ctx).pick("Pick a model", ["model-01", "model-02"], { initial: "model-09" }),
+    await pickerOf(unmatched.ctx)("Pick a model", ["model-01", "model-02"], { initial: "model-09" }),
     "model-01",
     "a stale value in force preselects nothing outside the offered list",
   );
@@ -501,14 +509,14 @@ test("the adapter TUI pick keeps the first option when nothing is in force", asy
 
 test("the adapter TUI pick keeps its multiple return shape", async () => {
   const { ctx } = tuiContext(["\r"]);
-  assert.deepEqual(await richUi(ctx).pick("Pick several", ["model-01", "model-02"], { multiple: true }), ["model-01"]);
+  assert.deepEqual(await pickerOf(ctx)("Pick several", ["model-01", "model-02"], { multiple: true }), ["model-01"]);
 });
 
 test("the adapter non-TUI pick fallback pages long option lists before base.select", async () => {
   const options = Array.from({ length: 30 }, (_, i) => `model-${String(i + 1).padStart(2, "0")}`);
   const { ctx, selects } = nonTuiContext([PAGED_SELECT_NEXT, "model-25"]);
 
-  const picked = await richUi(ctx).pick("Pick a model", options);
+  const picked = await pickerOf(ctx)("Pick a model", options);
 
   assert.equal(picked, "model-25", "the picked value is returned");
   assert.equal(selects.length, 2, "the fallback paged instead of forwarding all 30 options");
@@ -522,14 +530,14 @@ test("the adapter non-TUI pick fallback pages long option lists before base.sele
 test("the adapter non-TUI pick fallback keeps ≤ cap lists and the multiple return shape unchanged", async () => {
   const atCap = Array.from({ length: 24 }, (_, i) => `model-${String(i + 1).padStart(2, "0")}`);
   const single = nonTuiContext(["model-02"]);
-  assert.equal(await richUi(single.ctx).pick("Pick a model", atCap), "model-02");
+  assert.equal(await pickerOf(single.ctx)("Pick a model", atCap), "model-02");
   assert.equal(single.selects.length, 1, "a ≤ cap list still opens one dialog");
   assert.deepEqual(single.selects[0].options, atCap, "the option order is unchanged");
 
   const overCap = Array.from({ length: 30 }, (_, i) => `model-${String(i + 1).padStart(2, "0")}`);
   const multiple = nonTuiContext([PAGED_SELECT_NEXT, "model-25"]);
   assert.deepEqual(
-    await richUi(multiple.ctx).pick("Pick several", overCap, { multiple: true }),
+    await pickerOf(multiple.ctx)("Pick several", overCap, { multiple: true }),
     ["model-25"],
     "multiple still returns an array outside TUI",
   );
@@ -593,13 +601,13 @@ test("AC7 through the adapter: dirty-worktree warning still fires on abort", asy
  * per case. A green that depends on the operator's shell is the defect #529
  * repaired for a git identity; this is the same class of leak.
  */
-function withEngramEnv({ path: withStubBinary = true, url = null, engramBin = null, emptyPath = false } = {}, body) {
+function withEngramEnv({ path: withStubBinary = true, url = null, engramBin = null, emptyPath = false }: { path?: boolean; url?: string | null; engramBin?: string | null; emptyPath?: boolean } = {}, body: () => unknown) {
   const bin = withStubBinary ? mkdtempSync(join(tmpdir(), "paw-engram-bin-")) : null;
   const bare = emptyPath ? mkdtempSync(join(tmpdir(), "paw-engram-bare-path-")) : null;
   const saved = { PATH: process.env.PATH, ENGRAM_URL: process.env.ENGRAM_URL, ENGRAM_BIN: process.env.ENGRAM_BIN };
   try {
     if (bin !== null) {
-      const stub = join(bin, withStubBinary === true ? "engram" : withStubBinary);
+      const stub = join(bin, withStubBinary === true ? "engram" : (withStubBinary as unknown as string));
       writeFileSync(stub, "#!/bin/sh\necho 'engram 0.0.0'\n");
       chmodSync(stub, 0o755);
       process.env.PATH = `${bin}:${saved.PATH}`;
@@ -916,8 +924,8 @@ test("issue #690 through the adapter: a runner-door unit command writes the auto
 
     const ledger = readFileSync(join(entry.cwd, "docs", "workflow", "TIER_COST.md"), "utf8");
     const row = ledger.trim().split("\n").at(-1);
-    assert.match(row, /\| 690-telemetry-attr \|/, "the ledger received the same sample as a row");
-    assert.match(row, /pi:session=/, "and the row carries the live producer's provenance");
+    assert.match(row ?? "", /\| 690-telemetry-attr \|/, "the ledger received the same sample as a row");
+    assert.match(row ?? "", /pi:session=/, "and the row carries the live producer's provenance");
   } finally {
     if (before === undefined) delete process.env.AGENTIC_WORKFLOW_RUNNER;
     else process.env.AGENTIC_WORKFLOW_RUNNER = before;
