@@ -34,7 +34,7 @@
  *
  * Read-only: it reads the catalogue, the rules file and the paths `--scan` is
  * given. It writes nothing, calls no network, and holds no state between runs.
- * Sibling suite: `tests/perf-benchmarks.test.mjs` — which is why the cases
+ * Sibling suite: `tests/perf-benchmarks.test.ts` — which is why the cases
  * carry stable ids: the catalogue cites them.
  */
 

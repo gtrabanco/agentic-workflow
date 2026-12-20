@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/perf-benchmarks.ts,skills/performance-patterns/references/PATTERNS.md,skills/performance-patterns/references/RULES.md obligations=contract,failure-path,convention
 
 /**
- * perf-benchmarks.test.mjs — the contract of `scripts/perf-benchmarks.ts`.
+ * perf-benchmarks.test.ts — the contract of `scripts/perf-benchmarks.ts`.
  *
  * The bench exists so no performance multiple is published unmeasured (issue
  * #870 S2/S8, resolved by the owner to "measure them here"). Its *numbers* can
@@ -44,7 +44,12 @@ const CATALOGUE = path.join(repoRoot, "skills", "performance-patterns", "referen
 const RULES = path.join(repoRoot, "skills", "performance-patterns", "references", "RULES.md");
 
 /** Run the bench; the caller reads `status`/`stdout`/`stderr`/`output`. */
-function bench(argv = [], options = {}) {
+function bench(argv: string[] = [], options: Record<string, unknown> = {}): {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  output: string;
+} {
   const result = spawnSync(process.execPath, [BENCH, ...argv], {
     cwd: repoRoot,
     encoding: "utf8",
@@ -59,7 +64,7 @@ function bench(argv = [], options = {}) {
 }
 
 /** One throwaway tree with the two catalogue files the check reads. */
-function fixture(catalogue, rules) {
+function fixture(catalogue: string, rules: string): { dir: string; cataloguePath: string; rulesPath: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "perf-bench-"));
   const cataloguePath = path.join(dir, "PATTERNS.md");
   const rulesPath = path.join(dir, "RULES.md");
@@ -69,8 +74,8 @@ function fixture(catalogue, rules) {
 }
 
 /** A catalogue body with `count` well-formed rows, each naming `caseId`. */
-function catalogueRows(count, caseId = "array-lookup") {
-  const rows = ["| id | pattern | evidence | where |", "|---|---|---|---|"];
+function catalogueRows(count: number, caseId = "array-lookup"): string {
+  const rows: string[] = ["| id | pattern | evidence | where |", "|---|---|---|---|"];
   for (let i = 1; i <= count; i += 1) rows.push(`| P${i} | pattern ${i} | bench:${caseId} | somewhere |`);
   return `${rows.join("\n")}\n`;
 }
@@ -85,6 +90,7 @@ test("the shipped catalogue and the bench agree (S2, S8)", () => {
   assert.equal(result.status, 0, `--check refused the shipped catalogue:\n${result.output}`);
   assert.match(result.stdout, /^catalogue: \d+ rows · bench: \d+ cases · rules: \d+$/mu, result.output);
   const counts = /^catalogue: (\d+) rows · bench: (\d+) cases · rules: (\d+)$/mu.exec(result.stdout);
+  assert.ok(counts !== null, `--check printed the counts line:\n${result.output}`);
   assert.ok(Number(counts[1]) >= 15, `the catalogue carries ${counts[1]} rows — the floor is 15`);
   assert.ok(Number(counts[2]) >= 1, "the bench carries at least one case");
   assert.ok(Number(counts[3]) >= 1, "the rules file carries at least one detector");
@@ -184,7 +190,7 @@ test("dim-funnel-ab runs and names the fused top-K disagreement rate and its dec
   const result = bench(["--case", "dim-funnel-ab", "--smoke", "--json"]);
   assert.equal(result.status, 0, `dim-funnel-ab must exit 0:\n${result.output}`);
   const parsed = JSON.parse(result.stdout);
-  const row = parsed.cases.find((entry) => entry.id === "dim-funnel-ab");
+  const row = parsed.cases.find((entry: { id: string }) => entry.id === "dim-funnel-ab");
   assert.ok(row, "--case dim-funnel-ab emits its row");
   assert.ok(Number.isFinite(row.disagreementRate), "the row names the disagreement rate as a number");
   assert.ok(row.disagreementRate >= 0 && row.disagreementRate <= 1, "the rate is a share in [0, 1]");
@@ -224,7 +230,7 @@ test("dim-funnel-ab degrades to the synthetic corpus when the store cannot be re
       env: { ...process.env, PERF_DIM_FUNNEL_STORE: store },
     });
     assert.equal(result.status, 0, `an unreadable store must not fail the smoke run:\n${result.output}`);
-    const row = JSON.parse(result.stdout).cases.find((entry) => entry.id === "dim-funnel-ab");
+    const row = JSON.parse(result.stdout).cases.find((entry: { id: string }) => entry.id === "dim-funnel-ab");
     assert.ok(row, "--case dim-funnel-ab emits its row");
     assert.equal(row.skipped, undefined, `a corrupt store degrades, never skips:\n${row.skipped}`);
     assert.equal(row.dataset, "synthetic", "the row names the pool it actually measured");
@@ -237,7 +243,7 @@ test("dim-funnel-ab degrades to the synthetic corpus when the store cannot be re
 // ── A detector's behaviour, not only its compilation (S3, external verify B2/A4) ──
 
 /** One throwaway source file for `--scan`; removed by the caller. */
-function sourceFile(body) {
+function sourceFile(body: string): { dir: string; file: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "perf-scan-"));
   const file = path.join(dir, "sample.mjs");
   fs.writeFileSync(file, body, "utf8");

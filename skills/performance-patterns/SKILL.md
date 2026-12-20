@@ -113,7 +113,7 @@ node -e 'import("node:fs").then(() => console.log(typeof [].values().map, typeof
   evidence, never a second table or a second `Sev` vocabulary.
 - **No timing in the gate.** `scripts/perf-benchmarks.ts` is never a
   `local-gate` step: a wall-clock assertion under a 120 s killer is flaky by
-  construction, and `scripts/perf-benchmarks.test.mjs` pins that fact.
+  construction, and `tests/perf-benchmarks.test.ts` pins that fact.
 - **Advisory means advisory.** The scan exits 0 whatever it finds, and a hit
   inside the noise band is not a finding.
 
