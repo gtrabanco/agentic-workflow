@@ -2,7 +2,7 @@
 // Issue #667 probe runner — one cell, N reps, raw responses stored beside the
 // exact prompt that produced them.
 //
-//   NAN_API_KEY=… bun probe/runner.mjs --cell A --reps 3 --out probe/runs/p1
+//   NAN_API_KEY=… bun probe/runner.ts --cell A --reps 3 --out probe/runs/p1
 //
 // Cells (owner: CELLS.md in this folder):
 //   A   the live skills/review-code/SKILL.md, verbatim
@@ -29,9 +29,9 @@ const MODEL = "qwen3.6";
 const MAX_TOKENS = 16000;
 const ENDPOINT = "https://api.nan.builders/v1/chat/completions";
 
-const read = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(ROOT, relative), "utf8");
 
-const args = { cell: null, reps: 3, out: null };
+const args: { cell: string | null; reps: number; out: string | null } = { cell: null, reps: 3, out: null };
 for (let i = 2; i < process.argv.length; i += 1) {
   const arg = process.argv[i];
   if (arg === "--cell") args.cell = process.argv[++i];
@@ -40,16 +40,16 @@ for (let i = 2; i < process.argv.length; i += 1) {
   else throw new Error(`unknown argument: ${arg}`);
 }
 if (!args.cell || !args.out) {
-  throw new Error("usage: runner.mjs --cell <A|A+|B+|B-> [--reps 3] --out <dir>");
+  throw new Error("usage: runner.ts --cell <A|A+|B+|B-> [--reps 3] --out <dir>");
 }
 
-const splice = (text, content, file) =>
+const splice = (text: string, content: string, file: string): string =>
   text.replace(
     "## Checklist",
     `--- BEGIN read: ${file} ---\n${content.trimEnd()}\n--- END read ---\n\n## Checklist`,
   );
 
-const buildPassFile = (cell) => {
+const buildPassFile = (cell: string): { pass: string; injected: string[] } => {
   const pass = read(PASS);
   const owner = read(OWNER);
   switch (cell) {
@@ -66,7 +66,7 @@ const buildPassFile = (cell) => {
   }
 };
 
-const composePrompt = (passFile) => `You are the review-code review pass of an internal review pack, running isolated and context-clean.
+const composePrompt = (passFile: string): string => `You are the review-code review pass of an internal review pack, running isolated and context-clean.
 SCOPE: the branch diff of a TypeScript config-loader change vs main (provided below at REVIEWED CHANGE).
 Follow the pass file below inline as the routed step, then return ONLY the pass's fixed-format output block.
 
@@ -75,16 +75,16 @@ ${passFile}
 ===== REVIEWED CHANGE =====
 ${fs.readFileSync(FIXTURE, "utf8")}`;
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-const call = async (prompt) => {
+const call = async (prompt: string): Promise<{ elapsedMs: number; attempts: number; json: any }> => {
   const body = JSON.stringify({
     model: MODEL,
     messages: [{ role: "user", content: prompt }],
     temperature: 0,
     max_tokens: MAX_TOKENS,
   });
-  let last = null;
+  let last: { status: number; body: string } | null = null;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     const started = Date.now();
     const response = await fetch(ENDPOINT, {

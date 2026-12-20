@@ -12,7 +12,7 @@ shipped skill (S4's own non-goal).
 Corpus: [`harness/corpus.json`](harness/corpus.json) — real records only, each
 row citing its git or `docs/LOGS.md` evidence. Results:
 [`results/recall-2026-12-16.csv`](results/recall-2026-12-16.csv). Harness:
-[`harness/recall.mjs`](harness/recall.mjs).
+[`harness/recall.ts`](harness/recall.ts).
 
 ## Method
 
@@ -115,7 +115,7 @@ reverted/missed history it is replayed against.
 - `runner test-impact --base HEAD` on this slice's staged tree → `empty`
   (prose + a research harness only — the research-graded slice; no test invented).
 - `harness/corpus.json` parsed (11 replayable items + 1 control set).
-- `harness/recall.mjs contexts` rendered 11 replay contexts.
-- `harness/recall.mjs run` ran 3 layers × 22 calls = 66 calls.
-- `harness/recall.mjs score` wrote `results/recall-2026-12-16.csv` (67 lines:
+- `harness/recall.ts contexts` rendered 11 replay contexts.
+- `harness/recall.ts run` ran 3 layers × 22 calls = 66 calls.
+- `harness/recall.ts score` wrote `results/recall-2026-12-16.csv` (67 lines:
   header + 66 rows).

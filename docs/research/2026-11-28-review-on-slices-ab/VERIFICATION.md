@@ -8,7 +8,7 @@ instrument: [harness/](harness/) with the packed per-call outputs
 
 ## Byte reconstruction of the change sites
 
-Review contexts were built by `harness/build-contexts.mjs` from these
+Review contexts were built by `harness/build-contexts.ts` from these
 revisions (all reachable from `origin/main`):
 
 | Unit | Review base | Review tip | Delta scope reproduced |
@@ -33,7 +33,7 @@ byte-identical material; they differ only in scope.
 
 ## Which defects are countable per arm — and the instrument's limits
 
-Recall scoring (harness/score.mjs) matches a reported finding's target file
+Recall scoring (harness/score.ts) matches a reported finding's target file
 against the ground-truth finding's cited files (exact/suffix/prefix after path
 normalization; a leading dot in `.claude/`-style paths is never stripped — the
 session's first draft matcher had that bug and every committed number here is
@@ -75,7 +75,7 @@ recomputed with the fixed matcher). Instrument notes that shape the
    where a complete object boundary is recoverable (3 strong-tier calls; the
    raw records carry `truncated: true`, nothing was silently repaired).
 3. **Context truncation budget** (declared in
-   `harness/build-contexts.mjs::contentCap`, a design choice, not a hidden
+   `harness/build-contexts.ts::contentCap`, a design choice, not a hidden
    bias): CHANGELOG 1200 bytes (they are large tables; the diff carries the
    defect), reference pages ≤9000, mirrored skill copies 4000, fixtures ≤400,
    everything else 12000, plus a "diff-only" rule for any file whose rendered
@@ -91,10 +91,10 @@ recomputed with the fixed matcher). Instrument notes that shape the
 ```bash
 # prerequisites: bun, NAN_API_KEY in the environment, this repository cloned
 cd docs/research/2026-11-28-review-on-slices-ab/harness
-bun build-contexts.mjs <REPO_ROOT>          # writes ctx/<U?> — deterministic
-OUT_DIR=harness/out bun run-reviews.mjs      # appends out-<call-id>.json records
+bun build-contexts.ts <REPO_ROOT>          # writes ctx/<U?> — deterministic
+OUT_DIR=harness/out bun run-reviews.ts      # appends out-<call-id>.json records
 # (record dir for the session's run: harness/out/)
-OUT_DIR=<records-dir> bun score.mjs          # reproduces results/arm-summary.md
+OUT_DIR=<records-dir> bun score.ts          # reproduces results/arm-summary.md
 ```
 
 Three probe calls per model (max_tokens 16) settle whether the model reasons

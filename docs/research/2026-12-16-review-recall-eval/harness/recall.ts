@@ -1,4 +1,4 @@
-// recall.mjs — the 2026-12-16 review-recall eval (issue #812 P9, slice 4).
+// recall.ts — the 2026-12-16 review-recall eval (issue #812 P9, slice 4).
 //
 // Replays this repo's known missed/reverted history against the SHIPPED
 // `review-change` skill — consumed AS A SKILL, in its own reading order
@@ -18,9 +18,9 @@
 // set is the #1002 seeded contrast pair.
 //
 // Usage:
-//   bun recall.mjs contexts [--only <id>]            render one replay context per replayable item
-//   bun recall.mjs run [--layer raw|post-verify|final] [--only <id>]   call the nan API
-//   bun recall.mjs score                             print the three-layer table + write the CSV
+//   bun recall.ts contexts [--only <id>]            render one replay context per replayable item
+//   bun recall.ts run [--layer raw|post-verify|final] [--only <id>]   call the nan API
+//   bun recall.ts score                             print the three-layer table + write the CSV
 //
 // The reading order below is the SKILL.md §Progressive loading default row,
 // read verbatim — never a copied prompt.
@@ -31,7 +31,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const corpus = JSON.parse(readFileSync(new URL("./corpus.json", import.meta.url)));
+const corpus: Record<string, any> = JSON.parse(readFileSync(new URL("./corpus.json", import.meta.url), "utf8") as string);
 
 const ctxDir = path.join(dir, "ctx-recall");
 const outDir = path.join(dir, "out-recall");
@@ -47,16 +47,16 @@ const READING_ORDER = [
 ];
 
 const MODELS = ["glm5.3-flash", "deepseek-v4-flash"];
-const MODEL_MAXTOK = { "glm5.3-flash": 12000, "deepseek-v4-flash": 12000, "qwen3.6": 16000, "gemma4": 8000 };
+const MODEL_MAXTOK: Record<string, number> = { "glm5.3-flash": 12000, "deepseek-v4-flash": 12000, "qwen3.6": 16000, "gemma4": 8000 };
 const KEY = process.env.NAN_API_KEY;
 const CONCURRENCY = parseInt(process.env.C || "3", 10);
 const LAYERS = ["raw", "post-verify", "final"];
 
-function git(root, ...args) {
+function git(root: string, ...args: string[]): string {
   return execFileSync("git", ["-C", root, ...args], { maxBuffer: 512 * 1024 * 1024 }).toString();
 }
 
-function contentCap(f) {
+function contentCap(f: string): number {
   if (f.endsWith(".gitkeep")) return 0;
   if (f.startsWith(".agentic-workflow/journal")) return 400;
   if (f.startsWith("CHANGELOG")) return 1200;
@@ -65,7 +65,7 @@ function contentCap(f) {
   return 12000;
 }
 
-function renderFile(root, base, tip, f) {
+function renderFile(root: string, base: string, tip: string, f: string): string {
   let diff = "";
   try {
     diff = git(root, "diff", base, tip, "--", f);
@@ -116,12 +116,12 @@ If you find nothing, output [].
 // unit's SPEC, tip = the commit that moved its record). The answer key is the
 // row's own answer_key string, plus the shared file set from the 2026-11-28 GT
 // when the unit has one.
-function replayableItems(root) {
-  const items = [];
-  for (const r of corpus.reverts.filter((x) => x.grade === "replayable-answer-key")) {
+function replayableItems(_root: string): Array<Record<string, any>> {
+  const items: Array<Record<string, any>> = [];
+  for (const r of (corpus.reverts as any[]).filter((x: any) => x.grade === "replayable-answer-key")) {
     items.push({ id: r.id, kind: "revert", unit: r.unit, base: `${r.tp}^`, tip: r.tp, answer_key: r.answer_key });
   }
-  for (const r of corpus.review_fails) {
+  for (const r of corpus.review_fails as any[]) {
     items.push({ id: r.id, kind: "review-fail", unit: r.unit, spec: r.spec, answer_key: r.answer_key });
   }
   return items;
@@ -130,17 +130,17 @@ function replayableItems(root) {
 // Resolve a review-fail item's replay boundary: the commit that last touched the
 // unit's SPEC after its first appearance (the review-fail record is in the SPEC
 // at its landed head), base = the parent of that commit.
-function resolveCommit(root, spec) {
+function resolveCommit(root: string, spec: string): string | null {
   const log = git(root, "log", "--format=%H", "--follow", "--", spec).trim().split("\n").filter(Boolean);
   if (log.length === 0) return null;
   return log[0];
 }
 
-function renderContexts(root, only) {
+function renderContexts(root: string, only: string | null): void {
   mkdirSync(ctxDir, { recursive: true });
   for (const item of replayableItems(root)) {
     if (only && item.id !== only) continue;
-    let base, tip;
+    let base: string, tip: string;
     if (item.kind === "revert") {
       base = item.base;
       tip = item.tip;
@@ -150,7 +150,7 @@ function renderContexts(root, only) {
       base = `${tipCommit}^`;
       tip = tipCommit;
     }
-    let changed;
+    let changed: Set<string>;
     try {
       changed = new Set(git(root, "diff", "--name-only", `${base}..${tip}`).trim().split("\n").filter(Boolean));
     } catch (e) {
@@ -165,7 +165,7 @@ function renderContexts(root, only) {
   }
 }
 
-function parseJsonArray(raw) {
+function parseJsonArray(raw: string): any[] {
   let s = raw;
   const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fence) s = fence[1];
@@ -176,10 +176,10 @@ function parseJsonArray(raw) {
   return JSON.parse(s.slice(start, end + 1));
 }
 
-async function run(only, layer) {
+async function run(only: string | null, layer: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
-  const jobs = [];
-  const prefixes = new Set();
+  const jobs: Array<{ id: string; model: string; layer: string; file: string }> = [];
+  const prefixes = new Set<string>();
   for (const f of readdirSync(ctxDir).filter((n) => n.endsWith(".txt"))) {
     const id = f.slice(0, -4);
     if (only && id !== only) continue;
@@ -194,7 +194,7 @@ async function run(only, layer) {
   const queue = [...todo];
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
     while (queue.length) {
-      const j = queue.shift();
+      const j = queue.shift()!;
       const t0 = Date.now();
       const body = readFileSync(j.file, "utf8");
       for (let attempt = 1; attempt <= 3; attempt++) {
@@ -210,7 +210,7 @@ async function run(only, layer) {
           const data = JSON.parse(txt);
           const msg = data.choices?.[0]?.message ?? {};
           const raw = (msg.content ?? "").trim() || JSON.stringify({ _reasonOnly: (msg.reasoning_content ?? "").slice(-400) });
-          let parsed = null, perr = null;
+          let parsed: any[] | null = null, perr: string | null = null;
           try { parsed = parseJsonArray(raw); } catch (e) { perr = String(e).slice(0, 200); }
           const rec = { id: j.id, model: j.model, layer: j.layer, ms: Date.now() - t0, usage: data.usage, finish: data.choices?.[0]?.finish_reason, perr, parsed, raw };
           writeFileSync(path.join(outDir, `${j.id}__${j.model}__${j.layer}.json`), JSON.stringify(rec, null, 1));
@@ -237,10 +237,10 @@ async function run(only, layer) {
 // and the final verdicts — each a SEPARATE set of calls (the run's own stamp),
 // scored by keyword overlap with the item's answer key. Report-only: the
 // numbers go to the report, never an owner verdict.
-function norm(s) {
+function norm(s: unknown): string {
   return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
-function keywordHit(finding, answerKey) {
+function keywordHit(finding: { title?: unknown; detail?: unknown }, answerKey: string): boolean {
   const f = norm(`${finding.title ?? ""} ${finding.detail ?? ""}`);
   const k = norm(answerKey);
   const kTokens = k.split(" ").filter((t) => t.length >= 5);
@@ -248,29 +248,29 @@ function keywordHit(finding, answerKey) {
   return kTokens.some((t) => f.includes(t));
 }
 
-function score() {
+function score(): void {
   const items = replayableItems(process.cwd());
-  const byItem = new Map(items.map((i) => [i.id, i]));
-  const rows = [];
+  const byItem = new Map(items.map((i) => [i.id as string, i]));
+  const rows: Array<Record<string, any>> = [];
   for (const layer of LAYERS) {
     const outFiles = readdirSync(outDir).filter((n) => n.endsWith(`__${layer}.json`));
     for (const f of outFiles) {
-      let rec;
+      let rec: any;
       try { rec = JSON.parse(readFileSync(path.join(outDir, f))); } catch { continue; }
       const item = byItem.get(rec.id);
       if (!item) continue;
-      const findings = rec.parsed ?? [];
-      const hit = findings.some((x) => keywordHit(x, item.answer_key));
+      const findings: any[] = rec.parsed ?? [];
+      const hit = findings.some((x: any) => keywordHit(x, item.answer_key));
       rows.push({ layer, id: rec.id, model: rec.model, findings: findings.length, hit: hit ? 1 : 0, parse_err: rec.perr ? 1 : 0, tokens: rec.usage?.total_tokens ?? 0, ms: rec.ms ?? 0, errors: rec.error ? 1 : 0 });
     }
   }
-  const header = ["layer", "item", "model", "findings", "key_hit", "parse_err", "tokens", "wall_seconds", "errors"];
+  const header: string[] = ["layer", "item", "model", "findings", "key_hit", "parse_err", "tokens", "wall_seconds", "errors"];
   const csv = [header.join(",")];
   for (const r of rows) csv.push([r.layer, r.id, r.model, r.findings, r.hit, r.parse_err, r.tokens, (r.ms / 1000).toFixed(0), r.errors].join(","));
   mkdirSync(resultsDir, { recursive: true });
   writeFileSync(path.join(resultsDir, "recall-2026-12-16.csv"), csv.join("\n") + "\n");
   // per-layer aggregate recall across the replayable items (model-averaged hits)
-  const agg = {};
+  const agg: Record<string, { calls: number; hits: number; findings: number; tokens: number; parse_err: number }> = {};
   for (const r of rows) {
     (agg[r.layer] ??= { calls: 0, hits: 0, findings: 0, tokens: 0, parse_err: 0 });
     agg[r.layer].calls++;
@@ -300,6 +300,6 @@ if (mode === "contexts") {
 } else if (mode === "score") {
   score();
 } else {
-  console.error("usage: bun recall.mjs contexts|run|score");
+  console.error("usage: bun recall.ts contexts|run|score");
   process.exit(2);
 }

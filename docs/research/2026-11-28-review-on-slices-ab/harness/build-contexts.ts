@@ -1,17 +1,17 @@
 // Build review contexts for the review-on-slices A/B experiment.
-// Usage: bun build-contexts.mjs <repoRoot> [--unit U1|U2]
+// Usage: bun build-contexts.ts <repoRoot> [--unit U1|U2]
 import { execFileSync } from "node:child_process";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const repo = process.argv[2];
 const unitArg = process.argv[3] || null;
-const cfg = JSON.parse(readFileSync(new URL("./config.json", import.meta.url)));
+const cfg: Record<string, any> = JSON.parse(readFileSync(new URL("./config.json", import.meta.url), "utf8") as string);
 
-function git(...args) {
+function git(...args: string[]): string {
   return execFileSync("git", ["-C", repo, ...args], { maxBuffer: 512 * 1024 * 1024 }).toString();
 }
-function contentCap(f) {
+function contentCap(f: string): number {
   if (f.endsWith(".gitkeep")) return 0;
   if (f.startsWith("scripts/fixtures/unit-route/src/")) return 400;
   if (f.startsWith("CHANGELOG")) return 1200;
@@ -21,7 +21,7 @@ function contentCap(f) {
   return 12000;
 }
 
-function renderFile(base, tip, f) {
+function renderFile(base: string, tip: string, f: string): string {
   let diff = "";
   try {
     diff = git("diff", base, tip, "--", f);
@@ -40,8 +40,8 @@ function renderFile(base, tip, f) {
   }  return `### FILE: ${f}\n--- diff (base..tip) ---\n${diff}\n--- current content at tip ---\n${content || "(content omitted)"}\n`;
 }
 
-const p = `${(s) => s}`;
-const promptPreamble = (unit, summary, scopeText) =>
+const p = (s: string): string => s;
+const promptPreamble = (unit: string, summary: string, scopeText: string): string =>
 `You are one reviewer pass of \`review-change\` inside the agentic-workflow repo's own delivery flow. The unit being reviewed: "${unit}". ${summary}
 
 ${scopeText}
@@ -65,18 +65,18 @@ If you find nothing, output [].
 const units = unitArg ? [unitArg] : ["U1", "U2"];
 for (const u of units) {
   const U = cfg[u];
-  const changed = new Set(execFileSync("bash", ["-c", `git -C ${repo} diff --name-only ${U.base}..${U.tip}`]).toString().trim().split("\n"));
+  const changed = new Set<string>(execFileSync("bash", ["-c", `git -C ${repo} diff --name-only ${U.base}..${U.tip}`]).toString().trim().split("\n"));
   const outDir = new URL(`./ctx/${u}/`, import.meta.url).pathname;
   mkdirSync(outDir, { recursive: true });
 
-  const jobs = [["mono", [...changed, ...Object.keys(U.anchors || {})]]];
-  for (const [name, files] of Object.entries(U.slices)) {
-    const anchors = Object.entries(U.anchors || {}).filter(([, s]) => s === name).map(([f]) => f);
+  const jobs: Array<[string, string[]]> = [["mono", [...changed, ...Object.keys(U.anchors || {})]]];
+  for (const [name, files] of Object.entries(U.slices) as Array<[string, string[]]>) {
+    const anchors = (Object.entries(U.anchors || {}) as Array<[string, string]>).filter(([, s]) => s === name).map(([f]) => f);
     jobs.push([`slice:${name}`, [...files, ...anchors]]);
   }
   let suffix = "";
   for (const [job, files] of jobs) {
-    const body = files.map((f) => renderFile(U.base, U.tip, f)).join("\n");
+    const body = files.map((f: string) => renderFile(U.base, U.tip, f)).join("\n");
     const scopeText = job === "mono"
       ? `You review the WHOLE accumulated branch diff of the unit at its review boundary: ${files.length} changed files, every one rendered below (diff + current content). You have no further repo access.`
       : `You review ONE pending change slice of the unit at its task boundary ("${job.slice(6)}"): ${files.length} files rendered below (diff + current content). You have no further repo access; the other slices of the unit are being reviewed by identical passes.`;

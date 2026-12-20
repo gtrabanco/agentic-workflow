@@ -1,4 +1,4 @@
-// campaign.mjs — the 2026-12-16 review campaign (issue #812 P5: slices 7 + 8).
+// campaign.ts — the 2026-12-16 review campaign (issue #812 P5: slices 7 + 8).
 //
 // Two questions, one dataset, the existing harness's semantics (see the
 // 2026-11-28 run in ../README.md):
@@ -18,11 +18,11 @@
 // read identical material and differ only in reader shape.
 //
 // Usage:
-//   bun campaign.mjs contexts <repoRoot>            render the campaign contexts
-//   bun campaign.mjs run [--only <id-substr>]       call the nan API into out-campaign/
-//   bun campaign.mjs score                          print the recall table + write the CSV
+//   bun campaign.ts contexts <repoRoot>            render the campaign contexts
+//   bun campaign.ts run [--only <id-substr>]       call the nan API into out-campaign/
+//   bun campaign.ts score                          print the recall table + write the CSV
 //
-// The Nov-28 harness files (build-contexts.mjs, run-reviews.mjs, score.mjs)
+// The Nov-28 harness files (build-contexts.ts, run-reviews.ts, score.ts)
 // stay the record of that session; this module reuses their config and gt.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -30,9 +30,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const cfg = JSON.parse(readFileSync(new URL("./config.json", import.meta.url)));
-const gt = JSON.parse(readFileSync(new URL("./gt.json", import.meta.url)));
-const campaign = JSON.parse(readFileSync(new URL("./campaign.json", import.meta.url)));
+const cfg: Record<string, any> = JSON.parse(readFileSync(new URL("./config.json", import.meta.url), "utf8") as string);
+const gt: Record<string, any> = JSON.parse(readFileSync(new URL("./gt.json", import.meta.url), "utf8") as string);
+const campaign: Record<string, any> = JSON.parse(readFileSync(new URL("./campaign.json", import.meta.url), "utf8") as string);
 
 const ctxDir = path.join(dir, "ctx-campaign");
 const outDir = path.join(dir, "out-campaign");
@@ -48,11 +48,11 @@ If you find nothing, output [].
 
 `;
 
-function git(root, ...args) {
+function git(root: string, ...args: string[]): string {
   return execFileSync("git", ["-C", root, ...args], { maxBuffer: 512 * 1024 * 1024 }).toString();
 }
 
-function contentCap(f) {
+function contentCap(f: string): number {
   if (f.endsWith(".gitkeep")) return 0;
   if (f.startsWith("scripts/fixtures/unit-route/src/")) return 400;
   if (f.startsWith("CHANGELOG")) return 1200;
@@ -62,7 +62,7 @@ function contentCap(f) {
   return 12000;
 }
 
-function renderFile(root, base, tip, f) {
+function renderFile(root: string, base: string, tip: string, f: string): string {
   let diff = "";
   try {
     diff = git(root, "diff", base, tip, "--", f);
@@ -90,7 +90,7 @@ function renderFile(root, base, tip, f) {
   return `### FILE: ${f}\n--- diff (base..tip) ---\n${diff}\n--- current content at tip ---\n${content || "(content omitted)"}\n`;
 }
 
-function basePreamble(unit, summary, scopeText) {
+function basePreamble(unit: string, summary: string, scopeText: string): string {
   return `You are one reviewer pass of \`review-change\` inside the agentic-workflow repo's own delivery flow. The unit being reviewed: "${unit}". ${summary}
 
 ${scopeText}
@@ -112,16 +112,16 @@ If you find nothing, output [].
 `;
 }
 
-function renderContexts(root) {
+function renderContexts(root: string): void {
   for (const unit of campaign.units) {
     const U = cfg[unit];
     if (!U) throw new Error(`campaign config names unknown unit ${unit}`);
-    const changed = new Set(git(root, "diff", "--name-only", `${U.base}..${U.tip}`).trim().split("\n"));
+    const changed = new Set<string>(git(root, "diff", "--name-only", `${U.base}..${U.tip}`).trim().split("\n"));
     const outUnitDir = path.join(ctxDir, unit);
     mkdirSync(outUnitDir, { recursive: true });
     const scopeMono = `You review the WHOLE accumulated branch diff of the unit at its review boundary: ${changed.size} changed files, every one rendered below (diff + current content). You have no further repo access.`;
     const body = [...changed, ...Object.keys(U.anchors || {})].map((f) => renderFile(root, U.base, U.tip, f)).join("\n");
-    for (const [job, prefix] of campaign.jobs) {
+    for (const [job, prefix] of campaign.jobs as Array<[string, string]>) {
       const prompt = prefix + (job.endsWith("-delegate") ? AXIS_PROMPT : basePreamble(U.unit, U.summary, scopeMono)) + "\n" + body;
       const file = path.join(outUnitDir, `${job}.txt`);
       writeFileSync(file, prompt);
@@ -130,7 +130,7 @@ function renderContexts(root) {
   }
 }
 
-function parseJsonArray(raw) {
+function parseJsonArray(raw: string): any[] {
   let s = raw;
   const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fence) s = fence[1];
@@ -142,20 +142,20 @@ function parseJsonArray(raw) {
 }
 
 const KEY = process.env.NAN_API_KEY;
-const MAXTOK = { default: 12000 };
+const MAXTOK: Record<string, number> = { default: 12000 };
 
-async function run(only) {
+async function run(only: string | null): Promise<void> {
   mkdirSync(outDir, { recursive: true });
-  const jobs = [];
-  for (const unit of campaign.units) {
+  const jobs: Array<{ id: string; unit: string; job: string; model: string; run: number; file: string }> = [];
+  for (const unit of campaign.units as string[]) {
     const unitDir = path.join(ctxDir, unit);
     if (!existsSync(unitDir)) continue;
     for (const f of readdirSync(unitDir)) {
       if (!f.endsWith(".txt")) continue;
       const job = f.slice(0, -4);
-      const spec = campaign.grids.find((g) => g.job === job);
+      const spec = (campaign.grids as any[]).find((g: any) => g.job === job);
       if (!spec) continue;
-      for (const model of spec.models) {
+      for (const model of spec.models as string[]) {
         for (const r of spec.runs) {
           jobs.push({ id: `campaign__${unit}__${job}__${model}__r${r}`, unit, job, model, run: r, file: path.join(unitDir, f) });
         }
@@ -166,7 +166,7 @@ async function run(only) {
   console.log(`jobs: ${todo.length} of ${jobs.length} (skipping existing)`);
   const concurrency = parseInt(process.env.C || "3", 10);
   let done = 0;
-  const one = async (j) => {
+  const one = async (j: { id: string; unit: string; job: string; model: string; run: number; file: string }): Promise<void> => {
     const t0 = Date.now();
     const body = readFileSync(j.file, "utf8");
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -182,8 +182,8 @@ async function run(only) {
         const data = JSON.parse(txt);
         const msg = data.choices?.[0]?.message ?? {};
         const raw = (msg.content ?? "").trim() || JSON.stringify({ _reasonOnly: (msg.reasoning_content ?? "").slice(-400) });
-        let parsed = null;
-        let perr = null;
+        let parsed: any[] | null = null;
+        let perr: string | null = null;
         try {
           parsed = parseJsonArray(raw);
         } catch (e) {
@@ -215,12 +215,12 @@ async function run(only) {
   console.log("ALL DONE");
 }
 
-function norm(p) {
+function norm(p: unknown): string {
   let s = String(p ?? "").trim();
   while (s.startsWith("./")) s = s.slice(2);
   return s.toLowerCase();
 }
-function fileHit(finding, gtFiles) {
+function fileHit(finding: { file?: unknown }, gtFiles: string[]): boolean {
   const f = norm(finding.file);
   return gtFiles.some((g) => {
     const g2 = norm(g);
@@ -228,11 +228,11 @@ function fileHit(finding, gtFiles) {
   });
 }
 
-function score() {
-  const rows = [];
-  const byCell = {};
+function score(): void {
+  const rows: Array<Record<string, any>> = [];
+  const byCell: Record<string, any[]> = {};
   for (const f of readdirSync(outDir).filter((n) => n.startsWith("campaign__") && n.endsWith(".json"))) {
-    let rec;
+    let rec: any;
     try {
       rec = JSON.parse(readFileSync(path.join(outDir, f)));
     } catch {
@@ -245,9 +245,9 @@ function score() {
   for (const key of cells) {
     const [unit, job, model, run] = key.split("|");
     const recs = byCell[key];
-    let findings = [];
+    let findings: any[] = [];
     for (const r of recs) findings = findings.concat(r.parsed ?? []);
-    const matched = gt[unit].filter((g) => findings.some((x) => fileHit(x, g.files))).map((g) => g.id);
+    const matched = (gt[unit] as any[]).filter((g: any) => findings.some((x: any) => fileHit(x, g.files))).map((g: any) => g.id);
     const tokens = recs.reduce((a, r) => a + (r.usage?.total_tokens ?? 0), 0);
     const ms = recs.reduce((a, r) => a + (r.ms ?? 0), 0);
     const rec = { unit, job, model, run: Number(run), matched: matched.length, ids: matched.join("+"), findings: findings.length, tokens, ms, errors: recs.filter((r) => r.error || r.perr).length };
@@ -255,21 +255,21 @@ function score() {
   }
   // `union_runs` grids: one review is N parallel reviewers — union their findings
   // into one arm row so the recall is compared as a review, not as one call.
-  for (const spec of campaign.grids.filter((g) => g.union_runs)) {
+  for (const spec of (campaign.grids as any[]).filter((g: any) => g.union_runs)) {
     for (const unit of campaign.units) {
-      for (const model of spec.models) {
-        const recs = Object.values(byCell).flat().filter((r) => r.unit === unit && r.job === spec.job && r.model === model);
+      for (const model of spec.models as string[]) {
+        const recs = Object.values(byCell).flat().filter((r: any) => r.unit === unit && r.job === spec.job && r.model === model);
         if (recs.length === 0) continue;
-        let findings = [];
+        let findings: any[] = [];
         for (const r of recs) findings = findings.concat(r.parsed ?? []);
-        const matched = gt[unit].filter((g) => findings.some((x) => fileHit(x, g.files))).map((g) => g.id);
+        const matched = (gt[unit] as any[]).filter((g: any) => findings.some((x: any) => fileHit(x, g.files))).map((g: any) => g.id);
         const tokens = recs.reduce((a, r) => a + (r.usage?.total_tokens ?? 0), 0);
         const ms = recs.reduce((a, r) => a + (r.ms ?? 0), 0);
         rows.push({ unit, job: `${spec.job}-union`, model, run: 0, matched: matched.length, ids: matched.join("+"), findings: findings.length, tokens, ms, errors: recs.filter((r) => r.error || r.perr).length });
       }
     }
   }
-  const csv = ["unit,job,model,run,matched,ids,findings,tokens,wall_seconds,errors"];
+  const csv: string[] = ["unit,job,model,run,matched,ids,findings,tokens,wall_seconds,errors"];
   for (const r of rows) csv.push([r.unit, r.job, r.model, r.run, r.matched, r.ids, r.findings, r.tokens, (r.ms / 1000).toFixed(0), r.errors].join(","));
   mkdirSync(resultsDir, { recursive: true });
   writeFileSync(path.join(resultsDir, "campaign-2026-12-16.csv"), csv.join("\n") + "\n");
@@ -288,6 +288,6 @@ if (mode === "contexts") {
 } else if (mode === "score") {
   score();
 } else {
-  console.error("usage: bun campaign.mjs contexts|run|score");
+  console.error("usage: bun campaign.ts contexts|run|score");
   process.exit(2);
 }

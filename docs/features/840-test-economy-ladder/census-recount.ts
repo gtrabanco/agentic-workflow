@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * census-recount.mjs — P1's validator for unit 840-test-economy-ladder.
+ * census-recount.ts — P1's validator for unit 840-test-economy-ladder.
  *
  * Re-derives the migration census from the tree, never from a stored list:
  * every suite under the scripts tree is classified by what it reads —
@@ -42,8 +42,8 @@ const PROTECTS_RE = /^\/\/\s*test-obligation:\s*protects=(\S+)/m;
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|require\s*\(\s*)['"]([^'"]+)['"]/g;
 
 /** Every module specifier in `source` that names the packages tree. */
-function packageSpecifiers(source) {
-  const hits = [];
+function packageSpecifiers(source: string): string[] {
+  const hits: string[] = [];
   for (const match of source.matchAll(IMPORT_RE)) {
     const spec = match[1];
     if (/packages\/(?:agentic-workflow|agentic-workflow-schema|pi-agentic-workflow)\//.test(spec) || spec.startsWith("@gtrabanco/")) {
@@ -54,13 +54,13 @@ function packageSpecifiers(source) {
 }
 
 /** The path list a suite's test-obligation tag declares (empty when absent). */
-function protectsPaths(source) {
+function protectsPaths(source: string): string[] {
   const match = PROTECTS_RE.exec(source);
   return match ? match[1].split(",") : [];
 }
 
 /** The destination package for a moving suite, derived from what it reads. */
-function destination(protects, specifiers) {
+function destination(protects: string[], specifiers: string[]): string {
   const blob = [...protects, ...specifiers].join(" ");
   if (blob.includes("pi-agentic-workflow")) return "pi-agentic-workflow";
   if (blob.includes("agentic-workflow-schema")) return "agentic-workflow-schema";
@@ -74,10 +74,10 @@ function classify() {
     .sort()
     .map((name) => `scripts/${name}`);
 
-  const moves = [];
-  const integration = [];
-  const gate = [];
-  const stay = [];
+  const moves: Array<{ file: string; destination: string }> = [];
+  const integration: string[] = [];
+  const gate: string[] = [];
+  const stay: string[] = [];
 
   for (const file of suites) {
     const source = fs.readFileSync(path.join(ROOT, file), "utf8");
@@ -103,7 +103,7 @@ function classify() {
 
 const census = classify();
 const sum = census.moves.length + census.integration.length + census.gate.length + census.stay.length;
-const byPackage = census.moves.reduce((acc, move) => {
+const byPackage = census.moves.reduce((acc: Record<string, number>, move: { destination: string }) => {
   acc[move.destination] = (acc[move.destination] ?? 0) + 1;
   return acc;
 }, {});

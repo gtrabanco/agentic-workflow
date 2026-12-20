@@ -1,5 +1,5 @@
 // Runner: post every (unit, job, model, run) review call against the NaN chat API.
-// Usage: bun run-reviews.mjs [--only <unit>:<job>] [--probe]
+// Usage: bun run-reviews.ts [--only <unit>:<job>] [--probe]
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
 
@@ -13,11 +13,11 @@ const probe = process.argv.includes("--probe");
 const MODELS = ["qwen3.6", "gemma4", "glm5.3-flash", "deepseek-v4-flash"];
 const STRONG = new Set(["glm5.3-flash", "deepseek-v4-flash"]);
 const RUNS = probe ? [7] : [1, 2];
-const MODEL_MAXTOK = { "qwen3.6": 16000, "gemma4": 8000, "glm5.3-flash": 12000, "deepseek-v4-flash": 12000 };
-const MAXTOK = (j) => probe ? 16 : MODEL_MAXTOK[j.model] ?? 8000;
+const MODEL_MAXTOK: Record<string, number> = { "qwen3.6": 16000, "gemma4": 8000, "glm5.3-flash": 12000, "deepseek-v4-flash": 12000 };
+const MAXTOK = (j: { model: string }): number => probe ? 16 : (MODEL_MAXTOK[j.model] ?? 8000);
 const KEY = process.env.NAN_API_KEY;
 
-const jobs = [];
+const jobs: Array<{ id: string; unit: string; job: string; model: string; run: number; file: string }> = [];
 for (const u of readdirSync(ctxDir, { withFileTypes: true })) {
   if (!u.isDirectory()) continue;
   const base = u.name;
@@ -33,14 +33,14 @@ for (const u of readdirSync(ctxDir, { withFileTypes: true })) {
     }
   }
 }
-function jj(s) { return s.replace(/:/g, "__"); }
+function jj(s: string): string { return s.replace(/:/g, "__"); }
 
 const todo = jobs.filter((j) => !only || `${j.id}`.toLowerCase().includes(only.toLowerCase())).filter((j) => !existsSync(path.join(outDir, j.id + ".json")));
 console.log(`jobs: ${todo.length} of ${jobs.length} (skipping existing)`);
 
 const concurrency = parseInt(process.env.C || "3", 10);
 let done = 0;
-async function one(j) {
+async function one(j: { id: string; unit: string; job: string; model: string; run: number; file: string }): Promise<void> {
   const t0 = Date.now();
   const body = readFileSync(j.file, "utf8");
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -62,7 +62,7 @@ async function one(j) {
       const data = JSON.parse(txt);
       const msg = data.choices?.[0]?.message ?? {};
       const raw = (msg.content ?? "").trim() || JSON.stringify({ _reasonOnly: (msg.reasoning_content ?? "").slice(-400) });
-      let parsed = null, perr = null;
+      let parsed: any[] | null = null, perr: string | null = null;
       try { parsed = parseJsonArray(raw); } catch (e) { perr = String(e).slice(0, 200); }
       const rec = { id: j.id, unit: j.unit, job: j.job, model: j.model, run: j.run, ms: Date.now() - t0, usage: data.usage, finish: data.choices?.[0]?.finish_reason, perr, parsed, raw };
       writeFileSync(path.join(outDir, j.id + ".json"), JSON.stringify(rec, null, 1));
@@ -81,7 +81,7 @@ async function one(j) {
   }
 }
 
-function parseJsonArray(raw) {
+function parseJsonArray(raw: string): any[] {
   let s = raw;
   const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fence) s = fence[1];
