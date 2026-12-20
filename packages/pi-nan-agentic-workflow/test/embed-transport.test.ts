@@ -1,5 +1,5 @@
 // test-obligation: protects=packages/pi-nan-agentic-workflow/src/embed-transport.ts,packages/pi-nan-agentic-workflow/src/extension.ts obligations=contract,failure-path,distribution-contract
-// embed-transport.test.mjs — the NaN preset's donation into the crate's
+// embed-transport.test.ts — the NaN preset's donation into the crate's
 // embedder-injection seam (feature 953, P3).
 //
 // The crate's write path resolves its transport through one hole
@@ -35,7 +35,7 @@ import createEmbedTransport, {
 import extension from "../dist/extension.js";
 
 /** A Response carrying a body the crate would excerpt, and the headers it reads. */
-function response(body, status, headers = {}) {
+function response(body: unknown, status: number, headers: Record<string, string> = {}): Response {
   return new Response(typeof body === "string" ? body : JSON.stringify(body), {
     status,
     statusText: status === 200 ? "OK" : `E${status}`,
@@ -44,8 +44,8 @@ function response(body, status, headers = {}) {
 }
 
 /** The provider's own env, restored around a case so one case never leaks into the next. */
-function withEnv(values, fn) {
-  const saved = new Map();
+function withEnv<T>(values: Record<string, string | undefined>, fn: () => T): T | Promise<T> {
+  const saved = new Map<string, string | undefined>();
   for (const [name, value] of Object.entries(values)) {
     saved.set(name, process.env[name]);
     if (value === undefined) delete process.env[name];
@@ -59,7 +59,9 @@ function withEnv(values, fn) {
   };
   try {
     const result = fn();
-    if (result && typeof result.then === "function") return result.finally(restore);
+    if (result !== null && typeof result === "object" && typeof (result as unknown as Promise<T>).then === "function") {
+      return (result as unknown as Promise<T>).finally(restore);
+    }
     return result;
   } catch (error) {
     restore();
@@ -81,8 +83,8 @@ test("O3: the transport is a factory answering the crate's {model, embed} shape"
 });
 
 test("O3: embed sends the batch through nanEmbedRaw and returns the vectors in order", async () => {
-  const seen = [];
-  const fetchImpl = async (url, init) => {
+  const seen: Array<{ url: unknown; init: RequestInit | undefined }> = [];
+  const fetchImpl: typeof fetch = async (url: string | URL | Request, init?: RequestInit) => {
     seen.push({ url, init });
     return response({ data: [{ embedding: [0.1, 0.2] }, { embedding: [0.3, 0.4] }] }, 200);
   };
@@ -91,19 +93,20 @@ test("O3: embed sends the batch through nanEmbedRaw and returns the vectors in o
   assert.deepEqual(vectors, [[0.1, 0.2], [0.3, 0.4]]);
   assert.equal(seen.length, 1, "one POST per batch — batch/pacing/backoff stay in the crate");
   assert.match(`${seen[0].url}`, /\/embeddings$/u);
-  assert.deepEqual(JSON.parse(seen[0].init.body), { model: "qwen3-embedding", input: ["first", "second"] });
+  assert.deepEqual(JSON.parse(seen[0].init?.body as string), { model: "qwen3-embedding", input: ["first", "second"] });
 });
 
 test("O10: a non-ok upstream maps to the machine-readable error shape the ladder branches on", async () => {
-  const fetchImpl = async () => response("too many requests — slow down", 429, { "retry-after": "7" });
+  const fetchImpl: typeof fetch = async () => response("too many requests — slow down", 429, { "retry-after": "7" });
   const transport = createEmbedTransport({ model: "donated", pacing: PACING, fetchImpl });
   await withEnv({ NAN_API_KEY: "sk-test" }, async () => {
     await assert.rejects(
       () => transport.embed(["x"]),
-      (error) => {
-        assert.equal(error.status, 429);
-        assert.equal(error.retryAfter, 7);
-        assert.ok(error.body.includes("slow down"), "the bounded body excerpt reaches the operator");
+      (error: unknown) => {
+        const failure = error as { status?: number; retryAfter?: number; body: string };
+        assert.equal(failure.status, 429);
+        assert.equal(failure.retryAfter, 7);
+        assert.ok(failure.body.includes("slow down"), "the bounded body excerpt reaches the operator");
         return true;
       },
     );
@@ -111,15 +114,16 @@ test("O10: a non-ok upstream maps to the machine-readable error shape the ladder
 });
 
 test("O10: a non-rate-limit 4xx carries its status so rejection containment owns it", async () => {
-  const fetchImpl = async () => response("Context length exceeded for model", 400);
+  const fetchImpl: typeof fetch = async () => response("Context length exceeded for model", 400);
   const transport = createEmbedTransport({ model: "donated", pacing: PACING, fetchImpl });
   await withEnv({ NAN_API_KEY: "sk-test" }, async () => {
     await assert.rejects(
       () => transport.embed(["x"]),
-      (error) => {
-        assert.equal(error.status, 400);
-        assert.equal(error.retryAfter, undefined, "the provider named no retry-after");
-        assert.ok(error.body.includes("Context length exceeded"));
+      (error: unknown) => {
+        const failure = error as { status?: number; retryAfter?: number; body: string };
+        assert.equal(failure.status, 400);
+        assert.equal(failure.retryAfter, undefined, "the provider named no retry-after");
+        assert.ok(failure.body.includes("Context length exceeded"));
         return true;
       },
     );
@@ -127,15 +131,16 @@ test("O10: a non-rate-limit 4xx carries its status so rejection containment owns
 });
 
 test("O10: a status-less failure keeps no invented status — a transport failure stays retryable", async () => {
-  const fetchImpl = async () => {
+  const fetchImpl: typeof fetch = async () => {
     throw new Error("socket hang up");
   };
   const transport = createEmbedTransport({ model: "donated", pacing: PACING, fetchImpl });
   await withEnv({ NAN_API_KEY: "sk-test" }, async () => {
     await assert.rejects(
       () => transport.embed(["x"]),
-      (error) => {
-        assert.equal(error.status, undefined);
+      (error: unknown) => {
+        const failure = error as { status?: number };
+        assert.equal(failure.status, undefined);
         return true;
       },
     );
@@ -143,7 +148,7 @@ test("O10: a status-less failure keeps no invented status — a transport failur
 });
 
 test("O10: the provider's own auth refusal (no key) surfaces as a refusal, never a silent pass", async () => {
-  const fetchImpl = async () => response({ data: [] }, 200);
+  const fetchImpl: typeof fetch = async () => response({ data: [] }, 200);
   const transport = createEmbedTransport({ model: "donated", pacing: PACING, fetchImpl });
   await withEnv({ NAN_API_KEY: undefined }, async () => {
     await assert.rejects(() => transport.embed(["x"]), /NAN_API_KEY/u);
@@ -154,8 +159,8 @@ test("timeout (AC6): the crate's resolved fetchTimeoutMs bounds the transport's 
   // nanEmbedRaw takes no timeout option: a call that never answers holds the
   // pass open unless the transport bounds the fetch itself. The signal the
   // transport passes must abort within a bound derived from fetchTimeoutMs.
-  let seenSignal = null;
-  const fetchImpl = (url, init) => {
+  let seenSignal: AbortSignal | null = null;
+  const fetchImpl: typeof fetch = (url: string | URL | Request, init?: RequestInit) => {
     seenSignal = init?.signal ?? null;
     // A real fetch rejects when its signal aborts; a stub that never answers
     // models the stalled socket AC6 names.
@@ -170,8 +175,9 @@ test("timeout (AC6): the crate's resolved fetchTimeoutMs bounds the transport's 
     const started = Date.now();
     await assert.rejects(
       () => transport.embed(["x"]),
-      (error) => {
-        assert.equal(error.status, undefined, "a timeout is a status-less transport failure: retryable");
+      (error: unknown) => {
+        const failure = error as { status?: number };
+        assert.equal(failure.status, undefined, "a timeout is a status-less transport failure: retryable");
         return true;
       },
     );
@@ -181,7 +187,7 @@ test("timeout (AC6): the crate's resolved fetchTimeoutMs bounds the transport's 
 });
 
 test("timeout (AC6): a request that answers inside the bound is not aborted", async () => {
-  const fetchImpl = async () => response({ data: [{ embedding: [1] }] }, 200);
+  const fetchImpl: typeof fetch = async () => response({ data: [{ embedding: [1] }] }, 200);
   const transport = createEmbedTransport({ model: "donated", pacing: PACING, fetchImpl });
   await withEnv({ NAN_API_KEY: "sk-test" }, async () => {
     assert.deepEqual(await transport.embed(["x"]), [[1]]);
@@ -202,7 +208,7 @@ test("donation: the extension never overwrites an operator's own transport value
   const before = process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT;
   try {
     process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT = "/operator/chosen/transport.mjs";
-    extension({});
+    extension({} as never);
     assert.equal(process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT, "/operator/chosen/transport.mjs");
   } finally {
     if (before === undefined) delete process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT;
@@ -214,7 +220,7 @@ test("donation: loading the extension publishes the transport's absolute path wh
   const before = process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT;
   try {
     delete process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT;
-    extension({});
+    extension({} as never);
     const donated = process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT;
     assert.ok(donated, "the extension sets the seam's variable at load");
     assert.match(donated, /embed-transport\.js$/u);
