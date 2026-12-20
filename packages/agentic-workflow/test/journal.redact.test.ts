@@ -28,7 +28,7 @@
  *
  * Every secret-shaped fixture is composed at runtime, so this file carries no
  * literal a whole-tree scan would flag — the same rule
- * `tests/secret-scan.test.mjs` states for its own corpus.
+ * `tests/secret-scan.test.ts` states for its own corpus.
  */
 
 import { test } from "node:test";

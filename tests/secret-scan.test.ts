@@ -2,7 +2,7 @@
 // test-obligation: protects=template/.agentic-workflow/hooks/secret-scan.mjs obligations=contract,failure-path
 
 /**
- * secret-scan.test.mjs — the corpus for the deterministic push-range secret scan
+ * secret-scan.test.ts — the corpus for the deterministic push-range secret scan
  * (issue #487).
  *
  * The defect the scan exists for is a credential riding a push into `main`,
@@ -97,13 +97,20 @@ const JWK = [
   "dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
 ].join(".");
 
-const CLI = (args, cwd = ROOT) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
+interface CliResult {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+const CLI = (args: string[], cwd: string = ROOT): CliResult =>
+  spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" }) as CliResult;
 
 const HUMAN = { name: "Fixture Human", email: "human@example.com" };
 
 /** One `git` invocation. Every commit-carrying call passes its identity with
  *  `-c`, so no fixture (and no checkout) ever has git config written to it. */
-function git(cwd, args) {
+function git(cwd: string, args: string[]): string {
   const result = spawnSync(
     "git",
     ["-c", `user.name=${HUMAN.name}`, "-c", `user.email=${HUMAN.email}`, "-c", "commit.gpgsign=false", ...args],
@@ -114,8 +121,9 @@ function git(cwd, args) {
 }
 
 /** A snapshot of every tracked file's bytes, for the read-only cases. */
-function snapshot(root) {
+function snapshot(root: string): string {
   const files = trackedFiles(root);
+  assert.ok(files !== null, "the tracked-file query answers a list or a refusal");
   return files.map((file) => `${file}:${fs.readFileSync(path.join(root, file), "utf8").length}`).join("\n");
 }
 
@@ -231,9 +239,9 @@ test("entropy separates a real payload from a repeating or short one", () => {
   assert.ok(entropy(PAYLOAD) > 3.5, `a mixed payload measures high entropy, got ${entropy(PAYLOAD).toFixed(2)}`);
   assert.ok(entropy("abababababababababab") < 1.1, "a repeating string measures almost nothing");
   assert.equal(payloadFault(PAYLOAD), null, "a mixed payload passes");
-  assert.match(payloadFault("aaaaaaaaaaaaaaaaaaaaaaaa"), /placeholder|entropy/);
-  assert.match(payloadFault("1234567890123456"), /entropy/, "digits alone carry no credential shape");
-  assert.match(payloadFault("short"), /short/);
+  assert.match(payloadFault("aaaaaaaaaaaaaaaaaaaaaaaa") ?? "", /placeholder|entropy/);
+  assert.match(payloadFault("1234567890123456") ?? "", /entropy/, "digits alone carry no credential shape");
+  assert.match(payloadFault("short") ?? "", /short/);
 });
 
 test("the report never echoes the secret it found", () => {
@@ -333,8 +341,8 @@ test("a secret the base already carried is out of a range's scope but in a whole
     const base = t.commit("feat: the seed carries a token");
     assert.deepEqual(scanDiff(git(t.root, ["diff", "--no-color", "-U0", base, "HEAD"])), [], "nothing is added by the empty range");
     const tree = scanTree(t.root);
-    assert.equal(tree.findings.length, 1, "the whole-tree pass is what sees it");
-    assert.equal(tree.findings[0].file, "app.env");
+    assert.equal(tree.findings!.length, 1, "the whole-tree pass is what sees it");
+    assert.equal(tree.findings![0].file, "app.env");
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }
@@ -349,8 +357,8 @@ test("the whole-tree pass skips a binary file and discloses the skip", () => {
     fs.writeFileSync(path.join(t.root, "archive.bin"), Buffer.from([0x00, 0x01, 0x02]));
     t.commit("chore: two binary containers");
     const tree = scanTree(t.root);
-    assert.equal(tree.findings.length, 0);
-    assert.ok(tree.skipped >= 2, `the skip is counted and disclosed, got ${tree.skipped}`);
+    assert.equal(tree.findings!.length, 0);
+    assert.ok(tree.skipped! >= 2, `the skip is counted and disclosed, got ${tree.skipped}`);
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }
@@ -366,7 +374,7 @@ test("a tracked file that cannot be read is disclosed as unreadable, never as bi
     const tree = scanTree(t.root);
     assert.equal(tree.unreadable, 1, `the unreadable file must be counted apart: ${JSON.stringify(tree)}`);
     assert.equal(tree.binary, 0, "the dangling link is not a binary container");
-    assert.equal(tree.findings.length, 0);
+    assert.equal(tree.findings!.length, 0);
     const result = CLI(["--root", t.root, "--all"]);
     assert.match(result.stdout, /1 unreadable/, `the report must name it: ${result.stdout}`);
   } finally {
@@ -390,12 +398,12 @@ test("the whole-tree pass is read-only", () => {
 /* ------------------------------------------------------------------ range resolution */
 
 test("the range resolution prefers the flag, then the upstream, then origin/main, then the tree", () => {
-  const gitQuery = (steps) => (_root, args) => {
+  const gitQuery = (steps: Record<string, string>) => (_root: string, args: string[]): string | null => {
     const key = args.join(" ");
     return key in steps ? steps[key] : null;
   };
   assert.deepEqual(
-    resolveRange({ root: "/x", explicit: "abc123", gitQuery: gitQuery({}) }),
+    resolveRange({ root: "/x", explicit: "abc123", gitQuery: gitQuery({}) } as Parameters<typeof resolveRange>[0]),
     { ok: true, mode: "range", base: "abc123", head: "HEAD", source: "flag" },
   );
   const upstream = {
@@ -421,7 +429,7 @@ test("the range resolution prefers the flag, then the upstream, then origin/main
 test("an upstream that is already in sync adds no range, so the scan falls through", () => {
   // The external-verify advisory (2026-11-14): a checkout whose branch tracks a
   // ref equal to HEAD resolved an empty range and passed while judging nothing.
-  const gitQuery = (steps) => (_root, args) => {
+  const gitQuery = (steps: Record<string, string>) => (_root: string, args: string[]): string | null => {
     const key = args.join(" ");
     return key in steps ? steps[key] : null;
   };
@@ -486,11 +494,11 @@ test("the allowlist narrows one path and one rule", () => {
 });
 
 test("a malformed allowlist refuses instead of guessing", () => {
-  assert.match(allowlistFault({}), /array/);
-  assert.match(allowlistFault([{ rule: "*", reason: "no path" }]), /path/);
-  assert.match(allowlistFault([{ path: "a.md", reason: "no rule" }]), /rule/);
-  assert.match(allowlistFault([{ path: "a.md", rule: "not-a-rule" }]), /not a shipped rule/);
-  assert.match(allowlistFault([{ path: "a.md", rule: "*" }]), /reason/, "a blanket entry must say why");
+  assert.match(allowlistFault({}) ?? "", /array/);
+  assert.match(allowlistFault([{ rule: "*", reason: "no path" }]) ?? "", /path/);
+  assert.match(allowlistFault([{ path: "a.md", reason: "no rule" }]) ?? "", /rule/);
+  assert.match(allowlistFault([{ path: "a.md", rule: "not-a-rule" }]) ?? "", /not a shipped rule/);
+  assert.match(allowlistFault([{ path: "a.md", rule: "*" }]) ?? "", /reason/, "a blanket entry must say why");
 });
 
 test("an allowlist entry that matches nothing is a finding in whole-tree mode", () => {
@@ -513,7 +521,7 @@ test("an allowlist entry that matches nothing is a finding in whole-tree mode", 
 test("the suite's own literal fixture is a finding under an empty allowlist and allowlisted under the shipped one", () => {
   // S10's two halves in one place: the same bytes, one scan without an entry and
   // one with it. The shipped entry is what keeps this branch's own push green.
-  const file = "tests/secret-scan.test.mjs";
+  const file = "tests/secret-scan.test.ts";
   const hits = scanText(`const KNOWN_SECRET_FIXTURE = "${KNOWN_SECRET_FIXTURE}";`).map((hit) => ({ ...hit, file }));
   assert.equal(hits.length, 1, "the known-secret fixture is detected");
   assert.equal(hits[0].rule, "github-token");
@@ -551,10 +559,10 @@ test("an absent project allowlist allows nothing", () => {
   try {
     t.write("docs/sample.md", `api_key: "${PAYLOAD}"\n`);
     t.commit("docs: a sample with no allowlist beside it");
-    const verdict = inspect({ root: t.root, base: t.base });
+    const verdict = inspect({ root: t.root, base: t.base as unknown as null }) as InspectVerdict;
     assert.equal(verdict.ok, true, "a clean fixture is scannable");
     assert.deepEqual(verdict.entries, [], "no file means no entry, never a blanket allowance");
-    assert.equal(verdict.findings.length, 1, "the shape stays a finding with no allowlist present");
+    assert.equal(verdict.findings!.length, 1, "the shape stays a finding with no allowlist present");
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }
@@ -567,7 +575,7 @@ test("a run from a subdirectory scans the whole working tree, never a narrowed c
     t.commit("feat: a leak at the top of the tree");
     const result = CLI(["--all", "--json"], path.join(t.root, "docs"));
     assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
-    const document = JSON.parse(result.stdout);
+    const document = JSON.parse(result.stdout) as SecretScanDocument;
     assert.ok(
       document.findings.some((finding) => finding.file === "app.env"),
       `the leak outside the caller's directory is still scanned: ${result.stdout}`,
@@ -591,7 +599,7 @@ test("one implementation: the template module is the only scanner and the runner
 test("the runner is the second door onto the same scan: argv and the exit code are forwarded", () => {
   const t = fixtureRepo();
   try {
-    const run = (args) => spawnSync("bash", [RUNNER, ...args], { cwd: t.root, encoding: "utf8" });
+    const run = (args: string[]) => spawnSync("bash", [RUNNER, ...args], { cwd: t.root, encoding: "utf8" });
     const clean = run(["--root", t.root, "--base", t.base]);
     assert.equal(clean.status, 0, `${clean.stdout}${clean.stderr}`);
     assert.match(clean.stdout, /^verdict: PASS$/m);
@@ -615,7 +623,7 @@ test("the shipped whole-tree scan of this repository passes with the shipped all
   const result = CLI(["--all", "--allowlist", REPO_ALLOWLIST]);
   assert.equal(result.status, 0, `the shipped tree must not carry a secret:\n${result.stdout}${result.stderr}`);
   assert.match(result.stdout, /^verdict: PASS$/m);
-  assert.match(result.stdout, /ALLOWLISTED tests\/secret-scan\.test\.mjs:\d+ — github-token/);
+  assert.match(result.stdout, /ALLOWLISTED tests\/secret-scan\.test\.ts:\d+ — github-token/);
 });
 
 test("the CLI's exit codes are the gate's contract: 0 clean, 1 findings, 2 usage", () => {
@@ -652,7 +660,7 @@ test("--json prints one machine object and no prose", () => {
     t.commit("docs: a leak");
     const result = CLI(["--root", t.root, "--base", t.base, "--json"]);
     assert.equal(result.status, 1);
-    const document = JSON.parse(result.stdout);
+    const document = JSON.parse(result.stdout) as SecretScanDocument;
     assert.equal(document.schema, "secret-scan@1");
     assert.equal(document.verdict, "FAIL");
     assert.equal(document.mode, "range");
@@ -798,8 +806,9 @@ test("the tracked declared-path finding names the path, not a line: a declaratio
     git(t.root, ["add", "-f", ".env"]);
     git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
     const result = CLI(["--root", t.root, "--all", "--json"]);
-    const document = JSON.parse(result.stdout);
+    const document = JSON.parse(result.stdout) as SecretScanDocument;
     const tracked = document.findings.find((finding) => finding.rule === "secret-declared-path-tracked");
+    assert.ok(tracked, "the declared-path finding is emitted");
     assert.equal(tracked.file, ".env");
     assert.equal(tracked.line, null, "the finding is about the file being tracked, not about a line in it");
     assert.match(tracked.detail, /declared ".env" a secret holder/u);
@@ -1007,14 +1016,44 @@ test("a malformed canaries list refuses the scan instead of being skipped", () =
 
 test("a canary declaration refuses a token-shaped entry: prefixes only, never a value", () => {
   assert.equal(canariesFault(["FAKE_GITHUB_TOKEN_"]), null, "a bare prefix is accepted");
-  assert.match(canariesFault([CANARY_TOKEN_SHAPE]), /token|prefix/iu, "a full high-entropy token is refused");
-  assert.match(canariesFault(["FAKE_GITHUB_TOKEN_run-42"]), /token|prefix/iu, "a full canary value is refused, not only a provider token");
-  assert.match(canariesFault("FAKE_GITHUB_TOKEN_"), /array/u);
+  assert.match(canariesFault([CANARY_TOKEN_SHAPE]) ?? "", /token|prefix/iu, "a full high-entropy token is refused");
+  assert.match(canariesFault(["FAKE_GITHUB_TOKEN_run-42"]) ?? "", /token|prefix/iu, "a full canary value is refused, not only a provider token");
+  assert.match(canariesFault("FAKE_GITHUB_TOKEN_") ?? "", /array/u);
 });
 
 /* A repo-local fixture that keeps the helper above free of duplicated `finally`
  * blocks: the range cases use it, and every caller removes the tree. */
-function fixtureRepo() {
+interface InspectVerdict {
+  ok: boolean;
+  reason?: string;
+  entries?: unknown[];
+  findings?: SecretFinding[];
+  allowlisted?: SecretFinding[];
+}
+
+interface SecretScanDocument {
+  schema: string;
+  verdict: string;
+  mode: string;
+  findings: Array<SecretFinding & { file: string; line: number | null }>;
+}
+
+interface SecretFinding {
+  rule: string;
+  detail: string;
+  file?: string;
+  line?: number | null;
+}
+
+interface FixtureRepo {
+  root: string;
+  base: string;
+  write(file: string, content: string): void;
+  allowlistFile(entries: unknown): string;
+  commit(message: string): string;
+}
+
+function fixtureRepo(): FixtureRepo {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "secret-scan-"));
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, "seed.txt"), "nothing to see here\n");
@@ -1025,19 +1064,19 @@ function fixtureRepo() {
   return {
     root,
     base: git(root, ["rev-parse", "HEAD"]).trim(),
-    write(file, content) {
+    write(file: string, content: string) {
       const absolute = path.join(root, file);
       fs.mkdirSync(path.dirname(absolute), { recursive: true });
       fs.writeFileSync(absolute, content);
     },
-    allowlistFile(entries) {
+    allowlistFile(entries: unknown) {
       const relative = path.join(".agentic-workflow", "hooks", "secret-scan-allowlist.json");
       const absolute = path.join(root, relative);
       fs.mkdirSync(path.dirname(absolute), { recursive: true });
       fs.writeFileSync(absolute, `${JSON.stringify(entries, null, 2)}\n`);
       return relative;
     },
-    commit(message) {
+    commit(message: string) {
       git(root, ["add", "-A"]);
       git(root, ["commit", "-q", "-m", message]);
       return git(root, ["rev-parse", "HEAD"]).trim();

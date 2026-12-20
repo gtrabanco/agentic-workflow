@@ -106,9 +106,9 @@ function secretSandbox() {
   fs.mkdirSync(path.join(dir, hooksRel), { recursive: true });
   fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
   fs.copyFileSync(path.join(ROOT, hooksRel, "secret-scan.mjs"), path.join(dir, hooksRel, "secret-scan.mjs"));
-  for (const name of ["secret-scan.test.mjs", "secret-scan-allowlist.json"]) {
-    const from = name === "secret-scan.test.mjs" ? path.join(ROOT, "tests", name) : path.join(ROOT, "scripts", name);
-    fs.copyFileSync(from, path.join(dir, name === "secret-scan.test.mjs" ? path.join("tests", name) : path.join("scripts", name)));
+  for (const name of ["secret-scan.test.ts", "secret-scan-allowlist.json"]) {
+    const from = name === "secret-scan.test.ts" ? path.join(ROOT, "tests", name) : path.join(ROOT, "scripts", name);
+    fs.copyFileSync(from, path.join(dir, name === "secret-scan.test.ts" ? path.join("tests", name) : path.join("scripts", name)));
   }
   const git = (args) => {
     const result = spawnSync(

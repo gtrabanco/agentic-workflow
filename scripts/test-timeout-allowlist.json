@@ -14,7 +14,7 @@
     "measured": "29.2s the shipped-history walk standalone (34.4s suite) on 2026-11-17 at 1fcb5359 under a busy box, and >30s in a `--jobs auto` gate run the same day — the earlier ~12s reading is 2026-11-10 at 54 fewer landed units; 2026-11-26: the walk killed at its 60078ms (suite 63.2-63.5s) twice by external gate runs at load 8-19 with ≤6 concurrent agent gates (fix-729 external-verify G3/G4), zero assertion failures inside"
   },
   {
-    "path": "tests/secret-scan.test.mjs",
+    "path": "tests/secret-scan.test.ts",
     "timeoutMs": 30000,
     "reason": "the shipped whole-tree case scans every tracked file of this repository (~2,000 paths) through the shipped CLI, and the scan is the behavior under test — it is the only case that proves the shipped allowlist entry narrows real bytes rather than a fixture, so mocking or splitting it would untest the evidence it carries. Issue #552 moved the module into the template and left the case as #487 wrote it; it costs ~1.8s idle and crossed the 10s per-test budget once under the gate's four-worker load",
     "measured": "10083ms under a 4-worker root-suite run at 199e769d, 2026-11-14; ~1.8s standalone at the same head"
