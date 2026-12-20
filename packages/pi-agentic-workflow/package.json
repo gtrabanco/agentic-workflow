@@ -59,7 +59,7 @@
     "test": "bun run bundle:skills && tsc && bun test --parallel=4 --timeout=10000 test/*.test.{mjs,ts} && bun scripts/runner-subcommands.ts --check",
     "prepublishOnly": "bun run build:deps && bun run build && bun run bundle:skills && bun run test",
     "postpack": "bun run clean:skills",
-    "mutation": "bun run bundle:skills && bun scripts/mutation-check.mjs",
+    "mutation": "bun run bundle:skills && bun scripts/mutation-check.ts",
     "prepare": "bun run build:deps && bun run build && bun run bundle:skills"
   },
   "peerDependencies": {

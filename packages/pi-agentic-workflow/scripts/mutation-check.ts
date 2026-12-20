@@ -15,12 +15,40 @@ import { fileURLToPath } from "node:url";
 
 const PKG = join(import.meta.dirname, "..");
 
+/** One row of the mutation table. */
+export interface Mutant {
+  file: string;
+  from: string;
+  to: string;
+  suite: string;
+  rule: string;
+}
+
+/** One row's outcome after a run. */
+export interface MutantResult extends Mutant {
+  status: "killed" | "SURVIVED" | "compile-error" | "stale-needle";
+  detail?: string;
+}
+
+/**
+ * The suite file a mutant names, whichever suffix the suite carries. The suite
+ * tree converted `.test.mjs` → `.test.ts` (unit 1045) and the resolver accepts
+ * both so the table is suffix-agnostic.
+ */
+export function suitePath(suite: string): string {
+  for (const ext of [".ts", ".mjs"]) {
+    const candidate = join("test", `${suite}.test${ext}`);
+    if (existsSync(join(PKG, candidate))) return candidate;
+  }
+  return join("test", `${suite}.test.ts`);
+}
+
 /**
  * Each entry: the file, the exact text to replace, the replacement, the suite that
  * must fail, and the rule the mutation breaks. Kept as data so a surviving mutant
  * is a line in this table, not a paragraph somewhere else.
  */
-export const MUTANTS = [
+export const MUTANTS: Mutant[] = [
   { file: "src/routing/dispatch.ts", from: "if (!ctx.isIdle()) {", to: "if (false) {", suite: "dispatch-refusals", rule: "AC12 busy guard" },
   { file: "src/routing/dispatch.ts", from: "if (!loaded.ok) {", to: "if (loaded.ok) {", suite: "dispatch-refusals", rule: "AC12 invalid-config refusal" },
   { file: "src/routing/dispatch.ts", from: "if (pending) {", to: "if (false) {", suite: "dispatch-refusals", rule: "AC12 in-flight refusal" },
@@ -74,7 +102,7 @@ export const MUTANTS = [
  * mutants — so a test can assert it on every run.
  * @returns {Array<{ file: string, rule: string }>}
  */
-export function findStaleNeedles() {
+export function findStaleNeedles(): Array<{ file: string; rule: string }> {
   return MUTANTS.filter((mutant) => !readFileSync(join(PKG, mutant.file), "utf8").includes(mutant.from)).map(
     ({ file, rule }) => ({ file, rule }),
   );
@@ -88,7 +116,7 @@ export function findStaleNeedles() {
  * applied, every "kill" recorded against it would be environmental noise.
  * @returns {Array<{ status: string, rule: string, detail?: string }>}
  */
-export function runMutationSuite() {
+export function runMutationSuite(): MutantResult[] {
   const root = mkdtempSync(join("/tmp", "paw-mutation-"));
   // Mirror the whole repository, not just the package: several suites read the
   // canonical `skills/` tree and both READMEs through `../..`, and a mirror without
@@ -106,11 +134,11 @@ export function runMutationSuite() {
   const work = join(mirror, "packages", "pi-agentic-workflow");
   if (existsSync(join(PKG, "node_modules"))) cpSync(join(PKG, "node_modules"), join(work, "node_modules"), { recursive: true });
 
-  const run = (command, args) => spawnSync(command, args, { cwd: work, encoding: "utf8" });
+  const run = (command: string, args: string[]) => spawnSync(command, args, { cwd: work, encoding: "utf8" });
 
   // Pristine control: if a suite already fails without any mutant, every "kill"
   // recorded against it is environmental noise, not evidence.
-  const control = run("node", ["--test", ...new Set(MUTANTS.map((mutant) => `test/${mutant.suite}.test.mjs`))]);
+  const control = run("node", ["--test", ...new Set(MUTANTS.map((mutant) => suitePath(mutant.suite)))]);
   if (control.status !== 0) {
     rmSync(root, { recursive: true, force: true });
     throw new Error(
@@ -124,10 +152,10 @@ export function runMutationSuite() {
   }
   const pristine = new Map(MUTANTS.map((mutant) => [mutant.file, readFileSync(join(work, mutant.file), "utf8")]));
 
-  const results = [];
+  const results: MutantResult[] = [];
   for (const mutant of MUTANTS) {
     const original = pristine.get(mutant.file);
-    if (!original.includes(mutant.from)) {
+    if (original === undefined || !original.includes(mutant.from)) {
       results.push({ ...mutant, status: "stale-needle" });
       continue;
     }
@@ -136,7 +164,7 @@ export function runMutationSuite() {
     if (built.status !== 0) {
       results.push({ ...mutant, status: "compile-error", detail: (built.stdout + built.stderr).split("\n").find((line) => line.includes("error TS")) ?? "build failed" });
     } else {
-      const tested = run("node", ["--test", `test/${mutant.suite}.test.mjs`]);
+      const tested = run("node", ["--test", suitePath(mutant.suite)]);
       results.push({ ...mutant, status: tested.status === 0 ? "SURVIVED" : "killed" });
     }
     writeFileSync(join(work, mutant.file), original);
@@ -144,7 +172,7 @@ export function runMutationSuite() {
 
   rmSync(root, { recursive: true, force: true });
 
-  const tally = (status) => results.filter((entry) => entry.status === status).length;
+  const tally = (status: MutantResult["status"]) => results.filter((entry) => entry.status === status).length;
   for (const entry of results) {
     console.log(`${entry.status.padEnd(14)} ${entry.rule}${entry.detail ? ` — ${entry.detail.trim()}` : ""}`);
   }
@@ -154,11 +182,11 @@ export function runMutationSuite() {
 
 const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
-  let results;
+  let results: MutantResult[];
   try {
     results = runMutationSuite();
   } catch (error) {
-    console.error(error.message);
+    console.error((error as Error).message);
     process.exit(2);
   }
   const bad = results.filter((entry) => entry.status === "SURVIVED" || entry.status === "stale-needle");

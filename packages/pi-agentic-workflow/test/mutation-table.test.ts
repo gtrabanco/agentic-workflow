@@ -17,7 +17,7 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { MUTANTS, findStaleNeedles } from "../scripts/mutation-check.mjs";
+import { MUTANTS, findStaleNeedles } from "../scripts/mutation-check.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 
