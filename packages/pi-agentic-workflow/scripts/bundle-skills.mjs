@@ -10,7 +10,7 @@
 // (`projection-manifest.json` at the package root), each of which removes or
 // pointerizes one declared prose section, resolved through the #407 section
 // locator and hash-bound to the exact bytes it removes
-// (`scripts/projection.mjs`); the argument-hint normalisation (issue #726,
+// (`scripts/projection.ts`); the argument-hint normalisation (issue #726,
 // below), which makes every `argument-hint:` line `yaml@2.9.0` would not read as
 // a string a quoted YAML string pi's own frontmatter reader accepts — and
 // leaves block-scalar headers and multi-line raw values alone, since their
@@ -51,7 +51,7 @@ import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ProjectionError, applyProjection, loadProjectionManifest, rulesFor } from "./projection.mjs";
+import { ProjectionError, applyProjection, loadProjectionManifest, rulesFor } from "./projection.ts";
 
 const SKILL_FILE = "SKILL.md";
 

@@ -25,7 +25,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { bundleSkills, listFiles, listSkills, projectSkillFile, runnerMappingText } from "../scripts/bundle-skills.mjs";
-import { loadProjectionManifest, rulesFor } from "../scripts/projection.mjs";
+import { loadProjectionManifest, rulesFor } from "../scripts/projection.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const REPO_SKILLS = join(PKG_DIR, "..", "..", "skills");

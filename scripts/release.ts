@@ -87,7 +87,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.mjs";
+import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.ts";
 import { splitSections } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
 import { parseChangeset } from "./lint-changeset.ts";
 import type { ChangesetEntry } from "./lint-changeset.ts";
@@ -343,7 +343,7 @@ function stampRunnerPin(root: string, version: string): number {
 }
 
 /** The committed manifest whose digests bind the bytes the projection removes
- *  (`packages/pi-agentic-workflow/scripts/projection.mjs` enforces them at
+ *  (`packages/pi-agentic-workflow/scripts/projection.ts` enforces them at
  *  bundle time, fail-closed). */
 const PROJECTION_MANIFEST_FILE = "packages/pi-agentic-workflow/projection-manifest.json";
 

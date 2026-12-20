@@ -1,4 +1,4 @@
-// projection.mjs — the pack-time projection transform (issue #410).
+// projection.ts — the pack-time projection transform (issue #410).
 //
 // `bundle-skills.mjs` stopped being byte-copy: a repo-internal manifest
 // (`projection-manifest.json` at the package root, outside the `files:`
@@ -39,7 +39,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { locate, SectionLocatorError } from "@gtrabanco/agentic-workflow/doc/section-locator";
+import type { SectionRange, SectionSelector } from "@gtrabanco/agentic-workflow/doc/section-locator";
 import { validateProjectionManifestV1 } from "@gtrabanco/agentic-workflow-schema";
+import type { ProjectionRule, ProjectionSelector } from "@gtrabanco/agentic-workflow-schema";
 
 /** The closed failure vocabulary: every failure mode of the projection has its
  *  own code, and the gate's output names it. Distinctness is pinned by the
@@ -56,7 +58,9 @@ export const PROJECTION_ERROR_CODES = Object.freeze([
 /** The typed projection failure. `code` is one of `PROJECTION_ERROR_CODES`;
  *  `ruleId` names the offending rule when one exists. */
 export class ProjectionError extends Error {
-  constructor(code, message, ruleId = null) {
+  code: string;
+  ruleId: string | null;
+  constructor(code: string, message: string, ruleId: string | null = null) {
     super(`projection: ${message}`);
     this.name = "ProjectionError";
     this.code = code;
@@ -68,7 +72,7 @@ export class ProjectionError extends Error {
  *  `case` tokens). The suite parses the bin source and holds this list to set
  *  equality, so a command added to the crate without updating the projection's
  *  enforcement check fails the gate — and vice versa. */
-export const CRATE_COMMANDS = Object.freeze([
+export const CRATE_COMMANDS: readonly string[] = Object.freeze([
   "budgets",
   "changelog",
   "charter",
@@ -112,12 +116,12 @@ export const CRATE_COMMANDS = Object.freeze([
  *
  * @param {{enforcingCommand: string}} rule
  */
-export function pointerLine(rule) {
+export function pointerLine(rule: { enforcingCommand: string }): string {
   return `> Enforced by \`${rule.enforcingCommand}\` — this section's prose is not shipped in the pi bundle; the standalone skills/ tree carries the full text. In a pi session the pin is the crate this package installs and the extension spawns it at that exact version; outside pi, cite \`runner <subcommand>\` and let the standalone contract resolve it.`;
 }
 
-const sha256Digest = (text) => createHash("sha256").update(text, "utf8").digest("hex");
-const sha256Hex = (text) => `sha256:${sha256Digest(text)}`;
+const sha256Digest = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");
+const sha256Hex = (text: string): string => `sha256:${sha256Digest(text)}`;
 
 /**
  * rulesFor(rules, repoRelativePath) — the rules that name this source document.
@@ -125,7 +129,7 @@ const sha256Hex = (text) => `sha256:${sha256Digest(text)}`;
  * @param {string} repoRelativePath e.g. `skills/workflow-status/SKILL.md`
  * @returns {object[]}
  */
-export function rulesFor(rules, repoRelativePath) {
+export function rulesFor(rules: readonly ProjectionRule[], repoRelativePath: string): ProjectionRule[] {
   return (rules ?? []).filter((rule) => rule.source === repoRelativePath);
 }
 
@@ -136,12 +140,12 @@ export function rulesFor(rules, repoRelativePath) {
  * @param {string} manifestPath
  * @returns {object} the validated manifest
  */
-export function loadProjectionManifest(manifestPath) {
-  let parsed;
+export function loadProjectionManifest(manifestPath: string): { contract: string; version: number; rules: readonly ProjectionRule[] } {
+  let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(manifestPath, "utf8"));
   } catch (error) {
-    throw new ProjectionError("manifest-invalid", `${manifestPath} is not readable JSON: ${error.message}`);
+    throw new ProjectionError("manifest-invalid", `${manifestPath} is not readable JSON: ${(error as Error).message}`);
   }
   const verdict = validateProjectionManifestV1(parsed);
   if (!verdict.ok) {
@@ -153,13 +157,16 @@ export function loadProjectionManifest(manifestPath) {
 /** Map a manifest selector onto the locator's selector forms. The forms are the
  *  same JSON shapes (#406 cited #407's grammar), so this is identity except
  *  for the `within: null` spelling the manifest may carry. */
-function locatorSelector(selector) {
-  if (selector.within !== undefined) return { line: selector.line, within: selector.within ?? null };
-  return selector;
+function locatorSelector(selector: ProjectionSelector): SectionSelector {
+  if ("line" in selector) {
+    const line = selector.line;
+    return { line: typeof line === "string" ? line : line, within: selector.within === undefined ? null : (selector.within as SectionSelector) };
+  }
+  return selector as unknown as SectionSelector;
 }
 
 /** Translate the locator's typed failures into the projection's codes. */
-function mapLocatorError(error, rule, context) {
+function mapLocatorError(error: SectionLocatorError, rule: ProjectionRule, context: string): ProjectionError {
   if (error.code === "NO_MATCH") {
     return new ProjectionError("stale-rule", `${context}: rule "${rule.id}" matches nothing (${error.message})`, rule.id);
   }
@@ -173,7 +180,7 @@ function mapLocatorError(error, rule, context) {
  * removedChunks(sourceText, rule, context) — the byte ranges a rule removes,
  * resolved through the locator, in document order.
  */
-function removedChunks(sourceText, rule, context) {
+function removedChunks(sourceText: string, rule: ProjectionRule, context: string): Array<{ start: number; end: number; text?: string }> {
   if (rule.op === "prereq") {
     throw new ProjectionError("unsupported-op", `rule "${rule.id}" carries the prereq op; the stripper never executes it`, rule.id);
   }
@@ -182,7 +189,7 @@ function removedChunks(sourceText, rule, context) {
     throw new ProjectionError("unknown-command", `rule "${rule.id}" names "${rule.enforcingCommand}", which the crate CLI does not dispatch`, rule.id);
   }
 
-  let range;
+  let range: SectionRange;
   try {
     range = locate(sourceText, locatorSelector(rule.selector));
   } catch (error) {
@@ -209,9 +216,9 @@ function removedChunks(sourceText, rule, context) {
   // Except-child: locate every kept child inside the parent slice — the slice
   // opens with the parent's own heading, so each child's path in the slice is
   // prefixed by the parent's title.
-  const parentTitle = range.section.path[range.section.path.length - 1];
+  const parentTitle = range.section!.path[range.section!.path.length - 1];
   const parentText = sourceText.slice(range.start, range.end);
-  const kept = [];
+  const kept: Array<{ start: number; end: number }> = [];
   for (const entry of rule.except) {
     try {
       kept.push(locate(parentText, { path: [parentTitle, ...entry] }));
@@ -247,7 +254,7 @@ function removedChunks(sourceText, rule, context) {
  * chunks the caller already located. No binding is checked here: the callers
  * own the digest.
  */
-function applyChunks(sourceText, chunks, rule) {
+function applyChunks(sourceText: string, chunks: Array<{ start: number; end: number }>, rule: ProjectionRule): string {
   let out = sourceText;
   for (let index = chunks.length - 1; index >= 0; index -= 1) {
     const chunk = chunks[index];
@@ -275,7 +282,7 @@ function applyChunks(sourceText, chunks, rule) {
  * into a lie: a moved section stays a human re-verify.
  * @returns {{ id: string, contentHash: string }[]}
  */
-export function reboundContentHashes(sourceText, rules, context = "source") {
+export function reboundContentHashes(sourceText: string, rules: readonly ProjectionRule[], context = "source"): Array<{ id: string; contentHash: string }> {
   let out = sourceText;
   return rules.map((rule) => {
     const chunks = removedChunks(out, rule, context);
@@ -290,7 +297,7 @@ export function reboundContentHashes(sourceText, rules, context = "source") {
  * The rule's hash must match the exact bytes removed at application time.
  * @returns {string}
  */
-function applyRule(sourceText, rule, context) {
+function applyRule(sourceText: string, rule: ProjectionRule, context: string): string {
   const chunks = removedChunks(sourceText, rule, context);
   const removed = chunks.map((chunk) => sourceText.slice(chunk.start, chunk.end)).join("");
   if (sha256Hex(removed) !== rule.contentHash) {
@@ -310,7 +317,7 @@ function applyRule(sourceText, rule, context) {
  * @param {string} [context] label for error messages (the file being projected)
  * @returns {string} the projected text
  */
-export function applyProjection(sourceText, rules, context = "source") {
+export function applyProjection(sourceText: string, rules: readonly ProjectionRule[], context = "source"): string {
   let out = sourceText;
   for (const rule of rules) out = applyRule(out, rule, context);
   return out;

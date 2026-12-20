@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 
-import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.mjs";
+import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.ts";
 import { tempRoot } from "../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

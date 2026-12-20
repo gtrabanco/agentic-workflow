@@ -7,7 +7,7 @@
 // The manifest grammar and validator come from @gtrabanco/agentic-workflow-schema
 // (#406); the locator comes from the runner crate (#407).
 //
-// Red-first: this suite landed before `scripts/projection.mjs` existed.
+// Red-first: this suite landed before `scripts/projection.ts` existed.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -26,7 +26,7 @@ import {
   pointerLine,
   reboundContentHashes,
   rulesFor,
-} from "../scripts/projection.mjs";
+} from "../scripts/projection.ts";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const CRATE_BIN = join(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.ts");
