@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * git-identity-guard.test.mjs — the agent-side config-write guard (issue #514
+ * git-identity-guard.test.ts — the agent-side config-write guard (issue #514
  * S2). Every case is a command line a model could hand the bash tool and the
  * verdict the guard must return, plus the consent lifecycle that keeps the guard
  * from asking forever or from asking nobody.
@@ -33,11 +33,12 @@ const SCRATCH = scratchDirs({ TMPDIR: "/tmp" });
 // Issue #626: the disposition is a `guard.gitIdentity` value, never a
 // `gitIdentity.approved.agentGuard.mode` one. `BLOCK` names today's internal
 // verdict for a `deny` disposition, so the whole #514 corpus keeps its meaning.
-const ASK = (overrides = {}, mode = "ask") => guardOptions({ ...overrides }, CWD, SCRATCH, mode);
-const BLOCK = (overrides = {}) => guardOptions({ ...overrides }, CWD, SCRATCH, "deny");
-const ALLOW = (overrides = {}) => guardOptions({ ...overrides }, CWD, SCRATCH, "allow");
+import type { GitIdentityAgentMode, GitIdentityGuardOptions } from "../dist/guards/git-identity.js";
+const ASK = (overrides: Record<string, any> = {}, mode: GitIdentityAgentMode = "ask"): GitIdentityGuardOptions => guardOptions({ ...overrides }, CWD, SCRATCH, mode);
+const BLOCK = (overrides: Record<string, any> = {}): GitIdentityGuardOptions => guardOptions({ ...overrides }, CWD, SCRATCH, "deny");
+const ALLOW = (overrides: Record<string, any> = {}): GitIdentityGuardOptions => guardOptions({ ...overrides }, CWD, SCRATCH, "allow");
 
-const verdict = (command, options = ASK()) => decideGitConfigCall(command, options).action;
+const verdict = (command: string, options: GitIdentityGuardOptions = ASK()) => decideGitConfigCall(command, options).action;
 
 test("both syntaxes: a legacy flag write and a modern subcommand write both ask", () => {
   for (const command of [
@@ -138,17 +139,17 @@ test("a multi-write command is judged on its offending write, not its first", ()
   assert.deepEqual(verdict("git config core.autocrlf true; git config core.filemode false"), "allow");
   const verdictBlocked = decideGitConfigCall("git config core.autocrlf true && git config user.email t@example.test", BLOCK());
   assert.equal(verdictBlocked.action, "block");
-  assert.match(verdictBlocked.reason, /user\.email/);
+  assert.match((verdictBlocked as { reason?: string }).reason ?? "", /user\.email/);
 });
 
 test("the reason names the diagnosis and never the inverted repair form", () => {
   for (const command of ["git config user.email t@example.test", "git config --unset user.name", "git config --global gpg.format ssh"]) {
     const decision = decideGitConfigCall(command, ASK());
-    assert.match(decision.reason, /git config --show-origin --get-all/);
-    assert.doesNotMatch(decision.reason, /user\.name --unset/, "the inverted form must never be suggested");
+    assert.match((decision as { reason?: string }).reason ?? "", /git config --show-origin --get-all/);
+    assert.doesNotMatch((decision as { reason?: string }).reason ?? "", /user\.name --unset/, "the inverted form must never be suggested");
   }
   const destructive = decideGitConfigCall("git config --unset user.name", ASK());
-  assert.match(destructive.reason, /git config --unset user\.name/, "the correct form is stated for a removal");
+  assert.match((destructive as { reason?: string }).reason ?? "", /git config --unset user\.name/, "the correct form is stated for a removal");
 });
 
 test("the identity-key class is what the guard protects", () => {
@@ -260,7 +261,7 @@ const HEREDOC_BODY = [
   "",
 ];
 
-function heredocCommand(open, close = "EOF") {
+function heredocCommand(open: string, close: string = "EOF") {
   return [`gh issue create --repo owner/project --title ISSUE --body-file - ${open}`, ...HEREDOC_BODY, close].join("\n");
 }
 
@@ -340,7 +341,7 @@ test("issue #626: the disposition is resolved from `guard`, and a retired mode i
 
 /* ── the consent lifecycle (O6) ───────────────────────────────────────── */
 
-function tempStore(t) {
+function tempStore(t: { after: (fn: () => void) => void }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "identity-consent-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return { path: path.join(dir, "state.json"), dir };
@@ -367,19 +368,19 @@ test("a corrupt consent file is no approval, never a crash", (t) => {
   assert.equal(store.approved("/work/project", "local:user.name", "operator"), true);
 });
 
-function host(overrides = {}) {
-  const asks = [];
-  const remembered = [];
+function host(overrides: Record<string, any> = {}) {
+  const asks: string[] = [];
+  const remembered: string[] = [];
   return {
     asks,
     remembered,
     interactive: true,
-    approved: () => false,
-    remember: (key) => {
+    approved: (_key: string, _origin: string) => false,
+    remember: (key: string, _origin?: string) => {
       remembered.push(key);
       return true;
     },
-    confirm: async (question) => {
+    confirm: async (question: string) => {
       asks.push(question);
       return overrides.answer ?? true;
     },
@@ -391,7 +392,7 @@ test("a headless session blocks instead of asking, and says why", async () => {
   const h = { ...host(), interactive: false };
   const result = await applyGitIdentityGuard("git config user.email t@example.test", ASK(), h);
   assert.equal(result.block, true);
-  assert.match(result.reason, /cannot ask/);
+  assert.match((result as { reason?: string }).reason ?? "", /cannot ask/);
   assert.equal(h.asks.length, 0, "no prompt is possible headless");
 });
 
@@ -400,7 +401,7 @@ test("an interactive approval is remembered and never asked twice", async () => 
   // operator-origin write. A model's own call (the default `agent` origin) never
   // reuses the grant — that is pinned by the ORIGIN cases below.
   const h = host();
-  const first = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "operator" }, h);
+  const first = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "operator" } as never, h);
   assert.equal(first.block, false);
   assert.equal(h.asks.length, 1);
   assert.deepEqual(h.remembered, ["local:user.name"]);
@@ -410,8 +411,8 @@ test("an interactive approval is remembered and never asked twice", async () => 
   // reads — spreading a fresh host and then shadowing `asks` left the prompt
   // invisible (external-verify #763 B1).
   const second = host();
-  second.approved = (key) => approved.has(key);
-  const again = await applyGitIdentityGuard("git config user.name Another", { ...ASK(), origin: "operator" }, second);
+  second.approved = (key: string) => approved.has(key);
+  const again = await applyGitIdentityGuard("git config user.name Another", { ...ASK(), origin: "operator" } as never, second);
   assert.equal(again.block, false);
   assert.equal(second.asks.length, 0, "the stored consent answers the question");
 });
@@ -420,7 +421,7 @@ test("a refused prompt blocks the write", async () => {
   const h = host({ answer: false });
   const result = await applyGitIdentityGuard("git config user.email t@example.test", ASK(), h);
   assert.equal(result.block, true);
-  assert.match(result.reason, /Not approved/);
+  assert.match((result as { reason?: string }).reason ?? "", /Not approved/);
   assert.deepEqual(h.remembered, [], "a refusal is never persisted as consent");
 });
 
@@ -448,15 +449,15 @@ test("M1 — `deny` refuses without opening a dialog, for every write that asks"
     const result = await applyGitIdentityGuard(command, BLOCK(), h);
     assert.equal(h.asks.length, 0, `deny never opens a dialog: ${command}`);
     assert.equal(result.block, true, command);
-    assert.match(result.reason, /show-origin/, `the write's own repair survives: ${command}`);
+    assert.match((result as { reason?: string }).reason ?? "", /show-origin/, `the write's own repair survives: ${command}`);
   }
 });
 
 test("M2 — a `deny` refusal names the disposition, so the silence is never read as a bug", async () => {
   const result = await applyGitIdentityGuard("git config user.name Fixture", BLOCK(), host());
-  assert.match(result.reason, /guard\.gitIdentity\.mode/);
-  assert.match(result.reason, /deny/);
-  assert.match(result.reason, /--show-origin --get-all user\.name/, "the write's own repair survives");
+  assert.match((result as { reason?: string }).reason ?? "", /guard\.gitIdentity\.mode/);
+  assert.match((result as { reason?: string }).reason ?? "", /deny/);
+  assert.match((result as { reason?: string }).reason ?? "", /--show-origin --get-all user\.name/, "the write's own repair survives");
 });
 
 test("M3 — `allow` stands down: no dialog, the write passes, nothing is remembered", async () => {
@@ -478,7 +479,7 @@ test("M4 — a headless session blocks in every mode except `allow`", async () =
   const denied = { ...host(), interactive: false };
   const deniedResult = await applyGitIdentityGuard("git config user.email t@example.test", BLOCK(), denied);
   assert.equal(deniedResult.block, true);
-  assert.doesNotMatch(deniedResult.reason, /cannot ask/, "deny refuses on its own terms, not for want of a UI");
+  assert.doesNotMatch((deniedResult as { reason?: string }).reason ?? "", /cannot ask/, "deny refuses on its own terms, not for want of a UI");
 });
 
 test("M5 — the pure decision and the applied verdict agree for every command × mode", async () => {
@@ -494,8 +495,8 @@ test("M5 — the pure decision and the applied verdict agree for every command �
   ];
   let checked = 0;
   for (const command of corpus) {
-    for (const mode of ["allow", "deny", "ask"]) {
-      const options = guardOptions({ agentGuard: { allow: ["commit.gpgsign"] } }, CWD, SCRATCH, mode);
+    for (const mode of ["allow", "deny", "ask"] as GitIdentityAgentMode[]) {
+      const options = guardOptions({ agentGuard: { allow: ["commit.gpgsign"] } } as never, CWD, SCRATCH, mode);
       const decision = decideGitConfigCall(command, options);
       const interactive = host();
       const applied = await applyGitIdentityGuard(command, options, interactive);
@@ -529,7 +530,7 @@ test("M6 — a stored consent never overrides `deny`", async () => {
 });
 
 test("M7 — a write that needs no consent never reaches the disposition", async () => {
-  const options = guardOptions({ agentGuard: { allow: ["core.autocrlf"] } }, CWD, SCRATCH, "deny");
+  const options = guardOptions({ agentGuard: { allow: ["core.autocrlf"] } } as never, CWD, SCRATCH, "deny");
   for (const command of [
     "git config --file /tmp/probe.gitconfig user.email t@example.test",
     "git config core.autocrlf true",
@@ -546,7 +547,7 @@ test("M7a — issue #763 S1: `deny` overrides the allow-list for an asking write
   // The row M7 used to carry under this name: `git config user.name` with
   // `user.name` allow-listed passed under `deny`. Issue #763 S1 closes that escape —
   // an allow-listed identity key is still an asking write, so `deny` refuses it.
-  const options = guardOptions({ agentGuard: { allow: ["user.name"] } }, CWD, SCRATCH, "deny");
+  const options = guardOptions({ agentGuard: { allow: ["user.name"] } } as never, CWD, SCRATCH, "deny");
   const h = host();
   const result = await applyGitIdentityGuard("git config user.name Fixture", options, h);
   assert.equal(result.block, true, "the allow-list never becomes the deny escape");
@@ -558,11 +559,11 @@ test("M7a — issue #763 S1: `deny` overrides the allow-list for an asking write
 
 /** A Pi double: the entry registers its handlers here and returns nothing. */
 function piDouble() {
-  const handlers = new Map();
+  const handlers = new Map<string, Array<(...args: any[]) => any>>();
   const api = {
-    on: (event, handler) => {
+    on: (event: string, handler: (...args: any[]) => any) => {
       if (!handlers.has(event)) handlers.set(event, []);
-      handlers.get(event).push(handler);
+      handlers.get(event)!.push(handler);
     },
     registerCommand: () => {},
     getCommands: () => [],
@@ -575,11 +576,11 @@ function piDouble() {
   return {
     api,
     handlers,
-    handler: (event) => handlers.get(event)?.[0],
+    handler: (event: string) => handlers.get(event)?.[0],
   };
 }
 
-function wiredContext(cwd, { hasUI = false, confirmed = true, notified = [], asked = [] } = {}) {
+function wiredContext(cwd: string, { hasUI = false, confirmed = true, notified = [] as unknown[], asked = [] as unknown[] }: { hasUI?: boolean; confirmed?: boolean; notified?: unknown[]; asked?: unknown[] } = {}) {
   return {
     cwd,
     hasUI,
@@ -588,10 +589,10 @@ function wiredContext(cwd, { hasUI = false, confirmed = true, notified = [], ask
     isIdle: () => true,
     isProjectTrusted: () => true,
     ui: {
-      notify: (message, kind) => notified.push([message, kind]),
+      notify: (message: string, kind?: string) => notified.push([message, kind]),
       select: () => undefined,
       input: () => undefined,
-      confirm: async (question) => {
+      confirm: async (question: string) => {
         asked.push(question);
         return confirmed;
       },
@@ -600,13 +601,13 @@ function wiredContext(cwd, { hasUI = false, confirmed = true, notified = [], ask
   };
 }
 
-async function shippedEntry(cwd, agentDir) {
+async function shippedEntry(cwd: string, agentDir: string) {
   const previous = process.env.PI_CODING_AGENT_DIR;
   process.env.PI_CODING_AGENT_DIR = agentDir;
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const double = piDouble();
-    extension(double.api);
+    extension(double.api as never);
     return double;
   } finally {
     if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
@@ -623,10 +624,10 @@ test("wiring: a headless bash `git config user.email` write is blocked before it
   fs.mkdirSync(agentDir, { recursive: true });
 
   const entry = await shippedEntry(cwd, agentDir);
-  const toolCall = entry.handler("tool_call");
+  const toolCall = entry.handler("tool_call")!;
   const decision = await toolCall({ toolName: "bash", input: { command: "git config user.email t@example.test" } }, wiredContext(cwd));
   assert.equal(decision.block, true);
-  assert.match(decision.reason, /show-origin/);
+  assert.match((decision as { reason?: string }).reason ?? "", /show-origin/);
 });
 
 test("wiring: read-only and non-config bash calls pass the guard untouched", async (t) => {
@@ -638,7 +639,7 @@ test("wiring: read-only and non-config bash calls pass the guard untouched", asy
   fs.mkdirSync(agentDir, { recursive: true });
 
   const entry = await shippedEntry(cwd, agentDir);
-  const toolCall = entry.handler("tool_call");
+  const toolCall = entry.handler("tool_call")!;
   for (const command of ["git config --get user.name", "git -c user.name=one-off commit -m x", "git status --porcelain"]) {
     assert.equal(await toolCall({ toolName: "bash", input: { command } }, wiredContext(cwd)), undefined, command);
   }
@@ -653,7 +654,7 @@ test("R9 wiring: a headless session runs a bare identity read — the whole call
   fs.mkdirSync(agentDir, { recursive: true });
 
   const entry = await shippedEntry(cwd, agentDir);
-  const toolCall = entry.handler("tool_call");
+  const toolCall = entry.handler("tool_call")!;
   for (const command of ["git config user.name", "git config user.name; git config user.email; git config commit.gpgsign"]) {
     assert.equal(await toolCall({ toolName: "bash", input: { command } }, wiredContext(cwd)), undefined, command);
   }
@@ -669,7 +670,7 @@ test("H7 wiring: a headless heredoc carrier of the same prose passes", async (t)
 
   const entry = await shippedEntry(cwd, agentDir);
   const command = heredocCommand("<<'EOF'");
-  assert.equal(await entry.handler("tool_call")({ toolName: "bash", input: { command } }, wiredContext(cwd)), undefined);
+  assert.equal(await entry.handler("tool_call")!({ toolName: "bash", input: { command } }, wiredContext(cwd)), undefined);
 });
 
 test("wiring: an interactive approval is asked once and remembered", async (t) => {
@@ -681,11 +682,11 @@ test("wiring: an interactive approval is asked once and remembered", async (t) =
   fs.mkdirSync(agentDir, { recursive: true });
 
   const entry = await shippedEntry(cwd, agentDir);
-  const toolCall = entry.handler("tool_call");
-  const notified = [];
+  const toolCall = entry.handler("tool_call")!;
+  const notified: any[] = [];
   const first = await toolCall({ toolName: "bash", input: { command: "git config user.name Fixture" } }, wiredContext(cwd, { hasUI: true, notified }));
   assert.equal(first, undefined, "an approved write proceeds");
-  assert.ok(notified.some(([message]) => /approved/.test(message)), "the approval is announced");
+  assert.ok(notified.some(([message]: any[]) => /approved/.test(message)), "the approval is announced");
 
   const second = await toolCall({ toolName: "bash", input: { command: "git config user.name Another" } }, wiredContext(cwd, { hasUI: true }));
   assert.equal(second, undefined, "the stored consent answers the second question");
@@ -701,7 +702,7 @@ test("wiring: a refused prompt blocks and persists nothing", async (t) => {
   fs.mkdirSync(agentDir, { recursive: true });
 
   const entry = await shippedEntry(cwd, agentDir);
-  const decision = await entry.handler("tool_call")(
+  const decision = await entry.handler("tool_call")!(
     { toolName: "bash", input: { command: "git config user.email t@example.test" } },
     wiredContext(cwd, { hasUI: true, confirmed: false }),
   );
@@ -710,7 +711,7 @@ test("wiring: a refused prompt blocks and persists nothing", async (t) => {
 });
 
 /** A project whose base config file declares one disposition (issue #626/#655). */
-function dispositionProject(t, prefix, mode) {
+function dispositionProject(t: { after: (fn: () => void) => void }, prefix: string, mode: string) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const cwd = path.join(root, "repo");
@@ -724,22 +725,22 @@ function dispositionProject(t, prefix, mode) {
 test("W1 — wiring: `guard.gitIdentity.mode: deny` blocks without a dialog, even where the host could ask", async (t) => {
   const { cwd, agentDir } = dispositionProject(t, "identity-wiring-deny-", "deny");
   const entry = await shippedEntry(cwd, agentDir);
-  const asked = [];
-  const decision = await entry.handler("tool_call")(
+  const asked: any[] = [];
+  const decision = await entry.handler("tool_call")!(
     { toolName: "bash", input: { command: "git config --global user.name Fixture" } },
     wiredContext(cwd, { hasUI: true, asked }),
   );
   assert.equal(decision.block, true);
   assert.equal(asked.length, 0, "deny opens no dialog");
-  assert.match(decision.reason, /guard\.gitIdentity\.mode/);
+  assert.match((decision as { reason?: string }).reason ?? "", /guard\.gitIdentity\.mode/);
   assert.equal(fs.existsSync(path.join(agentDir, "git-identity-consent.json")), false);
 });
 
 test("W2 — wiring: `guard.gitIdentity.mode: allow` passes the write untouched, with no dialog", async (t) => {
   const { cwd, agentDir } = dispositionProject(t, "identity-wiring-allow-", "allow");
   const entry = await shippedEntry(cwd, agentDir);
-  const asked = [];
-  const decision = await entry.handler("tool_call")(
+  const asked: any[] = [];
+  const decision = await entry.handler("tool_call")!(
     { toolName: "bash", input: { command: "git config --global user.name Fixture" } },
     wiredContext(cwd, { hasUI: true, asked }),
   );
@@ -775,7 +776,7 @@ test("DENY-1 — `deny` refuses every write shape in the #514 corpus, with no di
 });
 
 test("DENY-2 — `deny` outranks the allow-list: an allow-listed identity key is still refused", async () => {
-  const options = guardOptions({ agentGuard: { allow: ["user.name", "user.email"] } }, CWD, SCRATCH, "deny");
+  const options = guardOptions({ agentGuard: { allow: ["user.name", "user.email"] } } as never, CWD, SCRATCH, "deny");
   for (const command of ["git config user.name Fixture", "git config --global user.email t@example.test"]) {
     const h = host();
     const result = await applyGitIdentityGuard(command, options, h);
@@ -802,7 +803,7 @@ test("ORIGIN-1 — an agent-origin write cannot reach a stored grant headless; t
   // A model's own bash call declares `agent`. Headless it can prove no operator
   // asked, so it is refused; interactive the dialog IS the operator request, so the
   // human answering it grants the write.
-  const options = { ...ASK(), origin: "agent" };
+  const options = { ...ASK(), origin: "agent" } as GitIdentityGuardOptions;
   const headless = { ...host(), interactive: false };
   const refused = await applyGitIdentityGuard("git config user.name Fixture", options, headless);
   assert.equal(refused.block, true, "an agent may not mint its own approval");
@@ -810,7 +811,7 @@ test("ORIGIN-1 — an agent-origin write cannot reach a stored grant headless; t
   assert.deepEqual(headless.remembered, [], "nothing is persisted for a headless agent-origin write");
 
   const interactive = host();
-  const asked = await applyGitIdentityGuard("git config user.name Fixture", { ...options, origin: "agent" }, interactive);
+  const asked = await applyGitIdentityGuard("git config user.name Fixture", { ...options, origin: "agent" } as GitIdentityGuardOptions, interactive);
   assert.equal(interactive.asks.length, 1, "the dialog is the operator request, so an agent-origin write may ask a present human");
   assert.equal(asked.block, false);
   assert.deepEqual(interactive.remembered, ["local:user.name"], "the human's answer is recorded under operator provenance");
@@ -824,22 +825,22 @@ test("ORIGIN-2 — a grant persisted earlier cannot authorize an agent-origin wr
   assert.equal(store.remember(CWD, "local:user.name", "operator"), true, "the operator's grant is recorded");
 
   // Headless, the agent-origin write has nothing to prove an operator asked now.
-  const headless = { ...host(), interactive: false, approved: (key, origin) => store.approved(CWD, key, origin) };
-  const result = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "agent" }, headless);
+  const headless = { ...host(), interactive: false, approved: (key: string, origin: string) => store.approved(CWD, key, origin as never) };
+  const result = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "agent" } as never, headless);
   assert.equal(result.block, true, "the operator's grant does not cover an agent-origin write");
   assert.equal(headless.asks.length, 0);
 
   // The same standing grant still answers a write the operator drove itself.
-  const operator = { ...host(), approved: (key, origin) => store.approved(CWD, key, origin) };
-  const granted = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "operator" }, operator);
+  const operator = { ...host(), approved: (key: string, origin: string) => store.approved(CWD, key, origin as never) };
+  const granted = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "operator" } as never, operator);
   assert.equal(granted.block, false, "the same grant still answers an operator-origin write");
   assert.equal(operator.asks.length, 0, "the operator's grant answers without asking again");
 
   // And it never makes the model's own interactive call silent: origin `agent`
   // asks the human again (issue #763 S3) — the re-ask the README and the guard
   // docstring state (external-verify #763 B1).
-  const interactive = { ...host(), approved: (key, origin) => store.approved(CWD, key, origin) };
-  const reask = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "agent" }, interactive);
+  const interactive = { ...host(), approved: (key: string, origin: string) => store.approved(CWD, key, origin as never) };
+  const reask = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "agent" } as never, interactive);
   assert.equal(reask.block, false, "a human is present, so answering the dialog is the operator request");
   assert.equal(interactive.asks.length, 1, "an agent-origin write asks again although the grant exists");
 });
