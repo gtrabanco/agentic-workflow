@@ -1,4 +1,4 @@
-// hooks-dispatcher.test.mjs — runSeam orchestration: consent × enabled gates,
+// hooks-dispatcher.test.ts — runSeam orchestration: consent × enabled gates,
 // degradation, teaching messages, auto flags, and the S8 fixture proof on a git
 // sandbox (unit 413, O3/O4/O5/O8/O11/O12/O13).
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -12,17 +12,17 @@ import { runSeam } from "../dist/hooks/dispatcher.js";
 const agentDir = "/fixture/agent";
 const cwd = "/fixture/repo";
 
-const consentFile = (path = cwd) =>
+const consentFile = (path: string = cwd) =>
   JSON.stringify({ projects: { [path]: { consented: true, consentedAt: "2026-11-08T00:00:00Z" } } });
 
-const projectHooks = (hooks) => JSON.stringify({ hooks });
+const projectHooks = (hooks: Record<string, unknown>) => JSON.stringify({ hooks });
 
 const enabledPreCommit = projectHooks({
   "pre:commit": [{ enabled: true, hooks: [{ type: "command", command: "check pass" }] }],
 });
 
-function deps(overrides = {}) {
-  const spawns = [];
+function deps(overrides: Record<string, unknown> = {}) {
+  const spawns: any[] = [];
   return {
     spawns,
     base: {
@@ -30,11 +30,11 @@ function deps(overrides = {}) {
       cwd,
       projectTrusted: true,
       readConsent: () => true,
-      spawnHook: (argv, options) => {
+      spawnHook: (argv: string[], options: unknown) => {
         spawns.push([argv, options]);
         return Promise.resolve({ exitCode: 0, output: "", truncated: false, timedOut: false });
       },
-      runGit: (argv) => {
+      runGit: (argv: string[]) => {
         spawns.push([argv, {}]);
         return Promise.resolve({ exitCode: 0, output: "", truncated: false, timedOut: false });
       },
@@ -43,7 +43,7 @@ function deps(overrides = {}) {
   };
 }
 
-const readProject = (text) => (path) => (path === join(cwd, ".pi", "hooks.json") ? text : null);
+const readProject = (text: string) => (path: string) => (path === join(cwd, ".pi", "hooks.json") ? text : null);
 
 test("O3: without consent nothing spawns — off by default", async () => {
   const { base, spawns } = deps({ readConsent: () => false });
@@ -66,7 +66,7 @@ test("O4: with consent but no enabled flag nothing spawns", async () => {
 test("an enabled seam runs its hooks in order: global first, project second", async () => {
   const { base, spawns } = deps();
   const both = {
-    readFile: (path) =>
+    readFile: (path: string) =>
       path === join(cwd, ".pi", "hooks.json")
         ? enabledPreCommit
         : path === join(agentDir, "hooks.json")
@@ -94,9 +94,9 @@ test("O8: a failing hook blocks the seam and the teaching message quotes the dec
 });
 
 test("a block stops later hooks at the same seam", async () => {
-  const spawns = [];
+  const spawns: any[] = [];
   const { base } = deps({
-    spawnHook: async (argv) => {
+    spawnHook: async (argv: string[]) => {
       spawns.push(argv.join(" "));
       return { exitCode: spawns.length === 1 ? 1 : 0, output: "", truncated: false, timedOut: false };
     },
@@ -143,8 +143,8 @@ test("O12 (S8 fixture proof): a project fixture with a declared pre:commit check
       agentDir: join(dir, "agent"),
       cwd: dir,
       projectTrusted: true,
-      readFile: (path) => (path === join(dir, ".pi", "hooks.json") ? projectHooks({ "pre:commit": [{ enabled: true, hooks: [{ type: "command", command: join(dir, "check.sh") }] }] }) : null),
-      readConsent: (a, c) => c === dir,
+      readFile: (path: string) => (path === join(dir, ".pi", "hooks.json") ? projectHooks({ "pre:commit": [{ enabled: true, hooks: [{ type: "command", command: join(dir, "check.sh") }] }] }) : null),
+      readConsent: (_a: unknown, c: string) => c === dir,
     });
     assert.equal(result.verdict, "block");
     assert.ok(result.blocks[0].includes("template check failed"));
@@ -168,11 +168,11 @@ test("O20: an enabled group without consent announces inertness and spawns nothi
 test("O22: the injected reader serves the consent store too — one seam for config and consent", async () => {
   const { base, spawns } = deps();
   const { readConsent: _ignored, ...withoutConsentReader } = base;
-  const files = {
+  const files: Record<string, string> = {
     [join(cwd, ".pi", "hooks.json")]: enabledPreCommit,
     [join(agentDir, "seam-hooks-consent.json")]: consentFile(),
   };
-  const result = await runSeam("pre:commit", { ...withoutConsentReader, readFile: (path) => files[path] ?? null });
+  const result = await runSeam("pre:commit", { ...withoutConsentReader, readFile: (path: string) => files[path] ?? null });
   assert.equal(result.verdict, "allow");
   assert.deepEqual(spawns.map(([argv]) => argv.join(" ")), ["check pass"]);
 });
@@ -200,7 +200,7 @@ test("O11: autoPush requires autoCommit and appends git push", async () => {
 
 test("O11: a failed auto commit does not push and blocks the seam", async () => {
   const { base, spawns } = deps();
-  base.runGit = async (argv) => {
+  base.runGit = async (argv: string[]) => {
     spawns.push([argv, {}]);
     return argv[1] === "commit"
       ? { exitCode: 128, output: "nothing to commit", truncated: false, timedOut: false }
@@ -219,7 +219,7 @@ test("O11: a failed auto commit does not push and blocks the seam", async () => 
 
 test("hooks that block at the seam prevent the auto action", async () => {
   const { base, spawns } = deps();
-  base.spawnHook = async (argv) => {
+  base.spawnHook = async (argv: string[]) => {
     spawns.push([argv, {}]);
     return { exitCode: 1, output: "", truncated: false, timedOut: false };
   };
@@ -232,13 +232,13 @@ test("hooks that block at the seam prevent the auto action", async () => {
 });
 
 test("untrusted project: only the global file is read, the project file never, nothing spawns", async () => {
-  const spawns = [];
-  const reads = [];
+  const spawns: any[] = [];
+  const reads: string[] = [];
   const result = await runSeam("pre:commit", {
     agentDir,
     cwd,
     projectTrusted: false,
-    readFile: (path) => {
+    readFile: (path: string) => {
       reads.push(path);
       return path === join(cwd, ".pi", "hooks.json") ? enabledPreCommit : null;
     },
