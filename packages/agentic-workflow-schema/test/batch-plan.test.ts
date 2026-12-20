@@ -42,8 +42,7 @@ import {
 
 const packageRoot = new URL("..", import.meta.url).pathname;
 const schema = JSON.parse(readFileSync(`${packageRoot}/batch-plan.schema.json`, "utf8"));
-const ajv = new Ajv({ strict: true });
-const schemaValidates = ajv.compile(schema);
+const schemaValidates = new (Ajv as unknown as new (opts: { strict: boolean }) => { compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown } })({ strict: true }).compile(schema);
 
 /** The canonical vector: a two-batch plan with every vocabulary exercised. */
 const CANONICAL = {
@@ -150,7 +149,7 @@ test("batch-plan: `claimed_surface` is a non-empty string[] on both surfaces (#6
   assert.equal(schemaValidates(accepted), true, "the projection publishes the field the validator accepts");
   for (const bad of ["skills/beta", [], ["skills/beta", ""], ["skills/beta", 3]]) {
     const mutated = structuredClone(CANONICAL);
-    mutated.batches[0].lanes[0].issues[0].claimed_surface = bad;
+    (mutated.batches[0].lanes[0].issues[0] as Record<string, any>).claimed_surface = bad;
     assert.equal(validateBatchPlan(mutated).ok, false, `the validator accepts ${JSON.stringify(bad)}`);
     assert.equal(schemaValidates(mutated), false, `the schema accepts ${JSON.stringify(bad)}`);
   }
@@ -172,7 +171,7 @@ test("batch-plan: a label_blocked row outside the published labels is refused", 
   assert.equal(validateBatchPlan(mutated).ok, false);
   assert.equal(schemaValidates(mutated), false);
   const extra = structuredClone(CANONICAL);
-  extra.label_blocked[0].title = "not a field";
+  (extra.label_blocked[0] as Record<string, any>).title = "not a field";
   assert.equal(validateBatchPlan(extra).ok, false);
   assert.equal(schemaValidates(extra), false);
 });
@@ -246,13 +245,13 @@ test("batch-plan: an excluded title travels empty and a non-string title is stil
   accepted.batches[0].lanes[0].issues[0].title = "";
   accepted.degraded = ["excluded-forge-content-issue-title-11-untrusted-author"];
   accepted.new_issues = [{ number: 11, title: "" }];
-  accepted.closed_since = [{ number: 12, title: "", batch: null, lane: null, last_seen: "2026-11-17T00:00:00Z" }];
+  accepted.closed_since = [{ number: 12, title: "", batch: null, lane: null, last_seen: "2026-11-17T00:00:00Z" }] as never;
   assert.deepEqual(validateBatchPlan(accepted), { ok: true, errors: [] });
   assert.equal(schemaValidates(accepted), true, "the draft-07 projection carries no minLength on `title`");
   for (const mutate of [
-    (doc) => { doc.batches[0].lanes[0].issues[0].title = 42; },
-    (doc) => { delete doc.batches[0].lanes[0].issues[0].title; },
-    (doc) => { doc.batches[0].lanes[0].issues[0].title = "x".repeat(513); },
+    (doc: any) => { doc.batches[0].lanes[0].issues[0].title = 42; },
+    (doc: any) => { delete doc.batches[0].lanes[0].issues[0].title; },
+    (doc: any) => { doc.batches[0].lanes[0].issues[0].title = "x".repeat(513); },
   ]) {
     const mutated = structuredClone(accepted);
     mutate(mutated);
@@ -279,7 +278,7 @@ test("batch-plan: an unknown top-level key is refused (core closed, no metadata 
 
 test("batch-plan: an unknown key inside a lane issue is refused", () => {
   const mutated = structuredClone(CANONICAL);
-  mutated.batches[0].lanes[0].issues[0].priority = "high";
+  (mutated.batches[0].lanes[0].issues[0] as Record<string, any>).priority = "high";
   const result = validateBatchPlan(mutated);
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((e) => e.includes("unexpected key: priority")));
@@ -338,7 +337,7 @@ test("batch-plan: a degradation without the unavailable- prefix is refused", () 
 
 test("batch-plan: duplicate surfaces within one batch are refused (single-occupancy is structural)", () => {
   const mutated = structuredClone(CANONICAL);
-  mutated.batches[0].lanes.push(structuredClone(mutated.batches[0].lanes[0]));
+  mutated.batches[0].lanes.push(structuredClone(mutated.batches[0].lanes[0]) as never);
   const result = validateBatchPlan(mutated);
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((e) => e.includes("duplicate surface")));
@@ -362,15 +361,15 @@ test("batch-plan: the lifecycle delta fields carry their row shapes (issue #460)
   // new_issues[] rows are {number, title}; closed_since[] rows carry the last
   // known row (title, batch, lane, last_seen); the triaged flag is boolean.
   const mutated = structuredClone(CANONICAL);
-  mutated.new_issues = [{ number: 1, extra: true }];
+  mutated.new_issues = [{ number: 1, extra: true }] as never;
   assert.equal(validateBatchPlan(mutated).ok, false);
   assert.equal(schemaValidates(mutated), false);
   const mutated2 = structuredClone(CANONICAL);
-  mutated2.closed_since = [{ number: 1, title: "t", batch: "one", lane: null, last_seen: "" }];
+  mutated2.closed_since = [{ number: 1, title: "t", batch: "one", lane: null, last_seen: "" }] as never;
   assert.equal(validateBatchPlan(mutated2).ok, false);
   assert.equal(schemaValidates(mutated2), false);
   const mutated3 = structuredClone(CANONICAL);
-  mutated3.batches[0].lanes[0].issues[0].triaged = "no";
+  (mutated3.batches[0].lanes[0].issues[0] as Record<string, any>).triaged = "no";
   assert.equal(validateBatchPlan(mutated3).ok, false);
   assert.equal(schemaValidates(mutated3), false);
 });
@@ -388,18 +387,18 @@ test("batch-plan: every validator refusal is a schema refusal (the two surfaces 
   // StructuredClone + single-mutation matrix over the vocabulary and closure
   // rules; each mutated document must fail BOTH surfaces.
   const mutations = [
-    (m) => { m.contract = "other/batch-plan"; },
-    (m) => { m.version = 1; },
-    (m) => { m.schema = "batch-plan@1"; },
-    (m) => { m.source_revision = "HEAD"; },
-    (m) => { m.degraded = "unavailable-forge"; },
-    (m) => { m.batches = {}; },
-    (m) => { m.blocked = [{ number: 1 }]; },
-    (m) => { m.launched = [{ number: 1 }]; },
-    (m) => { m.findings = [{ code: "cycle", numbers: [1] }]; },
-    (m) => { m.new_issues = [{ number: 1 }]; },
-    (m) => { m.closed_since = [{ number: 1 }]; },
-    (m) => { m.summary = { ...m.summary, extra: 1 }; },
+    (m: any) => { m.contract = "other/batch-plan"; },
+    (m: any) => { m.version = 1; },
+    (m: any) => { m.schema = "batch-plan@1"; },
+    (m: any) => { m.source_revision = "HEAD"; },
+    (m: any) => { m.degraded = "unavailable-forge"; },
+    (m: any) => { m.batches = {}; },
+    (m: any) => { m.blocked = [{ number: 1 }]; },
+    (m: any) => { m.launched = [{ number: 1 }]; },
+    (m: any) => { m.findings = [{ code: "cycle", numbers: [1] }]; },
+    (m: any) => { m.new_issues = [{ number: 1 }]; },
+    (m: any) => { m.closed_since = [{ number: 1 }]; },
+    (m: any) => { m.summary = { ...m.summary, extra: 1 }; },
   ];
   for (const mutate of mutations) {
     const m = structuredClone(CANONICAL);
