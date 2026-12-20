@@ -1,4 +1,4 @@
-// conductor-journal.test.mjs — the run journal: rows, boundary, interrupted run
+// conductor-journal.test.ts — the run journal: rows, boundary, interrupted run
 //
 // S1 (the resume entry needs a death signal) and S4 (the resume must be
 // auditable: death -> restart -> resumed iteration). The journal is a hint, not
@@ -14,7 +14,7 @@ const {
   interruptedRun,
 } = await import("../dist/conductor/index.js");
 
-const ROW = (kind, code, detail, k, cap) =>
+const ROW = (kind: string, code: string, detail: string, k: number, cap: number): string =>
   `${"2026-11-09 15:04"} — ${kind}/${code} — ${detail} — ${k}/${cap}`;
 
 test("J1: a row parses into date, kind/code, detail and k/cap", () => {
