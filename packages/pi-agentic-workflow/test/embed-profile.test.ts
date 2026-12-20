@@ -1,4 +1,4 @@
-// embed-profile.test.mjs — the provider preset's doc-index embedding profile
+// embed-profile.test.ts — the provider preset's doc-index embedding profile
 // (issue #541 S2, S4, S7, S9).
 //
 // The seam carries the profile as data; this suite owns the *materialization*:
@@ -33,15 +33,15 @@ const FIXTURE_PROFILE = {
 const entry = { provider: PROVIDER, profile: FIXTURE_PROFILE };
 
 /** A throwaway repo root carrying an optional `index.json` body text. */
-function rootWith(text) {
+function rootWith(text: string | undefined) {
   const root = mkdtempSync(join(tmpdir(), "embed-profile-"));
   mkdirSync(join(root, ".agentic-workflow"), { recursive: true });
   if (text !== undefined) writeFileSync(join(root, ".agentic-workflow", "index.json"), text);
   return root;
 }
 
-const configOf = (root) => join(root, ".agentic-workflow", "index.json");
-const readOf = (root) => (path) => {
+const configOf = (root: string) => join(root, ".agentic-workflow", "index.json");
+const readOf = (_root: string) => (path: string): string | null => {
   try {
     return readFileSync(path, "utf8");
   } catch {
@@ -50,7 +50,7 @@ const readOf = (root) => (path) => {
 };
 
 /** The plan for one body text, against the fixture preset. */
-function planFor(text) {
+function planFor(text: string | undefined) {
   const root = rootWith(text);
   try {
     return planEmbedProfile({ root, entry, readFile: readOf(root) });
@@ -59,12 +59,12 @@ function planFor(text) {
   }
 }
 
-const rowOf = (plan, key) => plan.rows.find((row) => row.key === key);
+const rowOf = (plan: any, key: string) => plan.rows.find((row: any) => row.key === key);
 
 test("seam: getEmbedProfiles lists the presets that carry a profile and skips the rest", () => {
   try {
-    registerProviderPreset({ provider: "plain", resolveProfile: () => ({ default: { model: "x/1", thinking: "inherit" } }) });
-    registerProviderPreset({ provider: PROVIDER, embedProfile: FIXTURE_PROFILE, resolveProfile: () => ({ default: { model: "x/1", thinking: "inherit" } }) });
+    registerProviderPreset({ provider: "plain", resolveProfile: () => ({ default: { model: "x/1", thinking: "inherit" } }) } as never);
+    registerProviderPreset({ provider: PROVIDER, embedProfile: FIXTURE_PROFILE, resolveProfile: () => ({ default: { model: "x/1", thinking: "inherit" } }) } as never);
     const profiles = getEmbedProfiles();
     assert.deepEqual(profiles.map((p) => p.provider), [PROVIDER]);
     assert.deepEqual(profiles[0].profile, FIXTURE_PROFILE);
@@ -80,7 +80,7 @@ test("seam: a preset whose profile the crate would refuse is refused at registra
     ["baseUrl", { ...FIXTURE_PROFILE, baseUrl: "" }],
   ]) {
     assert.throws(
-      () => registerProviderPreset({ provider: "broken", embedProfile: profile, resolveProfile: () => ({ default: { model: "x/1", thinking: "inherit" } }) }),
+      () => registerProviderPreset({ provider: "broken", embedProfile: profile, resolveProfile: () => ({ default: { model: "x/1", thinking: "inherit" } }) } as never),
       /acme|chunk_limit|pacing|baseUrl/u,
       `a bad ${label} in a preset must not register silently`,
     );
@@ -163,7 +163,7 @@ test("write: the profile lands in .agentic-workflow/index.json, 2-space JSON wit
   const root = rootWith(JSON.stringify({ version: 1, store: { path: ".agentic-workflow/custom/store.sqlite" }, index: { excludes: null } }, null, 2));
   try {
     const readFile = readOf(root);
-    const written = [];
+    const written: Array<{ path: string; text: string }> = [];
     const plan = planEmbedProfile({ root, entry, readFile });
     const result = applyEmbedProfile({ root, plan, writeFile: (path, text) => written.push({ path, text }) });
     assert.equal(result.wrote, true);
@@ -184,9 +184,9 @@ test("write: a brand-new file states its config version", () => {
   const root = rootWith(undefined);
   try {
     const plan = planEmbedProfile({ root, entry, readFile: readOf(root) });
-    let text = null;
-    applyEmbedProfile({ root, plan, writeFile: (_path, body) => (text = body) });
-    assert.equal(JSON.parse(text).version, 1, "the committed contract's version, never an absent one");
+    let text: string | null = null;
+    applyEmbedProfile({ root, plan, writeFile: (_path: string, body: string) => (text = body) });
+    assert.equal(JSON.parse(text as unknown as string).version, 1, "the committed contract's version, never an absent one");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -196,7 +196,7 @@ test("write: a second run writes nothing — materialization is idempotent", () 
   const root = rootWith(undefined);
   try {
     let writes = 0;
-    const writeFile = (_path, text) => {
+    const writeFile = (_path: string, text: string) => {
       writes += 1;
       writeFileSync(configOf(root), text);
     };
@@ -218,7 +218,7 @@ test("refusal: an unparseable index.json is named as such and nothing is written
   try {
     assert.throws(
       () => planEmbedProfile({ root, entry, readFile: readOf(root) }),
-      (error) => error.name === "EmbedProfileRefusal" && error.reason === "invalid-index-config" && /index\.json/u.test(error.message),
+      (error) => { const e = error as { name?: string; reason?: string; message?: string }; return e.name === "EmbedProfileRefusal" && e.reason === "invalid-index-config" && /index\.json/u.test(e.message ?? ""); },
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -234,10 +234,12 @@ test("refusal: a candidate the crate refuses is refused by name, and the file is
     let writes = 0;
     assert.throws(
       () => applyEmbedProfile({ root, plan, writeFile: () => (writes += 1) }),
-      (error) =>
-        error.name === "EmbedProfileRefusal" &&
-        error.reason === "invalid-profile" &&
-        /provider\.pacing\.requestsPerMinute/u.test(error.message),
+      (error) => {
+        const e = error as { name?: string; reason?: string; message?: string };
+        return e.name === "EmbedProfileRefusal" &&
+          e.reason === "invalid-profile" &&
+          /provider\.pacing\.requestsPerMinute/u.test(e.message ?? "");
+      },
     );
     assert.equal(writes, 0, "nothing reached the file");
   } finally {
@@ -249,14 +251,14 @@ test("refusal: an invalid preset profile is refused with the crate's own message
   for (const [label, profile] of [
     ["chunk_limit", { ...FIXTURE_PROFILE, chunk_limit: 0 }],
     ["pacing", { ...FIXTURE_PROFILE, pacing: { batchSize: 0 } }],
-  ]) {
+  ] as Array<[string, any]>) {
     const root = rootWith(undefined);
     try {
-      const plan = planEmbedProfile({ root, entry: { provider: PROVIDER, profile }, readFile: readOf(root) });
+      const plan = planEmbedProfile({ root, entry: { provider: PROVIDER, profile } as never, readFile: readOf(root) });
       let writes = 0;
       assert.throws(
         () => applyEmbedProfile({ root, plan, writeFile: () => (writes += 1) }),
-        (error) => error.reason === "invalid-profile" && /chunk_limit|pacing/u.test(error.message),
+        (error) => { const e = error as { reason?: string; message?: string }; return e.reason === "invalid-profile" && /chunk_limit|pacing/u.test(e.message ?? ""); },
         `a bad preset ${label} must be refused`,
       );
       assert.equal(writes, 0);
@@ -290,10 +292,12 @@ test("refusal: a provider block that is not an object is refused where the reaso
     try {
       assert.throws(
         () => planEmbedProfile({ root, entry, readFile: readOf(root) }),
-        (error) =>
-          error.name === "EmbedProfileRefusal" &&
-          error.reason === "invalid-index-config" &&
-          /provider block that is not an object/u.test(error.message),
+        (error) => {
+          const e = error as { name?: string; reason?: string; message?: string };
+          return e.name === "EmbedProfileRefusal" &&
+            e.reason === "invalid-index-config" &&
+            /provider block that is not an object/u.test(e.message ?? "");
+        },
         `accepted provider=${JSON.stringify(bad)}`,
       );
     } finally {
@@ -313,10 +317,12 @@ test("refusal: the operator's smaller request budget wins — the fill is refuse
     let writes = 0;
     assert.throws(
       () => applyEmbedProfile({ root, plan, writeFile: () => (writes += 1) }),
-      (error) =>
-        error.reason === "invalid-profile" &&
-        /chunk_limit/u.test(error.message) &&
-        /max_request_chars/u.test(error.message),
+      (error) => {
+        const e = error as { reason?: string; message?: string };
+        return e.reason === "invalid-profile" &&
+          /chunk_limit/u.test(e.message ?? "") &&
+          /max_request_chars/u.test(e.message ?? "");
+      },
     );
     assert.equal(writes, 0);
   } finally {
