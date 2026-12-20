@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
-const read = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
+const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), "utf8");
 const README_EN = read("../README.md");
 const verificationModule = await import("../dist/index.js");
 const { VERIFICATION_LIMITS, VERIFICATION_FRESHNESS_CODES, VERIFICATION_DIAGNOSTIC_CODES } = verificationModule;
@@ -20,7 +20,7 @@ const { VERIFICATION_LIMITS, VERIFICATION_FRESHNESS_CODES, VERIFICATION_DIAGNOST
 const references = { "README.md": README_EN };
 
 /** Fenced TypeScript example blocks, in document order. */
-function tsBlocks(text) {
+function tsBlocks(text: string): string[] {
   return [...text.matchAll(/```ts\n([\s\S]*?)```/g)].map((match) => match[1]);
 }
 
@@ -66,8 +66,8 @@ test("AC6: the reference states the two-stage model, gate rule, no-execution, au
 // ---------------------------------------------------------------------------
 
 /** `| key | value | … |` rows of the limits table in a reference. */
-function limitRows(text) {
-  const rows = new Map();
+function limitRows(text: string): Map<string, string> {
+  const rows = new Map<string, string>();
   for (const line of text.split("\n")) {
     const match = line.match(/^\|\s*`?([a-zA-Z]+)`?\s*\|\s*([^|]+)\|/);
     if (match && match[1] in VERIFICATION_LIMITS) rows.set(match[1], match[2].trim());
@@ -76,7 +76,7 @@ function limitRows(text) {
 }
 
 test("AC6: every published limit appears in the table with its exact number", () => {
-  const keys = Object.keys(VERIFICATION_LIMITS);
+  const keys: string[] = Object.keys(VERIFICATION_LIMITS);
   for (const [name, text] of Object.entries(references)) {
     const rows = limitRows(text);
     assert.deepEqual(
@@ -86,8 +86,8 @@ test("AC6: every published limit appears in the table with its exact number", ()
     );
     for (const key of keys) {
       assert.ok(
-        rows.get(key).includes(String(VERIFICATION_LIMITS[key])),
-        `${name} states ${key} as "${rows.get(key)}", not ${VERIFICATION_LIMITS[key]}`,
+        rows.get(key)!.includes(String(VERIFICATION_LIMITS[key as keyof typeof VERIFICATION_LIMITS])),
+        `${name} states ${key} as "${rows.get(key)}", not ${VERIFICATION_LIMITS[key as keyof typeof VERIFICATION_LIMITS]}`,
       );
     }
     assert.match(text, /VERIFICATION_LIMITS/, `${name} never names the published limits object`);
@@ -196,7 +196,7 @@ const VERIFICATION_EXAMPLES = [...tsBlocks(README_EN)].filter((block) =>
  * shipped entry point is the same module, and a self-referential import would not
  * prove anything about the local build.
  */
-function compileAndRun(index, block) {
+function compileAndRun(index: number, block: string): void {
   const dir = join(TEMP_ROOT, `example-${index}`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
@@ -234,7 +234,8 @@ function compileAndRun(index, block) {
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
   } catch (error) {
-    assert.fail(`example ${index + 1} does not typecheck:\n${error.stdout || error.stderr || error.message}`);
+    const failure = error as { stdout?: string; stderr?: string; message?: string };
+    assert.fail(`example ${index + 1} does not typecheck:\n${failure.stdout || failure.stderr || failure.message}`);
   }
   try {
     execFileSync(process.execPath, [join(dir, "example.ts")], {
@@ -242,7 +243,8 @@ function compileAndRun(index, block) {
       stdio: ["ignore", "pipe", "pipe"],
     });
   } catch (error) {
-    assert.fail(`example ${index + 1} failed at runtime:\n${error.stdout || ""}${error.stderr || error.message}`);
+    const failure = error as { stdout?: string; stderr?: string; message?: string };
+    assert.fail(`example ${index + 1} failed at runtime:\n${failure.stdout || ""}${failure.stderr || failure.message}`);
   }
 }
 
@@ -250,7 +252,7 @@ test("AC6: the feature-26 example in each reference typechecks against the publi
   assert.equal(VERIFICATION_EXAMPLES.length, 1, "exactly one verification example in the reference");
   mkdirSync(TEMP_ROOT, { recursive: true });
   try {
-    VERIFICATION_EXAMPLES.forEach((block, index) => compileAndRun(index, block));
+    VERIFICATION_EXAMPLES.forEach((block: string, index: number) => compileAndRun(index, block));
   } finally {
     rmSync(TEMP_ROOT, { recursive: true, force: true });
   }
@@ -458,7 +460,7 @@ test("npm run test:verification-docs is the command the acceptance names", () =>
   const manifest = JSON.parse(read("../package.json"));
   assert.equal(
     manifest.scripts["test:verification-docs"],
-    "bun test test/verification-docs.test.mjs",
+    "bun test test/verification-docs.test.ts",
     "the docs command must drive this file",
   );
 });
@@ -526,7 +528,7 @@ test("the changelog of record carries a row for the version being shipped", () =
 // the count this file's own source ships (1:1 with the registered cases the
 // runner reports). One changelog regex; it must exist.
 test("F90: the changelog's docs-suite case count equals this suite's real case count", () => {
-  const shipped = (read("../test/verification-docs.test.mjs").match(/^test\(/gm) || []).length;
+  const shipped = (read("../test/verification-docs.test.ts").match(/^test\(/gm) || []).length;
   const claims = {
     "../../../CHANGELOG.md": /a (\d+)-case bilingual docs suite/,
   };

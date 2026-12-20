@@ -84,7 +84,7 @@
     "test:pre-execution-docs": "bun test test/pre-execution-docs.test.ts",
     "bench:verification": "bun scripts/bench-verification.mjs",
     "probe:sha256-paths": "bun scripts/probe-sha256-paths.mjs",
-    "test:verification-docs": "bun test test/verification-docs.test.mjs",
+    "test:verification-docs": "bun test test/verification-docs.test.ts",
     "gate:verification": "bun run test && bun run check:verification-schemas && bun run check:verification-package && bun run test:verification-docs && bun run bench:verification -- --commands 128",
     "gate:pre-execution": "bun run test && bun run check:pre-execution-schemas && bun run check:pre-execution-package && bun run test:pre-execution-docs",
     "generate:config-schema": "bun run build && node scripts/generate-config-schema.mjs",
