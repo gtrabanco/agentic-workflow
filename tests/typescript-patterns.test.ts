@@ -2,7 +2,7 @@
 // test-obligation: protects=skills/typescript-patterns,scripts/fixtures/typescript-patterns obligations=contract,failure-path,boundary,convention
 
 /**
- * typescript-patterns.test.mjs — the contract behind `skills/typescript-patterns`
+ * typescript-patterns.test.ts — the contract behind `skills/typescript-patterns`
  * (issue #871 S1-S17).
  *
  * The skill documents TypeScript patterns, and a documentation surface nobody
@@ -54,12 +54,12 @@ const COMMON_FLAGS = [
 /** The closed set of `state` tokens an anti-pattern row may carry. */
 const STATE_TOKENS = ["tsc:erasableSyntaxOnly", "tsc:verbatimModuleSyntax", "suite:recursion", "suite:as-any-budget"];
 
-function read(...parts) {
+function read(...parts: string[]): string {
   return fs.readFileSync(path.join(...parts), "utf8");
 }
 
 /** The first installed pinned compiler; the build resolves it the same way. */
-function tscBinary() {
+function tscBinary(): string | null {
   for (const pkg of PACKAGES) {
     const candidate = path.join(ROOT, "packages", pkg, "node_modules/.bin/tsc");
     if (fs.existsSync(candidate)) return candidate;
@@ -68,7 +68,7 @@ function tscBinary() {
 }
 
 /** One compiler run over a fixture, as `{ status, output }`. */
-function compile(fixture, extraFlags = []) {
+function compile(fixture: string, extraFlags: string[] = []): { status: number | null; output: string } {
   const bin = tscBinary();
   assert.ok(bin !== null, `no pinned tsc under packages/*/node_modules/.bin — run \`bun install\` first`);
   const result = spawnSync(bin, [...COMMON_FLAGS, ...extraFlags, path.join(FIXTURES, fixture)], {
@@ -79,9 +79,9 @@ function compile(fixture, extraFlags = []) {
 }
 
 /** The `--extendedDiagnostics` counters of one fixture, as numbers. */
-function diagnostics(fixture) {
+function diagnostics(fixture: string): { types: number; instantiations: number } {
   const { output } = compile(fixture, ["--extendedDiagnostics"]);
-  const counter = (name) => {
+  const counter = (name: string): number => {
     const match = new RegExp(`^${name}:\\s+(\\d+)$`, "m").exec(output);
     assert.ok(match !== null, `the compiler printed no \`${name}\` counter:\n${output}`);
     return Number(match[1]);
@@ -90,8 +90,8 @@ function diagnostics(fixture) {
 }
 
 /** The `P<n>` ids declared as `### P<n> — <slug>` headings across the references. */
-function declaredPatternIds() {
-  const ids = new Map();
+function declaredPatternIds(): Map<number, { file: string; slug: string }> {
+  const ids = new Map<number, { file: string; slug: string }>();
   for (const name of fs.readdirSync(REFERENCES).sort()) {
     if (!name.endsWith(".md")) continue;
     for (const match of read(REFERENCES, name).matchAll(/^### P(\d+) — (.+)$/gm)) {
@@ -104,21 +104,21 @@ function declaredPatternIds() {
 }
 
 /** The `P<n>` ids the fixture corpus covers, from its `// P<n> …` block markers. */
-function fixturePatternIds() {
-  const ids = new Set();
+function fixturePatternIds(): Set<number> {
+  const ids = new Set<number>();
   for (const match of read(FIXTURES, "patterns.ts").matchAll(/^\/\/ P(\d+) /gm)) ids.add(Number(match[1]));
   return ids;
 }
 
 /** One row of a declared `|<id> | …` block, keyed by its column names. */
-function parseBlock(text, marker) {
+function parseBlock(text: string, marker: string): { columns: string[]; rows: Record<string, string>[] } {
   const at = text.indexOf(marker);
   assert.ok(at >= 0, `the \`${marker}\` block is absent`);
   const lines = text.slice(at).split("\n");
   const header = lines.find((line) => /^[a-z-]+ \| /u.test(line));
   assert.ok(header !== undefined, `the \`${marker}\` block has no column header`);
   const columns = header.split("|").map((cell) => cell.trim());
-  const rows = [];
+  const rows: Record<string, string>[] = [];
   for (const line of lines.slice(lines.indexOf(header) + 1)) {
     if (line.trim() === "") {
       if (rows.length > 0) break;
@@ -160,7 +160,7 @@ test("the fixture corpus compiles clean on the pinned compiler", () => {
 
 test("the modern-TypeScript reference covers the four named features", () => {
   const text = read(REFERENCES, "MODERN_TS.md");
-  const features = [
+  const features: Array<[string, RegExp, string]> = [
     ["P14", /satisfies/u, "TS 4.9"],
     ["P15", /as const satisfies/u, "TS 4.9"],
     ["P16", /const.{0,2}type parameter/iu, "TS 5.0"],
@@ -192,12 +192,12 @@ test("the type-level versus runtime ladder states both branches", () => {
     assert.ok(row !== undefined, `the ladder has no \`${branch}\` row`);
     assert.ok(row.rule.length > 0 && row.why.length > 0, `the \`${branch}\` row states a rule and a reason`);
   }
-  assert.match(rows.find((row) => row.branch === "hybrid").rule, /external boundary/u, "the hybrid row must place validation at the external boundary");
+  assert.match(rows.find((row) => row.branch === "hybrid")!.rule, /external boundary/u, "the hybrid row must place validation at the external boundary");
 });
 
 test("the migration guide covers the three named migrations", () => {
   const text = read(REFERENCES, "ANTI_PATTERNS.md");
-  for (const [id, name] of [["M1", /enum/iu], ["M2", /assertion/iu], ["M3", /recursion/iu]]) {
+  for (const [id, name] of [["M1", /enum/iu], ["M2", /assertion/iu], ["M3", /recursion/iu]] as Array<[string, RegExp]>) {
     assert.match(text, new RegExp(`^### ${id} — `, "mu"), `the migration guide is missing ${id}`);
     const section = text.slice(text.search(new RegExp(`^### ${id} — `, "mu")));
     const next = section.slice(1).search(/^### /mu);
@@ -211,7 +211,7 @@ test("the migration guide covers the three named migrations", () => {
 test("the integration plan names the three surfaces", () => {
   const { columns, rows } = parseBlock(read(SKILL), "integration-plan@1");
   assert.deepEqual(columns, ["surface", "wiring this unit delivers", "state"], "the plan declares surface | wiring this unit delivers | state");
-  const wanted = ["skills/execute-phase/references/", "skills/review-code/SKILL.md", "skills/skill-lint/SKILL.md", "skills/unit-lane/", "tests/typescript-patterns.test.mjs"];
+  const wanted = ["skills/execute-phase/references/", "skills/review-code/SKILL.md", "skills/skill-lint/SKILL.md", "skills/unit-lane/", "tests/typescript-patterns.test.ts"];
   for (const surface of wanted) {
     assert.ok(rows.some((row) => row.surface.includes(surface)), `the integration plan omits \`${surface}\``);
   }
@@ -255,8 +255,8 @@ test("every anti-pattern row resolves to a detector", () => {
     assert.ok(STATE_TOKENS.includes(detail), `${row.id} names \`${detail}\`, which is not a detector this suite can resolve`);
   }
   // suite:as-any-budget — the two declared sites are the budget, so growth reds here.
-  const hits = [];
-  const walk = (dir) => {
+  const hits: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
@@ -285,7 +285,7 @@ test("the recursion reproducer raises TS2589", () => {
 test("the erasability fixture is refused with TS1294", () => {
   const { status, output } = compile("anti-patterns.ts", ["--erasableSyntaxOnly", "--verbatimModuleSyntax"]);
   assert.notEqual(status, 0, "the non-erasable fixture must be refused");
-  const count = (code) => (output.match(new RegExp(code, "gu")) ?? []).length;
+  const count = (code: string): number => (output.match(new RegExp(code, "gu")) ?? []).length;
   assert.equal(count("TS1294"), 3, `the enum, the value namespace and the parameter property are three refusals:\n${output}`);
   assert.equal(count("TS1484"), 1, `the type imported without \`type\` is one refusal:\n${output}`);
 });
@@ -382,7 +382,7 @@ test("every documented before/after pair is compiled", () => {
   // the PE-004/PE-005 widening pins ride the same corpus.
   const corpus = read(FIXTURES, "patterns.ts");
   const refused = read(FIXTURES, "anti-patterns.ts") + read(FIXTURES, "recursion.ts");
-  const pairs = [
+  const pairs: Array<[string, RegExp, RegExp]> = [
     ["M1", /enum Level/u, /^\/\/ P19 —/mu],
     ["M2", /^\/\/ M2 before —/mu, /^\/\/ P24 —/mu],
     ["M3", /^type Recurse</mu, /^\/\/ P21 —/mu],
