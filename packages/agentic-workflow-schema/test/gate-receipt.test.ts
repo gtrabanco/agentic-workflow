@@ -1,5 +1,5 @@
 /**
- * gate-receipt.test.mjs — the `gate-receipt@1` contract (issue #409, unit
+ * gate-receipt.test.ts — the `gate-receipt@1` contract (issue #409, unit
  * docs/features/108-machine-gate-receipts/).
  *
  * The corpus was observed RED before `src/gate-receipt.ts` existed. The contract
@@ -26,6 +26,11 @@ import { readFileSync } from "node:fs";
 
 import Ajv from "ajv";
 
+const AjvCtor = Ajv as unknown as new (opts: { strict: boolean }) => {
+  compile: (schema: unknown) => ((data: unknown) => boolean) & { errors?: unknown };
+};
+const ajvErrorsText = (ajvInstance: { errorsText?: (errors?: unknown) => string }): string => ajvInstance.errorsText?.() ?? "";
+
 import {
   GATE_CHECK_STATUSES,
   GATE_MANIFEST_PATTERNS,
@@ -39,11 +44,12 @@ import {
   digestGateManifest,
   digestGateReceipt,
   validateGateReceipt,
+  type GateReceiptV1,
 } from "../dist/index.js";
 
 const packageRoot = new URL("..", import.meta.url).pathname;
 const schema = JSON.parse(readFileSync(`${packageRoot}/gate-receipt.schema.json`, "utf8"));
-const ajv = new Ajv({ strict: true });
+const ajv = new AjvCtor({ strict: true });
 const schemaValidates = ajv.compile(schema);
 
 const SHA_A = "a".repeat(64);
@@ -78,10 +84,10 @@ const CANONICAL = {
     { id: "workspace-install", status: "passed", exit_code: 0, duration_ms: 4_000, fragments: [] },
     { id: "root-suite", status: "passed", exit_code: 0, duration_ms: 8_000, fragments: [] },
   ],
-};
+} as unknown as GateReceiptV1;
 
 /** A deep clone so one case can mutate without touching another. */
-const clone = (value) => JSON.parse(JSON.stringify(value));
+const clone = (value: unknown): Record<string, any> => JSON.parse(JSON.stringify(value));
 
 test("gate-receipt: the canonical vector validates and is the fixed key set", () => {
   const result = validateGateReceipt(CANONICAL);
@@ -92,7 +98,7 @@ test("gate-receipt: the canonical vector validates and is the fixed key set", ()
 });
 
 test("gate-receipt: the canonical vector validates under strict Ajv", () => {
-  assert.equal(schemaValidates(CANONICAL), true, ajv.errorsText(schemaValidates.errors));
+  assert.equal(schemaValidates(CANONICAL), true, ajvErrorsText(ajv as unknown as { errorsText?: () => string }));
 });
 
 test("gate-receipt: contract id, version and schema token agree", () => {
@@ -116,8 +122,8 @@ test("gate-receipt: the check status family publishes unevaluatable", () => {
   doc.verdict = "degraded";
   doc.degraded = ["gate-not-evaluated"];
   doc.checks[1].status = "unevaluatable";
-  assert.equal(validateGateReceipt(doc).ok, true, validateGateReceipt(doc).errors?.join("\n"));
-  assert.equal(schemaValidates(doc), true, ajv.errorsText(schemaValidates.errors));
+  assert.equal(validateGateReceipt(doc).ok, true, (validateGateReceipt(doc) as { errors?: readonly string[] }).errors?.join("\n"));
+  assert.equal(schemaValidates(doc), true, ajvErrorsText(ajv as unknown as { errorsText?: () => string }));
   // A pass can never hide it: the value is not a passing check.
   const pass = clone(doc);
   pass.verdict = "pass";
@@ -135,10 +141,10 @@ test("gate-receipt: an unknown top-level key is refused (core is closed)", () =>
 
 test("gate-receipt: an unknown key inside a check, the manifest and the provenance is refused", () => {
   for (const mutate of [
-    (doc) => { doc.checks[0].stdout = "raw"; },
-    (doc) => { doc.manifest.entries[0].mode = "100644"; },
-    (doc) => { doc.provenance.branch = "main"; },
-    (doc) => { doc.gate.env = {}; },
+    (doc: Record<string, any>) => { doc.checks[0].stdout = "raw"; },
+    (doc: Record<string, any>) => { doc.manifest.entries[0].mode = "100644"; },
+    (doc: Record<string, any>) => { doc.provenance.branch = "main"; },
+    (doc: Record<string, any>) => { doc.gate.env = {}; },
   ]) {
     const bad = clone(CANONICAL);
     mutate(bad);
@@ -304,7 +310,7 @@ test("gate-receipt: freshness refuses an invalid receipt without throwing", asyn
 });
 
 test("gate-receipt: the declared manifest closure names the gate's inputs and excludes build output", () => {
-  const patterns = [...GATE_MANIFEST_PATTERNS];
+  const patterns = [...GATE_MANIFEST_PATTERNS] as string[];
   for (const required of ["bun.lock", "package.json", "scripts/**", "skills/**", "docs/**", "packages/*/src/**", "packages/*/test/**"]) {
     assert.ok(patterns.includes(required), `closure names ${required}`);
   }
