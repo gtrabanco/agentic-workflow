@@ -1,4 +1,4 @@
-// alias-coverage.test.mjs — AC3 (SPEC S1, S2, S3, D-P9) + the P2 carry-in
+// alias-coverage.test.ts — AC3 (SPEC S1, S2, S3, D-P9) + the P2 carry-in
 //
 // Three contracts: every bundled public skill gets exactly one command named
 // after its own frontmatter `name:`; composed internals get none; and
@@ -24,32 +24,32 @@ const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const repoSkills = resolve(PKG_DIR, "..", "..", "skills");
 const bundleSkills = join(PKG_DIR, "skills");
 
-const skillFile = (name, { invocable = true, description } = {}) =>
+const skillFile = (name: string, { invocable = true, description }: { invocable?: boolean; description?: string } = {}) =>
   `---\nname: ${name}\n${description ? `description: ${description}\n` : ""}user-invocable: ${invocable ? "true" : "false"}\n---\n\nRun ${name}.\n`;
 
 /** Collect what a registrar was asked to register. */
 function recorder() {
-  const registered = new Map();
+  const registered = new Map<string, any>();
   return {
     registered,
     registrar: {
-      registerCommand: (name, options) => registered.set(name, options),
+      registerCommand: (name: string, options: any) => registered.set(name, options),
     },
   };
 }
 
-function extensionOver(skillsDir, { config = configFor({}) } = {}) {
+function extensionOver(skillsDir: string, { config = configFor({} as never) }: { config?: any } = {}) {
   const { registered, registrar } = recorder();
-  const calls = { send: [], notify: [] };
+  const calls = { send: [] as string[], notify: [] as string[] };
   const state = { model: modelRef("anthropic/claude-sonnet-4-5"), thinking: "medium", idle: true, trusted: true };
   const surface = () => ({
-    sendUserMessage: (content) => calls.send.push(content),
-    setModel: async (model) => {
+    sendUserMessage: (content: string) => calls.send.push(content),
+    setModel: async (model: { provider: string; id: string }) => {
       state.model = model;
       return true;
     },
     getThinkingLevel: () => state.thinking,
-    setThinkingLevel: (level) => {
+    setThinkingLevel: (level: string) => {
       state.thinking = level;
     },
   });
@@ -58,9 +58,11 @@ function extensionOver(skillsDir, { config = configFor({}) } = {}) {
     model: state.model,
     isIdle: () => state.idle,
     isProjectTrusted: () => state.trusted,
-    notify: (message) => calls.notify.push(message),
+    notify: (message: string) => calls.notify.push(message),
     find: () => undefined,
     hasConfiguredAuth: () => false,
+    ui: { notify: () => {} },
+    availableModels: [],
   };
   const handle = createExtension({
     registrar,
@@ -68,17 +70,17 @@ function extensionOver(skillsDir, { config = configFor({}) } = {}) {
     skillsDir,
     agentDir: "/fixture/agent",
     hint: { pending: () => false, acknowledge: () => true },
-    loadConfig: () => ({ ok: true, config, problems: [] }),
-    settings: ({ ctx }) => ctx.notify("settings"),
-  });
+    loadConfig: () => ({ ok: true, config, problems: [], pathProtectionDegradations: [] }),
+    settings: ({ ctx }: { ctx: { notify: (m: string) => void } }) => ctx.notify("settings"),
+  } as never);
   return { ...handle, registered, calls, noopContext };
 }
 
 test("AC3: every bundled user-invocable skill registers one command, named after its frontmatter name", () => {
   const source = listSkills(repoSkills);
-  const expected = source.filter((skill) => skill.userInvocable).map((skill) => skill.name).sort();
+  const expected: string[] = source.filter((skill: any) => skill.userInvocable).map((skill: any) => skill.name).sort();
   const catalogue = readCatalogue(bundleSkills);
-  const names = catalogue.commands.map((command) => command.name).sort();
+  const names = catalogue.commands.map((command: any) => command.name).sort();
 
   assert.ok(expected.length >= 13, `the real bundle should expose a dozen-plus commands, got ${expected.length}`);
   assert.deepEqual(names, expected);
@@ -94,7 +96,7 @@ test("AC3: `agentic-workflow-settings` is registered alongside the skill aliases
 
     const { registered } = extensionOver(skillsDir);
     assert.deepEqual([...registered.keys()], ["synthetic", ADVANCE_COMMAND, AW_INDEX_COMMAND, FLOW_COMMAND, DRAFT_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS]);
-    assert.equal(registered.get("synthetic").description, "Synthetic fixture skill");
+    assert.equal((registered.get("synthetic") as Record<string, any>).description, "Synthetic fixture skill");
     assert.equal(typeof registered.get(SETTINGS_COMMAND).handler, "function");
     assert.equal(typeof registered.get(SETTINGS_COMMAND_ALIAS).handler, "function");
   } finally {
@@ -110,8 +112,8 @@ test("AC6/OB-5: the /aw-settings alias opens the same settings handler with no s
     writeFileSync(join(skillsDir, "synthetic", "SKILL.md"), skillFile("synthetic", { description: "Synthetic fixture skill" }));
 
     const { registered, calls, noopContext } = extensionOver(skillsDir);
-    assert.equal(registered.get(SETTINGS_COMMAND).description, "Show and configure per-command model routing");
-    assert.equal(registered.get(SETTINGS_COMMAND_ALIAS).description, registered.get(SETTINGS_COMMAND).description, "the alias keeps the same description");
+    assert.equal((registered.get(SETTINGS_COMMAND) as Record<string, any>).description, "Show and configure per-command model routing");
+    assert.equal((registered.get(SETTINGS_COMMAND_ALIAS) as Record<string, any>).description, (registered.get(SETTINGS_COMMAND) as Record<string, any>).description, "the alias keeps the same description");
     // Registered-command count: exactly the skill command, the four native
     // commands (advance, aw-index, and issue #669's flow + draft) and the two
     // console names (issue #443 S5).
@@ -119,7 +121,7 @@ test("AC6/OB-5: the /aw-settings alias opens the same settings handler with no s
 
     // The alias handler opens the same console: it invokes the shared settings
     // handler, so no separate route key or config surface is introduced.
-    await registered.get(SETTINGS_COMMAND_ALIAS).handler("", noopContext);
+    await (registered.get(SETTINGS_COMMAND_ALIAS) as Record<string, any>).handler("", noopContext);
     assert.deepEqual(calls.notify, ["settings"], "the alias invoked the shared settings handler exactly once");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -127,11 +129,11 @@ test("AC6/OB-5: the /aw-settings alias opens the same settings handler with no s
 });
 
 test("AC3 / D-P9: composed internal skills are bundled but never callable", () => {
-  const internals = listSkills(repoSkills).filter((skill) => !skill.userInvocable).map((skill) => skill.name);
+  const internals: string[] = listSkills(repoSkills).filter((skill: any) => !skill.userInvocable).map((skill: any) => skill.name);
   assert.ok(internals.length > 0, "the real bundle does contain composed internals");
 
   const catalogue = readCatalogue(bundleSkills);
-  const names = catalogue.commands.map((command) => command.name);
+  const names: string[] = catalogue.commands.map((command: any) => command.name);
   for (const internal of internals) {
     assert.ok(!names.includes(internal), `${internal} is user-invocable: false and must not get a command`);
   }
@@ -146,7 +148,7 @@ test("AC3: a command dispatches the skill NAME Pi expands on, not its directory"
     writeFileSync(join(skillsDir, "review-pack", "SKILL.md"), skillFile("review-code"));
 
     const { registered, calls, noopContext } = extensionOver(skillsDir);
-    registered.get("review-code").handler("", noopContext);
+    (registered.get("review-code") as Record<string, any>).handler("", noopContext);
     // Pi resolves `/skill:<x>` against the loaded skill's `name:`
     // (`core/agent-session.js` `_expandSkillCommand`:
     //  `skills.find((s) => s.name === skillName)`) and returns the text
@@ -173,9 +175,9 @@ test("AC3: catalogue problems are reported once, on the first command of the ses
     assert.deepEqual([...registered.keys()], ["alpha", ADVANCE_COMMAND, AW_INDEX_COMMAND, FLOW_COMMAND, DRAFT_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS]);
     assert.equal(calls.notify.length, 0, "nothing is reported before a command runs");
 
-    registered.get("alpha").handler("", noopContext);
-    registered.get("alpha").handler("", noopContext);
-    const reports = calls.notify.filter((message) => message.includes("skills/"));
+    (registered.get("alpha") as Record<string, any>).handler("", noopContext);
+    (registered.get("alpha") as Record<string, any>).handler("", noopContext);
+    const reports = calls.notify.filter((message: string) => message.includes("skills/"));
     assert.equal(reports.length, 2, `both packaging problems, once each: ${JSON.stringify(reports)}`);
     assert.match(reports[0], /no-file[\s\S]*no readable SKILL.md|alpha[\s\S]*already claimed/u);
   } finally {
@@ -194,32 +196,34 @@ test("P2 carry-in: a configured route whose command does not exist is reported, 
     loadConfig: () => ({
       ok: true,
       problems: [],
-      config: configFor({ commands: { "unit-lan": { model: "openai/gpt-5.2" } } }),
+      config: configFor({ commands: { "unit-lan": { model: "openai/gpt-5.2" } } } as never),
     }),
     hint: { pending: () => false, acknowledge: () => true },
     settingsCommand: SETTINGS_COMMAND,
     knownCommands: new Set(["unit-lane", SETTINGS_COMMAND]),
-  });
+  } as never);
 
-  const notes = [];
+  const notes: string[] = [];
   const ctx = {
     cwd: "/fixture/repo",
     model: modelRef("anthropic/claude-sonnet-4-5"),
     isIdle: () => true,
     isProjectTrusted: () => true,
-    notify: (message) => notes.push(message),
-    find: (provider, id) => ({ provider, id }),
+    notify: (message: string) => notes.push(message),
+    find: (provider: string, id: string) => ({ provider, id }),
     hasConfiguredAuth: () => true,
+    ui: { notify: () => {} },
+    availableModels: [],
   };
 
-  await router.dispatch({ name: "unit-lane", skill: "unit-lane" }, "", ctx);
+  await router.dispatch({ name: "unit-lane", skill: "unit-lane" }, "", ctx as never);
   const typo = notes.find((message) => message.includes("match no command"));
   assert.ok(typo, `expected a typo report in ${JSON.stringify(notes)}`);
   assert.match(typo, /unit-lan/u);
   assert.match(typo, /agentic-workflow-settings/u);
 
   notes.length = 0;
-  await router.dispatch({ name: "unit-lane", skill: "unit-lane" }, "", ctx);
+  await router.dispatch({ name: "unit-lane", skill: "unit-lane" }, "", ctx as never);
   assert.deepEqual(notes, [], "the report is once per session, not once per command");
 });
 
@@ -227,7 +231,7 @@ test("the runtime scanner agrees with the bundler on every real skill", () => {
   const dirs = readdirSync(repoSkills, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   let checked = 0;
   for (const dir of dirs) {
-    let text = null;
+    let text: string | null = null;
     try {
       text = readFileSync(join(repoSkills, dir, "SKILL.md"), "utf8");
     } catch {
@@ -253,22 +257,22 @@ test("AC3: the entry's session_shutdown handler returns a promise, so the host a
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const { registrar } = recorder();
-    const handlers = new Map();
+    const handlers = new Map<string, any>();
     const pi = {
-      registerCommand: (name, options) => registrar.registerCommand(name, options),
+      registerCommand: (name: string, options: any) => registrar.registerCommand(name, options),
       sendUserMessage: () => {},
       setModel: async () => true,
       getThinkingLevel: () => "medium",
       setThinkingLevel: () => {},
-      on: (type, handler) => handlers.set(type, handler),
+      on: (type: string, handler: any) => handlers.set(type, handler),
     };
-    extension(pi);
+    extension(pi as never);
     const shutdown = handlers.get("session_shutdown");
     assert.equal(typeof shutdown, "function", "the entry must subscribe to session_shutdown");
     // Pi awaits every handler of this event before teardown completes
     // (`emitSessionShutdownEvent` -> `await emit`, then `dispose()`); a handler
     // that returns undefined lets the process exit before the seam reports.
-    const returned = shutdown(
+    const returned = (shutdown as unknown as (event: any, ctx: any) => Promise<unknown> | undefined)(
       { type: "session_shutdown", reason: "quit" },
       { cwd: root, isProjectTrusted: () => false, ui: { notify: () => {} } },
     );
@@ -288,22 +292,22 @@ test("AC3: the shipped entry registers the full alias set against a Pi-shaped AP
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const { registered, registrar } = recorder();
-    const surfaceCalls = [];
+    const surfaceCalls: any[] = [];
 
     const pi = {
-      registerCommand: (name, options) => registrar.registerCommand(name, options),
-      sendUserMessage: (content, options) => surfaceCalls.push(["sendUserMessage", content, options]),
-      setModel: async (model) => surfaceCalls.push(["setModel", model]) || true,
+      registerCommand: (name: string, options: any) => registrar.registerCommand(name, options),
+      sendUserMessage: (content: any, options: any) => surfaceCalls.push(["sendUserMessage", content, options]),
+      setModel: async (model: any) => surfaceCalls.push(["setModel", model]) || true,
       getThinkingLevel: () => "medium",
-      setThinkingLevel: (level) => surfaceCalls.push(["setThinkingLevel", level]),
-      on: (type, handler) => surfaceCalls.push(["on", type, typeof handler]),
+      setThinkingLevel: (level: any) => surfaceCalls.push(["setThinkingLevel", level]),
+      on: (type: any, handler: any) => surfaceCalls.push(["on", type, typeof handler]),
     };
 
-    extension(pi);
+    extension(pi as never);
 
-    const expected = readCatalogue(bundleSkills).commands.map((command) => command.name).sort();
+    const expected = readCatalogue(bundleSkills).commands.map((command: any) => command.name).sort();
     const names = [...registered.keys()]
-      .filter((name) => name !== SETTINGS_COMMAND && name !== SETTINGS_COMMAND_ALIAS && name !== ADVANCE_COMMAND && name !== AW_INDEX_COMMAND && name !== FLOW_COMMAND && name !== DRAFT_COMMAND)
+      .filter((name: string) => name !== SETTINGS_COMMAND && name !== SETTINGS_COMMAND_ALIAS && name !== ADVANCE_COMMAND && name !== AW_INDEX_COMMAND && name !== FLOW_COMMAND && name !== DRAFT_COMMAND)
       .sort();
     assert.deepEqual(names, expected);
     assert.ok(registered.has(SETTINGS_COMMAND), "the settings command comes from the entry too");
@@ -311,7 +315,7 @@ test("AC3: the shipped entry registers the full alias set against a Pi-shaped AP
     // `session_start` is the Serena readiness nudge's first chance (feature 67
     // AC9); the gate latches, so the command path never repeats it.
     assert.deepEqual(
-      surfaceCalls.filter(([call]) => call === "on").map(([, type]) => type).sort(),
+      surfaceCalls.filter(([call]: any[]) => call === "on").map(([, type]: any[]) => type).sort(),
       // feature 66 P4: session_start carries the ask-first Engram provisioning,
       // which registers on the session rather than at load so an older host
       // degrades instead of throwing.
@@ -332,8 +336,8 @@ test("AC3: the shipped entry registers the full alias set against a Pi-shaped AP
       ui: { notify: () => {} },
       modelRegistry: { find: () => undefined, hasConfiguredAuth: () => false, getAll: () => [] },
     };
-    await registered.get("unit-lane").handler("--next", ctx);
-    const sent = surfaceCalls.find(([call, arg]) => call === "sendUserMessage" && arg === "/skill:unit-lane --next");
+    await (registered.get("unit-lane") as Record<string, any>).handler("--next", ctx);
+    const sent = surfaceCalls.find(([call, arg]: any[]) => call === "sendUserMessage" && arg === "/skill:unit-lane --next");
     assert.ok(sent, `the entry dispatched to Pi: ${JSON.stringify(surfaceCalls)}`);
     assert.equal(sent[2].expandPromptTemplates, true);
   } finally {
@@ -344,19 +348,19 @@ test("AC3: the shipped entry registers the full alias set against a Pi-shaped AP
 });
 
 /** The commands the README documents: one row per command name, duplicates collapsed. */
-const documentedCommands = (file) => {
+const documentedCommands = (file: string) => {
   const text = readFileSync(new URL(file, import.meta.url), "utf8");
   // /log-session is legitimately listed twice (catalogue row + code-door row);
   // the surface is the set of names, so duplicates collapse before the compare.
-  return [...new Set([...text.matchAll(/^\| `(\/[^`]+)` /gmu)].map(([, name]) => name.slice(1)))].sort();
+  return [...new Set([...text.matchAll(/^\| `(\/[^`]+)` /gmu)].map(([, name]) => String(name).slice(1)))].sort();
 };
 
 /** One `/` command per prompt template the package ships (issue #890 S2). */
-export const promptTemplateCommands = (dir = join(PKG_DIR, "prompts")) =>
-  readdirSync(dir).filter((name) => name.endsWith(".md")).map((name) => `/${name.slice(0, -3)}`).sort();
+export const promptTemplateCommands = (dir: string = join(PKG_DIR, "prompts")) =>
+  readdirSync(dir).filter((name: string) => name.endsWith(".md")).map((name: string) => `/${name.slice(0, -3)}`).sort();
 
 test("AC15: the README command table is the catalogue", () => {
-  const catalogue = readCatalogue(bundleSkills).commands.map((command) => command.name).sort();
+  const catalogue = readCatalogue(bundleSkills).commands.map((command: any) => command.name).sort();
   // The four native code doors are documented in the README beside the catalogue
   // (issue #443 correction batch, 2026-11-09) and are not catalogue entries — the
   // pin keeps asserting the exact documented surface — catalogue plus doors
@@ -462,14 +466,14 @@ test("AC3: a duplicated name is reported, and the second skill is not a callable
       writeFileSync(join(skillsDir, dir, "SKILL.md"), skillFile("alpha"));
     }
     const { commands, issues } = readCatalogue(skillsDir);
-    assert.deepEqual(commands.map((command) => command.skill), ["alpha"], "only the first owner is callable");
-    assert.ok(issues.some((issue) => issue.dir === "beta" && /already claimed by alpha/u.test(issue.message)),
+    assert.deepEqual(commands.map((command: any) => command.skill), ["alpha"], "only the first owner is callable");
+    assert.ok(issues.some((issue: any) => issue.dir === "beta" && /already claimed by alpha/u.test(issue.message)),
       `the clash is on the record: ${JSON.stringify(issues)}`);
 
     const { registered } = extensionOver(skillsDir);
-    registered.get("alpha").handler("", { cwd: "/", isIdle: () => true, isProjectTrusted: () => true, notify: () => {} });
+    (registered.get("alpha") as Record<string, any>).handler("", { cwd: "/", isIdle: () => true, isProjectTrusted: () => true, notify: () => {} });
     // Two skills cannot share a command: `beta` must not appear anywhere callable.
-    assert.equal([...registered.keys()].filter((name) => name === "alpha").length, 1);
+    assert.equal([...registered.keys()].filter((name: string) => name === "alpha").length, 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
