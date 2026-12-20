@@ -33,7 +33,8 @@ test("mutation table: every row names an existing source file and test suite", (
   const missing = [];
   for (const mutant of MUTANTS) {
     if (!existsSync(join(PKG_DIR, mutant.file))) missing.push(`source ${mutant.file}`);
-    if (!existsSync(join(PKG_DIR, "test", `${mutant.suite}.test.mjs`))) missing.push(`suite ${mutant.suite}`);
+    const suiteExists = [".mjs", ".ts"].some((ext) => existsSync(join(PKG_DIR, "test", `${mutant.suite}.test${ext}`)));
+    if (!suiteExists) missing.push(`suite ${mutant.suite}`);
   }
   assert.deepEqual(missing, []);
 });
