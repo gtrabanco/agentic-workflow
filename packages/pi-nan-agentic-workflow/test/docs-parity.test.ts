@@ -1,4 +1,4 @@
-// docs-parity.test.mjs — the companion README is the human-facing source of
+// docs-parity.test.ts — the companion README is the human-facing source of
 // truth for the preset (issue #388: the NaN guidance moved here from the root
 // README). Two directions are pinned (amendment 2): every model any profile
 // routes to is documented, and the README's ladder table agrees with the preset
@@ -17,8 +17,7 @@ test("parity: every model any profile routes to is documented in the companion R
   const routed = new Set(
     Object.values(PROFILE_LADDERS).flatMap((ladder) =>
       [ladder.default, ...Object.values(ladder.commands)]
-        .filter(Boolean)
-        .flatMap((route) => route.model ?? []),
+        .flatMap((route) => route?.model ?? []),
     ),
   );
   assert.ok(routed.size >= 8, `expected the five profiles to route several models, got: ${[...routed]}`);
@@ -46,12 +45,13 @@ const README_ROWS = [
 /** Row cells split on ` | `; cell 0 = task, cell 1 = skills, cell 2 = thinking,
  *  cells 3-7 = the five posture columns in the header's order (Max, Quality,
  *  Balanced, Economy, No-credits). */
-const rung1Of = (doc, task, profile) => {
+const rung1Of = (doc: string, task: string, profile: (typeof PROFILES)[number]): string => {
   const row = new RegExp(`^\\| \\*\\*${task}\\*\\* \\|.*$`, "mu").exec(doc);
   assert.ok(row, `the README has no ladder row for ${task}`);
   const cells = row[0].split(" | ");
   assert.equal(cells.length, 8, `the ${task} row must carry task + skills + thinking + the five posture columns`);
   const column = cells[3 + PROFILES.indexOf(profile)];
+  assert.ok(column, `the ${task} row has no ${profile} column`);
   const model = /1\. \*\*([^*]+)\*\*/.exec(column);
   assert.ok(model, `the ${task} row declares no ${profile} rung 1`);
   return model[1];
@@ -61,7 +61,7 @@ test("parity: the README's per-profile ladder tables and the preset agree on eve
   const doc = readme();
   for (const profile of PROFILES) {
     for (const [task, skill] of README_ROWS) {
-      const expected = PROFILE_LADDERS[profile].commands[skill].model[0].split("/")[1];
+      const expected = (PROFILE_LADDERS[profile].commands[skill].model as string[])[0]?.split("/")[1] ?? "";
       assert.equal(
         rung1Of(doc, task, profile),
         expected,

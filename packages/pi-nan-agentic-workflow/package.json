@@ -42,7 +42,7 @@
     "build": "tsc",
     "derive:model-facts": "bun scripts/derive-model-facts.mjs --write",
     "check:model-facts": "bun scripts/derive-model-facts.mjs --check",
-    "test": "tsc && bun test --timeout=60000 test/*.test.mjs && bun scripts/derive-model-facts.mjs --check"
+    "test": "tsc && bun test --timeout=60000 test/*.test.{mjs,ts} && bun scripts/derive-model-facts.mjs --check"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=1.1.0",
