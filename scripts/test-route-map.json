@@ -112,7 +112,7 @@
       ],
       "suites": [
         "tests/pin-watch.test.mjs",
-        "tests/npm-version-gate.test.mjs"
+        "tests/npm-version-gate.test.ts"
       ]
     },
     {
@@ -188,7 +188,7 @@
       ],
       "suites": [
         "tests/changeset-create.test.mjs",
-        "tests/lint-changeset.test.mjs",
+        "tests/lint-changeset.test.ts",
         "tests/version-parity-gate.test.mjs"
       ]
     },
@@ -201,7 +201,7 @@
         "**/bun.lock"
       ],
       "suites": [
-        "tests/npm-version-gate.test.mjs",
+        "tests/npm-version-gate.test.ts",
         "tests/pin-watch.test.mjs"
       ]
     },

@@ -1074,14 +1074,14 @@ test("dispatchReport: a package that does not compile prints the compiler's outp
 /* ------------------------------------------------------------ integration */
 
 test("end-to-end: one cheap real suite, two workers, green and reported", () => {
-  const result = spawnSync(process.execPath, [SCRIPT, "--jobs", "2", "tests/workspace-lock-policy.test.mjs"], {
+  const result = spawnSync(process.execPath, [SCRIPT, "--jobs", "2", "tests/workspace-lock-policy.test.ts"], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 120_000,
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /root gate: 1 suite\(s\)/, "the header names the plan");
-  assert.match(result.stdout, /PASS tests\/workspace-lock-policy\.test\.mjs/);
+  assert.match(result.stdout, /PASS tests\/workspace-lock-policy\.test\.ts/);
   // The schema-build report is stderr on purpose: stdout stays the machine
   // receipt a caller reads, and the header keeps its first line.
   assert.ok(result.stdout.startsWith("root gate: 1 suite(s)"), `the header opens stdout, not the build report: ${result.stdout.slice(0, 120)}`);
@@ -1126,7 +1126,7 @@ test("--test-timeout refuses zero, negatives, non-numbers and a missing value", 
 test("suites() reads the tree it is given, sorted, and only that tree's suites", () => {
   const root = suites("tests");
   assert.ok(root.length >= 70, "the root tree is the one the gate dispatches");
-  assert.ok(root.every((file) => file.startsWith("tests/") && file.endsWith(".test.mjs")));
+  assert.ok(root.every((file) => file.startsWith("tests/") && (file.endsWith(".test.ts") || file.endsWith(".test.mjs"))));
   assert.deepEqual(root, [...root].sort());
 
   const dir = "packages/agentic-workflow/test";
@@ -1169,7 +1169,7 @@ test("--dir naming a missing directory is a usage error, never a zero-suite succ
 });
 
 test("the default header carries no tree segment, and --dir with the root tree keeps the base shape", () => {
-  const plain = spawnSync(process.execPath, [SCRIPT, "--jobs", "2", "tests/workspace-lock-policy.test.mjs"], {
+  const plain = spawnSync(process.execPath, [SCRIPT, "--jobs", "2", "tests/workspace-lock-policy.test.ts"], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 120_000,
@@ -1178,7 +1178,7 @@ test("the default header carries no tree segment, and --dir with the root tree k
   assert.ok(plain.stdout.startsWith("root gate: 1 suite(s) · "), `the default header stays base-shaped: ${plain.stdout.slice(0, 100)}`);
   assert.doesNotMatch(plain.stdout, /suite\(s\) from/, "no tree segment for the default tree");
 
-  const explicit = spawnSync(process.execPath, [SCRIPT, "--dir", "tests", "--jobs", "2", "tests/workspace-lock-policy.test.mjs"], {
+  const explicit = spawnSync(process.execPath, [SCRIPT, "--dir", "tests", "--jobs", "2", "tests/workspace-lock-policy.test.ts"], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 120_000,

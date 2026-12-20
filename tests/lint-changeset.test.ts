@@ -22,10 +22,10 @@ import { tempRoot } from "../scripts/temp-root.ts";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(repoRoot, "scripts/lint-changeset.ts");
 
-const run = (args) =>
+const run = (args: string[]) =>
   spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8" });
 
-function fixtureDir(files) {
+function fixtureDir(files: Record<string, string>) {
   const dir = tempRoot("changeset-fixture-");
   for (const [name, content] of Object.entries(files)) {
     fs.writeFileSync(path.join(dir, name), content);

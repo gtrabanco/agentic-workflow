@@ -25,7 +25,7 @@ const TEMPLATES = Object.freeze([
   "template/.github/PULL_REQUEST_TEMPLATE.md",
 ]);
 
-const read = (relative) => fs.readFileSync(path.join(repoRoot, relative), "utf8");
+const read = (relative: string): string => fs.readFileSync(path.join(repoRoot, relative), "utf8");
 
 test("#318 S7: every shipped PR template carries the generated evidence pack", () => {
   for (const template of TEMPLATES) {
@@ -71,7 +71,7 @@ test("#318 S7: the why travels with the what — decisions and resolved ask-gate
 test("#318 the two template copies agree on the evidence-pack contract", () => {
   // Not byte-equality — the authoring template carries extra repo sections — but
   // the pack itself is one contract, so its headings must match exactly.
-  const packOf = (text) => {
+  const packOf = (text: string) => {
     const start = text.indexOf("## Evidence pack");
     assert.ok(start !== -1, "evidence pack present");
     return text.slice(start).match(/^#{2,3} .+$/gm);

@@ -25,7 +25,7 @@ this repository's own gate:
   `docs/workflow/TEST_ECONOMY.md` and filling its declaration block from the
   charter answers; unresolved slots remain explicit residuals.
 
-`tests/test-economy-product.test.mjs` pins the distribution so the rules
+`tests/test-economy-product.test.ts` pins the distribution so the rules
 cannot be dogfooded here while missing from the shipped scaffold and skills.
 
 ## The repair that unlocked the measurement

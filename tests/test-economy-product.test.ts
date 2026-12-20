@@ -1,7 +1,7 @@
 // test-obligation: protects=template/docs/workflow/TEST_ECONOMY.md,template/AGENTS.md,skills/unit-lane/references/TESTS.md,skills/execute-phase/references/TEST_IMPACT.md obligations=distribution-contract,convention
 
 /**
- * test-economy-product.test.mjs — the test-economy rules are distributed as
+ * test-economy-product.test.ts — the test-economy rules are distributed as
  * product, not dogfooded only in this repository.
  *
  * The obligation this suite covers: the template scaffold carries the project's
@@ -19,7 +19,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 const TEMPLATE = "template/docs/workflow/TEST_ECONOMY.md";
 
@@ -54,7 +54,7 @@ test("the distributed contract carries the fail-closed test-economy rules", () =
     ["typecheck gate step", /type-?check/i],
     ["in-process CLI seam", /in-process[\s\S]*(seam|dispatch)/i],
     ["lazy loading", /lazy/i],
-  ]) {
+  ] as Array<[string, RegExp]>) {
     assert.match(text, pattern, `${TEMPLATE} states the ${rule} rule`);
   }
   assert.doesNotMatch(text, /\b(bun|node)\b/u, "the scaffold contract stays stack-agnostic (no runtime literal)");

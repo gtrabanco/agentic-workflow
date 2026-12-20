@@ -2,7 +2,7 @@
 // test-obligation: protects=package.json,bun.lock obligations=convention,distribution-contract
 
 /**
- * workspace-lock-policy.test.mjs — one lockfile, at the workspace root.
+ * workspace-lock-policy.test.ts — one lockfile, at the workspace root.
  *
  * The packages under `packages/` are bun workspace members of a private root
  * `package.json`, and one `bun.lock` at the root is the install contract for
@@ -28,9 +28,16 @@ import { fileURLToPath } from "node:url";
 import { packageDirs } from "../scripts/version-parity-gate.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
+interface ManifestShape {
+  private?: boolean;
+  workspaces?: string[];
+}
+const readJson = (rel: string): ManifestShape => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
 /** bun.lock is JSONC (trailing commas): strip them before parsing. */
-const readLock = (rel) =>
+interface LockShape {
+  workspaces?: Record<string, unknown>;
+}
+const readLock = (rel: string): LockShape =>
   JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/,(\s*[}\]])/g, "$1"));
 
 test("the root manifest is private and covers every package under packages/", () => {

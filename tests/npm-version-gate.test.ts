@@ -2,7 +2,7 @@
 // test-obligation: protects=scripts/npm-version-gate.ts obligations=contract,failure-path
 
 /**
- * npm-version-gate.test.mjs — the publish gate that replaced "local ≠ latest".
+ * npm-version-gate.test.ts — the publish gate that replaced "local ≠ latest".
  *
  * Incident (2026-09-27, run 36355201053): main reverted a version bump, so the
  * local version went 0.18.0 → 0.17.0 while the registry's `latest` stayed at
@@ -40,10 +40,10 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const SCRIPT = path.join(repoRoot, "scripts", "npm-version-gate.ts");
 const WORKFLOWS = ["publish.yml"].map((f) => path.join(repoRoot, ".github", "workflows", f));
 
-const run = (args, { cwd = repoRoot } = {}) =>
+const run = (args: string[], { cwd = repoRoot }: { cwd?: string } = {}) =>
   spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8", cwd });
 
-const writePkg = (version) => {
+const writePkg = (version: string) => {
   const dir = tempRoot("npm-version-gate-");
   fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "@fixture/pkg", version }));
   return path.join(dir, "package.json");

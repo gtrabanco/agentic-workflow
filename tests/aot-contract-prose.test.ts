@@ -1,7 +1,7 @@
 // test-obligation: protects=AGENTS.md,docs/workflow/SETUP.md,docs/workflow/FEEDBACK.md,skills/runner-contract/references/RUNNER.md,packages/agentic-workflow-schema/src/vocabularies.ts obligations=contract,convention,boundary
 
 /**
- * aot-contract-prose.test.mjs — unit 1011 P6 (S6): the contract prose re-pinned
+ * aot-contract-prose.test.ts — unit 1011 P6 (S6): the contract prose re-pinned
  * in one pass, after the compiled surface landed (P2) and the node leg died (P3).
  *
  * The re-pin has three facts to keep true, each pinned where its owner lives:
@@ -24,13 +24,13 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string): string => readFileSync(path.join(ROOT, rel), "utf8");
 
 const AGENTS = "AGENTS.md";
 const SETUP = "docs/workflow/SETUP.md";
 const RUNNER = "skills/runner-contract/references/RUNNER.md";
 
-const flat = (text) => text.replace(/\s+/gu, " ");
+const flat = (text: string): string => text.replace(/\s+/gu, " ");
 
 /* ------------------------------------------- K1: binary first, installer fallback */
 
