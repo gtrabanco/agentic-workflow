@@ -1,5 +1,5 @@
 // test-obligation: protects=packages/pi-agentic-workflow/src/extension/subagents.ts,packages/pi-agentic-workflow/src/extension/subagents-entry.ts,packages/pi-agentic-workflow/package.json obligations=contract,distribution-contract,failure-path
-// subagents-provision.test.mjs — issue #726, defect 2.
+// subagents-provision.test.ts — issue #726, defect 2.
 //
 // `pi.extensions` entries are resolved by pi with `path.resolve(packageDir,
 // entry)` and kept only when the file exists; a void path is dropped with no
@@ -48,17 +48,17 @@ const HOST_NAME = "@earendil-works/pi-coding-agent";
  * reports; `codemode` decides whether `dist/index.js` carries the export the
  * dependency imports (the reporter's 0.84.2 copy did not).
  */
-function writeHostCopy(nodeModulesDir, { version, codemode = version.startsWith("1.") }) {
+function writeHostCopy(nodeModulesDir: string, { version, codemode = version.startsWith("1.") }: { version: string; codemode?: boolean }) {
   const hostDir = join(nodeModulesDir, "@earendil-works", "pi-coding-agent");
   mkdirSync(join(hostDir, "dist"), { recursive: true });
-  writeFileSync(join(hostDir, "package.json"), JSON.stringify({ name: HOST_NAME, version, type: "module", main: "./dist/index.js" }));
+  writeFileSync(join(hostDir!, "package.json"), JSON.stringify({ name: HOST_NAME, version, type: "module", main: "./dist/index.js" }));
   const exportLine = codemode ? "export const createCodemodeExtension = () => {};\n" : "";
-  writeFileSync(join(hostDir, "dist", "index.js"), `${exportLine}export const VERSION = ${JSON.stringify(version)};\n`);
+  writeFileSync(join(hostDir!, "dist", "index.js"), `${exportLine}export const VERSION = ${JSON.stringify(version)};\n`);
   return hostDir;
 }
 
 /** Write a package-shaped tree; `layout` picks where the dependency lives. */
-function fixture(t, { layout, factory = 'export default function factory(pi) { pi.registerTool({ name: "subagents_run" }); }\n', omitEntry = false, omitPackage = false, host = { version: "1.7.0" } } = {}) {
+function fixture(t: any, { layout, factory = 'export default function factory(pi) { pi.registerTool({ name: "subagents_run" }); }\n', omitEntry = false, omitPackage = false, host = { version: "1.7.0" } }: Record<string, any> = {}) {
   const root = mkdtempSync(join(tmpdir(), "pi-aw-subagents-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -80,25 +80,25 @@ function fixture(t, { layout, factory = 'export default function factory(pi) { p
   writeFileSync(join(dependencyDir, "dist", "src", "index.js"), "export const marker = 'fixture';\n");
   if (!omitEntry) {
     mkdirSync(join(dependencyDir, "dist", "subagents"), { recursive: true });
-    writeFileSync(join(dependencyDir, "dist", "subagents", "index.js"), factory);
+    writeFileSync(join(dependencyDir!, "dist", "subagents", "index.js"), factory);
   }
   return { root, from, dependencyDir, hostDir };
 }
 
 function fakeHost() {
-  const tools = [];
-  const handlers = new Map();
-  const notices = [];
+  const tools: any[] = [];
+  const handlers = new Map<string, any>();
+  const notices: any[] = [];
   return {
     tools,
     handlers,
     notices,
     host: {
-      registerTool: (tool) => tools.push(tool),
-      on: (type, handler) => handlers.set(type, handler),
+      registerTool: (tool: any) => tools.push(tool),
+      on: (type: string, handler: any) => handlers.set(type, handler),
     },
     fireSessionStart() {
-      for (const handler of handlers.values()) handler({ type: "session_start" }, { ui: { notify: (message, kind) => notices.push([message, kind]) } });
+      for (const handler of handlers.values()) handler({ type: "session_start" }, { ui: { notify: (message: any, kind: any) => notices.push([message, kind]) } });
     },
   };
 }
@@ -107,14 +107,14 @@ test("a hoisted sibling layout resolves the subagents entry", (t) => {
   const { from, dependencyDir } = fixture(t, { layout: "hoisted" });
   const resolved = resolveSubagentsEntry(from);
   assert.equal(resolved.ok, true, resolved.ok ? "" : resolved.reason);
-  assert.equal(resolved.path, join(dependencyDir, "dist", "subagents", "index.js"));
+  assert.equal(resolved.path, join(dependencyDir!, "dist", "subagents", "index.js"));
 });
 
 test("a nested layout resolves the subagents entry", (t) => {
   const { from, dependencyDir } = fixture(t, { layout: "nested" });
   const resolved = resolveSubagentsEntry(from);
   assert.equal(resolved.ok, true, resolved.ok ? "" : resolved.reason);
-  assert.equal(resolved.path, join(dependencyDir, "dist", "subagents", "index.js"));
+  assert.equal(resolved.path, join(dependencyDir!, "dist", "subagents", "index.js"));
 });
 
 test("a missing dependency is unavailable with a reason", (t) => {
@@ -187,7 +187,7 @@ test("the diagnostic names the entry and the repair", () => {
   assert.match(message, /not installed/u);
 });
 
-test("the manifest declares the shim and the shipped file exists", (t) => {
+test("the manifest declares the shim and the shipped file exists", (_t) => {
   const manifest = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"));
   assert.deepEqual(manifest.pi.extensions, [
     "./dist/extension/index.js",
@@ -195,7 +195,7 @@ test("the manifest declares the shim and the shipped file exists", (t) => {
   ]);
   assert.equal(existsSync(join(PKG_DIR, "dist", "extension", "subagents-entry.js")), true, "the shim must be built into dist");
   assert.ok(
-    !manifest.pi.extensions.some((entry) => entry.includes("node_modules/pi-extensible-workflows")),
+    !manifest.pi.extensions.some((entry: string) => entry.includes("node_modules/pi-extensible-workflows")),
     "a node_modules path only exists on a nested install; it must not be the shipped entry",
   );
 });
@@ -239,7 +239,7 @@ test("an in-range host module is preferred over an out-of-range sandbox copy", (
   assert.equal(chosen.ok, true, chosen.ok ? "" : chosen.reason);
   assert.equal(chosen.version, "1.7.0", "the satisfying host wins over the stale one");
   assert.equal(chosen.path, join(runningHost, "dist", "index.js"));
-  assert.notEqual(chosen.path, join(hostDir, "dist", "index.js"), "the stale sandbox copy is not the answer");
+  assert.notEqual(chosen.path, join(hostDir!, "dist", "index.js"), "the stale sandbox copy is not the answer");
 });
 
 test("a satisfied peer range loads silently", async (t) => {
@@ -270,7 +270,7 @@ test("an out-of-range resolved host reports its version and the repair", async (
 
 test("an unreadable host version fails closed", async (t) => {
   const { from, hostDir } = fixture(t, { layout: "hoisted", host: { version: "0.84.2", codemode: false } });
-  writeFileSync(join(hostDir, "package.json"), JSON.stringify({ name: HOST_NAME, type: "module" }));
+  writeFileSync(join(hostDir!, "package.json"), JSON.stringify({ name: HOST_NAME, type: "module" }));
   const fake = fakeHost();
   const result = await provisionSubagents(fake.host, { from });
   assert.equal(result.status, "unavailable");
@@ -323,7 +323,7 @@ test("a scratch install shaped like the reporter's sandbox loads the layer", asy
   // dependency's nested peer carries the 1.7.0 line — the layer loads with no
   // diagnostic, so the manual remediation is not what gets it there.
   const { from, dependencyDir } = fixture(t, { layout: "hoisted", host: { version: "0.84.2", codemode: false } });
-  writeHostCopy(join(dependencyDir, "node_modules"), { version: "1.7.0" });
+  writeHostCopy(join(dependencyDir!, "node_modules"), { version: "1.7.0" });
   const fake = fakeHost();
   const result = await provisionSubagents(fake.host, { from });
   assert.equal(result.status, "loaded", JSON.stringify(result));
@@ -336,7 +336,7 @@ test("a scratch install shaped like the reporter's sandbox loads the layer", asy
 test("readHostVersion reports the package version and never guesses", (t) => {
   const { root } = fixture(t, { layout: "hoisted" });
   const hostDir = writeHostCopy(join(root, "node_modules"), { version: "1.7.0" });
-  assert.equal(readHostVersion(join(hostDir, "dist", "index.js")), "1.7.0");
+  assert.equal(readHostVersion(join(hostDir!, "dist", "index.js")), "1.7.0");
   assert.equal(readHostVersion(join(root, "absent", "index.js")), null);
 });
 
