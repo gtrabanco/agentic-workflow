@@ -1,4 +1,4 @@
-// release-contract.test.mjs — F4 / AC7 / AC8
+// release-contract.test.ts — F4 / AC7 / AC8
 //
 // Deterministic release evidence for feature unit 23 (P4 — Harden release
 // evidence). This suite replaces the brittle reviewer checks that failed F4:
@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const PKG_DIR = fileURLToPath(new URL("..", import.meta.url));
-const readPkg = (rel) => readFileSync(join(PKG_DIR, rel), "utf8");
+const readPkg = (rel: string): string => readFileSync(join(PKG_DIR, rel), "utf8");
 
 // AC7 — capability semantics. Repository evidence is authoritative,
 // semantic/episodic context is advisory.
@@ -42,7 +42,7 @@ test("AC8: npm pack manifest independently contains all four required public art
   const parsed = JSON.parse(stdout);
   const record = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0];
   assert.ok(record && Array.isArray(record.files), "pack manifest exposes a files list");
-  const paths = new Set(record.files.map((entry) => entry.path));
+  const paths = new Set(record.files.map((entry: { path: string }) => entry.path));
 
   const required = ["dist/index.js", "dist/index.d.ts", "README.md", "verification-plan.schema.json", "verification-receipt.schema.json"];
   for (const artifact of required) {
@@ -53,7 +53,7 @@ test("AC8: npm pack manifest independently contains all four required public art
 // --- AC2 / F4: the exact-table test, not a word count, is the sole inventory
 // validator, and it fails on a missing, duplicate, or mismatched built-in.
 
-const CAPABILITIES_SOURCE = new URL("./capabilities.test.mjs", import.meta.url);
+const CAPABILITIES_SOURCE = new URL("./capabilities.test.ts", import.meta.url);
 const countAssertion = /assert[^\n]*\b12\b[^\n]*(?:skills|profiles|size|inventory)/i;
 
 // Environment for spawned probe processes: strip runner-inherited markers so
@@ -70,19 +70,19 @@ function cleanEnv() {
 // executes the file as a plain script and every `test()` call throws
 // "Cannot use test outside of the test runner". The probe inherits whatever
 // runner the suite is running under.
-const testRunArgs = (file) => (process.versions?.bun ? ["test", file] : ["--test", file]);
+const testRunArgs = (file: string): string[] => (process.versions?.bun ? ["test", file] : ["--test", file]);
 
 // Run the committed exact-table test file with a data-only mutation applied
 // and report its exit status. The mutation never touches test logic: it only
 // edits EXPECTED fixture data, so a nonzero exit proves the guard itself.
-function runProbe(mutate) {
+function runProbe(mutate: (s: string) => string): number {
   const dir = mkdtempSync(join(tmpdir(), "ac2-exact-table-probe-"));
   try {
     const source = readFileSync(CAPABILITIES_SOURCE, "utf8").replace(
       '"../dist/index.js"',
       JSON.stringify(pathToFileURL(join(PKG_DIR, "dist", "index.js")).href)
     );
-    const probePath = join(dir, "capabilities.test.mjs");
+    const probePath = join(dir, "capabilities.test.ts");
     writeFileSync(probePath, mutate(source));
     const result = spawnSync(process.execPath, testRunArgs(probePath), {
       encoding: "utf8",
@@ -90,14 +90,14 @@ function runProbe(mutate) {
       // the probe would inherit it and refuse to run (exit 0, no tests).
       env: cleanEnv(),
     });
-    return result.status;
+    return result.status as number;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
 test("AC2 & F4: the frozen table drives the inventory and the exact-table test is its sole validator", () => {
-  const source = readPkg("test/capabilities.test.mjs");
+  const source = readPkg("test/capabilities.test.ts");
 
   // 1. The frozen AC2 table holds exactly 13 entries (11 built-ins plus the
   //    feature-28 `review-spec`/`review-plan` reviewers), and the test binds
@@ -115,7 +115,7 @@ test("AC2 & F4: the frozen table drives the inventory and the exact-table test i
   //    this file and is the only inventory-count assertion in the suite.
   assert.match(source, /assert\.equal\(new Set\(skills\)\.size,\s*13,\s*"no duplicate skills"\)/);
   for (const file of readdirSync(join(PKG_DIR, "test"))) {
-    if (!file.endsWith(".test.mjs") || file === "capabilities.test.mjs" || file === "release-contract.test.mjs") continue;
+    if (!file.endsWith(".test.ts") || file === "capabilities.test.ts" || file === "release-contract.test.ts") continue;
     assert.equal(
       countAssertion.test(readFileSync(join(PKG_DIR, "test", file), "utf8")),
       false,
@@ -135,10 +135,10 @@ test("AC2 & F4: the exact-table test fails on a missing, duplicate, or mismatche
   const baseline = runProbe((s) => s);
   assert.equal(baseline, 0, "unmutated exact-table test must pass");
 
-  const probes = [
-    ["missing built-in", (s) => s.replace('skill: "init-workspace",', 'skill: "phantom-missing-skill",')],
-    ["duplicate built-in", (s) => s.replace('skill: "workflow-status",', 'skill: "init-workspace",')],
-    ["mismatched capability", (s) => s.replace('role: "executor",', 'role: "auditor",')],
+  const probes: Array<[string, (s: string) => string]> = [
+    ["missing built-in", (s: string) => s.replace('skill: "init-workspace",', 'skill: "phantom-missing-skill",')],
+    ["duplicate built-in", (s: string) => s.replace('skill: "workflow-status",', 'skill: "init-workspace",')],
+    ["mismatched capability", (s: string) => s.replace('role: "executor",', 'role: "auditor",')],
   ];
   for (const [name, mutate] of probes) {
     const status = runProbe(mutate);
