@@ -1,4 +1,4 @@
-// guard-plugin-core.test.mjs — the guard-plugin seam as the runtime uses it
+// guard-plugin-core.test.ts — the guard-plugin seam as the runtime uses it
 // (issue #654, S2 / S6 bullet 3 / S9).
 //
 // One seam, two guard kinds. A `deterministic` declaration answers today
@@ -19,7 +19,7 @@ import {
   startGuardPlugins,
 } from "../dist/guards/plugin-core.js";
 
-const DENY_ENV = {
+const DENY_ENV: any = {
   kind: "deterministic",
   surface: "path",
   rules: [
@@ -32,18 +32,18 @@ const ASK_SHELL = {
   kind: "deterministic",
   surface: "bash",
   rules: [{ match: "sudo *" }],
-};
+} as never;
 
 /** The plugin's ask envelope as its docs describe it: the surface rides on
  *  `accessIntent`, the value beside it. */
-const ask = (surface, value) => ({ accessIntent: { surface, value } });
+const ask = (surface: string, value: string) => ({ accessIntent: { surface, value } });
 
 function authorizerDouble() {
-  const calls = [];
+  const calls: any[] = [];
   return {
     calls,
     service: {
-      registerAuthorizer(name, authorize) {
+      registerAuthorizer(name: string, authorize: any) {
         calls.push({ name, authorize });
         return () => calls.push({ disposed: name });
       },
@@ -81,7 +81,7 @@ test("a model-backed declaration registers nothing today and says why", () => {
 });
 
 test("an injected kind handler makes the model-backed kind real without touching the declaration", async () => {
-  const seen = [];
+  const seen: any[] = [];
   const { links, skipped } = buildGuardPluginLinks({
     guards: { judge: { kind: "model-backed", surface: "bash", rules: [{ match: "*", verdict: "ask" }] } },
     kinds: {
@@ -138,8 +138,8 @@ test("the service loader answers null instead of throwing when the package is ab
 /* -------------------------------------------------------------- the wiring */
 
 function recordedNotices() {
-  const notices = [];
-  return { notices, notify: (message, kind) => notices.push([message, kind]) };
+  const notices: any[] = [];
+  return { notices, notify: (message: any, kind: any) => notices.push([message, kind]) };
 }
 
 test("a declared guard with no plugin installed degrades in the open: one skip and one notice", async () => {
@@ -163,7 +163,7 @@ test("an unavailable session id skips without pretending, and an off switch is s
   const noSession = await startGuardPlugins({
     config: { enabled: true, guards: { "no-dotenv": DENY_ENV } },
     sessionId: undefined,
-    loadService: async () => double.service,
+    loadService: async () => double.service as never,
     notify,
   });
   assert.deepEqual(noSession.skipped, [{ name: "no-dotenv", reason: "session-unavailable" }]);
@@ -172,7 +172,7 @@ test("an unavailable session id skips without pretending, and an off switch is s
   const off = await startGuardPlugins({
     config: { enabled: false, guards: { "no-dotenv": DENY_ENV } },
     sessionId: "session-1",
-    loadService: async () => double.service,
+    loadService: async () => double.service as never,
     notify,
   });
   assert.deepEqual(off, { registered: [], skipped: [] });
@@ -181,7 +181,7 @@ test("an unavailable session id skips without pretending, and an off switch is s
 
 test("a declared guard on an installed plugin registers through the session's service", async () => {
   const double = authorizerDouble();
-  const looked = [];
+  const looked: any[] = [];
   const result = await startGuardPlugins({
     config: { enabled: true, guards: { "no-dotenv": DENY_ENV } },
     sessionId: "session-7",
