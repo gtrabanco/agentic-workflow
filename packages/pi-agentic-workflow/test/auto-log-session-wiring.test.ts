@@ -1,4 +1,4 @@
-// auto-log-session-wiring.test.mjs — the session lifecycle (feature #394, S1/S4/
+// auto-log-session-wiring.test.ts — the session lifecycle (feature #394, S1/S4/
 // S9/S10/S11).
 //
 // The wiring is a factory over a `pi`-shaped object (`on(event, handler)`), so
@@ -34,10 +34,10 @@ import { renderEntry } from "@gtrabanco/agentic-workflow/log/render";
 
 /** A `pi` double: it records handlers so the test can fire them. */
 function fakePi() {
-  const handlers = new Map();
+  const handlers = new Map<string, (payload: any, ctx: any) => any>();
   return {
-    pi: { on: (event, handler) => handlers.set(event, handler) },
-    fire(event, payload = {}, ctx = {}) {
+    pi: { on: (event: string, handler: (payload: any, ctx: any) => any) => handlers.set(event, handler) },
+    fire(event: string, payload: Record<string, any> = {}, ctx: Record<string, any> = {}) {
       const handler = handlers.get(event);
       assert.ok(handler, `no handler registered for ${event}`);
       return handler(payload, ctx);
@@ -47,9 +47,9 @@ function fakePi() {
 }
 
 /** A throwaway git project with a journal, a seeded commit and a ledger. */
-function project({ journal = true, ledger = false } = {}) {
+function project({ journal = true, ledger = false }: { journal?: boolean; ledger?: boolean } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "auto-log-wiring-"));
-  const run = (args) => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
+  const run = (args: string[]): string => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
   run(["init", "-q", "-b", "main"]);
   fs.mkdirSync(path.join(root, "docs/fix/394-auto-log-session"), { recursive: true });
   fs.writeFileSync(path.join(root, "docs/fix/394-auto-log-session/SPEC.md"), "# 394\n\n## Risk tier\n\n- **Tier** — `standard` · **Task Size** — `small`\n");
@@ -90,7 +90,7 @@ const NOW = () => Date.parse("2026-11-04T15:12:43Z");
 const SESSION = "s-394";
 
 /** Drive one full session: start with a context carrying the id, then shutdown. */
-function session(wiring, { id = SESSION, reason = "quit", start = {}, shutdown = {} } = {}) {
+function session(wiring: any, { id = SESSION, reason = "quit", start = {}, shutdown = {} }: { id?: string; reason?: string; start?: Record<string, any>; shutdown?: Record<string, any> } = {}) {
   const pi = fakePi();
   wiring.register(pi.pi);
   const ctx = { sessionManager: { getSessionId: () => id } };
@@ -138,7 +138,7 @@ test("AW-02b a shutdown reason outside the entry grammar is normalized, never dr
   const { root, run } = project();
   const wiring = createAutoLogSessionWiring({ root, enabled: true, now: NOW });
   const driven = session(wiring);
-  const marker = readMarker(root, SESSION);
+  const marker = readMarker(root, SESSION)!;
   driven.shutdown({ reason: "session_shutdown" });
   const journal = fs.readFileSync(path.join(root, "docs/LOGS.md"), "utf8");
   assert.equal(journal, `# Session log\n\n\n${renderEntry({
@@ -229,8 +229,8 @@ test("AW-07 a failing publisher keeps the local entry and never escapes shutdown
 
 test("AW-08 the declared publisher receives the frozen payload, journal first", () => {
   const { root } = project();
-  const seen = [];
-  const recorder = (name) => ({ name, publish: (facts) => { seen.push([name, facts]); return { ok: true }; } });
+  const seen: Array<[string, any]> = [];
+  const recorder = (name: string) => ({ name, publish: (facts: any) => { seen.push([name, facts]); return { ok: true }; } });
   const wiring = createAutoLogSessionWiring({
     root,
     enabled: true,
@@ -327,7 +327,7 @@ test("AW-12 in a carrier project the entry goes to a fragment and docs/LOGS.md i
 // append-only by the repository's own write gate, so a second boundary could not
 // replace the first one's entry.
 
-const entriesIn = (root) => fs.readFileSync(path.join(root, "docs/LOGS.md"), "utf8").split("\n").filter((line) => line.startsWith("## ")).length;
+const entriesIn = (root: string): number => fs.readFileSync(path.join(root, "docs/LOGS.md"), "utf8").split("\n").filter((line: string) => line.startsWith("## ")).length;
 
 test("AW-13 a session that never shuts down still writes its entry at a settled run", () => {
   const { root } = project();
