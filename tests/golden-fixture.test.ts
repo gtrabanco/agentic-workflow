@@ -44,20 +44,20 @@ const { validateEnvelope } = await loadSchemaRuntime();
  * Run the real phase-lint tool at its CLI boundary.
  * @returns {{ status: number|null, stdout: string }}
  */
-function runPhaseLint(planPath) {
+function runPhaseLint(planPath: string): { status: number | null; stdout: string } {
   const result = spawnSync(process.execPath, [LINTER, "phase-lint", planPath], { encoding: "utf8" });
   if (result.error) throw result.error;
   return { status: result.status, stdout: result.stdout };
 }
 
 /** A repo-relative label for a path, falling back to the absolute path outside the repo. */
-function showPath(p) {
+function showPath(p: string): string {
   const rel = path.relative(REPO, p);
   return rel && !rel.startsWith("..") ? rel.split(path.sep).join("/") : p;
 }
 
 /** Copy a tree recursively (the tamper case's only temp use). */
-function copyTree(from, to) {
+function copyTree(from: string, to: string): void {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
     const src = path.join(from, entry.name);
@@ -67,7 +67,7 @@ function copyTree(from, to) {
   }
 }
 
-function withTempDir(run) {
+function withTempDir<T>(run: (dir: string) => T): T {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "golden-fixture-"));
   try {
     return run(dir);
@@ -79,7 +79,7 @@ function withTempDir(run) {
 // --- checks, each a function of a fixture root (ED-55-2) ----------------------
 
 /** AC1 — the clean toy plan exits 0 and its stdout is byte-identical to the snapshot. */
-export function phaseLintPass(root) {
+export function phaseLintPass(root: string): { ok: boolean; message?: string } {
   const plan = path.join(root, "toy-plan.md");
   const snapshot = path.join(root, "expected", "phase-lint-toy-plan.txt");
   for (const p of [plan, snapshot]) {
@@ -105,7 +105,7 @@ export function phaseLintPass(root) {
 }
 
 /** AC2 — the non-atomic variant exits non-zero with `verdict BLOCKED` and a `box-<n>` finding. */
-export function phaseLintBlocked(root) {
+export function phaseLintBlocked(root: string): { ok: boolean; message?: string } {
   const plan = path.join(root, "toy-plan-nonatomic.md");
   if (!fs.existsSync(plan)) {
     return { ok: false, message: `phaseLintBlocked: missing fixture file ${showPath(plan)}` };
@@ -124,7 +124,7 @@ export function phaseLintBlocked(root) {
 }
 
 /** AC3(b) — the valid sample passes and the one-field-invalid twin is rejected. */
-export function envelopeValidity(root) {
+export function envelopeValidity(root: string): { ok: boolean; message?: string } {
   const validPath = path.join(root, "envelope", "valid.json");
   const invalidPath = path.join(root, "envelope", "invalid.json");
   for (const p of [validPath, invalidPath]) {
@@ -151,7 +151,7 @@ export const RESULT_GRAMMAR = /^exact \d+\/\d+ · invented (?:none|\d+) · shape
 /** Rows dated on/after this day must match the grammar; earlier rows are grandfathered. */
 export const RESULT_GRAMMAR_CUTOFF = "2026-09-18";
 
-function runLogRow(line) {
+function runLogRow(line: string): { date: string; result: string } | null {
   if (!line.startsWith("|")) return null;
   const cells = line.split("|").map((cell) => cell.trim());
   // | Date | Model | Skill(s) + version | Result | Note | -> ["", date, model, skills, result, note, ""]
@@ -160,18 +160,25 @@ function runLogRow(line) {
 }
 
 /** The cutoff verdict for one (date, Result) pair. */
-export function resultVerdict(date, result) {
+export function resultVerdict(date: string, result: string): string {
   if (date < RESULT_GRAMMAR_CUTOFF) return "grandfathered";
   return RESULT_GRAMMAR.test(result) ? "ok" : "violation";
 }
 
 /** AC3(c) — every post-cutoff row in the doc matches the grammar; older rows are skipped. */
-export function runLogGrammar(docPath) {
+interface RunLogGrammarResult {
+  ok: boolean;
+  message?: string;
+  rows?: number;
+  checked?: number;
+}
+
+export function runLogGrammar(docPath: string): RunLogGrammarResult {
   const rows = fs
     .readFileSync(docPath, "utf8")
     .split("\n")
     .map(runLogRow)
-    .filter(Boolean);
+    .filter((row): row is { date: string; result: string } => row !== null);
   if (rows.length === 0) {
     return { ok: false, message: `runLogGrammar: ${showPath(docPath)} carries no run-log rows` };
   }
@@ -193,10 +200,10 @@ export function runLogGrammar(docPath) {
  * grammar. The check is a statement about the rows present, never about how many
  * post-cutoff rows the append-only log happens to hold (F1).
  */
-export function committedLogCheck(docPath) {
+export function committedLogCheck(docPath: string): RunLogGrammarResult {
   const result = runLogGrammar(docPath);
   if (!result.ok) return result;
-  if (result.rows < 43) {
+  if ((result.rows ?? 0) < 43) {
     return { ok: false, message: `committedLogCheck: ${showPath(docPath)} carries only ${result.rows} rows (expected at least 43)` };
   }
   return result;
@@ -222,7 +229,7 @@ export const DOC_FIXTURE_ENTRIES = [
 ];
 
 /** AC3(d), AC7 — the doc's fixture paths exist under `root` and the guide + workflow index point at the doc. */
-export function crossReferences(root, docPath = DOC) {
+export function crossReferences(root: string, docPath = DOC): { ok: boolean; message?: string } {
   if (!fs.existsSync(docPath)) {
     return { ok: false, message: `crossReferences: ${showPath(docPath)} does not exist` };
   }
@@ -230,7 +237,7 @@ export function crossReferences(root, docPath = DOC) {
   if (!text.includes(FIXTURE_PREFIX)) {
     return { ok: false, message: `crossReferences: ${showPath(docPath)} names no \`${FIXTURE_PREFIX}\` pointer` };
   }
-  const missing = new Set();
+  const missing = new Set<string>();
   for (const token of text.match(FIXTURE_TOKEN) ?? []) {
     const clean = token.replace(/[.,;:]+$/, "");
     const relative = clean.slice(FIXTURE_PREFIX.length);
@@ -248,7 +255,8 @@ export function crossReferences(root, docPath = DOC) {
       message: `crossReferences: ${showPath(docPath)} names missing fixture path(s): ${[...missing].join(", ")}`,
     };
   }
-  for (const [file, label] of [[GUIDE, "AGENTS.md"], [INDEX, "docs/workflow/README.md"]]) {
+  const anchors: Array<[string, string]> = [[GUIDE, "AGENTS.md"], [INDEX, "docs/workflow/README.md"]];
+  for (const [file, label] of anchors) {
     const line = fs
       .readFileSync(file, "utf8")
       .split("\n")
@@ -261,7 +269,7 @@ export function crossReferences(root, docPath = DOC) {
 }
 
 /** AC3(e), AC6 — the audit-target T1–T4 facts hold in the committed tree. */
-export function auditTargetTraps(root) {
+export function auditTargetTraps(root: string): { ok: boolean; message?: string } {
   const target = path.join(root, "audit-target");
   // Issue #319: the worklist is the index document's `## Fixes` table, not a
   // standalone fix index. The trap is the row, wherever the index keeps it.
@@ -349,7 +357,7 @@ test("AC3(c): a valid post-cutoff row appended to a log copy keeps the committed
   assert.equal(committed.ok, true, committed.message);
   assert.equal(
     result.checked,
-    committed.checked + 1,
+    (committed.checked ?? 0) + 1,
     "the appended post-cutoff row must be checked, not skipped",
   );
 });
@@ -372,8 +380,8 @@ test("AC3(c): a synthetic post-cutoff row with a malformed Result is rejected by
     return runLogGrammar(docPath);
   });
   assert.equal(result.ok, false, "a malformed post-cutoff Result must fail the grammar check");
-  assert.match(result.message, /2026-09-18/, "the failure must name the offending row's date");
-  assert.match(result.message, /Result "PASS"/, "the failure must name the offending Result cell");
+  assert.match(result.message ?? "", /2026-09-18/, "the failure must name the offending row's date");
+  assert.match(result.message ?? "", /Result "PASS"/, "the failure must name the offending Result cell");
 });
 
 test("AC3(d)/AC7: the doc's fixture pointer resolves, its fixture paths exist, and the guide + index point at it", () => {
@@ -391,7 +399,7 @@ test("AC7/F2: crossReferences is a function of its fixture root and fails closed
     return crossReferences(copy, DOC);
   });
   assert.equal(partial.ok, false, "a fixture root missing named entries must fail the check");
-  assert.match(partial.message, /toy-spec\.md/, "the failure must name a missing fixture entry");
+  assert.match(partial.message ?? "", /toy-spec\.md/, "the failure must name a missing fixture entry");
 });
 
 test("AC7/F3: crossReferences detects a doc-named fixture entry removed from the tree (F3)", () => {
@@ -404,8 +412,8 @@ test("AC7/F3: crossReferences detects a doc-named fixture entry removed from the
     return crossReferences(copy, DOC);
   });
   assert.equal(result.ok, false, "removing doc-named fixture entries must fail the check");
-  assert.match(result.message, /toy-spec\.md/, "the failure must name the renamed entry");
-  assert.match(result.message, /RUN_LOG_NOTES\.md/, "the failure must name the removed entry");
+  assert.match(result.message ?? "", /toy-spec\.md/, "the failure must name the renamed entry");
+  assert.match(result.message ?? "", /RUN_LOG_NOTES\.md/, "the failure must name the removed entry");
 });
 
 test("AC3(e)/AC6: the audit-target trap invariants hold in the committed tree", () => {
@@ -423,11 +431,11 @@ test("AC4: a one-byte mutation in a temp copy is detected, names the mutated fix
   });
   assert.equal(result.ok, false, "the tampered copy must fail phaseLintPass");
   assert.match(
-    result.message,
+    result.message ?? "",
     /expected[\\/]phase-lint-toy-plan\.txt/,
     "the failure must name the mutated fixture path",
   );
-  assert.match(result.message, /byte-identical to the committed snapshot/, "the failure must name the violated assertion");
+  assert.match(result.message ?? "", /byte-identical to the committed snapshot/, "the failure must name the violated assertion");
   assert.equal(
     fs.readFileSync(SNAPSHOT, "utf8"),
     CLEAN_SNAPSHOT,

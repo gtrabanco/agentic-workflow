@@ -308,7 +308,7 @@ This repo has no application build. "Green" means:
   stale — no contract suite reads another source set's build); per file,
   `bun test scripts/<file>.test.mjs` runs the identical suite bun-first
   (`node --test scripts/<file>.test.mjs` is the fallback), the
-  `tests/golden-fixture.test.mjs` deterministic half included.
+  `tests/golden-fixture.test.ts` deterministic half included.
 - The root gate is a bounded worker pool, one worker per CPU by default
   (`--jobs <n>` caps it, `--jobs 1` runs one suite at a time): each worker runs
   the identical per-file invocation, so a suite is isolated in its own process

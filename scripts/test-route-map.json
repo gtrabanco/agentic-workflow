@@ -89,7 +89,7 @@
       "suites": [
         "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs",
         "packages/agentic-workflow/test/phase-lint.test.ts",
-        "tests/golden-fixture.test.mjs"
+        "tests/golden-fixture.test.ts"
       ]
     },
     {
