@@ -29,7 +29,7 @@ const fixtureTimeoutMs = Math.floor(VERIFICATION_LIMITS.fastStageTimeoutMs / VER
 // Builders
 // ---------------------------------------------------------------------------
 
-function command(overrides = {}) {
+function command(overrides: Record<string, any> = {}): Record<string, any> {
   return {
     id: "cmd",
     stage: "fast",
@@ -44,16 +44,16 @@ function command(overrides = {}) {
   };
 }
 
-const plan = (commands) => ({ contract: VERIFICATION_PLAN_CONTRACT_ID, commands });
+const plan = (commands: Array<Record<string, any>>): Record<string, any> => ({ contract: VERIFICATION_PLAN_CONTRACT_ID, commands });
 
-function commands(n, prefix = "cmd") {
+function commands(n: number, prefix = "cmd"): Array<Record<string, any>> {
   return Array.from({ length: n }, (_, i) => command({ id: `${prefix}-${i}` }));
 }
 
-async function fullReceiptFor(validPlan, rows) {
+async function fullReceiptFor(validPlan: Record<string, any>, rows: Array<Record<string, any>>): Promise<Record<string, any>> {
   return {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(validPlan),
+    planDigest: await digestVerificationPlan(validPlan as never),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
@@ -62,7 +62,7 @@ async function fullReceiptFor(validPlan, rows) {
   };
 }
 
-const row = (commandId) => ({
+const row = (commandId: string): Record<string, any> => ({
   commandId,
   status: "passed",
   exitCode: 0,
@@ -75,7 +75,7 @@ const row = (commandId) => ({
 });
 
 /** Every ceiling must be reported by the rule that owns it, not by luck. */
-function assertRejected(result, field, label) {
+function assertRejected(result: Record<string, any>, field: string, label: string) {
   assertDiagnosticOn(result, "limit-exceeded", field, label);
 }
 
@@ -104,7 +104,7 @@ test("results: exactly the ceiling is accepted through the receipt entry", async
 
 test("results: one beyond the ceiling is rejected by the structural bound (129)", async () => {
   const p = plan([command({ id: "solo" })]);
-  const pv = validateVerificationPlanV1(p);
+  const pv = validateVerificationPlanV1(p) as any;
   const rows = Array.from({ length: VERIFICATION_LIMITS.results + 1 }, () => row("solo"));
   const res = await validateVerificationReceiptAgainstPlan(await fullReceiptFor(pv.plan, rows), pv.plan);
   assertRejected(res, "results", "129 results");
@@ -132,11 +132,13 @@ test("commandId: bounded by the same idChars ceiling as plan ids", async () => {
   const at = "x".repeat(VERIFICATION_LIMITS.idChars);
   const pv = validateVerificationPlanV1(plan([command({ id: at })]));
   assert.equal(pv.ok, true);
-  assert.equal((await validateVerificationReceiptAgainstPlan(await fullReceiptFor(pv.plan, [row(at)]), pv.plan)).ok, true);
+  const pvPlan = (pv as any).plan;
+  assert.equal((await validateVerificationReceiptAgainstPlan(await fullReceiptFor(pvPlan, [row(at)]), pvPlan)).ok, true);
 
   const p2 = validateVerificationPlanV1(plan([command({ id: "ok" })]));
   const over = "x".repeat(VERIFICATION_LIMITS.idChars + 1);
-  const res = await validateVerificationReceiptAgainstPlan(await fullReceiptFor(p2.plan, [row(over)]), p2.plan);
+  const p2Plan = (p2 as any).plan;
+  const res = await validateVerificationReceiptAgainstPlan(await fullReceiptFor(p2Plan, [row(over)]), p2Plan);
   assertRejected(res, "commandId", "129-char commandId");
 });
 
@@ -148,7 +150,7 @@ test("executable: 1024 chars accepted, 1025 rejected (D14 pathChars)", async () 
 });
 
 test("workingDirectory: 1024 chars accepted, 1025 rejected (D14 pathChars)", async () => {
-  const rel = (n) => "a".repeat(n);
+  const rel = (n: number): string => "a".repeat(n);
   const at = command({ workingDirectoryPolicy: "relative-path", workingDirectory: rel(VERIFICATION_LIMITS.pathChars) });
   assert.equal(validateVerificationPlanV1(plan([at])).ok, true);
   const over = command({ workingDirectoryPolicy: "relative-path", workingDirectory: rel(VERIFICATION_LIMITS.pathChars + 1) });
@@ -181,7 +183,7 @@ test("VERIFICATION_LIMITS is frozen and carries the approved shape ceilings", ()
     },
     { commands: 128, results: 128, argsPerCommand: 64, idChars: 128, pathChars: 1024, argChars: 4096 },
   );
-  assert.throws(() => { VERIFICATION_LIMITS.commands = 999; }, { name: "TypeError" });
+  assert.throws(() => { (VERIFICATION_LIMITS as { commands: number }).commands = 999; }, { name: "TypeError" });
 });
 
 test("every Draft-07-expressible shape bound is projected into the schemas", () => {
@@ -196,8 +198,8 @@ test("every Draft-07-expressible shape bound is projected into the schemas", () 
   assert.equal(cmd.properties.executable.maxLength, VERIFICATION_LIMITS.pathChars);
   // workingDirectory is nullable, so the projection puts the string bounds on the
   // non-null branch of `oneOf`.
-  const wdBranches = cmd.properties.workingDirectory.oneOf ?? [cmd.properties.workingDirectory];
-  const wdString = wdBranches.find((branch) => branch.type === "string");
+  const wdBranches: Array<Record<string, any>> = cmd.properties.workingDirectory.oneOf ?? [cmd.properties.workingDirectory];
+  const wdString = wdBranches.find((branch: Record<string, any>) => branch.type === "string");
   assert.ok(wdString, "workingDirectory projection must keep a string branch");
   assert.equal(wdString.maxLength, VERIFICATION_LIMITS.pathChars);
   assert.equal(cmd.properties.args.maxItems, VERIFICATION_LIMITS.argsPerCommand);

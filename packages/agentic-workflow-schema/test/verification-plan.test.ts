@@ -168,7 +168,7 @@ test("rejects command id with NUL (F50)", () => {
 test("rejects a command id longer than the D14 idChars ceiling", () => {
   // AC10 / D14: ids are bounded by `VERIFICATION_LIMITS.idChars` (128). The F50
   // hardening used the 1024 char class; the ceiling tightened when the user
-  // approved the bounded-usability manifest, and `test/verification-bounds.test.mjs`
+  // approved the bounded-usability manifest, and `test/verification-bounds.test.ts`
   // now pins the 128/129 pair.
   const plan = {
     contract: VERIFICATION_PLAN_CONTRACT_ID,
