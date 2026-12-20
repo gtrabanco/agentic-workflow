@@ -1,4 +1,4 @@
-// worktree-session.test.mjs — the session stamp on a linked worktree (issue
+// worktree-session.test.ts — the session stamp on a linked worktree (issue
 // #913, fix B). Pi-free: the module knows git, the filesystem and the session
 // id it is handed, and nothing about events or the host.
 //
@@ -27,9 +27,9 @@ import { SESSION_CONTRACT, stampWorktreeSession, stampPath } from "../dist/workt
 
 /** A throwaway repository with one commit and (unless `worktree` is null) one
  *  linked worktree under `<root>/wts/<name>`. */
-function repo(run, { worktree = "unit" } = {}) {
+function repo<T>(run: (input: { root: string; linked: string | null; git: (args: string[], cwd?: string) => string }) => T, { worktree = "unit" }: { worktree?: string | null } = {}): T {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-session-"));
-  const git = (args, cwd = root) =>
+  const git = (args: string[], cwd: string = root): string =>
     execFileSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "-C", cwd, ...args], {
       encoding: "utf8",
       env: sandboxGitEnv(),
@@ -49,7 +49,7 @@ function repo(run, { worktree = "unit" } = {}) {
 
 test("a linked worktree gains the session stamp in its own admin dir, never the shared config", () => {
   repo(({ root, linked, git }) => {
-    const outcome = stampWorktreeSession({ cwd: linked, session: "session-a", now: () => 1_700_000_000_000, pid: 4321, host: "fixture-host" });
+    const outcome = stampWorktreeSession({ cwd: linked as string, session: "session-a", now: () => 1_700_000_000_000, pid: 4321, host: "fixture-host" }) as Record<string, any>;
     assert.equal(outcome.written, true, `the stamp is written (${JSON.stringify(outcome)})`);
     const expectedDir = path.join(root, ".git", "worktrees", "unit");
     assert.equal(outcome.path, path.join(expectedDir, "aw-session.json"), "the file belongs to the worktree, not the shared dir");
@@ -69,9 +69,9 @@ test("a linked worktree gains the session stamp in its own admin dir, never the 
 
 test("a turn refreshes the same stamp instead of growing a second one", () => {
   repo(({ linked }) => {
-    const first = stampWorktreeSession({ cwd: linked, session: "session-a", now: () => 1_000, pid: 4321, host: "fixture-host" });
+    const first = stampWorktreeSession({ cwd: linked as string, session: "session-a", now: () => 1_000, pid: 4321, host: "fixture-host" }) as Record<string, any>;
     assert.equal(first.written, true);
-    const second = stampWorktreeSession({ cwd: linked, session: "session-a", now: () => 2_500, pid: 4321, host: "fixture-host" });
+    const second = stampWorktreeSession({ cwd: linked as string, session: "session-a", now: () => 2_500, pid: 4321, host: "fixture-host" }) as Record<string, any>;
     assert.equal(second.path, first.path, "one file per worktree");
     const stamp = JSON.parse(fs.readFileSync(second.path, "utf8"));
     assert.equal(stamp.updated, 2_500, "the heartbeat moved");
@@ -81,7 +81,7 @@ test("a turn refreshes the same stamp instead of growing a second one", () => {
 
 test("the primary checkout is never stamped: it is not a worktree another session can confuse with a leftover", () => {
   repo(({ root }) => {
-    const outcome = stampWorktreeSession({ cwd: root, session: "session-a", now: () => 1, pid: 1, host: "h" });
+    const outcome = stampWorktreeSession({ cwd: root, session: "session-a", now: () => 1, pid: 1, host: "h" }) as Record<string, any>;
     assert.equal(outcome.written, false);
     assert.equal(outcome.reason, "primary-checkout");
     assert.equal(fs.existsSync(path.join(root, ".git", "aw-session.json")), false);
@@ -91,7 +91,7 @@ test("the primary checkout is never stamped: it is not a worktree another sessio
 test("a directory that is not a repository is an outcome, never a throw", () => {
   const plain = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-session-plain-"));
   try {
-    const outcome = stampWorktreeSession({ cwd: plain, session: "session-a" });
+    const outcome = stampWorktreeSession({ cwd: plain, session: "session-a" }) as Record<string, any>;
     assert.equal(outcome.written, false);
     assert.equal(outcome.reason, "not-a-repository");
   } finally {
@@ -102,13 +102,13 @@ test("a directory that is not a repository is an outcome, never a throw", () => 
 test("a write that fails is reported with its reason, never thrown into the session", () => {
   repo(({ linked }) => {
     const outcome = stampWorktreeSession({
-      cwd: linked,
+      cwd: linked as string,
       session: "session-a",
       now: () => 1,
       writeFile: () => {
         throw new Error("EACCES: permission denied");
       },
-    });
+    } as never) as Record<string, any>;
     assert.equal(outcome.written, false);
     assert.equal(outcome.reason, "write-failed");
     assert.match(outcome.detail, /EACCES/);
@@ -117,7 +117,7 @@ test("a write that fails is reported with its reason, never thrown into the sess
 
 test("the stamp path is the worktree's own admin dir, resolved from git", () => {
   repo(({ root, linked }) => {
-    assert.equal(stampPath(linked), path.join(root, ".git", "worktrees", "unit", "aw-session.json"));
+    assert.equal(stampPath(linked as string), path.join(root, ".git", "worktrees", "unit", "aw-session.json"));
     assert.equal(stampPath(root), null, "the primary checkout has no per-worktree admin dir");
   });
 });
