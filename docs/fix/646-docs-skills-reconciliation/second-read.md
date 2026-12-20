@@ -221,7 +221,8 @@ docs/research/2026-11-28-review-on-slices-ab/harness/campaign.json | 2-rarely | 
 docs/research/2026-11-28-review-on-slices-ab/results/all-calls.csv | 2-rarely | scanned | emitted by this session's scoring pass (112 rows); reviewed structurally (row count, column set)
 docs/research/2026-11-28-review-on-slices-ab/results/arm-summary.md | 2-rarely | full | authored this session; reviewed full (tables recomputed by the scorer)
 docs/research/284-pi-durable-spike.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
-docs/research/2026-12-16-review-campaign.md | 2-rarely | full | authored this session as the slices 7+8 campaign report; read end-to-end as written
+docs/research/2026-12-16-review-campaign.md | 2-rarely | full | authored this session as the slices 7+8 campaign report; read end-to-end
+docs/research/2026-12-20-aot-benchmark-typescript-crate.md | 2-rarely | full | authored this session as unit 1045's post-conversion benchmark report (the bench-aot before/after reading); read end-to-end as written
 docs/research/2026-12-16-review-recall-eval/harness/recall.ts | 2-rarely | scanned | authored for the 812 slice 4 recall eval; reviewed structurally (reading order, three layers, caps)
 docs/research/2026-12-16-review-recall-eval/harness/corpus.json | 2-rarely | full | authored this session as the slice 4 recall corpus (11 replayable items + the #1002 control set); reviewed full (small json: id, class, answer_key, evidence)
 docs/research/2026-12-16-review-recall-eval/report.md | 2-rarely | full | authored this session as the slice 4 recall-eval report; read end-to-end as written
