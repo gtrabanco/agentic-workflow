@@ -1,4 +1,4 @@
-// path-protection.test.mjs — feature 60 Tier 2 pi guard (AC4, AC10)
+// path-protection.test.ts — feature 60 Tier 2 pi guard (AC4, AC10)
 //
 // The block / reason / read-passthrough / create-passthrough cases, the
 // matching-justification-permits-write positive case, the tighten-honored /
@@ -38,7 +38,7 @@ const FLOOR = intersectPathPolicy(SHIPPED_PATH_POLICY, {});
 const DURABLE_OUTSIDE = fileURLToPath(new URL("../package.json", import.meta.url));
 const ALL_SHIPPED_GLOBS = Object.values(SHIPPED_PATH_POLICY.classes).flatMap((cls) => cls.globs);
 
-function justificationRow(target, phase = "P1", authority = "execute-phase") {
+function justificationRow(target: string, phase: string = "P1", authority: string = "execute-phase") {
   return `path-protection-records@1\nkind | paths | phase | date | authority | justification\njustification | ${target} | ${phase} | 2026-09-18 | ${authority} | because`;
 }
 
@@ -54,15 +54,15 @@ test("AC10 parity: the pi mirror equals the crate's shipped-default projection",
 const pathSection = BASE_CONFIG_SECTIONS.find((section) => section.key === "pathProtection");
 
 test("the strict schema accepts a shaped override and rejects unknown keys", () => {
-  const good = validateSectionValue(pathSection, { protectedGlobs: ["spec/**"], requirements: { "pre-freeze": { modify: "approval" } } });
+  const good = validateSectionValue(pathSection as never, { protectedGlobs: ["spec/**"], requirements: { "pre-freeze": { modify: "approval" } } });
   assert.deepEqual(good, []);
-  assert.equal(validateSectionValue(pathSection, { nope: true }).length > 0, true);
-  assert.equal(validateSectionValue(pathSection, { requirements: { "pre-freeze": { modify: "maybe" } } }).length > 0, true);
-  assert.equal(validateSectionValue(pathSection, { protectedGlobs: [""] }).length > 0, true);
+  assert.equal(validateSectionValue(pathSection as never, { nope: true }).length > 0, true);
+  assert.equal(validateSectionValue(pathSection as never, { requirements: { "pre-freeze": { modify: "maybe" } } }).length > 0, true);
+  assert.equal(validateSectionValue(pathSection as never, { protectedGlobs: [""] }).length > 0, true);
 });
 
 test("F29 mirror: the strict schema rejects a protectedGlobs entry over the glob-length bound", () => {
-  assert.equal(validateSectionValue(pathSection, { protectedGlobs: ["a".repeat(PATH_GLOB_MAX_LENGTH + 1)] }).length > 0, true);
+  assert.equal(validateSectionValue(pathSection as never, { protectedGlobs: ["a".repeat(PATH_GLOB_MAX_LENGTH + 1)] }).length > 0, true);
 });
 
 /* --------------------------------------------------------------- tighten-only */
@@ -96,8 +96,8 @@ test("overrides merge across scopes with globs union and requirements max", () =
     { protectedGlobs: ["b/**"], requirements: { "pre-freeze": { delete: "approval" } } },
   );
   assert.deepEqual(merged.protectedGlobs, ["a/**", "b/**"]);
-  assert.equal(merged.requirements["pre-freeze"].modify, "justification");
-  assert.equal(merged.requirements["pre-freeze"].delete, "approval");
+  assert.equal(merged.requirements!["pre-freeze"]!.modify, "justification");
+  assert.equal(merged.requirements!["pre-freeze"]!.delete, "approval");
 });
 
 test("the base resolver applies the cross-scope override to the effective policy", () => {
@@ -112,8 +112,8 @@ test("the base resolver applies the cross-scope override to the effective policy
     telemetry: { enabled: false },
     guard: { default: "ask", gitIdentity: "ask", toolChoice: "ask", receipt: "ask" },
     advance: { iterationsCap: 12, sensitivePaths: [], securityPaths: [], runLogPath: ".agentic-workflow/advance-run.log" },
-    pathProtection: intersectPathPolicy(SHIPPED_PATH_POLICY, resolved.config.pathProtection),
-  });
+    pathProtection: intersectPathPolicy(SHIPPED_PATH_POLICY, resolved.config.pathProtection as never),
+  } as never);
   assert.equal(isProtectedPath(merged.pathProtection, "g/x.mjs"), true);
   assert.equal(isProtectedPath(merged.pathProtection, "p/x.mjs"), true);
   assert.equal(merged.pathProtection.matrix["post-freeze"].modify, "approval");
@@ -229,19 +229,19 @@ function piDouble() {
       setModel: async () => true,
       getThinkingLevel: () => "medium",
       setThinkingLevel: () => {},
-      on: (type, handler) => handlers.set(type, handler),
+      on: (type: string, handler: any) => handlers.set(type, handler),
     },
   };
 }
 
-function context(cwd, notified = []) {
+function context(cwd: string, notified: any[] = []) {
   return {
     cwd,
     model: { provider: "anthropic", id: "claude-sonnet-4-5" },
     isIdle: () => true,
     isProjectTrusted: () => true,
     ui: {
-      notify: (message, kind) => notified.push([message, kind]),
+      notify: (message: any, kind: any) => notified.push([message, kind]),
       select: () => undefined,
       input: () => undefined,
       confirm: () => undefined,
@@ -251,13 +251,13 @@ function context(cwd, notified = []) {
 }
 
 /** Load the shipped entry once against an isolated agent dir and repo cwd. */
-async function shippedEntry(cwd, agentDir) {
+async function shippedEntry(_cwd: string, agentDir: string) {
   const previous = process.env.PI_CODING_AGENT_DIR;
   process.env.PI_CODING_AGENT_DIR = agentDir;
   try {
     const { default: extension } = await import("../dist/extension/index.js");
     const double = piDouble();
-    extension(double.api);
+    extension(double.api as never);
     return double;
   } finally {
     if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
@@ -265,7 +265,7 @@ async function shippedEntry(cwd, agentDir) {
   }
 }
 
-function tempRoot(name) {
+function tempRoot(name: string) {
   const root = mkdtempSync(join(tmpdir(), `paw-path-${name}-`));
   const cwd = join(root, "repo");
   const agentDir = join(root, "agent");
@@ -275,7 +275,7 @@ function tempRoot(name) {
   return { root, cwd, agentDir };
 }
 
-function recordsFence(rows) {
+function recordsFence(rows: string[]) {
   return `\`\`\`text\npath-protection-records@1\nkind | paths | phase | date | authority | justification\n${rows.join("\n")}\n\`\`\`\n`;
 }
 
