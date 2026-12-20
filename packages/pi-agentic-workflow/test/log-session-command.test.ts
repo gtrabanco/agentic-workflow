@@ -1,4 +1,4 @@
-// log-session-command.test.mjs — the code door and the settled turn
+// log-session-command.test.ts — the code door and the settled turn
 // (issue #429, S2/S3/S4/S5; obligations O3, O4, O6, O8, O9, O13).
 //
 // What this suite owns that the core suite cannot: the name `/log-session` is
@@ -49,18 +49,18 @@ const WRITER_MODULES = [
 ];
 const SESSION = "429-command";
 
-const skillFile = (name) =>
+const skillFile = (name: string) =>
   `---\nname: ${name}\ndescription: The ${name} door.\nuser-invocable: true\n---\n\nRun ${name}.\n`;
 
 /** A registrar double that records every name Pi was handed. */
 function recorder() {
-  const registered = new Map();
-  const names = [];
+  const registered = new Map<string, any>();
+  const names: string[] = [];
   return {
     registered,
     names,
     registrar: {
-      registerCommand: (name, options) => {
+      registerCommand: (name: string, options: any) => {
         names.push(name);
         registered.set(name, options);
       },
@@ -72,15 +72,15 @@ function recorder() {
  * `createExtension` over a skills tree, with the writer run injectable — the
  * seams the shipped adapter leaves to the runtime, this suite owns.
  */
-function extensionOver(skillsDir, { cwd = "/fixture/repo", logSession = {}, config = configFor({}) } = {}) {
+function extensionOver(skillsDir: string, { cwd = "/fixture/repo", logSession = {}, config = configFor({} as never) }: { cwd?: string; logSession?: Record<string, any>; config?: any } = {}) {
   const { registered, names, registrar } = recorder();
-  const calls = { send: [], notify: [] };
+  const calls = { send: [] as Array<{ content: string; options: any }>, notify: [] as Array<{ message: string; kind?: string }> };
   const state = { model: modelRef("anthropic/claude-sonnet-4-5"), thinking: "medium", idle: true, trusted: true };
   const surface = () => ({
-    sendUserMessage: (content, options) => calls.send.push({ content, options }),
+    sendUserMessage: (content: string, options: any) => calls.send.push({ content, options }),
     setModel: async () => true,
     getThinkingLevel: () => state.thinking,
-    setThinkingLevel: (level) => {
+    setThinkingLevel: (level: string) => {
       state.thinking = level;
     },
   });
@@ -90,16 +90,16 @@ function extensionOver(skillsDir, { cwd = "/fixture/repo", logSession = {}, conf
     skillsDir,
     agentDir: "/fixture/agent",
     hint: { pending: () => false, acknowledge: () => true },
-    loadConfig: () => ({ ok: true, config, problems: [] }),
-    settings: ({ ctx }) => ctx.notify("settings"),
+    loadConfig: () => ({ ok: true, config, problems: [], pathProtectionDegradations: [] }),
+    settings: ({ ctx }: { ctx: { notify: (m: string) => void } }) => ctx.notify("settings"),
     logSession,
-  });
-  const context = (over = {}) => ({
+  } as never);
+  const context = (over: Record<string, any> = {}): Record<string, any> => ({
     cwd,
     model: state.model,
     isIdle: () => state.idle,
     isProjectTrusted: () => state.trusted,
-    notify: (message, kind) => calls.notify.push({ message, kind }),
+    notify: (message: string, kind?: string) => calls.notify.push({ message, kind }),
     ui: { select: async () => undefined, input: async () => undefined, confirm: async () => undefined, notify: () => {}, pick: async () => undefined },
     availableModels: () => [state.model],
     find: () => undefined,
@@ -111,7 +111,7 @@ function extensionOver(skillsDir, { cwd = "/fixture/repo", logSession = {}, conf
 }
 
 /** A skills tree with the log-session door and one ordinary command beside it. */
-function skillsTree(names = ["log-session", "review-code"]) {
+function skillsTree(names: string[] = ["log-session", "review-code"]): { root: string; skillsDir: string } {
   const root = mkdtempSync(join(tmpdir(), "log-session-skills-"));
   const skillsDir = join(root, "skills");
   for (const name of names) {
@@ -122,9 +122,9 @@ function skillsTree(names = ["log-session", "review-code"]) {
 }
 
 /** A throwaway git project the writer runs over. */
-function project({ journal = false, carrier = false } = {}) {
+function project({ journal = false, carrier = false }: { journal?: boolean; carrier?: boolean } = {}): { root: string; git: (args: string[]) => string } {
   const root = mkdtempSync(join(tmpdir(), "log-session-command-"));
-  const git = (args) => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
+  const git = (args: string[]): string => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
   git(["init", "-q", "-b", "test-branch"]);
   mkdirSync(join(root, "docs"), { recursive: true });
   if (journal) writeFileSync(join(root, "docs/LOGS.md"), "# Session log\n\nentry bytes\n");
@@ -135,7 +135,7 @@ function project({ journal = false, carrier = false } = {}) {
   return { root, git };
 }
 
-const cleanup = (...roots) => roots.forEach((root) => rmSync(root, { recursive: true, force: true }));
+const cleanup = (...roots: string[]) => roots.forEach((root) => rmSync(root, { recursive: true, force: true }));
 
 // ---------------------------------------------------------------------------
 // O3 — one name, claimed once, by code
@@ -151,9 +151,9 @@ test("O3: one command named log-session, and it is the code handler", async () =
       names.slice().sort(),
       [LOG_SESSION_COMMAND, "review-code", ADVANCE_COMMAND, AW_INDEX_COMMAND, FLOW_COMMAND, DRAFT_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS].sort(),
     );
-    assert.ok(readCatalogue(tree.skillsDir).commands.some((command) => command.name === LOG_SESSION_COMMAND), "the catalogue keeps the entry, so routing and the console still know the name");
+    assert.ok(readCatalogue(tree.skillsDir).commands.some((command: any) => command.name === LOG_SESSION_COMMAND), "the catalogue keeps the entry, so routing and the console still know the name");
 
-    await registered.get(LOG_SESSION_COMMAND).handler("", context());
+    await (registered.get(LOG_SESSION_COMMAND) as Record<string, any>).handler("", context());
     const sent = calls.send.find((entry) => entry.content.startsWith("/skill:log-session"));
     assert.ok(sent, "the prose door is still what the model receives");
     assert.notEqual(sent.content, "/skill:log-session", "with the resolved values carried along");
@@ -168,9 +168,9 @@ test("O3: every other catalogue command still dispatches its skill with its argu
   const tree = skillsTree();
   try {
     const { registered, calls, context } = extensionOver(tree.skillsDir);
-    await registered.get("review-code").handler("--from-issue 146", context());
+    await (registered.get("review-code") as Record<string, any>).handler("--from-issue 146", context());
     assert.deepEqual(calls.send.map((entry) => entry.content), ["/skill:review-code --from-issue 146"]);
-    assert.equal(calls.send[0].options.expandPromptTemplates, true, "the routing chain is the one that already shipped");
+    assert.equal(calls.send[0]!.options.expandPromptTemplates, true, "the routing chain is the one that already shipped");
   } finally {
     cleanup(tree.root);
   }
@@ -186,7 +186,7 @@ test("O3: registerLogSessionCommand is the single binding site for the name", ()
     },
   });
   assert.deepEqual(names, [LOG_SESSION_COMMAND]);
-  assert.equal(typeof registered.get(LOG_SESSION_COMMAND).handler, "function");
+  assert.equal(typeof (registered.get(LOG_SESSION_COMMAND) as Record<string, any>).handler, "function");
 });
 
 // ---------------------------------------------------------------------------
@@ -207,14 +207,14 @@ test("O4: the facts block is the writer's stdout, byte for byte", async () => {
     // Byte identity: the bytes the writer printed are the bytes the model reads,
     // with nothing added, trimmed or re-formatted between the two.
     const through = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN, run: () => ({ status: 0, stdout: direct.stdout, stderr: "" }) } });
-    await through.registered.get(LOG_SESSION_COMMAND).handler("", through.context());
-    assert.ok(through.calls.send[0].content.includes(direct.stdout.trimEnd()), "the directive carries the writer's own answer, untouched");
-    assert.equal(through.registered.get(LOG_SESSION_COMMAND) !== undefined, true);
+    await (through.registered.get(LOG_SESSION_COMMAND) as Record<string, any>).handler("", through.context());
+    assert.ok(through.calls.send[0]!.content.includes(direct.stdout.trimEnd()), "the directive carries the writer's own answer, untouched");
+    assert.equal(through.registered.has(LOG_SESSION_COMMAND), true);
 
     // Not a re-derivation: run the writer twice, independently, and the fact
     // cells agree — the heading's second is the one thing either run owns.
     const real = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN } });
-    await real.registered.get(LOG_SESSION_COMMAND).handler("", real.context());
+    await (real.registered.get(LOG_SESSION_COMMAND) as Record<string, any>).handler("", real.context());
     const record = JSON.parse(readFileSync(invocationMarkerPath(repo.root, SESSION), "utf8"));
     assert.equal(cells(direct.stdout), cells(record.facts), "the handler's run and a direct run state the same commits and files");
     assert.match(record.facts, /^## \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z — test-branch — auto\n/u, "the heading is the writer's shape, branch and all");
@@ -224,32 +224,32 @@ test("O4: the facts block is the writer's stdout, byte for byte", async () => {
 });
 
 /** The writer's fact cells — everything the entry states except its own second. */
-function cells(facts) {
+function cells(facts: string): string {
   return facts
     .split("\n")
-    .filter((line) => line.trim() !== "")
-    .map((line) => line.replace(/^## \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/u, "## <stamp>"))
+    .filter((line: string) => line.trim() !== "")
+    .map((line: string) => line.replace(/^## \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/u, "## <stamp>"))
     .join("\n");
 }
 
 test("O4: the writer is spawned with bun and a sandboxed git env", async () => {
   const tree = skillsTree();
   const repo = project({ journal: true });
-  const seen = [];
+  const seen: any[] = [];
   try {
-    const run = (bin, args, options) => {
+    const run = (bin: string, args: string[], options: { cwd: string; env: Record<string, string | undefined> }) => {
       seen.push({ bin, args, cwd: options.cwd, env: options.env });
       return { status: 0, stdout: "## stub facts\n- **Commits:** 0\n- **Files:** —\n", stderr: "" };
     };
     const { registered, calls, context } = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN, run } });
-    await registered.get(LOG_SESSION_COMMAND).handler("", context());
+    await (registered.get(LOG_SESSION_COMMAND) as Record<string, any>).handler("", context());
 
     assert.equal(seen.length, 1, "one writer run per invocation");
     assert.equal(seen[0].bin, "bun", "the runner runtime is bun (the AOT binary or the crate entry), never hardcoded differently");
     assert.deepEqual(seen[0].args, [CRATE_BIN, "session-close", "render", "--kind", "auto"], "the crate entry plus its subcommand (issue #858)");
     assert.equal(seen[0].cwd, repo.root, "the script reads the project it was invoked in");
     assert.equal(seen[0].env.GIT_DIR, undefined, "and no ambient git location variable decides where it looks");
-    assert.match(calls.send[0].content, /## stub facts/u, "the stub's bytes are what the model reads");
+    assert.match(calls.send[0]!.content, /## stub facts/u, "the stub's bytes are what the model reads");
   } finally {
     cleanup(tree.root, repo.root);
   }
@@ -266,7 +266,7 @@ test("O8: a refused dispatch writes no record", async () => {
     const { registered, calls, context, state } = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN } });
     // The agent is busy: the router refuses before anything is sent.
     state.idle = false;
-    await registered.get(LOG_SESSION_COMMAND).handler("", context());
+    await (registered.get(LOG_SESSION_COMMAND) as Record<string, any>).handler("", context());
 
     assert.equal(existsSync(invocationMarkerPath(repo.root, SESSION)), false, "a refused invocation claims nothing");
     assert.equal(calls.send.length, 0, "and nothing reached the model");
@@ -286,11 +286,11 @@ test("O8: a plan that cannot record claims no invocation", async () => {
         },
       },
     });
-    await registered.get(LOG_SESSION_COMMAND).handler("", context());
+    await (registered.get(LOG_SESSION_COMMAND) as Record<string, any>).handler("", context());
 
     assert.equal(calls.send.length, 0, "no directive is sent for a run that recorded nothing");
-    assert.deepEqual(calls.notify.map((entry) => entry.kind), ["error"]);
-    assert.match(calls.notify[0].message, /could not be written/);
+    assert.deepEqual(calls.notify.map((entry: { kind?: string }) => entry.kind), ["error"]);
+    assert.match(calls.notify[0]!.message, /could not be written/);
   } finally {
     cleanup(tree.root);
   }
@@ -305,16 +305,16 @@ test("O9: the directive names the skill's own writer commands", async () => {
   const repo = project({ journal: true, carrier: true });
   try {
     const { registered, calls, context } = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN } });
-    await registered.get(LOG_SESSION_COMMAND).handler("", context());
-    const sent = calls.send[0].content;
+    await (registered.get(LOG_SESSION_COMMAND) as Record<string, any>).handler("", context());
+    const sent = calls.send[0]!.content;
 
     const skill = readFileSync(join(BUNDLE_SKILLS, "log-session", "SKILL.md"), "utf8");
     // The prose door names the command (`runner session-close <op>`); the code
     // door names the same op inside the tool-call it hands the model. Both
     // spellings are the same writer path, which is what this case asserts.
-    const ops = (text) =>
+    const ops = (text: string): string[] =>
       [...text.matchAll(/runner session-close (\w+)|"subcommand": "session-close", "args": \["(\w+)"/g)]
-        .map((match) => match[1] ?? match[2])
+        .map((match) => match[1] ?? match[2] ?? "")
         .sort();
     const skillOps = [...new Set(ops(skill))];
     const directiveOps = [...new Set(ops(sent))];
@@ -393,8 +393,8 @@ test("the shipped entry binds the settled turn to the invocation notice", async 
   writeFileSync(join(cwd, "docs/LOGS.md"), "# Session log\n\nentry bytes\n");
   const previous = process.env.PI_CODING_AGENT_DIR;
   process.env.PI_CODING_AGENT_DIR = agentDir;
-  const handlers = new Map();
-  const notifications = [];
+  const handlers = new Map<string, Array<(...args: any[]) => any>>();
+  const notifications: string[] = [];
   /**
    * A `pi` double that stacks handlers per event, the way the host does: its
    * extension runner keeps an array per event type and awaits every handler in
@@ -402,7 +402,7 @@ test("the shipped entry binds the settled turn to the invocation notice", async 
    * registers later — both run. A map that overwrites would hide the adapter's
    * own settled handler behind the wiring's.
    */
-  const fire = (type, ...args) => {
+  const fire = (type: string, ...args: any[]) => {
     for (const handler of handlers.get(type) ?? []) handler(...args);
   };
   const api = {
@@ -411,13 +411,13 @@ test("the shipped entry binds the settled turn to the invocation notice", async 
     setModel: async () => true,
     getThinkingLevel: () => "medium",
     setThinkingLevel: () => {},
-    on: (type, handler) => handlers.set(type, [...(handlers.get(type) ?? []), handler]),
+    on: (type: string, handler: (...args: any[]) => any) => handlers.set(type, [...(handlers.get(type) ?? []), handler]),
     getMcpServers: () => [],
   };
   try {
     const { default: extension } = await import("../dist/extension/index.js");
-    extension(api);
-    const context = {
+    extension(api as never);
+    const context: Record<string, any> = {
       cwd,
       mode: "tui",
       hasUI: true,
@@ -441,7 +441,7 @@ test("the shipped entry binds the settled turn to the invocation notice", async 
     planInvocation({ root: cwd, sessionId: SESSION });
     fire("agent_settled", {}, context);
     assert.ok(
-      notifications.some((message) => /no entry was written/u.test(message)),
+      notifications.some((message: string) => /no entry was written/u.test(message)),
       `the settled turn says it: ${JSON.stringify(notifications)}`,
     );
 
