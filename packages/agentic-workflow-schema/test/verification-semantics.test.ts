@@ -25,7 +25,7 @@ import {
 } from "../dist/index.js";
 import { planVector, receiptVector } from "./fixtures/verification-vectors.mjs";
 
-function command(id, stage, stopOnFailure) {
+function command(id: string, stage: string, stopOnFailure: boolean): Record<string, any> {
   return {
     id,
     stage,
@@ -40,12 +40,12 @@ function command(id, stage, stopOnFailure) {
 }
 
 // Declared order: lint (fast, stops) → test (fast) → build (fast) → deploy (full).
-const PLAN = {
+const PLAN: Record<string, any> = {
   contract: VERIFICATION_PLAN_CONTRACT_ID,
   commands: [command("lint", "fast", true), command("test", "fast", false), command("build", "fast", false), command("deploy", "full", true)],
 };
 
-function row(commandId, status, skipReason = null) {
+function row(commandId: string, status: string, skipReason: string | null = null): Record<string, any> {
   const ran = status === "passed" || status === "failed";
   return {
     commandId,
@@ -60,10 +60,10 @@ function row(commandId, status, skipReason = null) {
   };
 }
 
-async function receiptFor(results, verdict, stageRequested = "full") {
+async function receiptFor(results: unknown, verdict: unknown, stageRequested = "full"): Promise<Record<string, any>> {
   return {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(PLAN),
+    planDigest: await digestPlan(PLAN),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested,
@@ -71,6 +71,16 @@ async function receiptFor(results, verdict, stageRequested = "full") {
     verdict,
   };
 }
+
+const validatePlan = (plan: unknown): any => validateVerificationPlanV1(plan as never);
+const validateReceipt = (receipt: unknown, plan: unknown): any => validateVerificationReceiptAgainstPlan(receipt as never, plan as never);
+const verdict = (receipt: unknown, plan: unknown): string => deriveVerificationVerdict(receipt as never, plan as never) as string;
+const canonicalPlan = (plan: unknown): string => canonicalizeVerificationPlan(plan as never) as string;
+const canonicalReceipt = (receipt: unknown): string => canonicalizeVerificationReceipt(receipt as never) as string;
+const digestPlan = (plan: unknown): any => digestVerificationPlan(plan as never);
+const digestReceipt = (receipt: unknown): any => digestVerificationReceipt(receipt as never);
+const compareCurrent = (receipt: unknown, plan: unknown, snap: string, fp: string): any =>
+  compareVerificationReceiptToCurrent(receipt as never, plan as never, snap as never, fp as never);
 
 // ---------------------------------------------------------------------------
 // F65 — valid fail-fast chains
@@ -86,9 +96,9 @@ test("accepts the canonical fail-fast chain: every later row skipped with the tr
     ],
     "fail",
   );
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateReceipt(receipt, PLAN);
   assert.equal(result.ok, true, describeDiagnostics(result));
-  assert.equal(deriveVerificationVerdict(receipt, PLAN), "fail");
+  assert.equal(verdict(receipt, PLAN), "fail");
 });
 
 test("accepts a chain that stops early — a later command with NO row stays representable", async () => {
@@ -97,7 +107,7 @@ test("accepts a chain that stops early — a later command with NO row stays rep
     [row("lint", "failed"), row("test", "skipped", "lint")],
     "incomplete",
   );
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateReceipt(receipt, PLAN);
   assert.equal(result.ok, true, describeDiagnostics(result));
 });
 
@@ -110,14 +120,14 @@ test("accepts a non-passed row after a failing command that does NOT stop on fai
   };
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(plan),
+    planDigest: await digestPlan(plan),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
     results: [row("lint", "failed"), row("test", "passed")],
     verdict: "fail",
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateReceipt(receipt, plan);
   assert.equal(result.ok, true, describeDiagnostics(result));
 });
 
@@ -130,7 +140,7 @@ test("rejects a passed row that ran after the stopOnFailure trigger", async () =
     [row("lint", "failed"), row("test", "passed"), row("build", "skipped", "lint"), row("deploy", "skipped", "lint")],
     "fail",
   );
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateReceipt(receipt, PLAN);
   assert.equal(result.ok, false, "a row after the stop cannot have executed");
   assertDiagnosticOn(result, "invalid-fail-fast", "status");
 });
@@ -140,7 +150,7 @@ test("rejects a second non-passed row after the trigger — the run already stop
     [row("lint", "failed"), row("test", "failed"), row("build", "skipped", "lint"), row("deploy", "skipped", "lint")],
     "fail",
   );
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateReceipt(receipt, PLAN);
   assert.equal(result.ok, false);
   assertDiagnosticOn(result, "invalid-fail-fast", "status");
 });
@@ -151,7 +161,7 @@ test("rejects timed-out and infrastructure-error rows after the trigger", async 
       [row("lint", "failed"), row("test", status), row("build", "skipped", "lint"), row("deploy", "skipped", "lint")],
       "fail",
     );
-    const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+    const result = await validateReceipt(receipt, PLAN);
     assert.equal(result.ok, false, `${status} after the stop must be rejected`);
   }
 });
@@ -166,7 +176,7 @@ test("rejects a skipped row after the trigger attributed to another command", as
   };
   const receipt = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(plan),
+    planDigest: await digestPlan(plan),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "full",
@@ -178,7 +188,7 @@ test("rejects a skipped row after the trigger attributed to another command", as
     ],
     verdict: "fail",
   };
-  const result = await validateVerificationReceiptAgainstPlan(receipt, plan);
+  const result = await validateReceipt(receipt, plan);
   assert.equal(result.ok, false, describeDiagnostics(result));
   assertDiagnosticOn(result, "invalid-fail-fast", "skipReason");
 });
@@ -190,7 +200,7 @@ test("an unattributed skip after the trigger stays valid but incomplete (D3 null
     [row("lint", "failed"), row("test", "skipped"), row("build", "skipped", "lint"), row("deploy", "skipped", "lint")],
     "incomplete",
   );
-  const result = await validateVerificationReceiptAgainstPlan(receipt, PLAN);
+  const result = await validateReceipt(receipt, PLAN);
   assert.equal(result.ok, true, describeDiagnostics(result));
 });
 
@@ -199,11 +209,11 @@ test("a timeout is a trigger too — later rows must be skipped with its id", as
     [row("lint", "timed-out"), row("test", "skipped", "lint"), row("build", "skipped", "lint"), row("deploy", "skipped", "lint")],
     "fail",
   );
-  assert.equal((await validateVerificationReceiptAgainstPlan(timedOut, PLAN)).ok, true);
+  assert.equal((await validateReceipt(timedOut, PLAN)).ok, true);
 
   // Self-attribution (`test` naming itself) is not the trigger id.
   const drifted = { ...timedOut, results: [row("lint", "timed-out"), row("test", "skipped", "test"), ...timedOut.results.slice(2)] };
-  const bad = await validateVerificationReceiptAgainstPlan(drifted, PLAN);
+  const bad = await validateReceipt(drifted, PLAN);
   assert.equal(bad.ok, false, "self-attribution must be rejected");
 });
 
@@ -217,19 +227,19 @@ test("rejects fail-fast attribution to a skipped command while accepting a faile
   };
   const base = {
     contract: VERIFICATION_RECEIPT_CONTRACT_ID,
-    planDigest: await digestVerificationPlan(plan),
+    planDigest: await digestPlan(plan),
     candidateSnapshotDigest: "e".repeat(64),
     acceptanceFingerprint: "f".repeat(64),
     stageRequested: "fast",
   };
 
-  const skippedTrigger = await validateVerificationReceiptAgainstPlan(
+  const skippedTrigger = await validateReceipt(
     { ...base, results: [row("a", "skipped"), row("b", "skipped", "a")], verdict: "incomplete" },
     plan,
   );
   assertOnlyDiagnostic(skippedTrigger, "invalid-skip", "/results/1/skipReason");
 
-  const failedTrigger = await validateVerificationReceiptAgainstPlan(
+  const failedTrigger = await validateReceipt(
     { ...base, results: [row("a", "failed"), row("b", "skipped", "a")], verdict: "fail" },
     plan,
   );
@@ -242,51 +252,51 @@ test("rejects fail-fast attribution to a skipped command while accepting a faile
 
 test("both published vectors pass their authoritative public entries", async () => {
   const plan = planVector();
-  const planRes = validateVerificationPlanV1(plan);
+  const planRes = validatePlan(plan);
   assert.equal(planRes.ok, true, "plan vector must pass the sole plan entry");
 
-  const receipt = receiptVector(await digestVerificationPlan(planRes.plan));
-  const receiptRes = await validateVerificationReceiptAgainstPlan(receipt, planRes.plan);
+  const receipt = receiptVector(await digestPlan(planRes.plan));
+  const receiptRes = await validateReceipt(receipt, planRes.plan);
   assert.equal(receiptRes.ok, true, "receipt vector must pass the sole receipt entry");
   assert.equal(receiptRes.receipt.verdict, "pass");
 });
 
 test("vector payloads are the ones the published digests lock", async () => {
-  assert.equal(VERIFICATION_CANONICAL_VECTORS[0].digest, await digestVerificationPlan(planVector()));
-  assert.equal(VERIFICATION_CANONICAL_VECTORS[1].digest, await digestVerificationReceipt(receiptVector(await digestVerificationPlan(planVector()))));
+  assert.equal(VERIFICATION_CANONICAL_VECTORS[0].digest, await digestPlan(planVector()));
+  assert.equal(VERIFICATION_CANONICAL_VECTORS[1].digest, await digestReceipt(receiptVector(await digestPlan(planVector()))));
 });
 
 test("repeated canonicalize, digest and verdict calls are deeply equal", async () => {
   const plan = planVector();
-  const receipt = receiptVector(await digestVerificationPlan(plan));
+  const receipt = receiptVector(await digestPlan(plan));
 
-  assert.deepStrictEqual(canonicalizeVerificationPlan(plan), canonicalizeVerificationPlan(plan));
-  assert.deepStrictEqual(canonicalizeVerificationReceipt(receipt), canonicalizeVerificationReceipt(receipt));
-  assert.deepStrictEqual(await digestVerificationPlan(plan), await digestVerificationPlan(plan));
-  assert.deepStrictEqual(await digestVerificationReceipt(receipt), await digestVerificationReceipt(receipt));
-  assert.deepStrictEqual(deriveVerificationVerdict(receipt, plan), deriveVerificationVerdict(receipt, plan));
-  assert.deepStrictEqual(deriveVerificationVerdict(receipt, plan), "pass");
+  assert.deepStrictEqual(canonicalPlan(plan), canonicalPlan(plan));
+  assert.deepStrictEqual(canonicalReceipt(receipt), canonicalReceipt(receipt));
+  assert.deepStrictEqual(await digestPlan(plan), await digestPlan(plan));
+  assert.deepStrictEqual(await digestReceipt(receipt), await digestReceipt(receipt));
+  assert.deepStrictEqual(verdict(receipt, plan), verdict(receipt, plan));
+  assert.deepStrictEqual(verdict(receipt, plan), "pass");
 });
 
 test("repeated freshness comparisons are deeply equal", async () => {
   const plan = planVector();
-  const receipt = receiptVector(await digestVerificationPlan(plan));
-  const first = await compareVerificationReceiptToCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
-  const second = await compareVerificationReceiptToCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
+  const receipt = receiptVector(await digestPlan(plan));
+  const first = await compareCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
+  const second = await compareCurrent(receipt, plan, "a".repeat(64), "b".repeat(64));
   assert.deepStrictEqual(second, first);
   assert.deepStrictEqual(first, { fresh: true });
 });
 
 test("canonical calls do not mutate the submitted vectors", async () => {
   const plan = planVector();
-  const receipt = receiptVector(await digestVerificationPlan(plan));
+  const receipt = receiptVector(await digestPlan(plan));
   const planBefore = JSON.parse(JSON.stringify(plan));
   const receiptBefore = JSON.parse(JSON.stringify(receipt));
-  canonicalizeVerificationPlan(plan);
-  canonicalizeVerificationReceipt(receipt);
-  await digestVerificationPlan(plan);
-  await digestVerificationReceipt(receipt);
-  await deriveVerificationVerdict(receipt, plan);
+  canonicalPlan(plan);
+  canonicalReceipt(receipt);
+  await digestPlan(plan);
+  await digestReceipt(receipt);
+  await verdict(receipt, plan);
   assert.deepStrictEqual(plan, planBefore);
   assert.deepStrictEqual(receipt, receiptBefore);
 });
