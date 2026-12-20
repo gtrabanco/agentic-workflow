@@ -1,6 +1,6 @@
 // workflow-tools-wiring.test.ts — issue #678: the host's call convention.
 //
-// `workflow-tools.test.mjs` drives the Pi-free seam (`spec.execute(params, cwd)`),
+// `workflow-tools.test.ts` drives the Pi-free seam (`spec.execute(params, cwd)`),
 // which is not the seam that broke: the extension registered that spec object
 // with `pi.registerTool` directly, while pi calls a tool as
 // `execute(toolCallId, params, signal, onUpdate, ctx)`. The first argument — a
