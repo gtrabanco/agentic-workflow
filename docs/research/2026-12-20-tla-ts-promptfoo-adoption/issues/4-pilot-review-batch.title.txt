@@ -1,0 +1,1 @@
+NEW FEATURE: pilot eval suites for review-change + batch-scheduler — adversarial verdicts and the batch-plan@4 envelope (read-only fixtures)

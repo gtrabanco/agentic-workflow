@@ -1,0 +1,1 @@
+NEW FEATURE: pilot eval suites for triage-issue + unit-lane — triage verdicts, routed dependencies, and the lane's `→ Next:` reactor (read-only fixtures)
