@@ -1,4 +1,4 @@
-// embed-profile-console.test.mjs — the materialization surface (issue #541 S4, S7).
+// embed-profile-console.test.ts — the materialization surface (issue #541 S4, S7).
 //
 // The console is where a NaN install (main package + preset) turns the preset's
 // embedding profile into a project's committed index config: it shows, per key,
@@ -26,15 +26,15 @@ const PROFILE = {
   pacing: { batchSize: 6, requestsPerMinute: 60 },
 };
 
-function registerPreset(provider = "acme", embedProfile = PROFILE) {
-  registerProviderPreset({ provider, embedProfile, resolveProfile: () => ({ default: { model: `${provider}/big`, thinking: "inherit" } }) });
+function registerPreset(provider: string = "acme", embedProfile: Record<string, unknown> = PROFILE) {
+  registerProviderPreset({ provider, embedProfile, resolveProfile: () => ({ default: { model: `${provider}/big`, thinking: "inherit" } }) } as never);
 }
 
 /** Answer queue keyed by prompt title; a title may hold a list consumed in order. */
-function scriptedUi(answers) {
-  const asked = [];
-  const notify = [];
-  const serve = (title, kind) => {
+function scriptedUi(answers: Record<string, unknown>) {
+  const asked: Array<{ title: string; kind: string }> = [];
+  const notify: Array<{ message: string; kind: string }> = [];
+  const serve = (title: string, kind: string): unknown => {
     asked.push({ title, kind });
     assert.ok(Object.hasOwn(answers, title), `no scripted ${kind} answer for: ${title}`);
     const value = answers[title];
@@ -45,31 +45,31 @@ function scriptedUi(answers) {
     notify,
     questions: () => asked.map((entry) => entry.title),
     ui: {
-      select: async (title) => serve(title, "select"),
-      input: async (title) => serve(title, "input"),
-      confirm: async (title) => serve(title, "confirm"),
-      notify: (message, kind) => notify.push({ message, kind }),
+      select: async (title: string) => serve(title, "select"),
+      input: async (title: string) => serve(title, "input"),
+      confirm: async (title: string) => serve(title, "confirm"),
+      notify: (message: string, kind: string) => notify.push({ message, kind }),
     },
   };
 }
 
-function consoleOver(files, answers, { trusted = true } = {}) {
+function consoleOver(files: Record<string, string>, answers: Record<string, unknown>, { trusted = true }: { trusted?: boolean } = {}) {
   const harness = scriptedUi(answers);
-  const written = new Map();
+  const written = new Map<string, string>();
   const result = runSettingsConsole({
     ui: harness.ui,
     agentDir,
     cwd,
     projectTrusted: trusted,
     commands,
-    readFile: (path) => (path in files ? files[path] : null),
-    writeFile: (path, text) => written.set(path, text),
-  });
+    readFile: (path: string) => (path in files ? files[path] : null),
+    writeFile: (path: string, text: string) => written.set(path, text),
+  } as never);
   return { ...harness, written, result };
 }
 
 /** Open the console on the project scope and pick the embed-profile action. */
-const answersFor = (extra = {}) => ({
+const answersFor = (extra: Record<string, unknown> = {}) => ({
   [prompts.scope]: "Project",
   [prompts.menu]: [prompts.embedProfile, prompts.cancel],
   ...extra,
@@ -139,7 +139,7 @@ test("S4: an untrusted project refuses — the index config is committed project
 });
 
 test("S4: with no preset carrying a profile the console warns and writes nothing", async () => {
-  registerProviderPreset({ provider: "plain", resolveProfile: () => ({ default: { model: "plain/1", thinking: "inherit" } }) });
+  registerProviderPreset({ provider: "plain", resolveProfile: () => ({ default: { model: "plain/1", thinking: "inherit" } }) } as never);
   try {
     const files = { [join(cwd, ".pi", "pi-agentic-workflow.json")]: "{}" };
     const harness = consoleOver(files, answersFor());
