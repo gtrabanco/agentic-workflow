@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow-schema/src/ceremony-profile.ts obligations=contract
 
 /**
- * model-capability.test.mjs — slice 10 (S10, issue #812): capability-keyed
+ * model-capability.test.ts — slice 10 (S10, issue #812): capability-keyed
  * ceremony profiles.
  *
  * Written red-first: the `model-capability` vocabulary, the role×capability
@@ -38,21 +38,21 @@ import {
   serializeCeremonyProfile,
 } from "../dist/index.js";
 
-const fence = (body, marker = "```") => `${marker}\n${body}\n${marker}`;
+const fence = (body: string, marker = "```"): string => `${marker}\n${body}\n${marker}`;
 
 test("the capability vocabulary is published, closed and frozen, and names the two role floors", () => {
   assert.deepEqual([...MODEL_CAPABILITIES], ["floor", "mid", "frontier"]);
   assert.ok(Object.isFrozen(MODEL_CAPABILITIES));
   assert.deepEqual(MODEL_CAPABILITY_ROLE_FLOORS, { executor: "floor", reviewer: "mid" });
   for (const role of ["executor", "reviewer"]) {
-    assert.ok(MODEL_CAPABILITIES.includes(MODEL_CAPABILITY_ROLE_FLOORS[role]));
+    assert.ok((MODEL_CAPABILITIES as readonly string[]).includes((MODEL_CAPABILITY_ROLE_FLOORS as Record<string, string>)[role]));
   }
 });
 
 test("a capability profile parses its role×capability matrix", () => {
   const result = readCeremonyProfile(
     fence("ceremony-profile@1\nmodel-capability: mid\nexecutor-capability: floor, mid\nreviewer-capability: mid, frontier"),
-  );
+  )!;
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.equal(result.profile.modelCapability, "mid");
@@ -69,36 +69,36 @@ test("a capability value outside the closed vocabulary is a typed refusal", () =
     ["executor-capability: floor, colossal", "unknown-capability"],
     ["reviewer-capability: ", "empty-capability"],
   ]) {
-    const result = readCeremonyProfile(fence(`ceremony-profile@1\n${body}`));
+    const result = readCeremonyProfile(fence(`ceremony-profile@1\n${body}`))!;
     assert.equal(result.ok, false, body);
     if (result.ok) continue;
-    assert.deepEqual(result.refusals.map((r) => r.reason), [reason], body);
+    assert.deepEqual(result.refusals.map((r: any) => r.reason), [reason], body);
   }
 });
 
 test("a duplicate capability key is refused", () => {
   const result = readCeremonyProfile(
     fence("ceremony-profile@1\nmodel-capability: mid\nmodel-capability: frontier"),
-  );
+  )!;
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.deepEqual(result.refusals.map((r) => r.reason), ["duplicate-piece"]);
+  assert.deepEqual(result.refusals.map((r: any) => r.reason), ["duplicate-piece"]);
 });
 
 test("every published refusal is reachable for the capability keys too", () => {
-  assert.ok(CEREMONY_PROFILE_REFUSALS.includes("unknown-capability"));
-  assert.ok(CEREMONY_PROFILE_REFUSALS.includes("empty-capability"));
+  assert.ok((CEREMONY_PROFILE_REFUSALS as readonly string[]).includes("unknown-capability"));
+  assert.ok((CEREMONY_PROFILE_REFUSALS as readonly string[]).includes("empty-capability"));
 });
 
 test("the capability matrix round-trips through the canonical serializer", () => {
   const result = readCeremonyProfile(
     fence("ceremony-profile@1\nmodel-capability: floor\nexecutor-capability: floor, mid\nreviewer-capability: mid"),
-  );
+  )!;
   assert.equal(result.ok, true);
   if (!result.ok) return;
   const serialized = serializeCeremonyProfile(result.profile);
   assert.ok(serialized.includes("model-capability: floor"), serialized);
-  const reparsed = readCeremonyProfile(fence(`${CEREMONY_PROFILE_CONTRACT_ID}\n${serialized}`));
+  const reparsed = readCeremonyProfile(fence(`${CEREMONY_PROFILE_CONTRACT_ID}\n${serialized}`))!;
   assert.equal(reparsed.ok, true);
   if (!reparsed.ok) return;
   assert.equal(reparsed.profile.modelCapability, "floor");
@@ -107,7 +107,7 @@ test("the capability matrix round-trips through the canonical serializer", () =>
 });
 
 test("unknown class defaults fail-closed to full ceremony: no capability key discards nothing", () => {
-  const bare = readCeremonyProfile(fence("ceremony-profile@1\ndocs-step: paid"));
+  const bare = readCeremonyProfile(fence("ceremony-profile@1\ndocs-step: paid"))!;
   assert.equal(bare.ok, true);
   if (!bare.ok) return;
   assert.equal(bare.profile.modelCapability, null);
