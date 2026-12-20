@@ -1,4 +1,4 @@
-// settings-console-jsonc.test.mjs — a settings save keeps the operator's comments (issue #521 S7).
+// settings-console-jsonc.test.ts — a settings save keeps the operator's comments (issue #521 S7).
 //
 // The console reads JSONC, so the file it edits may carry comments; the old
 // writer re-serialized the whole object with `JSON.stringify`, which deleted
@@ -37,10 +37,10 @@ const COMMENTED = `{
 `;
 
 /** The exact prompt strings the flow asks; anything unexpected fails loudly. */
-function scriptedUi(answers) {
-  const notify = [];
-  const asked = [];
-  const take = (title) => {
+function scriptedUi(answers: Record<string, unknown>) {
+  const notify: string[] = [];
+  const asked: string[] = [];
+  const take = (title: string): unknown => {
     if (!Object.hasOwn(answers, title)) throw new Error(`no scripted answer for: ${title}`);
     const value = answers[title];
     return Array.isArray(value) ? value.shift() : value;
@@ -49,17 +49,17 @@ function scriptedUi(answers) {
     notify,
     asked,
     ui: {
-      notify: (message) => notify.push(message),
+      notify: (message: string) => notify.push(message),
       // The scope question offers [Global, Project]; every test edits the global file.
-      select: async (title, options) => {
+      select: async (title: string, options: unknown[]) => {
         asked.push(title);
         return title === prompts.scope ? options[0] : take(title);
       },
-      confirm: async (title) => {
+      confirm: async (title: string) => {
         asked.push(title);
         return take(title);
       },
-      pick: async (title) => {
+      pick: async (title: string) => {
         asked.push(title);
         return take(title);
       },
@@ -67,16 +67,16 @@ function scriptedUi(answers) {
   };
 }
 
-function readFrom(files) {
-  return (path) => files[path] ?? null;
+function readFrom(files: Record<string, string>) {
+  return (path: string) => files[path] ?? null;
 }
 
 function collector() {
-  const written = new Map();
-  return { written, writeFile: (path, text) => written.set(path, text) };
+  const written = new Map<string, string>();
+  return { written, writeFile: (path: string, text: string) => written.set(path, text) };
 }
 
-async function saveThroughConsole({ text, answers, files = {} }) {
+async function saveThroughConsole({ text, answers, files = {} }: { text: string; answers: Record<string, unknown>; files?: Record<string, string> }) {
   const sink = collector();
   const scripted = scriptedUi(answers);
   const outcome = await runSettingsConsole({
@@ -87,8 +87,8 @@ async function saveThroughConsole({ text, answers, files = {} }) {
     commands,
     readFile: readFrom({ [paths.global]: text, ...files }),
     writeFile: sink.writeFile,
-  });
-  return { outcome, saved: sink.written.get(paths.global), notify: scripted.notify };
+  } as never);
+  return { outcome, saved: sink.written.get(paths.global) as string, notify: scripted.notify };
 }
 
 test("K1: a save keeps every comment and changes only the edited value (S7)", async () => {
@@ -117,7 +117,7 @@ test("K1: a save keeps every comment and changes only the edited value (S7)", as
     readFile: readFrom({ [paths.global]: saved }),
   });
   assert.equal(reloaded.ok, true, JSON.stringify(reloaded.problems));
-  assert.equal(reloaded.config.onSettle, "restore");
+  assert.equal((reloaded as unknown as { config: { onSettle: string } }).config.onSettle, "restore");
 });
 
 test("K2: a save with no change writes the original bytes back (S7)", async () => {
