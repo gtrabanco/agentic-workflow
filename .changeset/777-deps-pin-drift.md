@@ -47,7 +47,7 @@ without bound, upstream #685 and #713), their two browser builds, and the
 manifest.
 
 What it means here: the tree reaches `yaml` from exactly one module, a test —
-`packages/pi-agentic-workflow/test/argument-hint-frontmatter.test.mjs` calls
+`packages/pi-agentic-workflow/test/argument-hint-frontmatter.test.ts` calls
 `parse()` on a skill's frontmatter. That corpus carries no recursive `<<` merge
 key and no multi-line flow scalar, so neither rewritten path is on it; the
 suite that consumes it is unchanged and green.
