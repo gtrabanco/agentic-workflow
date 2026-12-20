@@ -2,7 +2,7 @@
 // test-obligation: protects=packages/agentic-workflow/src/decision-promotion/index.ts obligations=contract,failure-path,fixture-support
 
 /**
- * decision-promotion.test.mjs — the promotion sweep's sibling suite (issue #650
+ * decision-promotion.test.ts — the promotion sweep's sibling suite (issue #650
  * S3/S4/S6/S7).
  *
  * Pins the deterministic half of the `Decision promotion` audit dimension:
@@ -26,8 +26,8 @@
  *      the three registrations that keep the grammar resolvable, and the
  *      schema's published const
  *
- * Run: `bun test tests/decision-promotion.test.mjs`
- * (fallback `node --test tests/decision-promotion.test.mjs`).
+ * Run: `bun test packages/agentic-workflow-schema/test/decision-promotion.test.ts`
+ * (fallback `node --test packages/agentic-workflow-schema/test/decision-promotion.test.ts`).
  */
 
 import assert from "node:assert/strict";
@@ -53,7 +53,7 @@ async function producer() {
   return import("../../agentic-workflow/src/decision-promotion/index.ts");
 }
 
-const TMP_DIRS = [];
+const TMP_DIRS: string[] = [];
 process.on("exit", () => {
   for (const dir of TMP_DIRS) fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -68,7 +68,7 @@ const scaffold = () => {
  * A unit folder with one `decisions.md` carrying the block plus the rows given.
  * `rows` are full ledger rows, so a case can be as hostile as it needs.
  */
-function unit(root, slug, rows) {
+function unit(root: string, slug: string, rows: string[]): string {
   const dir = path.join(root, "docs", "features", slug);
   fs.mkdirSync(dir, { recursive: true });
   const ledger = [
@@ -84,7 +84,12 @@ function unit(root, slug, rows) {
   return dir;
 }
 
-const decision = (id, date, tail, { scope } = {}) =>
+const decision = (
+  id: number,
+  date: string,
+  tail: { chosen?: string; discarded?: string },
+  { scope }: { scope?: string } = {},
+): string =>
   `D${id} | ${date} | decision | Q1 | human-owner | chat paste, 2026-11-20 | ${tail.chosen} | ${tail.discarded}${scope === undefined ? "" : ` | ${scope}`}`;
 
 const emptyTree = () => {
@@ -98,9 +103,9 @@ const emptyTree = () => {
 };
 
 /** Every file's digest under a tree, so "read-only" is a comparison, not a claim. */
-function digestTree(root) {
-  const out = [];
-  const walk = (dir) => {
+function digestTree(root: string): string[] {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const abs = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(abs);
@@ -142,7 +147,7 @@ test("a cross-unit decision naming an owner doc is a promotion, not a finding", 
   const result = buildPromotion(root, { since: RULE_SINCE });
   assert.deepEqual(result.findings, []);
   assert.equal(result.verdict, "clean");
-  const promoted = result.rows.find((row) => row.status === "promoted");
+  const promoted = result.rows.find((row) => row.status === "promoted")!;
   assert.equal(promoted.ownerDoc, "AGENTS.md");
 });
 
