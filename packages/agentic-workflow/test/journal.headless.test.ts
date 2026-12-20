@@ -51,7 +51,7 @@ const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, "..", "..");
 const BIN = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts");
 const ACTION_DIR = path.join(REPO_ROOT, "actions", "journal");
-const ADAPTER = path.join(ACTION_DIR, "headless.mjs");
+const ADAPTER = path.join(ACTION_DIR, "headless.ts");
 
 const CONTEXT = Object.freeze({ workflow: "ci", runId: "42", actor: "bot" });
 const DECLARATION = Object.freeze({
@@ -137,12 +137,12 @@ test("S14 --files overrides the git-derived cell", (t) => {
   const root = makeRepo(t);
   const receipt = receiptOf({
     root,
-    declaration: { ...DECLARATION, files: "actions/action.yml, actions/headless.mjs" },
+    declaration: { ...DECLARATION, files: "actions/action.yml, actions/headless.ts" },
     context: CONTEXT,
     timestamp: TIMESTAMP,
   });
   const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name)!.content;
-  assert.match(content, /- \*\*Files:\*\* actions\/action\.yml, actions\/headless\.mjs/u);
+  assert.match(content, /- \*\*Files:\*\* actions\/action\.yml, actions\/headless\.ts/u);
 });
 
 test("S14 a rendered block on stdin is validated and lands unchanged", (t) => {
@@ -414,7 +414,7 @@ test("S15 the shipped aggregator consumes a headless fragment", (t) => {
 });
 
 test("S15 the headless writer never touches the journal file", () => {
-  for (const file of [path.join(ACTION_DIR, "headless.mjs"), path.join(PACKAGE_ROOT, "src", "journal", "headless.ts")]) {
+  for (const file of [path.join(ACTION_DIR, "headless.ts"), path.join(PACKAGE_ROOT, "src", "journal", "headless.ts")]) {
     const text = fs.readFileSync(file, "utf8");
     assert.equal(/LOGS\.md|appendFileSync/u.test(text), false, `${path.basename(file)} must not write the journal`);
   }
@@ -486,7 +486,7 @@ test("S13 the action metadata declares the contract", () => {
   for (const output of ["fragment", "name", "status"]) {
     assert.match(text, new RegExp(`^ {2}${output}:`, "mu"), `output ${output} is declared`);
   }
-  assert.match(text, /\$GITHUB_ACTION_PATH\/headless\.mjs/u, "the step runs this directory's adapter");
+  assert.match(text, /\$GITHUB_ACTION_PATH\/headless\.ts/u, "the step runs this directory's adapter");
   assert.doesNotMatch(text, /@\d+\.\d+\.\d+/u, "no crate version literal: the adapter derives it from its own tree");
 });
 

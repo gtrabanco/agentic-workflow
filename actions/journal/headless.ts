@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * headless.mjs — the action's adapter (issue #471).
+ * headless.ts — the action's adapter (issue #471).
  *
  * A composite action receives no `INPUT_*` variables automatically, so
  * `action.yml` passes every input through `env:` and this file maps the run's
@@ -43,16 +43,16 @@ import process from "node:process";
 import { RunnerResolutionError, resolveRunner } from "../../packages/agentic-workflow/src/runner/resolve.ts";
 
 /** The one refusal shape, so a headless job fails with the same line every time. */
-function refuse(reason) {
+function refuse(reason: string): never {
   process.stderr.write(`JOURNAL REFUSAL — ${reason}\n`);
   process.exit(2);
 }
 
-const env = (name) => String(process.env[name] ?? "").trim();
+const env = (name: string): string => String(process.env[name] ?? "").trim();
 
 /** The run's context, or a refusal naming every variable the job did not set. */
-function readContext() {
-  const cells = [
+function readContext(): { workflow: string; runId: string; actor: string } {
+  const cells: Array<[string, string]> = [
     ["workflow", "GITHUB_WORKFLOW"],
     ["runId", "GITHUB_RUN_ID"],
     ["actor", "GITHUB_ACTOR"],
@@ -98,7 +98,7 @@ for (const [variable, flag] of [
 // the crate's resolver reads the crate's own manifest for the pin and the
 // engine floors, honours the documented override, and refuses naming every
 // candidate it tried instead of installing or silently skipping.
-let runner;
+let runner: ReturnType<typeof resolveRunner>;
 try {
   runner = resolveRunner({ args: cli });
 } catch (error) {
@@ -125,10 +125,10 @@ if (run.status !== 0) {
 const stdout = String(run.stdout ?? "");
 const start = stdout.indexOf("{");
 const end = stdout.lastIndexOf("}");
-let receipt;
+let receipt: Record<string, any> | undefined;
 try {
   if (start === -1 || end < start) throw new Error("no JSON object on stdout");
-  receipt = JSON.parse(stdout.slice(start, end + 1));
+  receipt = JSON.parse(stdout.slice(start, end + 1)) as Record<string, any>;
 } catch {
   const lines = stdout
     .split("\n")
