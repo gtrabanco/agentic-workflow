@@ -1,4 +1,4 @@
-// projection.test.mjs — the pack-time projection (issue #410, SPEC S4/S6/S12).
+// projection.test.ts — the pack-time projection (issue #410, SPEC S4/S6/S12).
 //
 // `bundle-skills.mjs` stops being byte-copy: a repo-internal manifest declares
 // which prose sections the pi bundle drops or pointerizes, the transform
@@ -32,7 +32,7 @@ const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const CRATE_BIN = join(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.ts");
 
 
-const sha256 = (text) => `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
+const sha256 = (text: string): string => `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
 
 const TOY_SKILL = `---
 name: toy-skill
@@ -79,7 +79,7 @@ const OTHER_SECTION_BODY = `Untouched body.
 `;
 
 /** A remove rule for the toy skill's `Enforced section`, hash-bound for real. */
-const removeEnforced = (over = {}) => ({
+const removeEnforced = (over: Record<string, any> = {}): Record<string, any> => ({
   id: "remove-enforced",
   op: "remove",
   source: "skills/toy-skill/SKILL.md",
@@ -92,7 +92,7 @@ const removeEnforced = (over = {}) => ({
 /** A pointerize rule for the toy skill's `Other section`, hash-bound for real.
  *  The bound bytes are the section body: everything after the heading line's
  *  newline (the blank separator line included). */
-const pointerizeOther = (over = {}) => ({
+const pointerizeOther = (over: Record<string, any> = {}): Record<string, any> => ({
   id: "pointerize-other",
   op: "pointerize",
   source: "skills/toy-skill/SKILL.md",
@@ -345,14 +345,14 @@ test("projection: a manifest that fails schema validation is refused manifest-in
 
 test("projection: rulesFor selects only the declared source file", () => {
   const rules = [removeEnforced(), pointerizeOther({ source: "skills/other-skill/SKILL.md" })];
-  assert.deepEqual(rulesFor(rules, "skills/toy-skill/SKILL.md").map((rule) => rule.id), ["remove-enforced"]);
-  assert.deepEqual(rulesFor(rules, "skills/other-skill/SKILL.md").map((rule) => rule.id), ["pointerize-other"]);
+  assert.deepEqual((rulesFor(rules, "skills/toy-skill/SKILL.md") as Array<{ id: string }>).map((rule) => rule.id), ["remove-enforced"]);
+  assert.deepEqual((rulesFor(rules, "skills/other-skill/SKILL.md") as Array<{ id: string }>).map((rule) => rule.id), ["pointerize-other"]);
   assert.deepEqual(rulesFor(rules, "skills/toy-skill/references/REF.md"), []);
 });
 
 test("projection: golden fixture — the committed stripped copy is byte-exact", () => {
   const fixtureDir = join(PKG_DIR, "test", "fixtures", "projection-golden");
-  const manifest = loadProjectionManifest(join(fixtureDir, "projection-manifest.json"));
+  const manifest = loadProjectionManifest(join(fixtureDir, "projection-manifest.json")) as unknown as { contract: string; version: number; rules: Array<{ id: string }> };
   const source = readFileSync(join(fixtureDir, "skills-source", "golden-skill", "SKILL.md"), "utf8");
   const expected = readFileSync(join(fixtureDir, "expected", "golden-skill", "SKILL.md"), "utf8");
   const rules = rulesFor(manifest.rules, "skills/golden-skill/SKILL.md");
@@ -361,7 +361,7 @@ test("projection: golden fixture — the committed stripped copy is byte-exact",
 
 test("projection: golden fixture — the committed manifest validates against the schema package", () => {
   const fixtureDir = join(PKG_DIR, "test", "fixtures", "projection-golden");
-  const manifest = loadProjectionManifest(join(fixtureDir, "projection-manifest.json"));
+  const manifest = loadProjectionManifest(join(fixtureDir, "projection-manifest.json")) as unknown as { contract: string; version: number; rules: Array<{ id: string }> };
   assert.equal(manifest.contract, "agentic-workflow/projection-manifest");
   assert.equal(manifest.version, 1);
   assert.ok(manifest.rules.length >= 2, "the golden manifest carries a remove and a pointerize rule");
