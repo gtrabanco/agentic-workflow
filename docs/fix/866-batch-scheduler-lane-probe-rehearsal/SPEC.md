@@ -431,15 +431,16 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 
 ## Review verdict
 
-Cycle 1, close-out review of the whole-branch diff against main (the external verify at `96b4c34af` had already answered VERIFIED, 0 blockers — `external-verify.md`). Per the recorded standard tier's topology (`ceremony review topology 866-batch-scheduler-lane-probe-rehearsal`: fused-inline, isolated `review-verify`), the applicable finder axes ran in the coordinator session; the isolated run-yourself surface is the receipt stage's full-gate producer run (G2).
+Cycle 1, close-out review of the whole-branch diff against main (the external verify at `96b4c34af` had already answered VERIFIED, 0 blockers — `external-verify.md`). Per the recorded standard tier's topology (`ceremony review topology 866-batch-scheduler-lane-probe-rehearsal`: fused-inline, isolated `review-verify`), the applicable finder axes ran in the coordinator session; the isolated run-yourself surface is the receipt stage's full-gate producer run (G2). The two close-out currency repairs (the served triage block re-pasted; the O11/E7 validator cells' regex pipes escaped, semantics byte-identical) are the block's one report-note; their full record is R2's body above. Skipped axes: design / a11y / SEO / brand — no UI, no public web surface, no product copy; `review-debt` n/a (no findings to transform).
 
 ```text
-REVIEW-VERDICT: PASS (cycle 1, close-out review, whole-branch diff vs main; external verify at 96b4c34af was VERIFIED, 0 blockers)
-- Findings: 0 material, 0 report-notes — 2 close-out currency defects found and repaired in-pass (the pasted triage block staled against the served re-derivation → re-pasted verbatim, R2; the O11/E7 validator cells carried unescaped regex pipes → escaped, semantics byte-identical, R2), no OPEN row
-- Evidence reproduced: yes — the batch-scheduler/batch-plan suites re-run (161 pass / 0 fail), the four-carrier `lane-probe` count and the no-merge-call pin reproduced, the doc validators re-run green, `scaffold-contract authoring` re-derived `ACCEPTANCE MATCH` (E9 lines)
-- AC integrity: unchanged from triage (## Acceptance criteria byte-identical; the frontmatter `ac-hash:` re-derives exactly)
-- Skipped axes: design / a11y / SEO / brand — no UI, no public web surface, no product copy; review-debt n/a (no findings to transform)
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 1 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
 ```
+
+Reproduction of the block's lines (outside the fixed block — the grammar owns its four lines only): the batch-scheduler/batch-plan suites re-run (161 pass / 0 fail), the four-carrier `lane-probe` count and the no-merge-call pin reproduced, the doc validators re-run green, `scaffold-contract authoring` re-derived `ACCEPTANCE MATCH`; skipped axes design / a11y / SEO / brand — no UI, no public web surface, no product copy; `review-debt` n/a (no findings to transform).
 
 ## Next
 
