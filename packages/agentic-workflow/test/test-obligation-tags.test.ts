@@ -194,6 +194,26 @@ test("tag-dead-surface: a tag whose protected path is gone is refused — the su
 
 /* ------------------------------------------------------------- the live tree */
 
+test("a converted suite tree is discovered by its `.test.ts` suffix, never by the retired `.test.mjs` one", () => {
+  const kinds = publishedObligationKinds(read("packages/agentic-workflow-schema/src/vocabularies.ts"));
+  const root = makeTree({
+    "tests/converted.test.ts": suiteBody(`${TAG_PREFIX}protects=scripts/a.ts obligations=contract`),
+    "scripts/a.ts": "export const a = 1;\n",
+  });
+  const untagged = makeTree({ "tests/untagged.test.ts": "#!/usr/bin/env node\n\n// no declaration here\n" });
+  try {
+    const found = tagFindings({ root: untagged, kinds });
+    assert.equal(found.length, 1, "a `.test.ts` suite under the head is a suite this gate reads");
+    assert.equal(found[0].code, "tag-missing");
+    const estate = discoverEstate({ root });
+    assert.deepEqual(estate.map((row) => row.suite), ["tests/converted.test.ts"], "the estate sees the converted suffix too");
+    assert.deepEqual(tagFindings({ root, kinds }).filter((f) => f.code === "tag-dead-surface"), [], "the declared surface resolves");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(untagged, { recursive: true, force: true });
+  }
+});
+
 test("the live tree: every root suite carries a tag whose obligations resolve and whose surfaces exist", () => {
   const kinds = publishedObligationKinds(read("packages/agentic-workflow-schema/src/vocabularies.ts"));
   assert.ok(kinds.length >= 6, `the published set is the six the issue lists, got ${kinds.join(", ")}`);
