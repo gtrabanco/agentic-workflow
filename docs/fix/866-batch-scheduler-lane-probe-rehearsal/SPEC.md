@@ -423,11 +423,13 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **E8** — 2026-12-21, review-surface re-verification for the `docs/workflow/GATE_INVENTORY.md` row (S11): `runner dimension-regression --base 7bafdc887` (run as `bun packages/agentic-workflow/bin/agentic-workflow.ts dimension-regression --base 7bafdc887`) · base 22 dimensions, head 22 dimensions, 1 changed review surface (`docs/workflow/GATE_INVENTORY.md`), no dimension dropped — the only refusal was the missing run entry this line records.
 - **P7** — 2026-12-21, state surfaces: `runner docs-generate` regenerated `docs/generated/units.md` and the roadmap summary · `22acfdd39`; the changeset also declares `@gtrabanco/pi-agentic-workflow` (the version-parity gate requires it for the changed `skills/` content) · `87df3d29d`; obligations O1–O14 flipped to `verified` · `8e70d6a5b`.
 - **G1** — 2026-12-21, `bun scripts/local-gate.ts --skip-network --jobs 2` at `87df3d29d` · exit 0 · `local-gate: PASS — 17 step(s) in 535s` (the 180 s wall was exceeded by the full run: 535 s, `crate-suite-bun` 348 s — the note the gate prints beside its verdict).
+- **P7b** — 2026-12-21, the branch pushed as `feat/866-speculative-merge-rehearsal` (the pre-push offline gate · exit 0 · `local-gate: PASS — 20 step(s) in 340s`), PR [#1095](https://github.com/gtrabanco/agentic-workflow/pull/1095) opened with `Closes #866`, and the roadmap fix row settled through `ceremony roadmap row-upsert --slug 866-batch-scheduler-lane-probe-rehearsal --status "done · [#1095](https://github.com/gtrabanco/agentic-workflow/pull/1095)" --expect b0983ef4…`.
 
 ## Next
 
-Owner external verification of the PR (`Closes #866`): the unit doc, the two
-frozen ledgers and the evidence lines in `## Log` are the verification record.
+Owner external verification of PR [#1095](https://github.com/gtrabanco/agentic-workflow/pull/1095)
+(`Closes #866`): the unit doc, the two frozen ledgers and the evidence lines
+in `## Log` are the verification record.
 
 ## References
 
