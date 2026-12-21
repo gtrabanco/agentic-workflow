@@ -41,6 +41,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { forgeAttributionBlock } from "../review-receipt/attribution.ts";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -120,6 +121,10 @@ export interface GateJudgement {
   blockers: string[];
   changedPaths: string[];
   route: string | null;
+  /** Issue #1107 — the attribution block for a stale delta: the grouped
+   *  summary plus one line per changed path. `null` when the delta could not
+   *  be attributed (fail closed: omitted, never invented). */
+  attribution?: string | null;
 }
 
 /** The `judgeGateReceipt` input. */
@@ -392,6 +397,15 @@ export async function judgeGateReceipt({ root = process.cwd(), receiptPath = DEF
       route: validated.receipt.verdict === "pass" ? null : rerun,
     };
   }
+  // Issue #1107 — attribution explains, it never exempts: the stale verdict,
+  // its blockers and its route are computed above and stay byte-identical. The
+  // attribution is derived beside them from the receipt's recorded head to the
+  // current head, and omitted (`null`) when that delta cannot be resolved.
+  const receiptHead = validated.receipt.provenance.head_sha;
+  const head = readHead(root);
+  const attribution = receiptHead && head && receiptHead !== head
+    ? forgeAttributionBlock({ root, from: receiptHead, head, changedPaths: fresh.changedPaths })
+    : null;
   return {
     status: "stale",
     verdict: "fail",
@@ -400,6 +414,7 @@ export async function judgeGateReceipt({ root = process.cwd(), receiptPath = DEF
     blockers: [`gate receipt is stale: ${fresh.changedPaths.join(", ") || "signed content changed"}`],
     changedPaths: fresh.changedPaths,
     route: rerun,
+    attribution,
   };
 }
 
@@ -553,6 +568,7 @@ function report(judgement: GateJudgement, receiptPath: string): string {
     `receipt: ${receiptPath}`,
   ];
   if (judgement.changedPaths.length > 0) lines.push(`changed: ${judgement.changedPaths.join(", ")}`);
+  if (judgement.attribution) lines.push(`attribution: ${judgement.attribution.split("\n").join("\n  ")}`);
   for (const blocker of judgement.blockers) lines.push(`blocker: ${blocker}`);
   if (judgement.route) lines.push(`route: ${judgement.route}`);
   return `${lines.join("\n")}\n`;
@@ -584,6 +600,7 @@ export async function main(argv: string[] = process.argv.slice(2), context: { ro
       blockers: judgement.blockers,
       changed_paths: judgement.changedPaths,
       route: judgement.route,
+      ...(judgement.attribution !== undefined ? { attribution: judgement.attribution } : {}),
     }, null, 2)}\n`);
   } else {
     process.stdout.write(report(judgement, options.receipt ?? DEFAULT_RECEIPT));

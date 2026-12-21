@@ -72,18 +72,18 @@ under their own id and never rewrite an id.
 
 | Surface or consumer | Wiring this unit delivers | Status |
 |---|---|---|
-| `runner review-receipt verify` stale block | per-path attribution lines + grouped summary appended to `reason` | pending |
-| `runner gate-receipt verify` stale block | same | pending |
-| `audit-pr-gate` BLOCKED marker + `reason` | same | pending |
-| schema: `staleness-attribution` class vocabulary | export from `packages/agentic-workflow-schema/src/vocabularies.ts` | pending |
+| `runner review-receipt verify` stale block | per-path attribution lines + grouped summary appended to `reason` | done |
+| `runner gate-receipt verify` stale block | same | done |
+| `audit-pr-gate` BLOCKED marker + `reason` | same | done |
+| schema: `staleness-attribution` class vocabulary | export from `packages/agentic-workflow-schema/src/vocabularies.ts` | done |
 
 ## Non-functional requirements
 
 | Requirement | Applies to | Status |
 |-------------|-----------|--------|
-| observability (stderr progress, stdout machine receipt) | both verify-CLI layers + the module | pending |
-| error states (unresolvable delta / ambiguous conflict → attribution omitted, `attribution: n/a`) | same | pending |
-| performance | batched git calls; no per-path spawn | pending |
+| observability (stderr progress, stdout machine receipt) | both verify-CLI layers + the module | done |
+| error states (unresolvable delta / ambiguous conflict → attribution omitted, `attribution: n/a`) | same | done |
+| performance | batched git calls; no per-path spawn | done |
 | security-by-default | attribution class names come from the matchers' published vocabulary, never paths | n/a |
 | a11y | n/a | n/a |
 | i18n-and-copy | English-only | n/a |
@@ -141,7 +141,8 @@ Reviewed at unit close: 2026-12-21, one open row (the #1074 idea the issue itsel
   - Relevant files: packages/agentic-workflow/src/review-receipt/index.ts
 - P4 — wire into `judgeGateReceipt`'s stale branch: same additive fields (validator: `bun test test/gate-receipt.test.ts` exits 0)
   (Implements: S1, S2)
-  reasons... (validator: `bun test test/audit-pr-receipt.test.ts` exits 0)
+  - Relevant files: packages/agentic-workflow/src/gate-receipt/index.ts
+- P5 — wire into `audit-pr-gate`'s BLOCKED marker + evaluate report: the grouped line carried beside the blockers (validator: `bun test test/audit-pr-receipt.test.ts` exits 0)
   (Implements: S1)
   - Relevant files: packages/agentic-workflow/src/audit-pr-gate/index.ts
 - P6 — schema vocabularies: export `STALENESS_ATTRIBUTION_CLASSES` + review the schema package README's staleness-attribution block (validator: cd packages/agentic-workflow-schema && bun test test/vocabularies.test.ts exits 0)
@@ -163,12 +164,12 @@ Reviewed at unit close: 2026-12-21, one open row (the #1074 idea the issue itsel
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2 | attribution never exempts — verdict set, exit codes, marker shapes byte-identical | P3-P6 | P3, P4, P5 | lane | suites green | E rows | planned |
-| O2 | issue | class names come from the matchers' vocabulary, never a second copy | P2 | P2 | lane | vocabularies parity | E rows | planned |
-| O3 | issue | conflict-resolved flag: a hand-resolved file named by the introducing merge commit | P2 | P2 | lane | fixture test | E rows | planned |
-| O4 | issue | grouped summary `main-integrated: N · bookkeeping: M · branch-substantive: K` readable in one line | P2 | P2 | lane | fixture test | E rows | planned |
-| O5 | issue | batched git: zero per-path spawns in the attribution walk | P2 | P2 | lane | fixture test | code review | planned |
-| O6 | S2 | unresolvable delta → attribution omitted, reason unchanged (fail closed) | P3-P5 | P3, P4, P5 | lane | suites green | E rows | planned |
+| O1 | S2 | attribution never exempts — verdict set, exit codes, marker shapes byte-identical | P3-P6 | P3, P4, P5 | lane | suites green | E rows | met |
+| O2 | issue | class names come from the matchers' vocabulary, never a second copy | P2 | P2 | lane | vocabularies parity | E rows | met |
+| O3 | issue | conflict-resolved flag: a hand-resolved file named by the introducing merge commit | P2 | P2 | lane | fixture test | E rows | met |
+| O4 | issue | grouped summary `main-integrated: N · bookkeeping: M · branch-substantive: K` readable in one line | P2 | P2 | lane | fixture test | E rows | met |
+| O5 | issue | batched git: zero per-path spawns in the attribution walk | P2 | P2 | lane | fixture test | code review | met |
+| O6 | S2 | unresolvable delta → attribution omitted, reason unchanged (fail closed) | P3-P5 | P3, P4, P5 | lane | suites green | E rows | met |
 
 ## Triaged steps
 
@@ -235,10 +236,27 @@ Reviewed at unit close: 2026-12-21, one open row (the #1074 idea the issue itsel
   - `docs`
   - `packages/agentic-workflow`
   ```
+- **P1** — 2026-12-21, red-first suite + attribution module: the fixture pins
+  origin (`main`/`branch`), introducing commit, the hand-resolved merge flag,
+  the closed class and the grouped line; the class vocabulary exported by the
+  schema package · commit `2d3931420` (red) → `39142a279` (green).
+- **E1** — 2026-12-21, `bun test test/receipt-staleness-attribution.test.ts` ·
+  exit 0 · 13 pass · 0 fail · the module, the schema vocabulary, and the
+  review-receipt verify wiring all green.
+- **E2** — 2026-12-21, `bun test test/review-receipt.test.ts test/gate-receipt.test.ts test/audit-pr-receipt.test.ts test/scope-manifest.test.ts`
+  · exit 0 · 95 pass · 0 fail.
+- **E3** — 2026-12-21, `cd packages/agentic-workflow && bun run test` · exit 0
+  · 206 suites PASS.
+- **E4** — 2026-12-21, `cd packages/agentic-workflow-schema && bun test` · exit
+  0 · 1247 pass · 0 fail.
+- **E5** — 2026-12-21, `bun run typecheck` (agentic-workflow) · exit 0 (the
+  branch's pre-existing `config-text.ts` async/Promise defect and the
+  `bun:test` import fixed in the same leg).
 
 ## Next
 
-P1 — attribution fixture tests first (red), then the module (P2).
+P4/P5/p7 wired in leg 1; the final review ladder is the next gate.
+
 
 ## References
 

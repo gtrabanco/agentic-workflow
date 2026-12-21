@@ -1128,3 +1128,23 @@ silent misparse.
 | `CEREMONY_PROFILE_REFUSALS` | the refusal set above | Every way a present-but-wrong block can fail, typed |
 | `MODEL_CAPABILITIES` | `floor` · `mid` · `frontier` | The closed `model-capability` class vocabulary the role×capability matrix keys on (slice 10) |
 | `MODEL_CAPABILITY_ROLE_FLOORS` | `{ executor: floor, reviewer: mid }` | The cheapest class each ceremony role accepts; the profile's explicit role lists override them |
+
+## Staleness attribution (issue #1107)
+
+When a review or gate receipt goes stale, the crate's attribution module explains
+each changed path's origin (`main` vs `branch`), introducing commit, merge
+resolution and closed class. The class vocabulary is published here; the classes
+themselves stay owned by the scope-manifest matchers (`NON_AFFECTING_*`,
+`CEREMONY_BOOKKEEPING_*`, fail-closed affecting) and are never re-stated.
+
+```text
+staleness-attribution@1
+kind | token | what it orders
+class | non-affecting | a path the closed non-affecting matchers name (session log, toolstate dirs)
+class | ceremony-bookkeeping | a path the closed ceremony matchers name (unit carriers, roadmap, generated)
+class | affecting | every other path — fail-closed, the class a path matching no named class belongs to
+```
+
+| Export | Values | Meaning |
+| --- | --- | --- |
+| `STALENESS_ATTRIBUTION_CLASSES` | `non-affecting` · `ceremony-bookkeeping` · `affecting` | The closed class names a stale receipt's attribution reports; every consumer reads this constant, never a local string |

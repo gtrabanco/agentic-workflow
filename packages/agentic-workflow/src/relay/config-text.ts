@@ -19,7 +19,7 @@ export interface RoutingConfigParse {
 }
 
 /** Parse one routing-config file's text through the schema package's parseJsonc. */
-export function readRoutingConfigText(text: string): RoutingConfigParse {
+export function readRoutingConfigText(text: string): Promise<RoutingConfigParse> {
   // Dynamic import keeps the module tree identical to the schemaRuntime()
   // consumers (a lazy boundary over the installed dependency).
   // The schema package's exports are read as a namespace record because its

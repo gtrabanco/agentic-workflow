@@ -188,8 +188,9 @@ test("grouped summary: one readable line counts main-integrated · bookkeeping �
 test("attachAttribution groups each path and fails closed to an empty attribution when the delta is unresolvable", () => {
   const f = makeDelta({ after: () => {} });
   const rows = attachAttribution({ root: f.root, from: f.receipt, head: f.head, changedPaths: ["src/feature.ts", "src/main-fix.ts"] });
-  assert.equal(rows.length, 2);
-  const byPath = Object.fromEntries(rows.map((row) => [row.path, row]));
+  assert.ok(rows !== null, "the delta resolves");
+  assert.equal(rows!.length, 2);
+  const byPath = Object.fromEntries(rows!.map((row) => [row.path, row]));
   assert.equal(byPath["src/feature.ts"].origin, "branch");
   assert.equal(byPath["src/main-fix.ts"].origin, "main");
   // a bogus revision or an empty delta omits attribution instead of inventing it
@@ -247,4 +248,62 @@ test("review-receipt verify carries the attribution in the stale report's reason
   assert.match(report.reason, /main-integrated: \d+ paths?/u);
   assert.match(report.reason, /bookkeeping: \d+/u);
   assert.match(report.reason, /branch-substantive: \d+/u);
+});
+
+test("gate-receipt judgeGateReceipt carries the attribution in its stale judgement, verdict unchanged", async () => {
+  const { judgeGateReceipt, assembleReceipt, buildManifest } = await import("../src/gate-receipt/index.ts");
+  const { GATE_RECEIPT_PATH } = await import("../src/gate-receipt/index.ts");
+  const f = makeDelta({ after: () => {} });
+  // Sign the gate receipt over the fixture's signed files at the reviewed head,
+  // then advance the head with a commit that touches a signed file, so the
+  // gate goes stale over a *head delta* the attribution can explain.
+  const root = f.root;
+  write(root, { "skills/demo/SKILL.md": "# demo\n", "package.json": '{"name":"toy"}\n', "bun.lock": "lock\n" });
+  git(root, "add", "-A", "--", ".");
+  git(root, "commit", "-qm", "chore: gate-signed files");
+  const signedHead = git(root, "rev-parse", "HEAD");
+  const entries = await buildManifest(root, ["**/SKILL.md", "package.json", "bun.lock"]);
+  const receipt = await assembleReceipt({
+    root,
+    entries,
+    argv: ["gate"],
+    headSha: signedHead,
+    now: new Date().toISOString(),
+    logRef: "log",
+    exitCode: 0,
+    durationMs: 1,
+    result: { schema: "local-gate-result@1", steps: [{ id: "a", status: "passed", exit_code: 0, duration_ms: 1 }] },
+  });
+  fs.mkdirSync(path.join(root, path.dirname(GATE_RECEIPT_PATH)), { recursive: true });
+  fs.writeFileSync(path.join(root, GATE_RECEIPT_PATH), `${JSON.stringify(receipt, null, 2)}\n`);
+  // The head moves on: a new commit touches the signed gate file.
+  commit(root, { "skills/demo/SKILL.md": "# demo, edited\n" }, "feat: touch a signed gate byte");
+  const judgement = await judgeGateReceipt({ root });
+  assert.equal(judgement.status, "stale");
+  assert.equal(judgement.verdict, "fail");
+  assert.ok(judgement.attribution, "a stale gate judgement carries attribution");
+  assert.match(judgement.attribution!, /main-integrated: \d+ path/u);
+});
+
+test("audit-pr-gate's blocked marker carries the grouped attribution line", async () => {
+  const { renderBlockedBody } = await import("../src/audit-pr-gate/index.ts");
+  const f = makeDelta({ after: () => {} });
+  const block = forgeAttributionBlock({ root: f.root, from: f.receipt, head: f.head, changedPaths: ["src/feature.ts", "src/main-fix.ts"] });
+  assert.ok(block);
+  const body = renderBlockedBody({
+    sha: "a".repeat(40),
+    blockers: ["the head delta touches the reviewed surface: src/feature.ts"],
+    route: "/review-change",
+    gates: { traceability: "fail" },
+    attribution: block,
+  });
+  assert.match(body, /- Attribution: main-integrated: 1 path · bookkeeping: 0 · branch-substantive: 1/u);
+  // the marker line itself stays byte-identical
+  assert.match(body, /<!-- audit-pr:blocked sha=aaaaa+ blockers=1 route=\/review-change -->/u);
+});
+
+test("audit-pr-gate renders no attribution line when the delta is unresolvable (fail closed)", async () => {
+  const { renderBlockedBody } = await import("../src/audit-pr-gate/index.ts");
+  const body = renderBlockedBody({ sha: "a".repeat(40), blockers: ["x"], route: "/review-change", gates: {}, attribution: null });
+  assert.doesNotMatch(body, /Attribution/u);
 });

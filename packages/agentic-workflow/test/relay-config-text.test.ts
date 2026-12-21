@@ -9,7 +9,7 @@
  * the pure half; the bin's refusal path is exercised against the same reader.
  */
 import assert from "node:assert/strict";
-import { describe, test } from "bun:test";
+import { describe, test } from "node:test";
 import { parseRoutingConfigText } from "../src/relay/config-text.ts";
 
 describe("relay config-text reader (issue #740 stem)", () => {
