@@ -520,6 +520,61 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   following the 989 D3 precedent — and the declaration shim's provenance
   comment plus the README source row's stale "the pin this package installs"
   clause followed (the facts' asserting release stays `1.10.2`).
+- **V1** — 2026-12-21, `skills/typescript-patterns/SKILL.md:15` sweep-receipt
+  candidate · reviewer review-change (relay leg 3, fresh context) · HEAD
+  `260f1728b1b4cc9ee4b3599da6982621dbd36340` · recheck direct read — the D2
+  re-measure claimed a token/claim-shaped surface (TS2589→TS5114 and the
+  diagnostic counters) across `skills/`, `tests/` and `scripts/` with no
+  `swept:` declaration line in this carrier; `rg -n "TS2589" scripts/fixtures
+  skills tests` answers exactly two survivors (recursion.ts:3,
+  ANTI_PATTERNS.md:118), both historical-context parentheticals, and every
+  live assertion answers `TS5114`/7.1.2 — `runner promise-coherence` PASS
+  (67 claims) — confirmed as an observation; classified `workflow ·
+  report-only` (the declaration rule binds folds, D2 is an execution re-measure
+  under feature 871's own Future note; no derived-blocking citation fails — AC
+  table met, obligations verified, gate green, no open fix-now row never
+  existed) — recorded here, never persisted as a blocking row.
+- **G1** — 2026-12-21, GATE-RAN · HEAD `260f1728b1b4cc9ee4b3599da6982621dbd36340`
+  · `runner gate-receipt run` run 1 (the review's own gate run: local-gate 21
+  steps, 702 s, PASS 21/0/0; manifest
+  `e09c4006b94fa52a5bce0ee1a1035f6d6cc876d06e79c3e94fb5ee884eaafcd0`) · run 2
+  after the V1/R1 append · exit 1 · **the root-suite's corpus pin was red at
+  the append head**: `tests/corpus-delta-check.test.ts` measured
+  `reviewMarks 248` against an expectation of 247 — the R1 mark was a corpus
+  movement with no declared delta (the review's own induced repair, the
+  declared-delta carrier `.agentic-workflow/corpus-deltas/README.md`; the
+  smallest fix, never a gate edit) — `20261221-1102-pin-drift-fold-review-1.json`
+  declares the `review` event (`reviewMarks: 1`, before/after named below in
+  R1) · run 3 (the producer run, after the marks commit and the delta's own
+  `chore(1102)` commit) answers the append head: freshness is the manifest
+  hash of the signed paths — the SPEC append is a signed byte, the journal
+  teardown fragment `260f1728b` and the delta file are not signed patterns —
+  so `gate-receipt verify` answers `current`+`pass` at the branch head.
+- **R1** — 2026-12-21 — review-change final review (relay leg 3, fresh context,
+  cycle 1; attempt 1 of the relay's 3-attempt budget) · HEAD
+  `d3c5257223c4c361a653fa79d3e9bd8cfd1ff517` (the teardown journal fragment
+  `260f1728b` landed machine-authored mid-review; the affecting-path delta is
+  byte-identical, both receipts current at `260f1728b`) · scope: branch diff
+  vs `origin/main` (merge-base `7bafdc887`, 20 affecting paths) through the
+  unit's relevant-files read set · topology `review-topology@1` degraded
+  `isolated` (risk-tier block failed to parse; the safe mode) · axes run
+  code+security+verify+perf in isolated context-clean sessions, skipped
+  design/a11y/brand/seo (no UI/web surface) · citation `review-citation@1`
+  PASS 16 rows/0 reruns after the gate run (digest `e09c4006…`) ·
+  self-supervising-diff PASS 0 findings 0 surface errors (through this
+  checkout's own crate: the installed canary pin still names the pre-1045
+  `.mjs` surfaces `scripts/inviolable-rules.mjs`, `scripts/red-first.mjs`,
+  `src/runner/findings-carrier.mjs` and its `ceremony review cite` crashes
+  `citeMain is not defined` — tool drift, upstream advisory, not this unit's
+  defect) · supervisory surfaces byte-identical to `origin/main` · invariants
+  pass (AI-001/AI-002 untouched, both gate-enforced) · AC1–AC8 coverage table
+  fully met (AC8's five extra paths carry D2's disclosed scope note) · findings:
+  one confirmed workflow-scope note (V1, report-only), zero fix-now · verdict
+  REVIEW-PASS · cycle 1 of 2 · gate exit 0 at the append head (G1) · receipt
+  emitted at the PR head after the marks append and the declared review delta
+  (a later receipt supersedes; the affecting-path delta is unchanged by the
+  journal teardown fragment, the marks append and the delta declare — the
+  scope manifest excludes them, per fix/286)
 
 ## Next
 
