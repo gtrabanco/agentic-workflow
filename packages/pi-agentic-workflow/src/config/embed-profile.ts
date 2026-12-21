@@ -443,7 +443,9 @@ export function resetSelfExported(): void {
 /**
  * The names of `env` this resolver wrote and may withdraw: only the values that
  * are still exactly what it exported. A name the operator has since changed is
- * theirs again, and a trio never exported here is never withdrawn (D7).
+ * theirs again, and a trio never exported here is never withdrawn — authorship,
+ * not value shape, decides (D8; D7's value-equality identity is superseded, the
+ * map is the authority this filter reads).
  */
 function selfInjectedNames(
   provider: string,

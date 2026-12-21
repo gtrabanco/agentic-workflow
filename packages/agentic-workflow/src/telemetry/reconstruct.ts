@@ -44,7 +44,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
+import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR } from "@gtrabanco/agentic-workflow-schema";
 
 import { commitMachineLedgers } from "../machine-ledger/index.ts";
 import { LEDGER_PATH, TIER_COST_V3_CONTRACT_ID, appendJsonlSample, appendLedgerSample, orderedSample, parseLedger, prepareLedgerAppend, sessionKeyOf } from "./ledger.ts";

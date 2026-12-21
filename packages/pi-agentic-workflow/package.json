@@ -51,7 +51,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "build:deps": "bun run --cwd ../agentic-workflow-schema build",
+    "build:deps": "bun run --cwd ../agentic-workflow-schema build && bun run --cwd ../agentic-workflow build",
     "bundle:skills": "bun scripts/bundle-skills.ts",
     "clean:skills": "bun scripts/bundle-skills.ts --clean",
     "derive:runner-subcommands": "bun scripts/runner-subcommands.ts --write",

@@ -313,10 +313,7 @@ this unit). The rule itself is not restated here: its owner is
 
 ## Findings
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
-| F2 | S3 · `packages/agentic-workflow/src/elicitation/prespec.mjs:286` | sibling-sweep | BLOCKER | blocking | source | fold |
-| F3 | S3 · `docs/workflow/LANE_FLOW.md:117-118` (also `:133`, `:271`) | sibling-sweep | BLOCKER | docs-only | source | fold |
+None open — F2 and F3 folded in the 2026-11-19 correction batch (the `## Log` F lines carry the fixes `01d3692f0` and `cf0be4a0d`); the rows left the table 2026-12-21 in the corpus ledger-closure sweep.
 
 ## Log
 
@@ -388,7 +385,14 @@ this unit). The rule itself is not restated here: its owner is
   fix `01d3692f0`.
 - **F3** — 2026-11-19, folded in the correction batch: `LANE_FLOW.md` states
   the third route and both usage lines carry `[--workspace <dir>]`, pinned by
-  the substrate suite (red `E16` → green `E17`) · fix `cf0be4a0d`.
+  the substrate suite (red `E16` → green `E17`) · fix `cf0be4a0d` · fold
+  cf0be4a0d in `docs/workflow/LANE_FLOW.md` · recital `rg -n "init-workspace:<class>" docs/workflow/LANE_FLOW.md` → 2.
+- **F2/(row removal)** — 2026-12-21, the two OPEN table rows left `## Findings`
+  for the F lines above (they were left behind when the 2026-11-19 batch folded
+  the fixes but did not clear the table); current-tree recital:
+  `rg -n "parseRoute" packages/agentic-workflow/src/elicitation/prespec.ts` → 2 and
+  `rg -c "init-workspace:<class>" docs/workflow/LANE_FLOW.md` → 2 — both fix
+  surfaces verified live before the row removal.
 - **E19** — 2026-11-19, the one red the first gate run of this batch found and
   its repair: `scripts/findings-corpus.test.mjs` pins the real tree's finding
   total, which this unit's `F2`/`F3` fold lines moved 1162 → 1164 — the pin

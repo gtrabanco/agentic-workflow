@@ -32,7 +32,7 @@ import {
   JOURNAL_ENTRY_VERSION,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { normalizeFacts, renderEntry } from "../log/render.ts";
+import { normalizeFacts } from "../log/render.ts";
 
 /** A canonical journal entry (`journal-entry@1`): its contract, stamp and payload. */
 export interface JournalEntry {
