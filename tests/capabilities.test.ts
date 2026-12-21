@@ -442,3 +442,34 @@ test("F18 a module-level call into a same-file destructive declaration is caught
   const inert = analyze("scripts/report.mjs", 'function describe() {\n  return "no effect";\n}\n\ndescribe();\n');
   assert.equal(inert.destructive, null, "a call into a harmless declaration claims nothing");
 });
+
+// ---------------------------------------------------------------------------
+// F19/F20 — the scanner's grammar and the guarded-argument window, pinned
+// against the equivalents the faster path must preserve (P19)
+// ---------------------------------------------------------------------------
+
+test("F19 the invocation grammar keeps dotted chains, spaced dots and newline prefixes", () => {
+  const chained = analyze("scripts/clean.mjs", 'import * as fsp from "node:fs";\nfsp.promises.rm(target);\n');
+  assert.ok(chained.destructive, "a dotted chain beyond one segment still resolves");
+  assert.equal(chained.destructive.provider, "node:fs");
+
+  const spaced = analyze("scripts/clean.mjs", 'import * as fsp from "node:fs";\nfsp\n  .promises\n  .rm(target);\n');
+  assert.ok(spaced.destructive, "whitespace around the dot does not split the chain");
+
+  const declared = analyze("scripts/report.mjs", "function helper() {\n  return 1;\n}\nhelper();\n");
+  assert.equal(declared.destructive, null, "a declaration name is not an invocation");
+});
+
+test("F20 the guarded flag is read from the removal's own argument window only", () => {
+  const guarded = analyze("scripts/scratch.mjs", 'import { rmSync } from "node:fs";\nrmSync(scratch, { recursive: true, force: true });\n');
+  assert.equal(guarded.destructive, null, "both guard flags present → hygiene");
+
+  const half = analyze("scripts/partial.mjs", 'import { rmSync } from "node:fs";\nrmSync(scratch, { recursive: true });\n');
+  assert.ok(half.destructive, "one guard flag is not guarded");
+
+  const nested = analyze("scripts/nested.mjs", 'import { rmSync } from "node:fs";\nrmSync(join(scratch, name), { recursive: true, force: true });\n');
+  assert.equal(nested.destructive, null, "the window spans the nested call's parentheses");
+
+  const aGuardedCallThenUnguarded = analyze("scripts/two.mjs", 'import { rmSync } from "node:fs";\nrmSync(a, { recursive: true, force: true });\nrmSync(b);\n');
+  assert.ok(aGuardedCallThenUnguarded.destructive, "each call reads its own window, not a neighbour's");
+});
