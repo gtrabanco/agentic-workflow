@@ -11,14 +11,14 @@ scope: small
 
 ## Specs
 
-**S1 — Root suite in parallel.**
-> Ahora que corremos los tests con Bun, se pueden correr los tests en paralelo para que tarden menos en correr todos los tests? Es que tardamos mucho en hacer un push.
+**S1 — Root suite in parallel.** — owner request, translated from Spanish
+> Now that we run the tests with Bun, can the tests be run in parallel so all the tests take less time to run? It takes us a long time to make a push.
 
 **S2 — CI runs parallel through the same script.**
-> Modifica el ci root-suite para que también lo haga en paralelo si es que modificando el script no es suficiente.
+> Also modify the ci root-suite so it runs in parallel as well, in case modifying the script alone is not enough.
 
 **S3 — The push hook skips only the test steps when nothing executable changed.**
-> También deberíamos evaluar si hay cambios que necesiten tests y si no hay cambios que necesiten test no correr los hooks.
+> We should also evaluate whether there are changes that need tests, and if there are no changes that need tests, not run the hooks.
 
 ## Impact
 
@@ -126,11 +126,12 @@ Budget: strong
 
 - **L1** — 2026-11-05, the request, verbatim:
   ```
-  Ahora que corremos los tests con Bun, se pueden correr los tests en paralelo
-  para que tarden menos en correr todos los tests? Es que tardamos mucho en
-  hacer un push.
-  También deberíamos evaluar si hay cambios que necesiten tests y si no hay
-  cambios que necesiten test no correr los hooks.
+  Now that we run the tests with Bun, can the tests be run in parallel
+  so all the tests take less time to run? It takes us a long time to
+  make a push.
+  We should also evaluate whether there are changes that need tests, and
+  if there are no changes that need tests, not run the hooks.
+  (owner, translated from Spanish)
   ```
 - **D1** — 2026-11-05, owner decisions via the clarification form: both changes
   in one PR; the CI workflow is edited only if the script change does not cover

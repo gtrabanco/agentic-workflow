@@ -44,7 +44,6 @@ import path from "node:path";
 import process from "node:process";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-import { storePath } from "../packages/agentic-workflow/src/doc/store.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CATALOGUE = path.join(ROOT, "skills", "performance-patterns", "references", "PATTERNS.md");
@@ -764,6 +763,20 @@ const USAGE = `usage: bun scripts/perf-benchmarks.ts [--json] [--smoke] [--case 
   --json        the run as machine data
   --smoke       a tiny workload with one sample (a shape check, never a measurement)
 `;
+
+// The bench is bun-only: its live-store resolver reaches `bun:sqlite` through
+// `store.ts`. Refuse a bare `node` invocation before that module resolves — a
+// static import crashes the ESM loader with ERR_UNSUPPORTED_ESM_URL_SCHEME
+// before any refusal can print. The import below stays lazy for the same reason.
+if (!process.versions.bun) {
+  const forwarded = process.argv.slice(2).map((arg) => ` ${arg}`).join("");
+  process.stderr.write(
+    `perf-benchmarks: bare \`node\` is refused — the bench requires bun (its live-store resolver imports \`bun:sqlite\`).\n` +
+      `Run: \`bun scripts/perf-benchmarks.ts${forwarded}\`.\n\n${USAGE}`,
+  );
+  process.exit(2);
+}
+const { storePath } = await import("../packages/agentic-workflow/src/doc/store.ts");
 
 /**
  * The flags each mode declares. A flag outside this set is a usage error, never

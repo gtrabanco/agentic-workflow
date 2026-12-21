@@ -25,7 +25,6 @@ surface | consumer | date | owner
 
 ## Open questions
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
 Q1 | 2026-12-03 | open-question | Carrier path and file-naming convention for the per-event delta files (the issue routes this decision to design) | every delta declare/check, the pin-test rewrite and the first data point need the path and name before any file exists | `rg -n "corpus-delta|corpus_deltas" scripts/ docs/` (no prior surface); issue #799 names only `.agentic-workflow/`; the gate registry's sibling conventions read at `scripts/local-gate.mjs:239-260` | A — flat `.agentic-workflow/corpus-deltas/` with `base.json` + `deltas/<YYYYMMDD>-<unit-slug>-<event>-<n>.json`: one sort order, no per-unit dir drift (recommended) · B — `.agentic-workflow/corpus-deltas/<unit-slug>/…`: per-unit isolation, two-level glob, per-unit pruning | A · B · Decide for me · Explain the options | design
@@ -35,7 +34,6 @@ Q4 | 2026-12-03 | open-question | Execution phases: relay legs or inline `/execu
 D3 | 2026-12-03 | decision | Q1 | human-owner | ask-form answer 2026-12-03 (this conversation) | Option A — carrier is `.agentic-workflow/corpus-deltas/` with `base.json` + `deltas/<YYYYMMDD>-<unit-slug>-<event>-<n>.json` (flat, one sort order) | Option B (per-unit dirs) discarded — two-level glob and per-unit pruning buy isolation at the cost of a walker the check must keep correct | unit-only
 D4 | 2026-12-03 | decision | Q2 | human-owner | ask-form answer 2026-12-03 | Option A — absorb when `deltas/` exceeds 24 files or the gate step exceeds its local seconds budget; compaction always as a deliberate ordinary unit | Option B (per release train) discarded — calendar coupling drifts and does not bound the per-push verification cost | unit-only
 D5 | 2026-12-03 | decision | Q3 | human-owner | ask-form answer 2026-12-03 | Option A — review marks join the same delta event grammar (`event: review`, the `reviewMarks` counter key); one carrier, one check | Option B (sibling class/dir) discarded — the scanner's shape is a count; a second surface has no measured benefit | unit-only
-```
 
 ## Review dispositions (leg 2, owner-confirmed 2026-12-03)
 

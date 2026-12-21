@@ -4,11 +4,29 @@ What happens to an issue from the moment it lands to a defensible, recorded
 decision. The hub skill is `triage-issue`; the spokes route to the lane (unit
 doc → catalog steps → review → release) or to deferral. Several issues can be
 triaged in one batch (`triage-issue 12 14 17`) — independent verdicts, one
-summary table.
+summary table. Before a wave or triage batch, `/issue-fold` reduces the open
+backlog: it detects the forge (GitHub `gh`, GitLab `glab`, Gitea/Forgejo
+`tea`/`gt`, or a local Markdown fallback), normalizes open issues, classifies
+each into in-progress/excluded · blocked · fixed-on-tree · foldable, and folds
+only surface-cohesive families into one bounded umbrella — printing the
+consolidation table and exact commands under `--dry-run` (the default) with an
+`open-questions@1` consent block before any `--apply` mutation. Its structural
+rules live in [`skills/issue-fold/SKILL.md`](../../skills/issue-fold/SKILL.md),
+its verdict vocabulary stays `triage-issue`'s, and `inFlight` work (live branch,
+active worktree, open PR) is never folded or closed.
 
 > Forge commands below use `gh` (GitHub) — the canonical example. The project's
 > **Workflow conventions** declare its forge; on GitLab/Gitea run the declared
 > CLI's equivalent.
+
+## Stage −1 — Reduce the open backlog (`/issue-fold`)
+
+Run `/issue-fold` (default `--dry-run`) before triaging or planning a wave when
+the queue has duplicates or same-surface families. Review the preview table
+(`Issue Madre ← Issues Absorbidas` · cohesion reason · combined surfaces ·
+commands) and answer its `open-questions@1` block; only then re-run with
+`--apply`. Oversized groups do not become one flat fix — the skill routes them
+to `/unit-lane --from-issue <N>` with a phased `SPEC.md`.
 
 ## Stage 0 — Read the issue and the project
 

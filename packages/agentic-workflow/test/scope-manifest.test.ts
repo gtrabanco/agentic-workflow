@@ -220,6 +220,38 @@ test("the ceremony-bookkeeping class is closed and named", async () => {
   }
 });
 
+test("the journal fragment carrier and the relay packet home are non-affecting ceremony surfaces (a log-session push must not void a review receipt)", (t) => {
+  const f = makeRepo(t);
+  // The workflow's own bookkeeping: a log-session fragment and a relay packet
+  // write ride any branch after a review, and neither is a surface a review
+  // signed (the PR #1048 reproduction: an R5 pass receipt staled on a
+  // +6-line journal commit).
+  const carrier = commit(f.root, {
+    ".agentic-workflow/journal/20261218T161807Z-fix-narrative-local.md": "## entry\n",
+    ".agentic-workflow/relays/x-unit/status.md": "State: Active\n",
+  }, "docs(log): session journal fragment + relay baton");
+  const manifest = sign(t, { ...f, head: carrier });
+  const paths = manifest.paths.map((row: { path: string }) => row.path);
+  assert.deepEqual(paths, ["src/feature.ts"],
+    "only the unit's own file binds — the two ceremony surfaces are excluded");
+  // A non-named .agentic-workflow subdir stays fail-closed.
+  const scratch = commit(f.root, { ".agentic-workflow/tmp/scratch.md": "scratch\n" }, "chore: tmp scratch (fail-closed check)");
+  const withScratch = sign(t, { ...f, head: scratch });
+  assert.ok(withScratch.paths.some((row: { path: string }) => row.path === ".agentic-workflow/tmp/scratch.md"),
+    "a non-named .agentic-workflow subdir stays fail-closed (tmp binds)");
+});
+
+test("verify: a journal-fragment delta keeps a signed scope fresh", (t) => {
+  const f = makeRepo(t);
+  const manifest = sign(t, { ...f, head: f.unit });
+  const after = commit(f.root, {
+    ".agentic-workflow/journal/20261218T170000Z-fix-narrative-local.md": "## entry\n",
+  }, "docs(log): journal fragment after the review");
+  const still = run(f.root, ["verify", "--base", f.base, "--head", after, "--scope", manifest.scope, "--root", f.root]);
+  assert.equal(still.status, 0, `a journal-only delta must keep the scope fresh: ${still.stdout} ${still.stderr}`);
+  assert.equal(JSON.parse(still.stdout).fresh, true);
+});
+
 test("the scope digest is unchanged for every published class", async () => {
   const mod = await import("../src/scope-manifest/index.ts");
   // The new matcher never feeds the signer: a bookkeeping path still binds.

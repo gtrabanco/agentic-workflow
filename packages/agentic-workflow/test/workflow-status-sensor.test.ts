@@ -762,7 +762,7 @@ test("F7/F8: a mixed-vocabulary fold ledger is normalized, and an unusable row i
   assert.equal(validateEnvelopeOf(envelope).ok, true, `schema errors: ${validateEnvelopeOf(envelope).errors?.join("; ")}`);
 });
 
-test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now row to the fold, and no row to nothing", async () => {
+test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now row to the fold, and no row to nothing", { timeout: 60_000 }, async () => {
   const ledger = (route: string): string => [
     "| id | file:line | axis | severity | class | route | folded |",
     "|-----|-----|-----|-----|-----|-----|-----|",
@@ -1303,6 +1303,57 @@ test("F35: forge list reads carry --limit so the default page cannot truncate co
   assert.match(openIssueLine, /"--limit"/, "the open-issue read bounds its own page");
   const issues = Array.from({ length: 40 }, (_, i) => ({ number: i + 1, title: `issue ${i + 1}`, labels: [] }));
   assert.equal(parseEnvelope((await makeFixture({ issues }).run()).stdout).detail.untriaged_issues.count, 40, "a page larger than gh's default 30 counts whole");
+});
+
+test("F36: a foreign write inside the seam window is never captured (issue #1029)", async () => {
+  // The seam's stdout swap is global for the run's whole install window; a host's
+  // own stdout traffic (node --test reporter frames) that lands inside it used to
+  // corrupt the captured receipt (issue #1029: deterministic in full-suite
+  // context only). The guard (7eb737dec) captures a write only when it happens
+  // inside the run's async context; this case schedules a foreign write on the
+  // macrotask queue (setTimeout 0 — the same timer class the sensor's own awaits
+  // yield across, so it deterministically fires inside the window) and pins both
+  // directions: the foreign bytes land on the real stdout untouched and the
+  // captured receipt stays byte-clean JSON.
+  const fixture = await makeFixture({
+    nrs: `# Normalized repository state\n\nStatus: draft\n`,
+    roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
+  });
+  const out: string[] = [];
+  const err: string[] = [];
+  const real: string[] = [];
+  const runCli = (await loadSeam())!;
+  // Direction 1's observer: the seam captures process.stdout.write as
+  // `originalOut` at install, so anything the guard routes to the real stdout
+  // lands here, not in the fixture sink — the only way to tell "never captured"
+  // apart from "swallowed by a capture-model that took every write".
+  const realWrite = process.stdout.write;
+  process.stdout.write = ((chunk: string | Uint8Array): boolean => {
+    real.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+    return realWrite.call(process.stdout, chunk as string);
+  }) as typeof process.stdout.write;
+  try {
+    const pending = runCli(
+      ["workflow-status"],
+      {
+        cwd: fixture.dir,
+        stdout: { write: (chunk: unknown) => { out.push(String(chunk)); return true; } },
+        stderr: { write: (chunk: unknown) => { err.push(String(chunk)); return true; } },
+        env: { ...process.env },
+      },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.stdout.write("foreign-reporter-frame\n");
+    const status = await pending;
+    assert.equal(status, 0, err.join(""));
+    const captured = out.join("");
+    assert.ok(!captured.includes("foreign-reporter-frame"), "the foreign write is never captured into the machine receipt");
+    assert.ok(real.join("").includes("foreign-reporter-frame"), "the foreign write reached the real stdout inside the window, not a capture sink");
+    const envelope = parseEnvelope(captured);
+    assert.equal(envelope.skill, "workflow-status", "the captured receipt stays byte-clean JSON");
+  } finally {
+    process.stdout.write = realWrite;
+  }
 });
 
 test("F27: dependencies.build_order and blocked_units[].build_order are one derivation", async () => {

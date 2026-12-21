@@ -1,9 +1,13 @@
-```text
 open-questions@1
-no open-question rows — the ask backlog was empty: every claim was settled by
+id | date | type | question | blocks | search-receipt | options | route
+
+```text
+no open-question rows in the ledger grammar — the ask backlog was empty: every claim was settled by
 provenance or by the issue's own words (S1–S4 quote the owner); the boundaries
 the issue leaves open were cheap-to-change and defaulted below, never asked
 ```
+
+## Decision log (legacy pre-grammar table, kept verbatim)
 
 | id | date | kind | about | authority | recorded | chosen | discarded | scope |
 |---|---|---|---|---|---|---|---|---|

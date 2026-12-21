@@ -35,7 +35,7 @@ import {
 
 /** The command surface the labels must equal, read from the repository tree. */
 const COMMANDS = [
-  // The sixteen user-invocable skills at the cut (skills/<name>/SKILL.md).
+  // The seventeen user-invocable skills at the cut (skills/<name>/SKILL.md).
   "agentic-workflow-doctor",
   "audit-docs",
   "audit-pr",
@@ -45,6 +45,7 @@ const COMMANDS = [
   "execute-phase",
   "fold-findings",
   "init-workspace",
+  "issue-fold",
   "log-session",
   "product-audit",
   "resolve-repository-state",

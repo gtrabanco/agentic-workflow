@@ -241,10 +241,10 @@ artifact); the suite runs are this unit's evidence step and P3's validators.
 
   Severity: medium (functional but degraded — local gates red in every Pi session on the canary install)
   ```
-- **L2** — 2026-11-25, the owner's order choosing the option, verbatim:
+- **L2** — 2026-11-25, the owner's order choosing the option, translated from Spanish:
   ```
-  1. Opción A
-  2. Verifica tú.
+  1. Option A
+  2. Verify it yourself.
   ```
 - **E1** — 2026-11-25, the frozen red corpus at the cut head (`207147ff1`), declaration explicit: `env AGENTIC_WORKFLOW_SKILLS_ROOT=/home/agent/.pi/agent/npm/node_modules/@gtrabanco/pi-agentic-workflow/skills bun test scripts/workflow-doctor.test.mjs` · exit 1 · **20 pass / 3 fail** — `the battery embeds the doctor envelope verbatim and reports the runner version and pin`, `an absent doctor refuses the battery instead of fabricating a healthy row`, `the battery locates the installed skills tree through the skills CLI's documented install dirs`.
 - **E2** — 2026-11-25, the clean-environment baseline at the same head: `env -u AGENTIC_WORKFLOW_SKILLS_ROOT bun test scripts/workflow-doctor.test.mjs` · exit 0 · **23 pass / 0 fail**.

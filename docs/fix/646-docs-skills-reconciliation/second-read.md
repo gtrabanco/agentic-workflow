@@ -168,6 +168,8 @@ docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structu
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-30-lane-scope-guards.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 745's own pre-spec, read at its unit-lane cut)
 docs/pre-spec/2026-12-17-972-review-composition-economy-fold.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (this unit's own pre-spec, read end-to-end at its elicitation cut)
+docs/pre-spec/2026-12-18-1029-runner-in-process-seam-stdout-capture.md | 2-rarely | full | read end-to-end this session (unit 1029's own pre-spec, written and checked at its elicitation cut: ELICITATION CHECK PASS, 5 rows, 0 questions); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
+docs/pre-spec/2026-12-18-748-progressive-loading-second-pass.md | 2-rarely | full | read end-to-end this session (unit 748's own pre-spec; the reading-coverage gate named it unrowed at the unit's P2 gate repair)
 docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md | 2-rarely | full | read end-to-end this session (issue #905's own pre-spec, written at its route cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)
 docs/pre-spec/2026-12-15-840-test-economy-ladder.md | 2-rarely | full | read end-to-end this session (unit 840's own pre-spec; the reading-coverage gate named it unrowed at the unit's P4 gate repair)
@@ -197,6 +199,7 @@ docs/pre-spec/2026-12-16-865-batch-cohesion-lanes.md | 2-rarely | full | read en
 docs/pre-spec/2026-12-16-975-doc-index-retrieval-perf-fold.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 975's own pre-spec, whose pre-spec@1 block, checklist rows and four design inputs the SPEC's `## Specs` and `decisions.md` D1–D4 carry); the reading-coverage gate named it unrowed at the unit's P10 gate run — same repair as the rows above
 docs/pre-spec/2026-12-17-1011-aot-runner-binary.md | 2-rarely | full | read end-to-end this session (unit 1011's own pre-spec, whose pre-spec@1 block, field table and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P8 gate run — same repair as the rows above
 docs/pre-spec/2026-12-18-1045-typescript-conversion-js-frontier.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 1045's own pre-spec, whose pre-spec@1 block and checklist rows the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
+docs/pre-spec/2026-12-18-1052-init-workspace-fresh-default.md | 2-rarely | full | read end-to-end this session (unit 1052's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -231,6 +234,21 @@ docs/research/agentic-workflow-machine-contract-options.md | 2-rarely | scanned 
 docs/research/model-routing-2026-08-22.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/papers-sweep-2026-11-02.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/papers-sweep-2026-11-06-merge-gates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/RESEARCH.md | 2-rarely | full | authored this session as the TLA-ts + Promptfoo research & issue plan; read end-to-end as written (verified external claims, composition with #1053/#1045/#1042, the five-issue draft set, the blocking graph and the green-light checklist)
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/.session-log.md | 2-rarely | full | authored this session's own record (goal, instructions, discoveries, next steps); read back as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/RUNBOOK.md | 2-rarely | full | authored this session: NOT-FILED status, the gh fill order with the #<NEW-1> substitution, the addBlockedBy mutations and the three owner decision points; read end-to-end as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/1-eval-harness.md | 2-rarely | full | authored this session: the eval-harness payload (setup, model matrix, discordant discipline, zero-skill-file AC); read end-to-end as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/2-pilot-triage-unit-lane.md | 2-rarely | full | authored this session: the triage+unit-lane pilot payload (verdict/severity/Next-fence contract asserts, committed-red control); read end-to-end as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/3-pilot-execute-phase.md | 2-rarely | full | authored this session: the execute-phase pilot payload (six GATE_REJECTION_TYPES trace fixtures, own-status redirect, phase grammar); read end-to-end as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/4-pilot-review-batch.md | 2-rarely | full | authored this session: the review-change + batch-scheduler pilot payload (adversarial-verdict envelope, ajv batch-plan@4 asserts, recall-corpus reuse); read end-to-end as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/5-tla-ci-isolation.md | 2-rarely | full | authored this session: the TLA-ts CI-isolation payload (boxed scratch install, non-blocking annotations, minimum cardinatilities, twice-declared blockers); read end-to-end as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/optional-6-attribution-wording-repair.md | 2-rarely | full | authored this session: the optional citation re-anchoring fix payload (2505.06177 kept to its own reading, determinism rows move to 2603.04417 + GroundEval); read end-to-end as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/1-eval-harness.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, feature-form prefix); read as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/2-pilot-triage-unit-lane.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, feature-form prefix); read as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/3-pilot-execute-phase.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, feature-form prefix); read as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/4-pilot-review-batch.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, feature-form prefix); read as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/5-tla-ci-isolation.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, feature-form prefix); read as written
+docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/optional-6-attribution-wording-repair.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, bug-form prefix); read as written
 docs/telemetry/schema.json | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/CONFIG.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/CLI.md | 1-on-demand | full | written and read end-to-end by unit 553 (this page is that unit's own deliverable, so the read is the author's)
@@ -282,6 +300,7 @@ skills/audit-pr/references/PORTABILITY.md | 1-on-demand | full | read end-to-end
 skills/aw-apply/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A; renamed from skills/aw-local-apply/SKILL.md 2026-12-12): the routing block — the computed tier, triage-issue's one-shot quoted first, the local-minimal residual and the lane derivation — plus the apply contract and the closing hand-off
 skills/aw-review/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A; renamed from skills/aw-local-review/SKILL.md 2026-12-12): the anti-self-verify check, the three noise rules, the read-only verdict contract and the SHA-bound receipt
 skills/issue-fold/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner direction 2026-12-14): the forge issue-reduction pass — the four-verdict classification, the fold-ruling checklist, the Close/Fold write steps, the roadmap-follow box and the pending-decisions report
+skills/author-issues/SKILL.md | 1-on-demand | full | written and read end-to-end this session (2026-12-20): the forge issue-authoring contract — the four-outcome backlog reconciliation, the grounding rule with its citation homes, the emitter-shaped Surfaces and twice-declared dependencies, and the owner-confirmed payload route
 skills/pi-host-delta/SKILL.md | 1-on-demand | full | written and read end-to-end this session (issue #905, 2026-12-12): the package-delta executor — invocation routes, the per-package update order (pi-nan-provider first) and the six stages cited from PI_DELTA.md
 skills/aw-doctor/SKILL.md | 1-on-demand | full | read end-to-end (issue #703): the short-name pointer, which orders nothing of its own
 skills/batch-scheduler/SKILL.md | 1-on-demand | full | read end-to-end this session
@@ -298,6 +317,8 @@ skills/execute-phase/references/PRE_EXECUTION_GATE.md | 2-rarely | scanned | str
 skills/execute-phase/references/TEST_IMPACT.md | 1-on-demand | full | read end-to-end this session
 skills/execute-phase/references/risk-tiers.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/fold-findings/SKILL.md | 1-on-demand | full | read end-to-end this session
+skills/fold-findings/references/FOLD_CLAIMS.md | 1-on-demand | full | created and read end-to-end by unit 748: the claim-evidence loop moved out of the fold body
+skills/fold-findings/references/FOLD_DELETE.md | 1-on-demand | full | created and read end-to-end by unit 748: the `fix-now (delete)` row moved out of the fold body
 skills/fold-findings/references/FOLD_POLICY.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/fold-findings/references/FOLD_PROCESS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/fold-findings/references/NIMIO.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -313,6 +334,7 @@ skills/init-workspace/references/PORTABILITY.md | 2-rarely | scanned | structura
 skills/init-workspace/references/SERENA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/init-workspace/references/UPGRADE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/log-session/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/log-session/references/JOURNAL.md | 1-on-demand | full | created and read end-to-end by unit 748: the journal writer detail moved out of the log-session body
 skills/orchestration-envelope/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/orchestration-envelope/references/PORTABILITY.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/orchestration-envelope/references/TURN_CONTRACT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

@@ -1,0 +1,1 @@
+NEW FEATURE: TLA-ts CI isolation + first formal pilot — batch-scheduler cohesion core + unit-cycle decide() as unit evidence, never a gate

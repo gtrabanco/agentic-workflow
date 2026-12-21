@@ -22,7 +22,7 @@ created_by: {"tool":"pi-coding-agent","model":{"name":"glm-5.3-flash","version":
 ## Specs
 
 **S1 — the gh-pr-edit floor check in the doctor.**
-> "¿Cómo aplicamos el arreglo del check de gh en el doctor (piso 2.73.0 detecta el `gh pr edit` roto)?" — answered: selected local-minimal
+> "How do we apply the gh check fix to the doctor (floor 2.73.0 detects the broken `gh pr edit`)?" (owner, translated from Spanish) — answered: selected local-minimal
 
 The doctor's existing `gh` check captures the CLI's version (`checks.mjs:214`)
 but never evaluates it. Add the floor evaluation: `GH_PR_EDIT_FLOOR = "2.73.0"`
@@ -40,7 +40,7 @@ case stays green (the re-pin is the new floor, never a relaxed assertion);
 (d) the full gate is green at the head.
 
 **S2 — the host upgrade, owner-side.**
-> "Ya lo actualicé yo"
+> "I already updated it myself" (owner, translated from Spanish)
 
 This host no longer reproduces the defect (gh 2.107.0 verified on PATH, `gh pr
 edit` green); the check serves every other host a clone runs on. Criteria:
@@ -172,7 +172,7 @@ the emitter discloses the ambiguity (stderr, exit unchanged).
 
 Append-only. One line per event, kind from `log-kind@1`.
 
-- **D1** — 2026-12-12, owner consent chain: route = local-minimal inline ("selected local-minimal", this turn's ask); ledger home = `docs/features/905b-gh-pr-edit-doctor-check/` ("selected ride-905"), dispensing the NN=issue convention — the dispensation is this decision, dated and owner-granted. Host gh upgraded by the owner out-of-band ("Ya lo actualicé yo").
+- **D1** — 2026-12-12, owner consent chain: route = local-minimal inline ("selected local-minimal", this turn's ask); ledger home = `docs/features/905b-gh-pr-edit-doctor-check/` ("selected ride-905"), dispensing the NN=issue convention — the dispensation is this decision, dated and owner-granted. Host gh upgraded by the owner out-of-band ("I already updated it myself", translated from Spanish).
 - **D2** — 2026-12-12, owner scope decision ("selected fix-emitter"): the emitter collision is repaired inside this unit — the annex-unit convention lands in both `docs-generate` and `roadmap-settle` (S4), keeping the ride-905 ledger home the owner chose in D1; the scope grew from one evaluate branch to two readers, tier stays `standard`.
 
 - E1 — 2026-12-12 · P1 · OB1 · red-first: `00f4f8ae9` adds the 2.46.0→mismatch / 2.73.0→ok cases, observed 1 fail / 26 pass before any implementation (`E`, red commit)

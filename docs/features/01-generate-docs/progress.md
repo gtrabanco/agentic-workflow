@@ -28,7 +28,7 @@ One entry per phase, appended by `execute-phase`.
 - init-workspace 1.7.0: interview gains the Docs site round; template
   CLAUDE.md gains the commented `Docs site` block + doc-map row.
 - Bookkeeping: CHANGELOG EN/ES (4 skill tables + release-log entry), README
-  EN/ES (counts 27→28, Document/Documentación section, model-table row),
+  EN/ES (counts 27→28, the Document section's Spanish heading — original literal since retired with the bilingual docs — and the model-table row),
   docs/workflow/SKILLS.md Document section.
 - Gate: `npx skills add . --list` exit 0.
 - Noted pre-existing drift (NOT this unit's scope): docs/workflow/SKILLS.md

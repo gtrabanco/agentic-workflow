@@ -186,6 +186,20 @@ window therefore reads as merged — the accepted degradation (D3; PR #494 is th
 recorded counter-example). The wall probe on this box: ~2.8 s, one forge spawn,
 zero degradations (E16).
 
+## The in-process seam's isolation rule (issue #1029)
+
+`run(rawArgv, io)`'s stdout/stderr capture is scoped to the run's own async
+context (`AsyncLocalStorage`): a write issued inside the run's window is
+routed to the caller's sink, and a write issued outside it — the host's own
+stdout traffic, such as `node --test`'s reporter frames — passes to the real
+stdout untouched and is **never captured** into the machine receipt. The
+parity claim this rule completes: the captured stdout bytes stay identical to
+a spawned run's, because a spawned child never sees the host's reporter
+traffic either. The rule is pinned by the F36 case in
+test/workflow-status-sensor.test.mjs (red-first against the pre-guard shape)
+and by `test/cli.seam.test.mjs`. spawned consumers (the pi tools, issue #858)
+never shared the capture window and need nothing from it.
+
 ## The telemetry reading surface (issue #855)
 
 The three functions `telemetry query` is built on import from the package root —

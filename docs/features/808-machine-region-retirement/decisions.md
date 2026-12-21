@@ -2,9 +2,9 @@
 
 ## Stage 3 — ask
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
+```text
 none — no questions: every claim was settled by provenance or research (sources.md INV-001…009, CLAIM-001…007; research.md RQ-001…RQ-006), the design seconds were recorded as tier-0 decisions below, and the only owner-facing moment the lane owes is the execution hand-off's relay seam ask (relay: bootstrap-needed)
 ```
 

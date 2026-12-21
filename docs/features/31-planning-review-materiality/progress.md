@@ -2795,10 +2795,10 @@ a one-line amendment first if the reviewer judges it blocking.
 # Product-half amendment batch `31-spec-9` — design-feature authoring turn (2026-09-17)
 
 Owner: `design-feature` (instruction mode). Commission (explicit user
-instruction, verbatim): "amendar el grupo code carriers de AC13 para incluir
-scripts/pre-execution-contract.mjs, scripts/workflow-status.mjs y
-scripts/workflow-status-pre-execution.test.mjs (P31-06) — una línea, sin
-tocar el resto del Product half". Trigger: the open P31-06 row
+instruction, verbatim): "amend AC13's code-carriers group to include
+scripts/pre-execution-contract.mjs, scripts/workflow-status.mjs and
+scripts/workflow-status-pre-execution.test.mjs (P31-06) — one line, without
+touching the rest of the Product half" (owner, translated from Spanish). Trigger: the open P31-06 row
 (`medium`, `class: product`) that the `31-plan-4` repair batch left in
 `planning-findings.md` — AC13's declared code-carrier group omits three
 paths the plan edits by design, so the frozen scope walk reports them as
@@ -3022,8 +3022,8 @@ above, and no reviewed artifact was modified by this turn.
 # User-commissioned Product-half patch `31-spec-10` — owner instruction (2026-09-17)
 
 Owner ruling (explicit user instruction, verbatim, refusing a further
-`design-feature` cycle): "No voy a rediseñar más arreglalo tú como un parche,
-estamos tirando billones de tokens a la basura." The human owner amends the
+`design-feature` cycle): "I will not redesign again, you fix it as a patch,
+we are throwing billions of tokens away" (owner, translated from Spanish). The human owner amends the
 governing SPEC directly (POLICY §5); this turn applies the mechanical enumeration
 patch for `spec-review-31-10`'s only open row, **N31-015** (`medium`,
 `class: product`).
@@ -3057,9 +3057,9 @@ Artifact revision rotates `31-spec-9` → **`31-spec-10`**.
 # Delta re-review `spec-review-31-11` — review-spec reviewer turn (2026-09-17)
 
 Owner-scoped **delta re-review** of the Product-half patch `31-spec-10`
-(commit `e4887dac`). Owner instruction, verbatim: "en la re-revisión solo
-verifica que está parcheado y que está correcto, no verifiques todo, solo la
-parte que fallaba." Independent reviewer, fresh context — this conversation
+(commit `e4887dac`). Owner instruction, verbatim: "in the re-review only
+verify that it is patched and that it is correct; do not verify everything, only
+the part that was failing" (owner, translated from Spanish). Independent reviewer, fresh context — this conversation
 never authored nor edited the Product half → `contextClean: true`;
 `authorExclusion: not-enforceable` (manual route, no session identity to
 compare); `modelDiversity: not-applicable` (single reviewer).

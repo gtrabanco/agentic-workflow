@@ -1,10 +1,9 @@
 # Decisions — 757-flow-bootstrap-from-issue
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
-```
 
+```text
 questions: none — no questions. The request arrived as a complete owner-authored
 issue (#757) whose body already answers the actor, the observation commands, the
 refusal outcomes and the non-goals (pre-spec
@@ -21,6 +20,7 @@ no-folder resolution and emits the router's own `next:` then stops (INV-003,
 printed (INV-004); (3) the untracked-number refusal stays `unknown unit` exit 1
 (INV-011, #757 §Acceptance criteria bullet 2).
 
+```
 ## Assumptions
 
 - **A1** (2026-11-30) — the untracked-number refusal keeps the existing
@@ -57,12 +57,14 @@ surface | consumer | date | owner
 flow bootstrap plan-from-issue branch (no-folder consult -> router hand-off) | unit:757-flow-bootstrap-from-issue | 2026-11-30 | gtrabanco
 ```
 
+```text
 The branch's consumers are this unit's own updated suites
 (`packages/agentic-workflow/test/flow.test.mjs` bootstrap cases and the pi
 door's `flow-command.test.mjs`), shipped in the same change, plus the two pi
 doors the docs re-document (P5). No orphan surface ships: the docs task lands in
 the same unit.
 
+```
 ## Repository facts found (not asks)
 
 - The SPEC's P2 cites `packages/agentic-workflow/src/draft.mjs`, which does not

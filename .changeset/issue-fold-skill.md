@@ -1,5 +1,6 @@
 ---
+"@gtrabanco/agentic-workflow-schema": minor
 "issue-fold": minor
 ---
 
-feat(skills): add the repo-internal issue-fold skill — the forge's issue-reduction pass (fold umbrellas from same-surface families, evidence-first closures, roadmap follow, pending-decisions report); the issue-reduction umbrellas 971/972/974/975/976 recorded on the roadmap with their origin issues closed.
+feat(skills): promote issue-fold to a public multi-forge skill — provider detection (GitHub `gh`, GitLab `glab`, Gitea/Forgejo `tea`/`gt`, local Markdown fallback), normalized issue record, deterministic grouping/cut rules (surface cohesion, scope ceiling to a phased Feature, urgency separation), dry-run preview with an `open-questions@1` consent block, in-flight immutability, bidirectional traceability and roadmap/docs sync.

@@ -1,0 +1,1 @@
+NEW FEATURE: skill-eval harness in tests/evals/ — deterministic schema-const asserts + cheap/strong model matrix (Promptfoo, project-only)

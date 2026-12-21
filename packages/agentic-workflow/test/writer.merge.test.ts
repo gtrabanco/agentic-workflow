@@ -129,6 +129,34 @@ test("the fix-index row key reads the issue number out of the `[#N](url)` link c
   assert.equal(numericRowKey("| [#12](u) | slug | status | note |"), null);
 });
 
+test("a duplicated base row with the sides agreeing (or ours untouched) unions — the base's own malformation is ambiguity, not a refusal (fix-1029 audit: the dup 1045 base froze a clean merge)", () => {
+  // The observed shape: the merge-base carried two 1045 rows (one added at
+  // 04:06, one pre-existing); main deleted one; our branch never touched
+  // either. The union has a deterministic answer — the base's duplicated key
+  // is ambiguity to resolve through the sides, the same decision the poisoned
+  // base already takes (issue #926).
+  const dupBase = BASE.replace("| 2 | beta | idea | second |", "| 2 | beta | idea | second |\n| 2 | beta-dup | idea | duplicate |");
+  const theirsDedup = BASE; // theirs deleted the dup row
+  const result = unionTableRows(dupBase, oursInsert, theirsDedup, numericRowKey);
+  assert.equal(result.ok, true, `a duplicated base row with ours untouched must union, not refuse: ${JSON.stringify(result).slice(0, 200)}`);
+  assert.ok(!result.content.includes("beta-dup"), "theirs' deletion of the dup row wins");
+  assert.ok(result.content.includes("| 2 | beta | idea | second |"));
+  assert.ok(result.content.includes("| 7 | gamma | idea | ours |"), "ours' insert still lands");
+});
+
+test("a duplicated base row with the sides disagreeing surfaces the real conflict, never a silent pick", () => {
+  const dupBase = BASE.replace("| 2 | beta | idea | second |", "| 2 | beta | idea | second |\n| 2 | beta-dup | idea | duplicate |");
+  const theirsEdited = BASE.replace("| 2 | beta | idea | second |", "| 2 | beta | in-progress | second |");
+  const oursEdited = oursInsert.replace("| 2 | beta | idea | second |", "| 2 | beta | done | second |");
+  const result = outcome(unionTableRows(dupBase, oursEdited, theirsEdited, numericRowKey));
+  // Both sides edited row 2 differently over an ambiguous base — the conflict
+  // the ambiguity came from surfaces, never a silent pick.
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "conflict");
+  assert.equal(firstConflict(result).key, "2");
+  assert.ok(result.content.includes("<<<<<<<"), "the conflict carries markers");
+});
+
 test("a malformed side (structure changed) refuses closed instead of guessing", () => {
   const theirs = BASE.replace("| NN | slug | status | notes |", "| NN | slug | status | extra | notes |");
   const result = outcome(unionTableRows(BASE, oursInsert, theirs, numericRowKey));

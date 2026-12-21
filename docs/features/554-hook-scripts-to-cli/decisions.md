@@ -122,8 +122,8 @@ rationalization.
 The correction batch's one protected-path edit (external-verify B10): the
 comment-only header repair of `scripts/identity-hook-parity.test.mjs`. The file
 is post-freeze `**/*.test.*`, so the gate needs both rows; the owner's approval
-was given in-session (2026-11-17, question "¿Apruebo el fix (solo comentario)
-y registro las filas justification + approval (human-owner)?", answered
+was given in-session (2026-11-17, question "Do I approve the fix (comment-only)
+and do I record the justification + approval (human-owner) rows?", translated from Spanish; answered
 `approve-and-record`), under the batch authority S1 ("triage and fix those that
 deserve to fix").
 

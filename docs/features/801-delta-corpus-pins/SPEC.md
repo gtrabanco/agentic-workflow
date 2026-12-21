@@ -68,7 +68,7 @@ Requirements, each numbered `S#` and quoting the requester's own words verbatim 
 > Re-pin of the current frozen counts as the first data point (main measures findings 1197, reviewMarks 201 at the open head).
 
 **S7 — Relay packet home becomes product state; the crate names it (owner re-scope 2026-12-03).**
-> ".agentic-workflow/relays/<unit> y hacemos re-scope pero abordar este cambio también en packages/agentic-workflow. No tiene sentido mantener rutas que no son propias y añaden vendor locking innecesario."
+> "`.agentic-workflow/relays/<unit>`, and we re-scope but also address this change in packages/agentic-workflow. It makes no sense to keep routes that are not ours and add unnecessary vendor locking." (owner, translated from Spanish)
 
 ## Acceptance criteria
 

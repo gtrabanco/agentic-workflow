@@ -103,10 +103,17 @@ export function devInstallGate(env: NodeJS.ProcessEnv | Record<string, string | 
  * falls back to the JIT argv (`aot: false`), recorded as the "si es posible"
  * clause. `aot: false` is also the shape a caller asserting the fallback passes.
  */
-export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile, aot = true }: { entry?: string; outfile?: string; aot?: boolean } = {}): string[] {
+export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile, aot = true, target = HOST_TARGET }: { entry?: string; outfile?: string; aot?: boolean; target?: string | null } = {}): string[] {
   if (!outfile) throw new Error("compileArgv needs an outfile");
+  // #1046: `bun build --compile` alone is a JIT executable — it bundles the
+  // JavaScript and the startup parses it (issue oven-sh/bun#51085: the unit
+  // 1011 benchmark measured the JIT build, not an AOT one). The machine-code
+  // build is `--aot`, and bun refuses to cross-compile it, so the argv carries
+  // --aot only when the target is this host; a cross-compile stays on the
+  // JIT bundle (the release matrix marks which rows compile where).
   const argv: string[] = ["build", "--compile"];
-  if (aot) argv.push("--aot");
+  if (aot && target === HOST_TARGET) argv.push("--aot");
+  else if (target !== HOST_TARGET) argv.push("--target", String(target));
   argv.push("--trim");
   for (const asset of COMPILE_ASSETS) argv.push("--asset", asset);
   argv.push("--outfile", outfile, entry);

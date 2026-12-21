@@ -132,6 +132,42 @@ test("compileArgv: aot:false is the recorded JIT fallback and supportsAot probes
   assert.equal(supportsAot(() => ({ status: 1, stdout: "", stderr: "no" })), false);
 });
 
+/* ------------------------------------------------------------ the aot axis */
+
+test("compileArgv aot: the host target compiles ahead of time -- --aot is in argv (#1046)", () => {
+  const argv = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: HOST_TARGET });
+  assert.ok(argv.includes("--aot"), "the host build carries --aot (machine code, no startup parse)");
+});
+
+test("compileArgv aot: a cross-compile target drops --aot -- --aot cannot cross-compile (#1046)", () => {
+  const argv = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: "bun-darwin-arm64" });
+  const other = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: "bun-windows-x64" });
+  for (const [label, list] of [["darwin", argv], ["windows", other]]) {
+    assert.ok(!list.includes("--aot"), `${label}: --aot is absent — cross-compiles stay on the JIT bundle`);
+    assert.ok(list.includes("--target", 1) || list.includes("--target"), `${label}: the build names its --target`);
+  }
+});
+
+/* ------------------------------------------------------- the release matrix */
+
+test("RELEASE_MATRIX aot: the two glibc linux rows and the darwin rows carry native runners (#1046)", async () => {
+  const { RELEASE_MATRIX } = await import("../scripts/release-binary.ts");
+  assert.equal(RELEASE_MATRIX[0].aot, true, "bun-linux-x64 compiles AOT on a native linux x64 runner");
+  assert.equal(RELEASE_MATRIX[1].aot, true, "bun-linux-arm64 compiles AOT on a native linux arm64 runner");
+  assert.equal(RELEASE_MATRIX[6].aot, true, "bun-darwin-x64 compiles AOT on a native macos runner");
+  assert.equal(RELEASE_MATRIX[7].aot, true, "bun-darwin-arm64 compiles AOT on a native macos runner");
+  assert.equal(RELEASE_MATRIX[4].aot, false, "bun-windows-x64 stays on the JIT cross-compile");
+  assert.equal(RELEASE_MATRIX[5].aot, false, "bun-windows-arm64 stays on the JIT cross-compile");
+});
+
+test("RELEASE_MATRIX aot: the musl rows stay JIT cross-compiled -- no native musl runner exists (#1046)", async () => {
+  const { RELEASE_MATRIX } = await import("../scripts/release-binary.ts");
+  assert.equal(RELEASE_MATRIX[2].aot, false, "bun-linux-x64-musl has no native musl GitHub runner");
+  assert.equal(RELEASE_MATRIX[3].aot, false, "bun-linux-arm64-musl has no native musl GitHub runner");
+  assert.match(RELEASE_MATRIX[2].reason, /musl/u, "the musl row names why it cannot compile AOT");
+  assert.match(RELEASE_MATRIX[4].reason, /cross/u, "the windows row names why it cannot compile AOT");
+});
+
 /* -------------------------------------------------------------- the marker */
 
 test("compileHashMarker: deterministic over the inputs, sensitive to content and the target", () => {

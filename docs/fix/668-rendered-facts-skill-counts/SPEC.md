@@ -60,7 +60,7 @@ is S1, the three In-scope bullets are S2–S4, the three Out-of-scope bullets ar
 S5–S7, and the three acceptance-criteria boxes are S8–S10.
 
 **S1 — Pin every hand-rendered skill-surface count to a recomputed row.**
-> Pin every hand-rendered **skill-surface count** in committed documents to `rendered-facts@1` rows that recompute the value from the tree/frontmatter — so a count can never silently rot again. Origin: issue #663 (skill-surface interview); owner verdict 2026-11-20 (approved, "esto sí").
+> Pin every hand-rendered **skill-surface count** in committed documents to `rendered-facts@1` rows that recompute the value from the tree/frontmatter — so a count can never silently rot again. Origin: issue #663 (skill-surface interview); owner verdict 2026-11-20 (approved, "this one, yes" — translated from Spanish).
 
 **S2 — A deterministic counter with its red-first sibling suite.**
 > A new deterministic script + red-first sibling suite (two commits, `IR4`) that derives the skill-surface counts from the tree: `SKILL.md` file count, `user-invocable: true|false` split from frontmatter, reference-directory count — and any sibling count the design sweep finds rendered by hand.
@@ -371,7 +371,7 @@ Append-only; kinds are the closed set in `log-kind@1` (the template's).
   ```
   ## Goal
 
-  Pin every hand-rendered **skill-surface count** in committed documents to `rendered-facts@1` rows that recompute the value from the tree/frontmatter — so a count can never silently rot again. Origin: issue #663 (skill-surface interview); owner verdict 2026-11-20 (approved, "esto sí").
+  Pin every hand-rendered **skill-surface count** in committed documents to `rendered-facts@1` rows that recompute the value from the tree/frontmatter — so a count can never silently rot again. Origin: issue #663 (skill-surface interview); owner verdict 2026-11-20 (approved, "this one, yes" — translated from Spanish).
 
   **Measured evidence**: issue #663 itself was written with stale counts that drifted within a day of its creation — it claimed 13 user-facing skills (14 carry `user-invocable: true`), 29 `SKILL.md` files (there are 30), and 14 reference directories (there are 17). Hand-rendered counts rot; the repo already owns the fix pattern (`rendered-facts@1` in `AGENTS.md`, whose tests **recompute** each claim against its machine source — e.g. `docs/workflow/SKILLS.md`'s user-facing count is already pinned).
 

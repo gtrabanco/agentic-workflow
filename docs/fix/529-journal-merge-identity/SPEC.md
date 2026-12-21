@@ -26,7 +26,7 @@ is a runner with no global git identity, not a journal or aggregator defect.
 ## Specs
 
 **S1 — The journal race fixture merges under the fixture identity, not the runner's.**
-> El CI de publicación (.github/workflows/publish.yml) de paquetes falla:
+> Publication CI (.github/workflows/publish.yml) for the packages fails: (owner, translated from Spanish)
 > https://github.com/gtrabanco/agentic-workflow/actions/runs/43335777199/job/131591455673
 >
 > 1 tests failed:

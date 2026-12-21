@@ -107,7 +107,7 @@ so the cross-link resolves in this tree.
 > - No ladder change rides a vendor/self-reported capability claim (glm5.4's promotion is price-led; its capability rows await the next fixture run).
 
 **S15 — Owner follow-up: the mechanical rows use the unlimited `qwen4-35b-a3b`, and every paid row that needs no credits is verified out.**
-> En las mecánicas usa modelo ilimitado qwen4-35b-a3b, por ejemplo creo que discover-repository-state es mecánico junto a algun comando más. Verifica porque igual me equivoco pero seguro que hay otros casos que tenemos un modelo de créditos donde no es necesario. Por lo demás bien.
+> "For the mechanical ones use the unlimited model qwen4-35b-a3b — for example I think discover-repository-state is mechanical along with some more commands. Verify because I may be wrong, but there are surely other cases where we have a credits model where it isn't necessary. Otherwise fine." (owner, translated from Spanish)
 
 ## Impact
 
@@ -360,12 +360,12 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   ```
 - **L2** — 2026-12-15, the owner's follow-up (S15), verbatim:
   ```
-  En las mecánicas usa modelo ilimitado qwen4-35b-a3b, por ejemplo creo que discover-repository-state es mecánico junto a algun comando más. Verifica porque igual me equivoco pero seguro que hay otros casos que tenemos un modelo de créditos donde no es necesario. Por lo demás bien.
-  ```
+  For the mechanical ones use the unlimited model qwen4-35b-a3b — for example I think discover-repository-state is mechanical along with some more commands. Verify because I may be wrong, but there are surely other cases where we have a credits model where it isn't necessary. Otherwise fine.
+  ``` (owner, translated from Spanish)
 - **L3** — 2026-12-15, the owner's second correction, verbatim:
   ```
-  Crea la PR y repara el .d.mts en esta pr
-  ```
+  Create the PR and repair the .d.mts in this PR
+  ``` (owner, translated from Spanish)
 - **D8** — 2026-12-15, scope `unit-only`, owner decision: the pre-existing
   `fragment.d.mts` twin red is repaired **in this PR**, not left to #1001. The
   twin gains the three declarations `fragment.mjs` already exports
@@ -377,8 +377,7 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   `5.1.0-canary.20261215.1`; one-shot disqualified, route `local-minimal`, the
   owner is the external verifier.
 - **D2** — 2026-12-15, the owner accepted the proposed profile recut ("Por lo
-  demás bien") and added S15: the mechanical rows run `qwen4-35b-a3b`, and every
-  paid row must be justified. The audit named exactly two mechanical-
+  owner decision, translated from Spanish: "Otherwise fine") and added S15: the mechanical rows run `qwen4-35b-a3b`, and every paid row must be justified. The audit named exactly two mechanical-
   misclassified rows (`discover-repository-state`, `resolve-repository-state`).
 - **P1** — 2026-12-15, ledgers frozen: SPEC, evidence ledger, 18 obligations
   (`planned`), decisions; the 2026-12-15 evidence pack carried byte-identical
@@ -496,25 +495,25 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   Follow repository docs guidelines
   Give me a list of non fixed findings with the severity and what will be failing if non folded (in Spanish).
 
-  Revisa si están entre las issues reportadas (abiertas o cerradas) para saber si son errores de agentic-workflow conocidos o del proyecto.
+  Check whether they are among the reported issues (open or closed) to know whether they are known agentic-workflow errors or project errors.
 
-  Ten en cuenta que se hizo usando /aw-local-apply y /aw-local-review en lugar de las skills de agentic-workflow
+  Keep in mind this was done using /aw-local-apply and /aw-local-review instead of the agentic-workflow skills
 
-  Si son bugs del fix (código) dimelo, usa triage-issue si lo necesitas con los hallazgos
-  ```
+  If they are bugs of the fix (code), tell me; use triage-issue if you need it with the findings
+  ``` (owner, translated from Spanish)
 - **L6** — 2026-12-15, the owner's direction, verbatim:
   ```
-  Si se han añadido tests verifica que cumpla las reglas:
-  - Del 100% del código producido los tests no representan jamás más del 10%, salvo razones muy justificadas que pueden llegar hasta el 20%.
-  - Los tests se diseñan para ampliar la superficie de código optimizando el hecho de que no más tests implican más cobertura
-  - Los tests no prueban cosas indispensables de la funcionalidad
-  - Los tests no duplican a otros tests previamente existentes
-  - Los tests no duplican a otros tests hechos en esta rama
-  ```
+  If tests were added, verify they comply with the rules:
+  - Out of 100% of the produced code, tests must never represent more than 10%, except for very justified reasons which may reach 20%.
+  - Tests are designed to widen the code surface, optimizing for the fact that no more tests means more coverage
+  - Tests do not test things indispensable to the functionality
+  - Tests do not duplicate other previously existing tests
+  - Tests do not duplicate other tests made in this branch
+  ``` (owner, translated from Spanish)
 - **L7** — 2026-12-15, the owner's direction, verbatim:
   ```
-  No arregles todos los tests que fallan en main, ya hay una sesion haciendo ese trabajo en el worktree /home/agent/projects/agentic-workflow/.worktrees/fix-1008-red-gate-publish-tests
-  ```
+  Do not fix all the tests failing on main; there is already a session doing that work in the worktree /home/agent/projects/agentic-workflow/.worktrees/fix-1008-red-gate-publish-tests
+  ``` (owner, translated from Spanish)
 - **D10** — 2026-12-15, scope `unit-only` (L5/L7): the origin/main merge
   (`f0ae25174`) brought main's own 5.0.3 train stamp into `908a05bf1..HEAD`
   (`packages/pi-agentic-workflow/package.json`), so the unit's boundary
@@ -537,8 +536,8 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   stale (writer/lint disagreement, reported).
 - **L8** — 2026-12-15, the owner's direction, verbatim:
   ```
-  Repara todos los hallazgos que no sean errores en agentic-workflow o de ceremonia
-  ```
+  Repair all the findings that are not errors in agentic-workflow or ceremony
+  ``` (owner, translated from Spanish)
 - **D11** — 2026-12-15, scope `unit-only` (L8): repaired the three findings that
   are neither agentic-workflow errors nor ceremony — (1) test-budget: the added
   test surface shrunk to the minimal assertion updates the recut needs (8 added

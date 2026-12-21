@@ -25,16 +25,16 @@ Two ways to install the skills into a repo. They're complementary.
 
 | Method | What you get | When to use |
 |---|---|---|
-| **`skills` CLI** | The 32 installable skills (16 user-facing + 16 internal, including the `orchestration-envelope` contract) copied (or symlinked) **verbatim** into the target agent's skills dir | You want the exact same skills, fast, deterministic, on any agent |
+| **`skills` CLI** | The 33 installable skills (17 user-facing + 16 internal, including the `orchestration-envelope` contract) copied (or symlinked) **verbatim** into the target agent's skills dir | You want the exact same skills, fast, deterministic, on any agent |
 | **Portable prompt** | The skills **regenerated, adapted** to the target repo's docs/architecture | You want them tuned to a different project's conventions |
 
-The installable set is **16 user-facing + 16 internal** (32 total):
+The installable set is **17 user-facing + 16 internal** (33 total):
 
-- **User-facing (16):** `init-workspace`, `discover-repository-state`,
+- **User-facing (17):** `init-workspace`, `discover-repository-state`,
   `resolve-repository-state`, `unit-lane`, `execute-phase`, `review-change`,
   `audit-pr`, `audit-docs`, `product-audit`, `fold-findings`, `triage-issue`,
-  `log-session`, `workflow-status`, `batch-scheduler`, `agentic-workflow-doctor`,
-  `aw-doctor`.
+  `issue-fold`, `log-session`, `workflow-status`, `batch-scheduler`,
+  `agentic-workflow-doctor`, `aw-doctor`.
 - **Internal (16):** `orchestration-envelope`, `pre-execution-review`,
   `phase-contract`, `verification-contract`, `runner-contract`,
   `self-documenting-cli`, `review-implementation`, `review-code`,
@@ -48,7 +48,10 @@ The installable set is **16 user-facing + 16 internal** (32 total):
   and `aw-review` skills are repo-only for the same flag and a
   different reason: they drive this repository's own development (the local
   minimal mode), and their portable ceremony-free projections ship as the
-  pi package's `/aw-*` prompt commands. `pi-host-delta` is repo-only
+  pi package's `/aw-*` prompt commands. `author-issues` is repo-only
+  the same way: it authors this repository's own forge's issues (the
+  reconciliation and payload contract read this repo's own issue forms and
+  roadmap), never a target project's. `pi-host-delta` is repo-only
   for the same flag and its own reason: it drives this repository's Pi host
   integration (a shipped skill may not name a host).
 

@@ -170,10 +170,61 @@ present:
 - Branch: <RE-REVIEW-REQUIRED (delta) | RE-REVIEW-OPTIONAL | RE-REVIEW-SKIPPED | REPLAN-ROUTE | PRODUCT-ROUTE | PATH-PROTECTION-ROUTE>
 ```
 
-The claim-evidence table the fold prints before this block (§ Claim-evidence
-loop in SKILL.md) is what makes `Closure:` a receipt rather than a claim: a row
-with `status: ✗` means the fold is not closed, and `Closure: complete` is only
-printable once every row reads ✓.
+The claim-evidence table the fold prints before this block (owner:
+[`FOLD_CLAIMS.md`](FOLD_CLAIMS.md)) is what makes `Closure:` a receipt rather
+than a claim: a row with `status: ✗` means the fold is not closed, and
+`Closure: complete` is only printable once every row reads ✓.
+
+## Findings carrier (Step 0 schema detail)
+
+Each carrier has **its own** schema, owned by `review-change`/`audit-pr` and
+stated for both shapes in `pre-execution-review/references/LEDGERS.md`:
+
+- legacy (7 cols): `| id | file:line | axis | severity | class | route | folded |`
+  — closing a row flips `folded: no → yes`, and this skill is that flip's sole writer
+- migrated (7 cols, `findings-table@1`): `| id | S# / file:line | axis | severity |
+  impact | class | route |` — every row it holds is OPEN; closing one **deletes the row** and
+  appends a `## Log` `F` line naming the fold commit. There is no `folded` column to
+  flip, and `class` here is the repairing owner (`product`/`plan`/`source`/
+  `environment`/`runtime`), not a disposition.
+
+Never write one carrier's row into the other's grammar. After `VERDICT: BLOCKED`
+with `fail`-outcome blockers, append missing rows in the carrier's own schema (next free `Fn`, dedupe
+`file:line`+axis; legacy `class: fix-now`, `folded: no`), commit as
+`docs(<unit>): reconstruct fold ledger from audit-pr blockers`, then fold; never
+report “no findings”.
+
+## Guardrail procedure
+
+**Re-review skip default inversion (S9, feature 30).** The `RE-REVIEW-OPTIONAL/SKIPPED`
+branch shipped in feature 30 was never exercised once (11 cycles on docs-only
+changes). Fix: for docs-only batches with a green sweep declaration
+(#315's claim kind), **skip becomes the machine-decided default** — re-review
+requires recorded justification. Why safe *now*: the residual risk the default
+hedged (stale survivors) becomes a pre-commit failure once #315's sweep kind
+exists. The decision moves from human inertia (always yes) to machine rule
+(batch class + sweep green ⇒ skip).
+
+**Net narration diff ≤ 0 (S10 1).** Each fold must strictly decrease the defect
+surface. Add a computed check: the net narration diff per fold must be ≤ 0 —
+lines deleted, not moved. Measured by `git diff --numstat` over the fold's
+commit. This is the arithmetic that makes #307's "deterministic gates converge"
+possible.
+
+**Defect identity: mechanism, not file:line (S4).** Defect identity in the ledger
+moves from `file:line` to the *mechanism* (the site stays as evidence). When
+folding, group by mechanism+axis, not by file:line+axis. The same bug surfacing
+as F49, then F50, then F51 costs a full review cycle each time when grouped by
+file:line; grouped by mechanism, one class escalation fixes all three.
+
+**Per-file review state (S10 6, from #218; shipped as S16).** `review-state.json`
+per unit, single writer = `runner review-state`, model passes read-only: each
+file in the affecting-path inventory ends a cycle `reviewed@<sha>` or
+`skipped@<sha>` with a concrete reason; skips auto-invalidate when a later diff
+touches the file; coverage closure `inventory − reviewed − skipped = 0` is a
+mechanical receipt check. Run `runner review-state check --unit <slug>`
+and paste the block — `closure: complete` exits 0, `closure: open(n)` exits 1 and
+is a blocker, never a note.
 
 **The block is machine-emitted.** `runner repair-receipt emit --pr <N> --unit
 <NN-slug> --reviewed <the reviewed head>` derives every fact the block claims

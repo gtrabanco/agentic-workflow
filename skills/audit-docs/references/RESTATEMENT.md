@@ -28,6 +28,8 @@ weaker-than-author | skills/unit-lane/references/ORCHESTRATE.md | weaker than th
 no-slash-menu | skills/orchestration-envelope/references/PORTABILITY.md | follow it literally | skills/** | - | -
 inline-degrade | skills/unit-lane/references/ORCHESTRATE.md | degrade inline | skills/** | - | -
 runner-pin | skills/runner-contract/references/RUNNER.md | @gtrabanco/agentic-workflow@ | skills/**,docs/workflow/** | - | skills/runner-contract/SKILL.md
+urgency-label-vocabulary | skills/triage-issue/references/LABELS.md | fix-next | skills/**,docs/workflow/** | docs/workflow/ISSUE_WORKFLOW.md,docs/workflow/LANE_FLOW.md,docs/workflow/ORCHESTRATION.md,skills/init-workspace/SKILL.md,skills/init-workspace/references/BOOTSTRAP_WRITE.md,skills/init-workspace/references/UPGRADE.md,skills/workflow-status/references/ENVELOPE_CORE.md,skills/workflow-status/references/SENSOR_CORE.md | -
+diff-anti-gaming | packages/agentic-workflow/src/runner/sensors/diff-guard.ts | shrink a diff | skills/**,docs/workflow/** | docs/workflow/FEATURE_WORKFLOW.md,docs/workflow/LANE_FLOW.md,skills/execute-phase/SKILL.md,skills/unit-lane/SKILL.md,skills/unit-lane/references/IMPLEMENT.md,skills/unit-lane/references/PLAN.md | -
 ```
 
 ## What a copy is allowed to be
@@ -39,7 +41,10 @@ no fourth:
 - a **listed** `allow` path — a declared exception, recorded in the row rather than
   left to a reader's judgment (`template/AGENTS.md` is the one today: the
   scaffold's own guide states the branch rule for the target project it serves,
-  a different domain from this repository's guide);
+  a different domain from this repository's guide; the guard-rail rows declare
+  their own: the label name in a workflow table or a skill's seed step, and the
+  diff-guard note quoted inside the `DIFF-GUARD BREACH` output block — both
+  dated 2026-12-18, a future unit repairs a copy to a pointer);
 - a **pointer** — the copy names its owner by path or basename, which is what
   "cited, never restated" means operationally.
 

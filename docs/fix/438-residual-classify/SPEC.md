@@ -489,7 +489,7 @@ surgery.
   not this branch's bytes — carried in `## Next` and O23's status cell.
 - **E18** — 2026-11-13, owner amendment recorded: the batch reported that the
   D4 closed-unit rule carried no obligation row at freeze, and the owner
-  answered `Sí, arreglalo`. Two rows join `planning-obligations.md` post-cut —
+  answered `Yes, fix it` (owner, translated from Spanish). Two rows join `planning-obligations.md` post-cut —
   `O24` (a terminal roadmap row closes the unit: its tasks claim nothing; tests
   `H3`, `H4`) and `O25` (a promise naming a closed unit refuses `ambiguous`;
   test `P4`) — both written `verified` on this foreground run:

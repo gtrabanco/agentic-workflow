@@ -14,10 +14,8 @@ No question is open: the issue is fully specified and its one soft relation
 ledger without its own header fails closed — an empty ledger is a statement, not
 a malformed one.
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
-```
 
 ## Decision log
 

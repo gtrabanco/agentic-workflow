@@ -277,8 +277,20 @@ export function checkRange({ root, base, actor, ci = false }: { root: string; ba
   const violations: Violation[] = [];
   // Issue #539: what this push cannot change is not judged. The published refs
   // are the remote mainline plus the range's own base (the pushed branch's own
-  // remote tip, when the pre-push hook supplies it).
-  const published = publishedRefs({ root });
+  // remote tip, when the pre-push hook supplies it) — and the remote side
+  // branches the range merges in: commits pushed for review and merged to main
+  // are already published history, so the merge is not the pushing session's
+  // act and their journal write is not re-judged (issue #997's merge shape).
+  const mergedParents = gitOut(root, ["rev-list", "--merges", "--parents", `${base}..HEAD`])
+    .split("\n").filter(Boolean)
+    .flatMap((line) => line.trim().split(" ").slice(1));
+  const mergedPublisheds = [];
+  for (const sha of mergedParents) {
+    const ref = gitOut(root, ["for-each-ref", `--points-at=${sha}`, "--format=%(refname)", "refs/remotes/"]);
+    const first = ref ? ref.split("\n")[0] : "";
+    if (first) mergedPublisheds.push(first);
+  }
+  const published = publishedRefs({ root, extra: mergedPublisheds });
   const unpublished = new Set(unpublishedCommits({ root, base, head: "HEAD", published: [...published, base] }));
   const current = blobAt(root, "HEAD", LOG);
   if (current === null) {

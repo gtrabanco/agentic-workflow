@@ -63,16 +63,16 @@ request states them. **A later correction is appended under its own id**
 change diffable: a correction moves one line, everything else stays put.
 
 **S1 — Declare the scan's basic level in the hooks README.**
-> «En `template/.agentic-workflow/hooks/README.md` §Push-range secret scan: subsección "what this scan is — and what it is not" con los límites (per-shape, no semántico; floors; contenedores binarios; Solo líneas añadidas del rango; no historia). El `_TEMPLATE` `AGENTS.md` §Secrets y el hooks README citan la misma frase.»
+> "In `template/.agentic-workflow/hooks/README.md` §Push-range secret scan: subsection "what this scan is — and what it is not" with the limits (per-shape, not semantic; floors; binary containers; added lines of the push range only; no history). The `_TEMPLATE` `AGENTS.md` §Secrets and the hooks README cite the same sentence." (owner, translated from Spanish)
 
 **S2 — A declarative `# START: Secrets`…`# END: Secrets` section in the scaffold `.gitignore`.**
-> «Sección declarativa en `.gitignore` con marcadores … Semántica elegida (declarativa + finding): los paths dentro están gitignored, así que el scan normal no los ve; el valor de máquina real es el inverso — si un path declarado-secreto aparece **trackeado** (`git add -f` o ignore revocado), el scan lo reporta como **finding tipado fail-closed** (`secret-declared-path-tracked`), porque un path que el proyecto declaró como portador de secretos no puede estar en el tree. Sin `--all --local` ni lectura de contenido no-trackeado (descartado).»
+> "Declarative section in `.gitignore` with markers … Chosen semantics (declarative + finding): the paths inside are gitignored, so the normal scan does not see them; the real machine value is the inverse — if a declared-secret path appears **tracked** (`git add -f` or a revoked ignore), the scan reports it as a **fail-closed typed finding** (`secret-declared-path-tracked`), because a path the project declared as a secret carrier cannot be in the tree. No `--all --local` and no reading of untracked content (discarded)." (owner, translated from Spanish)
 
 **S3 — init-workspace asks where the project stores its secrets and seeds the section on a yes.**
-> «Pregunta en init-workspace (step de la instalacion del scan, BOOTSTRAP_WRITE step 13): "¿dónde se almacenan los secretos del proyecto?" (dotenv-ignorado / gestor / vault). Un yes siembra (a) la sección de `.gitignore` seafood en el scaffold y (b) **config key extendible».»
+> "Question in init-workspace (the scan-installation step, BOOTSTRAP_WRITE step 13): "where are the project's secrets stored?" (ignored dotenv / manager / vault). A yes seeds (a) the `.gitignore` section born in the scaffold and (b) an **extensible config key**." (owner, translated from Spanish)
 
 **S4 — The `secretsScan.extraRules` config key is the extension point, never a second vocabulary.**
-> «**Config key de extensión, no segundo vocabulario.** `secretsScan.extraRules` (o equivalente) en la config unificada, con grammar propio y las 4 preguntas de config-policy (#427) respondidas antes de entrar; el consumidor de la key es el scanner (con consumidor real, no key huérfana). Los shapes de la tabla cerrada `RULES` mantienen su ownership; la key es el mecanismo declarado para que un proyecto añada sus propios shapes sin bifurcar el scanner.»
+> "**An extension config key, not a second vocabulary.** `secretsScan.extraRules` (or equivalent) in the unified config, with its own grammar and the 4 config-policy questions (#427) answered before it enters; the key's consumer is the scanner (a real consumer, not an orphan key). The shapes of the closed `RULES` table keep their ownership; the key is the declared mechanism for a project to add its own shapes without forking the scanner." (owner, translated from Spanish)
 
 ## Impact
 

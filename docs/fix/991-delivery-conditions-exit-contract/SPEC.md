@@ -282,19 +282,19 @@ owner is the external verifier.
 
 ## Log
 
-- **L1** — 2026-12-15, the owner's directed correction, verbatim:
+- **L1** — 2026-12-15, the owner's directed correction, verbatim (translated from Spanish):
   ```
-  #991 — corrección dirigida desde el experimento model-capability del 2026-12-15
+  #991 — directed correction from the 2026-12-15 model-capability experiment
   ...
-  1. Lee el comentario de evidencia y verifica los 6 exits contra la semántica que la rama define.
-  2. En particular verifica el caso que el experimento puso en tensión: restatement-sweep devolvió
-     REFUSED (malformed-corpus) con exit 1, mientras coverage-gap y journal-corpus devolvieron
-     insufficient-input también con exit 1, y retention-debt/decision-promotion devolvieron PASS
-     limpio con exit 0. La pregunta que tu contrato debe responder sin ambigüedad: ¿un REFUSAL y un
-     INSUFFICIENT-INPUT comparten exit code o no?
-  3. Coordinación con #1002: ... la tabla final de exit semantics del SPEC sea la superficie citable
-     (bloque versionado o schema-export, no prosa) para que #1002 la referencie.
-  4. No modifiques labels ni estado de #991; el cierre lo decide el owner en su flujo.
+  1. Read the evidence comment and verify the 6 exits against the semantics the branch defines.
+  2. In particular verify the case the experiment put under tension: restatement-sweep returned
+     REFUSED (malformed-corpus) with exit 1, while coverage-gap and journal-corpus returned
+     insufficient-input also with exit 1, and retention-debt/decision-promotion returned a clean
+     PASS with exit 0. The question your contract must answer without ambiguity: does a REFUSAL and an
+     INSUFFICIENT-INPUT share an exit code or not?
+  3. Coordination with #1002: ... the SPEC's final exit-semantics table must be the citable surface
+     (versioned block or schema-export, not prose) so that #1002 can reference it.
+  4. Do not modify #991's labels or state; the owner decides the close in their flow.
   ```
 - **L2** — 2026-12-15, the branch's earlier commits landed decision B for
   `delivery-conditions` (`eb8af7747`/`d4140c5c8`, `0f6eaf15c`/`f6bc17eb0`), the
@@ -390,3 +390,12 @@ none
 | the `exit-semantics@1` block declares the shared exit 1 for REFUSAL and INSUFFICIENT-INPUT and is a registered normative surface | the same suite's contract case exits 0 and `normative-drift` exits 0 |
 | the five observed producers answer 1, 1, 1, 0, 0 against a carrier-absent target | the same suite's conformance case exits 0 |
 | the guide budget and generated projection stay current | `skill-context --documents` and `docs-generate --check` exit 0 |
+
+## Path protection
+
+```text
+path-protection-plan@1
+freeze-after: none
+kind | path | justification
+created | docs/fix/991-delivery-conditions-exit-contract/decisions.md | the unit's own decision carrier — created to hold the path-protection-records@1 justification row for the stale-count re-pin in tests/capability-inventory.test.mjs
+```

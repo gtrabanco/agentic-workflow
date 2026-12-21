@@ -222,7 +222,7 @@ Standing obligations this fix imposes on future work:
 ## Known pre-existing issues
 
 - `scripts/domain-separation.test.mjs`'s header comment carries a stray CJK
-  phrase (“a source-repo citation hidden from rg 我不想 default no-ignore view”) —
+  phrase (a source-repo citation hidden from rg's default no-ignore view, written with multibyte characters so the literal itself stays hidden — the CJK characters are the test's own fixture string, not prose) —
   **does-not-affect** this unit: the comment is prose, the sweep reads bytes for
   three URL/citation patterns, and the phrase matches none. Reported here rather
   than repaired, because a repair to an untouched suite is outside this unit's

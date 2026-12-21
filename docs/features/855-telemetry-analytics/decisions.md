@@ -2,16 +2,16 @@
 
 ## Stage 3 — ask
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
+```text
 none — no questions: the tracked issue names the deliverables, surfaces and ACs (receipts on each SPEC claim), the owner comment adds the reconstruction items (S9), and the chat turns added the privacy posture (S10/S10a/S14) and the default-in-scope corpus (S13) verbatim; the remaining choices — PR-detection method, anonymity granularity, writer shape, retention — are design-tier and ride the fused design+plan pass, with one per-session no-unit question surfaced at design if the tier-0 receipts cannot settle it
 ```
 
 ## Decisions
 
 ```text
-D1 | 2026-12-06 | decision | — | human-owner (chat directive, 2026-12-06, verbatim en el Log L7) | este archivo + SPEC `## Log` L7 | **Hold de ejecución**: no se arranca la implementación (ni el fused design+plan pass) hasta que #842 (PR #851, abierta) y #854 (rama fix/854-batch-scheduler-file-overlap-collision, commit b1f522c07, PR aún no abierta) aterricen en main — sus cambios pueden solapar superficies de telemetría/planificador y el owner quiere incorporarlos antes para evitar merge-conflicts | implementar ya y resolver conflictos después (descartada: directiva explícita del owner) | unit-only (la condición es de calendario, no de diseño)
+D1 | 2026-12-06 | decision | — | human-owner (chat directive, 2026-12-06, translated from Spanish; quoted verbatim in SPEC `## Log` L7) | this file + SPEC `## Log` L7 | **Execution hold**: implementation does not start (nor the fused design+plan pass) until #842 (PR #851, open) and #854 (branch fix/854-batch-scheduler-file-overlap-collision, commit b1f522c07, PR not yet open) land on main — their changes may overlap telemetry/scheduler surfaces and the owner wants them incorporated first to avoid merge-conflicts | implement now and resolve conflicts later (dismissed: explicit owner directive) | unit-only (the condition is calendar, not design)
 D2 | 2026-12-07 | decision | — | design (S10a/S14: "user must be able to disable certain stats") | planning-obligations O5, O7 | **`tier-cost@3`** = the `@2` column set with any cell allowed to be `null`. `@1`/`@2` keep their accepted shapes byte for byte and no existing ledger is rewritten; this repo's own ledger keeps `@2`. A null cell is the only honest way the ledger can say "this stat is absent" — `0` reads as measured. | widen `@2` in place (refused: it silently changes a published grammar's row shape, AI-001); keep `@2` and project absence to `0` (refused: AC16 forbids a zero that reads as measured)
 D3 | 2026-12-07 | decision | — | design (S13/S14 + issue "Surfaces") | planning-obligations O1, O2 | **Sample widening is additive at the end**: eleven fields appended after `source` — `provider`, `pr`, `issue`, `title`, `started_at`, `ended_at`, `duration_ms`, `subcommands`, `skills`, `tools`, `mcps`. Existing columns keep their positions, so a `@1`/`@2` ledger keeps being written from a wider sample (PE-003). | insert identity fields beside `unit` (refused: it renumbers every published column); a second accumulator/store (refused: two truths, #504's one-home rule)
 D4 | 2026-12-07 | decision | — | design (workspace A1 refined, SPEC NFR "no new spawn in the hot path") | planning-obligations O14 | **PR identity resolves offline only**: the branch name shapes `pull/<n>`, `pr/<n>`, `pr-<n>`; anything else leaves `pr: null`. No `gh` call and no network spawn at `session_start` — a session must never wait on a forge. | `gh pr view` at `session_start` (refused: a network call in the hot path, and a slow forge would stall every session — the NFR forbids it); guessing the PR from the issue number (refused: an issue is not a PR)

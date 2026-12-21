@@ -1080,6 +1080,41 @@ test("with --push-base and a targeted verdict the gate plans the minimal selecte
   }
 });
 
+test("targeted selection drops a non-suite path a verdict named — no fixture reaches bun test (S1)", () => {
+  const suitesBlock = [
+    "TEST IMPACT — targeted",
+    "verdict: targeted",
+    "suites (2):",
+    "  packages/agentic-workflow/test/fixtures/tool-choice-corpus.mjs",
+    "  packages/agentic-workflow/test/test-impact.test.mjs",
+  ].join("\n");
+  const dir = impactSandbox(`process.stdout.write(${JSON.stringify(suitesBlock)});\n`);
+  try {
+    fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "packages", "agentic-workflow", "src"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "packages", "agentic-workflow", "test", "fixtures"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "test", "test-impact.test.mjs"), "");
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "test", "fixtures", "tool-choice-corpus.mjs"), "");
+    fs.writeFileSync(path.join(dir, "scripts", "test-route-map.json"), JSON.stringify({
+      version: 1,
+      routes: [{ name: "a", globs: ["packages/agentic-workflow/src/a.mjs"], suites: ["packages/agentic-workflow/test/test-impact.test.mjs"] }],
+    }));
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "a.mjs"), "// base\n");
+    const git = (args) => spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
+    assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
+    assert.equal(git(["add", "."]).status, 0);
+    assert.equal(git(["commit", "-q", "-m", "base"]).status, 0);
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "a.mjs"), "// changed\n");
+    const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
+    assert.equal(result.status, 0, result.stderr);
+    const selected = result.stdout.split("\n").filter((line) => line.startsWith("  selected:")).join("\n");
+    assert.match(selected, /packages\/agentic-workflow\/test\/test-impact\.test\.mjs/, "the real selected suite stays in the plan");
+    assert.doesNotMatch(selected, /tool-choice-corpus\.mjs/, "a non-suite path named by the verdict never reaches the suite argv");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("with --push-base and an unmatched executable path the targeted plan fails closed to the full gate", () => {
   const dir = impactSandbox("process.stdout.write('TEST IMPACT — targeted\\nverdict: targeted\\nsuites (0):\\n');\n");
   try {

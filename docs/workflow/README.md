@@ -16,7 +16,7 @@ This is the versioned, in-repo copy.
 | [FEATURE_WORKFLOW.md](FEATURE_WORKFLOW.md) | Idea/issue → SPEC + artifacts → phase execution → hardening → review → audit → PR |
 | [FEATURE_MAP.md](FEATURE_MAP.md) | The user-facing flows each surface carries and what demonstrates each one — seeded by `/init-workspace`, maintained by the lane's docs step; the column contract is `materialization@1` in the runner crate's README |
 | [VERIFICATION_CRITERIA.md](VERIFICATION_CRITERIA.md) | The project's criteria catalogue: which acceptance criteria, review passes and captures "done" carries per surface type, with one provenance value per row (workflow-generic, project-declared, stamped assumption) |
-| [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md) | Triage → classify (one-shot / fix-now / fix-in-unit / promote / postpone / wontfix / remove) → route → report |
+| [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md) | Issue reduction (`/issue-fold`) → triage → classify (one-shot / fix-now / fix-in-unit / promote / postpone / wontfix / remove) → route → report |
 | [SKILLS.md](SKILLS.md) | Every skill in the system, what it does, and how they compose |
 | [SKILL_AUTHORING.md](SKILL_AUTHORING.md) | The authoring contract for a skill: frontmatter, body sections, the closing `→ Next:` block, the hand-off-versus-compose rule across model tiers, and the guide shape a target project's scaffold must follow |
 | [REVIEW_AND_CLASSIFY.md](REVIEW_AND_CLASSIFY.md) | When & how to review — `review-change` (the right reviews per platform) and its `review-implementation` engine (find → classified decision table) |

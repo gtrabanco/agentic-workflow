@@ -21,7 +21,7 @@ Blockers: 2 —
      which never equals a unit slug; Topic is index 1. Row shape verified (4 cells = header columns),
      and the field parses (`collectSources` → `roadmapSummary: "FIX-OVERRIDE-PROBE"`).
      Base-vs-head: `git show 27275c94:scripts/docs-generate.mjs | rg -c "roadmapSummary|syncRoadmapDocument|slugColumn|Roadmap: docs"` → 0 — no sync existed at base, so this claimed behavior is change-caused.
-     Claim sites: SPEC.md Non-goals ("preservación verbatim + override `roadmap_summary:`" for fix
+     Claim sites: SPEC.md Non-goals ("verbatim preservation + override `roadmap_summary:`" for fix
      rows), AGENTS.md:461-465 ("the two roadmap tables … overrides its row's summary cell"),
      docs/ROADMAP.md:16-22 (same claim), syncTable's own doc comment. No test pins fix-row override
      (`scripts/docs-generate.test.mjs:491` is feature-only; `:507` covers only "never appended").

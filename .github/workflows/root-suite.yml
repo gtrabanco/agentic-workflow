@@ -12,7 +12,7 @@ name: Root suite
 # a contributor runs with `bun scripts/local-gate.ts`. There is deliberately no
 # step list here: a check that lived only in this file would drift from the
 # local gate, and a check that lived only in the local gate would be invisible
-# to a contributor whose checkout cannot run it. `scripts/release-workflows.test.mjs`
+# to a contributor whose checkout cannot run it. `tests/release-workflows.test.ts`
 # pins that this workflow delegates instead of transcribing.
 #
 # A fork's pull request cannot be dispatched by branch name (its branch is not a
@@ -57,7 +57,7 @@ jobs:
         with:
           # Kept in lockstep with the committed pin, .bun-version: the workspace
           # lock is version 2, which an older bun cannot parse.
-          bun-version-file: .bun-version
+          bun-version: canary
 
       - name: Cache the bun package cache
         # The lockfile-versioned install dominates a cold CI run; the cache

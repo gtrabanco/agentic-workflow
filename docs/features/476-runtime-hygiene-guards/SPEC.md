@@ -80,7 +80,7 @@ A developer (or an agent session) can run any test, leave a worktree behind, or 
 
 ## Progress log
 
-- L1 — request (2026-11-09, verbatim): "necesitamos guards para evitar la creación masiva de archivos temporales sin eliminar al acabar … También necesitamos guards que eliminen worktrees creados para pruebas".
+- L1 — request (2026-11-09, verbatim, translated from Spanish): "we need guards to prevent the mass creation of temporary files without deleting them when done … We also need guards that remove worktrees created for tests".
 - E1 — P1 red observed: the four suites fail on the missing modules before any implementation exists.
 - E2 — P2 green: 5 + 10 + 11 + 12 cases across the four suites.
 - E3 — P3: `temp-hygiene` 0 findings on the repaired tree; the 14 repaired suites pass.

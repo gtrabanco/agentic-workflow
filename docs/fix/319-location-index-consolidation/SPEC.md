@@ -43,7 +43,7 @@ substrate/docs — [elided: the full table — verbatim in L1]).
 > 2. **Read alias, single write path**: sensors/router read the old path tolerantly during a migration window (accept both, write only the new); after the window, reading the old path fails closed with a `moved` pointer — never a silent empty parse.
 
 **S6a — the window is closed now (requester correction, 2026-10-30).**
-> Si ya tenemos la nueva versión de ROADMAP.md en docs con issues y features resuelve lo de ROADMAP_LEGACY_READ = true, asegurate de que los scripts y todo el código determinista que apunta al roadmap lo resuelve correctamente y que toda la maquinaria de ceremonia que implique el roadmap esté actualizada. Comprobar si la issue 332 necesita algún apunte o corrección.
+> If we already have the new ROADMAP.md version in docs with issues and features, that resolves the ROADMAP_LEGACY_READ = true matter; make sure the scripts and all deterministic code pointing at the roadmap resolve it correctly and that all the ceremony machinery involving the roadmap is up to date. Check whether issue 332 needs any note or correction. (owner, translated from Spanish)
 
 **S7 — Constant change once.**
 > 3. **Constant change once**: the crate and schema package expose the path as a published constant; consumers import it instead of hardcoding (kills the 15-file recurrence for any future move).

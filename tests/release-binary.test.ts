@@ -122,7 +122,7 @@ test("publish.yml carries one release-binary job, gated on the publish mode like
 
 test("the release job expands the eight-target matrix from the one owner module, never from a second list", async () => {
   const block = jobBlock(read(PUBLISH), "release-binary");
-  assert.match(block, /scripts\/release-binary\.mjs/u, "the workflow calls the module's CLI");
+  assert.match(block, /scripts\/release-binary\.ts/u, "the workflow calls the module's CLI");
   assert.match(block, /--matrix|matrix-json/u, "the matrix is read from the module at run time");
   assert.doesNotMatch(block, /bun-linux-x64-musl/u, "no target is transcribed into the workflow YAML — the module owns the list");
   assert.doesNotMatch(block, /bun-darwin-arm64/u, "no target is transcribed into the workflow YAML");
@@ -163,7 +163,7 @@ test("the release job spells bash for the steps that use shell syntax — the wi
   }
 });
 
-test("the release job's committed bun pin meets the compile floor (F4)", async () => {
+test("the release job's bun installs the compile floor — canary until 1.5.0 ships stable (F4)", async () => {
   const block = jobBlock(read(PUBLISH), "release-binary");
   const { MIN_COMPILE_BUN_VERSION, bunVersionAtLeast } = await import("../scripts/compile-surface.ts");
   const pin = read(".bun-version").trim();
@@ -171,8 +171,7 @@ test("the release job's committed bun pin meets the compile floor (F4)", async (
     bunVersionAtLeast(pin, MIN_COMPILE_BUN_VERSION),
     `the committed reach pin (.bun-version ${pin}) meets the compile floor ${MIN_COMPILE_BUN_VERSION}`,
   );
-  assert.match(block, /bun-version-file:\s*\.bun-version/u, "the release job reads the one committed pin, like every other workflow");
-  assert.doesNotMatch(block, /^\s*bun-version:/mu, "no workflow hardcodes a bun version");
+  assert.match(block, /bun-version:\s*canary/u, "the release job installs the canary channel (pin 1.5.0 is not yet published stable; revert to bun-version-file: .bun-version then)");
 });
 
 test("the workflow never publishes an optionalDependency platform package (D1)", async () => {

@@ -20,34 +20,34 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 
 ## Issue
 
-`#626` — [config(guards)!: mejorar UX de los guards — modos intuitivos (allow/deny/ask), modo global off, y esquema de configuración](https://github.com/gtrabanco/agentic-workflow/issues/626).
+`#626` — [config(guards)!: improve the guards' UX — intuitive modes (allow/deny/ask), a global off mode, and a configuration schema](https://github.com/gtrabanco/agentic-workflow/issues/626). (owner, translated from Spanish)
 The PR closes it via `Closes #626`.
 
 ## Specs
 
 **S1 — Guard modes are not intuitive and two dispositions are missing.**
-> El guard `gitIdentity.approved.agentGuard` solo acepta dos valores para `mode`: `"ask"` y `"block"`.
+> The guard `gitIdentity.approved.agentGuard` only accepts two values for `mode`: `"ask"` and `"block"`.
 >
-> - `"block"` es contra-intuitivo: no comunica que niega sin preguntar, solo que "bloquea".
-> - No existe un modo `"deny"` que sea explícito sobre la negación.
-> - No existe un modo `"allow"` para permitir todo sin preguntar.
+> - `"block"` is counter-intuitive: it doesn't communicate that it denies without asking, only that it "blocks".
+> - There is no `"deny"` mode that makes the denial explicit.
+> - There is no `"allow"` mode to allow everything without asking.
 >
-> La semántica debería ser clara y explícita: **allow**, **deny**, **ask**.
+> The semantics should be clear and explicit: **allow**, **deny**, **ask**.
 >
-> **Mismos problemas aparecen en otros guards** — no hay una lista exhaustiva, pero es probable que otros guards tengan restricciones similares.
+> **The same problems appear in other guards** — there is no exhaustive list, but other guards probably have similar restrictions.
 
 **S2 — The guard inventory does not exist.**
-> **Guards afectados:**
-> - `gitIdentity.approved.agentGuard.mode` → solo acepta `["ask", "block"]` (schema: `packages/agentic-workflow-schema/src/config.ts` línea 191)
-> - `gitIdentity.approved.signing` → solo acepta `["required", "allowed", "off"]` (schema: `packages/agentic-workflow-schema/src/config.ts` línea 181)
-> - Posiblemente otros guards no auditados aún — se necesita un inventario completo de todos los guards y sus opciones.
+> **Affected guards:**
+> - `gitIdentity.approved.agentGuard.mode` → only accepts `["ask", "block"]` (schema: `packages/agentic-workflow-schema/src/config.ts` line 191)
+> - `gitIdentity.approved.signing` → only accepts `["required", "allowed", "off"]` (schema: `packages/agentic-workflow-schema/src/config.ts` line 181)
+> - Possibly other guards not yet audited — a complete inventory of all guards and their options is needed.
 
 **S3 — There is no global mode for the guards.**
-> No hay forma de desactivar todas las verificaciones de guards de forma global. El usuario tiene que configurar cada guard individualmente.
+> There is no way to disable all guard checks globally. The user has to configure each guard individually.
 >
-> **Propuesta:** Un nivel superior de configuración que apague o modifique el comportamiento por defecto de todos los guards:
+> **Proposal:** A top-level configuration level that turns off or modifies the default behaviour of all guards:
 >
-> Opción A — granular:
+> Option A — granular:
 > ```json
 > {
 >   "guard": {
@@ -56,33 +56,33 @@ The PR closes it via `Closes #626`.
 > }
 > ```
 >
-> La primera es más flexible: `default: "ask"` permite todo por defecto pero permite overrides por guard.
+> The first is more flexible: `default: "ask"` allows everything by default but allows overrides per guard.
 >
-> **Default de todo guard:** `"ask"` a menos que el operador especifique lo contrario. Esto es más seguro que `"allow"` para los guards que verifican identidad y atribución.
+> **Default for every guard:** `"ask"` unless the operator specifies otherwise. This is safer than `"allow"` for the guards that verify identity and attribution.
 
 **S4 — The config schema mixes notations and documents nothing.**
-> Los archivos de configuración (`agentic-workflow.json`, `pi-agentic-workflow.json`) mezclan notaciones y el esquema chirría:
+> The configuration files (`agentic-workflow.json`, `pi-agentic-workflow.json`) mix notations and the schema creaks:
 >
-> - Se usa camelCase en los keys (`agentGuard`, `logSession`, `pathProtection`, `gitIdentity`, `recommendedModels`, `onUnavailableRoute`, etc.)
-> - Esto no es coherente y confunde a los usuarios que esperan `kebab-case` o al menos una notación consistente
-> - El esquema JSON no documenta de forma clara qué sections existen y qué opciones tiene cada una
-> - No hay un archivo de configuración completo de ejemplo que liste todos los guards, secciones y opciones posibles
+> - camelCase is used in the keys (`agentGuard`, `logSession`, `pathProtection`, `gitIdentity`, `recommendedModels`, `onUnavailableRoute`, etc.)
+> - This is not coherent and confuses users who expect `kebab-case` or at least one consistent notation
+> - The JSON schema does not clearly document which sections exist and what options each one has
+> - There is no complete example configuration file listing all the guards, sections and possible options
 >
-> **Sugerencias:**
-> - Establecer una notación de keys consistente (camelCase o kebab-case, no mezclar)
-> - Crear un archivo de configuración de ejemplo/documentado con todos los keys y sus opciones
-> - Los comentarios largos en el JSON pueden documentar las opciones completas sin saturar el JSON
-> - Documentar los valores por defecto de cada sección
+> **Suggestions:**
+> - Settle on one consistent key notation (camelCase or kebab-case, don't mix)
+> - Create an example/documented configuration file with all the keys and their options
+> - Long JSON comments can document the full options without cluttering the JSON
+> - Document each section's default values
 
 **S5 — Guard documentation must be exhaustive.**
-> El archivo de configuración completo debe figurar explícitamente:
+> The complete configuration file must state explicitly:
 >
-> - Todos los guards existentes
-> - Todas las opciones disponibles por guard
-> - Los valores por defecto
-> - Ejemplos de uso corto (en comentarios largos del JSON)
+> - All existing guards
+> - All options available per guard
+> - The default values
+> - Short usage examples (in long JSON comments)
 >
-> **Ejemplo de configuración final esperada:**
+> **Example of the expected final configuration:**
 >
 > ```json
 > {
@@ -219,7 +219,7 @@ n/a — the owner's local, unpublished workflow substitutes for the lane's triag
 
 - **L1** — 2026-11-18, the issue, verbatim:
   ```
-  config(guards)!: mejorar UX de los guards — modos intuitivos (allow/deny/ask), modo global off, y esquema de configuración
+  config(guards)!: improve the guards' UX — intuitive modes (allow/deny/ask), a global off mode, and a configuration schema (translated from Spanish)
   ```
 - **L2** — 2026-11-18, the owner's local workflow instruction, verbatim:
   ```

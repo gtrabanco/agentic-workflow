@@ -1,0 +1,1 @@
+NEW FEATURE: pilot eval suite for execute-phase — gate-rejection trace grammar + own-status routing (read-only fixtures)

@@ -570,7 +570,7 @@ test("the local-first decision names its owner in the workflow and the guide", (
   assert.match(read("AGENTS.md"), /### Where the gate runs/, "the guide owns the rule");
 });
 
-test("every workflow reads the committed bun pin instead of hardcoding a version", () => {
+test("every workflow installs the bun channel the committed pin needs (canary until 1.5.0 ships stable)", () => {
   const dir = path.join(repoRoot, ".github/workflows");
   const workflows = fs.readdirSync(dir).filter((name) => name.endsWith(".yml")).sort();
   assert.ok(workflows.length > 0, "the workflows exist");
@@ -588,12 +588,39 @@ test("every workflow reads the committed bun pin instead of hardcoding a version
         if (line.trim() !== "" && lineIndent < indent) break;
         block += `${line}\n`;
       }
-      assert.match(block, /bun-version-file:\s*\.bun-version/u, `${name}:${i + 1} reads the committed .bun-version pin`);
-      assert.doesNotMatch(block, /^\s*bun-version:/mu, `${name}:${i + 1} hardcodes a bun version`);
+      assert.match(block, /bun-version:\s*canary/u, `${name}:${i + 1} installs the canary channel (the committed pin 1.5.0 is not yet published stable)`);
     }
   }
   assert.ok(checked.length >= 4, "the pin check saw every workflow that sets up bun");
   assert.match(read(".bun-version").trim(), /^\d+\.\d+/u, "the committed pin names a version");
+});
+
+test("every workflow file parses as YAML — an unparseable workflow loses its name and its Run button (#1047/#1046 follow-up)", async () => {
+  // The failure this pins: a step `name:` carrying a literal `: ` left
+  // publish.yml unparseable — GitHub registered the workflow under its file
+  // path, failed every trigger in 0s with zero jobs, and hid the dispatch
+  // form. The parse import is the pinned yaml package the workspace already
+  // declares (deep path: the root workspace installs it under the pi package).
+  const { parse } = await import("../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/index.js");
+  for (const file of fs.readdirSync(path.join(repoRoot, ".github/workflows")).filter((f) => f.endsWith(".yml"))) {
+    const text = read(`.github/workflows/${file}`);
+    assert.doesNotThrow(() => parse(text), `${file} must parse as YAML (a parse failure loses the workflow's name and its manual dispatch)`);
+  }
+});
+
+test("no step name carries an unquoted colon-space — the compact-mapping breaker (#1047)", () => {
+  for (const file of fs.readdirSync(path.join(repoRoot, ".github/workflows")).filter((f) => f.endsWith(".yml"))) {
+    read(`.github/workflows/${file}`).split("\n").forEach((line, index) => {
+      const match = /^\s*- name: (.*)$/u.exec(line);
+      if (!match) return;
+      // A literal `: ` inside a plain (unquoted) YAML scalar is a parse error;
+      // the same text quoted is legal. So: colon-space demands an opening quote.
+      assert.ok(
+        !match[1].includes(": ") || /^["']/u.test(match[1]),
+        `${file}:${index + 1}: a step name containing ": " must be quoted — unquoted it breaks the YAML parse: ${match[1]}`,
+      );
+    });
+  }
 });
 
 test("the journal workflow prefers the JOURNAL_PR_TOKEN secret so its PR triggers the carrier check", () => {
