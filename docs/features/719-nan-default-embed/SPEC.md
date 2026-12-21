@@ -292,13 +292,7 @@ ledger (grammar: `findings-table@1`).
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | packages/pi-agentic-workflow/src/extension/index.ts:407 + src/extension/factory.ts:49-69 (S1/AC1) | correctness | CRITICAL | blocking | source | folded (P8 · E17) |
-| F2 | packages/pi-agentic-workflow/src/config/embed-profile.ts:423-429 (S4) | correctness | WARNING | blocking | source | folded (P6 · E15) |
-| F3 | packages/pi-agentic-workflow/src/config/embed-profile.ts:464-469 (S4/AC2) | correctness | WARNING | blocking | source | folded (P7 · E16) |
-| F4 | packages/pi-nan-agentic-workflow/README.md:256-257 (S1) | docs | WARNING | docs-only | source | folded (P10 · E19) |
-| F5 | packages/pi-agentic-workflow/src/extension/workflow-tools.ts:817 (S2/AC5) | docs | WARNING | docs-only | source | folded (P9 · E18) |
 | F6 | docs/features/719-nan-default-embed/SPEC.md:275 (G1 receipt mark) | workflow | WARNING | blocking | plan | replan-in-unit |
-| F7 | packages/pi-agentic-workflow/src/config/embed-profile.ts:350-352,372-373 | dead-code | WARNING | docs-only | source | folded (P11 · E20) |
 | F9 | docs/features/719-nan-default-embed/decisions.md:14,16 + packages/pi-agentic-workflow/src/config/embed-profile.ts:446 + docs/features/719-nan-default-embed/SPEC.md:362 | workflow | WARNING | docs-only | plan | fold |
 | F10 | .agentic-workflow/gate/gate-receipt.json + docs/features/719-nan-default-embed/SPEC.md:362 | verify | WARNING | docs-only | environment | fold |
 | F11 | docs/features/719-nan-default-embed/planning-evidence.md:18-24 | verify | WARNING | docs-only | plan | fold |
@@ -371,6 +365,12 @@ ledger (grammar: `findings-table@1`).
 - **V9** — docs/features/719-nan-default-embed/decisions.md:14,16 · reviewer review-change · HEAD 93dd4aefe7f314d37ef53f6a25992e0b50f68c45 · recheck direct read: D5 still says "idempotent per D7" and D7 still asserts self-injection identity as "every value equals what this profile derives" with no supersession mark; `embed-profile.ts:446`'s docstring cites "(D7)" for the authorship mechanism D8 replaced; the F8 `## Log` entry carries no `swept:` declaration (FOLDING.md §sweep-declaration@1: "A fold that changes a token/claim-shaped surface and emits no declaration is a `workflow` finding at review") · confirmed
 - **V10** — .agentic-workflow/gate/gate-receipt.json · reviewer review-change · HEAD 93dd4aefe7f314d37ef53f6a25992e0b50f68c45 · recheck command output: `env -u AGENTIC_WORKFLOW_SKILLS_ROOT bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt verify` → `GATE RECEIPT — status: missing · verdict: fail` (exit 3); `.agentic-workflow/gate/` absent; the fold's gate citation `9cd0ee2` matches none of `git rev-list --all`'s 14,253 objects · confirmed
 - **V11** — docs/features/719-nan-default-embed/planning-evidence.md:18-24 · reviewer review-change · HEAD 93dd4aefe7f314d37ef53f6a25992e0b50f68c45 · recheck direct read: PE-009/PE-010/PE-011 carry `planned` while their confirming evidence landed in E16/E17/E20 (PE-001…PE-008 were all flipped) — and PE-009's value-equality claim was itself superseded by D8, so its close is `superseded`, never a plain `confirmed` flip · confirmed
+- **F1** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (P8 · E17).
+- **F2** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (P6 · E15).
+- **F3** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (P7 · E16).
+- **F4** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (P10 · E19).
+- **F5** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (P9 · E18).
+- **F7** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (P11 · E20).
 
 ## Next
 

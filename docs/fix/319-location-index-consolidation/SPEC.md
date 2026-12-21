@@ -244,7 +244,6 @@ proves it.
 | id | S# / file:line | axis | severity | class | route |
 |---|---|---|---|---|---|
 | F19 | commit `44a01010` (`docs/research/ATTRIBUTION.md`, `docs/research/papers-sweep-2026-11-02.md`) | Scope integrity (creep) | high | fix-now | split out of this PR — move the `docs/research/*` work to its own branch/PR (it is undeclared in the SPEC, the PR body and #319) |
-| F21 | gate: Hygiene — tree clean (`M docs/research/ATTRIBUTION.md`) | Hygiene | high | fix-now | resolved externally — the tree is clean again (the edit was discarded, not committed); row kept for the audit trail, nothing to fold |
 
 
 ## Log
@@ -357,6 +356,7 @@ proves it.
 - **V6** — docs/fix/319-location-index-consolidation/SPEC.md:226 · reviewer review-change · HEAD 980573a7ec0f4cc10bf7a04e6ef619513e6c18a6 · recheck: direct read — `rg -c '\*\*D1\*\*|\*\*D2\*\*' docs/fix/319-location-index-consolidation/SPEC.md` → 4 (S11 body :69-70 + Log decisions :247,:250) against the criterion's stated 2 · confirmed
 - **R1** — 2026-11-01, review at HEAD 980573a7ec0f4cc10bf7a04e6ef619513e6c18a6 · verdict REVIEW-FAIL · cycle 1 · gate exit 0
 - **G1** — 2026-11-01, `node scripts/run-root-suite.mjs` · exit 0 · 1301 pass, 0 fail at HEAD 980573a7ec0f4cc10bf7a04e6ef619513e6c18a6 (reviewer gate run, isolated verify pass; `node --test scripts/roadmap-moved.test.mjs` · exit 0 · 7/7, `node --test scripts/index-document.test.mjs` · exit 0 · 8/8, `bun scripts/check-skill-context.mjs` · PASS · 28 skills)
+- **F21** — 2026-12-21, carrier closure: row left `## Findings` after its resolution was verified (tree clean again, edit discarded).
 
 ## Next
 

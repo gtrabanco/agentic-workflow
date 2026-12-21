@@ -396,9 +396,6 @@ it reports comes back as one correction batch.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | docs/ROADMAP.md:295 (## Fixes row #885) + docs/generated/units.md | sibling-sweep (index drift) | low | the row read `pending` after the unit merged — a false state of a shipped unit (F51/F53 class); introduced by PR #914's conflict resolution, not by this change | surviving-mention | fixed in the correction batch (row-upsert `done`) |
-| F2 | docs/ROADMAP.md:320 (duplicate #873 row) | sibling-sweep (index drift) | low | a byte-identical duplicate of the row at :301, shipped by the same #914 merge; no writer can express a row deletion | surviving-mention | fixed in the correction batch (one-line hand splice, disclosed — no deletion writer exists; a writer for row removal is upstream scope, not this batch) |
-| F3 | docs/fix/885-embed-e2e-env-isolation/SPEC.md (## Next / ## Branch) | handoff currency | low | the handoff said "unpushed by design" / "awaiting external verify" after the branch had merged and the verdict landed | stale handoff prose | fixed in the correction batch (dated note) |
 
 ## Log
 
@@ -655,6 +652,9 @@ token from `log-kind@1`.
   via the dated `## Next`/`## Branch` notes above; `docs-generate` re-rendered
   the projection (`Files: 1 written`), finding the row and this doc's own
   grammar states.
+- **F1** — 2026-12-21, carrier closure: row left `## Findings` after its fix was verified in the correction batch (row-upsert `done`).
+- **F2** — 2026-12-21, carrier closure: row left `## Findings` after its fix was verified (one-line hand splice).
+- **F3** — 2026-12-21, carrier closure: row left `## Findings` after its fix was verified (dated note).
 
 ## Next
 

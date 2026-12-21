@@ -282,14 +282,6 @@ The frozen ledger is `planning-obligations.md` beside this document (M/L shape).
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | B1 · `docs/ROADMAP.md:195` (with `SPEC.md:359`, `:380`) | workflow | BLOCKER | blocking | fix-now | folded — CAS settle `96db8ee9a`; `roadmap-settle` PASS (`E17`) |
-| F2 | B2 · `SPEC.md:256`, `:331`; `planning-obligations.md` O3, O13 | workflow | BLOCKER | docs-only | fix-now | folded — cells amended, E6 corrected (`E18`, `E15`) |
-| F3 | B3 · `packages/agentic-workflow-schema/README.md:933-935` | docs | BLOCKER | docs-only | fix-now | folded — `e5c9de1e7` |
-| F4 | B4 · `packages/agentic-workflow-schema/README.md:1059-1061` | docs | BLOCKER | docs-only | fix-now | folded — `e5c9de1e7` |
-| F5 | B5 · `packages/agentic-workflow-schema/src/vocabularies.ts:200-202` | docs | BLOCKER | docs-only | fix-now | folded — `e5c9de1e7` |
-| F6 | B6 · `packages/agentic-workflow-schema/src/file-schemas.ts:8-14` | docs | BLOCKER | docs-only | fix-now | folded — `e5c9de1e7` |
-| F7 | A1 · `docs/workflow/MIGRATION.md:78-79` | docs | SUGGESTION | docs-only | fix-now | folded — "mirror" → "re-exports" |
-| F8 | A2 · `SPEC.md:59` (S11's count record) | workflow | WARNING | docs-only | fix-now | folded — before/after counts at `E16` |
 | F9 | A3 · `docs/fix/201/*`, `docs/features/462/planning-evidence.md:12`, `docs/features/60/*`, `docs/features/557/SPEC.md:257`, `CHANGELOG.md:96` | docs | SUGGESTION | docs-only | ignore | wontfix — frozen dated records; no live surface asserts them |
 ## Log
 
@@ -418,6 +410,14 @@ The frozen ledger is `planning-obligations.md` beside this document (M/L shape).
   Replaces E13's superseded receipt; the doc-sensitive validators (phase-lint,
   findings-corpus, parity, roadmap-settle, docs-generate `--check`,
   log-immutability) were re-run after this receipt's own lines landed.
+- **F1** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified at the tree (route cited the CAS settle `96db8ee9a`); this line is the migrated carrier’s close record (no `folded` column exists, #308).
+- **F2** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (cells amended, `E18`/`E15`).
+- **F3** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (`e5c9de1e7`).
+- **F4** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (`e5c9de1e7`).
+- **F5** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (`e5c9de1e7`).
+- **F6** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (`e5c9de1e7`).
+- **F7** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified ("mirror" → "re-exports").
+- **F8** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (before/after counts at `E16`).
 
 ## Next
 
