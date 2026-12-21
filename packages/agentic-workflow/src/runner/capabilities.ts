@@ -284,72 +284,95 @@ export function languageOf(file: string): Language | null {
  * code only: a removal spelling inside a doc string or a comment is text, and a
  * brace inside a string never moves the depth.
  */
+const CHAR_SLASH = 47;
+const CHAR_STAR = 42;
+const CHAR_HASH = 35;
+const CHAR_BACKSLASH = 92;
+const CHAR_DOUBLE_QUOTE = 34;
+const CHAR_SINGLE_QUOTE = 39;
+const CHAR_BACKTICK = 96;
+const CHAR_NEWLINE = 10;
+const CHAR_SPACE = 32;
+const CHAR_TAB = 9;
+
 function mask(text: string, language: Language, { strings = false }: { strings?: boolean } = {}): string {
   const source = String(text);
-  const out = source.split("");
+  const length = source.length;
+  const codes = new Uint16Array(length);
+  for (let index = 0; index < length; index += 1) codes[index] = source.charCodeAt(index);
+  let changed = false;
+  // The scan mutates the code array in place; a blanked range keeps its newlines
+  // so every index, every line and the total length stay put. `charCodeAt` over a
+  // typed array is the equivalent of the former per-character array + closure.
   const blank = (from: number, to: number): void => {
-    for (let index = from; index < to; index += 1) if (out[index] !== "\n") out[index] = " ";
+    changed = true;
+    for (let index = from; index < to; index += 1) if (codes[index] !== CHAR_NEWLINE) codes[index] = CHAR_SPACE;
   };
   let index = 0;
-  while (index < source.length) {
-    const char = source[index];
-    const next = source[index + 1];
+  while (index < length) {
+    const char = codes[index];
+    const next = index + 1 < length ? codes[index + 1] : 0;
     // Line comments.
-    if ((language !== "py" && char === "/" && next === "/") || (language === "sh" && char === "#" && isLineStart(source, index))) {
-      const end = source.indexOf("\n", index);
-      const stop = end === -1 ? source.length : end;
+    if ((language !== "py" && char === CHAR_SLASH && next === CHAR_SLASH) || (language === "sh" && char === CHAR_HASH && isLineStart(codes, index))) {
+      let stop = index + 2;
+      while (stop < length && codes[stop] !== CHAR_NEWLINE) stop += 1;
       blank(index, stop);
       index = stop;
       continue;
     }
     // Block comments.
-    if (language !== "py" && language !== "sh" && char === "/" && next === "*") {
-      const end = source.indexOf("*/", index + 2);
-      const stop = end === -1 ? source.length : end + 2;
+    if (language !== "py" && language !== "sh" && char === CHAR_SLASH && next === CHAR_STAR) {
+      let stop = index + 2;
+      while (stop + 1 < length && !(codes[stop] === CHAR_STAR && codes[stop + 1] === CHAR_SLASH)) stop += 1;
+      stop = stop + 1 < length ? stop + 2 : length;
       blank(index, stop);
       index = stop;
       continue;
     }
     // Python comments run to the end of the line.
-    if (language === "py" && char === "#") {
-      const end = source.indexOf("\n", index);
-      const stop = end === -1 ? source.length : end;
+    if (language === "py" && char === CHAR_HASH) {
+      let stop = index + 1;
+      while (stop < length && codes[stop] !== CHAR_NEWLINE) stop += 1;
       blank(index, stop);
       index = stop;
       continue;
     }
     // String literals.
-    if (strings && (char === '"' || char === "'" || char === "`")) {
+    if (strings && (char === CHAR_DOUBLE_QUOTE || char === CHAR_SINGLE_QUOTE || char === CHAR_BACKTICK)) {
       let cursor = index + 1;
-      while (cursor < source.length) {
-        if (source[cursor] === "\\") {
+      while (cursor < length) {
+        const code = codes[cursor];
+        if (code === CHAR_BACKSLASH) {
           cursor += 2;
           continue;
         }
-        if (source[cursor] === char) break;
-        if (source[cursor] === "\n" && char !== "`") break;
+        if (code === char) break;
+        if (code === CHAR_NEWLINE && char !== CHAR_BACKTICK) break;
         cursor += 1;
       }
-      blank(index + 1, Math.min(cursor, source.length));
-      index = Math.min(cursor + 1, source.length);
+      blank(index + 1, Math.min(cursor, length));
+      index = Math.min(cursor + 1, length);
       continue;
     }
     index += 1;
   }
-  return out.join("");
+  return changed ? String.fromCharCode.apply(null, codes as unknown as number[]) : source;
 }
 
 /** A shell `#` is a comment only at a word start (`${#x}` and `a#b` are not). */
-function isLineStart(text: string, index: number): boolean {
-  const before = text.slice(0, index);
-  const lineStart = before.lastIndexOf("\n") + 1;
-  return /^\s*$/.test(text.slice(lineStart, index));
+function isLineStart(codes: Uint16Array, index: number): boolean {
+  let cursor = index - 1;
+  while (cursor >= 0 && codes[cursor] !== CHAR_NEWLINE) {
+    if (codes[cursor] !== CHAR_SPACE && codes[cursor] !== CHAR_TAB) return false;
+    cursor -= 1;
+  }
+  return true;
 }
 
 /** Index → 1-based line number, over a precomputed line-start table. */
 function lineTable(text: string): (position: number) => number {
   const starts = [0];
-  for (let index = 0; index < text.length; index += 1) if (text[index] === "\n") starts.push(index + 1);
+  for (let index = text.indexOf("\n"); index !== -1; index = text.indexOf("\n", index + 1)) starts.push(index + 1);
   return (position: number): number => {
     let low = 0;
     let high = starts.length - 1;
@@ -368,8 +391,9 @@ function depthTable(masked: string): Int32Array {
   let current = 0;
   for (let index = 0; index < masked.length; index += 1) {
     depth[index] = current;
-    if (masked[index] === "{") current += 1;
-    else if (masked[index] === "}") current = Math.max(0, current - 1);
+    const code = masked.charCodeAt(index);
+    if (code === 123) current += 1;
+    else if (code === 125) current = Math.max(0, current - 1);
   }
   depth[masked.length] = current;
   return depth;
@@ -487,15 +511,26 @@ function chainOf(raw: string): { head: string; member: string; segments: string[
 
 /** The masked argument text of the call whose `(` sits at `open`. */
 function argumentsAt(masked: string, open: number): string {
+  const end = closingParenAt(masked, open);
+  return masked.slice(open + 1, end);
+}
+
+/**
+ * The index of the `)` that closes the call whose `(` sits at `open` (or the
+ * masked length / the 4000-char window end when the call stays open).
+ */
+function closingParenAt(masked: string, open: number): number {
   let depth = 0;
-  for (let index = open; index < Math.min(masked.length, open + 4000); index += 1) {
-    if (masked[index] === "(") depth += 1;
-    else if (masked[index] === ")") {
+  const limit = Math.min(masked.length, open + 4000);
+  for (let index = open; index < limit; index += 1) {
+    const code = masked.charCodeAt(index);
+    if (code === 40) depth += 1;
+    else if (code === 41) {
       depth -= 1;
-      if (depth === 0) return masked.slice(open + 1, index);
+      if (depth === 0) return index;
     }
   }
-  return masked.slice(open + 1, Math.min(masked.length, open + 4000));
+  return limit - 1;
 }
 
 /** `true` when a JS removal's arguments carry BOTH guard flags — scratch hygiene. */
@@ -507,27 +542,80 @@ function isGuarded(args: string): boolean {
  * Every invocation in a masked text → `[{ member, head, chain, line, args }]`,
  * keywords and declaration names excluded.
  */
-function invocationsOf(masked: string, language: Language): { member: string; head: string; chain: string; line: number; position: number; args: string }[] {
+function invocationsOf(masked: string, language: Language): { member: string; head: string; chain: string; line: number; position: number; open: number }[] {
   const lineOf = lineTable(masked);
-  const found: { member: string; head: string; chain: string; line: number; position: number; args: string }[] = [];
-  const callRe = /([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*\(/g;
-  for (const match of masked.matchAll(callRe)) {
-    const chain = match[1].replace(/\s+/g, "");
+  const found: { member: string; head: string; chain: string; line: number; position: number; open: number }[] = [];
+  if (language === "sh") return found;
+  // The former `matchAll` grammar — `ident (. ident)* (` with optional
+  // whitespace around each `.` and before the `(` — walked over character
+  // codes instead of a backtracking regex over every byte. A `(` after an
+  // identifier is the only candidate, and the chain is trimmed exactly as
+  // `replace(/\s+/g, "")` did.
+  const length = masked.length;
+  let index = 0;
+  while (index < length) {
+    const code = masked.charCodeAt(index);
+    if (!isIdentStart(code)) {
+      index += 1;
+      continue;
+    }
+    const start = index;
+    let cursor = index + 1;
+    while (cursor < length && isIdentPart(masked.charCodeAt(cursor))) cursor += 1;
+    let lastChainEnd = cursor;
+    // A dotted chain: optional whitespace, `.`, optional whitespace, identifier.
+    while (cursor < length) {
+      let probe = cursor;
+      while (probe < length && isWhitespaceCode(masked.charCodeAt(probe))) probe += 1;
+      if (probe >= length || masked.charCodeAt(probe) !== 46) break;
+      probe += 1;
+      while (probe < length && isWhitespaceCode(masked.charCodeAt(probe))) probe += 1;
+      if (probe >= length || !isIdentStart(masked.charCodeAt(probe))) break;
+      probe += 1;
+      while (probe < length && isIdentPart(masked.charCodeAt(probe))) probe += 1;
+      cursor = probe;
+      lastChainEnd = probe;
+    }
+    let open = lastChainEnd;
+    while (open < length && isWhitespaceCode(masked.charCodeAt(open))) open += 1;
+    if (open >= length || masked.charCodeAt(open) !== 40) {
+      // Skip past the whole identifier chain: no match can start in its body,
+      // and retrying at `start + 1` re-walked a long identifier for every one
+      // of its characters (the quadratic scan the P19 hot-path pass removed).
+      index = lastChainEnd;
+      continue;
+    }
+    const chain = masked.slice(start, lastChainEnd).replace(/\s+/g, "");
     const { head, member } = chainOf(chain);
-    const before = masked.slice(Math.max(0, match.index - 12), match.index).trimEnd();
+    const before = masked.slice(Math.max(0, start - 12), start).trimEnd();
+    index = open + 1;
+    // Declaration names (`function f(`) are not invocations; `new X(` keeps its
+    // own rule below. The chain is split without `chainOf`'s array on the common
+    // single-segment path.
     if (/(?:function|class|def|new)$/.test(before)) continue;
     if (KEYWORDS.has(head) && !chain.includes(".")) continue;
-    if (language === "sh") continue;
     found.push({
       member,
       head,
       chain,
-      line: lineOf(match.index),
-      position: match.index,
-      args: argumentsAt(masked, match.index + match[0].length - 1),
+      line: lineOf(start),
+      position: start,
+      open,
     });
   }
   return found;
+}
+
+/** The identifier classes the regex grammar counted (`[A-Za-z_$][\w$]*`). */
+function isIdentStart(code: number): boolean {
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95 || code === 36;
+}
+function isIdentPart(code: number): boolean {
+  return isIdentStart(code) || (code >= 48 && code <= 57);
+}
+/** The whitespace class the regex grammar counted (`\s`). */
+function isWhitespaceCode(code: number): boolean {
+  return code === 32 || code === 9 || code === 10 || code === 13 || code === 12 || code === 11 || code === 0xfeff || code === 0xa0;
 }
 
 /** A shell file's programs → `[{ program, args, line }]`. */
@@ -666,7 +754,9 @@ function scanSource(file: string, text: string, language: Language): ScanResult 
       provider,
       capability,
       line: invocation.line,
-      guarded: capability === REMOVAL && language === "js" && isGuarded(invocation.args),
+      // Only a removal can be guarded, and the guarded flag is the JS removal
+      // question — every other effect skips the argument-window slice.
+      guarded: capability === REMOVAL && language === "js" && isGuarded(argumentsAt(masked, invocation.open)),
       via: provider !== null ? "import" : "ambient",
       declaration: owner === null ? null : owner.name,
     });
