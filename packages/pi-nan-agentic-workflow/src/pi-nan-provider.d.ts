@@ -1,7 +1,7 @@
 // src/pi-nan-provider.d.ts
 // The surface this package consumes from the pinned provider dependency.
 //
-// `@gtrabanco/pi-nan-provider@1.10.2` ships TS source and no declarations, so a
+// `@gtrabanco/pi-nan-provider@1.10.9` ships TS source and no declarations, so a
 // bare import would pull the provider's own sources into this package's
 // `tsc` run — and their type errors are not this package's to fix. This
 // declaration names exactly what the preset's embed transport calls, so the

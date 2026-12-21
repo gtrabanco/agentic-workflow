@@ -12,7 +12,7 @@ description: >
   behaviour, and the anti-pattern rules the compiler enforces. Repo-internal,
   never shipped to a target project. Triggers: "conditional type", "mapped
   type", "satisfies", "type predicate", "using", "as any", "erasable syntax",
-  "enum migration", "TS2589".
+  "enum migration", "TS5114".
 ---
 
 # TypeScript Patterns (internal)
@@ -25,7 +25,7 @@ The reference this repository works from when a change touches its own TypeScrip
   workflow ships stack-agnostic skills, and a language axis stays here
   (`decisions.md` `D1`).
 - **Measured, never remembered.** Every behaviour below was compiled on the
-  pinned compiler (TypeScript 7.0.2). Where a widely repeated claim does not
+  pinned compiler (TypeScript 7.1.2). Where a widely repeated claim does not
   hold, the page states the measurement and names the claim it contradicts
   (`D5`).
 
@@ -42,7 +42,7 @@ closing `→ Next:` block is canonical-owned and not restated here.
 - A change introduces or edits a type-level construct: a conditional, a mapped
   type, a recursive type, a utility composition.
 - A type "does not narrow", a `satisfies` does not behave as expected, or a
-  compile fails with `TS2589` (excessively deep instantiation).
+  compile fails with `TS5114` (infinitely circular instantiation).
 - A change is about to write `as any`, a type assertion, an `enum`, a value
   `namespace`, or a constructor parameter property.
 - The compile got slower after a type change and the cost has to be attributed.

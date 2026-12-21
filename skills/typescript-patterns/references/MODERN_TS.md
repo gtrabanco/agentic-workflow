@@ -2,7 +2,7 @@
 
 > Companion to `skills/typescript-patterns/SKILL.md`. Each entry states the
 > feature, the version floor it needs, and the measured behaviour on the pinned
-> compiler (`TypeScript 7.0.2`, `PE-001`). The floor says the oldest compiler
+> compiler (`TypeScript 7.1.2`, `PE-001`). The floor says the oldest compiler
 > that accepts the syntax; the measurement says what this repository's compiler
 > actually does with it, which is not always what the feature's headline claims
 > (`PE-004`).
