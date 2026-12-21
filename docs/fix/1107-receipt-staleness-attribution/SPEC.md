@@ -164,19 +164,25 @@ Reviewed at unit close: 2026-12-21, one open row (the #1074 idea the issue itsel
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2 | attribution never exempts — verdict set, exit codes, marker shapes byte-identical | P3-P6 | P3, P4, P5 | lane | suites green | E rows | met |
-| O2 | issue | class names come from the matchers' vocabulary, never a second copy | P2 | P2 | lane | vocabularies parity | E rows | met |
-| O3 | issue | conflict-resolved flag: a hand-resolved file named by the introducing merge commit | P2 | P2 | lane | fixture test | E rows | met |
-| O4 | issue | grouped summary `main-integrated: N · bookkeeping: M · branch-substantive: K` readable in one line | P2 | P2 | lane | fixture test | E rows | met |
-| O5 | issue | batched git: zero per-path spawns in the attribution walk | P2 | P2 | lane | fixture test | code review | met |
-| O6 | S2 | unresolvable delta → attribution omitted, reason unchanged (fail closed) | P3-P5 | P3, P4, P5 | lane | suites green | E rows | met |
+| O1 | S2 | attribution never exempts — verdict set, exit codes, marker shapes byte-identical | P3-P6 | P3, P4, P5 | lane | suites green | E rows | verified |
+| O2 | issue | class names come from the matchers' vocabulary, never a second copy | P2 | P2 | lane | vocabularies parity | E rows | verified |
+| O3 | issue | conflict-resolved flag: a hand-resolved file named by the introducing merge commit | P2 | P2 | lane | fixture test | E rows | verified |
+| O4 | issue | grouped summary `main-integrated: N · bookkeeping: M · branch-substantive: K` readable in one line | P2 | P2 | lane | fixture test | E rows | verified |
+| O5 | issue | batched git: zero per-path spawns in the attribution walk | P2 | P2 | lane | fixture test | code review | verified |
+| O6 | S2 | unresolvable delta → attribution omitted, reason unchanged (fail closed) | P3-P5 | P3, P4, P5 | lane | suites green | E rows | verified |
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage` here verbatim
-> (owner: skills/unit-lane/SKILL.md). Pending — the triage command needs the folder
-> registered on the roadmap's Fixes table to resolve the unit; it was registered in
-> commit 1f1e5a307 but the unit folder did not exist when this doc was written.
+> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
+> here verbatim (owner: skills/unit-lane/SKILL.md §Turn contract).
+
+```text
+TRIAGE — 1107-receipt-staleness-attribution (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+```
 
 ## Findings
 
