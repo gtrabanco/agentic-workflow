@@ -3,7 +3,7 @@
 State: Active
 Legs: 1 → 2
 Phase: P2
-Location: branch `fix/1107-receipt-staleness-attribution` @ 7b04a6c4f
+Location: branch `fix/1107-receipt-staleness-attribution` @ 57ef08a67
 Progress: P1–P6 implemented (attribution module, schema vocabulary + README block, review-receipt verify, gate-receipt judge, audit-pr-gate blocked body), P7 suites green; unit doc triage block pasted, obligations verified, E rows recorded; changeset + regenerated units projection committed.
 Evidence: `docs/fix/1107-receipt-staleness-attribution/SPEC.md` · its `## Log` `E` lines, never copied here
 Gaps: final review ladder (coherence review of the whole relay result, then the PR + `/review-change` receipt at the PR head, then `State: Complete`); no PR opened yet, no review receipt posted.
