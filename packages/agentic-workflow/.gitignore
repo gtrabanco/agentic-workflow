@@ -1,6 +1,10 @@
 node_modules/
 package-lock.json
 
+# The tsc build output (`bun run build` → `tsc -p tsconfig.build.json`): JS plus
+declarations, regenerated, never committed (unit 1045, D2).
+dist/
+
 # The template scaffold is pack-time build output, staged from the canonical
 # repository `template/` tree by `bun run bundle:template` (see
 # scripts/bundle-template.mjs). It is never committed: one tree in git, and

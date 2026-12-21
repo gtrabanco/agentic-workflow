@@ -123,7 +123,7 @@ The laws no session may violate — always loaded, never behind a pointer, and
 pinned by their own line count (`blockLines` in the budgets manifest) so a law
 enters by manifest edit with its reason. `owner` names the surface that owns the
 law's mechanism, never a restatement of it; `state` says how the law is enforced,
-and `bun scripts/inviolable-rules.mjs` refuses a row whose owner or state does not
+and `bun scripts/inviolable-rules.ts` refuses a row whose owner or state does not
 resolve:
 
 - `materialized: <gate-id|path>` — a gate of the [gate inventory](docs/workflow/GATE_INVENTORY.md), or the suite that pins it.
@@ -146,7 +146,7 @@ IR8-worktree-namespace | a worktree never lives under git's `.git/worktrees/` na
 IR9-english-only | every committed artifact is English, permanently, and no translated sibling is created | AGENTS.md#Working rules | materialized: docs-language
 IR10-no-assumption | a fact the tree, the docs and a prior owner decision do not evidence is asked, never guessed | skills/unit-lane/references/DESIGN.md#block:ask-dont-infer@1 | materializable: #644
 IR11-one-owner-per-rule | a rule, contract or vocabulary names the surface that owns it before it enters a doc, and a second copy cites that owner | AGENTS.md#Working rules | materializable: #646
-IR12-stderr-only | a command's progress goes to stderr while stdout and the envelope stay the machine receipt | docs/workflow/FEEDBACK.md#The invariants (never trade one away) | materialized: packages/agentic-workflow/test/feedback.test.mjs
+IR12-stderr-only | a command's progress goes to stderr while stdout and the envelope stay the machine receipt | docs/workflow/FEEDBACK.md#The invariants (never trade one away) | materialized: packages/agentic-workflow/test/feedback.test.ts
 IR13-no-secrets | no secret-shaped value enters the tree, and a benign shape is answered by a narrow allowlist entry rather than by silence | template/AGENTS.md#Inviolable rules | materialized: secret-scan
 IR14-tool-choice | the preferred tool is re-checked every turn and the documented fallback is never assumed absent | docs/workflow/SETUP.md#The toolchain, per tool | materialized: invocation-drift
 IR15-judge-immunity | the rules, vocabularies and scripts that judge a change are read from a revision the change cannot modify: a diff touching a declared supervisory surface emits a named, mandatory typed finding itself | skills/review-change/references/REVIEW_PROCESS.md#Judge immunity — the self-supervising diff (`self-supervising-diff@1`) | materialized: self-supervising-diff
@@ -225,11 +225,11 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   as two commits: the suite lands alone, observed failing on the missing
   module or the failing assertion (the red commit), then the implementation
   lands observed green — the unit doc's `## Log` records both runs as `E`
-  lines naming both SHAs, and `scripts/red-first.mjs` enforces the ordering
+  lines naming both SHAs, and `scripts/red-first.ts` enforces the ordering
   (`IR4`). The same gate refuses a commit that grows a suite's case lines while
   touching that script's implementation, so a new case lands in its own commit
   too; that half runs from its own introducing commit forward, and published
-  history is grandfathered (`IR2`). `tests/structural-sibling-pins.test.mjs`
+  history is grandfathered (`IR2`). `tests/structural-sibling-pins.test.ts`
   reads the tree, so an unpaired file fails the gate. A failing test is repaired by changing the code it judges —
   never by relaxing, deleting or skipping the assertion, and never by narrowing
   its input until it passes (`IR3`). A case that genuinely cannot hold is `n/a` with
@@ -271,7 +271,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   enters this guide — or any doc — find the surface that owns it and link it.
   A second copy is allowed only where a consumer cannot reach the owner, and it
   must say whose it is (`IR11`). The detector that exists today covers one rule:
-  `tests/residue-dimensions.test.mjs` refuses a restatement of the no-assumption
+  `tests/residue-dimensions.test.ts` refuses a restatement of the no-assumption
   rule outside its owner; the general sweep is #646's.
 - **The runner is the only invocation route — `scripts/` is gate-only.** A
   product command is reached as `runner <subcommand>` (owner:
@@ -279,7 +279,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   a `scripts/<name>.mjs` file is this repository's own tooling — a gate step, an
   emitter, a suite — and never a skill's invocation route. The forwarder class
   that used to sit between the two was retired (issue [#858](https://github.com/gtrabanco/agentic-workflow/issues/858)):
-  `tests/cli-coverage.test.mjs` fails on a `// cli-command:` marker, so the
+  `tests/cli-coverage.test.ts` fails on a `// cli-command:` marker, so the
   ambiguity cannot come back one file at a time.
 
 ## Verification
@@ -300,7 +300,7 @@ This repo has no application build. "Green" means:
   `SKILL.md`) and its `--documents` mode (this guide plus the `docs/workflow/`
   references it indexes) are within the ceilings the same manifest declares.
 - No stack/real-project references leaked into the skills or shared docs.
-- Root suites pass: `node scripts/run-root-suite.mjs` (the same
+- Root suites pass: `node scripts/run-root-suite.ts` (the same
   `scripts/*.test.mjs`, git signing and a stable fixture identity neutralized
   for throwaway fixtures so an operator's `commit.gpgsign=true` — or a runner
   with no ambient identity — cannot fail a suite that commits nothing
@@ -308,7 +308,7 @@ This repo has no application build. "Green" means:
   stale — no contract suite reads another source set's build); per file,
   `bun test scripts/<file>.test.mjs` runs the identical suite bun-first
   (`node --test scripts/<file>.test.mjs` is the fallback), the
-  `tests/golden-fixture.test.mjs` deterministic half included.
+  `tests/golden-fixture.test.ts` deterministic half included.
 - The root gate is a bounded worker pool, one worker per CPU by default
   (`--jobs <n>` caps it, `--jobs 1` runs one suite at a time): each worker runs
   the identical per-file invocation, so a suite is isolated in its own process
@@ -317,6 +317,8 @@ This repo has no application build. "Green" means:
   is forwarded verbatim (unit 100). CI needs no workflow edit — the manual
   `root-suite.yml` delegates to this script, so the node leg parallelizes the
   same way.
+- If `packages/agentic-workflow/` was touched: `bun run test` passes there and the
+  crate's `typecheck` script exits 0.
 - If `packages/agentic-workflow-schema/` was touched: `bun run test` passes
   there, and any change to the envelope schema in
   `skills/orchestration-envelope/SKILL.md` is mirrored in the package (types +
@@ -325,12 +327,12 @@ This repo has no application build. "Green" means:
   Nothing to re-bundle by hand: `skills/` at the repo root is the only skills
   tree in git, and the package stages its filtered copy at test and pack time
   (that copy is gitignored and deleted again by `postpack`).
-  `test/alias-coverage.test.mjs` and `test/skill-parity.test.mjs` read both
+  `test/alias-coverage.test.ts` and `test/skill-parity.test.ts` read both
   trees; the staged one is always rebuilt first, so it is never stale.
 
 ### Where the gate runs
 
-The gate is local-first (owner decision 2026-11-04): `bun scripts/local-gate.mjs`
+The gate is local-first (owner decision 2026-11-04): `bun scripts/local-gate.ts`
 runs every check the remote gate runs, in the same order. Independent steps run
 concurrently in a bounded worker pool (`--jobs`, one worker per CPU capped at 6
 by default) under a dependency graph that holds apart the steps that would race
@@ -343,7 +345,7 @@ skips a failed step's transitive dependents instead). `--install-hook` writes a
 skips the code-side test steps, issue #940; no ref update or deletions only
 publish nothing and exit 0 before any range step; an unprovable base leaves the
 range-bound steps dropped). A checkout carrying the old hook reinstalls it with
-`bun scripts/local-gate.mjs --install-hook` (works from a worktree); the installed
+`bun scripts/local-gate.ts --install-hook` (works from a worktree); the installed
 hook passes `--jobs auto` (load-sized, `AGENTIC_WORKFLOW_GATE_JOBS` overrides).
 The shared-document classes (issue #498, plus #630's telemetry class) arm the
 same way: `.gitattributes` names each class's paths, `runner shared-merge
@@ -371,12 +373,14 @@ skills running in user projects resolve bun-else-node at invocation
 runtime leg is deleted — no `test:node` script, no node-compat gate step, no
 bun→node spawn resolution; `runner resolve` answers the installed binary first,
 then the package-installer fallback set (owner: `runner-contract/references/RUNNER.md`).
+**The crate is typed**: strict TS, type-checked by the gate's `typecheck` step and
+built to `dist/` by `bun run --cwd packages/agentic-workflow build` (unit 1045, D2).
 The shebangs stay `#!/usr/bin/env node` — the portable
 fallback, since a shebang cannot express "bun else node". **The suite's bun-first
 rule extends to the gate.** Per file, tests are bun-first —
 `bun test scripts/<file>.test.mjs`, with `node --test scripts/<file>.test.mjs` as the
 guaranteed fallback — and the whole gate runs under either runtime:
-`scripts/run-root-suite.mjs` adapts the invocation per runtime (`bun test`
+`scripts/run-root-suite.ts` adapts the invocation per runtime (`bun test`
 subcommand vs `node --test` flag), wraps every suite process in two external bounds
 — a 120s suite wall-clock killer (a suite declares its own higher bound in
   `scripts/test-timeout-allowlist.json` when load alone pushes it past the
@@ -384,9 +388,9 @@ subcommand vs `node --test` flag), wraps every suite process in two external bou
 signal-based because a microtask-starved loop never fires a runner's own timer
 (issue #493) — and the per-test budget defaults to 10s per test; a suite that
 measured above it is named, with its reason and cost, in
-`scripts/test-timeout-allowlist.json`. CI still runs `node scripts/run-root-suite.mjs`; the node-only
-carve-out issue #329 pinned is gone (`bun scripts/run-root-suite.mjs` died with
-`Cannot use test outside of the test runner`), and `scripts/invocation-drift.mjs`
+`scripts/test-timeout-allowlist.json`. CI still runs `node scripts/run-root-suite.ts`; the node-only
+carve-out issue #329 pinned is gone (`bun scripts/run-root-suite.ts` died with
+`Cannot use test outside of the test runner`), and `scripts/invocation-drift.ts`
 pins this paragraph's facts.
 
 **Tool choice is re-decided every turn.**
@@ -402,7 +406,7 @@ regex to `rg`, symbols to the LSP; the index answers relevance, never truth.
 
 **Every CLI reports through the feedback channel.** A command that can take
 noticeable time says so — start, what it is doing, and how long it took — through
-the runner crate's `src/feedback/index.mjs`, which publishes `FEEDBACK_TIERS`
+the runner crate's `src/feedback/index.ts`, which publishes `FEEDBACK_TIERS`
 and takes the tier flags `--debug` and `--profile`. Every line goes to **stderr**: stdout and the envelope
 stay the machine receipt. A second progress convention, a private timer or a
 progress byte on stdout is the defect; the contract and its authoring rules are
@@ -444,7 +448,7 @@ item is recorded as a **dated assumption** (`assumed <YYYY-MM-DD> — <value>;
 surfaced and re-confirmed by the first unit that needs it`), never re-asked at
 every bootstrap, never a silent default:
 
-- **Tests & gate policy:** a green `bun scripts/local-gate.mjs` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `runner skill-context`
+- **Tests & gate policy:** a green `bun scripts/local-gate.ts` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `runner skill-context`
 - **Dependency policy:** exact pins in one bun-workspace lockfile; vendored code keeps a provenance header (source, author, version, license); no backward-compat support — a superseded surface is deleted in the change that supersedes it
 - **Documentation policy:** docs drive the work; generated surfaces (`docs/generated/`, the roadmap tables) are written only by `runner docs-generate`; committed docs are English-only (permanent); documentation currency ships with the unit
 - **Required tooling:** bun-first with the node fallback (`AGENTIC_WORKFLOW_RUNTIME` override), `rg` over `grep`, the `gh` CLI — availability is checked every session via `runner setup-env --check`, never assumed
@@ -472,7 +476,7 @@ dependency questions (pinning, vendoring, deprecation) refine the domain
 layer's **Dependency policy** slot above — one home, never a second slot.
 
 - **Testing strategy:** suites beside each change, bun-first, plus the root gate whose worker runs the same per-file invocation
-- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.mjs (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.mjs + scripts/runner-launcher-drift.mjs · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
+- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.ts (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.ts + scripts/runner-launcher-drift.ts · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
 
   One entry per declared boundary, in the machine-checked shape:
   `<boundary> → machine: <mechanism>` or `<boundary> → prose-only`. Prose-only
@@ -589,7 +593,7 @@ The rule that orders these steps — and the fact that a post-freeze byte change
 the receipts that bound those bytes — is owned by
 `skills/execute-phase/references/PRE_EXECUTION_GATE.md` §"Normalizer order"; this list
 only says which of **our** steps rewrite bytes and where they sit relative to a
-snapshot or acceptance freeze. `tests/pre-execution-quality.test.mjs` parses this
+snapshot or acceptance freeze. `tests/pre-execution-quality.test.ts` parses this
 block and refuses the schedule if a mutating step is ever re-marked as a tail step.
 
 ```text
@@ -598,13 +602,14 @@ step | kind | side
 skill-lint | the authoring lint — reports, never repairs (the train stamps versions; there is no bump writer) | n/a
 bun run bundle:skills | generator (stages the pack-time skill bundle at `packages/pi-agentic-workflow/skills/`; gitignored and removed by `postpack`, so it is build output, never a committed mirror) | before
 bun run build (packages/agentic-workflow-schema) | generator (`tsc`, emits `dist/`) | before
-generate-pre-execution-schemas.mjs | generator (writes the two `pre-execution-*.schema.json` projections) | before
-generate-verification-schemas.mjs | generator (writes the verification schema projections) | before
-generate-pre-execution-schemas.mjs --check | check-only (drift report, `bun run check:pre-execution-schemas`) | after
-generate-verification-schemas.mjs --check | check-only (drift report, `bun run check:verification-schemas`) | after
+bun run build (packages/agentic-workflow) | generator (`tsc`, emits `dist/`) | before
+generate-pre-execution-schemas.ts | generator (writes the two `pre-execution-*.schema.json` projections) | before
+generate-verification-schemas.ts | generator (writes the verification schema projections) | before
+generate-pre-execution-schemas.ts --check | check-only (drift report, `bun run check:pre-execution-schemas`) | after
+generate-verification-schemas.ts --check | check-only (drift report, `bun run check:verification-schemas`) | after
 pre-execution-snapshot.mjs verify | check-only (re-derives a bound digest, writes nothing) | after
 runner skill-context (--routes) | check-only (budget report, writes nothing) | after
-probe-sha256-paths.mjs (packages/agentic-workflow-schema) | check-only (SHA-256 path and cost probe, `bun run probe:sha256-paths`, prints digests/timings, writes nothing) | after
+probe-sha256-paths.ts (packages/agentic-workflow-schema) | check-only (SHA-256 path and cost probe, `bun run probe:sha256-paths`, prints digests/timings, writes nothing) | after
 formatter | none declared — this repository has no Prettier, Biome or EditorConfig configuration, so the formatter category is empty here | n/a
 ```
 
@@ -822,7 +827,7 @@ joins surfaces carrying the same fact; `literal:` compares the number or id insi
 the quoted text, the table kinds compare every row the same way. A restatement
 found in review but not pinned here is a known-issue with its re-trigger
 condition, never a silent gap. The skill-surface counters this block cites are
-derived by `bun scripts/skill-surface-counts.mjs`, the one owner of the
+derived by `bun scripts/skill-surface-counts.ts`, the one owner of the
 derivation the drift gate imports; `count:skill-references` is derived and
 printed there with no committed rendering today, so the first surface that
 renders it earns a row here.

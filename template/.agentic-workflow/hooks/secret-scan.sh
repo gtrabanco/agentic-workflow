@@ -3,7 +3,7 @@
 # secret-scan.sh — the runner a target project arms as a `pre-push` hook
 # (issue #552).
 #
-# The scan itself is `secret-scan.mjs` beside this file: one implementation,
+# The scan itself is `secret-scan.ts` beside this file: one implementation,
 # shared with the repository that ships it. This script only resolves a runtime
 # and execs it, forwarding argv and the exit code — a rule or a pattern written
 # here would be a second implementation, which is the defect the issue names.
@@ -27,7 +27,7 @@ case "$0" in
   *) hook_dir=$(pwd) ;;
 esac
 
-scanner="$hook_dir/secret-scan.mjs"
+scanner="$hook_dir/secret-scan.ts"
 if [ ! -f "$scanner" ]; then
   printf 'agentic-workflow secret scan: %s is missing — the runner and the scan ship together\n' "$scanner" >&2
   exit 2

@@ -11,7 +11,7 @@ instead of a fresh spike. Flip conditions are listed at the end.
 - Date: 2026-11-09 · Unit: `docs/fix/284-unattended-durability/` · Issue: #284 (P2)
 - Substrate: `@earendil-works/pi-durable@1.5.0` (installed in a scratch dir;
   **not** a dependency of this repository or of the Pi package)
-- Harness: `scripts/pi-durable-spike.mjs` + `scripts/pi-durable-spike.test.mjs`
+- Harness: `scripts/pi-durable-spike.ts` + `scripts/pi-durable-spike.test.mjs`
 - Runtime: bun 1.4.4, node 26.13 (repo `.node-version`)
 
 ## The question
@@ -50,7 +50,7 @@ Scratch install and lane commands (`PI_DURABLE_DIR` points at it):
 
 ```sh
 mkdir /tmp/pdspike && cd /tmp/pdspike && bun add @earendil-works/pi-durable@1.5.0
-cd <repo> && PI_DURABLE_DIR=/tmp/pdspike bun scripts/pi-durable-spike.mjs \
+cd <repo> && PI_DURABLE_DIR=/tmp/pdspike bun scripts/pi-durable-spike.ts \
   --dir /tmp/pdspike/ev/a --stage stage-1 --stage stage-2 --stage stage-3 --json
 ```
 
@@ -97,7 +97,7 @@ does not remove the need for a restarter (something must open the storage).
   notice between releases." Its own version line moved `1.0.0` → `1.5.0`
   between 2026-10-01 and 2026-10-21.
 - A driver on top of it duplicates wiring this repository already owns
-  (`scripts/unit-cycle.mjs`, the conductor loop), which is a second reason to
+  (`scripts/unit-cycle.ts`, the conductor loop), which is a second reason to
   keep it out of the shipped package.
 
 ## Provider-backed measurement (2026-11-09, NaN/qwen3.6 only, owner-ordered)

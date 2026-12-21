@@ -26,7 +26,7 @@
 | ID | Statement | Evidence | Status |
 |---|---|---|---|
 | F001 | The repository `gtrabanco/agentic-workflow` uses `main`; the re-freeze was measured on a clean worktree at the source revision above. | `git branch --show-current`; `git status --porcelain`; `git rev-parse HEAD` | frozen |
-| F002 | The bun workspace carries four packages, all at `4.10.0`: `@gtrabanco/agentic-workflow-schema`, `@gtrabanco/agentic-workflow`, `@gtrabanco/pi-agentic-workflow` and `@gtrabanco/pi-nan-agentic-workflow`, under one lockfile and one version-parity gate. | `packages/*/package.json`; `bun.lock`; `scripts/version-parity-gate.mjs` | frozen |
+| F002 | The bun workspace carries four packages, all at `4.10.0`: `@gtrabanco/agentic-workflow-schema`, `@gtrabanco/agentic-workflow`, `@gtrabanco/pi-agentic-workflow` and `@gtrabanco/pi-nan-agentic-workflow`, under one lockfile and one version-parity gate. | `packages/*/package.json`; `bun.lock`; `scripts/version-parity-gate.ts` | frozen |
 | F003 | The canonical skill tree has 30 `SKILL.md` entrypoints; the context budgets and the `skills` CLI discovery both pass. | `find skills -name SKILL.md \| wc -l` → 30; `bun scripts/check-skill-context.mjs`; `npx skills add . --list` | frozen |
 | F004 | The root suite set is 136 `scripts/*.test.mjs` files, run per file by `scripts/run-root-suite.mjs` in a bounded worker pool and composed into the local gate. | `ls scripts/*.test.mjs \| wc -l` → 136; `bun scripts/local-gate.mjs --list` | frozen |
 | F005 | 12 issues are open and one pull request (`#661`) is open; the roadmap is the worklist, not the forge queue. | `gh issue list --state open` → 12; `gh pr list --state open` → 1 | frozen |

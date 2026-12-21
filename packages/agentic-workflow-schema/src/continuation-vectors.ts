@@ -2,7 +2,7 @@
  * Published canonical vectors for the continuation object.
  *
  * Each entry pins the EXACT lowercase SHA-256 digest of one fixture document
- * (`test/fixtures/continuation-vectors.mjs`, kept in sync by name), canonicalized
+ * (`test/fixtures/continuation-vectors.ts`, kept in sync by name), canonicalized
  * with `canonicalizeContinuation` (sorted keys, compact separators). The payloads
  * are written as literal JSON documents — not produced by the emitter — so a change
  * to the canonical serializer or the field projection shifts a digest here and the

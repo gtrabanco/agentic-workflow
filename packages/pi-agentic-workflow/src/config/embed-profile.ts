@@ -336,7 +336,7 @@ export function renderEmbedProfileReport(plan: EmbedProfilePlan): string[] {
 
 /**
  * The crate's direct env-var names, spelled here because the crate keeps its
- * copy private (`embeddings.mjs`'s `DIRECT_ENV`). These three names *are* the
+ * copy private (`embeddings.ts`'s `DIRECT_ENV`). These three names *are* the
  * crate's public surface — `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL/MODEL/
  * API_KEY` is the documented env-only provider path — so the resolver names them
  * once and every caller imports this object instead of re-typing a string.

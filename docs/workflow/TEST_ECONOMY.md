@@ -25,7 +25,7 @@ this repository's own gate:
   `docs/workflow/TEST_ECONOMY.md` and filling its declaration block from the
   charter answers; unresolved slots remain explicit residuals.
 
-`tests/test-economy-product.test.mjs` pins the distribution so the rules
+`tests/test-economy-product.test.ts` pins the distribution so the rules
 cannot be dogfooded here while missing from the shipped scaffold and skills.
 
 ## The repair that unlocked the measurement
@@ -65,13 +65,13 @@ gate's own per-file run is the correctness surface.
 
 ## In-process CLI seam + lazy bin (R3/B1/B2)
 
-`packages/agentic-workflow/bin/agentic-workflow.mjs` exports
+`packages/agentic-workflow/bin/agentic-workflow.ts` exports
 `run(argv, io)` returning the exit code and writing through the supplied
 `io.stdout`/`io.stderr` sinks; the bin's program entry is a thin wrapper that
 binds `process.argv`/`process.exitCode`. The runner command table
 (`src/runner/runner-commands.mjs`) loads each subcommand module lazily on
 dispatch, keeping the closed table, order, help and enumeration contracts
-unchanged. The in-process seam is pinned by `test/cli.seam.test.mjs`.
+unchanged. The in-process seam is pinned by `test/cli.seam.test.ts`.
 
 The capture is **async-context scoped** (issue #1029, commit 7eb737dec; owner: `packages/agentic-workflow/README.md` § The in-process seam's isolation rule): a
 write issued inside the run's own window is routed to the caller's sink; a
@@ -102,7 +102,7 @@ missing/refusing runner, an unreadable map, a route with a missing suite or a
 targeted answer naming no suite falls closed to the full gate. The gate prints
 which test steps it skipped and why. The pure selection planner
 (`computeSelection`) and the fixed-block `parseImpactSuites` parser are pinned
-by `tests/local-gate.test.mjs`.
+by `tests/local-gate.test.ts`.
 
 ## Runtime-matrix dedup (R6/E)
 
@@ -145,8 +145,8 @@ real regression still does. The wall advisory stays report-only.
 
 ## Typecheck (R8)
 
-A `typecheck` gate step runs `bun check` in the three TS packages
-(`agentic-workflow-schema`, `pi-agentic-workflow`, `pi-nan-agentic-workflow`);
+A `typecheck` gate step runs `bun check` in the four TS packages
+(`agentic-workflow`, `agentic-workflow-schema`, `pi-agentic-workflow`, `pi-nan-agentic-workflow`);
 it depends on `workspace-install` and `schema-build`, is test-bearing, and is
 skipped on an empty-impact push like the suites.
 
@@ -216,7 +216,7 @@ protection. A deletion under this ladder cites the class and the retaining
 owner in the deletion authority's ground; a case whose class cannot be named
 is a behavior case, and it stays.
 
-First applied case (this repo): `docs-generate.test.mjs`'s "live tree" case —
+First applied case (this repo): `docs-generate.test.ts`'s "live tree" case —
 the gate step `docs-generated-projection` runs the identical
 `docs-generate --check`; the in-suite copy raced it under the worker pool and
 flaked the suite red with zero assertion failures. Owner-duplicate, deleted;

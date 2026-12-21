@@ -10,7 +10,7 @@
 
 ## Tasks
 
-- P1 — Settle the row through the crate's writer (`agentic-workflow roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `bun scripts/vocabulary-probe.mjs --root scripts/fixtures/vocabulary-probe/tree` exits 1)
+- P1 — Settle the row through the crate's writer (`agentic-workflow roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `bun scripts/vocabulary-probe.ts --root scripts/fixtures/vocabulary-probe/tree` exits 1)
 
 - P2 — Keep the suite green (validator: `node --test scripts/*.test.mjs` exits 0)
 

@@ -54,7 +54,7 @@ export function createExternalWriterSink(options: ExternalWriterOptions): Teleme
   return {
     name: "external-writer",
     write(sample: TelemetrySample): void {
-      const payload = `${JSON.stringify(orderedSample(sample as unknown as Record<string, unknown>))}\n`;
+      const payload = `${JSON.stringify(orderedSample(sample))}\n`;
       try {
         execFileSync(options.command, args, {
           input: payload,

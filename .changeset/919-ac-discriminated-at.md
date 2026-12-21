@@ -32,7 +32,7 @@ a finding naming the row: an unresolvable or single sha, a red claim recording a
 green exit, the same commit twice (the F2 shape — 179 pass / 0 fail with the
 pinned line never executed), or an annotation on a row citing no validator.
 
-`scripts/discriminated-at.mjs` is the machine half, registered in the gate
+`scripts/discriminated-at.ts` is the machine half, registered in the gate
 inventory at carrier `cli` with `judgment-needed`, and its red-first suite landed
 alone before it. Both unit-doc template mirrors carry the record grammar beside
 `log-kind@1`, and the lane's design/plan and `execute-phase`'s contract cite the

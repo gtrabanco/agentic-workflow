@@ -198,6 +198,7 @@ docs/pre-spec/2026-12-16-963-relay-crate-ownership.md | 2-rarely | full | read e
 docs/pre-spec/2026-12-16-865-batch-cohesion-lanes.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 865's own pre-spec, whose checklist rows the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P3 gate run — same repair as the rows above
 docs/pre-spec/2026-12-16-975-doc-index-retrieval-perf-fold.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 975's own pre-spec, whose pre-spec@1 block, checklist rows and four design inputs the SPEC's `## Specs` and `decisions.md` D1–D4 carry); the reading-coverage gate named it unrowed at the unit's P10 gate run — same repair as the rows above
 docs/pre-spec/2026-12-17-1011-aot-runner-binary.md | 2-rarely | full | read end-to-end this session (unit 1011's own pre-spec, whose pre-spec@1 block, field table and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P8 gate run — same repair as the rows above
+docs/pre-spec/2026-12-18-1045-typescript-conversion-js-frontier.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 1045's own pre-spec, whose pre-spec@1 block and checklist rows the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
 docs/pre-spec/2026-12-18-1052-init-workspace-fresh-default.md | 2-rarely | full | read end-to-end this session (unit 1052's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -213,16 +214,19 @@ docs/research/2026-11-28-review-on-slices-ab/README.md | 2-rarely | full | autho
 docs/research/2026-11-28-review-on-slices-ab/VERIFICATION.md | 2-rarely | full | authored this session as the A/B reproduction record; read end-to-end as written
 docs/research/2026-11-28-review-on-slices-ab/external-evidence.md | 2-rarely | full | authored this session as the external-record reading (fetched pages); read end-to-end as written
 docs/research/2026-11-28-review-on-slices-ab/harness/README.md | 2-rarely | full | authored this session for the instrument; read end-to-end as written
-docs/research/2026-11-28-review-on-slices-ab/harness/build-contexts.mjs | 2-rarely | scanned | authored this session's instrument code; reviewed structurally (heads, config keys, cap declarations)
-docs/research/2026-11-28-review-on-slices-ab/harness/run-reviews.mjs | 2-rarely | scanned | authored this session's instrument code; reviewed structurally (per-model token budgets, retry and salvage flags)
-docs/research/2026-11-28-review-on-slices-ab/harness/score.mjs | 2-rarely | scanned | authored this session's instrument code; reviewed structurally (matcher semantics in the head comment) and re-run
+docs/research/2026-11-28-review-on-slices-ab/harness/build-contexts.ts | 2-rarely | scanned | authored this session's instrument code; reviewed structurally (heads, config keys, cap declarations)
+docs/research/2026-11-28-review-on-slices-ab/harness/run-reviews.ts | 2-rarely | scanned | authored this session's instrument code; reviewed structurally (per-model token budgets, retry and salvage flags)
+docs/research/2026-11-28-review-on-slices-ab/harness/score.ts | 2-rarely | scanned | authored this session's instrument code; reviewed structurally (matcher semantics in the head comment) and re-run
+docs/research/2026-11-28-review-on-slices-ab/harness/campaign.ts | 2-rarely | scanned | authored for the 812 slices 7+8 campaign; reviewed structurally (config keys, grid rows, caps)
 docs/research/2026-11-28-review-on-slices-ab/harness/config.json | 2-rarely | full | authored this session's experiment config; reviewed full (small json: commits, slice maps)
 docs/research/2026-11-28-review-on-slices-ab/harness/gt.json | 2-rarely | full | derived from the two committed cycle-1 ledgers; reviewed full (small json: id, files, essence)
 docs/research/2026-11-28-review-on-slices-ab/harness/campaign.json | 2-rarely | full | authored for the 812 slices 7+8 campaign (four grid job classes + union_runs); reviewed full (small json: model/axes/grid rows)
 docs/research/2026-11-28-review-on-slices-ab/results/all-calls.csv | 2-rarely | scanned | emitted by this session's scoring pass (112 rows); reviewed structurally (row count, column set)
 docs/research/2026-11-28-review-on-slices-ab/results/arm-summary.md | 2-rarely | full | authored this session; reviewed full (tables recomputed by the scorer)
 docs/research/284-pi-durable-spike.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
-docs/research/2026-12-16-review-campaign.md | 2-rarely | full | authored this session as the slices 7+8 campaign report; read end-to-end as written
+docs/research/2026-12-16-review-campaign.md | 2-rarely | full | authored this session as the slices 7+8 campaign report; read end-to-end
+docs/research/2026-12-20-aot-benchmark-typescript-crate.md | 2-rarely | full | authored this session as unit 1045's post-conversion benchmark report (the bench-aot before/after reading); read end-to-end as written
+docs/research/2026-12-16-review-recall-eval/harness/recall.ts | 2-rarely | scanned | authored for the 812 slice 4 recall eval; reviewed structurally (reading order, three layers, caps)
 docs/research/2026-12-16-review-recall-eval/harness/corpus.json | 2-rarely | full | authored this session as the slice 4 recall corpus (11 replayable items + the #1002 control set); reviewed full (small json: id, class, answer_key, evidence)
 docs/research/2026-12-16-review-recall-eval/report.md | 2-rarely | full | authored this session as the slice 4 recall-eval report; read end-to-end as written
 docs/research/ATTRIBUTION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -426,6 +430,7 @@ template/.agentic-workflow/hooks/guard-allow.txt | 2-rarely | scanned | structur
 template/.agentic-workflow/hooks/guard-command.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/index-sync.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/secret-scan.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+template/.agentic-workflow/hooks/secret-scan.ts | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/tests/test-command-guard.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/tests/test-fullauto-merge.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/tests/test-git-identity-check.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

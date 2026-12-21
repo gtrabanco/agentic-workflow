@@ -20,7 +20,7 @@
 set -uo pipefail
 
 hooks_dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-module="$hooks_dir/secret-scan.mjs"
+module="$hooks_dir/secret-scan.ts"
 runner="$hooks_dir/secret-scan.sh"
 bash_bin=${BASH:-/bin/bash}
 failures=0
@@ -41,7 +41,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
 if [ ! -f "$module" ] || [ ! -f "$runner" ]; then
-  cases=$((cases + 1)); fail "the template carries the scan in secret-scan.mjs and secret-scan.sh"
+  cases=$((cases + 1)); fail "the template carries the scan in secret-scan.ts and secret-scan.sh"
   printf '\n%d case(s), %d failure(s)\n' "$cases" "$failures"
   exit 1
 fi

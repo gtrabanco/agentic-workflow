@@ -147,7 +147,7 @@ header read 11,375.7 / 14,000); the premium plan's 40,000 are
 **homepage-sourced and unverified against the portal**, and both the snapshot
 and this page say so rather than claiming a verification that did not happen.
 When the provider changes anything (rates, plans, the catalog), update that
-snapshot first; `test/catalog-parity.test.mjs` then fails on every tier map,
+snapshot first; `test/catalog-parity.test.ts` then fails on every tier map,
 ladder and README row that disagrees, walking you through the rest.
 
 ### The fleet
@@ -272,8 +272,8 @@ provider's exported model-facts catalog
 (`@gtrabanco/pi-nan-provider`'s `NAN_MODEL_FACTS`, gtrabanco/pi-nan-provider#47)
 — never transcribed here. `bun run derive:model-facts` writes
 `src/model-capabilities.generated.ts`; `bun run check:model-facts` proves the
-committed copy is what the pinned provider facts derive; `test/model-facts.test.mjs`
-pins the table below and `test/catalog-parity.test.mjs` pins the record against
+committed copy is what the pinned provider facts derive; `test/model-facts.test.ts`
+pins the table below and `test/catalog-parity.test.ts` pins the record against
 the recorded snapshot, so a provider change fails mechanically here first:
 
 | Model | Context window | Tool harness | Cache posture | Phases per context |
@@ -655,7 +655,7 @@ allowed to stretch.
 | **Mechanical** | `audit-docs`, `log-session`, `workflow-status`, `discover-repository-state`, `resolve-repository-state` | off | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
 | **Unclassified** | `/advance`, spawned low-stakes tasks, anything unrouted | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
 
-Three rules bound the table, and `test/tier-routing.test.mjs` pins each one:
+Three rules bound the table, and `test/tier-routing.test.ts` pins each one:
 
 1. **Every chain ends on a no-counter model.** An alternative rung that is
    itself paid offers nothing once the pool is empty — it `402`s with the rest —

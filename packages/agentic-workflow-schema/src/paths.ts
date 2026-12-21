@@ -5,9 +5,9 @@
  * table, the `## Fixes` table and the status machine. The migration window is
  * closed (owner decision D4): this package matches that one path, and the
  * pre-move path — spelled once, in the crate
- * (`packages/agentic-workflow/src/index-document.mjs`) — is never read.
+ * (`packages/agentic-workflow/src/index-document.ts`) — is never read.
  *
- * `packages/agentic-workflow/test/index-document.test.mjs` holds these values and the crate's equal —
+ * `packages/agentic-workflow/test/index-document.test.ts` holds these values and the crate's equal —
  * the two packages publish one vocabulary, never two copies that can drift.
  */
 
@@ -23,7 +23,7 @@ export const ROADMAP_FIXES_HEADING = "Fixes";
  * The migration window: closed by decision D4. Kept as the documented rollback
  * lever. This package stays dependency-free (no Node typings), so it publishes
  * the closed value; the runtime channel that flips it for an installed package
- * lives in the crate (`src/index-document.mjs`), which is the module that reads
+ * lives in the crate (`src/index-document.ts`), which is the module that reads
  * the filesystem. Both sides state the same fact: the window is closed.
  */
 export const ROADMAP_LEGACY_READ = false;

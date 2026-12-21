@@ -37,7 +37,7 @@ from the registry and fails).
   directory (bun resolves the workspace root and installs the whole graph);
   run scripts with `bun run <script>`. A `bun.lock` or `package-lock.json`
   inside a package is drift — it would resolve that package's siblings from the
-  registry instead of from the folder — and `tests/workspace-lock-policy.test.mjs`
+  registry instead of from the folder — and `tests/workspace-lock-policy.test.ts`
   fails the suite if one appears (both npm lockfiles resurrected once, on main,
   and had to be removed again). The npm CLI is still used for the publish step
   only (Trusted Publishing + `--provenance` are npm-CLI-specific tooling Bun
@@ -48,7 +48,7 @@ from the registry and fails).
   "Companion npm packages" table in `CHANGELOG.md` in the same PR — or, since
   feature 40, ship a valid `.changeset/*.md` declaring the package (the
   release train applies it at cut time). The rule is CI-enforced:
-  `scripts/local-gate.mjs` runs `scripts/version-parity-gate.mjs` (local-first
+  `scripts/local-gate.mjs` runs `scripts/version-parity-gate.ts` (local-first
   rule: [`AGENTS.md`](../../AGENTS.md) → Verification) with two halves — the
   **content** half (offline, deterministic) fails any change under the trigger
   set of **every package under `packages/` (derived from the tree at runtime —
@@ -87,7 +87,7 @@ from the registry and fails).
   2026-12-02, superseding feature 40's AC-08 filter)); `mode: suggest`
   previews the versions read-only; everything
   runs `scripts/release.mjs` in CI.
-- **Changesets file-format adopted, tool not** (decided 2026-08-30; reopened by feature 40 / issue #180, 2026-10-28). The curated changelog tables above remain the durable release record; the GitHub release body itself is generated (see below). The 2026-08-30 rejection targeted the full changesets tool (workspace root, version-PR loop, Trusted Publisher re-binding); both reopening triggers have since fired — a third package landed and per-package snapshot channels are needed — so the **file format** is now the per-PR release intent: a `.changeset/*.md` (YAML frontmatter mapping `"<package>"` or `"<skill-name>"`: patch|minor|major — the highest severity in the set always wins the train (D-40-15) — plus a release-note body), linted by `scripts/lint-changeset.mjs` and consumed by `scripts/release.mjs` at release time. A valid intent file declaring a package satisfies the version-parity gate's content half for that package in place of a manual package.json bump (the gate covers every package under `packages/` + `skills/` as the Pi package's content source); the tool's workspace machinery, version-PR loop and Trusted Publisher re-binding stay rejected.
+- **Changesets file-format adopted, tool not** (decided 2026-08-30; reopened by feature 40 / issue #180, 2026-10-28). The curated changelog tables above remain the durable release record; the GitHub release body itself is generated (see below). The 2026-08-30 rejection targeted the full changesets tool (workspace root, version-PR loop, Trusted Publisher re-binding); both reopening triggers have since fired — a third package landed and per-package snapshot channels are needed — so the **file format** is now the per-PR release intent: a `.changeset/*.md` (YAML frontmatter mapping `"<package>"` or `"<skill-name>"`: patch|minor|major — the highest severity in the set always wins the train (D-40-15) — plus a release-note body), linted by `scripts/lint-changeset.ts` and consumed by `scripts/release.mjs` at release time. A valid intent file declaring a package satisfies the version-parity gate's content half for that package in place of a manual package.json bump (the gate covers every package under `packages/` + `skills/` as the Pi package's content source); the tool's workspace machinery, version-PR loop and Trusted Publisher re-binding stay rejected.
 
 **The release body is GitHub's** (owner decision 2026-12-02; supersedes the
 rendered body of issue #375). Both channels open their release with

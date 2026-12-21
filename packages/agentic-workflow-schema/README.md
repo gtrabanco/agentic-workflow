@@ -66,7 +66,7 @@ gate). The human guide is `docs/workflow/CONFIG.md`; the operator CLI is
 Third-party forge text — issue and PR titles, bodies and comments — is untrusted
 by construction. This package owns the vocabularies a guard decision speaks and
 the config section that gates the author policy; the enforcement lives in
-`@gtrabanco/agentic-workflow`'s `src/content-guard.mjs`, which is the only module
+`@gtrabanco/agentic-workflow`'s `src/content-guard.ts`, which is the only module
 that returns third-party text.
 
 - `src/content-guard.ts` — `CONTENT_GUARD_CONTRACT`, the decision reasons
@@ -667,7 +667,7 @@ and transport checks; a Draft-07 match is not contract validity, and semantic ru
 enforced only by the two runtime entries above — each projection discloses them in
 its `$comment`. The projections are generated rather than hand-edited. In a source
 checkout, maintainers change the canonical definition; the only writer is
-`node scripts/generate-verification-schemas.mjs`, and the source-only drift check
+`node scripts/generate-verification-schemas.ts`, and the source-only drift check
 rebuilds before comparing bytes.
 
 **Source-checkout-only commands.** The published tarball intentionally omits the
@@ -855,7 +855,7 @@ no projection runs here.
 `projection-manifest@1` is a rule list. A rule names an operation, the repo-relative
 source it reads, a selector, the command that enforces the removed prose, and a
 digest of the exact bytes it removes. The selector is the JSON object form of the
-shipped section locator's selector (`packages/agentic-workflow/src/doc/section-locator.mjs`,
+shipped section locator's selector (`packages/agentic-workflow/src/doc/section-locator.ts`,
 issue #407), so a rule is handed to the locator as data: `heading`, `path`
 (depth-aware), `headingRegex`, or `line` (a whole line, exact or regex, optionally
 scoped with `within` — the line-in-scope form). A `remove` rule may carry an

@@ -50,7 +50,7 @@ C1's measurement, from this repository's own fixture pair:
 200-member key union    → Instantiations 2211, Types 6881
 ```
 
-Reproduce it with `bun test scripts/typescript-patterns.test.mjs`. The counters
+Reproduce it with `bun test tests/typescript-patterns.test.ts`. The counters
 repeat byte for byte; the wall-clock times do not, which is why the suite asserts
 the counters and only prints the times (`PE-009`).
 

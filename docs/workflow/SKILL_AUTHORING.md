@@ -64,7 +64,7 @@ Body sections every skill follows: `When to use`, `Step 0 — Discover the proje
 > `bun scripts/<name>.mjs`: the scaffold ships no `scripts/` tree, so a script
 > path names a file the target project does not have. A new deterministic job is
 > born as a subcommand — `docs/workflow/CLI.md` owns the procedure — and
-> `tests/cli-coverage.test.mjs` refuses a shipped citation that names a path, a
+> `tests/cli-coverage.test.ts` refuses a shipped citation that names a path, a
 > launcher or a version.
 
 > **Checklists over heuristics; fixed output formats.** Skills are executed by
@@ -96,7 +96,7 @@ Body sections every skill follows: `When to use`, `Step 0 — Discover the proje
 > profile** substitutes the commit/push/PR boxes). The canonical file owns the
 > docs-language rule, the closing `→ Next:` block, commit/push/PR and the
 > machine result — never restate them inline (owner:
-> `tests/turn-contract-single-owner.test.mjs` pins the rule). Skill-specific
+> `tests/turn-contract-single-owner.test.ts` pins the rule). Skill-specific
 > additions still state the deliverable in its fixed format; for executors:
 > git/forge commands actually **RUN** with sha/PR-URL pasted — describing an
 > action is not performing it. Weaker models drop end-of-document duties, so
@@ -137,7 +137,7 @@ Body sections every skill follows: `When to use`, `Step 0 — Discover the proje
 > `docs/workflow/MIGRATION.md`.
 >
 > **Create the intent file by running code, not by hand:**
-> `bun scripts/changeset-create.mjs` derives the affected packages and skills
+> `bun scripts/changeset-create.ts` derives the affected packages and skills
 > from the modified files, the semver from the conventional commit title
 > (`feat` → minor, `fix` → patch, `!`/`BREAKING CHANGE` → major; `--level`
 > overrides), and the file name PR-first (`<pr|branch>-<title>.md`) so names
@@ -199,7 +199,7 @@ skill composes on the project's behalf.
   `enforced by: <the check the project runs>`, `soft-by-design: <why no machine
   can decide it>` or `open: <where the decision is being made>` — so the review
   pack can tell an enforced law from a wish. This repository's reader for its own
-  table is `scripts/inviolable-rules.mjs`; a target project gets the section shape
+  table is `scripts/inviolable-rules.ts`; a target project gets the section shape
   and the state vocabulary, not these rows.
 - **The reduction pass is part of authoring.** When a rule is duplicated,
   contradicted or superseded, the losing copy is deleted in the change that
@@ -214,7 +214,7 @@ existing guide instead of rewriting the project's own rules.
 
 `skill-lint` (formerly `bump-skill`, renamed when the per-skill bump ledger
 retired) lints this repository's authoring rules and runs the content checks
-(`bun scripts/skill-lint.mjs`) after any `SKILL.md` edit. It **reports and repairs
+(`bun scripts/skill-lint.ts`) after any `SKILL.md` edit. It **reports and repairs
 nothing**, and it bumps nothing: the train version is stamped by
 `scripts/release.mjs apply` at cut time and a skill change ships as a
 `.changeset/` intent file. It is `user-invocable: false` — invoke it through the
@@ -223,6 +223,6 @@ Skill tool or by following its `SKILL.md` directly — and it carries
 from offering repo-internal skills to target projects (owner:
 `docs/fix/74-bump-skill-discovery-exclusion/`). This is also the **one skill
 allowed to cite `bun scripts/*.mjs`**: the exemption
-`tests/cli-coverage.test.mjs` grants is exactly that frontmatter flag, so a
+`tests/cli-coverage.test.ts` grants is exactly that frontmatter flag, so a
 second internal skill arrives as a declared exemption, never as a path the
 scanner special-cases.

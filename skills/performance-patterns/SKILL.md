@@ -51,7 +51,7 @@ folklore it exists to replace.
 ## Process
 
 1. **Measure before deciding.** Run the case that matches the site:
-   `bun scripts/perf-benchmarks.mjs --case <case-id>`. No case fits → the change
+   `bun scripts/perf-benchmarks.ts --case <case-id>`. No case fits → the change
    is not yet a measured optimisation; write the case first (step 5) or leave the
    code alone.
 2. **Read the direction, not the digit.** The ratio is baseline ÷ candidate;
@@ -65,7 +65,7 @@ folklore it exists to replace.
    a micro-rewrite of a loop that measured `within-noise`.
 5. **A new pattern lands in both places, or the gate refuses it.** Add the
    catalogue row (`PATTERNS.md`) **and** the bench case
-   (`scripts/perf-benchmarks.mjs`); `--check` fails on a row that names no case
+   (`scripts/perf-benchmarks.ts`); `--check` fails on a row that names no case
    and on a case no row cites.
 6. **Re-measure after the change** and rewrite the row that quotes the old
    number in the same commit. A stale number is a false claim with a command
@@ -74,8 +74,8 @@ folklore it exists to replace.
 ## The sweep (advisory, never a rewrite)
 
 ```bash
-bun scripts/perf-benchmarks.mjs --scan <changed paths…>   # one line per hit, exits 0
-bun scripts/perf-benchmarks.mjs --check                   # the gate: rules compile, catalogue and bench agree
+bun scripts/perf-benchmarks.ts --scan <changed paths…>   # one line per hit, exits 0
+bun scripts/perf-benchmarks.ts --check                   # the gate: rules compile, catalogue and bench agree
 ```
 
 The scan is advisory by design — the issue's own recommendation was "advisory
@@ -111,9 +111,9 @@ node -e 'import("node:fs").then(() => console.log(typeof [].values().map, typeof
 - **Never trade the review pack's ownership.** `review-perf` owns the checklist
   and `review-implementation` owns the severity ladder; this skill supplies
   evidence, never a second table or a second `Sev` vocabulary.
-- **No timing in the gate.** `scripts/perf-benchmarks.mjs` is never a
+- **No timing in the gate.** `scripts/perf-benchmarks.ts` is never a
   `local-gate` step: a wall-clock assertion under a 120 s killer is flaky by
-  construction, and `scripts/perf-benchmarks.test.mjs` pins that fact.
+  construction, and `tests/perf-benchmarks.test.ts` pins that fact.
 - **Advisory means advisory.** The scan exits 0 whatever it finds, and a hit
   inside the noise band is not a finding.
 
@@ -131,9 +131,9 @@ node -e 'import("node:fs").then(() => console.log(typeof [].values().map, typeof
 
 - The site was measured with a named case, or the change was abandoned because
   the measurement said `within-noise`.
-- Any number quoted comes from `bun scripts/perf-benchmarks.mjs` on this head,
+- Any number quoted comes from `bun scripts/perf-benchmarks.ts` on this head,
   with the runtime named.
-- `bun scripts/perf-benchmarks.mjs --check` exits 0 after the catalogue or the
+- `bun scripts/perf-benchmarks.ts --check` exits 0 after the catalogue or the
   bench changed.
 - Nothing was rewritten from a scan hit alone, and no `Sev` token was minted.
 

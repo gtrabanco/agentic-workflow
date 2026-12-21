@@ -4,9 +4,9 @@
 //
 // Two halves, both data-first. The **capability record** states, per routed
 // model, the four facts the policy needs — and the first three arrive as
-// generated data, never as a transcription (`scripts/derive-model-facts.mjs`
+// generated data, never as a transcription (`scripts/derive-model-facts.ts`
 // writes `src/model-capabilities.generated.ts` from `@gtrabanco/pi-nan-provider`'s
-// exported `NAN_MODEL_FACTS`, and `test/model-facts.test.mjs` pins the pair):
+// exported `NAN_MODEL_FACTS`, and `test/model-facts.test.ts` pins the pair):
 //
 //   context_window           ← the provider's `contextWindow`
 //   tool_harness             ← its `toolCalling`: `openai-tools` is the OpenAI

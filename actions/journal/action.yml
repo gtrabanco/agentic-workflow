@@ -63,7 +63,7 @@ runs:
   steps:
     - id: write
       shell: bash
-      run: node "$GITHUB_ACTION_PATH/headless.mjs"
+      run: node "$GITHUB_ACTION_PATH/headless.ts"
       env:
         INPUT_SUMMARY: ${{ inputs.summary }}
         INPUT_DECISIONS: ${{ inputs.decisions }}

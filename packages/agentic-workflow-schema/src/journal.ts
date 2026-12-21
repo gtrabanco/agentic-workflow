@@ -37,7 +37,7 @@ export type JournalEntryKind = (typeof JOURNAL_ENTRY_KINDS)[number];
  * carries one cell naming the fragment it corrects — and the carrier lint reads
  * that declared link instead of guessing from bytes. Closed on purpose: a
  * correction is declared by exactly these markers, spelled this way, so one
- * reader (`src/journal/block.mjs`) serves the writer, the lint and the
+ * reader (`src/journal/block.ts`) serves the writer, the lint and the
  * aggregator without a second spelling anywhere.
  */
 export const JOURNAL_ERRATA_MARKERS = ["Supersedes"] as const;

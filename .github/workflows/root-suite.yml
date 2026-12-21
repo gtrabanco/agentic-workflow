@@ -8,11 +8,11 @@ name: Root suite
 #
 #   gh workflow run root-suite.yml --ref <branch>
 #
-# The job runs `scripts/local-gate.mjs` — the same ordered list, fail-fast, that
-# a contributor runs with `bun scripts/local-gate.mjs`. There is deliberately no
+# The job runs `scripts/local-gate.ts` — the same ordered list, fail-fast, that
+# a contributor runs with `bun scripts/local-gate.ts`. There is deliberately no
 # step list here: a check that lived only in this file would drift from the
 # local gate, and a check that lived only in the local gate would be invisible
-# to a contributor whose checkout cannot run it. `scripts/release-workflows.test.mjs`
+# to a contributor whose checkout cannot run it. `tests/release-workflows.test.ts`
 # pins that this workflow delegates instead of transcribing.
 #
 # A fork's pull request cannot be dispatched by branch name (its branch is not a
@@ -83,4 +83,4 @@ jobs:
           git config --global user.email "1969593+gtrabanco@users.noreply.github.com"
 
       - name: Gate (every check, fail-fast)
-        run: node scripts/local-gate.mjs
+        run: node scripts/local-gate.ts

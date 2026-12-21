@@ -89,7 +89,7 @@ token-change | schema const + consumer use + (grammar block when surfaced) in on
   product-audit's person-run domain-drift sweep.
 - **Applies to:** every text file `template/` ships, hidden files included —
   plus any future wholesale-copied product surface added in the same sweep.
-- **Evidence:** `tests/domain-separation.test.mjs` is the rule's
+- **Evidence:** `tests/domain-separation.test.ts` is the rule's
   enforcement: it reads the full `template/` tree (hidden files included,
   penalizing `rg`'s default blindness on dotfiles), refuses each carrier
   class with a file:line citation, and sane-checks every rule against its own
@@ -98,4 +98,4 @@ token-change | schema const + consumer use + (grammar block when surfaced) in on
   fix unit's `decisions.md`); the ruleset's deliberate non-rules (the
   shared-merge path classes are product vocabulary) are recorded in the
   detector's header, never re-litigated in review.
-- Enforcement: machine: `bun test tests/domain-separation.test.mjs`
+- Enforcement: machine: `bun test tests/domain-separation.test.ts`

@@ -72,7 +72,7 @@ let installedBin: string | null | undefined;
 export function runnerBin(): string | null {
   if (installedBin === undefined) {
     try {
-      installedBin = require.resolve(`${CRATE}/bin/agentic-workflow.mjs`);
+      installedBin = require.resolve(`${CRATE}/bin/agentic-workflow.ts`);
     } catch {
       installedBin = null;
     }

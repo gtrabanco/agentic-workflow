@@ -16,7 +16,7 @@ description: >
 Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) before ending every turn; the **read-only profile** substitutes boxes 1–5 (the lint reports only — nothing was edited, committed, pushed, or created; its one sanctioned output is the git add + commit command block printed for the human, never executed). Skill-specific additions:
 
 ```
-✓ `bun scripts/skill-lint.mjs` ran and its report block is pasted verbatim
+✓ `bun scripts/skill-lint.ts` ran and its report block is pasted verbatim
   (a `PASS` verdict, or every `FINDING` line as printed)
 ✓ The eight authoring rules were checked against each changed SKILL.md
   (`references/DISCOVERY_AND_LINT.md`) — including the two machine-surface
@@ -34,7 +34,7 @@ turn is NOT done — complete the missing box first.
 After any edit to one or more `skills/<name>/SKILL.md` files (or to a
 `references/` file beside one) in this repo, before committing. The skill is
 **lint-only**: it reports, never repairs, and it bumps nothing — skills carry the
-unified train version, stamped by `scripts/release.mjs apply` at cut time
+unified train version, stamped by `scripts/release.ts apply` at cut time
 (D-40-14), and a skill change ships via a `.changeset/` intent file.
 
 ## Step 0 — Orientation
@@ -50,8 +50,8 @@ anything, confirm you are in that repo (presence of `skills/` +
 The mechanical half is code:
 
 ```
-bun scripts/skill-lint.mjs                    # the whole tree — the sweep
-bun scripts/skill-lint.mjs --skill <name>     # only the skill(s) you changed
+bun scripts/skill-lint.ts                    # the whole tree — the sweep
+bun scripts/skill-lint.ts --skill <name>     # only the skill(s) you changed
 ```
 
 Paste its block verbatim. The nine checks (hidden comments, frontmatter tags,
@@ -83,19 +83,19 @@ print the next step:
 > git commit -m "<type>(skills): <one-line reason>"
 > ```
 > A skill change must ship with a `.changeset/*.md` intent file declaring the
-> Pi package — `scripts/lint-changeset.mjs` lints it and the version-parity
+> Pi package — `scripts/lint-changeset.ts` lints it and the version-parity
 > gate enforces it.
 
 ## Guardrails
 
 - **Never change anything in a SKILL.md** — this skill reports; the writer is
-  you, the editor, and the version stamper is `scripts/release.mjs apply`.
+  you, the editor, and the version stamper is `scripts/release.ts apply`.
 - **Never commit or push** — this skill only lints and reports.
 - **Never weaken a check to get a green** — a finding is repaired in the prose
   that caused it, or recorded as a decision in `references/CHECKS.md`; the
-  patterns live in `packages/agentic-workflow/src/skills/screen.mjs` (the
-  engine `scripts/skill-lint.mjs` runs) and are pinned by that CLI's suite,
-  `scripts/skill-lint.test.mjs`.
+  patterns live in `packages/agentic-workflow/src/skills/screen.ts` (the
+  engine `scripts/skill-lint.ts` runs) and are pinned by that CLI's suite,
+  `tests/skill-lint.test.ts`.
 - If a skill file is not tracked by git (new file not yet added), say so in
   the report — the change-discovery step cannot see it.
 
@@ -109,8 +109,8 @@ be worked on from any agent:
 - **No per-skill `model:`/`effort:`** — a mid-tier model is enough; this is
   classification + lint bookkeeping. The content checks are code, so they give
   the same answer on any model.
-- **No `bun`-only assumption** — `bun scripts/skill-lint.mjs` is the form to
-  print. The fallback is `node scripts/skill-lint.mjs`: same argv, same block.
+- **No `bun`-only assumption** — `bun scripts/skill-lint.ts` is the form to
+  print. The fallback is `node scripts/skill-lint.ts`: same argv, same block.
 
 ## Relationship to other skills
 
@@ -118,7 +118,7 @@ be worked on from any agent:
   skill file, and before the commit.
 - `AGENTS.md` section "One version: the unified train" is the policy this
   skill lints against.
-- The version-parity gate (`scripts/version-parity-gate.mjs`) is the CI half:
+- The version-parity gate (`scripts/version-parity-gate.ts`) is the CI half:
   a skills change must ship with a `.changeset/` intent file (or a package
   bump + companion row).
 - Context budgets are not this skill's: `runner skill-context` owns

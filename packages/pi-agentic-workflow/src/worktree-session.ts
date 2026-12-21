@@ -6,7 +6,7 @@
  * blocked on a stranger's housekeeping or removed it. This module writes the one
  * fact git does not carry — *which session is working here* — into the worktree's
  * own git administration directory, and the guard
- * (`scripts/worktree-guard.mjs`) reads it back.
+ * (`scripts/worktree-guard.ts`) reads it back.
  *
  * Two decisions, both measured in `docs/fix/913-worktree-guard-scoping/SPEC.md`
  * and worth keeping next to the code:

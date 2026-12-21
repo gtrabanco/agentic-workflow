@@ -17,8 +17,8 @@ conflict. The pin is now data plus arithmetic.
   `contract`/`unit`/`event` (`persist`|`fold`|`review`)/`before`/`after`/`counts`
   (`findings`, `reviewMarks`)/`rowDigests`/`rationale`; anything missing,
   unknown or mistyped refuses closed naming the file and the field.
-- **`scripts/corpus-delta-check.mjs`** — reproduces every declared delta by
-  measuring the scanner (`src/findings-corpus/index.mjs`, imported never copied)
+- **`scripts/corpus-delta-check.ts`** — reproduces every declared delta by
+  measuring the scanner (`src/findings-corpus/index.ts`, imported never copied)
   at the delta's own two commits, then requires `base + Σ deltas` to equal the
   measured tree: a declared `+3` where the scanner measures `+2`, an
   unresolvable commit, a digest that matches no row, or a counted change with no
@@ -26,7 +26,7 @@ conflict. The pin is now data plus arithmetic.
   and both numbers. Registered in the local gate beside
   `docs-generated-projection`, offline and range-bound, so a prose-only push is
   covered.
-- **The pin test computes** — `packages/agentic-workflow/test/findings-corpus.test.mjs` reads the
+- **The pin test computes** — `packages/agentic-workflow/test/findings-corpus.test.ts` reads the
   carrier at runtime; the frozen asserts and their ~60-line provenance chain are
   gone, and the event's provenance lives in the delta file's `rationale`.
 - **Base compaction** — documented in the carrier's `README.md`: absorb the

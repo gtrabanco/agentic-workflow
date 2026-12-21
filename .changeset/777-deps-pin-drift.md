@@ -47,7 +47,7 @@ without bound, upstream #685 and #713), their two browser builds, and the
 manifest.
 
 What it means here: the tree reaches `yaml` from exactly one module, a test —
-`packages/pi-agentic-workflow/test/argument-hint-frontmatter.test.mjs` calls
+`packages/pi-agentic-workflow/test/argument-hint-frontmatter.test.ts` calls
 `parse()` on a skill's frontmatter. That corpus carries no recursive `<<` merge
 key and no multi-line flow scalar, so neither rewritten path is on it; the
 suite that consumes it is unchanged and green.
@@ -68,7 +68,7 @@ its facts. The rest of the window — the attribution opt-out env, the HTTP
 attempt tap, the pi 1.7 image options, the tool-call id repair — belongs to the
 provider's own runtime and is not surfaced through the facts export.
 
-Every pin bumped here is a `devDependency`, and `version-parity-gate.mjs
+Every pin bumped here is a `devDependency`, and `version-parity-gate.ts
 --pins` compares exact `dependencies` only — which is why `pin-watch` is the
 gate that saw these four and the PR-time half would not have. Recorded for the
 owner; it is a gate behaviour change and belongs to its own unit.

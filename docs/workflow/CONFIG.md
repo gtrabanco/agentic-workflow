@@ -448,7 +448,7 @@ reliability-vocabulary | reliable | unreliable | host-dependent
 | tool_result | index.ts (hooks post:commit notice) | after a tool ran | fires | fires | fires | reliable | the post-commit warning notice | — |
 ```
 
-`test/event-reliability-matrix.test.mjs` derives the registered set from
+`test/event-reliability-matrix.test.ts` derives the registered set from
 `src/extension/` and compares it with this table: a listener with no row, a row
 for an event nobody listens to, a host cell outside the declared vocabulary or an
 empty `effect`/`gap` fails the suite, so the table cannot drift away from the

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The turn contract's shim (feature 52; unit 554).
 #
-# The verifier lives in the agentic-workflow CLI — `src/turn-contract.mjs`, one
+# The verifier lives in the agentic-workflow CLI — `src/turn-contract.ts`, one
 # implementation behind the `turn-contract` subcommand, also shipped as
-# `bin/turn-contract.mjs`. This file resolves that entry point, execs it with its
+# `bin/turn-contract.ts`. This file resolves that entry point, execs it with its
 # own argv and forwards the exit code; the boxes, the forge's answer and the
 # receipt are the CLI's.
 #

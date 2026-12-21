@@ -20,8 +20,8 @@ cases=0
 # case below unset it deliberately.
 if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ]; then
   repo_root=$(CDPATH='' cd -- "$hooks_dir/../../.." && pwd)
-  if [ -f "$repo_root/packages/agentic-workflow/bin/agentic-workflow.mjs" ]; then
-    AGENTIC_WORKFLOW_BIN="$repo_root/packages/agentic-workflow/bin/agentic-workflow.mjs"
+  if [ -f "$repo_root/packages/agentic-workflow/bin/agentic-workflow.ts" ]; then
+    AGENTIC_WORKFLOW_BIN="$repo_root/packages/agentic-workflow/bin/agentic-workflow.ts"
     export AGENTIC_WORKFLOW_BIN
   fi
 fi

@@ -34,7 +34,7 @@
       "id": "C05",
       "kind": "grep",
       "operator": "\n",
-      "text": "grep -n 'case \"elicitation\"' packages/agentic-workflow/bin/agentic-workflow.mjs",
+      "text": "grep -n 'case \"elicitation\"' packages/agentic-workflow/bin/agentic-workflow.ts",
       "expect": "grep-search"
     },
     {

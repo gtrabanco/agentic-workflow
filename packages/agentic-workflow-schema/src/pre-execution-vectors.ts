@@ -2,7 +2,7 @@
  * Published canonical vectors for the pre-execution contracts.
  *
  * Each entry pins the EXACT lowercase SHA-256 digest of one fixture document
- * (`test/fixtures/pre-execution-vectors.mjs`, kept in sync by name). The payloads
+ * (`test/fixtures/pre-execution-vectors.ts`, kept in sync by name). The payloads
  * are written as literal JSON documents — not produced by the builder — so a change
  * to the canonical serializer, the field projection, or the byte ordering shifts a
  * digest here and the suite fails instead of silently re-blessing new bytes.

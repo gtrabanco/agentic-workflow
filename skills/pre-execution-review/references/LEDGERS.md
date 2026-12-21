@@ -116,7 +116,7 @@ Status lifecycle and its hard edges:
 - One behaviour appearing twice is a defect: merge the rows in a replan, do not
   silently drop one.
 - **Where the rule runs (issue #842).** The verdict is one reader —
-  `packages/agentic-workflow/src/unit-lineage/index.mjs` — invoked at three
+  `packages/agentic-workflow/src/unit-lineage/index.ts` — invoked at three
   moments, never re-implemented: at plan close
   (`runner unit-doc <slug> validate`, the `plan` stage), at push (the
   `unit-lineage` step of `local-gate`, the `plan` stage, over the branch's unit)
@@ -171,7 +171,7 @@ its `· fold <sha>` (or `· ticked <sha>` on a row that scores 1) plus the
 `· REOPENED — provenance unproven` note when a tick has no matching
 annotation — never a `yes` of its own.
 
-`scripts/ledger-ownership.test.mjs` reads the block below as the single source of
+`packages/agentic-workflow/test/ledger-ownership.test.ts` reads the block below as the single source of
 truth for the seven AC16 truth classes and the projection in
 `docs/fix/_TEMPLATE/LEDGERS.md` as its copy (the features-template projection
 was retired at P8b). It fails closed on a missing or malformed block, an owner-less
@@ -188,11 +188,11 @@ Validator commands follow the repository's runtime convention: **bun first**
 ```text
 ledger-ownership@1
 truth-class | ledger | owner | annotator | annotator-token | validator
-review-findings | docs/features/<NN>-<slug>/review-findings.md · docs/fix/<issue>-<topic>/review-findings.md | review-change:finding-rows + review-change:finding-mark + review-change:review-mark + review-change:review-gate-ran-marks + audit-pr:audit-rows + triage-issue:triage-rows + execute-phase:gate-ran-marks + fold-findings:folded-flag | packages/agentic-workflow/src/runner/sensors/ledger-provenance.mjs | · fold <sha> + · ticked <sha> + · REOPENED | bun test scripts/ledger-provenance.test.mjs
-planning-findings | docs/features/<NN>-<slug>/planning-findings.md · docs/fix/<issue>-<topic>/planning-findings.md | unit-lane:planning-findings + fold-findings:source-class-resolutions | none | none | bun test scripts/pre-execution-quality.test.mjs
+review-findings | docs/features/<NN>-<slug>/review-findings.md · docs/fix/<issue>-<topic>/review-findings.md | review-change:finding-rows + review-change:finding-mark + review-change:review-mark + review-change:review-gate-ran-marks + audit-pr:audit-rows + triage-issue:triage-rows + execute-phase:gate-ran-marks + fold-findings:folded-flag | packages/agentic-workflow/src/runner/sensors/ledger-provenance.ts | · fold <sha> + · ticked <sha> + · REOPENED | bun test packages/agentic-workflow/test/ledger-provenance.test.ts
+planning-findings | docs/features/<NN>-<slug>/planning-findings.md · docs/fix/<issue>-<topic>/planning-findings.md | unit-lane:planning-findings + fold-findings:source-class-resolutions | none | none | bun test tests/pre-execution-quality.test.ts
 progress | docs/features/<NN>-<slug>/SPEC.md · docs/fix/<issue>-<topic>/SPEC.md | unit-lane:progress-entries + execute-phase:phase-entries + execute-phase:gate-rejection-traces | none | none | bun test scripts/pre-execution-sensor.test.mjs
-known-issues | docs/features/<NN>-<slug>/known-issues.md · docs/fix/<issue>-<topic>/known-issues.md | unit-lane:known-entries + execute-phase:blocker-entries-and-status | none | none | bun test scripts/ledger-ownership.test.mjs
-decisions | docs/features/<NN>-<slug>/decisions.md · docs/fix/<issue>-<topic>/decisions.md | unit-lane:decisions + execute-phase:phase-decisions + human-owner:ratified-verdicts | none | none | bun test scripts/ledger-ownership.test.mjs
+known-issues | docs/features/<NN>-<slug>/known-issues.md · docs/fix/<issue>-<topic>/known-issues.md | unit-lane:known-entries + execute-phase:blocker-entries-and-status | none | none | bun test packages/agentic-workflow/test/ledger-ownership.test.ts
+decisions | docs/features/<NN>-<slug>/decisions.md · docs/fix/<issue>-<topic>/decisions.md | unit-lane:decisions + execute-phase:phase-decisions + human-owner:ratified-verdicts | none | none | bun test packages/agentic-workflow/test/ledger-ownership.test.ts
 roadmap | docs/ROADMAP.md | unit-lane:row-registration + execute-phase:status-and-pr-link + audit-docs:low-risk-row-repair | none | none | bun test scripts/bounded-delivery-loops.test.mjs
 acceptance-manifest | docs/features/<NN>-<slug>/ACCEPTANCE.md · docs/fix/<issue>-<topic>/ACCEPTANCE.md | unit-lane:acceptance-freeze + human-owner:approved-amendment | none | none | git hash-object docs/features/<NN>-<slug>/ACCEPTANCE.md (legacy pre-feature 61) · sed -n '/^## Acceptance criteria/,/^## /p' <unit>/SPEC.md then git hash-object --stdin (unit doc era, post-feature 61)
 tier-cost | docs/workflow/TIER_COST.md | pi-agentic-workflow:session-telemetry | none | none | bun test scripts/tier-cost.test.mjs
@@ -216,7 +216,7 @@ telemetry sink, the journal aggregator and the annotators produce their last row
 after the session's last chance, so "the session commits it" is impossible for
 them. One policy answers it for the class; no document negotiates its own. The
 machine statement is `MACHINE_LEDGER_CLASSES`
-(`packages/agentic-workflow/src/machine-ledger/index.mjs`), the table below is its
+(`packages/agentic-workflow/src/machine-ledger/index.ts`), the table below is its
 projection and `.gitattributes` is the merge layer's; a suite refuses a one-sided
 addition to any of the three.
 
@@ -358,7 +358,7 @@ owner | the step that runs a verification gate — `execute-phase` (the step gat
 command | `runner gate-receipt run` — the gate is executed by the producer, never beside it, so a step pays one gate run and not two
 mark-slot | `manifest <sha>` carries the receipt's `manifest.digest`, so the mark names the bytes the receipt signed rather than a run nobody can re-derive
 ordering | the producer is the step's **last signed-byte write**: it runs after the step's final document edit and before the commit that closes the step, because one later signed write (`docs/**`, `skills/**`, `scripts/**`, `template/**`, `packages/**/*`) makes the receipt stale
-precondition | the project's gate is a script that writes a `local-gate-result@1` document when given `--json <path>` — this repository's `scripts/local-gate.mjs` is; the project declares that script where its commands live (`AGENTS.md` §Commands in the scaffold)
+precondition | the project's gate is a script that writes a `local-gate-result@1` document when given `--json <path>` — this repository's `scripts/local-gate.ts` is; the project declares that script where its commands live (`AGENTS.md` §Commands in the scaffold)
 absent | with no such script, run the project's declared gate command directly and record the mark without a manifest slot, naming the absence — a receipt whose per-check rows cannot be produced is `degraded` by contract, so it is never fabricated
 ```
 

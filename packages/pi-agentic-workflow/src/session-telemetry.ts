@@ -73,6 +73,8 @@ export interface MessageUsage {
  * and `0` always means a measured zero.
  */
 export interface TelemetrySample {
+  /** The crate's ledger writer indexes every sample by published column name. */
+  readonly [field: string]: string | number | null;
   readonly unit: string;
   readonly phase: string | null;
   readonly version: string | null;

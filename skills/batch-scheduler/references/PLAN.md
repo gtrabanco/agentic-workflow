@@ -142,7 +142,7 @@ move.
 
 A lane key is a *path* the project really has, never a folder name this
 workflow ships with. One owner decides which paths are lanes
-(`packages/agentic-workflow/src/batch-scheduler/vocabulary.mjs`) and every
+(`packages/agentic-workflow/src/batch-scheduler/vocabulary.ts`) and every
 reader goes through it: the declared side, the branch-diff side and
 `--infer-surfaces`. Three layers, in order:
 

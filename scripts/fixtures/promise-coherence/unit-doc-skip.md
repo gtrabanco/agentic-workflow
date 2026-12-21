@@ -9,7 +9,7 @@
 
 - P1 — Retain the triage block as the authoritative step list (validator: `node scripts/unit-route.mjs --triage 99-skip-surface` exits 0)
 
-- P2 — Keep the suite green (validator: `node --test scripts/promise-coherence.test.mjs` exits 0)
+- P2 — Keep the suite green (validator: `node --test packages/agentic-workflow/test/promise-coherence.test.ts` exits 0)
 
 - P3 — Keep the guard prose cited from the section (`grep -q "Inputs" skills/execute-phase/SKILL.md` — pointer text)
 

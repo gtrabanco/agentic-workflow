@@ -2,7 +2,7 @@
 
 Historical over-cap replay fixture — unit 799's 14 review sessions: a review
 loop that opened a fresh session per round without a machine-enforced cap.
-Replayed by `packages/agentic-workflow/test/review-convergence-cap.test.mjs`
+Replayed by `packages/agentic-workflow/test/review-convergence-cap.test.ts`
 (AC-S1c).
 
 ## Risk tier

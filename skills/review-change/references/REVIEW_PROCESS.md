@@ -72,7 +72,7 @@
    (`docs/workflow/GATE_INVENTORY.md`), never a second list here: a
    `script`/`cli` carrier cites the receipt, a `prose` carrier is `prose-only`.
    The citation contract is `review-citation@1`
-   (`packages/agentic-workflow/src/review-citation/index.mjs`).
+   (`packages/agentic-workflow/src/review-citation/index.ts`).
 
    Two structural checks that are **not** the retired axes still run here:
    - **Frozen acceptance (structural).** Locate the acceptance artifact — legacy
@@ -227,7 +227,7 @@ Re-runs are **separate review invocations** and not in-session steps:
 
 The rules, vocabularies and scripts that **judge** a change must be read from a
 revision the change cannot modify. The set of *supervisory surfaces* is declared
-in code (`packages/agentic-workflow/src/self-supervising-diff/index.mjs`) and is
+in code (`packages/agentic-workflow/src/self-supervising-diff/index.ts`) and is
 self-verifying — a stale path or an empty glob fails the check — so it can never
 rot silently. This section is the contract's prose home; the list itself lives in
 code, never here (IR11).

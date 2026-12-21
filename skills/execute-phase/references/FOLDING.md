@@ -132,7 +132,7 @@ that names a commit, a count or a validator output is a machine claim:
 `runner promise-coherence` recomputes it at the head, and a claim it cannot
 recompute fails closed with a named reason, never a pass on the fold's word.
 This block is the grammar's owner; the engine mechanizes it, never redefines it
-(`packages/agentic-workflow/src/promise-coherence/index.mjs`, `CLAIM_KINDS` /
+(`packages/agentic-workflow/src/promise-coherence/index.ts`, `CLAIM_KINDS` /
 `REASON_CODES`, is the machine home).
 
 ```text

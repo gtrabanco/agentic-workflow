@@ -9,7 +9,7 @@
  *     `validateStructure`/`projectStructure` from `verification-contract.ts`, so
  *     the package keeps ONE structural engine), and
  *   - the deterministic Draft-07 structural projection generator
- *     (`scripts/generate-pre-execution-schemas.mjs`).
+ *     (`scripts/generate-pre-execution-schemas.ts`).
  *
  * It is package-internal: it is not re-exported from the package root and the
  * published `exports` map does not expose it. The generated JSON Schemas are

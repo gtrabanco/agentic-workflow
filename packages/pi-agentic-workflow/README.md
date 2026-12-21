@@ -114,7 +114,7 @@ entry — the same vehicle as `/advance` — because there is nothing for a mode
 decide: the work is one sync, and the report is its receipt.
 
 It spawns the runner crate's own entry point
-(`@gtrabanco/agentic-workflow/bin/agentic-workflow.mjs`, resolved from this
+(`@gtrabanco/agentic-workflow/bin/agentic-workflow.ts`, resolved from this
 package's dependency) as `doc --sync --json-only` in the project directory and
 renders the report from that one envelope:
 
@@ -389,7 +389,7 @@ spells a launcher, so a session that has not read
 package's tree for a binary the contract never installs. Three surfaces close
 that gap, and exactly one of them owns the words:
 
-- **The bundle delivers the mapping.** `scripts/bundle-skills.mjs` splices the
+- **The bundle delivers the mapping.** `scripts/bundle-skills.ts` splices the
   `runner-mapping@1` block — owned by `RUNNER.md` — into every staged `SKILL.md`
   that cites the symbolic form, immediately after the frontmatter, so the
   mapping arrives with the skill and the first plausible reading is the tool.
@@ -998,7 +998,7 @@ On every `bash` call the extension reads the command *before* it runs and answer
 | `grep` used as search (a path operand, or a recursion flag) | blocked, with the `rg` equivalent in the reason |
 | `grep` behind a pipe (`… \| grep -v x`), or reading stdin | passes — a filter is not search |
 | `node -e …`, `node -p …`, `node <script>` | blocked, with the `bun` form in the reason |
-| `node --test …`, `node scripts/run-root-suite.mjs`, the bootstrap pair, `node --version` | passes — node is the guaranteed fallback |
+| `node --test …`, `node scripts/run-root-suite.ts`, the bootstrap pair, `node --version` | passes — node is the guaranteed fallback |
 | a `node` command naming a `scripts/…` file the project does not have (issue #696) | blocked, with no path in the reason: the repair is the pi tool surface |
 | anything else | passes |
 
@@ -1220,8 +1220,8 @@ The same corpus is a library call (`readTelemetry`, `filterSamples`,
 still answers JSON by default and a markdown table on request:
 
 ```bash
-bun scripts/telemetry-report.mjs --ledger docs/workflow/TIER_COST.md --by phase
-bun scripts/telemetry-report.mjs --jsonl .pi/.telemetry/sessions.jsonl --model qwen3.6 --human
+bun scripts/telemetry-report.ts --ledger docs/workflow/TIER_COST.md --by phase
+bun scripts/telemetry-report.ts --jsonl .pi/.telemetry/sessions.jsonl --model qwen3.6 --human
 ```
 
 **Nothing leaves the machine unless the operator declares a writer.**

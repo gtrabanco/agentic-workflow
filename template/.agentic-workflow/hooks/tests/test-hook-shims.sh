@@ -131,8 +131,8 @@ fi
 # this checkout's crate bin when the suite runs inside the source tree.
 unset AGENTIC_WORKFLOW_BIN
 repo_root=$(CDPATH='' cd -- "$hooks_dir/../../.." && pwd)
-if [ -f "$repo_root/packages/agentic-workflow/bin/agentic-workflow.mjs" ]; then
-  AGENTIC_WORKFLOW_BIN="$repo_root/packages/agentic-workflow/bin/agentic-workflow.mjs"
+if [ -f "$repo_root/packages/agentic-workflow/bin/agentic-workflow.ts" ]; then
+  AGENTIC_WORKFLOW_BIN="$repo_root/packages/agentic-workflow/bin/agentic-workflow.ts"
   export AGENTIC_WORKFLOW_BIN
 fi
 

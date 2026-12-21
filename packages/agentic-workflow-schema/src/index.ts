@@ -2216,7 +2216,7 @@ function tableRowCells(content: string): Array<{ cells: string[]; line: string }
 }
 
 /** The cells of one Markdown table row, splitting only on unescaped pipes — the
- * same contract the crate's `tableCells` holds (`index-document.mjs`), so a row
+ * same contract the crate's `tableCells` holds (`index-document.ts`), so a row
  * carrying an escaped `\|` reads identically on both sides of the mirror. */
 function tableCells(line: string): string[] {
   const cells: string[] = [];

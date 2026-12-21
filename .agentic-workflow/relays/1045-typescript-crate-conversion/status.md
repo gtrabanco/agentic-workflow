@@ -1,0 +1,14 @@
+# Baton — 1045-typescript-crate-conversion
+
+State: Complete
+Legs: 87 → 88
+Phase: done
+Location: branch `feat/1045-runner-crate-typescript` @ `6588ee4ab` (= PR head, = `origin/feat/1045-runner-crate-typescript`; local worktree fast-forwarded from `0a16d9e99`); merged `origin/main` at `8ff88d47b`; PR [#1093](https://github.com/gtrabanco/agentic-workflow/pull/1093) OPEN, MERGEABLE/CLEAN
+Progress: P1–P21 COMPLETE (legs 1–86); leg 87 fresh-context final review APPROVED (attempt 1 of 3) at `e46384ce9` pre-merge, then (continued) integrated `origin/main` (18 conflicts, main's JS ported to TS); leg 88 re-reviewed the merged result and APPROVED (attempt 2 of 3) — receipt current at the PR head. Review chain closed for the current result.
+Evidence: `docs/features/1045-typescript-crate-conversion/SPEC.md` `## Log` E1–E94 · `docs/features/1045-typescript-crate-conversion/audit-test-elimination.md` · `docs/research/2026-12-20-aot-benchmark-typescript-crate.md` · review receipt posted at PR #1093 head `6588ee4ab`
+Gaps: none in scope. The remaining acts are the owner's, per AGENTS.md: `/audit-pr 1093` (the merge gate — a current receipt now satisfies its review-receipt gate) and the merge itself.
+Leg-88 re-verification (independent, at `6588ee4ab`): AC1 `find` six surfaces → 0 `.mjs`/`.js`/`.cjs` · AC2 4/4 tsconfigs `strict: true`, `local-gate --only typecheck` PASS · AC3 crate suite 204/204 PASS, root suite 83/83 PASS, node fallback 17 pass · AC4 `TYPECHECK_PACKAGES` wired in `scripts/local-gate.ts` · AC5 `bench-aot.ts --json` exit 0, four rows `binary-faster` (ratios 0.093–0.126, within the ±5 % band of E91–E93) · AC6 AOT path via `scripts/compile-surface.ts`, compiled binary present · AC7 audit 479/479 keep, 0 retirable · AC8 `runner.exports` 8 pass, `phase-lint` 21/21, `roadmap-settle` PASS, `as any` budget holds. Merge-conflict resolutions spot-checked: `compile-surface.ts` aot/target union correct, `test-impact/index.ts` `DATA_EXTENSIONS` merged correctly, `writer/merges.ts` poisoned-base handling intact, `local-gate.ts` `rootSuites` accepts `.mjs|ts`.
+Checks: `bun scripts/local-gate.ts --skip-network` → PASS 17 step(s) in 334 s (over the 180 s budget, recorded) · `bun run --cwd packages/agentic-workflow test` → 204/204 PASS · `bun scripts/run-root-suite.ts --jobs 2` → 83/83 PASS · `bun scripts/local-gate.ts --only typecheck --skip-network` → PASS · `bun scripts/bench-aot.ts --json` → exit 0 · `runner review-receipt verify --pr 1093` → current, exit 0 · PR #1093 MERGEABLE/CLEAN · `git status` clean
+Review: receipt current at 6588ee4ab7d4cd01d54ed6031bf512e822138b2a · pr https://github.com/gtrabanco/agentic-workflow/pull/1093
+Review-history: attempt 1 APPROVED at e46384ce9 (pre-merge, leg 87) · attempt 2 APPROVED at 6588ee4ab (the merged result, leg 88) — 2 of 3 attempts used; attempt 2 findings: none
+Blockers: none

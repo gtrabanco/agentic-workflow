@@ -2,9 +2,9 @@
   "contract": "pre-push-budget@1",
   "budgetSeconds": 480,
   "host": "6 vCPU shared host; every run records its own load average with the measurement",
-  "command": "bun scripts/local-gate.mjs --skip-network --jobs auto --push-base <base>",
+  "command": "bun scripts/local-gate.ts --skip-network --jobs auto --push-base <base>",
   "measurement": {
-    "command": "bun scripts/local-gate.mjs --skip-network --jobs 4 --only schema-build,crate-suite-bun,root-suite",
+    "command": "bun scripts/local-gate.ts --skip-network --jobs 4 --only schema-build,crate-suite-bun,root-suite",
     "note": "the push's test-bearing set, measured at the base revision and at this change on the same host in back-to-back runs (load average 1.6-3.0 before, 0.4 during). The offline subset's other steps are unchanged by this unit and cost 1-3 s on both sides, so each class total adds them. Issue #842 added the offline `unit-lineage` step: measured in this checkout at 0.6-0.9 s, so no class row is re-measured and the receipt records the step instead of pretending the offline set did not grow."
   },
   "measuredAt": "2026-11-20",

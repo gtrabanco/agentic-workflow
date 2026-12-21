@@ -161,7 +161,7 @@ path | <bare file name> | a carrier file of the unit folder
 disposition | trimmable \| kept \| out-of-scope | what a settle does with it — the published matrix's answer, or a path this project declares out of scope
 ```
 
-`bun scripts/retention-declaration.mjs --check` refuses a missing matrix row, a
+`bun scripts/retention-declaration.ts --check` refuses a missing matrix row, a
 conflicting disposition, a `trimmable`/`kept` row the matrix does not publish, a
 duplicate and a template with no block. The matrix itself is published once, in
 `UNIT_DOC_TRIM_FILES` / `UNIT_DOC_KEEP_FILES`; the declaration and the gate are

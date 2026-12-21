@@ -27,8 +27,8 @@
 # aggregation tees into its run summary.
 #
 # The command is not written here: it is the argv the local gate's
-# `journal-carrier-check` step declares (`scripts/local-gate.mjs` STEPS), and
-# `tests/journal-carrier-ci.test.mjs` fails when the two drift — two copies of
+# `journal-carrier-check` step declares (`scripts/local-gate.ts` STEPS), and
+# `tests/journal-carrier-ci.test.ts` fails when the two drift — two copies of
 # one grammar is the split the journal's own contract forbids.
 #
 # Deliberately NOT a required status check: a `workflow_run` follower reports
@@ -103,4 +103,4 @@ jobs:
       - name: Check the fragment carrier
         run: |
           set -o pipefail
-          bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          bun packages/agentic-workflow/bin/agentic-workflow.ts journal aggregate --check 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

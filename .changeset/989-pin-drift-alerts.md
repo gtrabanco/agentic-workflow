@@ -21,7 +21,7 @@ tarballs: 0 added, 0 removed, **3 content-changed** — `build/guard/guard.mjs`
 `Number.EPSILON` and exact integer modulo), `build/schema/resolve/resolve.mjs`
 (the absolute `$id` equality check now compares `CanonicalHref`s), and
 `package.json`. **What matters here: nothing.** The crate loads `typebox` lazily
-from `packages/agentic-workflow/src/doc/envelope.mjs` and `packages/agentic-workflow/src/doc/structure-schema.mjs`, uses only the
+from `packages/agentic-workflow/src/doc/envelope.ts` and `packages/agentic-workflow/src/doc/structure-schema.ts`, uses only the
 `Type` builders plus `typebox/compile`, and declares no `$ref`/`$id`/format or
 modulo guard; neither changed build file is reached. The bump keeps pin parity.
 

@@ -95,7 +95,7 @@ invocation routes:
   another unit would consume routes to that surface's roadmap row. A breaking
   entry is never dismissed without naming the call site that would have been
   hit (the `rg` receipt goes in the row).
-- **Stage 3 (two-leg tsc):** `bun scripts/local-gate.mjs --only
+- **Stage 3 (two-leg tsc):** `bun scripts/local-gate.ts --only
   pi-compat-guard --jobs 1` — both legs must print `tsc --noEmit clean`.
   The peer floor moves only for a live break, never as routine.
 - **Stage 4 (replace the baseline):** packages/pi-agentic-workflow/README.md
@@ -110,7 +110,7 @@ invocation routes:
   packages/pi-nan-agentic-workflow check:model-facts`. `identical`/
   `immaterial` is a green answer — never edit a rate to match a narrative.
 
-Then the full gate: `bun scripts/local-gate.mjs` green at the head.
+Then the full gate: `bun scripts/local-gate.ts` green at the head.
 
 ## Where the verdicts land
 
@@ -125,7 +125,7 @@ Then the full gate: `bun scripts/local-gate.mjs` green at the head.
 - Allowed: reading the installed package and its types; the read-only
   sensors; the method's stages in order; opening the provider-package issue
   a route verdict creates.
-- Forbidden: editing a package CHANGELOG by hand (`release.mjs apply` writes
+- Forbidden: editing a package CHANGELOG by hand (`release.ts apply` writes
   them at cut); deleting a provider workaround from here (they answer the
   NaN gateway, not pi — re-verify, never remove); raising the peer floor
   without a live break; claiming an adoption for a host fix that cannot

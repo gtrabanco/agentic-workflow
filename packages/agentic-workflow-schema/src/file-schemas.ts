@@ -7,12 +7,12 @@
  * The unit-doc section list (UNIT_DOC_REQUIRED_SECTIONS) is already owned
  * by src/pre-execution.ts (feature 61 P8); this file re-exports it for
  * agwo edit consumers via the index.  The SDK module at
- * `packages/agentic-workflow/src/edit/schema.mjs` re-exports these values for
+ * `packages/agentic-workflow/src/edit/schema.ts` re-exports these values for
  * the crate's edit consumers (owner: `vocabulary-residency@1`, issue #643) — it
  * declares no copy of its own.
  *
  * Consumers in `packages/agentic-workflow/src/edit/` import from here
- * (or from the SDK's schema.mjs, which re-exports this package's values).
+ * (or from the SDK's schema.ts, which re-exports this package's values).
  */
 
 // NOTE: UNIT_DOC_REQUIRED_SECTIONS is owned by pre-execution.ts —

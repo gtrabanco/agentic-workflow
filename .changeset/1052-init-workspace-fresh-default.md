@@ -24,7 +24,7 @@ owner-backed dedup, suite-pinned blocks byte-in-place).
   resolvable owner: `urgency-label-vocabulary` (owner
   `skills/triage-issue/references/LABELS.md`, phrase `fix-next`) and
   `diff-anti-gaming` (owner
-  `packages/agentic-workflow/src/runner/sensors/diff-guard.mjs`, phrase
+  `packages/agentic-workflow/src/runner/sensors/diff-guard.ts`, phrase
   `shrink a diff`), with their dated allow paths declared in `## What a copy is
   allowed to be`. The corpus runs 8 rules over 16 files, 0 findings, and a
   planted guard-rail restatement is caught (`unowned-restatement`, exit 1).

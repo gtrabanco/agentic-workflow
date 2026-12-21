@@ -6,7 +6,7 @@ fix(test-impact): a non-suite file under a test directory is a fixture, never a 
 
 `test-impact`'s candidate scan treated any file under a `test/` directory as a
 suite candidate (the location convention), so a fixture or helper that mentioned
-a changed path was named as an affected suite — and `scripts/local-gate.mjs`
+a changed path was named as an affected suite — and `scripts/local-gate.ts`
 handed that path to `bun test` as a filter, which no runner can execute. The
 candidate set now requires an actual test-file naming convention (location
 alone no longer qualifies), and local-gate's `applySuiteSelection` /

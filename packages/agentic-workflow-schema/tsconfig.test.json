@@ -3,7 +3,9 @@
   "compilerOptions": {
     "rootDir": ".",
     "declaration": false,
-    "noEmit": true
+    "noEmit": true,
+    "types": ["node"],
+    "typeRoots": ["../agentic-workflow/node_modules/@types"]
   },
   "include": ["test/fixtures/**/*.ts", "src"]
 }

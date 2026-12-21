@@ -37,8 +37,8 @@ node is present. `npx` carries `--yes` because a skill is non-interactive: the
 install prompt would be a hang, not a question.
 
 The same order is implemented **once**, in
-`packages/agentic-workflow/src/runner/resolve.mjs`: `runner resolve` prints the answer a caller spawns, and
-`packages/agentic-workflow/test/runner.resolve.test.mjs` refuses a drift between
+`packages/agentic-workflow/src/runner/resolve.ts`: `runner resolve` prints the answer a caller spawns, and
+`packages/agentic-workflow/test/runner.resolve.test.ts` refuses a drift between
 this table and that module. A new candidate is one row here plus one entry there,
 in the same change — the set is a contract, not a list of habits.
 
@@ -67,7 +67,7 @@ eligible, at the pin above". A skill never spells a launcher and never restates
 the order: the words live here, the choice lives in code, and the two cannot
 drift apart.
 
-The ban is enforced, not remembered (issue #710): `scripts/runner-launcher-drift.mjs`
+The ban is enforced, not remembered (issue #710): `scripts/runner-launcher-drift.ts`
 reads the shipped pages under `skills/`, `template/` and `docs/workflow/`, and a
 code context that spells the scope-less launcher — a fenced line, an inline span,
 a line beginning with it — is a `bare-launcher` finding naming the file and the
@@ -141,7 +141,7 @@ Testing a local build never touches the pin. Set the override in the
 environment, in the same shape `AGENTIC_WORKFLOW_RUNTIME` uses:
 
 ```text
-AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/packages/agentic-workflow/bin/agentic-workflow.mjs"
+AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/packages/agentic-workflow/bin/agentic-workflow.ts"
 ```
 
 - The value is one command, tokenised on whitespace, so the spaced form above is
@@ -185,7 +185,7 @@ outside-pi | outside pi, the launcher and pin come from `runner-contract/referen
 ```
 
 This block is the mapping's one owner (issue #696). A pi session that never opens
-this file still gets it: `packages/pi-agentic-workflow/scripts/bundle-skills.mjs`
+this file still gets it: `packages/pi-agentic-workflow/scripts/bundle-skills.ts`
 injects it after the frontmatter of every staged `SKILL.md` that cites the
 symbolic form, and the pi extension's bash seam answers a literal `runner …`
 shell call with the same bytes. Nothing else owns the wording — an edit here

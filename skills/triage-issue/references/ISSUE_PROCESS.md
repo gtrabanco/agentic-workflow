@@ -121,7 +121,7 @@ remove | none | the unit that performs the deletion, carrying its measured recei
    (the row's statuses, evidence and instruction are owned by the crate README's
    `tool-inventory@1`) and the working tree, then apply this table. The decision it
    encodes is implemented once, as `classifySetupState` in
-   `packages/agentic-workflow/src/doctor/vehicle.mjs`, and
+   `packages/agentic-workflow/src/doctor/vehicle.ts`, and
    `scripts/triage-setup-defect.test.mjs` refuses a drift between the two. The
    override's semantics stay where they are owned —
    `../runner-contract/references/RUNNER.md` — and are never restated here:
@@ -329,7 +329,7 @@ and noticed only two consumer units after that.
 
 This section is the owner of the lifecycle and of the recognisable phrasings. The
 implementation is `judgeCondition` / `extractConditions` in
-`packages/agentic-workflow/src/delivery-conditions/index.mjs` and the vocabulary
+`packages/agentic-workflow/src/delivery-conditions/index.ts` and the vocabulary
 is `@gtrabanco/agentic-workflow-schema`'s `DELIVERY_CONDITION_*` consts; the
 `stalled-when` column below states the rule that function implements, so a change
 to one is a change to both.

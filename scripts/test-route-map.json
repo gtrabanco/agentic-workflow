@@ -5,104 +5,104 @@
     {
       "name": "review-state",
       "globs": [
-        "packages/agentic-workflow/src/review-state/index.mjs",
-        "packages/agentic-workflow/test/review-state.test.mjs"
+        "packages/agentic-workflow/src/review-state/index.ts",
+        "packages/agentic-workflow/test/review-state.test.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/review-state.test.mjs"
+        "packages/agentic-workflow/test/review-state.test.ts"
       ]
     },
     {
       "name": "unit-route",
       "globs": [
-        "packages/agentic-workflow/src/runner/unit-route.mjs",
-        "packages/agentic-workflow/test/unit-route.test.mjs"
+        "packages/agentic-workflow/src/runner/unit-route.ts",
+        "packages/agentic-workflow/test/unit-route.test.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/unit-route.test.mjs",
-        "packages/agentic-workflow/test/next-recommendations.test.mjs"
+        "packages/agentic-workflow/test/unit-route.test.ts",
+        "packages/agentic-workflow/test/next-recommendations.test.ts"
       ]
     },
     {
       "name": "docs-generate",
       "globs": [
-        "packages/agentic-workflow/src/docs-generate/index.mjs",
-        "packages/agentic-workflow/test/docs-generate.test.mjs",
+        "packages/agentic-workflow/src/docs-generate/index.ts",
+        "packages/agentic-workflow/test/docs-generate.test.ts",
         "docs/generated/**"
       ],
       "suites": [
-        "packages/agentic-workflow/test/docs-generate.test.mjs"
+        "packages/agentic-workflow/test/docs-generate.test.ts"
       ]
     },
     {
       "name": "test-route",
       "globs": [
-        "packages/agentic-workflow/src/test-route/index.mjs",
-        "packages/agentic-workflow/test/test-route.test.mjs",
+        "packages/agentic-workflow/src/test-route/index.ts",
+        "packages/agentic-workflow/test/test-route.test.ts",
         "scripts/test-route-map.json"
       ],
       "suites": [
-        "packages/agentic-workflow/test/test-route.test.mjs"
+        "packages/agentic-workflow/test/test-route.test.ts"
       ]
     },
     {
       "name": "skill-context",
       "globs": [
-        "packages/agentic-workflow/src/skill-context/index.mjs",
-        "packages/agentic-workflow/test/check-skill-context.test.mjs",
+        "packages/agentic-workflow/src/skill-context/index.ts",
+        "packages/agentic-workflow/test/check-skill-context.test.ts",
         "docs/workflow/SKILL_CONTEXT_BUDGETS.json"
       ],
       "suites": [
-        "packages/agentic-workflow/test/check-skill-context.test.mjs",
-        "packages/agentic-workflow/test/promise-coherence.test.mjs"
+        "packages/agentic-workflow/test/check-skill-context.test.ts",
+        "packages/agentic-workflow/test/promise-coherence.test.ts"
       ]
     },
     {
       "name": "promise-coherence",
       "globs": [
-        "packages/agentic-workflow/src/promise-coherence/index.mjs",
-        "packages/agentic-workflow/test/promise-coherence.test.mjs"
+        "packages/agentic-workflow/src/promise-coherence/index.ts",
+        "packages/agentic-workflow/test/promise-coherence.test.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/promise-coherence.test.mjs"
+        "packages/agentic-workflow/test/promise-coherence.test.ts"
       ]
     },
     {
       "name": "phase-contract",
       "globs": [
-        "packages/agentic-workflow/src/runner/sensors/phase-lint.mjs",
-        "packages/agentic-workflow/test/phase-lint.test.mjs",
-        "packages/agentic-workflow/src/runner/unit-doc-phases.mjs"
+        "packages/agentic-workflow/src/runner/sensors/phase-lint.ts",
+        "packages/agentic-workflow/test/phase-lint.test.ts",
+        "packages/agentic-workflow/src/runner/unit-doc-phases.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/phase-lint.test.mjs",
-        "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs"
+        "packages/agentic-workflow/test/phase-lint.test.ts",
+        "packages/agentic-workflow-schema/test/unit-doc-contract.test.ts"
       ]
     },
     {
       "name": "unit-doc",
       "globs": [
-        "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs",
+        "packages/agentic-workflow-schema/test/unit-doc-contract.test.ts",
         "docs/fix/_TEMPLATE/SPEC.md",
         "docs/features/_TEMPLATE/SPEC.md"
       ],
       "suites": [
-        "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs",
-        "packages/agentic-workflow/test/phase-lint.test.mjs",
-        "tests/golden-fixture.test.mjs"
+        "packages/agentic-workflow-schema/test/unit-doc-contract.test.ts",
+        "packages/agentic-workflow/test/phase-lint.test.ts",
+        "tests/golden-fixture.test.ts"
       ]
     },
     {
       "name": "schema-package",
       "globs": [
         "packages/agentic-workflow-schema/**",
-        "scripts/vocabulary-*.test.mjs",
-        "packages/agentic-workflow-schema/test/normative-drift.test.mjs"
+        "scripts/vocabulary-*.test.ts",
+        "packages/agentic-workflow-schema/test/normative-drift.test.ts"
       ],
       "suites": [
-        "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
-        "packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs",
-        "tests/vocabulary-probe.test.mjs"
+        "packages/agentic-workflow-schema/test/normative-drift.test.ts",
+        "packages/agentic-workflow-schema/test/vocabulary-parity.test.ts",
+        "tests/vocabulary-probe.test.ts"
       ]
     },
     {
@@ -111,18 +111,18 @@
         "packages/pi-agentic-workflow/**"
       ],
       "suites": [
-        "tests/pin-watch.test.mjs",
-        "tests/npm-version-gate.test.mjs"
+        "tests/pin-watch.test.ts",
+        "tests/npm-version-gate.test.ts"
       ]
     },
     {
       "name": "skill-lint",
       "globs": [
-        "scripts/skill-lint.mjs",
-        "tests/skill-lint.test.mjs"
+        "scripts/skill-lint.ts",
+        "tests/skill-lint.test.ts"
       ],
       "suites": [
-        "tests/skill-lint.test.mjs"
+        "tests/skill-lint.test.ts"
       ]
     },
     {
@@ -131,11 +131,11 @@
         "skills/**"
       ],
       "suites": [
-        "packages/agentic-workflow/test/check-skill-context.test.mjs",
-        "packages/agentic-workflow/test/promise-coherence.test.mjs",
-        "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
-        "packages/agentic-workflow/test/continuation-discipline.test.mjs",
-        "packages/agentic-workflow/test/review-loop-discipline.test.mjs"
+        "packages/agentic-workflow/test/check-skill-context.test.ts",
+        "packages/agentic-workflow/test/promise-coherence.test.ts",
+        "packages/agentic-workflow-schema/test/normative-drift.test.ts",
+        "packages/agentic-workflow/test/continuation-discipline.test.ts",
+        "packages/agentic-workflow/test/review-loop-discipline.test.ts"
       ]
     },
     {
@@ -145,51 +145,51 @@
         "skills/workflow-status/**"
       ],
       "suites": [
-        "packages/agentic-workflow/test/workflow-status-sensor.test.mjs",
-        "packages/agentic-workflow/test/workflow-status-compact.test.mjs"
+        "packages/agentic-workflow/test/workflow-status-sensor.test.ts",
+        "packages/agentic-workflow/test/workflow-status-compact.test.ts"
       ]
     },
     {
       "name": "ledgers",
       "globs": [
-        "scripts/ledger-*.mjs",
-        "scripts/ledger-*.test.mjs",
+        "scripts/ledger-*.ts",
+        "scripts/ledger-*.test.ts",
         "skills/pre-execution-review/**"
       ],
       "suites": [
-        "packages/agentic-workflow/test/ledger-ownership.test.mjs",
-        "packages/agentic-workflow/test/ledger-provenance.test.mjs",
-        "tests/pre-execution-quality.test.mjs"
+        "packages/agentic-workflow/test/ledger-ownership.test.ts",
+        "packages/agentic-workflow/test/ledger-provenance.test.ts",
+        "tests/pre-execution-quality.test.ts"
       ]
     },
     {
       "name": "pre-execution",
       "globs": [
-        "scripts/pre-execution-*.mjs",
-        "scripts/pre-execution-*.test.mjs",
+        "scripts/pre-execution-*.ts",
+        "scripts/pre-execution-*.test.ts",
         "scripts/pre-execution-*.schema.json"
       ],
       "suites": [
-        "tests/pre-execution-quality.test.mjs",
-        "packages/agentic-workflow/test/pre-execution-sensor.test.mjs",
-        "packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs",
-        "tests/pre-execution-timeline.test.mjs",
-        "packages/agentic-workflow/test/pre-execution-wording-only-manifest.test.mjs",
-        "packages/agentic-workflow/test/pre-execution-receipt-parent.test.mjs"
+        "tests/pre-execution-quality.test.ts",
+        "packages/agentic-workflow/test/pre-execution-sensor.test.ts",
+        "packages/agentic-workflow-schema/test/pre-execution-attribution.test.ts",
+        "tests/pre-execution-timeline.test.ts",
+        "packages/agentic-workflow/test/pre-execution-wording-only-manifest.test.ts",
+        "packages/agentic-workflow/test/pre-execution-receipt-parent.test.ts"
       ]
     },
     {
       "name": "changesets",
       "globs": [
         "scripts/changeset-*.mjs",
-        "scripts/lint-changeset*.mjs",
-        "scripts/release.mjs",
+        "scripts/lint-changeset*.ts",
+        "scripts/release.ts",
         ".changeset/**"
       ],
       "suites": [
-        "tests/changeset-create.test.mjs",
-        "tests/lint-changeset.test.mjs",
-        "tests/version-parity-gate.test.mjs"
+        "tests/changeset-create.test.ts",
+        "tests/lint-changeset.test.ts",
+        "tests/version-parity-gate.test.ts"
       ]
     },
     {
@@ -201,69 +201,69 @@
         "**/bun.lock"
       ],
       "suites": [
-        "tests/npm-version-gate.test.mjs",
-        "tests/pin-watch.test.mjs"
+        "tests/npm-version-gate.test.ts",
+        "tests/pin-watch.test.ts"
       ]
     },
     {
       "name": "dependency-advisory-pass",
       "globs": [
-        "packages/agentic-workflow/src/dependency-advisory-pass/index.mjs",
-        "packages/agentic-workflow/test/dependency-advisory-pass.test.mjs"
+        "packages/agentic-workflow/src/dependency-advisory-pass/index.ts",
+        "packages/agentic-workflow/test/dependency-advisory-pass.test.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/dependency-advisory-pass.test.mjs"
+        "packages/agentic-workflow/test/dependency-advisory-pass.test.ts"
       ]
     },
     {
       "name": "red-first",
       "globs": [
-        "scripts/red-first.mjs",
-        "tests/red-first.test.mjs"
+        "scripts/red-first.ts",
+        "tests/red-first.test.ts"
       ],
       "suites": [
-        "tests/red-first.test.mjs"
+        "tests/red-first.test.ts"
       ]
     },
     {
       "name": "test-impact",
       "globs": [
-        "packages/agentic-workflow/src/test-impact/index.mjs",
-        "packages/agentic-workflow/test/test-impact.test.mjs"
+        "packages/agentic-workflow/src/test-impact/index.ts",
+        "packages/agentic-workflow/test/test-impact.test.ts"
       ],
       "suites": [
-        "packages/agentic-workflow/test/test-impact.test.mjs"
+        "packages/agentic-workflow/test/test-impact.test.ts"
       ]
     },
     {
       "name": "npm-availability-wait",
       "globs": [
-        "scripts/npm-availability-wait.mjs",
-        "tests/npm-availability-wait.test.mjs"
+        "scripts/npm-availability-wait.ts",
+        "tests/npm-availability-wait.test.ts"
       ],
       "suites": [
-        "tests/npm-availability-wait.test.mjs"
+        "tests/npm-availability-wait.test.ts"
       ]
     },
     {
       "name": "local-gate",
       "globs": [
-        "scripts/local-gate.mjs",
-        "tests/local-gate.test.mjs",
+        "scripts/local-gate.ts",
+        "tests/local-gate.test.ts",
         "scripts/test-concurrency-allowlist.json"
       ],
       "suites": [
-        "tests/local-gate.test.mjs"
+        "tests/local-gate.test.ts"
       ]
     },
     {
       "name": "run-root-suite",
       "globs": [
-        "scripts/run-root-suite.mjs",
-        "tests/run-root-suite.test.mjs"
+        "scripts/run-root-suite.ts",
+        "tests/run-root-suite.test.ts"
       ],
       "suites": [
-        "tests/run-root-suite.test.mjs"
+        "tests/run-root-suite.test.ts"
       ]
     },
     {
@@ -273,9 +273,9 @@
         "docs/workflow/TEST_ECONOMY.md"
       ],
       "suites": [
-        "tests/local-gate.test.mjs",
-        "tests/run-root-suite.test.mjs",
-        "packages/agentic-workflow/test/test-budget.test.mjs"
+        "tests/local-gate.test.ts",
+        "tests/run-root-suite.test.ts",
+        "packages/agentic-workflow/test/test-budget.test.ts"
       ]
     }
   ]

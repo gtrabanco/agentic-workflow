@@ -5,7 +5,7 @@
  * `agentic-workflow doc` declares a degraded run with a value from one closed
  * set, and an unknown value fails the envelope's construction rather than
  * shipping. That set was published only in the runner crate
- * (`src/doc/envelope.mjs`), which left the schema package with no surface a
+ * (`src/doc/envelope.ts`), which left the schema package with no surface a
  * consumer or a document could cite. This module is that surface.
  *
  * Two ownership rules keep it honest:

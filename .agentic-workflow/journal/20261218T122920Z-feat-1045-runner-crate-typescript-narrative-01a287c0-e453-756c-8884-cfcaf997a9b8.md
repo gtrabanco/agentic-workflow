@@ -1,0 +1,7 @@
+## 2026-12-18T12:29:20Z — feat/1045-runner-crate-typescript — narrative
+- **Commits:** 40 (`1fdf9880…6660486d`)
+- **Files:** 231 files
+- **Summary:** Session-close record repair for relay leg 4 of 1045-typescript-crate-conversion: the leg-4 narrative fragment 20261218T121941Z (guard/resources/relay converted to strict TS, tsconfig gains rewriteRelativeImportExtensions + types:[node], crate suite 204/204 PASS, P4 kept as cursor) was committed by the concurrent sibling-leg close 76cc29e03, so this session's own session-close refused for want of an uncommitted fragment. No work was lost; this correction re-registers the same entry for this conversation so its close can land. Supersedes is honest here: the superseded bytes are committed and belong to this same conversation, as the sanctioned errata path requires.
+- **Decisions:** Chose the sanctioned --supersedes errata route over editing the committed fragment (append-only) or sweeping unrelated content into a manual git add; the writer's --supersedes freshness rule is satisfied because the correction is newer than the target fragment, and both are this conversation's own entries.
+- **Next:** Relay leg 5 converts src/runner/** at cursor P4 (tier cheap); legs already dispatched beyond it are converting further runner slices (unit doc ## Log E12-E16).
+- **Supersedes:** 20261218T121941Z-feat-1045-runner-crate-typescript-narrative-01a287c0-e453-756c-8884-cfcaf997a9b8.md

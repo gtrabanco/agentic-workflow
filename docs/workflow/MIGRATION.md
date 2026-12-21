@@ -27,8 +27,8 @@ guide needs the upgraded pin. A partial profile that never declares the slot
 narrows nothing.
 
 **How to verify.** `bun test
-packages/agentic-workflow-schema/test/compressed-lane-profile.test.mjs` and
-`bun test packages/agentic-workflow-schema/test/ceremony-profile.test.mjs`.
+packages/agentic-workflow-schema/test/compressed-lane-profile.test.ts` and
+`bun test packages/agentic-workflow-schema/test/ceremony-profile.test.ts`.
 
 ## 2026-12-05 — the obligations ledger is enforced when the piece is due (issue #842)
 
@@ -98,7 +98,7 @@ a zero-logic shim for the repository's own gate and suites.
 that release's skills, which name scripts its tree does not have; the fix is the
 pin, never a `scripts/` folder.
 
-**How to verify.** `bun test tests/cli-coverage.test.mjs` — it refuses a
+**How to verify.** `bun test tests/cli-coverage.test.ts` — it refuses a
 shipped citation that names a script path, a launcher or a restated version, and
 it is the gate that keeps this table honest.
 
@@ -112,7 +112,7 @@ it is the gate that keeps this table honest.
 `.agentic-workflow/hooks/` used to carry its own decision in shell. Each is now a
 **shim**: it resolves `AGENTIC_WORKFLOW_BIN`, else `command -v agentic-workflow`,
 execs the CLI's subcommand, and forwards the exit code. The rules moved into
-`@gtrabanco/agentic-workflow` (`src/temp.mjs`, `src/forge.mjs`,
+`@gtrabanco/agentic-workflow` (`src/temp.mjs`, `src/forge.ts`,
 `src/guard/command.mjs`, `src/guard/payload.mjs`, `src/guard/git-identity.mjs`,
 `src/turn-contract.mjs`, `src/fullauto-merge.mjs`), and the two sourced libraries
 (`lib/forge.sh`, `lib/temp.sh`) are gone.
@@ -243,7 +243,7 @@ baseline-advisory rule are owned by `skills/review-implementation/references/CLA
   `impact` cell to its header and to each row, and convert each row's severity
   through `CLASSIFY.md`'s canonical table (`high` → `CRITICAL`, `med` →
   `WARNING`, `low` → `SUGGESTION`); `BLOCKER` is assigned by evidence, never by
-  conversion. `scripts/vocabulary-probe.mjs` refuses a row that keeps the
+  conversion. `scripts/vocabulary-probe.ts` refuses a row that keeps the
   retired scale or omits the cell, naming `file:line`.
 - **A closed unit's ledger is history.** `docs/features/<NN>-<slug>/review-findings.md`
   and the closed unit docs stay byte-identical; the sensor still reads their
@@ -283,7 +283,7 @@ path is refused with a `roadmap-moved` pointer at its new home — never a silen
 empty parse, never an empty index. The refusal is a clean diagnostic on every
 deterministic consumer (router, sensor, unit cycle, vocabulary probe, settle
 validator, ceremony CLI, crate `roadmap check`, schema snapshot), pinned by
-`tests/roadmap-moved.test.mjs` and the schema package's own `machine-contract`
+`tests/roadmap-moved.test.ts` and the schema package's own `machine-contract`
 suite. `ROADMAP_LEGACY_READ` stays as the documented
 rollback lever: setting it (or `AGENTIC_WORKFLOW_ROADMAP_LEGACY_READ=1` on an
 installed package) to `true` re-opens the alias for an emergency,
@@ -1213,14 +1213,14 @@ written against one train, and the pin is what keeps an old install coherent.
 The repository's own gates (`check-skill-context`, `local-gate`, `release`,
 `test-impact`, …) stay in `scripts/` — they gate this repository and never ship.
 The one exception is the push-range secret scan (issue #552): its implementation
-ships at `template/.agentic-workflow/hooks/secret-scan.mjs` because a target
+ships at `template/.agentic-workflow/hooks/secret-scan.ts` because a target
 project has no `scripts/local-gate.mjs`, and this repository's `local-gate` step
 calls that same file with its own allowlist instead of keeping a copy — the gate
 that *orchestrates* the steps still never ships, only the scanner a project can
 run itself.
 
 Testing a local build never touches the pin: set
-`AGENTIC_WORKFLOW_RUNNER="bun /path/to/packages/agentic-workflow/bin/agentic-workflow.mjs"`
+`AGENTIC_WORKFLOW_RUNNER="bun /path/to/packages/agentic-workflow/bin/agentic-workflow.ts"`
 and every skill and suite runs that instead.
 
 The ceremony registry answers `workspace`, `docs`, `findings`, `ledger`, `unit`,

@@ -1,0 +1,211 @@
+// test-obligation: protects=packages/agentic-workflow/src/test-budget/index.ts,packages/agentic-workflow/src/runner/help.ts,packages/agentic-workflow/README.md obligations=contract,failure-path,boundary,convention
+
+/**
+ * test-budget.test.ts — the test-economy ladder's corpus (unit 840, D1 option
+ * C: the ladder is measured by the crate service `runner test-budget`).
+ *
+ * One case per obligation the ladder owes, in the unit's own words (S5, S5a,
+ * S6, S2a):
+ *
+ *   justification: the unit-level test-LOC ladder bounds how much test code a
+ *   unit may add beside its production code — over the ceiling is a review
+ *   finding, under it is silence — and the scope rule keeps the structural
+ *   gate scripts inside the sibling-suite law.
+ *
+ * The ladder's values are owner-set and fixed (no config key): ≤10% is the
+ * norm, ≤15% exceptional, ≤20% explicitly justified, and anything over is a
+ * `fix-now` finding. A unit that improves its surface's ratio gets no row of
+ * its own — silence is the success state (the owner's ceremony-zero rule).
+ *
+ * Written red-first (IR4): the module under test did not exist when these cases
+ * were committed.
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+
+const src = (rel: string): string => fileURLToPath(new URL(`../src/test-budget/${rel}`, import.meta.url));
+
+const module = (await import(src("index.ts"))) as typeof import("../src/test-budget/index.ts");
+
+const {
+  LADDER_CEILINGS,
+  RESIDENCY_CLASSES,
+  classifyChangePath,
+  surfaceOfPath,
+  unitVerdict,
+  trendRows,
+  formatVerdict,
+  formatTrend,
+} = module;
+
+/* ─────────────────────────── the published ladder ──────────────────────── */
+
+test("the ladder publishes its three owner-set ceilings, in order, frozen", () => {
+  assert.deepEqual([...LADDER_CEILINGS], [10, 15, 20]);
+  assert.ok(Object.isFrozen(LADDER_CEILINGS), "the ceiling set is a published constant, never a mutable default");
+});
+
+/* ───────────────────────── the per-unit ceiling verdict ────────────────── */
+
+const change = (addedProduction: number, addedTest: number) => [
+  { path: "packages/agentic-workflow/src/new-service/index.mjs", added: addedProduction, deleted: 0 },
+  { path: "packages/agentic-workflow/test/new-service.test.mjs", added: addedTest, deleted: 0 },
+];
+
+test("at 10% — the norm ceiling — the unit is inside the ladder: silence, no finding", () => {
+  const verdict = unitVerdict(change(100, 10));
+  assert.equal(verdict.verdict, "silent");
+  assert.equal(verdict.finding, null, "exactly at the norm ceiling is not a finding");
+  assert.equal(verdict.ceiling, 10);
+  assert.equal(verdict.addedProduction, 100);
+  assert.equal(verdict.addedTest, 10);
+  assert.equal(verdict.ratio, 0.1);
+});
+
+test("under any ceiling is silence: a unit that adds no test LOC gets no row", () => {
+  const verdict = unitVerdict(change(400, 0));
+  assert.equal(verdict.verdict, "silent");
+  assert.equal(verdict.finding, null);
+  assert.equal(verdict.ratio, 0);
+  assert.equal(verdict.ceiling, 10);
+});
+
+test("at 15% — exceptional — the unit is over the norm ceiling but inside the exceptional one", () => {
+  const inside = unitVerdict(change(100, 14));
+  assert.equal(inside.verdict, "over");
+  assert.equal(inside.finding, null);
+  assert.equal(inside.ceiling, 15);
+  const over = unitVerdict(change(100, 12));
+  assert.equal(over.verdict, "over");
+  assert.equal(over.finding, null, "12% is over the 10% norm but inside the 15% exceptional ceiling");
+  assert.equal(over.ceiling, 15);
+});
+
+test("at 20% — explicitly justified — the ceiling is the highest declared one, and past it the finding fires", () => {
+  const inside = unitVerdict(change(100, 20));
+  assert.equal(inside.verdict, "over");
+  assert.equal(inside.ceiling, 20, "20% sits at the highest declared ceiling");
+  assert.equal(inside.finding, null, "at the ceiling is not over the ceiling");
+  const past = unitVerdict(change(100, 21));
+  assert.equal(past.verdict, "over");
+  assert.equal(past.ceiling, 20);
+  assert.notEqual(past.finding, null);
+});
+
+test("over every ceiling is a fix-now finding: the verdict names its class, axis, ratio and ceiling", () => {
+  const verdict = unitVerdict(change(100, 45));
+  assert.equal(verdict.verdict, "over");
+  assert.equal(verdict.finding!.class, "fix-now");
+  assert.equal(verdict.finding!.axis, "test-budget");
+  assert.equal(verdict.finding!.ratio, 0.45);
+  assert.equal(verdict.finding!.ceiling, 20);
+  assert.match(verdict.finding!.message, /45\.00%/u, "the finding names the measured ratio");
+  assert.match(verdict.finding!.message, /20%/u, "the finding names the ceiling it exceeded");
+});
+
+/* ───────────────────────────── the trend table ─────────────────────────── */
+
+test("the trend table's surface keys are the tree's own residency classes — never an invented vocabulary", () => {
+  assert.deepEqual([...RESIDENCY_CLASSES], ["packages", "scripts", "tests"]);
+  assert.equal(surfaceOfPath("packages/agentic-workflow/test/fixture.ts"), "packages/agentic-workflow/test");
+  assert.equal(surfaceOfPath("packages/agentic-workflow-schema/test/foo.test.mjs"), "packages/agentic-workflow-schema/test");
+  assert.equal(surfaceOfPath("tests/local-gate.test.mjs"), "tests");
+});
+
+test("the trend table reports one row per surface that has a ratio, sorted by surface", () => {
+  const tree = {
+    "packages/agentic-workflow/src/foo.mjs": 1000,
+    "packages/agentic-workflow/test/foo.test.mjs": 200,
+    "tests/local-gate.test.mjs": 500,
+    "docs/features/x/SPEC.md": 400,
+  };
+  const rows = trendRows(tree);
+  assert.deepEqual(rows.map((row: { surface: string }) => row.surface), ["packages/agentic-workflow", "tests"]);
+  const workflow = rows.find((row: { surface: string }) => row.surface === "packages/agentic-workflow");
+  assert.equal(workflow!.ratio, 0.2);
+  assert.equal(workflow!.production, 1000);
+  assert.equal(workflow!.test, 200);
+  const scripts = rows.find((row: { surface: string }) => row.surface === "tests");
+  assert.equal(scripts!.production, null, "a surface with no production code has no ratio");
+  assert.equal(scripts!.test, 500);
+  assert.equal(scripts!.ratio, null);
+});
+
+test("a unit that improves its surface's ratio gets no trend row", () => {
+  const rows = trendRows(
+    {
+      "packages/agentic-workflow/src/foo.mjs": 1000,
+      "packages/agentic-workflow/test/foo.test.mjs": 290,
+    },
+    {
+      // the baseline this kind of unit tends toward: 300 test lines per 1000 production
+      "packages/agentic-workflow": { baselineTestLines: 300 },
+    },
+  );
+  const workflow = rows.find((row: { surface: string }) => row.surface === "packages/agentic-workflow");
+  assert.equal(workflow!.ratio, 0.29);
+  assert.deepEqual(workflow!.trendRows, [], "improving the ratio fires no row — silence is the success state");
+});
+
+test("a unit that worsens its surface's ratio fires one trend row naming before and after", () => {
+  const rows = trendRows(
+    {
+      "packages/agentic-workflow/src/foo.mjs": 1000,
+      "packages/agentic-workflow/test/foo.test.mjs": 340,
+    },
+    {
+      "packages/agentic-workflow": { baselineTestLines: 300 },
+    },
+  );
+  const workflow = rows.find((row: { surface: string }) => row.surface === "packages/agentic-workflow");
+  assert.equal(workflow!.ratio, 0.34);
+  assert.equal(workflow!.trendRows.length, 1);
+  assert.equal(workflow!.trendRows[0].before, 0.3);
+  assert.equal(workflow!.trendRows[0].after, 0.34);
+});
+
+/* ─────────────────────────────── the scope rule ────────────────────────── */
+
+test("the scope rule measures a feature-delivery diff: product code under packages/*/src and its test", () => {
+  assert.equal(classifyChangePath("packages/agentic-workflow/src/foo.mjs"), "production");
+  assert.equal(classifyChangePath("packages/agentic-workflow-schema/src/schema.ts"), "production");
+  assert.equal(classifyChangePath("packages/pi-agentic-workflow/src/index.mjs"), "production");
+  assert.equal(classifyChangePath("packages/agentic-workflow/test/foo.test.mjs"), "test");
+});
+
+test("the scope rule exempts structural/gate scripts: the sibling-suite law keeps them (the dated exception)", () => {
+  assert.equal(classifyChangePath("scripts/local-gate.ts"), "gate-script");
+  assert.equal(classifyChangePath("tests/local-gate.test.mjs"), "gate-script");
+  assert.equal(classifyChangePath("scripts/structural-sibling-pins.ts"), "gate-script");
+  assert.equal(classifyChangePath("docs/features/840-test-economy-ladder/SPEC.md"), "inert");
+  assert.equal(classifyChangePath("skills/execute-phase/SKILL.md"), "inert");
+});
+
+/* ──────────────────────────── the printed surfaces ─────────────────────── */
+
+test("the verdict block is a fixed `TEST BUDGET —` grammar naming the verdict, ratio, ceiling and finding", () => {
+  const verdict = unitVerdict(change(100, 45));
+  const block = formatVerdict(verdict);
+  assert.match(block, /^TEST BUDGET — over$/mu, "the first line carries the verdict");
+  assert.match(block, /\nratio: 45\.00%/u);
+  assert.match(block, /\nceiling: 20%/u);
+  assert.match(block, /\nadded production: 100 line\(s\)/u);
+  assert.match(block, /\nadded test: 45 line\(s\)/u);
+  assert.match(block, /\nfinding: fix-now — /u);
+  const silent = formatVerdict(unitVerdict(change(100, 5)));
+  assert.match(silent, /^TEST BUDGET — silent$/mu);
+  assert.match(silent, /\nfinding: none\n/u);
+});
+
+test("the trend block is a fixed `TEST BUDGET TREND —` grammar: one line per surface, ratio or its absence", () => {
+  const block = formatTrend(trendRows({
+    "packages/agentic-workflow/src/foo.mjs": 1000,
+    "packages/agentic-workflow/test/foo.test.mjs": 200,
+    "tests/local-gate.test.mjs": 500,
+  }));
+  assert.match(block, /^TEST BUDGET TREND — 2 surface\(s\)$/mu);
+  assert.match(block, /packages\/agentic-workflow {2}production 1000 {2}test 200 {2}ratio 20\.00%/u);
+  assert.match(block, /tests {2}production — {2}test 500 {2}ratio —/u);
+});

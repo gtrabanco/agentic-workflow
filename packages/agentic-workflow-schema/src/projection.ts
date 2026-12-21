@@ -8,7 +8,7 @@
  *   - `projection-manifest@1` is a rule list. A rule names an op
  *     (`remove | pointerize | prereq`), a repo-relative source, a selector that
  *     is the JSON object form of the shipped section locator's `SectionSelector`
- *     (`packages/agentic-workflow/src/doc/section-locator.mjs`, issue #407), the
+ *     (`packages/agentic-workflow/src/doc/section-locator.ts`, issue #407), the
  *     command that enforces the removed prose, and a `sha256:<64 hex>` digest of
  *     the exact UTF-8 bytes the rule removes. A `remove` rule may carry an
  *     `except` keep-list of child heading paths (#410's except-child form).

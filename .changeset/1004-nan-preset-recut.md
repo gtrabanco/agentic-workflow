@@ -39,4 +39,4 @@ No model id changed (`NAN_MODELS` stays the 18 recorded members) and
 The crate's `patch` is one type twin: `src/journal/fragment.d.mts` gains the
 three declarations `fragment.mjs` already exported (`compareNewestFirst`,
 `sharedChain`, `isSharedAnchor`, added by fix #1001), which turns the pre-existing
-`runner.exports.test.mjs` EXP-4 red at the base commit green.
+`runner.exports.test.ts` EXP-4 red at the base commit green.

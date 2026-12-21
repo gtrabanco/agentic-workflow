@@ -29,7 +29,7 @@ no-slash-menu | skills/orchestration-envelope/references/PORTABILITY.md | follow
 inline-degrade | skills/unit-lane/references/ORCHESTRATE.md | degrade inline | skills/** | - | -
 runner-pin | skills/runner-contract/references/RUNNER.md | @gtrabanco/agentic-workflow@ | skills/**,docs/workflow/** | - | skills/runner-contract/SKILL.md
 urgency-label-vocabulary | skills/triage-issue/references/LABELS.md | fix-next | skills/**,docs/workflow/** | docs/workflow/ISSUE_WORKFLOW.md,docs/workflow/LANE_FLOW.md,docs/workflow/ORCHESTRATION.md,skills/init-workspace/SKILL.md,skills/init-workspace/references/BOOTSTRAP_WRITE.md,skills/init-workspace/references/UPGRADE.md,skills/workflow-status/references/ENVELOPE_CORE.md,skills/workflow-status/references/SENSOR_CORE.md | -
-diff-anti-gaming | packages/agentic-workflow/src/runner/sensors/diff-guard.mjs | shrink a diff | skills/**,docs/workflow/** | docs/workflow/FEATURE_WORKFLOW.md,docs/workflow/LANE_FLOW.md,skills/execute-phase/SKILL.md,skills/unit-lane/SKILL.md,skills/unit-lane/references/IMPLEMENT.md,skills/unit-lane/references/PLAN.md | -
+diff-anti-gaming | packages/agentic-workflow/src/runner/sensors/diff-guard.ts | shrink a diff | skills/**,docs/workflow/** | docs/workflow/FEATURE_WORKFLOW.md,docs/workflow/LANE_FLOW.md,skills/execute-phase/SKILL.md,skills/unit-lane/SKILL.md,skills/unit-lane/references/IMPLEMENT.md,skills/unit-lane/references/PLAN.md | -
 ```
 
 ## What a copy is allowed to be

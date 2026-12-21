@@ -6,7 +6,7 @@ reusable instrument from
 numbers live in
 [`results/campaign-2026-12-16.csv`](2026-11-28-review-on-slices-ab/results/campaign-2026-12-16.csv);
 the runner is
-[`harness/campaign.mjs`](2026-11-28-review-on-slices-ab/harness/campaign.mjs)
+[`harness/campaign.ts`](2026-11-28-review-on-slices-ab/harness/campaign.ts)
 with its grid in `harness/campaign.json`; the decision rows are D9–D11 in the
 unit folder's `decisions.md`.
 
@@ -14,9 +14,9 @@ unit folder's `decisions.md`.
 
 Both grids score against the **committed ground truth** (`gt.json` — the two
 real cycle-1 defect ledgers, `U1` = 8 review-countable ids, `U2` = 9), by the
-same file-match semantics `score.mjs` owns. Every arm reads byte-identical
+same file-match semantics `score.ts` owns. Every arm reads byte-identical
 material (`harness/ctx-campaign/<unit>/*.txt`, rendered by
-`campaign.mjs contexts`) and differs only in **reader shape** — which is what
+`campaign.ts contexts`) and differs only in **reader shape** — which is what
 these two slices ask about. 32 calls in all, 2026-12-16, `nan` chat
 completions API (`NAN_API_KEY`), temperature 0, fixed seeds, `max_tokens`
 12000, `enable_thinking:false` (same protocol as the November run).
@@ -100,7 +100,7 @@ The two `ATTRIBUTION` rows land in
   a real property of that model at this prompt, recorded rather than spun.
 - **Parse failures:** 4 of 32 calls failed to parse (prose instead of JSON) —
   the delegate prompt was fixed mid-run to carry the strict JSON contract
-  (first render omitted it; the fix is in `campaign.mjs` `AXIS_PROMPT`).
+  (first render omitted it; the fix is in `campaign.ts` `AXIS_PROMPT`).
 - **`glm5.3-flash` r2 on U2 errored** (returned prose), leaving the N=2 union
   on U2-`glm5.3-flash` with only r1's findings; the U2-`deepseek` N=2 union is
   the clean comparison, and it also shows no lift.
@@ -111,11 +111,11 @@ The two `ATTRIBUTION` rows land in
 
 ```bash
 cd docs/research/2026-11-28-review-on-slices-ab/harness
-bun campaign.mjs contexts "$REPO_ROOT"   # renders ctx-campaign/<U1|U2>/<job>.txt
-bun campaign.mjs run                     # calls out-campaign/campaign__*.json (32 calls)
-bun campaign.mjs score                   # prints the table, writes results/campaign-2026-12-16.csv
+bun campaign.ts contexts "$REPO_ROOT"   # renders ctx-campaign/<U1|U2>/<job>.txt
+bun campaign.ts run                     # calls out-campaign/campaign__*.json (32 calls)
+bun campaign.ts score                   # prints the table, writes results/campaign-2026-12-16.csv
 ```
 
-`campaign.mjs` reads `campaign.json` (units, grids, models, runs) and reuses
+`campaign.ts` reads `campaign.json` (units, grids, models, runs) and reuses
 `config.json` + `gt.json` from the same folder; the November scripts and their
 `out/` records are untouched.

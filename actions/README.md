@@ -26,5 +26,5 @@ under `journal headless` (`journal-headless-grammar@1`).
 Files:
 
 - `action.yml` — the composite action surface (inputs, outputs, one step).
-- `headless.mjs` — the adapter: run environment → crate argv, invoking the
+- `headless.ts` — the adapter: run environment → crate argv, invoking the
   crate's own runner resolution and writer; it composes nothing itself.

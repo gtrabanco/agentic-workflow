@@ -13,7 +13,7 @@ bun run setup:env:doctor     # the tool doctor's evidence, per surface (JSON env
 ```
 
 The root `package.json` scripts forward to this checkout's crate entry
-(`bun packages/agentic-workflow/bin/agentic-workflow.mjs setup-env` — the crate
+(`bun packages/agentic-workflow/bin/agentic-workflow.ts setup-env` — the crate
 is bun-only, unit 1011); the direct forms are the same, and the bootstrap form
 is the launcher at the pin, because the one command that must run before bun
 exists cannot be launched by bun (`npx --yes @gtrabanco/agentic-workflow@<pin>
@@ -104,7 +104,7 @@ runner setup-env --check   # verifies it, read-only: the row names the observed 
 ```
 
 `runner setup-env` writes the override pointing at this checkout's
-`packages/agentic-workflow/bin/agentic-workflow.mjs` launched with `bun` (the
+`packages/agentic-workflow/bin/agentic-workflow.ts` launched with `bun` (the
 crate is bun-only, unit 1011). The file is local and per-checkout by construction — its value
 is an absolute path — so a fresh worktree re-runs the provisioner instead of
 copying one. The step is **default-on where pi is installed** (the authoring
@@ -193,12 +193,12 @@ and the `--check` after it reports the override row `ok`.
 ### Keeping tools current
 
 ```sh
-node scripts/update-tools.mjs --dry-run   # report installed vs published for both tools, change nothing
-node scripts/update-tools.mjs             # upgrade: uv tool upgrade serena-agent + pi install npm:gentle-engram@latest
+node scripts/update-tools.ts --dry-run   # report installed vs published for both tools, change nothing
+node scripts/update-tools.ts             # upgrade: uv tool upgrade serena-agent + pi install npm:gentle-engram@latest
 ```
 
 The scheduled `scripts/pin-watch.mjs` watch files drift issues for exactly
-these two tools; upgrading through `update-tools.mjs` is the deliberate act
+these two tools; upgrading through `update-tools.ts` is the deliberate act
 that closes them. Dependency *pins* inside `packages/` are a separate,
 human `fix(deps)` PR (see AGENTS.md → Packages).
 
@@ -222,7 +222,7 @@ Committed shared state — the scripts verify it, they never rewrite it:
 - `.serena/memories/` — Serena's project memories.
 - `.engram/` — Engram's project config and store (`config.json`,
   `manifest.json`, `chunks/`). **Byte-identical after any script run** — the
-  guarantee is a test (`setup-env.test.mjs`), not prose: no script step
+  guarantee is a test (`setup-env.test.ts`), not prose: no script step
   targets `.engram/` and no `engram setup` / `pi-engram init` / `serena init`
   runs, because all three write config this repo owns.
 

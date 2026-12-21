@@ -38,7 +38,7 @@
  * consequences are Layer 2's.
  *
  * The tokenizer here is a second reader of the same shell shape as
- * `scripts/git-config-writes.mjs`, and it is *not* a copy of it: that gate asks
+ * `scripts/git-config-writes.ts`, and it is *not* a copy of it: that gate asks
  * "does a test carrier write configuration at all?" over repository text, while
  * this module asks "which write is this, in which scope, and is the project's
  * approved identity affected?" over one command. Different questions, different

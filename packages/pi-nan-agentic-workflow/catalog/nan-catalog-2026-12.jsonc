@@ -110,7 +110,7 @@
 //
 // This file is NOT machine-consumed by the runtime: the source of truth for
 // route data stays `src/preset.ts` (NAN_MODELS + PROFILE_LADDERS) and the
-// prose source of truth stays the package README. `test/catalog-parity.test.mjs`
+// prose source of truth stays the package README. `test/catalog-parity.test.ts`
 // pins the snapshot to both of them, so a provider change becomes: update THIS
 // snapshot (edit in place, keep the provenance header current), then follow
 // the test failures to the tier map, ladders and README rows.

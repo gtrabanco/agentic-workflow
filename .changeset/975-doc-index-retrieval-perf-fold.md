@@ -8,7 +8,7 @@ fix(975): the doc-index retrieval performance fold (S1/S2 ship; S3 gate-held, S4
 The doc-index retrieval family (#867/#868) lands behind one umbrella unit at the
 owner's frozen answers:
 
-- **S1 — the query funnel** (`packages/agentic-workflow/src/doc/query.mjs`):
+- **S1 — the query funnel** (`packages/agentic-workflow/src/doc/query.ts`):
   `vectorTopK` fetches rowid + embedding alone (metadata is read back for the
   top-K survivors), decodes and scores in one DataView walk with the query norm
   hoisted, and resolves the top-K through a bounded boundary instead of sorting
@@ -22,7 +22,7 @@ owner's frozen answers:
   windowed — a done-row PR outside the window reads optimistically merged, the
   accepted degradation. Envelope v2 stays byte-identical; measured ~2.8 s, one
   forge spawn, zero degradations.
-- **S4 — the dimensionality A/B fixture** (`scripts/perf-benchmarks.mjs`,
+- **S4 — the dimensionality A/B fixture** (`scripts/perf-benchmarks.ts`,
   `dim-funnel-ab`): fused top-10 rank disagreement 4096-dim vs 512-dim measured
   18% (probe queries) / 7% (chunk-vector fallback), both above the ≤5% bar, so
   the cut does not ship — the store keeps its 4,096 dims.

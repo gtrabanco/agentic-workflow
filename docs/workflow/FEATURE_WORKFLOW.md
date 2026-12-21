@@ -120,15 +120,15 @@ skipped by triage.
 Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
 
 1. **In the PR** — create the changeset intent file by running
-   `bun scripts/changeset-create.mjs` (it derives the affected packages and
+   `bun scripts/changeset-create.ts` (it derives the affected packages and
    skills from the modified files, the semver from the branch's conventional
    commits, and the file name PR-first). One file per PR, as many entries as
    the change needs — the highest severity wins the train and each change
-   lands in the changelog's right section at cut time. `scripts/lint-changeset.mjs`
+   lands in the changelog's right section at cut time. `scripts/lint-changeset.ts`
    lints intent files in CI; a valid intent file declaring a package
    satisfies the version-parity gate's content half in place of a manual
    package.json bump. The `skill-lint` helper lints the authoring rules and
-   runs the skill content checks (`bun scripts/skill-lint.mjs`) before committing.
+   runs the skill content checks (`bun scripts/skill-lint.ts`) before committing.
 2. **Skill edits** — no per-skill bookkeeping: the changeset IS the change
    record. Skills carry the unified train version, stamped by
    `scripts/release.mjs apply` at cut time (D-40-14).
@@ -148,7 +148,7 @@ Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
    workspace, gates every package on its own test suite against the
    committed tree, stages the channel versions plus the pins pointing at a
    sibling cut in the same canary (`scripts/release.mjs publish-stage`),
-   snapshots the staged tree for the tag (`scripts/canary-tag.mjs`), publishes
+   snapshots the staged tree for the tag (`scripts/canary-tag.ts`), publishes
    with lifecycle scripts off, restores the worktree, and records the cut as a
    git tag on that staged tree + a GitHub **pre-release** (never `latest` on
    either surface), so a skills install at the tag cites the crate it shipped

@@ -12,8 +12,8 @@ repo_root=$(CDPATH='' cd -- "$test_dir/../../../.." && pwd)
 
 # The plugin spawns the hook shim, which execs the universal CLI (unit 554).
 # Point it at this checkout's crate bin when the caller named none.
-if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ] && [ -f "$repo_root/packages/agentic-workflow/bin/agentic-workflow.mjs" ]; then
-  AGENTIC_WORKFLOW_BIN="$repo_root/packages/agentic-workflow/bin/agentic-workflow.mjs"
+if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ] && [ -f "$repo_root/packages/agentic-workflow/bin/agentic-workflow.ts" ]; then
+  AGENTIC_WORKFLOW_BIN="$repo_root/packages/agentic-workflow/bin/agentic-workflow.ts"
   export AGENTIC_WORKFLOW_BIN
 fi
 fixture=$(mktemp -d "${TMPDIR:-/tmp}/agentic-workflow-opencode.XXXXXX")

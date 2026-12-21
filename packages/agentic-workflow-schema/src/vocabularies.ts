@@ -45,7 +45,7 @@ export type FindingsTableImpact = (typeof FINDINGS_TABLE_IMPACTS)[number];
 
 /** The `## Log` line-kind vocabulary (`log-kind`), published by the
  *  `log-kind@1` block. The reader const is `LOG_KINDS` in
- *  `packages/agentic-workflow/src/runner/unit-doc-phases.mjs`; the parity
+ *  `packages/agentic-workflow/src/runner/unit-doc-phases.ts`; the parity
  *  suite pins the two together. */
 export const LOG_KIND_TOKENS = Object.freeze(["L", "E", "G", "F", "D", "P", "R", "V"]);
 export type LogKindToken = (typeof LOG_KIND_TOKENS)[number];
@@ -155,7 +155,7 @@ export type ProjectionOp = (typeof PROJECTION_OPS)[number];
 
 /** The selector forms a manifest rule may carry (`projection-selector-kind`).
  *  They are the shipped section locator's own forms
- *  (`packages/agentic-workflow/src/doc/section-locator.mjs`, issue #407), so a
+ *  (`packages/agentic-workflow/src/doc/section-locator.ts`, issue #407), so a
  *  rule is handed to the locator as data instead of being translated:
  *  `heading` (one root heading), `path` (a depth-aware heading path),
  *  `headingRegex`, and `line` (an exact line or a regex, optionally scoped with
@@ -472,8 +472,8 @@ export type SkillExtraState = (typeof SKILL_EXTRA_STATES)[number];
  *  exists cites the launcher at the crate pin — no `node scripts/…` literal, so
  *  no sanction is owed. */
 export const NODE_SANCTIONED_SCRIPTS = Object.freeze([
-  "scripts/update-tools.mjs",
-  "scripts/run-root-suite.mjs",
+  "scripts/update-tools.ts",
+  "scripts/run-root-suite.ts",
 ]);
 export type NodeSanctionedScript = (typeof NODE_SANCTIONED_SCRIPTS)[number];
 

@@ -177,7 +177,7 @@ only what each mode *means*. A second table is the defect `IR11` names.
 review-topology@1
 field | shape | what it holds
 tier | passive | standard | high | the unit's recorded risk tier, read by the classifier's one reader
-mode | none | fused-inline | isolated | the session topology that tier owes — the VALUES are `catalog.json`'s `reviewTopology` declaration, this block owns only what each mode means (machine: `REVIEW_TOPOLOGY_MODES`, `packages/agentic-workflow/src/runner/ceremony/review.mjs`)
+mode | none | fused-inline | isolated | the session topology that tier owes — the VALUES are `catalog.json`'s `reviewTopology` declaration, this block owns only what each mode means (machine: `REVIEW_TOPOLOGY_MODES`, `packages/agentic-workflow/src/runner/ceremony/review.ts`)
 fused_session | true | false | whether the applicable axis finders share ONE session
 isolated_axes | <comma list of published pass names> | the passes that keep their own context-clean session under a fused tier; empty when every pass is already isolated
 adversarial_mode | isolated | the mode `--adversarial N` takes at EVERY tier, whatever the tier's row says

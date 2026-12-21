@@ -199,7 +199,7 @@ never the bare working tree (E-60-12) — a gate without `--base` always returns
 1. The unit doc's Progress log records each step's base ref (`git rev-parse
    HEAD` at step entry).
 2. At step `P<n>` (n ≥ 2) run
-   `bun packages/agentic-workflow/bin/path-guard.mjs --unit <unit-dir> --phase P<n-1> --base <P<n-1> base ref>`
+   `bun packages/agentic-workflow/bin/path-guard.ts --unit <unit-dir> --phase P<n-1> --base <P<n-1> base ref>`
    and paste its `PATH-GUARD` block. P1's checkpoint uses the planning-artifacts
    range (`--phase P1 --base <unit base>`); the final step's own range is checked
    by the close-out gate (`--phase P<n> --base <P<n> base ref>`).

@@ -14,7 +14,7 @@
  * Extracted from the package root so the verification and pre-execution
  * contracts share ONE serializer with the candidate family instead of restating
  * it. Behaviour is unchanged and pinned by
- * `test/fixtures/canonical-legacy-vectors.mjs` and the published vector sets.
+ * `test/fixtures/canonical-legacy-vectors.ts` and the published vector sets.
  */
 
 import {

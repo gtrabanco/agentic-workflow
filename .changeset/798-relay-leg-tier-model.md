@@ -13,7 +13,7 @@ cheap tier, strong models for review) were unreachable unless the operator named
 a model by hand.
 
 - **`runner relay tiers <unit>`** resolves each leg's tier through the same
-  fail-closed chain the passes use (`src/passes/resolve.mjs`) and prints the
+  fail-closed chain the passes use (`src/passes/resolve.ts`) and prints the
   concrete reference with the source it came from — `tier cheap · model
   <ref> · thinking <level|inherit> · source commands.execute-phase` for the
   implement leg, the review route for the coherence-review leg. It gains the

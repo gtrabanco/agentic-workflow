@@ -1,9 +1,9 @@
 ## Skill content checks — smells and the supply chain
 
-`scripts/skill-lint.mjs` runs the nine checks below. This file owns what
+`scripts/skill-lint.ts` runs the nine checks below. This file owns what
 each check *means*, the shapes each one admits, and the smells this repository
 deliberately does not adopt; the patterns live in the crate's engine
-(`packages/agentic-workflow/src/skills/screen.mjs`) — the same code the
+(`packages/agentic-workflow/src/skills/screen.ts`) — the same code the
 discovery route screens candidates with — and this script is this repository's
 CLI over that engine (argv, report block, exit codes), never a second copy of
 the meaning. Sources: `docs/research/papers-sweep-2026-11-02.md`
@@ -44,7 +44,7 @@ decision, never an oversight.
 
 | smell | reason | disposition |
 |---|---|---|
-| a per-skill `version:` that must be bumped with the change | unified train versioning (D-40-14): `scripts/release.mjs apply` stamps every skill from the accumulated changesets, and a hand bump is a second writer | skipped |
+| a per-skill `version:` that must be bumped with the change | unified train versioning (D-40-14): `scripts/release.ts apply` stamps every skill from the accumulated changesets, and a hand bump is a second writer | skipped |
 | a SKILL.md length / progressive-disclosure smell | context budgets are owned by `runner skill-context` and `docs/workflow/SKILL_CONTEXT_BUDGETS.json`; a second ceiling would be a second owner of the same fact | skipped |
 | a missing-localization / translation smell | the package ships English-only permanently (owner decision 2026-10-27, issue #232): a locale smell has no target here | skipped |
 
@@ -56,6 +56,6 @@ suite's wall-clock bound.
 
 ### Report and next step
 
-`bun scripts/skill-lint.mjs` (the node fallback is the same argv) prints the
+`bun scripts/skill-lint.ts` (the node fallback is the same argv) prints the
 block above; paste it verbatim in your report. A finding is repaired by the
 author of the change — never by the lint.

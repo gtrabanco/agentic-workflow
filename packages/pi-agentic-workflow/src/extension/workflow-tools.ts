@@ -710,9 +710,9 @@ function snapshotVerifySpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
  * The names come from the projected leaf, never from a runtime read of the
  * registry: importing `help.mjs` here would pull its ~30-module graph (19
  * `ceremony/*`) into every pi session's registration to learn a list the text
- * needs only when a search runs (finding F1). `scripts/runner-subcommands.mjs`
+ * needs only when a search runs (finding F1). `scripts/runner-subcommands.ts`
  * reads the pinned crate's `HELP_NAMES` at build time, and
- * `test/runner-subcommands.test.mjs` pins the projection against the live
+ * `test/runner-subcommands.test.ts` pins the projection against the live
  * registry — a subcommand published without a regenerated leaf is that suite's
  * red, never a silent miss.
  */
@@ -815,7 +815,7 @@ function runnerRunSpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
  * The crate's query envelope, as `doc --query … --json-only` prints it: the
  * frozen key order `{ok, command, results[], degradations[], store}` with result
  * rows `{path, section, lines, score, meta}` (owner: the crate's
- * `src/doc/envelope.mjs`). Declared here as the tool's `outputSchema` so a
+ * `src/doc/envelope.ts`). Declared here as the tool's `outputSchema` so a
  * programmatic consumer reads typed results — the crate stays the one producer
  * and this schema is the projection of what it prints, never a second contract.
  */

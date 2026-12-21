@@ -3,7 +3,7 @@
 Historical over-cap replay fixture — unit 746's post-correction delta reviews
 (attempts 2 and 3): a review loop that kept re-dispatching delta reviews past
 the convergence cap instead of stopping for the owner's decision. Replayed by
-`packages/agentic-workflow/test/review-convergence-cap.test.mjs` (AC-S1c).
+`packages/agentic-workflow/test/review-convergence-cap.test.ts` (AC-S1c).
 
 ## Risk tier
 

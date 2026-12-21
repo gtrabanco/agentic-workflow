@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+/**
+ * shared-merge.ts — the crate's entry of the shared-document merge drivers
+ * (issue #630).
+ *
+ * A project that installs this package but ships no `scripts/` tree arms this
+ * file: `agentic-workflow telemetry merge-install` resolves it when the root
+ * script is absent, so "the driver is installable by the universal CLI" is true
+ * for every install shape, not only for a replicated repository. The mechanics
+ * are `src/writer/shared-merge.ts` — one implementation, two entries.
+ *
+ *   bun node_modules/@gtrabanco/agentic-workflow/bin/shared-merge.ts --install [--repo <dir>]
+ *   bun node_modules/@gtrabanco/agentic-workflow/bin/shared-merge.ts <class> <base> <ours> <theirs> [marker-size] [path]
+ * (the runtime prefix is the repo's own invocation convention: a bare spelling
+ * would promise direct execution this file's 100644 mode denies, and direct exec
+ * would pin the shebang's node instead of the runtime convention's bun-first)
+ */
+
+import { fileURLToPath } from "node:url";
+
+import { main } from "../src/writer/shared-merge.ts";
+
+const ENTRY = fileURLToPath(import.meta.url);
+
+if (import.meta.main) {
+  main(process.argv.slice(2), { entry: ENTRY });
+}

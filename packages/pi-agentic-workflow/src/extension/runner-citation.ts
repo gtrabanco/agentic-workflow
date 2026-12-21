@@ -5,7 +5,7 @@
  * The mapping's primary delivery is the block the bundle splices into every
  * packaged `SKILL.md` that cites `runner <subcommand>` (owner:
  * `skills/runner-contract/references/RUNNER.md`, injected by
- * `scripts/bundle-skills.mjs`). This module is what happens when a session skims
+ * `scripts/bundle-skills.ts`). This module is what happens when a session skims
  * both: it reaches bash with the citation, which cannot work — no `runner`
  * executable is installed anywhere, so the shell answers 127 and the session goes
  * hunting for a binary the contract never ships.

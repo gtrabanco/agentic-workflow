@@ -3,7 +3,7 @@
 // (feature 953, P3; decision D4 in the unit's decisions.md).
 //
 // The crate's doc-index write path resolves its transport through one hole
-// (`packages/agentic-workflow/src/doc/embeddings.mjs`, `resolveTransport`): an
+// (`packages/agentic-workflow/src/doc/embeddings.ts`, `resolveTransport`): an
 // env-named module whose default export is a factory
 //
 //   createEmbedTransport({baseUrl, model, apiKey, pacing}) -> {model, embed}

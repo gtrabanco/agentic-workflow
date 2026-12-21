@@ -8,7 +8,7 @@
  * asks for: when the ledger carries no row, read the transcripts the project's
  * own sessions left behind and merge them in.
  *
- * Four rules, each a case in `test/telemetry-auto-reconstruct.test.mjs`:
+ * Four rules, each a case in `test/telemetry-auto-reconstruct.test.ts`:
  *
  *  - **The condition is the empty ledger.** A ledger carrying a row is left
  *    alone: this is a first-enable fill, not a reconciliation that runs behind
