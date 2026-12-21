@@ -163,12 +163,12 @@ Reviewed at unit close: 2026-12-21, one open row (the #1074 idea the issue itsel
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2 | cyber-attribution authority: attribution never exempts — verdict set, exit codes, marker shapes byte-identical | P3-P6 | P3, P4, P5 | lane | suites green | E rows | pending |
-| O2 | issue | class names come from the matchers' vocabulary, never a second copy | P2 | P2 | lane | vocabularies parity | E rows | pending |
-| O3 | issue | conflict-resolved flag: a hand-resolved file named by the introducing merge commit | P2 | P2 | lane | fixture test | E rows | pending |
-| O4 | issue | grouped summary `main-integrated: N · bookkeeping: M · branch-substantive: K` | P2 | P2 | lane | fixture test | E rows | readable-in-one-line | pending |
-| O5 | issue | batched git: zero per-path spawns in the attribution walk | P2 | P2 | lane | fixture test | code review | pending |
-| O6 | S2 | unresolvable delta → attribution omitted, reason unchanged (fail closed) | P3-P5 | P3, P4, P5 | lane | suites green | E rows | pending |
+| O1 | S2 | attribution never exempts — verdict set, exit codes, marker shapes byte-identical | P3-P6 | P3, P4, P5 | lane | suites green | E rows | planned |
+| O2 | issue | class names come from the matchers' vocabulary, never a second copy | P2 | P2 | lane | vocabularies parity | E rows | planned |
+| O3 | issue | conflict-resolved flag: a hand-resolved file named by the introducing merge commit | P2 | P2 | lane | fixture test | E rows | planned |
+| O4 | issue | grouped summary `main-integrated: N · bookkeeping: M · branch-substantive: K` readable in one line | P2 | P2 | lane | fixture test | E rows | planned |
+| O5 | issue | batched git: zero per-path spawns in the attribution walk | P2 | P2 | lane | fixture test | code review | planned |
+| O6 | S2 | unresolvable delta → attribution omitted, reason unchanged (fail closed) | P3-P5 | P3, P4, P5 | lane | suites green | E rows | planned |
 
 ## Triaged steps
 
