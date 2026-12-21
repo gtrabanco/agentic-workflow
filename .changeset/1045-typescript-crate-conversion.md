@@ -27,6 +27,19 @@ measured startup row — `--help` 16.0 vs 121.0 ms (ratio 0.13) · `config list`
 123.0 (0.13) · `resolve-passes` 14.5 vs 121.0 (0.12) · `resources detect` 16.0 vs 125.5
 (0.13) — delta −105.0 to −109.5 ms user-CPU, where the untyped baseline was
 `binary-slower` (+53.5 to +67.5 ms). The benchmark doc lives at
-`docs/research/2026-12-20-aot-benchmark-typescript-crate.md`. The test-elimination audit
+`docs/research/2026-12-20-aot-benchmark-typescript-crate.md`.
+
+Binary size: **91.7 MB (untyped JIT-fallback build, `--compile --trim`) → 76.2 MB (typed
+AOT build, `--compile --aot --trim`) — −15.5 MB (−17 %)**. The typed AOT binary's
+startup user-CPU dropped 12–15× against the untyped baseline on every measured row
+(E91, before → after): `--help` 196.5 → 13.5 ms (−183.0) · `config list` 187.0 → 16.0
+(−171.0) · `resolve-passes` 182.0 → 13.5 (−168.5) · `resources detect` 179.5 → 14.5
+(−165.0), ratios 0.11–0.12; the intermediate readings E92 (post hot-path pass, the
+binary 13.0–16.5 ms on every row) and E93 (the final run cited above) confirm the
+result stable within the ±5 % noise band. Source (`bun run`) stayed within noise across
+all readings. The P19 `--cpu-prof` pass itself cut the capability scan's user-CPU
+2.07× (24.8–25.1 s → 11.9–12.2 s) with byte-identical analysis output.
+
+The test-elimination audit
 (AC7) routed all 479 first-party suites: 479/479 keep, 0 suites / 0 cases retirable
 under typing — `docs/features/1045-typescript-crate-conversion/audit-test-elimination.md`.
