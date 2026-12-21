@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "866-batch-scheduler-lane-probe-rehearsal",
+  "event": "fold",
+  "before": "6461a5260",
+  "after": "e782e15fd",
+  "counts": {
+    "findings": -20,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "Carrier fold of 20 already-folded findings rows that were still stamped folded in five closed units' ## Findings tables with fold evidence in their route cells (643 F1-F8, 719 F1-F5+F7, 953 F1-F2, 319 F21, 885 F1-F3): each row leaves ## Findings and appends its ## Log F line (migrated-carrier close, #308); the carrier commit e782e15fd carries the repair; no code or test changed."
+}
