@@ -544,12 +544,16 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   movement with no declared delta (the review's own induced repair, the
   declared-delta carrier `.agentic-workflow/corpus-deltas/README.md`; the
   smallest fix, never a gate edit) — `20261221-1102-pin-drift-fold-review-1.json`
-  declares the `review` event (`reviewMarks: 1`, before/after named below in
-  R1) · run 3 (the producer run, after the marks commit and the delta's own
-  `chore(1102)` commit) answers the append head: freshness is the manifest
-  hash of the signed paths — the SPEC append is a signed byte, the journal
-  teardown fragment `260f1728b` and the delta file are not signed patterns —
-  so `gate-receipt verify` answers `current`+`pass` at the branch head.
+  declares the `review` event (`reviewMarks: 1`, `260f1728b…` → `8e6d741e5`) —
+  commit `8e6d741e5` (the marks append) then `de71f6329` (the declared
+  delta), pinned by the check itself (`scripts/corpus-delta-check.ts --check`
+  PASS, expectation 248 = measured 248) · run 3 (the producer run, after the
+  marks commit and the delta's own `chore(1102)` commit) PASS — local-gate 21
+  steps, 413 s, manifest
+  `58b74dfade07e25405779b4495c9c8e7a0a2d65b532649839197b0df1019adc1` at head
+  `de71f63291cd4f3b3810c425cde3ace846a5cda5` — `gate-receipt verify` answers
+  `current`+`pass`; freshness is the manifest, the journal teardown fragment
+  `260f1728b` and the delta file are not signed patterns.
 - **R1** — 2026-12-21 — review-change final review (relay leg 3, fresh context,
   cycle 1; attempt 1 of the relay's 3-attempt budget) · HEAD
   `d3c5257223c4c361a653fa79d3e9bd8cfd1ff517` (the teardown journal fragment
