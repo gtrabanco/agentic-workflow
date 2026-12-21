@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "816-doc-index-keyword-only",
+  "event": "fold",
+  "before": "6a447bbb647d",
+  "after": "f06ba32ed237add",
+  "counts": {
+    "findings": -3,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "fold-findings closed docs/features/816-doc-index-keyword-only/SPEC.md F1-F3 (the post-merge blockers PR #821's audit persisted, all three already resolved in reality by the 2026-12-04 merge): the three open rows left ## Findings for three ## Log F lines (fold f06ba32ed), dropping the pinned findings count by three between the settle commit and the commit this delta rides in."
+}
