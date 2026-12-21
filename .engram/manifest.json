@@ -168,6 +168,14 @@
       "sessions": 207,
       "memories": 51,
       "prompts": 499
+    },
+    {
+      "id": "eebc158d",
+      "created_by": "agent",
+      "created_at": "2026-12-21T18:08:27.13458558Z",
+      "sessions": 353,
+      "memories": 49,
+      "prompts": 661
     }
   ]
 }
