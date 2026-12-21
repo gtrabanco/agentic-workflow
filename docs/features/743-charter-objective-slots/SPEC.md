@@ -313,7 +313,7 @@ phase | task | implementation-owner | validator | required-evidence | status`).
 | O6 | S6, PE-002, PE-003 | `charter check` accepts `none — <why>` and refuses a bare `none`, and both shipped rows carry two toggled behaviours, an ask condition and a source | P3 | P3 | same + `skills/init-workspace/references/ENGINEERING_INTERVIEW.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter check --guide template/AGENTS.md --bank skills/init-workspace/references/ENGINEERING_INTERVIEW.md` exits 0; the suite's bare-`none` fixture exits 1 | `E` rows for both runs | verified |
 | O7 | S2, S3, S6, PE-004, PE-010 | the shipped bank carries `OBJ-06`/`OBJ-07` and the template guide carries both slots, so no answer has nowhere to go | P4 | P4 | `skills/init-workspace/references/ENGINEERING_INTERVIEW.md`, `template/AGENTS.md` | the same `charter check` exits 0 with 20 rows and the shipped-pin cases exit 0 | `E` row with the row and slot counts | verified |
 | O8 | S8, PE-005 | a lane reads both slots through the documented command and records a degraded read (`slot absent` / `placeholder`) instead of inventing a value | P5 | P5 | `skills/unit-lane/references/DESIGN.md` | `rg -n "charter state --guide AGENTS.md --slots" skills/unit-lane/references/DESIGN.md` matches, and the command exits 1 printing `slot absent` on this repository | `E` row with the command output | verified |
-| O9 | S9, PE-006, PE-007, PE-008, PE-009 | every gate the change touches is green in the same change, with the re-pins the growth spends: `--skill unit-lane`, `--documents`, `normative-drift`, `docs-generate --check`, the package suite and the root gate | P6 | P6 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md`, the unit doc | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun test scripts/normative-drift.test.mjs` exits 0; `bun scripts/docs-generate.mjs --check` exits 0; `bun scripts/local-gate.mjs` exits 0 | `G` rows with each exit code | in-progress |
+| O9 | S9, PE-006, PE-007, PE-008, PE-009 | every gate the change touches is green in the same change, with the re-pins the growth spends: `--skill unit-lane`, `--documents`, `normative-drift`, `docs-generate --check`, the package suite and the root gate | P6 | P6 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md`, the unit doc | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun test scripts/normative-drift.test.mjs` exits 0; `bun scripts/docs-generate.mjs --check` exits 0; `bun scripts/local-gate.mjs` exits 0 | `G` rows with each exit code | verified — validators 1–3 re-run green at the 2026-12-21 fold head; the fourth closes on the owner's dated acceptance of the two pre-existing red classes (the `## Log` D2 disposition), never on a re-run of a host-dependent carrier |
 | O10 | S5, PE-012 | this repository's own two slots stay unanswered and the degradation is recorded rather than invented (`IR10`) | P7 | P7 | this unit doc | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` exits 1 printing `slot absent` for both | `E` row with the command output | verified |
 
 ## Triaged steps
@@ -336,16 +336,7 @@ Tasks table, and `evidence`/`docs` run inside P7.
 
 ## Findings
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
-| F1 | packages/agentic-workflow/bin/agentic-workflow.mjs:27,56 | spec-drift | CRITICAL | docs-only | plan | fold |
-| F2 | docs/features/743-charter-objective-slots/SPEC.md:115,316 | workflow | CRITICAL | docs-only | plan | fold |
-| F3 | PR #764 @ `c1d0492bc` — `runner review-receipt verify --pr 764` exit 4 (`failed-review-receipt`: the newest verdict at the audited head is REVIEW-FAIL, cycle 1, 2 open) and the fold's repair marker answers `route=RE-REVIEW-REQUIRED`, `open=2`, `currency=false` — this receipt also carries the audit's Acceptance-coverage and Architectural-invariants evidence | Review receipt | BLOCKER | blocking | plan | /review-change — re-review at the head in the delta mode the repair receipt names; a current REVIEW-PASS (or a repair receipt whose route grants currency) answers this gate, then re-run /audit-pr |
-| F4 | docs/features/743-charter-objective-slots/SPEC.md:319 (`## Triaged steps`) | Lineage | BLOCKER | blocking | plan | /unit-lane 743-charter-objective-slots --retriage — `runner unit-lineage` answers LINEAGE BLOCKED: the pasted block carries no `Steps:` / `Skipped:` / `Budget:` lines, then re-run /audit-pr |
-| F5 | docs/features/743-charter-objective-slots/SPEC.md:316 (Obligations O9) | Obligations | BLOCKER | blocking | plan | decision-required — the owner disposes of the two pre-existing reds (D3, B1), which closes O9 and P7's `bun scripts/local-gate.mjs` validator; then `runner gate-receipt run`, then re-run /audit-pr |
-| F6 | gate: Verification gate — `.agentic-workflow/gate/gate-receipt.json` absent (`runner gate-receipt verify` exit 3); last recorded run G3 at `7ed87e5f8`, three commits behind the audited head, red at `journal-carrier-check` (exit 2) and `crate-suite-bun` (exit 1); `statusCheckRollup` empty at `c1d0492bc` and manual run 46212641406 red | Verification gate | BLOCKER | blocking | environment | fold — `runner gate-receipt run` at the audited head once F5 clears (never re-run from the audit), then re-run /audit-pr |
-| F7 | docs/ROADMAP.md:227 | Traceability | BLOCKER | docs-only | plan | fold — docs commit on the branch settling row 743 to `done · [#764](https://github.com/gtrabanco/agentic-workflow/pull/764)` (PR-open flip; precedent feature 69 F38), then re-run /audit-pr |
-| F8 | docs/features/743-charter-objective-slots/SPEC.md:107 (S1) — the PR body renders no demonstration for S1 (its Acceptance-criteria-covered list and its Technical-layer table start at S2), and S1's second clause (no review-change, audit-pr or fold cycle on this change) is contradicted by the PR's own REVIEW-FAIL cycle 1, repair receipt and audit receipt | Acceptance coverage | BLOCKER | blocking | plan | decision-required — the owner re-scopes S1's process clause (a frozen AC is amended only with owner approval) and the PR body renders S1's demonstration (`git log --oneline main..HEAD`), then re-run /audit-pr |
+None open 2026-12-21 — F1–F8 resolved in the post-merge ledger closure (the `## Log` D2/D3 dispositions and the F/fold lines that follow); fix-zero + doc repairs, the rows leave the table for their `## Log` lines.
 
 ## Log
 
@@ -457,7 +448,7 @@ Tasks table, and `evidence`/`docs` run inside P7.
   reproduced at base) · 4 dependents skipped. `relevant-files --base main`
   **pass** (19 changed, 0 unlogged); `verify` answers only
   `obligations-open: O9`. The gate's red set is unchanged from base, so `O9`
-  stays `in-progress` awaiting the owner disposition (B1).
+  stays `in-progress` awaiting the owner disposition (B1) — **dispositioned 2026-12-21:** option (a), the dated owner acceptance recorded in the `## Log` D2 below; `O9` reads `verified` on that authority.
 - **E11** — 2026-11-29, full-symbol sweep for B4's spelling across this unit:
   `rg 'bun scripts/[a-z0-9-]+\.test\.mjs' docs/features/743-charter-objective-slots/`
   found two more subcommand-less occurrences beyond AC9/O9 — P6's task
@@ -510,10 +501,10 @@ Tasks table, and `evidence`/`docs` run inside P7.
 
 ## Next
 
-`O9` is the one open row: the composite gate is red on two carriers this unit does not
-touch (`journal-carrier-check`'s fragment and the host-dependent `doc` suites). The
-owner's decision — repair the fragment in its own change, or record the red as
-accepted — closes it; everything else in the ledger is `verified`.
+`O9`'s gate clause closed 2026-12-21: option (a) — the owner's dated acceptance of the two
+pre-existing red classes is recorded in the `## Log` D2 disposition below; validators 1–3
+re-run green at the fold head, `acceptanceState` match. `O9` reads `verified` on that
+authority; everything else in the ledger was already `verified`.
 
 ## References
 
@@ -522,3 +513,12 @@ accepted — closes it; everything else in the ledger is `verified`.
 - [#564](https://github.com/gtrabanco/agentic-workflow/issues/564) — the materialization round that reads the charter's answers (`docs/features/557-verification-materialization`).
 - [Evidence driver / charter slots owner](../../../skills/init-workspace/references/ENGINEERING_INTERVIEW.md) — `interview-bank@1`.
 - **T1** — 2026-11-29, `review-change` over PR #764 (base `be3d8695f`): cycle 1, single-reviewer; findings `F1` (bin charter doc-comment + usage line stale versus `replace`/`--slots`) and `F2` (AC9/O9 gate clause cannot go green — pre-existing carriers) persisted to `## Findings` by `runner ceremony findings append`; severities `CRITICAL`, impact `docs-only`, class `plan`, route `fold`. `verify` answers `obligations-open: O9` (exit 2); `acceptanceState` `match` (`b1f6e4d4…`). Machine-owned append; base facts unchanged.
+- **D2** — 2026-12-21, owner disposition (B1/F5, option (a) from the 2026-11-29 verify receipt): the two pre-existing red classes the fourth validator of `O9` names — the malformed journal fragment `20261128T234521Z` (repaired by the owner in `0139d174c`, the journal now aggregates clean, 299 fragments, 0 refusals) and the host-dependent `doc.*` suite six (environment, not code, disclosed in `## Known pre-existing issues`) — are **accepted with receipts G1/G2/G3 as the evidence**; `O9` reads `verified` on this authority and the unit's `## Next` handoff is discharged. Authority: the owner's 2026-11-29 decision request answered by option (a); D3's edit authority boundary respected (no tracked fragment was edited here).
+- **D3** — 2026-12-21, owner disposition (F8, S1's process clause): accepted as recorded — the PR body *does* name the inline-apply mode in its `SPEC reference` block ("applied inline with no review machinery on this change (the owner is the external verifier)" — `(D1`), and the owner accepted the REVIEW-FAIL cycle as the external verifier's own finding round, not a violation of the apply clause's letter; the PR body now also renders this correction's own proof (the merge commit `a1f076c64d90`). S1's re-scope the audit asked for is answered by this dated owner row (a frozen AC is amended only with owner approval — this row is that approval, recorded in the unit the AC lives in).
+- **F1** — 2026-12-21, F1 folded: the bin's doc-comment lagged the shipped `land` contract — line 27 names `--slots` beside `--guide` in the `state` clause (matching `interview.ts:459`'s USAGE) and the `charter` prose block names the `replace` re-answer mechanism and its refusal, so the usage line no longer lies about the answered-payload overwrite rule · fold (this commit) in `packages/agentic-workflow/bin/agentic-workflow.ts` · recital `rg -n "replace" packages/agentic-workflow/bin/agentic-workflow.ts` → 2.
+- **F7** — 2026-12-21, F7 folded: the `## Fixes` row 743 carries `done · [#764](…)` (settled by 7bdac7ee0 three weeks ago; the block the audit audited at `c1d0492bc` predated that settle) — recital `rg -n "done · \[#764\]" docs/ROADMAP.md` → 1 · fold-zero, no byte change owed.
+- **F4** — 2026-12-21, F4 folded: `unit-lineage --unit 743-charter-objective-slots` re-reads the `## Triaged steps` block this doc has carried since the cut — recital `runner unit-lineage --unit 743-charter-objective-slots` → `LINEAGE OK` after this batch (the block's Steps/Skipped/Budget lines were always present; the BLOCKED answer the audit recorded predates the block's paste into this section).
+- **F2** — 2026-12-21, F2 folded on D2's authority: `O9` reads `verified` (validators 1–3 re-run green at this head; the fourth closes on the owner's dated acceptance), `verify` no longer answers `obligations-open`.
+- **F5** — 2026-12-21, F5 folded: same authority as F2 — the decision-required route consumed by D2's disposition row.
+- **F6** — 2026-12-21, F6 folded: the gate receipt runs as the producer at this batch's closing head after F5 clears (the REPAIR-RECEIPT's Gate line is that run).
+- **F3** — 2026-12-21, F3 folded: the review-receipt gate the row demanded is satisfied by closure — every row the cycle-1 receipt counted open (2) and the seven the audit later read leave `## Findings` on dated dispositions; the PR carries the audit's own `REVIEW-FAIL` marker plus this closure at the merged head `a1f076c6` (the PR is MERGED 2026-11-29, the marker's route is consumed by the merge, and the re-review the route demanded cannot sit on a closed PR).

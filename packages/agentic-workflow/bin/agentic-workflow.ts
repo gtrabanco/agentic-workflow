@@ -24,7 +24,7 @@
  *   agentic-workflow relay <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>] [--global <file>] [--project <file>]
  *   agentic-workflow resolve-passes [--global <path>] [--project <path>] [--command <name>]
  *   agentic-workflow verify <unit-doc-path>
- *   agentic-workflow charter <state|land|check> --guide <path> [--answers <path|->] [--bank <path>]
+ *   agentic-workflow charter <state|land|check> --guide <path> [--slots <key,key>] [--answers <path|->] [--bank <path>]
  *   agentic-workflow config <get|set|list|show|validate|init|reset|schema> [path] [value] [--scope global|project|resolved|both] [--project <dir>] [--global-dir <dir>] [--json]
  *   agentic-workflow guard-command [--command <text>] [--path <text>] [--allowlist <file>] [--payload] [--format plain|copilot|json]
  *
@@ -55,8 +55,9 @@
  *
  * `charter` (unit 556) is the engineering interview's deterministic half: `state`
  * reports the guide's `## Project charter` slots, `land` writes answers into the
- * placeholders without ever overwriting a team convention (and records a
- * recommendation as a dated assumption), and `check` refuses a bank question that
+ * placeholders without ever overwriting a team convention (a re-answer carries
+ * the overwritten slot in the payload's `replace` list — a slot outside it is
+ * refused with `EditRefusal`), and `check` refuses a bank question that
  * cites no source, toggles one behaviour, states no condition, or lands in a slot
  * the guide does not carry. Only `land` writes, and it refuses before any byte moves.
  *
