@@ -10,3 +10,4 @@ Gaps: final review ladder (coherence review of the whole relay result, then the 
 Checks: `bun run test` in `packages/agentic-workflow` · exit 0 (206 suites PASS) · `bun test` in `packages/agentic-workflow-schema` · exit 0 (1247 pass) · `bun run typecheck` · exit 0 · `runner unit-lineage --branch` · exit 0 · `local-gate --jobs 4 --no-bail` · all steps exit 0 except `root-suite`, whose only failure is the pre-existing `tests/bench-aot.test.ts` (needs `packages/agentic-workflow/dist-compile/agentic-workflow`, absent in this checkout, fails on the base commit too).
 Review: pending
 Blockers: none
+Notes: `.pi/pi-agentic-workflow.json` (untracked, strict-JSON twin of the `.jsonc`) was added by leg 1 only to let the host's dispatch_relay parse the execute-phase route; the `.jsonc` remains the authored config.
