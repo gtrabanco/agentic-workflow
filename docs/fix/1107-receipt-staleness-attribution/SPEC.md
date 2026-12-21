@@ -281,12 +281,14 @@ Budget: strong
 
 ## Next
 
-Coherence review done (R1, leg 2); remaining is the PR + `/review-change`
-receipt at the PR head, then `State: Complete`.
+Coherence review done (R1, leg 2); PR [#1108](https://github.com/gtrabanco/agentic-workflow/pull/1108)
+opened; the `/review-change` receipt posts at the PR head, then `State: Complete`.
 
 
 ## References
 
+- Closes #1107
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/1108
 - Issue [#1107](https://github.com/gtrabanco/agentic-workflow/issues/1107) — this unit's tracked issue.
 - Issue #1055 — inert classes as config (classification extension; orthogonal owner).
 - Issue #1074 — failure-attribution contract for decisions (broader; different surface — Future row).
