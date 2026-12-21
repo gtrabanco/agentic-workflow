@@ -36,6 +36,7 @@ import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-
 // The closed non-affecting vocabulary has one owner (fix/286): the scope-manifest
 // runtime. This consumer imports the matcher, it never re-states the classes.
 import { affectingPathsAt, changedPathsBetween, isNonAffecting, mergeBase, scopeDigestOf } from "../scope-manifest/index.ts";
+import { forgeAttributionBlock } from "./attribution.ts";
 
 /** One parsed pass receipt marker. */
 export interface ReviewReceipt {
@@ -593,6 +594,23 @@ async function run(argv: string[], options: { root?: string }): Promise<void> {
         status = { status: "failed", reason: `the newest verdict at ${head} is ${verdictReceipt.verdict} (cycle ${verdictReceipt.cycle}, ${verdictReceipt.findings} open)`, receipt: status.receipt };
       }
     }
+    // Issue #1107 — staleness attribution: a stale reason names *which* paths
+    // moved; this block names each one's origin, introducing commit, merge
+    // resolution and closed class, beside the flat list. It explains, never
+    // exempts: the status, the code and the reason's own verdict text are
+    // computed above and never rewritten here.
+    let reason = status.reason;
+    let attribution: string | null = null;
+    if (status.status === "stale" && status.receipt?.sha && status.receipt.sha !== head) {
+      const changed = changedPathsBetween((...args: string[]) => {
+        const result = spawnSync("git", args, { cwd: gitRoot, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
+        return result.status === 0 ? (result.stdout as unknown as Buffer) : null;
+      }, status.receipt.sha, head as string);
+      if (changed !== null && changed.length > 0) {
+        attribution = forgeAttributionBlock({ root: gitRoot, from: status.receipt.sha, head: head as string, changedPaths: changed });
+        if (attribution !== null) reason = `${reason}\n${attribution}`;
+      }
+    }
     const report = {
       current: status.status === "current",
       status: status.status,
@@ -608,7 +626,9 @@ async function run(argv: string[], options: { root?: string }): Promise<void> {
       head,
       contract: REVIEW_CONTRACT,
       receipt: status.receipt,
-      reason: status.reason,
+      reason,
+      ...(attribution !== null && attribution !== "attribution: n/a" ? { attribution } : {}),
+      ...(attribution === "attribution: n/a" ? { attribution: null } : {}),
       ...(verdictReceipt ? { verdictReceipt } : {}),
       ...(judge ? { scopeJudge: judge } : {}),
       ...(repairJudge ? { repairJudge } : {}),

@@ -108,6 +108,7 @@ export interface AuditVerdict {
   receiptSource?: string;
   repairJudge?: unknown;
   scopeJudge?: unknown;
+  attribution?: string | null;
 }
 
 export interface HygieneState {
@@ -130,6 +131,7 @@ export interface CommandOptions {
   [key: string]: unknown;
 }
 import { changedPathsBetween } from "../scope-manifest/index.ts";
+import { forgeAttributionBlock } from "../review-receipt/attribution.ts";
 import { foreignPorcelainLines } from "../machine-ledger/index.ts";
 import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-receipt/index.ts";
 
@@ -447,7 +449,7 @@ export function mergeCommentAction({ verdict, comments, headSha }: { verdict: st
 }
 
 /** The fixed BLOCKED receipt body (issue #698 S7). */
-export function renderBlockedBody({ sha, blockers = [], route = "/review-change", gates = {} }: { sha: string; blockers?: string[]; route?: string; gates?: GateMap }): string {
+export function renderBlockedBody({ sha, blockers = [], route = "/review-change", gates = {}, attribution = null }: { sha: string; blockers?: string[]; route?: string; gates?: GateMap; attribution?: string | null }): string {
   const list = Array.isArray(blockers) ? blockers : [];
   const gateRows = Object.entries(gates)
     .map(([name, value]) => `${name}=${value !== null && typeof value === "object" ? value.outcome : value}`)
@@ -461,6 +463,10 @@ export function renderBlockedBody({ sha, blockers = [], route = "/review-change"
     `- Blockers (${list.length}):`,
     ...(list.length > 0 ? list.map((blocker) => `  - ${blocker}`) : ["  - none"]),
     `- Gates: ${gateRows || "none evaluated"}`,
+    // Issue #1107 — staleness attribution: explains the stale delta beside the
+    // blockers, never changes them. Omitted when the delta could not be
+    // attributed (fail closed).
+    ...(attribution ? [`- Attribution: ${attribution.split("\n").join("\n  ")}`] : []),
     "",
   ].join("\n");
 }
@@ -831,8 +837,15 @@ async function dispatch(argv: string[], _options: Record<string, unknown>): Prom
     const repair = await repairJudgeAt({ comments: forge.comments, head, root: process.cwd() });
     const verdict = auditVerdict({ comments: forge.comments, headSha: head, gates, changedPaths, repair });
     const action = auditReceiptAction({ verdict: verdict.verdict, comments: forge.comments, headSha: head });
+    // Issue #1107 — attribution for the stale delta the verdict diagnosed: a
+    // blocked verdict over a moved head names each changed path's provenance
+    // beside its blockers (explains, never exempts). Omitted when it cannot be
+    // resolved.
+    const attribution = newest?.sha && newest.sha !== head && changedPaths && changedPaths.length > 0
+      ? forgeAttributionBlock({ root: process.cwd(), from: newest.sha, head, changedPaths })
+      : null;
     process.stdout.write(
-      `${JSON.stringify({ ...verdict, head, pr: forge.number ?? null, action: action.action, actionReason: action.reason }, null, 2)}\n`,
+      `${JSON.stringify({ ...verdict, head, pr: forge.number ?? null, action: action.action, actionReason: action.reason, ...(attribution !== null ? { attribution } : {}) }, null, 2)}\n`,
     );
     process.exitCode = verdict.verdict === "MERGE-READY" ? 0 : 2;
     return;
@@ -862,6 +875,9 @@ async function dispatch(argv: string[], _options: Record<string, unknown>): Prom
           blockers: verdict.blockers,
           route: verdict.route ?? "/review-change",
           gates: verdict.gates ?? {},
+          attribution: newest?.sha && newest.sha !== head && changedPaths && changedPaths.length > 0
+            ? forgeAttributionBlock({ root: process.cwd(), from: newest.sha, head, changedPaths })
+            : null,
         });
     const scope = repo ? ["-R", repo] : [];
     // `--body-file -` reads standard input: the body never touches the disk.
