@@ -1018,6 +1018,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
         const { readFileSync } = await import("node:fs");
         const { join, resolve } = await import("node:path");
         const { RelayUsageError, parseRelayArgs, runRelayMode } = await import("../src/relay/Packet.ts");
+        const { parseRoutingConfigText } = await import("../src/relay/config-text.ts");
         // The workspace and the two manifests are re-pointable, because a packet
         // validator has to run over a throwaway copy instead of the tracked tree
         // (the retired `scripts/` forwarder's documented escape hatch, moved here
@@ -1043,10 +1044,20 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
           process.exit(2);
         }
         let result;
-        const configText = (file: string | null, scope: string): string | null => {
+        const configText = async (file: string | null, scope: string): Promise<string | null> => {
           if (file === null) return null;
           try {
-            return readFileSync(resolve(file), "utf8");
+            const text = readFileSync(resolve(file), "utf8");
+            // The routing configs are declared JSON5 stems (issue #740): pi's own
+            // reader is the schema package's parseJsonc (comments allowed), so the
+            // relay reads the same file the host reads — fail closed otherwise.
+            const parsed = await parseRoutingConfigText(text);
+            if (!parsed.ok) {
+              process.stderr.write(`RELAY REFUSAL — ${scope} config is not valid JSON: ${parsed.message}\n`);
+              process.stderr.write(`${helpPointer("relay")}\n`);
+              process.exit(2);
+            }
+            return JSON.stringify(parsed.value);
           } catch (error) {
             if (error instanceof CliExit) throw error;
             // Present-but-unreadable is never "unconfigured": reading it as absent
@@ -1057,10 +1068,10 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
           }
         };
         try {
-          result = runRelayMode({
+          result = await runRelayMode({
             ...argv,
-            globalText: configText(argv.globalPath, "global"),
-            projectText: configText(argv.projectPath, "project"),
+            globalText: await configText(argv.globalPath, "global"),
+            projectText: await configText(argv.projectPath, "project"),
             // The catalog ships with the runner (feature 91): a project that installed
             // the package has no `scripts/` tree, and the tiers the relay names are the
             // ones this bin reads.
