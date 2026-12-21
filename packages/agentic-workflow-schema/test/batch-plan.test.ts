@@ -189,7 +189,7 @@ test("batch-plan: contract id, version and schema token agree", () => {
 
 test("batch-plan: the closed vocabularies are exactly the published sets", () => {
   assert.deepEqual([...BATCH_REASON_KINDS], ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open", "file-overlap", "cohesion-split"]);
-  assert.deepEqual([...BATCH_FINDING_CODES], ["cycle", "orphaned-soft-dep", "prose-native-mismatch", "file-overlap", "stale-claim", "blind-spot"]);
+  assert.deepEqual([...BATCH_FINDING_CODES], ["cycle", "orphaned-soft-dep", "prose-native-mismatch", "file-overlap", "stale-claim", "blind-spot", "lane-probe"]);
   assert.deepEqual([...BATCH_SIZE_HINTS], ["light", "mixed", "heavy"]);
   assert.deepEqual([...BATCH_BLOCKING_LABELS], ["postponed", "backlog", "human-revision-needed"]);
 });
@@ -312,6 +312,24 @@ test("batch-plan: the cohesion-split reason is published and admitted (#865)", (
   };
   assert.deepEqual(validateBatchPlan(plan), { ok: true, errors: [] });
   assert.equal(schemaValidates(plan), true, "the draft-07 projection publishes the same kind");
+});
+
+test("batch-plan: the lane-probe finding is additive in the validator and the projection (#866)", () => {
+  const plan = structuredClone(CANONICAL);
+  plan.findings = [
+    {
+      code: "lane-probe",
+      numbers: [20, 21],
+      detail: "branches feat/20-alpha and feat/21-beta conflict on src/shared.txt — recommended merge order: #20 before #21",
+    },
+  ] as never;
+  plan.summary.findings = 1;
+  assert.deepEqual(validateBatchPlan(plan), { ok: true, errors: [] });
+  assert.equal(schemaValidates(plan), true, "the draft-07 projection publishes the same code");
+  const unknown = structuredClone(CANONICAL);
+  unknown.findings[0].code = "lane-probe-x";
+  assert.equal(validateBatchPlan(unknown).ok, false, "a code outside the published set stays refused");
+  assert.equal(schemaValidates(unknown), false);
 });
 
 test("batch-plan: an unknown finding code is refused by validator and schema", () => {

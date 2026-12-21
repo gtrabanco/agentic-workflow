@@ -612,6 +612,112 @@ export async function collectLaunchEvidence({ root, ghBin = "gh", remote = null,
   return { evidence, degradations };
 }
 
+/** One pair of co-live lane branches and the rehearsal result (issue #866). */
+export interface LaneRehearsalPair {
+  left: number;
+  right: number;
+  left_branch: string;
+  right_branch: string;
+  status: "clean" | "conflict";
+  paths: string[];
+}
+
+/** The rehearsal result one run collected: every co-live pair and what could not be rehearsed. */
+export interface LaneRehearsal {
+  pairs: LaneRehearsalPair[];
+  degradations: string[];
+}
+
+/**
+ * Rehearse the merge of every co-live pair of lane branches (issue #866).
+ *
+ * One headless `git merge-tree --write-tree --name-only --no-messages <a> <b>`
+ * per pair: it computes the combined result of two branch tips without creating
+ * working-tree state, moving a ref or touching a commit, and names the
+ * conflicting paths. Findings only — the probe never writes a branch and never
+ * merges anything, and it calls no model.
+ *
+ * Every pair has exactly three outcomes: a `conflict` row with its paths, a
+ * `clean` row, or a pair-named `unavailable-git-rehearsal-<cause>` degradation.
+ * Each tip is resolved with `rev-parse` before the merge, because `merge-tree`
+ * exits 1 both for a conflict and for a ref it cannot resolve — an unresolved
+ * tip would otherwise read as a fabricated conflict.
+ */
+export function collectLaneRehearsal({ root, evidence, gitBin = "git" }: { root: string; evidence: Map<number, LaunchSlot>; gitBin?: string }): LaneRehearsal {
+  const pairs: LaneRehearsalPair[] = [];
+  const degradations: string[] = [];
+  // The co-live lanes: issues with in-flight evidence (an open PR or a live
+  // branch, no terminal PR) — the same predicate `inFlightEvidence` uses.
+  const lanes: { number: number; branch: string | null; tip: string | null; cause: string | null }[] = [];
+  for (const number of [...evidence.keys()].sort((a, b) => a - b)) {
+    const slot = evidence.get(number) as LaunchSlot;
+    const pr = slot.pr ?? null;
+    if (pr !== null && pr.state !== "OPEN") continue;
+    const live = (slot.branches ?? []).filter((branch) => !branch.merged);
+    if (pr === null && live.length === 0) continue;
+    lanes.push({ number, branch: live[0]?.name ?? null, tip: null, cause: live.length === 0 ? "no-live-branch" : null });
+  }
+  if (lanes.length < 2) return { pairs, degradations };
+
+  const git = (args: string[]) => spawnSync(gitBin, ["-C", root, ...args], { encoding: "utf8", timeout: 30000 });
+  if (git(["rev-parse", "--git-dir"]).status !== 0) {
+    degradations.push("unavailable-git-rehearsal-no-repository");
+    return { pairs, degradations };
+  }
+  for (const lane of lanes) {
+    if (lane.branch === null) continue;
+    const run = git(["rev-parse", "--verify", "--quiet", `${lane.branch}^{commit}`]);
+    if (run.error) lane.cause = `tip-error-${sanitizeCause(run.error)}`;
+    else if (run.status !== 0) lane.cause = "tip-unresolved";
+    else lane.tip = run.stdout.trim();
+  }
+
+  for (let i = 0; i < lanes.length; i += 1) {
+    for (let j = i + 1; j < lanes.length; j += 1) {
+      const left = lanes[i];
+      const right = lanes[j];
+      const leftBranch = left.branch;
+      const rightBranch = right.branch;
+      const missing = [left, right].find((lane) => lane.tip === null);
+      if (missing !== undefined || leftBranch === null || rightBranch === null) {
+        const cause = missing?.cause ?? "no-live-branch";
+        degradations.push(
+          `unavailable-git-rehearsal-no-rehearsal-issue-${left.number}-issue-${right.number}-tip-issue-${(missing ?? left).number}-${cause}`,
+        );
+        continue;
+      }
+      // The resolved commit SHAs go to merge-tree, so a ref that moves between
+      // the two calls cannot change which tips were rehearsed.
+      const run = git(["merge-tree", "--write-tree", "--name-only", "--no-messages", left.tip as string, right.tip as string]);
+      if (run.error) {
+        degradations.push(
+          `unavailable-git-rehearsal-merge-tree-issue-${left.number}-issue-${right.number}-${sanitizeCause(run.error)}`,
+        );
+        continue;
+      }
+      const lines = run.stdout.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+      if (run.status === 0) {
+        pairs.push({ left: left.number, right: right.number, left_branch: leftBranch, right_branch: rightBranch, status: "clean", paths: [] });
+        continue;
+      }
+      if (run.status === 1 && lines.length > 1) {
+        pairs.push({
+          left: left.number,
+          right: right.number,
+          left_branch: leftBranch,
+          right_branch: rightBranch,
+          status: "conflict",
+          paths: lines.slice(1).sort((a, b) => a.localeCompare(b)),
+        });
+        continue;
+      }
+      const cause = sanitizeCause(run.stderr.trim() || `exit-${run.status}`);
+      degradations.push(`unavailable-git-rehearsal-merge-tree-issue-${left.number}-issue-${right.number}-${cause}`);
+    }
+  }
+  return { pairs, degradations };
+}
+
 /** `origin/main` when the clone has it, else `main` — the merge baseline. */
 function resolveTrunk(git: (args: string[]) => { status: number | null }): string | null {
   for (const candidate of ["origin/main", "main"]) {
@@ -1160,6 +1266,7 @@ export function buildBatchPlan({
   degraded = [],
   relationsKnown = true,
   launchEvidence = null,
+  rehearsal = null,
   now = null,
   openSetKnown = true,
 }: {
@@ -1170,10 +1277,11 @@ export function buildBatchPlan({
   degraded?: string[];
   relationsKnown?: boolean;
   launchEvidence?: Map<number, LaunchSlot> | null;
+  rehearsal?: LaneRehearsal | null;
   now?: string | number | null;
   openSetKnown?: boolean;
 }): Record<string, unknown> {
-  const degradations: string[] = [...degraded];
+  const degradations: string[] = [...degraded, ...(rehearsal?.degradations ?? [])];
   const openNumbers = new Set<number>(issues.map((i) => i.number));
   const byNumber = new Map<number, NormalizedIssue>(issues.map((i) => [i.number, i]));
   // The project's lane vocabulary, resolved once per run (issue #716): the
@@ -1458,9 +1566,27 @@ export function buildBatchPlan({
   };
   assignBatches();
 
+  // A wait behind an in-flight unit is a state, not a cycle (issue #866): the
+  // unit is already running, so no batch can contain it and the issue it gates
+  // cannot be layered now. Every issue waiting on it — directly or
+  // transitively — inherits that state instead of reading as an unresolvable
+  // wait. A genuine loop, and anything downstream of it, still reaches no
+  // in-flight unit, so it stays `cycle`: nothing here suppresses cycles while
+  // work is in flight.
   const deferred = new Set<number>(
     [...inFlightByIssue.entries()].filter(([, inFlight]) => inFlight.length > 0).map(([number]) => number),
   );
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [number, unmet] of unmetByIssue) {
+      if (deferred.has(number) || batchOf.has(number)) continue;
+      if (unmet.length > 0 && unmet.every((blocker) => deferred.has(blocker))) {
+        deferred.add(number);
+        grew = true;
+      }
+    }
+  }
   const unresolvable = [...model.keys()].filter((number) => !batchOf.has(number) && !deferred.has(number)).sort((a, b) => a - b);
   if (unresolvable.length > 0) {
     findings.push({
@@ -1635,6 +1761,25 @@ export function buildBatchPlan({
       code: "file-overlap",
       numbers: [left, right].sort((x, y) => x - y),
       detail: `both modify: ${named}${rest} — ${where}`,
+    });
+  }
+  // ── co-live lane rehearsal (issue #866) ────────────────────────────────
+  // Every co-live pair of live lane branches was rehearsed with headless
+  // `git merge-tree`; a pair whose branches genuinely conflict is one
+  // `lane-probe` finding naming both partners, the conflicting paths and the
+  // recommended merge order (the lower-numbered issue lands first — the
+  // direction the overlap pass serializes, so a newly filed issue never
+  // displaces a published row). Findings only: nothing here writes a branch.
+  for (const pair of rehearsal?.pairs ?? []) {
+    if (pair.status !== "conflict") continue;
+    if (!launchedNumbers.has(pair.left) || !launchedNumbers.has(pair.right)) continue;
+    const numbers = [pair.left, pair.right].sort((a, b) => a - b);
+    const named = pair.paths.slice(0, 5).join(", ");
+    const rest = pair.paths.length > 5 ? ` (+${pair.paths.length - 5} more)` : "";
+    findings.push({
+      code: "lane-probe",
+      numbers,
+      detail: `branches ${pair.left_branch} and ${pair.right_branch} conflict on ${named}${rest} — recommended merge order: #${numbers[0]} before #${numbers[1]}`,
     });
   }
   findings.sort(
@@ -2355,6 +2500,7 @@ export async function main(argv: string[] = process.argv.slice(2), options: Reco
     collectLaunchEvidence({ root: args.root, remote: args.remote }),
     loadSchemaRuntime(),
   ]);
+  const rehearsal = collectLaneRehearsal({ root: args.root, evidence: launch.evidence });
   const previous = args.noState ? null : loadState(statePath);
   const plan = buildBatchPlan({
     issues: collected.issues,
@@ -2365,6 +2511,7 @@ export async function main(argv: string[] = process.argv.slice(2), options: Reco
     relationsKnown: collected.relationsKnown,
     openSetKnown: collected.openSetKnown !== false,
     launchEvidence: launch.evidence,
+    rehearsal,
     now: runInstant,
   });
 
@@ -2380,7 +2527,7 @@ export async function main(argv: string[] = process.argv.slice(2), options: Reco
   }
 
   if (!args.jsonOnly) {
-    printHumanSummary(plan as unknown as BatchPlanDocument);
+    printHumanSummary(plan as unknown as BatchPlanDocument, undefined, rehearsal);
     console.log("");
   }
   console.log(JSON.stringify(plan, null, 2));
@@ -2401,7 +2548,7 @@ function readHead(root: string): string {
  * sink is injectable so the suite can read the block without spawning a process
  * (issue #621's summary rule).
  */
-export function printHumanSummary(plan: BatchPlanDocument, write: (line: string) => void = (line: string) => console.log(line)): void {
+export function printHumanSummary(plan: BatchPlanDocument, write: (line: string) => void = (line: string) => console.log(line), rehearsal: LaneRehearsal | null = null): void {
   write(`# Batch plan (${plan.source_revision.slice(0, 12)}) — ${plan.summary.batches} batch(es), ${plan.summary.batched} batched, ${plan.summary.blocked} blocked, ${plan.summary.launched} launched, ${plan.summary.label_blocked} label-blocked, ${plan.summary.findings} finding(s)`);
   for (const batch of plan.batches) {
     write(`\n## Batch ${batch.n}`);
@@ -2443,6 +2590,12 @@ export function printHumanSummary(plan: BatchPlanDocument, write: (line: string)
   }
   for (const entry of claimedIssues) {
     write(`\nclaimed surfaces (unverified — merge conflict possible): ${entry}`);
+  }
+  // One line per co-live rehearsal pair (issue #866): the pair's result is
+  // reported whether it conflicted or merged clean, so no probed pair is silent.
+  for (const pair of rehearsal?.pairs ?? []) {
+    const result = pair.status === "conflict" ? `conflict on ${pair.paths.join(", ")}` : "clean merge";
+    write(`\nrehearsal #${pair.left} × #${pair.right}: ${result}`);
   }
   for (const finding of plan.findings) write(`finding ${finding.code}: ${finding.numbers.map((n: number) => `#${n}`).join(", ")} — ${finding.detail}`);
   for (const d of plan.degraded) write(`degraded: ${d}`);

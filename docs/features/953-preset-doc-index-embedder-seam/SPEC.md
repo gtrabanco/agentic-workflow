@@ -323,8 +323,6 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | `packages/agentic-workflow/src/doc/embeddings.mjs:254` (`probeTransportContract`) | correctness / cost | medium | the seam's contract probe calls `transport.embed([])` — a real, billed HTTP request through the donated transport on every seam resolution (`runDocOp`), while `packages/agentic-workflow/README.md:557-559` tells the operator a refusal happens "before the pass spends anything". Measured: a donated transport's `embed([])` reaches the wire and returns vectors (`1 wire call`), and a repo-backed `sync` with the env var set fired `2` `embed()` calls (1 probe + 1 batch) where the batch alone is the work. The probe's cost contradicts the prose that justifies it. | fix-now | folded — the probe is removed (`43924882b`); resolution validates the shape only and bills nothing; the README/decisions prose corrected (`7f4f863cc`); pinned by the seam suite's no-bill case (`1523e7bad`) |
-| F2 | `packages/agentic-workflow/src/doc/embeddings.mjs:252-266` | correctness | medium | the probe treats a status-less failure as a contract violation and refuses the transport, so a **transient** network failure at seam resolution (`TypeError: fetch failed`, DNS blip, connection reset) kills the whole run with a `TRANSPORT_ENV: … threw a failure carrying no numeric status (got undefined)` refusal — where the pass's own retry ladder would have retried the identical failure and degraded to keyword-only (`unavailable-embeddings-provider-down`). Measured: `resolveTransport` with a transport whose `embed` throws `TypeError` refuses. The probe cannot distinguish "this transport does not speak the contract" from "the provider is unreachable right now". | fix-now | folded — same root as F1: with no probe the error contract is read at the point of failure, so a status-less failure degrades the pass exactly like the built-in client's; pinned by the seam suite's transient case (`1523e7bad`) |
 
 ## Log
 
@@ -504,6 +502,8 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
   edit, `red-first` still PASS (0 case lines added). Whole gate `bun
   scripts/local-gate.mjs --jobs 2` · exit 0 · PASS 22 step(s) in 1029 s. No
   blocker: review attempt 2 of at most 3 approves the corrected result.
+- **F1** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (probe removed, `43924882b`).
+- **F2** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (same root as F1, `43924882b`).
 
 ## Next
 

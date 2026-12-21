@@ -35,7 +35,7 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
 ✓ Every degraded dimension is named in the envelope `degraded[]` and reported
   to the human — a degraded plan is never presented as complete truth
 ✓ Every finding (`cycle`, `orphaned-soft-dep`, `prose-native-mismatch`,
-  `file-overlap`, `stale-claim`, `blind-spot`) is reported with its issue numbers
+  `file-overlap`, `stale-claim`, `blind-spot`, `lane-probe`) is reported with its issue numbers
   — findings are never silently dropped, never auto-fixed, and a serialization
   the planner already made is reported as the deferral it is, never re-planned
   here
@@ -106,7 +106,8 @@ to interpret a field the script emitted.
    issues with their commands), then the blocked issues with their blockers,
    then the label-blocked issues with their labels, then the untriaged issues
    (`triaged: false` — scope undetermined; co-scheduling provisional until
-   their lane triage runs), then every finding, then every degradation. **Launch nothing yourself** —
+   their lane triage runs), then the co-live rehearsal lines (one per pair of
+   in-flight lane branches), then every finding, then every degradation. **Launch nothing yourself** —
    hand the per-issue `command` to the user or the panel, and let them decide
    how many lanes to run (the size hints inform that choice; they are facts,
    not a lane-count policy).
@@ -114,11 +115,20 @@ to interpret a field the script emitted.
 ## Guardrails
 
 - **Findings are findings.** `cycle`, `orphaned-soft-dep`,
-  `prose-native-mismatch`, `file-overlap`, `stale-claim` and `blind-spot` are
-  work-graph defects the audit can feed; report them with numbers and detail,
-  never fix them here (the prose rows belong to triage, per the #442 contract).
-  A target that is open and in flight is a **state**, not a defect: `blocked[]`
-  names it as in flight and no finding is emitted for it.
+  `prose-native-mismatch`, `file-overlap`, `stale-claim`, `blind-spot` and
+  `lane-probe` are work-graph defects the audit can feed; report them with
+  numbers and detail, never fix them here (the prose rows belong to triage, per
+  the #442 contract). A target that is open and in flight is a **state**, not a
+  defect: `blocked[]` names it as in flight and no finding is emitted for it —
+  and a wait behind that unit, directly or transitively, is the same state, never
+  a `cycle` (a genuine loop and its downstream stay one).
+- **`lane-probe` means the merge rehearsed a conflict.** Every co-live pair of
+  live lane branches is merged headlessly with `git merge-tree`; a conflicting
+  pair is one `lane-probe` finding naming both partners, the paths and the
+  recommended merge order (the lower-numbered issue first), a clean pair is a
+  human-summary line, and a pair that could not be rehearsed degrades by name
+  (`unavailable-git-rehearsal-*`). Findings only: never write a branch, never
+  merge, never re-plan — the owner merges per the recommendation.
 - **`file-overlap` means the planner already serialized the pair.** A batched
   issue whose file claims intersect an earlier lane's waits one batch, and its
   `reason.kind` says `file-overlap` with the partner and the paths in `detail`;

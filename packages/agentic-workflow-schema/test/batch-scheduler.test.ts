@@ -28,6 +28,7 @@ const {
   buildBatchPlan,
   collectIssues,
   collectLaunchEvidence,
+  collectLaneRehearsal,
   updateState,
   loadState,
   saveState,
@@ -3267,5 +3268,432 @@ test("X6: a colliding free pair shares one serial sub-group lane; a disjoint fre
     assert.equal(plan.summary.batches, 1, "the collision is serialized inside one wave, never deferred");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ── #866 — transitive waits behind an in-flight unit are not a cycle ───────
+// Frozen-failure corpus of issue #866's second defect: with #1045 in flight,
+// B waiting for #1045 and C waiting for B produced `cycle: [C]` despite no
+// back edge. A wait behind an in-flight unit is a state; a genuine loop (and
+// its downstream) stays a `cycle`, and a cycle is never suppressed globally.
+
+/** The evidence slot of the unit the waiters sit behind (#1045, in flight). */
+const inFlight1045 = () => evidenceFor({ 1045: { branches: [{ name: "fix/1045-ts-conversion", merged: false }] } });
+
+test("cycle: a linear wait behind an in-flight unit is blocked, never a cycle", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const issues = [
+      issue(1045, "TS conversion", whereSection(["packages/agentic-workflow/src/index.ts"])),
+      issue(201, "B waits on 1045", whereSection(["skills/alpha/SKILL.md"]), [1045]),
+      issue(202, "C waits on B", whereSection(["skills/beta/SKILL.md"]), [201]),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: inFlight1045() }));
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "cycle"), [], "no back edge, so no cycle");
+    assert.deepEqual(plan.launched, [{ number: 1045, evidence: "branch fix/1045-ts-conversion" }]);
+    assert.deepEqual(plan.blocked, [
+      { number: 201, blockers: [1045], reason: "blocked-by 1045 (open, unit in flight)" },
+      { number: 202, blockers: [201], reason: "blocked-by 201 (open)" },
+    ]);
+    assert.ok(
+      !plan.batches.some((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => [201, 202].includes(i.number)))),
+      "a blocked tracker stays blocked, not runnable",
+    );
+    assert.equal(plan.summary.blocked, 2);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("cycle: fan-in waits behind an in-flight unit are never a cycle", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const issues = [
+      issue(1045, "TS conversion", whereSection(["packages/agentic-workflow/src/index.ts"])),
+      issue(201, "B waits on 1045", whereSection(["skills/alpha/SKILL.md"]), [1045]),
+      issue(202, "C waits on 1045", whereSection(["skills/beta/SKILL.md"]), [1045]),
+      issue(203, "D waits on B and C", whereSection(["skills/gamma/SKILL.md"]), [201, 202]),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: inFlight1045() }));
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "cycle"), [], "a fan-in behind an in-flight unit is a wait, not a cycle");
+    assert.deepEqual(plan.blocked, [
+      { number: 201, blockers: [1045], reason: "blocked-by 1045 (open, unit in flight)" },
+      { number: 202, blockers: [1045], reason: "blocked-by 1045 (open, unit in flight)" },
+      { number: 203, blockers: [201, 202], reason: "blocked-by 201, 202 (open)" },
+    ]);
+    assert.equal(plan.summary.batched, 0, "no waiter is runnable while the unit runs");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("cycle: a long chain behind an in-flight unit is never a cycle", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const issues = [
+      issue(1045, "TS conversion", whereSection(["packages/agentic-workflow/src/index.ts"])),
+      issue(201, "B waits on 1045", whereSection(["skills/alpha/SKILL.md"]), [1045]),
+      issue(202, "C waits on B", whereSection(["skills/beta/SKILL.md"]), [201]),
+      issue(203, "D waits on C", whereSection(["skills/gamma/SKILL.md"]), [202]),
+      issue(204, "E waits on D", whereSection(["skills/delta/SKILL.md"]), [203]),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: inFlight1045() }));
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "cycle"), [], "a chain behind an in-flight unit is a wait, not a cycle");
+    assert.equal(plan.blocked.length, 4, "every chain member stays blocked");
+    assert.equal(plan.summary.batched, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("cycle: a genuine loop is still reported", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const issues = [
+      issue(201, "B waits on C", whereSection(["skills/alpha/SKILL.md"]), [202]),
+      issue(202, "C waits on B", whereSection(["skills/beta/SKILL.md"]), [201]),
+      issue(203, "Independent", whereSection(["skills/gamma/SKILL.md"])),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root));
+    const cycles = plan.findings.filter((f: any) => f.code === "cycle");
+    assert.equal(cycles.length, 1);
+    assert.deepEqual(cycles[0].numbers, [201, 202]);
+    assert.equal(plan.batches.length, 1, "the independent issue still batches");
+    assert.deepEqual(plan.batches[0].lanes[0].issues.map((i: any) => i.number), [203]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("cycle: a genuine loop mixed with an in-flight dependency is still a cycle", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const issues = [
+      issue(1045, "TS conversion", whereSection(["packages/agentic-workflow/src/index.ts"])),
+      issue(201, "B waits on 1045", whereSection(["skills/alpha/SKILL.md"]), [1045]),
+      issue(202, "C waits on B and D", whereSection(["skills/beta/SKILL.md"]), [201, 203]),
+      issue(203, "D waits on C", whereSection(["skills/gamma/SKILL.md"]), [202]),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: inFlight1045() }));
+    const cycles = plan.findings.filter((f: any) => f.code === "cycle");
+    assert.equal(cycles.length, 1, "the loop stays a cycle beside the in-flight wait");
+    assert.deepEqual(cycles[0].numbers, [202, 203], "the in-flight waiter is not a cycle member");
+    assert.deepEqual(plan.blocked.map((row: any) => row.number), [201, 202, 203]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("cycle: downstream of a genuine cycle is still reported", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const issues = [
+      issue(201, "B waits on C", whereSection(["skills/alpha/SKILL.md"]), [202]),
+      issue(202, "C waits on B", whereSection(["skills/beta/SKILL.md"]), [201]),
+      issue(203, "D waits on B", whereSection(["skills/gamma/SKILL.md"]), [201]),
+      issue(204, "E waits on D", whereSection(["skills/delta/SKILL.md"]), [203]),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root));
+    const cycles = plan.findings.filter((f: any) => f.code === "cycle");
+    assert.equal(cycles.length, 1);
+    assert.deepEqual(cycles[0].numbers, [201, 202, 203, 204], "cycle and cycle-downstream stay reported");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("cycle: eligibility re-evaluates after the active work completes", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const issues = [
+      issue(1045, "TS conversion", whereSection(["packages/agentic-workflow/src/index.ts"])),
+      issue(201, "B waits on 1045", whereSection(["skills/alpha/SKILL.md"]), [1045]),
+      issue(202, "C waits on B", whereSection(["skills/beta/SKILL.md"]), [201]),
+    ];
+    // The active work landed: the same graph batches the former waiters in order.
+    const landed = evidenceFor({ 1045: { branches: [{ name: "fix/1045-ts-conversion", merged: true }] } });
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: landed }));
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "cycle"), []);
+    assert.deepEqual(plan.launched, []);
+    assert.deepEqual(plan.blocked, [
+      { number: 201, blockers: [1045], reason: "blocked-by 1045 (open)" },
+      { number: 202, blockers: [201], reason: "blocked-by 201 (open)" },
+    ]);
+    const batchOf = (number: number) =>
+      plan.batches.find((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => i.number === number)))?.n;
+    assert.equal(batchOf(1045), 1);
+    assert.equal(batchOf(201), 2);
+    assert.equal(batchOf(202), 3);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("cycle: file-overlap and blind-spot diagnostics stay independent of the in-flight wait", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const evidence = evidenceFor({
+      1045: { branches: [{ name: "fix/1045-ts-conversion", merged: false }], files: ["docs/ROADMAP.md"], filesKnown: true },
+    });
+    const issues = [
+      issue(1045, "TS conversion", whereSection(["docs/ROADMAP.md"])),
+      issue(201, "B waits on 1045", whereSection(["skills/alpha/SKILL.md"]), [1045]),
+      issue(202, "C waits on B", whereSection(["skills/beta/SKILL.md"]), [201]),
+      issue(301, "No surface A", "nothing to declare here"),
+      issue(302, "No surface B", "nothing to declare here either"),
+      issue(401, "Claims the roadmap", "## Surfaces\n\n- `skills/gamma`\n\n## Where\n\n- `docs/ROADMAP.md`"),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: evidence }));
+    assert.deepEqual(plan.findings.filter((f: any) => f.code === "cycle"), [], "the wait is not a cycle");
+    const overlap = plan.findings.filter((f: any) => f.code === "file-overlap");
+    assert.ok(
+      overlap.some((f: any) => f.numbers.includes(1045) && f.numbers.includes(401)),
+      "the in-flight/batch-1 file overlap still fires",
+    );
+    const blind = plan.findings.filter((f: any) => f.code === "blind-spot");
+    assert.equal(blind.length, 1);
+    assert.deepEqual(blind[0].numbers, [301, 302]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ── #866 — the lane-probe rehearsal over fixture branches ─────────────────
+// One `git merge-tree --write-tree` per co-live pair: a pair whose fixture
+// branches genuinely conflict is one `lane-probe` finding, a clean pair is
+// reported as clean and never a finding, and a pair that cannot be rehearsed
+// degrades by name — never a silent skip and never a fabricated conflict.
+
+/** A scratch git repository with `main` and the given branches, each committing one file. */
+function gitRepoWithBranches(root: string, branches: Record<string, { file: string; content: string }>): void {
+  const git = (args: string[]) => spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
+  const commit = (message: string) =>
+    git(["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message]);
+  assert.equal(git(["init", "-q", "-b", "main"]).status, 0, "the fixture repository initializes");
+  fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+  fs.mkdirSync(path.join(root, "src"), { recursive: true });
+  fs.writeFileSync(path.join(root, "src", "base.txt"), "base\n");
+  assert.equal(git(["add", "-A"]).status, 0);
+  assert.equal(commit("base").status, 0, "the base commit lands");
+  for (const [branch, spec] of Object.entries(branches)) {
+    assert.equal(git(["checkout", "-q", "-b", branch, "main"]).status, 0);
+    const target = path.join(root, spec.file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, spec.content);
+    assert.equal(git(["add", "-A"]).status, 0);
+    assert.equal(commit(branch).status, 0, `branch ${branch} commits`);
+  }
+  assert.equal(git(["checkout", "-q", "main"]).status, 0);
+}
+
+test("LP1: a conflicting co-live pair emits one lane-probe finding naming partners, paths and order", () => {
+  const root = scratchRoot();
+  try {
+    gitRepoWithBranches(root, {
+      "feat/20-alpha": { file: "src/shared.txt", content: "alpha\n" },
+      "feat/21-beta": { file: "src/shared.txt", content: "beta\n" },
+    });
+    const evidence = evidenceFor({
+      20: { branches: [{ name: "feat/20-alpha", merged: false }] },
+      21: { branches: [{ name: "feat/21-beta", merged: false }] },
+    });
+    const rehearsal = collectLaneRehearsal({ root, evidence });
+    assert.deepEqual(rehearsal.degradations, []);
+    assert.equal(rehearsal.pairs.length, 1);
+    assert.equal(rehearsal.pairs[0].status, "conflict");
+    assert.deepEqual(rehearsal.pairs[0].paths, ["src/shared.txt"]);
+
+    const issues = [
+      issue(20, "Alpha lane", whereSection(["skills/alpha/SKILL.md"])),
+      issue(21, "Beta lane", whereSection(["skills/beta/SKILL.md"])),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: evidence, rehearsal }));
+    const laneProbe = plan.findings.filter((f: any) => f.code === "lane-probe");
+    assert.equal(laneProbe.length, 1, "exactly one finding for the conflicting pair");
+    assert.deepEqual(laneProbe[0].numbers, [20, 21]);
+    assert.match(laneProbe[0].detail, /src\/shared\.txt/u, "the conflicting path is named");
+    assert.match(laneProbe[0].detail, /#20 before #21/u, "the recommended merge order is named");
+    assert.equal(plan.summary.findings, 1);
+    assert.deepEqual(plan.degraded, []);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("LP2: a clean co-live pair emits no lane-probe finding and reports clean", () => {
+  const root = scratchRoot();
+  try {
+    gitRepoWithBranches(root, {
+      "feat/20-alpha": { file: "src/alpha.txt", content: "alpha\n" },
+      "feat/21-beta": { file: "src/beta.txt", content: "beta\n" },
+    });
+    const evidence = evidenceFor({
+      20: { branches: [{ name: "feat/20-alpha", merged: false }] },
+      21: { branches: [{ name: "feat/21-beta", merged: false }] },
+    });
+    const rehearsal = collectLaneRehearsal({ root, evidence });
+    assert.deepEqual(rehearsal.degradations, []);
+    assert.equal(rehearsal.pairs.length, 1);
+    assert.equal(rehearsal.pairs[0].status, "clean");
+    assert.deepEqual(rehearsal.pairs[0].paths, []);
+
+    const issues = [
+      issue(20, "Alpha lane", whereSection(["skills/alpha/SKILL.md"])),
+      issue(21, "Beta lane", whereSection(["skills/beta/SKILL.md"])),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: evidence, rehearsal }));
+    assert.equal(plan.findings.filter((f: any) => f.code === "lane-probe").length, 0, "a clean pair is never a finding");
+    assert.deepEqual(plan.degraded, []);
+    const lines: string[] = [];
+    printHumanSummary(plan, (line: string) => lines.push(line), rehearsal);
+    assert.ok(
+      lines.some((line: string) => /rehearsal #20 × #21: clean merge/u.test(line)),
+      "the human summary reports the pair's clean result",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("LP3: an unresolvable branch tip degrades the pair, never a silent skip", () => {
+  const root = scratchRoot();
+  try {
+    gitRepoWithBranches(root, { "feat/21-beta": { file: "src/beta.txt", content: "beta\n" } });
+    const evidence = evidenceFor({
+      20: { branches: [{ name: "feat/20-alpha", merged: false }] },
+      21: { branches: [{ name: "feat/21-beta", merged: false }] },
+    });
+    const rehearsal = collectLaneRehearsal({ root, evidence });
+    assert.deepEqual(rehearsal.pairs, [], "no rehearsal is executed for a pair whose tip is unknown");
+    assert.ok(
+      rehearsal.degradations.some((d: string) => /^unavailable-git-rehearsal-no-rehearsal-issue-20-issue-21-tip-issue-20-/u.test(d)),
+      `the pair degrades by name — got ${JSON.stringify(rehearsal.degradations)}`,
+    );
+    const issues = [
+      issue(20, "Alpha lane", whereSection(["skills/alpha/SKILL.md"])),
+      issue(21, "Beta lane", whereSection(["skills/beta/SKILL.md"])),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: evidence, rehearsal }));
+    assert.ok(
+      plan.degraded.some((d: string) => /^unavailable-git-rehearsal-/u.test(d)),
+      "the degradation rides the plan",
+    );
+    assert.equal(plan.findings.filter((f: any) => f.code === "lane-probe").length, 0, "an unresolvable tip is never a fabricated conflict");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("LP4: a non-repository root degrades the rehearsal by name", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const evidence = evidenceFor({
+      20: { branches: [{ name: "feat/20-alpha", merged: false }] },
+      21: { branches: [{ name: "feat/21-beta", merged: false }] },
+    });
+    const rehearsal = collectLaneRehearsal({ root, evidence });
+    assert.deepEqual(rehearsal.pairs, []);
+    assert.deepEqual(rehearsal.degradations, ["unavailable-git-rehearsal-no-repository"]);
+    const issues = [
+      issue(20, "Alpha lane", whereSection(["skills/alpha/SKILL.md"])),
+      issue(21, "Beta lane", whereSection(["skills/beta/SKILL.md"])),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: evidence, rehearsal }));
+    assert.ok(plan.degraded.includes("unavailable-git-rehearsal-no-repository"));
+    assert.equal(plan.findings.filter((f: any) => f.code === "lane-probe").length, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("LP5: a failing merge-tree degrades the pair, never a fabricated conflict", () => {
+  const root = scratchRoot();
+  try {
+    // Two orphan histories: both tips resolve, the merge has no common ancestor.
+    const git = (args: string[]) => spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
+    const commit = (message: string) =>
+      git(["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message]);
+    assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
+    assert.equal(git(["checkout", "-q", "-b", "feat/20-alpha"]).status, 0);
+    fs.writeFileSync(path.join(root, "alpha.txt"), "alpha\n");
+    assert.equal(git(["add", "-A"]).status, 0);
+    assert.equal(commit("alpha").status, 0);
+    assert.equal(git(["checkout", "-q", "--orphan", "feat/21-beta"]).status, 0);
+    fs.writeFileSync(path.join(root, "beta.txt"), "beta\n");
+    assert.equal(git(["add", "-A"]).status, 0);
+    assert.equal(commit("beta").status, 0);
+
+    const evidence = evidenceFor({
+      20: { branches: [{ name: "feat/20-alpha", merged: false }] },
+      21: { branches: [{ name: "feat/21-beta", merged: false }] },
+    });
+    const rehearsal = collectLaneRehearsal({ root, evidence });
+    assert.deepEqual(rehearsal.pairs, [], "no fabricated conflict");
+    assert.ok(
+      rehearsal.degradations.some((d: string) => /^unavailable-git-rehearsal-merge-tree-issue-20-issue-21-/u.test(d)),
+      `the failing call degrades by name — got ${JSON.stringify(rehearsal.degradations)}`,
+    );
+    assert.ok(
+      rehearsal.degradations.every((d: string) => /^unavailable-[a-z0-9-]+$/u.test(d)),
+      "the degradation matches the published grammar",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("LP6: the CLI emits the lane-probe finding over real branches and writes no git state", () => {
+  const root = scratchRoot();
+  const issuesDir = scratchRoot();
+  try {
+    gitRepoWithBranches(root, {
+      "feat/20-alpha": { file: "src/shared.txt", content: "alpha\n" },
+      "feat/21-beta": { file: "src/shared.txt", content: "beta\n" },
+    });
+    const git = (args: string[]) => spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
+    const before = git(["for-each-ref", "--format=%(refname) %(objectname)"]).stdout;
+    const head = git(["rev-parse", "HEAD"]).stdout.trim();
+    const issuesFile = path.join(issuesDir, "issues.json");
+    fs.writeFileSync(
+      issuesFile,
+      JSON.stringify([
+        issue(20, "Alpha lane", whereSection(["skills/alpha/SKILL.md"])),
+        issue(21, "Beta lane", whereSection(["skills/beta/SKILL.md"])),
+      ]),
+    );
+    const run = spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--no-state", "--json-only"], {
+      encoding: "utf8",
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const plan = JSON.parse(run.stdout);
+    const laneProbe = plan.findings.filter((f: any) => f.code === "lane-probe");
+    assert.equal(laneProbe.length, 1, "the CLI reports the conflicting pair");
+    assert.deepEqual(laneProbe[0].numbers, [20, 21]);
+    assert.ok(!plan.degraded.some((d: string) => d.startsWith("unavailable-git-rehearsal-")), "the rehearsal ran");
+    assert.equal(git(["status", "--porcelain"]).stdout, "", "merge-tree leaves no working-tree state");
+    assert.equal(git(["for-each-ref", "--format=%(refname) %(objectname)"]).stdout, before, "no ref moved");
+    assert.equal(git(["rev-parse", "HEAD"]).stdout.trim(), head, "no commit was touched");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(issuesDir, { recursive: true, force: true });
   }
 });

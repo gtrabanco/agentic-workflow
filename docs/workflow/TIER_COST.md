@@ -158,6 +158,19 @@ as sample rows.
   this instrument at this scale → the adversarial default stays opt-in and the
   ladder stays "surfaced as a report line only".
 
+- **ATTRIBUTION — 2026-12-21 — probe cost (#866) — under the wall.** Measurement
+  run of the co-live lane rehearsal's `git merge-tree --write-tree --name-only
+  --no-messages` plumbing: a 6-branch `/tmp` fixture repository (15 conflicting
+  pairs) looped 20 times through the spawn the probe uses — 300 calls, 1967 ms
+  total, **6.56 ms per pair-call**
+  (`{"pairs_per_run":15,"runs":20,"calls":300,"total_ms":1967,"ms_per_call":6.56}`).
+  A wave of 10 co-live lanes is 45 pairs ≈ 0.3 s, and a run with fewer than two
+  in-flight lanes spawns nothing, so the probe stays always-on (never opt-in): it
+  sits far under the 180 s push-gate wall `WALL_BUDGET_SECONDS` declares in
+  `scripts/local-gate.ts`. Command: a `bun -e` harness over `spawnSync("git", …)`
+  in a `mktemp -d` scratch repo (removed after the reading), per-call cost from
+  the same `spawnSync` the probe uses.
+
 ## Reading it
 
 ```bash
