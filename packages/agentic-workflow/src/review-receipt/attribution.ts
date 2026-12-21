@@ -30,6 +30,7 @@
 import { spawnSync } from "node:child_process";
 
 import { STALENESS_ATTRIBUTION_CLASSES } from "@gtrabanco/agentic-workflow-schema";
+import type { StalenessAttributionClass } from "@gtrabanco/agentic-workflow-schema";
 import type { GitRun } from "../scope-manifest/index.ts";
 import { isCeremonyBookkeeping, isNonAffecting, mergeBase } from "../scope-manifest/index.ts";
 
@@ -44,8 +45,9 @@ export interface AttributionCommit {
   subject: string;
 }
 
-/** The closed class a path belongs to, straight from the scope-manifest matchers. */
-export type AttributionClass = "non-affecting" | "ceremony-bookkeeping" | "affecting";
+/** The closed class a path belongs to, straight from the scope-manifest matchers;
+ *  the published set's element type, never a second copy of the strings. */
+export type AttributionClass = StalenessAttributionClass;
 
 /** One attributed changed path. */
 export interface AttributedPath {
@@ -76,11 +78,13 @@ const out = (gitRun: GitRun, ...args: string[]): string | null => {
   return buffer === null ? null : buffer.toString("utf8");
 };
 
-/** The class of one path, from the scope-manifest matchers (fail closed: affecting). */
+/** The class of one path, from the scope-manifest matchers (fail closed: affecting).
+ *  The three names come from the published const, never a local literal. */
 export function classOf(relPath: string): AttributionClass {
-  if (isNonAffecting(relPath)) return "non-affecting";
-  if (isCeremonyBookkeeping(relPath)) return "ceremony-bookkeeping";
-  return "affecting";
+  const [nonAffecting, ceremonyBookkeeping, affecting] = STALENESS_ATTRIBUTION_CLASSES as readonly [AttributionClass, AttributionClass, AttributionClass];
+  if (isNonAffecting(relPath)) return nonAffecting;
+  if (isCeremonyBookkeeping(relPath)) return ceremonyBookkeeping;
+  return affecting;
 }
 
 interface WalkCommit {
@@ -249,13 +253,14 @@ export function attachAttribution({
  * both columns.
  */
 export function groupAttribution(rows: readonly AttributedPath[]): AttributionGrouping {
+  const [nonAffecting, ceremonyBookkeeping, affecting] = STALENESS_ATTRIBUTION_CLASSES as readonly [AttributionClass, AttributionClass, AttributionClass];
   let mainIntegrated = 0;
   let bookkeeping = 0;
   let branchSubstantive = 0;
   for (const row of rows) {
     if (row.origin === "main") mainIntegrated += 1;
-    if (row.klass === "ceremony-bookkeeping" || row.klass === "non-affecting") bookkeeping += 1;
-    if (row.origin === "branch" && row.klass === "affecting") branchSubstantive += 1;
+    if (row.klass === ceremonyBookkeeping || row.klass === nonAffecting) bookkeeping += 1;
+    if (row.origin === "branch" && row.klass === affecting) branchSubstantive += 1;
   }
   return { mainIntegrated, bookkeeping, branchSubstantive };
 }
