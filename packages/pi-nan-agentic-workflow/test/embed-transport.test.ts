@@ -16,7 +16,7 @@
 //   O10 — the preset-side transport throws the machine-readable shape for a
 //        non-ok upstream response (`status`, `retryAfter` when named, bounded
 //        body excerpt), so the contract survives `nanRequest`'s own rewriting;
-//   O9 — the provider pin stays 1.10.2: the transport consumes the published
+//   O9 — the provider pin stays 1.10.9: the transport consumes the published
 //        surface, never a fork;
 //   donation — the extension sets the seam's env var at load to its compiled
 //        transport module, and an operator's own value is never overwritten;
@@ -231,7 +231,7 @@ test("donation: loading the extension publishes the transport's absolute path wh
   }
 });
 
-test("O9: the provider pin stays 1.10.2 — the transport consumes the published surface", () => {
+test("O9: the provider pin stays 1.10.9 — the transport consumes the published surface", () => {
   const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  assert.equal(manifest.devDependencies["@gtrabanco/pi-nan-provider"], "1.10.2");
+  assert.equal(manifest.devDependencies["@gtrabanco/pi-nan-provider"], "1.10.9");
 });
