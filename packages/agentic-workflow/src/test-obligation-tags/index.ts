@@ -170,7 +170,13 @@ export const TAG_GRAMMAR_ID = "test-obligation-tag@1";
 export const TAG_GRAMMAR_OWNER = "skills/unit-lane/references/TESTS.md";
 export const VOCABULARY_EXPORT = "TEST_OBLIGATION_KINDS";
 export const SUITE_DIR = "tests";
-export const SUITE_SUFFIX = ".test.mjs";
+/** The suite suffixes this gate reads: the converted `.test.ts` and the
+ *  `.test.mjs` form it replaces (the transition keeps both, the same pair the
+ *  root gate's `SUITE_SUFFIXES` declares). */
+export const SUITE_SUFFIXES = Object.freeze([".test.mjs", ".test.ts"]);
+
+/** A suite file is `<name>.test.mjs` or the converted `<name>.test.ts`. */
+const isSuiteFile = (name: string): boolean => SUITE_SUFFIXES.some((suffix) => name.endsWith(suffix));
 
 /** The closed finding set. Order is report order. */
 export const FINDING_CODES = Object.freeze([
@@ -258,12 +264,12 @@ const headIndex = (lines: string[]): number => (lines[0]?.startsWith("#!") ? 1 :
 /* -------------------------------------------------------------- the refusals */
 
 /**
- * Every refusal the live tree owes, over `dir/*.test.mjs`.
+ * Every refusal the live tree owes, over `dir/*.test.mjs` and `dir/*.test.ts`.
  * @returns {{code: string, file: string, detail: string}[]} sorted by file, code
  */
 export function tagFindings({ root, kinds, dir = SUITE_DIR }: { root: string; kinds: string[]; dir?: string }): TagFinding[] {
   const base = path.join(root, dir);
-  const files = fs.existsSync(base) ? fs.readdirSync(base).filter((name) => name.endsWith(SUITE_SUFFIX)).sort() : [];
+  const files = fs.existsSync(base) ? fs.readdirSync(base).filter(isSuiteFile).sort() : [];
   const findings = [];
   for (const name of files) {
     const file = path.posix.join(dir, name);
@@ -301,7 +307,7 @@ export function readSuites({ root, kinds, dir = SUITE_DIR }: { root: string; kin
   if (!fs.existsSync(base)) return [];
   return fs
     .readdirSync(base)
-    .filter((name) => name.endsWith(SUITE_SUFFIX))
+    .filter(isSuiteFile)
     .sort()
     .map((name) => {
       const file = path.posix.join(dir, name);
@@ -328,7 +334,7 @@ export function readSuites({ root, kinds, dir = SUITE_DIR }: { root: string; kin
 export function parseCostLog(text: string): Map<string, number> {
   const costs = new Map();
   for (const line of String(text).split("\n")) {
-    const match = /^PASS\s+(\S+\.test\.mjs)\s+\((\d+(?:\.\d+)?)s\)/.exec(line.trim());
+    const match = /^PASS\s+(\S+\.test\.(?:mjs|ts))\s+\((\d+(?:\.\d+)?)s\)/.exec(line.trim());
     if (match === null) continue;
     costs.set(match[1], Number(match[2]));
   }
@@ -535,7 +541,7 @@ export function discoverEstate({ root }: { root: string }): EstateRow[] {
   const rows: EstateRow[] = [];
   const rootDir = path.join(root, SUITE_DIR);
   if (exists(rootDir)) {
-    for (const name of fs.readdirSync(rootDir).filter((entry) => entry.endsWith(SUITE_SUFFIX)).sort()) {
+    for (const name of fs.readdirSync(rootDir).filter(isSuiteFile).sort()) {
       const file = `${SUITE_DIR}/${name}`;
       const lines = fs.readFileSync(path.join(root, file), "utf8").split("\n");
       const head = headIndex(lines);

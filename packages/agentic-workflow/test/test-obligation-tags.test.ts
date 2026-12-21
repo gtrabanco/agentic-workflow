@@ -68,7 +68,7 @@ test("the caller's root wins over the working directory (issue #553, #858)", () 
   try {
     const result = spawnSync(process.execPath, [CLI, COMMAND, "--list", "--root", ROOT], { cwd: elsewhere, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /tests\/[a-z-]+\.test\.mjs/u, "the checkout's suites are the ones listed");
+    assert.match(result.stdout, /tests\/[a-z-]+\.test\.ts/u, "the checkout's suites are the ones listed");
   } finally {
     fs.rmSync(elsewhere, { recursive: true, force: true });
   }
@@ -217,7 +217,7 @@ test("a converted suite tree is discovered by its `.test.ts` suffix, never by th
 test("the live tree: every root suite carries a tag whose obligations resolve and whose surfaces exist", () => {
   const kinds = publishedObligationKinds(read("packages/agentic-workflow-schema/src/vocabularies.ts"));
   assert.ok(kinds.length >= 6, `the published set is the six the issue lists, got ${kinds.join(", ")}`);
-  const files = fs.readdirSync(SCRIPTS).filter((name) => name.endsWith(".test.mjs"));
+  const files = fs.readdirSync(SCRIPTS).filter((name) => name.endsWith(".test.ts"));
   assert.ok(files.length >= 70, `the sweep covers the whole root suite set, got ${files.length}`);
   assert.deepEqual(tagFindings({ root: ROOT, kinds }), []);
 });
