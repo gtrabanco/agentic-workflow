@@ -194,8 +194,19 @@ Frozen at the cut; the `ac-hash:` frontmatter line is this section's hash.
     `tool_calling: "openai-tools-reasoning-only"` cell and the
     catalog-only GPT rows already match the 1.10.9 window's facts —
     `test/catalog-parity.test.ts` stays the arbiter and needs no edit.
-- Prose that stops being true: none — no skill, template or README states any
-  of the three version numbers (E-sweep).
+- Prose that stops being true: the typescript-patterns skill footers named the
+  pinned compiler `TypeScript 7.0.2` and the recursion refusal `TS2589`, and
+  the README's provider source row said "the pin this package installs" —
+  all now stale at the new pins, re-measured/rewritten in D2 and D1 (the
+  ones that stop being true are the typescript-patterns references and that
+  README row; no other skill, template or README names the three version
+  numbers — E-sweep).
+- **Scope note for AC8**: the declared path set did not anticipate the 7.1.2
+  compiler re-measure (D2) — `tests/typescript-patterns.test.ts`,
+  `scripts/fixtures/typescript-patterns/recursion.ts` and four
+  `skills/typescript-patterns/**` files join the final diff, because the
+  typescript slice's materiality turned out to include the compiler's own
+  diagnostics. Recorded for the reviewer.
 
 ## Surfaces
 
@@ -393,18 +404,18 @@ required failure state (shape owned by
 
 ```text
 TRIAGE — 1102-pin-drift-fold (fix)
-Steps: implement, evidence
-Tiers: implement: cheap, evidence: strong
-Skipped: research: trivial scope, design: trivial scope, plan: trivial scope, tests: trivial scope, review: trivial scope, docs: trivial scope, release: not a feature
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
 Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/1102-pin-drift-fold
-relay-seam: ask (relay.seam; absent = relays) — the question stays open
-relay-next: create .agentic-workflow/relays/1102-pin-drift-fold/ (charter → docs/fix/1102-pin-drift-fold/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1102-pin-drift-fold P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1102-pin-drift-fold/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1102-pin-drift-fold", leg: "1") as the final action · legs: 2 = 1 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1102-pin-drift-fold` to PASS before writing `State: Complete`
+relay: active (leg 1)
 ```
 
-> The relay line is the sensor's standing answer, recorded verbatim; the seam's
-> answer belongs to the owner and is recorded in `decisions.md` /
-> `## Log` D-rows as it arrives.
+> The block was pasted at the cut (`Steps: implement, evidence` — the one-shot
+> roof) and re-derived at P4 after the relay packet flipped the sensor to
+> `relay: active`; the relay lines' owner answer is recorded in
+> `decisions.md` / `## Log` D-rows. The gate (`runner unit-lineage`) compares
+> only the `Steps:`/`Skipped:`/`Budget:` lines against the live re-derivation.
 
 ## Findings
 
@@ -481,6 +492,26 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   in `packages/agentic-workflow` · exit 0 · all suites PASS; in
   `packages/pi-nan-agentic-workflow` · exit 0 · `138 pass / 0 fail` plus the
   immutable generator line (O6).
+- **E9** — 2026-12-21, the reading-coverage gate named the unit's own pre-spec
+  unrowed (`docs/pre-spec/2026-12-21-1102-pin-drift-fold.md`) — the row added to
+  `docs/fix/646-docs-skills-reconciliation/second-read.md`, `bun test
+  tests/reading-coverage.test.ts` · 6 pass / 0 fail.
+- **E10** — 2026-12-21, `bun scripts/local-gate.ts --only unit-lineage` was
+  BLOCKED on triage-block currency (`Steps`/`Skipped` differed from the live
+  re-derivation: the relay packet flipped the sensor to `relay: active`, so the
+  pasted one-shot roof line was stale); the pasted block refreshed to the
+  current re-derivation · `LINEAGE OK`.
+- **D2** — 2026-12-21, the typescript 7.1.2 window turned out NOT immaterial:
+  the pinned compiler re-codes the recursion refusal `TS2589` → `TS5114` and
+  moves the `--extendedDiagnostics` counters the `tests/typescript-patterns.test.ts`
+  suite pins literally (`Instantiations 2046/2211 → 2423/2587`, `Types 6342/6881 →
+  7091/7619`, two runs stable). The skill's measured claims (`skills/typescript-patterns/**`)
+  and the suite's literals were re-measured against the new compiler — the
+  obligation unchanged, no assertion weakened — per feature 871's own Future
+  note ("re-measure the version matrix against the next pinned TypeScript at
+  every train bump"); the recursion fixture's comment and the compiler-version
+  footers followed. `skills/` is `@gtrabanco/pi-agentic-workflow`'s content
+  source, so the intent now also declares that package patch.
 - **D1** — 2026-12-21, the O9 literal and its currency: the provider bump made
   `test/embed-transport.test.ts`'s O9 case (a literal mirror of the governed
   pin) red at `1.10.2`; the obligation is unchanged and the published
