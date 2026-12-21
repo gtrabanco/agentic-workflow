@@ -261,7 +261,6 @@ export async function runDriverConformance(factory: DriverFactory, options: { ro
   const first = await callDriver(driver.append(mechanical));
   if (!first?.ok) violations.push(`append refused a valid mechanical entry: ${first?.error ?? "no answer"}`);
   const storedBefore = await callDriver(driver.query({}));
-  const storedBeforeEntries = storedBefore.entries as unknown[] | undefined;
   const snapshotBefore = storedBefore?.ok ? JSON.stringify(storedBefore.entries) : null;
 
   // 2. No silent loss: every unknown metadata key survives the round trip (AC5).

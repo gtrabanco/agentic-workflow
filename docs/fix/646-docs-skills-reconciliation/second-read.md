@@ -163,6 +163,7 @@ docs/passive/2026-11-10-park-269-verify-findings.md | 2-rarely | scanned | struc
 docs/passive/2026-11-15-settle-odd-hybrid-direction.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/passive/2026-11-20-issue-663-skill-surface-diagnosis.md | 2-rarely | full | the ceremony CLI's own record of this session's passive unit; read back as written
 docs/passive/2026-12-14-952-init-workspace-consent-round-grammar.md | 2-rarely | full | the ceremony CLI's passive-record readback for unit 952 (the consent-round grammar fix, PR #973): the passive-record@1 block read as written
+docs/passive/2026-12-21-1071-determinism-citation-reanchor.md | 2-rarely | full | the ceremony CLI's passive-record readback for issue #1071 (citation re-anchor, PR #1094): the passive-record@1 block read as written
 docs/pre-spec/2026-11-17-526-elicitation-layer.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

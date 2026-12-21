@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "743-charter-objective-slots",
+  "event": "fold",
+  "before": "c29f217",
+  "after": "3ddad15",
+  "counts": {
+    "findings": -8,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "docs/features/743-charter-objective-slots/SPEC.md's eight open rows (F1-F8, persisted by the #764 review and audit rounds) left ## Findings for ## Log lines in 3ddad15e/63e028a4: F1's fix shipped (the bin doc-comment names --slots and the replace re-answer), F7 folded fix-zero (the Fixes row settled at 7bdac7ee0), F5/F8 closed on the owner's dated D2/D3 dispositions, F2/F4/F6 closed at current reality with live recitals, and F3's re-review route is consumed by the merge. Net -8 between the 84 fold commit and the commit this delta rides in."
+}
