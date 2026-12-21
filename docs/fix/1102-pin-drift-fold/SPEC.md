@@ -446,12 +446,54 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   packages/agentic-workflow` at the cut · exit 1 · `GATE REJECTION —
   dependency-pin-drift` naming `typebox 1.4.9` vs the registry's `1.4.10` — S8's
   PR-time half is red at the cut and green after P2.
+- **E3** — 2026-12-21, the lock-shape fixture (`mktemp -d` mirror of `HEAD`):
+  the two manifest pins moved and the `typescript` entry re-resolved from the
+  registry at `7.1.2` (`7.1.2` published, `7.0.2` the lock's `7` entry) → the
+  crafted `bun.lock` accepted by `bun install --frozen-lockfile --ignore-scripts`
+  · exit 0 · `169 packages installed`; the installed modules answer `ts: 7.1.2`,
+  `typebox: 1.4.10`, `prov: 1.10.9` (O1–O4). Note: `bun install --lockfile-only`
+  alone keeps the stale `typescript@7.0.2` resolution for a still-matching
+  range, and a fresh resolve moves unrelated transitive deps — the curated
+  entry rewrite is the pin-only lock refresh.
+- **E4** — 2026-12-21, `packages/agentic-workflow/package.json` `typebox` and
+  `packages/pi-nan-agentic-workflow/package.json` `@gtrabanco/pi-nan-provider`
+  moved (`rg -c` 1 each); `bun.lock` carries `typescript@7.1.2` (`rg -c` 1)
+  and both moved package entries; `bun install --frozen-lockfile` at the root ·
+  exit 0 · `5 packages installed` (O1–O3).
+- **E5** — 2026-12-21, `bun scripts/pin-watch.ts --check` at the pin commit ·
+  exit 0 · `pins checked: 22`, no `drift:` line, `VERDICT: PASS` (O1–O3);
+  `bun scripts/version-parity-gate.ts --pins` · exit 0 · `VERDICT: PASS`
+  (4 exact pins checked).
+- **E6** — 2026-12-21, `bun scripts/lint-changeset.ts
+  .changeset/1102-pin-drift-fold.md` · exit 0 · `ok 1102-pin-drift-fold.md` and
+  `bun scripts/version-parity-gate.ts --content --base origin/main` · exit 0 ·
+  `VERDICT: PASS` (O5); the changeset names `1.4.10` (`rg -c` 3) and records the
+  three windows' materiality (O7).
+- **E7** — 2026-12-21, `bun run check:model-facts` in
+  `packages/pi-nan-agentic-workflow` · exit 0 · `derive-model-facts:
+  immaterial — src/model-capabilities.generated.ts matches
+  @gtrabanco/pi-nan-provider@1.10.9.`; `git diff --exit-code
+  packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts` · exit 0
+  (O6).
+- **E8** — 2026-12-21, the per-package differentials at the resolved toolchain:
+  `bun run test` in `packages/agentic-workflow-schema` · exit 0 · `1247 pass /
+  0 fail`; in `packages/pi-agentic-workflow` · exit 0 · `1391 pass / 0 fail`;
+  in `packages/agentic-workflow` · exit 0 · all suites PASS; in
+  `packages/pi-nan-agentic-workflow` · exit 0 · `138 pass / 0 fail` plus the
+  immutable generator line (O6).
+- **D1** — 2026-12-21, the O9 literal and its currency: the provider bump made
+  `test/embed-transport.test.ts`'s O9 case (a literal mirror of the governed
+  pin) red at `1.10.2`; the obligation is unchanged and the published
+  `nanEmbedRaw` surface the transport consumes is identical at 1.10.9, so the
+  literal moved to `1.10.9` — no assertion relaxed, deleted or skipped (IR3),
+  following the 989 D3 precedent — and the declaration shim's provenance
+  comment plus the README source row's stale "the pin this package installs"
+  clause followed (the facts' asserting release stays `1.10.2`).
 
 ## Next
 
-Bootstrap the Relay packet and ask the owner: relay legs or inline
-per-phase hand-off (`/execute-phase 1102-pin-drift-fold P1`) — the seam's
-question belongs to the owner.
+P5 — docs and state: projections through their emitter, the session-log
+fragment through `journal write`, then the single PR carrying `Closes #1102`.
 
 ## References
 
