@@ -3,7 +3,7 @@
 > Companion to `skills/typescript-patterns/SKILL.md`. Every pattern here has a
 > compiled block in `scripts/fixtures/typescript-patterns/patterns.ts` — the
 > fixture is the proof, this page is the reasoning. Every claim was measured on
-> the pinned compiler (TypeScript 7.0.2, `PE-001`), never carried from memory.
+> the pinned compiler (TypeScript 7.1.2, `PE-001`), never carried from memory.
 
 ## Conditional types
 
@@ -101,7 +101,7 @@ ten generate a hundred members. That is `P23`'s problem in disguise.
 own shape, and a bounded deep transform whose explicit depth is the termination
 proof, each with its cost note below.
 ❌ Unbounded recursion and recursive types without termination guarantees — R3
-reproduces the refusal as `TS2589` from `recursion.ts`; carry an explicit bound
+reproduces the refusal as `TS5114` from `recursion.ts`; carry an explicit bound
 (`P10`, `P21`) instead.
 
 ### P9 — Depth-limited recursive value type

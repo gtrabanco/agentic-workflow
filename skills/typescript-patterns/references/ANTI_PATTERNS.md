@@ -24,7 +24,7 @@ R8 | value namespaces (not erasable) | namespace declaration check | Error | mat
 **What each state means.** The `state` cell is `<kind>` or `<kind>:<token>`:
 `materialized:tsc:<flag>` is enforced by that flag in
 all three TypeScript packages' `tsconfig.json`. `materialized:suite:recursion`
-is the `recursion.ts` fixture, refused with `TS2589`. `materialized:
+is the `recursion.ts` fixture, refused with `TS5114`. `materialized:
 suite:as-any-budget` is the pinned count: exactly two sites, both in
 `packages/agentic-workflow-schema/src/index.ts` — a third one reds the suite
 instead of entering the tree quietly. `manual:` rows name the reason no offline
@@ -46,8 +46,8 @@ C6 | avoid global type declarations | a global declaration is visible to every f
 C1's measurement, from this repository's own fixture pair:
 
 ```text
-4-member keyed record   → Instantiations 2046, Types 6342
-200-member key union    → Instantiations 2211, Types 6881
+4-member keyed record   → Instantiations 2423, Types 7091
+200-member key union    → Instantiations 2587, Types 7619
 ```
 
 Reproduce it with `bun test tests/typescript-patterns.test.ts`. The counters
@@ -110,17 +110,18 @@ const contract = (value: unknown): string =>
 
 ### M3 — Deep recursion to a bounded transform
 
-Rule: `P21`. Detector: `R3` (the `recursion.ts` fixture, `TS2589`).
+Rule: `P21`. Detector: `R3` (the `recursion.ts` fixture, `TS5114`).
 
 An unbounded recursion compiles until the compiler meets the shape that eagerly
-expands it, then fails with `TS2589: Type instantiation is excessively deep and
-possibly infinite`. A depth parameter makes the bound explicit and the cost
-predictable.
+expands it, then fails with `TS5114: Instantiations of type 'Recurse' appear
+infinitely circular.` (TypeScript 7.1.2 re-coded the refusal; 7.0.2 answered
+`TS2589: Type instantiation is excessively deep and possibly infinite`). A depth
+parameter makes the bound explicit and the cost predictable.
 
 Before:
 
 ```ts
-type Recurse<T> = T extends unknown ? Recurse<[T]> : never; // TS2589
+type Recurse<T> = T extends unknown ? Recurse<[T]> : never; // TS5114
 ```
 
 After:

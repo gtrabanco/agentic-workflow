@@ -276,10 +276,10 @@ test("every anti-pattern row resolves to a detector", () => {
   );
 });
 
-test("the recursion reproducer raises TS2589", () => {
+test("the recursion reproducer raises TS5114", () => {
   const { status, output } = compile("recursion.ts");
   assert.notEqual(status, 0, "the unbounded-recursion fixture must be refused");
-  assert.match(output, /TS2589/u, `the refusal must be TS2589 (PE-008):\n${output}`);
+  assert.match(output, /TS5114/u, `the refusal must be TS5114 (the pinned compiler's infinite-instantiations code):\n${output}`);
 });
 
 test("the erasability fixture is refused with TS1294", () => {
@@ -303,13 +303,13 @@ test("compile-time impact is measured on the fixture pair", () => {
   // determinism pinned, not merely ordered (PE-015: three foreground runs agree).
   assert.deepEqual(
     [cheap.instantiations, costly.instantiations],
-    [2046, 2211],
-    "the reference prints Instantiations 2046/2211 — the pinned compiler must reproduce them exactly",
+    [2423, 2587],
+    "the reference prints Instantiations 2423/2587 — the pinned compiler must reproduce them exactly",
   );
   assert.deepEqual(
     [cheap.types, costly.types],
-    [6342, 6881],
-    "the reference prints Types 6342/6881 — the pinned compiler must reproduce them exactly",
+    [7091, 7619],
+    "the reference prints Types 7091/7619 — the pinned compiler must reproduce them exactly",
   );
   process.stderr.write(`typescript-patterns: measured Instantiations ${cheap.instantiations} (4-member record) → ${costly.instantiations} (200-member union), Types ${cheap.types} → ${costly.types}\n`);
 });
