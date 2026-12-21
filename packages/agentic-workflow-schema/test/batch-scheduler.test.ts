@@ -3429,7 +3429,10 @@ test("cycle: eligibility re-evaluates after the active work completes", () => {
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: landed }));
     assert.deepEqual(plan.findings.filter((f: any) => f.code === "cycle"), []);
     assert.deepEqual(plan.launched, []);
-    assert.deepEqual(plan.blocked, []);
+    assert.deepEqual(plan.blocked, [
+      { number: 201, blockers: [1045], reason: "blocked-by 1045 (open)" },
+      { number: 202, blockers: [201], reason: "blocked-by 201 (open)" },
+    ]);
     const batchOf = (number: number) =>
       plan.batches.find((b: any) => b.lanes.some((l: any) => l.issues.some((i: any) => i.number === number)))?.n;
     assert.equal(batchOf(1045), 1);
@@ -3454,7 +3457,7 @@ test("cycle: file-overlap and blind-spot diagnostics stay independent of the in-
       issue(202, "C waits on B", whereSection(["skills/beta/SKILL.md"]), [201]),
       issue(301, "No surface A", "nothing to declare here"),
       issue(302, "No surface B", "nothing to declare here either"),
-      issue(401, "Claims the roadmap", `${whereSection(["skills/gamma/SKILL.md"])}\n\n## Notes\n\n- \`docs/ROADMAP.md\``),
+      issue(401, "Claims the roadmap", "## Surfaces\n\n- `skills/gamma`\n\n## Where\n\n- `docs/ROADMAP.md`"),
     ];
     const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence: evidence }));
     assert.deepEqual(plan.findings.filter((f: any) => f.code === "cycle"), [], "the wait is not a cycle");

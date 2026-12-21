@@ -78,6 +78,12 @@ export type BatchReasonKind = (typeof BATCH_REASON_KINDS)[number];
  * blind issue in it instead of presenting the batch as verified. Same rule as
  * #509's pair — vocabulary only, version stays at 3. The version moved to 4 for
  * issue #621's field addition, never for a vocabulary.
+ *
+ * `lane-probe` is issue #866's: a co-live pair of in-flight lane branches whose
+ * headless `git merge-tree` rehearsal conflicts is one finding naming both
+ * partner issues, the conflicting paths and the recommended merge order
+ * (findings only — the probe never writes a branch). Vocabulary only — no field
+ * is added, so the version stays at 4.
  */
 export const BATCH_FINDING_CODES = [
   "cycle",
@@ -86,6 +92,7 @@ export const BATCH_FINDING_CODES = [
   "file-overlap",
   "stale-claim",
   "blind-spot",
+  "lane-probe",
 ] as const;
 export type BatchFindingCode = (typeof BATCH_FINDING_CODES)[number];
 
