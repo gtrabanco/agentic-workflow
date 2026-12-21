@@ -185,7 +185,7 @@
   "dependencies": {
     "@gtrabanco/agentic-workflow-schema": "5.0.3",
     "mdast-util-from-markdown": "2.1.0",
-    "typebox": "1.4.9"
+    "typebox": "1.4.10"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
