@@ -1,0 +1,6 @@
+## 2026-12-21T17:24:57Z — fix/1102-pin-drift-fold — narrative
+- **Commits:** 8 (`5c966fad…f358a727`)
+- **Files:** 19 files
+- **Summary:** Leg 2 of relay 1102-pin-drift-fold: fold the six scheduled pin-drift reports into one fix(deps) unit. This leg landed the journal fragment (P5) after leg 1 moved both exact pins (typebox 1.4.9→1.4.10, @gtrabanco/pi-nan-provider 1.10.2→1.10.9), refreshed bun.lock onto typescript 7.1.2, shipped the release intent with the three windows' materiality records, and recorded P4's verification evidence.
+- **Decisions:** A single PR closes all six superseded reports plus the umbrella via Closes #1102; every pin move is a deliberate fix(deps) commit, never a side effect. Leg 1's forced repairs (provider O9 literal re-pin, typescript 7.1.2 compiler re-measure, ledger row, triage refresh) are recorded as D1/D2 in the unit Log — the 7.1.2 window turned out material for the pinned compiler's own diagnostics, extending AC8's declared path set.
+- **Next:** Run runner docs-generate --check and roadmap-settle, open the single PR against main carrying Closes #1102, settle the roadmap row done · [#<pr>] through the writer, then the /review-change receipt at the PR head and runner relay check PASS. The Relay leg 3 final review is pending.
