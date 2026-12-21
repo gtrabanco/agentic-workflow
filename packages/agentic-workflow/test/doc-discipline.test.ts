@@ -88,7 +88,7 @@ describe("AC25: store paths are referenced only from the entry point's surfaces"
     // envelope, whose store path is the literal index.db. The command never
     // opens the store — it prints the path the runner reports — and no other
     // pi-package file is exempt, so the single-entry-point guard keeps biting.
-    /^packages\/pi-agentic-workflow\/test\/aw-index-command\.test\.mjs$/, //
+    /^packages\/pi-agentic-workflow\/test\/aw-index-command\.test\.ts$/, //
     /^template\/docs\//, // target-project scaffold docs
     // Owner decision 2026-11-14 (unit 546's external verify; this folder's
     // decisions.md D11): the journal is an immutable prose carrier — a fragment

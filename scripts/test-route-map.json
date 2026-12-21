@@ -96,12 +96,12 @@
       "name": "schema-package",
       "globs": [
         "packages/agentic-workflow-schema/**",
-        "scripts/vocabulary-*.test.mjs",
+        "scripts/vocabulary-*.test.ts",
         "packages/agentic-workflow-schema/test/normative-drift.test.ts"
       ],
       "suites": [
         "packages/agentic-workflow-schema/test/normative-drift.test.ts",
-        "packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs",
+        "packages/agentic-workflow-schema/test/vocabulary-parity.test.ts",
         "tests/vocabulary-probe.test.ts"
       ]
     },
@@ -152,8 +152,8 @@
     {
       "name": "ledgers",
       "globs": [
-        "scripts/ledger-*.mjs",
-        "scripts/ledger-*.test.mjs",
+        "scripts/ledger-*.ts",
+        "scripts/ledger-*.test.ts",
         "skills/pre-execution-review/**"
       ],
       "suites": [
@@ -165,14 +165,14 @@
     {
       "name": "pre-execution",
       "globs": [
-        "scripts/pre-execution-*.mjs",
-        "scripts/pre-execution-*.test.mjs",
+        "scripts/pre-execution-*.ts",
+        "scripts/pre-execution-*.test.ts",
         "scripts/pre-execution-*.schema.json"
       ],
       "suites": [
         "tests/pre-execution-quality.test.ts",
         "packages/agentic-workflow/test/pre-execution-sensor.test.ts",
-        "packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs",
+        "packages/agentic-workflow-schema/test/pre-execution-attribution.test.ts",
         "tests/pre-execution-timeline.test.ts",
         "packages/agentic-workflow/test/pre-execution-wording-only-manifest.test.ts",
         "packages/agentic-workflow/test/pre-execution-receipt-parent.test.ts"

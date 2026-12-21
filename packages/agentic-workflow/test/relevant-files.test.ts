@@ -144,7 +144,7 @@ test("a unit doc with no Relevant files at all degrades to read-set: absent and 
   const doc = writeUnitDoc(
     UNIT
       .replace(/\n  - Relevant files: docs\/fix\/_TEMPLATE\/SPEC\.md/, "")
-      .replace(/\n  - Relevant files: scripts\/unit-doc-phases\.mjs, scripts\/phase-lint\.mjs,\n    scripts\/red-first\.mjs/, ""),
+      .replace(/\n  - Relevant files: scripts\/unit-doc-phases\.mjs, scripts\/phase-lint\.mjs,\n    scripts\/red-first\.ts/, ""),
   );
   const r = run([doc, "--changed", "scripts/something-new.mjs"]);
   assert.equal(r.status, 0, r.stderr);

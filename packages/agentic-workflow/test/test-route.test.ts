@@ -44,7 +44,7 @@ const run = (args: string[], options: { cwd?: string; env?: Record<string, strin
 
 /** Every root suite the full gate runs — the ceiling a route may never exceed. */
 const allSuites = () => fs.readdirSync(path.join(repoRoot, "tests"))
-  .filter((name) => name.endsWith(".test.mjs"))
+  .filter((name) => name.endsWith(".test.ts"))
   .sort()
   .map((name) => `tests/${name}`);
 

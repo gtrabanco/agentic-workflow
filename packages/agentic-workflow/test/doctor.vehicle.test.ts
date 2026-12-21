@@ -121,7 +121,7 @@ test("unarmed: the override is unset, the release is behind the newest canary, a
   assert.match(verdict.advisory!, /20261113\.1/u, "the installed version is named");
   assert.match(verdict.advisory!, /v5\.0\.0-canary\.20261118\.2/u, "the newest canary tag is named");
   assert.equal(verdict.instruction, `export ${VEHICLE_OVERRIDE}='bun ${BIN}'`);
-  assert.match(verdict.advisory!, /bun scripts\/release\.mjs apply --channel canary/u, "the canary cut is named");
+  assert.match(verdict.advisory!, /bun scripts\/release\.ts apply --channel canary/u, "the canary cut is named");
   assert.match(verdict.advisory!, /pi install npm:@gtrabanco\/pi-agentic-workflow@canary/u, "the refresh is named");
 });
 
