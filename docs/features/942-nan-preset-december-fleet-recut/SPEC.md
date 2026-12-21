@@ -522,13 +522,7 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 
 ## Findings
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
-| F6 | S6a · packages/pi-nan-agentic-workflow/README.md:561 | docs-currency | major | the ZDR paragraph claims "All ten models" but the December catalog carries 14 ZDR-tagged members — a reader auditing residency against the catalog reads a false count | product | fix-now (this unit, owner-directed) |
-| F7 | S6a · packages/pi-nan-agentic-workflow/README.md:561 | docs-currency | minor | "All ten" was true at the #873 re-cut (the 10 unrouted members then); the December fleet grew to 14 and the sentence did not follow | product | fix-now (same edit as F6) |
-| F8 | S3 · docs/features/942-nan-preset-december-fleet-recut/SPEC.md:329,458,396 | docs-currency | minor | phase-lint reads `(validator: …)` for an outcome anchor (`exits 0`, `pass`, `zero`); P5's validator prose carries no anchor, so phase P5 BLOCKS on re-run | workflow | fix-now (this unit) |
-| F9 | S6a · docs/features/942-nan-preset-december-fleet-recut/SPEC.md:478,483 | docs-currency | minor | `bun.lock` is not a path-or-glob to phase-lint's `isPathOrGlob` (no `/`, no known extension); P8/P9 BLOCK on re-run | workflow | fix-now (this unit) |
-| F10 | S8 · docs/features/942-nan-preset-december-fleet-recut/SPEC.md:78–84 | docs-currency | minor | S8's out-of-scope list cites the #905 boundary; S6a's quote-adjacent prose duplicates it — no second copy is the rule (IR11); the list is the owner, the prose citation is trimmed | plan | fix-now (this unit) |
+None open — F6–F10, the 2026-12-12 owner-directed correction batch's own persisted rows, closed with the batch that delivered their fixes (E22–E24, 5b81c01c); the rows left this table 2026-12-21 for the `## Log` F lines below.
 
 ## Log
 
@@ -713,6 +707,29 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   E17 cites and its exit 0 are unaffected. O25's evidence stands on the
   observed run.
 - **E25** — 2026-12-13, `runner dimension-regression --base 0a00d7e` at head
+  · exit 0 · `verdict: clean` — the push range touches 12 review surfaces
+  (`RUNNER.md`'s pin stamp, `AGENTS.md`'s rendered-facts row, the normative
+  surfaces the train stamp moved); 22 dimensions base and head, no dropped
+  vocabulary. This line is the reverification evidence the evolution-regression
+  differential on the exported route table (E5) reads. The routed tier map, the
+  four postures and `freeChain()` are the invariant; the catalog's row count and
+  its per-row verdicts are what moves.
+- **F6** — 2026-12-21, F6+F7 folded: the ZDR paragraph reads "The fourteen
+  ZDR-tagged models" (E23's re-cut at 5b81c01c shipped the true count)
+  · fold 5b81c01c in `packages/pi-nan-agentic-workflow/README.md` · recital
+  `rg -n "The fourteen ZDR-tagged" packages/pi-nan-agentic-workflow/README.md` → 1 and `rg -c "All ten models"` → 0.
+- **F8** — 2026-12-21, F8 folded: fifth-940-phase P5's validator carries the
+  outcome anchor ("exits 0 with every step green", the 5b81c01c repair)
+  · fold 5b81c01c in `docs/features/942-nan-preset-december-fleet-recut/SPEC.md` · recital `rg -c "exits 0 with every step green" docs/features/942-nan-preset-december-fleet-recut/SPEC.md` → 1.
+- **F9** — 2026-12-21, F9 folded: the P8/P9 relevant-files entries route
+  `bun.lock` through the package path (`packages/pi-nan-agentic-workflow/bun.lock`),
+  which `isPathOrGlob` accepts (the 5b81c01c repair) · fold 5b81c01c in
+  `docs/features/942-nan-preset-december-fleet-recut/SPEC.md` · recital
+  `rg -c "Relevant files:.*packages/pi-nan-agentic-workflow/bun.lock" docs/features/942-nan-preset-december-fleet-recut/SPEC.md` → 3 (P8's row, P9's row, this line's own recital).
+- **F10** — 2026-12-21, F10 folded: S6a's quote-adjacent prose no longer
+  duplicates the #905 boundary (the S8 list is the one owner; the 5b81c01c repair)
+  · fold 5b81c01c in `docs/features/942-nan-preset-december-fleet-recut/SPEC.md`
+  · recital `rg -c "#905 owns" docs/features/942-nan-preset-december-fleet-recut/SPEC.md` → 4 — the S8 list, the S2 pin, D4's record, this line's own recital; the duplicate prose was the one the batch trimmed.
   · exit 0 · `verdict: clean` — the push range touches 12 review surfaces
   (`RUNNER.md`'s pin stamp, `AGENTS.md`'s rendered-facts row, the normative
   surfaces the train stamp moved); 22 dimensions base and head, no dropped

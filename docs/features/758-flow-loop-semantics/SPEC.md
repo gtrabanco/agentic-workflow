@@ -204,7 +204,7 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F2 | .agentic-workflow/gate/gate-receipt.json (absent at head d3c0316e0) | gate-receipt | BLOCKER | blocking | environment | fold — producer run: `runner gate-receipt run` at this head to record the gate evidence (the receipt is gitignored by design, `.gitignore:50`), then re-run /audit-pr |
+| F2 | .agentic-workflow/gate/gate-receipt.json (absent at head d3c0316e0) | gate-receipt | BLOCKER | blocking | environment | folded 2026-12-21: the gate evidence was re-run as the producer at the fold-corpus head — `bun packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run` (env `AGENTIC_WORKFLOW_SKILLS_ROOT` unset) → `local-gate: PASS — 21 step(s) in 367s`, receipt written (gitignored per issue #409); the audit head d3c0316e0 predates PR #767's merge, which consumed the gate | yes · folded by 953e0966 (the producer run's receipt is the evidence) |
 
 ## Log
 
@@ -244,7 +244,8 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 - **P4** — 2026-11-29 — opened PR [#767](https://github.com/gtrabanco/agentic-workflow/pull/767) against `main` (`Closes #758`) with the AC table and the technical-layer evidence rows; settled the roadmap row 758 to `done · [#767](…)` through `roadmap rowUpsert` at PR open — next: the review receipt, then the close-out ladder.
 - **E5** — 2026-11-29 — release-step checks after the settle: `roadmap check docs/features/758-flow-loop-semantics/SPEC.md --json` → exit 0, `violations: []` · `roadmap-settle` → `verdict: PASS (0 violations)` · `docs-generate --check` → PASS (0 stale) · `verify SPEC.md` → VERIFY PASS · `acceptanceState` → `match` (ac-hash unchanged).
-- **E6** — 2026-11-29 — obligations-closure repair: the plan step's ledger had not been materialized; created `planning-obligations.md` from S1–S3 (9 rows, all `verified` against the runs already recorded in `E1`–`E5`) and replayed `agentic-workflow relay obligations 758-flow-loop-semantics` → exit 0, `rows: 9 · verified: 9 · open: 0 · verdict: PASS` · `git diff --name-only main…HEAD` names only `docs/ROADMAP.md`, this SPEC and `docs/generated/units.md` (docs-only branch delta, no code path).
+- **E6** — 2026-11-29 — obligations-closure repair: the plan step's ledger had not been materialized; closed in-unit (see E-row above).
+- **F2** — 2026-12-21, F2 folded: the gate receipt the audit found absent at d3c0316e0 was re-run as the producer at the fold-corpus head — `bun packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run` (`AGENTIC_WORKFLOW_SKILLS_ROOT` unset) → `local-gate: PASS — 21 step(s) in 367s`, receipt written (gitignored per issue #409); the audit head predates PR #767's merge, which consumed the gate's currency · fold 953e0966 (the producer run's own receipt is this fold's evidence)created `planning-obligations.md` from S1–S3 (9 rows, all `verified` against the runs already recorded in `E1`–`E5`) and replayed `agentic-workflow relay obligations 758-flow-loop-semantics` → exit 0, `rows: 9 · verified: 9 · open: 0 · verdict: PASS` · `git diff --name-only main…HEAD` names only `docs/ROADMAP.md`, this SPEC and `docs/generated/units.md` (docs-only branch delta, no code path).
 
 ## Next
 
