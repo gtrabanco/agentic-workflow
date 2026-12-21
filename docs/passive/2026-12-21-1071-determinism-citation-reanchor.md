@@ -26,4 +26,3 @@ Declared command receipts: `bun scripts/local-gate.ts --jobs auto` → PASS, 21 
 citation external checks: arXiv abstracts 2410.21819 / 2603.04417 / 2606.22737 fetched — titles/authors match the rows, 2603.04417's abstract confirms score instability explicitly including temperature 0, GroundEval's abstract confirms deterministic judge-free trajectory-scored evaluation, GPT-4 self-preference 0.52 confirmed in the paper's reported results (alphaxiv overview);
 Crossref: DOI 10.1145/2699417 → "How Amazon web services uses formal methods" (CACM, Newcombe/Rath/Zhang), DOI 10.1109/ICSE-SEIP.2017.16 → "Taming Google-scale continuous testing" (2017);
 npm: `tla` 0.0.23 and `promptfoo` 0.128.0 both live; tla-ts upstream README carries the 2.2×/2.4×/1.1–1.5× figures, marked author-self-reported in-tree (RESEARCH.md:49–50, ATTRIBUTION.md:138); roadmap settle cross-checked against forge reality (PR #1094 OPEN, base main).
-</s>antml:function_results>
