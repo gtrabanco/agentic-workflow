@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "644-substrate-gap-alarm",
+  "event": "fold",
+  "before": "f06ba32ed237",
+  "after": "5b8ad5177c8d",
+  "counts": {
+    "findings": -2,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "docs/features/644-substrate-gap-alarm/SPEC.md's F2 and F3 rows left ## Findings for ## Log F lines (fold 5b8ad5177): the fixes themselves (23ba86, 00ce9) landed 2026-11-19 but the batch left the rows in the table; current-tree recitals re-verified both fix surfaces before the row removal."
+}

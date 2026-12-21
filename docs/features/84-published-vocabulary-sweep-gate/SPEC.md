@@ -123,9 +123,7 @@ this section names it and does not duplicate its rows.
 OPEN rows only: a row a review persisted as fix-now work and no fold has closed
 yet. A folded row leaves this table and becomes a `## Log` line.
 
-| id | S# / file:line | axis | severity | class | route |
-|---|---|---|---|---|---|
-| F16 | packages/pi-agentic-workflow/bun.lock | workflow | med | source | fold |
+None open — F16 folded 2026-12-21 (the `## Log` F line carries the supersession): the per-package `packages/pi-agentic-workflow/bun.lock` the row targets no longer exists — the workspace consolidation (c054fd71f, PR #342, one `bun.lock` at the root) retired the file, and `bun install --frozen-lockfile` in the package exits 0 against the root lock. The stale-pin mechanism the finding named is structurally gone.
 
 ## Triaged steps
 
@@ -265,6 +263,7 @@ Research, design and plan ran in the authoring turn (this doc, `sources.md`,
   swept: /docs\/features\/ROADMAP\.md/ → expected 1 in scripts/unit-doc-phases.mjs
 - **G4** — 2026-10-28, gate runs at fold head `8234fdd4` (the ledger line that records them is the next commit and carries no code) — `node --test scripts/*.test.mjs` · exit 0 · 964/964; `bun scripts/promise-coherence.mjs` · exit 0 · 24 checked · 12 skipped; `bun scripts/vocabulary-probe.mjs` · exit 0; `bun scripts/structural-sibling-pins.mjs` · exit 0; `bun scripts/phase-lint.mjs` on this doc · exit 0 · PASS, fingerprint unchanged; `bun run test` in `packages/agentic-workflow` · exit 1 · 470/471 — the one failure is F16's stale `bun.lock` pin, unfixed by design: the pin 4.9.0 is what the parity gate requires (`version-parity-gate.mjs:345-355`, the merge publishes it) and `bun install` cannot resolve an unpublished version, so the lock regenerates only after merge (precedent 064acac1). No schema-package surface moved, so no mirror was due.
 - **E15** — 2026-10-28, `bun scripts/promise-coherence.mjs docs/features/84-published-vocabulary-sweep-gate/SPEC.md` · exit 0 · `verdict PASS` with the F14–F20 sweep declarations above machine-checked at this head — every pattern named by the folded rows counts exactly its expected survivors.
+- **F16** — 2026-12-21, F16 folded (supersession, not a pin repair): the per-package `packages/pi-agentic-workflow/bun.lock` the row targets no longer exists in the tree — the workspace consolidation (c054fd71f, PR #342, "link the packages from the folder with one workspace lock") retired the package locks in favour of the root one, so the stale-pin mechanism the row named cannot reproduce. Current-tree recitals: `test -f packages/pi-agentic-workflow/bun.lock` → exit 1 (absent), `bun install --frozen-lockfile` in `packages/pi-agentic-workflow` → exit 0 `Checked 177 installs across 193 packages (no changes)` (measured 2026-12-21 at 5b8ad5177). The row left the table for this line; no lockfile was edited — a fix-zero closure owned by the structural change.
 
 ## Next
 
