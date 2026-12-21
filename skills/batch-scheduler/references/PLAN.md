@@ -14,7 +14,10 @@ addition bumps the version, which is the rule its first landing missed. Issue
 does the same — a cross-lane file-overlap pair is serialized (one member waits a
 batch with the `file-overlap` reason) instead of being presented parallel beside
 its own finding, and the finding keeps the in-flight pair the planner cannot
-move.
+move. Issue #866 adds the `lane-probe` finding: every co-live pair of live lane
+branches is rehearsed with headless `git merge-tree`, and a conflict names the
+partners, the paths and the recommended merge order — vocabulary only, so the
+token stays `batch-plan@4`.
 
 ## The field inventory — batch-fields@1
 
@@ -75,7 +78,7 @@ move.
 |---|---|
 | `contract` / `version` / `schema` | `agentic-workflow/batch-plan` · `4` · `batch-plan@4` |
 | `source_revision` | the git revision the plan was computed at |
-| `degraded[]` | what could not be read, `unavailable-<source>-<cause>`; the plan still prints. Second family: `surface-unknown-issue-<n>` — every source *was* read but the issue still declares no surface. Third family: the content guard's decisions (issue #470) — `excluded-forge-content-<source>-<id>-<reason>` (untrusted/unknown author, so no title/body) and `stripped-forge-content-<source>-<id>-<kind>-<count>` (the source was read and the layer reduced it). Fourth: `unavailable-launch-evidence-diff-issue-<n>-<cause>` — a live branch's diff against the trunk could not be computed, so its coverage is unknown rather than empty (issue #621). Fifth: `unavailable-surface-vocabulary-<cause>` — the project config that carries the vocabulary was refused, so the shipped roots answer alone and no tree is discovered (issue #716). All five are declared. |
+| `degraded[]` | what could not be read, `unavailable-<source>-<cause>`; the plan still prints. Second family: `surface-unknown-issue-<n>` — every source *was* read but the issue still declares no surface. Third family: the content guard's decisions (issue #470) — `excluded-forge-content-<source>-<id>-<reason>` (untrusted/unknown author, so no title/body) and `stripped-forge-content-<source>-<id>-<kind>-<count>` (the source was read and the layer reduced it). Fourth: `unavailable-launch-evidence-diff-issue-<n>-<cause>` — a live branch's diff against the trunk could not be computed, so its coverage is unknown rather than empty (issue #621). Fifth: `unavailable-surface-vocabulary-<cause>` — the project config that carries the vocabulary was refused, so the shipped roots answer alone and no tree is discovered (issue #716). Sixth: `unavailable-git-rehearsal-<cause>` — the co-live lane rehearsal could not run: `no-repository`, or a pair-named `no-rehearsal-issue-<a>-issue-<b>-tip-issue-<n>-<cause>` when a branch tip does not resolve, or `merge-tree-issue-<a>-issue-<b>-<cause>` when the call fails (issue #866). All six are declared. |
 | `batches[].n` | 1 = runnable now; N+1 when batch N completes |
 | `lanes[].surface` | one lane per touched surface — a key from the project's surface vocabulary (see *The surface vocabulary*), or `general` when nothing resolved. Keys come from the issue body, then the unit doc. A lane the cohesion pass split (issue #865) carries the sub-group key `<surface>#<k>` (e.g. `docs#1`, `docs#2`); an unsplit lane keeps the bare surface key |
 | `lanes[].occupied_by` | the **evidence** of the in-flight unit on the surface (`branch fix/1-x + unit-doc docs/fix/1-x`), or `null` |
@@ -93,13 +96,15 @@ move.
 | `launched[]` | issues running now, on evidence: an `OPEN` PR or an unmerged `fix\|feat/<n>-*` branch, named in `evidence`. A unit doc corroborates, never decides. Excluded from every batch |
 | `label_blocked[]` | issues a hold label keeps unlaunchable (`postponed`, `backlog`, `human-revision-needed`) with those labels — never batched |
 | `new_issues[]` / `closed_since[]` | the lifecycle delta — first seen; closed since with the last known row. |
-| `findings[]` | `cycle` (a wait no batch can satisfy; in flight is a state) · `orphaned-soft-dep` (a target neither open, in flight, label-blocked, closed-since nor indexed) · `prose-native-mismatch` (a `hard` row without a native `blocked-by`) · `file-overlap` (the pairs the planner cannot serialize — a unit in flight beside another, or beside batch 1 — whose files intersect) · `stale-claim` (a claim that no longer stands, keyed) · `blind-spot` (a batch with two or more issues that declare no surface — it runs serially) |
+| `findings[]` | `cycle` (a wait no batch can satisfy; a wait behind an in-flight unit is a state, direct or transitive, while a genuine loop and its downstream stay cycles) · `orphaned-soft-dep` (a target neither open, in flight, label-blocked, closed-since nor indexed) · `prose-native-mismatch` (a `hard` row without a native `blocked-by`) · `file-overlap` (the pairs the planner cannot serialize — a unit in flight beside another, or beside batch 1 — whose files intersect) · `stale-claim` (a claim that no longer stands, keyed) · `blind-spot` (a batch with two or more issues that declare no surface — it runs serially) · `lane-probe` (a co-live pair of in-flight lane branches whose `git merge-tree` rehearsal conflicts — the detail names the partners, the conflicting paths and the recommended merge order, lower issue first; issue #866) |
 | `summary` | the totals: `open_issues`, `batched`, `blocked`, `launched`, `findings`, `batches`, `label_blocked` |
 
 ## The standing constraints
 
 1. **Hard blockers gate**, batch N+1 after the last blocker's; closed blockers
-   never gate, an in-flight one gates and is named as in flight.
+   never gate, an in-flight one gates and is named as in flight. A wait behind
+   an in-flight unit is that state, directly or transitively — never a `cycle`;
+   a genuine loop, and anything downstream of it, stays one.
 2. **Soft deps order, never gate.** Resolution is the forge's: a target the
    previous plan saw open and the forge no longer lists is closed and resolved;
    an open undelivered one is named; with an unreadable open set the state is
@@ -137,6 +142,13 @@ move.
    possible". A no-branch issue has nothing to verify, a merged branch cannot
    conflict, and a diff that could not be computed is declared in `degraded[]` —
    none of the three becomes a `claimed_surface` row.
+10. **Co-live lanes are rehearsed, never silently skipped** (issue #866): every
+    pair of live lane branches is merged headlessly with `git merge-tree` and the
+    result is reported per pair — a conflict is one `lane-probe` finding naming
+    both partners, the conflicting paths and the recommended merge order (the
+    lower-numbered issue first), a clean merge is reported in the human summary,
+    and a pair that cannot be rehearsed degrades by name. Findings only: the
+    probe never writes a branch, never commits and never calls a model.
 
 ## The surface vocabulary
 
