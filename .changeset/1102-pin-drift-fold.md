@@ -1,5 +1,6 @@
 ---
 "@gtrabanco/agentic-workflow": patch
+"@gtrabanco/pi-agentic-workflow": patch
 "@gtrabanco/pi-nan-agentic-workflow": patch
 ---
 
@@ -67,6 +68,15 @@ rows, so `test/catalog-parity.test.ts` stays the arbiter and needs no edit. The
 rest of the window — admission, feedback flows, the JSONL sink, the state
 directory, the openai-compat sanitizer, the provider factory — belongs to the
 provider's own runtime and is not surfaced through the facts export.
+
+The `typescript` window is **not** immaterial in one measurable way: 7.1.2
+re-codes the recursion refusal from `TS2589` to `TS5114` and moves the
+`--extendedDiagnostics` counters the typescript-patterns suite pins literally
+(Instantiations 2046/2211 → 2423/2587, Types 6342/6881 → 7091/7619 over the
+same fixture pair). The skill's measured claims and the suite's literals were
+re-measured against the new compiler — the obligation unchanged, no assertion
+weakened — per feature 871's own Future note ("re-measure the version matrix
+against the next pinned TypeScript at every train bump").
 
 `version-parity-gate.ts --pins` compares exact `dependencies` only, so
 `pin-watch` is the gate that saw the five devDependency/partial-pin lines while
