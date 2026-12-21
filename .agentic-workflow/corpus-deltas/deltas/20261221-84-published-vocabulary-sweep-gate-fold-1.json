@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "84-published-vocabulary-sweep-gate",
+  "event": "fold",
+  "before": "5b8ad5177c8d",
+  "after": "c29f21735360",
+  "counts": {
+    "findings": -1,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "docs/features/84-published-vocabulary-sweep-gate/SPEC.md's F16 row left ## Findings for a ## Log F line (fold c29f21735360): the row's target file packages/pi-agentic-workflow/bun.lock was retired wholesale by the workspace lock consolidation (c054fd71f, PR #342), so the row closed fix-zero with current-tree recitals recorded in the line."
+}
