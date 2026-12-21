@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/ceremony-re-measure/index.ts,packages/agentic-workflow/src/runner/ceremony-re-measure.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/ceremony-re-measure/index.ts obligations=contract,failure-path,boundary
 
 /**
  * ceremony-re-measure.test.mjs — the ceremony re-measure report's sibling suite

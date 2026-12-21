@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/relay/Packet.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/relay/Packet.ts obligations=contract,failure-path
 
 /**
  * relay-packet.test.mjs — the packet checker's suite (red-first, issue #294).

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/relay/dispatch.mjs,packages/agentic-workflow/src/relay/Packet.mjs obligations=contract,failure-path,determinism
+// test-obligation: protects=packages/agentic-workflow/src/relay/dispatch.ts,packages/agentic-workflow/src/relay/Packet.ts obligations=contract,failure-path,determinism
 
 /**
  * relay-transport.test.ts — `relay.transport` resolution (issue #963, S4/S5/S7).

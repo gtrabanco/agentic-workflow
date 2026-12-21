@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/relay/dispatch.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/relay/dispatch.ts obligations=contract,failure-path
 
 /**
  * relay-identity.test.ts — the crate composes a leg's identity (issue #963, S2/D8).
