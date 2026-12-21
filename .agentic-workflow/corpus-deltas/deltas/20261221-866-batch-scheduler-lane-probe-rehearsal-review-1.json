@@ -1,0 +1,12 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "866-batch-scheduler-lane-probe-rehearsal",
+  "event": "review",
+  "before": "2a069d6ab",
+  "after": "330ff99fd",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rationale": "The close-out review step (R2, cycle 1): the review PASS verdict landed in docs/fix/866-batch-scheduler-lane-probe-rehearsal/SPEC.md ## Log as the unit's first '- **R2**' review-run line (+1 reviewMarks). No finding row moved \u2014 the ## Findings table stays empty of OPEN rows; the commit 330ff99fd carries the parsed-corpus-neutral close-out bookkeeping repairs (the served triage block re-pasted, and the O11/E7 validator cells' regex pipes escaped). The window's before-commit (2a069d6ab) is the fold delta's realization child (20261221-866-...-fold-1, after e782e15fd): one delta per corpus-moving event, the fold counted exactly once across the carrier, this delta carrying only the review mark."
+}
