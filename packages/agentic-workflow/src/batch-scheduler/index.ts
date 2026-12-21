@@ -1458,9 +1458,27 @@ export function buildBatchPlan({
   };
   assignBatches();
 
+  // A wait behind an in-flight unit is a state, not a cycle (issue #866): the
+  // unit is already running, so no batch can contain it and the issue it gates
+  // cannot be layered now. Every issue waiting on it — directly or
+  // transitively — inherits that state instead of reading as an unresolvable
+  // wait. A genuine loop, and anything downstream of it, still reaches no
+  // in-flight unit, so it stays `cycle`: nothing here suppresses cycles while
+  // work is in flight.
   const deferred = new Set<number>(
     [...inFlightByIssue.entries()].filter(([, inFlight]) => inFlight.length > 0).map(([number]) => number),
   );
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [number, unmet] of unmetByIssue) {
+      if (deferred.has(number) || batchOf.has(number)) continue;
+      if (unmet.length > 0 && unmet.every((blocker) => deferred.has(blocker))) {
+        deferred.add(number);
+        grew = true;
+      }
+    }
+  }
   const unresolvable = [...model.keys()].filter((number) => !batchOf.has(number) && !deferred.has(number)).sort((a, b) => a - b);
   if (unresolvable.length > 0) {
     findings.push({
