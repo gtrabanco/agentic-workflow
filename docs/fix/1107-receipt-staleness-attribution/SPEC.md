@@ -278,6 +278,12 @@ Budget: strong
   the gitignored AOT binary the suite needs (the earlier bench-aot failure was
   environmental, not a branch defect) · `unit-lineage --branch --stage plan`
   LINEAGE OK. Remaining: the PR + the `/review-change` receipt at its head.
+- **G1** — 2026-12-21, GATE-RAN · HEAD `951d8c2a2970f0ee400e802dbbb053fdc26ef92e`
+  · `runner gate-receipt run` (the producer run, after the delivery edits: the
+  settled Fixes row, the References PR url, the regenerated projection) · exit 0
+  · local-gate PASS 21/0/0 · manifest
+  `39d22b153243a10007351b9719cfc86e43e8df7f4014673435762b19d925b582` ·
+  `gate-receipt verify` answers `current`+`pass`.
 
 ## Next
 
