@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1102-pin-drift-fold",
+  "event": "review",
+  "before": "260f1728b1b4cc9ee4b3599da6982621dbd36340",
+  "after": "8e6d741e5",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The unit's final review closed clean (relay leg 3, fresh context, cycle 1, attempt 1 of 3): the R1 REVIEW-PASS review mark landed in docs/fix/1102-pin-drift-fold/SPEC.md's ## Log — one review mark, no finding rows (the one confirmed workflow-scope note V1 is report-only and never persisted). The delta declares the working-tree mark against the reviewed head itself (the G1 gate mark is not a review-mark counter)."
+}
