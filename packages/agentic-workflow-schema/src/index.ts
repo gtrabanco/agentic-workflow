@@ -4153,6 +4153,7 @@ export {
   ARTIFACT_EVIDENCE_KINDS,
   TEST_OBLIGATION_KINDS,
   DECISION_SCOPES,
+  STALENESS_ATTRIBUTION_CLASSES,
 } from "./vocabularies.js";
 export type {
   FutureStatus,
@@ -4176,6 +4177,7 @@ export type {
   ArtifactEvidenceKind,
   TestObligationKind,
   DecisionScope,
+  StalenessAttributionClass,
 } from "./vocabularies.js";
 
 // ── The workflow-projection contract (issue #406) ───────────────────────────

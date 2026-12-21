@@ -84,6 +84,9 @@ function makeDelta(t: { after: (fn: () => void) => void }): {
   const receipt = git(root, "rev-parse", "HEAD");
   const branchCommit = commit(root, { "src/feature.ts": "export const feature = true;\n" }, "feat: the unit's own surface");
   commit(root, { "docs/LOGS.md": "base log\n\n- session entry\n" }, "docs(log): session journal");
+  // The branch also edits the file main is about to touch, so the merge
+  // genuinely conflicts and the hand resolution is a third version.
+  commit(root, { "src/conflict.ts": "export const value = 3;\n" }, "feat: branch side of the conflict");
   // main advances with a merged fix of its own (its own PR, already gated).
   git(root, "checkout", "-q", "main");
   const mainFix = commit(root, {
@@ -93,16 +96,18 @@ function makeDelta(t: { after: (fn: () => void) => void }): {
   }, "fix(1045): main's own fix");
   // A hand-resolved merge: the conflicting file differs from both parents.
   git(root, "checkout", "-q", "feat/unit");
-  let mergeCommit = "";
+  let conflicted = false;
   try {
     git(root, "merge", "--no-ff", "-q", "main", "-m", "Merge branch 'main' into feat/unit");
   } catch {
+    conflicted = true;
     // The merge conflicted as designed: resolve it by hand and conclude it.
     write(root, { "src/conflict.ts": "export const value = 1 + 2;\n" });
     git(root, "add", "src/conflict.ts");
     git(root, "commit", "-qm", "Merge branch 'main' into feat/unit");
   }
-  mergeCommit = git(root, "rev-parse", "HEAD");
+  assert.ok(conflicted, "the fixture's merge must genuinely conflict so the hand resolution is third-party bytes");
+  const mergeCommit = git(root, "rev-parse", "HEAD");
   const head = commit(root, { "docs/ROADMAP.md": "| 1107 | … | done |\n" }, "docs: roadmap row");
   return { root, receipt, head, mainFix, branchCommit, mergeCommit };
 }
@@ -136,14 +141,10 @@ test("the class vocabulary is the published three-value closed set", () => {
 });
 
 test("origin: a path introduced on main is main-integrated; a path born on the branch is branch", () => {
-  const f = makeDelta({ after: (fn) => fn() });
-  try {
-    assert.equal(originOf(f.root, f.receipt, f.head, "src/main-fix.ts"), "main");
-    assert.equal(originOf(f.root, f.receipt, f.head, "src/feature.ts"), "branch");
-    assert.equal(originOf(f.root, f.receipt, f.head, "docs/fix/1045-crate-build-order/SPEC.md"), "main");
-  } finally {
-    execFileSync("true");
-  }
+  const f = makeDelta({ after: () => {} });
+  assert.equal(originOf(f.root, f.receipt, f.head, "src/main-fix.ts"), "main");
+  assert.equal(originOf(f.root, f.receipt, f.head, "src/feature.ts"), "branch");
+  assert.equal(originOf(f.root, f.receipt, f.head, "docs/fix/1045-crate-build-order/SPEC.md"), "main");
 });
 
 test("introducing commit: short sha + subject for the commit that introduced the path", () => {
@@ -174,13 +175,13 @@ test("grouped summary: one readable line counts main-integrated · bookkeeping �
     { path: "src/feature.ts", origin: "branch", commit: { sha: "ddddddd", subject: "feat: unit" }, conflict: false, klass: "affecting" },
   ];
   const grouped = groupAttribution(rows);
-  assert.equal(grouped.mainIntegrated, 2);
+  assert.equal(grouped.mainIntegrated, 3);
   assert.equal(grouped.bookkeeping, 2);
-  assert.equal(grouped.branchSubstantive, 2);
+  assert.equal(grouped.branchSubstantive, 1);
   const line = renderGroupedLine(grouped);
-  assert.match(line, /main-integrated: 2/u);
+  assert.match(line, /main-integrated: 3/u);
   assert.match(line, /bookkeeping: 2/u);
-  assert.match(line, /branch-substantive: 2/u);
+  assert.match(line, /branch-substantive: 1/u);
   assert.equal(line.includes("\n"), false, "the grouped summary is one line");
 });
 
@@ -220,7 +221,7 @@ test("forgeAttributionBlock appends the grouped line and the per-path attributio
   });
   assert.ok(block, "an attribution block is forged for a resolvable delta");
   assert.match(block!, /main-integrated: 1/u);
-  assert.match(block!, /branch-substantive: 1/u);
+  assert.match(block!, /branch-substantive: 2/u);
   // The verdict text is untouched: the block is appended, the reason still leads.
   assert.equal(baseReason.startsWith("the head delta touches"), true);
   // An unresolvable delta answers the explicit `n/a` marker instead of a block.

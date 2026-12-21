@@ -642,3 +642,13 @@ export type ReviewDueReason = (typeof REVIEW_DUE_REASONS)[number];
  *  (`docs/architecture/ARCHITECTURAL_INVARIANTS.md`). */
 export const EXTENSION_STATES = Object.freeze(["loaded", "inert", "degraded", "refused", "failed"]);
 export type ExtensionState = (typeof EXTENSION_STATES)[number];
+
+/** The staleness-attribution class vocabulary (`staleness-attribution@1`,
+ *  issue #1107): the class a changed path belongs to when a stale receipt
+ *  explains its delta. Exactly the three the scope-manifest matchers
+ *  (`NON_AFFECTING_*`, `CEREMONY_BOOKKEEPING_*`, fail-closed affecting) already
+ *  classify — the closed classes are NOT re-stated here, the attribution
+ *  consumes those matchers and publishes the class names for its own report.
+ *  Every consumer reads this constant, never a local string. */
+export const STALENESS_ATTRIBUTION_CLASSES = Object.freeze(["non-affecting", "ceremony-bookkeeping", "affecting"]);
+export type StalenessAttributionClass = (typeof STALENESS_ATTRIBUTION_CLASSES)[number];
