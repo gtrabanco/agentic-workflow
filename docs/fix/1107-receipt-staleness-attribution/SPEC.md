@@ -258,10 +258,31 @@ Budget: strong
 - **E5** — 2026-12-21, `bun run typecheck` (agentic-workflow) · exit 0 (the
   branch's pre-existing `config-text.ts` async/Promise defect and the
   `bun:test` import fixed in the same leg).
+- **R1** — 2026-12-21, coherence review (relay leg 2, fresh context, whole-result
+  review against the charter and `## Acceptance criteria` S1/S2 + O1–O6) · HEAD
+  `f73ddccbd` (base `c5bbd2e54`, 18 files / 1214 insertions) · S1 resolves to
+  P1–P6 in the `## Tasks` list (origin/introducing commit/conflict flag/class +
+  grouped line, three surfaces: `review-receipt verify`, `gate-receipt verify`,
+  `audit-pr-gate` blocked body) · S2 holds: the verdict text, exit codes and
+  marker bytes are computed before attribution and never rewritten; attribution
+  appends to `reason` and `attribution: n/a` omits it on an unresolvable delta
+  (fail closed, O6) · O1–O6 all `verified` with green validators re-run here ·
+  class names read the schema-published `STALENESS_ATTRIBUTION_CLASSES`, never a
+  local literal (O2) · one batched `git log` walk + one `git diff` per merge
+  parent, zero per-path spawn (O5) · `forgeAttributionBlock` renders the grouped
+  line plus one attribution line per path (O4) · findings: none in the change's
+  own contract; the coherence sweep is clean · checks re-run: `bun run --cwd
+  packages/agentic-workflow typecheck` exit 0 · `bun test` over the attribution +
+  review-receipt + gate-receipt + audit-pr-receipt + scope-manifest suites · 108
+  pass / 0 fail · `local-gate` root-suite exit 0 after `build:compile` rebuilt
+  the gitignored AOT binary the suite needs (the earlier bench-aot failure was
+  environmental, not a branch defect) · `unit-lineage --branch --stage plan`
+  LINEAGE OK. Remaining: the PR + the `/review-change` receipt at its head.
 
 ## Next
 
-P4/P5/p7 wired in leg 1; the final review ladder is the next gate.
+Coherence review done (R1, leg 2); remaining is the PR + `/review-change`
+receipt at the PR head, then `State: Complete`.
 
 
 ## References
