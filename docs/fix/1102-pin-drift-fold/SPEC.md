@@ -523,10 +523,18 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
 
 ## Next
 
-P5 — docs and state: projections through their emitter, the session-log
-fragment through `journal write`, then the single PR carrying `Closes #1102`.
+P5 — done: the journal fragment landed through `journal write` (session-close
+commit `75e4c9bfd`), the single PR opened at
+[#1104](https://github.com/gtrabanco/agentic-workflow/pull/1104) carrying
+`Closes #1102`, the `## Fixes` row settled `done · [#1104]` through the
+`fixrow` writer and the projections re-checked (`docs-generate --check` PASS,
+`roadmap-settle` PASS). Remaining: the `/review-change` receipt at the PR head
+and `runner relay check` PASS.
 
 ## References
+
+- Closes #1102
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/1104
 
 Issue [#1102](https://github.com/gtrabanco/agentic-workflow/issues/1102)
 (supersedes [#1096](https://github.com/gtrabanco/agentic-workflow/issues/1096),
