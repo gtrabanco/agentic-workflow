@@ -549,9 +549,13 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   delta), pinned by the check itself (`scripts/corpus-delta-check.ts --check`
   PASS, expectation 248 = measured 248) · run 3 (the producer run, after the
   marks commit and the delta's own `chore(1102)` commit) PASS — local-gate 21
-  steps, 413 s, manifest
-  `58b74dfade07e25405779b4495c9c8e7a0a2d65b532649839197b0df1019adc1` at head
-  `de71f63291cd4f3b3810c425cde3ace846a5cda5` — `gate-receipt verify` answers
+  steps, 413 s, then run 4 after the G1-record commit itself — the record of a
+  gate run is also a signed byte — PASS again: local-gate 21 steps, 394 s,
+  final manifest
+  `fddf6fded6838c10ddeeaaafe3ea1dcb87e110d922339c1e0f6a7f52a381c7d4` at head
+  `6cb84c996…` (the branch head at the receipt emit; the last four runs all
+  green, the chain converging because each run records only bytes a later
+  already-pushed commit moved) — `gate-receipt verify` answers
   `current`+`pass`; freshness is the manifest, the journal teardown fragment
   `260f1728b` and the delta file are not signed patterns.
 - **R1** — 2026-12-21 — review-change final review (relay leg 3, fresh context,
