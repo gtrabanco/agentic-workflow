@@ -1,6 +1,0 @@
-## 2026-12-18T12:19:42Z — feat/1045-runner-crate-typescript — narrative
-- **Commits:** 38 (`1fdf9880…056d2c8a`)
-- **Files:** 225 files
-- **Summary:** Relay leg 5 of 1045-typescript-crate-conversion: converted 7 more src/runner modules (root, runner-commands, runner, cli, diff-lines, pi-web, ceremony/index) from .mjs to strict TypeScript with real types (no any/unknown casts), rewrote every importer specifier in the same commit, fixed source-reading test literals and obligation tags; cursor stays at P4 with 42 src/runner .mjs modules remaining.
-- **Decisions:** Two source-reading assertions widened, not weakened: cli.seam and cli.surface now accept the type annotation / .ts specifier while asserting the same intent (IR3 respected). Picked the smallest self-contained leaf modules first and left the coupled risk-tiers/capabilities pair for a later closed-dependency batch, since risk-tiers imports capabilities (75 JS-check errors) and everything still checks green under allowJs.
-- **Next:** Leg 6 (dispatched): convert the remaining src/runner .mjs modules as closed dependency sets (module + importers + source-reading literals + protects tags) per P4, then P5+; leg 6 is already running as session 01a2885a. Resume via the relay baton .agentic-workflow/relays/1045-typescript-crate-conversion/status.md.

@@ -1,6 +1,0 @@
-## 2026-12-18T12:22:55Z — feat/748-progressive-loading-second-pass — narrative
-- **Commits:** 57 (`4a938bac…833b15a7`)
-- **Files:** 33 files
-- **Summary:** Relay leg 12 of 748-progressive-loading second pass: executed phase P12, the drift-protection sweep over the four slimmed skill entrypoints.
-- **Decisions:** Ran every P12-named check at this head and recorded the evidence as E20 in the unit doc (commit 6466dd04f): docs-generate --check PASS, skill-lint PASS, reading-coverage suite + script covered, pi-package bundle re-staged then skill-parity 8 pass, skill-context PASS (39 skills, routes failures [], documents PASS); re-measured the four AC1 targets under their baselines (fold-findings 6359, init-workspace 7573, execute-phase 5327, log-session 2755 est); verified the one-hop landing (FOLD_DELETE/FOLD_CLAIMS/JOURNAL named exactly once each from their bodies) and the negative-capability pins. Deliberately did not re-run bun scripts/local-gate.mjs — that is P14's producer receipt, and its known red is the corpus-delta-check 90s wall-clock under pool load, a box measurement cost, not a code failure.
-- **Next:** Leg 13 was dispatched (P13 — verification close: AC1/AC2 numbers plus the four AC6 route dry-run quotes into Evidence), then leg 14 (P14 — diff-guard + gate receipt, AC8); after that the coherence-review leg.
