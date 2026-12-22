@@ -31,14 +31,13 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { sectionText } from "../runner/unit-doc-phases.ts";
-import { spawnCrateEntry } from "../crate-entry.ts";
+import { crateBinPath, spawnCrateEntry } from "../crate-entry.ts";
 
 /** This package's bin: the one entry every command shares (source mode only —
  *  an embedded binary answers itself, so its argv carries no script path). */
-const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
+const BIN = crateBinPath();
 
 // `receiptStatus`/`judgeReceipt` are the review receipt's own grammar; importing
 // them (rather than restating it) is what keeps one parser for one grammar —

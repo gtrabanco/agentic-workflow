@@ -23,6 +23,17 @@
  * pool) always reads the previous or the next complete tree — never a
  * half-published one.
  *
+ * The crate's executable entry is emitted as pure JavaScript at
+ * `dist/bin/agentic-workflow.js`: `bun build --target=node --no-bundle`
+ * transpiles `bin/agentic-workflow.ts`, its `../src/*.ts` imports are
+ * rewritten to the dist-relative `.js` siblings, and the shebang stays the
+ * portable `#!/usr/bin/env node`. A relative `.ts` import left behind would
+ * fail under Node's loader, so the emit fails closed on one.
+ *
+ * Non-TypeScript assets under `src/` (the runner's `catalog.json`) are copied
+ * to the same dist-relative path, so the emitted `.js` modules resolve the
+ * resources their source twins read by module URL.
+ *
  * Two extras the emitter leaves behind are pruned so the published surface
  * matches the tsc baseline: (when present) the `.aot.ts`
  * companions and any stale `dist/package.json` wrapper left by a superseded
@@ -45,6 +56,7 @@ if (!root) {
 const PACKAGE_ROOT = path.resolve(root);
 const SRC = path.join(PACKAGE_ROOT, "src");
 const DIST = path.join(PACKAGE_ROOT, "dist");
+const BIN_ENTRY = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts");
 
 /** Every `.ts` module under `src/`, ambient `*.d.ts` excluded. */
 function entries(dir: string, prefix = "src"): string[] {
@@ -135,6 +147,62 @@ function rewriteSpecifiers(dir: string): void {
   }
 }
 rewriteSpecifiers(STAGING);
+
+// Emit the executable entry as JS beside the emitted library tree. The source
+// bin imports `../src/*`; emitted under `dist/bin`, those resolve to the emitted
+// `.js` siblings one level up (`../*`), so the rewrite drops the `src/` segment
+// instead of only swapping the extension.
+function emitBin(): void {
+  if (!fs.existsSync(BIN_ENTRY)) return;
+  const binOut = path.join(STAGING, "bin");
+  fs.mkdirSync(binOut, { recursive: true });
+  const result = spawnSync(
+    "bun",
+    ["build", "bin/agentic-workflow.ts", "--target=node", "--no-bundle", "--outdir", binOut],
+    { cwd: PACKAGE_ROOT, encoding: "utf8", env: process.env },
+  );
+  const warningsText = (result.stderr ?? "")
+    .split("\n")
+    .filter((line) => line.length > 0 && !line.startsWith("warn: "))
+    .join("\n");
+  if (result.error || result.status !== 0) {
+    process.stderr.write(warningsText + (warningsText ? "\n" : ""));
+    process.stderr.write(`package-build: bin emit failed (exit ${result.status ?? "spawn-error"})\n`);
+    fs.rmSync(STAGING, { recursive: true, force: true });
+    process.exit(result.status ?? 1);
+  }
+  const binFile = path.join(binOut, "agentic-workflow.js");
+  const source = fs.readFileSync(binFile, "utf8");
+  const rewritten = source.replace(/(from\s+|import\s*\(\s*)(["'])\.\.\/src\/([^"']+)\.ts\2/g, "$1$2../$3.js$2");
+  const leftover = /(?:from\s+|import\s*\(\s*|import\s+)(["'])(?:\.\.?\/)[^"']*\.ts\1/.exec(rewritten);
+  if (leftover !== null) {
+    process.stderr.write(`package-build: emitted bin still imports TypeScript source (${leftover[0]})\n`);
+    fs.rmSync(STAGING, { recursive: true, force: true });
+    process.exit(1);
+  }
+  fs.writeFileSync(binFile, rewritten);
+  fs.chmodSync(binFile, 0o755);
+}
+emitBin();
+
+// Copy JSON resources (the runner catalog) to their dist-relative paths: the
+// emitted `.js` twins read them by module URL, and a source-only resource would
+// be a runtime ENOENT in an installed package.
+function copyJsonAssets(dir: string, prefix = ""): void {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+    if (entry.isDirectory()) {
+      copyJsonAssets(full, rel);
+      continue;
+    }
+    if (!entry.name.endsWith(".json")) continue;
+    const target = path.join(STAGING, rel);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(full, target);
+  }
+}
+copyJsonAssets(SRC);
 
 // Prune the emitter extras: the `.aot.ts` companions (`--no-bundle` skips them,
 // but a larger project can still leave one). An ambient `src/*.d.ts` module

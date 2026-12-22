@@ -170,7 +170,7 @@ import {
   resolveRoadmapSource,
   roadmapSection,
 } from "../src/index-document.ts";
-import { readShippedResource, shippedResourcePath } from "../src/shipped-resource.ts";
+import { packageResourcePath, readPackageResource } from "../src/shipped-resource.ts";
 import { registerProjectExtensions } from "../src/runner/extensions.ts";
 import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, helpRow, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.ts";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.ts";
@@ -287,7 +287,7 @@ function refuse(reason: string, opts: RefuseOptions = {}): never {
 /** This crate's own version, read once and only when a refusal needs it. */
 let crateVersion: string | undefined;
 function runningCrateVersion(): string {
-  crateVersion ??= (JSON.parse(readShippedResource("../package.json", { moduleUrl: import.meta.url })) as { version: string }).version;
+  crateVersion ??= (JSON.parse(readPackageResource("package.json")) as { version: string }).version;
   return crateVersion;
 }
 
@@ -414,7 +414,7 @@ function publishedGates(root: string): (id: string) => boolean {
     // package publishes, so a project that carries no `scripts/` tree still
     // resolves the receipt gates (issue #858 — this used to read the project's
     // retired forwarder, and answered nothing anywhere else).
-    const block = readShippedResource("../src/audit-pr-gate/index.ts", { moduleUrl: import.meta.url }).match(
+    const block = readPackageResource("src/audit-pr-gate/index.ts").match(
       /export const GATE_NAMES = Object\.freeze\(\[([^\]]*)\]/su,
     );
     if (block) for (const m of block[1].matchAll(/"([^"]+)"/gu)) names.add(m[1]);
@@ -1038,7 +1038,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
         // (the retired `scripts/` forwarder's documented escape hatch, moved here
         // with the command — issue #858). `--repo` still wins over the environment.
         const rootDir = process.env.RELAY_PACKET_REPO ? resolve(process.env.RELAY_PACKET_REPO) : resolve(process.cwd());
-        const DEFAULT_CATALOG = shippedResourcePath("../src/runner/catalog.json", { moduleUrl: import.meta.url });
+        const DEFAULT_CATALOG = packageResourcePath("src/runner/catalog.json");
         const DEFAULT_BUDGETS = join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
         const catalogPath = process.env.RELAY_PACKET_CATALOG ? resolve(process.env.RELAY_PACKET_CATALOG) : DEFAULT_CATALOG;
         const budgetsPath = process.env.RELAY_PACKET_BUDGETS ? resolve(process.env.RELAY_PACKET_BUDGETS) : DEFAULT_BUDGETS;

@@ -16,7 +16,6 @@
       "import": "./src/index.ts",
       "require": "./src/index.ts"
     },
-    "./bin/agentic-workflow.ts": "./bin/agentic-workflow.ts",
     "./config/api": {
       "types": "./dist/config/api.d.ts",
       "import": "./src/config/api.ts",
@@ -158,7 +157,7 @@
   "types": "./dist/index.d.ts",
   "main": "./src/index.ts",
   "bin": {
-    "agentic-workflow": "./bin/agentic-workflow.ts"
+    "agentic-workflow": "./dist/bin/agentic-workflow.js"
   },
   "engines": {
     "node": ">=24",
@@ -176,7 +175,10 @@
   },
   "files": [
     "dist",
-    "bin",
+    "bin/docs-generated-merge.ts",
+    "bin/path-guard.ts",
+    "bin/shared-merge.ts",
+    "bin/turn-contract.ts",
     "src",
     "examples",
     "template",

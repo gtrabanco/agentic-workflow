@@ -113,9 +113,8 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { parseUnitDocPhases, sectionBounds, inFlightUnitDocs as sharedInFlightUnitDocs } from "../runner/unit-doc-phases.ts";
-import { spawnCrateEntry, crateEntryRest } from "../crate-entry.ts";
+import { crateBinPath, spawnCrateEntry, crateEntryRest } from "../crate-entry.ts";
 import { PREREQUISITES } from "../runner/sensors/needs-input.ts";
 
 export interface Claim {
@@ -228,7 +227,7 @@ function setRoot(dir: string | undefined): void {
 }
 
 /** This package's bin: the commands this pass re-runs live behind it (issue #553). */
-const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
+const BIN = crateBinPath();
 
 /** The closed claim-kind vocabulary. */
 export const CLAIM_KINDS = Object.freeze([

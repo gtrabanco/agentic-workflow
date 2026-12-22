@@ -9,7 +9,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import {
   gitOrFail, out, fail, block, onlyFlags, parseFlags, resolveUnit, listUnits, replaceSection,
   deleteSection, readSection, splitSections, parseFindings, parseLog, parseTasks, today,
@@ -21,11 +20,11 @@ import {
   readRoadmapIndex,
   roadmapSection,
 } from "../../index-document.ts";
-import { crateEntryRest } from "../../crate-entry.ts";
+import { crateBinPath, crateEntryRest } from "../../crate-entry.ts";
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TEMPLATES: Record<string, string> = { fix: "docs/fix/_TEMPLATE/SPEC.md", feature: "docs/features/_TEMPLATE/SPEC.md" };
-const BIN = fileURLToPath(new URL("../../../bin/agentic-workflow.ts", import.meta.url));
+const BIN = crateBinPath();
 
 /** The first token of a status cell (`done · [#12](…)` → `done`, `` `planned` `` → `planned`). */
 function statusToken(cell: string): string {

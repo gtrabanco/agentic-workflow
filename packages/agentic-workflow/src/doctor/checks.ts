@@ -17,7 +17,6 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { BASE_CONFIG_SECTIONS, configFileCandidates, effectiveSections } from "@gtrabanco/agentic-workflow-schema";
 
@@ -26,7 +25,7 @@ import { divergenceForText } from "../config/materialize.ts";
 import { sectionFiles } from "../config/store.ts";
 import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.ts";
 import { readShippedResource } from "../shipped-resource.ts";
-import { crateEntryRest } from "../crate-entry.ts";
+import { crateBinPath, crateEntryRest } from "../crate-entry.ts";
 import { COMPANION_PAIRINGS, GH_PR_EDIT_FLOOR, NODE_ENGINE } from "./vocabulary.ts";
 import { evaluateRelay, relayEvidence } from "./relay.ts";
 import { evaluateVehicle, piAgentDir, vehicleEvidence } from "./vehicle.ts";
@@ -83,7 +82,7 @@ function companionPin(ops: HostOps, dir: string): string | null {
 /** The crate's own entry — the installer every checkout has, since the
  *  `scripts/` forwarders are retired (issue #858): git executes a file, and a
  *  driver is armed by a file, never by a subcommand of one. */
-export const MERGE_INSTALLER_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
+export const MERGE_INSTALLER_BIN = crateBinPath();
 
 /** The installers for the declared merge drivers: the crate's entry, one command
  *  per driver family it can arm. */

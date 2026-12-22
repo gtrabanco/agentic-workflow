@@ -28,8 +28,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { crateEntryLine } from "../crate-entry.ts";
+import { crateBinPath, crateEntryLine } from "../crate-entry.ts";
 
 import { findOnPath } from "../doctor/probes.ts";
 
@@ -48,7 +47,7 @@ export const SHIM_MARKER = "# agentic-workflow forge-read shim (issue #612)";
 export const SHIM_NAME = "gh";
 
 /** The crate's own bin, so the default trampoline needs no download. */
-const CRATE_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
+const CRATE_BIN = crateBinPath();
 /** A single-quoted shell word, safe for any path. */
 function shellQuote(value: unknown): string {
   return `'${String(value).replace(/'/gu, `'\\''`)}'`;
