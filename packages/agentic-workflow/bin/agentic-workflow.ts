@@ -862,9 +862,11 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
 
     // `--help`/`-h` on any declared subcommand prints that subcommand's block and
     // exits 0 — help is a question, never a failure. This arm runs before the
-    // subcommand's own grammar so a `--help` beside other flags still answers
-    // rather than refusing the flags it was asked alongside.
-    if (restArgs.length === 1 && (restArgs[0] === "--help" || restArgs[0] === "-h") && HELP_REGISTRY[command] && !ownsItsHelp(command)) {
+    // subcommand's own grammar so a `--help` beside other flags — or beside a
+    // positional like `unit-doc <slug> create --help` — still answers rather
+    // than refusing the flags it was asked alongside or falling through to the
+    // op that would write (fix #1002 S5).
+    if ((restArgs.includes("--help") || restArgs.includes("-h")) && HELP_REGISTRY[command] && !ownsItsHelp(command)) {
       process.stdout.write(renderSubcommandHelp(command));
       process.exit(0);
     }
