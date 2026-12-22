@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// test-obligation: protects=scripts/package-build.ts obligations=contract,boundary,convention
+
+/**
+ * package-build.test.ts — the sibling suite of `scripts/package-build.ts`
+ * (unit 1042 P1, D1/D6: the single `bun build --library` emit owner).
+ *
+ * The contract it pins:
+ *   entries     every non-ambient `src/**\/*.ts` is an entry; an ambient
+ *               `*.d.ts` is never one and is never copied to dist (tsc's
+ *               `--declaration` emit never landed them either)
+ *   prune       the `--library` wrappers (`dist/package.json`, `LICENSE`,
+ *               `README.md`, `*.aot.ts`) are removed so the published file
+ *               surface matches the tsc baseline
+ *   shape       one `.js` + one `.d.ts` per source module, and a `dist/`
+ *               rebuilt from scratch (no stale file survives a rebuild)
+ *   failure     a package dir with no source module exits non-zero, never
+ *               silently producing an empty dist
+ */
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const SCRIPT = path.join(ROOT, "scripts", "package-build.ts");
+
+function fixture(): string {
+  const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "package-build-"));
+  fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "fixture", type: "module" }, null, 2));
+  fs.writeFileSync(path.join(dir, "src", "a.ts"), "export const a = 1;\n");
+  fs.writeFileSync(path.join(dir, "src", "b.ts"), "import { a } from './a.js';\nexport const b = a + 1;\n");
+  fs.writeFileSync(path.join(dir, "src", "ambient.d.ts"), "declare module 'x' { export const y: number; }\n");
+  return dir;
+}
+
+function run(dir: string): number | null {
+  const result = spawnSync(process.execPath, [SCRIPT, dir], { encoding: "utf8" });
+  return result.status;
+}
+
+test("package-build: one js + one d.ts per source module, ambient excluded, wrappers pruned", () => {
+  const dir = fixture();
+  try {
+    assert.equal(run(dir), 0, "the build of a fixture package exits 0");
+    const dist = fs.readdirSync(path.join(dir, "dist")).sort();
+    assert.deepEqual(dist, ["a.d.ts", "a.js", "b.d.ts", "b.js"], "the emitted tree is exactly the source modules' pair set");
+    assert.ok(!dist.includes("package.json"), "the --library dist/package.json wrapper is pruned");
+    assert.ok(!dist.some((name) => name.endsWith(".aot.ts")), "the --library .aot.ts companions are pruned");
+    assert.ok(!dist.includes("ambient.d.ts"), "an ambient .d.ts is never an entry and never copied");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("package-build: a rebuild replaces dist/ instead of adding to it", () => {
+  const dir = fixture();
+  try {
+    assert.equal(run(dir), 0);
+    fs.writeFileSync(path.join(dir, "dist", "stale.js"), "export const stale = 1;\n");
+    assert.equal(run(dir), 0);
+    assert.ok(!fs.existsSync(path.join(dir, "dist", "stale.js")), "a stale file does not survive a rebuild");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("package-build: a package with no source module fails closed", () => {
+  const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "package-build-empty-"));
+  try {
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    assert.notEqual(run(dir), 0, "an empty src/ exits non-zero");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("package-build: no usage argument exits 2", () => {
+  const result = spawnSync(process.execPath, [SCRIPT], { encoding: "utf8" });
+  assert.equal(result.status, 2, "a missing package dir is a usage error");
+});
