@@ -218,7 +218,7 @@ The ledger is embedded (XS/S ledger shape, the closed column order owned by
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 (issue slice A.1) | `needs-input` is unreachable before provenance → researched options → ledger → halt; typed `prerequisite-missing` receipt | P1 | P1 | runner crate | `bun test packages/agentic-workflow/test/needs-input.test.ts` exit 0 | red-first run + green run evidence rows | planned |
+| O1 | S1 (issue slice A.1) | `needs-input` is unreachable before provenance → researched options → ledger → halt; typed `prerequisite-missing` receipt | P1 | P1 | runner crate | `bun test packages/agentic-workflow/test/needs-input.test.ts` exit 0 | red-first run + green run evidence rows | verified |
 | O2 | S2 (issue slice A.2) | the emitter computes the mapping skeleton; the model never writes it `verified` without pointers | P2 | P2 | runner crate | delta suite exit 0 | red-first + green evidence | planned |
 | O3 | S3 (issue slice A.3) | reference loading routed through the machine surfaces; no new vocabulary coined | P2 | P2 | runner crate | allowlist/skill-context suite exit 0 | evidence rows | planned |
 | O4 | S4 (issue slice A.4) | the runner emits fixed blocks; the turn-contract verifier's print-obligation row checks the pasted copy | P2 | P2 | crate + TURN_CONTRACT.md | turn-contract suite exit 0 | evidence rows | planned |
@@ -300,12 +300,19 @@ the task if needed" — recorded as the unit's D1 in `decisions.md`.
 - **E5** — 2026-12-22, `agentic_workflow_run memory probe` · exit 0 · `MEMORY PROBE — degraded` (session-ambiguity finding; recorded per MEMORY.md, work continues).
 - **E6** — 2026-12-22, `agentic_workflow_run unit-route 1002` · exit 0 · `route: plan-from-issue → next: /unit-lane --fix 1002`; fingerprint f35defa8443bd236283535da4e9dc39542733c377b3274238ca9ed5811cc5690.
 - **E7** — 2026-12-22, plan-stage reproductions (sources.md CLAIM-001…004). B1: `bun … unit-doc z-b1check create --help` in /tmp/b1test · exit 0 · executed create, `format: unit-doc@1` skeleton written (S5 live). B7: `ceremony tier classify` on this branch · exit 0 · `paths.changed` includes `docs/fix/1002-prose-contracts-machine-gates/` (S7 live). B6: `setup-env --check` · exit 1 · full receipt on stdout (recorded empty-stdout shape not reproduced); provisioning re-run showed the vehicle write step verifying nothing — three green `✓` re-arm lines for a target that never exists (CLAIM-004). B8: five position variants through `roadmapTableRowsWithLines` all read correctly (S8 not reproduced; disposition D6).
+- **E8** — 2026-12-22, P1 red-first: `bun test packages/agentic-workflow/test/needs-input.test.ts` at commit `cf986e33b` (suite cases alone) · 48 pass / 5 fail — the five `#1002` cases landed red before the implementation.
+- **E9** — 2026-12-22, P1 green: `bun test packages/agentic-workflow/test/needs-input.test.ts` at commit `c51f26bc4` · 53 pass / 0 fail · `bun run --cwd packages/agentic-workflow typecheck` exit 0 · `bun scripts/red-first.ts` PASS 0 findings.
+- **E10** — 2026-12-22, P1 whole-crate run: `cd packages/agentic-workflow && bun run test` · 203/206 suites pass, the 3 failures pre-existing on the plan commit `917e7e55b` and unrelated to P1 (duplicate `#1002` Fixes row in `docs/ROADMAP.md` → `index-document`, `findings-corpus`, `roadmap-settle`; P5 owns the settle + `docs-generate`).
 
 ## Next
 
-Triage: `runner unit-route --triage 1002` (needs the roadmap row first), then
-register in ROADMAP § Fixes and re-run so the block lands verbatim in
-`## Triaged steps`; then hand P1 to its execution turn.
+P2 — Slice-A emitter/enforcement cluster (S2, S3, S4): `ceremony delta emit
+--audit <path>` mapping-skeleton emitter, `product-audit` reference-allowlist
+route in SKILL_CONTEXT_BUDGETS.json, `unit-lineage plan` print-drift byte-compare
++ the TURN_CONTRACT.md print-obligation row. P5 also owns settling the
+duplicate `#1002` Fixes row the plan commit left in ROADMAP (index-document,
+findings-corpus and roadmap-settle suites are red on it) and regenerating
+`docs/generated/units.md`.
 
 ## References
 
