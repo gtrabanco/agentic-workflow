@@ -70,6 +70,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.ts";
 import { spawnCrateEntry } from "../crate-entry.ts";
+import { compute as computeNeedsInput, render as renderNeedsInput } from "../runner/sensors/needs-input.ts";
 
 /** One obligation ledger row as the reader sees it. */
 export interface ObligationRow {
@@ -144,6 +145,9 @@ const CELL_RE = /(?<!\\)\|/;
 
 /** The three triage lines the currency check compares, verbatim. */
 const TRIAGE_LINE_NAMES: readonly string[] = ["Steps", "Skipped", "Budget"];
+
+/** The block markers a lane pastes verbatim, compared byte for byte (fix #1002 S4). */
+const PRINTED_BLOCK_MARKERS: readonly string[] = ["TRIAGE —", "open-questions@1"];
 
 /** The two moments the verdict can judge (issue #842), in display order. */
 export const OBLIGATION_STAGES: readonly string[] = Object.freeze(["plan", "close"]);
@@ -443,7 +447,7 @@ function resolveUnitDir(root: string, token: string): { dir: string; slug: strin
 }
 
 /** Run `unit-route.mjs --triage` over the unit and parse its fixed block. */
-function rederiveTriage(root: string, slug: string): { lines?: Record<string, string>; error?: string } {
+function rederiveTriage(root: string, slug: string): { lines?: Record<string, string>; block?: string; error?: string } {
   const r = spawnCrate(["unit-route", "--triage", slug], {
     cwd: root, encoding: "utf8", timeout: 60000, env: { ...process.env, UNIT_ROUTE_REPO: root },
   });
@@ -456,7 +460,92 @@ function rederiveTriage(root: string, slug: string): { lines?: Record<string, st
     if (!line) return { error: `unit-route --triage printed no ${name}: line` };
     lines[name] = line.trim();
   }
-  return { lines };
+  return { lines, block: r.stdout };
+}
+
+/** One pasted block: its marker name and the lines it carries, trailing blanks trimmed. */
+interface PastedBlock {
+  readonly name: string;
+  readonly body: string;
+}
+
+/**
+ * The blocks a pasted print obligation covers: the `TRIAGE —` block and any
+ * fenced `open-questions@1` block. A block with no marker is not a print
+ * obligation — prose that quotes a block's name is never compared.
+ */
+export function printedBlocks(text: string, sectionName: string): PastedBlock[] {
+  const body = sectionBody(text, sectionName);
+  const block = body === null ? null : (firstFencedBlock(body) ?? body);
+  if (block === null) return [];
+  const lines = block.replace(/\s+$/u, "").split("\n");
+  const marker = lines[0].trim();
+  if (!PRINTED_BLOCK_MARKERS.some((prefix) => marker.startsWith(prefix))) return [];
+  return [{ name: marker.startsWith("TRIAGE") ? "Triaged steps" : marker, body: lines.map((line) => line.trimEnd()).join("\n") }];
+}
+
+/** The `TRIAGE —` block's named line prefixes the currency check reads, plus its header. */
+const TRIAGE_BLOCK_LINES: readonly string[] = ["TRIAGE —", "Steps:", "Skipped:", "Budget:"];
+
+/** The named lines of a `TRIAGE —` block, in emission order, trimmed. */
+function triageBlockLines(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter((line) => TRIAGE_BLOCK_LINES.some((prefix) => line.startsWith(prefix)));
+}
+
+/**
+ * The print-drift verdict for a unit doc (fix #1002 S4). A block the runner
+ * emits and the model pastes is compared byte for byte against the machine's
+ * own re-derivation; a block that differs in a line the currency check never
+ * parses (the `TRIAGE —` header, a tier, an open-questions row) is a
+ * `print-drift` finding naming the block, never a pass.
+ */
+export function printDriftFindings(root: string, doc: string, slug: string, triageBlock: string | undefined): string[] {
+  const findings: string[] = [];
+  if (triageBlock !== undefined) {
+    // The emitted block is the `TRIAGE —` header, the named field lines, and
+    // the relay addendum (packet state, never a pasted block). The print
+    // obligation covers header + fields; a pasted block that carries any other
+    // line (a hand-added note, a dropped field) is drift.
+    const rederivedLines = triageBlockLines(triageBlock);
+    for (const block of printedBlocks(doc, "Triaged steps")) {
+      if (block.name !== "Triaged steps") continue;
+      const pastedLines = block.body.split("\n").map((line) => line.trimEnd());
+      const pastedFields = pastedLines.filter((line) => TRIAGE_BLOCK_LINES.some((prefix) => line.startsWith(prefix)));
+      const extra = pastedLines.filter((line) => line.trim() !== "" && !TRIAGE_BLOCK_LINES.some((prefix) => line.startsWith(prefix)));
+      const same = pastedFields.length === rederivedLines.length && pastedFields.every((line, index) => line === rederivedLines[index]);
+      if (same && extra.length === 0) continue;
+      findings.push(`print-drift — the \`Triaged steps\` block no longer matches the machine's re-derivation (${block.name})`);
+    }
+  }
+  // The open-questions block is a print obligation too: the runner emits the
+  // whole block and the model pastes it, so a pasted block whose rows or
+  // header no longer match the sensor's emission is drift.
+  for (const block of printedBlocks(doc, "Open questions")) {
+    if (block.name !== "open-questions@1") continue;
+    const unitDir = path.join(root, path.dirname(specPathOf(root, slug)));
+    const computed = computeNeedsInput(unitDir);
+    if (!computed.ok) {
+      findings.push(`print-drift — the \`open-questions@1\` block cannot re-derive: ${computed.reason}`);
+      continue;
+    }
+    const emitted = renderNeedsInput(computed).replace(/\s+$/u, "");
+    if (block.body !== emitted) {
+      findings.push(`print-drift — the \`open-questions@1\` block no longer matches the sensor's emission`);
+    }
+  }
+  return findings;
+}
+
+/** The unit doc path for a slug under the judged root (both trees). */
+function specPathOf(root: string, slug: string): string {
+  for (const tree of ["docs/fix", "docs/features"]) {
+    const candidate = path.join(tree, slug, "SPEC.md");
+    if (fs.existsSync(path.join(root, candidate))) return candidate;
+  }
+  return path.join("docs/fix", slug, "SPEC.md");
 }
 
 /** Run the receipt verifier; only exit 0 (a current PASS) opens the legacy path. */
@@ -611,6 +700,15 @@ export function main(argv: readonly string[] = process.argv.slice(2), options: U
   const differing = compareTriagedLines(pasted, rederived.lines ?? null);
   if (differing.length > 0) {
     blocked(`triage block currency failed — differing line(s): ${differing.map((n) => `${n}:`).join(" ")}`, `/unit-lane ${unit.slug} --retriage`);
+    return;
+  }
+  // Print obligation (fix #1002 S4): a pasted block the machine emitted is
+  // compared byte for byte, so a drift inside a line the currency check never
+  // parses (the TRIAGE header, a tier, an open-questions row) is refused as
+  // `print-drift`, never silently accepted as current.
+  const drift = printDriftFindings(root, doc, unit.slug, rederived.block);
+  if (drift.length > 0) {
+    blocked(drift.join("; "), `/unit-lane ${unit.slug} --retriage`);
     return;
   }
   if (!obligations.ok) {

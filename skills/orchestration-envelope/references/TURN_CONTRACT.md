@@ -91,6 +91,21 @@ read-only skill from contradicting the contract by reciting commit, push, and
 PR boxes it can never run. A read-only skill complies when it loads this file,
 names the read-only profile beside its additions, and carries nothing else.
 
+## The print obligation (fixed output blocks are emitted, never rendered)
+
+A fixed output block is printed by the machine and pasted by the model, never
+hand-authored: a block the runner emits (`TRIAGE —`, `open-questions@1`, the
+`turn-contract-receipt@1` line, the sensor envelopes) is copied verbatim into
+the turn. The model never paraphrases, summarises or re-renders it — a pasted
+copy that drifted from the machine's own emission is `print-drift`.
+
+The verifier is the machine half: `runner unit-lineage` byte-compares the blocks
+a unit doc pastes (`## Triaged steps`, `## Open questions`) against its own
+re-derivation and answers `print-drift` naming the block; the turn-contract
+boxes above stay the judgment half. A block whose paste drifted is refused, not
+read as current — the same body the currency check reads is never trusted from
+the page.
+
 ## Hand-off grammar (versioned — read by `scripts/normative-drift.test.mjs`)
 
 Box 9's closing hand-off and box 10's machine result are ordered here, so the

@@ -475,12 +475,13 @@
     },
     "orchestration-envelope": {
       "descriptionEstimateMax": 170,
-      "referenceEstimateMax": 3561,
+      "referenceEstimateMax": 4143,
       "referenceSources": {
         "issue #717 (single-repo-leak census)": "the product-audit reference gains the `Distributable-surface scope` dimension row and the `Single-repo-leak sweep (pass-only-if)` section with its `single-repo-leaks@1` receipt grammar, the five pass conditions and the scope test. Measured at the change with `runner skill-context --skill product-audit`: AUDIT_DIMENSIONS.md 8972 est / 411 lines, so the reference ceilings are re-based to ceil(8972 x 1.10) = 9870 and ceil(411 x 1.10) = 453 — the same arithmetic every earlier row used. SKILL.md is untouched (3883 est / 284 lines, inside its unchanged 4264 / 317).",
         "fix 258 / #258 harden-needs-input": "the open-questions@1 grammar (the needs-input halt: header/fields/fail-block/route, produced by scripts/needs-input.mjs) grew TURN_CONTRACT.md from the measured 2200 (the default reference ceiling) to 2339 est; ceiling re-based to ceil(2339 x 1.10) = 2573. This per-skill referenceEstimateMax bounds every reference file this skill loads; no per-reference ceiling exists in schemaVersion 1.",
         "feature 33 / issue #173 (single-owner turn contract, 2026-11-08)": "the read-only profile (P2) added the skills-that-edit-nothing substitution prose to TURN_CONTRACT.md, growing it to a measured 2745 est; ceiling re-based to ceil(2745 x 1.10) = 3020, reason declared (single-owner migration).",
-        "issue #644 (substrate-gap alarm)": "the open-questions@1 block gains the third route (`init-workspace:<class>`, verified against the workspace census), the `--workspace` input line and the three new fail-closed reasons, so TURN_CONTRACT.md measures 3237 est with `runner skill-context`; the reference ceiling re-bases by the manifest's declared arithmetic to ceil(3237 x 1.10) = 3561. Growth source = the third route's grammar (route line, fail-block reasons, the paragraph naming the schema owners it cites)."
+        "issue #644 (substrate-gap alarm)": "the open-questions@1 block gains the third route (`init-workspace:<class>`, verified against the workspace census), the `--workspace` input line and the three new fail-closed reasons, so TURN_CONTRACT.md measures 3237 est with `runner skill-context`; the reference ceiling re-bases by the manifest's declared arithmetic to ceil(3237 x 1.10) = 3561. Growth source = the third route's grammar (route line, fail-block reasons, the paragraph naming the schema owners it cites).",
+        "issue #1002 (the print obligation)": "TURN_CONTRACT.md gains the print obligation section (a fixed output block is emitted by the machine and pasted by the model; `runner unit-lineage` byte-compares the pasted blocks and answers `print-drift`). Measured 3766 est at this cut; referenceEstimateMax re-based to ceil(3766 x 1.10) = 4143. SKILL.md untouched."
       }
     },
     "performance-patterns": {
