@@ -18,8 +18,10 @@
  *  - **Best-effort, never fatal.** A teardown must not fail over a ledger: an
  *    absent crate, a non-checkout, a spawn error and a nonzero exit are outcomes,
  *    reported once per session through the operator's own channel.
- *  - **Once per session.** The commit follows the final flush and runs at most
- *    once, so a host that fires the shutdown twice does not commit twice.
+ *  - **Driven by the row, not by a latch.** The caller asks for one commit per
+ *    written row; a second row in the same session is a second commit, and the
+ *    crate answers `clean` when nothing is pending. Error lines stay latched so a
+ *    repaired install is asked once, never once per row.
  */
 
 import { spawnSync as nodeSpawnSync } from "node:child_process";
@@ -72,7 +74,6 @@ export function createLedgerCommit(options: LedgerCommitOptions): LedgerCommit {
   const report = options.report ?? ((message: string) => void process.stderr.write(`${message}\n`));
   let resolved: { program: string; script: string } | null | undefined;
   let reported = false;
-  let committed = false;
 
   function resolve(): { program: string; script: string } | null {
     if (resolved === undefined) {
@@ -96,7 +97,6 @@ export function createLedgerCommit(options: LedgerCommitOptions): LedgerCommit {
   return {
     commit(): LedgerCommitOutcome {
       if (!enabled) return { status: "skipped", detail: "telemetry is off" };
-      if (committed) return { status: "committed", detail: "already committed by this session" };
       const target = resolve();
       if (target === null) {
         say("pi-agentic-workflow: the machine-ledger commit did not run — @gtrabanco/agentic-workflow is not installed in this session");
@@ -117,7 +117,6 @@ export function createLedgerCommit(options: LedgerCommitOptions): LedgerCommit {
         return { status: "failed", detail: reason };
       }
 
-      committed = true;
       let status: LedgerCommitOutcome["status"] = "committed";
       try {
         const envelope = JSON.parse(String(child.stdout ?? "{}")) as { status?: unknown };

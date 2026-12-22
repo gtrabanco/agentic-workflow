@@ -32,6 +32,12 @@ imported as a library — leaves all four packages and the lockfile.
   re-pin) is moot — `bun check` already targets TS 7.1 semantics and nothing is
   left to bump.
 
+- The pi extension commits each telemetry row at the boundary that wrote it:
+  `agent_settled` emits the per-run sample and commits the machine-ledger class
+  alone when a row was written (the final flush does the same when it writes
+  one), removing the once-per-session commit latch so every written row is
+  carried and a host that never tears down no longer leaves the row dirty.
+
 - The npm-installed CLI ships a launcher (`dist/bin/agentic-workflow.js`, emitted from
   `bin/launcher.ts`) that executes the compiled AOT binary from the matching optional platform
   package (`@gtrabanco/agentic-workflow-<os>-<arch>[-musl]`, selected by npm `os`/`cpu`/`libc`

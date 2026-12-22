@@ -30,11 +30,13 @@
  *  - **Off registers no listener at all.** A listener that wakes up to find itself
  *    disabled is a cost with no feature, so `enabled: false` means `pi.on` is
  *    never called.
- *  - **The teardown commits what it just wrote (#727 S1a).** The sink's last row
- *    can never be committed by the session that produced it, so the shutdown —
- *    after the final flush, never before it — asks the machine-ledger commit to
- *    carry the class alone. The commit spends no model tokens, runs at most once,
- *    and a failure is reported instead of failing the teardown.
+ *  - **The writer commits what it just wrote (#727 S1a).** The sink's last row
+ *    can never be committed by the session that produced it — it lands when the
+ *    run settles — so each write boundary asks the machine-ledger commit to
+ *    carry the class alone: the settled emit that wrote a row, and the final
+ *    flush when it wrote one the last run did not. A boundary that wrote nothing
+ *    spends no spawn. The commit spends no model tokens, and a failure is
+ *    reported instead of failing the session.
  *  - **A broken destination is said out loud (#690 S3).** The accumulator reports
  *    every sink refusal; this file owns the channel (`onDegraded`, the operator's
  *    `notify` in a session, stderr for a caller that named none) and the latch
@@ -244,8 +246,6 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
   let startedAt: number | null = null;
   /** The empty-ledger fill already ran: one instance fills at most once. */
   let reconstructed = false;
-  /** The teardown commit already ran: a host that fires the shutdown twice does not commit twice. */
-  let ledgerCommitted = false;
   let accumulator: ReturnType<typeof createSessionTelemetry> | null = null;
 
   /**
@@ -495,19 +495,18 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
       // observation, so the sample leaves memory at every settled run instead of
       // waiting for a teardown the host may never perform. The accumulator drops
       // a re-emission of the same sample, so a host that settles twice without
-      // new activity writes nothing twice.
-      pi.on("agent_settled", () => accumulator?.emit());
+      // new activity writes nothing twice — and only a boundary that wrote a
+      // row commits it: the host may never tear down (#727).
+      pi.on("agent_settled", () => {
+        if (accumulator?.emit() != null) ledgerCommit?.commit();
+      });
       pi.on("session_shutdown", () => {
-        accumulator?.flush();
+        const written = accumulator?.flush();
         activeToolStarts.clear();
         // After the flush, never before: the row the session just wrote is the
         // one this commits, which is what made an in-session commit impossible.
-        // Once per session — a host that fires the event twice has nothing more
-        // to carry, and a second commit would be an empty one.
-        if (!ledgerCommitted) {
-          ledgerCommitted = true;
-          ledgerCommit?.commit();
-        }
+        // A flush that wrote nothing has nothing to carry.
+        if (written != null) ledgerCommit?.commit();
         // The phase in flight belonged to this session: a later one must not
         // inherit it. Deleting here is the other half of setting it in
         // `noteCommand`.

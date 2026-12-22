@@ -1179,7 +1179,9 @@ thrown.
 Two destinations, one sample. The project's `tier-cost@2` (or `@3`) ledger
 (`docs/workflow/TIER_COST.md`) keeps one row per session: a new session appends
 with one atomic write, and a later emission of the same session replaces its own
-row. The ledger declares its own column list, so the writer follows whichever
+row. Each write boundary that produced a row — the settled run, or the final
+flush when it wrote one — commits that class alone (`chore(telemetry)`, never
+`git add -A`), so a host that never tears down still carries its own row. The ledger declares its own column list, so the writer follows whichever
 generation the file was written with — `@3` is the one that can also spell an
 absent cell (the crate README carries its block). The JSONL file gets one JSON object per line at the path
 `telemetry.jsonFile` names (`.pi/.telemetry/sessions.jsonl` by default), one line

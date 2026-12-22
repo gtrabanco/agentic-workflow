@@ -224,7 +224,7 @@ addition to any of the three.
 machine-ledger-commit@1
 # exempt-from-dirty-tree: every row whose zone is not out-of-scope
 class | paths | merge | zone | commit-point | subject
-telemetry | docs/workflow/TIER_COST.md | agentic-shared-telemetry | auto | pi teardown · session-close close · reconstruct write · gate prelude | chore(telemetry)
+telemetry | docs/workflow/TIER_COST.md | agentic-shared-telemetry | auto | pi write boundary (settled emit · final flush) · session-close close · reconstruct write · gate prelude | chore(telemetry)
 session-log | docs/LOGS.md | agentic-shared-logs | auto | session-close close · gate prelude (the aggregator's write is a step's, not machinery's) | docs(log)
 journal-corpus | .agentic-workflow/journal | none | auto | session-close close · gate prelude | docs(log)
 roadmap | docs/ROADMAP.md | agentic-shared-roadmap | writer-step | the step that writes the row | docs(roadmap)
