@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1042-bun-150-migration-d9",
+  "event": "persist",
+  "before": "126495c424bb6086c3842c2663186479c22ce134",
+  "after": "d103f423f927447e762b00baef25ebad2d703dc4",
+  "counts": {
+    "findings": 2,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "Review-change cycle 1 persisted two fix-now findings (review-code pass, verified then classified): F1 the pi package's dev mutation evidence leg still shells 'bun x tsc' after the devDependency left (packages/pi-agentic-workflow/scripts/mutation-check.ts:163), F2 seven prose surfaces freeze the superseded 'bun build --library' emit form instead of the shipped D7 '--no-bundle --root src --dts' owner (AGENTS.md:604 representative target). Rows append-only via 'runner ceremony findings append' in one commit; the delta declares that findings-table growth so corpus-delta-check reproduces the sum."
+}

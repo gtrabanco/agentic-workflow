@@ -324,6 +324,8 @@ OPEN rows only; appended by `review-change` and `triage-issue`.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | packages/pi-agentic-workflow/scripts/mutation-check.ts:163 | code | WARNING | blocking | source | fold |
+| F2 | AGENTS.md:604 | code | WARNING | docs-only | source | fold |
 
 ## Log
 
