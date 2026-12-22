@@ -1,6 +1,7 @@
 ---
 type: feature
 scope: standard
+ac-hash: fb29cad1e0725d2054db4f937d40db38f2aa3490ff1dc7278bc99c5893f36370
 ---
 
 # 1030 — telemetry-durable-sample-capture
@@ -8,6 +9,15 @@ scope: standard
 > One-line: make the telemetry sample durable for long-lived hosts — a settled-run
 > write for bash-driven sessions and a git pre-commit hook that reconstructor-writes
 > the two telemetry carriers into the commit that produced them.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261220.1
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261220.1
+format: unit-doc@1
+grammars: {"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi (pi-web session)","model":{"name":"GLM","version":"5.3 Flash (unlimited:z.ai/glm-5.3-flash via qdiv0)"},"reasoning_effort":"xhigh"}
+```
 
 ## Issue
 
@@ -47,7 +57,7 @@ under their own id and never rewrite an id.
 
 - **Callers/consumers changed:** `packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts` (accumulator construction widened beyond `noteCommand` — the runner door and git-hinted paths must compose a sample too), `packages/pi-agentic-workflow/src/session-telemetry.ts` (new listeners + a sample with tool/turn detail), `packages/agentic-workflow/src/telemetry/reconstruct.ts` (read `pi-workflows:tool-timing`, the session window, executed `mcp__` names, abort classes, stall gaps).
 - **What stops being true:** reconstruct.ts's docstring "a transcript has no branch, no PR, no tool durations and no command log" — verified false for pi-workflows transcripts (`tool-timing` events exist with `durationMs`, `startedAt`, `completedAt`; S6). `mcps: null` "never executed in a transcript" is also false (executed `mcp__nan_search__web_search` found with `role: toolResult` + `toolName`). Both prose claims are corrected in the same change.
-- **Gitignored carrier tension (the ask Q1):** the JSONL store `.pi/.telemetry/` is gitignored by design (`#504 S3`), but S2 stages it into commits. The design decision resolves this for this repo (Q1).
+- **D1 (staging posture):** the hook stages **both carriers** — the ledger always, the JSONL via a narrow gitignore exception naming `.pi/.telemetry/sessions.jsonl` (one file). Sourced from the issue's own words (solution B + AC2); recorded in `decisions.md` D1.
 - **Long-lived host shape unchanged:** `session_shutdown` stays the teardown flush; `agent_settled` stays the boundary — the unit adds composition routes, not a new boundary.
 - **Not the gate's business:** the hook is best-effort (exit 0 on reconstructor failure), never an enforcement step (S2).
 
@@ -94,6 +104,22 @@ widening of its offline subset; no timing mechanism beyond the listeners this
 unit wires. Additionally (the AC's own rule): no credit-priced cost join (C4's
 provider usage report) unless the owner decides a grammar for it — the corpus
 evidence for the join ships as *evidence*, not as a producer.
+
+## Acceptance criteria
+
+Numbered from the issue's own ACs, each tied to its user scenario and validator:
+
+- **AC1** — A session that runs the workflow only through bash still produces a sample whose identity is honest: composition covers the runner door and git-hinted/worktree routes, `unit: null` when attribution evidence is absent (issue AC; scenario: an operator drives the gate + `bun test` in one long-lived pi-web session and the next settled run appends a row to the JSONL).
+- **AC2** — A commit made with the hook installed carries its own telemetry deltas in the same commit (`git show --stat` includes the ledger row delta; scenario: the operator commits after a working session and the diff lists `docs/workflow/TIER_COST.md` staged by the hook).
+- **AC3** — The hook is idempotent: a second commit with no new work adds no duplicate row (the ledger writer's session-dedup guard holds).
+- **AC4** — The live sample and the reconstructed sample of the same session carry the same fields — `tool_ms`, `started_at`, `ended_at`, `duration_ms` answer for both producers, or the record names honestly why one cannot (verified by the P4 cross-check).
+- **AC5** — A stuck session is diagnosable from the JSONL alone: the reader names the tool/turn where wall-clock time went (per-tool record + `stall_ms` with cause class and bounded error text).
+- **AC6** — Aborts are counted and classified into the closed classes {cancel-signal, provider-retryable, hard-failure} from `stopReason` + `errorMessage` keywords only; cancel-signal is never subdivided.
+- **AC7** — Every C2 lifecycle statistic is extractable with fixed markers/tool names/tool-call args alone; extraction code never invokes a model; a unit's session record answers how it started, ran, reviewed, closed from the JSONL without opening the transcript.
+- **AC8** — The "what a transcript does not carry" docstring claims are corrected to match today's transcript formats (verified by the P2 suite asserting the corrected reads).
+- **AC9** — A reconstructor failure inside the hook reports to stderr and the commit proceeds (tested in the hook suite).
+- **AC10** — No grammar / tier-cost block change: `tier-cost@2` (this repo's declared contract) stays untouched; richer readings ride the JSONL tail only.
+- **AC11** — New suites land red-first beside their module; `bun scripts/local-gate.ts` exits 0 at this unit's own head (discriminated-at records on the E lines).
 
 ## Risk tier
 
@@ -160,17 +186,29 @@ root gate `bun scripts/local-gate.ts` exits 0 at the unit's own head.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| OB-1 | S1 | a bash-only session still composes a sample (worktree identity honest, `unit: null` when evidence is absent) | P1 | P1 | lane | AC1 check (below) | Evidence row | pending |
-| OB-2 | S2 | hook stages only the two carriers; never blocks a commit | P3 | P3 | lane | AC2/AC3 + suite | Evidence rows | pending |
-| OB-3 | S5 | honest-accounting invariant: `stall_ms` separated, never absorbed into `model_ms` | P1/P2 | P1, P2 | lane | suite asserts | Evidence row | pending |
-| OB-4 | S3/S6 | live sample and reconstructed sample carry the same fields for the same session (or named honestly) | P2 | P2 | lane | cross-check in P4 | Evidence row | pending |
-| OB-5 | decision D2 | JSONL carrier handling per Q1's owner decision | P3 | P3 | lane | Evidence row | Evidence row | pending |
+| O1 | S1 | a bash-only session still composes a sample (worktree identity honest, `unit: null` when evidence is absent) | P1 | P1 | lane | AC1 check (below) | Evidence row | planned |
+| O2 | S2 | hook stages only the two carriers; never blocks a commit | P3 | P3 | lane | AC2/AC3 + suite | Evidence rows | planned |
+| O3 | S5 | honest-accounting invariant: `stall_ms` separated, never absorbed into `model_ms` | P1/P2 | P1, P2 | lane | suite asserts | Evidence row | planned |
+| O4 | S3/S6 | live sample and reconstructed sample carry the same fields for the same session (or named honestly) | P2 | P2 | lane | cross-check in P4 | Evidence row | planned |
+| O5 | decision D1 | JSONL carrier handling: stage both carriers (narrow gitignore exception, one file) | P3 | P3 | lane | suite + AC2/AC3 checks | Evidence rows | planned |
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
-> here verbatim after re-triage on the filled doc (pending — run at the end of
-> the fused pass).
+> Pasted verbatim from `runner unit-route --triage 1030-telemetry-durable-sample-capture` (2026-12-22, on the filled doc — the skeleton's earlier read was a sample-of-nothing artifact; AC-hash `fb29cad1…` unchanged).
+
+```text
+TRIAGE — 1030-telemetry-durable-sample-capture (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1030-telemetry-durable-sample-capture
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1030-telemetry-durable-sample-capture/ (charter → docs/features/1030-telemetry-durable-sample-capture/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1030-telemetry-durable-sample-capture P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1030-telemetry-durable-sample-capture/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1030-telemetry-durable-sample-capture", leg: "1") as the final action · legs: 5 = 4 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1030-telemetry-durable-sample-capture` to PASS before writing `State: Complete`
+```
+
+Research/design/plan ran inline in this conductor session (the fused pass, E1–E4 + D1–D3 above); research was folded into design's provenance search — every claim it would have researched carries a tier-0 receipt (sources.md). Execution runs as relay legs per D2.
 
 ## Findings
 
@@ -189,10 +227,14 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 - **E1** — 2026-12-22, `runner ceremony tier classify --paths packages/pi-agentic-workflow,packages/agentic-workflow,scripts,docs` · exit 0 · tier `standard`, task_size understood/contained/resumable, `signals: []`.
 - **E2** — 2026-12-22, `runner memory probe` · exit 0 · MEMORY PROBE — degraded (session-ambiguity failed:doctor-error; 21 findings) — record and keep working.
 - **E3** — 2026-12-22, `runner unit-doc 1030-telemetry-durable-sample-capture create` · exit 0 · unit-doc-template@1 receipt pass (Before: empty · After: 52787055).
+- **E4** — 2026-12-22, AC-freeze hash · `fb29cad1e0725d2054db4f937d40db38f2aa3490ff1dc7278bc99c5893f36370` recorded as `ac-hash:` (sectionText semantics; discriminated-at: designed at this head).
+- **D1** — 2026-12-22, staging posture — owner's own words in the issue decide (solution B + AC2): stage both carriers; JSONL via a narrow gitignore exception. recorded in decisions.md · scope unit-only.
+- **D2** — 2026-12-22, execution route — owner answer: relay legs. packet bootstraps after re-triage; decisions.md D2 · scope unit-only.
+- **D3** — 2026-12-22, charter reads (`Active objective`, `Standing requirements`) → slot absent ×2 (E-record in sources.md INV-014); the lane states the alignment it can: this unit advances the charter's named "Repo purpose" line (the deterministic runner that applies the flow in order) — telemetry is how that runner is measured. No new standing obligation invented.
 
 ## Next
 
-Run the ask stage (decisions.md), freeze ACs, re-run triage on the filled doc.
+Freeze AC hash, re-run triage on the filled doc, paste the block, bootstrap the relay packet, dispatch leg 1.
 
 ## References
 
