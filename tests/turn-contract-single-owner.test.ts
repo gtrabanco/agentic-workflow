@@ -75,6 +75,19 @@ test("every skill turn-contract section loads the canonical contract", () => {
   );
 });
 
+// The print obligation (fix #1002 S4): a fixed output block is emitted by the
+// machine and pasted by the model, never hand-authored. The contract carries the
+// row so every consumer reads it from the single owner.
+test("the canonical contract carries the fixed-block print obligation", () => {
+  const canonicalText = readFileSync(path.join(repoRoot, CANONICAL_REL), "utf8");
+  assert.match(canonicalText, /print-drift/, "the contract names the print-drift verifier");
+  assert.match(
+    canonicalText,
+    /fixed output block is printed by the machine|emitted by the machine and pasted/i,
+    "the contract states the emit-don't-render rule",
+  );
+});
+
 test("skills carrying a turn contract section are counted and reported", () => {
   const carriers = canonicalLoaders().map((entry) => entry.skill).sort();
   assert.ok(carriers.length > 0, "the scan found at least one turn-contract carrier");

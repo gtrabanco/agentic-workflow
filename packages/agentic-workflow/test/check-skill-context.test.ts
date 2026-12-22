@@ -296,6 +296,26 @@ runFixtureRoute(
   }
 }
 
+// The audit route's reference allowlist (fix #1002 S3). `product-audit` names
+// exactly two references in its own SKILL.md; the route declares them so
+// `skill-context --routes` measures them and fails when a reference the skill
+// links drifts outside the allowlist. A prose-only allowlist is dead bytes.
+{
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const audit = manifest.routes["product-audit"];
+  assert.ok(audit, "the budgets manifest declares a product-audit route");
+  assert.deepEqual(audit.skills, ["product-audit"]);
+  assert.deepEqual(audit.references["product-audit"], ["AUDIT_DIMENSIONS.md", "AUDIT_PROCESS.md"], "the allowlist is exactly the two paths product-audit/SKILL.md names");
+}
+
+runFixtureRoute(
+  "an audit route reference outside the allowlist is refused",
+  (manifest) => {
+    manifest.routes["product-audit"].references["product-audit"] = ["AUDIT_DIMENSIONS.md"];
+  },
+  /route reference not in the audit allowlist|unlinked reference|Missing file in route/,
+);
+
 runFixtureRoute(
   "route references for undeclared skill",
   (manifest) => { manifest.routes["test:badref"] = { skills: ["execute-phase"], references: { "review-change": ["HANDOFF.md"] }, templates: [], routeEstimateMax: null, routeLinesMax: null }; },
