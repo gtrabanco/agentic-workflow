@@ -144,6 +144,9 @@ test("tier: classify --unit scopes the verdict to one unit's paths, never the br
   // and the unit's own doc), so a sibling unit's change never enters it.
   const { root, write, git } = makeRepo(t);
   const unitPath = "docs/fix/77-toy/SPEC.md";
+  // The unit's own folder changes as prose in the same commit as a sibling
+  // unit's executable change — the shape the experiment recorded.
+  write(unitPath, `${readFileSync(join(root, unitPath), "utf8")}\n- **E1** — prose evidence.\n`);
   write("packages/agentic-workflow/src/runner/risk-tiers.ts", "export const a = 1;\n");
   git("add", "-A");
   git("commit", "-qm", "feat(77): an executable change beside the unit folder");

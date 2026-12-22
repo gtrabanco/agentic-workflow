@@ -30,8 +30,22 @@ export { RISK_TIER_KINDS, RISK_TIER_SIGNAL_KINDS };
 const PATH_SEPARATOR = /,/;
 
 /**
- * The diff in scope: `--paths` names the change explicitly, otherwise the merge
- * base against `main` (or the root commit when no `main` ref exists) decides.
+ * The shared carriers a unit settles beside its own folder: the roadmap row and
+ * its generated projection. A unit-scoped read keeps these and nothing else
+ * outside `docs/<kind>/<slug>/` — a sibling unit's executable change in the
+ * same branch never enters this unit's verdict (fix #1002 S7).
+ */
+const UNIT_SHARED_CARRIERS: readonly string[] = ["docs/ROADMAP.md", "docs/generated/units.md"];
+
+/** Whether one repo-relative path belongs to the unit's own surface. */
+function pathBelongsToUnit(file: string, unitDir: string): boolean {
+  return file === unitDir || file.startsWith(`${unitDir}/`) || UNIT_SHARED_CARRIERS.includes(file);
+}
+
+/**
+ * The diff in scope: `--paths` names the change explicitly, `--unit <slug>`
+ * narrows the branch diff to one unit's own files, otherwise the merge base
+ * against `main` (or the root commit when no `main` ref exists) decides.
  */
 function scopePaths(flags: Flags, cwd: string): string[] {
   if (flags.paths !== undefined) {
@@ -61,7 +75,15 @@ function scopePaths(flags: Flags, cwd: string): string[] {
     // Issue #727: a pending machine-owned ledger row (`machine-ledger-commit@1`,
     // LEDGERS.md) is not a high-risk edit — its writer is machinery, not the change.
     .filter((p) => p !== "" && !isMachineLedgerExempt(p));
-  return [...new Set([...committed, ...dirty])].filter(Boolean).sort();
+  const branchScope = [...new Set([...committed, ...dirty])].filter(Boolean).sort();
+  if (flags.unit === undefined) return branchScope;
+  if (flags.unit === true) fail("missing-flag", { flag: "--unit" });
+  // The unit-scoped read (fix #1002 S7): a unit's verdict is its own folder
+  // plus the two shared carriers it settles, never a sibling unit's diff the
+  // same branch happens to carry.
+  const unit = resolveUnit(String(flags.unit), cwd);
+  const unitDir = path.posix.join(unit.root, String(flags.unit));
+  return branchScope.filter((file) => pathBelongsToUnit(file, unitDir));
 }
 
 /**
@@ -100,8 +122,8 @@ function tierMatrix(cwd: string): Array<{ unit: string; kind: string | undefined
 export function tier(op: string, argv: string[], cwd: string = process.cwd()): unknown {
   switch (op) {
     case "classify": {
-      const flags = parseFlags(argv, ["paths", "base"]);
-      onlyFlags(flags, ["paths", "base"]);
+      const flags = parseFlags(argv, ["paths", "base", "unit"]);
+      onlyFlags(flags, ["paths", "base", "unit"]);
       const paths = scopePaths(flags, cwd);
       // The resolver is the same repo-rooted reader this module already uses, so
       // a relative import is followed here exactly as the sensor follows it: two
