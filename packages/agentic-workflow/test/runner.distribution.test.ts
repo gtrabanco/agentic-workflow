@@ -26,6 +26,7 @@ import { RUNNER_COMMANDS } from "../src/runner/cli.ts";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
+const binRelative = String(manifest.bin["agentic-workflow"]).replace(/^\.\//u, "");
 
 /** Copy exactly what the package publishes into a fresh directory. */
 function publishedCopy() {
@@ -53,13 +54,14 @@ function filesUnder(dir: string, base: string = dir): string[] {
   return out;
 }
 
-const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [join(cwd, "bin", "agentic-workflow.ts"), ...args], { cwd, encoding: "utf8" });
+const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [join(cwd, binRelative), ...args], { cwd, encoding: "utf8" });
 
 test("the published surface alone runs the runner, with no repository file behind it", () => {
   const root = publishedCopy();
   try {
     const files = filesUnder(root).filter((f: string) => !f.startsWith("node_modules"));
-    assert.ok(files.includes("bin/agentic-workflow.ts"), "the bin ships");
+    assert.ok(files.includes("dist/bin/agentic-workflow.js"), "the emitted JS bin ships");
+    assert.ok(!files.includes("bin/agentic-workflow.ts"), "the TS bin source does not ship");
     assert.ok(files.includes("src/runner/cli.ts"), "the runner's dispatch table ships");
     assert.ok(files.includes("src/runner/catalog.json"), "the router's catalog ships with the package");
     assert.ok(files.includes("src/runner/ceremony/index.ts"), "the ceremony registry ships");

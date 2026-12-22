@@ -31,7 +31,7 @@ import {
 
 const CRATE = "@gtrabanco/agentic-workflow";
 const crateVersion = JSON.parse(readFileSync(new URL(`../../agentic-workflow/package.json`, import.meta.url), "utf8")).version;
-const crateBin = new URL(`../../agentic-workflow/bin/agentic-workflow.ts`, import.meta.url).pathname;
+const crateBin = new URL(`../../agentic-workflow/dist/bin/agentic-workflow.js`, import.meta.url).pathname;
 
 /** A PATH holding only the programs the case declares, each printing its version. */
 function fixturePath(t: { after: (fn: () => void) => void }, programs: Record<string, string>) {
