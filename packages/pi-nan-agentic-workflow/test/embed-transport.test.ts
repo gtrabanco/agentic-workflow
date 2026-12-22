@@ -194,14 +194,17 @@ test("timeout (AC6): a request that answers inside the bound is not aborted", as
   });
 });
 
-test("donation: the module path the extension publishes is the crate's published variable name", () => {
+test("donation: the module path the extension publishes is the crate's published variable name", async () => {
   assert.equal(EMBED_TRANSPORT_ENV, "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT");
   const expected = embedTransportModulePath();
   assert.ok(isAbsolute(expected), "an absolute path, so the runner child resolves it from any cwd");
   assert.match(expected, /embed-transport\.js$/u, "the module named is the compiled dist module");
-  // It is a real file on disk — the crate dynamic-imports exactly this path.
-  const source = readFileSync(expected, "utf8");
-  assert.match(source, /export default/u, "the module publishes a default factory the seam reads");
+  // It is a real file on disk — the crate dynamic-imports exactly this path —
+  // and it publishes a default factory the seam reads. Checked at runtime, not
+  // as emitted text: the bun `--library` emitter renders the default export as
+  // a named alias, which still resolves to `default` for the dynamic import.
+  const module = await import(expected);
+  assert.equal(typeof module.default, "function", "the module publishes a default factory the seam reads");
 });
 
 test("donation: the extension never overwrites an operator's own transport value", () => {

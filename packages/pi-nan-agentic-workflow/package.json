@@ -39,10 +39,10 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "bun ../../scripts/package-build.ts .",
     "derive:model-facts": "bun scripts/derive-model-facts.ts --write",
     "check:model-facts": "bun scripts/derive-model-facts.ts --check",
-    "test": "tsc && bun test --timeout=60000 test/*.test.{mjs,ts} && bun scripts/derive-model-facts.ts --check"
+    "test": "bun run build && bun test --timeout=60000 test/*.test.{mjs,ts} && bun scripts/derive-model-facts.ts --check"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=1.1.0",

@@ -63,8 +63,12 @@ test("the aggregate gate runs every other verification command", () => {
 
 test("the schema check rebuilds before comparing, so a stale render cannot pass", () => {
   const check = manifest.scripts["check:verification-schemas"];
-  assert.match(check, /^tsc\b/, "the definition is read from dist/, so the build must come first");
-  assert.ok(check.indexOf("tsc") < check.indexOf("--check"), "build precedes the drift check");
+  // The definition is read from dist/, so the emit (the package build) must lead
+  // the pipeline; the diagnostics leg (bun check) follows and still precedes the
+  // drift report (unit 1042 D9: tsc is no longer the emit owner).
+  assert.match(check, /^bun run build\b/, "the definition is read from dist/, so the build must come first");
+  assert.ok(check.indexOf("bun run build") < check.indexOf("--check"), "build precedes the drift check");
+  assert.ok(check.indexOf("bun check") < check.indexOf("--check"), "diagnostics precede the drift check");
 });
 
 test("the generator check is deterministic and byte-exact", () => {
