@@ -187,10 +187,10 @@ root gate `bun scripts/local-gate.ts` exits 0 at the unit's own head.
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1 | a bash-only session still composes a sample (worktree identity honest, `unit: null` when evidence is absent) | P1 | P1 | lane | AC1 check (below) | Evidence row | planned |
-| O2 | S2 | hook stages only the two carriers; never blocks a commit | P3 | P3 | lane | AC2/AC3 + suite | Evidence rows | planned |
+| O2 | S2 | hook stages only the two carriers; never blocks a commit | P3 | P3 | lane | AC2/AC3 + suite | Evidence rows | verified |
 | O3 | S5 | honest-accounting invariant: `stall_ms` separated, never absorbed into `model_ms` | P1/P2 | P1, P2 | lane | suite asserts | Evidence row | verified |
 | O4 | S3/S6 | live sample and reconstructed sample carry the same fields for the same session (or named honestly) | P2 | P2 | lane | cross-check in P4 | Evidence row | planned |
-| O5 | decision D1 | JSONL carrier handling: stage both carriers (narrow gitignore exception, one file) | P3 | P3 | lane | suite + AC2/AC3 checks | Evidence rows | planned |
+| O5 | decision D1 | JSONL carrier handling: stage both carriers (narrow gitignore exception, one file) | P3 | P3 | lane | suite + AC2/AC3 checks | Evidence rows | verified |
 
 ## Triaged steps
 
@@ -240,10 +240,19 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 - **E11** — 2026-12-22, P2 green commit `7a7cff528` — `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.ts` · exit 0 · 40 pass / 0 fail; `bun run --cwd packages/agentic-workflow test` · exit 0 · 206/206 suites; `bun test packages/pi-agentic-workflow/test/*.test.ts` · exit 0 · 1405/0; `bun run --cwd packages/agentic-workflow typecheck` · exit 0.
 - **E12** — 2026-12-22, P2 real-store re-verification (S6's own rule, read-only) — corpus probe over `~/.pi/agent/sessions` · 1242 transcripts, 9926 `pi-workflows:tool-timing` entries (none malformed, fields toolCallId/toolName/startedAt/completedAt/durationMs/isError), 4 executed `mcp__` toolResults, `stopReason` distribution `toolUse 8133 / aborted 251 / stop 186 / error 204 / length 1`; `telemetry reconstruct samples --project <this worktree>` answered all three worktree sessions with `started_at`/`duration_ms` measured and `tool_ms: null` (the `telemetry-wiring.ts:416` listener sets `toolMs` without emitting a `tool-timing` entry — an S3 finding for P4, NOT P2's scope, recorded in decisions D7).
 - **E13** — 2026-12-22, P2 gate — `bun scripts/local-gate.ts --jobs 4 --no-bail` · exit 1 · every step green except the pre-existing `tests/corpus-delta-check.test.ts` failure (the same two corpus files inside the integrated base as E9); the earlier `tests/golden-fixture.test.ts` transient (`DOC_DEGRADATIONS` from a racing schema build) did not reproduce on the second run.
+- **E14** — 2026-12-22, P3 red commit `63222f784` — `bun test tests/telemetry-precommit-hook.test.ts` · exit 1 · module missing (`Cannot find module '../scripts/telemetry-precommit-hook.ts'`) — the hook contract (body marker, carriers, staging) had no implementation.
+- **E15** — 2026-12-22, P3 cases commit `be38f1e3a` — `bun test tests/telemetry-precommit-hook.test.ts` · exit 1 · module still missing: install idempotence, foreign-hook refusal, JSONL gitignore exception, AC9 fail-open.
+- **E16** — 2026-12-22, P3 green commit `2ce5039ed` — `bun test tests/telemetry-precommit-hook.test.ts` · exit 0 · 8 pass / 0 fail (hook body, carriers, stageCarriers only-carriers + no-op, install idempotence, foreign refusal, gitignore exception, AC9 fail-open).
+- **E17** — 2026-12-22, P3 end-to-end case commit `7058f1e05` — `bun test tests/telemetry-precommit-hook.test.ts` · exit 0 · 9 pass / 0 fail (AC2/AC3: the installed hook stages its two carriers into the commit, a second commit with no new work appends no duplicate row). Live fixture confirmation: the installed body in a throwaway checkout made `git show --stat` list `docs/workflow/TIER_COST.md` and `.pi/.telemetry/sessions.jsonl`.
+- **E18** — 2026-12-22, P3 docs commit `3cc542c23` — `bun packages/agentic-workflow/bin/agentic-workflow.ts skill-context --documents` · exit 0 · `docs/workflow/TELEMETRY.md` 80 lines / estimate 1106 (within its 83/1106 ceiling — P2 had pushed it to 100/1374 and the P3 crate suite caught the budget failure; the page was tightened, no budget re-pin). `docs-generate` regenerated `docs/generated/code.md` (+1 script row); `local-gate --only docs-generated-projection,secret-scan,skill-context-budgets,typecheck` PASS.
+- **E19** — 2026-12-22, P3 suite checks — `bun run --cwd packages/agentic-workflow test` · exit 0 · 206/206 suites; `bun test packages/pi-agentic-workflow/test/*.test.ts` · exit 0 · 1405/0; `bun run --cwd packages/agentic-workflow typecheck` · exit 0; `bun scripts/structural-sibling-pins.ts` exit 0; `bun scripts/red-first.ts` 48 pairs · 0 findings · PASS.
+- **E20** — 2026-12-22, P3 install route live check — `runner telemetry hook-install --repo <throwaway>` installed `.git/hooks/pre-commit` (mode 0755, `HOOK_MARKER`), wrote the narrow `.gitignore` exception (`.pi/.telemetry/*` + `!.pi/.telemetry/sessions.jsonl` + `# 1030:` comment), idempotent on a second run; `--help` prints the usage.
+- **D8** — 2026-12-22, P3 JSONL gitignore exception requires narrowing `.pi/.telemetry/` to `.pi/.telemetry/*` first (git does not descend into an ignored dir); recorded in decisions.md · unit-only.
+- **D9** — 2026-12-22, P3 install route is the explicit opt-in installer (`telemetry hook-install` + `scripts/telemetry-precommit-hook.ts --install-hook`), no `telemetry.preCommitHook` config key this phase (config-policy; the spec's Future cost defers it) · decisions.md · unit-only.
 
 ## Next
 
-P1 and P2 complete. P3–P4 unexecuted; coherence review pending.
+P1, P2 and P3 complete. P4 (verification sweep, AC1–AC10 evidence, gate receipt at the unit's own head, re-measure, O4 live-vs-reconstructed cross-check — E12/D7 found the live wiring writes no `tool-timing` emitter: an S3/AC4 gap to name or close there) and the coherence review remain unexecuted. O2/O5 verified this phase (hook stages only the two carriers, never blocks a commit — E16/E17/E20).
 
 ## References
 
