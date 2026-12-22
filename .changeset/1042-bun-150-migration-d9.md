@@ -32,4 +32,9 @@ imported as a library — leaves all four packages and the lockfile.
   re-pin) is moot — `bun check` already targets TS 7.1 semantics and nothing is
   left to bump.
 
+- The npm-installed CLI now ships a pure-JS executable entry (`dist/bin/agentic-workflow.js`)
+  emitted by the shared build owner at build/prepack; `bunx`/`npx` runs it under Node, and the
+  superseded `.ts` bin leaves `exports`/`files` (IR6) while the TypeScript source stays repo-only
+  for bun dev and tests.
+
 Automated writed using a AI
