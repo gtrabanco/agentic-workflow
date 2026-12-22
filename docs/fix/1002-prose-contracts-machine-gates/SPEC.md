@@ -228,18 +228,15 @@ The ledger is embedded (XS/S ledger shape, the closed column order owned by
 
 ## Triaged steps
 
-> Paste of `agentic_workflow_run unit-route --triage 1002` (2026-12-22) — verbatim; the
+> Paste of `agentic_workflow_run unit-route --triage 1002` (2026-12-22, leg 5) — verbatim; the
 > machine's authoritative list, never re-derived or reordered.
 
 ```text
-TRIAGE — 1002 (fix)
+TRIAGE — 1002-prose-contracts-machine-gates (fix)
 Steps: plan, implement, tests, evidence, review, docs
 Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
 Skipped: research: trivial scope, design: trivial scope, release: not a feature
 Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/1002-prose-contracts-machine-gates
-relay-seam: ask (relay.seam; absent = relays) — the question stays open
-relay-next: create .agentic-workflow/relays/1002-prose-contracts-machine-gates/ (charter → docs/fix/1002-prose-contracts-machine-gates/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1002-prose-contracts-machine-gates P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1002-prose-contracts-machine-gates/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1002-prose-contracts-machine-gates", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1002-prose-contracts-machine-gates` to PASS before writing `State: Complete`
 ```
 
 The owner answered the relay ask in the invocation: "use relay legs to complete
@@ -311,10 +308,18 @@ the task if needed" — recorded as the unit's D1 in `decisions.md`.
 - **E16** — 2026-12-22, P3 green: `bun test cli.help.test.ts` 20 / 20 at `7af9ca963` (a help flag anywhere on a declared subcommand answers help; a nested op naming a declared op keeps its own handler — `telemetry merge-install --help` stays byte-identical, telemetry-merge-install 8 / 8) · `bun test runner.ceremony-p0.test.ts` 10 / 10 at `bc67501cf` · `bun test setup-env.test.ts` 88 / 88 at `b69bd222a` · `bun run --cwd packages/agentic-workflow typecheck` exit 0 · `bun scripts/red-first.ts` PASS 0 findings.
 - **E17** — 2026-12-22, P3 whole-crate run: 208 suites, 205 pass, 3 pre-existing fails all on the plan commit (findings-corpus, index-document, roadmap-settle — the duplicate `#1002` Fixes row), P5 owns them; no new red.
 - **E18** — 2026-12-22, P4 Slice C docs commit `2c59a1604`: `docs/workflow/GOLDEN_FIXTURE.md` carries the eleven 2026-12-15 experiment rows (session 1's six-run matrix + session 2's re-cut validation, from `docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md`) in the post-cutoff Result form (`exact 0/0 · invented 0 · shape no-run`, the established no-run row shape) with the capability-tier note in the Note cell, plus the §Purpose/§When-to-run floor+frontier protocol rewrite with the litmus test as the prose→gate admission criterion. `bun test tests/golden-fixture.test.ts` 15 pass / 0 fail · `bun scripts/skill-lint.ts` PASS 0 findings · `bun scripts/red-first.ts` PASS 0 findings.
+- **E19** — 2026-12-22, P5 gate repair (S4): `printDriftFindings` compared only the four fixed `TRIAGE_BLOCK_LINES` lines, so every real emission's `Tiers:` line counted as an extra line and every genuine unit doc was refused `print-drift` (unit 1002 included). The comparison now reads membership against the emission (any pasted non-addendum line must be one the machine emitted) plus the required header/currency lines; `TRIAGE_BLOCK_LINES` is gone. The pasted block's header was aligned to the machine emission (`TRIAGE — 1002-prose-contracts-machine-gates (fix)`). `bun test print-drift.test.ts lane-era-lineage.test.ts` 45 / 45 · `unit-lineage --branch --stage plan` → `LINEAGE OK — lane-era (triage block re-derives) · obligations declared (7)`.
+- **E20** — 2026-12-22, P5 gate repair (S2): the P2 `parsePriorFindings` used a fence-blind `/^## Findings$/m` + `split(/^## /m)` heading search — the F37/F38/F39 defect class `tests/structural-sibling-pins.test.ts` pin A exists to refuse. Refactored onto the shared fence-aware `sectionBounds` reader; pin A `8 / 8`.
+- **E21** — 2026-12-22, P5 gate repair: `tests/reading-coverage.test.ts` named `docs/pre-spec/2026-12-22-1002-prose-contracts-machine-gates.md` unrowed (the plan commit added it without a ledger row). Added the row at `full` depth after reading the pre-spec end-to-end; `6 / 6`.
+- **E22** — 2026-12-22, P5 gate repair: `tests/bench-aot.test.ts` `--smoke --json` needs the compiled binary; built it (`bun run --cwd packages/agentic-workflow build:compile`, `dist-compile/agentic-workflow`, 5.7s); `8 / 8`.
+- **E23** — 2026-12-22, P5 roadmap settle: two `#1002` Fixes rows (intake `969c901ea` + plan `917e7e55b`) collapsed to one via `ceremony roadmap row-remove` + `row-upsert` — slug `prose-contracts-machine-gates`, status `in-progress`; `bun test index-document.test.ts roadmap-settle.test.ts` 25 / 25.
+- **E24** — 2026-12-22, P5 corpus carrier: base re-frozen at main's compaction pin `d6815b0c6` (findings 1169 · reviewMarks 250), the two absorbed `20261221-*` review deltas removed, and `20261222-1002-prose-contracts-machine-gates-persist-1.json` declared for the plan commit's F1 row (`before` d6815b0c6 → `after` 917e7e55b, +1 finding). `bun scripts/corpus-delta-check.ts --check` PASS — measured 1170 / 250, 23 commits swept · `findings-corpus.test.ts` 18 / 18.
+- **E25** — 2026-12-22, P5 version-parity + projection: `.changeset/1002-prose-contracts-machine-gates.md` declares both triggered packages (`@gtrabanco/agentic-workflow`, `@gtrabanco/pi-agentic-workflow`, patch), `lint-changeset` ok · `docs-generate` wrote `docs/generated/units.md` (1 written, 2 unchanged).
+- **E26** — 2026-12-22, P5 full gate: `bun scripts/local-gate.ts --no-bail` PASS across all 21 steps · `bun scripts/run-root-suite.ts` exit 0, 83 suites PASS, 0 FAIL.
 
 ## Next
 
-P5 owns the settle sets (duplicate `#1002` Fixes row in `docs/ROADMAP.md` — index-document, findings-corpus, roadmap-settle; the corpus-delta carrier for the plan commit's F1 finding row; regenerating `docs/generated/units.md`) and the full gate. P4 (Slice C docs commit, S9–S10) remains.
+P5 settles the lane and the close-out ladder: push the branch, open the PR carrying `Closes #1002` and this unit doc as the verification record, post the `/review-change` receipt at PR head, record the `Review:` line, `runner relay check 1002-prose-contracts-machine-gates` → PASS, then `State: Complete`.
 
 ## References
 
