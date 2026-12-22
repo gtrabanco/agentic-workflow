@@ -291,3 +291,4 @@ trailing prose would land outside it.
 | null | null | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 4 | 7789505 | 41 | 22771 | 14286 | 7752448 | 0 | 0 | 200737 | 304392 | 2026-12-22 | pi:session=01a29cf6-cdcd-75ce-9242-67512ca038cf |
 | 1042-bun-150-migration-d9 | null | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 14 | 105812827 | 528 | 226729 | 158770 | 105427328 | 0 | 0 | 2842318 | 2647231 | 2026-12-22 | pi:session=01a29d22-683c-75ce-9242-67535a7d618c |
 | null | null | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 5 | 16461077 | 94 | 44621 | 26440 | 16390016 | 0 | 0 | 601926 | 2674022 | 2026-12-22 | pi:session=01a29d7d-5134-75ce-9242-675512ad6607 |
+| 1042-bun-150-migration-d9 | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 40 | 1156000 | 7 | 129679 | 1681 | 1024640 | 0 | 0 | 266142 | 6442 | 2026-12-22 | pi:session=01a29c9a-fcb9-75ce-9242-67445fcb2e09#log-session |
