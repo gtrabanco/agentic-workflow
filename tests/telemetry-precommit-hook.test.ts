@@ -25,6 +25,7 @@ import { test } from "node:test";
 import {
   HOOK_MARKER,
   TELEMETRY_CARRIERS,
+  installPreCommitHook,
   preCommitHookBody,
   stageCarriers,
 } from "../scripts/telemetry-precommit-hook.ts";
@@ -69,17 +70,16 @@ test("stageCarriers stages only the carriers that changed, leaving an unrelated 
     git(["add", "unrelated.txt"]);
     fs.mkdirSync(path.join(fixture.dir, "docs", "workflow"), { recursive: true });
     fs.mkdirSync(path.join(fixture.dir, ".pi", ".telemetry"), { recursive: true });
-    // Only the ledger changed; the JSONL is absent.
+    // Only the ledger changed; the JSONL is absent. The ledger is on disk but
+    // not yet added — stageCarriers is the one that stages it.
     fs.writeFileSync(path.join(fixture.dir, "docs", "workflow", "TIER_COST.md"), "| row |\n");
-    git(["add", "docs/workflow/TIER_COST.md"]);
-    git(["reset", "-q", "docs/workflow/TIER_COST.md"]);
     const staged = stageCarriers(fixture.dir);
     assert.deepEqual(staged.staged, ["docs/workflow/TIER_COST.md"], "only the changed carrier is staged");
     assert.equal(fs.existsSync(path.join(fixture.dir, ".pi", ".telemetry", "sessions.jsonl")), false);
-    git(["commit", "-q", "-m", "fixture"]);
     // The unrelated file stayed where the caller put it — the hook never unstages.
     const status = git(["status", "--porcelain"]).stdout;
     assert.match(status, /A\s+unrelated\.txt/, "the hook never touches another staged file");
+    assert.match(status, /A\s+docs\/workflow\/TIER_COST\.md/, "the changed carrier is now staged");
   } finally {
     fixture.cleanup();
   }
@@ -99,6 +99,90 @@ test("stageCarriers reports an honest no-op when neither carrier changed", () =>
     git(["commit", "-q", "-m", "seed"]);
     const staged = stageCarriers(fixture.dir);
     assert.deepEqual(staged.staged, [], "a clean store stages nothing");
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test("installPreCommitHook writes an executable hook carrying the marker and is idempotent", () => {
+  const fixture = sandbox();
+  try {
+    const setup = Bun.spawnSync(["git", "-C", fixture.dir, "init", "-q", "-b", "main"], { stderr: "pipe", stdout: "pipe" });
+    assert.equal(setup.exitCode, 0, setup.stderr.toString());
+    const first = installPreCommitHook(fixture.dir);
+    assert.equal(first.status, "installed");
+    const hookPath = path.join(fixture.dir, ".git", "hooks", "pre-commit");
+    const body = fs.readFileSync(hookPath, "utf8");
+    assert.ok(body.includes(HOOK_MARKER));
+    assert.equal(fs.statSync(hookPath).mode & 0o111, 0o111, "the hook is executable");
+    const second = installPreCommitHook(fixture.dir);
+    assert.equal(second.status, "unchanged", "a second install is a no-op");
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test("installPreCommitHook refuses to overwrite a foreign hook without --force, and replaces it with it", () => {
+  const fixture = sandbox();
+  try {
+    Bun.spawnSync(["git", "-C", fixture.dir, "init", "-q", "-b", "main"], { stderr: "pipe", stdout: "pipe" });
+    const hookPath = path.join(fixture.dir, ".git", "hooks", "pre-commit");
+    fs.mkdirSync(path.dirname(hookPath), { recursive: true });
+    fs.writeFileSync(hookPath, "#!/usr/bin/env bash\necho foreign\n");
+    assert.throws(() => installPreCommitHook(fixture.dir), /not this hook/);
+    assert.ok(!fs.readFileSync(hookPath, "utf8").includes(HOOK_MARKER), "the foreign hook is untouched");
+    const forced = installPreCommitHook(fixture.dir, { force: true });
+    assert.equal(forced.status, "replaced");
+    assert.ok(fs.readFileSync(hookPath, "utf8").includes(HOOK_MARKER));
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test("installPreCommitHook writes the narrow JSONL gitignore exception once", () => {
+  const fixture = sandbox();
+  try {
+    Bun.spawnSync(["git", "-C", fixture.dir, "init", "-q", "-b", "main"], { stderr: "pipe", stdout: "pipe" });
+    fs.writeFileSync(path.join(fixture.dir, ".gitignore"), ".pi/.telemetry/\n");
+    const receipt = installPreCommitHook(fixture.dir);
+    assert.equal(receipt.gitignore.status, "added");
+    const text = fs.readFileSync(path.join(fixture.dir, ".gitignore"), "utf8");
+    assert.match(text, /^!\.pi\/\.telemetry\/sessions\.jsonl$/m, "the exception line lands");
+    assert.match(text, /^# 1030:/m, "the explanation names the unit");
+    const again = installPreCommitHook(fixture.dir);
+    assert.equal(again.gitignore.status, "present", "a second run adds nothing");
+    assert.equal(fs.readFileSync(path.join(fixture.dir, ".gitignore"), "utf8"), text);
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test("AC9: a reconstructor failure inside the hook reports to stderr and the commit proceeds", () => {
+  const fixture = sandbox();
+  try {
+    const git = (args: string[]): void => {
+      Bun.spawnSync(["git", "-C", fixture.dir, ...args], { stderr: "pipe", stdout: "pipe" });
+    };
+    git(["init", "-q", "-b", "main"]);
+    git(["config", "user.email", "fixture@example.test"]);
+    git(["config", "user.name", "Fixture"]);
+    fs.writeFileSync(path.join(fixture.dir, "keep.txt"), "k\n");
+    git(["add", "keep.txt"]);
+    git(["commit", "-q", "-m", "seed"]);
+    const hookPath = path.join(fixture.dir, ".git", "hooks", "pre-commit");
+    fs.mkdirSync(path.dirname(hookPath), { recursive: true });
+    fs.writeFileSync(hookPath, preCommitHookBody(), { mode: 0o755 });
+    // Point the hook at a stub crate entry that exits nonzero: the reconstructor failed.
+    fs.mkdirSync(path.join(fixture.dir, "packages", "agentic-workflow", "bin"), { recursive: true });
+    fs.writeFileSync(
+      path.join(fixture.dir, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"),
+      "process.stderr.write('reconstruct boom\\n'); process.exit(2);\n",
+    );
+    fs.writeFileSync(path.join(fixture.dir, "next.txt"), "n\n");
+    git(["add", "next.txt"]);
+    const committed = Bun.spawnSync(["git", "-C", fixture.dir, "commit", "-q", "-m", "next"], { stderr: "pipe", stdout: "pipe" });
+    assert.equal(committed.exitCode, 0, "the commit proceeds despite the reconstructor failure");
+    assert.match(committed.stderr.toString(), /reconstructor|telemetry pre-commit/, "the failure is reported to stderr");
   } finally {
     fixture.cleanup();
   }
