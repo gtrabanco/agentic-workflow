@@ -21,7 +21,7 @@
 
 import { appendJsonlSample, appendLedgerSample } from "@gtrabanco/agentic-workflow/telemetry/ledger";
 
-import type { TelemetrySample, TelemetrySink } from "./session-telemetry.js";
+import type { TelemetrySample, TelemetrySink, TelemetryTail } from "./session-telemetry.js";
 
 export interface LedgerSinkOptions {
   /** The absolute path of the ledger this sink appends to — any declared `tier-cost@N` grammar. */
@@ -46,7 +46,7 @@ export function createLedgerSink(options: LedgerSinkOptions): TelemetrySink {
   const { ledgerPath } = options;
   return {
     name: "tier-cost-ledger",
-    write(sample: TelemetrySample): void {
+    write(sample: TelemetrySample, _tail?: TelemetryTail | null): void {
       appendLedgerSample({ ledgerPath, sample });
     },
   };
@@ -77,8 +77,8 @@ export function createJsonlSink(options: JsonlSinkOptions): TelemetrySink {
   const { path: file } = options;
   return {
     name: "jsonl",
-    write(sample: TelemetrySample): void {
-      appendJsonlSample({ path: file, sample });
+    write(sample: TelemetrySample, tail?: TelemetryTail | null): void {
+      appendJsonlSample({ path: file, sample, tail: tail === undefined || tail === null ? null : { ...tail } });
     },
   };
 }

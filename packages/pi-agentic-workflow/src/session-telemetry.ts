@@ -75,7 +75,12 @@ export interface MessageUsage {
 export interface TelemetrySample {
   /** The crate's ledger writer indexes every sample by published column name. */
   readonly [field: string]: string | number | null;
-  readonly unit: string;
+  /**
+   * The unit the session worked on, or `null` when no route attributed one
+   * (#1030 S1). A null unit is the ledger's own spelling for an honest
+   * unattributed row — never an invented name.
+   */
+  readonly unit: string | null;
   readonly phase: string | null;
   readonly version: string | null;
   readonly model: string | null;
@@ -114,10 +119,38 @@ export interface TelemetryIdentity {
 /** The corpora a session accumulates; each one is a sorted token list. */
 export type TelemetryUsageKind = "subcommands" | "skills";
 
-/** A destination for one sample. A sink that throws never breaks another. */
+/** The closed abort classes a failed turn is classified into (#1030 S5). */
+export const ABORT_CLASSES = Object.freeze(["cancel-signal", "provider-retryable", "hard-failure"] as const);
+
+/** One abort class, from the closed published set. */
+export type AbortClass = (typeof ABORT_CLASSES)[number];
+
+/** The longest error text the tail carries; the keywords lead the message. */
+export const ERROR_TEXT_LIMIT = 200;
+
+/**
+ * The lifecycle tail a sample travels with (#1030 S4/S5). It is the second
+ * argument a sink receives — beside the published 27-field sample, never inside
+ * it: the ledger grammar (`tier-cost@2`/`@3`) keeps its scored columns, and the
+ * richer readings ride the JSONL line alone. Every value answers from events Pi
+ * already emits and the tool-call arguments the workflow already uses; no model
+ * ever enters the extraction.
+ */
+export interface TelemetryTail {
+  /** `cancel-signal=1,hard-failure=0,provider-retryable=2` — the closed abort ledger. */
+  readonly aborts: string | null;
+  /** Milliseconds of wait the session spent in post-failure gaps, never model time. */
+  readonly stall_ms: number | null;
+  /** The abort class that caused the biggest stall, or `null` when no stall was measured. */
+  readonly stall_cause: string | null;
+  /** Bounded text of the error that caused the stall; the keywords lead, never a prompt. */
+  readonly error: string | null;
+}
+
+/** A destination for one sample, with the lifecycle tail beside it when there is one. */
 export interface TelemetrySink {
   readonly name: string;
-  write(sample: TelemetrySample): void;
+  write(sample: TelemetrySample, tail?: TelemetryTail | null): void;
 }
 
 /**
@@ -134,8 +167,14 @@ export interface TelemetrySinkFailure {
 export interface SessionTelemetryOptions {
   /** The telemetry switch; `false` disables counting and emission entirely. */
   readonly enabled: boolean;
-  /** The unit the session is working on, as its directory is named. */
-  readonly unit: string;
+  /**
+   * The unit the session is working on, as its directory is named — or `null`
+   * when no route attributed one (#1030 S1): the sample then carries the
+   * literal null unit instead of the session writing nothing. A function is
+   * resolved when the sample is written, which is the moment a route that
+   * arrives mid-session (`noteCommand`, a unit-doc write) can name the unit.
+   */
+  readonly unit: string | null | (() => string | null);
   /**
    * The command that named the unit, from the closed `PHASE_LABELS` vocabulary.
    * Absent means the sample names no phase, which is what a caller outside a
@@ -185,11 +224,21 @@ export interface SessionTelemetryOptions {
   readonly disabled?: readonly string[];
 }
 
+export interface TurnEndMessage {
+  readonly usage?: MessageUsage;
+  readonly model?: string;
+  readonly provider?: string;
+  /** Pi's `stopReason` on the assistant message: `stop`, `error`, `aborted`, `length`, … */
+  readonly stopReason?: string;
+  /** The provider or session error text; bounded to the leading keywords by the tail. */
+  readonly errorMessage?: string;
+}
+
 export interface SessionTelemetry {
   /** The session's start, which is the window's first edge (#855 S3). */
   onSessionStart(event?: { timestamp?: number }): void;
   onTurnStart(event: { timestamp?: number }): void;
-  onTurnEnd(event: { message?: { usage?: MessageUsage; model?: string; provider?: string } }): void;
+  onTurnEnd(event: { message?: TurnEndMessage }): void;
   /**
    * One finished tool: its duration is tool time, and its name is a usage fact —
    * a `mcp__<server>__<tool>` name also names the MCP server the session used.
@@ -309,10 +358,25 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
 
   let tokens = 0;
   let turns = 0;
+  /** A dispatched command was noted: the session did workflow work (#1030 S1). */
+  let notedCommand = false;
   let modelMs = 0;
   let toolMs = 0;
   let windowStart: number | null = null;
   let windowToolMs = 0;
+  /** The closed abort ledger: one count per class of the published set. */
+  const aborts: Record<AbortClass, number> = { "cancel-signal": 0, "provider-retryable": 0, "hard-failure": 0 };
+  /** Waits measured in post-failure gaps, never summed into any model time. */
+  let stallMs = 0;
+  let sawStall = false;
+  /** The class of the last failed turn: the cause the next gap is charged to. */
+  let pendingStallCause: AbortClass | null = null;
+  /** The class the largest measured stall is charged to, kept for the tail. */
+  let stallCause: AbortClass | null = null;
+  /** Bounded error text of the last failed turn. */
+  let lastError: string | null = null;
+  /** The end of the last turn, to measure the gap before the next one. */
+  let lastTurnEnd: number | null = null;
   /** The session's first edge, from `onSessionStart`; absent means no window. */
   let sessionStart: number | null = null;
   /** The final flush happened: the session is closed, no boundary may emit. */
@@ -353,6 +417,34 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
   /** `null` for a stat the operator disabled: absent, never a zero (#855 S14). */
   function kept<T>(field: string, value: T): T | null {
     return disabled.has(field) ? null : value;
+  }
+
+  /**
+   * The abort class of one failed turn, from `stopReason` + the error text's
+   * keywords alone (#1030 S5): `aborted` is a cancel signal and is never
+   * subdivided; a provider 429/5xx or a retryable transport word is the provider's
+   * to retry; anything else is a hard failure. A clean `stop` answers `null`.
+   */
+  function classifyAbort(stopReason: string | undefined, errorMessage: string | undefined): AbortClass | null {
+    const reason = String(stopReason ?? "").trim().toLowerCase();
+    const text = String(errorMessage ?? "").toLowerCase();
+    if (reason === "stop" || reason === "tooluse" || reason === "length" || reason === "pending" || reason === "") return null;
+    if (reason === "aborted" || /abort|cancel|interrupt/.test(text)) return "cancel-signal";
+    if (/\b(429|500|502|503|504)\b|rate limit|timeout|timed out|econnreset|etimedout|network_error|overloaded|temporar/.test(text)) {
+      return "provider-retryable";
+    }
+    return "hard-failure";
+  }
+
+  /** The tail beside the sample: absent fields when the operator disabled them. */
+  function tail(): TelemetryTail {
+    const ledger = ABORT_CLASSES.map((cls) => `${cls}=${aborts[cls]}`).sort().join(",");
+    return {
+      aborts: kept("aborts", ledger),
+      stall_ms: kept("stall_ms", sawStall ? Math.round(stallMs) : null),
+      stall_cause: kept("stall_cause", sawStall ? stallCause : null),
+      error: kept("error", lastError),
+    };
   }
 
   /**
@@ -406,7 +498,7 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
     // duration is the difference: wall clock, never model time.
     const endedAt = sessionStart === null ? null : now();
     return {
-      unit: options.unit,
+      unit: typeof options.unit === "function" ? options.unit() : options.unit,
       phase: kept("phase", phase),
       version: options.version === undefined ? packageVersion() : options.version,
       model: modelOf(),
@@ -437,6 +529,16 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
   }
 
   /**
+   * Whether the session has measurable work to emit (#1030 S1): at least one
+   * turn, one tool millisecond or one token. A session that only started and
+   * settled — no prompt ran, nothing was spent — composes nothing, which is
+   * what keeps an idle host from appending an all-zero line at every settle.
+   */
+  function hasWork(): boolean {
+    return turns > 0 || toolMs > 0 || tokens > 0 || notedCommand;
+  }
+
+  /**
    * Write the current sample unless the sinks already hold exactly this one. A
    * sample repeated unchanged can only be a re-emission — a run that measured
    * nothing adds no turn, no token and no tool millisecond — and writing it
@@ -445,12 +547,13 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
   function writeCurrent(): TelemetrySample | null {
     const payload = sample();
     if (payload === null) return null;
+    if (!hasWork()) return null;
     const identity = JSON.stringify(payload);
     if (identity === lastWritten) return null;
     lastWritten = identity;
     for (const sink of sinks) {
       try {
-        sink.write(payload);
+        sink.write(payload, tail());
       } catch (error) {
         // One broken destination must not cost the others their sample, and a
         // shutdown must never be blocked by a writer. The refusal is reported
@@ -478,7 +581,10 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
     noteUsage(kind, name) {
       if (!options.enabled) return;
       const trimmed = String(name ?? "").trim();
-      if (trimmed !== "") usage[kind].add(trimmed);
+      if (trimmed !== "") {
+        notedCommand = true;
+        usage[kind].add(trimmed);
+      }
     },
 
     notePhase(next) {
@@ -488,7 +594,16 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
 
     onTurnStart(event) {
       if (!options.enabled) return;
-      windowStart = typeof event.timestamp === "number" ? event.timestamp : now();
+      const started = typeof event.timestamp === "number" ? event.timestamp : now();
+      // A turn that follows a failed one opens a stall gap: the wait between the
+      // failed turn's end and this turn's start is stall time, never model time.
+      if (pendingStallCause !== null && lastTurnEnd !== null && started > lastTurnEnd) {
+        stallMs += started - lastTurnEnd;
+        sawStall = true;
+        stallCause ??= pendingStallCause;
+      }
+      pendingStallCause = null;
+      windowStart = started;
       windowToolMs = 0;
     },
 
@@ -510,6 +625,16 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
       if (typeof message?.provider === "string" && message.provider !== "") {
         providerTurns.set(message.provider, (providerTurns.get(message.provider) ?? 0) + 1);
       }
+      // #1030 S5: a failed turn is classified into the closed abort set, and the
+      // wait that follows it is charged to the separated stall budget.
+      const abortClass = classifyAbort(message?.stopReason, message?.errorMessage);
+      if (abortClass !== null) {
+        aborts[abortClass] += 1;
+        pendingStallCause = abortClass;
+        const raw = String(message?.errorMessage ?? "").trim();
+        lastError = raw === "" ? null : raw.slice(0, ERROR_TEXT_LIMIT);
+      }
+      lastTurnEnd = now();
       turns += 1;
       if (windowStart !== null) {
         // The window covers the whole turn, tools included; what the model spent

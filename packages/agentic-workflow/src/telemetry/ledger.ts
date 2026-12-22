@@ -422,10 +422,14 @@ export function appendLedgerSample(options: { ledgerPath: string; sample: Teleme
  * re-emission to swallow. A caller that merges (the #624 reconstruction) keys on
  * `source` before it appends.
  */
-export function appendJsonlSample({ path: file, sample }: { path: string; sample: TelemetrySample }): void {
+export function appendJsonlSample({ path: file, sample, tail }: { path: string; sample: TelemetrySample; tail?: Record<string, string | number | null> | null }): void {
   const values = sample;
   const missing = TELEMETRY_SAMPLE_FIELDS.filter((field) => !(field in values));
   if (missing.length > 0) throw new Error(`the sample carries no value for: ${missing.join(", ")}`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.appendFileSync(file, `${JSON.stringify(orderedSample(sample))}\n`);
+  // #1030: the lifecycle tail rides beside the published 27 fields — the ledger
+  // grammar's columns (`appendLedgerSample`) never see it, and the line keeps the
+  // published fields as its prefix so every reader that trusts one trusts both.
+  const line = tail ? { ...orderedSample(sample), ...tail } : orderedSample(sample);
+  fs.appendFileSync(file, `${JSON.stringify(line)}\n`);
 }
