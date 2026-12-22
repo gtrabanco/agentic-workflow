@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1042-bun-150-migration-d9",
+  "event": "review",
+  "before": "af5e08d8475250d4bd48e7f68baf6abad183a592",
+  "after": "d3414c045ece60d836a50f61a0353428bb75baf3",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Review-change cycle 2's closeout receipt row: the R3 row added to docs/fix/1042-bun-150-migration-d9/SPEC.md's ## Log (the commit after=this one carries it) records the review-receipt emit that landed the PR-head receipt on PR #1120 (verify current at af5e08d8475250d4bd48e7f68baf6abad183a592). One review mark, no finding-row movement; the receipt comment itself carries no counter."
+}
