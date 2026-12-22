@@ -165,8 +165,8 @@
     "bun": ">=1.4"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json",
+    "build": "bun ../../scripts/package-build.ts .",
+    "typecheck": "bun check -p tsconfig.json",
     "test": "bun run --cwd ../agentic-workflow-schema build && bun run build && bun ../../scripts/run-root-suite.ts --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
     "build:compile": "bun scripts/build-compile.ts",
     "bundle:template": "bun scripts/bundle-template.ts",

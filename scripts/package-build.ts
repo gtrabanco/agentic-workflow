@@ -1,14 +1,24 @@
 #!/usr/bin/env bun
 /**
  * package-build.ts — the single emit owner for the four workspace packages
- * (unit 1042 D1: `bun build --library` replaces the `tsc` build leg).
+ * (unit 1042 D1: `bun build` replaces the `tsc` build leg).
  *
- * Every non-ambient `src/**\/*.ts` module is an entry, so the emitted tree
- * keeps exactly one `.js` + one `.d.ts` per source module — the shape tsc's
- * `--declaration` emit produced. Bun's `--library` form additionally lands a
- * `dist/package.json`, a per-entry `.aot.ts` companion, and copies the
- * package's README/LICENSE wrappers; those extras are pruned here so the
- * published tarball carries the same file surface as before.
+ * Every non-ambient `src/**\/*.ts` module is an entry with `--no-bundle --root
+ * src`, so the emitted tree keeps exactly one `.js` + one `.d.ts` per source
+ * module at its src-relative path — the shape tsc's `--declaration` emit
+ * produced — and each emitted module imports its siblings as real files, so
+ * module-level state (pi's provider-preset registry) stays a single instance
+ * across entries. `--dts` emits the declarations in the same pass.
+ *
+ * The `--no-bundle` form keeps relative `.ts` specifiers unchanged; tsc's
+ * `rewriteRelativeImportExtensions` rewrote them to `.js`, so the emitted `.js`
+ * gets the same rewrite (a no-op for the packages whose sources already spell
+ * `.js`).
+ *
+ * Two extras the emitter leaves behind are pruned so the published surface
+ * matches the tsc baseline: an ambient `src/*.d.ts` declaration unwrapped into
+ * a dist `.d.ts` with no module sibling, and (when present) the `.aot.ts`
+ * companions.
  *
  * Ambient `*.d.ts` sources are not entries and are not copied: tsc's
  * `--declaration` emit never landed them in `dist/` either.
@@ -50,31 +60,71 @@ fs.rmSync(DIST, { recursive: true, force: true });
 
 const result = spawnSync(
   "bun",
-  ["build", ...ENTRIES, "--outdir", "dist", "--library", "--entry-naming", "[name].[ext]"],
+  [
+    "build",
+    ...ENTRIES,
+    "--outdir",
+    "dist",
+    "--no-bundle",
+    "--root",
+    "src",
+    "--dts",
+    // `[dir]` keeps the src-relative directory: a nested module lands at the
+    // same path tsc's `--declaration` emit gave it, and packages whose nested
+    // modules share a basename (`crate`: alpha/index.ts + beta/index.ts) never
+    // collide. A flat package emits the same tree (`[dir]` is then empty).
+    "--entry-naming",
+    "[dir]/[name].[ext]",
+  ],
   { cwd: PACKAGE_ROOT, encoding: "utf8", env: process.env },
 );
-// `--library` warns for every `exports` entry its own generated dist manifest
-// does not see built (the JSON Schema projections are static files, not
-// entries) — those warnings are noise; a real failure still exits non-zero.
+// The emitter warns about the `.aot.ts` companions it cannot produce in
+// `--no-bundle` mode and about exports its generated manifest does not see —
+// noise that never changes the exit code; a real failure still exits non-zero.
 const warnings = (result.stderr ?? "")
   .split("\n")
-  .filter((line) => line.length > 0 && !line.startsWith("warn: dist/package.json has no "));
+  .filter((line) => line.length > 0 && !line.startsWith("warn: "));
 if (result.error || result.status !== 0) {
   process.stderr.write(warnings.join("\n") + "\n");
-  process.stderr.write(`package-build: bun build --library failed (exit ${result.status ?? "spawn-error"})\n`);
+  process.stderr.write(`package-build: bun build --dts failed (exit ${result.status ?? "spawn-error"})\n`);
   process.exit(result.status ?? 1);
 }
 
-// Prune the `--library` wrappers: the package manifest already describes the
-// exports and files, and the `.aot.ts` companions are bun-compile artifacts no
-// consumer imports from the published tree.
-for (const name of fs.readdirSync(DIST)) {
-  if (
-    name === "package.json" ||
-    name === "LICENSE" ||
-    name === "README.md" ||
-    name.endsWith(".aot.ts")
-  ) {
-    fs.rmSync(path.join(DIST, name), { recursive: true, force: true });
+// Rewrite relative `.ts` specifiers in the emitted `.js` to `.js`: tsc's
+// `rewriteRelativeImportExtensions` did this, and a published `.js` importing a
+// `.ts` file cannot resolve under Node. Sources that already spell `.js` are
+// untouched.
+function rewriteSpecifiers(dir: string): void {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      rewriteSpecifiers(full);
+      continue;
+    }
+    if (!entry.name.endsWith(".js")) continue;
+    const source = fs.readFileSync(full, "utf8");
+    const rewritten = source.replace(/(from\s+|import\s*\(\s*)(["'])(\.\.?\/[^"']*)\.ts\2/g, "$1$2$3.js$2");
+    if (rewritten !== source) fs.writeFileSync(full, rewritten);
   }
 }
+rewriteSpecifiers(DIST);
+
+// Prune the emitter extras: the `.aot.ts` companions and an ambient
+// `src/*.d.ts` declaration unwrapped into a dist `.d.ts` with no module
+// sibling (`bun_sqlite.d.ts`), which tsc's `--declaration` emit never landed.
+function prune(dir: string): void {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      prune(full);
+      continue;
+    }
+    if (
+      entry.name.endsWith(".aot.ts") ||
+      (entry.name.endsWith(".d.ts") && !fs.existsSync(full.replace(/\.d\.ts$/, ".js")))
+    ) {
+      fs.rmSync(full, { recursive: true, force: true });
+    }
+  }
+}
+prune(DIST);
