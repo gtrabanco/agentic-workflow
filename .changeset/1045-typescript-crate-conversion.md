@@ -12,8 +12,9 @@ The whole first-party JavaScript frontier is now strict TypeScript: the runner c
 configuration: `packages/agentic-workflow/tsconfig.json` (strict, NodeNext,
 verbatimModuleSyntax, erasableSyntaxOnly — the schema package's pattern) drives the
 typecheck (`bun check --incremental`, wired into the local gate's `typecheck` step), and
-`packages/agentic-workflow/tsconfig.build.json` emits the JS and declarations to `dist/`
-(`bun run --cwd packages/agentic-workflow build`). The 30 `.d.mts` declaration twins retire
+`bun run --cwd packages/agentic-workflow build` emits the JS and declarations to `dist/`
+(the shared emit owner `scripts/package-build.ts` — fix 1042 retired the tsc-only
+`tsconfig.build.json` it replaced). The 30 `.d.mts` declaration twins retire
 (D4): the exports map's `types` point at the tsc-emitted `dist/**.d.ts`.
 
 The "no build step" claim is retired in the crate's manifest description and README, in

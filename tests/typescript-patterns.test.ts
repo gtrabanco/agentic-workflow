@@ -35,6 +35,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const SUITE = fileURLToPath(import.meta.url);
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SKILL = path.join(ROOT, "skills/typescript-patterns/SKILL.md");
 const REFERENCES = path.join(ROOT, "skills/typescript-patterns/references");
@@ -199,7 +200,7 @@ test("the tree ships no typescript devDependency and the suite shells no tsc", (
       );
     }
   }
-  const suite = read(__filename);
+  const suite = read(SUITE);
   assert.doesNotMatch(suite, /node_modules\/\.bin\/tsc/u, "the suite must not look for a pinned tsc binary");
 });
 
