@@ -1,0 +1,379 @@
+---
+type: fix
+scope: medium
+roadmap_summary: Issue [#1042](https://github.com/gtrabanco/agentic-workflow/issues/1042) (M): the owner-adopted D9 slice of the Bun 1.5.0 migration — every emit leg moves to `bun build --library` (Bun ships the `.d.ts` emitter), every diagnostics leg to `bun check -p`, the `serena-activation-check` tsc resolution is retired, and the `typescript` devDependency is removed from all four packages + the lockfile — the zero-TypeScript-toolchain state, accepted via recorded accepted-diff + consumer suites, executed as relay legs.
+ac-hash: a1e972d95d9832fb322b66764e77ae91acc44cdbbb97b9b0eb9b7f5d58010852
+---
+
+# fix/1042-bun-150-migration-d9
+
+> The owner-adopted **D9** slice of the Bun 1.5.0 migration audit (issue #1042,
+> decided 2026-12-19): the repository reaches the **zero-`typescript`-devDependency**
+> state — emit via `bun build --library`, diagnostics via `bun check -p` —
+> on the already-prepared branch `fix/1042-bun-150-migration-audit`
+> (worktree `.worktrees/fix-1042-bun-150-migration-audit`). The owner invoked the
+> lane with `--from-issue #1042 and use pi-relay legs`; execution hands off one
+> phase per Relay leg (packet `.agentic-workflow/relays/1042-bun-150-migration-d9/`).
+> Supersedes nothing; D10 is moot once D9 lands (recorded under Non-goals).
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261222.2
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261222.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"glm-5.3-flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"max"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#1042` — Bun 1.5.0 migration audit - report for approval. The PR must close it
+via `Closes #1042`. The issue body carries the owner's decisions; this unit
+implements the one owner-adopted open migration task (D9). The other Tasks rows
+route elsewhere (see Non-goals).
+
+## Specs
+
+Requirements, each numbered `S#` and quoting the requester's own words verbatim
+between the quote markers. Cut one requirement per distinct ask, in the order the
+issue states them. Corrections append under their own id.
+
+**S1 — Emit legs move to `bun build --library`.**
+> "D9 (ADOPTED — do it): migrate emit legs to `bun build --library`, diagnostics legs to `bun check -p`, retire `serena-activation-check.mjs` tsc resolution, then REMOVE `typescript` from the three package.json devDeps + lockfile; accept = dist rediff + consumer suites green"
+
+**S2 — Diagnostics legs move to `bun check -p`.**
+> "diagnostics legs → `bun check -p` (follows tsconfig + project references, like `tsc -b`)"
+
+**S3 — The `serena-activation-check` tsc resolution is retired.**
+> "retire the `serena-activation-check.mjs` tsc resolution"
+
+**S4 — The `typescript` devDependency is removed everywhere.**
+> "REMOVE the `typescript` devDependency from all three packages + lockfile"
+
+**S5 — Acceptance is the dist contract held, not a blind swap.**
+> "accept = dist rediff + consumer suites green" · (issue finding 7:) "the accept criterion stays: byte-compare emitted `index.js`/`index.d.ts` vs tsc output (or a recorded accepted-diff), then the consumer suites"
+
+**S6 — The policy cost is recorded, not hidden.**
+> "Policy note: emit becomes bun-only (precedent: the runner, #1011)."
+
+### Corrections
+
+**S1a — The affected set is four packages, not three (issue-body slip).**
+> The issue's D9 rows say "three package.json devDeps"; the tree's census is
+> four importers (schema, crate, pi, pi-nan — `rg '"typescript"'
+> packages/*/package.json`). The owner's same body already names the 2026-12-19
+> lock refresh across "four importers" (fix #1102), so four is the owner's own
+> number; the task migrates all four. (Unit-doc correction L2, 2026-12-22.)
+
+## Acceptance criteria
+
+Frozen at the cut; the `ac-hash:` frontmatter line is this section's hash.
+Induced from the issue's own accept criterion (S5, finding 7: "accept = dist
+rediff + consumer suites green") plus the bun-only policy note (S6) — every AC
+carries its observing command.
+
+1. **S1/S2/S5 — the emitted dist holds the contract on the two contract-bearing packages.** `cd packages/agentic-workflow-schema && bun run build && bun run test && bun run check:pre-execution-schemas && bun run check:verification-schemas` exits 0, and `cd packages/pi-nan-agentic-workflow && bun run test` exits 0 — consumer suites green over the emitted `dist/index.js`/`dist/index.d.ts` (the rediff's accepted-diff is the D2 record in decisions.md).
+2. **S1/S5 — the remaining two packages' emit + suites are green.** `cd packages/pi-agentic-workflow && bun run test` exits 0 (75/75 per-file dist shape, extension entry paths intact) and `cd packages/agentic-workflow && bun run test` exits 0 (exports-map twin set + barrel present).
+3. **S3 — the serena check runs without a tsc path.** `rg -c 'typescript/bin/tsc' scripts/serena-activation-check.ts` prints no matches, `bun packages/pi-agentic-workflow/test/serena-activation-check.test.ts`-equivalent (`bun test packages/pi-agentic-workflow/test/serena-activation-check.test.ts`) exits 0, and the staged-copy type-check runs through `bun check -p`.
+4. **S4/O5 — the dependency is gone and no shim keeps it.** `rg -c '"typescript"' packages/*/package.json bun.lock` prints no matches, `bun install --frozen-lockfile` exits 0, and all four `bun run build` invocations exit 0 (bun-only emit recorded per O3).
+5. **S2 — diagnostics run bun-native.** `rg -n '\btsc\b' scripts/local-gate.ts packages/agentic-workflow-schema/package.json packages/agentic-workflow/package.json packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json` names no invocation (node-compat-only prose aside), and `bun check` exits 0 in all four packages; `bun run check:pre-execution-schemas`/`check:verification-schemas` exit 0 without a tsc pre-leg.
+6. **S3/IR3 — the compiler-contract suite still measures patterns without weakening.** `bun test tests/typescript-patterns.test.ts` exits 0 with every diagnostic-code assertion preserved (or re-based with the recorded mechanical ground in its E row), and `bun test packages/pi-agentic-workflow/test/serena-activation-check.test.ts` exits 0.
+7. **S6/O4 — documentation currency ships in the same diff.** `rg -c '\btsc\b' AGENTS.md` reads 0, `skills/typescript-patterns/SKILL.md` Step 0 names the tree's kept compiler source, and `.github/workflows/publish.yml`'s touched lines name the bun-native build; `bun scripts/lint-changeset.ts .changeset/1042-bun-150-migration-d9.md` exits 0.
+8. **S5 — the full gate is green on the settled head.** `bun scripts/local-gate.ts` exits 0 (the bench-aot binary absence recorded as known pre-existing and rebuilt where the step needs it), and `git diff --name-only origin/main...HEAD` stays inside the Surfaces section's set — the diff names exactly the declared paths.
+9. **O6 — the relay chain is closed per contract.** `runner relay check 1042-bun-150-migration-d9` exits 0 at `State: Active` (per leg) and the closeout ladder runs at the last leg; the coherence review's R row lands in `## Log` before any `→ Next:` close-out line (the receipt stage per RELAY.md §Receipt boundary).
+
+## Impact
+
+- **Every emit leg** becomes bun-only: `bun build --library` needs Bun (precedent:
+  the runner binary is bun-only per #1011; the repo's runtime convention is
+  bun-first with node as documented fallback — a bare-node contributor can no
+  longer run `bun run build` for the four packages). The node `--test` fallback
+  for suites is untouched.
+- **Gate hot-loop**: `schema-build`/`crate-build` run the packages' `build`
+  scripts — measured emit times move from ≈0.4 s + 1.55 s (tsc) to ≈1.3 s + 33.6 s
+  (all-entries `--library`, exact-shape form). `pi-suite-bun`'s pre-build ≈3.9 s,
+  `pi-nan-suite-bun`'s ≈0.85 s. Net ≈ +36 s worst-case per full gate on this
+  container; recorded as the accepted cost, never silently absorbed.
+- **`bun check` already enforced at diagnostics** (gate R8, #1008) — the crate's
+  `typecheck` script and the schema generators' pre-legs follow the same move.
+- **`tests/typescript-patterns.test.ts`** is the one suite that shells the pinned
+  `tsc` (diagnostic codes + `--extendedDiagnostics` counters). It is revised in
+  the same change to resolve the compiler through Bun's shipped checker or the
+  tool surfaces the zero-typescript state keeps — never weakened (IR3).
+- **`scripts/serena-activation-check.ts`** hardcodes
+  `node_modules/typescript/bin/tsc` to type-check the staged pi package; revised
+  to `bun check -p` against the same staged copy.
+- **The pi-compat guard** runs `tsc --noEmit` inside its npm temp legs; with the
+  dep removed the leg's graph carries no tsc at all (probed), so the leg moves
+  to `bun check`.
+- **Distribution**: the emitted shape is Bun's bundled-`--library` layout with
+  per-file entries for every src module of schema/pi/pi-nan (exact tsc dist
+  parity, probed 2026-12-22) and the exports-map-twin-complete set for the crate;
+  the crate's dist keeps every exports-map twin plus the barrel. The accepted
+  deltas (js comment stripping; d.ts relative imports as `.js` instead of tsc's
+  `.ts` specifiers; the crate's per-entry bundle duplication) are recorded in
+  `decisions.md` as the accepted-diff.
+- **Documentation currency**: AGENTS.md's normalizer-inventory rows name `tsc` as
+  the build generator; `skills/typescript-patterns/SKILL.md` Step 0 reads
+  `packages/*/node_modules/.bin/tsc --version`; the crate README/publish flow
+  comment names tsc in `prepare`. All updated in the same PR.
+- **D10 becomes moot**: `bun check` already targets TS 7.1 semantics, and with
+  the dep removed there is no installed compiler left to bump (issue D10's own
+  conditional).
+
+## Surfaces
+
+- packages/agentic-workflow-schema
+- packages/agentic-workflow
+- packages/pi-agentic-workflow
+- packages/pi-nan-agentic-workflow
+- scripts (gate + serena check + pin-watch watch set)
+- tests (typescript-patterns suite)
+- skills/typescript-patterns
+- .github/workflows (publish flow comment + install leg)
+- AGENTS.md (normalizer-inventory rows)
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `scripts/run-root-suite.ts` dist-rebuild | resolves `dist/index.js` staleness against the new build's outputs (the bundled-`--library` emit rewrites `dist/index.js` + `dist/index.d.ts` every run; the mtime rule reads them the same way) | P1 |
+| `scripts/schema-runtime.ts` + root suites importing `dist/index.js` | unchanged specifier; the module graph they read is the emitted one | P1 |
+| Gate steps `schema-build`, `crate-build`, `typecheck`, `schema-suite-bun` pre-leg, `pi-suite-bun` pre-legs, `pi-nan-suite-bun` pre-leg, `pi-compat-guard` | each leg's argv/script becomes the bun-native form | P2 |
+| `packages/*/package.json` consumers of the `build` script (`check:*`, `prepublishOnly`, `prepare`, `build:deps`) | every referenced script updated in the same package | P2 |
+| `tests/typescript-patterns.test.ts` + `skills/typescript-patterns/SKILL.md` | the compiler-source contract revised to the zero-typescript state | P3 |
+| `scripts/serena-activation-check.ts` + its contract suite | `bun check -p` against the staged copy; refusal paths re-worded | P3 |
+| pin-watch / dependency advisory | the `typescript` row leaves the watched set by vanishing from the manifests (derived census — no config edit) | P4 |
+| `.github/workflows/publish.yml` | comments and install/build legs name the bun-native build; no workflow graph change | P4 |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | every surface (no new network/exec surfaces; the build gains no fetch) | n/a — build-tool rewrite only, no runtime surface changes |
+| observability | gate steps report through the feedback channel as today | n/a — no new command surfaces |
+| error states | the new build scripts fail closed on emit errors (bun build exit codes surface through the gate steps) | n/a — same failure contract as tsc legs |
+| i18n-and-copy | committed artifacts stay English-only (IR9) | docs step |
+| performance | the emit-time regression above is measured and recorded, not absorbed | P1 evidence |
+
+## Retirements
+
+| Retired | Replacement | Evidence |
+|---|---|---|
+| the `typescript` devDependency row in all four `packages/*/package.json` + its lockfile edges | nothing — the state is zero-typescript | `rg -c '"typescript"' packages/*/package.json` → 0 after P4 |
+| `scripts/serena-activation-check.ts`'s `node_modules/typescript/bin/tsc` resolution + its missing-compiler refusal path | `bun check -p` on the staged copy | `rg -c 'typescript/bin/tsc' scripts/` → 0 |
+| the diagnostics legs' `tsc`/`tsc -p` invocations (crate `typecheck` script, schema generator `check:*` pre-legs, gate `schema-suite-bun` pre, pi-compat guard) | `bun check` / `bun check -p` | `rg -c '\btsc\b' scripts/local-gate.ts packages/*/package.json` → only dead prose, then 0 |
+| AGENTS.md normalizer rows reading "generator (`tsc`, emits `dist/`)" | "generator (`bun build --library`, emits `dist/`)" | the block's own re-pin |
+| `skills/typescript-patterns/SKILL.md` Step 0's `node_modules/.bin/tsc --version` reader | the version source the zero-typescript tree keeps (bun's checker release + the tool doctor) | readback in P3 |
+| `.github/workflows/publish.yml`'s tsc-naming comments/leg shape | bun-native naming | readback in P4 |
+
+## Non-goals
+
+- **D6/D7** — the combined lint+fmt normalization unit (3003 files), with its
+  normalizer-inventory rows, gate legs and red-first suites. Own unit.
+- **D8** — `bun link` documentation. Deferral recorded in the issue; revisit on
+  owner request.
+- **D3/D4** — AOT/compiled-CLI distribution. Deferred with measured evidence
+  (issue finding 4).
+- **D10** — TypeScript 7.1.x re-pin. Moot when D9 lands (nothing left to bump);
+  the issue's own conditional.
+- **#1045's JS→TS conversion** — the native-API ledger rides that unit, not this
+  one (issue finding 9 is recorded there).
+- No test weakening: every suite touched is repaired by code or by a recorded
+  mechanical source change, never by relaxing an assertion (IR3).
+- No `bunfig.toml`/normalizer-inventory row beyond what the D9 change itself
+  requires (the lint/fmt rows belong to D6/D7).
+
+## Risk tier
+
+Computed, never chosen — `runner ceremony tier classify --paths <scope>`:
+
+- **Tier** — `high` · **Task Size** — understood=true, contained_risk=named, resumable_from_diff=true, ceremony=unit-doc+review-change, verification=review-change
+- **Named high-risk item** — `{"path":".github/workflows/publish.yml","signal":"ci"}` — the publish workflow comment/install legs are touched; the change is comment + leg-argv shaping with no graph or trigger change, recorded here per the verdict and re-classified at the diff stage.
+- Baseline classifier run 2026-12-22 (pre-change scope): exit 0, `tier: high`,
+  `reason_kind: named-high-risk`, one signal. The manifests/lock/scripts scope
+  alone classifies `standard`; the ci signal drives the verdict.
+
+## Future
+
+- **D8 dev-loop tip** — `bun link` documented in PACKAGES.md — owner-deferred
+  (issue D8: "document as a dev-loop tip … defer, or reject"). Status `open`
+  (2026-12-22, recorded at unit open from the issue's Pending decisions).
+
+## Future cost
+
+| Rule | Who it binds |
+|---|---|
+| Every new emit leg in any package uses `bun build --library` (or `bun build --compile` for binaries) — never `tsc`, which no longer exists in the tree | every unit that touches packages/*/package.json build scripts |
+| The pi-compat guard and every diagnostics leg use `bun check [-p]`; a new tsconfig joins the guard's package list explicitly | gate-touching units |
+| The emitted dist shape is `--library`'s accepted-diff (recorded in this unit's decisions.md); a consumer that needs a deep dist path not in the exports map must add the entry, not re-spread tsc | consumer-facing units |
+
+## Applicable tests
+
+- `bun test test/*.test.{mjs,ts}` per package (schema 1247-ish suite, crate root
+  suite, pi suite, pi-nan suite) — consumer suites green after each emit swap.
+- `bun run check:pre-execution-schemas` / `check:verification-schemas` — the
+  generator pre-legs on the new diagnostics path.
+- `bun test tests/typescript-patterns.test.ts` (revised) — the compiler-contract
+  suite proves the zero-typescript state still measures patterns.
+- `bun test packages/pi-agentic-workflow/test/serena-activation-check.test.ts`
+  (readback of the staged-copy type-check path).
+- `bun scripts/local-gate.ts --list`-level verification: the gate's step table
+  resolves with the new argvs; a full `local-gate` run is the phase-gate.
+
+## Known pre-existing issues
+
+- `tests/bench-aot.test.ts` fails in this checkout when the gitignored
+  `dist-compile/agentic-workflow` binary is absent — fails on the base commit
+  too (`bun run --cwd packages/agentic-workflow build:compile` rebuilds it).
+  Does-not-affect this unit's steps; recorded so a red bench row is never read
+  as a D9 regression.
+- `bun install` was required in this checkout before any check (node_modules
+  absent); completed 2026-12-22, lockfile untouched.
+
+## Tasks
+
+- P1 — Emit swap on the two contract-bearing packages: `packages/agentic-workflow-schema` and `packages/pi-nan-agentic-workflow` — new build scripts (all-src-modules-as-entries `bun build --library`, wrapper-extras prune, ambient-d.ts handling), generator `check:*` pre-legs to `bun check -p tsconfig.test.json`-equivalent, `check-verification-package`/`check-pre-execution-package` dist assertions re-verified against the emitted shape (validator: `cd packages/agentic-workflow-schema && bun run build && bun run test && bun run check:pre-execution-schemas && bun run check:verification-schemas` exits 0)
+  (Implements: S1, S5, S6)
+  - Relevant files: packages/agentic-workflow-schema/package.json, packages/agentic-workflow-schema/scripts/check-pre-execution-package.ts, packages/agentic-workflow-schema/scripts/check-verification-package.ts, packages/pi-nan-agentic-workflow/package.json
+- P2 — Emit swap on the two remaining packages: `packages/pi-agentic-workflow` (75/75 exact per-file shape preserved; extension entry paths intact for pi-nan's deep imports) and `packages/agentic-workflow` (exports-map twin set + barrel; crate build script + `typecheck` script to `bun check`), then the gate's step argvs (`schema-suite-bun` pre, `pi-suite-bun` pre, `pi-nan-suite-bun` pre, `pi-compat-guard` legs) to the bun-native forms (validator: `cd packages/pi-agentic-workflow && bun run test` exits 0 && `cd packages/agentic-workflow && bun run test` exits 0)
+  (Implements: S1, S2, S5, S6)
+  - Relevant files: packages/pi-agentic-workflow/package.json, packages/agentic-workflow/package.json, scripts/local-gate.ts
+- P3 — Repair the two compiler-consumer surfaces: `scripts/serena-activation-check.ts` (staged-copy type-check via `bun check -p`, refusal wording re-based) and `tests/typescript-patterns.test.ts` + `skills/typescript-patterns/SKILL.md` Step 0 (the compiler source the zero-typescript tree keeps; every diagnostic-code assertion preserved or re-based with its recorded ground — never weakened, IR3) (validator: `bun test packages/pi-agentic-workflow/test/serena-activation-check.test.ts tests/typescript-patterns.test.ts` exits 0)
+  (Implements: S3, S5, S6)
+  - Relevant files: scripts/serena-activation-check.ts, tests/typescript-patterns.test.ts, skills/typescript-patterns/SKILL.md, packages/pi-agentic-workflow/test/serena-activation-check.test.ts
+- P4 — Remove the dependency: the four `packages/*/package.json` devDep rows, `bun install` to collapse the lockfile edges, `bun run build` green in all four with `typescript` absent from the tree (validator: `rg -c '"typescript"' packages/*/package.json` prints no matches && `bun install --frozen-lockfile && cd packages/agentic-workflow-schema && bun run build` exits 0)
+  (Implements: S4, S5)
+  - Relevant files: packages/agentic-workflow-schema/package.json, packages/agentic-workflow/package.json, packages/pi-agentic-workflow/package.json, packages/pi-nan-agentic-workflow/package.json, bun.lock
+- P5 — Documentation currency + publish flow: AGENTS.md normalizer-inventory rows, crate README build-script naming, `.github/workflows/publish.yml` comments/leg naming, changeset for the four packages, `docs/generated/units.md` regeneration (validator: `bun run --cwd packages/agentic-workflow-schema check:config-schema` exits 0 && `node scripts/run-root-suite.ts --dir tests --test-timeout 30 --filter docs` exits 0)
+  (Implements: S6)
+  - Relevant files: AGENTS.md, .github/workflows/publish.yml, packages/agentic-workflow/README.md, docs/generated/units.md
+- P6 — Verification: full consumer-suite pass on the zero-typescript tree and the full local gate; the gate receipt runs at the settled head (validator: `bun scripts/local-gate.ts` exit 0; `bun test tests/*.test.ts` minus the recorded bench-aot binary absence)
+  (Implements: S5, S6)
+  - Relevant files: (none — verification only)
+
+### Planning evidence
+
+The closed column order and vocabularies are owned by
+`skills/pre-execution-review/references/LEDGERS.md`; rows land there per phase.
+
+| claim-id | claim | provenance | carrier | status |
+|---|---|---|---|---|
+| PE-001 | `bun build --library` emits `.d.ts` without the `typescript` package installed (exit 0 with typescript packed away, 28 d.ts) | measured 2026-12-22, this session, Bun 1.5.1 probe | unit doc `## Log` E rows at P1 | open |
+| PE-002 | All-src-modules-as-entries gives exact dist shape parity (schema 28/28, pi 75/75, pi-nan 9/9, crate 207/207) | measured 2026-12-22 (comm of emitted sets vs tsc dist) | E rows + decisions.md accepted-diff | open |
+| PE-003 | Emitted d.ts byte-identical to tsc's (schema: all 28 incl. index.d.ts); emitted js differs only by comment stripping (comment-stripped compare identical) | measured 2026-12-22 | E rows | open |
+| PE-004 | `bun check` green on every package tsconfig incl. tsconfig.test.json (38 files) and honors the pi-nan paths mapping | measured 2026-12-22 | E rows | open |
+| PE-005 | The pi-compat leg's npm install graph carries no `typescript` once the devDep is removed — its `tsc --noEmit` leg must move to `bun check` | measured 2026-12-22 (tmp-dir npm probe) | E rows | open |
+| PE-006 | Emit timing cost: crate 33.6 s vs 1.55 s tsc (all-entries form); schema 1.3 s vs 0.4 s; pi 3.9 s; pi-nan 0.85 s | measured 2026-12-22 (time probes) | decisions.md accepted-cost row | open |
+| PE-007 | The `bun lint` probe and D6/D7 scope are Non-goals here (the issue routes them to their own unit) | repository | issue #1042 findings 2/5 + Recommendation | verified — non-goal declared |
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | IR3 (test immutability) | every diagnostic-code assertion in tests/typescript-patterns.test.ts preserved or re-based with a recorded mechanical ground | P3 | P3 | tests step | `bun test tests/typescript-patterns.test.ts` exit 0 | E row naming the run | planned |
+| O2 | S5 / issue finding 7 | dist contract: exports-map twins + `dist/index.js`/`index.d.ts` resolve for every consumer surface after the swap | P1–P2 | P1 P2 | emit steps | `bun run test` per package | E rows | planned |
+| O3 | S6 (bun-only emit) | the four `build` scripts run under bun and only bun (node has no emit path); the acceptance records it | P4 | P4 | dependency removal | `bun run build` ×4 exit 0 | E rows | planned |
+| O4 | AGENTS.md working rules (documentation currency) | superseded tsc prose deleted in the same PR (AGENTS.md rows, SKILL.md Step 0, publish.yml comments) | P5 | P5 | docs step | `rg -c 'tsc' AGENTS.md` → 0 | E row | planned |
+| O5 | IR6 (no backward-compat) | no shim keeps tsc alive; the lockfile edges collapse with the manifest rows | P4 | P4 | dependency removal | `rg -c '"typescript"' bun.lock` → 0 | E row | planned |
+| O6 | Relay leg contract | one phase per Relay leg; the packet's baton/log updated per leg; no second phase in the same leg | per phase | all | lane + legs | `runner relay check 1042-bun-150-migration-d9` exit 0 | packet log entries | planned |
+
+## Triaged steps
+
+> Verbatim from the runner's `unit-route --triage 1042-bun-150-migration-d9`
+> (2026-12-22). This block is the machine's authoritative step list; the lane
+> never re-derives, reorders or invents steps.
+
+```text
+TRIAGE — 1042-bun-150-migration-d9 (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1042-bun-150-migration-d9
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1042-bun-150-migration-d9/ (charter → docs/fix/1042-bun-150-migration-d9/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1042-bun-150-migration-d9 P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1042-bun-150-migration-d9/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1042-bun-150-migration-d9", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1042-bun-150-migration-d9` to PASS before writing `State: Complete`
+```
+
+## Findings
+
+OPEN rows only; appended by `review-change` and `triage-issue`.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-22, the invocation, verbatim:
+  ```
+  --from-issue #1042 and use pi-relay legs
+  ```
+- **L2** — 2026-12-22, correction to the issue's own D9 row: the devDep census is **four** importers (`rg '"typescript"' packages/*/package.json` — schema, crate, pi, pi-nan), not the body's "three package.json devDeps"; the same body's fix #1102 row names "four importers" for the same pin, so four is the owner's own count. Recorded as S1a; task P4 migrates all four.
+- **D1** — 2026-12-22, owner decision carried from the issue (D9 ADOPTED, 2026-12-19): migrate emit to `bun build --library`, diagnostics to `bun check -p`, retire the serena tsc resolution, remove the `typescript` devDependency; accept = dist rediff + consumer suites green. Trial scope and policy note (emit becomes bun-only, precedent #1011) quoted in the issue verbatim.
+- **E1** — 2026-12-22, `agentic_workflow_run elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-12-22-1042-bun-150-migration-d9.md` · exit 0 · `ELICITATION CHECK PASS · 4 row(s) · 0 question(s) · dependency`.
+- **E2** — 2026-12-22, emit-shape probes (Bun 1.5.1, /tmp trial dirs, cleaned): `bun build --library` all-src-entries — schema 28 js + 28 d.ts exact-set parity with tsc (comm = 0), emitted d.ts byte-identical incl. `dist/index.d.ts`; pi 75/75, pi-nan 9/9, crate 207/207; ambient `*.d.ts` sources excluded, wrapper extras prune rule recorded; comment-stripped js identical. Recorded as decisions.md D1/D2.
+- **E3** — 2026-12-22, `unit-doc 1042-bun-150-migration-d9 validate` · exit 0 · `{"ok":true,"violations":[]}`; `unit-doc provenance` stamp written (receipt fail→stamped, Before aef6482e · After 8073024f).
+- **E4** — 2026-12-22, `unit-route --triage 1042-bun-150-migration-d9` · exit 0 · steps + tiers pasted verbatim under `## Triaged steps`; relay addendum `bootstrap-needed` with `relay-seam: ask` — the owner's invocation ("use pi-relay legs") answers the seam (decisions.md D4).
+- **E5** — 2026-12-22, `flow 1042-bun-150-migration-d9 --stop-after plan` · exit 0 · `APPROVAL` block: 6 phases, tiers implement:cheap/tests:strong/evidence:strong/review:strong/docs:cheap, tier high (ci signal), session phase-per-turn.
+- **G1** — 2026-12-22, `ceremony tier classify --paths <unit scope>` · exit 0 · `tier: high`, `reason_kind: named-high-risk`, signals `[{"path":".github/workflows/publish.yml","signal":"ci"}]`; quoted in `## Risk tier`.
+- **D2** — 2026-12-22, lane decision (owner invocation binding): the relay seam question is answered by the invocation text itself — relay legs, packet `.agentic-workflow/relays/1042-bun-150-migration-d9/`, one phase per leg; recorded rather than re-asked (ELICITATION.md §Contextual approval).
+
+## Next
+
+Commit the plan, seed the Relay packet, set the baton `Active`, and dispatch leg 1 (P1) — the owner's relay-legs answer is recorded (decisions.md D4); no second ask is owed.
+
+## References
+
+- Issue [#1042](https://github.com/gtrabanco/agentic-workflow/issues/1042) — the
+  migration audit; D9 decided ADOPTED 2026-12-19 (owner), with the trial scope
+  and accept criterion in the body.
+- Pre-spec `docs/pre-spec/2026-12-22-1042-bun-150-migration-d9.md` (ELICITATION
+  CHECK PASS · 4 rows · 0 questions · dependency).
+- Issue [#1008](https://github.com/gtrabanco/agentic-workflow/issues/1008) — gate
+  R8 (`bun check` diagnostics), the baseline this unit completes.
+- Issue [#1011](https://github.com/gtrabanco/agentic-workflow/issues/1011) — the
+  bun-only runner binary; the emit-becomes-bun-only precedent.
+- Issue [#1045](https://github.com/gtrabanco/agentic-workflow/issues/1045) — the
+  TS conversion unit; the native-API ledger rides there.
+
+## Branch
+
+`fix/1042-bun-150-migration-audit`
+
+## Depends on
+
+Empty — D9 is independent; #1045 depends on nothing here either (the ledger is
+recorded in #1042 for that unit to consume, not implemented by it).
+
+## Regression scope
+
+| Scenario | Verifier |
+|---|---|
+| Every consumer surface resolves `dist/index.js` + the exports-map twins after the swap | per-package `bun run test`; `scripts/schema-runtime.ts` import; root suites |
+| Node-fallback `node --test` for root suites still passes (no emit change reaches the suites' runtime expectations) | `node --test tests/<suite>` spot checks at P6 |
+| The published tarball of each package ships the same file surface (files[] unchanged apart from dist contents; schema's 17 schema-json exports + README/LICENSE intact) | `check:pre-execution-package` / `check:verification-package` / `npm pack --dry-run` |
+| pi-nan's deep imports of `@gtrabanco/pi-agentic-workflow/dist/config/*.js` and the pi extension entry paths (`dist/extension/index.js`, `dist/extension/subagents-entry.js`) keep working | pi `bun run test` + the pi-nan suite's import legs |
+| The pin watch stays silent on the vanished row (the watch is a derived census; no drift report fires for a removed devDep) | `bun test tests/pin-watch.test.ts` |
