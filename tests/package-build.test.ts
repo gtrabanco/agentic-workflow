@@ -69,6 +69,28 @@ test("package-build: a rebuild replaces dist/ instead of adding to it", () => {
   }
 });
 
+test("package-build: nested modules keep their src/ directory shape and duplicate basenames never collide", () => {
+  const dir = fixture();
+  try {
+    fs.mkdirSync(path.join(dir, "src", "alpha"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "src", "beta"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "src", "alpha", "index.ts"), "export const alpha = 1;\n");
+    fs.writeFileSync(path.join(dir, "src", "beta", "index.ts"), "export const beta = 2;\n");
+    assert.equal(run(dir), 0, "nested modules with a shared basename build without a collision");
+    const dist = fs
+      .readdirSync(path.join(dir, "dist"), { recursive: true })
+      .filter((p) => typeof p === "string" && !p.includes("node_modules"))
+      .sort();
+    assert.deepEqual(
+      dist,
+      ["a.d.ts", "a.js", "alpha", "alpha/index.d.ts", "alpha/index.js", "b.d.ts", "b.js", "beta", "beta/index.d.ts", "beta/index.js"],
+      "the emitted tree mirrors src/ (a nested module keeps its directory) and both index modules exist",
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("package-build: a package with no source module fails closed", () => {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "package-build-empty-"));
   try {
