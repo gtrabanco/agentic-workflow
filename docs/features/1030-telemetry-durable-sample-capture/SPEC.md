@@ -231,10 +231,15 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 - **D1** — 2026-12-22, staging posture — owner's own words in the issue decide (solution B + AC2): stage both carriers; JSONL via a narrow gitignore exception. recorded in decisions.md · scope unit-only.
 - **D2** — 2026-12-22, execution route — owner answer: relay legs. packet bootstraps after re-triage; decisions.md D2 · scope unit-only.
 - **D3** — 2026-12-22, charter reads (`Active objective`, `Standing requirements`) → slot absent ×2 (E-record in sources.md INV-014); the lane states the alignment it can: this unit advances the charter's named "Repo purpose" line (the deterministic runner that applies the flow in order) — telemetry is how that runner is measured. No new standing obligation invented.
+- **E5** — 2026-12-22, P1 red commit `41c2b37d6` — `bun test packages/pi-agentic-workflow/test/telemetry-wiring.test.ts` · exit 1 · 4 new cases failed, 29 pre-existing passed: `a session that never named a unit still composes an honest unattributed sample`, `a git-hinted unit-doc write attributes the sample when no command named a unit`, `a git hint that names no existing unit leaves the sample honest: unit null, never invented`, `a phase-only command composes the sample and keeps the phase while the unit stays honestly null` (composition did not exist yet — the accumulator was built only after a unit-scoped command).
+- **E6** — 2026-12-22, P1 red commit `63e3316b4` — `bun test packages/pi-agentic-workflow/test/session-telemetry.test.ts` · exit 1 · 6 new cases failed, 37 pre-existing passed: `a failed turn is classified into the closed abort set…`, `a clean session states the abort counts as measured zeros…`, `stall time is a separated budget…`, `bounded error text is capped…`, `the tail never touches a scored cell…`, `a disabled lifecycle stat is absent in the tail…` (no tail existed yet).
+- **E7** — 2026-12-22, P1 green commit `2ba2fc64b` — `bun test packages/pi-agentic-workflow/test/telemetry-wiring.test.ts test/session-telemetry.test.ts test/auto-log-session-wiring.test.ts` · exit 0 · 92 pass / 0 fail; the shipped-path AC1 case and the JSONL-tail case land in `a6538f7cd` (observed red during development before the source commit: no sample appended while the wiring composed at `session_start` only after a command).
+- **E8** — 2026-12-22, P1 package suite — `bun test packages/pi-agentic-workflow/test/*.test.{mjs,ts}` · exit 0 · 1405 pass / 0 fail across 113 files; `bun test packages/agentic-workflow/test/telemetry-*.test.ts` · exit 0 · 74 pass / 0 fail; `bun test packages/agentic-workflow-schema/test/telemetry.test.ts` · exit 0 · 17 pass / 0 fail.
+- **E9** — 2026-12-22, P1 gate — `bun scripts/local-gate.ts --jobs 4 --no-bail` · exit 1 · every step green except the pre-existing `tests/corpus-delta-check.test.ts` failure (fails on base `a2d810a7e` too: two corpus files already inside the integrated base) — unrelated to this unit's diff.
 
 ## Next
 
-Freeze AC hash, re-run triage on the filled doc, paste the block, bootstrap the relay packet, dispatch leg 1.
+P1 complete. P2–P4 unexecuted; coherence review pending.
 
 ## References
 
