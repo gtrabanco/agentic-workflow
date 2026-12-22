@@ -318,5 +318,5 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2025679 | 36 | 71096 | 3607 | 1950976 | 0 | 0 | 192976 | 581892 | 2026-12-22 | pi:reconstruct=01a29f7a-db7f-75ce-9242-678d8edd6431 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1101038 | 21 | 61238 | 5432 | 1034368 | 0 | 0 | 148251 | 13850 | 2026-12-22 | pi:reconstruct=01a29fa1-d37a-75ce-9242-6794cf34bb46 |
 | null | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 5 | 418087 | 7 | 6486 | 849 | 410752 | 0 | 0 | 48859 | 19303 | 2026-12-22 | pi:session=01a29fa1-d37a-75ce-9242-6794cf34bb46#log-session |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1219320 | 27 | 14421 | 1699 | 1203200 | 0 | 0 | 187982 | 1601432 | 2026-12-22 | pi:reconstruct=01a29fb2-7eb9-75ce-9242-67981b47e466 |
-| null | null | null | subscription:deepseek/deepseek-v4.1-flash-1214 | 0 | 19539996 | 68 | 319209 | 80179 | 19140608 | 0 | 0 | 335452 | 373617 | 2026-12-22 | pi:reconstruct=01a29fcd-d899-75ce-9242-679e5759e9bc |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2644546 | 54 | 23092 | 4238 | 2617216 | 0 | 0 | 438281 | 1759926 | 2026-12-22 | pi:reconstruct=01a29fb2-7eb9-75ce-9242-67981b47e466 |
+| null | null | null | subscription:deepseek/deepseek-v4.1-flash-1214 | 0 | 20334299 | 70 | 321707 | 81200 | 19931392 | 0 | 0 | 342432 | 727479 | 2026-12-22 | pi:reconstruct=01a29fcd-d899-75ce-9242-679e5759e9bc |
