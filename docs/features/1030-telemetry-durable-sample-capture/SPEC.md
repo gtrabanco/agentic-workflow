@@ -188,7 +188,7 @@ root gate `bun scripts/local-gate.ts` exits 0 at the unit's own head.
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1 | a bash-only session still composes a sample (worktree identity honest, `unit: null` when evidence is absent) | P1 | P1 | lane | AC1 check (below) | Evidence row | planned |
 | O2 | S2 | hook stages only the two carriers; never blocks a commit | P3 | P3 | lane | AC2/AC3 + suite | Evidence rows | planned |
-| O3 | S5 | honest-accounting invariant: `stall_ms` separated, never absorbed into `model_ms` | P1/P2 | P1, P2 | lane | suite asserts | Evidence row | planned |
+| O3 | S5 | honest-accounting invariant: `stall_ms` separated, never absorbed into `model_ms` | P1/P2 | P1, P2 | lane | suite asserts | Evidence row | verified |
 | O4 | S3/S6 | live sample and reconstructed sample carry the same fields for the same session (or named honestly) | P2 | P2 | lane | cross-check in P4 | Evidence row | planned |
 | O5 | decision D1 | JSONL carrier handling: stage both carriers (narrow gitignore exception, one file) | P3 | P3 | lane | suite + AC2/AC3 checks | Evidence rows | planned |
 
@@ -236,10 +236,14 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 - **E7** — 2026-12-22, P1 green commit `2ba2fc64b` — `bun test packages/pi-agentic-workflow/test/telemetry-wiring.test.ts test/session-telemetry.test.ts test/auto-log-session-wiring.test.ts` · exit 0 · 92 pass / 0 fail; the shipped-path AC1 case and the JSONL-tail case land in `a6538f7cd` (observed red during development before the source commit: no sample appended while the wiring composed at `session_start` only after a command).
 - **E8** — 2026-12-22, P1 package suite — `bun test packages/pi-agentic-workflow/test/*.test.{mjs,ts}` · exit 0 · 1405 pass / 0 fail across 113 files; `bun test packages/agentic-workflow/test/telemetry-*.test.ts` · exit 0 · 74 pass / 0 fail; `bun test packages/agentic-workflow-schema/test/telemetry.test.ts` · exit 0 · 17 pass / 0 fail.
 - **E9** — 2026-12-22, P1 gate — `bun scripts/local-gate.ts --jobs 4 --no-bail` · exit 1 · every step green except the pre-existing `tests/corpus-delta-check.test.ts` failure (fails on base `a2d810a7e` too: two corpus files already inside the integrated base) — unrelated to this unit's diff.
+- **E10** — 2026-12-22, P2 red commit `2ee6d7bb0` — `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.ts` · exit 1 · 7 new cases failed, 33 pre-existing passed (the fixture `session-tail.jsonl`: three `pi-workflows:tool-timing` entries, an executed `mcp__nan_search__web_search` toolResult, `stopReason` `error`/`aborted` with `errorMessage`, a 13s gap after the 429).
+- **E11** — 2026-12-22, P2 green commit `7a7cff528` — `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.ts` · exit 0 · 40 pass / 0 fail; `bun run --cwd packages/agentic-workflow test` · exit 0 · 206/206 suites; `bun test packages/pi-agentic-workflow/test/*.test.ts` · exit 0 · 1405/0; `bun run --cwd packages/agentic-workflow typecheck` · exit 0.
+- **E12** — 2026-12-22, P2 real-store re-verification (S6's own rule, read-only) — corpus probe over `~/.pi/agent/sessions` · 1242 transcripts, 9926 `pi-workflows:tool-timing` entries (none malformed, fields toolCallId/toolName/startedAt/completedAt/durationMs/isError), 4 executed `mcp__` toolResults, `stopReason` distribution `toolUse 8133 / aborted 251 / stop 186 / error 204 / length 1`; `telemetry reconstruct samples --project <this worktree>` answered all three worktree sessions with `started_at`/`duration_ms` measured and `tool_ms: null` (the `telemetry-wiring.ts:416` listener sets `toolMs` without emitting a `tool-timing` entry — an S3 finding for P4, NOT P2's scope, recorded in decisions D7).
+- **E13** — 2026-12-22, P2 gate — `bun scripts/local-gate.ts --jobs 4 --no-bail` · exit 1 · every step green except the pre-existing `tests/corpus-delta-check.test.ts` failure (the same two corpus files inside the integrated base as E9); the earlier `tests/golden-fixture.test.ts` transient (`DOC_DEGRADATIONS` from a racing schema build) did not reproduce on the second run.
 
 ## Next
 
-P1 complete. P2–P4 unexecuted; coherence review pending.
+P1 and P2 complete. P3–P4 unexecuted; coherence review pending.
 
 ## References
 
