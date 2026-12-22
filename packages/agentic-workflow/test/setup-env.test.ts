@@ -1094,3 +1094,16 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
     }
   });
 });
+
+describe("the --check receipt shape is IR12-pinned (fix #1002 S6, D7)", () => {
+  it("`setup-env --check` prints its receipt on stdout with a real exit, never empty stdout", () => {
+    // The recorded defect was empty stdout + `exitCode: null`. The contract: the
+    // machine receipt is the whole stdout, the exit code is real (0 or 1), and
+    // the verdict line names the reading.
+    const run = spawnSync(process.execPath, [CRATE_CLI, CRATE_COMMAND, "--check"], { cwd: REPO_ROOT, encoding: "utf8", timeout: 120_000 });
+    assert.ok(run.status === 0 || run.status === 1, `a real exit 0/1, got ${run.status}`);
+    assert.ok(run.stdout.trim().length > 0, "stdout carries the receipt, never empty");
+    assert.match(run.stdout, /^SETUP-CHECK — /u, "the receipt opens with its fixed header");
+    assert.match(run.stdout, /^VERDICT: (PASS|FAIL)/mu, "the receipt closes with its verdict line");
+  });
+});
