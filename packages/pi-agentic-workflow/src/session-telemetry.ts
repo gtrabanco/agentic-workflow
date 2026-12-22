@@ -145,6 +145,12 @@ export interface TelemetryTail {
   readonly stall_cause: string | null;
   /** Bounded text of the error that caused the stall; the keywords lead, never a prompt. */
   readonly error: string | null;
+  /**
+   * The per-tool breakdown as a JSON string (`{"bash":300,"read":200}`), the
+   * same key and shape the reconstructor writes for the same detail (#1030 O4),
+   * and absent when the session ran no tool at all: absence stays absence.
+   */
+  readonly tools_by_name?: string | null;
 }
 
 /** A destination for one sample, with the lifecycle tail beside it when there is one. */
@@ -362,6 +368,8 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
   let notedCommand = false;
   let modelMs = 0;
   let toolMs = 0;
+  /** Per-tool millisecond totals, keyed by the tool's own name (#1030 O4). */
+  const toolMsByName = new Map<string, number>();
   let windowStart: number | null = null;
   let windowToolMs = 0;
   /** The closed abort ledger: one count per class of the published set. */
@@ -439,11 +447,18 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
   /** The tail beside the sample: absent fields when the operator disabled them. */
   function tail(): TelemetryTail {
     const ledger = ABORT_CLASSES.map((cls) => `${cls}=${aborts[cls]}`).sort().join(",");
+    const breakdown = kept(
+      "tools_by_name",
+      toolMsByName.size === 0
+        ? null
+        : JSON.stringify(Object.fromEntries([...toolMsByName.entries()].sort(([left], [right]) => left.localeCompare(right)))),
+    );
     return {
       aborts: kept("aborts", ledger),
       stall_ms: kept("stall_ms", sawStall ? Math.round(stallMs) : null),
       stall_cause: kept("stall_cause", sawStall ? stallCause : null),
       error: kept("error", lastError),
+      ...(breakdown === null ? {} : { tools_by_name: breakdown }),
     };
   }
 
@@ -477,6 +492,7 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
     turns = 0;
     modelMs = 0;
     toolMs = 0;
+    toolMsByName.clear();
     windowStart = null;
     windowToolMs = 0;
     tokenFields.input = 0;
@@ -654,6 +670,7 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
       const name = typeof event.name === "string" ? event.name.trim() : "";
       if (name !== "") {
         toolNames.add(name);
+        toolMsByName.set(name, (toolMsByName.get(name) ?? 0) + Math.round(duration));
         // `mcp__<server>__<tool>` is how a tool served by an MCP server is named:
         // the server is the middle segment, and it is observed here rather than
         // guessed from a registry this module cannot read.

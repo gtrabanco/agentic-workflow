@@ -70,7 +70,19 @@ export const TELEMETRY_EVENTS = Object.freeze([
 /** The slice of `pi` the wiring needs. Pi hands every handler its context. */
 export interface PiLike {
   on(event: string, handler: (event?: unknown, ctx?: unknown) => void): void;
+  /**
+   * Persist a custom entry in the session transcript (`pi.appendEntry`). A host
+   * without it still runs: the sample keeps its per-tool breakdown on the tail
+   * and no transcript entry is invented (the unit suite's fake `pi` has none).
+   */
+  appendEntry?(customType: string, data: unknown): void;
 }
+
+/** The custom-entry type the reconstructor sums `tool_ms` from (#1030 S3/O4). */
+export const TOOL_TIMING_ENTRY_TYPE = "pi-workflows:tool-timing";
+
+/** How many unfinished tool calls the wiring remembers before it stops tracking. */
+const MAX_ACTIVE_TOOL_TIMINGS = 400;
 
 export interface TelemetryWiringOptions {
   readonly root: string;
@@ -326,6 +338,35 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
   /** The last path a write/edit tool call carried; the git-hinted evidence (#1030). */
   let lastUnitDocWrite: string | null = null;
 
+  /** The unfinished tool calls, keyed by the id Pi pairs them on. */
+  const activeToolStarts = new Map<string, { toolName: string; startedAt: number }>();
+
+  /**
+   * Persist one finished tool call as the transcript's timing entry (#1030
+   * S3/O4): the reconstructor reads `tool_ms` and `tools_by_name` off these, so
+   * a live session and a reconstructed one of the same session answer the same
+   * detail. A host without `appendEntry` has no transcript to write into — the
+   * sample keeps its tail breakdown and nothing is invented here.
+   */
+  /** The `pi` the handlers were registered on, for the entry writer beside them. */
+  let registeredPi: PiLike | null = null;
+
+  function appendToolTiming(entry: {
+    toolCallId: string;
+    toolName: string;
+    startedAt: number;
+    completedAt: number;
+    durationMs: number;
+    isError: boolean;
+  }): void {
+    try {
+      registeredPi?.appendEntry?.(TOOL_TIMING_ENTRY_TYPE, entry);
+    } catch {
+      // A host that refuses the entry costs the transcript its timing line, not
+      // the session its sample: the wiring never throws out of an event handler.
+    }
+  }
+
   /** Compose the accumulator once the session has done measurable work (#1030 S1). */
   function compose(): void {
     accumulator ??= build();
@@ -368,6 +409,7 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
 
     register(pi) {
       if (!options.enabled) return;
+      registeredPi = pi;
       pi.on("session_start", (_event, ctx) => {
         fromContext = sessionIdOf(ctx);
         // The phase in flight belonged to another session — a host that keeps
@@ -402,7 +444,15 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
       // unit doc without ever typing a command still composes an attributed
       // sample. A path naming no existing unit attributes nothing.
       pi.on("tool_execution_start", (event) => {
-        const payload = (event ?? {}) as { toolName?: string; args?: Record<string, unknown> };
+        const payload = (event ?? {}) as { toolCallId?: string; toolName?: string; args?: Record<string, unknown> };
+        // The timing entry's opening edge: every tool call, not only the two
+        // whose path can attribute a unit (#1030 S3/O4).
+        const id = typeof payload.toolCallId === "string" ? payload.toolCallId : "";
+        if (id !== "" && typeof payload.toolName === "string" && payload.toolName !== "") {
+          if (activeToolStarts.size < MAX_ACTIVE_TOOL_TIMINGS) {
+            activeToolStarts.set(id, { toolName: payload.toolName, startedAt: now() });
+          }
+        }
         if (payload.toolName !== "write" && payload.toolName !== "edit") return;
         const file = typeof payload.args?.path === "string" ? payload.args.path : null;
         if (file === null) return;
@@ -414,7 +464,31 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
         compose();
       });
       pi.on("tool_execution_end", (event) => {
-        const payload = (event ?? {}) as { durationMs?: number; toolName?: string };
+        const payload = (event ?? {}) as { toolCallId?: string; durationMs?: number; toolName?: string; isError?: boolean };
+        const id = typeof payload.toolCallId === "string" ? payload.toolCallId : "";
+        const completedAt = now();
+        const started = activeToolStarts.get(id);
+        const toolName = typeof payload.toolName === "string" && payload.toolName !== "" ? payload.toolName : started?.toolName ?? "";
+        if (toolName !== "") {
+          if (started !== undefined) activeToolStarts.delete(id);
+          const durationMs =
+            typeof payload.durationMs === "number"
+              ? Math.max(0, Math.round(payload.durationMs))
+              : started === undefined
+                ? 0
+                : Math.max(0, completedAt - started.startedAt);
+          // An unpaired end (no recorded start) still measures its own duration,
+          // bounded by the event: a call that skipped `tool_execution_start` is
+          // still a finished call the transcript has to answer for.
+          appendToolTiming({
+            toolCallId: id,
+            toolName,
+            startedAt: started?.startedAt ?? Math.max(0, completedAt - durationMs),
+            completedAt,
+            durationMs,
+            isError: payload.isError === true,
+          });
+        }
         accumulator?.onToolEnd({ durationMs: payload.durationMs, name: payload.toolName });
       });
       // The run boundary (#623 S4/S6): a settled run is the reliable unit of
@@ -425,6 +499,7 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
       pi.on("agent_settled", () => accumulator?.emit());
       pi.on("session_shutdown", () => {
         accumulator?.flush();
+        activeToolStarts.clear();
         // After the flush, never before: the row the session just wrote is the
         // one this commits, which is what made an in-session commit impossible.
         // Once per session — a host that fires the event twice has nothing more

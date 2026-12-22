@@ -14,6 +14,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { createTelemetryWiring, sessionChangedPaths } from "../dist/extension/telemetry-wiring.js";
+import type { TelemetryTail } from "../dist/session-telemetry.js";
 import type { TelemetryWiringOptions } from "../dist/extension/telemetry-wiring.js";
 import type { TelemetrySample } from "../dist/session-telemetry.js";
 import { execFileSync } from "node:child_process";
@@ -643,21 +644,53 @@ test("a phase-only command composes the sample and keeps the phase while the uni
 // the entry is written: a session that ran two tools answers the same
 // `tools_by_name` the reconstructed sample answers for the same session.
 
+/** What a `pi` double records for the tool-timing carrier. */
+interface AppendedEntry {
+  readonly customType: string;
+  readonly data: {
+    readonly toolCallId: string;
+    readonly toolName: string;
+    readonly startedAt: number;
+    readonly completedAt: number;
+    readonly durationMs: number;
+    readonly isError: boolean;
+  };
+}
+
 /** A wiring whose recording sink keeps the tail beside each sample. */
-function tailsWiring(overrides: Record<string, any> = {}) {
+function tailsWiring(clock: () => number = () => 1_000) {
   const written: TelemetrySample[] = [];
-  const tails: Array<Record<string, any> | null | undefined> = [];
+  const tails: Array<TelemetryTail | null | undefined> = [];
   const instance = createTelemetryWiring({
-    root: overrides.root ?? project(),
+    root: project(),
     enabled: true,
-    sinks: [{ name: "recording", write: (sample, tail) => { written.push(sample); tails.push(tail as any); } }],
+    sinks: [{ name: "recording", write: (sample, tail) => { written.push(sample); tails.push(tail); } }],
     changedPaths: () => 1,
     sessionStartSha: () => "abc123",
     sessionId: () => "sess-tails",
-    now: overrides.clock ?? (() => 1_000),
+    now: clock,
     date: () => "2026-11-03",
-  } as TelemetryWiringOptions);
+  });
   return { instance, written, tails };
+}
+
+/** A `pi` double that also writes the transcript's custom entries. */
+function fakePiWithEntries() {
+  const handlers = new Map<string, (payload: never, ctx?: never) => unknown>();
+  const appended: AppendedEntry[] = [];
+  const pi = {
+    on: (event: string, handler: (payload: never, ctx?: never) => unknown) => { handlers.set(event, handler); },
+    appendEntry: (customType: string, data: AppendedEntry["data"]) => { appended.push({ customType, data }); },
+  };
+  return {
+    pi: pi as unknown as Parameters<ReturnType<typeof createTelemetryWiring>["register"]>[0],
+    appended,
+    fire(event: string, payload: Record<string, unknown> = {}) {
+      const handler = handlers.get(event);
+      assert.ok(handler, `no handler registered for ${event}`);
+      return handler(payload as never);
+    },
+  };
 }
 
 test("the live sample carries the per-tool breakdown the reconstructed sample carries", () => {
@@ -690,28 +723,25 @@ test("a live session that ran no tool reports no breakdown — absence, never a 
 
 test("the tool event carries the same window the reconstructor reads from a tool-timing entry", () => {
   let clock = 10_000;
-  const root = project();
-  const { instance, written } = tailsWiring({ root, clock: () => clock });
-  const appended: Array<{ customType: string; data: any }> = [];
-  const pi = {
-    on: (event: string, handler: (payload: any, ctx?: any) => any) => handlers.set(event, handler),
-    appendEntry: (customType: string, data: any) => appended.push({ customType, data }),
-  };
-  const handlers = new Map<string, (payload: any, ctx?: any) => any>();
-  instance.register(pi as any);
-  const { fire } = fakePi();
-  // Drive the same handlers through the fakePi helper's map is impossible here
-  // (two objects), so fire through the registered closure directly.
-  const handler = (name: string) => handlers.get(name)!;
-  handler("session_start")({}, {});
+  const { instance } = tailsWiring(() => clock);
+  const { pi, appended, fire } = fakePiWithEntries();
+  instance.register(pi);
+  fire("session_start");
   instance.noteCommand("execute-phase", ["383"]);
-  handler("tool_execution_start")({ toolCallId: "tc1", toolName: "read", args: {} }, {});
+  fire("tool_execution_start", { toolCallId: "tc1", toolName: "read", args: {} });
   clock = 12_000;
-  handler("tool_execution_end")({ toolCallId: "tc1", toolName: "read", durationMs: 2_000, isError: false }, {});
+  fire("tool_execution_end", { toolCallId: "tc1", toolName: "read", durationMs: 2_000, isError: false });
 
   assert.equal(appended.length, 1, "one finished tool call is one entry");
   assert.equal(appended[0].customType, "pi-workflows:tool-timing");
-  assert.deepEqual(appended[0].data, { toolCallId: "tc1", toolName: "read", startedAt: 10_000, completedAt: 12_000, durationMs: 2_000, isError: false });
+  assert.deepEqual(appended[0].data, {
+    toolCallId: "tc1",
+    toolName: "read",
+    startedAt: 10_000,
+    completedAt: 12_000,
+    durationMs: 2_000,
+    isError: false,
+  });
 });
 
 test("a session without appendEntry runs the tool-timing write as a no-op, never a crash", () => {
@@ -729,36 +759,25 @@ test("a session without appendEntry runs the tool-timing write as a no-op, never
 
 test("the timing entry is written for the errors too, and isError survives", () => {
   let clock = 10_000;
-  const { instance } = tailsWiring({ clock: () => clock });
-  const appended: Array<{ customType: string; data: any }> = [];
-  const handlers = new Map<string, (payload: any, ctx?: any) => any>();
-  const pi = {
-    on: (event: string, handler: (payload: any, ctx?: any) => any) => handlers.set(event, handler),
-    appendEntry: (customType: string, data: any) => appended.push({ customType, data }),
-  };
-  instance.register(pi as any);
-  handlers.get("session_start")!({}, {});
+  const { instance } = tailsWiring(() => clock);
+  const { pi, appended, fire } = fakePiWithEntries();
+  instance.register(pi);
+  fire("session_start");
   instance.noteCommand("execute-phase", ["383"]);
-  handlers.get("tool_execution_start")!({ toolCallId: "tc9", toolName: "bash", args: {} }, {});
+  fire("tool_execution_start", { toolCallId: "tc9", toolName: "bash", args: {} });
   clock = 10_500;
-  handlers.get("tool_execution_end")!({ toolCallId: "tc9", toolName: "bash", durationMs: 500, isError: true }, {});
+  fire("tool_execution_end", { toolCallId: "tc9", toolName: "bash", durationMs: 500, isError: true });
   assert.equal(appended.length, 1);
   assert.equal(appended[0].data.isError, true, "a failed tool is measured, never dropped");
 });
 
 test("a tool call with no matching start still records a timing entry bounded by the end event", () => {
-  let clock = 20_000;
-  const { instance } = tailsWiring({ clock: () => clock });
-  const appended: Array<{ customType: string; data: any }> = [];
-  const handlers = new Map<string, (payload: any, ctx?: any) => any>();
-  const pi = {
-    on: (event: string, handler: (payload: any, ctx?: any) => any) => handlers.set(event, handler),
-    appendEntry: (customType: string, data: any) => appended.push({ customType, data }),
-  };
-  instance.register(pi as any);
-  handlers.get("session_start")!({}, {});
+  const { instance } = tailsWiring(() => 20_000);
+  const { pi, appended, fire } = fakePiWithEntries();
+  instance.register(pi);
+  fire("session_start");
   instance.noteCommand("execute-phase", ["383"]);
-  handlers.get("tool_execution_end")!({ toolCallId: "orphan", toolName: "bash", durationMs: 750, isError: false }, {});
+  fire("tool_execution_end", { toolCallId: "orphan", toolName: "bash", durationMs: 750, isError: false });
   assert.equal(appended.length, 1, "an end with no start is still a finished call");
   assert.equal(appended[0].data.toolCallId, "orphan");
   assert.equal(appended[0].data.durationMs, 750, "the event's own duration bounds an unpaired call");
