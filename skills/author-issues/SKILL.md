@@ -1,7 +1,7 @@
 ---
 name: author-issues
 user-invocable: false
-version: 5.0.3
+version: 5.1.0-canary.20261222.2
 description: >
   Issue-authoring contract for this repository's own forge (repo-internal,
   never distributed): reconcile the open backlog before proposing any issue,
