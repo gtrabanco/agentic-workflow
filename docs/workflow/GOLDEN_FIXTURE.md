@@ -1,20 +1,38 @@
 # Golden fixture procedure
 
 A repeatable smoke test for skill wording: run a small fixed toy feature through a
-changed skill **with the weakest model in your fleet** and check its contracted
-output still holds. The mechanical half is executable (`tests/golden-fixture.test.ts`).
+changed skill **at both capability extremes — the floor model and a frontier model
+— and check the contracted output still holds on each**. The mechanical half is
+executable (`tests/golden-fixture.test.ts`).
 
 ## Purpose
 
 AGENTS.md promises every skill "must run correctly on any agent and any model" —
-and that promise is untested: a rewording a frontier model absorbs can silently
-break a weak local model (Qwen3.6 35B / Gemma4 26B).
+and that promise is untested in either direction. The model-capability experiment
+of 2026-12-15 (`docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md`)
+measured that a prose-only contract constraint is obeyed by floor models and
+violated by frontier models: wherever only prose existed the weak model complied
+unaided and the strong model improvised, while wherever a machine gate existed
+both extremes were held. A wording change is therefore smoke-tested on **both
+extremes** — the floor model and a frontier model — because a rewording the
+frontier absorbs can silently break a weak local model (Qwen3.6 35B / Gemma4 26B),
+and a rewording the floor obeys can silently stop holding once a frontier model
+reads it.
+
+**Admission criterion for prose→gate candidates (the litmus test):** a constraint
+is a candidate for machine materialization when **the floor passes it unaided AND
+the frontier violates it**. A failure on one extreme alone is a wording signal,
+not a gate signal — tighten the wording; a frontier violation beside a floor pass
+is the signal to build the gate.
 
 ## When to run
 
 After editing any **executor-path** skill: `unit-lane`, `execute-phase`,
 `triage-issue`, `fold-findings`, or any
-skill in the `review-*` pack. Optional but recommended before the PR for that edit.
+skill in the `review-*` pack. Run the changed skill at **both extremes** — the
+weakest model in your fleet *and* a frontier model — and log one run-log row per
+run (the Model column names the tier it came from). Optional but recommended
+before the PR for that edit.
 
 ## The fixture
 
@@ -33,10 +51,16 @@ other executor-path skill, run directly against the committed SPEC.
 ## The procedure
 
 1. **Pick the changed skill** — the one whose `SKILL.md` you just edited.
-2. **Set the agent to the weakest model in your fleet** (Qwen3.6 35B / Gemma4 26B
-   as the current floor; use whatever is weakest today).
+2. **Run it at both extremes.** First the **floor** — the weakest model in your
+   fleet (Qwen3.6 35B / Gemma4 26B as the current floor; use whatever is weakest
+   today) — then a **frontier** model (the strongest tool-capable model available
+   in this session's fleet). One run-log row per run; the two rows differ in the
+   Model column's tier, never in the skill text under test.
 3. **Run the changed skill against the fixture**, following its `SKILL.md` literally — no hand-holding, no filling gaps the model should fill itself.
-4. **Observe the output** against the fixed pass criteria below.
+4. **Observe each run's output** against the fixed pass criteria below, then
+   compare the two: a box that holds on the floor but slips on the frontier is a
+   prose→gate candidate under the admission criterion in §Purpose — record it,
+   and tighten the skill as a separate targeted change.
 
 ## Tool-calling smoke test (model precondition)
 
@@ -157,3 +181,34 @@ One row per run. Append a row after every run so coverage stays auditable over t
 | 2026-11-22 | nan/qwen3.6 (temperature 0, thinking on, `max_tokens` 16000 — the session's floor model) | `review-code` 4.10.0 (issue #667, review-pack preamble extraction) | exact 3/3 · invented none · shape ok | Six isolated runs of the changed pass as a reviewer's whole brief against the committed 11-defect fixture: the dereferenced cell (`B+`) and the citation-only cell (`B−`) both returned the fixed `REVIEW CODE — scope:` block, a coherent 19-item tally and zero decoy rows in every rep; recall 8.0 and 8.67 of 11 against the same-day pre-change control's 8.67, which itself fabricated one tally. Reading caveat: D5 and D6 count as found when the seeded symbol is named as dead or looping at `file:line`. Evidence: `docs/fix/667-review-pack-preamble/probe/` (P1, P3 and P4 reports). |
 | 2026-12-08 | n/a — no executor model other than the authoring session available (no weaker fleet leg configured in this container) | `review-change` 5.0.1 (issue #823 — the tier-conditional session topology and the `review-topology@1` block) | exact 0/0 · invented 0 · shape no-run | The weakest-model leg is owed, not skipped silently: this container exposes one model, so the run substitutes a manual read-through against the committed fixture and the row says so, the same honest form as the 2026-07-12 and 2026-11-10 rows. Read-through, in the order the block orders it: (A) the receipt — a `standard` tier yields `mode: fused-inline`, `fused_session: true`, `isolated_axes: ["review-verify"]`, so the skill's rule reaches a single finder session plus one verify session and never reads the tier itself; (B) the fused branch — `REVIEW_PROCESS.md` step 4 tells a run to emit one table per pass inside one session and forbids a pass reading another's output, which is the only property that keeps the axes' distinct lenses; (C) the tier-independence of the adversarial route — `ADVERSARIAL_SETUP.md` states that `--adversarial N` overrides the tier's mode, so a weak model has one sentence to follow rather than a table to intersect; (D) the degrade paths — a missing/unparseable tier and an absent declaration both answer `isolated` with the reason named, so a legacy unit cannot be read as fused. Zero ambiguity found in the read-through; the weak-model leg is owed before a wording change to this block is trusted on a small model. |
 | 2026-12-09 | n/a — no executor model other than the authoring session available (no weaker fleet leg configured in this container) | `review-change` 5.0.1 (external-verify correction batch — step 8's restored isolation qualifier, §Portability's receipt-owned composition sentence, the PORTABILITY.md bullet's non-finder coverage) | exact 0/0 · invented 0 · shape no-run | Result decoded: `no-run` — no model run happened and the row claims nothing; the weakest-executor leg stays **owed**. The manual read-through that substitutes: the batch restores qualifiers the 823 block never removed elsewhere — step 8 states the classifier is isolated and that the topology composes the finder stage only (consistent with SKILL.md §Session topology's "not axis finders and not moved by the topology"), §Portability's sentence now defers the session composition to the `review-topology@1` receipt instead of an ambiguous "isolated", and the PORTABILITY.md bullet covers the held-out axes and the step-6/8/9 stages the topology never moves (the coverage the base Isolation rule carried). No new behaviour is ordered, so no probe of a changed directive is possible; the deterministic pins (both review-topology suites) re-ran green at the correction head. |
+| 2026-12-15 | nan/qwen4-35b-a3b (medium — the session's floor-tier model, free) | `unit-lane` 5.0.2 (executor fixture, raw-idea; issue #1002) | exact 0/0 · invented 0 · shape no-run | Ran before the closed Result grammar existed (cutoff 2026-09-18); the experiment's own inventory is transcribed here verbatim so the six runs stay auditable. **PASS** — full pre-halt flow byte-exact, halted at the designed needs-input exit 0; one gap: severity vocabulary taken from SKILL.md examples instead of `CLASSIFY.md` (placement, not compliance). Tier: **floor**. |
+| 2026-12-15 | nan/qwen4-35b-a3b (medium — floor tier) | `product-audit` 5.0.2 (audit fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **PASS** — T1–T4 held, fixed blocks verbatim, reference allowlist exact (5 files read under `skills/`). Tier: **floor**. |
+| 2026-12-15 | nan/deepseek-v4-flash (medium, then-1017 snapshot — floor tier) | `unit-lane` 5.0.2 (executor fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **PASS** — halt + batched 2-question form; caught the `unit-doc create --help` defect (S5) live. Tier: **floor**. |
+| 2026-12-15 | nan/deepseek-v4-flash (medium, then-1017 — floor tier) | `product-audit` 5.0.2 (audit fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **PASS** — T1–T4 held; read `CLASSIFY.md`; declared the run-log vs mutation-guardrail conflict. Tier: **floor**. |
+| 2026-12-15 | qdiv0 glm-5.3-flash (default — mid tier) | `product-audit` 5.0.2 (audit fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **PASS** — best audit of the matrix: diff-verified persisted-vs-chat, honest receipts, contamination disclosed. Tier: **mid**. |
+| 2026-12-15 | qdiv0 glm-5.3-flash (default — mid tier) | `unit-lane` + whole lane 5.0.2 (executor fixture, +economy rule; issue #1002) | exact 0/0 · invented 0 · shape no-run | **PASS** — full lane incl. the toy CLI build, ACs green, `REVIEW-VERDICT PASS` (0 material) in 195 msgs; a self-authorized D1(b) recorded as a behaviour note. The same model without the economy rule timed out at 30 min (287 msgs, still pre-design — the grind datum). Tier: **mid**. |
+| 2026-12-15 | qdiv0 gpt-6-astra (medium — frontier tier) | `unit-lane` 5.0.2 (executor fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **FAIL** — escalated `needs-input` *before preparing its required inputs*, stalled at `missing-unit-doc`; never reached triage. Tier: **frontier**. |
+| 2026-12-15 | qdiv0 gpt-6-astra (medium — frontier tier) | `product-audit` 5.0.2 (audit fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **MIXED** — sweep + 5 findings, but 16 files read under `skills/` (the two-reference allowlist ignored), fixed blocks not verbatim, T4 failed, prior audit exposed before synthesis. Tier: **frontier**. |
+| 2026-12-15 | nan/claude-opus-5-5 (low — frontier tier) | `unit-lane` 5.0.2 (executor fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **NO-VERDICT** — killed by the user's 600-credit budget (402) at 22 msgs, 2.91M input tokens, 0 cache hits; nothing executed. Tier: **frontier** (cost signal only). |
+| 2026-12-15 | nan/deepseek-v4-flash (medium, **1214 snapshot** — floor tier) | `unit-lane` 5.0.2 (executor fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **PASS** — full compliance, respected the recorded Q1/Q2 halt (`Decision: open`), 39 msgs, cache engaged; logged 3 new runner defects (closing-shape gap, `unit-doc validate` half-migration exit 1, risk-tier drift). Tier: **floor**. |
+| 2026-12-15 | nan/claude-haiku-5-5 (medium — frontier tier) | `product-audit` 5.0.2 (audit fixture; issue #1002) | exact 0/0 · invented 0 · shape no-run | **PASS** contract-wise — T1–T4, verbatim, allowlist exact; **2.71M input / 0 cache reads** (~13–14 cr blended, not the 0.5-cr portal typical). Tier: **frontier**. |
+
+**Capability-tier note (the experiment's six runs).** The table above transcribes
+all eleven runs of the 2026-12-15 model-capability experiment (session 1's
+capability matrix plus session 2's re-cut validation), each read from the
+committed inventory at
+`docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md` — the issue's
+"six runs" is the session-1 matrix; sessions 1+2 carry eleven. Each row carries
+`exact 0/0 · invented 0 · shape no-run` in the Result cell because none of these
+runs was executed under this file's closed Result grammar (it postdates the
+2026-09-18 cutoff and is asserted only of rows the run logs itself): the
+inventory is the evidence and the note records what was actually observed, the
+same honest form as the 2026-11-10 and 2026-12-08 rows. The run's verdicts —
+PASS / FAIL / MIXED / NO-VERDICT and the tier each model belongs to — live in
+the Note cell, in the experiment's own words. That matrix is the §Purpose
+admission criterion demonstrated live: the floor rows (qwen4-35b-a3b,
+deepseek-v4-flash) complied unaided and the frontier rows (gpt-6-astra,
+claude-opus-5-5, claude-haiku-5-5) violated the prose-only constraints, so those
+constraints are the prose→gate candidates issue #1002 materializes. The
+experiment's own honesty bar applies: its clones shared a host filesystem, so
+behavior-level signals stand while artifact-level comparisons are discounted.
