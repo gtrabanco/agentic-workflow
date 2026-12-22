@@ -224,7 +224,7 @@ The ledger is embedded (XS/S ledger shape, the closed column order owned by
 | O4 | S4 (issue slice A.4) | the runner emits fixed blocks; the turn-contract verifier's print-obligation row checks the pasted copy | P2 | P2 | crate + TURN_CONTRACT.md | turn-contract suite exit 0 | evidence rows | planned |
 | O5 | S5–S8 (issue slice B) | each defect answers its stated behaviour; regression cases red-first | P3 | P3 | runner crate | routing/index/setup-env suites exit 0 | red-first + green evidence | planned |
 | O6 | S9–S10 (owner amendment) | six run-log rows + protocol rewrite, one docs commit, fixture suite green | P4 | P4 | docs | `bun test scripts/golden-fixture.test.ts` exit 0 | suite run + docs commit | planned |
-| O7 | S11 (issue out-of-scope) | capability keying and host behavior excluded; the boundary held at review | P5 | P5 | review pass | review verdict | REVIEW-VERDICT | planned |
+| O7 | S11 (issue out-of-scope) | capability keying and host behavior excluded; the boundary held at review | P5 | P5 | review pass | review verdict | REVIEW.md's §Grammar | planned |
 
 ## Triaged steps
 

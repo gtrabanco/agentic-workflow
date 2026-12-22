@@ -3,7 +3,12 @@
   // resolves through the cheap-tier route; #963). The pinned reference is the
   // owner's established cheap tier (the global execute-phase route) — legs are
   // pinned provider/model references by contract, never "auto"/inherit.
+  // The strong tier (`review-change`) routes to the session's own family (GLM),
+  // per the review-authority rule: never weaker than the author. Both routes
+  // carry concrete references — the fail-closed relay resolver refuses
+  // inherit/absent routes by design (passes/resolve.ts TIER_COMMANDS).
   "commands": {
-    "execute-phase": { "model": "nan/deepseek-v4-flash", "thinking": "off" }
+    "execute-phase": { "model": "nan/deepseek-v4-flash", "thinking": "off" },
+    "review-change": { "model": "qdiv0/unlimited:z.ai/glm-5.3-flash", "thinking": "high" }
   }
 }
