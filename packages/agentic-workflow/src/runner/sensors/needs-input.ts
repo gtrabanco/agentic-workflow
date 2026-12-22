@@ -111,12 +111,13 @@ export interface NeedsInputResult {
   decision: string;
 }
 
-/** The fail-closed result. */
+/** The fail-closed result; the preflight receipt also names what it is owed. */
 export interface NeedsInputFailure {
   ok: false;
   unit: string;
   reason: string;
   where: string;
+  owed?: string[];
 }
 
 export type ClassifyResult = { ok: true; entry: LedgerEntry } | { ok: false; reason: string; where: string };
@@ -160,6 +161,16 @@ export const SUBSTRATE_ROUTE = "init-workspace";
 export const ROUTE_QUALIFIER = ":";
 /** The only authority that may close an open question. */
 export const AUTHORITY = "human-owner";
+/**
+ * The prerequisite sequence the ask stage must not be reachable without (issue
+ * #1002 S1): a question is only an answer once the unit carries its provenance
+ * trail, its researched options and its ledger. The preflight below reads those
+ * three from the unit folder before any block renders, so a degenerate pass
+ * gets a typed receipt naming what it owes instead of an empty `0 questions`
+ * answer that looks like nothing to ask.
+ */
+/** The preflight's typed refusal reason. */
+export const PREREQUISITE_MISSING = "prerequisite-missing";
 /**
  * What this script needs on disk before a run can succeed, declared so the
  * promise-coherence guard can check that every surface instructing the
@@ -463,6 +474,31 @@ function cell(value: unknown): string {
 }
 
 /**
+ * The preflight: the degenerate pass the per-row typing cannot see. Returns the
+ * `owed` list when the unit folder never prepared its inputs, `null` when the
+ * parsed ledger already carries the provenance trail.
+ *
+ * The per-row typing (missing-search-receipt, missing-options, malformed-*) and
+ * the missing unit doc keep their own typed refusals — they fire first and
+ * precedence holds. This gate is only for the pass that looks clean because
+ * nothing ran: no ledger at all, or a ledger with no provenance receipt row.
+ *
+ * The owed names follow the published sequence (provenance → researched options
+ * → ledger → halt): `provenance`, `researched-options` when no row carries one,
+ * and `ledger` when the file is absent.
+ */
+export function preflight(entries: LedgerEntry[] | null): string[] {
+  const rows = entries ?? [];
+  const hasProvenance = rows.some((entry) => entry.type === "open-question" && cell(entry.searchReceipt) !== "" && !/^none$/i.test(cell(entry.searchReceipt)));
+  const hasOptions = rows.some((entry) => entry.type === "open-question" && (Array.isArray(entry.options) ? entry.options.length > 0 : cell(entry.options) !== "" && !/^none$/i.test(cell(entry.options))));
+  const owed: string[] = [];
+  if (entries === null) owed.push("ledger");
+  if (!hasProvenance) owed.push("provenance");
+  if (!hasOptions) owed.push("researched-options");
+  return owed;
+}
+
+/**
  * Compute the machine result for a unit folder. Pure apart from its file reads;
  * the renderer below never re-derives a value from this one.
  *
@@ -474,16 +510,24 @@ export function compute(unitDir: string, options: { workspace?: string } = {}): 
   const unit = path.basename(dir);
   const specPath = path.join(dir, UNIT_DOC);
   if (!fs.existsSync(specPath) || !fs.statSync(specPath).isFile()) {
-    return { ok: false, unit, reason: "missing-unit-doc", where: specPath };
+    return { ok: false, unit, reason: "missing-unit-doc", where: specPath, owed: preflight(null) };
   }
   const ledgerPath = path.join(dir, LEDGER);
   let pending: LedgerEntry[] = [];
+  let entries: LedgerEntry[] | null = null;
   if (fs.existsSync(ledgerPath)) {
     const parsed = parseLedger(fs.readFileSync(ledgerPath, "utf8"));
     if (!parsed.ok) return { ok: false, unit, reason: parsed.reason, where: parsed.where };
     const resolved = resolvePending(parsed.entries);
     if (!resolved.ok) return { ok: false, unit, reason: resolved.reason, where: resolved.where };
     pending = resolved.pending;
+    entries = parsed.entries;
+  }
+  // The preflight runs before the ask stage renders: a pass with no prepared
+  // inputs is refused with what it owes instead of answering `0 questions`.
+  const owed = preflight(entries);
+  if (owed.length > 0) {
+    return { ok: false, unit, reason: PREREQUISITE_MISSING, where: `${LEDGER}:1`, owed };
   }
   const substrateClaims = pending.filter((entry) => entry.routeKind === SUBSTRATE_ROUTE);
   if (substrateClaims.length > 0) {
@@ -543,13 +587,15 @@ export function render(result: NeedsInputResult): string {
 
 /** Render the fail-closed block; the reason and where are the whole answer. */
 export function renderFailure(result: NeedsInputFailure): string {
-  return [
+  const lines = [
     "NEEDS-INPUT FAIL — needs-input@1",
     `Unit: ${result.unit}`,
     `Reason: ${result.reason}`,
     `Where: ${result.where}`,
-    `Continuation: ${CONTINUATION}`,
-  ].join("\n") + "\n";
+  ];
+  if (Array.isArray(result.owed) && result.owed.length > 0) lines.push(`Owed: ${result.owed.join(" · ")}`);
+  lines.push(`Continuation: ${CONTINUATION}`);
+  return lines.join("\n") + "\n";
 }
 
 const USAGE = "usage: agentic-workflow needs-input <unit-dir> [--workspace <dir>] [--json]\n";

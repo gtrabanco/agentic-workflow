@@ -112,8 +112,21 @@ test("pre-execution-snapshot: `contract` prints the published constants and exit
   assert.ok(Array.isArray(body.stages) || Array.isArray(body.preExecutionStages) || body.receiptContract !== undefined, "the contract names its stages and receipt id");
 });
 
-test("needs-input: a clean ledger answers the open-questions block with exit 0, --json keeps the shape", (t) => {
-  const { root } = makeRepo(t);
+test("needs-input: a prepared ledger answers the open-questions block with exit 0, --json keeps the shape", (t) => {
+  const { root, write } = makeRepo(t);
+  // A unit answers `0 questions` only after its ledger carries the provenance
+  // trail the ask stage appended (issue #1002 S1: a missing ledger is the
+  // prerequisite receipt, never an empty block).
+  write(
+    join("docs/fix/77-toy", "decisions.md"),
+    [
+      "open-questions@1",
+      "id | date | type | question | blocks | search-receipt | options | route",
+      "Q1 | 2026-11-20 | open-question | where does it live | nothing proceeds | `rg -n decisions docs/` → no owner | one home | the copy | design",
+      "D1 | 2026-11-20 | decision | Q1 | human-owner | chat paste | one home | the alternative | unit-only",
+      "",
+    ].join("\n"),
+  );
   const text = run(root, "needs-input", "docs/fix/77-toy");
   assert.equal(text.code, 0, text.stderr);
   assert.match(text.stdout, /^open-questions@1$/mu);

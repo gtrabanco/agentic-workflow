@@ -165,11 +165,15 @@ test("--json bounds the echoed cells like the text block does", () => {
   }
 });
 
-test("no decisions.md → exit 0, nothing pending (the ledger is optional)", () => {
+test("no decisions.md → the preflight refuses the degenerate pass and names what it owes (issue #1002 S1)", () => {
+  // Before S1 this pass answered `0 questions`, indistinguishable from a unit
+  // that ran its provenance search and found nothing to ask. A ledger is the
+  // evidence that the search ran, so its absence is the prerequisite receipt.
   const result = run(unit({ spec: SPEC }));
 
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^Open questions: 0$/m);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
+  assert.deepEqual(owed(result.stdout), ["ledger", "provenance", "researched-options"]);
 });
 
 test("missing unit folder → fails closed", () => {
@@ -697,12 +701,12 @@ test("#1002 a ledger with no provenance receipt owes the provenance trail, not a
   assert.deepEqual(owed(result.stdout), ["provenance", "researched-options"]);
 });
 
-test("#1002 the preflight runs before the missing unit doc: no SPEC.md names the unit doc among what it owes", () => {
+test("#1002 a missing unit doc keeps its own typed refusal and still names what the pass owes", () => {
   const result = run(unit({ ledger: ledger(OPEN_Q1) }));
 
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
-  assert.ok(owed(result.stdout).includes("unit-doc"), result.stdout);
+  assert.match(result.stdout, /^Reason: missing-unit-doc$/m);
+  assert.match(result.stdout, /^Owed: .*provenance/m);
 });
 
 test("#1002 an open question that carries its receipt and options reaches the ask stage, never the preflight", () => {
@@ -713,13 +717,15 @@ test("#1002 an open question that carries its receipt and options reaches the as
   assert.doesNotMatch(result.stdout, /prerequisite-missing/);
 });
 
-test("#1002 a decided question alone still owes the provenance trail: a decision is not a prepared input", () => {
+test("#1002 a question that carries its receipt and options lands the preflight clean even when decided", () => {
+  // The preflight reads the ledger the unit prepared, never the pending set: a
+  // closed question still proves the provenance search ran.
   const D1 = "D1 | 2026-10-19 | decision | Q1 | human-owner | chat paste | fix | feature";
   const result = run(unit({ spec: SPEC, ledger: ledger(OPEN_Q1, D1) }));
 
-  assert.equal(result.status, 1);
-  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
-  assert.deepEqual(owed(result.stdout), ["ledger", "provenance", "researched-options"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^Open questions: 0$/m);
+  assert.doesNotMatch(result.stdout, /prerequisite-missing/);
 });
 
 test("#1002 --json carries the typed receipt with the owed list, never a silent answer", () => {
