@@ -117,6 +117,28 @@ test("package-build: nested modules keep their src/ directory shape and duplicat
   }
 });
 
+test("package-build: sibling imports stay real file imports and a .ts specifier is rewritten to .js", () => {
+  const dir = fixture();
+  try {
+    // A module that imports its sibling with a `.ts` specifier (the crate's
+    // tsconfig spelling). The emitted .js must keep a real relative import of
+    // the sibling file (not an inlined copy — module state stays one instance)
+    // and must spell the specifier `.js` so Node resolves it.
+    fs.writeFileSync(path.join(dir, "src", "state.ts"), "export const registry = new Map<string, number>();\n");
+    fs.writeFileSync(
+      path.join(dir, "src", "reader.ts"),
+      'import { registry } from "./state.ts";\nexport const size = () => registry.size;\n',
+    );
+    assert.equal(run(dir), 0, "the build exits 0");
+    const emitted = fs.readFileSync(path.join(dir, "dist", "reader.js"), "utf8");
+    assert.match(emitted, /from\s+"\.\/state\.js"/, "the sibling import is a real file import, spelled .js");
+    const defined = fs.readdirSync(path.join(dir, "dist")).filter((n) => n === "state.js");
+    assert.equal(defined.length, 1, "the stateful sibling is its own emitted module, not inlined per entry");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("package-build: a package with no source module fails closed", () => {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "package-build-empty-"));
   try {
