@@ -109,9 +109,11 @@ function rewriteSpecifiers(dir: string): void {
 }
 rewriteSpecifiers(DIST);
 
-// Prune the emitter extras: the `.aot.ts` companions and an ambient
-// `src/*.d.ts` declaration unwrapped into a dist `.d.ts` with no module
-// sibling (`bun_sqlite.d.ts`), which tsc's `--declaration` emit never landed.
+// Prune the emitter extras: the `.aot.ts` companions (`--no-bundle` skips them,
+// but a larger project can still leave one). An ambient `src/*.d.ts` module
+// declaration that a source resolves against is emitted as a referenced
+// declaration (`doc/embeddings.d.ts` imports `../bun_sqlite.js`) — that one is
+// load-bearing and stays; bun never emits an unreferenced ambient.
 function prune(dir: string): void {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -119,12 +121,7 @@ function prune(dir: string): void {
       prune(full);
       continue;
     }
-    if (
-      entry.name.endsWith(".aot.ts") ||
-      (entry.name.endsWith(".d.ts") && !fs.existsSync(full.replace(/\.d\.ts$/, ".js")))
-    ) {
-      fs.rmSync(full, { recursive: true, force: true });
-    }
+    if (entry.name.endsWith(".aot.ts")) fs.rmSync(full, { recursive: true, force: true });
   }
 }
 prune(DIST);
