@@ -3,13 +3,14 @@
 
 /**
  * package-build.test.ts — the sibling suite of `scripts/package-build.ts`
- * (unit 1042 P1, D1/D6: the single `bun build --library` emit owner).
+ * (unit 1042 P1, D1/D6: the single shared emit owner `scripts/package-build.ts`,
+ * the bun `--no-bundle --dts` form decisions.md D7 records).
  *
  * The contract it pins:
  *   entries     every non-ambient `src/**\/*.ts` is an entry; an ambient
  *               `*.d.ts` is never one and is never copied to dist (tsc's
  *               `--declaration` emit never landed them either)
- *   prune       the `--library` wrappers (`dist/package.json`, `LICENSE`,
+ *   prune       the emitter extras (`dist/package.json`, `LICENSE`,
  *               `README.md`, `*.aot.ts`) are removed so the published file
  *               surface matches the tsc baseline
  *   shape       one `.js` + one `.d.ts` per source module, and a `dist/`
@@ -49,8 +50,8 @@ test("package-build: one js + one d.ts per source module, ambient excluded, wrap
     assert.equal(run(dir), 0, "the build of a fixture package exits 0");
     const dist = fs.readdirSync(path.join(dir, "dist")).sort();
     assert.deepEqual(dist, ["a.d.ts", "a.js", "b.d.ts", "b.js"], "the emitted tree is exactly the source modules' pair set");
-    assert.ok(!dist.includes("package.json"), "the --library dist/package.json wrapper is pruned");
-    assert.ok(!dist.some((name) => name.endsWith(".aot.ts")), "the --library .aot.ts companions are pruned");
+    assert.ok(!dist.includes("package.json"), "the superseded emit form's dist/package.json wrapper is pruned");
+    assert.ok(!dist.some((name) => name.endsWith(".aot.ts")), "the .aot.ts companions are pruned");
     assert.ok(!dist.includes("ambient.d.ts"), "an ambient .d.ts is never an entry and never copied");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
