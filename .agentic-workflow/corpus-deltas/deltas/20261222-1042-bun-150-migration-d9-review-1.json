@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1042-bun-150-migration-d9",
+  "event": "review",
+  "before": "12400babd",
+  "after": "eb9ceccac5fa235e050f240b50ac1b433c9d3e85",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Review-change cycle 1 recorded its R1 review mark (plus the V1/V2 finding marks and the G1 gate run) in docs/fix/1042-bun-150-migration-d9/SPEC.md's ## Log at eb9ceccac: one review mark, no finding-row movement (F1/F2 were persisted at the persist event). The delta declares that review-mark movement; the gate receipt file is gitignored and carries no counter."
+}
