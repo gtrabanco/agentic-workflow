@@ -52,6 +52,7 @@ What changes it is **which paths you hand it**, and there are two callers:
 |---|---|
 | `workflow-status` (the sensor) | the branch's whole change: `git diff --name-only` against the merge base, plus every uncommitted path |
 | `ceremony tier classify --paths a,b` | exactly the paths passed |
+| `ceremony tier classify --unit <slug>` | that unit's own folder (`docs/<kind>/<slug>/`) plus the two shared carriers it settles (`docs/ROADMAP.md`, `docs/generated/units.md`) — a sibling unit's change on the same branch never enters the verdict (fix #1002 S7) |
 
 So the two answers **agree whenever the scopes agree**, and may diverge when they
 do not: a long-lived branch with commits from earlier sessions classifies wider

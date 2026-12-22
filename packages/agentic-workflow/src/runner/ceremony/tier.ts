@@ -3,16 +3,18 @@
  * grammar, emitted by the closed ceremony CLI and never by the model.
  *
  * Three subcommands, one closed world:
- *   classify [--paths a,b | --base <ref>]   the diff in scope → the tier verdict
+ *   classify [--paths a,b | --base <ref> | --unit <slug>]   the diff in scope → the tier verdict
  *   read --unit <slug>                      the tier a unit recorded for itself
  *   plan                                    a matrix of this run's verdicts for
  *                                           the measured acceptance (S9)
  *
  * `classify` reads repo evidence only — the changed paths, their contents and,
  * for `--base`, `git diff` — and delegates the verdict to `../risk-tiers.ts`
- * so the rule has one home. A model-supplied tier is not an input anywhere here:
- * an unknown flag is a usage error, and the vocabulary is not accepted as a
- * parameter.
+ * so the rule has one home. `--unit <slug>` narrows the branch diff to one
+ * unit's own folder plus the two shared carriers it settles, so a sibling
+ * unit's change never enters its verdict (fix #1002 S7). A model-supplied tier
+ * is not an input anywhere here: an unknown flag is a usage error, and the
+ * vocabulary is not accepted as a parameter.
  *
  * Exit contract (unchanged from #338): 0 success, 1 usage error, 2 ceremonial
  * block. JSON on stdout, always.
