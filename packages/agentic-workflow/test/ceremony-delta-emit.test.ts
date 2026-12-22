@@ -130,7 +130,7 @@ test("delta emit refuses a unit whose findings carrier carries no row (S2)", () 
     fs.writeFileSync(spec, "# fix/2999-delta-emit\n\n## Findings\n\n| id | axis | severity |\n|---|---|---|\n");
     const r = run(root, ["emit", "--audit", "docs/audits/3-2026-06-30.md", "--slug", UNIT_SLUG]);
     assert.equal(r.code, 1);
-    assert.match(`${r.stdout}\n${r.stderr}`, /no findings/);
+    assert.match(`${r.stdout}\n${r.stderr}`, /"error": "no-findings"/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -150,7 +150,7 @@ test("delta emit refuses an absent audit file rather than answering empty (S2)",
 test("delta emit is a declared op of the closed delta family (S2)", () => {
   const root = fixture();
   try {
-    const r = run(root, ["teleport"], []);
+    const r = run(root, ["teleport"]);
     assert.equal(r.code, 1);
     const ops = (r.json as Record<string, unknown>)?.ops as string[] | undefined;
     assert.ok(Array.isArray(ops) && ops.includes("emit"), `the unknown-op answer names emit: ${r.stdout}`);
