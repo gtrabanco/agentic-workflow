@@ -105,9 +105,9 @@ version-parity gate holds the skills ↔ package pair together (IR6).
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
 | `needs-input` → lane sessions/drivers | the preflight prerequisite sequence wired before the ask stage, typed `prerequisite-missing` receipt | delivered in P1 |
-| `ceremony delta` → `product-audit` (T4 evidence mapping) | the `prior-audit × findings` skeleton emitter wired into the delta family | delivered in P2 |
-| review/audit reference loading → `skill-context --routes` + content-guard #470 | allowlist enforcement routed through the existing machine surfaces, no new vocabulary | delivered in P2 |
-| fixed-block emission → `turn-contract` verifier | print-obligation row added to the verifier's checklist | delivered in P2 |
+| `ceremony delta` → `product-audit` (T4 evidence mapping) | the `prior-audit × findings` skeleton emitter wired into the delta family | delivered in P2 (`ceremony delta emit`, `b523ff48e`) |
+| review/audit reference loading → `skill-context --routes` + content-guard #470 | allowlist enforcement routed through the existing machine surfaces, no new vocabulary | delivered in P2 (`product-audit` route, `7158e6956`) |
+| fixed-block emission → `turn-contract` verifier | print-obligation row added to the verifier's checklist | delivered in P2 (`print-drift` in unit-lineage + the TURN_CONTRACT section, `a27e0b1cd`) |
 | `tests/golden-fixture.test.ts` | the run-log rows and the protocol rewrite verified under the fixture suite's grammar | delivered in P3 |
 | ROADMAP § Fixes | the unit row registered and settled with the PR link | delivered in P3 |
 
@@ -219,9 +219,9 @@ The ledger is embedded (XS/S ledger shape, the closed column order owned by
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1 (issue slice A.1) | `needs-input` is unreachable before provenance → researched options → ledger → halt; typed `prerequisite-missing` receipt | P1 | P1 | runner crate | `bun test packages/agentic-workflow/test/needs-input.test.ts` exit 0 | red-first run + green run evidence rows | verified |
-| O2 | S2 (issue slice A.2) | the emitter computes the mapping skeleton; the model never writes it `verified` without pointers | P2 | P2 | runner crate | delta suite exit 0 | red-first + green evidence | planned |
-| O3 | S3 (issue slice A.3) | reference loading routed through the machine surfaces; no new vocabulary coined | P2 | P2 | runner crate | allowlist/skill-context suite exit 0 | evidence rows | planned |
-| O4 | S4 (issue slice A.4) | the runner emits fixed blocks; the turn-contract verifier's print-obligation row checks the pasted copy | P2 | P2 | crate + TURN_CONTRACT.md | turn-contract suite exit 0 | evidence rows | planned |
+| O2 | S2 (issue slice A.2) | the emitter computes the mapping skeleton; the model never writes it `verified` without pointers | P2 | P2 | runner crate | delta suite exit 0 | red-first + green evidence | verified |
+| O3 | S3 (issue slice A.3) | reference loading routed through the machine surfaces; no new vocabulary coined | P2 | P2 | runner crate | allowlist/skill-context suite exit 0 | evidence rows | verified |
+| O4 | S4 (issue slice A.4) | the runner emits fixed blocks; the turn-contract verifier's print-obligation row checks the pasted copy | P2 | P2 | crate + TURN_CONTRACT.md | turn-contract suite exit 0 | evidence rows | verified |
 | O5 | S5–S8 (issue slice B) | each defect answers its stated behaviour; regression cases red-first | P3 | P3 | runner crate | routing/index/setup-env suites exit 0 | red-first + green evidence | planned |
 | O6 | S9–S10 (owner amendment) | six run-log rows + protocol rewrite, one docs commit, fixture suite green | P4 | P4 | docs | `bun test scripts/golden-fixture.test.ts` exit 0 | suite run + docs commit | planned |
 | O7 | S11 (issue out-of-scope) | capability keying and host behavior excluded; the boundary held at review | P5 | P5 | review pass | review verdict | REVIEW.md's §Grammar | planned |
@@ -303,15 +303,19 @@ the task if needed" — recorded as the unit's D1 in `decisions.md`.
 - **E8** — 2026-12-22, P1 red-first: `bun test packages/agentic-workflow/test/needs-input.test.ts` at commit `cf986e33b` (suite cases alone) · 48 pass / 5 fail — the five `#1002` cases landed red before the implementation.
 - **E9** — 2026-12-22, P1 green: `bun test packages/agentic-workflow/test/needs-input.test.ts` at commit `c51f26bc4` · 53 pass / 0 fail · `bun run --cwd packages/agentic-workflow typecheck` exit 0 · `bun scripts/red-first.ts` PASS 0 findings.
 - **E10** — 2026-12-22, P1 whole-crate run: `cd packages/agentic-workflow && bun run test` · 203/206 suites pass, the 3 failures pre-existing on the plan commit `917e7e55b` and unrelated to P1 (duplicate `#1002` Fixes row in `docs/ROADMAP.md` → `index-document`, `findings-corpus`, `roadmap-settle`; P5 owns the settle + `docs-generate`).
+- **E11** — 2026-12-22, P2 red-first at commit `bbb3e9575` (suite cases alone): `bun test packages/agentic-workflow/test/ceremony-delta-emit.test.ts` 0 pass / 5 fail (`unknown-op`, the declared op list carries `check | manifest-hash` only) · `bun test packages/agentic-workflow/test/print-drift.test.ts` 1 pass / 2 fail (the pasted header drift and the stale `open-questions@1` block both passed LINEAGE OK) · `bun test packages/agentic-workflow/test/check-skill-context.test.ts` 0 pass / 1 fail (`the budgets manifest declares a product-audit route`) · `bun test tests/turn-contract-single-owner.test.ts` 3 pass / 1 fail (`the canonical contract names the print-drift verifier`).
+- **E12** — 2026-12-22, P2 green: `bun test packages/agentic-workflow/test/ceremony-delta-emit.test.ts` 5 / 5 at `b523ff48e` · `check-skill-context` 1 / 1 at `7158e6956` · `print-drift` + `lane-era-lineage` 3 + 42 = 45 / 45 at `a27e0b1cd` · `bun run --cwd packages/agentic-workflow typecheck` exit 0 (run once more after the `dist/` rebuild) · `bun scripts/red-first.ts` PASS 0 findings.
+- **E13** — 2026-12-22, P2 gates: `bun scripts/skill-lint.ts` PASS 0 findings in 0 files (1118 report-only warnings, pre-existing) · `bun test tests/turn-contract-single-owner.test.ts tests/guide-split.test.ts` 21 / 21 · `bun test packages/agentic-workflow/test/obligations-invocation.test.ts packages/agentic-workflow/test/ceremony.test.ts packages/agentic-workflow/test/ceremony-unit-plan.test.ts` 35 / 35 · `bun test packages/agentic-workflow/test/ceremony-delta-emit.test.ts packages/agentic-workflow/test/check-skill-context.test.ts packages/agentic-workflow/test/print-drift.test.ts packages/agentic-workflow/test/lane-era-lineage.test.ts` 51 / 51.
+- **E14** — 2026-12-22, P2 whole-root-suite probe: `bun scripts/corpus-delta-check.ts --check` FAIL — pre-existing on this branch's plan commit (`917e7e5` adds `docs/fix/1002-prose-contracts-machine-gates/SPEC.md` with one F1 Findings row the `corpus-deltas` carrier never declared: expectation 1169 / 1170; the two inherited `20261221-*` deltas also read as already-inside-the-base on this branch's lineage). P5 owns the carrier declaration (a `corpus-deltas/deltas/*.json` row for the plan commit's finding), not P2's three surfaces. Recorded, not treated as P2 fallout.
 
 ## Next
 
-P2 — Slice-A emitter/enforcement cluster (S2, S3, S4): `ceremony delta emit
---audit <path>` mapping-skeleton emitter, `product-audit` reference-allowlist
-route in SKILL_CONTEXT_BUDGETS.json, `unit-lineage plan` print-drift byte-compare
-+ the TURN_CONTRACT.md print-obligation row. P5 also owns settling the
+P3 — Slice-B repairs (S5, S6, S7, S8): `unit-doc create --help`; `setup-env --check`
+receipt shape + vehicle write target check; `ceremony tier classify --unit`; the
+roadmap reader's position-independence pin. P5 also owns settling the
 duplicate `#1002` Fixes row the plan commit left in ROADMAP (index-document,
-findings-corpus and roadmap-settle suites are red on it) and regenerating
+findings-corpus and roadmap-settle suites are red on it), the corpus-delta
+carrier declaration for the plan commit's finding row (E14), and regenerating
 `docs/generated/units.md`.
 
 ## References
