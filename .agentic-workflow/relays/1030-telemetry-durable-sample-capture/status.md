@@ -22,5 +22,5 @@ Checks: `bun scripts/local-gate.ts --jobs 4 --no-bail` → PASS — 21 steps at
   a0c74282a after merging origin/main (the pre-existing
   `tests/corpus-delta-check.test.ts` failure carried in from the base cleared by
   the merge — `ef0b93d1a` compacted the base pin); pre-push gate PASS — 20 steps.
-Review: receipt current at a0c74282ad17035d6cfd60355b1d3788aa3478cf · pr https://github.com/gtrabanco/agentic-workflow/pull/1114
+Review: receipt current at 0fe8e541afb32761e4c76179a7d22cdb4407b4c7 · pr https://github.com/gtrabanco/agentic-workflow/pull/1114
 Blockers: none

@@ -133,3 +133,28 @@ Packet created; baton `State: Active`, `Legs: none → 1`, `Phase: P1`.
   `telemetry.preCommitHook` config posture and any auto-install route stay
   deferred (Future cost; config-policy four questions at the next config addition).
 - Handoff: baton `Legs: 3 → 4`, `Phase: P4`; leg 4 = P4.
+
+## Leg 4 (P4 + coherence review — close-out)
+
+- What: P4 executed and the coherence review done in this leg.
+  - O4/S3 gap closed at the live side: `packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts`
+    writes one `pi-workflows:tool-timing` entry per finished tool call (the carrier
+    `reconstructRecord()` sums) and `packages/pi-agentic-workflow/src/session-telemetry.ts`
+    carries `tools_by_name` on the JSONL tail. Red `d57f84922`, green `df7e081f4`.
+  - AC4 cross-check run (E24): `tool_ms` 2000=2000, `started_at`/`ended_at`/`duration_ms`
+    agree, `tools_by_name` agrees; `turns` and `model_ms` named as differing (D10).
+  - AC1–AC10 sweep (E25), gate receipt (E26), `ceremony-re-measure` ran (advisory).
+  - Coherence review (E27): two doc-accuracy fixes `f5ecf4858` (`hook-install.ts`
+    docstring → its real suite; AC4 row names the differing fields). No blocker.
+  - Close-out ladder: merged `origin/main` (cleared the pre-existing
+    `corpus-delta-check` failure — `ef0b93d1a` compacted the base pin) → full gate
+    PASS 21 steps; pushed; PR #1114 opened (`Closes #1030`); `review-receipt emit`
+    current at the reviewed head.
+- Decisions: D10 (O4 closed at the live side, not by narrowing the claim) in
+  decisions.md.
+- Commits: red `d57f84922` · green `df7e081f4` · P4 evidence `c1391df7d` · review
+  fixes `f5ecf4858` · merge `a0c74282a` · leg 4 record `0fe8e541a`.
+- Checks: gate `PASS — 21 steps` at `a0c74282a`; pre-push gate PASS; pi suite
+  1411/0; crate 206/206; hook suite 9/0; `relay check` PASS (Complete);
+  `relay closeout` PASS (receipt current, `/audit-pr` next).
+- Handoff: relay Complete. Next is the owner's `/audit-pr` on PR #1114.
