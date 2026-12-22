@@ -24,3 +24,9 @@ path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | tests/telemetry-precommit-hook.test.ts | P3 | 2026-12-22 | execute-phase | P3 red-first suite for the telemetry pre-commit hook (S2/AC2/AC3); the case's own fixture setup staged the unrelated file before the carrier and committed it, so the "unrelated stays staged" assertion read a clean index — the fixture stops committing it and the assertion keeps its intent (an unrelated staged file is never unstaged by the hook).
 ```
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/telemetry-precommit-hook.test.ts | P3 | 2026-12-22 | execute-phase | P3 suite fixture used `git config user.email/user.name`, which the git-config-writes gate refuses (issue #514 S7/S9 — a corpus scan finding at 6 lines); switch the fixture helper to per-invocation `-c` identity flags (the local-gate suite's own FIXTURE_IDENTITY pattern) with no assertion change.
+```

@@ -30,6 +30,9 @@ import {
   stageCarriers,
 } from "../scripts/telemetry-precommit-hook.ts";
 
+/** The per-invocation identity the git-config-writes gate (#514) requires (`-c`, never `git config`). */
+const FIXTURE_IDENTITY = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test"];
+
 /* --------------------------------------------------------------- fixtures */
 
 function sandbox(): { parent: string; dir: string; cleanup: () => void } {
@@ -60,12 +63,10 @@ test("stageCarriers stages only the carriers that changed, leaving an unrelated 
   const fixture = sandbox();
   try {
     const git = (args: string[]): { status: number | null; stdout: string; stderr: string } => {
-      const r = Bun.spawnSync(["git", "-C", fixture.dir, ...args], { stderr: "pipe", stdout: "pipe" });
+      const r = Bun.spawnSync(["git", "-C", fixture.dir, ...FIXTURE_IDENTITY, ...args], { stderr: "pipe", stdout: "pipe" });
       return { status: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
     };
     git(["init", "-q", "-b", "main"]);
-    git(["config", "user.email", "fixture@example.test"]);
-    git(["config", "user.name", "Fixture"]);
     fs.writeFileSync(path.join(fixture.dir, "unrelated.txt"), "x\n");
     git(["add", "unrelated.txt"]);
     fs.mkdirSync(path.join(fixture.dir, "docs", "workflow"), { recursive: true });
@@ -89,11 +90,9 @@ test("stageCarriers reports an honest no-op when neither carrier changed", () =>
   const fixture = sandbox();
   try {
     const git = (args: string[]): void => {
-      Bun.spawnSync(["git", "-C", fixture.dir, ...args], { stderr: "pipe", stdout: "pipe" });
+      Bun.spawnSync(["git", "-C", fixture.dir, ...FIXTURE_IDENTITY, ...args], { stderr: "pipe", stdout: "pipe" });
     };
     git(["init", "-q", "-b", "main"]);
-    git(["config", "user.email", "fixture@example.test"]);
-    git(["config", "user.name", "Fixture"]);
     fs.writeFileSync(path.join(fixture.dir, "keep.txt"), "k\n");
     git(["add", "keep.txt"]);
     git(["commit", "-q", "-m", "seed"]);
@@ -161,11 +160,9 @@ test("AC9: a reconstructor failure inside the hook reports to stderr and the com
   const fixture = sandbox();
   try {
     const git = (args: string[]): void => {
-      Bun.spawnSync(["git", "-C", fixture.dir, ...args], { stderr: "pipe", stdout: "pipe" });
+      Bun.spawnSync(["git", "-C", fixture.dir, ...FIXTURE_IDENTITY, ...args], { stderr: "pipe", stdout: "pipe" });
     };
     git(["init", "-q", "-b", "main"]);
-    git(["config", "user.email", "fixture@example.test"]);
-    git(["config", "user.name", "Fixture"]);
     fs.writeFileSync(path.join(fixture.dir, "keep.txt"), "k\n");
     git(["add", "keep.txt"]);
     git(["commit", "-q", "-m", "seed"]);
