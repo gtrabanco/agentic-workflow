@@ -23,7 +23,7 @@ stack, framework, or architecture pattern.
 ```
 skills/                  the workflow skills (one SKILL.md each) — the installable source
 template/                the exportable documentation scaffold (generic, copyable)
-packages/                four companion npm packages (bun-managed islands — docs/workflow/PACKAGES.md)
+packages/                twelve companion npm packages (bun-managed islands — docs/workflow/PACKAGES.md)
 scripts/                 the deterministic gates and generators, each with its sibling *.test.mjs
 docs/workflow/           the tutorial: feature flow, issue flow, skill reference, replication
 docs/ROADMAP.md          the single Features+Fixes index — the worklist
@@ -247,7 +247,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   Vocabulary and semantics are owned by `skills/triage-issue/references/LABELS.md`.
 - **No backward-compatibility support (owner decision).** This repository ships
   one version at a time and never keeps an old surface alive for an older
-  consumer: every dependency is pinned, the skills and the four packages carry
+  consumer: every dependency is pinned, the skills and the twelve packages carry
   one train version (D-40-14), and the version-parity gate plus the pin-watch job
   keep the pair aligned. A project that needs an older line keeps an older
   **pin**, not a fork. If a real external consumer ever needs a surface kept, that

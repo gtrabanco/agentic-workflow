@@ -224,6 +224,46 @@ How pinning actually works, verified against the `skills` CLI:
 | 0.3.0 | 2026-10-21 | minor | **The unit doc gains `## Impact` (issue #305).** `edit unit-doc create` emits 14 sections — `## Impact` between `Acceptance criteria` and `Non-goals` — and `edit/schema.mjs`'s duplicated `UNIT_DOC_SECTIONS` list follows the schema package's 4.7.0 constant. The skeleton and the validator now agree: `create` output is selectable by `spec-product-v1` without an edit. Pin moves to `@gtrabanco/agentic-workflow-schema` 4.7.0. No other operation changes; `validate` refuses a document without the section (`Missing section: Impact`), which is the new contract, not a regression. |
 | 0.0.0 | 2026-09-10 | — | **Producer crate vehicle (feature 37, P1)**: private placeholder package reserving the `agentic-workflow` producer surface — `private: true`, version `0.0.0`, zero dependencies, nothing published. Current producers: none yet. |
 
+#### [`@gtrabanco/agentic-workflow-linux-x64`](packages/agentic-workflow-linux-x64/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-22 | patch | Initial optional platform package shipping the compiled bun-linux-x64 (glibc) runner binary; selected by os/cpu/libc on install and executed by the crate launcher. |
+
+#### [`@gtrabanco/agentic-workflow-linux-arm64`](packages/agentic-workflow-linux-arm64/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-22 | patch | Initial optional platform package shipping the compiled bun-linux-arm64 (glibc) runner binary; selected by os/cpu/libc on install and executed by the crate launcher. |
+
+#### [`@gtrabanco/agentic-workflow-linux-x64-musl`](packages/agentic-workflow-linux-x64-musl/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-22 | patch | Initial optional platform package shipping the compiled bun-linux-x64-musl runner binary; selected by os/cpu/libc on install and executed by the crate launcher. |
+
+#### [`@gtrabanco/agentic-workflow-linux-arm64-musl`](packages/agentic-workflow-linux-arm64-musl/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-22 | patch | Initial optional platform package shipping the compiled bun-linux-arm64-musl runner binary; selected by os/cpu/libc on install and executed by the crate launcher. |
+
+#### [`@gtrabanco/agentic-workflow-win32-x64`](packages/agentic-workflow-win32-x64/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-22 | patch | Initial optional platform package shipping the compiled bun-windows-x64 runner binary; selected by os/cpu/libc on install and executed by the crate launcher. |
+
+#### [`@gtrabanco/agentic-workflow-win32-arm64`](packages/agentic-workflow-win32-arm64/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-22 | patch | Initial optional platform package shipping the compiled bun-windows-arm64 runner binary; selected by os/cpu/libc on install and executed by the crate launcher. |
+
+#### [`@gtrabanco/agentic-workflow-darwin-x64`](packages/agentic-workflow-darwin-x64/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-22 | patch | Initial optional platform package shipping the compiled bun-darwin-x64 runner binary; selected by os/cpu/libc on install and executed by the crate launcher. |
+
+#### [`@gtrabanco/agentic-workflow-darwin-arm64`](packages/agentic-workflow-darwin-arm64/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-22 | patch | Initial optional platform package shipping the compiled bun-darwin-arm64 runner binary; selected by os/cpu/libc on install and executed by the crate launcher. |
+
 ### Session
 
 #### `log-session`

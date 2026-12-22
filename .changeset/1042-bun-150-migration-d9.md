@@ -32,9 +32,12 @@ imported as a library — leaves all four packages and the lockfile.
   re-pin) is moot — `bun check` already targets TS 7.1 semantics and nothing is
   left to bump.
 
-- The npm-installed CLI now ships a pure-JS executable entry (`dist/bin/agentic-workflow.js`)
-  emitted by the shared build owner at build/prepack; `bunx`/`npx` runs it under Node, and the
-  superseded `.ts` bin leaves `exports`/`files` (IR6) while the TypeScript source stays repo-only
-  for bun dev and tests.
+- The npm-installed CLI ships a launcher (`dist/bin/agentic-workflow.js`, emitted from
+  `bin/launcher.ts`) that executes the compiled AOT binary from the matching optional platform
+  package (`@gtrabanco/agentic-workflow-<os>-<arch>[-musl]`, selected by npm `os`/`cpu`/`libc`
+  so only the host package downloads) and falls back to the emitted pure-JS CLI
+  (`dist/bin/agentic-workflow-cli.js`) when that optional package is absent. The eight platform
+  packages are published by the release workflow in both channels; the superseded `.ts` bin
+  leaves `exports`/`files` (IR6) while the TypeScript source stays repo-only for bun dev and tests.
 
 Automated writed using a AI
