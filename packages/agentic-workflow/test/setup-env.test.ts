@@ -41,6 +41,7 @@ import {
   vehicleCommand,
   vehicleEnvFile,
   readVehicleCommand,
+  executeVehicleWrite,
 } from "../src/setup-env/index.ts";
 import type { EnvState, PlanSetupResult, PlanStep, VehicleState } from "../src/setup-env/index.ts";
 
@@ -1040,6 +1041,34 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
     assert.equal(readVehicleCommand({ text: null as unknown as string }), null);
   });
 
+  it("the vehicle write step verifies its target exists after writing — a stale target reports ✗ with the reason", () => {
+    // Fix #1002 S6 (CLAIM-004): the write step printed a green ✓ for a target
+    // that never existed, so a run over a stale checkout converged on nothing.
+    // The contract: the writer checks the path it wrote and fails with the real
+    // reason instead of claiming success over absent bytes.
+    const calls: string[] = [];
+    const outcome = executeVehicleWrite(
+      { target: ".pi/vehicle.env", content: "export AGENTIC_WORKFLOW_RUNNER='bun /gone/bin.ts'\n" },
+      {
+        mkdir: () => {},
+        writeFile: (p) => calls.push(`write:${p}`),
+        exists: () => false,
+      },
+    );
+    assert.equal(outcome.ok, false, "an absent target after the write is a failure, never a green ✓");
+    assert.match(outcome.message, /did not exist|not exist|absent|missing|stale/u, "the refusal names the missing target");
+    assert.equal(calls.length, 1, "the write still happened before the verify");
+  });
+
+  it("the vehicle write step reports green only when its target exists after writing", () => {
+    const outcome = executeVehicleWrite(
+      { target: ".pi/vehicle.env", content: "export AGENTIC_WORKFLOW_RUNNER='bun /bin.ts'\n" },
+      { mkdir: () => {}, writeFile: () => {}, exists: () => true },
+    );
+    assert.equal(outcome.ok, true, "a target that exists after the write is a green step");
+    assert.match(outcome.message, /vehicle\.env/u);
+  });
+
   it("probeEnvironment reads the local file and the exported value as two different facts", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "setup-env-vehicle-"));
     try {
@@ -1063,5 +1092,18 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the --check receipt shape is IR12-pinned (fix #1002 S6, D7)", () => {
+  it("`setup-env --check` prints its receipt on stdout with a real exit, never empty stdout", () => {
+    // The recorded defect was empty stdout + `exitCode: null`. The contract: the
+    // machine receipt is the whole stdout, the exit code is real (0 or 1), and
+    // the verdict line names the reading.
+    const run = spawnSync(process.execPath, [CRATE_CLI, CRATE_COMMAND, "--check"], { cwd: REPO_ROOT, encoding: "utf8", timeout: 120_000 });
+    assert.ok(run.status === 0 || run.status === 1, `a real exit 0/1, got ${run.status}`);
+    assert.ok(run.stdout.trim().length > 0, "stdout carries the receipt, never empty");
+    assert.match(run.stdout, /^SETUP-CHECK — /u, "the receipt opens with its fixed header");
+    assert.match(run.stdout, /^VERDICT: (PASS|FAIL)/mu, "the receipt closes with its verdict line");
   });
 });

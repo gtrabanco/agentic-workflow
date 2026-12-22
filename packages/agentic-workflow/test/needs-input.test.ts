@@ -165,11 +165,15 @@ test("--json bounds the echoed cells like the text block does", () => {
   }
 });
 
-test("no decisions.md → exit 0, nothing pending (the ledger is optional)", () => {
+test("no decisions.md → the preflight refuses the degenerate pass and names what it owes (issue #1002 S1)", () => {
+  // Before S1 this pass answered `0 questions`, indistinguishable from a unit
+  // that ran its provenance search and found nothing to ask. A ledger is the
+  // evidence that the search ran, so its absence is the prerequisite receipt.
   const result = run(unit({ spec: SPEC }));
 
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^Open questions: 0$/m);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
+  assert.deepEqual(owed(result.stdout), ["ledger", "provenance", "researched-options"]);
 });
 
 test("missing unit folder → fails closed", () => {
@@ -663,4 +667,73 @@ test("#644 a design route never reads the workspace: the census is lazy", () => 
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^Route back: design$/m);
+});
+
+// ---------------------------------------------------------------------------
+// #1002 S1 · the preflight — the prerequisite sequence runs before the ask
+// stage is reachable, and a degenerate pass lands a typed receipt naming what
+// it owes instead of an empty block that looks like "nothing to ask".
+// ---------------------------------------------------------------------------
+
+/** The `Owed:` line's items, in the order the preflight reports them. */
+function owed(stdout: string): string[] {
+  const line = /^Owed: (.+)$/m.exec(stdout);
+  assert.ok(line, `no Owed: line in the refusal:\n${stdout}`);
+  return line[1].split(" · ").map((item) => item.trim());
+}
+
+test("#1002 a degenerate pass (no ledger, no receipt) is refused with prerequisite-missing and what it owes", () => {
+  const result = run(unit({ spec: SPEC }));
+
+  assert.equal(result.status, 1, "a unit with no prepared inputs is not an answer");
+  assert.match(result.stdout, /^NEEDS-INPUT FAIL — needs-input@1$/m);
+  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
+  assert.match(result.stdout, /^Where: decisions\.md:1$/m);
+  assert.deepEqual(owed(result.stdout), ["ledger", "provenance", "researched-options"]);
+  assert.match(result.stdout, /^Continuation: no-decision-available$/m);
+});
+
+test("#1002 a ledger with no provenance receipt owes the provenance trail, not an empty block", () => {
+  const result = run(unit({ spec: SPEC, ledger: `${HEADER}` }));
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
+  assert.deepEqual(owed(result.stdout), ["provenance", "researched-options"]);
+});
+
+test("#1002 a missing unit doc keeps its own typed refusal and still names what the pass owes", () => {
+  const result = run(unit({ ledger: ledger(OPEN_Q1) }));
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^Reason: missing-unit-doc$/m);
+  assert.match(result.stdout, /^Owed: .*provenance/m);
+});
+
+test("#1002 an open question that carries its receipt and options reaches the ask stage, never the preflight", () => {
+  const result = run(unit({ spec: SPEC, ledger: ledger(OPEN_Q1) }));
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^open-questions@1$/m);
+  assert.doesNotMatch(result.stdout, /prerequisite-missing/);
+});
+
+test("#1002 a question that carries its receipt and options lands the preflight clean even when decided", () => {
+  // The preflight reads the ledger the unit prepared, never the pending set: a
+  // closed question still proves the provenance search ran.
+  const D1 = "D1 | 2026-10-19 | decision | Q1 | human-owner | chat paste | fix | feature";
+  const result = run(unit({ spec: SPEC, ledger: ledger(OPEN_Q1, D1) }));
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^Open questions: 0$/m);
+  assert.doesNotMatch(result.stdout, /prerequisite-missing/);
+});
+
+test("#1002 --json carries the typed receipt with the owed list, never a silent answer", () => {
+  const result = run(unit({ spec: SPEC }), "--json");
+
+  assert.equal(result.status, 1);
+  const parsed = JSON.parse(result.stdout);
+  assert.equal(parsed.ok, false);
+  assert.equal(parsed.reason, "prerequisite-missing");
+  assert.deepEqual(parsed.owed, ["ledger", "provenance", "researched-options"]);
 });

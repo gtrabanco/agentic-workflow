@@ -1,5 +1,6 @@
 {
   "commands": {
-    "execute-phase": { "model": "nan/deepseek-v4-flash", "thinking": "off" }
+    "execute-phase": { "model": "nan/deepseek-v4-flash", "thinking": "off" },
+    "review-change": { "model": "qdiv0/unlimited:z.ai/glm-5.3-flash", "thinking": "high" }
   }
 }

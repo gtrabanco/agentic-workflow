@@ -91,6 +91,21 @@ read-only skill from contradicting the contract by reciting commit, push, and
 PR boxes it can never run. A read-only skill complies when it loads this file,
 names the read-only profile beside its additions, and carries nothing else.
 
+## The print obligation (fixed output blocks are emitted, never rendered)
+
+A fixed output block is printed by the machine and pasted by the model, never
+hand-authored: a block the runner emits (`TRIAGE —`, `open-questions@1`, the
+`turn-contract-receipt@1` line, the sensor envelopes) is copied verbatim into
+the turn. The model never paraphrases, summarises or re-renders it — a pasted
+copy that drifted from the machine's own emission is `print-drift`.
+
+The verifier is the machine half: `runner unit-lineage` byte-compares the blocks
+a unit doc pastes (`## Triaged steps`, `## Open questions`) against its own
+re-derivation and answers `print-drift` naming the block; the turn-contract
+boxes above stay the judgment half. A block whose paste drifted is refused, not
+read as current — the same body the currency check reads is never trusted from
+the page.
+
 ## Hand-off grammar (versioned — read by `scripts/normative-drift.test.mjs`)
 
 Box 9's closing hand-off and box 10's machine result are ordered here, so the
@@ -159,11 +174,20 @@ fail-block:  NEEDS-INPUT FAIL — needs-input@1
              Reason: <missing-unit-doc | malformed-ledger-header | malformed-entry |
                       missing-search-receipt | missing-options | unknown-route |
                       unknown-question | invalid-authority | duplicate-id |
-                      substrate-present | missing-workspace | malformed-workspace>
+                      substrate-present | missing-workspace | malformed-workspace |
+                      prerequisite-missing>
              Where: <path[:line]>
+             Owed: <provenance · researched-options · ledger>   (only on prerequisite-missing)
              Continuation: no-decision-available
 route:       design | unit-lane | init-workspace:<class>
 ```
+
+The preflight (`prerequisite-missing`) is the degenerate pass: the unit folder
+never prepared its inputs (no ledger, no provenance receipt, no researched
+options), so the dispatcher refuses before the ask stage renders and the `Owed:`
+line names what it is owed in the published sequence — provenance → researched
+options → ledger → halt. The per-row typing and the missing unit doc keep their
+own reasons; the preflight is only what the per-row typing cannot see.
 
 `route` is the stage that owns the fact and therefore receives it back —
 `design` for scope/architecture questions, `unit-lane` for plan-owned facts, and

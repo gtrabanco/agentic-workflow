@@ -136,6 +136,29 @@ test("tier: classify reads the change, and a model-supplied --tier is refused", 
   assert.equal(refused.code, 1, "the tier is never an input");
 });
 
+test("tier: classify --unit scopes the verdict to one unit's paths, never the branch's other units (fix #1002 S7)", (t) => {
+  // The experiment recorded both cheap runs naming the branch's own diff as
+  // the unit's tier: a second unit's executable change escalated unit A's
+  // verdict. The unit-scoped read feeds the classifier only the paths under
+  // that unit's own folder (plus the two shared rows it settles: the roadmap
+  // and the unit's own doc), so a sibling unit's change never enters it.
+  const { root, write, git } = makeRepo(t);
+  const unitPath = "docs/fix/77-toy/SPEC.md";
+  // The unit's own folder changes as prose in the same commit as a sibling
+  // unit's executable change — the shape the experiment recorded.
+  write(unitPath, `${readFileSync(join(root, unitPath), "utf8")}\n- **E1** — prose evidence.\n`);
+  write("packages/agentic-workflow/src/runner/risk-tiers.ts", "export const a = 1;\n");
+  git("add", "-A");
+  git("commit", "-qm", "feat(77): an executable change beside the unit folder");
+
+  const scoped = ceremony(root, "tier", "classify", "--unit", "77-toy", "--base", "HEAD~1");
+  assert.equal(scoped.code, 0, `unit-scoped classify answers (got ${scoped.stdout}${scoped.stderr})`);
+  const verdict = json(scoped);
+  assert.ok(Array.isArray(verdict.paths.changed), "the verdict still names its changed paths");
+  assert.ok(verdict.paths.changed.every((p: string) => p === unitPath || p.startsWith("docs/fix/77-toy/")), `every path is the unit's own, not the branch's: ${JSON.stringify(verdict.paths.changed)}`);
+  assert.equal(verdict.tier, "passive", "the executable sibling never enters this unit's verdict");
+});
+
 test("passive: add records the passive readback, and an unknown op refuses", (t) => {
   const { root, write } = makeRepo(t);
   write("NOTES.md", "prose\n");

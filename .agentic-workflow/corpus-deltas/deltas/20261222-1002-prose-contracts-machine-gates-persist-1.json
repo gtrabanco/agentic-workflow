@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1002-prose-contracts-machine-gates",
+  "event": "persist",
+  "before": "d6815b0c6ecd1668fe50861282bef88a09206575",
+  "after": "917e7e55b668f16a10351528e4b445d59ba56711",
+  "counts": {
+    "findings": 1,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "The plan commit 917e7e55b persisted the unit doc whose ## Findings table carries one row (F1 — the .pi/vehicle.env writer naming bin/agentic-workflow.mjs after #1045 renamed the bin to .ts, WARNING, report-only, workflow class, routed triage-issue → new issue). One open finding row entered the corpus at the plan commit: the delta declares that movement against the frozen base's lineage (d6815b0c6, findings 1169 / reviewMarks 250 — the compaction main already carries), and the per-commit sweep reads every later commit of the branch as base + this delta."
+}

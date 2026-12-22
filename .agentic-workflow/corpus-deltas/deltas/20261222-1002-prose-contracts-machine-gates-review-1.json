@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1002-prose-contracts-machine-gates",
+  "event": "review",
+  "before": "c858b2a129847f33e1b3b5d42f730c62fe29ff41",
+  "after": "caf6054302faada86ac589b12e48a603638ca9f8",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The unit's coherence review closed clean (relay leg 5, fresh context, whole-result review against the charter and the unit doc's S1-S11 + O1-O7): the R1 review mark landed in docs/fix/1002-prose-contracts-machine-gates/SPEC.md's ## Log — one review mark, no finding rows. The delta declares that review mark movement; the gate run and the delivery commit are not review-mark counters."
+}

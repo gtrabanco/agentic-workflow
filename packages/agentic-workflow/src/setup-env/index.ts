@@ -309,6 +309,44 @@ export function vehicleFileArmed(state: EnvState): boolean {
 }
 
 /**
+ * The early-write seam a caller may hand `executeVehicleWrite`: the production
+ * default writes under the checkout root and then reads the path back. A test
+ * injects its own primitives so the absent-target branch is reachable offline.
+ */
+export interface VehicleWriteSeam {
+  mkdir?: (dir: string) => void;
+  writeFile?: (file: string, content: string) => void;
+  exists?: (file: string) => boolean;
+}
+
+/**
+ * Write the dogfooding vehicle file and verify the target actually exists after
+ * writing (fix #1002 S6, CLAIM-004): the recorded defect was a green ✓ over a
+ * target that never converged, so a stale path reported success three passes
+ * running. The write step's own contract is the bytes on disk — an absent
+ * target after the write is a refusal naming the reason, never a ✓.
+ */
+export function executeVehicleWrite(
+  step: { target?: string; content?: string },
+  seam: VehicleWriteSeam = {},
+): ProvisionOutcome {
+  const target = step.target ?? VEHICLE_FILE;
+  const full = path.join(REPO_ROOT, target);
+  const mkdir = seam.mkdir ?? ((dir: string) => fs.mkdirSync(dir, { recursive: true }));
+  const writeFile = seam.writeFile ?? ((file: string, content: string) => fs.writeFileSync(file, content));
+  const exists = seam.exists ?? ((file: string) => fs.existsSync(file));
+  try {
+    mkdir(path.dirname(full));
+    writeFile(full, step.content ?? "");
+  } catch (error) {
+    return { ok: false, message: (error as Error).message };
+  }
+  if (!exists(full)) {
+    return { ok: false, message: `${target} did not exist after writing — the write did not converge (is the target a stale path or a read-only mount?)` };
+  }
+  return { ok: true, message: `${target} written — source it before launching a session: . ${target}` };
+}
+/**
  * The host seam `vehicleEvidence` reads through: the same primitives the rest of
  * this script uses (fs reads, the spawn probe, a bounded git read), shaped like
  * the doctor's `ops` so the evidence is produced by one module, not two.
@@ -993,13 +1031,7 @@ export async function main(argv: string[] = process.argv.slice(2), options: { ro
           outcome = { ok: false, message: (error as Error).message };
         }
       } else if (step.kind === "write-vehicle") {
-        try {
-          fs.mkdirSync(path.dirname(path.join(REPO_ROOT, step.target as string)), { recursive: true });
-          fs.writeFileSync(path.join(REPO_ROOT, step.target as string), step.content as string);
-          outcome = { ok: true, message: `${step.target} written — source it before launching a session: . ${step.target}` };
-        } catch (error) {
-          outcome = { ok: false, message: (error as Error).message };
-        }
+        outcome = executeVehicleWrite(step);
       } else if (step.kind === "engram-tarball") {
         outcome = installEngramTarball({ platform: process.platform, arch: process.arch, home: current.home });
       } else {

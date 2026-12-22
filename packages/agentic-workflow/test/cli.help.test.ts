@@ -20,7 +20,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -250,4 +252,31 @@ test("help <sub> --json answers that subcommand's row in the same envelope", () 
     assert.equal(parsed.subcommands[0].name, "ceremony");
     assert.ok(Array.isArray(parsed.subcommands[0].ops), "the row carries its closed ops");
   }
+});
+
+// ── a subcommand whose own grammar has positionals after the command (S5) ──
+
+test("`unit-doc <slug> create --help` prints help and exits 0, never executing create (fix #1002 S5)", () => {
+  // The recorded defect: the help arm only answered when `--help` was the
+  // subcommand's sole argument, so a positional before it fell through to the
+  // op and wrote the legacy skeleton. A help flag anywhere in the arg list is a
+  // question, never a create.
+  const tmp = mkdtempSync(join(tmpdir(), "unit-doc-help-"));
+  try {
+    for (const flag of ["--help", "-h"]) {
+      const result = spawnSync(process.execPath, [BIN, "unit-doc", "999-help-probe", "create", flag], { encoding: "utf8", cwd: tmp });
+      assert.equal(result.status, 0, `unit-doc … create ${flag} exits 0`);
+      assert.match(result.stdout, /unit-doc/u, `the block names the subcommand (${flag})`);
+      assert.equal(existsSync(join(tmp, "docs", "features", "999-help-probe", "SPEC.md")), false, `create never ran (${flag})`);
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("`unit-doc --help` and `help unit-doc` answer the same block", () => {
+  const viaHelp = run("help", "unit-doc");
+  const viaLong = run("unit-doc", "--help");
+  assert.equal(viaLong.status, 0);
+  assert.equal(viaLong.stdout, viaHelp.stdout, "one door per subcommand, byte-identical");
 });

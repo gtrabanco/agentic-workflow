@@ -862,9 +862,16 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
 
     // `--help`/`-h` on any declared subcommand prints that subcommand's block and
     // exits 0 — help is a question, never a failure. This arm runs before the
-    // subcommand's own grammar so a `--help` beside other flags still answers
-    // rather than refusing the flags it was asked alongside.
-    if (restArgs.length === 1 && (restArgs[0] === "--help" || restArgs[0] === "-h") && HELP_REGISTRY[command] && !ownsItsHelp(command)) {
+    // subcommand's own grammar so a `--help` beside other flags — or beside a
+    // positional like `unit-doc <slug> create --help` — still answers rather
+    // than refusing the flags it was asked alongside or falling through to the
+    // op that would write (fix #1002 S5). A nested op that owns its own help
+    // (`telemetry merge-install --help`) is that op's question: the first
+    // positional naming one of the subcommand's declared ops keeps the handler
+    // in charge, so its own usage block still answers.
+    const declaredOps: readonly string[] = HELP_REGISTRY[command]?.ops ?? [];
+    const ownOpHelp = restArgs.length > 0 && declaredOps.includes(restArgs[0] as string);
+    if ((restArgs.includes("--help") || restArgs.includes("-h")) && HELP_REGISTRY[command] && !ownsItsHelp(command) && !ownOpHelp) {
       process.stdout.write(renderSubcommandHelp(command));
       process.exit(0);
     }
