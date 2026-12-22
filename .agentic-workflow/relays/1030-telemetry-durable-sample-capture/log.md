@@ -80,3 +80,56 @@ Packet created; baton `State: Active`, `Legs: none → 1`, `Phase: P1`.
   this repo's own worktree transcripts carry none today (D7).
 - Handoff: baton `Legs: 2 → 3`, `Phase: P3`; leg 3 = P3 via
   `agentic_workflow_dispatch_relay`.
+
+## Leg 3 (P3 — the pre-commit capture net)
+
+- What: P3 executed and committed on `feat/1030-telemetry-durable-sample-capture`.
+  - `packages/agentic-workflow/src/telemetry/hook-install.ts` (new): the one owner
+    of `HOOK_MARKER`, `TELEMETRY_CARRIERS` (`docs/workflow/TIER_COST.md`,
+    `.pi/.telemetry/sessions.jsonl`), `preCommitHookBody()` (bash hook: runs
+    `telemetry reconstruct write` via bun-else-node against the checkout's crate
+    bin, stages only the two carriers, reports a reconstructor failure to stderr
+    and always exits 0), `stageCarriers`, `ensureJsonlException`,
+    `installPreCommitHook` (per-clone `.git/hooks/pre-commit`, idempotent, a
+    foreign hook refused without `--force`) and the CLI `main` for
+    `runner telemetry hook-install [--repo <dir>] [--force]`.
+  - `packages/agentic-workflow/bin/agentic-workflow.ts`: `telemetry hook-install`
+    dispatch; `src/runner/help.ts`: `hook-install` added to the `telemetry` ops.
+  - `scripts/telemetry-precommit-hook.ts` (new): the checkout-local door
+    (`--install-hook [--repo <dir>] [--force]`), re-exporting the crate module's
+    helpers so the sibling suite imports them from one place.
+  - `tests/telemetry-precommit-hook.test.ts` (new): 9 cases red-first — body
+    marker/exit 0, carrier list, stageCarriers only-changed + never unstages,
+    clean-store no-op, install idempotence, foreign refusal + `--force`,
+    `.gitignore` exception written once, AC9 fail-open, AC2/AC3 end-to-end
+    (the installed hook stages its carriers into the commit; a second commit
+    with no new work appends no duplicate row).
+  - `.gitignore`: `.pi/.telemetry/` → `.pi/.telemetry/*` + the narrow
+    `!.pi/.telemetry/sessions.jsonl` exception + `# 1030:` comment (refusing the
+    bare negation: git never descends into an ignored directory — D8).
+  - docs currency: `docs/workflow/SETUP.md` (the git hooks table, per-clone
+    opt-in install route), `packages/agentic-workflow/README.md` (the
+    `telemetry hook-install` command row), `docs/generated/code.md` regenerated,
+    and `docs/workflow/TELEMETRY.md` tightened from 100/1374 back inside its
+    83/1106 budget (P2's docs addition had overrun it; the P3 crate suite caught
+    `check-skill-context.test.ts` red — re-tighter, no budget re-pin).
+- Decisions: D8 (the gitignore narrowing mechanics), D9 (the install route is the
+  explicit opt-in installer; no `telemetry.preCommitHook` config key this phase —
+  the spec's Future cost defers it, config-policy) in unit decisions.md.
+- Commits: red `63222f784` · cases `be38f1e3a` · green `2ce5039ed` ·
+  end-to-end case `7058f1e05` · docs `3cc542c23` · evidence `fc8e01e2c` ·
+  fixture-identity fix `d41756fc4` (+ justification record) · gate E21 `c9668d6db`.
+- Checks: hook suite 9/0 exit 0; crate 206/206; pi package 1405/0; typecheck
+  exit 0; structural-sibling-pins exit 0; red-first 48 pairs 0 findings PASS;
+  `local-gate --jobs 4 --no-bail` all green except the pre-existing
+  `tests/corpus-delta-check.test.ts` failure (fails on base `a2d810a7e`).
+  The gate first named `tests/git-config-writes.test.ts` (6 findings: the new
+  suite's fixture called `git config user.email/user.name`); fixed to per-invocation
+  `-c` flags (the local-gate suite's `FIXTURE_IDENTITY` pattern), no assertion
+  changed.
+- Known limitation for the successor: the hook stages from the reconstructor's
+  own dedup guard (`added: 0` → nothing staged); `tool_ms` stays reconstructed-only
+  until an S3 live emitter lands (E12/D7, the O4 cross-check input for P4). The
+  `telemetry.preCommitHook` config posture and any auto-install route stay
+  deferred (Future cost; config-policy four questions at the next config addition).
+- Handoff: baton `Legs: 3 → 4`, `Phase: P4`; leg 4 = P4.
