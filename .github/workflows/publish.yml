@@ -879,8 +879,9 @@ jobs:
   # Unit 1011 (S4, D1): the compiled runner binary publishes as a GitHub
   # Release asset with its SHA-256 sidecar — eight targets from one commit,
   # never optionalDependency platform packages. The matrix comes from
-  # `node scripts/release-binary.ts matrix` (the one owner of the eight rows);
-  # no target name is transcribed into this file.
+  # `bun scripts/release-binary.ts matrix` (the one owner of the eight rows);
+  # no target name is transcribed into this file. Bun-only: the compiled CLI
+  # binary is verified with Bun alone — no node leg in either binary job.
   release-matrix:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
     runs-on: ubuntu-latest
@@ -891,14 +892,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.0
-      - name: Setup Node
-        uses: actions/setup-node@v6.4.0
+      - name: Setup Bun (no node — the CLI is a compiled bun binary, bun-only verify)
+        uses: oven-sh/setup-bun@v2.2.0
         with:
-          node-version-file: .node-version
+          bun-version: canary
       - name: Expand the eight-target matrix from the one owner module
         id: expand
         run: |
-          node scripts/release-binary.ts matrix > matrix.json
+          bun scripts/release-binary.ts matrix > matrix.json
           echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
 
   release-binary:
@@ -921,10 +922,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.0
-      - name: Setup Node
-        uses: actions/setup-node@v6.4.0
-        with:
-          node-version-file: .node-version
       - name: "Setup Bun (the compile floor — TEMPORARY canary until bun 1.5.0 ships stable, then back to bun-version-file: .bun-version)"
         uses: oven-sh/setup-bun@v2.2.0
         with:
@@ -942,9 +939,9 @@ jobs:
           # platform (machine code, ~7.8x faster startup, oven-sh/bun#51085);
           # otherwise the JIT bundle cross-compile, because bun refuses
           # --aot with a --target.
-          node scripts/release-binary.ts compile --target "$TARGET" --outfile "release-out/$ASSET"
+          bun scripts/release-binary.ts compile --target "$TARGET" --outfile "release-out/$ASSET"
       - name: Derive the SHA-256 sidecar beside the asset
-        run: node scripts/release-binary.ts sidecar "release-out/$ASSET"
+        run: bun scripts/release-binary.ts sidecar "release-out/$ASSET"
       - name: smoke the compiled binary before it can publish (O5)
         shell: bash
         run: |
@@ -956,5 +953,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          VERSION=$(node -p "require('./packages/agentic-workflow/package.json').version")
+          VERSION=$(bun -e "console.log(JSON.parse(require('node:fs').readFileSync('./packages/agentic-workflow/package.json','utf8')).version)")
           gh release upload "v$VERSION" "release-out/$ASSET" "release-out/$ASSET.sha256" --clobber
