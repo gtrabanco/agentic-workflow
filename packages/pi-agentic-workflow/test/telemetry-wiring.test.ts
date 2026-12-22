@@ -2,7 +2,7 @@
 // to a real session or the ledger stays empty forever.
 //
 // The wiring is a pure factory over a `pi`-shaped object (`on(event, handler)`),
-// so the corpus drives the six lifecycle events directly and never needs a live
+// so the corpus drives the seven lifecycle events directly and never needs a live
 // Pi. What it pins: `off` registers nothing, the unit comes from the command that
 // was dispatched, and each settled run emits one cumulative sample — three
 // settled runs are three samples, never one frozen at the first.
@@ -72,11 +72,11 @@ test("off registers nothing at all — absence, not a listener that does nothing
   assert.deepEqual(registered(), []);
 });
 
-test("on registers the six lifecycle events", () => {
+test("on registers the seven lifecycle events", () => {
   const { instance } = wiring();
   const { pi, registered } = fakePi();
   instance.register(pi);
-  assert.deepEqual(registered(), ["agent_settled", "session_shutdown", "session_start", "tool_execution_end", "turn_end", "turn_start"]);
+  assert.deepEqual(registered(), ["agent_settled", "session_shutdown", "session_start", "tool_execution_end", "tool_execution_start", "turn_end", "turn_start"]);
 });
 
 test("the unit comes from the dispatched command, and one session emits one sample", () => {

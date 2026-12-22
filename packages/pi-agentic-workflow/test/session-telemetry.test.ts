@@ -639,7 +639,7 @@ test("a failed turn is classified into the closed abort set from stopReason and 
     ["aborted", "The operation was aborted.", "cancel-signal"],
     ["error", "429 Rate limit reached", "provider-retryable"],
     ["error", "Provider finish_reason: network_error", "provider-retryable"],
-    ["error", "500 Internal Server Error", "hard-failure"],
+    ["error", "unexpected model state: refused", "hard-failure"],
   ];
   for (const [stopReason, errorMessage] of cases) {
     telemetry.onTurnEnd({ message: { usage: { totalTokens: 1 }, stopReason, errorMessage } });

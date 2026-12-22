@@ -268,7 +268,7 @@ test("AW-10 telemetry on with the log off writes the ledger row and no journal e
   const telemetry = createTelemetryWiring({ root, enabled: true, now: () => NOW(), date: () => "2026-11-04", sessionId: () => "tel-1" });
   telemetry.register(pi.pi);
   createAutoLogSessionWiring({ root, enabled: false, now: NOW }).register(pi.pi);
-  assert.deepEqual(pi.registered(), ["agent_settled", "session_shutdown", "session_start", "tool_execution_end", "turn_end", "turn_start"]);
+  assert.deepEqual(pi.registered(), ["agent_settled", "session_shutdown", "session_start", "tool_execution_end", "tool_execution_start", "turn_end", "turn_start"]);
   telemetry.noteCommand("unit-lane", ["394-auto-log-session"]);
   pi.fire("session_start", {}, { sessionManager: { getSessionId: () => "tel-1" } });
   pi.fire("turn_start", { timestamp: NOW() });
