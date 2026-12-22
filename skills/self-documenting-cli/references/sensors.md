@@ -20,8 +20,9 @@ worked*. Reading these wrong is the most common way a session misbehaves:
 The exceptions worth memorising:
 
 - **`needs-input`** answers 0 when the ledger is clean and 1 when it refuses a
-  row — a 1 here means the unit has an open question that needs a route, not
-  that the command broke.
+  row or the preflight (`prerequisite-missing`) — a 1 here means the unit has
+  an open question to route or an unprepared pass whose `Owed:` line names what
+  it is missing, never that the command broke.
 - **`phase-lint`** answers 0 on PASS and 1 on a blocked phase **or** a usage
   error. A blocked phase prints one line per failing rule; a usage error prints
   the usage. Read which one you got before acting.
