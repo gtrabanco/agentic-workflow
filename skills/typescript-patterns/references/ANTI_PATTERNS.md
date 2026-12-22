@@ -15,15 +15,17 @@ R1 | union type with >100 members | AST scan of type aliases | Warning | manual:
 R2 | conditional type nested >3 levels | depth analysis of type expressions | Warning | manual: no offline byte check separates depth 3 from depth 4 without a parser, so the reference states the rule and the review reads it
 R3 | recursive type without a base case | cycle detection in type graph | Error | materialized:suite:recursion
 R4 | as any usage | direct pattern match | Warning | materialized:suite:as-any-budget
-R5 | missing import type for type-only imports | import statement inspection | Info | materialized:tsc:verbatimModuleSyntax
-R6 | enum usage (incompatible with type stripping) | enum declaration detection | Error | materialized:tsc:erasableSyntaxOnly
-R7 | parameter properties (not erasable) | constructor parameter inspection | Error | materialized:tsc:erasableSyntaxOnly
-R8 | value namespaces (not erasable) | namespace declaration check | Error | materialized:tsc:erasableSyntaxOnly
+R5 | missing import type for type-only imports | import statement inspection | Info | materialized:bun-check:verbatimModuleSyntax
+R6 | enum usage (incompatible with type stripping) | enum declaration detection | Error | materialized:bun-check:erasableSyntaxOnly
+R7 | parameter properties (not erasable) | constructor parameter inspection | Error | materialized:bun-check:erasableSyntaxOnly
+R8 | value namespaces (not erasable) | namespace declaration check | Error | materialized:bun-check:erasableSyntaxOnly
 ```
 
 **What each state means.** The `state` cell is `<kind>` or `<kind>:<token>`:
-`materialized:tsc:<flag>` is enforced by that flag in
-all three TypeScript packages' `tsconfig.json`. `materialized:suite:recursion`
+`materialized:bun-check:<flag>` is enforced by that flag in
+all three TypeScript packages' `tsconfig.json`, read by the tree's shipped
+checker (`bun check`, the D9 zero-typescript state — the tree no longer installs
+a `typescript` package). `materialized:suite:recursion`
 is the `recursion.ts` fixture, refused with `TS5114`. `materialized:
 suite:as-any-budget` is the pinned count: exactly two sites, both in
 `packages/agentic-workflow-schema/src/index.ts` — a third one reds the suite
@@ -46,13 +48,17 @@ C6 | avoid global type declarations | a global declaration is visible to every f
 C1's measurement, from this repository's own fixture pair:
 
 ```text
-4-member keyed record   → Instantiations 2423, Types 7091
-200-member key union    → Instantiations 2587, Types 7619
+4-member keyed record   → queries 40, files 59
+200-member key union    → queries 309, files 59
 ```
 
 Reproduce it with `bun test tests/typescript-patterns.test.ts`. The counters
 repeat byte for byte; the wall-clock times do not, which is why the suite asserts
-the counters and only prints the times (`PE-009`).
+the counters and only prints the times (`PE-009`). `queries` and `files` are the
+`bun check --timing` counters the zero-typescript tree ships (fix 1042, D9); the
+former `Instantiations`/`Types` counters retired with the pinned `tsc` that
+printed them, and the ordering they measured — the two-hundred-member union
+costs more than the four-member record — is what the suite still asserts.
 
 ## The migration guide
 

@@ -55,10 +55,11 @@ frameworks — those are the target project's own business.
 
 Never assume the compiler version, the flag set, or the depth budget. Read them:
 
-1. **The pinned compiler** — the binary the build uses, and its version:
-   `packages/*/node_modules/.bin/tsc --version`. A pattern's version floor
-   (`references/MODERN_TS.md`) is compared against *this* number, never against a
-   release you remember.
+1. **The shipped checker** — the tree ships no `typescript` package (fix 1042,
+   D9), so the checker is Bun's own: `bun --version` names the release, and
+   `bun check` runs it. A pattern's version floor (`references/MODERN_TS.md`) is
+   compared against the TypeScript semantics `bun check` implements, never
+   against a release you remember.
 2. **The declared flags** — `packages/*/tsconfig.json`'s `compilerOptions`. When
    `erasableSyntaxOnly` and `verbatimModuleSyntax` are on, three of the rules
    below are already enforced by the compiler and the review need not re-check
@@ -67,6 +68,10 @@ Never assume the compiler version, the flag set, or the depth budget. Read them:
    pair in its root suite (`bun test tests/typescript-patterns.test.ts`); a
    new shape of that class belongs in
    `scripts/fixtures/typescript-patterns/` so the measurement covers it.
+
+**Step 0 is the only version reader.** The tree's `build` scripts emit with
+`bun build --library` and its diagnostics run `bun check`; a TypeScript compiler
+binary is not installed here, so a command that assumes one fails.
 
 Missing a fact and the tree does not carry it → STOP and ask; the ask-don't-infer
 rule (`skills/unit-lane/references/DESIGN.md`) is not suspended for a
