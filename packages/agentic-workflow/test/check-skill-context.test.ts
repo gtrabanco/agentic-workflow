@@ -309,11 +309,11 @@ runFixtureRoute(
 }
 
 runFixtureRoute(
-  "an audit route reference outside the allowlist is refused",
+  "an audit route reference the skill links must exist",
   (manifest) => {
-    manifest.routes["product-audit"].references["product-audit"] = ["AUDIT_DIMENSIONS.md"];
+    manifest.routes["product-audit"].references["product-audit"] = ["AUDIT_DIMENSIONS.md", "AUDIT_PROCESS.md", "GHOST.md"];
   },
-  /route reference not in the audit allowlist|unlinked reference|Missing file in route/,
+  /Missing file in route/,
 );
 
 runFixtureRoute(
