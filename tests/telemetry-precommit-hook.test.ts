@@ -187,3 +187,58 @@ test("AC9: a reconstructor failure inside the hook reports to stderr and the com
     fixture.cleanup();
   }
 });
+
+test("AC2/AC3: the installed hook stages its own carriers into the commit, and a second commit stages nothing new", () => {
+  const fixture = sandbox();
+  try {
+    const git = (args: string[]): { exitCode: number | null; stdout: string; stderr: string } => {
+      const r = Bun.spawnSync(["git", "-C", fixture.dir, "-c", "user.email=fixture@example.test", "-c", "user.name=Fixture", ...args], { stderr: "pipe", stdout: "pipe" });
+      return { exitCode: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
+    };
+    git(["init", "-q", "-b", "main"]);
+    fs.writeFileSync(path.join(fixture.dir, "keep.txt"), "k\n");
+    git(["add", "keep.txt"]);
+    git(["commit", "-q", "-m", "seed"]);
+    fs.mkdirSync(path.join(fixture.dir, "packages", "agentic-workflow", "bin"), { recursive: true });
+    // A stub reconstructor: writes both carriers once, reports added:1, then on a
+    // later run reports added:0 and rewrites nothing (its own dedup guard).
+    const marker = path.join(fixture.dir, ".reconstructed");
+    fs.writeFileSync(
+      path.join(fixture.dir, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"),
+      `import fs from "node:fs";
+const marker = ${JSON.stringify(marker)};
+if (fs.existsSync(marker)) { process.stdout.write(JSON.stringify({ jsonl: { added: 0 }, ledger: { added: 0 } })); process.exit(0); }
+fs.writeFileSync(".pi/.telemetry/sessions.jsonl", '{"s":1}\\n');
+fs.writeFileSync("docs/workflow/TIER_COST.md", "| row |\\n");
+fs.writeFileSync(marker, "1");
+process.stdout.write(JSON.stringify({ jsonl: { added: 1 }, ledger: { added: 1 } }));
+`,
+    );
+    fs.mkdirSync(path.join(fixture.dir, "docs", "workflow"), { recursive: true });
+    fs.mkdirSync(path.join(fixture.dir, ".pi", ".telemetry"), { recursive: true });
+    const hookPath = path.join(fixture.dir, ".git", "hooks", "pre-commit");
+    fs.mkdirSync(path.dirname(hookPath), { recursive: true });
+    fs.writeFileSync(hookPath, preCommitHookBody(), { mode: 0o755 });
+    // A clean index with no staged carriers: the hook stages them itself.
+    fs.writeFileSync(path.join(fixture.dir, "next.txt"), "n\n");
+    git(["add", "next.txt"]);
+    const first = git(["commit", "-q", "-m", "next"]);
+    assert.equal(first.exitCode, 0, first.stderr);
+    const stat = git(["show", "--stat", "--oneline", "HEAD"]).stdout;
+    assert.match(stat, /docs\/workflow\/TIER_COST\.md/, "the commit carries the ledger carrier");
+    assert.match(stat, /\.pi\/\.telemetry\/sessions\.jsonl/, "the commit carries the JSONL carrier");
+    const sizeAfterFirst = fs.readFileSync(path.join(fixture.dir, ".pi", ".telemetry", "sessions.jsonl"), "utf8").split("\n").length;
+    // A second commit with no new work: the hook runs, the reconstructor says
+    // added:0, and nothing new is staged — the JSONL gains no duplicate row.
+    fs.writeFileSync(path.join(fixture.dir, "later.txt"), "l\n");
+    git(["add", "later.txt"]);
+    const second = git(["commit", "-q", "-m", "later"]);
+    assert.equal(second.exitCode, 0, second.stderr);
+    const sizeAfterSecond = fs.readFileSync(path.join(fixture.dir, ".pi", ".telemetry", "sessions.jsonl"), "utf8").split("\n").length;
+    assert.equal(sizeAfterSecond, sizeAfterFirst, "no duplicate row is appended on a second commit");
+    const secondStat = git(["show", "--stat", "--oneline", "HEAD"]).stdout;
+    assert.doesNotMatch(secondStat, /sessions\.jsonl/, "the second commit carries no fresh JSONL delta");
+  } finally {
+    fixture.cleanup();
+  }
+});
