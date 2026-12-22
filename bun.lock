@@ -9,7 +9,7 @@
       "name": "@gtrabanco/agentic-workflow",
       "version": "5.0.3",
       "bin": {
-        "agentic-workflow": "./bin/agentic-workflow.mjs",
+        "agentic-workflow": "./bin/agentic-workflow.ts",
       },
       "dependencies": {
         "@gtrabanco/agentic-workflow-schema": "5.0.3",
