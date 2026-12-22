@@ -76,14 +76,14 @@ name: Publish packages
 #   promotion was gated, rewriting the `canary` dist-tag on the way out.
 #
 # npm publishing happens ONLY in this workflow's publish/cut-prerelease jobs:
-# the npm Trusted Publisher records for the four packages are bound to this
+# the npm Trusted Publisher records for the twelve packages are bound to this
 # filename (re-registered 2026-10-28 from the retired publish-schema.yml /
 # publish-agentic-workflow.yml / publish-pi-package.yml — see D-40-12; the
-# fourth record, for @gtrabanco/pi-nan-agentic-workflow, must be registered
-# on npmjs.com bound to publish.yml BEFORE its first publish — until then
-# that publish fails E403/OIDC). If a publish fails with E403/OIDC, verify
-# npmjs.com → package → Settings → Trusted Publisher → Workflow filename:
-# publish.yml.
+# fourth source record, for @gtrabanco/pi-nan-agentic-workflow, and the eight
+# platform-package records must be registered on npmjs.com bound to publish.yml
+# BEFORE their first publish — until then that publish fails E403/OIDC). If a
+# publish fails with E403/OIDC, verify npmjs.com → package → Settings →
+# Trusted Publisher → Workflow filename: publish.yml.
 #
 # Dependency order: pi-agentic-workflow pins the runner crate and the schema
 # exactly, so its install must run after both are on the registry, and the
@@ -421,9 +421,13 @@ jobs:
           set -euo pipefail
           while IFS=$'\t' read -r name dir _version _tag; do
             [ -n "$name" ] || continue
-            echo "::group::test $name"
-            ( cd "packages/$dir" && bun run test )
-            echo "::endgroup::"
+            if node -p "Boolean(require('./packages/$dir/package.json').scripts && require('./packages/$dir/package.json').scripts.test)" | grep -q true; then
+              echo "::group::test $name"
+              ( cd "packages/$dir" && bun run test )
+              echo "::endgroup::"
+            else
+              echo "::notice::no test script for $name — platform binary packages are gated by compilation"
+            fi
           done < publish-plan.tsv
 
       # Temp-write the channel versions and rebind the pins with the cut (the
@@ -464,6 +468,12 @@ jobs:
       # publish and the restore; the tag step records that commit.
       - name: Snapshot the published tree for the tag
         run: echo "RELEASE_COMMIT=$(bun scripts/canary-tag.ts snapshot)" >> "$GITHUB_ENV"
+      - name: Stage the platform binaries
+        run: |
+          set -euo pipefail
+          if [ -s publish-plan.tsv ]; then
+            bun scripts/release-binary.ts stage-all --outdir release-out/platforms
+          fi
       # Per package: run the exact-version gate (a canary already on
       # the registry skips) and publish under the channel dist-tag. Lifecycle
       # scripts are OFF: the gate above already ran, and `prepublishOnly` would
@@ -616,6 +626,7 @@ jobs:
 
   crate-publish:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
+    needs: [schema-publish, release-binary]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -876,12 +887,14 @@ jobs:
         run: echo "publish failed — if E403 OIDC, verify the npm Trusted Publisher config; see this file's header"
 
   # ───────────────────────────────────── release binary (AOT runner) ───────
-  # Unit 1011 (S4, D1): the compiled runner binary publishes as a GitHub
-  # Release asset with its SHA-256 sidecar — eight targets from one commit,
-  # never optionalDependency platform packages. The matrix comes from
+  # Unit 1011 (S4) + D12: each compiled runner binary publishes as a GitHub
+  # Release asset with its SHA-256 sidecar AND as the matching npm optional
+  # platform package (`@gtrabanco/agentic-workflow-<os>-<arch>` with npm
+  # os/cpu/libc selectors, so a consumer downloads only the host binary). The
+  # crate's launcher executes that binary and falls back to the shipped JS CLI
+  # when the optional package is absent. The matrix comes from
   # `bun scripts/release-binary.ts matrix` (the one owner of the eight rows);
-  # no target name is transcribed into this file. Bun-only: the compiled CLI
-  # binary is verified with Bun alone — no node leg in either binary job.
+  # no target name is transcribed into this file.
   release-matrix:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
     runs-on: ubuntu-latest
@@ -908,13 +921,15 @@ jobs:
       matrix:
         row: ${{ fromJson(needs.release-matrix.outputs.matrix) }}
       fail-fast: false
-    needs: [release-matrix, crate-publish] # the release names its tag from the published crate version
+    needs: [release-matrix]
     runs-on: ${{ matrix.row.runner }} # #1046: AOT rows compile on a native runner (--aot cannot cross-compile); JIT rows pick a runner matching their arch
     permissions:
       contents: write # upload the asset and its sidecar to the GitHub Release
+      id-token: write # npm Trusted Publishing for the optional platform package
     env:
       TARGET: ${{ matrix.row.target }}
       ASSET: ${{ matrix.row.asset }}
+      PLATFORM_DIR: ${{ matrix.row.platformDir }}
     # The compile floor: every step below spells bash (D5's release toolchain).
     defaults:
       run:
@@ -922,13 +937,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.0
+      - name: Setup Node (npm Trusted Publishing for the platform package)
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version-file: .node-version
+          registry-url: "https://registry.npmjs.org"
       - name: "Setup Bun (the compile floor — TEMPORARY canary until bun 1.5.0 ships stable, then back to bun-version-file: .bun-version)"
         uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: canary
+      - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
+        run: npm install -g npm@latest
       - name: Install (bun, frozen lockfile)
         shell: bash
         run: bun install --frozen-lockfile
+      - name: Build the schema dist (the compiled crate imports the workspace schema)
+        shell: bash
+        run: bun run --cwd packages/agentic-workflow-schema build
       - name: Compile the target through scripts/compile-surface.ts (--aot where the row is native — #1046)
         shell: bash
         run: |
@@ -955,3 +980,39 @@ jobs:
         run: |
           VERSION=$(bun -e "console.log(JSON.parse(require('node:fs').readFileSync('./packages/agentic-workflow/package.json','utf8')).version)")
           gh release upload "v$VERSION" "release-out/$ASSET" "release-out/$ASSET.sha256" --clobber
+      - name: Stage the compiled binary into its npm platform package
+        shell: bash
+        run: bun scripts/release-binary.ts stage --target "$TARGET" --binary "release-out/$ASSET" --root .
+      - name: Skip when the platform package version is already published
+        id: platform-version
+        run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.ts" --package "packages/$PLATFORM_DIR/package.json" >> "$GITHUB_OUTPUT"
+      - name: Surface the platform gate's notice
+        if: steps.platform-version.outputs.notice != ''
+        env:
+          NOTICE: ${{ steps.platform-version.outputs.notice }}
+        run: echo "::warning::$NOTICE"
+      - name: Publish the platform package to npm
+        id: platform-publish
+        if: steps.platform-version.outputs.publish == 'true'
+        shell: bash
+        run: |
+          cd "packages/$PLATFORM_DIR"
+          npm publish --ignore-scripts --access public --provenance --tag "latest"
+      - name: Wait for the platform tarball to be available
+        if: steps.platform-version.outputs.publish == 'true'
+        shell: bash
+        run: |
+          NAME=$(node -p "require('./packages/$PLATFORM_DIR/package.json').name")
+          VERSION=$(node -p "require('./packages/$PLATFORM_DIR/package.json').version")
+          node "$GITHUB_WORKSPACE/scripts/npm-availability-wait.ts" "$NAME@$VERSION"
+      - name: Point the canary dist-tag at the stable release
+        if: steps.platform-version.outputs.publish == 'true'
+        shell: bash
+        run: |
+          cd "packages/$PLATFORM_DIR"
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          npm dist-tag add "$NAME@$VERSION" canary || {
+            echo "::error::could not move the canary dist-tag — enable 'Allow npm dist-tag' for this workflow's Trusted Publisher on npmjs.com (npm >= 11.21)"
+            exit 1
+          }

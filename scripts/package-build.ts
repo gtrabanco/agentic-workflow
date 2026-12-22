@@ -23,12 +23,16 @@
  * pool) always reads the previous or the next complete tree — never a
  * half-published one.
  *
- * The crate's executable entry is emitted as pure JavaScript at
- * `dist/bin/agentic-workflow.js`: `bun build --target=node --no-bundle`
- * transpiles `bin/agentic-workflow.ts`, its `../src/*.ts` imports are
- * rewritten to the dist-relative `.js` siblings, and the shebang stays the
- * portable `#!/usr/bin/env node`. A relative `.ts` import left behind would
- * fail under Node's loader, so the emit fails closed on one.
+ * The crate's executable surface is emitted as two pure-JavaScript files:
+ * `dist/bin/agentic-workflow.js` is the launcher transpiled from
+ * `bin/launcher.ts` (the published `bin`, resolving and executing the optional
+ * platform package's compiled binary with a fallback to the JS CLI), and
+ * `dist/bin/agentic-workflow-cli.js` is the full fallback CLI transpiled from
+ * `bin/agentic-workflow.ts`. `bun build --target=node --no-bundle` keeps the
+ * portable `#!/usr/bin/env node` shebang; the fallback CLI's `../src/*.ts`
+ * imports are rewritten to the dist-relative `.js` siblings. A relative `.ts`
+ * import left behind would fail under Node's loader, so the emit fails closed
+ * on one.
  *
  * Non-TypeScript assets under `src/` (the runner's `catalog.json`) are copied
  * to the same dist-relative path, so the emitted `.js` modules resolve the
@@ -56,7 +60,8 @@ if (!root) {
 const PACKAGE_ROOT = path.resolve(root);
 const SRC = path.join(PACKAGE_ROOT, "src");
 const DIST = path.join(PACKAGE_ROOT, "dist");
-const BIN_ENTRY = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts");
+const BIN_LAUNCHER = path.join(PACKAGE_ROOT, "bin", "launcher.ts");
+const BIN_CLI = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts");
 
 /** Every `.ts` module under `src/`, ambient `*.d.ts` excluded. */
 function entries(dir: string, prefix = "src"): string[] {
@@ -148,17 +153,17 @@ function rewriteSpecifiers(dir: string): void {
 }
 rewriteSpecifiers(STAGING);
 
-// Emit the executable entry as JS beside the emitted library tree. The source
-// bin imports `../src/*`; emitted under `dist/bin`, those resolve to the emitted
-// `.js` siblings one level up (`../*`), so the rewrite drops the `src/` segment
-// instead of only swapping the extension.
-function emitBin(): void {
-  if (!fs.existsSync(BIN_ENTRY)) return;
+// Emit the executable entries as JS beside the emitted library tree. The
+// launcher is the published `bin`; the full CLI is its fallback. The CLI's
+// `../src/*` imports are emitted under `dist/bin`, so they resolve to the
+// emitted `.js` siblings one level up (`../*`) — the rewrite drops the `src/`
+// segment instead of only swapping the extension.
+function buildBinFile(entry: string, outName: string, { executable, rewriteSourceImports }: { executable: boolean; rewriteSourceImports: boolean }): void {
   const binOut = path.join(STAGING, "bin");
   fs.mkdirSync(binOut, { recursive: true });
   const result = spawnSync(
     "bun",
-    ["build", "bin/agentic-workflow.ts", "--target=node", "--no-bundle", "--outdir", binOut],
+    ["build", entry, "--target=node", "--no-bundle", "--outdir", binOut],
     { cwd: PACKAGE_ROOT, encoding: "utf8", env: process.env },
   );
   const warningsText = (result.stderr ?? "")
@@ -167,23 +172,33 @@ function emitBin(): void {
     .join("\n");
   if (result.error || result.status !== 0) {
     process.stderr.write(warningsText + (warningsText ? "\n" : ""));
-    process.stderr.write(`package-build: bin emit failed (exit ${result.status ?? "spawn-error"})\n`);
+    process.stderr.write(`package-build: bin emit failed for ${entry} (exit ${result.status ?? "spawn-error"})\n`);
     fs.rmSync(STAGING, { recursive: true, force: true });
     process.exit(result.status ?? 1);
   }
-  const binFile = path.join(binOut, "agentic-workflow.js");
+  const builtFile = path.join(binOut, path.basename(entry).replace(/\.ts$/u, ".js"));
+  const binFile = path.join(binOut, outName);
+  if (builtFile !== binFile) fs.renameSync(builtFile, binFile);
   const source = fs.readFileSync(binFile, "utf8");
-  const rewritten = source.replace(/(from\s+|import\s*\(\s*)(["'])\.\.\/src\/([^"']+)\.ts\2/g, "$1$2../$3.js$2");
+  const rewritten = rewriteSourceImports
+    ? source.replace(/(from\s+|import\s*\(\s*)(["'])\.\.\/src\/([^"']+)\.ts\2/g, "$1$2../$3.js$2")
+    : source;
   const leftover = /(?:from\s+|import\s*\(\s*|import\s+)(["'])(?:\.\.?\/)[^"']*\.ts\1/.exec(rewritten);
   if (leftover !== null) {
-    process.stderr.write(`package-build: emitted bin still imports TypeScript source (${leftover[0]})\n`);
+    process.stderr.write(`package-build: emitted ${outName} still imports TypeScript source (${leftover[0]})\n`);
     fs.rmSync(STAGING, { recursive: true, force: true });
     process.exit(1);
   }
   fs.writeFileSync(binFile, rewritten);
-  fs.chmodSync(binFile, 0o755);
+  fs.chmodSync(binFile, executable ? 0o755 : 0o644);
 }
-emitBin();
+
+if (fs.existsSync(BIN_CLI)) {
+  buildBinFile("bin/agentic-workflow.ts", "agentic-workflow-cli.js", { executable: false, rewriteSourceImports: true });
+}
+if (fs.existsSync(BIN_LAUNCHER)) {
+  buildBinFile("bin/launcher.ts", "agentic-workflow.js", { executable: true, rewriteSourceImports: false });
+}
 
 // Copy JSON resources (the runner catalog) to their dist-relative paths: the
 // emitted `.js` twins read them by module URL, and a source-only resource would

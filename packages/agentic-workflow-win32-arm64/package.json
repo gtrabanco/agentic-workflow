@@ -1,0 +1,21 @@
+{
+  "name": "@gtrabanco/agentic-workflow-win32-arm64",
+  "version": "5.0.3",
+  "description": "AOT-compiled agentic-workflow runner binary for bun-windows-arm64.",
+  "license": "MIT",
+  "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gtrabanco/agentic-workflow.git",
+    "directory": "packages/agentic-workflow-win32-arm64"
+  },
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "files": [
+    "bin"
+  ]
+}

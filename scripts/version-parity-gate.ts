@@ -690,7 +690,7 @@ function runPins({ packageDir }: { packageDir?: string }): void {
   const results = dirs.map((dir) => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(REPO_ROOT, dir, "package.json"), "utf8"));
     const packageName = pkg.name ?? dir;
-    const dependencies = pkg.dependencies ?? {};
+    const dependencies = { ...(pkg.dependencies ?? {}), ...(pkg.optionalDependencies ?? {}) };
     return {
       packageName,
       dependencies,

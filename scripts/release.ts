@@ -91,6 +91,7 @@ import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/pr
 import { splitSections } from "../packages/agentic-workflow/src/runner/unit-doc-phases.ts";
 import { parseChangeset } from "./lint-changeset.ts";
 import type { ChangesetEntry } from "./lint-changeset.ts";
+import { PLATFORM_PACKAGES } from "./release-binary.ts";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // The channel set is closed: the stable train and canary. `latest` is npm's
@@ -425,6 +426,15 @@ function readPackages(root: string): PackageRow[] {
     const json = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
     packages.push({ name: json.name, dirName: entry.name, version: json.version, path: pkgPath });
   }
+  const platformOrder = new Map(PLATFORM_PACKAGES.map((pkg, index) => [pkg.name, index]));
+  packages.sort((left, right) => {
+    const leftRank = platformOrder.get(left.name);
+    const rightRank = platformOrder.get(right.name);
+    if (leftRank !== undefined && rightRank !== undefined) return leftRank - rightRank;
+    if (leftRank !== undefined) return -1;
+    if (rightRank !== undefined) return 1;
+    return left.dirName.localeCompare(right.dirName);
+  });
   return packages;
 }
 
@@ -573,13 +583,16 @@ function rewriteLocalPins(root: string, packages: PackageRow[], version: string)
   const rewrites: { pkg: string; changed: boolean }[] = [];
   for (const pkg of packages) {
     const json = JSON.parse(fs.readFileSync(pkg.path, "utf8"));
-    const deps = json.dependencies ?? {};
     let changed = false;
-    for (const [dep, spec] of Object.entries(deps)) {
-      if (!local.has(dep) || !SEMVER_RE.test(String(spec)) || spec === version) continue;
-      deps[dep] = version;
-      changed = true;
-      console.log(`pin: ${pkg.name} ${dep} ${spec} → ${version}`);
+    for (const field of ["dependencies", "optionalDependencies"]) {
+      const deps = json[field];
+      if (deps === undefined || deps === null || typeof deps !== "object") continue;
+      for (const [dep, spec] of Object.entries(deps)) {
+        if (!local.has(dep) || !SEMVER_RE.test(String(spec)) || spec === version) continue;
+        deps[dep] = version;
+        changed = true;
+        console.log(`pin: ${pkg.name} ${dep} ${spec} → ${version}`);
+      }
     }
     if (changed) fs.writeFileSync(pkg.path, JSON.stringify(json, null, 2) + "\n");
     rewrites.push({ pkg: pkg.name, changed });
@@ -601,10 +614,13 @@ function stageChannelVersions(root: string, packages: PackageRow[], declared: Se
     if (!declared.has(pkg.name)) continue;
     const json = JSON.parse(fs.readFileSync(pkg.path, "utf8"));
     json.version = version;
-    const deps = json.dependencies ?? {};
-    for (const [dep, spec] of Object.entries(deps)) {
-      if (!declared.has(dep) || !SEMVER_RE.test(String(spec)) || spec === version) continue;
-      deps[dep] = version;
+    for (const field of ["dependencies", "optionalDependencies"]) {
+      const deps = json[field];
+      if (deps === undefined || deps === null || typeof deps !== "object") continue;
+      for (const [dep, spec] of Object.entries(deps)) {
+        if (!declared.has(dep) || !SEMVER_RE.test(String(spec)) || spec === version) continue;
+        deps[dep] = version;
+      }
     }
     fs.writeFileSync(pkg.path, JSON.stringify(json, null, 2) + "\n");
     staged += 1;

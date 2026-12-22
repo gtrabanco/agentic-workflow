@@ -5,7 +5,7 @@ created it as the vehicle the roadmap mandated (rows 37/38/42/45, declined 43):
 the first producer feature creates the crate, later producers land their scripts
 as subcommands of it.
 
-- **Shipped via `@gtrabanco/pi-agentic-workflow` (the pi package), two pinned pure-JS dependencies, no native deps; strict TypeScript compiled by the shared bun emit owner (`scripts/package-build.ts`) to `dist/` (JS + declarations).**
+- **Shipped via `@gtrabanco/pi-agentic-workflow` (the pi package), pinned pure-JS dependencies, and eight optional platform binary packages; strict TypeScript compiled by the shared bun emit owner (`scripts/package-build.ts`) to `dist/` (JS + declarations).** The published `bin` is a launcher: it executes the compiled AOT binary from the host `@gtrabanco/agentic-workflow-<os>-<arch>` package (npm `os`/`cpu`/`libc` selectors download only that one) and falls back to the JS CLI in `dist/bin/agentic-workflow-cli.js` when that optional package is absent.
   `bun run build` runs `bun ../../scripts/package-build.ts .` over `src/` — the crate's type gate is `bun check -p tsconfig.json` (the `typecheck` script; the local gate's `typecheck` step).
   Repository tooling runs with bun first and node as the guaranteed fallback
   (`AGENTS.md` §Verification); `typebox` is exact-pinned and carries the `doc`

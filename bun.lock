@@ -9,7 +9,7 @@
       "name": "@gtrabanco/agentic-workflow",
       "version": "5.0.3",
       "bin": {
-        "agentic-workflow": "./bin/agentic-workflow.ts",
+        "agentic-workflow": "./dist/bin/agentic-workflow.js",
       },
       "dependencies": {
         "@gtrabanco/agentic-workflow-schema": "5.0.3",
@@ -19,6 +19,40 @@
       "devDependencies": {
         "@types/node": "26.6.12",
       },
+      "optionalDependencies": {
+        "@gtrabanco/agentic-workflow-darwin-arm64": "5.0.3",
+        "@gtrabanco/agentic-workflow-darwin-x64": "5.0.3",
+        "@gtrabanco/agentic-workflow-linux-arm64": "5.0.3",
+        "@gtrabanco/agentic-workflow-linux-arm64-musl": "5.0.3",
+        "@gtrabanco/agentic-workflow-linux-x64": "5.0.3",
+        "@gtrabanco/agentic-workflow-linux-x64-musl": "5.0.3",
+        "@gtrabanco/agentic-workflow-win32-arm64": "5.0.3",
+        "@gtrabanco/agentic-workflow-win32-x64": "5.0.3",
+      },
+    },
+    "packages/agentic-workflow-darwin-arm64": {
+      "name": "@gtrabanco/agentic-workflow-darwin-arm64",
+      "version": "5.0.3",
+    },
+    "packages/agentic-workflow-darwin-x64": {
+      "name": "@gtrabanco/agentic-workflow-darwin-x64",
+      "version": "5.0.3",
+    },
+    "packages/agentic-workflow-linux-arm64": {
+      "name": "@gtrabanco/agentic-workflow-linux-arm64",
+      "version": "5.0.3",
+    },
+    "packages/agentic-workflow-linux-arm64-musl": {
+      "name": "@gtrabanco/agentic-workflow-linux-arm64-musl",
+      "version": "5.0.3",
+    },
+    "packages/agentic-workflow-linux-x64": {
+      "name": "@gtrabanco/agentic-workflow-linux-x64",
+      "version": "5.0.3",
+    },
+    "packages/agentic-workflow-linux-x64-musl": {
+      "name": "@gtrabanco/agentic-workflow-linux-x64-musl",
+      "version": "5.0.3",
     },
     "packages/agentic-workflow-schema": {
       "name": "@gtrabanco/agentic-workflow-schema",
@@ -26,6 +60,14 @@
       "devDependencies": {
         "ajv": "8.20.0",
       },
+    },
+    "packages/agentic-workflow-win32-arm64": {
+      "name": "@gtrabanco/agentic-workflow-win32-arm64",
+      "version": "5.0.3",
+    },
+    "packages/agentic-workflow-win32-x64": {
+      "name": "@gtrabanco/agentic-workflow-win32-x64",
+      "version": "5.0.3",
     },
     "packages/pi-agentic-workflow": {
       "name": "@gtrabanco/pi-agentic-workflow",
@@ -127,7 +169,23 @@
 
     "@gtrabanco/agentic-workflow": ["@gtrabanco/agentic-workflow@workspace:packages/agentic-workflow"],
 
+    "@gtrabanco/agentic-workflow-darwin-arm64": ["@gtrabanco/agentic-workflow-darwin-arm64@workspace:packages/agentic-workflow-darwin-arm64"],
+
+    "@gtrabanco/agentic-workflow-darwin-x64": ["@gtrabanco/agentic-workflow-darwin-x64@workspace:packages/agentic-workflow-darwin-x64"],
+
+    "@gtrabanco/agentic-workflow-linux-arm64": ["@gtrabanco/agentic-workflow-linux-arm64@workspace:packages/agentic-workflow-linux-arm64"],
+
+    "@gtrabanco/agentic-workflow-linux-arm64-musl": ["@gtrabanco/agentic-workflow-linux-arm64-musl@workspace:packages/agentic-workflow-linux-arm64-musl"],
+
+    "@gtrabanco/agentic-workflow-linux-x64": ["@gtrabanco/agentic-workflow-linux-x64@workspace:packages/agentic-workflow-linux-x64"],
+
+    "@gtrabanco/agentic-workflow-linux-x64-musl": ["@gtrabanco/agentic-workflow-linux-x64-musl@workspace:packages/agentic-workflow-linux-x64-musl"],
+
     "@gtrabanco/agentic-workflow-schema": ["@gtrabanco/agentic-workflow-schema@workspace:packages/agentic-workflow-schema"],
+
+    "@gtrabanco/agentic-workflow-win32-arm64": ["@gtrabanco/agentic-workflow-win32-arm64@workspace:packages/agentic-workflow-win32-arm64"],
+
+    "@gtrabanco/agentic-workflow-win32-x64": ["@gtrabanco/agentic-workflow-win32-x64@workspace:packages/agentic-workflow-win32-x64"],
 
     "@gtrabanco/pi-agentic-workflow": ["@gtrabanco/pi-agentic-workflow@workspace:packages/pi-agentic-workflow"],
 
