@@ -315,3 +315,4 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 43610775 | 284 | 463373 | 152074 | 42995328 | 0 | 0 | 2645752 | 458224 | 2026-12-22 | pi:reconstruct=01a29c3b-a17c-75ce-9242-670dc3290e25 |
 | null | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 11 | 7232835 | 28 | 263965 | 4006 | 6964864 | 0 | 0 | 189625 | 120190 | 2026-12-22 | pi:session=01a29e47-5298-75ce-9242-675a15b2b9af#log-session |
 | 1042-bun-150-migration-d9 | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 65 | 6562115 | 28 | 232044 | 6487 | 6323584 | 0 | 0 | 192123 | 180232 | 2026-12-22 | pi:session=01a29c3b-a17c-75ce-9242-670dc3290e25#log-session |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 82465 | 2 | 32039 | 122 | 50304 | 0 | 0 | 27080 | 47 | 2026-12-22 | pi:reconstruct=01a29f7a-db7f-75ce-9242-678d8edd6431 |
