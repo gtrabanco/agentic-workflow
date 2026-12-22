@@ -1,41 +1,26 @@
 # Baton — 1030-telemetry-durable-sample-capture
 
-State: Active
-Legs: 3 → 4
-Phase: P4
-Location: branch `feat/1030-telemetry-durable-sample-capture` @ c9668d6db
-Progress: P1 complete — composition on every route, C2 lifecycle tail on the JSONL line
-  (decisions D4/D5). P2 complete — the reconstructor reads the transcript's real
-  fields (`pi-workflows:tool-timing` → `tool_ms` + `tools_by_name`, the session
-  window, executed `mcp__` names → `mcps`, abort classes, separated `stall_ms`
-  budget; D6/D7). P3 complete — the pre-commit capture net: hook body (in-process
-  `telemetry reconstruct write` → stage only `docs/workflow/TIER_COST.md` +
-  `.pi/.telemetry/sessions.jsonl` → silent no-op when current → stderr report and
-  exit 0 on failure), the install route `runner telemetry hook-install`
-  (`packages/agentic-workflow/src/telemetry/hook-install.ts`, `HOOK_MARKER`
-  discipline, `--force`, idempotent) plus the checkout-local door
-  `scripts/telemetry-precommit-hook.ts --install-hook`, the narrow `.gitignore`
-  exception (`.pi/.telemetry/*` + `!.pi/.telemetry/sessions.jsonl`; D8), the
-  SETUP.md install row and the README command row; P2's TELEMETRY.md budget
-  overrun corrected (80 lines / 1106 est, inside 83/1106). P4 unexecuted.
+State: Complete
+Legs: 4 → 4
+Phase: done
+Location: branch `feat/1030-telemetry-durable-sample-capture` @ a0c74282a (merge of
+  origin/main, cleared the pre-existing corpus-delta failure)
+Progress: P1 complete — composition on every route, C2 lifecycle tail on the JSONL
+  line (D4/D5). P2 complete — the reconstructor reads the transcript's real fields
+  (`pi-workflows:tool-timing` → `tool_ms` + `tools_by_name`, window, executed
+  `mcp__` names → `mcps`, abort classes, separated `stall_ms`; D6/D7). P3 complete
+  — the pre-commit capture net (hook body, carrier staging, `telemetry hook-install`
+  route, narrow `.gitignore` exception; D8/D9). P4 complete — the O4 gap closed at
+  the live side (the wiring writes the `pi-workflows:tool-timing` entry and the
+  `tools_by_name` tail breakdown; D10), AC1–AC10 swept (E25), AC4 cross-check run
+  (E24). Coherence review done (E27): two doc-accuracy fixes (`f5ecf4858`), no
+  blocker. Close-out ladder complete: branch pushed, PR #1114 opened
+  (`Closes #1030`), `review-receipt emit` → receipt current at a0c74282a.
 Evidence: unit doc `docs/features/1030-telemetry-durable-sample-capture/SPEC.md`
-  `## Log` E5–E21 (P3: red 63222f784, cases be38f1e3a, green 2ce5039ed, end-to-end
-  9-case 7058f1e05, docs 3cc542c23, evidence fc8e01e2c, fixture-identity fix
-  d41756fc4, gate E21 c9668d6db) — never copied here.
-Checks: `bun test tests/telemetry-precommit-hook.test.ts` 9/0 exit 0 ·
-  `bun run --cwd packages/agentic-workflow test` 206/206 exit 0 ·
-  `bun test packages/pi-agentic-workflow/test/*.test.ts` 1405/0 ·
-  `bun run --cwd packages/agentic-workflow typecheck` exit 0 ·
-  `bun scripts/structural-sibling-pins.ts` exit 0 ·
-  `bun scripts/red-first.ts` 48 pairs · 0 findings · PASS ·
-  `bun scripts/local-gate.ts --jobs 4 --no-bail` → every step green except the
-  pre-existing `tests/corpus-delta-check.test.ts` failure (fails on base
-  `a2d810a7e` too, unrelated to this diff).
-Gaps: P4 — the AC1–AC10 verification sweep, gate receipt at the unit's own head,
-  `runner ceremony-re-measure` recheck on the fresh stores, the O4 live-vs-
-  reconstructed cross-check (E12/D7: this repo's live wiring writes no
-  `pi-workflows:tool-timing` emitter, so `tool_ms` is reconstructed-only until an
-  S3 listener closes it — name or close it there) · coherence review pending ·
-  PR pending (unit doc `## Next` has the same list).
-Review: pending (final review not started)
+  `## Log` E5–E27, decisions D4–D10 — never copied here.
+Checks: `bun scripts/local-gate.ts --jobs 4 --no-bail` → PASS — 21 steps at
+  a0c74282a after merging origin/main (the pre-existing
+  `tests/corpus-delta-check.test.ts` failure carried in from the base cleared by
+  the merge — `ef0b93d1a` compacted the base pin); pre-push gate PASS — 20 steps.
+Review: receipt current at a0c74282ad17035d6cfd60355b1d3788aa3478cf · pr https://github.com/gtrabanco/agentic-workflow/pull/1114
 Blockers: none
