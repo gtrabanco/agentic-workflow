@@ -50,8 +50,8 @@ subdivided), `stall_ms` (the wait after a failed turn, charged to its class, nev
 folded into `model_ms`/`tool_ms`) and bounded `error` text — rides the JSONL line
 alone, the ledger row keeping its columns. No tool-timing entry → `tool_ms: null`;
 absence stays absence. The live producer writes the same entry and tail, so
-`tool_ms`, the window and `tools_by_name` agree (#1030 O4); `turns` differs
-(a transcript counts assistant messages).
+`tool_ms`, the window and `tools_by_name` agree (#1030 O4); `turns` and
+`model_ms` differ (a transcript counts messages, sums durations).
 
 ## Where the answer is observable
 

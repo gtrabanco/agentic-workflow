@@ -8,8 +8,7 @@
  * at commit time it asks the reconstructor to write the two carriers from Pi's
  * own transcripts and stages exactly those two files into the in-flight commit.
  *
- * Five rules, each a case in `tests/telemetry-precommit-hook.test.ts` and
- * `packages/agentic-workflow/test/telemetry-hook-install.test.ts`:
+ * Five rules, each a case in `tests/telemetry-precommit-hook.test.ts`:
  *
  *  - **Per-clone, opt-in.** Installed into `.git/hooks/pre-commit` only when the
  *    operator asks (`telemetry hook-install`), never at session start and never
