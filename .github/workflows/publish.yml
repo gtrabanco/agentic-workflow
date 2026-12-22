@@ -397,9 +397,7 @@ jobs:
       # afterwards: a suite may assert release-state invariants (the changelog
       # row of the version being shipped) that a derived prerelease cannot
       # satisfy, and the source it validates is the commit, not the version
-      # string. The install is what gives those suites a real dependency tree —
-      # without it bun auto-install answered the imports but the suites'
-      # absolute `node_modules/typescript/bin/tsc` paths did not exist.
+      # string. The install is what gives those suites a real dependency tree.
       - name: Install the workspace (the publish gate needs it)
         run: bun install --frozen-lockfile
 
@@ -470,7 +468,7 @@ jobs:
       # the registry skips) and publish under the channel dist-tag. Lifecycle
       # scripts are OFF: the gate above already ran, and `prepublishOnly` would
       # re-run it against the staged prerelease version. The gate also left the
-      # build output (`tsc`/bundle) each tarball needs in place.
+      # build output (`bun build --library`) each tarball needs in place.
       - name: Publish the channel
         env:
           CHANNEL: ${{ inputs.channel }}
@@ -722,7 +720,7 @@ jobs:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
         run: npm install -g npm@latest
-      - name: Install + build (bun, frozen lockfile; prepare runs tsc and stages the bundle)
+      - name: Install + build (bun, frozen lockfile; prepare runs `bun build --library` and stages the bundle)
         run: bun install --frozen-lockfile
       - name: Test (the gate — never publish red)
         run: bun run test
@@ -799,7 +797,7 @@ jobs:
 
   # The NaN.builders companion preset (issue #388, published on canary
   # dynamically since it landed): the same shape as the three jobs above —
-  # the package's own `bun run test` gate (tsc also emits the dist/ the
+  # the package's own `bun run test` gate (`bun build --library` also emits the dist/ the
   # tarball's `files` need), the exact-version skip, the provenance publish
   # under `latest`, and the canary promotion gated on the publish decision.
   nan-publish:

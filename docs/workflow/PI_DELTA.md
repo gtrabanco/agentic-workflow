@@ -48,7 +48,7 @@ A breaking change is never dismissed without naming the call site that would
 have been hit. The table is the plan's input and the review's evidence: an entry
 with no verdict is an unfinished stage.
 
-### 3. Run the two-leg `tsc --noEmit`
+### 3. Run the two-leg `bun check`
 
 `bun scripts/local-gate.mjs --only pi-compat-guard --jobs 1` (or the whole gate)
 runs two legs against `packages/pi-agentic-workflow/src`:
@@ -57,7 +57,7 @@ runs two legs against `packages/pi-agentic-workflow/src`:
   as its lower bound (`>=1.1.0` today);
 - **latest leg** — whatever the registry's latest release is.
 
-Both must print `tsc --noEmit clean`. Raising the peer floor is **not** part of
+Both must print `bun check clean`. Raising the peer floor is **not** part of
 a delta unit: the floor moves only when a breaking change inside the range
 touches a surface a package actually uses, and that is its own decision.
 
@@ -121,7 +121,7 @@ It must hold, per stage:
 |---|---|
 | 1 | the version, date and range read, and the file that stated them |
 | 2 | the full adopt/dismiss/route table |
-| 3 | both leg lines verbatim (`pi leg <x>: tsc --noEmit clean`) and the gate exit |
+| 3 | both leg lines verbatim (`pi leg <x>: bun check clean`) and the gate exit |
 | 4 | the one/zero counts of the dated baseline entries |
 | 5 | the re-counted event total, the live doc's date, and the listener row count |
 | 6 | the `check:model-facts` verdict, and the gateway measurement when one ran |

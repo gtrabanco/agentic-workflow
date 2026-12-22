@@ -43,7 +43,7 @@ This is the versioned, in-repo copy.
 | [TELEMETRY.md](TELEMETRY.md) | The telemetry sample's `unit` attribution rule for reconstructed rows (issue #947, D1): the worktree + unit-doc-write evidence, the honesty bar that refuses to `unit: null`, the rule's single executable owner, and the receipt/query surfaces that expose the answer |
 | [LOADING.md](LOADING.md) | The loading ladder: which tier a document belongs to (always, one-hop, rarely), the balance rule behind tier 0, the stable-first/volatile-last ordering a prefix cache punishes when ignored, the host byte-ceiling fact and split-point guard, and the measurement method |
 | [WORKTREES.md](WORKTREES.md) | Creating, naming, recovering and removing a worktree: where a worktree may live, the branch and worktree naming tables, the six ordered steps, the common failure modes, and the removal order |
-| [PI_DELTA.md](PI_DELTA.md) | Project-only: verifying a Pi host-version delta — the six stages (changelog read → adopt/dismiss/route table → two-leg `tsc --noEmit` → baseline replace → event-matrix citation re-pin → NaN catalog facts), the `external-verify.md` evidence carrier, the four checks and what each refuses, and the traps a peer-installed host sets |
+| [PI_DELTA.md](PI_DELTA.md) | Project-only: verifying a Pi host-version delta — the six stages (changelog read → adopt/dismiss/route table → two-leg `bun check` → baseline replace → event-matrix citation re-pin → NaN catalog facts), the `external-verify.md` evidence carrier, the four checks and what each refuses, and the traps a peer-installed host sets |
 
 ## Data
 
