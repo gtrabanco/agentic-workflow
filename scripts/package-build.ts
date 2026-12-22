@@ -17,6 +17,12 @@
  * gets the same rewrite (a no-op for the packages whose sources already spell
  * `.js`).
  *
+ * The build publishes `dist/` atomically: the emitter writes a staging
+ * sibling that is renamed over `dist/` when complete, so a consumer importing
+ * during a concurrent rebuild (the gate runs a rebuild step beside the suite
+ * pool) always reads the previous or the next complete tree — never a
+ * half-published one.
+ *
  * Two extras the emitter leaves behind are pruned so the published surface
  * matches the tsc baseline: (when present) the `.aot.ts`
  * companions and any stale `dist/package.json` wrapper left by a superseded
@@ -58,7 +64,10 @@ if (ENTRIES.length === 0) {
   process.exit(1);
 }
 
-fs.rmSync(DIST, { recursive: true, force: true });
+// The emitter writes a staging sibling; the rename below publishes it in one
+// step. A sibling of dist/, so the rename never crosses a mount point.
+const STAGING = path.join(PACKAGE_ROOT, `.package-build-staging-${process.pid}`);
+fs.rmSync(STAGING, { recursive: true, force: true });
 
 const result = spawnSync(
   "bun",
@@ -66,7 +75,7 @@ const result = spawnSync(
     "build",
     ...ENTRIES,
     "--outdir",
-    "dist",
+    path.basename(STAGING),
     "--no-bundle",
     "--root",
     "src",
@@ -89,6 +98,7 @@ const warnings = (result.stderr ?? "")
 if (result.error || result.status !== 0) {
   process.stderr.write(warnings.join("\n") + "\n");
   process.stderr.write(`package-build: bun build --dts failed (exit ${result.status ?? "spawn-error"})\n`);
+  fs.rmSync(STAGING, { recursive: true, force: true });
   process.exit(result.status ?? 1);
 }
 
@@ -109,7 +119,7 @@ function rewriteSpecifiers(dir: string): void {
     if (rewritten !== source) fs.writeFileSync(full, rewritten);
   }
 }
-rewriteSpecifiers(DIST);
+rewriteSpecifiers(STAGING);
 
 // Prune the emitter extras: the `.aot.ts` companions (`--no-bundle` skips them,
 // but a larger project can still leave one). An ambient `src/*.d.ts` module
@@ -126,4 +136,20 @@ function prune(dir: string): void {
     if (entry.name.endsWith(".aot.ts")) fs.rmSync(full, { recursive: true, force: true });
   }
 }
-prune(DIST);
+prune(STAGING);
+
+// Publish atomically: one rename puts the complete staged tree where `dist/`
+// lives. An existing dist/ slides aside first (POSIX rename does not replace
+// a non-empty directory) and is unlinked after the swap; a publish failure
+// slides it back, so a consumer never finds dist/ missing. The staging names
+// carry the pid, so two concurrent builds never share a scratch tree.
+const PREVIOUS = path.join(PACKAGE_ROOT, `.package-build-previous-${process.pid}`);
+fs.rmSync(PREVIOUS, { recursive: true, force: true });
+if (fs.existsSync(DIST)) fs.renameSync(DIST, PREVIOUS);
+try {
+  fs.renameSync(STAGING, DIST);
+} catch (error) {
+  if (fs.existsSync(PREVIOUS)) fs.renameSync(PREVIOUS, DIST);
+  throw error;
+}
+fs.rmSync(PREVIOUS, { recursive: true, force: true });
