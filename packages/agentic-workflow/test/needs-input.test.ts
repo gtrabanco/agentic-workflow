@@ -664,3 +664,70 @@ test("#644 a design route never reads the workspace: the census is lazy", () => 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^Route back: design$/m);
 });
+
+// ---------------------------------------------------------------------------
+// #1002 S1 · the preflight — the prerequisite sequence runs before the ask
+// stage is reachable, and a degenerate pass lands a typed receipt naming what
+// it owes instead of an empty block that looks like "nothing to ask".
+// ---------------------------------------------------------------------------
+
+/** The `Owed:` line's items, in the order the preflight reports them. */
+function owed(stdout: string): string[] {
+  const line = /^Owed: (.+)$/m.exec(stdout);
+  assert.ok(line, `no Owed: line in the refusal:\n${stdout}`);
+  return line[1].split(" · ").map((item) => item.trim());
+}
+
+test("#1002 a degenerate pass (no ledger, no receipt) is refused with prerequisite-missing and what it owes", () => {
+  const result = run(unit({ spec: SPEC }));
+
+  assert.equal(result.status, 1, "a unit with no prepared inputs is not an answer");
+  assert.match(result.stdout, /^NEEDS-INPUT FAIL — needs-input@1$/m);
+  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
+  assert.match(result.stdout, /^Where: decisions\.md:1$/m);
+  assert.deepEqual(owed(result.stdout), ["ledger", "provenance", "researched-options"]);
+  assert.match(result.stdout, /^Continuation: no-decision-available$/m);
+});
+
+test("#1002 a ledger with no provenance receipt owes the provenance trail, not an empty block", () => {
+  const result = run(unit({ spec: SPEC, ledger: `${HEADER}` }));
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
+  assert.deepEqual(owed(result.stdout), ["provenance", "researched-options"]);
+});
+
+test("#1002 the preflight runs before the missing unit doc: no SPEC.md names the unit doc among what it owes", () => {
+  const result = run(unit({ ledger: ledger(OPEN_Q1) }));
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
+  assert.ok(owed(result.stdout).includes("unit-doc"), result.stdout);
+});
+
+test("#1002 an open question that carries its receipt and options reaches the ask stage, never the preflight", () => {
+  const result = run(unit({ spec: SPEC, ledger: ledger(OPEN_Q1) }));
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^open-questions@1$/m);
+  assert.doesNotMatch(result.stdout, /prerequisite-missing/);
+});
+
+test("#1002 a decided question alone still owes the provenance trail: a decision is not a prepared input", () => {
+  const D1 = "D1 | 2026-10-19 | decision | Q1 | human-owner | chat paste | fix | feature";
+  const result = run(unit({ spec: SPEC, ledger: ledger(OPEN_Q1, D1) }));
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^Reason: prerequisite-missing$/m);
+  assert.deepEqual(owed(result.stdout), ["ledger", "provenance", "researched-options"]);
+});
+
+test("#1002 --json carries the typed receipt with the owed list, never a silent answer", () => {
+  const result = run(unit({ spec: SPEC }), "--json");
+
+  assert.equal(result.status, 1);
+  const parsed = JSON.parse(result.stdout);
+  assert.equal(parsed.ok, false);
+  assert.equal(parsed.reason, "prerequisite-missing");
+  assert.deepEqual(parsed.owed, ["ledger", "provenance", "researched-options"]);
+});
