@@ -224,7 +224,7 @@ The ledger is embedded (XS/S ledger shape, the closed column order owned by
 | O4 | S4 (issue slice A.4) | the runner emits fixed blocks; the turn-contract verifier's print-obligation row checks the pasted copy | P2 | P2 | crate + TURN_CONTRACT.md | turn-contract suite exit 0 | evidence rows | verified |
 | O5 | S5–S8 (issue slice B) | each defect answers its stated behaviour; regression cases red-first | P3 | P3 | runner crate | routing/index/setup-env suites exit 0 | red-first + green evidence | verified |
 | O6 | S9–S10 (owner amendment) | six run-log rows + protocol rewrite, one docs commit, fixture suite green | P4 | P4 | docs | `bun test scripts/golden-fixture.test.ts` exit 0 | suite run + docs commit | verified |
-| O7 | S11 (issue out-of-scope) | capability keying and host behavior excluded; the boundary held at review | P5 | P5 | review pass | review verdict | REVIEW.md's §Grammar | planned |
+| O7 | S11 (issue out-of-scope) | capability keying and host behavior excluded; the boundary held at review | P5 | P5 | review pass | review verdict | REVIEW.md's §Grammar | verified |
 
 ## Triaged steps
 
@@ -316,13 +316,16 @@ the task if needed" — recorded as the unit's D1 in `decisions.md`.
 - **E24** — 2026-12-22, P5 corpus carrier: base re-frozen at main's compaction pin `d6815b0c6` (findings 1169 · reviewMarks 250), the two absorbed `20261221-*` review deltas removed, and `20261222-1002-prose-contracts-machine-gates-persist-1.json` declared for the plan commit's F1 row (`before` d6815b0c6 → `after` 917e7e55b, +1 finding). `bun scripts/corpus-delta-check.ts --check` PASS — measured 1170 / 250, 23 commits swept · `findings-corpus.test.ts` 18 / 18.
 - **E25** — 2026-12-22, P5 version-parity + projection: `.changeset/1002-prose-contracts-machine-gates.md` declares both triggered packages (`@gtrabanco/agentic-workflow`, `@gtrabanco/pi-agentic-workflow`, patch), `lint-changeset` ok · `docs-generate` wrote `docs/generated/units.md` (1 written, 2 unchanged).
 - **E26** — 2026-12-22, P5 full gate: `bun scripts/local-gate.ts --no-bail` PASS across all 21 steps · `bun scripts/run-root-suite.ts` exit 0, 83 suites PASS, 0 FAIL.
+- **R1** — 2026-12-22, coherence review (relay leg 5, fresh context, whole-result review against the charter and the unit doc's S1–S11 + O1–O7) · HEAD `33ccf4527` (PR #1113) · **VERDICT: pass**, no blockers. Every requirement inspected in tree and its validator re-run: S1 `needs-input.ts` preflight → typed `prerequisite-missing` + `Owed:` (53/53); S2 `delta emit` skeleton with `verified: never set`, refactored onto the fence-aware `sectionBounds` (E20); S3 the `product-audit` two-reference allowlist; S4 `print-drift` per block + TURN_CONTRACT §print obligation; S5 help arm (`bin/agentic-workflow.ts:872-875`, D8 nested-op carve-out, 20/20); S6 `executeVehicleWrite` verify-after-write (88/88); S7 `tier.ts --unit` scoping; S8 position-independence pin per D6 (non-reproduction recorded); S9/S10 GOLDEN_FIXTURE rows + floor+frontier litmus rewrite (15/15); S11 boundary held (diff confined to the three declared surfaces plus workflow-state carriers). IR3 verified: red-first commits inspected, the one pre-existing suite case re-pinned to the new S1 contract (not weakened); no test narrowed or deleted. Evidence re-run: `bun scripts/local-gate.ts --no-bail` PASS (21 steps) · `corpus-delta-check --check` PASS (1170 / 250, 30 commits) · `unit-lineage --branch --stage plan` LINEAGE OK (7 obligations) · clean-clone `run-root-suite.ts` exit 0, 83 PASS / 0 FAIL · temp clone removed. Non-blocking notes: the glm TIMEOUT run is folded into row 189's Note cell (result preserved) · two subprocess-heavy `setup-env` cases exceed bun's 5s per-test default only under contention (pass isolated and under the gate's per-file worker) · `local-gate` prints its advisory wall-clock line while passing 21 steps.
 
 ## Next
 
-P5 settles the lane and the close-out ladder: push the branch, open the PR carrying `Closes #1002` and this unit doc as the verification record, post the `/review-change` receipt at PR head, record the `Review:` line, `runner relay check 1002-prose-contracts-machine-gates` → PASS, then `State: Complete`.
+Close-out ladder (final leg, this one): push the branch, open the PR carrying `Closes #1002` (PR #1113), post the `/review-change` receipt at PR head, record the `Review:` line, `runner relay check 1002-prose-contracts-machine-gates` → PASS, then `State: Complete`.
 
 ## References
 
+- Closes #1002
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/1113
 - Issue: https://github.com/gtrabanco/agentic-workflow/issues/1002 (the PR closes it via `Closes #1002`)
 - Evidence comment 7742533244 (the run matrix) · Amendment comment 7816367158 (Slice C) · Triage comment 7742686315 (promote)
 - `docs/research/2026-12-15-model-capability-fixture` — the experiment's committed research tree
