@@ -215,3 +215,30 @@ test("package-build: no usage argument exits 2", () => {
   const result = spawnSync(process.execPath, [SCRIPT], { encoding: "utf8" });
   assert.equal(result.status, 2, "a missing package dir is a usage error");
 });
+
+test("package-build: a killed build's scratch siblings are swept on the next build, a live pid's are never touched", async () => {
+  // Independent obligation: a SIGKILLed build leaves its pid-suffixed
+  // staging/previous siblings behind, and repeated kills would accumulate
+  // trees beside dist/. The next build sweeps this package's own pattern for
+  // owners whose pid is gone, and never touches a live pid's scratch — a
+  // concurrent build owns it.
+  const dir = fixture();
+  try {
+    assert.equal(run(dir), 0, "the first build exits 0");
+    const deadStaging = path.join(dir, ".package-build-staging-999999998");
+    const deadPrevious = path.join(dir, ".package-build-previous-999999999");
+    fs.mkdirSync(deadStaging, { recursive: true });
+    fs.mkdirSync(deadPrevious, { recursive: true });
+    fs.writeFileSync(path.join(deadStaging, "junk.js"), "export const junk = 1;\n");
+    // A live pid's tree: this test process's own pid, carrying a marker.
+    const liveStaging = path.join(dir, `.package-build-staging-${process.pid}`);
+    fs.mkdirSync(liveStaging, { recursive: true });
+    fs.writeFileSync(path.join(liveStaging, "live-marker"), "owned");
+    assert.equal(run(dir), 0, "the sweeping build exits 0");
+    assert.ok(!fs.existsSync(deadStaging), "a dead pid's staging tree is swept");
+    assert.ok(!fs.existsSync(deadPrevious), "a dead pid's previous tree is swept");
+    assert.ok(fs.existsSync(path.join(liveStaging, "live-marker")), "a live pid's scratch tree is never touched");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
