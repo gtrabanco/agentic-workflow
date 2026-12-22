@@ -2,7 +2,7 @@
 // to a real session or the ledger stays empty forever.
 //
 // The wiring is a pure factory over a `pi`-shaped object (`on(event, handler)`),
-// so the corpus drives the six lifecycle events directly and never needs a live
+// so the corpus drives the seven lifecycle events directly and never needs a live
 // Pi. What it pins: `off` registers nothing, the unit comes from the command that
 // was dispatched, and each settled run emits one cumulative sample — three
 // settled runs are three samples, never one frozen at the first.
@@ -14,6 +14,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { createTelemetryWiring, sessionChangedPaths } from "../dist/extension/telemetry-wiring.js";
+import type { TelemetryTail } from "../dist/session-telemetry.js";
 import type { TelemetryWiringOptions } from "../dist/extension/telemetry-wiring.js";
 import type { TelemetrySample } from "../dist/session-telemetry.js";
 import { execFileSync } from "node:child_process";
@@ -72,11 +73,11 @@ test("off registers nothing at all — absence, not a listener that does nothing
   assert.deepEqual(registered(), []);
 });
 
-test("on registers the six lifecycle events", () => {
+test("on registers the seven lifecycle events", () => {
   const { instance } = wiring();
   const { pi, registered } = fakePi();
   instance.register(pi);
-  assert.deepEqual(registered(), ["agent_settled", "session_shutdown", "session_start", "tool_execution_end", "turn_end", "turn_start"]);
+  assert.deepEqual(registered(), ["agent_settled", "session_shutdown", "session_start", "tool_execution_end", "tool_execution_start", "turn_end", "turn_start"]);
 });
 
 test("the unit comes from the dispatched command, and one session emits one sample", () => {
@@ -549,4 +550,235 @@ test("the auto-reconstruct runs once per instance and its failure is reported, n
   assert.equal(runs, 1, "one instance fills at most once");
   assert.equal(reported.length, 1, "the operator hears the failure once");
   assert.match(reported[0], /telemetry/);
+});
+
+// ── #1030 P1: the sample composes on every route ──────────────────────────
+//
+// Before #1030 an accumulator existed only after a unit-scoped command was
+// dispatched (`noteCommand` → `unitFromCommand`). A session that drove the
+// workflow through the runner door, a git-hinted path or nothing at all left
+// every destination empty however much work it did. Composition now covers
+// every route; an unattributed sample carries the literal `unit: null`, the
+// value the ledger's text cell already spells, so the row is staged and honest.
+
+test("a session that never named a unit still composes an honest unattributed sample", () => {
+  const { instance, written } = wiring({ changedPaths: () => 4, sessionId: () => "sess-bash" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start", {}, { sessionManager: { getSessionId: () => "sess-bash" } });
+  fire("turn_start", { timestamp: 1_000 });
+  fire("turn_end", { message: { usage: { totalTokens: 500 } } });
+  fire("agent_settled");
+
+  assert.equal(written.length, 1, "the settled run composed a sample with no command ever noted");
+  assert.equal(written[0].unit, null, "the unit is honestly absent, never invented");
+  assert.equal(written[0].tokens, 500, "the session's own numbers are what the sample exists to record");
+  assert.equal(written[0].source, "pi:session=sess-bash", "the source names the session, with no phase discriminator when none is in flight");
+});
+
+test("the runner-door route composes with the unit when its arguments resolve one", () => {
+  const { instance, written } = wiring({ changedPaths: () => 2, sessionId: () => "sess-door" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("unit-lane", ["383"]);
+  fire("turn_end", { message: { usage: { totalTokens: 40 } } });
+  fire("agent_settled");
+  assert.equal(written[0].unit, "383-measured-acceptance", "the door's unit-scoped subcommand attributes the session");
+  assert.equal(written[0].phase, "unit-lane");
+});
+
+test("a git-hinted unit-doc write attributes the sample when no command named a unit", () => {
+  const root = project();
+  const { instance, written } = wiring({ root, changedPaths: () => 1, sessionId: () => "sess-git" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  fire("tool_execution_start", { toolName: "edit", args: { path: path.join(root, "docs/fix/383-measured-acceptance/SPEC.md") } });
+  fire("turn_end", { message: { usage: { totalTokens: 25 } } });
+  fire("agent_settled");
+  assert.equal(written.length, 1, "a tool-only session composes");
+  assert.equal(written[0].unit, "383-measured-acceptance", "a written unit doc is the attribution evidence the session carries");
+});
+
+test("a git hint that names no existing unit leaves the sample honest: unit null, never invented", () => {
+  const root = project();
+  const { instance, written } = wiring({ root, changedPaths: () => 1, sessionId: () => "sess-hint" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  fire("tool_execution_start", { toolName: "edit", args: { path: path.join(root, "docs/fix/999-no-such-unit/SPEC.md") } });
+  fire("turn_end", { message: { usage: { totalTokens: 25 } } });
+  fire("agent_settled");
+  assert.equal(written[0].unit, null, "an issue with no unit dir is not a unit: the row stays unattributed");
+});
+
+test("a session that did no measurable work composes nothing — an empty sample is not emitted", () => {
+  const { instance, written } = wiring({ changedPaths: () => 0, sessionId: () => "sess-idle" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  fire("agent_settled");
+  assert.deepEqual(written, [], "no turn, no tool, no token: nothing to measure, no row");
+});
+
+test("a phase-only command composes the sample and keeps the phase while the unit stays honestly null", () => {
+  const { instance, written } = wiring({ changedPaths: () => 1, sessionId: () => "sess-phase" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("execute-phase", []);
+  fire("turn_end", { message: { usage: { totalTokens: 10 } } });
+  fire("agent_settled");
+  assert.equal(written.length, 1, "a phase-only command still composes the sample");
+  assert.equal(written[0].unit, null, "no unit argument resolved: the row stays unattributed");
+  assert.equal(written[0].phase, "execute-phase", "the phase the command names still rides the sample");
+});
+
+// --- the live sample's per-tool detail (#1030 S3/O4) ------------------------
+//
+// The reconstructor reads the tool budgets off the transcript's
+// `pi-workflows:tool-timing` entries; a live session has no transcript entry to
+// read, so the live sample has to carry the same per-tool detail itself. The
+// wiring is the only place that sees both ends of a tool call, so it is where
+// the entry is written: a session that ran two tools answers the same
+// `tools_by_name` the reconstructed sample answers for the same session.
+
+/** What a `pi` double records for the tool-timing carrier. */
+interface AppendedEntry {
+  readonly customType: string;
+  readonly data: {
+    readonly toolCallId: string;
+    readonly toolName: string;
+    readonly startedAt: number;
+    readonly completedAt: number;
+    readonly durationMs: number;
+    readonly isError: boolean;
+  };
+}
+
+/** A wiring whose recording sink keeps the tail beside each sample. */
+function tailsWiring(clock: () => number = () => 1_000) {
+  const written: TelemetrySample[] = [];
+  const tails: Array<TelemetryTail | null | undefined> = [];
+  const instance = createTelemetryWiring({
+    root: project(),
+    enabled: true,
+    sinks: [{ name: "recording", write: (sample, tail) => { written.push(sample); tails.push(tail); } }],
+    changedPaths: () => 1,
+    sessionStartSha: () => "abc123",
+    sessionId: () => "sess-tails",
+    now: clock,
+    date: () => "2026-11-03",
+  });
+  return { instance, written, tails };
+}
+
+/** A `pi` double that also writes the transcript's custom entries. */
+function fakePiWithEntries() {
+  const handlers = new Map<string, (payload: never, ctx?: never) => unknown>();
+  const appended: AppendedEntry[] = [];
+  const pi = {
+    on: (event: string, handler: (payload: never, ctx?: never) => unknown) => { handlers.set(event, handler); },
+    appendEntry: (customType: string, data: AppendedEntry["data"]) => { appended.push({ customType, data }); },
+  };
+  return {
+    pi: pi as unknown as Parameters<ReturnType<typeof createTelemetryWiring>["register"]>[0],
+    appended,
+    fire(event: string, payload: Record<string, unknown> = {}) {
+      const handler = handlers.get(event);
+      assert.ok(handler, `no handler registered for ${event}`);
+      return handler(payload as never);
+    },
+  };
+}
+
+test("the live sample carries the per-tool breakdown the reconstructed sample carries", () => {
+  const { instance, written, tails } = tailsWiring();
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("execute-phase", ["383"]);
+  fire("tool_execution_start", { toolCallId: "tc1", toolName: "read", args: {} });
+  fire("tool_execution_end", { toolCallId: "tc1", toolName: "read", durationMs: 200, isError: false });
+  fire("tool_execution_start", { toolCallId: "tc2", toolName: "bash", args: {} });
+  fire("tool_execution_end", { toolCallId: "tc2", toolName: "bash", durationMs: 300, isError: false });
+  fire("turn_end", { message: { usage: { totalTokens: 10 } } });
+  fire("agent_settled");
+
+  assert.equal(written.length, 1);
+  assert.equal(tails[0]?.tools_by_name, "{\"bash\":300,\"read\":200}", "the tail spells the same key and shape the reconstructor writes");
+});
+
+test("a live session that ran no tool reports no breakdown — absence, never a zero", () => {
+  const { instance, tails } = tailsWiring();
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("execute-phase", ["383"]);
+  fire("turn_end", { message: { usage: { totalTokens: 10 } } });
+  fire("agent_settled");
+  assert.equal(tails[0]?.tools_by_name, undefined, "no tool ran: the key is absent from the tail");
+});
+
+test("the tool event carries the same window the reconstructor reads from a tool-timing entry", () => {
+  let clock = 10_000;
+  const { instance } = tailsWiring(() => clock);
+  const { pi, appended, fire } = fakePiWithEntries();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("execute-phase", ["383"]);
+  fire("tool_execution_start", { toolCallId: "tc1", toolName: "read", args: {} });
+  clock = 12_000;
+  fire("tool_execution_end", { toolCallId: "tc1", toolName: "read", durationMs: 2_000, isError: false });
+
+  assert.equal(appended.length, 1, "one finished tool call is one entry");
+  assert.equal(appended[0].customType, "pi-workflows:tool-timing");
+  assert.deepEqual(appended[0].data, {
+    toolCallId: "tc1",
+    toolName: "read",
+    startedAt: 10_000,
+    completedAt: 12_000,
+    durationMs: 2_000,
+    isError: false,
+  });
+});
+
+test("a session without appendEntry runs the tool-timing write as a no-op, never a crash", () => {
+  const { instance, written } = tailsWiring();
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("execute-phase", ["383"]);
+  fire("tool_execution_start", { toolCallId: "tc1", toolName: "read", args: {} });
+  fire("tool_execution_end", { toolCallId: "tc1", toolName: "read", durationMs: 200, isError: false });
+  fire("turn_end", { message: { usage: { totalTokens: 10 } } });
+  fire("agent_settled");
+  assert.equal(written.length, 1, "the fake pi has no appendEntry and the session still emits its sample");
+});
+
+test("the timing entry is written for the errors too, and isError survives", () => {
+  let clock = 10_000;
+  const { instance } = tailsWiring(() => clock);
+  const { pi, appended, fire } = fakePiWithEntries();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("execute-phase", ["383"]);
+  fire("tool_execution_start", { toolCallId: "tc9", toolName: "bash", args: {} });
+  clock = 10_500;
+  fire("tool_execution_end", { toolCallId: "tc9", toolName: "bash", durationMs: 500, isError: true });
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].data.isError, true, "a failed tool is measured, never dropped");
+});
+
+test("a tool call with no matching start still records a timing entry bounded by the end event", () => {
+  const { instance } = tailsWiring(() => 20_000);
+  const { pi, appended, fire } = fakePiWithEntries();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("execute-phase", ["383"]);
+  fire("tool_execution_end", { toolCallId: "orphan", toolName: "bash", durationMs: 750, isError: false });
+  assert.equal(appended.length, 1, "an end with no start is still a finished call");
+  assert.equal(appended[0].data.toolCallId, "orphan");
+  assert.equal(appended[0].data.durationMs, 750, "the event's own duration bounds an unpaired call");
 });

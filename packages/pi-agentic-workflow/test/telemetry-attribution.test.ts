@@ -208,10 +208,14 @@ test("a subcommand outside the unit vocabulary attributes nothing — no invente
   fire("agent_settled");
 
   assert.deepEqual(seen, [["roadmap", ["read"]]], "the door still notes the command it ran");
-  assert.deepEqual(written, [], "a command that names no unit produces no sample: a row the ledger cannot attribute is worse than no row");
+  // #1030 S1 supersedes the old "no unit, no row" rule: the session's work still
+  // composes a sample, and the unattributed row carries the honest `unit: null`
+  // the ledger's text cell spells — the doom the old rule feared.
+  assert.equal(written.length, 1, "a session that did measurable work composes a sample even when no command named a unit");
+  assert.equal(written[0].unit, null, "the unit is honestly absent, never invented from a subcommand that names none");
 });
 
-test("a unit command whose argument resolves to no unit directory attributes nothing", async () => {
+test("a unit command whose argument resolves to no unit directory leaves the sample unattributed, never invented", async () => {
   const root = project();
   const written: any[] = [];
   const telemetry = wiring(root, written);
@@ -224,7 +228,10 @@ test("a unit command whose argument resolves to no unit directory attributes not
   fire("turn_end", { message: { usage: { totalTokens: 700 } } });
   fire("agent_settled");
 
-  assert.deepEqual(written, [], "an issue with no unit dir is not a unit");
+  // #1030 S1: an unresolved unit directory attributes nothing, but the session
+  // still composes — the row carries `unit: null`, never a fabricated name.
+  assert.equal(written.length, 1, "the session composed its sample");
+  assert.equal(written[0].unit, null, "an issue with no unit dir is not a unit: unit stays null");
 });
 
 // ---------------------------------------------------------------------------

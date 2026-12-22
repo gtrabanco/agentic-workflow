@@ -667,7 +667,7 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     resolution: "project",
     probe: "",
     summary: "the analytics read over the sample corpus, the manual reconciliation, the machine-ledger commit and the merge driver's installation gate",
-    ops: ["query", "export", "reconstruct", "commit", "merge-install"],
+    ops: ["query", "export", "reconstruct", "commit", "merge-install", "hook-install"],
   },
 });
 

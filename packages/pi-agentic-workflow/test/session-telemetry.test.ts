@@ -605,3 +605,113 @@ test("a note of the phase with the same name as the one in flight slices nothing
   assert.equal(written.length, 2);
   assert.equal(written[1]!.tokens, 15, "the second boundary is the same phase: cumulative, like today");
 });
+
+// ── #1030 P1: the C2 lifecycle tail rides beside the sample ─────────────────
+//
+// The published 27-field sample stays exactly what it is; the richer readings a
+// stuck session is diagnosed by (abort class counts, the separated `stall_ms`
+// budget, bounded error text) travel as the sample's *tail* — the second
+// argument a sink receives, which the JSONL line carries and the ledger row
+// never does (`tier-cost@2` keeps its columns). Every stat here answers from
+// the events Pi already emits and the tool-call arguments the workflow already
+// uses: no model in the loop, no prompt text.
+
+/** An accumulator whose sink records the tail every sample carried beside it. */
+function tailed(overrides: Record<string, any> = {}) {
+  const clock = overrides.clock ?? clockAt(1_000);
+  const samples: Array<{ sample: TelemetrySample; tail: any }> = [];
+  const telemetry = createSessionTelemetry({
+    enabled: true,
+    unit: "383-measured-acceptance",
+    changedPaths: 0,
+    sinks: [{ name: "recording", write: (sample: TelemetrySample, tail?: any) => samples.push({ sample, tail }) }],
+    now: clock.now,
+    date: () => DATE,
+    source: "pi:session=abc",
+    ...overrides,
+  });
+  return { telemetry, samples, clock };
+}
+
+test("a failed turn is classified into the closed abort set from stopReason and error keywords", () => {
+  const { telemetry, samples } = tailed();
+  const cases: Array<[string, string, string]> = [
+    ["aborted", "The operation was aborted.", "cancel-signal"],
+    ["error", "429 Rate limit reached", "provider-retryable"],
+    ["error", "Provider finish_reason: network_error", "provider-retryable"],
+    ["error", "unexpected model state: refused", "hard-failure"],
+  ];
+  for (const [stopReason, errorMessage] of cases) {
+    telemetry.onTurnEnd({ message: { usage: { totalTokens: 1 }, stopReason, errorMessage } });
+  }
+  telemetry.flush();
+  const { sample, tail } = samples[0]!;
+  assert.equal(tail?.aborts, "cancel-signal=1,hard-failure=1,provider-retryable=2",
+    "each failed turn lands in exactly one closed class, from stopReason + keyword alone");
+  assert.equal(sample.aborts, undefined, "the published sample carries no abort cell: the ledger grammar is untouched");
+});
+
+test("a clean session states the abort counts as measured zeros and an absent stall budget", () => {
+  const { telemetry, samples } = tailed();
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 1 }, stopReason: "stop" } });
+  telemetry.flush();
+  assert.equal(samples[0]!.tail?.aborts, "cancel-signal=0,hard-failure=0,provider-retryable=0");
+  assert.equal(samples[0]!.tail?.stall_ms, null, "no wait, no budget: absent, never a measured zero");
+  assert.equal(samples[0]!.tail?.stall_cause, null);
+  assert.equal(samples[0]!.tail?.error, null);
+});
+
+test("stall time is a separated budget: a failed turn's wait never lands in model_ms", () => {
+  const clock = clockAt(1_000);
+  const { telemetry, samples } = tailed({ clock });
+  telemetry.onSessionStart({ timestamp: 1_000 });
+  telemetry.onTurnStart({ timestamp: 1_000 });
+  clock.set(2_000);
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 5 }, stopReason: "error", errorMessage: "429 Rate limit reached" } });
+  clock.set(32_000); // 30s of wait after the failed turn
+  telemetry.onTurnStart({ timestamp: 32_000 });
+  clock.set(33_000);
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 5 }, stopReason: "stop" } });
+  telemetry.emit();
+  const { sample, tail } = samples[0]!;
+  assert.equal(tail?.stall_ms, 30_000, "the wait between the failed turn and the next one is stall time, measured from timestamps");
+  assert.equal(sample.model_ms, 2_000, "model_ms counts the two turn windows only, never the wait");
+  assert.match(String(tail?.stall_cause), /provider-retryable/);
+  assert.match(String(tail?.error), /429 Rate limit reached/);
+});
+
+test("bounded error text is capped, keeping the leading keywords", () => {
+  const clock = clockAt(1_000);
+  const { telemetry, samples } = tailed({ clock });
+  telemetry.onTurnStart({ timestamp: 1_000 });
+  clock.set(2_000);
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 5 }, stopReason: "error", errorMessage: `429 Rate limit reached ${"x".repeat(500)}` } });
+  telemetry.flush();
+  const error = String(samples[0]!.tail?.error);
+  assert.ok(error.length <= 200, `bounded error text is capped (got ${error.length})`);
+  assert.ok(error.startsWith("429 Rate limit reached"), "the leading keywords survive the cap");
+});
+
+test("the tail never touches a scored cell and the sample keeps its published vocabulary", () => {
+  const { telemetry, samples } = tailed();
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 1 }, stopReason: "error", errorMessage: "500 boom" } });
+  telemetry.flush();
+  const { sample, tail } = samples[0]!;
+  assert.deepEqual(Object.keys(sample).sort(), [...TELEMETRY_SAMPLE_FIELDS].sort(), "the sample is the published vocabulary, no more and no less");
+  assert.equal(sample.model_ms, 0, "the tail never touches a scored cell");
+  assert.ok(tail !== null && typeof tail === "object", "the tail rides beside the sample");
+  for (const extra of ["aborts", "stall_ms", "stall_cause", "error"]) {
+    assert.ok(extra in tail, `${extra} is the additive tail`);
+  }
+});
+
+test("a disabled lifecycle stat is absent in the tail like every other disabled stat", () => {
+  const { telemetry, samples } = tailed({ disabled: ["stall_ms", "aborts", "error", "stall_cause"] });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 1 }, stopReason: "error", errorMessage: "429 Rate limit reached" } });
+  telemetry.flush();
+  const { tail } = samples[0]!;
+  assert.equal(tail?.stall_ms, null);
+  assert.equal(tail?.aborts, null);
+  assert.equal(tail?.error, null);
+  assert.equal(tail?.stall_cause, null);
+});

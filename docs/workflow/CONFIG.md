@@ -406,7 +406,7 @@ node it publishes and its shipped default.
 
 ## Pi event reliability
 
-The extension registers 12 of Pi's events, and they do not all fire in every
+The extension registers 13 of Pi's events, and they do not all fire in every
 host. The ones a session cannot count on are exactly the ones a *session
 lifecycle* event suggests: `session_shutdown` tears a runtime down, and a host
 whose sessions stay alive between prompts never tears one down. So every
@@ -441,6 +441,7 @@ reliability-vocabulary | reliable | unreliable | host-dependent
 | turn_start | telemetry-wiring.ts (the turn window opens) | each turn begins | fires | fires | fires | reliable | — | — |
 | turn_end | telemetry-wiring.ts (tokens, model, turn count) | each turn ends | fires | fires | fires | reliable | the sample's token, model and turn fields | — |
 | tool_execution_end | telemetry-wiring.ts (tool duration) | a tool call finishes | fires | fires | fires | reliable | the sample's tool_ms | — |
+| tool_execution_start | telemetry-wiring.ts (a write/edit path names a unit directory → git-hinted attribution, #1030) | a tool call begins, before its execution | fires | fires | fires | reliable | the sample's unit when the tool's path resolves a unit directory; no other effect | a host that never fires it leaves the unit unattributed (`unit: null`), never invented — the settled-run composition and the ledger row are unaffected |
 | session_shutdown | index.ts (hooks session:end seam), telemetry-wiring.ts (final flush, phase clear), auto-log-session-wiring.ts (fallback entry, marker removal) | a runtime is torn down: exit (Ctrl+C/D, SIGHUP, SIGTERM), session replacement (/new, /resume, /fork, /clone), reload, ctx.shutdown() | fires | conditional | fires | unreliable | the final sample, the fallback entry, the marker removal, and the hooks session:end seam | a web session that stays alive between prompts never tears down, so this event does not fire there between prompts — and a hook declared for the session:end seam therefore never runs in it. That is a known-issue, warned about here: the seam cannot move earlier (it reports on a session that has ended), so the sample, the entry and the marker removal were moved to agent_settled instead, and the seam's own gap stays declared rather than silently repaired |
 | model_select | index.ts (routing state note) | the host selects a model | conditional | conditional | conditional | host-dependent | — | a host without model selection never fires it, and no observable effect depends on it |
 | thinking_level_select | index.ts (routing state note) | the thinking level changes | conditional | conditional | conditional | host-dependent | — | the same: a routing note, never a persistence trigger |

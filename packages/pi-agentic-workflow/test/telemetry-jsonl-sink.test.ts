@@ -182,3 +182,27 @@ test("one line per settled run: a session that never shuts down still streams it
   handlers.get("session_shutdown")({});
   assert.equal(lines(jsonlPath).length, 2, "the shutdown adds no duplicate line when the last run already emitted the same sample");
 });
+
+// ── #1030 P1: the lifecycle tail rides the JSONL line only ─────────────────
+//
+// The ledger grammar (`tier-cost@2`/`@3`) keeps its declared columns; the
+// richer readings a stuck session is diagnosed by (abort classes, separated
+// `stall_ms`, bounded error text) travel beside the sample on the JSONL line.
+
+test("the JSONL line carries the lifecycle tail and the ledger row never does", () => {
+  const { ledgerPath, jsonlPath, handlers } = shippedProject();
+  handlers.get("turn_end")({ message: { usage: { totalTokens: 10 }, stopReason: "error", errorMessage: "429 Rate limit reached" } });
+  handlers.get("agent_settled")({});
+
+  const [record] = lines(jsonlPath);
+  assert.equal(record.aborts, "cancel-signal=0,hard-failure=0,provider-retryable=1", "the abort ledger rides the JSONL line");
+  assert.match(String(record.error), /429 Rate limit reached/, "the bounded error text rides the line");
+  assert.equal(record.stall_ms, null, "no next turn, no measured gap: the stall budget is absent, never a measured zero");
+  for (const field of [...TELEMETRY_SAMPLE_FIELDS]) {
+    assert.ok(field in record, `the published field ${field} is still on the line`);
+  }
+
+  const ledger = fs.readFileSync(ledgerPath, "utf8");
+  assert.equal(ledger.includes("aborts"), false, "the ledger row carries no tail column: the grammar is untouched");
+  assert.equal(ledger.includes("stall_ms"), false, "the ledger row carries no stall cell");
+});

@@ -44,11 +44,15 @@ async function shipped({ enabled = true } = {}) {
   writeFileSync(ledgerPath, ledgerText());
   writeFileSync(join(agentDir, "agentic-workflow.json"), JSON.stringify({ telemetry: { enabled } }));
 
-  const handlers = new Map<string, (payload: any, ctx: any) => any>();
+  const handlers = new Map<string, Array<(payload: any, ctx: any) => any>>();
   const registered = new Map<string, { handler: (args: string, ctx: any) => any }>();
   const notes: string[] = [];
   const api = {
-    on: (event: string, handler: (payload: any, ctx: any) => any) => handlers.set(event, handler),
+    on: (event: string, handler: (payload: any, ctx: any) => any) => {
+      const list = handlers.get(event) ?? [];
+      list.push(handler);
+      handlers.set(event, list);
+    },
     registerCommand: (name: string, command: { handler: (args: string, ctx: any) => any }) => registered.set(name, command),
     sendUserMessage: () => {},
     setModel: async () => true,
@@ -85,11 +89,15 @@ async function shipped({ enabled = true } = {}) {
   });
 
   /** One session over one unit, driven through the events Pi emits. */
+  const fireAll = (event: string, payload: any = {}) => {
+    for (const handler of handlers.get(event) ?? []) handler(payload, context());
+  };
+
   const runSession = async ({ tokens }: { tokens: number }) => {
-    handlers.get("session_start")?.({}, context());
+    fireAll("session_start");
     await registered.get("execute-phase")!.handler("383", context());
-    handlers.get("turn_end")?.({ message: { usage: { totalTokens: tokens } } }, context());
-    handlers.get("session_shutdown")?.({}, context());
+    fireAll("turn_end", { message: { usage: { totalTokens: tokens } } });
+    fireAll("session_shutdown");
   };
 
   const hasListeners = () => ["turn_start", "turn_end", "tool_execution_end"].every((event) => handlers.has(event));
@@ -100,7 +108,8 @@ async function shipped({ enabled = true } = {}) {
       .filter((line) => line.startsWith("| 383"))
       .map((line) => line.split("|").slice(1, -1).map((cell) => cell.trim()));
 
-  return { root, cwd, ledgerPath, runSession, rows, hasListeners, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+  const readLedger = () => readFileSync(ledgerPath, "utf8");
+  return { root, cwd, ledgerPath, runSession, rows, fireAll, readLedger, hasListeners, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 test("the shipped adapter names the session pi handed it", async () => {
@@ -124,6 +133,30 @@ test("the switch off registers nothing, so a session emits no row at all", async
     await entry.runSession({ tokens: 321 });
     assert.equal(entry.hasListeners(), false, "off means pi.on is never called, not a listener that finds itself disabled");
     assert.deepEqual(entry.rows(), []);
+  } finally {
+    entry.cleanup();
+  }
+});
+
+test("a bash-driven session with no command still composes an honest unattributed sample (#1030 AC1)", async () => {
+  const entry = await shipped();
+  try {
+    // The operator drives nothing through a registered command: the session
+    // simply runs turns and tools, and settles.
+    entry.fireAll("session_start");
+    entry.fireAll("turn_start", { timestamp: 1_000 });
+    entry.fireAll("tool_execution_end", { toolName: "bash", durationMs: 40 });
+    entry.fireAll("turn_end", { message: { usage: { totalTokens: 321 } } });
+    entry.fireAll("agent_settled");
+    entry.fireAll("session_shutdown");
+
+    const ledger = entry.readLedger();
+    const row = ledger.split("\n").filter((line) => line.startsWith("| null |")).at(-1);
+    assert.ok(row !== undefined, "the settled run composed a sample with no command ever dispatched");
+    const cells = row.split("|").slice(1, -1).map((cell) => cell.trim());
+    const record = Object.fromEntries(COLUMNS.map((column, index) => [column, cells[index]]));
+    assert.equal(record.unit, "null", "the unit is honestly absent, never invented");
+    assert.equal(record.tokens, "321", "the session's own numbers rode the sample");
   } finally {
     entry.cleanup();
   }

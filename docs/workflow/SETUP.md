@@ -235,3 +235,17 @@ Local machine state — never committed:
   **written by the setup** when missing — see the config layer above);
 - Engram's global store outside the repo (`~/.local/share/engram` and the
   optional Engram Cloud enrolment — opt-in, never scripted here).
+- the per-clone git hooks (`.git/hooks/pre-push`, `.git/hooks/pre-commit`) —
+  installed by their own commands, never tracked, never on by default (see
+  below).
+
+### The git hooks (per-clone, opt-in)
+
+The repo ships two installer commands; each writes its hook into the
+checkout's shared git dir and is idempotent (a second run is a no-op; a foreign
+hook is refused without `--force`):
+
+| Hook | Install route | What it does |
+|---|---|---|
+| `pre-push` | `bun scripts/local-gate.ts --install-hook` | runs the gate's offline subset before a push (owner: `AGENTS.md` → Verification → "Where the gate runs"). |
+| `pre-commit` (telemetry capture net, issue #1030) | `bun scripts/telemetry-precommit-hook.ts --install-hook` (or `runner telemetry hook-install`) | reconstructs the two telemetry carriers from Pi's transcripts and stages them into the commit that produced them: `docs/workflow/TIER_COST.md` and `.pi/.telemetry/sessions.jsonl`. Silence on a clean store; a reconstructor failure is reported to stderr and never blocks the commit. The `.gitignore` carries the narrow exception that un-ignores the one JSONL carrier (`!.pi/.telemetry/sessions.jsonl`, with `.pi/.telemetry/*` above it so git descends). |

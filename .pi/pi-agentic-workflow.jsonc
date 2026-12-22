@@ -1,8 +1,4 @@
 {
-  // Relay leg routing for this worktree (issue #863: the pending leg's reference
-  // resolves through the cheap-tier route; #963). The pinned reference is the
-  // owner's established cheap tier (the global execute-phase route) — legs are
-  // pinned provider/model references by contract, never "auto"/inherit.
   "commands": {
     "execute-phase": { "model": "nan/deepseek-v4-flash", "thinking": "off" }
   }

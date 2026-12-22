@@ -42,6 +42,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createLedgerCommit, type LedgerCommit } from "../ledger-commit.js";
 import { createSessionTelemetry, isSkillCommand, phaseFromCommand, unitFromCommand, type TelemetrySink } from "../session-telemetry.js";
@@ -60,6 +61,7 @@ export const TELEMETRY_EVENTS = Object.freeze([
   "session_start",
   "turn_start",
   "turn_end",
+  "tool_execution_start",
   "tool_execution_end",
   "agent_settled",
   "session_shutdown",
@@ -68,7 +70,19 @@ export const TELEMETRY_EVENTS = Object.freeze([
 /** The slice of `pi` the wiring needs. Pi hands every handler its context. */
 export interface PiLike {
   on(event: string, handler: (event?: unknown, ctx?: unknown) => void): void;
+  /**
+   * Persist a custom entry in the session transcript (`pi.appendEntry`). A host
+   * without it still runs: the sample keeps its per-tool breakdown on the tail
+   * and no transcript entry is invented (the unit suite's fake `pi` has none).
+   */
+  appendEntry?(customType: string, data: unknown): void;
 }
+
+/** The custom-entry type the reconstructor sums `tool_ms` from (#1030 S3/O4). */
+export const TOOL_TIMING_ENTRY_TYPE = "pi-workflows:tool-timing";
+
+/** How many unfinished tool calls the wiring remembers before it stops tracking. */
+const MAX_ACTIVE_TOOL_TIMINGS = 400;
 
 export interface TelemetryWiringOptions {
   readonly root: string;
@@ -91,7 +105,7 @@ export interface TelemetryWiringOptions {
    * Injected so the suite owns the checkout; absent leaves every identity field
    * `null`, which is what a caller outside a project honestly has.
    */
-  readonly identity?: (unit: string) => TelemetryIdentity;
+  readonly identity?: (unit: string | null) => TelemetryIdentity;
   /**
    * The stats the operator disabled (`telemetry.disabledStats`, #855 S14). Each
    * one is `null` in every sample the sinks receive.
@@ -263,13 +277,17 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
     }
   }
 
-  function build(): ReturnType<typeof createSessionTelemetry> | null {
-    if (unit === null) return null;
+  function build(): ReturnType<typeof createSessionTelemetry> {
     start = startSha();
+    const unitDocWrite = resolveUnitDocWrite();
+    if (unit === null && unitDocWrite !== null) unit = unitDocWrite;
     const current = unit;
     const accumulator = createSessionTelemetry({
       enabled: true,
-      unit: current,
+      // Read when the sample is written: a route that arrives after the
+      // accumulator exists (a dispatched command, a unit-doc write) names the
+      // unit then, and the sample the session actually settles with carries it.
+      unit: () => unit,
       phase,
       changedPaths,
       sinks,
@@ -278,7 +296,9 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
       source,
       // The identity is read when the sample is written, from the unit the
       // session named: a branch or a unit doc can change mid-session, and the
-      // sample belongs to the work the session actually did.
+      // sample belongs to the work the session actually did. An unattributed
+      // session still answers the branch's PR: `resolveIdentity` reads it with
+      // a null unit.
       identity: options.identity ? () => options.identity?.(current) ?? { pr: null, issue: null, title: null } : undefined,
       disabled: options.disabled,
       onSinkError: reportSinkFailure,
@@ -287,6 +307,69 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
     // window measured from the command would shorten the session it measures.
     if (startedAt !== null) accumulator.onSessionStart({ timestamp: startedAt });
     return accumulator;
+  }
+
+  /**
+   * The unit a unit-doc write named, or `null` when the session wrote none
+   * (#1030 S1 git-hinted route). The evidence is the path the write/edit tool
+   * call carried: a `<root>/docs/(fix|features)/<unit>/…` target whose unit
+   * directory exists — the same census rule the reconstructor uses, so the two
+   * producers agree by construction. A path that names no existing unit answers
+   * `null`, never an invented name.
+   */
+  function resolveUnitDocWrite(): string | null {
+    const written = lastUnitDocWrite;
+    if (written === null) return null;
+    const resolved = written.startsWith(options.root) ? written.slice(options.root.length).replace(/^[\\/]+/, "") : written;
+    const match = /^docs\/(?:fix|features)\/([0-9]+-[a-z0-9-]+)\//.exec(resolved);
+    if (match === null) return null;
+    // The census rule: a unit directory that does not exist is not a unit
+    // (the same rule `unitFromCommand` and the reconstructor apply).
+    for (const tree of ["docs/fix", "docs/features"]) {
+      try {
+        if (fs.statSync(`${options.root}/${tree}/${match[1]}`).isDirectory()) return match[1];
+      } catch {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  /** The last path a write/edit tool call carried; the git-hinted evidence (#1030). */
+  let lastUnitDocWrite: string | null = null;
+
+  /** The unfinished tool calls, keyed by the id Pi pairs them on. */
+  const activeToolStarts = new Map<string, { toolName: string; startedAt: number }>();
+
+  /**
+   * Persist one finished tool call as the transcript's timing entry (#1030
+   * S3/O4): the reconstructor reads `tool_ms` and `tools_by_name` off these, so
+   * a live session and a reconstructed one of the same session answer the same
+   * detail. A host without `appendEntry` has no transcript to write into — the
+   * sample keeps its tail breakdown and nothing is invented here.
+   */
+  /** The `pi` the handlers were registered on, for the entry writer beside them. */
+  let registeredPi: PiLike | null = null;
+
+  function appendToolTiming(entry: {
+    toolCallId: string;
+    toolName: string;
+    startedAt: number;
+    completedAt: number;
+    durationMs: number;
+    isError: boolean;
+  }): void {
+    try {
+      registeredPi?.appendEntry?.(TOOL_TIMING_ENTRY_TYPE, entry);
+    } catch {
+      // A host that refuses the entry costs the transcript its timing line, not
+      // the session its sample: the wiring never throws out of an event handler.
+    }
+  }
+
+  /** Compose the accumulator once the session has done measurable work (#1030 S1). */
+  function compose(): void {
+    accumulator ??= build();
   }
 
   /** The corpus a dispatched command feeds: the command, and the skill it names. */
@@ -326,6 +409,7 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
 
     register(pi) {
       if (!options.enabled) return;
+      registeredPi = pi;
       pi.on("session_start", (_event, ctx) => {
         fromContext = sessionIdOf(ctx);
         // The phase in flight belonged to another session — a host that keeps
@@ -335,7 +419,10 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
         // The session's first edge (#855 S3): captured here, before the first
         // command, so the window measures the session and not the dispatch.
         startedAt ??= now();
-        accumulator ??= build();
+        // #1030 S1: composition covers every route — the accumulator exists at
+        // session start with `unit: null` until a route attributes one, instead
+        // of a session that named no unit writing nothing at all.
+        compose();
         accumulator?.onSessionStart({ timestamp: startedAt });
         // The empty-ledger fill (#855 S11), once per instance. It runs after the
         // accumulator exists and reports its own failure: a fill that cannot run
@@ -351,8 +438,57 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
       });
       pi.on("turn_start", (event) => accumulator?.onTurnStart((event ?? {}) as { timestamp?: number }));
       pi.on("turn_end", (event) => accumulator?.onTurnEnd((event ?? {}) as { message?: { usage?: Record<string, number>; model?: string; provider?: string } }));
+      // #1030 S1 — the git-hinted route: a write/edit tool call whose path names
+      // a unit directory (docs/(fix|features)/<NN-slug>/…) attributes the
+      // session the way a dispatched command would, so a session that edits a
+      // unit doc without ever typing a command still composes an attributed
+      // sample. A path naming no existing unit attributes nothing.
+      pi.on("tool_execution_start", (event) => {
+        const payload = (event ?? {}) as { toolCallId?: string; toolName?: string; args?: Record<string, unknown> };
+        // The timing entry's opening edge: every tool call, not only the two
+        // whose path can attribute a unit (#1030 S3/O4).
+        const id = typeof payload.toolCallId === "string" ? payload.toolCallId : "";
+        if (id !== "" && typeof payload.toolName === "string" && payload.toolName !== "") {
+          if (activeToolStarts.size < MAX_ACTIVE_TOOL_TIMINGS) {
+            activeToolStarts.set(id, { toolName: payload.toolName, startedAt: now() });
+          }
+        }
+        if (payload.toolName !== "write" && payload.toolName !== "edit") return;
+        const file = typeof payload.args?.path === "string" ? payload.args.path : null;
+        if (file === null) return;
+        lastUnitDocWrite = file;
+        if (unit === null) {
+          const resolved = resolveUnitDocWrite();
+          if (resolved !== null) unit = resolved;
+        }
+        compose();
+      });
       pi.on("tool_execution_end", (event) => {
-        const payload = (event ?? {}) as { durationMs?: number; toolName?: string };
+        const payload = (event ?? {}) as { toolCallId?: string; durationMs?: number; toolName?: string; isError?: boolean };
+        const id = typeof payload.toolCallId === "string" ? payload.toolCallId : "";
+        const completedAt = now();
+        const started = activeToolStarts.get(id);
+        const toolName = typeof payload.toolName === "string" && payload.toolName !== "" ? payload.toolName : started?.toolName ?? "";
+        if (toolName !== "") {
+          if (started !== undefined) activeToolStarts.delete(id);
+          const durationMs =
+            typeof payload.durationMs === "number"
+              ? Math.max(0, Math.round(payload.durationMs))
+              : started === undefined
+                ? 0
+                : Math.max(0, completedAt - started.startedAt);
+          // An unpaired end (no recorded start) still measures its own duration,
+          // bounded by the event: a call that skipped `tool_execution_start` is
+          // still a finished call the transcript has to answer for.
+          appendToolTiming({
+            toolCallId: id,
+            toolName,
+            startedAt: started?.startedAt ?? Math.max(0, completedAt - durationMs),
+            completedAt,
+            durationMs,
+            isError: payload.isError === true,
+          });
+        }
         accumulator?.onToolEnd({ durationMs: payload.durationMs, name: payload.toolName });
       });
       // The run boundary (#623 S4/S6): a settled run is the reliable unit of
@@ -363,6 +499,7 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
       pi.on("agent_settled", () => accumulator?.emit());
       pi.on("session_shutdown", () => {
         accumulator?.flush();
+        activeToolStarts.clear();
         // After the flush, never before: the row the session just wrote is the
         // one this commits, which is what made an in-session commit impossible.
         // Once per session — a host that fires the event twice has nothing more
