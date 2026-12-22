@@ -309,3 +309,26 @@ if (demoIndex !== -1 && process.argv[demoIndex + 1] === "moved") {
     process.stdout.write(`${(error as Error).message}\n`);
   }
 }
+
+test("F16 (fix #1002 S8): a fix row reads the same wherever it sits in its section", () => {
+  // The experiment recorded a row read as `absent` until it was placed
+  // immediately before `## Fixes`. The reader's contract is that the row's
+  // position inside the section never changes what it answers — before the
+  // heading in another section, trailing prose, final row, or at the end of
+  // the document all read the same cells.
+  const head = "| Issue | Topic | Status | Summary |\n|---|---|---|---|";
+  const row = "| [#1002](https://example.invalid/1002) | `prose-contracts-machine-gates` | in-progress | summary text |";
+  const expected = ["[#1002](https://example.invalid/1002)", "`prose-contracts-machine-gates`", "in-progress", "summary text"];
+  const variants: Record<string, string> = {
+    "the plain section body": `## Fixes\n\n${head}\n${row}\n\n## Status legend\n\nprose\n`,
+    "a row right before the heading, in the previous section": `## Features\n\n${head}\n\n## Fixes\n\n${head}\n${row}\n`,
+    "trailing prose after the table": `## Fixes\n\n${head}\n${row}\n\nA trailing paragraph.\n`,
+    "the section ends the document": `## Features\n\n${head}\n\n## Fixes\n\n${head}\n${row}`,
+    "a blank line between the header and the row": `## Fixes\n\n${head}\n\n${row}\n`,
+  };
+  for (const [name, text] of Object.entries(variants)) {
+    const rows = roadmapTableRows(text, "fix");
+    assert.ok(rows.length > 0, `${name}: the row is found, never absent`);
+    assert.deepEqual(rows[rows.length - 1], expected, `${name}: the row reads its cells`);
+  }
+});
