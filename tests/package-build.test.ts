@@ -69,6 +69,32 @@ test("package-build: a rebuild replaces dist/ instead of adding to it", () => {
   }
 });
 
+test("package-build: an ambient declaration is never copied to dist as an orphan declaration", () => {
+  const dir = fixture();
+  try {
+    // An ambient `src/*.d.ts` module declaration that a source resolves against
+    // (bun unwraps its body into a dist declaration with no module behind it).
+    // The ambient declaration resolves only under a project include (as in the
+    // crate's tsconfig.build.json), the same way the real crate resolves it.
+    fs.writeFileSync(
+      path.join(dir, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { module: "NodeNext", moduleResolution: "NodeNext", strict: true, skipLibCheck: true }, include: ["src"] }, null, 2),
+    );
+    fs.writeFileSync(path.join(dir, "src", "my-shim.d.ts"), 'declare module "my-shim" {\n  export class Database { close(): void; }\n}\n');
+    fs.writeFileSync(
+      path.join(dir, "src", "c.ts"),
+      'import type { Database } from "my-shim";\nexport const f = (d: Database) => d.close();\n',
+    );
+    assert.equal(run(dir), 0, "the build exits 0");
+    const dist = fs.readdirSync(path.join(dir, "dist"), { recursive: true }).filter((p) => typeof p === "string").sort();
+    assert.ok(!dist.includes("my-shim.d.ts"), "the ambient declaration is not emitted as an orphan dist file");
+    assert.ok(!dist.includes("c.d.ts") || dist.includes("c.js"), "no declaration lands without its module sibling");
+    assert.ok(dist.includes("c.js"), "the real module still emits");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("package-build: nested modules keep their src/ directory shape and duplicate basenames never collide", () => {
   const dir = fixture();
   try {

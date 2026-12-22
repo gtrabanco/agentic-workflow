@@ -17,4 +17,5 @@ ELICITATION CHECK PASS · 4 rows · 0 questions).
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | tests/package-build.test.ts | P2 | 2026-12-22 | execute-phase | The sibling suite of the shared emit owner gains its nested-module case: the crate's `src/` nests colliding basenames, so the emitter must keep the `[dir]` segment. The new case pins the shape the swap produces; no existing assertion changes.
+justification | tests/package-build.test.ts | P2 | 2026-12-22 | execute-phase | The suite gains its orphan-declaration case: `--library` unwraps an ambient `src/*.d.ts` module declaration into a dist `.d.ts` with no `.js` sibling (`bun_sqlite.d.ts` in the crate), which tsc never emitted. The case pins the prune that restores the tsc dist surface.
 ```
