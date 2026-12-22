@@ -14,14 +14,18 @@
  *               `README.md`, `*.aot.ts`) are removed so the published file
  *               surface matches the tsc baseline
  *   shape       one `.js` + one `.d.ts` per source module, and a `dist/`
- *               rebuilt from scratch (no stale file survives a rebuild)
+ *               rebuilt from scratch (no stale file survives a rebuild),
+ *               published atomically: every emitted module is visible under
+ *               `dist/` at the same instant, so a consumer importing during a
+ *               concurrent rebuild never sees a missing module (the gate runs
+ *               a rebuild step beside the suite pool)
  *   failure     a package dir with no source module exits non-zero, never
  *               silently producing an empty dist
  */
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,6 +69,58 @@ test("package-build: a rebuild replaces dist/ instead of adding to it", () => {
     fs.writeFileSync(path.join(dir, "dist", "stale.js"), "export const stale = 1;\n");
     assert.equal(run(dir), 0);
     assert.ok(!fs.existsSync(path.join(dir, "dist", "stale.js")), "a stale file does not survive a rebuild");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("package-build: a concurrent consumer import survives a rebuild — the emit publishes dist/ atomically", async () => {
+  // Independent obligation: the gate runs a rebuild step beside the suite
+  // pool, so a build must never leave `dist/` in a state where one emitted
+  // module is readable and another is not — the exact failure a pooled suite
+  // hit as `Cannot find module '@gtrabanco/agentic-workflow-schema'`
+  // (unit 1042 E18's triage called it irreproducible; this case pins the
+  // fix). The consumer imports while a rebuild is IN FLIGHT: the rmSync
+  // form removes dist/a.js for the whole build, so any probe inside the
+  // window fails; an atomic publish keeps the previous dist/ readable.
+  const dir = fixture();
+  try {
+    assert.equal(run(dir), 0, "the first build publishes a complete dist/");
+    fs.writeFileSync(path.join(dir, "dist", "stale.js"), "export const stale = 1;\n");
+    const consumer = path.join(dir, "consumer.mjs");
+    fs.writeFileSync(consumer, "import { a } from './dist/a.js'; import { b } from './dist/b.js';\nif (a !== 1 || b !== 2) process.exit(3);\n");
+    let probes = 0;
+    let midBuild = false;
+    for (let iteration = 0; iteration < 4; iteration += 1) {
+      // The build runs while this loop probes — the gate's exact schedule
+      // (a rebuild step racing the suite pool). The probe window is bounded
+      // so the case holds inside the suite's own per-test budget even when
+      // the build is slow: ten in-flight probes per build, which the rmSync
+      // form failed on from the first probe onwards (observed red).
+      const child = spawn(process.execPath, [SCRIPT, dir], { stdio: "ignore" });
+      const started = Date.now();
+      let inFlight = 0;
+      while (child.exitCode === null && !child.signalCode && inFlight < 10) {
+        const probe = spawnSync(process.execPath, [consumer], { cwd: dir, encoding: "utf8" });
+        probes += 1;
+        inFlight += 1;
+        if (Date.now() - started > 10) midBuild = true;
+        if (probe.status !== 0) {
+          child.kill();
+          assert.fail(
+            `a consumer import saw a half-published dist/ on iteration ${iteration} `
+              + `(${probes} probes, build ${Date.now() - started}ms in): ${probe.stderr.trim().split("\n")[0]}`,
+          );
+        }
+      }
+      if (child.exitCode === null) {
+        await new Promise((resolve) => child.once("exit", resolve));
+      }
+      assert.equal(child.exitCode, 0, "the rebuild exits 0");
+    }
+    assert.ok(probes > 10, "the probe actually ran while builds were in flight");
+    assert.ok(midBuild, "probes overlapped the build window, not just its tail");
+    assert.ok(!fs.existsSync(path.join(dir, "dist", "stale.js")), "atomic publish still replaces dist/ wholesale");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
