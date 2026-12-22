@@ -31,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+import { PLATFORM_PACKAGES } from "../scripts/release-binary.ts";
 const PUBLISH = ".github/workflows/publish.yml";
 const ROOT_SUITE = ".github/workflows/root-suite.yml";
 const LOCAL_GATE = "scripts/local-gate.ts";
@@ -136,6 +137,16 @@ test("cut + canary publishes every package at the canary version, gated and tagg
   assert.match(block, /canary-tag\.ts record --tag "v\$V"/, "the tag is the canary counter's input");
 });
 
+test("cut + canary stages the platform binaries before publishing the workspace train", () => {
+  const block = jobBlock(read(PUBLISH), "cut-prerelease");
+  const stage = block.indexOf("- name: Stage the platform binaries");
+  const publish = block.indexOf("- name: Publish the channel");
+  assert.ok(stage !== -1 && publish !== -1, "the stage and publish steps exist");
+  assert.ok(stage < publish, "the platform binaries are staged before the publish loop packs every package");
+  assert.match(block.slice(stage, publish), /release-binary\.ts stage-all/u, "the one release contract compiles and stages every target");
+  assert.match(block, /if \[ -s publish-plan\.tsv \]/u, "an empty canary plan stages nothing");
+});
+
 // The canary job runs the same never-publish-red gate a push publish runs, but
 // over the COMMITTED tree: the suites are not there to bless a derived
 // prerelease. release.ts then stages the temp channel versions (the npm
@@ -220,7 +231,17 @@ test("every workspace package member has a stable publish job (issue #502 reprod
     .filter((e) => e.isDirectory() && fs.existsSync(path.join(repoRoot, "packages", e.name, "package.json")))
     .map((e) => e.name);
   assert.ok(members.length >= 4, `the workspace carries the members the train bumps (got ${members.join(", ")})`);
+  const platformDirs = new Set((PLATFORM_PACKAGES as Array<{ dirName: string }>).map((pkg) => pkg.dirName));
+  const binaryJob = jobBlock(text, "release-binary");
+  for (const dir of platformDirs) {
+    assert.ok(members.includes(dir), `packages/${dir} is a workspace member so bun install resolves the optional dependency locally`);
+  }
   for (const dir of members) {
+    if (platformDirs.has(dir)) {
+      assert.match(binaryJob, /release-binary\.ts stage/u, `packages/${dir} is staged by the release-binary matrix before publish`);
+      assert.match(binaryJob, /npm publish --ignore-scripts --access public --provenance --tag "latest"/u, `packages/${dir} publishes from the release-binary matrix`);
+      continue;
+    }
     const job = [...text.matchAll(/^\s{2}(\S[-a-z]+-publish):$/gm)]
       .map((m) => m[1])
       .find((name) => jobBlock(text, name).includes(`working-directory: packages/${dir}`));
@@ -235,8 +256,8 @@ test("every workspace package member has a stable publish job (issue #502 reprod
 // stable publish job moves the dist-tag to the version it just published.
 test("each stable publish job points the canary dist-tag at the stable release", () => {
   const text = read(PUBLISH);
-  assert.equal([...text.matchAll(/npm dist-tag add "\$NAME@\$VERSION" canary/g)].length, 4, "one per publishable package");
-  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish"]) {
+  assert.equal([...text.matchAll(/npm dist-tag add "\$NAME@\$VERSION" canary/g)].length, 5, "one per publish path (four workspace jobs + the release-binary matrix)");
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "release-binary"]) {
     assert.match(jobBlock(text, job), /npm dist-tag add/, `${job} promotes canary`);
   }
 });
@@ -258,6 +279,9 @@ test("the canary promotion is gated on the publish decision", () => {
       `${job} moves the tag on a skipped publish — a run that published nothing must never rewrite \`canary\``,
     );
   }
+  const binary = jobBlock(text, "release-binary");
+  const binaryStep = binary.slice(binary.indexOf("- name: Point the canary dist-tag at the stable release"));
+  assert.match(binaryStep.slice(0, 200), /if: steps\.platform-version\.outputs\.publish == 'true'/, "the platform promotion is gated on its own publish decision");
 });
 
 // The canary release body is GitHub's too: same rule as the stable cut, one
@@ -302,8 +326,8 @@ test("every npm-publishing job waits for tarball availability before it signals 
   const text = read(PUBLISH);
   assert.equal(
     [...text.matchAll(/npm-availability-wait\.ts/g)].length,
-    5,
-    "one wait call per npm-publishing job: cut-prerelease + the four *-publish jobs",
+    6,
+    "one wait call per npm-publishing job: cut-prerelease + the four *-publish jobs + release-binary",
   );
 
   const cut = jobBlock(text, "cut-prerelease");
@@ -327,6 +351,12 @@ test("every npm-publishing job waits for tarball availability before it signals 
     assert.ok(publish < wait && wait < tag, `${job}: the dist-tag never moves to a version the CDN cannot serve`);
     assert.match(block.slice(wait, tag), /"\$NAME@\$VERSION"/, `${job} names the exact pair it published`);
   }
+  const binary = jobBlock(text, "release-binary");
+  const binaryPublish = binary.indexOf("- name: Publish the platform package to npm");
+  const binaryWait = binary.indexOf("- name: Wait for the platform tarball to be available");
+  const binaryTag = binary.indexOf("- name: Point the canary dist-tag at the stable release");
+  assert.ok(binaryPublish !== -1 && binaryWait !== -1 && binaryTag !== -1, "release-binary: publish, wait and dist-tag steps exist");
+  assert.ok(binaryPublish < binaryWait && binaryWait < binaryTag, "release-binary: the dist-tag follows the availability wait");
 });
 
 test("the publish jobs run only on mode: publish (no push publishes anything)", () => {
@@ -388,7 +418,7 @@ test("each package has its own node-compat leg and version gate (never publish r
     assert.match(localGate, new RegExp(`id: "${id}"`), `${id} belongs to the local gate`);
     assert.doesNotMatch(text, new RegExp(`^\\s{2}${id}:`, "m"), `${id} must not stay in the release workflow`);
   }
-  assert.equal([...text.matchAll(/npm-version-gate\.ts/g)].length, 5, "4 publish jobs + the cut-prerelease loop");
+  assert.equal([...text.matchAll(/npm-version-gate\.ts/g)].length, 6, "4 publish jobs + release-binary + the cut-prerelease loop");
 });
 
 test("the release workflow's trigger names no package tree, because it has none", () => {
@@ -467,6 +497,9 @@ test("least privilege: each job elevates only the permissions it needs", () => {
     assert.match(b, /contents: read/);
     assert.doesNotMatch(b, /contents: write/, `${job} never mutates the repo`);
   }
+  const binary = jobBlock(text, "release-binary");
+  assert.match(binary, /id-token: write/, "release-binary publishes platform packages via Trusted Publishing");
+  assert.match(binary, /contents: write/, "release-binary uploads the GitHub Release assets");
   // The runtime legs validate the tree rather than publishing, and they live in
   // the local-first gate now: still read-only there, and still no OIDC token.
   const gateText = read(LOCAL_GATE);

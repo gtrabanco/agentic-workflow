@@ -1,25 +1,28 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/bin/agentic-workflow.ts,scripts/package-build.ts obligations=distribution-contract,boundary,contract
+// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/bin/agentic-workflow.ts,scripts/package-build.ts,scripts/release-binary.ts obligations=distribution-contract,boundary,contract
 
 /**
  * pack-bin.test.ts — the published tarball's executable entry (owner-directed
- * scope extension D11 of fix/1042).
+ * scope extension D11/D12 of fix/1042).
  *
- * The npm-installed CLI must be a pure-JavaScript entry: Node 26 refuses to
- * type-strip a `.ts` file under `node_modules`, so a tarball whose `bin` points
- * at source TypeScript crashes before dispatch. This suite packs the crate the
- * way the release does, installs the tarball into a throwaway prefix, and
- * drives the installed bin under plain Node for the help surfaces and one
- * read-only subcommand.
+ * The npm-installed CLI is a launcher that executes the compiled AOT binary
+ * from the matching optional platform package; when that package is absent it
+ * falls back to the pure-JS CLI shipped in the crate's dist. This suite packs
+ * the crate the way the release does, installs the tarball into a throwaway
+ * prefix, proves both routes under plain Node, and checks the published graph
+ * carries no TypeScript specifier.
  */
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+
+import { HOST_TARGET } from "../scripts/compile-surface.ts";
+import { compileTarget, platformPackageFor } from "../scripts/release-binary.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CRATE_DIR = path.join(ROOT, "packages", "agentic-workflow");
@@ -72,30 +75,47 @@ function installTarball(tarball: string, prefix: string): string {
   return installed;
 }
 
-test("the packed crate installs a pure-JS bin that runs under plain node", { timeout: 60_000 }, () => {
+function installHostPlatformPackage(prefix: string, compiledBinary: string): string {
+  const host = platformPackageFor(HOST_TARGET as string);
+  assert.ok(host, "this host resolves to a platform package");
+  const pkgDir = path.join(prefix, "node_modules", "@gtrabanco", host.dirName);
+  mkdirSync(path.join(pkgDir, "bin"), { recursive: true });
+  copyFileSync(path.join(ROOT, "packages", host.dirName, "package.json"), path.join(pkgDir, "package.json"));
+  const dest = path.join(pkgDir, host.binary);
+  copyFileSync(compiledBinary, dest);
+  chmodSync(dest, 0o755);
+  return pkgDir;
+}
+
+test("the packed crate installs a launcher with a JS fallback and runs the compiled binary under plain node", { timeout: 120_000 }, () => {
   // justifies: distribution-contract — a consumer that installs the tarball
-  // must get an executable Node can start; a `.ts` bin crashes in node_modules
-  // before any subcommand runs.
+  // must get the compiled host-platform binary when optional dependencies are
+  // installed, and the JS fallback must still run when they are absent.
   const scratch = mkdtempSync(path.join(tmpdir(), "aw-pack-bin-"));
   try {
     const tarball = packCrate(scratch);
     const installed = installTarball(tarball, scratch);
 
     const manifest = JSON.parse(readFileSync(path.join(installed, "package.json"), "utf8")) as {
+      version: string;
       bin?: Record<string, string>;
       files?: string[];
+      optionalDependencies?: Record<string, string>;
     };
     const binRel = manifest.bin?.["agentic-workflow"];
-    assert.equal(binRel, "./dist/bin/agentic-workflow.js", "the manifest bin entry points at the emitted JS");
+    assert.equal(binRel, "./dist/bin/agentic-workflow.js", "the manifest bin entry points at the launcher");
     assert.equal(JSON.stringify(manifest).includes("bin/agentic-workflow.ts"), false, "the TS bin is not in the manifest");
     assert.equal((manifest.files ?? []).includes("bin"), false, "the whole bin/ directory is not packed while a TS entry lives there");
+    assert.equal(manifest.optionalDependencies?.["@gtrabanco/agentic-workflow-linux-x64"], manifest.version, "the crate pins the platform packages at its version");
 
     const binPath = path.resolve(installed, binRel);
-    assert.ok(existsSync(binPath), "the emitted JS bin is present in the installed tarball");
+    assert.ok(existsSync(binPath), "the emitted launcher is present in the installed tarball");
+    const fallbackPath = path.join(installed, "dist", "bin", "agentic-workflow-cli.js");
+    assert.ok(existsSync(fallbackPath), "the JS fallback CLI ships beside the launcher");
     assert.equal(existsSync(path.join(installed, "bin", "agentic-workflow.ts")), false, "the TS bin is not shipped");
-    assert.ok((statSync(binPath).mode & 0o111) !== 0, "the emitted bin is executable");
+    assert.ok((statSync(binPath).mode & 0o111) !== 0, "the emitted launcher is executable");
     const binSource = readFileSync(binPath, "utf8");
-    assert.match(binSource, /^#!\/usr\/bin\/env node\n/u, "the emitted bin keeps the portable node shebang");
+    assert.match(binSource, /^#!\/usr\/bin\/env node\n/u, "the emitted launcher keeps the portable node shebang");
 
     // justification: boundary — the published executable graph is pure JS; an
     // unrewritten `.ts` import fails at Node's module loader.
@@ -112,20 +132,33 @@ test("the packed crate installs a pure-JS bin that runs under plain node", { tim
     const run = (args: string[]) =>
       spawnSync(NODE, [binPath, ...args], { cwd, encoding: "utf8", env, timeout: 30_000 });
 
-    // justification: contract — the first surface a consumer touches is help;
-    // it must answer exit 0 before any state or network read.
+    // justification: failure-path — without the optional platform package the
+    // launcher still serves the command through the shipped JS fallback.
+    for (const args of [["--help"], ["telemetry", "reconstruct", "--help"], ["resolve-passes"]] as string[][]) {
+      const fallback = run(args);
+      assert.equal(fallback.status, 0, `fallback ${args.join(" ")} exited ${fallback.status}:\n${fallback.stderr}`);
+    }
+
+    // justification: contract — with the optional platform package installed
+    // the launcher executes the compiled binary itself; removing the JS
+    // fallback proves the binary route is the one that answered.
+    assert.ok(HOST_TARGET, "the host has a bun compile target");
+    const buildDir = path.join(scratch, "platform-build");
+    mkdirSync(buildDir, { recursive: true });
+    const compiled = path.join(buildDir, "agentic-workflow-bin");
+    const built = compileTarget({ target: HOST_TARGET as string, outfile: compiled });
+    assert.equal(built.outcome, "built", `compiling the host binary failed: ${built.detail ?? ""}`);
+    installHostPlatformPackage(scratch, compiled);
+    renameSync(fallbackPath, `${fallbackPath}.disabled`);
+
     const help = run(["--help"]);
     assert.equal(help.status, 0, `--help exited ${help.status}:\n${help.stderr}`);
     assert.match(help.stdout, /agentic-workflow — the universal CLI's own grammar/u);
 
-    // justification: contract — the reported crash command's own help surface
-    // must dispatch through the JS bin under plain Node.
     const reconstructHelp = run(["telemetry", "reconstruct", "--help"]);
     assert.equal(reconstructHelp.status, 0, `telemetry reconstruct --help exited ${reconstructHelp.status}:\n${reconstructHelp.stderr}`);
     assert.match(reconstructHelp.stdout, /usage: agentic-workflow telemetry reconstruct/u);
 
-    // justification: contract — one read-only subcommand proves a lazy
-    // subcommand module resolves its emitted `.js` siblings under plain Node.
     const readOnly = run(["resolve-passes"]);
     assert.equal(readOnly.status, 0, `resolve-passes exited ${readOnly.status}:\n${readOnly.stderr}`);
     assert.equal(JSON.parse(readOnly.stdout).schema, "resolve-passes@1");

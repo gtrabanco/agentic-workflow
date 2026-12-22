@@ -201,6 +201,28 @@ test("package-build: sibling imports stay real file imports and a .ts specifier 
   }
 });
 
+test("package-build: the crate bin emits the JS launcher from bin/launcher.ts, never the compile entry", () => {
+  const dir = fixture();
+  try {
+    fs.mkdirSync(path.join(dir, "bin"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "bin", "agentic-workflow.ts"), '#!/usr/bin/env node\nconsole.log("compile-entry");\n');
+    fs.writeFileSync(path.join(dir, "bin", "launcher.ts"), '#!/usr/bin/env node\nconsole.log("launcher-entry");\n');
+    assert.equal(run(dir), 0, "the build of a fixture package with a launcher exits 0");
+    const emitted = fs.readFileSync(path.join(dir, "dist", "bin", "agentic-workflow.js"), "utf8");
+    assert.match(emitted, /launcher-entry/u, "dist/bin/agentic-workflow.js is the launcher, not the compile entry");
+    assert.doesNotMatch(emitted, /compile-entry/u, "the compile entry is not what npm ships as the bin");
+    assert.match(emitted, /^#!\/usr\/bin\/env node\n/u, "the emitted launcher keeps the node shebang");
+    assert.equal(/(?:from\s+|import\s*\(\s*|import\s+)(["'])[^"']*\.ts\1/u.test(emitted), false, "the emitted launcher imports no TypeScript specifier");
+    assert.ok((fs.statSync(path.join(dir, "dist", "bin", "agentic-workflow.js")).mode & 0o111) !== 0, "the emitted launcher is executable");
+    const fallback = fs.readFileSync(path.join(dir, "dist", "bin", "agentic-workflow-cli.js"), "utf8");
+    assert.match(fallback, /compile-entry/u, "the JS fallback CLI is emitted from the compile entry");
+    assert.match(fallback, /^#!\/usr\/bin\/env node\n/u, "the fallback CLI keeps the node shebang");
+    assert.equal(/(?:from\s+|import\s*\(\s*|import\s+)(["'])[^"']*\.ts\1/u.test(fallback), false, "the fallback CLI imports no TypeScript specifier");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("package-build: a package with no source module fails closed", () => {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "package-build-empty-"));
   try {

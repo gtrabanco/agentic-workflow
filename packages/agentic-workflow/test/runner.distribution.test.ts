@@ -17,12 +17,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, existsSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { RUNNER_COMMANDS } from "../src/runner/cli.ts";
+import { HOST_TARGET } from "../../../scripts/compile-surface.ts";
+import { compileTarget, platformPackageFor } from "../../../scripts/release-binary.ts";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
@@ -37,8 +39,33 @@ function publishedCopy() {
     cpSync(from, join(root, entry), { recursive: true });
   }
   // An installed package resolves its declared dependencies; linking the
-  // workspace's tree is that step without a registry round-trip.
-  symlinkSync(join(packageRoot, "node_modules"), join(root, "node_modules"), "dir");
+  // workspace's tree is that step without a registry round-trip. The host
+  // platform package carries the compiled binary the launcher executes.
+  const scopeDir = join(root, "node_modules", "@gtrabanco");
+  mkdirSync(scopeDir, { recursive: true });
+  const crateModules = join(packageRoot, "node_modules");
+  for (const entry of readdirSync(crateModules)) {
+    if (entry === "@gtrabanco") {
+      for (const sub of readdirSync(join(crateModules, entry))) {
+        if (sub === "agentic-workflow") continue;
+        symlinkSync(join(crateModules, entry, sub), join(scopeDir, sub));
+      }
+      continue;
+    }
+    if (entry === "@types") continue;
+    symlinkSync(join(crateModules, entry), join(root, "node_modules", entry));
+  }
+  const host = platformPackageFor(HOST_TARGET as string);
+  assert.ok(host, "the host resolves to a platform package");
+  const platformDir = join(scopeDir, host.dirName);
+  mkdirSync(join(platformDir, "bin"), { recursive: true });
+  copyFileSync(join(packageRoot, "..", host.dirName, "package.json"), join(platformDir, "package.json"));
+  const compiled = join(root, "host-binary");
+  const built = compileTarget({ target: HOST_TARGET as string, outfile: compiled });
+  assert.equal(built.outcome, "built", `host binary compile failed: ${built.detail ?? ""}`);
+  copyFileSync(compiled, join(platformDir, host.binary));
+  chmodSync(join(platformDir, host.binary), 0o755);
+  rmSync(compiled, { force: true });
   return root;
 }
 
@@ -56,11 +83,12 @@ function filesUnder(dir: string, base: string = dir): string[] {
 
 const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [join(cwd, binRelative), ...args], { cwd, encoding: "utf8" });
 
-test("the published surface alone runs the runner, with no repository file behind it", () => {
+test("the published surface alone runs the runner, with no repository file behind it", { timeout: 60_000 }, () => {
   const root = publishedCopy();
   try {
     const files = filesUnder(root).filter((f: string) => !f.startsWith("node_modules"));
-    assert.ok(files.includes("dist/bin/agentic-workflow.js"), "the emitted JS bin ships");
+    assert.ok(files.includes("dist/bin/agentic-workflow.js"), "the emitted launcher ships");
+    assert.ok(files.includes("dist/bin/agentic-workflow-cli.js"), "the JS fallback CLI ships");
     assert.ok(!files.includes("bin/agentic-workflow.ts"), "the TS bin source does not ship");
     assert.ok(files.includes("src/runner/cli.ts"), "the runner's dispatch table ships");
     assert.ok(files.includes("src/runner/catalog.json"), "the router's catalog ships with the package");

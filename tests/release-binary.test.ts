@@ -6,9 +6,10 @@
  * (`scripts/release-binary.ts`, unit 1011 P5 / S4).
  *
  * The unit's release half: the compiled runner binary is published as a
- * GitHub Release asset with a SHA-256 sidecar, one asset per target of the
- * eight-target matrix (D1: release assets, never optionalDependency packages),
- * and every target smoke-tests before its asset publishes (O5, O6).
+ * GitHub Release asset with a SHA-256 sidecar AND an npm optional platform
+ * package, one per target of the eight-target matrix (D12 supersedes D1 for
+ * the npm route), and every target smoke-tests before its assets publish
+ * (O5, O6).
  *
  * The matrix is eight rows, not six: the cross-compile set Bun documents
  * carries a linux glibc row AND a linux musl row per architecture
@@ -94,6 +95,73 @@ test("every matrix row names a real bun target — never a platform/arch string 
   }
 });
 
+/* -------------------------------------------------- platform packages */
+
+test("the eight matrix rows map to npm platform packages with os/cpu/libc selectors", async () => {
+  const { PLATFORM_PACKAGES, platformPackageFor } = await contract();
+  assert.equal(PLATFORM_PACKAGES.length, 8);
+  const expected = [
+    "@gtrabanco/agentic-workflow-darwin-arm64",
+    "@gtrabanco/agentic-workflow-darwin-x64",
+    "@gtrabanco/agentic-workflow-linux-arm64",
+    "@gtrabanco/agentic-workflow-linux-arm64-musl",
+    "@gtrabanco/agentic-workflow-linux-x64",
+    "@gtrabanco/agentic-workflow-linux-x64-musl",
+    "@gtrabanco/agentic-workflow-win32-arm64",
+    "@gtrabanco/agentic-workflow-win32-x64",
+  ];
+  assert.deepEqual([...PLATFORM_PACKAGES.map((pkg: { name: string }) => pkg.name)].sort(), expected);
+  const linux = platformPackageFor("bun-linux-x64");
+  assert.deepEqual(
+    { os: linux.os, cpu: linux.cpu, libc: linux.libc, binary: linux.binary },
+    { os: "linux", cpu: "x64", libc: "glibc", binary: "bin/agentic-workflow" },
+  );
+  const musl = platformPackageFor("bun-linux-arm64-musl");
+  assert.equal(musl.libc, "musl");
+  const win = platformPackageFor("bun-windows-x64");
+  assert.deepEqual({ os: win.os, cpu: win.cpu, libc: win.libc, binary: win.binary }, { os: "win32", cpu: "x64", libc: null, binary: "bin/agentic-workflow.exe" });
+  const darwin = platformPackageFor("bun-darwin-arm64");
+  assert.deepEqual({ os: darwin.os, cpu: darwin.cpu, libc: darwin.libc }, { os: "darwin", cpu: "arm64", libc: null });
+});
+
+test("the platform package manifests are workspace members pinned at the crate version with os/cpu/libc selectors", async () => {
+  const { PLATFORM_PACKAGES, platformPackageFor } = await contract();
+  const crate = JSON.parse(read("packages/agentic-workflow/package.json"));
+  for (const pkg of PLATFORM_PACKAGES as Array<{ name: string; dirName: string; os: string; cpu: string; libc: string | null }>) {
+    const manifestPath = `packages/${pkg.dirName}/package.json`;
+    assert.ok(fs.existsSync(path.join(ROOT, manifestPath)), `${manifestPath} exists`);
+    const manifest = JSON.parse(read(manifestPath));
+    assert.equal(manifest.name, pkg.name);
+    assert.equal(manifest.version, crate.version, `${pkg.name} carries the train version`);
+    assert.deepEqual(manifest.os, [pkg.os]);
+    assert.deepEqual(manifest.cpu, [pkg.cpu]);
+    if (pkg.libc === null) assert.equal(manifest.libc, undefined, `${pkg.name} carries no libc selector`);
+    else assert.deepEqual(manifest.libc, [pkg.libc]);
+    assert.deepEqual(manifest.files, ["bin"]);
+    assert.equal(crate.optionalDependencies?.[pkg.name], crate.version, `the crate pins ${pkg.name}`);
+  }
+});
+
+test("stagePlatformBinary copies the compiled binary into the workspace platform package", async () => {
+  const { stagePlatformBinary } = await contract();
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "release-platform-"));
+  try {
+    const pkgDir = path.join(dir, "packages", "agentic-workflow-linux-x64");
+    fs.mkdirSync(pkgDir, { recursive: true });
+    fs.writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "@gtrabanco/agentic-workflow-linux-x64", version: "1.0.0" }, null, 2));
+    const compiled = path.join(dir, "compiled-binary");
+    fs.writeFileSync(compiled, "#!/bin/sh\necho compiled\n");
+    const staged = stagePlatformBinary({ target: "bun-linux-x64", binary: compiled, root: dir });
+    const dest = path.join(pkgDir, "bin", "agentic-workflow");
+    assert.equal(staged.binary, dest);
+    assert.equal(fs.readFileSync(dest, "utf8"), fs.readFileSync(compiled, "utf8"), "the compiled bytes land in the package");
+    assert.ok((fs.statSync(dest).mode & 0o111) !== 0, "the shipped binary is executable");
+    assert.throws(() => stagePlatformBinary({ target: "bun-linux-x64", binary: path.join(dir, "missing"), root: dir }), /missing|absent|ENOENT|not/i);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 /* ----------------------------------------------------------- the sidecar */
 
 test("sidecarName: the SHA-256 sidecar sits beside its asset under the same stem", async () => {
@@ -117,7 +185,7 @@ test("publish.yml carries one release-binary job, gated on the publish mode like
   assert.match(block, /if: github\.event_name == 'workflow_dispatch' && inputs\.mode == 'publish'/u);
   assert.match(block, /contents: write/u, "uploading release assets needs the release write scope");
   assert.match(block, /strategy:\s*\n\s+matrix:/u, "the eight targets run as a matrix, never eight hand-written blocks");
-  assert.doesNotMatch(block, /id-token/u, "the binary job never publishes to npm");
+  assert.match(block, /id-token: write/u, "the binary job publishes the platform packages to npm via Trusted Publishing");
 });
 
 test("the release job expands the eight-target matrix from the one owner module, never from a second list", async () => {
@@ -174,10 +242,17 @@ test("the release job's bun installs the compile floor — canary until 1.5.0 sh
   assert.match(block, /bun-version:\s*canary/u, "the release job installs the canary channel (pin 1.5.0 is not yet published stable; revert to bun-version-file: .bun-version then)");
 });
 
-test("the workflow never publishes an optionalDependency platform package (D1)", async () => {
+test("the release job publishes the target as an npm optional platform package", async () => {
   const block = jobBlock(read(PUBLISH), "release-binary");
-  assert.doesNotMatch(block, /optionalDependencies/u, "D1: GitHub Release assets + sidecars, not platform packages");
-  assert.doesNotMatch(block, /npm publish/u, "the binary is never an npm package");
+  assert.match(block, /release-binary\.ts (stage|package|stage-all)/u, "the matrix stages the compiled binary into the platform package");
+  assert.match(block, /npm publish --ignore-scripts --access public --provenance --tag "latest"/u, "the platform package publishes to npm");
+  assert.match(block, /npm-version-gate\.ts/u, "the exact-version gate guards the platform publish");
+  assert.match(block, /npm-availability-wait\.ts/u, "the platform publish waits for tarball availability");
+  const manifest = JSON.parse(read("packages/agentic-workflow/package.json"));
+  const { PLATFORM_PACKAGES } = await contract();
+  for (const pkg of PLATFORM_PACKAGES as Array<{ name: string }>) {
+    assert.equal(manifest.optionalDependencies?.[pkg.name], manifest.version, `the crate pins ${pkg.name} at the train version`);
+  }
 });
 
 /* ------------------------------------------------------- the command line */
