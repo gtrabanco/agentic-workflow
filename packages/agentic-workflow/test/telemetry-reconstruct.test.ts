@@ -170,9 +170,9 @@ test("record: a transcript maps to the published sample fields, in the published
     pr: null,
     issue: null,
     title: null,
-    started_at: null,
-    ended_at: null,
-    duration_ms: null,
+    started_at: "2026-11-01T09:00:00.000Z",
+    ended_at: "2026-11-01T09:00:05.000Z",
+    duration_ms: 5000,
     subcommands: null,
     skills: null,
     tools: "bash",
@@ -184,10 +184,7 @@ test("record: a transcript maps to the published sample fields, in the published
 test("record: the widened field list never forces a reconstruction to invent a value", () => {
   const { record } = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
   assert.ok(record);
-  const invented = [
-    "pr", "issue", "title", "started_at", "ended_at", "duration_ms",
-    "mcps",
-  ];
+  const invented = ["pr", "issue", "title", "mcps"];
   for (const field of invented) {
     assert.equal(record[field], null, `${field} is null: a transcript answers none of them, and #855's absence is null`);
   }
@@ -812,11 +809,11 @@ test("P2 records: the JSONL line carries the C2 tail; the ledger projection stay
   assert.deepEqual(Object.keys(row).slice(0, TELEMETRY_SAMPLE_FIELDS.length), [...TELEMETRY_SAMPLE_FIELDS], "the published fields lead the line");
   const tail = tailOf(row);
   assert.equal(tail.aborts, "cancel-signal=1,hard-failure=1,provider-retryable=1", "the closed abort ledger");
-  assert.equal(tail.stall_ms, 37_000, "only the two post-failure gaps are stall: 13s after the 429 + 19s after the abort");
+  assert.equal(tail.stall_ms, 40_000, "only the three post-failure gaps are stall: 17s + 20s + 3s, sequential failures never double-count");
   assert.equal(tail.stall_cause, "provider-retryable", "the class that caused the biggest stall");
   assert.ok(String(tail.error).startsWith("401:"), "bounded text of the last failed turn's error");
   assert.ok(String(tail.error).length <= 200, "bounded error text stays within the tail limit");
-  assert.deepEqual(row.tools_by_name, { read: 2000, bash: 1500, "mcp__nan_search__web_search": 250 }, "one per-tool record for the JSONL tail");
+  assert.deepEqual(JSON.parse(String(row.tools_by_name)), { bash: 1500, "mcp__nan_search__web_search": 250, read: 2000 }, "one per-tool record for the JSONL tail");
 
   const ledgerTextOut = fs.readFileSync(path.join(root, "docs/workflow/TIER_COST.md"), "utf8");
   const ledgerLine = ledgerTextOut.split("\n").filter((line) => line.includes("pi:reconstruct=sess-tail")).at(-1) ?? "";
@@ -836,21 +833,21 @@ test("P2 mcps: an executed mcp__ name answers the mcps cell instead of refusing 
 test("P2 aborts: stopReason + errorMessage alone classify every failed turn and never subdivide cancel-signal", () => {
   const { record } = reconstructRecord(path.join(FIXTURES, "session-tail.jsonl"));
   assert.ok(record);
-  assert.equal(record.aborts, "cancel-signal=1,hard-failure=1,provider-retryable=1");
+  assert.equal(reconstructRecord(path.join(FIXTURES, "session-tail.jsonl")).tail!.aborts, "cancel-signal=1,hard-failure=1,provider-retryable=1");
   // The clean session states its zeros as measured zeros, never absence.
   const clean = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
-  assert.equal(clean.record!.aborts, "cancel-signal=0,hard-failure=0,provider-retryable=0");
-  assert.equal(clean.record!.stall_ms, 0, "no failed turn means no wait to charge");
+  assert.equal(clean.tail!.aborts, "cancel-signal=0,hard-failure=0,provider-retryable=0");
+  assert.equal(clean.tail!.stall_ms, 0, "no failed turn means no wait to charge");
 });
 
 test("P2 stall: a failed turn's wait is a separated budget, never model time", () => {
-  const { record } = reconstructRecord(path.join(FIXTURES, "session-tail.jsonl"));
-  assert.ok(record);
-  assert.equal(record.stall_ms, 37_000);
-  assert.equal(record.stall_cause, "provider-retryable");
+  const { record, tail } = reconstructRecord(path.join(FIXTURES, "session-tail.jsonl"));
+  assert.ok(record && tail);
+  assert.equal(tail.stall_ms, 40_000);
+  assert.equal(tail.stall_cause, "provider-retryable");
   const clean = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
-  assert.equal(clean.record!.stall_ms, 0);
-  assert.equal(clean.record!.stall_cause, null);
+  assert.equal(clean.tail!.stall_ms, 0);
+  assert.equal(clean.tail!.stall_cause, null);
 });
 
 test("P2 absence: a transcript with no tool-timing keeps tool_ms null, never a zero", () => {
@@ -858,7 +855,7 @@ test("P2 absence: a transcript with no tool-timing keeps tool_ms null, never a z
   assert.ok(record);
   assert.equal(record.tool_ms, null, "the window is measured from timestamps, the tool budget is not");
   assert.equal(record.started_at, "2026-11-01T09:00:00.000Z");
-  assert.equal(record.duration_ms, 3000);
+  assert.equal(record.duration_ms, 5000, "the window is the first and last entry's own distance");
 });
 
 test("P2 docstring claims: the transcript no longer claims to lack tool durations, a window, or mcps", () => {

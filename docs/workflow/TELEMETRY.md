@@ -43,10 +43,35 @@ target checkout's **real unit census** (the `docs/features/<NN-slug>` and
     leaves the local tree's real census.
 
 A rule is single-homed: the executable rule is
-`packages/agentic-workflow/src/telemetry/reconstruct.mjs` (`unitCensus`,
+`packages/agentic-workflow/src/telemetry/reconstruct.ts` (`unitCensus`,
 `attributionOf`, and the one `collectAttributionEvidence` that reads a tool
 call). This page states the rule; the code is its owner, and no second module
 re-derives attribution.
+
+## What a reconstructed record reads from the transcript (#1030 S6)
+
+A transcript carries more than usage numbers, and the claims about what it
+cannot answer were re-verified against the live store (1242 transcripts,
+2026-12-22) instead of inherited from prose:
+
+- **the tool budget:** `pi-workflows:tool-timing` custom entries carry
+  `toolCallId`/`toolName`/`startedAt`/`completedAt`/`durationMs`/`isError`
+  (9926 entries, none malformed), so `tool_ms` sums them and the JSONL tail
+  keeps `tools_by_name` (`<toolName>` → milliseconds) beside it;
+- **the session window:** `started_at`/`ended_at`/`duration_ms` are the first
+  and last entry timestamps' own distance — wall clock, never model time;
+- **executed MCP servers:** an executed `mcp__<server>__<tool>` name persists
+  its `toolName` on the `toolResult` (4 hits), so `mcps` answers the server
+  segment; a catalog mention alone still answers nothing;
+- **the lifecycle tail:** `aborts` (`cancel-signal`/`provider-retryable`/
+  `hard-failure`, classified from `stopReason` + `errorMessage` keywords only
+  and never subdivided), `stall_ms` (the wait that follows a failed turn,
+  charged to its class, never folded into `model_ms` or `tool_ms`) and bounded
+  `error` text ride the JSONL line alone — the `tier-cost@2`/`@3` ledger row
+  keeps its declared columns.
+
+A transcript with no tool-timing entry answers `tool_ms: null` (never a zero),
+and the counts answer their measured zeros; absence stays absence.
 
 ## Where the answer is observable
 
@@ -63,7 +88,7 @@ unattributed one stays `(unnamed)` — no rollup store is invented to answer.
 
 ## Reading order
 
-- `packages/agentic-workflow/src/telemetry/reconstruct.mjs` — the rule and its
+- `packages/agentic-workflow/src/telemetry/reconstruct.ts` — the rule and its
   receipt (the executable owner).
 - `packages/agentic-workflow/test/telemetry-reconstruct.test.ts` — the
   attribution suite (worktree evidence, unit-doc write, read-only refusal,
