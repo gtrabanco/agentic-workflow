@@ -315,6 +315,6 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 43610775 | 284 | 463373 | 152074 | 42995328 | 0 | 0 | 2645752 | 458224 | 2026-12-22 | pi:reconstruct=01a29c3b-a17c-75ce-9242-670dc3290e25 |
 | null | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 11 | 7232835 | 28 | 263965 | 4006 | 6964864 | 0 | 0 | 189625 | 120190 | 2026-12-22 | pi:session=01a29e47-5298-75ce-9242-675a15b2b9af#log-session |
 | 1042-bun-150-migration-d9 | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 65 | 6562115 | 28 | 232044 | 6487 | 6323584 | 0 | 0 | 192123 | 180232 | 2026-12-22 | pi:session=01a29c3b-a17c-75ce-9242-670dc3290e25#log-session |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1897343 | 34 | 70584 | 3143 | 1823616 | 0 | 0 | 181519 | 569324 | 2026-12-22 | pi:reconstruct=01a29f7a-db7f-75ce-9242-678d8edd6431 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1961225 | 35 | 70803 | 3190 | 1887232 | 0 | 0 | 186480 | 575423 | 2026-12-22 | pi:reconstruct=01a29f7a-db7f-75ce-9242-678d8edd6431 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1101038 | 21 | 61238 | 5432 | 1034368 | 0 | 0 | 148251 | 13850 | 2026-12-22 | pi:reconstruct=01a29fa1-d37a-75ce-9242-6794cf34bb46 |
 | null | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 5 | 418087 | 7 | 6486 | 849 | 410752 | 0 | 0 | 48859 | 19303 | 2026-12-22 | pi:session=01a29fa1-d37a-75ce-9242-6794cf34bb46#log-session |
