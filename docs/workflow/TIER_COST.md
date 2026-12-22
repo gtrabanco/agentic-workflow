@@ -319,4 +319,4 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1101038 | 21 | 61238 | 5432 | 1034368 | 0 | 0 | 148251 | 13850 | 2026-12-22 | pi:reconstruct=01a29fa1-d37a-75ce-9242-6794cf34bb46 |
 | null | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 5 | 418087 | 7 | 6486 | 849 | 410752 | 0 | 0 | 48859 | 19303 | 2026-12-22 | pi:session=01a29fa1-d37a-75ce-9242-6794cf34bb46#log-session |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2644546 | 54 | 23092 | 4238 | 2617216 | 0 | 0 | 438281 | 1759926 | 2026-12-22 | pi:reconstruct=01a29fb2-7eb9-75ce-9242-67981b47e466 |
-| null | null | null | subscription:deepseek/deepseek-v4.1-flash-1214 | 0 | 45779338 | 118 | 1162808 | 170834 | 44445696 | 0 | 0 | 736407 | 888219 | 2026-12-22 | pi:reconstruct=01a29fcd-d899-75ce-9242-679e5759e9bc |
+| null | null | null | subscription:deepseek/deepseek-v4.1-flash-1214 | 0 | 73353475 | 157 | 2678625 | 209570 | 70465280 | 0 | 0 | 981183 | 989872 | 2026-12-22 | pi:reconstruct=01a29fcd-d899-75ce-9242-679e5759e9bc |
