@@ -965,6 +965,13 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
           process.exit(main(restArgs.slice(1)));
           break;
         }
+        // `telemetry hook-install` (issue #1030 S2): the pre-commit capture net's
+        // per-clone installer.
+        if (restArgs[0] === "hook-install") {
+          const { main } = await import("../src/telemetry/hook-install.ts");
+          process.exit(main(restArgs.slice(1)));
+          break;
+        }
         // `telemetry query` / `telemetry export` (issue #855): the analytics read
         // over the same corpus the sinks write, filtered and grouped.
         if (restArgs[0] === "query" || restArgs[0] === "export") {
