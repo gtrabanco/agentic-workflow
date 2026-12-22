@@ -601,8 +601,8 @@ normalizer-inventory@1
 step | kind | side
 skill-lint | the authoring lint — reports, never repairs (the train stamps versions; there is no bump writer) | n/a
 bun run bundle:skills | generator (stages the pack-time skill bundle at `packages/pi-agentic-workflow/skills/`; gitignored and removed by `postpack`, so it is build output, never a committed mirror) | before
-bun run build (packages/agentic-workflow-schema) | generator (`bun build --library`, emits `dist/`) | before
-bun run build (packages/agentic-workflow) | generator (`bun build --library`, emits `dist/`) | before
+bun run build (packages/agentic-workflow-schema) | generator (bun, `scripts/package-build.ts`, emits `dist/`) | before
+bun run build (packages/agentic-workflow) | generator (bun, `scripts/package-build.ts`, emits `dist/`) | before
 generate-pre-execution-schemas.ts | generator (writes the two `pre-execution-*.schema.json` projections) | before
 generate-verification-schemas.ts | generator (writes the verification schema projections) | before
 generate-pre-execution-schemas.ts --check | check-only (drift report, `bun run check:pre-execution-schemas`) | after

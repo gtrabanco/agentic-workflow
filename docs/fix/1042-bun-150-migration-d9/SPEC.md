@@ -108,16 +108,17 @@ carries its observing command.
 
 ## Impact
 
-- **Every emit leg** becomes bun-only: `bun build --library` needs Bun (precedent:
+- **Every emit leg** becomes bun-only: the shared emit owner (`scripts/package-build.ts`, the bun `--no-bundle --dts` form) needs Bun (precedent:
   the runner binary is bun-only per #1011; the repo's runtime convention is
   bun-first with node as documented fallback — a bare-node contributor can no
   longer run `bun run build` for the four packages). The node `--test` fallback
   for suites is untouched.
 - **Gate hot-loop**: `schema-build`/`crate-build` run the packages' `build`
-  scripts — measured emit times move from ≈0.4 s + 1.55 s (tsc) to ≈1.3 s + 33.6 s
-  (all-entries `--library`, exact-shape form). `pi-suite-bun`'s pre-build ≈3.9 s,
-  `pi-nan-suite-bun`'s ≈0.85 s. Net ≈ +36 s worst-case per full gate on this
-  container; recorded as the accepted cost, never silently absorbed.
+  scripts — measured emit times under the shipped D7 form move from ≈0.4 s + 1.55 s
+  (tsc) to ≈0.17 s + 0.71 s (fresh measure 2026-12-22, warm box). `pi-suite-bun`'s
+  pre-build ≈0.28 s, `pi-nan-suite-bun`'s ≈0.24 s. E15-era all-entries `--library`
+  measured ≈1.3 s + 33.6 s and ≈3.9 s + 0.85 s before D7's `--no-bundle` form
+  superseded it; the D7 form's emit is no longer a gate hot-loop cost.
 - **`bun check` already enforced at diagnostics** (gate R8, #1008) — the crate's
   `typecheck` script and the schema generators' pre-legs follow the same move.
 - **`tests/typescript-patterns.test.ts`** is the one suite that shells the pinned
@@ -288,7 +289,7 @@ The closed column order and vocabularies are owned by
 | PE-003 | Emitted d.ts byte-identical to tsc's (schema: all 28 incl. index.d.ts); emitted js differs only by comment stripping (comment-stripped compare identical) | measured 2026-12-22 | E rows | open |
 | PE-004 | `bun check` green on every package tsconfig incl. tsconfig.test.json (38 files) and honors the pi-nan paths mapping | measured 2026-12-22 | E rows | open |
 | PE-005 | The pi-compat leg's npm install graph carries no `typescript` once the devDep is removed — its `tsc --noEmit` leg must move to `bun check` | measured 2026-12-22 (tmp-dir npm probe) | E rows | open |
-| PE-006 | Emit timing cost: crate 33.6 s vs 1.55 s tsc (all-entries form); schema 1.3 s vs 0.4 s; pi 3.9 s; pi-nan 0.85 s | measured 2026-12-22 (time probes) | decisions.md accepted-cost row | open |
+| PE-006 | Emit timing cost: under the shipped D7 form the emit leg is no longer a gate hot-loop cost — measured 2026-12-22 in dependency order: schema 0.17 s, pi 0.28 s, pi-nan 0.24 s, crate 0.71 s (vs tsc's 0.4 + 1.55 s); the E15-era all-entries `--library` figures (schema 1.3 s, crate 33.6 s) died with D7's supersession | measured 2026-12-22 (time probes, warm box) | decisions.md D7 + the E16 timings | open |
 | PE-007 | The `bun lint` probe and D6/D7 scope are Non-goals here (the issue routes them to their own unit) | repository | issue #1042 findings 2/5 + Recommendation | verified — non-goal declared |
 ### Obligations
 
@@ -324,8 +325,6 @@ OPEN rows only; appended by `review-change` and `triage-issue`.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | packages/pi-agentic-workflow/scripts/mutation-check.ts:163 | code | WARNING | blocking | source | fold |
-| F2 | AGENTS.md:604 | code | WARNING | docs-only | source | fold |
 
 ## Log
 
@@ -363,6 +362,8 @@ OPEN rows only; appended by `review-change` and `triage-issue`.
 - **V1** — packages/pi-agentic-workflow/scripts/mutation-check.ts:163 · reviewer review-change · HEAD `12400babd` · recheck direct read + resolution trace: the leg runs `bun x tsc -p tsconfig.json`; `"typescript"` census over the four manifests is 0 (F1's own reproducer), so the devDep the command resolves is gone (ambient `/home/agent/.bun/bin/tsc` observed) · confirmed
 - **V2** — AGENTS.md:604 (+6 sibling prose sites) · reviewer review-change · HEAD `12400babd` · recheck argv read: `scripts/package-build.ts` spawns `--no-bundle --root src --dts` (no `--library` flag); the seven sites freeze `bun build --library`; decisions.md D7 records the E9 module-identity ground · confirmed
 - **R1** — 2026-12-22, coherence review (relay leg 7, fresh context, whole result against the charter and AC1–AC9) · HEAD `12400babd` · axes run code+security+verify+perf (isolated; resolve-passes floor → each pass inline+isolated per ORCHESTRATE degrade, recorded) · design/a11y/brand/seo skipped (no UI/web surface; CLI/library project) · findings: 2 fix-now (F1, F2) + 1 refuted (staged-verification machine-refuses) + SUGGESTION-class notes (package-build header drift; SPEC §Impact stale emit figures; no perf-commands block) + baseline advisory ws/GHSA-37g9-w4hg-h9qr (pre-existing at origin/main) · self-supervising-diff typed finding on AGENTS.md read benign per the charter's standing verdict (hunk = the AC7 normalizer rename only; laws table + validator untouched) · corpus carrier: `20261222-1042-bun-150-migration-d9-persist-1.json` declared (12400babd) · **Decision: REVIEW-FAIL** — F1+F2 fold into the corrections leg, then a fresh /review-change at the changed HEAD (cycle 2 of the two-cycle bound).
+- **F1** — 2026-12-22, folded: the dev mutation evidence leg resolves the tree's shipped checker — `bun check -p tsconfig.json` over the mutated mirror (the schema doc suites' `BUN_BIN` shape), with the shared emit owner `bun run build` re-emitting the mutated package first, because every mutant's suite consumes `src`-relative `dist/` that `bun check` (diagnose-only) never re-emits; full `bun run mutation` at the fold reproduces the shipped tally exactly (31 mutants · 25 killed · 0 survived · 6 compile-enforced · 0 stale, same as the pre-fix `bun x tsc` run) · fold e3452d10 in `packages/pi-agentic-workflow/scripts/mutation-check.ts` · recital `bun test packages/pi-agentic-workflow/test/mutation-table.test.ts` = 3 → 3 pass, 0 fail.
+- **F2** — 2026-12-22, folded: the seven prose surfaces name the shipped emit owner instead of freezing the superseded P1 `--library` form — the two AGENTS.md normalizer rows, the crate manifest description + README, the changeset title and emit bullet, the three publish.yml lines, the package-build header + its suite's header/assert messages, and the typescript-patterns skill's Step 0; the rides-along rows (the script header's E13-prune prose, SPEC §Impact's emit figures, PE-006) moved to the D7-form ground in the same batch — fresh per-package emit measurements 2026-12-22 (schema 0.17 s, pi 0.28 s, pi-nan 0.24 s, crate 0.71 s) replace the E15-era `--library` figures, and the AGENTS.md estimate re-pin 18861 → 18866 is declared in its own budget-sources row · fold e3452d10 in `AGENTS.md` · swept: /bun build --library/ → expected 0 in AGENTS.md packages/ skills/typescript-patterns/SKILL.md .changeset/1042-bun-150-migration-d9.md .github/workflows/publish.yml tests/package-build.test.ts.
 
 ## Next
 

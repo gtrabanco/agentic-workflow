@@ -69,8 +69,9 @@ Never assume the compiler version, the flag set, or the depth budget. Read them:
    new shape of that class belongs in
    `scripts/fixtures/typescript-patterns/` so the measurement covers it.
 
-**Step 0 is the only version reader.** The tree's `build` scripts emit with
-`bun build --library` and its diagnostics run `bun check`; a TypeScript compiler
+**Step 0 is the only version reader.** The tree's `build` scripts run the shared
+emit owner (`scripts/package-build.ts`, the bun `--no-bundle --dts` form) and
+its diagnostics run `bun check`; a TypeScript compiler
 binary is not installed here, so a command that assumes one fails.
 
 Missing a fact and the tree does not carry it → STOP and ask; the ask-don't-infer

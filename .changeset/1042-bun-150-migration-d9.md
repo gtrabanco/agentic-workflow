@@ -5,7 +5,7 @@
 "@gtrabanco/pi-nan-agentic-workflow": patch
 ---
 
-fix(build): migrate emit to `bun build --library` and remove the `typescript` devDependency (issue #1042 D9)
+fix(build): migrate emit to the shared bun emitter (`scripts/package-build.ts`) and remove the `typescript` devDependency (issue #1042 D9)
 
 The Bun 1.5.0 migration audit's owner-adopted D9 slice lands the
 zero-TypeScript-toolchain state: the emit emitter ships inside Bun, so the
@@ -13,11 +13,12 @@ zero-TypeScript-toolchain state: the emit emitter ships inside Bun, so the
 imported as a library — leaves all four packages and the lockfile.
 
 - Every emit leg (`build` in the four packages, the schema generators' pre-legs,
-  the gate's suite pre-legs and compat legs) becomes `bun build --library` with
-  every src module as an entry — measured exact dist shape parity with tsc
-  (schema 28/28, pi 75/75, pi-nan 9/9, crate 207/207; d.ts byte-identical, js
-  differs only by comment stripping — the accepted-diff is recorded in the unit
-  doc's decisions).
+  the gate's suite pre-legs and compat legs) runs through the shared emit owner
+  `scripts/package-build.ts` — `bun build --no-bundle --root src --dts
+  --entry-naming '[dir]/[name].[ext]'` with every src module as an entry — with
+  the dist shape parity tsc produced (schema 28/28, pi 75/75, pi-nan 9/9, crate
+  207/208; d.ts byte-identical, js differs only by comment stripping — the
+  accepted-diff is recorded in the unit doc's decisions).
 - Every diagnostics leg becomes `bun check` / `bun check -p` (already the gate's
   R8 form), including the pi-compat guard's temp legs, whose npm graph never
   carried `typescript` transitively.

@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 /**
  * package-build.ts — the single emit owner for the four workspace packages
- * (unit 1042 D1: `bun build` replaces the `tsc` build leg).
+ * (unit 1042 D1: `bun build` replaces the `tsc` build leg). The shipped argv is
+ * decisions.md D7's `--no-bundle --root src --dts` form (the P1 `--library`
+ * per-entry bundle superseded); the suite pins the D7 form.
  *
  * Every non-ambient `src/**\/*.ts` module is an entry with `--no-bundle --root
  * src`, so the emitted tree keeps exactly one `.js` + one `.d.ts` per source
@@ -16,9 +18,9 @@
  * `.js`).
  *
  * Two extras the emitter leaves behind are pruned so the published surface
- * matches the tsc baseline: an ambient `src/*.d.ts` declaration unwrapped into
- * a dist `.d.ts` with no module sibling, and (when present) the `.aot.ts`
- * companions.
+ * matches the tsc baseline: (when present) the `.aot.ts`
+ * companions and any stale `dist/package.json` wrapper left by a superseded
+ * emit form.
  *
  * Ambient `*.d.ts` sources are not entries and are not copied: tsc's
  * `--declaration` emit never landed them in `dist/` either.

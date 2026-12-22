@@ -288,3 +288,4 @@ trailing prose would land outside it.
 | 1042-bun-150-migration-d9 | null | 5.1.0-canary.20261222.2 | deepseek-v4-flash | 12 | 11166866 | 102 | 68049 | 20929 | 11077888 | 0 | 0 | 305110 | 323151 | 2026-12-22 | pi:session=01a29ca3-439a-75ce-9242-6747e2c7c6bc |
 | 1042-bun-150-migration-d9 | null | 5.1.0-canary.20261222.2 | deepseek-v4-flash | 10 | 7093362 | 71 | 98532 | 16142 | 6978688 | 0 | 0 | 258904 | 271158 | 2026-12-22 | pi:session=01a29cae-1904-75ce-9242-6749442ebb88 |
 | 646-docs-skills-reconciliation | null | 5.1.0-canary.20261222.2 | deepseek-v4-flash | 6 | 29612474 | 185 | 442931 | 33031 | 29136512 | 0 | 0 | 621171 | 3086910 | 2026-12-22 | pi:session=01a29cba-efba-75ce-9242-674ad47db539 |
+| null | null | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 4 | 7789505 | 41 | 22771 | 14286 | 7752448 | 0 | 0 | 200737 | 304392 | 2026-12-22 | pi:session=01a29cf6-cdcd-75ce-9242-67512ca038cf |
