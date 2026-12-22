@@ -311,5 +311,5 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 881390 | 19 | 14697 | 5381 | 861312 | 0 | 0 | 98527 | 0 | 2026-12-22 | pi:reconstruct=01a29c27-2ac4-77ac-be38-d5f6860480f7 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3176174 | 57 | 40157 | 8337 | 3127680 | 0 | 0 | 196250 | 0 | 2026-12-22 | pi:reconstruct=01a29c2d-7246-77ac-be38-d5f856b47bbe |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 73824232 | 450 | 797396 | 105492 | 72921344 | 0 | 0 | 10106999 | 9197291 | 2026-12-22 | pi:reconstruct=01a29e47-5298-75ce-9242-675a15b2b9af |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 822077 | 15 | 91721 | 2036 | 728320 | 0 | 0 | 105874 | 88243 | 2026-12-22 | pi:reconstruct=01a29e53-acf6-76fa-9df9-1969fe26be81 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 882680 | 16 | 91940 | 2132 | 788608 | 0 | 0 | 110140 | 94422 | 2026-12-22 | pi:reconstruct=01a29e53-acf6-76fa-9df9-1969fe26be81 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 43610775 | 284 | 463373 | 152074 | 42995328 | 0 | 0 | 2645752 | 458224 | 2026-12-22 | pi:reconstruct=01a29c3b-a17c-75ce-9242-670dc3290e25 |
