@@ -550,3 +550,86 @@ test("the auto-reconstruct runs once per instance and its failure is reported, n
   assert.equal(reported.length, 1, "the operator hears the failure once");
   assert.match(reported[0], /telemetry/);
 });
+
+// ── #1030 P1: the sample composes on every route ──────────────────────────
+//
+// Before #1030 an accumulator existed only after a unit-scoped command was
+// dispatched (`noteCommand` → `unitFromCommand`). A session that drove the
+// workflow through the runner door, a git-hinted path or nothing at all left
+// every destination empty however much work it did. Composition now covers
+// every route; an unattributed sample carries the literal `unit: null`, the
+// value the ledger's text cell already spells, so the row is staged and honest.
+
+test("a session that never named a unit still composes an honest unattributed sample", () => {
+  const { instance, written } = wiring({ changedPaths: () => 4, sessionId: () => "sess-bash" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start", {}, { sessionManager: { getSessionId: () => "sess-bash" } });
+  fire("turn_start", { timestamp: 1_000 });
+  fire("turn_end", { message: { usage: { totalTokens: 500 } } });
+  fire("agent_settled");
+
+  assert.equal(written.length, 1, "the settled run composed a sample with no command ever noted");
+  assert.equal(written[0].unit, null, "the unit is honestly absent, never invented");
+  assert.equal(written[0].tokens, 500, "the session's own numbers are what the sample exists to record");
+  assert.equal(written[0].source, "pi:session=sess-bash", "the source names the session, with no phase discriminator when none is in flight");
+});
+
+test("the runner-door route composes with the unit when its arguments resolve one", () => {
+  const { instance, written } = wiring({ changedPaths: () => 2, sessionId: () => "sess-door" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("unit-lane", ["383"]);
+  fire("turn_end", { message: { usage: { totalTokens: 40 } } });
+  fire("agent_settled");
+  assert.equal(written[0].unit, "383-measured-acceptance", "the door's unit-scoped subcommand attributes the session");
+  assert.equal(written[0].phase, "unit-lane");
+});
+
+test("a git-hinted unit-doc write attributes the sample when no command named a unit", () => {
+  const root = project();
+  const { instance, written } = wiring({ root, changedPaths: () => 1, sessionId: () => "sess-git" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  fire("tool_execution_start", { toolName: "edit", args: { path: path.join(root, "docs/fix/383-measured-acceptance/SPEC.md") } });
+  fire("turn_end", { message: { usage: { totalTokens: 25 } } });
+  fire("agent_settled");
+  assert.equal(written.length, 1, "a tool-only session composes");
+  assert.equal(written[0].unit, "383-measured-acceptance", "a written unit doc is the attribution evidence the session carries");
+});
+
+test("a git hint that names no existing unit leaves the sample honest: unit null, never invented", () => {
+  const root = project();
+  const { instance, written } = wiring({ root, changedPaths: () => 1, sessionId: () => "sess-hint" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  fire("tool_execution_start", { toolName: "edit", args: { path: path.join(root, "docs/fix/999-no-such-unit/SPEC.md") } });
+  fire("turn_end", { message: { usage: { totalTokens: 25 } } });
+  fire("agent_settled");
+  assert.equal(written[0].unit, null, "an issue with no unit dir is not a unit: the row stays unattributed");
+});
+
+test("a session that did no measurable work composes nothing — an empty sample is not emitted", () => {
+  const { instance, written } = wiring({ changedPaths: () => 0, sessionId: () => "sess-idle" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  fire("agent_settled");
+  assert.deepEqual(written, [], "no turn, no tool, no token: nothing to measure, no row");
+});
+
+test("a phase-only command composes the sample and keeps the phase while the unit stays honestly null", () => {
+  const { instance, written } = wiring({ changedPaths: () => 1, sessionId: () => "sess-phase" });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start");
+  instance.noteCommand("execute-phase", []);
+  fire("turn_end", { message: { usage: { totalTokens: 10 } } });
+  fire("agent_settled");
+  assert.equal(written.length, 1, "a phase-only command still composes the sample");
+  assert.equal(written[0].unit, null, "no unit argument resolved: the row stays unattributed");
+  assert.equal(written[0].phase, "execute-phase", "the phase the command names still rides the sample");
+});
