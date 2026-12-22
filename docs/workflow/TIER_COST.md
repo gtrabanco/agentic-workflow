@@ -290,3 +290,4 @@ trailing prose would land outside it.
 | 646-docs-skills-reconciliation | null | 5.1.0-canary.20261222.2 | deepseek-v4-flash | 6 | 29612474 | 185 | 442931 | 33031 | 29136512 | 0 | 0 | 621171 | 3086910 | 2026-12-22 | pi:session=01a29cba-efba-75ce-9242-674ad47db539 |
 | null | null | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 4 | 7789505 | 41 | 22771 | 14286 | 7752448 | 0 | 0 | 200737 | 304392 | 2026-12-22 | pi:session=01a29cf6-cdcd-75ce-9242-67512ca038cf |
 | 1042-bun-150-migration-d9 | null | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 14 | 105812827 | 528 | 226729 | 158770 | 105427328 | 0 | 0 | 2842318 | 2647231 | 2026-12-22 | pi:session=01a29d22-683c-75ce-9242-67535a7d618c |
+| null | null | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 5 | 16461077 | 94 | 44621 | 26440 | 16390016 | 0 | 0 | 601926 | 2674022 | 2026-12-22 | pi:session=01a29d7d-5134-75ce-9242-675512ad6607 |
