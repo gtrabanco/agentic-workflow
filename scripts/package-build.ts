@@ -67,6 +67,21 @@ if (ENTRIES.length === 0) {
 // The emitter writes a staging sibling; the rename below publishes it in one
 // step. A sibling of dist/, so the rename never crosses a mount point.
 const STAGING = path.join(PACKAGE_ROOT, `.package-build-staging-${process.pid}`);
+// A killed build (SIGKILL skips every handler) leaves its scratch siblings
+// behind; sweep this package's own pattern when the owning pid is gone so a
+// crash loop cannot accumulate trees. A live pid's tree is never touched — a
+// concurrent build owns it.
+for (const entry of fs.readdirSync(PACKAGE_ROOT, { withFileTypes: true })) {
+  const match = /^\.package-build-(?:staging|previous)-(\d+)$/.exec(entry.name);
+  if (!match || entry.name === path.basename(STAGING)) continue;
+  const owner = Number(match[1]);
+  if (owner === process.pid) continue;
+  try {
+    process.kill(owner, 0);
+  } catch {
+    fs.rmSync(path.join(PACKAGE_ROOT, entry.name), { recursive: true, force: true });
+  }
+}
 fs.rmSync(STAGING, { recursive: true, force: true });
 
 const result = spawnSync(
