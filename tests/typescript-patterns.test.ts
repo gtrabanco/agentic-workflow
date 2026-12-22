@@ -17,13 +17,15 @@
  *               exact diagnostic code, so a compiler that stops refusing the
  *               pattern reds here instead of going quiet
  *
- * The measurement case runs the pinned `tsc --extendedDiagnostics` over a
- * cheap/costly fixture pair and asserts the deterministic `Instantiations`
- * counter, never a wall-clock time (PE-009): the counters repeat byte for byte,
- * the times do not.
+ * The measurement case runs `bun check --timing` over a cheap/costly fixture
+ * pair and asserts the deterministic `queries` counter, never a wall-clock time
+ * (PE-009): the counter repeats byte for byte, the times do not. The tree ships
+ * no `typescript` package (fix 1042, D9), so the checker is Bun's own.
  *
- * Every compiler invocation passes `--ignoreConfig` because TypeScript 7 refuses
- * file arguments beside a `tsconfig.json` (`TS5112`, PE-010).
+ * The compiler is `bun` resolved from the toolchain: `bun check` reads no
+ * tsconfig when the fixture is passed as a file argument, so each invocation
+ * spells the flags the fixtures need (`COMMON_FLAGS`), the same flag set the
+ * pinned compiler used before the D9 swap.
  */
 
 import test from "node:test";
@@ -43,8 +45,6 @@ const PACKAGES = ["agentic-workflow-schema", "pi-agentic-workflow", "pi-nan-agen
 const ERASABILITY_FLAGS = ["erasableSyntaxOnly", "verbatimModuleSyntax"];
 /** One free set for every invocation: ESM syntax, the disposable lib `using` needs. */
 const COMMON_FLAGS = [
-  "--ignoreConfig",
-  "--noEmit",
   "--strict",
   "--target", "es2022",
   "--module", "esnext",
@@ -52,41 +52,37 @@ const COMMON_FLAGS = [
   "--lib", "es2022,esnext.disposable",
 ];
 /** The closed set of `state` tokens an anti-pattern row may carry. */
-const STATE_TOKENS = ["tsc:erasableSyntaxOnly", "tsc:verbatimModuleSyntax", "suite:recursion", "suite:as-any-budget"];
+const STATE_TOKENS = ["bun-check:erasableSyntaxOnly", "bun-check:verbatimModuleSyntax", "suite:recursion", "suite:as-any-budget"];
 
 function read(...parts: string[]): string {
   return fs.readFileSync(path.join(...parts), "utf8");
 }
 
-/** The first installed pinned compiler; the build resolves it the same way. */
-function tscBinary(): string | null {
-  for (const pkg of PACKAGES) {
-    const candidate = path.join(ROOT, "packages", pkg, "node_modules/.bin/tsc");
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  return null;
+/** The tree's shipped checker: `bun check`, resolved from PATH (the D9 emit/diagnostics swap left no tsc). */
+function bunBinary(): string {
+  return process.env.BUN_BIN ?? "bun";
 }
 
 /** One compiler run over a fixture, as `{ status, output }`. */
 function compile(fixture: string, extraFlags: string[] = []): { status: number | null; output: string } {
-  const bin = tscBinary();
-  assert.ok(bin !== null, `no pinned tsc under packages/*/node_modules/.bin — run \`bun install\` first`);
-  const result = spawnSync(bin, [...COMMON_FLAGS, ...extraFlags, path.join(FIXTURES, fixture)], {
+  const result = spawnSync(bunBinary(), ["check", ...COMMON_FLAGS, ...extraFlags, path.join(FIXTURES, fixture)], {
     encoding: "utf8",
     cwd: ROOT,
   });
   return { status: result.status, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
 }
 
-/** The `--extendedDiagnostics` counters of one fixture, as numbers. */
-function diagnostics(fixture: string): { types: number; instantiations: number } {
-  const { output } = compile(fixture, ["--extendedDiagnostics"]);
+/** The `--timing` counters of one fixture, as numbers. */
+function diagnostics(fixture: string): { files: number; queries: number } {
+  const { output } = compile(fixture, ["--timing"]);
   const counter = (name: string): number => {
-    const match = new RegExp(`^${name}:\\s+(\\d+)$`, "m").exec(output);
+    const match = new RegExp(`(\\d+) ${name} loaded in`).exec(output);
     assert.ok(match !== null, `the compiler printed no \`${name}\` counter:\n${output}`);
     return Number(match[1]);
   };
-  return { types: counter("Types"), instantiations: counter("Instantiations") };
+  const queries = /(\d+) queries/.exec(output);
+  assert.ok(queries !== null, `the compiler printed no \`queries\` counter:\n${output}`);
+  return { files: counter("files"), queries: Number(queries[1]) };
 }
 
 /** The `P<n>` ids declared as `### P<n> — <slug>` headings across the references. */
@@ -153,7 +149,7 @@ test("the catalogue and its fixture corpus name the same pattern ids", () => {
   assert.deepEqual(covered, declared, "every documented pattern needs a compiled fixture block, and every fixture block needs a documented pattern");
 });
 
-test("the fixture corpus compiles clean on the pinned compiler", () => {
+test("the fixture corpus compiles clean on the shipped checker", () => {
   const { status, output } = compile("patterns.ts", ["--noUnusedLocals"]);
   assert.equal(status, 0, `every documented pattern must compile on the pinned compiler:\n${output}`);
 });
@@ -181,6 +177,30 @@ test("the modern-TypeScript reference covers the four named features", () => {
   assert.deepEqual(siblings, ["typescript-patterns"], "the catalogue ships as one skill, never split across siblings");
   // S17's baseline: the highest documented floor is 5.5, so the reference states it.
   assert.match(text, /Baseline: TS 5\.5\+/u, "MODERN_TS.md must state the TS 5.5+ baseline S17 asks for");
+});
+
+test("the skill's Step 0 names the checker the zero-typescript tree keeps", () => {
+  // D9 (fix 1042): the pinned tsc is gone, so Step 0 must read the version source
+  // the tree keeps (`bun --version`) and must not direct a reader at a binary that
+  // no longer exists.
+  const text = read(SKILL);
+  assert.match(text, /bun --version/u, "Step 0 must name the checker version reader (`bun --version`)");
+  assert.doesNotMatch(text, /node_modules\/\.bin\/tsc/u, "Step 0 must not route the reader at a tsc binary that D9 removed");
+});
+
+test("the tree ships no typescript devDependency and the suite shells no tsc", () => {
+  // D9's terminal state: the suite resolves Bun's checker, never a pinned tsc.
+  for (const pkg of PACKAGES) {
+    const manifest = JSON.parse(read(path.join(ROOT, "packages", pkg, "package.json")));
+    for (const field of ["dependencies", "devDependencies"]) {
+      assert.ok(
+        !(manifest[field] ?? {}).typescript,
+        `packages/${pkg}/package.json must not declare typescript in ${field}`,
+      );
+    }
+  }
+  const suite = read(__filename);
+  assert.doesNotMatch(suite, /node_modules\/\.bin\/tsc/u, "the suite must not look for a pinned tsc binary");
 });
 
 test("the type-level versus runtime ladder states both branches", () => {
@@ -293,25 +313,24 @@ test("the erasability fixture is refused with TS1294", () => {
 test("compile-time impact is measured on the fixture pair", () => {
   const cheap = diagnostics("bench-cheap.ts");
   const costly = diagnostics("bench-costly.ts");
-  assert.ok(cheap.instantiations > 0, "the cheap fixture must instantiate something, or the comparison is vacuous");
+  assert.ok(cheap.queries > 0, "the cheap fixture must issue queries, or the comparison is vacuous");
   assert.ok(
-    costly.instantiations > cheap.instantiations,
-    `the two-hundred-member union must cost more instantiations than the four-member one (cheap ${cheap.instantiations}, costly ${costly.instantiations})`,
+    costly.queries > cheap.queries,
+    `the two-hundred-member union must cost more queries than the four-member one (cheap ${cheap.queries}, costly ${costly.queries})`,
   );
-  assert.ok(costly.types > cheap.types, `the costly fixture must allocate more types (cheap ${cheap.types}, costly ${costly.types})`);
   // O19 (AC8): the exact counters the reference prints must hold — PE-009's
   // determinism pinned, not merely ordered (PE-015: three foreground runs agree).
   assert.deepEqual(
-    [cheap.instantiations, costly.instantiations],
-    [2423, 2587],
-    "the reference prints Instantiations 2423/2587 — the pinned compiler must reproduce them exactly",
+    [cheap.queries, costly.queries],
+    [40, 309],
+    "the reference prints queries 40/309 — the shipped checker must reproduce them exactly",
   );
   assert.deepEqual(
-    [cheap.types, costly.types],
-    [7091, 7619],
-    "the reference prints Types 7091/7619 — the pinned compiler must reproduce them exactly",
+    [cheap.files, costly.files],
+    [59, 59],
+    "the fixtures load the same module graph, so only the queries differ",
   );
-  process.stderr.write(`typescript-patterns: measured Instantiations ${cheap.instantiations} (4-member record) → ${costly.instantiations} (200-member union), Types ${cheap.types} → ${costly.types}\n`);
+  process.stderr.write(`typescript-patterns: measured queries ${cheap.queries} (4-member record) → ${costly.queries} (200-member union), files ${cheap.files} → ${costly.files}\n`);
 });
 
 test("the compile-time bottleneck guidance is present", () => {
