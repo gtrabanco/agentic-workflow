@@ -318,4 +318,4 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2025679 | 36 | 71096 | 3607 | 1950976 | 0 | 0 | 192976 | 581892 | 2026-12-22 | pi:reconstruct=01a29f7a-db7f-75ce-9242-678d8edd6431 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1101038 | 21 | 61238 | 5432 | 1034368 | 0 | 0 | 148251 | 13850 | 2026-12-22 | pi:reconstruct=01a29fa1-d37a-75ce-9242-6794cf34bb46 |
 | null | log-session | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 5 | 418087 | 7 | 6486 | 849 | 410752 | 0 | 0 | 48859 | 19303 | 2026-12-22 | pi:session=01a29fa1-d37a-75ce-9242-6794cf34bb46#log-session |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 678205 | 15 | 12310 | 1191 | 664704 | 0 | 0 | 99877 | 472955 | 2026-12-22 | pi:reconstruct=01a29fb2-7eb9-75ce-9242-67981b47e466 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 775478 | 17 | 12620 | 1258 | 761600 | 0 | 0 | 112672 | 599298 | 2026-12-22 | pi:reconstruct=01a29fb2-7eb9-75ce-9242-67981b47e466 |
