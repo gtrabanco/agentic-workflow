@@ -91,7 +91,6 @@
     "check:config-schema": "bun run build && node scripts/generate-config-schema.ts --check"
   },
   "devDependencies": {
-    "ajv": "8.20.0",
-    "typescript": "7"
+    "ajv": "8.20.0"
   }
 }

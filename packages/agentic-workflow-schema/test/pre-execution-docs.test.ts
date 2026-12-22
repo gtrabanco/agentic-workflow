@@ -17,6 +17,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TEMP_ROOT = join(ROOT, ".tmp-pre-execution-docs");
+
+/** The tree's shipped checker: `bun check`, resolved from PATH (the D9 swap left no tsc). */
+const bunBinary = (): string => process.env.BUN_BIN ?? "bun";
 const README_EN = readFileSync(join(ROOT, "README.md"), "utf8");
 const schema = await import("../dist/index.js");
 
@@ -228,8 +231,8 @@ function compileAndRun(index: number, block: string): void {
   );
   try {
     execFileSync(
-      process.execPath,
-      [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", dir],
+      bunBinary(),
+      ["check", "-p", dir],
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
   } catch (error) {
