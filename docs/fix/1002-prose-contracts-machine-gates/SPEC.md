@@ -222,7 +222,7 @@ The ledger is embedded (XS/S ledger shape, the closed column order owned by
 | O2 | S2 (issue slice A.2) | the emitter computes the mapping skeleton; the model never writes it `verified` without pointers | P2 | P2 | runner crate | delta suite exit 0 | red-first + green evidence | verified |
 | O3 | S3 (issue slice A.3) | reference loading routed through the machine surfaces; no new vocabulary coined | P2 | P2 | runner crate | allowlist/skill-context suite exit 0 | evidence rows | verified |
 | O4 | S4 (issue slice A.4) | the runner emits fixed blocks; the turn-contract verifier's print-obligation row checks the pasted copy | P2 | P2 | crate + TURN_CONTRACT.md | turn-contract suite exit 0 | evidence rows | verified |
-| O5 | S5–S8 (issue slice B) | each defect answers its stated behaviour; regression cases red-first | P3 | P3 | runner crate | routing/index/setup-env suites exit 0 | red-first + green evidence | planned |
+| O5 | S5–S8 (issue slice B) | each defect answers its stated behaviour; regression cases red-first | P3 | P3 | runner crate | routing/index/setup-env suites exit 0 | red-first + green evidence | verified |
 | O6 | S9–S10 (owner amendment) | six run-log rows + protocol rewrite, one docs commit, fixture suite green | P4 | P4 | docs | `bun test scripts/golden-fixture.test.ts` exit 0 | suite run + docs commit | planned |
 | O7 | S11 (issue out-of-scope) | capability keying and host behavior excluded; the boundary held at review | P5 | P5 | review pass | review verdict | REVIEW.md's §Grammar | planned |
 
@@ -307,16 +307,13 @@ the task if needed" — recorded as the unit's D1 in `decisions.md`.
 - **E12** — 2026-12-22, P2 green: `bun test packages/agentic-workflow/test/ceremony-delta-emit.test.ts` 5 / 5 at `b523ff48e` · `check-skill-context` 1 / 1 at `7158e6956` · `print-drift` + `lane-era-lineage` 3 + 42 = 45 / 45 at `a27e0b1cd` · `bun run --cwd packages/agentic-workflow typecheck` exit 0 (run once more after the `dist/` rebuild) · `bun scripts/red-first.ts` PASS 0 findings.
 - **E13** — 2026-12-22, P2 gates: `bun scripts/skill-lint.ts` PASS 0 findings in 0 files (1118 report-only warnings, pre-existing) · `bun test tests/turn-contract-single-owner.test.ts tests/guide-split.test.ts` 21 / 21 · `bun test packages/agentic-workflow/test/obligations-invocation.test.ts packages/agentic-workflow/test/ceremony.test.ts packages/agentic-workflow/test/ceremony-unit-plan.test.ts` 35 / 35 · `bun test packages/agentic-workflow/test/ceremony-delta-emit.test.ts packages/agentic-workflow/test/check-skill-context.test.ts packages/agentic-workflow/test/print-drift.test.ts packages/agentic-workflow/test/lane-era-lineage.test.ts` 51 / 51.
 - **E14** — 2026-12-22, P2 whole-root-suite probe: `bun scripts/corpus-delta-check.ts --check` FAIL — pre-existing on this branch's plan commit (`917e7e5` adds `docs/fix/1002-prose-contracts-machine-gates/SPEC.md` with one F1 Findings row the `corpus-deltas` carrier never declared: expectation 1169 / 1170; the two inherited `20261221-*` deltas also read as already-inside-the-base on this branch's lineage). P5 owns the carrier declaration (a `corpus-deltas/deltas/*.json` row for the plan commit's finding), not P2's three surfaces. Recorded, not treated as P2 fallout.
+- **E15** — 2026-12-22, P3 red-first at commit `6cf75b9ae` (suite cases alone): `bun test cli.help.test.ts` 19 pass / 1 fail (`unit-doc <slug> create --help` exits 2 and refuses instead of printing help) · `bun test setup-env.test.ts` SyntaxError on the absent `executeVehicleWrite` export (S6's verifying writer) · `bun test runner.ceremony-p0.test.ts` 9 pass / 1 fail (`tier classify --unit` refuses `unknown-flag`) · `bun test index-document.test.ts` 10 pass / 1 fail — the pre-existing duplicate-Fixes-row red, the new F16 position pin passing (S8 did not reproduce; D6 pins the contract).
+- **E16** — 2026-12-22, P3 green: `bun test cli.help.test.ts` 20 / 20 at `7af9ca963` (a help flag anywhere on a declared subcommand answers help; a nested op naming a declared op keeps its own handler — `telemetry merge-install --help` stays byte-identical, telemetry-merge-install 8 / 8) · `bun test runner.ceremony-p0.test.ts` 10 / 10 at `bc67501cf` · `bun test setup-env.test.ts` 88 / 88 at `b69bd222a` · `bun run --cwd packages/agentic-workflow typecheck` exit 0 · `bun scripts/red-first.ts` PASS 0 findings.
+- **E17** — 2026-12-22, P3 whole-crate run: 208 suites, 205 pass, 3 pre-existing fails all on the plan commit (findings-corpus, index-document, roadmap-settle — the duplicate `#1002` Fixes row), P5 owns them; no new red.
 
 ## Next
 
-P3 — Slice-B repairs (S5, S6, S7, S8): `unit-doc create --help`; `setup-env --check`
-receipt shape + vehicle write target check; `ceremony tier classify --unit`; the
-roadmap reader's position-independence pin. P5 also owns settling the
-duplicate `#1002` Fixes row the plan commit left in ROADMAP (index-document,
-findings-corpus and roadmap-settle suites are red on it), the corpus-delta
-carrier declaration for the plan commit's finding row (E14), and regenerating
-`docs/generated/units.md`.
+P5 owns the settle sets (duplicate `#1002` Fixes row in `docs/ROADMAP.md` — index-document, findings-corpus, roadmap-settle; the corpus-delta carrier for the plan commit's F1 finding row; regenerating `docs/generated/units.md`) and the full gate. P4 (Slice C docs commit, S9–S10) remains.
 
 ## References
 
