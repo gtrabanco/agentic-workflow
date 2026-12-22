@@ -484,16 +484,21 @@ export function printedBlocks(text: string, sectionName: string): PastedBlock[] 
   return [{ name: marker.startsWith("TRIAGE") ? "Triaged steps" : marker, body: lines.map((line) => line.trimEnd()).join("\n") }];
 }
 
-/** The `TRIAGE —` block's named line prefixes the currency check reads, plus its header. */
-const TRIAGE_BLOCK_LINES: readonly string[] = ["TRIAGE —", "Steps:", "Skipped:", "Budget:"];
+/** The relay addendum lines — packet state, never part of the print obligation. */
+const RELAY_ADDENDUM_LINES: readonly string[] = ["relay:", "relay-seam:", "relay-next:"];
 
-/** The named lines of a `TRIAGE —` block, in emission order, trimmed. */
-function triageBlockLines(text: string): string[] {
-  return text
+/** The pasted block's lines the print obligation compares: non-empty, never the
+ *  relay addendum (packet state the emitter re-derives on every read). */
+function printObligationLines(body: string): string[] {
+  return body
     .split("\n")
     .map((line) => line.trimEnd())
-    .filter((line) => TRIAGE_BLOCK_LINES.some((prefix) => line.startsWith(prefix)));
+    .filter((line) => line.trim() !== "" && !RELAY_ADDENDUM_LINES.some((prefix) => line.startsWith(prefix)));
 }
+
+/** The block's required lines: the header and the currency-critical fields the
+ *  lane-era currency check reads — a pasted block lacking one is drift. */
+const TRIAGE_REQUIRED_LINES: readonly string[] = ["TRIAGE —", "Steps:", "Skipped:", "Budget:"];
 
 /**
  * The print-drift verdict for a unit doc (fix #1002 S4). A block the runner
@@ -506,17 +511,18 @@ export function printDriftFindings(root: string, doc: string, slug: string, tria
   const findings: string[] = [];
   if (triageBlock !== undefined) {
     // The emitted block is the `TRIAGE —` header, the named field lines, and
-    // the relay addendum (packet state, never a pasted block). The print
-    // obligation covers header + fields; a pasted block that carries any other
-    // line (a hand-added note, a dropped field) is drift.
-    const rederivedLines = triageBlockLines(triageBlock);
+    // the relay addendum (packet state, never a pasted block — every real lane
+    // doc still carries the addendum it pasted, so it is read off both sides).
+    // The print obligation covers header + fields: every pasted line beyond the
+    // addendum must be one the machine emitted (a hand-added note or a drifted
+    // field is `print-drift`) and the header + currency lines must be present.
+    const emitted = new Set(printObligationLines(triageBlock));
     for (const block of printedBlocks(doc, "Triaged steps")) {
       if (block.name !== "Triaged steps") continue;
-      const pastedLines = block.body.split("\n").map((line) => line.trimEnd());
-      const pastedFields = pastedLines.filter((line) => TRIAGE_BLOCK_LINES.some((prefix) => line.startsWith(prefix)));
-      const extra = pastedLines.filter((line) => line.trim() !== "" && !TRIAGE_BLOCK_LINES.some((prefix) => line.startsWith(prefix)));
-      const same = pastedFields.length === rederivedLines.length && pastedFields.every((line, index) => line === rederivedLines[index]);
-      if (same && extra.length === 0) continue;
+      const pastedLines = printObligationLines(block.body);
+      const unknown = pastedLines.filter((line) => !emitted.has(line));
+      const missing = TRIAGE_REQUIRED_LINES.some((prefix) => !pastedLines.some((line) => line.startsWith(prefix)));
+      if (unknown.length === 0 && !missing) continue;
       findings.push(`print-drift — the \`Triaged steps\` block no longer matches the machine's re-derivation (${block.name})`);
     }
   }

@@ -16,6 +16,7 @@ import path from "node:path";
 import process from "node:process";
 import { out, fail, onlyFlags, parseFlags, resolveUnit, unitDoc, gitOrFail } from "../lib.ts";
 import { manifestOf } from "./acceptance.ts";
+import { sectionBounds } from "../unit-doc-phases.ts";
 
 /** The declared bounds: no uncited file, and 400 changed lines. */
 export const DELTA_BOUNDS = Object.freeze({ maxUncitedFiles: 0, maxChangedLines: 400 });
@@ -52,10 +53,11 @@ export function priorAuditId(file: string, text?: string): string {
  * block answers `null`, never an empty-but-green mapping.
  */
 export function parsePriorFindings(text: string): PriorFinding[] | null {
-  const heading = /^## Findings\s*$/m.exec(text);
-  if (heading === null) return null;
-  const rest = text.slice(heading.index + heading[0].length);
-  const body = rest.split(/^## /m)[0] ?? "";
+  // The one fence-aware reader owns section bounds (#308 F28/F39); this parser
+  // never searches for a heading itself.
+  const range = sectionBounds(text, "Findings");
+  if (range === null) return null;
+  const body = text.slice(range[0], range[1]);
   const findings: PriorFinding[] = [];
   for (const line of body.split("\n")) {
     const match = /^-\s+\*\*(F\d+)\*\*\s+[—–-]\s+(.*)$/.exec(line.trim());
