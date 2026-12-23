@@ -202,10 +202,10 @@ the review's finding; no sensor parses this section, and none is required.
 
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
-| runner command table (`runner-commands.ts`) | registers the new sweep command as a closed-table entry with its help.ts row | pending |
-| schema package publish surface (`packages/agentic-workflow-schema/src/index.ts`) | exports `MATERIALIZATION_RUNGS` + the rung candidate field; parity gate reads it | pending |
-| product-audit dimension (sweep section) | cites the rung ladder + the on-demand command; the in-audit path composes, never duplicates | pending |
-| crate README (`materialization@1` grammar row) | documents the sweep receipt's block; the estimator/emit code and README agree | pending |
+| runner command table (`runner-commands.ts`) | registers the new sweep command as a closed-table entry with its help.ts row | delivered (P2 `6c3cafef5`) |
+| schema package publish surface (`packages/agentic-workflow-schema/src/index.ts`) | exports `MATERIALIZATION_RUNGS` + the rung candidate field; parity gate reads it | delivered (P1 `944459465`) |
+| product-audit dimension (sweep section) | cites the rung ladder + the on-demand command; the in-audit path composes, never duplicates | delivered (P3 `c30927bee`) |
+| crate README (`materialization@1` grammar row) | documents the sweep receipt's block; the estimator/emit code and README agree | delivered (P3 `c30927bee`) |
 | journal-corpus receipt | consumed unchanged (producer of the corpus half) | n/a — S7 keeps `journal-corpus` behavior frozen (issue Out-of-scope row 5) |
 | follow-up conversion issue | candidate table output at acceptance | pending (filed at the docs step per issue Dependencies) |
 
@@ -583,16 +583,63 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P2 (remaining)** — candidate extraction still picks narrative bullets from
   `docs/LOGS.md` as `skipped` rows (noise in the live AC1 run); tightening the
   prose-source extraction over narrative carriers belongs to P3/P4.
+- **P3** — 2026-12-23 (relay leg 3), Task P3 — the skills/docs revision plus the
+  sweep's own extraction cleanup: `skills/product-audit/references/AUDIT_DIMENSIONS.md`
+  gains the on-demand `runner materialize-audit <repo>` paragraph, the
+  `MATERIALIZATION_RUNGS` rung ladder and the `Enforced by:` back-pointer /
+  shrinking-only baseline paragraph (cites IR11 as the one-owner rule's owner; the
+  row's command column now names the on-demand command), the crate README's
+  `materialization@1` block widens with the sweep receipt rows (`sweep.contract`,
+  `sweep.row`, `sweep.rung`, `sweep.enforced-by`, `sweep.baseline-stale`,
+  `sweep.absence`, `sweep.tally`), and the guide's `materialization-grammar`
+  machine column gains `materialization-rung` beside its three consts. The
+  sweep also stopped three kinds of false candidates the live AC1 run exposed:
+  narrative carriers (`docs/LOGS.md`, `docs/ROADMAP.md`) are read as context,
+  never swept; a placeholder `soft-by-design: <reason>` is no declaration; and a
+  `materializable: #<n>` issue target is a filed unit, never a published-vocabulary
+  carrier. Red-first: `9f010d942` (placeholder + narrative cases observed red),
+  `874c113a8` (`#<n>` issue-target case observed red) → `eb27f4100` (`fix(crate)`).
+  Budget pins re-based for the guide (`estimateMax` 18905 → 18911, the cell edit
+  spends 6) and the product-audit route (`routeEstimateMax` 18227 → 18864,
+  `routeLinesMax` 1000 → 1034, the manifest's own ×1.10 arithmetic over the
+  measured 17149 / 940).
+- **E13** — 2026-12-23, `agentic_workflow_run materialize-audit .` (AC1 live run
+  over this repo) · exit 0 · `verdict | PASS` · `tally | candidates 16 | skipped 2 |
+  existing-gate 9 | published-vocabulary 0 | new-suite-gate 0 | soft-by-design-prose 5 |
+  baseline-stale 0` — 16 rung-classified candidates (9 existing-gate: the guide's
+  `materialized:` gates; 5 soft-by-design-prose: the guide's `soft-by-design:` laws;
+  2 skipped: `IR10-…`/`IR11-…` carrying `materializable: #644`/`#646`), narrative
+  noise gone, no `#<n>` artifact.
+- **E14** — 2026-12-23, `bun test packages/agentic-workflow/test/materialize-audit.test.ts`
+  · 12 pass / 0 fail (AC2 fixture runs: `n/a` receipt on an undeclaring target,
+  declared sweep, skip counting, rung ordering, `Enforced by:` cell, baseline-stale,
+  placeholder/narrative/`#<n>` cases, IR12 stderr, determinism, usage exit 2).
+- **E15** — 2026-12-23, `bun test packages/agentic-workflow-schema/test/materialization.test.ts`
+  · 6 pass; `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts`
+  · 38 pass; `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts`
+  · 24 pass (AC3: the rung vocabulary is machine-checked, schema export + parity
+  green).
+- **G2** — 2026-12-23, `bun scripts/local-gate.ts --jobs 4 --push-base HEAD`
+  · exit 0 · `local-gate: PASS — 24 step(s)` at `f6c1c0801` (AC4: budgets +
+  local gate green; `check-skill-context` route budget passes after the re-base).
+- **D10** — 2026-12-23, this repo's declaration for the sweep is the guide's own
+  `## Documentation map` (prose sources: the 18 paths the map names) and `## Working
+  rules` + the charter's `Architectural boundaries` slot (carrier destinations) —
+  `declaredProseSources(AGENTS.md)` = 18, `declaresCarrierDestination(AGENTS.md)` = true;
+  the sweep reads exactly that declaration and never a hardcoded path. *unit-only*
+- **E16** — 2026-12-23, `agentic_workflow_run dimension-regression --root . --base
+  origin/main` · exit 1 → after this `## Log` evidence line · the push range touches
+  2 review surfaces (the product-audit reference among them); the gate asks for this
+  committed `runner dimension-regression` run line, which the re-run now reads.
 
 ## Next
 
-The fused design/plan pass is recorded (D1–D9, INV-001–016, CLAIM-001–003,
-PE-001–005, ac-hash frozen); leg 1 delivered P1 (the schema rung vocabulary);
-leg 2 delivered P2 (the `materialize-audit` crate sweep command, gate green at
-`2e036aba4`). Remaining: P3 (skills/docs: product-audit sweep section, crate
-README `materialization@1` row, this repo's declaration rows, roadmap settle),
-P4 (verification: AC1 live run, AC2 fixture, AC3/AC4 gate runs), then the final
-review.
+The fused design/plan pass is recorded (D1–D10, INV-001–016, CLAIM-001–003,
+PE-001–005, ac-hash frozen); legs 1–3 delivered P1 (schema rung vocabulary), P2
+(the `materialize-audit` crate sweep command) and P3 (the skills/docs revision +
+the extraction cleanup), with P4's AC evidence run (E13–E16, G2). Remaining: the
+final fresh-context review, then the PR (open against `main` with `Closes #1050`
+and the roadmap row settled).
 
 ## References
 
