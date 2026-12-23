@@ -257,16 +257,18 @@ export function validateDecisionProviderEntry(
   if (typeof baseUrl !== "string" || baseUrl.length === 0) {
     issues.push({ path: `${base}.base_url`, message: "must be a non-empty string" });
   } else {
-    // Only `http(s)` URLs are reachable; anything else degrades at call time,
-    // so refuse it at the boundary instead of shipping a silent failure.
+    // The credential travels as a bearer header, so the wire must be https:
+    // plain http leaks it on the path. A loopback host is the one exception —
+    // local testing never leaves the machine.
     let parsed: URL | null = null;
     try {
       parsed = new URL(baseUrl);
     } catch {
       parsed = null;
     }
-    if (parsed === null || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
-      issues.push({ path: `${base}.base_url`, message: "must be an http(s) URL" });
+    const loopback = parsed !== null && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]" || parsed.hostname === "::1");
+    if (parsed === null || (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && loopback))) {
+      issues.push({ path: `${base}.base_url`, message: "must be an https:// URL (or http:// on loopback only)" });
     }
   }
 
@@ -374,17 +376,16 @@ export function validateDecisionTemplate(
     }
   }
 
-  // Criteria: the option criteria the template names as data.
-  if (value.criteria !== undefined && value.criteria !== null) {
-    if (!Array.isArray(value.criteria)) {
-      issues.push({ path: `${base}.criteria`, message: "must be an array of strings" });
-    } else {
-      value.criteria.forEach((c, i) => {
-        if (typeof c !== "string" || c.length === 0) {
-          issues.push({ path: `${base}.criteria[${i}]`, message: "must be a non-empty string" });
-        }
-      });
-    }
+  // Criteria: the option criteria the template names as data. Required, so a
+  // `null` is refused rather than cast through as `readonly string[]`.
+  if (!Array.isArray(value.criteria)) {
+    issues.push({ path: `${base}.criteria`, message: "must be an array of strings" });
+  } else {
+    value.criteria.forEach((c, i) => {
+      if (typeof c !== "string" || c.length === 0) {
+        issues.push({ path: `${base}.criteria[${i}]`, message: "must be a non-empty string" });
+      }
+    });
   }
 
   // Threshold: a number in (0, 1].

@@ -145,11 +145,25 @@ export interface SignalOptions {
   auditLogPath?: string;
 }
 
-/** Read the state document: a file path, or `-` for stdin. */
-function readState(stateArg: string): { ok: true; state: unknown } | { ok: false; detail: string } {
+/** Is `candidate` inside `root` (a path relative to `root` is always in it)? */
+function statePathInside(root: string, stateArg: string): boolean {
+  const resolvedRoot = path.resolve(root);
+  const resolved = path.resolve(resolvedRoot, stateArg);
+  const relative = path.relative(resolvedRoot, resolved);
+  return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
+}
+
+/** Read the state document: a file path, or `-` for stdin. The state is sent to
+ *  the endpoint, so a path outside the project root is refused — a traversal
+ *  would read any file on disk and ship it. */
+function readState(root: string, stateArg: string): { ok: true; state: unknown } | { ok: false; detail: string } {
+  if (stateArg !== "-" && !statePathInside(root, stateArg)) {
+    return { ok: false, detail: `state path escapes the project root: ${stateArg}` };
+  }
+  const resolved = stateArg === "-" ? "-" : path.resolve(root, stateArg);
   let text: string;
   try {
-    text = stateArg === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(stateArg, "utf8");
+    text = stateArg === "-" ? fs.readFileSync(0, "utf8") : fs.readFileSync(resolved, "utf8");
   } catch (error) {
     return { ok: false, detail: `cannot read state: ${(error as Error).message}` };
   }
@@ -422,7 +436,7 @@ async function runSignal(
   }
   const template = loaded.template;
 
-  const read = readState(stateArg);
+  const read = readState(root, stateArg);
   if (!read.ok) {
     process.stderr.write(`SIGNAL REFUSAL — ${read.detail}\n`);
     return 2;

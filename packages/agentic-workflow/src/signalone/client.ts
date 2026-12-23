@@ -133,17 +133,16 @@ export class SystemOneClient {
   }
 
   /** Run one call under the serial cap: await the previous tail, count the
-   *  call while it runs, and never let a rejection break the chain. */
+   *  call while it runs, and never let a rejection break the chain. The `tail`
+   *  chain is the serialization — one call in flight at a time; a second call's
+   *  `await previous` resumes only once the first released. */
   private async serial<T>(run: () => Promise<T>): Promise<T> {
     const previous = this.tail;
     let release!: () => void;
     this.tail = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await previous;
-    while (this.inFlight >= this.maxInFlight) {
-      await Promise.resolve();
-    }
+    await previous.catch(() => {});
     this.inFlight += 1;
     try {
       return await run();

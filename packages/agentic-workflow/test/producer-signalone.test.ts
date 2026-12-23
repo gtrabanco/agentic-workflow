@@ -33,6 +33,8 @@ import { fileURLToPath } from "node:url";
 import {
   DECISION_DEGRADATION_CAUSES,
   DECISION_DEGRADATION_FALLBACKS,
+  validateDecisionProviderEntry,
+  validateDecisionTemplate,
 } from "@gtrabanco/agentic-workflow-schema";
 
 import {
@@ -806,4 +808,71 @@ test("#444: an authorized verdict naming another template is a refusal (exit 2)"
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+// ── 6. review findings: the fixes the coherence review demanded ──────────────
+
+test("#444: a template whose criteria is null is refused (the cast cannot lie)", () => {
+  // Justification: validateDecisionTemplate cast a null criteria through as an
+  // array, so the returned value disagreed with its declared type.
+  const base = { ...templateDoc(), criteria: null };
+  const result = validateDecisionTemplate(base);
+  assert.equal(result.ok, false, "criteria: null is refused, not cast to string[]");
+});
+
+test("#444: a provider entry with an http:// endpoint is refused (credential cleartext)", () => {
+  // Justification: a bearer credential over plain http leaks on the wire.
+  const result = validateDecisionProviderEntry({ base_url: "http://decision.example.test", model: "m", auth_env_var: "DECISION_API_KEY" });
+  assert.equal(result.ok, false, "a non-loopback http:// endpoint is refused");
+  const loopback = validateDecisionProviderEntry({ base_url: "http://127.0.0.1:8080", model: "m", auth_env_var: "DECISION_API_KEY" });
+  assert.equal(loopback.ok, true, "a loopback http:// endpoint stays reachable for local testing");
+});
+
+test("#444: a state path escaping the root is refused (no traversal)", async () => {
+  // Justification: the state document is transmitted to the endpoint, so a
+  // path outside the project must not be read.
+  const { root } = fixture(templateDoc(), { config: { provider: PROVIDER, consumers: { "triage-issue": "shadow" } } });
+  try {
+    const { fetchImpl, calls } = stubFetch(() => jsonResponse(answerDoc()));
+    const client = new SystemOneClient({ fetch: fetchImpl });
+    // The state file really exists outside the root: a refusal cannot come from
+    // "file not found".
+    const outside = path.join(path.dirname(root), "outside-444-state.json");
+    fs.writeFileSync(outside, JSON.stringify({ issue: 444 }));
+    try {
+      const code = await signalMain(["run", "--template", "triage-route", "--state", outside, "--shadow", "--root", root], { client, env: { DECISION_API_KEY: "k" } });
+      assert.equal(code, 2, "a path outside the root is a refusal");
+      assert.equal(calls.length, 0, "no endpoint call for a refused state path");
+    } finally {
+      fs.rmSync(outside, { force: true });
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("#444: a second concurrent ask never spins — the serial tail is a real chain", async () => {
+  // Justification: the serial guard was a microtask busy-wait that never lets
+  // the in-flight continuation run; a second ask must settle, not spin.
+  let active = 0;
+  let peak = 0;
+  const { fetchImpl } = stubFetch(async () => {
+    active += 1;
+    peak = Math.max(peak, active);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    active -= 1;
+    return jsonResponse(answerDoc());
+  });
+  const client = new SystemOneClient({ fetch: fetchImpl });
+  const questions = [{ id: "route", kind: "choice" as const, text: "q", options: ["fix", "feature", "chore"] }];
+  const raced = await Promise.race([
+    Promise.all([
+      client.ask(PROVIDER, { state: {}, questions }, {}),
+      client.ask(PROVIDER, { state: {}, questions }, {}),
+      client.ask(PROVIDER, { state: {}, questions }, {}),
+    ]).then(() => "settled"),
+    new Promise((resolve) => setTimeout(() => resolve("HUNG"), 5000)),
+  ]);
+  assert.equal(raced, "settled", "three concurrent asks settle");
+  assert.equal(peak, 1, "at most one request in flight");
 });
