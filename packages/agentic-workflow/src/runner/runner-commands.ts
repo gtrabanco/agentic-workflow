@@ -107,4 +107,7 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   "ceremony-re-measure": lazy(() => import("../ceremony-re-measure/index.ts"), "main"),
   // #807: the always-loaded guide byte-ceiling guard.
   "guide-bytes": lazy(() => import("../guide-bytes/index.ts"), "main"),
+  // #1050: the on-demand materialization-gap sweep — the #746 detector made
+  // runnable outside product-audit, its rung ladder read from the target.
+  "materialize-audit": lazy(() => import("../materialize-audit/index.ts"), "main"),
 });
