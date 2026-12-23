@@ -348,3 +348,5 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 473762 | 10 | 52936 | 4058 | 416768 | 0 | 0 | 377790 | 3926 | 2026-12-23 | pi:reconstruct=01a2a150-ab75-74f0-a135-dd290200e094 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1318297 | 20 | 77852 | 11517 | 1228928 | 0 | 0 | 175053 | 1828 | 2026-12-23 | pi:reconstruct=01a2a35c-c6ac-74f0-a135-dd5589716076 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1895711 | 40 | 45697 | 5406 | 1844608 | 0 | 0 | 102697 | 35066 | 2026-12-23 | pi:reconstruct=01a2a370-b230-74f0-a135-dd5f795e984d |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 18009213 | 154 | 258182 | 103799 | 17647232 | 0 | 0 | 2466434 | 7744245 | 2026-12-23 | pi:reconstruct=01a2a376-4722-74f0-a135-dd65643149ca |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1317914 | 21 | 79733 | 5541 | 1232640 | 0 | 0 | 86170 | 529571 | 2026-12-23 | pi:reconstruct=01a2a3b2-1cff-74f0-a135-dd6ae371b09b |
