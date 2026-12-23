@@ -110,4 +110,6 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   // #1050: the on-demand materialization-gap sweep — the #746 detector made
   // runnable outside product-audit, its rung ladder read from the target.
   "materialize-audit": lazy(() => import("../materialize-audit/index.ts"), "main"),
+  // #444: the optional, config-gated SystemOne decision-model adapter.
+  signal: lazy(() => import("../signalone/index.ts"), "main"),
 });

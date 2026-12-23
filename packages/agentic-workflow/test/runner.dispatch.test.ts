@@ -103,6 +103,8 @@ test("the dispatch table is the whole surface and a foreign name is refused", as
       // #1050: the on-demand materialization-gap sweep — the #746 detector made
       // runnable outside product-audit, classifying candidates on the rung ladder.
       "materialize-audit",
+      // #444: the optional, config-gated SystemOne decision adapter (fail-closed off).
+      "signal",
     ],
     "the shell-visible half of the runner is exactly these commands: the router, the six sensors, the substrate census, the quality sensor, the guarded forge read (issue #612), the ceremony registry, the skill-discovery route (issue #591), and the commands the #553 coverage sweep moved out of `scripts/`",
   );
