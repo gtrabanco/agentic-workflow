@@ -10,3 +10,13 @@
 - Checks: schema suite 1276 pass / 0 fail (69 files); `bun check -p tsconfig.test.json` clean; crate `bun check` clean (440 files); `config-cli` 26 pass; `red-first.ts` PASS (0 findings, 49 pairs); `runner phase-lint` PASS; `runner unit-doc validate` ok; `docs-generate --check` DRIFT and `ac-hash` stale were both already so at the frozen commit.
 - Log/status: baton to `Legs: 1 → 2`, `Phase: P2`, `Location @ 2bc7484be`.
 - Next: leg 2 takes P2 (the `decisions` config section on `BASE_CONFIG_SECTIONS`).
+- 2026-12-23 — Leg 2 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 2 (P2 — the `decisions` config section)
+
+- 2026-12-23 — chose P2 (next triaged phase; leg 1's baton named it): the `decisions` base section on the unified config, `BASE_CONFIG_SECTIONS` entry + schema + refinement + the statusable projection (`config.schema.json`, `docs/workflow/CONFIG.md`).
+- Decisions: the section schema renders the provider formula's *shape* only (`anyOf` [null, object with `base_url`/`model`/`auth_env_var`], auth pattern `^[A-Z][A-Z0-9_]*$`, base_url `^https?://`); the field-level refusals come from `validateDecisionProviderEntry` (decision-model.ts, one owner, IR1) through a `refine` that runs beside the schema cloud — `validateSectionValue` used to run refinements only when the cloud was empty, and `anyOf` gives one generic line, so a provider fault would have named the wrong path. Consumer names and switches are rendered from `DECISION_CONSUMERS` / `DECISION_CONSUMER_SWITCHES` (no restated list). The P2 task's `{ provider, model, auth_env_var }` flat shape was rejected: it contradicts the task's own "provider formula `{ base_url, model, auth_env_var }` per-entry", ND2, and leg 1's `DecisionProviderEntry` — the provider formula is a nested `provider` object (the section's two keys are `provider` and `consumers`).
+- Commits: `879903d63` (red suite alone — 6 new `config-contract` cases + 3 `config-cli` cases observed failing on the unknown `decisions` path), `a62c35a42` (implementation: `config.ts` schema + refine + export, `config.schema.json` regenerated, `CONFIG.md` row), `06cfc2567` (unit-doc E9/E10/P3 log lines).
+- Checks: schema suite 1282 pass / 0 fail (69 files); `config-contract` 41 pass; `config-cli` 30 pass; crate typecheck clean (440 files), schema typecheck clean (39 files); `generate-config-schema --check` current; `red-first.ts` PASS; phase-lint PASS; `docs-generate --check` DRIFT and `ac-hash` stale unchanged from the frozen commit.
+- Log/status: baton to `Legs: 2 → 3`, `Phase: P3`, `Location @ 06cfc2567`.
+- Next: leg 3 takes P3 (the `signal` producer in the crate).
