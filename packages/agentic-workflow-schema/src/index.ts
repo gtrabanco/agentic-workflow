@@ -4665,3 +4665,47 @@ export type {
   ReviewDueReason,
   ExtensionState,
 } from "./vocabularies.js";
+
+// ── The SystemOne decision-model wire contract (issue #444) ─────────────────
+// One home for what a SystemOne question and its answer are: the closed
+// question-kind set, the closed degradation matrix (every cause → one declared
+// fallback), the closed consumer switches and consumer names, the provider
+// formula `{ base_url, model, auth_env_var }`, and the strict
+// `decision-template@1` validator the crate's `signal` producer loads its
+// templates through. The concept prose lives in this repository; the wire
+// contract lives here (IR1 — `vocabulary-residency@1`).
+export {
+  DECISION_QUESTION_KINDS,
+  DECISION_DEGRADATION_CAUSES,
+  DECISION_DEGRADATION_FALLBACKS,
+  DECISION_CONSUMER_SWITCHES,
+  DECISION_CONSUMERS,
+  DECISION_ESCALATION_TARGETS,
+  DECISION_PROVIDER_FIELDS,
+  DECISION_REQUEST_LIMITS,
+  DECISION_TEMPLATE_CONTRACT_ID,
+  DECISION_TEMPLATE_SCHEMA,
+  DECISION_TEMPLATE_VERSION,
+  decisionOptionSetOf,
+  isDecisionConsumer,
+  isDecisionConsumerSwitch,
+  isDecisionProviderEntry,
+  isDecisionQuestionKind,
+  validateDecisionProviderEntry,
+  validateDecisionTemplate,
+} from "./decision-model.js";
+export type {
+  DecisionCascade,
+  DecisionConsumer,
+  DecisionConsumerSwitch,
+  DecisionDegradationCause,
+  DecisionDegradationFallback,
+  DecisionDiagnostic,
+  DecisionEscalation,
+  DecisionEscalationTarget,
+  DecisionProviderEntry,
+  DecisionQuestion,
+  DecisionQuestionKind,
+  DecisionTemplate,
+  DecisionTemplateValidationResult,
+} from "./decision-model.js";

@@ -287,10 +287,12 @@ Append-only. Every line carries one kind token from `log-kind@1`.
 - **E5** — 2026-12-23, `runner elicitation check` · exit 0 · `ELICITATION CHECK PASS — docs/pre-spec/2026-12-23-444-decision-substrate.md · 5 row(s) · 0 question(s) · feature`.
 - **E6** — 2026-12-23, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · both slots absent — recorded degradation; NFR section carries the manual row.
 - **P1** — 2026-12-23 00:00, pre-spec written and checked; unit doc created from the template with Specs S1–S10, ND table, impact/surfaces/NFR/retirement/non-goals; provenance stamp written at creation (created_by replaced) · <this commit>.
+- **E7** — 2026-12-23, leg 1 (P1) red-first: `bun test packages/agentic-workflow-schema/test/decision-model.test.ts` at `cfe437730` · exit 1 · `SyntaxError: Export named 'DECISION_QUESTION_KINDS' not found in module .../dist/index.js` — the suite landed alone before its implementation.
+- **E8** — 2026-12-23, leg 1 (P1) green: `bun test packages/agentic-workflow-schema/test/decision-model.test.ts` · exit 0 · 14 pass / 0 fail; `bun packages/agentic-workflow-schema` `bun run test` · exit 0 · 1276 pass / 0 fail (69 files); `bun check -p tsconfig.test.json` · exit 0 · No type errors in 39 files; crate `bun check -p tsconfig.json` · exit 0 · No type errors in 440 files; `bun test packages/agentic-workflow/test/config-cli.test.ts` · exit 0 · 26 pass; `runner phase-lint docs/features/444-decision-substrate/SPEC.md` · exit 0 · verdict PASS.
 
 ## Next
 
-Triage the unit (`runner unit-route --triage 444-decision-substrate`), freeze the AC hash, then bootstrap the Relay packet and dispatch leg 1.
+P2 — the `decisions` config section on the unified config (`BASE_CONFIG_SECTIONS`), then P3–P9 and the coherence-review leg.
 
 ## References
 
