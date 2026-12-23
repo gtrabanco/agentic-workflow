@@ -251,6 +251,7 @@ shell fallback.
 | `dependency-advisory-pass [--root <dir>] [--json]` | the dependency advisory scan — pins drifted from the registry, with a declared degradation when the registry cannot be read (feature 67) |
 | `skill-context [<skill>…] [--routes] [--documents] [--manifest-only] [--json]` | the context-budget sweep — every skill and reference measured against its declared ceiling (issue #471) |
 | `guide-bytes [--root <dir>] [--guide <path>]... [--json]` | the always-loaded guide byte-ceiling guard — measures the guide against the declared host ceiling (whole-file, or the transfer prefix ahead of a `host-byte-split` marker) and fails closed (feature 807) |
+| `signal <run\|explain> [--template <id>] [--state <file\|->] [--shadow] [--json] [--root <dir>]` | the optional, config-gated SystemOne decision adapter — `run` asks one template's typed question over the resolved provider and records the call (fail-closed off), `explain <id>` prints the closed option set offline (issue #444) |
 | `promise-coherence [<path>…] [--json]` | the promise-coherence pass — a "measured at the head" claim re-measured, never assumed (issue #305) |
 | `batch-scheduler [--root <dir>] [--issues-file <json>] [--json-only]` | the batch planner — the parallel-execution batches as the `batch-plan@4` envelope (feature 88) |
 | `test-route (--check <path> \| --list) [--map <path>]` | the bounded gate planner — which suites a changed path needs, or the full suite when it cannot prove less (issue #318) |

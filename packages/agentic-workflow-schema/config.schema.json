@@ -636,6 +636,109 @@
         }
       }
     },
+    "decisions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional decision-model adapter: one provider entry `{ base_url, model, auth_env_var }` and one switch per published consumer. Absent means nothing is configured and nothing is switched on.",
+      "properties": {
+        "provider": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "base_url",
+                "model",
+                "auth_env_var"
+              ],
+              "description": "The provider formula: the endpoint, the model id and the NAME of the environment variable that carries the credential — never a secret value.",
+              "properties": {
+                "base_url": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://",
+                  "description": "The provider endpoint (an `http(s)` URL)."
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The model id the provider answers under."
+                },
+                "auth_env_var": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9_]*$",
+                  "description": "The environment-variable NAME that carries the credential (`DECISION_API_KEY`), never the secret itself."
+                }
+              }
+            }
+          ]
+        },
+        "consumers": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "One switch per published consumer: `on` enforces the decision, `shadow` records a recommendation without effect, `off` (the shipped default) runs the deterministic path alone.",
+          "properties": {
+            "triage-issue": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "shadow"
+              ],
+              "description": "The switch for the `triage-issue` consumer."
+            },
+            "route-triage": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "shadow"
+              ],
+              "description": "The switch for the `route-triage` consumer."
+            },
+            "ask-vs-assume": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "shadow"
+              ],
+              "description": "The switch for the `ask-vs-assume` consumer."
+            },
+            "command-risk": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "shadow"
+              ],
+              "description": "The switch for the `command-risk` consumer."
+            },
+            "test-surplus": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "shadow"
+              ],
+              "description": "The switch for the `test-surplus` consumer."
+            },
+            "batch-order": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "shadow"
+              ],
+              "description": "The switch for the `batch-order` consumer."
+            }
+          }
+        }
+      }
+    },
     "relay": {
       "type": "object",
       "additionalProperties": false,

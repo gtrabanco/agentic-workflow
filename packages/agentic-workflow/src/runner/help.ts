@@ -448,6 +448,13 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     summary: "reports pins that drifted from what the registry publishes, degrading visibly on a fetch failure",
     flags: ["--root", "--json"],
   },
+  signal: {
+    family: "sensor",
+    resolution: "project",
+    ops: ["run", "explain"],
+    summary: "the optional, config-gated SystemOne decision adapter: asks one template's typed question over the configured provider and records the call (fail-closed off)",
+    flags: ["--template", "--state", "--shadow", "--json", "--root"],
+  },
   "batch-scheduler": {
     family: "lane",
     resolution: "project",
