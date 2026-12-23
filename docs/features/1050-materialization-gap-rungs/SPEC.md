@@ -645,6 +645,7 @@ and the roadmap row settled).
 
 Issues, roadmap rows, related material. The PR closes absorbed issues via `Closes #N`. `none` if empty.
 
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/1122
 - Issue #1050 — this unit (roadmap row registered at the docs step).
 - Issue #746 (done, PR #795) — the materialization-gap sensor; the dimension
   this unit extends.
