@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1050-materialization-gap-rungs",
+  "event": "review",
+  "before": "f69c42a8bc928da431d7c5386fb120dc98b59eed",
+  "after": "44fe9bbeb58d9774eba27dda6003184751382ed4",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Relay leg 5's correction-batch record: the R1 row added to docs/features/1050-materialization-gap-rungs/SPEC.md's ## Log (commit 44fe9bbeb, which also carries it) records review attempt 1 of 3 (fresh context, relay leg 4) — verdict NEEDS-DECISION at f69c42a8b, one --guide blocker. One review mark, no finding-row movement; the receipt itself (external-verify.md, trimmable) carries no counter."
+}
