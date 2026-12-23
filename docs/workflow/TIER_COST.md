@@ -326,8 +326,8 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2392679 | 34 | 80020 | 12499 | 2300160 | 0 | 0 | 227040 | 28814 | 2026-12-22 | pi:reconstruct=01a29c4f-5e19-75ce-9242-671c8561ddb1 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 9281244 | 111 | 202528 | 65340 | 9013376 | 0 | 0 | 2172765 | 112293 | 2026-12-22 | pi:reconstruct=01a29c5f-5662-75ce-9242-672b532b2f19 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1327023 | 24 | 121369 | 7702 | 1197952 | 0 | 0 | 383433 | 24103 | 2026-12-22 | pi:reconstruct=01a29fc5-16f9-75ce-9242-679c5bf92b0f |
-| 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 25896275 | 189 | 411587 | 63632 | 25421056 | 0 | 0 | 5229254 | 960275 | 2026-12-23 | pi:reconstruct=01a2a110-152d-74f0-a135-dd1104dca9c6 |
-| 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 12927979 | 122 | 261054 | 23341 | 12643584 | 0 | 0 | 613374 | 766170 | 2026-12-23 | pi:reconstruct=01a2a163-88d2-74f0-a135-dd33f00dd2fd |
+| 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 26108091 | 190 | 412144 | 63691 | 25632256 | 0 | 0 | 5247088 | 960291 | 2026-12-23 | pi:reconstruct=01a2a110-152d-74f0-a135-dd1104dca9c6 |
+| 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 12927979 | 122 | 261054 | 23341 | 12643584 | 0 | 0 | 613374 | 837950 | 2026-12-23 | pi:reconstruct=01a2a163-88d2-74f0-a135-dd33f00dd2fd |
 | 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 34411379 | 214 | 436954 | 57881 | 33916544 | 0 | 0 | 1144717 | 2159232 | 2026-12-23 | pi:reconstruct=01a2a169-e9c1-74f0-a135-dd367dfea902 |
 | 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 30808419 | 206 | 751045 | 46750 | 30010624 | 0 | 0 | 1114299 | 3316831 | 2026-12-23 | pi:reconstruct=01a2a192-269f-74f0-a135-dd383645388b |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3094808 | 37 | 163149 | 34507 | 2897152 | 0 | 0 | 1167250 | 846669 | 2026-12-23 | pi:reconstruct=01a2a1c9-4b74-74f0-a135-dd40b9c4cf85 |
