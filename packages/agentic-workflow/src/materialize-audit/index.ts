@@ -33,7 +33,7 @@
  * here — never a second gate class.
  *
  * Usage
- *   materialize-audit [<dir> | --root <dir>] [--guide <path>] [--baseline <path>] [--json] [--debug|--profile]
+ *   materialize-audit [<dir> | --root <dir>] [--baseline <path>] [--json] [--debug|--profile]
  *   (node fallback, same argv)
  *
  * stdout: one fixed block — `materialization-receipt@1`, the root and guide, one
@@ -90,7 +90,7 @@ export const BASELINE_REL = ".agentic-workflow/materialize-baseline.txt";
 const SKIP_DIRS = new Set([".git", "node_modules", "dist", "coverage", ".worktrees", "tmp"]);
 
 const USAGE =
-  "usage: agentic-workflow materialize-audit [<dir> | --root <dir>] [--guide <path>] [--baseline <path>] [--json] [--debug|--profile]";
+  "usage: agentic-workflow materialize-audit [<dir> | --root <dir>] [--baseline <path>] [--json] [--debug|--profile]";
 
 /** One candidate row the sweep reports. */
 export interface Candidate {
@@ -538,14 +538,16 @@ export function main(argv: string[] = process.argv.slice(2), options: MainOption
       dirGiven = true;
       index += 1;
     } else if (arg === "--guide") {
-      // The guide is fixed to the product's own contract (`AGENTS.md`); the flag
-      // is accepted for parity with the runner's flag list but reads nothing else.
-      const value = argv[index + 1];
-      if (value === undefined || value.startsWith("--")) {
+      // The guide is fixed to the target's own contract (`AGENTS.md`, D6); the
+      // sweep never reads an alternate guide, so an explicit `--guide` is
+      // refused by name — an option consumed and discarded with success would
+      // be a silent ignore (review attempt 1's blocker).
+      if (argv[index + 1] === undefined || argv[index + 1].startsWith("--")) {
         process.stderr.write(`${USAGE}\n`);
         return 2;
       }
-      index += 1;
+      process.stderr.write(`materialize-audit: --guide is not supported; the guide is the target's ${GUIDE}\n${USAGE}\n`);
+      return 2;
     } else if (arg === "--baseline") {
       const value = argv[index + 1];
       if (value === undefined || value.startsWith("--")) {

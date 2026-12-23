@@ -434,7 +434,7 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     family: "knowledge",
     resolution: "project",
     summary: "sweeps a target's declared prose sources into rung-classified materialization-gap candidates, reporting not materializing",
-    flags: ["--root", "--guide", "--baseline", "--json"],
+    flags: ["--root", "--baseline", "--json"],
   },
   "guide-bytes": {
     family: "sensor",
