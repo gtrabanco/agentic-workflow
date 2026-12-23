@@ -65,13 +65,23 @@ export const GUIDE = "AGENTS.md";
 const DOC_MAP_HEADING = "Documentation map";
 /** The guide heading that carries the carrier-destination rules. */
 const WORKING_RULES_HEADING = "Working rules";
-/** A statement's `soft-by-design: <reason>` declaration (rung R4). */
-const SOFT_BY_DESIGN = /soft-by-design:\s*([^\n`]+)/iu;
+/** A statement's `soft-by-design: <reason>` declaration (rung R4). The capture
+ *  is trimmed and validated below — a placeholder reason is no declaration. */
+const SOFT_BY_DESIGN = /soft-by-design:\s*([^\n`|]+)/iu;
+/** A placeholder reason the grammar itself publishes (`<reason>`, an ellipsis,
+ *  an empty cell): a marker with no reason has declared nothing. */
+const PLACEHOLDER_REASON = /^(?:<[^>]+>|\.\.\.|…|-|n\/?a)$/iu;
+/** Narrative carriers a target's documentation map names: a log, a journal, a
+ *  roadmap, a changelog, a session record — history, not a rule statement. Its
+ *  bullets are entries, never convertible conventions. */
+const NARRATIVE_CARRIER = /(?:^|\/)(?:logs?|journal|roadmap|changelog|roadmap_summary)\.md$/iu;
 /** A statement's `Enforced by: <carrier>` back-pointer (S5): a backticked
  *  carrier or a code path, never an arbitrary narrative sentence. */
 const ENFORCED_BY = /enforced by:?\s*`([^`\n]+)`/iu;
-/** A rule-row `materialized: <gate>` or `materializable: #<n>` state cell. */
-const MATERIALIZED_STATE = /materializ(?:ed|able):\s*([A-Za-z0-9#_./-]+)/iu;
+/** A rule-row `materialized: <gate>` or `materializable: #<n>` state cell. The
+ *  capture keeps a `#<...>` / `#<n>` target whole (a `<` is not a class char, so
+ *  `#<issue>` would otherwise be read as a bare `#`). */
+const MATERIALIZED_STATE = /materializ(?:ed|able):\s*(#[^\s`|]+|[A-Za-z0-9_./-]+)/iu;
 /** The baseline entry separator: `<kind> | <statement>`. */
 const BASELINE_SEP = "|";
 /** The baseline file a target may declare entries in. */
@@ -197,10 +207,13 @@ function statementsOf(text: string): string[] {
     // line qualifies only when it pins a backticked `Enforced by:` carrier; an
     // ordinary sentence (or a log/roadmap bullet that merely talks about
     // enforcement) is never a candidate.
+    // The hasMarker check must use the same placeholder-aware readers, so a
+    // placeholder `soft-by-design: <reason>` and a `materializable: #<issue>`
+    // grammar-documentation bullet never qualify a statement.
     const hasMarker =
-      SOFT_BY_DESIGN.test(body) ||
+      softByDesignOf(body) !== null ||
       ENFORCED_BY.test(body) ||
-      MATERIALIZED_STATE.test(body) ||
+      materializedCarrier(body) !== null ||
       /^[A-Z]{2,}\d+[-_]/u.test(body) ||
       /IR\d+-/u.test(body);
     if (!hasMarker) continue;
@@ -210,10 +223,19 @@ function statementsOf(text: string): string[] {
   return out;
 }
 
-/** The carrier named by a rule row's `materialized:` / `materializable:` cell. */
+/** A `#<n>` / `#<issue>` target — a filed unit, never a carrier a gate could
+ *  read. `materializable: #<issue>` names a future unit, and no gate verifies
+ *  it; the marker is a state, not a carrier cell. A bare `#` (the template
+ *  grammar's own token) is a non-carrier too. */
+const ISSUE_TARGET = /^#(?:<[^>]+>|[0-9]+)?$/u;
+
+/** The carrier named by a rule row's `materialized:` / `materializable:` cell —
+ *  a `#<n>` issue target is a filed unit, never a carrier that binds the rule. */
 function materializedCarrier(body: string): string | null {
   const match = MATERIALIZED_STATE.exec(body);
-  return match ? match[1].trim() : null;
+  if (!match) return null;
+  const carrier = match[1].trim();
+  return ISSUE_TARGET.test(carrier) ? null : carrier;
 }
 
 /** The carrier the prose points at with `Enforced by: <carrier>`, if any. */
@@ -222,10 +244,14 @@ function enforcedByOf(body: string): string | null {
   return match ? match[1].trim() : null;
 }
 
-/** The `soft-by-design` reason, if the statement carries one. */
+/** The `soft-by-design` reason, if the statement carries a real one — a
+ *  placeholder (`<reason>`, ellipsis, empty) is not a declaration. */
 function softByDesignOf(body: string): string | null {
   const match = SOFT_BY_DESIGN.exec(body);
-  return match ? match[1].trim() : null;
+  if (!match) return null;
+  const reason = match[1].trim().replace(/[.,;]+$/u, "").trim();
+  if (reason === "" || PLACEHOLDER_REASON.test(reason)) return null;
+  return reason;
 }
 
 const RUNG_ORDER: readonly MaterializationRung[] = MATERIALIZATION_RUNGS;
@@ -251,6 +277,8 @@ function classifyRung(body: string): { rung: MaterializationRung; reason: string
   }
   const carrier = materializedCarrier(body);
   if (carrier !== null) {
+    // A carrier named in a published vocabulary (a `#<vocab>` export) is R2;
+    // a named gate/path carrier is R1. `#<issue>` is a filed unit, never a carrier.
     return {
       rung: carrier.startsWith("#") ? "published-vocabulary" : "existing-gate",
       reason: `carried by ${carrier}`,
@@ -267,6 +295,9 @@ function classifyRung(body: string): { rung: MaterializationRung; reason: string
 function collectCandidates(root: string, sources: string[]): Candidate[] {
   const candidates: Candidate[] = [];
   for (const rel of sources) {
+    // A narrative carrier the map names is read as context, never swept: its
+    // bullets are log entries, not rule statements a carrier could check.
+    if (NARRATIVE_CARRIER.test(rel)) continue;
     const full = path.resolve(root, rel);
     if (!full.startsWith(`${path.resolve(root)}${path.sep}`)) continue;
     let text: string;
