@@ -1,5 +1,7 @@
-// ledger-commit.test.ts — issue #727 S1a: the teardown commits the ledger it
-// just wrote, with zero model tokens and without failing the session.
+// ledger-commit.test.ts — issue #727 S1a as revised 2026-12-23: the teardown
+// commits the ledger alone, with zero model tokens and without failing the
+// session, and the settled runs write rows without committing them (the cadence
+// keeps the tracking ledger out of the routine merge windows dirty).
 //
 // Two halves, one contract. `createLedgerCommit` composes the spawn (the crate
 // command, at the runtime that launched pi, with a bounded wait); the wiring
@@ -143,7 +145,7 @@ test("a failing spawn is reported, never thrown", () => {
   assert.match(lines[0], /EAGAIN|failed/u);
 });
 
-test("a settled run commits the row it wrote, with no shutdown in sight", () => {
+test("a settled run writes its row and commits nothing — the cadence is session-end (issue #727 S1a withdrawn, 2026-12-23)", () => {
   const root = sandbox();
   fs.mkdirSync(path.join(root, "docs", "fix", "727-machine-ledger-commits"), { recursive: true });
   const recorder = recorders();
@@ -171,12 +173,10 @@ test("a settled run commits the row it wrote, with no shutdown in sight", () => 
   fire("turn_end", { message: { usage: { totalTokens: 750 } } });
   fire("agent_settled");
 
-  assert.equal(recorder.commits.length, 1, "the settled row is committed at the boundary that wrote it");
-  const last = recorder.writes[recorder.writes.length - 1];
-  assert.equal(last.teardown, true, "the commit follows the row it carries");
+  assert.equal(recorder.commits.length, 0, "the settle boundary writes the row and leaves the ledger uncommitted — the commit points are the git-fenced ones");
   assert.ok(
     recorder.writes.some((entry) => entry.unit === "727-machine-ledger-commits"),
-    "the row was written before its commit ran",
+    "the row was written before the session ends",
   );
 });
 
@@ -208,7 +208,8 @@ test("a settled run that wrote nothing new commits nothing", () => {
   fire("agent_settled");
   fire("agent_settled");
 
-  assert.equal(recorder.commits.length, 1, "a re-emission of the same sample spawns no second commit");
+  assert.equal(recorder.commits.length, 0, "a settle boundary commits nothing (cadence revised 2026-12-23); a re-emission of the same sample writes no second row either");
+  assert.equal(recorder.writes.length, 1, "the re-emitted sample is dropped by the accumulator, not rewritten");
 });
 
 test("each settled run that writes a new row commits that row", () => {
@@ -241,7 +242,8 @@ test("each settled run that writes a new row commits that row", () => {
     fire("agent_settled");
   }
 
-  assert.equal(recorder.commits.length, 2, "every written row is carried by its own commit, not latched to the first");
+  assert.equal(recorder.writes.length, 2, "every settled run still writes its own row into the sinks");
+  assert.equal(recorder.commits.length, 0, "no settle commits — the cadence revised 2026-12-23 keeps the rows uncommitted until the session ends, so a always-clean TIER_COST.md never crosses a merge window dirty");
 });
 
 test("a second row in the same session gets its own commit", () => {
