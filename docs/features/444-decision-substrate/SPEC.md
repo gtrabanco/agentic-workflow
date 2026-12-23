@@ -2,7 +2,7 @@
 type: feature
 scope: medium
 ac-hash: 2335bcb6e244178a73838094a3f20599566af0e5e3af07c4720ae4bc534346db
-roadmap_summary: decision-substrate — optional config-gated SystemOne adapter (`decide` producer, templates-as-data, per-consumer switches, discipline test); fail-closed off
+roadmap_summary: decision-substrate — optional config-gated SystemOne adapter (`signal` producer, templates-as-data, per-consumer switches, discipline test); fail-closed off
 ---
 
 # 444 — decision-substrate
