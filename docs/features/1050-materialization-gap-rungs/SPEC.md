@@ -515,8 +515,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   (decisions.md) — the issue + tree settled every claim (questions: none);
   the relay seam answer stays the owner's.
 - **P1** — 2026-12-23 04:59, unit cut + fused design/plan pass complete ·
-  commit `6e8696843` (unit cut) + the fused-pass commit — next: the owner's
-  seam answer, then P1 (schema vocabulary) execution.
+  commit `6e8696843` (unit cut) + `abd5ef1ea` (fused pass) — next: execution.
+- **E7** — 2026-12-23, `ask_user relay_seam` · answered · the owner selected
+  **relay legs** for the execution phases (1 of 1 answered; none left
+  unanswered) — the packet moves `Active`, leg 1 = P1, 5 legs total.
+- **D9** — 2026-12-23, relay seam answered: relay legs (decisions.md D9).
 
 ## Next
 

@@ -75,6 +75,14 @@ Resolutions:
   `/execute-phase 1050-materialization-gap-rungs P1`** — goes to the owner at
   this turn's close, and the turn stops for the answer. *unit-only*
 
+- **D9 (2026-12-23) — relay seam answered: relay legs.** The owner selected
+  relay (ask `58d03be5-8e6b-46fb-9f62-c61a95901dae`, 1 of 1 answered) — the
+  packet at `.agentic-workflow/relays/1050-materialization-gap-rungs/` moves
+  `State: Active`, leg 1 = P1 (schema vocabulary), 5 legs total = 4 phases + 1
+  coherence review, the final leg carrying the close-out ladder per the
+  relay-next line. Authority: the owner's answer at the `ask` seam (RELAY.md
+  §Bootstrap step 4). *unit-only*
+
 ## residual-promise@1 (the scaffold tasks' planned consumers)
 
 ```text
