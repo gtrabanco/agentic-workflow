@@ -58,6 +58,13 @@ import { createFeedback, parseFeedbackArgs } from "../feedback/index.ts";
 import { SystemOneClient, systemOneUrl } from "./client.ts";
 import type { SystemOneOutcome, SystemOneQuestion } from "./client.ts";
 import {
+  SHADOW_COMPARE_CONTRACT,
+  compareShadowRow,
+  readAuthorizedVerdict,
+  renderShadowRow,
+} from "./shadow.ts";
+import type { AuthorizedVerdict } from "./shadow.ts";
+import {
   consumerSwitchOf,
   decisionTemplatesDir,
   listDecisionTemplateIds,
@@ -181,6 +188,16 @@ export function endpointOf(baseUrl: string): string {
   }
 }
 
+/** The effective mode: a `shadow` switch forces shadow regardless of the flag;
+ *  the flag can only narrow an `on` consumer to shadow, never widen a shadow
+ *  one to `on`. */
+function effectiveModeOf(
+  consumerSwitch: "on" | "off" | "shadow",
+  flaggedMode: "shadow" | "on",
+): "shadow" | "on" {
+  return consumerSwitch === "shadow" || flaggedMode === "shadow" ? "shadow" : "on";
+}
+
 function degradationFallback(cause: SignalDegradationCause): DecisionDegradationFallback | null {
   if (cause === UNCONFIGURED) return null;
   return DECISION_DEGRADATION_FALLBACKS[cause];
@@ -281,7 +298,7 @@ export function renderSignalBlock(result: SignalResult): string {
 
 const USAGE = `usage: signal <run|explain> [options]
 
-  run --template <id> --state <file|-> [--shadow] [--json] [--root <dir>]
+  run --template <id> --state <file|-> [--shadow] [--expected <file>] [--json] [--root <dir>]
   explain <template-id> [--root <dir>]
 `;
 
@@ -294,7 +311,7 @@ function parseSignalArgs(argv: readonly string[]): SignalArgs | null {
   const op = argv[0];
   if (!op) return null;
   const flags = new Map<string, string | true>();
-  const valueFlags = new Set(["--template", "--state", "--root"]);
+  const valueFlags = new Set(["--template", "--state", "--root", "--expected"]);
   const boolFlags = new Set(["--shadow", "--json", "--debug", "--profile"]);
   // `explain <id>` names the template id as its one positional token; a second
   // positional has no meaning anywhere in this family, so it refuses.
@@ -428,6 +445,7 @@ async function runSignal(
   }
   const consumerSwitch = consumerSwitchOf(section, template.consumer);
   const provider = resolveDecisionProvider(section);
+  const effectiveMode = effectiveModeOf(consumerSwitch, flaggedMode);
 
   const auditLogPath = options.auditLogPath ?? path.join(root, ...DECISION_AUDIT_LOG_REL.split("/"));
   const provenanceBase = {
@@ -440,8 +458,44 @@ async function runSignal(
     state_digest: stateDigest,
   };
   const wantJson = parsed.flags.get("json") === true;
+  // The shadow pilot's compare row (P6, AC10): a `--shadow` run that also names
+  // an authorized verdict prints the compare block (and nothing enforces it);
+  // `--shadow` alone prints the signal block as before.
+  const expectedArg = parsed.flags.get("expected");
+  let authorized: AuthorizedVerdict | null = null;
+  if (typeof expectedArg === "string") {
+    if (effectiveMode !== "shadow") {
+      process.stderr.write("signal run: --expected is a shadow-pilot flag; pass --shadow or an `on`/`shadow` consumer\n");
+      return 2;
+    }
+    let expectedText: string;
+    try {
+      expectedText = fs.readFileSync(expectedArg, "utf8");
+    } catch (error) {
+      process.stderr.write(`SIGNAL REFUSAL — cannot read authorized verdict: ${(error as Error).message}\n`);
+      return 2;
+    }
+    const readExpected = readAuthorizedVerdict(expectedText);
+    if (!readExpected.ok) {
+      process.stderr.write(`SIGNAL REFUSAL — ${readExpected.detail}\n`);
+      return 2;
+    }
+    if (readExpected.templateId !== undefined && readExpected.templateId !== template.id) {
+      process.stderr.write(
+        `SIGNAL REFUSAL — authorized verdict names template ${readExpected.templateId}, not ${template.id}\n`,
+      );
+      return 2;
+    }
+    authorized = readExpected.verdict;
+  }
   const emit = (result: SignalResult): void => {
     appendAuditRow(auditLogPath, auditRowOf(result, template.question.id, now()));
+    if (authorized !== null) {
+      const row = compareShadowRow(result, authorized);
+      process.stdout.write(wantJson ? `${JSON.stringify(row, null, 2)}\n` : renderShadowRow(row));
+      feedback.done(`${result.template_id} · shadow-compare · ${row.agreement}`);
+      return;
+    }
     process.stdout.write(wantJson ? `${JSON.stringify(result, null, 2)}\n` : renderSignalBlock(result));
     feedback.done(`${result.template_id} · ${result.degradation?.cause ?? "answered"}`);
   };
@@ -450,7 +504,7 @@ async function runSignal(
   if (!provider.configured) {
     emit(makeResult({
       template,
-      mode: flaggedMode,
+      mode: effectiveMode,
       verdict: null,
       probabilities: {},
       confidence: null,
@@ -462,7 +516,7 @@ async function runSignal(
   if (consumerSwitch === "off") {
     emit(makeResult({
       template,
-      mode: flaggedMode,
+      mode: effectiveMode,
       verdict: null,
       probabilities: {},
       confidence: null,
@@ -471,9 +525,8 @@ async function runSignal(
     }));
     return;
   }
-  // A `shadow` switch forces shadow mode regardless of the flag; the flag can
-  // only narrow an `on` consumer to shadow, never widen a shadow one to `on`.
-  const effectiveMode: "shadow" | "on" = consumerSwitch === "shadow" || flaggedMode === "shadow" ? "shadow" : "on";
+  // Effective mode is already resolved (`effectiveMode`): a shadow switch
+  // forces shadow regardless of the flag; the flag only narrows.
 
   const client = options.client ?? new SystemOneClient();
   const outcome: SystemOneOutcome = await client.ask(provider.provider, { state, questions }, env);

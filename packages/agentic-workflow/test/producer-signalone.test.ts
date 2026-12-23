@@ -50,6 +50,12 @@ import {
 } from "../src/signalone/index.ts";
 import { SystemOneClient } from "../src/signalone/client.ts";
 import type { SystemOneOutcome } from "../src/signalone/client.ts";
+import {
+  SHADOW_COMPARE_CONTRACT,
+  compareShadowRow,
+  readAuthorizedVerdict,
+  renderShadowRow,
+} from "../src/signalone/shadow.ts";
 import type { SignalResult } from "../src/signalone/index.ts";
 import {
   consumerSwitchOf,
@@ -634,6 +640,169 @@ test("#444: a malformed state document is a refusal (exit 2)", () => {
     const result = spawnSync(process.execPath, [CLI, "signal", "run", "--template", "triage-route", "--state", statePath, "--root", root], { encoding: "utf8" });
     assert.equal(result.status, 2);
     assert.match(result.stderr, /SIGNAL REFUSAL — state is not valid JSON/u);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ── 10. the triage shadow pilot harness (P6, AC10) ───────────────────────────
+
+test("#444: the shipped triage-route template is valid data and explain prints its closed option set", () => {
+  const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+  const loaded = loadDecisionTemplate(repoRoot, "triage-route");
+  assert.equal(loaded.ok, true, JSON.stringify(loaded.ok ? [] : loaded.issues));
+  assert.ok(loaded.ok && loaded.template.consumer === "triage-issue");
+  const options = loaded.ok ? (loaded.template.question.options ?? []) : [];
+  assert.deepEqual(options, ["one-shot", "fix-now", "fix-in-unit", "promote", "postpone", "wontfix", "remove"]);
+  const result = spawnSync(process.execPath, [CLI, "signal", "explain", "triage-route", "--root", repoRoot], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^options: one-shot, fix-now, fix-in-unit, promote, postpone, wontfix, remove$/mu);
+});
+
+test("#444: compareShadowRow judges a match, a disagreement and a degradation — never an enforced verdict", () => {
+  const result: SignalResult = {
+    contract: SIGNAL_RESULT_CONTRACT,
+    template_id: "triage-route",
+    consumer: "triage-issue",
+    mode: "shadow",
+    verdict: "feature",
+    probabilities: { feature: 0.86 },
+    confidence: 0.86,
+    threshold: 0.7,
+    fallback: null,
+    degradation: null,
+    provenance: {
+      endpoint: "https://decision.example.test",
+      model: "systemone-1",
+      model_version: "v1",
+      template_id: "triage-route",
+      latency_ms: 12,
+      request_digest: "c".repeat(64),
+      state_digest: "d".repeat(64),
+    },
+  };
+  const match = compareShadowRow(result, { verdict: "feature" });
+  assert.equal(match.contract, SHADOW_COMPARE_CONTRACT);
+  assert.equal(match.agreement, "match");
+  assert.equal(match.recommendation, "feature");
+  assert.equal(match.authorized_verdict, "feature");
+
+  const disagree = compareShadowRow(result, { verdict: "fix" });
+  assert.equal(disagree.agreement, "disagree");
+
+  const degraded = compareShadowRow({ ...result, verdict: null, degradation: { cause: "below-threshold", detail: "0.6 < 0.8" }, fallback: "human-question" }, { verdict: "feature" });
+  assert.equal(degraded.agreement, "no-verdict", "a degradation never matches — its recommendation is absent");
+  assert.equal(degraded.degradation_cause, "below-threshold");
+  assert.equal(degraded.fallback, "human-question");
+
+  const block = renderShadowRow(match);
+  assert.match(block, /^SHADOW COMPARE — shadow-compare@1 · triage-route$/mu);
+  assert.match(block, /^agreement: match$/mu);
+  assert.match(block, /enforcement: none · shadow only/u);
+});
+
+test("#444: readAuthorizedVerdict accepts { verdict } and refuses a malformed document", () => {
+  assert.deepEqual(readAuthorizedVerdict(JSON.stringify({ verdict: "fix-now" })), { ok: true, verdict: { verdict: "fix-now" } });
+  const withTemplate = readAuthorizedVerdict(JSON.stringify({ template_id: "triage-route", verdict: "fix-now" }));
+  assert.ok(withTemplate.ok);
+  assert.equal(readAuthorizedVerdict("{ not json").ok, false);
+  assert.equal(readAuthorizedVerdict(JSON.stringify({ route: "fix-now" })).ok, false);
+  assert.equal(readAuthorizedVerdict(JSON.stringify({ verdict: "" })).ok, false);
+});
+
+test("#444: a shadow run with an authorized verdict prints the compare row and enforces nothing", async () => {
+  const { root } = fixture(templateDoc(), { config: { provider: PROVIDER, consumers: { "triage-issue": "shadow" } } });
+  try {
+    const { fetchImpl } = stubFetch(() => jsonResponse(answerDoc()));
+    const client = new SystemOneClient({ fetch: fetchImpl });
+    const statePath = path.join(root, "state.json");
+    const expectedPath = path.join(root, "expected.json");
+    fs.writeFileSync(statePath, JSON.stringify({ issue: 444 }));
+    fs.writeFileSync(expectedPath, JSON.stringify({ template_id: "triage-route", verdict: "fix" }));
+    let out = "";
+    const originalWrite = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: string) => {
+      out += chunk;
+      return true;
+    }) as typeof process.stdout.write;
+    try {
+      await signalMain(["run", "--template", "triage-route", "--state", statePath, "--shadow", "--expected", expectedPath, "--json", "--root", root], { client, env: { DECISION_API_KEY: "k" } });
+    } finally {
+      process.stdout.write = originalWrite;
+    }
+    const row = JSON.parse(out);
+    assert.equal(row.contract, SHADOW_COMPARE_CONTRACT);
+    assert.equal(row.agreement, "disagree", "the recommendation (feature) is compared against the authorized verdict (fix)");
+    assert.equal(row.recommendation, "feature");
+    assert.equal(row.authorized_verdict, "fix");
+    assert.equal(row.provenance.template_id, "triage-route");
+    const auditLines = fs.readFileSync(path.join(root, ".agentic-workflow", "decisions", "audit.jsonl"), "utf8").trim().split("\n");
+    assert.equal(auditLines.length, 1, "the call still lands one audit row");
+    assert.equal(JSON.parse(auditLines[0]).mode, "shadow");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("#444: an unreachable endpoint with an authorized verdict degrades to the recorded-fallback row, never a guess", async () => {
+  const { root } = fixture(templateDoc(), { config: { provider: PROVIDER, consumers: { "triage-issue": "shadow" } } });
+  try {
+    const { fetchImpl } = stubFetch(() => Promise.reject(new Error("ECONNREFUSED")));
+    const client = new SystemOneClient({ fetch: fetchImpl });
+    const statePath = path.join(root, "state.json");
+    const expectedPath = path.join(root, "expected.json");
+    fs.writeFileSync(statePath, JSON.stringify({ issue: 444 }));
+    fs.writeFileSync(expectedPath, JSON.stringify({ verdict: "feature" }));
+    let out = "";
+    const originalWrite = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: string) => {
+      out += chunk;
+      return true;
+    }) as typeof process.stdout.write;
+    try {
+      await signalMain(["run", "--template", "triage-route", "--state", statePath, "--shadow", "--expected", expectedPath, "--json", "--root", root], { client, env: { DECISION_API_KEY: "k" } });
+    } finally {
+      process.stdout.write = originalWrite;
+    }
+    const row = JSON.parse(out);
+    assert.equal(row.agreement, "no-verdict");
+    assert.equal(row.recommendation, null, "no guess when the endpoint is unreachable");
+    assert.equal(row.degradation_cause, "unreachable");
+    assert.equal(row.fallback, "deterministic-fallback");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("#444: --expected without --shadow is a refusal (exit 2) — the pilot flag never widens a consumer", async () => {
+  const { root } = fixture(templateDoc(), { config: { provider: PROVIDER, consumers: { "triage-issue": "on" } } });
+  try {
+    const { fetchImpl, calls } = stubFetch(() => jsonResponse(answerDoc()));
+    const client = new SystemOneClient({ fetch: fetchImpl });
+    const statePath = path.join(root, "state.json");
+    const expectedPath = path.join(root, "expected.json");
+    fs.writeFileSync(statePath, JSON.stringify({ issue: 444 }));
+    fs.writeFileSync(expectedPath, JSON.stringify({ verdict: "feature" }));
+    const code = await signalMain(["run", "--template", "triage-route", "--state", statePath, "--expected", expectedPath, "--root", root], { client, env: { DECISION_API_KEY: "k" } });
+    assert.equal(code, 2);
+    assert.equal(calls.length, 0, "a refusal calls no endpoint");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("#444: an authorized verdict naming another template is a refusal (exit 2)", async () => {
+  const { root } = fixture(templateDoc(), { config: { provider: PROVIDER, consumers: { "triage-issue": "shadow" } } });
+  try {
+    const { fetchImpl, calls } = stubFetch(() => jsonResponse(answerDoc()));
+    const client = new SystemOneClient({ fetch: fetchImpl });
+    const statePath = path.join(root, "state.json");
+    const expectedPath = path.join(root, "expected.json");
+    fs.writeFileSync(statePath, JSON.stringify({ issue: 444 }));
+    fs.writeFileSync(expectedPath, JSON.stringify({ template_id: "other-template", verdict: "fix" }));
+    const code = await signalMain(["run", "--template", "triage-route", "--state", statePath, "--shadow", "--expected", expectedPath, "--root", root], { client, env: { DECISION_API_KEY: "k" } });
+    assert.equal(code, 2);
+    assert.equal(calls.length, 0, "a refusal calls no endpoint");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
