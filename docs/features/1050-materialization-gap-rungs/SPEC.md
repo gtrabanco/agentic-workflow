@@ -445,7 +445,15 @@ the plan step).
 > here verbatim. This block is the machine's authoritative step list; the lane
 > never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
-*(pending: run after this doc exists — the triage step itself)*
+```text
+TRIAGE — 1050-materialization-gap-rungs (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: active (leg 1)
+```
 
 ## Findings
 
@@ -520,12 +528,34 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   **relay legs** for the execution phases (1 of 1 answered; none left
   unanswered) — the packet moves `Active`, leg 1 = P1, 5 legs total.
 - **D9** — 2026-12-23, relay seam answered: relay legs (decisions.md D9).
+- **P1** — 2026-12-23 (relay leg 1), Task P1 — the schema rung vocabulary:
+  `MATERIALIZATION_RUNGS` (closed, sorted, frozen; `existing-gate`,
+  `new-suite-gate`, `published-vocabulary`, `soft-by-design-prose`) +
+  `MaterializationRung` exported from
+  `packages/agentic-workflow-schema/src/index.ts`, the `normative-surfaces@1`
+  row `materialization-rung-vocabulary` in AGENTS.md, the guide budget re-pin
+  (864 lines / 262 machine / 18,905 est), the `.changeset/1050-…` minor intent,
+  and the generated roadmap row `1050` via `docs-generate`. Red-first: suite
+  at `ae2b4527a` (observed red: `Export named 'MATERIALIZATION_RUNGS' not
+  found`) → the implementation commit below.
+- **E8** — 2026-12-23, `bun packages/agentic-workflow-schema/test/materialization.test.ts`
+  · red at `ae2b4527a` (missing export) → green at the P1 commit · 6 pass.
+- **E9** — 2026-12-23, `bun test
+  packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` · exit 0 ·
+  38 pass / 0 fail; `bun test
+  packages/agentic-workflow-schema/test/normative-drift.test.ts` · exit 0 ·
+  24 pass / 0 fail; `bun run --cwd packages/agentic-workflow-schema test` ·
+  exit 0 · 1263 pass / 0 fail.
+- **E10** — 2026-12-23, `bun scripts/local-gate.ts --jobs 4 --push-base HEAD`
+  · exit 0 · `local-gate: PASS — 26 step(s)` (docs-generated-projection,
+  unit-lineage, skill-context documents and root suite green).
 
 ## Next
 
-The fused design/plan pass is recorded (D1–D8, INV-001–016, CLAIM-001–003,
-PE-001–005, ac-hash frozen). Next: the owner's seam answer (D8), then P1's
-hands-off or inline `/execute-phase 1050-materialization-gap-rungs P1`.
+The fused design/plan pass is recorded (D1–D9, INV-001–016, CLAIM-001–003,
+PE-001–005, ac-hash frozen); leg 1 delivered P1 (the schema rung vocabulary).
+Remaining: P2 (crate sweep command), P3 (skills/docs + declarations), P4
+(verification), then the final review.
 
 ## References
 

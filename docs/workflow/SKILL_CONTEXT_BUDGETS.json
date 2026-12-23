@@ -64,19 +64,20 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 863,
+        "linesMax": 864,
         "proseLinesMax": 602,
-        "estimateMax": 18867,
+        "estimateMax": 18905,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
           "rendered-facts@1"
         ],
-        "machineLines": 261,
+        "machineLines": 262,
         "blockLines": {
           "inviolable-rules@1": 19
         },
         "sources": {
+          "issue #1050 (materialization-gap rungs vocabulary, 2026-12-23)": "the guide's `normative-surfaces@1` gains one row, `materialization-rung-vocabulary`, pinning the `MATERIALIZATION_RUNGS` const `packages/agentic-workflow-schema/src/vocabularies.ts` publishes (issue #1050 S4/D5 — the sweep's closed rung ladder, the `materialization-candidate-vocabulary` row shape). The machine region moves 261 -> 262 lines and the guide measures 864 lines / 262 machine / 602 prose / 18,905 est with `runner skill-context --documents`; `linesMax` 863 -> 864, `machineLines` 261 -> 262 and `estimateMax` 18,867 -> 18,905 re-pin to the exact boundary the row spends (the fix #571 precedent). `proseLinesMax` (602) is unchanged. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "fix 1042 D12 (published AOT platform packages, 2026-12-22)": "the layout and the one-train working rule read `twelve companion npm packages` (four source packages plus eight optional platform binary packages); the guide measures 863 lines / 261 machine / 602 prose / 18,867 est with `runner skill-context --documents`, so `estimateMax` re-pins 18866 -> 18867 to the exact boundary the wording spends (the fix #571 precedent). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of origin/main into feat/812-review-system-fold (2026-12-17)": "the integration unions main's #807 host-byte-split guide edits with this branch's #812 prose; measured on the merged tree with `runner skill-context --documents`: 855 lines / 257 machine / 598 prose / 18,868 est — `linesMax` 854 -> 855 and `proseLinesMax` 597 -> 598 re-pin to the exact measurement, and `estimateMax` 19,090 -> 20,756 re-bases by the manifest's own arithmetic, ceil(18,868 x 1.10). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #991 (exit semantics contract, 2026-12-15)": "the guide's `normative-surfaces@1` gains one row, `exit-semantics`, binding the `block:exit-semantics@1` table the runner crate README publishes for the fail-closed reading producers (issue #991's directed correction from the model-capability experiment: refusal and insufficient-input share exit 1, distinguished by the receipt's own verdict line). The machine region moves 256 -> 257 lines and the guide measures 853 lines / 257 machine / 596 prose / 18,998 est with `runner skill-context --documents`; `linesMax` 852 -> 853, `machineLines` 256 -> 257 and `estimateMax` 18,976 -> 18,998 re-pin to the exact boundary the row spends (the fix #571 precedent), never the manifest's ceiling arithmetic. `proseLinesMax` (596) is unchanged. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
