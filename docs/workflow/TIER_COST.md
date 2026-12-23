@@ -327,8 +327,8 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 9281244 | 111 | 202528 | 65340 | 9013376 | 0 | 0 | 2172765 | 112293 | 2026-12-22 | pi:reconstruct=01a29c5f-5662-75ce-9242-672b532b2f19 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1327023 | 24 | 121369 | 7702 | 1197952 | 0 | 0 | 383433 | 24103 | 2026-12-22 | pi:reconstruct=01a29fc5-16f9-75ce-9242-679c5bf92b0f |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 25473612 | 187 | 411134 | 63438 | 24999040 | 0 | 0 | 5114492 | 936887 | 2026-12-23 | pi:reconstruct=01a2a110-152d-74f0-a135-dd1104dca9c6 |
-| 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 12797408 | 121 | 260764 | 23108 | 12513536 | 0 | 0 | 537472 | 714678 | 2026-12-23 | pi:reconstruct=01a2a163-88d2-74f0-a135-dd33f00dd2fd |
-| 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 33993603 | 212 | 436603 | 57736 | 33499264 | 0 | 0 | 1015061 | 2152493 | 2026-12-23 | pi:reconstruct=01a2a169-e9c1-74f0-a135-dd367dfea902 |
+| 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 12927979 | 122 | 261054 | 23341 | 12643584 | 0 | 0 | 613374 | 714678 | 2026-12-23 | pi:reconstruct=01a2a163-88d2-74f0-a135-dd33f00dd2fd |
+| 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 34202362 | 213 | 436685 | 57773 | 33707904 | 0 | 0 | 1103112 | 2159232 | 2026-12-23 | pi:reconstruct=01a2a169-e9c1-74f0-a135-dd367dfea902 |
 | 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 30610755 | 205 | 749951 | 46532 | 29814272 | 0 | 0 | 1082512 | 3134369 | 2026-12-23 | pi:reconstruct=01a2a192-269f-74f0-a135-dd383645388b |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2898775 | 35 | 162660 | 34291 | 2701824 | 0 | 0 | 1098530 | 845530 | 2026-12-23 | pi:reconstruct=01a2a1c9-4b74-74f0-a135-dd40b9c4cf85 |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 11647285 | 112 | 205751 | 55166 | 11386368 | 0 | 0 | 845464 | 1829658 | 2026-12-23 | pi:reconstruct=01a2a1e0-9796-74f0-a135-dd4467cf00b6 |
