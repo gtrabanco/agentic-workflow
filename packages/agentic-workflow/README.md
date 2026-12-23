@@ -168,7 +168,7 @@ Two sibling binaries ship in the same package and are invoked by the skills:
 |---|---|
 | `bin/path-guard.ts` | Tier 1 path-protection gate (feature 60): `path-guard --unit <unit-dir> --phase <P<n>> [--base <ref>]`, read-only and offline, printing `PATH-GUARD <pass\|fail> — <code>` · exit 0 pass, 1 fail, 2 usage |
 | `bin/turn-contract.ts` | Verifies the canonical turn contract's mechanical boxes: prints `TURN-CONTRACT ok` or `TURN-CONTRACT fail box<N>: <code>`; `--finished` also requires the pushed branch with its open pull request |
-| `bin/shared-merge.ts` | The shared-document merge driver's crate entry (issue #630), and the only one since the `scripts/` forwarder class was retired (issue #858): `<class> %O %A %B %L %P`, or `--install`. `.gitattributes`-armed checkouts use it when the project ships no `scripts/` tree |
+| `bin/shared-merge.ts` | The shared-document merge driver's crate entry (issue #630), and the only one since the `scripts/` forwarder class was retired (issue #858): `<class> %O %A %B %L %P`, or `--install`. `.gitattributes`-armed checkouts use it when the project ships no `scripts/` tree; the compiled binary arms itself with the dispatch-table form (`shared-merge <class> %O …`) instead of this entry |
 
 ## `workflow-status` — the eager forge read (issue #975 S2)
 

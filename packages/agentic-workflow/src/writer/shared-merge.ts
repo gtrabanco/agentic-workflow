@@ -85,6 +85,7 @@ import { fileURLToPath } from "node:url";
 
 import { SHARED_MERGE_CLASSES, SHARED_MERGE_REFUSAL_REASONS } from "@gtrabanco/agentic-workflow-schema";
 
+import { isEmbeddedProcess } from "../crate-entry.ts";
 import { structuralJsonMerge, telemetryRowKey, unionAppendOnly, unionLogEntries, unionTableRows } from "./merges.ts";
 import type { MergeConflict, MergeResult, RowKey } from "./merges.ts";
 
@@ -173,16 +174,24 @@ function currentEntry(explicit?: string): string {
 
 /**
  * The driver line git runs for one class (D3, unit 1011): the running
- * executable, quoted, then — only when that executable is a runtime and not
- * the crate itself — the entry file it has to start. A compiled binary needs
- * no entry argument (`bun compile` makes `process.execPath` the crate); a
- * script install still runs `bun` over the entry. One shape, both modes.
+ * executable, quoted, then the tokens the answering surface needs before the
+ * class and git's placeholders. Two shapes, both answering the class-prefixed
+ * argv form the mechanics read:
+ *
+ *  - source — `<runtime> <bin/shared-merge.ts> <class> %O …`: the entry file
+ *    resolves the class itself, so the class token follows the entry.
+ *  - compiled — `<binary> shared-merge <class> %O …`: the compiled binary
+ *    answers subcommands (`shared-merge` ships in its dispatch table); a bare
+ *    class token reached its `telemetry` command instead and exited 2 — the
+ *    refusal that armed the 2026-12-23 conflict storm.
  */
 export function driverCommand(root: string, cls: string, entry: string = currentEntry()): string {
   void root;
   const executable = JSON.stringify(process.execPath);
-  const self = process.execPath.endsWith("node") || process.execPath.endsWith("bun") ? ` ${JSON.stringify(entry)}` : "";
-  return `${executable}${self} ${cls} %O %A %B %L "%P"`;
+  const prefix = isEmbeddedProcess()
+    ? `${executable} ${JSON.stringify("shared-merge")}`
+    : `${executable} ${JSON.stringify(entry)}`;
+  return `${prefix} ${cls} %O %A %B %L "%P"`;
 }
 
 /** `--install`: arm one `merge.<driver>.driver` key per class, writing only the ones that differ. */
