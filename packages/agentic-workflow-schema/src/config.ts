@@ -14,6 +14,11 @@
  */
 
 import { CONTENT_AUTHOR_ASSOCIATIONS } from "./content-guard.js";
+import {
+  DECISION_CONSUMERS,
+  DECISION_CONSUMER_SWITCHES,
+  validateDecisionProviderEntry,
+} from "./decision-model.js";
 import { DOC_RETENTION_DEFAULTS, DOC_RETENTION_MODES, DOC_RETENTION_SCHEMA } from "./doc-retention.js";
 import { TELEMETRY_DISABLEABLE_FIELDS } from "./telemetry.js";
 
@@ -743,6 +748,91 @@ export function secretsScanIssues(value: unknown): ConfigIssue[] {
   return issues;
 }
 
+/**
+ * The `decisions` section (issue #444, unit `444-decision-substrate`): the
+ * optional, config-gated decision-model adapter's one config surface.
+ *
+ * Two keys and nothing else: `provider` is the one provider formula
+ * `{ base_url, model, auth_env_var }` (ND2 — auth is an environment-variable
+ * NAME, so key material placed in config is refused at the boundary) or `null`
+ * for "no provider configured", and `consumers` maps a published consumer name
+ * to one of the three switches `on` | `off` | `shadow` (S8: every consumer is
+ * individually disableable, the default is fully off).
+ *
+ * The closed vocabularies live in `decision-model.ts`, never restated here
+ * (IR1): the switch set is `DECISION_CONSUMER_SWITCHES` and the consumer names
+ * are `DECISION_CONSUMERS` — the schema renders both from the owner.
+ */
+/**
+ * The refinement the JSON-Schema subset cannot express: `anyOf` merges two
+ * unrelated branches into one generic `does not match any allowed shape`, so the
+ * provider entry's own faults are named at their path by the wire contract's
+ * validator (IR1: one owner for the formula). A value that is not an object is
+ * the schema's cloud, never the refinement's.
+ */
+export function decisionsIssues(value: unknown): ConfigIssue[] {
+  const provider = isRecord(value) ? value.provider : undefined;
+  if (provider === undefined || provider === null || !isRecord(provider)) return [];
+  const verdict = validateDecisionProviderEntry(provider, "decisions.provider");
+  return verdict.ok ? [] : [...verdict.issues];
+}
+
+export const DECISIONS_SCHEMA: JsonSchema = publish({
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Optional decision-model adapter: one provider entry `{ base_url, model, auth_env_var }` and one switch per published consumer. Absent means nothing is configured and nothing is switched on.",
+  properties: {
+    provider: {
+      anyOf: [
+        { type: "null" },
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["base_url", "model", "auth_env_var"],
+          description:
+            "The provider formula: the endpoint, the model id and the NAME of the environment variable that carries the credential — never a secret value.",
+          properties: {
+            base_url: {
+              type: "string",
+              minLength: 1,
+              pattern: "^https?://",
+              description: "The provider endpoint (an `http(s)` URL).",
+            },
+            model: {
+              type: "string",
+              minLength: 1,
+              description: "The model id the provider answers under.",
+            },
+            auth_env_var: {
+              type: "string",
+              pattern: "^[A-Z][A-Z0-9_]*$",
+              description:
+                "The environment-variable NAME that carries the credential (`DECISION_API_KEY`), never the secret itself.",
+            },
+          },
+        },
+      ],
+    },
+    consumers: {
+      type: "object",
+      additionalProperties: false,
+      description:
+        "One switch per published consumer: `on` enforces the decision, `shadow` records a recommendation without effect, `off` (the shipped default) runs the deterministic path alone.",
+      properties: Object.fromEntries(
+        DECISION_CONSUMERS.map((consumer) => [
+          consumer,
+          {
+            type: "string",
+            enum: [...DECISION_CONSUMER_SWITCHES],
+            description: `The switch for the \`${consumer}\` consumer.`,
+          },
+        ]),
+      ),
+    },
+  },
+});
+
 /** The feature sections every agentic-workflow install shares, tool-agnostic. */
 export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
   {
@@ -924,6 +1014,17 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
     defaults: { enabled: false, consent: [] },
   },
   {
+    key: "decisions",
+    category: "feature",
+    file: BASE_CONFIG_STEM,
+    path: ["decisions"],
+    description:
+      "Optional decision-model adapter: one provider entry `{ base_url, model, auth_env_var }` and one switch per published consumer (`on` | `off` | `shadow`). Absent means nothing is configured and nothing is switched on.",
+    schema: DECISIONS_SCHEMA,
+    defaults: { provider: null, consumers: {} },
+    refine: decisionsIssues,
+  },
+  {
     key: "relay",
     category: "feature",
     file: BASE_CONFIG_STEM,
@@ -1075,9 +1176,34 @@ export function validateJsonSchema(schema: JsonSchema, value: unknown, path: str
 }
 
 export function validateSectionValue(section: ConfigSectionSpec, value: unknown): ConfigIssue[] {
-  const issues = validateJsonSchema(section.schema, value, section.key);
-  if (issues.length > 0 || section.refine === undefined) return issues;
-  return section.refine(value).map((issue) => ({ path: keyPath(section.key, issue.path), message: issue.message }));
+  const raw = validateJsonSchema(section.schema, value, section.key);
+  // A refinement runs beside the schema's own cloud, never only when the cloud
+  // is empty: the contract publishes `decisionsIssues` and a reader calls it
+  // directly, so the two must agree (#444: `anyOf` collapses two branches into
+  // one generic line, and the refinement names the field that is actually
+  // wrong — the name-only rule, the env-var-name rule). A refinement whose
+  // cloud already names the same path is deduped so one fault reports once.
+  // The refinement's own paths are section-relative, like every other section
+  // refinement (`secretsScan`), so the prefix comes off before keyPath applies
+  // it — a provider fault then reads `decisions.provider.auth_env_var`, not a
+  // bracketed quoted segment.
+  if (section.refine === undefined) return raw;
+  const refined = section.refine(value).map((issue) => {
+    // The refinement reports section-relative paths, so the prefix comes off
+    // before the path is re-reported: a dotted relative segment lands under the
+    // section key as-is (`decisions.provider.auth_env_var`), a dotted segment
+    // outside it goes through keyPath, and a non-dotted segment (an array
+    // index) keeps the bracketed form keyPath gives it.
+    const relative = issue.path === section.key ? "" : issue.path.startsWith(`${section.key}.`) ? issue.path.slice(section.key.length + 1) : issue.path;
+    const path = relative === ""
+      ? section.key
+      : /^[a-z][a-zA-Z0-9_]*(?:\.[a-z][a-zA-Z0-9_]*)*$/u.test(relative)
+        ? `${section.key}.${relative}`
+        : keyPath(section.key, relative);
+    return { path, message: issue.message };
+  });
+  const seen = new Set(raw.map((issue) => `${issue.path}\u0000${issue.message}`));
+  return [...raw, ...refined.filter((issue) => !seen.has(`${issue.path}\u0000${issue.message}`))];
 }
 
 /**

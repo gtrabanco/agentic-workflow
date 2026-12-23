@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "444-decision-substrate",
+  "event": "fold",
+  "before": "f12347f12468fbfc8247d45ac40f6f2f02f8d5bc",
+  "after": "99019f31a3fa26af45fdfd52a95f3b4c2c3b6220",
+  "counts": {
+    "findings": -5,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The corrections fold closed all five findings: F1-F4 in the code commit a3033284c (https-only provider endpoint with the loopback exception, the state path contained under the project root, criteria required as an array, the serial tail chain without the busy-wait spin) and F5 in f12347f12 (AC3's validator now names the shipped signal subcommand, the ac-hash re-derives). The five ## Findings rows left the table for ## Log F1-F5 lines, and the cycle-1 review mark R1 landed; the net is findings -5 and reviewMarks +1."
+}

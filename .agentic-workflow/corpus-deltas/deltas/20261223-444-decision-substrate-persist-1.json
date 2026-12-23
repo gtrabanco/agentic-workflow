@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "444-decision-substrate",
+  "event": "persist",
+  "before": "a3033284c0aefd8709da47067ab07bc8e68ed32e",
+  "after": "f12347f12468fbfc8247d45ac40f6f2f02f8d5bc",
+  "counts": {
+    "findings": 5,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "The coherence review (leg 7) persisted five fix-now findings in the unit doc's ## Findings table via runner ceremony findings append: F1 the serial-guard microtask busy-wait (review-perf), F2 criteria:null cast through validateDecisionTemplate (review-code), F3 an http:// provider endpoint accepted beside the bearer credential (review-security), F4 the unbounded --state path traversal (review-security), F5 the frozen AC3 validator naming the non-shipped decide subcommand (review-verify). One commit carries the rows beside the docs rename, so the delta declares that findings-table growth for corpus-delta-check."
+}
