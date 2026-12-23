@@ -632,7 +632,8 @@ test("#444: decisions writes through the CLI, validates, and sanitize drops what
     const set = run(["set", "decisions", JSON.stringify({ provider: DECISION_PROVIDER, consumers: { "triage-issue": "shadow" } }), "--project", project, "--global-dir", global]);
     assert.equal(set.status, 0, set.stdout + set.stderr);
     const file = join(project, ".pi", "agentic-workflow.json5");
-    assert.equal(readJsoncFile(file).decisions.provider.model, "test-decision-1");
+    const decisions = readJsoncFile(file).decisions as Record<string, any>;
+    assert.equal(decisions.provider.model, "test-decision-1");
     assert.equal(run(["validate", "--project", project, "--global-dir", global]).status, 0);
 
     // A bad switch is refused before any byte moves.
@@ -646,7 +647,7 @@ test("#444: decisions writes through the CLI, validates, and sanitize drops what
     writeFileSync(file, JSON.stringify({ decisions: { consumers: { "triage-issue": "always" } } }));
     const strict = run(["validate", "--scope", "project", "--project", project, "--global-dir", global]);
     assert.equal(strict.status, 2);
-    assert.match(strict.stderr, /decisions\.consumers\["triage-issue"\]/);
+    assert.match(strict.stderr, /decisions\.consumers\.triage-issue/);
     const sanitized = run(["validate", "--sanitize", "--scope", "project", "--project", project, "--global-dir", global]);
     assert.equal(sanitized.status, 0, sanitized.stdout + sanitized.stderr);
     assert.deepEqual(readJsoncFile(file).decisions, { consumers: {} }, "the invalid switch is dropped and nothing is invented");

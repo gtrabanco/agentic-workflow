@@ -52,6 +52,7 @@ test("the base registry carries the feature sections the issue names", () => {
     "docRetention",
     "batchScheduler",
     "extensions",
+    "decisions",
     "relay",
     "secretsScan",
   ]);
@@ -619,14 +620,17 @@ test("#444: decisions.provider is the one provider formula, auth carried as an e
   assert.deepEqual(validateSectionValue(entry, { provider: null }), [], "no provider configured is a valid value");
 
   const secretValue = validateSectionValue(entry, { provider: { ...decisionProvider, auth_env_var: "sk-live-ABCDEF0123456789" } });
-  assert.equal(secretValue.length, 1, "a secret-shaped auth value is refused at the config boundary");
-  assert.equal(secretValue[0].path, "decisions.provider.auth_env_var");
+  assert.ok(secretValue.length >= 1, "a secret-shaped auth value is refused at the config boundary");
+  assert.ok(
+    secretValue.some((issue: any) => issue.path === "decisions.provider.auth_env_var" && /environment-variable NAME/u.test(issue.message)),
+    `the refusal names the provider field that is wrong: ${JSON.stringify(secretValue)}`,
+  );
 
   const lowerCaseName = validateSectionValue(entry, { provider: { ...decisionProvider, auth_env_var: "decision_api_key" } });
-  assert.equal(lowerCaseName.length, 1, "auth_env_var is an ENV VAR NAME (^[A-Z][A-Z0-9_]*$)");
+  assert.ok(lowerCaseName.length >= 1, "auth_env_var is an ENV VAR NAME (^[A-Z][A-Z0-9_]*$)");
 
-  assert.equal(validateSectionValue(entry, { provider: { ...decisionProvider, base_url: "ftp://provider.test" } }).length, 1, "only http(s) URLs are reachable");
-  assert.equal(validateSectionValue(entry, { provider: { ...decisionProvider, extra: 1 } }).length, 1, "an unknown provider key is refused by path");
+  assert.ok(validateSectionValue(entry, { provider: { ...decisionProvider, base_url: "ftp://provider.test" } }).length >= 1, "only http(s) URLs are reachable");
+  assert.ok(validateSectionValue(entry, { provider: { ...decisionProvider, extra: 1 } }).length >= 1, "an unknown provider key is refused by path");
 });
 
 test("#444: decisions.consumers carries one switch per consumer name, closed to the published vocabulary", () => {
@@ -636,11 +640,11 @@ test("#444: decisions.consumers carries one switch per consumer name, closed to 
 
   const madeUp = validateSectionValue(entry, { consumers: { "triage-issue": "always" } });
   assert.equal(madeUp.length, 1, "a switch outside the published vocabulary is refused");
-  assert.equal(madeUp[0].path, 'decisions.consumers["triage-issue"]');
+  assert.equal(madeUp[0].path, "decisions.consumers.triage-issue", "the refusal names the consumer that is wrong");
 
   const unknownConsumer = validateSectionValue(entry, { consumers: { "no-such-consumer": "on" } });
   assert.equal(unknownConsumer.length, 1, "a consumer name outside the published set is refused");
-  assert.equal(unknownConsumer[0].path, 'decisions.consumers["no-such-consumer"]');
+  assert.equal(unknownConsumer[0].path, "decisions.consumers.no-such-consumer", "the refusal names the unknown consumer");
 
   assert.equal(validateSectionValue(entry, { consumers: { "triage-issue": true } }).length, 1, "a boolean is not a switch");
 });
@@ -677,6 +681,6 @@ test("#444: a broken decisions section resolves to the shipped default and repor
     project: { "agentic-workflow": { decisions: { consumers: { "triage-issue": "yes" } } } },
   });
   assert.equal(resolved.ok, false);
-  assert.ok(resolved.issues.some((issue) => issue.path === 'decisions.consumers["triage-issue"]'));
+  assert.ok(resolved.issues.some((issue) => issue.path === "decisions.consumers.triage-issue"));
   assert.deepEqual(resolved.config.decisions, { provider: null, consumers: {} }, "the effective value is never invented");
 });

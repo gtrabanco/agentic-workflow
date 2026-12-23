@@ -4467,6 +4467,8 @@ export {
   RELAY_TRANSPORT_DEFAULT,
   composeConfigSchema,
   configFileCandidates,
+  DECISIONS_SCHEMA,
+  decisionsIssues,
   effectiveSections,
   fillDefaults,
   mergeContentGuardOverrides,
