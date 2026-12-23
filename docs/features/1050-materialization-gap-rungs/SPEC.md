@@ -632,14 +632,22 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   2 review surfaces (the product-audit reference among them); the gate asks for this
   committed `runner dimension-regression` run line, which the re-run now reads.
 
+- **P5** — 2026-12-23 (relay leg 5), review-attempt-1 correction batch: `--guide` refused by name — red-first suite case at `13f5d5f38` (observed red: exit 0 absorb), the fix at `aa40e975b` (the sweep refuses with exit 2 + `--guide is not supported; the guide is the target's AGENTS.md`, and the flag is un-advertised: module usage line + `USAGE` const, help.ts flags, crate README Commands row, RUNNER.md row); O2/O6 obligation cells moved `planned` → `verified` (verified by review attempt 1, receipt committed below); the pointer2 independence advisory disposition recorded in decisions.md D11 (not carried — admission-contract change left to the owner).
+- **E17** — 2026-12-23, `bun test packages/agentic-workflow/test/materialize-audit.test.ts` · red at `13f5d5f38` (the `--guide` absorb reproduced: exit 0, no refusal) → green at `aa40e975b` · 13 pass / 0 fail; `bun test packages/agentic-workflow/test/cli.surface.test.ts` · 13 pass; `runner.dispatch` + `aot-compiled-surface` · 17 pass; `bun run --cwd packages/agentic-workflow typecheck` · exit 0; `bun scripts/red-first.ts` · 0 findings; `bun scripts/version-parity-gate.ts --content` · PASS; `bun scripts/invocation-drift.ts` · PASS (1 usage string · 168 skill files).
+- **E18** — 2026-12-23, live probes over the fixed binary: `materialize-audit <dir> --guide docs/OTHER.md` · exit 2 · `--guide is not supported; the guide is the target's AGENTS.md` + the usage line, no receipt on stdout (the blocker's reproducer now fails closed); a declared toy target without the flag · exit 0 · receipt renders as before (1 existing-gate candidate, two pointer cells, tally unchanged).
+- **R1** — 2026-12-23, review attempt 1 of 3 (fresh context, relay leg 4) · HEAD `f69c42a8b` · verdict NEEDS-DECISION (1 blocker: the advertised-and-ignored `--guide` flag; 1 advisory: pointer2 independence) · gate exit 0 (24 steps). Receipt committed at the correction leg: `docs/features/1050-materialization-gap-rungs/external-verify.md`. Attempt 2 = delta verdict on `f69c42a8b` → the correction tip.
+
 ## Next
 
 The fused design/plan pass is recorded (D1–D10, INV-001–016, CLAIM-001–003,
 PE-001–005, ac-hash frozen); legs 1–3 delivered P1 (schema rung vocabulary), P2
 (the `materialize-audit` crate sweep command) and P3 (the skills/docs revision +
-the extraction cleanup), with P4's AC evidence run (E13–E16, G2). Remaining: the
-final fresh-context review, then the PR (open against `main` with `Closes #1050`
-and the roadmap row settled).
+the extraction cleanup), with P4's AC evidence run (E13–E16, G2). Leg 4 ran the
+fresh-context final review (attempt 1: NEEDS-DECISION, one `--guide` blocker);
+leg 5 landed the correction batch (P5, E17–E18, D11) and the receipt. Remaining:
+the delta review (attempt 2, blocker + delta diff `f69c42a8b` → tip + spot
+check), then the PR close-out (PR #1122 open with `Closes #1050`; roadmap row
+already settled).
 
 ## References
 
