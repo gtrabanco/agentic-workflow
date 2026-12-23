@@ -74,6 +74,7 @@ export const PUBLISHED_RUNNER_SUBCOMMANDS = [
   "setup",
   "setup-env",
   "shared-merge",
+  "signal",
   "single-repo-leaks",
   "skill-context",
   "skills",
