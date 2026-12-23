@@ -333,4 +333,4 @@ trailing prose would land outside it.
 | 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 10459958 | 92 | 144623 | 20679 | 10294656 | 0 | 0 | 408690 | 37360 | 2026-12-23 | pi:reconstruct=01a2a1fe-28e0-74f0-a135-dd46c9afeb8a |
 | 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 54812904 | 326 | 554494 | 58474 | 54199936 | 0 | 0 | 1321523 | 11893108 | 2026-12-23 | pi:reconstruct=01a2a204-faf1-74f0-a135-dd4a7ae1d0f1 |
 | null | null | null | deepseek-v4-flash | 0 | 27902719 | 217 | 320109 | 42258 | 27540352 | 0 | 0 | 1088528 | 976892 | 2026-12-23 | pi:reconstruct=01a2a2ce-ca6f-74f0-a135-dd4d9b94ba28 |
-| 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 4768311 | 62 | 161855 | 7416 | 4599040 | 0 | 0 | 359994 | 34668 | 2026-12-23 | pi:reconstruct=01a2a2ee-5d09-74f0-a135-dd4f1b2825e1 |
+| 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 75010490 | 418 | 556613 | 72565 | 74381312 | 0 | 0 | 1931838 | 3481569 | 2026-12-23 | pi:reconstruct=01a2a2ee-5d09-74f0-a135-dd4f1b2825e1 |
