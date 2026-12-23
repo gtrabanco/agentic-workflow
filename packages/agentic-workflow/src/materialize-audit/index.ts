@@ -55,6 +55,7 @@ import process from "node:process";
 import { MATERIALIZATION_RUNGS, type MaterializationRung } from "@gtrabanco/agentic-workflow-schema";
 
 import { BOUNDARY_SLOT, readSlots } from "../charter/interview.ts";
+import { sectionBounds } from "../runner/unit-doc-phases.ts";
 
 /** The receipt's fixed contract id. */
 export const CONTRACT = "materialization-receipt@1";
@@ -133,27 +134,14 @@ export interface MaterializeAuditResult {
 /** A refusal the caller reports and exits 1 on. */
 export class MaterializeAuditRefusal extends Error {}
 
-/** Split a guide into its `## <heading>` sections, `## ` heading → body. */
-function sectionsOf(guideText: string): Map<string, string> {
-  const sections = new Map<string, string>();
-  let current: string | null = null;
-  let buffer: string[] = [];
-  const flush = () => {
-    if (current !== null) sections.set(current, buffer.join("\n"));
-  };
-  for (const line of guideText.split(/\r?\n/u)) {
-    const heading = /^##\s+(.*\S)\s*$/u.exec(line);
-    const h3 = /^###\s+/u.test(line);
-    if (/^##\s+/u.test(line) && !h3 && heading) {
-      flush();
-      current = heading[1].trim();
-      buffer = [];
-    } else if (current !== null) {
-      buffer.push(line);
-    }
-  }
-  flush();
-  return sections;
+/** The body text of one level-2 section of the guide, fence-aware (`sectionBounds`
+ *  is the shared reader, never a second inline `## ` search); `null` when absent. */
+function sectionBody(guideText: string, name: string): string | null {
+  const bounds = sectionBounds(guideText, name);
+  if (bounds === null) return null;
+  const slice = guideText.slice(bounds[0], bounds[1]);
+  const newline = slice.indexOf("\n");
+  return newline === -1 ? "" : slice.slice(newline + 1);
 }
 
 /** The prose source paths a target declares in its guide's documentation map,
@@ -161,8 +149,8 @@ function sectionsOf(guideText: string): Map<string, string> {
  *  A path is a backticked token or a bare `dir/file.ext` token — both spellings a
  *  documentation-map cell uses. */
 export function declaredProseSources(guideText: string): string[] {
-  const map = sectionsOf(guideText).get(DOC_MAP_HEADING);
-  if (!map) return [];
+  const map = sectionBody(guideText, DOC_MAP_HEADING);
+  if (map === null) return [];
   const paths = new Set<string>();
   for (const line of map.split("\n")) {
     if (!line.trim().startsWith("|")) continue;
@@ -181,7 +169,7 @@ export function declaredProseSources(guideText: string): string[] {
 /** True when the target declares a carrier destination: a filled
  *  `Architectural boundaries` charter slot or a `Working rules` section. */
 export function declaresCarrierDestination(guideText: string): boolean {
-  if (sectionsOf(guideText).has(WORKING_RULES_HEADING)) return true;
+  if (sectionBody(guideText, WORKING_RULES_HEADING) !== null) return true;
   const slots = readSlots(guideText);
   const boundary = slots.find((slot) => slot.key === BOUNDARY_SLOT);
   return boundary !== undefined && boundary.state === "filled";
