@@ -595,3 +595,88 @@ test("#969: secretsScan.canaries is a prefix-only list with declared refusals", 
     assert.match(issues[0].message, /token|prefix/iu, "the refusal says only a prefix may be declared");
   }
 });
+
+// ---------------------------------------------------------------------------
+// Issue #444 — the `decisions` config section (unit 444-decision-substrate P2)
+// ---------------------------------------------------------------------------
+
+/** The pilot template every decisions case writes: one bounded `choice`. */
+const decisionProvider = { base_url: "https://provider.test/v1/systemone", model: "test-decision-1", auth_env_var: "DECISION_API_KEY" };
+
+test("#444: decisions is a base section whose default declares no provider and no consumer switch", () => {
+  const entry = section("decisions");
+  assert.ok(entry, "decisions is a base section");
+  assert.deepEqual(entry.defaults, { provider: null, consumers: {} }, "absent is the shipped posture: nothing configured, nothing switched on");
+  assert.deepEqual(validateSectionValue(entry, entry.defaults), []);
+
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS) as unknown as Record<string, any>;
+  assert.deepEqual(composed.properties.decisions, entry.schema);
+});
+
+test("#444: decisions.provider is the one provider formula, auth carried as an env-var NAME only", () => {
+  const entry = section("decisions");
+  assert.deepEqual(validateSectionValue(entry, { provider: decisionProvider }), []);
+  assert.deepEqual(validateSectionValue(entry, { provider: null }), [], "no provider configured is a valid value");
+
+  const secretValue = validateSectionValue(entry, { provider: { ...decisionProvider, auth_env_var: "sk-live-ABCDEF0123456789" } });
+  assert.equal(secretValue.length, 1, "a secret-shaped auth value is refused at the config boundary");
+  assert.equal(secretValue[0].path, "decisions.provider.auth_env_var");
+
+  const lowerCaseName = validateSectionValue(entry, { provider: { ...decisionProvider, auth_env_var: "decision_api_key" } });
+  assert.equal(lowerCaseName.length, 1, "auth_env_var is an ENV VAR NAME (^[A-Z][A-Z0-9_]*$)");
+
+  assert.equal(validateSectionValue(entry, { provider: { ...decisionProvider, base_url: "ftp://provider.test" } }).length, 1, "only http(s) URLs are reachable");
+  assert.equal(validateSectionValue(entry, { provider: { ...decisionProvider, extra: 1 } }).length, 1, "an unknown provider key is refused by path");
+});
+
+test("#444: decisions.consumers carries one switch per consumer name, closed to the published vocabulary", () => {
+  const entry = section("decisions");
+  assert.deepEqual(validateSectionValue(entry, { consumers: { "triage-issue": "shadow" } }), []);
+  assert.deepEqual(validateSectionValue(entry, { consumers: { "triage-issue": "off", "command-risk": "on" } }), []);
+
+  const madeUp = validateSectionValue(entry, { consumers: { "triage-issue": "always" } });
+  assert.equal(madeUp.length, 1, "a switch outside the published vocabulary is refused");
+  assert.equal(madeUp[0].path, 'decisions.consumers["triage-issue"]');
+
+  const unknownConsumer = validateSectionValue(entry, { consumers: { "no-such-consumer": "on" } });
+  assert.equal(unknownConsumer.length, 1, "a consumer name outside the published set is refused");
+  assert.equal(unknownConsumer[0].path, 'decisions.consumers["no-such-consumer"]');
+
+  assert.equal(validateSectionValue(entry, { consumers: { "triage-issue": true } }).length, 1, "a boolean is not a switch");
+});
+
+test("#444: every decisions key is optional and nothing else is online", () => {
+  const entry = section("decisions");
+  assert.deepEqual(validateSectionValue(entry, {}), [], "an empty section is the shipped default");
+  assert.equal(validateSectionValue(entry, { consumers: [], provider: [] }).length, 2, "the container shapes are refused, not coerced");
+  assert.ok(validateSectionValue(entry, { decisions2: {} }).length > 0, "an unknown key is refused by name");
+});
+
+test("#444: an unconfigured project resolves the decisions defaults, and the writer accepts a configured section", () => {
+  const resolved = resolveConfigDocuments({
+    sections: BASE_CONFIG_SECTIONS,
+    global: {},
+    project: {},
+  });
+  assert.equal(resolved.ok, true);
+  assert.deepEqual(resolved.config.decisions, { provider: null, consumers: {} }, "absent reads the shipped default");
+
+  const configured = resolveConfigDocuments({
+    sections: BASE_CONFIG_SECTIONS,
+    global: {},
+    project: { "agentic-workflow": { decisions: { provider: decisionProvider, consumers: { "triage-issue": "shadow" } } } },
+  });
+  assert.equal(configured.ok, true, JSON.stringify(configured.issues));
+  assert.deepEqual(configured.config.decisions, { provider: decisionProvider, consumers: { "triage-issue": "shadow" } });
+});
+
+test("#444: a broken decisions section resolves to the shipped default and reports its issue", () => {
+  const resolved = resolveConfigDocuments({
+    sections: BASE_CONFIG_SECTIONS,
+    global: {},
+    project: { "agentic-workflow": { decisions: { consumers: { "triage-issue": "yes" } } } },
+  });
+  assert.equal(resolved.ok, false);
+  assert.ok(resolved.issues.some((issue) => issue.path === 'decisions.consumers["triage-issue"]'));
+  assert.deepEqual(resolved.config.decisions, { provider: null, consumers: {} }, "the effective value is never invented");
+});
