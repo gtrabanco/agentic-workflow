@@ -49,6 +49,39 @@ import {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CRATE_CLI = path.resolve(HERE, "..", "bin", "agentic-workflow.ts");
+test("a `materializable: #<n>` state cell is a filed unit, never a published-vocabulary carrier (S3)", () => {
+  // `materializable: #<issue>` names a filed unit (the carrier is a future
+  // unit), so it is not a published-vocabulary carrier and must never be
+  // classified as one; the issue target is not a gate that verifies anything.
+  const root = toyRepo({
+    "AGENTS.md": `# AGENTS.md
+
+## Documentation map
+
+| Task | Required docs |
+|---|---|
+| Any change | docs/workflow/SKILL_AUTHORING.md |
+
+## Inviolable rules
+
+- \`IR10-x | a fact is asked, never guessed | skills/DESIGN.md#block:ask@1 | materializable: #644\`
+- \`IR1-y | a closed vocabulary has one owner | AGENTS.md | materialized: published-vocabulary-parity\`
+`,
+    "docs/workflow/SKILL_AUTHORING.md": "# Skill authoring\n\nOne PR per unit of work.\n",
+  });
+  try {
+    const result = buildMaterializeAudit(root);
+    const issueTarget = result.candidates.filter((c) => c.enforcedBy === "#644");
+    assert.equal(issueTarget.length, 0, "a `#<n>` issue target is never a carrier cell");
+    assert.ok(
+      result.candidates.some((c) => c.enforcedBy === "published-vocabulary-parity" && c.rung === "existing-gate"),
+      "a real materialized: gate still classifies at existing-gate",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 const COMMAND = "materialize-audit";
 
 /** One throwaway target tree per case, cleaned by its own `try/finally`. */
