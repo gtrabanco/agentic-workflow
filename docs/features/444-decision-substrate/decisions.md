@@ -20,7 +20,7 @@ id | question | resolution | authority | source | scope
 ```text
 residual-promise@1
 surface | consumer | date | owner
-packages/agentic-workflow/src/decide/index.ts (runner decide) | unit:444-decision-substrate (P6 shadow harness; later consumers: the parked backlog rows) | 2026-12-23 | lane
+packages/agentic-workflow/src/signalone/index.ts (runner signal) | unit:444-decision-substrate (P6 shadow harness; later consumers: the parked backlog rows) | 2026-12-23 | lane
 template/.agentic-workflow/decisions/triage-route.json | unit:444-decision-substrate (P6 shadow pilot) | 2026-12-23 | lane
 packages/agentic-workflow-schema/src/decision-model.ts | unit:444-decision-substrate (P3 producer reads the contract) | 2026-12-23 | lane
 ```
