@@ -1179,9 +1179,12 @@ thrown.
 Two destinations, one sample. The project's `tier-cost@2` (or `@3`) ledger
 (`docs/workflow/TIER_COST.md`) keeps one row per session: a new session appends
 with one atomic write, and a later emission of the same session replaces its own
-row. Each write boundary that produced a row — the settled run, or the final
-flush when it wrote one — commits that class alone (`chore(telemetry)`, never
-`git add -A`), so a host that never tears down still carries its own row. The ledger declares its own column list, so the writer follows whichever
+row. Every settled run writes its row, and the rows stay uncommitted until a
+git-fenced boundary commits the class alone (`chore(telemetry)`, never
+`git add -A`): the session's end, the next session's auto-reconstruction fill,
+or the pre-push gate's machine-ledger prelude. A commit per settled run kept
+the ledger dirty across the routine cross-checkout merges; the JSONL stream
+still carries every intermediate sample, so waiting costs nothing. The ledger declares its own column list, so the writer follows whichever
 generation the file was written with — `@3` is the one that can also spell an
 absent cell (the crate README carries its block). The JSONL file gets one JSON object per line at the path
 `telemetry.jsonFile` names (`.pi/.telemetry/sessions.jsonl` by default), one line

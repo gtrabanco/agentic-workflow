@@ -30,13 +30,16 @@
  *  - **Off registers no listener at all.** A listener that wakes up to find itself
  *    disabled is a cost with no feature, so `enabled: false` means `pi.on` is
  *    never called.
- *  - **The writer commits what it just wrote (#727 S1a).** The sink's last row
- *    can never be committed by the session that produced it — it lands when the
- *    run settles — so each write boundary asks the machine-ledger commit to
- *    carry the class alone: the settled emit that wrote a row, and the final
- *    flush when it wrote one the last run did not. A boundary that wrote nothing
- *    spends no spawn. The commit spends no model tokens, and a failure is
- *    reported instead of failing the session.
+ *  - **The writer rows stay uncommitted until the session ends (cadence revised
+ *    2026-12-23; #727's S1a settled-boundary commit withdrawn).** A commit kept
+ *    the tracking ledger dirty in every parallel checkout at routine merge
+ *    windows, and the shared-merge driver refused an uncommitted side — the
+ *    conflict storm the per-settle cadence existed to prevent. The settle
+ *    boundary now only writes the row; the commit points are the git-fenced
+ *    ones: session end (below), the next session's auto-reconstruct fill, and
+ *    the pre-push gate's machine-ledger prelude (#727 S1c), which commits the
+ *    class before any push dispatches the pool. The JSONL stream carries every
+ *    intermediate sample meanwhile, so waiting loses nothing.
  *  - **A broken destination is said out loud (#690 S3).** The accumulator reports
  *    every sink refusal; this file owns the channel (`onDegraded`, the operator's
  *    `notify` in a session, stderr for a caller that named none) and the latch
@@ -495,10 +498,13 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
       // observation, so the sample leaves memory at every settled run instead of
       // waiting for a teardown the host may never perform. The accumulator drops
       // a re-emission of the same sample, so a host that settles twice without
-      // new activity writes nothing twice — and only a boundary that wrote a
-      // row commits it: the host may never tear down (#727).
+      // new activity writes nothing twice. The row stays uncommitted machine
+      // ledger bytes here (cadence revised 2026-12-23): committing per settle
+      // kept the tracking ledger dirty across the routine merge windows, and a
+      // push already commits the pending rows — the gate's machine-ledger
+      // prelude (#727 S1c) — before the pool dispatches.
       pi.on("agent_settled", () => {
-        if (accumulator?.emit() != null) ledgerCommit?.commit();
+        accumulator?.emit();
       });
       pi.on("session_shutdown", () => {
         const written = accumulator?.flush();
