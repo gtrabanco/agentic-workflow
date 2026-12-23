@@ -286,8 +286,78 @@ test("the same tree renders the same bytes and the sweep writes nothing", () => 
   }
 });
 
+test("a placeholder soft-by-design marker is a placeholder, not a declaration (S3/S7)", () => {
+  // A statement whose `soft-by-design:` cell is the grammar's own placeholder
+  // (`<reason>`) or a bare marker with no reason has declared nothing: it must
+  // never classify onto the rung ladder as if it carried a real reason.
+  const root = toyRepo({
+    "AGENTS.md": `# AGENTS.md
+
+## Documentation map
+
+| Task | Required docs |
+|---|---|
+| Any change | docs/workflow/SKILL_AUTHORING.md |
+
+## Inviolable rules
+
+- \`IR1-x | a rule with no real reason | AGENTS.md | soft-by-design: <reason>\`
+- \`IR2-y | a rule with no reason at all | AGENTS.md | soft-by-design:\`
+`,
+    "docs/workflow/SKILL_AUTHORING.md": "# Skill authoring\n\nOne PR per unit of work.\n",
+  });
+  try {
+    const result = buildMaterializeAudit(root);
+    const placeholder = result.candidates.filter((c) => c.rung === "soft-by-design-prose");
+    assert.equal(placeholder.length, 0, "a placeholder reason is never a soft-by-design declaration");
+    assert.ok(
+      result.candidates.every((c) => c.kind === "skipped"),
+      "a statement with no real reason is a counted skip, never a classified row",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("narrative carriers named by the documentation map never flood the candidate table (S2, S7)", () => {
+  // The documentation map is a prose-source declaration, but a narrative
+  // carrier — a log, a journal, a roadmap, a changelog — is history, not a
+  // rule statement: its bullets are log entries, never convertible conventions.
+  const root = toyRepo({
+    "AGENTS.md": `# AGENTS.md
+
+## Documentation map
+
+| Task | Required docs |
+|---|---|
+| Picking up work | docs/ROADMAP.md, docs/LOGS.md, docs/workflow/SKILL_AUTHORING.md |
+
+## Working rules
+
+- Every command reports progress on stderr only.
+`,
+    "docs/ROADMAP.md": "# Roadmap\n\n- IR9-english-only | a roadmap note that only talks about the law\n",
+    "docs/LOGS.md": "# Logs\n\n- IR1-x | a session record mentioning a rule id\n- materialized: docs-language\n",
+    "docs/workflow/SKILL_AUTHORING.md": "# Skill authoring\n\n- \`IR9-english-only | every committed artifact is English | AGENTS.md | materialized: docs-language\`\n",
+  });
+  try {
+    const result = buildMaterializeAudit(root);
+    assert.ok(
+      result.candidates.every((c) => c.source !== "docs/ROADMAP.md" && c.source !== "docs/LOGS.md"),
+      "a narrative carrier's bullets are never candidates",
+    );
+    assert.ok(
+      result.candidates.some((c) => c.source === "docs/workflow/SKILL_AUTHORING.md" && c.rung === "existing-gate"),
+      "the rule-bearing source still classifies",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a usage error names the legal arguments and exits 2 (fail-closed)", () => {
   const result = sweep(["--invented-flag"]);
   assert.equal(result.status, 2, "an unknown flag is a usage error");
   assert.match(result.stderr, /usage:/u, "the usage error names the legal form");
 });
+
