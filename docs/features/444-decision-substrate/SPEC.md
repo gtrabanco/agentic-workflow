@@ -271,11 +271,6 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | S2 · packages/agentic-workflow/src/signalone/client.ts:144 | review-perf | WARNING | blocking | source | fold |
-| F2 | S3 · packages/agentic-workflow-schema/src/decision-model.ts:378 | review-code | WARNING | blocking | source | fold |
-| F3 | S4 · packages/agentic-workflow-schema/src/decision-model.ts:265 | review-security | CRITICAL | blocking | source | fold |
-| F4 | S4 · packages/agentic-workflow/src/signalone/index.ts:437 | review-security | WARNING | blocking | source | fold |
-| F5 | S6 · docs/features/444-decision-substrate/SPEC.md:101 | review-verify | WARNING | docs-only | plan | fold |
 
 ## Log
 
@@ -326,6 +321,14 @@ Append-only. Every line carries one kind token from `log-kind@1`.
 - **E22** — 2026-12-23, leg 6 (P8 head repair): the root gate failed at `root-suite` → `secret-scan` (range `4200d11..HEAD`): `FINDING packages/agentic-workflow-schema/test/config-contract.test.ts:622 — openai-key`, `FINDING packages/agentic-workflow/test/config-cli.test.ts:669 — github-token`, `secret-scan: 2 finding(s) · 0 allowlisted`; also `tests/local-gate.test.ts` (`a tree carrying a secret fails the gate through the shipped step`) failed because the sandbox copies the shared allowlist but not the #444 fixture files, so leg 3's two entries read `allowlist-stale` there. Root cause: leg 3's E13 repaired the scan with two allowlist entries for literal secret-shaped values instead of constructing the shape. Repair: both fixtures compose the token shape the way the existing suite does (`["sk-live-", "ABCDEF0123456789"].join("")`; `["ghp_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"].join("")`) and the two entries are removed from `scripts/secret-scan-allowlist.json` (back to the one pre-existing entry). Re-run · exit 0 · `secret-scan: 0 finding(s) · 1 allowlisted · verdict: PASS`; `bun test packages/agentic-workflow-schema/test/config-contract.test.ts` · exit 0 · 41 pass; `bun test packages/agentic-workflow/test/config-cli.test.ts` · exit 0 · 30 pass; `bun test tests/local-gate.test.ts` · exit 0 · 88 pass / 0 fail.
 
 - **G1** — 2026-12-23, leg 6, `bun packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run --root .` (HEAD `22f801354`) · exit 0 · `verdict: pass`, 21 step(s) in 357s (over the 180s wall), manifest digest `e73872f4bedff1e3`; `gate-receipt verify` · exit 0 · `status: current · verdict: pass`. The root-suite's 86 suites green.
+
+- **F1** — 2026-12-23, coherence review leg 7, folded at `a3033284c`: the serial guard's microtask busy-wait (`while (inFlight >= maxInFlight) await Promise.resolve()`) was a dead loop that would starve the in-flight continuation; removed the spin, the `tail` chain is the serialization (`await previous.catch(() => {})`). The concurrency suite pins three concurrent asks settling with peak 1 in flight.
+- **F2** — 2026-12-23, coherence review leg 7, folded at `a3033284c`: `validateDecisionTemplate` accepted `criteria: null` and cast it to `readonly string[]`; `criteria` is required, so a non-array is refused now (a later `.forEach` can no longer crash).
+- **F3** — 2026-12-23, coherence review leg 7, folded at `a3033284c`: `validateDecisionProviderEntry` accepted `http://` endpoints, which would ship the bearer credential in cleartext; an `https://` URL is required now, with `http://` allowed on loopback only.
+- **F4** — 2026-12-23, coherence review leg 7, folded at `a3033284c`: `--state <file>` read any path (a traversal would ship any file on disk to the endpoint); a path resolving outside the project root is refused now (`-` stdin unchanged).
+- **F5** — 2026-12-23, coherence review leg 7, folded at `f12347f12`: the frozen AC3 validator named `runner decide explain triage-route`, a subcommand that does not exist (the shipped name is `signal`) → exit 2; AC3's validator now names `runner signal explain triage-route`, the ac-hash re-derives (`668b8441fc6b…`), and the `## Integration surfaces` rows carry the same name. Plan repair per `DESIGN.md` § acceptance (the E21 precedent).
+
+- **R1** — 2026-12-23, coherence review leg 7, at HEAD `f12347f12`: cycle 1 of the review→fold loop. Axes run: review-code, review-security, review-perf (fused-inline) + review-verify (isolated). Five fix-now rows persisted (F1–F5), all folded at `a3033284c` (code) and `f12347f12` (docs); the gate citation at cycle 1 carried 17 pass rows.
 
 ## Next
 
