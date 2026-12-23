@@ -332,4 +332,4 @@ trailing prose would land outside it.
 | 1050-materialization-gap-rungs | null | null | deepseek-v4-flash | 0 | 27558040 | 188 | 580297 | 42831 | 26934912 | 0 | 0 | 814549 | 2795465 | 2026-12-23 | pi:reconstruct=01a2a192-269f-74f0-a135-dd383645388b |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2128565 | 27 | 92125 | 33112 | 2003328 | 0 | 0 | 820027 | 721600 | 2026-12-23 | pi:reconstruct=01a2a1c9-4b74-74f0-a135-dd40b9c4cf85 |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10443356 | 103 | 98245 | 54039 | 10291072 | 0 | 0 | 620382 | 1716955 | 2026-12-23 | pi:reconstruct=01a2a1e0-9796-74f0-a135-dd4467cf00b6 |
-| 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1012269 | 17 | 70528 | 7853 | 933888 | 0 | 0 | 69198 | 32372 | 2026-12-23 | pi:reconstruct=01a2a204-43f2-74f0-a135-dd4949c4b8a5 |
+| 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1293842 | 21 | 71642 | 9016 | 1213184 | 0 | 0 | 79396 | 218761 | 2026-12-23 | pi:reconstruct=01a2a204-43f2-74f0-a135-dd4949c4b8a5 |
