@@ -74,3 +74,4 @@
 - Commits: `7ce3b6e38` (roadmap settle), `a3033284c` (fold code), `f12347f12` (AC3 validator + integration-surface names), `99019f31a` (findings persisted + folded, R1), `310324ce8` (corpus-delta pins + gate/ledger).
 - Log/status: baton `State: Complete`, `Legs: 7 → 7`, `Phase: done`, `Location @ 310324ce8`; `Review: receipt current at 310324ce8 · pr …/pull/1123`; `runner relay check 444-decision-substrate` PASS.
 - Next: none — the relay's finish line is met; PR #1123 awaits the owner's merge.
+- Close-out (same leg, after the SPEC `## Next`/G2 edit moved the head): the review receipt was re-emitted at the pushed head `5ed45d55e` (the delta since `310324ce8` is docs bookkeeping only — SPEC `## Next` + G2 line, the relay packet), and the baton's Review line now names `5ed45d55e`. `relay check` PASS · `review-receipt verify --pr 1123` current · gate `pass` + current at the head.
