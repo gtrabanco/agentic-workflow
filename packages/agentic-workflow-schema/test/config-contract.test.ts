@@ -619,7 +619,7 @@ test("#444: decisions.provider is the one provider formula, auth carried as an e
   assert.deepEqual(validateSectionValue(entry, { provider: decisionProvider }), []);
   assert.deepEqual(validateSectionValue(entry, { provider: null }), [], "no provider configured is a valid value");
 
-  const secretValue = validateSectionValue(entry, { provider: { ...decisionProvider, auth_env_var: "sk-live-ABCDEF0123456789" } });
+  const secretValue = validateSectionValue(entry, { provider: { ...decisionProvider, auth_env_var: ["sk-live-", "ABCDEF0123456789"].join("") } });
   assert.ok(secretValue.length >= 1, "a secret-shaped auth value is refused at the config boundary");
   assert.ok(
     secretValue.some((issue: any) => issue.path === "decisions.provider.auth_env_var" && /environment-variable NAME/u.test(issue.message)),

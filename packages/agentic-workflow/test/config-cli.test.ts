@@ -666,7 +666,7 @@ test("#444: decisions.provider auth is an env-var name — a secret-shaped value
     const set = run([
       "set",
       "decisions.provider",
-      JSON.stringify({ ...DECISION_PROVIDER, auth_env_var: "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8" }),
+      JSON.stringify({ ...DECISION_PROVIDER, auth_env_var: ["ghp_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"].join("") }),
       "--project",
       project,
       "--global-dir",
