@@ -331,7 +331,7 @@ trailing prose would land outside it.
 | 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 20375755 | 161 | 151014 | 30181 | 20194560 | 0 | 0 | 602099 | 189698 | 2026-12-23 | pi:reconstruct=01a2a1be-7999-74f0-a135-dd3eff9199ea |
 | 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 33578024 | 215 | 375458 | 65542 | 33137024 | 0 | 0 | 1106193 | 2465646 | 2026-12-23 | pi:reconstruct=01a2a1ca-a4ef-74f0-a135-dd42bd6daec9 |
 | 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 11183099 | 97 | 253158 | 21397 | 10908544 | 0 | 0 | 543515 | 68756 | 2026-12-23 | pi:reconstruct=01a2a1fe-28e0-74f0-a135-dd46c9afeb8a |
-| 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 56784335 | 335 | 738435 | 59724 | 55986176 | 0 | 0 | 1488774 | 11909264 | 2026-12-23 | pi:reconstruct=01a2a204-faf1-74f0-a135-dd4a7ae1d0f1 |
+| 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 58114625 | 341 | 741253 | 60604 | 57312768 | 0 | 0 | 1531644 | 11910534 | 2026-12-23 | pi:reconstruct=01a2a204-faf1-74f0-a135-dd4a7ae1d0f1 |
 | null | null | null | deepseek-v4-flash | 0 | 30541780 | 231 | 473904 | 45732 | 30022144 | 0 | 0 | 1285231 | 1156232 | 2026-12-23 | pi:reconstruct=01a2a2ce-ca6f-74f0-a135-dd4d9b94ba28 |
 | 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 77592308 | 428 | 779596 | 74024 | 76738688 | 0 | 0 | 2093639 | 3521540 | 2026-12-23 | pi:reconstruct=01a2a2ee-5d09-74f0-a135-dd4f1b2825e1 |
 | 444-decision-substrate | log-session | 5.1.0-canary.20261223.1 | unlimited:z.ai/glm-5.3-flash | 21 | 2581818 | 10 | 222983 | 1459 | 2357376 | 0 | 0 | 161444 | 39971 | 2026-12-23 | pi:session=01a2a2ee-5d09-74f0-a135-dd4f1b2825e1#log-session |
@@ -340,3 +340,4 @@ trailing prose would land outside it.
 | 444-decision-substrate | log-session | 5.1.0-canary.20261223.1 | unlimited:z.ai/glm-5.3-flash | 48 | 1960864 | 13 | 143741 | 1699 | 1815424 | 0 | 0 | 201399 | 82265 | 2026-12-23 | pi:session=01a2a1b2-8462-74f0-a135-dd3b84e70db1#log-session |
 | 444-decision-substrate | log-session | 5.1.0-canary.20261223.1 | unlimited:z.ai/glm-5.3-flash | 53 | 3421964 | 17 | 204777 | 3107 | 3214080 | 0 | 0 | 210786 | 97418 | 2026-12-23 | pi:session=01a2a15b-a1fa-74f0-a135-dd2f4bb45d03#log-session |
 | 444-decision-substrate | log-session | 5.1.0-canary.20261223.1 | unlimited:z.ai/glm-5.3-flash | 25 | 2639061 | 14 | 153795 | 3474 | 2481792 | 0 | 0 | 168683 | 179340 | 2026-12-23 | pi:session=01a2a2ce-ca6f-74f0-a135-dd4d9b94ba28#log-session |
+| null | log-session | 5.1.0-canary.20261223.1 | unlimited:z.ai/glm-5.3-flash | 37 | 2647726 | 18 | 114495 | 2287 | 2530944 | 0 | 0 | 229517 | 78910 | 2026-12-23 | pi:session=01a2a1fe-28e0-74f0-a135-dd46c9afeb8a#log-session |
