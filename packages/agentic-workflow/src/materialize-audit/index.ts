@@ -66,8 +66,9 @@ const DOC_MAP_HEADING = "Documentation map";
 const WORKING_RULES_HEADING = "Working rules";
 /** A statement's `soft-by-design: <reason>` declaration (rung R4). */
 const SOFT_BY_DESIGN = /soft-by-design:\s*([^\n`]+)/iu;
-/** A statement's `Enforced by: <carrier>` back-pointer (S5). */
-const ENFORCED_BY = /enforced by:?\s*`?([^`\n]+)`?/iu;
+/** A statement's `Enforced by: <carrier>` back-pointer (S5): a backticked
+ *  carrier or a code path, never an arbitrary narrative sentence. */
+const ENFORCED_BY = /enforced by:?\s*`([^`\n]+)`/iu;
 /** A rule-row `materialized: <gate>` or `materializable: #<n>` state cell. */
 const MATERIALIZED_STATE = /materializ(?:ed|able):\s*([A-Za-z0-9#_./-]+)/iu;
 /** The baseline entry separator: `<kind> | <statement>`. */
@@ -202,19 +203,21 @@ function statementsOf(text: string): string[] {
     const isBullet = /^[-*]\s+/u.test(line);
     const isRuleRow = /^[A-Za-z0-9_-]+\s*\|/u.test(line);
     const body = line.replace(/^[-*]\s+/u, "");
-    // A bare prose line qualifies only when it carries a classifiable marker;
-    // an ordinary sentence is never a candidate.
-    const bareMarker = !isBullet && !isRuleRow && (ENFORCED_BY.test(body) || SOFT_BY_DESIGN.test(body));
-    if (!isBullet && !isRuleRow && !bareMarker) continue;
-    if (
+    // A statement is a bullet or a fenced rule row that carries a classifiable
+    // marker — a `soft-by-design:` reason, a backticked `Enforced by:` carrier, a
+    // `materialized:`/`materializable:` cell, or a rule id. A bare narrative prose
+    // line qualifies only when it pins a backticked `Enforced by:` carrier; an
+    // ordinary sentence (or a log/roadmap bullet that merely talks about
+    // enforcement) is never a candidate.
+    const hasMarker =
       SOFT_BY_DESIGN.test(body) ||
       ENFORCED_BY.test(body) ||
       MATERIALIZED_STATE.test(body) ||
       /^[A-Z]{2,}\d+[-_]/u.test(body) ||
-      /IR\d+-/u.test(body)
-    ) {
-      out.push(body);
-    }
+      /IR\d+-/u.test(body);
+    if (!hasMarker) continue;
+    if (!isBullet && !isRuleRow && !ENFORCED_BY.test(body)) continue;
+    out.push(body);
   }
   return out;
 }
