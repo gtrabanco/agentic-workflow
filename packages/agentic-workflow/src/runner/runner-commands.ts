@@ -107,4 +107,6 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   "ceremony-re-measure": lazy(() => import("../ceremony-re-measure/index.ts"), "main"),
   // #807: the always-loaded guide byte-ceiling guard.
   "guide-bytes": lazy(() => import("../guide-bytes/index.ts"), "main"),
+  // #444: the optional, config-gated SystemOne decision-model adapter.
+  signal: lazy(() => import("../signalone/index.ts"), "main"),
 });

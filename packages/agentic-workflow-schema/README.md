@@ -1148,3 +1148,42 @@ class | affecting | every other path — fail-closed, the class a path matching 
 | Export | Values | Meaning |
 | --- | --- | --- |
 | `STALENESS_ATTRIBUTION_CLASSES` | `non-affecting` · `ceremony-bookkeeping` · `affecting` | The closed class names a stale receipt's attribution reports; every consumer reads this constant, never a local string |
+
+## Decision-model wire contract (issue #444)
+
+The `decisions` config section (issue #444, unit `444-decision-substrate`) and the
+crate's `signal` producer speak one published contract; this package is its one
+home (`packages/agentic-workflow-schema/src/decision-model.ts`, owner:
+`vocabulary-residency@1`). No consumer restates these sets.
+
+```text
+decision-model@1
+kind | token | what it orders
+question-kind | noul | a yes / no ternary question — yes, no or null
+question-kind | choice | one of a closed, ordered option set the template declares
+question-kind | score | a bounded numeric score inside the template's range
+degradation-cause | timeout | the request did not settle inside the client's timeout
+degradation-cause | unreachable | the endpoint refused, errored or is not a URL
+degradation-cause | malformed-response | a body that is not the SystemOne answer shape
+degradation-cause | below-threshold | a well-formed answer whose confidence is under the template's threshold
+fallback | deterministic-fallback | the consumer's own deterministic path, unchanged by the adapter
+fallback | human-question | an explicit question to the operator, never a silent proceed
+consumer-switch | on | the consumer asks the endpoint
+consumer-switch | off | the consumer asks nothing (the default)
+consumer-switch | shadow | the consumer records a recommendation it does not enforce
+escalation-target | human-question | a below-threshold or degraded answer goes to a person
+escalation-target | deterministic-fallback | a below-threshold or degraded answer goes to the deterministic path
+escalation-target | llm-path | a below-threshold or degraded answer goes to the consumer's own model path
+```
+
+| Export | Values | Meaning |
+| --- | --- | --- |
+| `DECISION_QUESTION_KINDS` | `noul` · `choice` · `score` | The closed question kinds a `decision-template@1` document may ask |
+| `DECISION_DEGRADATION_CAUSES` | `timeout` · `unreachable` · `malformed-response` · `below-threshold` | The closed degradation matrix — total, each cause on its published fallback |
+| `DECISION_DEGRADATION_FALLBACKS` | per cause: `deterministic-fallback` (three wire causes) · `human-question` (`below-threshold`) | Every cause's one declared fallback |
+| `DECISION_CONSUMER_SWITCHES` | `on` · `off` · `shadow` | The per-consumer enable switch vocabulary (default off) |
+| `DECISION_CONSUMERS` | `triage-issue` · `route-triage` · `ask-vs-assume` · `command-risk` · `test-surplus` · `batch-order` | The closed consumer names a `consumers.<name>` entry may carry |
+| `DECISION_ESCALATION_TARGETS` | `human-question` · `deterministic-fallback` · `llm-path` | Where a below-threshold or degraded answer goes |
+| `DECISION_PROVIDER_FIELDS` | `base_url` · `model` · `auth_env_var` | The one provider formula — auth is an env-var NAME, never a secret value |
+| `DECISION_REQUEST_LIMITS` | `maxQuestions` 64 · `maxStateTokens` 16000 · `maxInFlight` 1 · `timeoutMs` 50000 · `retryAfter429Ms` 1000 | The request limits the adapter honors (ND3) |
+| `DECISION_TEMPLATE_CONTRACT_ID` · `DECISION_TEMPLATE_SCHEMA` · `DECISION_TEMPLATE_VERSION` | `agentic-workflow/decision-template` · `decision-template@1` · `1` | The contract id, schema token and version a template file declares |

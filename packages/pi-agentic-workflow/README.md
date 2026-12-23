@@ -1247,6 +1247,30 @@ a label with no command are the same defect. Instrumenting anything else (the
 repo's scripts, single tool calls) is out of scope: Pi's own session log already
 carries tool-level detail.
 
+## Decision-model adapter (optional, config-file only)
+
+The workflow carries one optional, config-gated decision-model adapter — a
+signal, never authority. It lives in the crate's `signal` producer
+(`runner signal run --template <id> --state <file|-> [--shadow] [--json]` and
+`runner signal explain <template-id>`): the `signal` subcommand is the family the
+crate publishes, templates are data under `template/.agentic-workflow/decisions/`,
+and the `decisions` config section carries the one provider entry
+`{ base_url, model, auth_env_var }` plus the per-consumer switches
+(`consumers.<name>`: `on` | `off` | `shadow`). No provider, model or vendor is
+named on this surface — a consumer resolves its provider facts through the
+producer CLI and never names a provider id (ND1), so a session describes the
+adapter provider-neutrally: the endpoint host and model id in the result's
+provenance come from the project's own resolved config.
+
+**Off by default, and the console will not offer it.** With no `decisions`
+section, or with the section and every consumer switched off, `signal run`
+records `unconfigured`, calls no endpoint and writes one fail-closed audit row —
+byte-identical to a run without the adapter (AC1/AC2). Every call that does reach
+the endpoint appends one JSONL row to `.agentic-workflow/decisions/audit.jsonl`,
+and `--shadow` records a recommendation nothing in the workflow enforces. The
+section is config-file-managed: the settings console gains no `decisions`
+section, which is what keeps the adapter fail-closed off on a fresh install.
+
 ## Session journal — auto log-session (optional)
 
 One mechanical entry in the project's `docs/LOGS.md` when a session ends: the

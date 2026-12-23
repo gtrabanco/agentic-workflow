@@ -601,3 +601,104 @@ test("#969: secretsScan.canaries drives the shipped scanner and refuses a full-t
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ── the decisions section (issue #444, unit 444-decision-substrate P2) ──────
+
+/** The one provider formula a decisions config carries (auth is a NAME). */
+const DECISION_PROVIDER = { base_url: "https://provider.test/v1/systemone", model: "test-decision-1", auth_env_var: "DECISION_API_KEY" };
+
+test("#444: decisions reads as a default section and its keys are listed as feature nodes", () => {
+  const { root, global, project } = fixture();
+  try {
+    const got = run(["get", "decisions", "--project", project, "--global-dir", global]);
+    assert.equal(got.status, 0, got.stderr);
+    assert.deepEqual(JSON.parse(got.stdout), { provider: null, consumers: {} }, "an unconfigured project resolves the off posture");
+
+    const listed = run(["list", "--project", project, "--global-dir", global, "--json"]);
+    const nodes: Array<{ path: string; category: string; defaultValue: unknown }> = JSON.parse(listed.stdout);
+    const provider = nodes.find((node) => node.path === "decisions.provider");
+    assert.ok(provider, "decisions.provider is a listed node");
+    assert.equal(provider!.category, "feature");
+    assert.equal(provider!.defaultValue, null);
+    assert.ok(nodes.some((node) => node.path === "decisions.consumers"), "decisions.consumers is a listed node");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("#444: decisions writes through the CLI, validates, and sanitize drops what no longer validates", () => {
+  const { root, global, project } = fixture();
+  try {
+    const set = run(["set", "decisions", JSON.stringify({ provider: DECISION_PROVIDER, consumers: { "triage-issue": "shadow" } }), "--project", project, "--global-dir", global]);
+    assert.equal(set.status, 0, set.stdout + set.stderr);
+    const file = join(project, ".pi", "agentic-workflow.json5");
+    const decisions = readJsoncFile(file).decisions as Record<string, any>;
+    assert.equal(decisions.provider.model, "test-decision-1");
+    assert.equal(run(["validate", "--project", project, "--global-dir", global]).status, 0);
+
+    // A bad switch is refused before any byte moves.
+    const before = readFileSync(file, "utf8");
+    const refused = run(["set", "decisions.consumers", JSON.stringify({ "triage-issue": "always" }), "--scope", "project", "--project", project, "--global-dir", global]);
+    assert.equal(refused.status, 2);
+    assert.match(refused.stderr, /CONFIG REFUSAL/);
+    assert.equal(readFileSync(file, "utf8"), before, "the refused write leaves the file byte-identical");
+
+    // A hand-written switch outside the vocabulary is reported by path and sanitize drops it.
+    writeFileSync(file, JSON.stringify({ decisions: { consumers: { "triage-issue": "always" } } }));
+    const strict = run(["validate", "--scope", "project", "--project", project, "--global-dir", global]);
+    assert.equal(strict.status, 2);
+    assert.match(strict.stderr, /decisions\.consumers\.triage-issue/);
+    const sanitized = run(["validate", "--sanitize", "--scope", "project", "--project", project, "--global-dir", global]);
+    assert.equal(sanitized.status, 0, sanitized.stdout + sanitized.stderr);
+    assert.deepEqual(readJsoncFile(file).decisions, { consumers: {} }, "the invalid switch is dropped and nothing is invented");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("#444: decisions.provider auth is an env-var name — a secret-shaped value never reaches a config file", () => {
+  const { root, global, project } = fixture();
+  try {
+    mkdirSync(join(project, ".pi"), { recursive: true });
+    const file = join(project, ".pi", "agentic-workflow.json5");
+    writeFileSync(file, '{ "memory": { "engram": true } }');
+    const before = readFileSync(file, "utf8");
+    const set = run([
+      "set",
+      "decisions.provider",
+      JSON.stringify({ ...DECISION_PROVIDER, auth_env_var: ["ghp_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"].join("") }),
+      "--project",
+      project,
+      "--global-dir",
+      global,
+    ]);
+    assert.equal(set.status, 2, set.stdout + set.stderr);
+    assert.match(set.stderr, /CONFIG REFUSAL/);
+    assert.equal(readFileSync(file, "utf8"), before, "the secret-shaped value never reaches the file");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("#444 (absent behaviour): a hand-written decisions section survives the writer and is read back", () => {
+  // The off-state writer promise (S7, owner requirement 8): a project whose
+  // config carries a `decisions` section with every consumer off gets the same
+  // bytes back from a `config default` run as an unconfigured one, and the
+  // section resolves exactly as written.
+  const { root, global, project } = fixture();
+  try {
+    mkdirSync(join(project, ".pi"), { recursive: true });
+    const file = join(project, ".pi", "agentic-workflow.json");
+    const written = JSON.stringify({ decisions: { provider: DECISION_PROVIDER, consumers: { "triage-issue": "off" } } });
+    writeFileSync(file, written);
+    const materialized = run(["default", "--scope", "project", "--no-backup", "--project", project, "--global-dir", global, "--json"]);
+    assert.equal(materialized.status, 0, materialized.stdout + materialized.stderr);
+    const after = readJsoncFile(file);
+    assert.deepEqual(after.decisions, { provider: DECISION_PROVIDER, consumers: { "triage-issue": "off" } }, "the operator's decisions section is kept verbatim");
+    const resolved = run(["get", "decisions", "--scope", "resolved", "--project", project, "--global-dir", global]);
+    assert.equal(resolved.status, 0, resolved.stderr);
+    assert.deepEqual(JSON.parse(resolved.stdout), { provider: DECISION_PROVIDER, consumers: { "triage-issue": "off" } });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

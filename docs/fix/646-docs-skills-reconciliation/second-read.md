@@ -205,6 +205,7 @@ docs/pre-spec/2026-12-18-1045-typescript-conversion-js-frontier.md | 2-rarely | 
 docs/pre-spec/2026-12-18-1052-init-workspace-fresh-default.md | 2-rarely | full | read end-to-end this session (unit 1052's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
 docs/pre-spec/2026-12-21-1102-pin-drift-fold.md | 2-rarely | full | read end-to-end this session (unit 1102's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
 docs/pre-spec/2026-12-22-1042-bun-150-migration-d9.md | 2-rarely | full | read end-to-end this session (unit 1042's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P6 gate run — same repair as the rows above
+docs/pre-spec/2026-12-23-444-decision-substrate.md | 2-rarely | full | read end-to-end this session (unit 444's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P8 gate repair — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -425,6 +426,8 @@ skills/workflow-status/references/PORTABILITY.md | 2-rarely | scanned | structur
 skills/workflow-status/references/PRE_EXECUTION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/workflow-status/references/SENSOR_CORE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/workflow-status/references/SENSOR_SIGNALS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+template/.agentic-workflow/decisions/README.md | 1-on-demand | full | written and read end-to-end by unit 444: the decisions template tree's wiring note (field table, config wiring and producer invocations)
+template/.agentic-workflow/decisions/triage-route.json | 1-on-demand | full | written and read end-to-end by unit 444: the triage shadow pilot template (choice over the published TRIAGE_VERDICTS set, threshold 0.8, human-question escalation)
 template/.agentic-workflow/hooks/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/adapters/copilot-guard.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/adapters/normalize-hook-payload.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -464,6 +467,7 @@ template/.github/hooks/agentic-workflow.json.example | 2-rarely | scanned | stru
 template/.github/workflows/agentic-workflow-journal.yml.example | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.opencode/plugins/agentic-workflow-guard.ts.example | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/AGENTS.md | 1-on-demand | full | read end-to-end this session
+template/README.md | 1-on-demand | full | written and read end-to-end by unit 444: the template tree's README (decisions heading + fail-closed note)
 template/docs/CAPABILITIES.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/LOGS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/architecture/ARCHITECTURAL_INVARIANTS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

@@ -1,0 +1,28 @@
+{
+  "contract": "agentic-workflow/decision-template",
+  "version": 1,
+  "schema": "decision-template@1",
+  "id": "triage-route",
+  "consumer": "triage-issue",
+  "question": {
+    "id": "route",
+    "kind": "choice",
+    "text": "Which triage route applies to this issue?",
+    "options": ["one-shot", "fix-now", "fix-in-unit", "promote", "postpone", "wontfix", "remove"]
+  },
+  "criteria": [
+    "one-shot: the change is a single bounded correction with no open question",
+    "fix-now: the finding blocks a change already in flight and the repair is local",
+    "fix-in-unit: the repair belongs to the unit being worked and is not urgent",
+    "promote: the item is a decision that belongs to a permanent owner doc",
+    "postpone: the item is real but its trigger has not arrived",
+    "wontfix: the item is out of scope by a recorded decision",
+    "remove: the surface is superseded and must be deleted"
+  ],
+  "threshold": 0.8,
+  "escalation": { "target": "human-question" },
+  "cascade": {
+    "reask": false,
+    "facts": ["route"]
+  }
+}
