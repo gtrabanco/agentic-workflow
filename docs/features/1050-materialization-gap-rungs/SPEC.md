@@ -549,13 +549,50 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E10** — 2026-12-23, `bun scripts/local-gate.ts --jobs 4 --push-base HEAD`
   · exit 0 · `local-gate: PASS — 26 step(s)` (docs-generated-projection,
   unit-lineage, skill-context documents and root suite green).
+- **P2** — 2026-12-23 (relay leg 2), Task P2 — the on-demand `materialize-audit`
+  sweep command in the crate: `packages/agentic-workflow/src/materialize-audit/index.ts`
+  (contract `materialization-receipt@1`), registered in `runner-commands.ts` +
+  `help.ts`, the crate README Commands row + generated usage token, the
+  `runner-contract` RUNNER.md row, the `normative-surface-grammar` inventory
+  claim for the P1 `materialization-rung-vocabulary` row, and the `.changeset`
+  crate bump + reading-coverage pre-spec row. It reads the target's own
+  declarations (documentation map section + charter `Architectural boundaries`
+  slot / `Working rules`) through the shared `sectionBounds` reader, answers
+  `n/a` on an undeclaring target, classifies candidates on the published
+  `MATERIALIZATION_RUNGS` ladder cheapest-sufficient first, carries the
+  `Enforced by:` back-pointer cell and `materialized:` carrier, applies
+  exact-or-skip admission with counted skips, and reports a stale shrinking-only
+  baseline entry (`baseline-stale`). Red-first: suite at `da939a632` observed
+  red (`Cannot find module '../src/materialize-audit/index.ts'`) → green at
+  `6c3cafef5`, then two follow-up fixes (`857c8aa46` statement extraction
+  tightened to rule markers; `2e036aba4` section reads routed through
+  `sectionBounds` after `structural-sibling-pins` refused the inline `## ` search).
+- **E11** — 2026-12-23, `bun test packages/agentic-workflow/test/materialize-audit.test.ts`
+  · red at `da939a632` → green at `6c3cafef5` → 9 pass / 0 fail at `2e036aba4`
+  (covers the `n/a` receipt, the declared sweep + rung values, skip counting,
+  rung ordering, the `Enforced by:` cell, the baseline-stale row, IR12 stderr
+  separation, determinism/no-write and the usage-error exit 2).
+- **E12** — 2026-12-23, `bun run --cwd packages/agentic-workflow typecheck`
+  · exit 0 · `No type errors in 442 files`; the surface-pinning suites
+  (`runner.dispatch`, `cli.surface`, `cli.help`, `prose-gate-inventory`,
+  `runner.distribution`) 75 pass / 0 fail; `bun scripts/red-first.ts` PASS,
+  0 findings; `bun scripts/version-parity-gate.ts --content` PASS.
+- **G1** — 2026-12-23, `bun scripts/local-gate.ts --jobs 4 --push-base HEAD`
+  · exit 0 · `local-gate: PASS — 24 step(s)` at `2e036aba4` (the wall note
+  `386s` over 180s is load from concurrent runs, not a failing step).
+- **P2 (remaining)** — candidate extraction still picks narrative bullets from
+  `docs/LOGS.md` as `skipped` rows (noise in the live AC1 run); tightening the
+  prose-source extraction over narrative carriers belongs to P3/P4.
 
 ## Next
 
 The fused design/plan pass is recorded (D1–D9, INV-001–016, CLAIM-001–003,
-PE-001–005, ac-hash frozen); leg 1 delivered P1 (the schema rung vocabulary).
-Remaining: P2 (crate sweep command), P3 (skills/docs + declarations), P4
-(verification), then the final review.
+PE-001–005, ac-hash frozen); leg 1 delivered P1 (the schema rung vocabulary);
+leg 2 delivered P2 (the `materialize-audit` crate sweep command, gate green at
+`2e036aba4`). Remaining: P3 (skills/docs: product-audit sweep section, crate
+README `materialization@1` row, this repo's declaration rows, roadmap settle),
+P4 (verification: AC1 live run, AC2 fixture, AC3/AC4 gate runs), then the final
+review.
 
 ## References
 
