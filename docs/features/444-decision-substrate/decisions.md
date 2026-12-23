@@ -29,3 +29,19 @@ packages/agentic-workflow-schema/src/decision-model.ts | unit:444-decision-subst
 
 - assumed 2026-12-23 — the pilot harness reads its "authorized verdict" rows from a JSON file the operator points at (`--expected <file>`), instead of coupling the validator to the forge: cheapest reversible default, correctable by the owner without rework.
 - assumed 2026-12-23 — `runner decide` reads templates from `<repo-root>/template/.agentic-workflow/decisions/` (create-if-missing), so the same tree answers both the product copy and per-project overrides; #427 merge rules decide a project's own `decisions-templates` override path later if one is ever requested (recorded in ## Future cost, not invented now).
+
+## Findings recorded in-session (not scope decisions — for the coherence review)
+
+- **Pre-existing test-isolation defect, recorded only (2026-12-23, leg 5).** A single-process
+  `bun test packages/agentic-workflow/test/` runs `cli.seam.test.ts`, which calls the bin's
+  `run()` in-process; `run()` executes `registerProjectExtensions()` against the checkout root
+  and loads this repository's consented `aw-surface` extension (`surface-report`) into the
+  process-global runner registry, so later suites in the same process (`cli.surface.test.ts`'s
+  help-envelope row set, `runner.extensions.test.ts`'s extensions-off surface identity) see an
+  extra `surface-report` name and fail. Each suite in its own process — what
+  `scripts/run-root-suite.ts` and the crate's `bun run test` do — is green (208/208 PASS).
+  Proven pre-existing on `origin/main`: `cli.seam.test.ts` landed 2026-12-15 (`e7ad71545`)
+  after the aw-surface hermetic fix (2026-12-07, `5afcf74f5`), and `surface-report` is
+  consented on main. Not #444's; a repair (reset the registry after the in-process `run`, or a
+  hermetic bin entry for `cli.seam`) belongs to its own unit. Recorded so the AC9 verbatim
+  command (`bun test <schema> <crate> <pi>` in one invocation) is not read as a #444 regression.
