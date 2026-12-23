@@ -330,9 +330,11 @@ Append-only. Every line carries one kind token from `log-kind@1`.
 
 - **R1** — 2026-12-23, coherence review leg 7, at HEAD `f12347f12`: cycle 1 of the review→fold loop. Axes run: review-code, review-security, review-perf (fused-inline) + review-verify (isolated). Five fix-now rows persisted (F1–F5), all folded at `a3033284c` (code) and `f12347f12` (docs); the gate citation at cycle 1 carried 17 pass rows.
 
+- **G2** — 2026-12-23, leg 7, `bun packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run --root .` at HEAD `310324ce8` · exit 0 · `verdict: pass`, 21 step(s) in 393s, 21 passed / 0 failed / 0 skipped; `gate-receipt verify` · exit 0 · `status: current · verdict: pass`; `review-receipt verify --pr 1123` · exit 0 · `status: current`. The cycle-1 fold (F1–F5) is in, the corpus-delta pins declared, and the review receipt current at the PR head.
+
 ## Next
 
-P8 at head closed the machine-observable blockers: the frozen `ac-hash:` re-derives (E21), the secret-scan fixtures compose their shape (E22), the four new in-scope files are rowed in the reading-coverage ledger (E23), and the gate receipt is pass + current at HEAD `22f801354` (G1). Remaining for the coherence-review leg: the review receipt at the PR head after the branch push + PR opening (`Closes #444`), the roadmap row settled to `done · [#<pr>](<pr-url>)`, and the `/review-change` pass. P5 + P6 + P7 are landed: `3e71a2191`, `60efd877a`, `d28b33586`, `9202e4bc2` (E16–E20).
+The relay's finish line is met: P1–P9 landed (legs 1–7), PR [#1123](https://github.com/gtrabanco/agentic-workflow/pull/1123) is open with `Closes #444` and the unit doc as the verification record, the roadmap row is settled to `done · [#1123](https://github.com/gtrabanco/agentic-workflow/pull/1123)`, the coherence review passed (cycle 1 F1–F5 folded, cycle 2 delta re-review PASS, REVIEW-PASS receipt current at the PR head `310324ce8`), and the gate receipt is `pass` + current (G2). Remaining: the owner's merge of PR #1123 and the label application.
 
 ## References
 
