@@ -46,7 +46,7 @@ invents profile slots or waives a verification contract.
 | **Installed tooling** | Installed skills + connected MCP servers vs. the project's applicable axes and roadmap features — unregistered-but-useful items, and tooling that would change a feature's scope; every row the project registered in its `review-extras@1` note is reported with its decay state (`unpinned`, `stale`, `incomplete`), so an extra that rotted is a finding rather than a memory | `runner skills inventory --guide AGENTS.md` — receipt-quoted for the registered set; the MCP half is the agent's own inventory, stated plainly when it cannot be enumerated | all |
 | **Coverage gaps** | Declared verification criteria with no detector, admitted recurring finding classes with no preventive gate, and declared detectors consuming no criterion — the forward-looking half the findings corpus (#437) does not cover | `runner coverage-gap <repo>` receipt-quoted (`coverage-gap@1`, § Coverage-gap sweep) | all |
 | **Journal signals** | The corrections a session had to make, the sessions each unit consumed (rework), and the findings its own reviewers refuted — cross-joined to the findings corpus, so a class the journal alone records still arrives with the corpus row it belongs to | `runner journal-corpus <repo>` receipt-quoted (`journal-corpus@1`, § Journal-signal sweep) | all |
-| **Materialization-gap** | Repeated hand-run procedures and written conventions no carrier checks, flagged as convertible candidates the lane materializes — routine→skill (shaped per `SKILL_AUTHORING.md`), convention→carrier, mined competing patterns (§ Materialization-gap sweep); exact-or-skip admission, the sensor never executes a conversion | `runner journal-corpus <repo>` receipt-quoted (`journal-corpus@1`); the candidate judgment is the model remainder | all |
+| **Materialization-gap** | Repeated hand-run procedures and written conventions no carrier checks, flagged as convertible candidates the lane materializes — routine→skill (shaped per `SKILL_AUTHORING.md`), convention→carrier, mined competing patterns (§ Materialization-gap sweep); exact-or-skip admission, each candidate rung-classified on the `MATERIALIZATION_RUNGS` ladder, the sensor never executes a conversion | `runner journal-corpus <repo>` receipt-quoted (`journal-corpus@1`); `runner materialize-audit <repo>` on demand (`materialization-receipt@1`, reports candidates not materializes); the candidate judgment is the model remainder | all |
 | **Retention debt** | Merged units still carrying the process artifacts a settle collapses (task lists, phase logs, review ledgers, the evidence table) — and the documents that can never be settled because they carry no provenance stamp — product-wide, so the tree's cost stops growing with every shipped unit | `runner retention-debt <repo>` receipt-quoted (`retention-debt@1`, § Retention-debt sweep) | all |
 | **Decision promotion** | A decision whose scope is cross-unit must land in exactly ONE permanent owner doc — the guide's laws, `ARCHITECTURE.md` or `ARCHITECTURAL_INVARIANTS.md` — with the unit ledger citing it and never restating it; the sweep reports every cross-unit decision that names no owner doc, every decision captured after the rule landed with no scope cell, and every ledger the dispatcher cannot read | `runner decision-promotion <repo>` receipt-quoted (`decision-promotion@1`, § Decision-promotion sweep) | all |
 | **Distributable-surface scope** | A shipped surface that resolves *this repository's* path as if the consumer's project owned it — code, never convention: the declaration each CLI subcommand carries (`project`, `product`, `host`) plus the foreign-tree run of the read-only ones | `runner single-repo-leaks` receipt-quoted (`single-repo-leaks@1`, § Single-repo-leak sweep) | all |
@@ -312,6 +312,33 @@ The three candidate rows are typed by the closed vocabulary
 class the export does not publish, and the finding machinery's existing
 severity/impact/route vocabulary applies unchanged.
 
+**On-demand sweep — `runner materialize-audit <repo>`.** The same detector runs
+outside the audit as a read-only, receipt-quoted sensor
+(`materialization-receipt@1`; command row in the crate README). It reads the
+target's **own declarations** — its guide's documentation map (the prose
+sources) and the charter's `Architectural boundaries` slot plus `Working
+rules` (where carriers land) — never a hardcoded path; a target declaring
+nothing answers the honest `n/a` receipt. This path **composes, never
+duplicates**: the in-audit judgment and the on-demand sweep classify on the
+same ladder and exact-or-skip admission, never executing a conversion.
+
+**The rung ladder.** Each admitted candidate is classified on the closed
+`MATERIALIZATION_RUNGS` rung vocabulary (`packages/agentic-workflow-schema`, the
+single owner), cheapest sufficient mechanism first — the invariable shape:
+`existing-gate` (an existing gate or `runner` subcommand already verifies it,
+prose-citation only) → `published-vocabulary` (a published vocabulary or gate
+covers it) → `new-suite-gate` (a new suite or gate in the target's own
+test/gate tree) → `soft-by-design-prose` (prose-only, `soft-by-design: <reason>`,
+not convertible). A `skipped` row carries no rung (admission precedes
+classification); the ladder is a contract the target adapts — the product never
+names the target's carriers.
+**`Enforced by:` back-pointer.** A statement bound to a named carrier carries
+an `Enforced by: <carrier>` back-pointer (the prose→carrier half of IR11 — IR11
+itself is untouched and owns the one-owner rule: an owner exists → cite it,
+never copy). The shrinking-only baseline (opt-out for pre-existing violations,
+read from a target-declared baseline file) reports a stale entry — one that no
+longer violates — as the sweep's own failing state, never a second gate.
+
 **Exact-or-skip admission (Sadowski et al., CACM 2018).** The evidence standard
 is admission, not a preference: a candidate carries two independent evidence
 pointers — two distinct occurrences for a repeated procedure, the convention's
@@ -325,6 +352,10 @@ skip, never a guess; the counting of skips is reported, never dropped silently.
 - ✓ every candidate names one closed kind from `MATERIALIZATION_CANDIDATE_KINDS`,
   and every non-skipped candidate carries two independent evidence pointers —
   a `skipped` row states the pointer it could not bound
+- ✓ every non-skipped candidate is classified on the closed `MATERIALIZATION_RUNGS`
+  ladder (cheapest sufficient first), and a statement bound to a carrier carries
+  its `Enforced by: <carrier>` back-pointer (IR11's prose→carrier half); a
+  `skipped` row carries no rung
 - ✓ the corpus read receipt cites what was read, and a project carrying
   neither `docs/LOGS.md` nor the fragment directory reports the dimension
   `n/a — no journal carrier`, never a clean sweep of nothing

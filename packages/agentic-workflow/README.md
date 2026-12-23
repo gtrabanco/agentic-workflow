@@ -1222,6 +1222,13 @@ criterion.id | AC-<n> | the acceptance criterion an artifact-evidence row signs
 criterion.artifact | artifact: screenshot \| video \| state-snapshot | ARTIFACT_EVIDENCE_KINDS: the capture shapes a criterion may demand
 evidence.digest | digest: sha256:<8-64 hex> | the artifact digest the evidence carrier records
 evidence.driver | the guide's `Evidence driver` slot value | the project-declared capture command the evidence carrier must name
+sweep.contract | materialization-receipt@1 | the on-demand `materialize-audit` receipt's identity
+sweep.row | candidate \| <kind> \| <rung> \| <enforced-by> \| <pointer1> \| <pointer2> \| <reason> | one candidate's line; `<rung>` is a `MATERIALIZATION_RUNGS` value, `-` for a skipped row
+sweep.rung | MATERIALIZATION_RUNGS | the closed rung ladder the schema package publishes: `existing-gate`, `new-suite-gate`, `published-vocabulary`, `soft-by-design-prose` (cheapest sufficient first; a skipped row carries no rung)
+sweep.enforced-by | <carrier> | the `Enforced by:` prose→carrier back-pointer cell (IR11's prose→carrier half), `-` when the statement binds no carrier
+sweep.baseline-stale | <entry> \| <reason> | a shrinking-only baseline entry the sweep no longer sees violating — the sweep's own reported failing state
+sweep.absence | <what> | a declared input that was absent (`verdict \| n/a` on a target that declares nothing)
+sweep.tally | candidates <n> \| skipped <n> \| existing-gate <n> \| published-vocabulary <n> \| new-suite-gate <n> \| soft-by-design-prose <n> \| baseline-stale <n> | the counted summary; skips are counted, never silently dropped
 ```
 
 The document stamps are the writer's: the record carries `boundary-enforcement@1`
