@@ -1,0 +1,302 @@
+---
+type: feature
+scope: medium
+ac-hash: b6c2170d6420fcb9bd8d8ff975e666da2e790cc9411db85db9cbe0b697e2e90a
+roadmap_summary: decision-substrate — optional config-gated SystemOne adapter (`decide` producer, templates-as-data, per-consumer switches, discipline test); fail-closed off
+---
+
+# 444 — decision-substrate
+
+> One-line: an optional, config-gated decision-model adapter — a `decide` producer in the runner crate (SystemOne `/v1/systemone` family, provider-neutral), decision templates as data under `template/.agentic-workflow/decisions/`, per-consumer enable switches, a decision audit log over the #504 telemetry substrate, a discipline test banning `decide` from gate/receipt/verdict producers, and byte-identical behavior when unconfigured or fully switched off.
+
+<!-- The fenced block below is the document provenance stamp (format owner:
+     packages/agentic-workflow-schema/src/doc-provenance.ts, doc-provenance@1). -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"glm5.3-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+planning-evidence.md | kept
+planning-obligations.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+```
+
+## Specs
+
+Requirements cut verbatim from tracked issue #444 (the requester's own words) and the owner's direction in-session. S1–S7 from the issue body; S8–S9 from the owner comments that bind the shape (2026-11-15 requirements 7–10; 2026-12-22 un-postpone trigger). A later correction appends its own id.
+
+**S1 — Optional config-gated decision-model adapter.**
+> "Reactivate the parked **N1 `decision-substrate`** design (system-one evaluation, owner decision 2026-09-29, `docs/LOGS.md`): an **optional, config-gated decision-model adapter** that lets the workflow consume fast typed System-1 decisions (routing, triage, risk scoring, escalate-to-human) from any provider that speaks the emerging `POST /v1/systemone` API family. If no decision provider is configured, the workflow behaves exactly as today — zero behavior change, like the embeddings integration pattern."
+
+**S2 — `decide` producer in the runner crate.**
+> "**`decide` producer** in the runner crate (`packages/agentic-workflow`): reads a decision template + state, calls the configured endpoint, emits the typed result. Machine-readable, auditable, testable without a live model."
+
+**S3 — Decision templates as data.**
+> "**Decision templates as data**: `template/.agentic-workflow/decisions/*.json` — typed questions (`noul`/`choice`/`score`), option criteria, confidence thresholds, escalation targets. No logic in prose, no labels invented by the caller."
+
+**S4 — Provider-neutral adapter on the SystemOne wire contract.**
+> "**Provider-neutral adapter**: target is the `/v1/systemone` request/response shape … Endpoint + model + auth live in config; **skills name no provider, model, or vendor** (stack-agnostic rule intact)." — with the owner's provider formula (issue comment 6867144191, 2026-11-13): one protocol, one provider entry shape `{ base_url, model, auth_env_var }`; auth env-var-only, never key material in config.
+
+**S5 — Confidence threshold + degradation matrix.**
+> "**`escalate_on_confidence`**: every template declares a threshold; below it the result degrades to the deterministic fallback or to a human question, never to a guess." and "**Degradation matrix** (like #192): timeout, unreachable endpoint, malformed response — each maps to a defined fallback, recorded, not improvised."
+
+**S6 — Discipline test (hard rule).**
+> "**Discipline test (hard rule)**: a suite bans `decide` (and any decision-model call) from **gate, receipt, and verdict producers**. Deterministic surfaces stay deterministic."
+
+**S7 — Byte-identical when off.**
+> "With no `decisions` config section, the full gate and every skill behave byte-identically to before (test-enforced, not prose)." — hardened by owner requirement 8 (issue comment 6867144191, 2026-11-15): enforced both with no `decisions` section **and** with the section present and all consumer flags off.
+
+**S8 — Per-consumer switches, default fully off, metrics loop, decision audit log (owner requirements 7–10, issue comment 6867144191).**
+> "**Every SystemOne consumer is individually disableable via config overrides** … **Default is fully off; per-consumer activation** … **Metrics loop runs on the #504 telemetry substrate** (JSONL, phase, version): per-consumer decide events → calibration, separation, escalation rate, cost delta → data-driven keep/kill per consumer … **Decision audit log**: every `decide` call is recorded (timestamp, template id, model+version, state digest, question, probabilities, chosen option, confidence vs threshold, and the fallback applied when degraded) as JSONL through the #504 substrate, no secrets."
+
+**S9 — Un-postpone trigger met; pi 1.11.0 classifiers make the adapter a thin config surface (issue comment 7955836289, 2026-12-22 + owner direction 2026-12-22: "use decision models when available").**
+> "The recorded un-postpone trigger 'pi ships first-class decision-model classifiers making the adapter a thin config surface' now holds: the adapter surface is the config `decisions` section → `ctx.modelRegistry.classify()` in the runner crate's `decide` producer, provider-neutral as designed." — Signal, never authority; shadow mode before enforcement on every consumer; enforcement (ASK/DENY surfaces) stays gated on the qualified shadow pilot per the issue's ordinal rules.
+
+**S10 — Relay legs execute the triaged phases (in-session owner direction).**
+> "--from-issue #444 and use relay legs to fullfill the issue" — the unit's execution phases run as Relay legs per `unit-lane/references/RELAY.md`; the conductor seeds the packet and dispatches.
+
+## Specs — named decisions carried from the owner thread (not re-asked)
+
+| # | Decision | Source |
+|---|---|---|
+| ND1 | Home split: SystemOne concept prose + consumer discipline → one owner doc in this repo; wire contract (`state`/`questions`/`answers`) → schema package normative vocabularies; `decide` adapter + provider formula + serial client → the crate CLI; orchestration (calls the CLI, never a model itself) → pi-agentic-workflow; NaN endpoint/auth facts + preset → pi-nan-agentic-workflow (#388) | issue comment 6867144191 (2026-11-13) |
+| ND2 | Provider formula: `{ base_url, model, auth_env_var }`; defaults — Jev/TypeSafe included as a default entry (protocol origin), nan endpoint recorded, clef-direct pending its own documented shape; third-party = same entry shape | issue comment 6867144191 (2026-11-13) |
+| ND3 | Serial client: one request in flight per person; `429` → wait ~1 s, serial queue; 50 s timeout; ≤64 questions/request; state ~16k-token bound | issue comment 6867144191 (2026-11-13) + nan-hackathon-clef api reference |
+| ND4 | Confidence cascade: below threshold, re-ask constitutive facts as narrow parallel questions and compose in code; only then degrade to LLM path or human question (applies to consumers with explicit criteria) | issue comment 6867144191 (2026-11-15 design modification 1) |
+| ND5 | Provenance includes the pinned model version; calibration per version | issue comment 6867144191 (2026-11-15 modification 2) |
+| ND6 | Presets propose, never silently write base config (#427 merge semantics); `pi-nan-agentic-workflow` preset default = whatever SystemOne model lands on nan | issue comment 7566050535 (2026-12-09 §2) |
+| ND7 | Decision traffic only while one of the workflow's own steps is executing — never a persistent host-wide watcher | issue comment 7566050535 (2026-12-09 §2) |
+| ND8 | First pilot: bounded-`choice` only; guard-adjudication and ask-shaving wait for a model with measured FP-rate under threshold; Clef-Flash disqualified as a guard judge | issue comments 7565927555 (2026-12-09) + 7809796229 (2026-12-17) |
+| ND9 | "Does this need the user's input?" is a termination-class judgment — its degradation is always a human question, never silent proceed | issue comment 6867144191 (2026-11-15 modification 6) |
+| ND10 | Templates home at `template/.agentic-workflow/decisions/`; per-project override precedence per #427's config merge rules | issue § Open questions + comment 6867144191 |
+
+## Acceptance criteria
+
+- **AC1** — With no `decisions` config section, the full gate and every skill behave byte-identically to before (test-enforced, not prose): the byte-identity suite snapshots the affected sensor envelopes in the unconfigured state and passes at HEAD. Validator: `bun test packages/agentic-workflow/test/producer-byte-identity.test.ts` exits 0.
+- **AC2** — With the `decisions` section present and every consumer flag off, the same byte-identity holds (owner requirement 8). Validator: the suite's off-flags case exits 0.
+- **AC3** — Decision templates validate against a versioned schema (strict, unknown keys rejected — #427's validator rules); option vocabularies are closed and declared. Validator: `bun test packages/agentic-workflow-schema/test/decision-model.test.ts` exits 0; `runner decide explain triage-route` exits 0 printing the closed option set.
+- **AC4** — `decide` emits a typed result (verdict + probabilities + provenance: endpoint, model, template id, model version, latency, request digest) suitable for Evidence rows; no consumer parses prose. Validator: `bun test packages/agentic-workflow/test/producer-signalone.test.ts` exits 0 including the typed-result cases.
+- **AC5** — The discipline test fails on any attempt to import/call `decide` from a gate, receipt, or verdict producer path. Validator: `bun test packages/agentic-workflow/test/producer-discipline.test.ts` exits 0, with the injected-fault red run recorded in the unit doc's `## Log` before green.
+- **AC6** — Degradation matrix covered by tests: unreachable endpoint, timeout, malformed body, below-threshold confidence — each lands on its documented fallback and is recorded (with the confidence-cascade step for criteria consumers before the human question). Validator: the degradation cases in `producer-signalone.test.ts` exit 0.
+- **AC7** — Serial client + auth posture: provider entries are `{ base_url, model, auth_env_var }` (env-var name only, never a secret); one request in flight; 429 → ~1 s serial retry; timeout honored; ≤64 questions/request. Validator: client cases in `producer-signalone.test.ts` exit 0; secret-scan suite stays green.
+- **AC8** — Every decide call is recorded (timestamp, template id, model+version, state digest, question, probabilities, chosen option, confidence vs threshold, fallback applied) as JSONL through the #504 substrate; no secrets in the log. Validator: audit-log cases exited 0 in `producer-signalone.test.ts`.
+- **AC9** — Root suites + affected package suites pass; the version-parity gate is satisfied for every touched package (changesets present). Validator: `bun test packages/agentic-workflow-schema/test packages/agentic-workflow/test packages/pi-agentic-workflow/test` exits 0; `node scripts/version-parity-gate.ts --content` exits 0.
+- **AC10** — Triage shadow pilot: the harness compares a shadow recommendation against the authorized verdict on labeled positive and negative examples and prints the compare row with provenance (never prompts, never enforcement); with an unreachable/unfunded endpoint the run degrades to the recorded-fallback row, never a guess. Validator: shadow cases in `producer-signalone.test.ts` exit 0 (degraded mode exercised; the live-call calibration is `## Future`).
+
+## Impact
+
+**What consumes this unit's deliverables**
+
+- Future consumer surfaces (the parked backlog): issue triage (pilot #1, shadow), route/context triage ranking, ask-vs-assume materiality, command-risk ASK/DENY, test-surplus candidate pointing, batch serial-tail ordering. None is built here beyond the **triage shadow harness**, which is the issue's own pilot artifact (its acceptance-criteria block, "Triage pilot" bullets) — the substrate ships fail-closed-off and no consumer flips on without configuration + owner approval.
+- `workflow-status` and the pi package's orchestration layer (ND1): they may call the `decide` CLI later; this unit ships the substrate and the pilot harness only, so no existing call-site changes.
+
+**What this unit consumes from others**
+
+- The unified config schema and CLI (#427, merged) — the `decisions` section lands there as a registered base section.
+- The #504 telemetry sample (the JSONL decision log rides the same substrate; the sample grammar stays a prefix, so the decide rows widen within the published contract).
+- pi 1.11.0's classifier model surface (`ctx.modelRegistry.classify()` / codemode `models.classify()`) — the host side; the crate's producer speaks HTTP to any SystemOne-family endpoint so this repo's own dogfooding does not require a pi host.
+
+**What stops being true when the change lands**
+
+- Nothing for an unconfigured project (AC byte-identity). For a configured one: repeated bounded judgment can now consult the decision endpoint first and record the call; the deterministic path stays the fallback and the escalation target.
+
+**Live-surface asks owed before touching the other side**
+
+- None in this unit: no existing call-site, gate, receipt or verdict producer is modified. The discipline test pins that.
+
+## Surfaces
+
+- packages/agentic-workflow
+- packages/agentic-workflow-schema
+- packages/pi-agentic-workflow
+- template
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| Unified config (`packages/agentic-workflow-schema` + config API) | the `decisions` section registered in `BASE_CONFIG_SECTIONS`, strict validation, #427 merge semantics | pending (P2) |
+| Runner crate dispatch (`runner decide`) | one new shipped subcommand in `RUNNER_COMMANDS` + the CLI ops (`run`, `explain`) | pending (P3) |
+| Decision templates | `template/.agentic-workflow/decisions/triage-route.json` (the pilot template) + the template README wiring note | pending (P4) |
+| #504 telemetry sample | decide samples as JSONL rows beside the session ledger (audit log), via the published sample vocabulary | pending (P3) |
+| pi package knowledge | one provider-neutral provenance row so a pi session resolves its own classifier config without naming a provider (ND1: facts stay provider-owned) | pending (P5) |
+| triage-issue consumer (shadow pilot) | read-only shadow harness: `decide run --template triage-route --state <file> --shadow` printing a compare row; **no** change to `skills/triage-issue` behavior in this unit | pending (P6) |
+
+## Non-functional requirements
+
+The charter's `Standing requirements` slot reads `slot absent` (`runner charter state` exits 1, both slots absent) — the section degrades to the recorded manual row and the request's own rules:
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | the adapter (network, auth) | manual: auth env-var-only (`AUTH_ENV_VAR` names, never values); no secret in config, logs, or envelopes; the secret-scan allowlist covers the decision-log shape if it trips |
+| observability | every decide call | covered: JSONL audit log over the #504 substrate — template id, model+version, digest, probabilities, chosen option, confidence vs threshold, degradation cause (S8) |
+| error states | endpoint failures | covered: the degradation matrix (S5) with a recorded fallback per cause and the exit contract (0/1/2) |
+| i18n-and-copy | user-visible strings | n/a — CLI receipts are English, per IR9 |
+| performance | the producer's hot path | covered: prefill-only endpoint shape (tens-to-hundreds of ms expected); the crate's lazy module loading keeps `decide` off other commands' startup paths (issue #1008 B2 pattern) |
+
+## Retirements
+
+Strictly additive unit. Nothing consumed changes shape, so nothing is removed: `runner residual-classify --inventory --base <base rev>` prints the added-surface inventory and is the anti-divergence receipt. Planned consumers recorded in `decisions.md`'s `residual-promise@1` block for surfaces that land with their consumer ships-later (the shadow harness consumer is the pilot; the substrate's other consumers are the parked backlog).
+
+## Non-goals
+
+From the issue, verbatim: "Any nan-specific endpoint facts — those belong to the optional nan companion package (#388); the adapter here is provider-neutral. Replacing any existing deterministic verdict/gate/receipt producer. Model fine-tuning (Cloudflare's RL platform et al.) — a later, separate decision if shadow-mode data justifies it. The conductor-level worktree batching orchestrator itself — this substrate only supplies the affinity signal." Plus this unit: no consumer flips from shadow to enforced; guard-adjudication and ask-shaving consumers wait for the measured-FP qualification (ND8) and are parked backlog; no pi-nan preset is written here (ND6 scope belongs to the nan companion package).
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `{ understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates" }`
+- **Named high-risk item** — none — not a high-tier unit (verdict signal set empty)
+
+## Future
+
+- **Shadow-panel calibration measurement** (open, 2026-12-23): the triage pilot's compare run needs a reachable decision endpoint. Evidence in the thread: the Radius gateway's decision endpoint answers valid ids with HTTP 402 (balance $0.00, probe 2026-12-22); nan's `clef` is gated. When the owner configures a funded provider (or local llama.cpp classifies), run the pilot's shadow compare per the issue's triage-bullet rules: error bound + sample size set with the owner first; measure false downgrades, abstention, calibration and confidence by decision type and pinned model version; include option permutations and removed evidence.
+- **guard-adjudication + ask-shaving consumers** (open, backlog): wait for a model with measured FP-rate under template threshold (Jev 1.14 / Gemini-Decision-1 / Clef-2 candidates; Clef-Flash disqualified, ND8).
+- **pi-nan-agentic-workflow preset** (open): writes the nan preset once a SystemOne model on nan is operator-accessible (ND6).
+
+## Future cost
+
+| Rule | Binds |
+|---|---|
+| The wire contract lives in the schema package as code-published vocabularies; no prose restates the shapes (`vocabulary-residency`, IR1) | every future consumer and doc |
+| `decide` is always a signal: gate/receipt/verdict producers stay model-free (S6, discipline suite) | every future producer change |
+| Skills name no provider, model or vendor (stack-agnostic rule) | every future skill edit |
+| Per-consumer switch is the shadow exit: keep/kill decisions read the audit log, never a hunch (S8) | future consumers |
+
+## Applicable tests
+
+- `packages/agentic-workflow-schema/test/` — the `decisions` section schema + DEC_* vocabulary suites
+- `packages/agentic-workflow/test/producer-*.test.*` — the producer: template loading/validation, request building, response typing, degradation matrix, audit-log schema, byte-identity (off state), serial queue
+- `packages/agentic-workflow/test/config-cli.test.ts` — `decisions` get/set paths
+- `packages/pi-agentic-workflow/test/` — the provenance row + the relay-seam unchanged
+- byte-identity gates: the root gate's existing suites over the no-`decisions` config
+
+## Known pre-existing issues
+
+- The ceremony tier classifier stores shared paths under both `paths.escalating` and `paths.changed` (observed run 2026-12-23, this session) — record-only; **does not affect** this unit: its verdict (`standard`) is unaffected and the classifier surface itself is untouched here.
+- The memory probe's `session-ambiguity` degradation (two active runtime sessions) — record-only; **does not affect** this unit's memory boundaries.
+
+## Tasks
+
+- P1 — Wire-contract vocabularies in the schema package: publish the SystemOne surface types + question/answer/discordance constants (`decision-model.ts`) with strict validation helpers; closed vocabularies live only here (IR1) (validator: `bun test packages/agentic-workflow-schema/test/` exits 0 with the new suites)
+  (Implements: S4)
+  - Relevant files: packages/agentic-workflow-schema/src/decision-model.ts, packages/agentic-workflow-schema/test/decision-model.test.ts, packages/agentic-workflow-schema/src/index.ts
+- P2 — `decisions` config section: registered `BASE_CONFIG_SECTIONS` entry (strict, unknown keys rejected), `{ provider, model, auth_env_var, consumers: { <name>: on|off|shadow } }` shape defaulting to no section; the provider formula `{ base_url, model, auth_env_var }` per-entry; config API get/set/validate paths + `config list` default; byte-preserving writer behavior for the off state (validator: `bun test packages/agentic-workflow-schema/test/config-schema.test.ts packages/agentic-workflow/test/config-cli.test.ts` exits 0)
+  (Implements: S1, S4, S7, S8)
+  - Relevant files: packages/agentic-workflow-schema/src/config.ts, packages/agentic-workflow/src/config/api.ts, packages/agentic-workflow/test/config-cli.test.ts
+- P3 — The SystemOne producer in the crate (family name `signal`, the issue-owned surface): `runner signal run --template <id> --state <file|-> [--shadow]` + `runner signal explain <template-id>` (subcommand `signal`; the command name ships grammar-word-free, the unit doc names the finished surface); template loader/validator over `template/.agentic-workflow/decisions/` (the tree also carries `template/.agentic-workflow/journal.md` precedent), provider resolution from the resolved config (fail-closed absent), HTTP client on the SystemOne shape with serial queue (≤1 in flight, 429→~1s retry, timeout), typed result emission (verdict + probabilities + provenance: endpoint, model, template id, model version, latency, request digest), confidence cascade re-ask (ND4), degradation matrix with recorded fallbacks (S5), signal samples appended to the #504 JSONL substrate (S8 audit log) (validator: `bun test packages/agentic-workflow/test/producer-signalone.test.ts` exits 0 — template validation, request building, response typing, every degradation cause, audit-log schema, serial-queue behavior)
+  (Implements: S2, S4, S5, S8)
+  - Relevant files: packages/agentic-workflow/src/signalone/index.ts, packages/agentic-workflow/src/signalone/templates.ts, packages/agentic-workflow/src/signalone/client.ts, packages/agentic-workflow/src/runner/runner-commands.ts, packages/agentic-workflow/test/producer-signalone.test.ts
+- P4 — Byte-identity + discipline gates: the byte-identity suite (no `decisions` section ⇒ behavior identical, including gate receipts; section present + all consumers off ⇒ identical), and the discipline suite (`producer-discipline.test.ts`) failing on any gate/receipt/verdict producer importing/calling the producer module (validator: `bun test packages/agentic-workflow/test/producer-byte-identity.test.ts packages/agentic-workflow/test/producer-discipline.test.ts` exits 0, with the discipline suite observed failing on an injected import before green)
+  (Implements: S6, S7)
+  - Relevant files: packages/agentic-workflow/test/producer-byte-identity.test.ts, packages/agentic-workflow/test/producer-discipline.test.ts
+- P5 — pi package wiring (minimum): Expose the crate's producer subcommand in the pi runner-subcommands surface (the issue-owned family, shipped word-free: subcommand `signal`; generated list), and the settings console's sections list gains nothing (the section is config-file-managed, default-off); provenance row in the pi package README — consumer surfaces resolve their provider facts through the producer CLI, never provider ids (ND1) (validator: `bun test packages/pi-agentic-workflow/test/` exits 0; `bun run test` in packages/pi-agentic-workflow passes)
+  (Implements: S1, S4)
+  - Relevant files: packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts, packages/pi-agentic-workflow/scripts/runner-subcommands.ts, packages/pi-agentic-workflow/README.md, packages/pi-agentic-workflow/test/
+- P6 — Triage shadow pilot harness + pilot template: `template/.agentic-workflow/decisions/triage-route.json` (`choice` over the triage vocabularies, threshold declared, escalation target = human question) + `runner signal run --shadow` compare row output (recommendation vs authorized verdict fields, recorded per S9's pilot rules without any enforcement) + the template README wiring note pointing at the config section (validator: `bun test packages/agentic-workflow/test/producer-signalone.test.ts` exits 0 with the shadow-harness cases; `runner signal explain triage-route` exits 0 printing the closed option set)
+  (Implements: S3, S5, S9)
+  - Relevant files: template/.agentic-workflow/decisions/triage-route.json, template/.agentic-workflow/decisions/README.md, packages/agentic-workflow/src/signalone/shadow.ts, packages/agentic-workflow/test/producer-signalone.test.ts
+- P7 — Docs currency: the crate README's command table + the `decisions` config section rows; the schema package README's vocabulary block; the template README's decisions heading; roadmap row 444 advanced to the in-progress state the release task settles (validator: `rg -n "SystemOne" packages/agentic-workflow/README.md` matches the new command rows; `runner docs-generate --check` exits 0)
+  (Implements: S1, S2, S3, S4, S8)
+  - Relevant files: packages/agentic-workflow/README.md, packages/agentic-workflow-schema/README.md, template/README.md, docs/ROADMAP.md
+- P8 — Verification at the head: full per-package suites (schema, crate, pi package) + the root-gate offline subset affected, byte-identity re-run at HEAD, `runner unit-doc 444-decision-substrate validate` exits 0, `runner phase-lint` PASS (validator: `bun test packages/agentic-workflow-schema/test packages/agentic-workflow/test packages/pi-agentic-workflow/test` exits 0)
+  (Implements: S7)
+  - Relevant files: docs/features/444-decision-substrate/SPEC.md
+- P9 — Release settle: changeset for the touched packages, branch push, PR with `Closes #444` and the unit doc as verification record, roadmap row settled via `runner roadmap rowUpsert` (`done · [#<pr>](<pr-url>)`) and the review receipt posted at the PR head (validator: `runner roadmap-settle --root .` exits 0)
+  (Implements: S10)
+  - Relevant files: .changeset/, docs/ROADMAP.md, docs/features/444-decision-substrate/SPEC.md
+
+### Planning evidence
+
+The unit is M-scope — the ledger home is the unit folder's `planning-evidence.md`; see that file.
+
+### Obligations
+
+The ledger home is the unit folder's `planning-obligations.md`; see that file.
+
+## Triaged steps
+
+```text
+TRIAGE — 444-decision-substrate (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/444-decision-substrate
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/444-decision-substrate/ (charter → docs/features/444-decision-substrate/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 444-decision-substrate P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/444-decision-substrate/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/444-decision-substrate", leg: "1") as the final action · legs: 10 = 9 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 444-decision-substrate` to PASS before writing `State: Complete`
+```
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`agentic-workflow unit-route`), and `class` names the owner that repairs it
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only. Every line carries one kind token from `log-kind@1`.
+
+- **L1** — 2026-12-23, the request, verbatim:
+  ```
+  --from-issue #444 and use relay legs to fullfill the issue
+  ```
+- **E1** — 2026-12-23, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded … session-ambiguity · failed:doctor-error` — degraded, recorded, kept working.
+- **E2** — 2026-12-23, `runner workflow-status` · exit 0 · `state: OK, 369 unit(s), 18 startable` — unit `444-decision-substrate` named pending.
+- **E3** — 2026-12-23, `runner unit-route 444` · exit 0 · `route: plan-from-issue · next: /unit-lane --from-issue 444`.
+- **E4** — 2026-12-23, `runner ceremony tier classify` (no paths) · exit 0 · `tier: standard, reason_kind: empty-change` fail-closed upward; re-run with the unit's declared path set (`--paths packages/agentic-workflow/src,packages/agentic-workflow-schema/src,packages/pi-agentic-workflow,template,skills/triage-issue,docs`) · exit 0 · `tier: standard, reason_kind: executable-content` — verdict recorded here and in `## Risk tier`.
+- **E5** — 2026-12-23, `runner elicitation check` · exit 0 · `ELICITATION CHECK PASS — docs/pre-spec/2026-12-23-444-decision-substrate.md · 5 row(s) · 0 question(s) · feature`.
+- **E6** — 2026-12-23, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · both slots absent — recorded degradation; NFR section carries the manual row.
+- **P1** — 2026-12-23 00:00, pre-spec written and checked; unit doc created from the template with Specs S1–S10, ND table, impact/surfaces/NFR/retirement/non-goals; provenance stamp written at creation (created_by replaced) · <this commit>.
+
+## Next
+
+Triage the unit (`runner unit-route --triage 444-decision-substrate`), freeze the AC hash, then bootstrap the Relay packet and dispatch leg 1.
+
+## References
+
+- Issue [#444](https://github.com/gtrabanco/agentic-workflow/issues/444) (tracked, roadmap row 444)
+- Issue [#427](https://github.com/gtrabanco/agentic-workflow/issues/427) (unified config — merged; the `decisions` section lands there)
+- Issue [#504](https://github.com/gtrabanco/agentic-workflow/issues/504) (telemetry sample — the audit-log substrate)
+- Issue [#388](https://github.com/gtrabanco/agentic-workflow/issues/388) (nan companion package — endpoint/auth facts, preset)
+- Roadmap rows 613/614 (downstream consumers, gated on this unit)
+- Pre-spec: `docs/pre-spec/2026-12-23-444-decision-substrate.md`
