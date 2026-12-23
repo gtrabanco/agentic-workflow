@@ -394,3 +394,16 @@ test("a usage error names the legal arguments and exits 2 (fail-closed)", () => 
   assert.match(result.stderr, /usage:/u, "the usage error names the legal form");
 });
 
+test("--guide is refused by name, never absorbed with success (review attempt 1 correction)", () => {
+  // The guide is fixed to the target's own contract (AGENTS.md, D6); a caller
+  // passing an explicit alternate guide path must be refused by name with exit
+  // 2 — an option consumed and discarded with success is a silent ignore (the
+  // delta review's one blocker: `--guide docs/OTHER.md` once returned exit 0
+  // with a sweep over AGENTS.md anyway).
+  const result = sweep([toyRepo({}), "--guide", "docs/OTHER.md"]);
+  assert.equal(result.status, 2, "an explicit option the sweep does not honor is a usage refusal");
+  assert.match(result.stderr, /--guide is not supported/u, "the refusal names the flag");
+  assert.match(result.stderr, /AGENTS\.md/u, "the refusal names the fixed guide");
+  assert.doesNotMatch(result.stdout, /materialization-receipt/u, "no receipt is printed for a refused flag");
+});
+
