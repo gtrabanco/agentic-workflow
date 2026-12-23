@@ -1,7 +1,7 @@
 ---
 type: feature
 scope: medium
-ac-hash: 2335bcb6e244178a73838094a3f20599566af0e5e3af07c4720ae4bc534346db
+ac-hash: 668b8441fc6b301ba6901d4d62104305c56f1a7d3759564215962e34408c9840
 roadmap_summary: decision-substrate — optional config-gated SystemOne adapter (`signal` producer, templates-as-data, per-consumer switches, discipline test); fail-closed off
 ---
 
@@ -98,7 +98,7 @@ Requirements cut verbatim from tracked issue #444 (the requester's own words) an
 
 - **AC1** — With no `decisions` config section, the full gate and every skill behave byte-identically to before (test-enforced, not prose): the byte-identity suite snapshots the affected sensor envelopes in the unconfigured state and passes at HEAD. Validator: `bun test packages/agentic-workflow/test/producer-byte-identity.test.ts` exits 0.
 - **AC2** — With the `decisions` section present and every consumer flag off, the same byte-identity holds (owner requirement 8). Validator: the suite's off-flags case exits 0.
-- **AC3** — Decision templates validate against a versioned schema (strict, unknown keys rejected — #427's validator rules); option vocabularies are closed and declared. Validator: `bun test packages/agentic-workflow-schema/test/decision-model.test.ts` exits 0; `runner decide explain triage-route` exits 0 printing the closed option set.
+- **AC3** — Decision templates validate against a versioned schema (strict, unknown keys rejected — #427's validator rules); option vocabularies are closed and declared. Validator: `bun test packages/agentic-workflow-schema/test/decision-model.test.ts` exits 0; `runner signal explain triage-route` exits 0 printing the closed option set.
 - **AC4** — `decide` emits a typed result (verdict + probabilities + provenance: endpoint, model, template id, model version, latency, request digest) suitable for Evidence rows; no consumer parses prose. Validator: `bun test packages/agentic-workflow/test/producer-signalone.test.ts` exits 0 including the typed-result cases.
 - **AC5** — The discipline test fails on any attempt to import/call `decide` from a gate, receipt, or verdict producer path. Validator: `bun test packages/agentic-workflow/test/producer-discipline.test.ts` exits 0, with the injected-fault red run recorded in the unit doc's `## Log` before green.
 - **AC6** — Degradation matrix covered by tests: unreachable endpoint, timeout, malformed body, below-threshold confidence — each lands on its documented fallback and is recorded (with the confidence-cascade step for criteria consumers before the human question). Validator: the degradation cases in `producer-signalone.test.ts` exit 0.
@@ -271,6 +271,11 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S2 · packages/agentic-workflow/src/signalone/client.ts:144 | review-perf | WARNING | blocking | source | fold |
+| F2 | S3 · packages/agentic-workflow-schema/src/decision-model.ts:378 | review-code | WARNING | blocking | source | fold |
+| F3 | S4 · packages/agentic-workflow-schema/src/decision-model.ts:265 | review-security | CRITICAL | blocking | source | fold |
+| F4 | S4 · packages/agentic-workflow/src/signalone/index.ts:437 | review-security | WARNING | blocking | source | fold |
+| F5 | S6 · docs/features/444-decision-substrate/SPEC.md:101 | review-verify | WARNING | docs-only | plan | fold |
 
 ## Log
 
