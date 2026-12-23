@@ -690,8 +690,9 @@ pre-spec | skills/unit-lane/references/ELICITATION.md | block:pre-spec@1 | n/a |
 materialization-outcome-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:MATERIALIZATION_OUTCOMES | materialization-outcome | no
 materialization-finding-code-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:MATERIALIZATION_FINDING_CODES | materialization-finding-code | no
 materialization-candidate-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:MATERIALIZATION_CANDIDATE_KINDS | materialization-candidate-kind | no
+materialization-rung-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:MATERIALIZATION_RUNGS | materialization-rung | no
 artifact-evidence-kind-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:ARTIFACT_EVIDENCE_KINDS | artifact-evidence-kind | no
-materialization-grammar | packages/agentic-workflow/README.md | block:materialization@1 | materialization-outcome+materialization-finding-code+artifact-evidence-kind | no
+materialization-grammar | packages/agentic-workflow/README.md | block:materialization@1 | materialization-outcome+materialization-finding-code+artifact-evidence-kind+materialization-rung | no
 delivery-condition-kind-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:DELIVERY_CONDITION_KINDS | delivery-condition-kind | no
 delivery-condition-verdict-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:DELIVERY_CONDITION_VERDICTS | delivery-condition-verdict | no
 delivery-condition-finding-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:DELIVERY_CONDITION_FINDINGS | delivery-condition-finding | no

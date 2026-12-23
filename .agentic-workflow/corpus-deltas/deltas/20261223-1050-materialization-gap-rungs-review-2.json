@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1050-materialization-gap-rungs",
+  "event": "review",
+  "before": "cf6a020047788ff7158247cdb305bb5fa26d2bb2",
+  "after": "82467509f",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 2
+  },
+  "rowDigests": [],
+  "rationale": "Relay leg 6's review-change cycle 1 record: SPEC.md ## Log gains R2 (the aw-review delta verdict, VERIFIED) and R3 (the lane's review-change cycle 1, REVIEW-PASS) review marks — two marks, no finding-row movement (the Findings table stays empty; REVIEW-PASS with 0 fix-now findings); G3 is a gate mark (gate-ran), not a review mark, and the audit-dimensions revision moved no findable row."
+}

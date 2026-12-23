@@ -6,6 +6,7 @@ import {
   MATERIALIZATION_CANDIDATE_KINDS,
   MATERIALIZATION_FINDING_CODES,
   MATERIALIZATION_OUTCOMES,
+  MATERIALIZATION_RUNGS,
 } from "../dist/index.js";
 
 // Issue #564 S1/S5: the three routes a prose-only boundary may take. The set is
@@ -45,12 +46,28 @@ test("MATERIALIZATION_CANDIDATE_KINDS is the closed, sorted set the sensor types
   ]);
 });
 
+// Issue #1050 S4 (D5): the rung ladder's local resolution — the cheapest
+// sufficient mechanism first. The set is closed because the sweep types every
+// candidate's rung from this one export; a fifth rung in prose and not here
+// would be a rung no receipt can record. Sorted alphabetically, and the four
+// values name the local ladder in declaration order R1→R4 (cheapest first).
+test("MATERIALIZATION_RUNGS is the closed, sorted rung ladder the sweep classifies candidates with", () => {
+  assert.deepEqual([...MATERIALIZATION_RUNGS], [
+    "existing-gate",
+    "new-suite-gate",
+    "published-vocabulary",
+    "soft-by-design-prose",
+  ]);
+  assert.equal(Object.isFrozen(MATERIALIZATION_RUNGS), true, "MATERIALIZATION_RUNGS is frozen");
+});
+
 test("the materialization vocabularies are frozen, unique and kebab-case", () => {
   for (const [name, values] of [
     ["MATERIALIZATION_OUTCOMES", MATERIALIZATION_OUTCOMES],
     ["MATERIALIZATION_FINDING_CODES", MATERIALIZATION_FINDING_CODES],
     ["ARTIFACT_EVIDENCE_KINDS", ARTIFACT_EVIDENCE_KINDS],
     ["MATERIALIZATION_CANDIDATE_KINDS", MATERIALIZATION_CANDIDATE_KINDS],
+    ["MATERIALIZATION_RUNGS", MATERIALIZATION_RUNGS],
   ]) {
     assert.equal(Object.isFrozen(values), true, `${name} is frozen`);
     assert.equal(new Set(values).size, values.length, `${name} has no duplicate token`);

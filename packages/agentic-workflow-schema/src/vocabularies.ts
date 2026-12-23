@@ -335,6 +335,27 @@ export const MATERIALIZATION_CANDIDATE_KINDS = Object.freeze([
 export type MaterializationCandidateKind =
   (typeof MATERIALIZATION_CANDIDATE_KINDS)[number];
 
+/** The closed rung ladder the materialization-gap sweep classifies each
+ *  candidate by (`materialization-rung`, issue #1050 S3/S4, D5). The invariant
+ *  shape is the contract — cheapest sufficient mechanism first, a shrinking-only
+ *  baseline, an `Enforced by:` back-pointer beside each materialized statement,
+ *  and red/green proof — and the values here are the local resolution a target
+ *  derives from its own declared gates, vocabularies and suite conventions:
+ *  `existing-gate` (R1 — an existing runner subcommand verifies it, prose
+ *  citation only), `published-vocabulary` (R2 — a published vocabulary/gate
+ *  covers it, declared in a normative-surface row), `new-suite-gate` (R3 — a
+ *  new suite or gate in the target's own test/gate tree) and
+ *  `soft-by-design-prose` (R4 — prose-only, declared with `soft-by-design`
+ *  and a reason, not convertible). A skipped candidate carries no rung:
+ *  admission precedes classification. */
+export const MATERIALIZATION_RUNGS = Object.freeze([
+  "existing-gate",
+  "new-suite-gate",
+  "published-vocabulary",
+  "soft-by-design-prose",
+]);
+export type MaterializationRung = (typeof MATERIALIZATION_RUNGS)[number];
+
 /** The artifact kinds an acceptance criterion may name as its evidence
  *  (`artifact-evidence-kind`, issue #564 S3): the shapes a capture driver can
  *  produce a digest for. A capture the set does not carry is prose, not

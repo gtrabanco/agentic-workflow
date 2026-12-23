@@ -430,6 +430,12 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     summary: "reports which always-loaded machine-region row lost its last live consumer, with the evidence, as a recommendation the owner decides on",
     flags: ["--root", "--json"],
   },
+  "materialize-audit": {
+    family: "knowledge",
+    resolution: "project",
+    summary: "sweeps a target's declared prose sources into rung-classified materialization-gap candidates, reporting not materializing",
+    flags: ["--root", "--baseline", "--json"],
+  },
   "guide-bytes": {
     family: "sensor",
     resolution: "project",

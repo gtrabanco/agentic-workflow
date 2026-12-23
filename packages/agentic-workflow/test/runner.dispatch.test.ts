@@ -100,6 +100,9 @@ test("the dispatch table is the whole surface and a foreign name is refused", as
       "ceremony-re-measure",
       // #807: the always-loaded guide byte-ceiling guard.
       "guide-bytes",
+      // #1050: the on-demand materialization-gap sweep — the #746 detector made
+      // runnable outside product-audit, classifying candidates on the rung ladder.
+      "materialize-audit",
       // #444: the optional, config-gated SystemOne decision adapter (fail-closed off).
       "signal",
     ],
