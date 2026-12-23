@@ -1518,9 +1518,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18227,
-      "routeLinesMax": 1000,
+      "routeEstimateMax": 18864,
+      "routeLinesMax": 1034,
       "sources": {
+        "issue #1050 (rung ladder + on-demand sweep in the audit reference, 2026-12-23)": "the audit reference's materialization-gap section gains the on-demand `materialize-audit` sweep paragraph, the rung ladder and the `Enforced by:` back-pointer / shrinking-only baseline paragraphs, so the audit route measures 17149 est / 940 lines at this cut; ceilings re-based by the manifest's own arithmetic, ceil(measured x 1.10) = 18864 / 1034, the growth source being issue #1050's sweep revision.",
         "issue #1002 (the audit reference allowlist)": "the audit route declares the two references product-audit/SKILL.md names (AUDIT_DIMENSIONS.md, AUDIT_PROCESS.md) as its explicit allowlist, so `skill-context --routes` measures the audit route and refuses a reference the skill links outside that allowlist; a prose-only allowlist is dead bytes. Measured 16570 est / 909 lines at this cut; ceilings re-based to ceil(measured x 1.10) = 18227 / 1000."
       }
     }
