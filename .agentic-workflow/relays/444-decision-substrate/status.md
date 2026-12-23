@@ -3,10 +3,10 @@
 State: Complete
 Legs: 7 → 7
 Phase: done
-Location: branch `feat/444-decision-substrate` @ `310324ce8` · PR https://github.com/gtrabanco/agentic-workflow/pull/1123
+Location: branch `feat/444-decision-substrate` @ `5ed45d55e` · PR https://github.com/gtrabanco/agentic-workflow/pull/1123
 Progress: P1–P9 landed (legs 1–7). Leg 7 closed P9 and the coherence review: branch pushed, PR #1123 opened with `Closes #444` and the unit doc as the verification record, roadmap row 444 settled to `done · [#1123](https://github.com/gtrabanco/agentic-workflow/pull/1123)` via `runner roadmap rowUpsert` + `docs-generate` re-emit; the coherence review ran at the head — cycle 1 persisted five fix-now findings (F1–F5), the fold fixed all five (4 code + 1 docs/ac-hash), cycle 2 delta re-review PASSED with no new findings, the gate is `pass` and current, and the REVIEW-PASS receipt is posted and current at the PR head `310324ce8`.
 Evidence: `docs/features/444-decision-substrate/SPEC.md` · its `## Log` (E7–E23, G1, R1, F1–F5) · `decisions.md` · `planning-obligations.md` (15/15 verified)
-Review: receipt current at 310324ce8361e5702fd38d8b04a79fd0a8a048f2 · pr https://github.com/gtrabanco/agentic-workflow/pull/1123
+Review: receipt current at 5ed45d55eef3f993074972ab6c9437af5c0442b1 · pr https://github.com/gtrabanco/agentic-workflow/pull/1123
 Gaps: none — the unit doc's acceptance criteria are all demonstrated at the head; the relay's finish line is met.
 Checks: gate receipt `pass` at HEAD `310324ce8` (21 steps, `gate-receipt verify` current); `review-receipt verify --pr 1123` current; `corpus-delta-check --check` PASS; `scaffold-contract` ACCEPTANCE MATCH · SCAFFOLD OK (ac-hash `668b8441…`); `unit-doc validate` ok; `phase-lint` PASS; `relay check 444-decision-substrate` PASS.
 Blockers: none
