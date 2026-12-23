@@ -1,11 +1,7 @@
 ---
-# type: feature | fix | docs | chore — set at design; readers fall back to folder type until then
-# scope: trivial | xs | small | standard | medium | large | xlarge — set at design
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
-# roadmap_summary: set at the docs step via roadmap_summary (unset falls back to the One-line)
 type: feature
 scope: medium
-ac-hash: pending-design
+ac-hash: 71f1f45c293f36adaa2a582710947bfdd2847e894069cd0010258b5c0eb32e17
 roadmap_summary: Issue [#1050](https://github.com/gtrabanco/agentic-workflow/issues/1050) (M): materialization-gap rungs — the #746 sweep learns on-demand invocation (`runner materialize-audit`), an adaptive rung ladder read from the target's own declarations (shaped R1 existing-gate → R2 published-vocabulary → R3 new-suite → R4 soft-by-design prose locally), `Enforced by:` prose→carrier back-pointers and a shrinking-only baseline — detection + classification only, conversions stay a follow-up issue.
 ---
 
@@ -384,7 +380,7 @@ nested `Relevant files: <path, path…>` line naming that task's read set:
 - P4 — Verification: AC1 live run over this repo (candidate table reported,
   follow-up issue filed); AC2 fixture run; AC3/AC4 gate runs (validator:
   `bun scripts/local-gate.ts` exits 0)
-  (Implements: AC1, AC2, AC3, AC4)
+  (Implements: S1, S2, S3, S4, S5, S6, S7)
   - Relevant files: docs/features/1050-materialization-gap-rungs/
 
 The link grammar (`task-spec-link@1`): every task bullet names the requirements
@@ -498,12 +494,35 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   tier `standard`, reason `empty-change` (fail closed upward, no paths named
   pre-diff), task_size `{understood: true, contained_risk: "contained",
   resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}`.
+- **E4** — 2026-12-23, `agentic_workflow_run setup-env --check` + `bun install` +
+  schema/crate builds · exit 1 → provisioned → exit 0 pass · misses repaired
+  (`serena-cache`, `serena-local-override`, `schema-dist`, `pi-crate-modules`,
+  `dogfooding-vehicle` written), tree provisioned for the suites.
+- **E5** — 2026-12-23, `agentic_workflow_run relay check
+  1050-materialization-gap-rungs` · exit 0 · `verdict: PASS` (packet valid;
+  transport `pi-web (auto: bridge present)`; the cheap tier's route is
+  unresolved in the global file — no model reference to print, the host seam
+  fills the dispatch); `relay budget` · exit 0 · `measured: 836 est / ceiling:
+  1200 est` PASS.
+- **E6** — 2026-12-23, `agentic_workflow_run charter state --guide AGENTS.md
+  --slots "Active objective,Standing requirements"` · exit 1 · both slots
+  `absent` — the headlight read degraded out loud; re-read with this repo's
+  own slot names (`Repo purpose,Testing strategy`) → filled 2 (INV-011). The
+  unit advances `Repo purpose` (the custom pi runner applying everything in
+  order: an on-demand deterministic sensor is exactly that surface) —
+  alignment recorded without a re-ask.
+- **D1** — 2026-12-23, owner-side design decisions D1–D8 recorded
+  (decisions.md) — the issue + tree settled every claim (questions: none);
+  the relay seam answer stays the owner's.
+- **P1** — 2026-12-23 04:59, unit cut + fused design/plan pass complete ·
+  commit `6e8696843` (unit cut) + the fused-pass commit — next: the owner's
+  seam answer, then P1 (schema vocabulary) execution.
 
 ## Next
 
-Run the triage (`agentic_workflow_run unit-route` `--triage
-1050-materialization-gap-rungs`), paste its block under `## Triaged steps`, then
-continue the catalog.
+The fused design/plan pass is recorded (D1–D8, INV-001–016, CLAIM-001–003,
+PE-001–005, ac-hash frozen). Next: the owner's seam answer (D8), then P1's
+hands-off or inline `/execute-phase 1050-materialization-gap-rungs P1`.
 
 ## References
 
