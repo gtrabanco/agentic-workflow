@@ -97,17 +97,18 @@ async function stagePackage(target: string): Promise<void> {
     },
   });
   // `dist/` is gitignored build output; the artifact carries the compiled
-  // extension the manifest names, so the copy needs one. `tsc` here runs from
-  // the package's own installed toolchain (the copy has no node_modules and a
-  // published tarball never ships one).
-  const tsc = path.join(PACKAGE_DIR, "node_modules", "typescript", "bin", "tsc");
-  if (!fs.existsSync(tsc)) {
+  // extension the manifest names, so the copy needs one. The diagnostics run
+  // through `bun check` — the tree ships no `typescript` package since fix 1042
+  // (D9), so there is no `tsc` binary to look for.
+  const bun = process.env.BUN_BIN ?? "bun";
+  const bunProbe = spawnSync(bun, ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  if (bunProbe.error || bunProbe.status !== 0) {
     stop(
       "cannot-run",
-      "the package's TypeScript compiler is missing",
+      "the bun runtime is missing",
       [
-        `expected: ${tsc}`,
-        "run `bun install --frozen-lockfile` in packages/pi-agentic-workflow",
+        `expected: \`${bun} --version\` to succeed`,
+        "install bun (https://bun.com/docs/installation) and re-run the check",
       ],
     );
   }
@@ -144,7 +145,7 @@ async function stagePackage(target: string): Promise<void> {
     path.join(target, "node_modules"),
     "dir",
   );
-  run(process.execPath, [tsc, "-p", tsconfig], { cwd: target, label: "tsc (staged package)" });
+  run(bun, ["check", "-p", "tsconfig.json"], { cwd: target, label: "bun check (staged package)" });
   fs.rmSync(path.join(target, "node_modules"), { force: true });
   bundleSkills({
     sourceDir: path.join(REPO_ROOT, "skills"),

@@ -452,6 +452,59 @@ test("apply rewrites the downstream exact pins to the train version (dependency 
   assert.equal(crate.dependencies?.["@gtrabanco/agentic-workflow-schema"], undefined);
 });
 
+const PLATFORM_PACKAGE_NAMES = [
+  "@gtrabanco/agentic-workflow-darwin-arm64",
+  "@gtrabanco/agentic-workflow-darwin-x64",
+  "@gtrabanco/agentic-workflow-linux-arm64",
+  "@gtrabanco/agentic-workflow-linux-arm64-musl",
+  "@gtrabanco/agentic-workflow-linux-x64",
+  "@gtrabanco/agentic-workflow-linux-x64-musl",
+  "@gtrabanco/agentic-workflow-win32-arm64",
+  "@gtrabanco/agentic-workflow-win32-x64",
+];
+
+function withPlatformOptionalDependencies(root: string, version: string): void {
+  const changelogPath = path.join(root, "CHANGELOG.md");
+  let changelog = fs.readFileSync(changelogPath, "utf8");
+  for (const name of PLATFORM_PACKAGE_NAMES) {
+    const dirName = name.replace("@gtrabanco/", "");
+    const dir = path.join(root, "packages", dirName);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, version }, null, 2) + "\n");
+    if (!changelog.includes(`#### [\`${name}\`](packages/${dirName}/)`)) {
+      changelog += `\n#### [\`${name}\`](packages/${dirName}/)\n| Version | Date | Type | What changed |\n|---|---|---|---|\n`;
+    }
+  }
+  fs.writeFileSync(changelogPath, changelog);
+  const manifestPath = path.join(root, "packages", "agentic-workflow", "package.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  manifest.optionalDependencies = Object.fromEntries(PLATFORM_PACKAGE_NAMES.map((name) => [name, version]));
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+}
+
+test("apply rewrites the platform optionalDependencies pins to the train version", () => {
+  const root = fixture({ changesets: { "a.md": ["schema:minor"] } });
+  withPlatformOptionalDependencies(root, "1.0.0");
+  const result = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const crate = JSON.parse(fs.readFileSync(path.join(root, "packages", "agentic-workflow", "package.json"), "utf8"));
+  for (const name of PLATFORM_PACKAGE_NAMES) {
+    assert.equal(crate.optionalDependencies[name], "1.1.0", `${name} pin moves with the train`);
+  }
+  assert.match(result.stdout, /pin: @gtrabanco\/agentic-workflow @gtrabanco\/agentic-workflow-linux-x64 1\.0\.0 → 1\.1\.0/u);
+});
+
+test("publish-stage rebinds the platform optionalDependencies pins to the canary version", () => {
+  const root = fixture({ changesets: { "all.md": ["pi:patch", "schema:patch", "agentic:patch"] } });
+  withPlatformOptionalDependencies(root, "1.0.0");
+  const result = run(["publish-stage", "--root", root, "--channel", "canary", "--date", "2026-09-16"]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const crate = JSON.parse(fs.readFileSync(path.join(root, "packages", "agentic-workflow", "package.json"), "utf8"));
+  for (const name of PLATFORM_PACKAGE_NAMES) {
+    assert.equal(crate.optionalDependencies[name], "1.0.1-canary.20260916.1", `${name} rebinds with the canary train`);
+  }
+});
+
 test("apply leaves non-exact and foreign ranges untouched", () => {
   const root = fixture({ changesets: { "a.md": ["pi:patch"] } });
   const piPath = path.join(root, "packages/pi-agentic-workflow/package.json");

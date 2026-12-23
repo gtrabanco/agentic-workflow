@@ -74,12 +74,12 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc",
-    "test": "tsc && tsc -p tsconfig.test.json && bun test --parallel=4 --timeout=10000 test/*.test.{mjs,ts}",
+    "build": "bun ../../scripts/package-build.ts .",
+    "test": "bun run build && bun check -p tsconfig.test.json && bun test --parallel=4 --timeout=10000 test/*.test.{mjs,ts}",
     "prepublishOnly": "bun run test",
-    "check:verification-schemas": "tsc && bun scripts/generate-verification-schemas.ts --check",
+    "check:verification-schemas": "bun run build && bun check -p tsconfig.test.json && bun scripts/generate-verification-schemas.ts --check",
     "check:verification-package": "bun scripts/check-verification-package.ts",
-    "check:pre-execution-schemas": "tsc && bun scripts/generate-pre-execution-schemas.ts --check",
+    "check:pre-execution-schemas": "bun run build && bun check -p tsconfig.test.json && bun scripts/generate-pre-execution-schemas.ts --check",
     "check:pre-execution-package": "bun scripts/check-pre-execution-package.ts",
     "test:pre-execution-docs": "bun test test/pre-execution-docs.test.ts",
     "bench:verification": "bun scripts/bench-verification.ts",
@@ -91,7 +91,6 @@
     "check:config-schema": "bun run build && node scripts/generate-config-schema.ts --check"
   },
   "devDependencies": {
-    "ajv": "8.20.0",
-    "typescript": "7"
+    "ajv": "8.20.0"
   }
 }

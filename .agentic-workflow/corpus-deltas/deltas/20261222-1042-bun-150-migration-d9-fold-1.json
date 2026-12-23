@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1042-bun-150-migration-d9",
+  "event": "fold",
+  "before": "ac003e775e03759662b277635d69f6a9e0585a28",
+  "after": "6144a2704d544aaf950d227f70dcea05ec42a6f0",
+  "counts": {
+    "findings": -2,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "The corrections leg folded the cycle-1 fix-now findings: F1 (packages/pi-agentic-workflow/scripts/mutation-check.ts shells the tree's shipped checker bun check -p after the shared emit owner re-emits the mutated package — bun check diagnoses only and never lands the mutation in the dist/ the suites read) and F2 (the seven prose surfaces name the shipped D7 emit owner scripts/package-build.ts instead of the superseded P1 bun build --library form; the SPEC §Impact emit figures and PE-006 row moved to the D7-form measurements in the same fold). Both rows left ## Findings for ## Log F lines naming the fold commit 9df191c27 (its IR4 split: the suite-identical red commit 6144a2704 precedes it): -2 open finding rows, no review marks. Errata (the same working session, before push): the first staged copy cited an unresolvable before sha and before=work/close=ledger-close commits; both were re-pinned to the verified ones — before ac003e775e (the head ac003e775) and after — re-pinned once more to the re-sequenced chain (the IR4 case-rule split reset the fold work commit): after now names 6144a2704d544 — the IR4-red commit that carries the whole fold batch (work files + the carrying F/F1/F2 log rows), the tree where the scanner actually measures the -2; its green follow 9df191c27 touches only the suite file — the scanner rejected the fabricated forms fail-closed, never a silent pass."
+}

@@ -1087,7 +1087,7 @@ const suiteStepArgv = (runtime: string, pkg: string, timeout: number, suites: st
 ];
 
 const SYNTHETIC_SUITE_STEPS: { id: string; pkg: string; pre?: { cwd?: string; argv: string[] }[]; post?: { cwd?: string; argv: string[] }[]; deps: string[]; timeout: number }[] = [
-  { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: ".", argv: ["packages/agentic-workflow-schema/node_modules/.bin/tsc", "-p", "packages/agentic-workflow-schema/tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
+  { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: "packages/agentic-workflow-schema", argv: [BUN, "check", "-p", "tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
   { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
   { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.ts", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
 ];
@@ -1244,7 +1244,7 @@ function parseArgs(argv: string[]): GateOptions {
   return options;
 }
 
-/** The one check that is not a single command: the two pi legs of `tsc --noEmit`. */
+/** The one check that is not a single command: the two pi legs of `bun check` on the staged copy. */
 function piCompatGuard({ root }: { root: string }): number {
   const pkg = path.join(root, "packages/pi-agentic-workflow");
   const manifest: Record<string, any> = JSON.parse(fs.readFileSync(path.join(pkg, "package.json"), "utf8"));
@@ -1278,9 +1278,9 @@ function piCompatGuard({ root }: { root: string }): number {
         { cwd: tmp, stdio: "inherit", env: stepEnv() },
       );
       if (install.status !== 0) return install.status ?? 1;
-      const tsc = spawnSync(path.join(tmp, "node_modules", ".bin", "tsc"), ["--noEmit"], { cwd: tmp, stdio: "inherit", env: stepEnv() });
-      if (tsc.status !== 0) return tsc.status ?? 1;
-      process.stdout.write(`    pi leg ${leg}: tsc --noEmit clean\n`);
+      const check = spawnSync(BUN, ["check"], { cwd: tmp, stdio: "inherit", env: stepEnv() });
+      if (check.status !== 0) return check.status ?? 1;
+      process.stdout.write(`    pi leg ${leg}: bun check clean\n`);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

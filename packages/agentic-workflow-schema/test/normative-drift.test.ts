@@ -1135,7 +1135,10 @@ test("#646 a workspace count restated in prose is recomputed, so a new package c
     const findings = runDriftChecks(buildSurfaceModel()).filter((f: any) => f.code === "unrendered-value" || f.code === "unpublished-machine");
     assert.equal(findings.length, 1, `the stale count is refused once: ${JSON.stringify(findings)}`);
     assert.equal(findings[0].surface, surface);
-    assert.match(findings[0].message, /recomputes to 4/);
+    const packageCount = fs
+      .readdirSync(path.join(root, "packages"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(root, "packages", entry.name, "package.json"))).length;
+    assert.match(findings[0].message, new RegExp(`recomputes to ${packageCount}`));
   } finally {
     fs.readFileSync = realRead;
   }

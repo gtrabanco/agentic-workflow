@@ -6,15 +6,22 @@
 
 ## Packages
 
-Four members (issue #388 added the fourth — the **optional NaN.builders
-companion preset** `@gtrabanco/pi-nan-agentic-workflow`: the `nan` provider
+Twelve members: four source packages and eight optional platform binary packages.
+Issue #388 added the fourth source package — the **optional NaN.builders
+companion preset** `@gtrabanco/pi-nan-agentic-workflow` (the `nan` provider
 profile, the model ladder and quota-tier routing as data, registering into the
-pi package's provider-preset seam at load time). The pi layer's neutrality is a
-measurable gate, not prose: `packages/pi-agentic-workflow/test/vendor-neutral.test.mjs`
-fails the suite if the main package's src or README names a provider the code
-does not resolve from the seam — a vendor model ladder is only ever sanctioned
-in a companion preset package; adding one is adding a `packages/<name>/`
-member the workspace, parity gate and release train pick up automatically.
+pi package's provider-preset seam at load time). The other eight are the
+`@gtrabanco/agentic-workflow-<os>-<arch>[-musl]` packages: each ships one
+compiled runner binary for its target, selected by npm/bun through `os`, `cpu`
+and `libc` so an install downloads only the host package. The crate's
+`optionalDependencies` pin them exactly; its launcher executes the host binary
+and falls back to the emitted JS CLI when the optional package is absent. The
+pi layer's neutrality is a measurable gate, not prose:
+`packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` fails the suite if
+the main package's src or README names a provider the code does not resolve
+from the seam — a vendor model ladder is only ever sanctioned in a companion
+preset package; adding one is adding a `packages/<name>/` member the workspace,
+parity gate and release train pick up automatically.
 
 The packages under `packages/` are members of a **bun workspace**: a private
 root `package.json` declares `workspaces: ["packages/*"]` and carries no

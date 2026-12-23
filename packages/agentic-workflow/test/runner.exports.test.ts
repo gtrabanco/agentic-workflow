@@ -51,7 +51,6 @@ interface MapEntry {
 
 const MAP: Record<string, MapEntry> = {
   ".": { types: "dist/index.d.ts", runtime: "src/index.ts" },
-  "./bin/agentic-workflow.ts": { runtime: "bin/agentic-workflow.ts" },
   "./package.json": { runtime: "package.json" },
   "./config/api": { types: "dist/config/api.d.ts", runtime: "src/config/api.ts" },
   "./config/materialize": { types: "dist/config/materialize.d.ts", runtime: "src/config/materialize.ts" },

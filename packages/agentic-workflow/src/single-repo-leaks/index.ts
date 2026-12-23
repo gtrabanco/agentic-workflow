@@ -53,6 +53,8 @@ import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import { crateBinPath } from "../crate-entry.ts";
+
 export const CONTRACT = "single-repo-leaks@1";
 /** The closed resolution vocabulary. Order is report order. */
 export const RESOLUTIONS = Object.freeze(["project", "product", "host"]);
@@ -370,7 +372,7 @@ export function census({
   registry = {},
   productRoot = resolveProductRoot(),
   root = null,
-  bin = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts"),
+  bin = crateBinPath(),
   run = defaultRun,
 }: CensusOptions = {}): CensusResult {
   const { rows, findings } = declarations(registry);
@@ -453,7 +455,7 @@ export async function main(
     HELP_REGISTRY: HelpRegistry;
   };
   const productRoot = resolveProductRoot(context.root ?? null);
-  const result = census({ registry: HELP_REGISTRY, productRoot, root, bin: context.bin ?? path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts") });
+  const result = census({ registry: HELP_REGISTRY, productRoot, root, bin: context.bin ?? crateBinPath() });
   if (json) {
     process.stdout.write(`${JSON.stringify({ contract: CONTRACT, ...result }, null, 2)}\n`);
   } else {

@@ -27,7 +27,7 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 
 ```
 skills/                  40 source skills (17 user-facing + 16 workflow internals + 7 metadata-internal; 33 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, pi-host-delta and author-issues are repo-only)
-packages/                four companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
+packages/                twelve companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
                          its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
                          (machine contracts), @gtrabanco/pi-agentic-workflow (one-command install for Pi —
@@ -186,7 +186,7 @@ never as a dependency. See `docs/workflow/RECOMMENDED_SKILLS.md`.
 > [`docs/workflow/MIGRATION.md`](docs/workflow/MIGRATION.md) — three skills were
 > renamed, so re-add to update + delete the three old folders.
 >
-> **Versioning.** The skills and the four packages carry **one train version**
+> **Versioning.** The skills and the twelve packages carry **one train version**
 > (`version:` in its frontmatter, stamped by `scripts/release.ts apply` at cut
 > time — D-40-14); changes are logged in [`CHANGELOG.md`](CHANGELOG.md). Upgrade
 > an install with `npx skills update`.

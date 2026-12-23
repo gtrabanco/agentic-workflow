@@ -15,6 +15,11 @@ import { fileURLToPath } from "node:url";
 
 const PKG = join(import.meta.dirname, "..");
 
+/** The tree's shipped checker, resolved from PATH (the D9 swap left no tsc); the shared emit owner and its pre-diagnostic leg ride it. */
+const bunBinary = (): string => process.env.BUN_BIN ?? "bun";
+const EMIT = (): string[] => ["run", "build"];
+const DIAGNOSE = (): string[] => ["check", "-p", "tsconfig.json"];
+
 /** One row of the mutation table. */
 export interface Mutant {
   file: string;
@@ -160,7 +165,16 @@ export function runMutationSuite(): MutantResult[] {
       continue;
     }
     writeFileSync(join(work, mutant.file), original.replace(mutant.from, mutant.to));
-    const built = run("bun", ["x", "tsc", "-p", "tsconfig.json"]);
+    // The suites a mutant names consume `dist/`, so the evidence leg re-emits the
+    // mutated package through the shared emit owner first — `bun check` diagnoses
+    // only and never lands the mutation in the tree the suite reads.
+    const emitted = run(bunBinary(), EMIT());
+    if (emitted.status !== 0) {
+      results.push({ ...mutant, status: "compile-error", detail: (emitted.stdout + emitted.stderr).split("\n").find((line) => line.startsWith("error:")) ?? "emit failed" });
+      writeFileSync(join(work, mutant.file), original);
+      continue;
+    }
+    const built = run(bunBinary(), DIAGNOSE());
     if (built.status !== 0) {
       results.push({ ...mutant, status: "compile-error", detail: (built.stdout + built.stderr).split("\n").find((line) => line.includes("error TS")) ?? "build failed" });
     } else {

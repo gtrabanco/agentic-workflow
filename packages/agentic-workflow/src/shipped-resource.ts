@@ -57,3 +57,27 @@ export function shippedResourcePath(relativeToModule: string, { moduleUrl = impo
   const bundledPath = fileURLToPath(new URL(`./${path.basename(relativeToModule)}`, moduleUrl));
   return fs.existsSync(bundledPath) ? bundledPath : sourcePath;
 }
+
+/**
+ * The filesystem path of a crate resource named relative to the package root,
+ * resolved from whichever module asks: a source module (one or more directories
+ * below the package root), an emitted dist module (one extra `dist/` level), or
+ * a compiled bundle (the resource sits at the bundle root by basename). The
+ * caller names the resource the way the package tree holds it (`package.json`,
+ * `src/runner/catalog.json`) and never spells the module's own depth.
+ */
+export function packageResourcePath(relativeFromPackageRoot: string, { moduleUrl = import.meta.url }: ShippedResourceOptions = {}): string {
+  const moduleDir = path.dirname(fileURLToPath(moduleUrl));
+  for (const depth of [1, 2, 3, 0]) {
+    const candidate = path.resolve(moduleDir, ...Array<string>(depth).fill(".."), relativeFromPackageRoot);
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  const bundledPath = fileURLToPath(new URL(`./${path.basename(relativeFromPackageRoot)}`, moduleUrl));
+  if (fs.existsSync(bundledPath)) return bundledPath;
+  return path.resolve(moduleDir, "..", relativeFromPackageRoot);
+}
+
+/** Read one crate resource named relative to the package root. */
+export function readPackageResource(relativeFromPackageRoot: string, options: ShippedResourceOptions = {}): string {
+  return fs.readFileSync(packageResourcePath(relativeFromPackageRoot, options), "utf8");
+}

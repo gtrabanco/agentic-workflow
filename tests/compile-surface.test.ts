@@ -191,6 +191,29 @@ test("compileHashMarker: deterministic over the inputs, sensitive to content and
   }
 });
 
+test("compileHashMarker: the emit owner's scratch siblings never enter the hash", async () => {
+  // Independent obligation: the build-output exclusion (dist/, dist-compile/,
+  // node_modules/) extends to the emit owner's staging/previous siblings — a
+  // concurrent build's scratch tree present during a marker computation must
+  // not move the hash a compile cache keys on (the pooled gate red observed
+  // as the staging/previous ENOENT inside compile-surface this leg).
+  const root = scratchTree({
+    "packages/agentic-workflow/src/a.mjs": "export const a = 1;\n",
+  });
+  try {
+    const before = compileHashMarker({ root });
+    const staging = path.join(root, "packages", "agentic-workflow", ".package-build-staging-424242");
+    mkdirSync(path.join(staging, "runner"), { recursive: true });
+    writeFileSync(path.join(staging, "runner", "passive.d.ts"), "export {};");
+    mkdirSync(path.join(root, "packages", "agentic-workflow", ".package-build-previous-424242"), { recursive: true });
+    writeFileSync(path.join(root, "packages", "agentic-workflow", ".package-build-previous-424242", "audit-pr-gate.d.ts"), "export {};");
+    const after = compileHashMarker({ root });
+    assert.equal(after, before, "a scratch sibling in the tree does not move the marker");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("readCompileMarker / writeCompileMarker: the marker file round-trips and refuses a missing file as null", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "compile-marker-"));
   try {

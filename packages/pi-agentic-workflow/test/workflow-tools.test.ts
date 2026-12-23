@@ -528,7 +528,7 @@ test("audit-pr-gate: the spawn leaves the forge scope to the spawn cwd", async (
   // `scripts/audit-pr-gate.mjs` forwarder is retired, so the argv is the crate
   // entry plus the subcommand, spawned at the session's cwd.
   assert.deepEqual(requests[0].argv.slice(-6), ["audit-pr-gate", "evaluate", "--pr", "9", "--head", "c".repeat(40)]);
-  assert.match(requests[0].argv[0], /(bin\/agentic-workflow\.ts$|@gtrabanco\/agentic-workflow)/u, "the crate entry, never a project script");
+  assert.match(requests[0].argv[0], /(dist\/bin\/agentic-workflow\.js$|bin\/agentic-workflow\.ts$|@gtrabanco\/agentic-workflow)/u, "the crate entry, never a project script");
 });
 
 test("audit-pr-gate live: the tool reaches the script's own report contract", async () => {

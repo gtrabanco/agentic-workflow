@@ -50,13 +50,13 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "bun ../../scripts/package-build.ts .",
     "build:deps": "bun run --cwd ../agentic-workflow-schema build && bun run --cwd ../agentic-workflow build",
     "bundle:skills": "bun scripts/bundle-skills.ts",
     "clean:skills": "bun scripts/bundle-skills.ts --clean",
     "derive:runner-subcommands": "bun scripts/runner-subcommands.ts --write",
     "check:runner-subcommands": "bun scripts/runner-subcommands.ts --check",
-    "test": "bun run bundle:skills && tsc && bun test --parallel=4 --timeout=10000 test/*.test.{mjs,ts} && bun scripts/runner-subcommands.ts --check",
+    "test": "bun run bundle:skills && bun run build && bun check -p tsconfig.json && bun test --parallel=4 --timeout=10000 test/*.test.{mjs,ts} && bun scripts/runner-subcommands.ts --check",
     "prepublishOnly": "bun run build:deps && bun run build && bun run bundle:skills && bun run test",
     "postpack": "bun run clean:skills",
     "mutation": "bun run bundle:skills && bun scripts/mutation-check.ts",
@@ -74,7 +74,6 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "typescript": "7",
     "yaml": "2.9.1"
   },
   "agenticWorkflow": {

@@ -67,9 +67,8 @@ import type { SpawnSyncOptions } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.ts";
-import { spawnCrateEntry } from "../crate-entry.ts";
+import { crateBinPath, spawnCrateEntry } from "../crate-entry.ts";
 import { compute as computeNeedsInput, render as renderNeedsInput } from "../runner/sensors/needs-input.ts";
 
 /** One obligation ledger row as the reader sees it. */
@@ -132,7 +131,7 @@ export interface UnitLineageOptions {
  * so the gate spawns them there instead of assuming a `scripts/` copy in the
  * project it judges.
  */
-const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.ts", import.meta.url));
+const BIN = crateBinPath();
 
 /** Run one crate command through the entry resolver: the binary answers itself
  *  when embedded, the script under the runtime in source mode (unit 1011 F2). */

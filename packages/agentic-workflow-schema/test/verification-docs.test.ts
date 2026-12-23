@@ -12,6 +12,9 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
+/** The tree's shipped checker: `bun check`, resolved from PATH (the D9 swap left no tsc). */
+const bunBinary = (): string => process.env.BUN_BIN ?? "bun";
+
 const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), "utf8");
 const README_EN = read("../README.md");
 const verificationModule = await import("../dist/index.js");
@@ -229,8 +232,8 @@ function compileAndRun(index: number, block: string): void {
   );
   try {
     execFileSync(
-      process.execPath,
-      [join(fileURLToPath(new URL("..", import.meta.url)), "node_modules", "typescript", "bin", "tsc"), "-p", dir],
+      bunBinary(),
+      ["check", "-p", dir],
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
   } catch (error) {

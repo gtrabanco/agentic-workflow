@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1042-bun-150-migration-d9",
+  "event": "review",
+  "before": "63d595a47f8220fd33ec654db9d2e41dece3b19e",
+  "after": "6b2dae9b56c92a02e32a82b07f9b8064b7c19cbb",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Review-change cycle 2 recorded its R2 review-mark row (with the V4 trace and the G4 gate run beside it) in docs/fix/1042-bun-150-migration-d9/SPEC.md's ## Log at 6b2dae9b5: one review mark, no finding-row movement (the cycle produced no fix-now rows; the V4 disposition is a corrected triage, not a finding). The delta declares that review-mark movement; the gate receipt file is gitignored and carries no counter."
+}

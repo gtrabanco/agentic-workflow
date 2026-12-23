@@ -17,8 +17,9 @@
  * and the crate's `runner resolve` command.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const CRATE = "@gtrabanco/agentic-workflow";
@@ -72,7 +73,11 @@ let installedBin: string | null | undefined;
 export function runnerBin(): string | null {
   if (installedBin === undefined) {
     try {
-      installedBin = require.resolve(`${CRATE}/bin/agentic-workflow.ts`);
+      const manifestPath = require.resolve(`${CRATE}/package.json`);
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { bin?: string | Record<string, string> };
+      const entry = typeof manifest.bin === "string" ? manifest.bin : manifest.bin?.["agentic-workflow"];
+      const candidate = typeof entry === "string" && entry !== "" ? path.resolve(path.dirname(manifestPath), entry) : null;
+      installedBin = candidate !== null && existsSync(candidate) ? candidate : null;
     } catch {
       installedBin = null;
     }
@@ -106,8 +111,8 @@ function loadResolver(): Promise<ResolverModule> {
 }
 
 /** The crate's own manifest — the pin and the engine floors, never restated here. */
-function crateManifest(): unknown {
-  return JSON.parse(readFileSync(require.resolve(`${CRATE}/package.json`), "utf8"));
+function crateManifest(): Record<string, unknown> {
+  return JSON.parse(readFileSync(require.resolve(`${CRATE}/package.json`), "utf8")) as Record<string, unknown>;
 }
 
 /**

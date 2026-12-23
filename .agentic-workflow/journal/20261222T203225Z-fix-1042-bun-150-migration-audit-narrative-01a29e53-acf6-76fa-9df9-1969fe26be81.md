@@ -1,0 +1,6 @@
+## 2026-12-22T20:32:25Z — fix/1042-bun-150-migration-audit — narrative
+- **Commits:** 57 (`c1a9a64e…75af909b`)
+- **Files:** 53 files
+- **Summary:** Ran the unit lane for fix #1042 (D9 zero-typescript migration): cut and executed the unit through P1-P6 against Bun 1.5 — bun --library emit swap for the schema and pi-nan packages, a shared bun --no-bundle --dts emit owner for pi + crate, compiler-consumer surfaces moved to bun check -p, the typescript devDependency removed, plus atomic dist publication with a dead-pid scratch sweep, merge of origin/main, two full review cycles (R1/R2, folds F1-F3), the R3 post-head receipt, and the roadmap row settled to done.
+- **Decisions:** D1-D3: the emit swap is driven by one shared bun --no-bundle --dts owner script; the crate keeps strict TS via bun check -p; typescript is removed entirely rather than kept as a checker (zero-toolchain state, IR6). Atomic publish via pid-suffixed staging sibling plus rename-swap; scratch siblings are excluded from hash walks. Forge-checked this turn: PR #1120 is OPEN, not merged, awaiting the owner.
+- **Next:** Owner merge of PR #1120 (open, receipts green in-tree); after merge, settle the canary pin bump from the merged head and restart the pin-watch window on main.

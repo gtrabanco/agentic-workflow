@@ -10,12 +10,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import {
   gitOrFail, out, fail, block, onlyFlags, parseFlags, resolveUnit, replaceSection, deleteSection,
   parseTasks, setTaskTick, type TaskItem,
 } from "../lib.ts";
-import { crateEntryRest } from "../../crate-entry.ts";
+import { crateBinPath, crateEntryRest } from "../../crate-entry.ts";
 
 /** Render the `## Tasks` body: one bullet per task plus its indented spec/files links. */
 function renderTasks(tasks: TaskItem[]): string {
@@ -112,7 +111,7 @@ export function plan(op: string, argv: string[], cwd: string = process.cwd()): u
     case "lint": {
       onlyFlags(flags, []);
       const specPath = path.relative(cwd, u.specPath);
-      const PHASE_LINT = fileURLToPath(new URL("../../../bin/agentic-workflow.ts", import.meta.url));
+      const PHASE_LINT = crateBinPath();
       let stdout = "";
       let code = 0;
       try {

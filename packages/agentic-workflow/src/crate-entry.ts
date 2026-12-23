@@ -24,11 +24,38 @@
  * so the suite proves both answers without a compiler.
  */
 
+import { existsSync } from "node:fs";
+import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-/** The crate's bin, addressed relative to a module in `src/`. */
-const CRATE_BIN = new URL("../bin/agentic-workflow.ts", import.meta.url).href;
+/**
+ * The crate entry the current mode should spawn: the emitted JS bin when the
+ * calling module lives under `dist/` (an installed package), the TypeScript
+ * source bin in a checkout (tests and bun dev invocation).
+ */
+export function crateBinPath(moduleUrl: string = import.meta.url): string {
+  let root = path.dirname(fileURLToPath(moduleUrl));
+  let found: string | null = null;
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (existsSync(path.join(root, "package.json"))) {
+      found = root;
+      break;
+    }
+    const parent = path.dirname(root);
+    if (parent === root) break;
+    root = parent;
+  }
+  const packageRoot = found ?? path.resolve(path.dirname(fileURLToPath(moduleUrl)), "..", "..");
+  const relative = path.relative(packageRoot, fileURLToPath(moduleUrl));
+  const emitted = relative.split(path.sep)[0] === "dist";
+  return emitted
+    ? path.join(packageRoot, "dist", "bin", "agentic-workflow.js")
+    : path.join(packageRoot, "bin", "agentic-workflow.ts");
+}
+
+/** The crate's bin, addressed relative to this module's runtime mode. */
+const CRATE_BIN = crateBinPath();
 
 /** The input `isEmbeddedProcess` accepts: the executable path to test. */
 export interface EmbeddedProcessOptions {

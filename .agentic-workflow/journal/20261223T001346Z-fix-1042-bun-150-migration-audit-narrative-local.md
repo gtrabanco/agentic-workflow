@@ -1,0 +1,6 @@
+## 2026-12-23T00:13:46Z — fix/1042-bun-150-migration-audit — narrative
+- **Commits:** 148 (`c1a9a64e…c6087b6d`)
+- **Files:** 107 files
+- **Summary:** Fixed telemetry rows being left uncommitted after /log-session on branch fix/1042-bun-150-migration-audit. The pi extension wrote each per-run sample at agent_settled but committed the machine-ledger class only at session_shutdown (which long-lived hosts never fire), and createLedgerCommit latched one commit per session. Now each write boundary that wrote a row (settled emit, or the final flush) commits the telemetry class alone; docs, changeset and 4 red-first cases updated; the pending telemetry rows were committed and pushed (c6087b6de).
+- **Decisions:** Commit follows the write: accumulator.emit()/flush() return null when nothing new was written, so a boundary that wrote nothing spawns nothing, and the once-per-session commit latch in ledger-commit.ts was removed so every written row gets its own path-scoped chore(telemetry) commit (error reporting stays once per session). Fix takes effect only when a new @gtrabanco/pi-agentic-workflow release ships the patch changeset.
+- **Next:** PR #1120 is open at c6087b6de (origin/fix/1042-bun-150-migration-audit matches HEAD, local-gate PASS); awaits owner review/merge, then the next release to publish the pi extension commit-boundary fix.

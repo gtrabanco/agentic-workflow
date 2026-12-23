@@ -95,8 +95,8 @@ invocation routes:
   another unit would consume routes to that surface's roadmap row. A breaking
   entry is never dismissed without naming the call site that would have been
   hit (the `rg` receipt goes in the row).
-- **Stage 3 (two-leg tsc):** `bun scripts/local-gate.ts --only
-  pi-compat-guard --jobs 1` — both legs must print `tsc --noEmit clean`.
+- **Stage 3 (two-leg bun check):** `bun scripts/local-gate.ts --only
+  pi-compat-guard --jobs 1` — both legs must print `bun check clean`.
   The peer floor moves only for a live break, never as routine.
 - **Stage 4 (replace the baseline):** packages/pi-agentic-workflow/README.md
   §Notes, exactly one dated entry — **replace, never append** (IR6).

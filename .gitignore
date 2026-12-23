@@ -90,3 +90,7 @@ scripts/fixtures/ceremony-profile/
 # The AOT-compiled runner binary and its hash marker (unit 1011): gitignored
 # build output, rebuilt by `bun run build:compile` or the dev-install hook.
 packages/agentic-workflow/dist-compile/
+# Platform package binaries are staged by scripts/release-binary.ts at publish time.
+packages/agentic-workflow-*/bin/
+# Release staging output (CI and local release-binary dry runs).
+release-out/

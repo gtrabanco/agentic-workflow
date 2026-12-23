@@ -1354,6 +1354,10 @@ export function main(
       stdout(USAGE);
       return 0;
     }
+    if (argv[0] === "reconstruct" && argv.length === 2 && (argv[1] === "--help" || argv[1] === "-h")) {
+      stdout(USAGE);
+      return 0;
+    }
     if (argv[0] === "merge-install") throw new ReconstructRefusal("merge-install is served by src/telemetry/merge-install.ts, not this module");
     if (argv[0] !== "reconstruct") throw new ReconstructRefusal(`expected "reconstruct" or "merge-install", got ${JSON.stringify(argv[0] ?? "")}`);
     const { operation, flags } = parseCommand(argv.slice(1));

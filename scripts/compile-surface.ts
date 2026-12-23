@@ -170,6 +170,10 @@ function compileInputFiles(root: string): string[] {
       const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
+        // The emit owner's scratch siblings (`scripts/package-build.ts`) are
+        // build output like dist/ — a staging or previous tree present while a
+        // concurrent build runs must never enter the compile input hash.
+        if (entry.name.startsWith(".package-build-")) continue;
         if (entry.name === "node_modules" || entry.name === "dist" || entry.name === "dist-compile") continue;
         walk(full, rel);
       } else if (entry.isFile()) {

@@ -1,7 +1,7 @@
 {
   "name": "@gtrabanco/agentic-workflow",
   "version": "5.0.3",
-  "description": "Deterministic runner for the agentic-workflow lane: file services (agwo edit), sensors, guards and receipts. Pinned pure-JS dependencies, no native deps; strict TypeScript sources compiled with tsc to dist/ (JS + declarations).",
+  "description": "Deterministic runner for the agentic-workflow lane: file services (agwo edit), sensors, guards and receipts. Strict TypeScript sources compiled by the shared bun emit owner (scripts/package-build.ts) to dist/ (JS + declarations); the published launcher executes the optional compiled platform binary and falls back to the bundled JS CLI.",
   "license": "MIT",
   "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
   "repository": {
@@ -16,7 +16,6 @@
       "import": "./src/index.ts",
       "require": "./src/index.ts"
     },
-    "./bin/agentic-workflow.ts": "./bin/agentic-workflow.ts",
     "./config/api": {
       "types": "./dist/config/api.d.ts",
       "import": "./src/config/api.ts",
@@ -158,15 +157,15 @@
   "types": "./dist/index.d.ts",
   "main": "./src/index.ts",
   "bin": {
-    "agentic-workflow": "./bin/agentic-workflow.ts"
+    "agentic-workflow": "./dist/bin/agentic-workflow.js"
   },
   "engines": {
     "node": ">=24",
     "bun": ">=1.4"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json",
+    "build": "bun ../../scripts/package-build.ts .",
+    "typecheck": "bun check -p tsconfig.json",
     "test": "bun run --cwd ../agentic-workflow-schema build && bun run build && bun ../../scripts/run-root-suite.ts --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
     "build:compile": "bun scripts/build-compile.ts",
     "bundle:template": "bun scripts/bundle-template.ts",
@@ -176,7 +175,10 @@
   },
   "files": [
     "dist",
-    "bin",
+    "bin/docs-generated-merge.ts",
+    "bin/path-guard.ts",
+    "bin/shared-merge.ts",
+    "bin/turn-contract.ts",
     "src",
     "examples",
     "template",
@@ -187,8 +189,17 @@
     "mdast-util-from-markdown": "2.1.0",
     "typebox": "1.4.10"
   },
+  "optionalDependencies": {
+    "@gtrabanco/agentic-workflow-darwin-arm64": "5.0.3",
+    "@gtrabanco/agentic-workflow-darwin-x64": "5.0.3",
+    "@gtrabanco/agentic-workflow-linux-arm64": "5.0.3",
+    "@gtrabanco/agentic-workflow-linux-arm64-musl": "5.0.3",
+    "@gtrabanco/agentic-workflow-linux-x64": "5.0.3",
+    "@gtrabanco/agentic-workflow-linux-x64-musl": "5.0.3",
+    "@gtrabanco/agentic-workflow-win32-arm64": "5.0.3",
+    "@gtrabanco/agentic-workflow-win32-x64": "5.0.3"
+  },
   "devDependencies": {
-    "@types/node": "26.6.12",
-    "typescript": "7"
+    "@types/node": "26.6.12"
   }
 }
