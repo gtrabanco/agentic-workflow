@@ -44,6 +44,7 @@ export const PUBLISHED_RUNNER_SUBCOMMANDS = [
   "machine-region-retirement",
   "manifest",
   "materialize",
+  "materialize-audit",
   "memory",
   "needs-input",
   "phase-lint",
