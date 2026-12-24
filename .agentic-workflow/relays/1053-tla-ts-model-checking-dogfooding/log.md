@@ -94,3 +94,81 @@ pure: the three lane keys are the vocabulary's own answers enumerated as literal
 
 3 — coherence review (push branch, PR with Closes #1053 + unit doc, /review-change
 receipt at PR head, Review line, runner relay check to PASS → State: Complete).
+
+## Leg 3 (coherence review — attempt 1 of at most 3 — 2026-12-24)
+
+### What was done
+
+The relay-runner final review: the previous leg left implementation complete with review
+pending, so this leg performed the review (fresh context, whole unit, not the last slice
+only).
+
+### Checks re-run at the head (evidence reproduced: yes)
+
+- `bunx tla@0.0.23 packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts` →
+  exit 0, `Model checking completed. No error has been found.`, 2917 generated / 729
+  distinct / depth 7 — reproduces the recorded numbers exactly.
+- `bunx tla@0.0.23 packages/agentic-workflow/src/guard/guard.tla.ts` → exit 0, 337
+  generated / 14 distinct / depth 3 — reproduces exactly.
+- Mutation falsification: forcing each invariant false exits 12 with a trace (so the tool
+  does check what a model exports; the invariants are not silently inert).
+- Guard model's `EXPECTED`/`EXPECTED_PATH` tables re-derived in plain Bun against the real
+  `decideCommand` — 24/24 pairs, 0 mismatches (4 allow, 20 deny).
+- `bun run --cwd packages/agentic-workflow typecheck` exit 0 (451 files).
+- `bun run --cwd packages/agentic-workflow test` exit 0 (212 suites).
+- `bun scripts/package-build.ts packages/agentic-workflow` exit 0.
+- `unit-doc validate` → `ok: true, violations: []`. `docs-generate --check` → PASS.
+- ac-hash recomputed via the crate's own `sectionText` sha256 → `27c84c5e…` equal to
+  triage (AC section unchanged).
+- `git diff --stat origin/main -- bun.lock packages/agentic-workflow/package.json` empty.
+- `relay budget` PASS (1141 est / 20 lines of 1200 / 120).
+
+### Review result — `REVIEW-VERDICT: FAIL` (2 material, 3 report-notes)
+
+Two material findings, both on the batch model, persisted as fix-now rows F1/F2 in the
+unit doc's `## Findings`:
+
+- **F1 — AC2's lane-claim invariants are not asserted.** `laneExclusivity` is a shape
+  check over a flat one-holder-per-cell table: a duplicate same-lane claim cannot be
+  represented, so the invariant is unreachable; `boundedCells` reads only the constant
+  `CELLS`, never state. The model's own comment (line 66) records that a cross-lane
+  collision never enters it. The clean 729-state verdict is therefore vacuous with
+  respect to the invariants AC2 names.
+- **F2 — AC1's per-model import clause.** AC1 requires each model to import the real
+  crate module read-only: `guard.tla.ts` does (`decideCommand` from `./command.ts`),
+  `batch-scheduler.tla.ts` imports nothing and re-states the lane-key vocabulary as
+  literals. The reason is disclosed (E4 + the research note: tla-ts 0.0.23 throws on an
+  imported function called from an action), but it is never presented as an AC gap.
+
+Report-notes (never blocking): the guard model's 14 distinct states come from tla-ts
+including the probe arguments in the state — the explored domain is the full 24 pairs;
+the acceptance manifest parser reads AC2–AC5 as `untouched` because this spec-by-reference
+doc carries evidence in `## Log` `E` lines rather than `| AC |` rows (the sanctioned carrier
+for a re-cut unit); `## Verdict` says "Evidence section" in prose while this doc has no
+`## Evidence` section (the AC prose predates the re-cut).
+
+### Decisions
+
+- The two findings are **material**, not report-notes: the unit's whole deliverable is
+  evidence, and a model that cannot assert the invariants it claims to assert makes the
+  rendered verdict wrong by vacuity — the user-visible outcome the ACs promise. The
+  materiality test is REVIEW.md's ("a user-visible outcome the ACs would miss").
+- The review stayed in scope: four whole-unit checks (log ↔ diff, decisions ↔ plan ↔ ACs,
+  evidence re-run, AC hash) plus the applicable axes for a library-crate-plus-docs change
+  (`review-code`, `review-security`, `review-verify`, `review-perf` at the standard tier's
+  fused-inline topology from `ceremony review topology`).
+- No delivery step was taken: the receipt ladder (push, PR, `/review-change` receipt at the
+  PR head) stays behind the review because the implementation is not clean.
+
+### Baton repaired
+
+The packet's cursor grammar was off (`Legs: 1 → 2 → 3`, `Phase: P2–P5 done; …`), which
+`relay check` faulted on. The baton now reads `Legs: 3 → 4` and `Phase: done`; `relay
+check` returns PASS (fingerprint 464d03b468b796e1) and `relay budget` PASS (1141 est).
+
+### Next leg
+
+4 — fold the two fix-now rows F1/F2 in the unit doc's `## Findings` (repair the batch
+model's invariants and its crate import, or record an evidenced n/a against the AC clause),
+then re-run the review (attempt 2 of at most 3); delivery stays behind a PASS review.
+

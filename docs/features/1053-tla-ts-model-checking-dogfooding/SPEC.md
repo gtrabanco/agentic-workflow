@@ -197,6 +197,40 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | AC2 · packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts:58,81,95 | review-verify | material | the batch model asserts neither lane-claim clause AC2 names: `laneExclusivity` is a shape check over a flat one-holder-per-cell table (a duplicate same-lane claim cannot be represented, so the invariant is unreachable) and `boundedCells` reads only the constant `CELLS`, never state. The model's own comment (line 66) records that a cross-lane collision never enters it. The clean 729-state verdict is vacuous with respect to the AC's invariants | fix-now | /fold-findings |
+| F2 | AC1 · packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts:1-30 | review-verify | material | AC1 requires each model to import the real crate module read-only: `guard.tla.ts` imports `decideCommand` from `./command.ts`, `batch-scheduler.tla.ts` imports nothing and re-states the lane-key vocabulary as literals (disclosed in E4 and the research note as a tla-ts 0.0.23 tool limit, never presented as an AC gap) | fix-now | /fold-findings |
+
+## Review verdict
+
+```text
+REVIEW-VERDICT: FAIL
+- Findings: 2 material, 3 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+
+Cycle 1, whole-unit coherence review (relay leg 3, attempt 1 of at most 3), reviewed head the
+branch head of feat/1053-tla-model-checking. Findings detail: F1 and F2 above (both material,
+review-verify axis — the unit's deliverable is evidence, so an invariant the model cannot
+assert is a wrong-by-vacuity verdict, not a wording nit); report-notes: the three below.
+Evidence detail: both models re-run with `bunx tla@0.0.23` — batch-scheduler 2917 generated /
+729 distinct / depth 7 / exit 0, guard 337 generated / 14 distinct / depth 3 / exit 0 (both
+reproduce the recorded numbers exactly); both invariants shown falsifiable by mutation (exit
+12 with a trace); the guard model's EXPECTED tables re-derived against decideCommand — 24/24
+pairs, 0 mismatches; typecheck exit 0 (451 files), crate root suite exit 0 (212 suites),
+package build exit 0, unit-doc validate ok, docs-generate --check PASS, `bun.lock` +
+`package.json` diff empty. AC integrity detail: ac-hash `27c84c5e…` recomputed equal via the
+crate's own `sectionText` sha256.
+```
+
+Report-notes (informational, never blocking): (n1) the `## Verdict` table's per-model
+"distinct states" figures reproduce exactly, but the guard model's 14 distinct states come
+from tla-ts including the probe arguments in the state — the explored domain is the full 24
+command × path pairs, which the cross-check confirms; (n2) the acceptance manifest parser
+reports AC2–AC5 as `untouched` because this spec-by-reference doc carries its evidence in
+`## Log` `E` lines rather than `| AC |` rows — the sanctioned carrier for a re-cut unit
+(`verification-contract`), not a unit defect; (n3) `## Verdict` says "Evidence section" while
+this doc has no `## Evidence` section — the AC prose predates the re-cut, the E-line carrier
+is the one in force.
 
 ## Verdict
 
@@ -223,10 +257,11 @@ The bounded domains are stated there with the no-scaling-claims limit (S5).
 - **E3** — 2026-12-24, leg 2 (P2/P3/P4) · both models written beside the crate code and run with `bunx tla@0.0.23`: batch-scheduler 729 distinct states / depth 7 / exit 0; guard 14 distinct states / depth 3 / exit 0. `bun run --cwd packages/agentic-workflow typecheck` exit 0 (451 files). `single-repo-leaks` suite 15 pass / 0 fail. Whole `packages/agentic-workflow/test` root suite exit 0. `bun.lock` and `package.json` diff against origin/main empty.
 - **E4** — 2026-12-24, leg 2 · tla-ts 0.0.23 stability note: calling the crate's `surfaceKey` (an imported function) inside a model action made the checker throw `TlaError: A state refers to an object of another kind than it holds there.` (exit 255) on most runs; the batch model keeps the rule pure (lane keys enumerated as the vocabulary's three answers) and 6/6 consecutive runs exit 0. Recorded as a tool limit, not a crate bug.
 - **E5** — 2026-12-24, leg 2 · AC rows (the spec-by-reference unit-carries-its-log shape): AC1 both models parse — `Parsing file …/batch-scheduler.tla.ts` · `Parsing file …/guard.tla.ts` (exit 0 / 0); AC2 batch verdict — `Model checking completed. No error has been found.` · `2917 states generated, 729 distinct states found, 0 states left on queue.` · `The depth of the complete state graph search is 7.` (exit 0); AC3 guard verdict — `Model checking completed. No error has been found.` · `337 states generated, 14 distinct states found, 0 states left on queue.` · `The depth of the complete state graph search is 3.` (exit 0); AC4 `## Verdict` + `docs/research/2026-12-24-tla-ts-pilot/note.md` render the honest-null exit; AC5 `git diff --stat origin/main -- bun.lock packages/agentic-workflow/package.json` empty, `git status --porcelain` names only the two models + the research note + the unit doc. Model runs are bounded-domain evidence only (issue #1053 S5); no scaling claim is made from them.
+- **R1** — 2026-12-24, leg 3 (coherence review, attempt 1 of at most 3) at the branch head · `REVIEW-VERDICT: FAIL`, 2 material / 3 report-notes · whole-unit checks: (a) log/`E` entries ↔ diff — every recorded artifact is in the diff (`batch-scheduler.tla.ts` 102, `guard.tla.ts` 77, `note.md` 69) and no substantive change is unrecorded; (b) decisions ↔ plan ↔ ACs — no criterion moved, ac-hash `27c84c5e…` unchanged from triage; (c) evidence re-run at this head — `bunx tla@0.0.23` both models exit 0 reproducing the recorded state counts and depths, both invariants falsified by mutation (exit 12 with trace), guard EXPECTED tables 24/24 against `decideCommand`, `bunx tsc --noEmit -p packages/agentic-workflow/tsconfig.json` exit 0, `bun run --cwd packages/agentic-workflow test` exit 0 (212 suites), `bun scripts/package-build.ts packages/agentic-workflow` exit 0, `unit-doc validate` ok, `docs-generate --check` PASS, `relay budget` PASS (888 est / 20 lines), `relay check` faults only the baton cursor grammar (repaired in the baton, not the unit); (d) AC-section hash unchanged. Material rows persisted to `## Findings` (F1, F2).
 
 ## Next
 
-Coherence review leg (the relay's final duty) — push the branch, open the PR with Closes #1053 and the unit doc as verification record, post the /review-change receipt at PR head, record the Review line, runner relay check to PASS before State: Complete.
+Coherence review returned `REVIEW-VERDICT: FAIL` (attempt 1 of at most 3, 2 material: F1, F2) — the next leg folds the two fix-now rows (repair the batch model's invariants and its crate import, or record an evidenced n/a), then re-runs the review. Delivery stays behind the review: push, PR with `Closes #1053`, `/review-change` receipt at the PR head, `Review:` line, `runner relay check` to PASS before `State: Complete`.
 
 ## References
 
