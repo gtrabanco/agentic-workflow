@@ -10,8 +10,9 @@
 #
 # Install (by consent, never by default): `init-workspace` asks, and the hooks
 # README owns the snippet — this script never writes `.git/hooks/`, because a
-# self-installing hook would bypass the question. A project that chains it from
-# an existing pre-push hook calls it with the hook's argv and forwards the exit.
+# self-installing hook would bypass the question. A pre-push hook calls it with
+# no arguments — git's `origin <url>` positionals are a usage error here, and the
+# scanner resolves the push range itself; manual runs may pass flags.
 #
 # Exit: 0 the push range carries no credential shape (or every hit is
 # allowlisted) · 1 a finding, the push is refused · 2 usage, including a host

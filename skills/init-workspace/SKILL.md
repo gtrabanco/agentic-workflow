@@ -351,7 +351,7 @@ surfaces at emission; run it before the unit doc's first commit.
 - **The push-range secret scan is consent-gated and never installs itself (issue
   #552).** One question — "install the push-range secret scan as a `pre-push`
   hook?" — joins the hook consents, and a yes chains
-  `.agentic-workflow/hooks/secret-scan.sh "$@"` into `.git/hooks/pre-push`
+  `.agentic-workflow/hooks/secret-scan.sh` (no argv: git's `pre-push` passes `origin <url>`, which the scanner rejects as a usage error — it resolves the push range itself) into `.git/hooks/pre-push`
   (additively, never over a customized hook) and runs
   `bash .agentic-workflow/hooks/tests/test-secret-scan.sh`; a no installs
   nothing and records the residual, with the hooks README's manual invocation as
