@@ -1,0 +1,13 @@
+# Baton — 1053-tla-ts-model-checking-dogfooding
+
+State: Active
+Legs: 1 → 2 → 3
+Phase: P2–P5 done; coherence review + delivery remain
+Location: branch feat/1053-tla-model-checking @ ef6907797 (working tree clean apart from pre-existing telemetry rows: .pi/.telemetry/sessions.jsonl, docs/workflow/TIER_COST.md)
+Progress: leg 1 closed P1 (scratch prefix, CLI answers, toy verdict block). Leg 2 closed the whole modelling half: both `.tla.ts` models exist beside the crate code and both were model-checked with `bunx tla@0.0.23` — batch-scheduler 729 distinct states / depth 7 / exit 0; guard 14 distinct states / depth 3 / exit 0, both printing "Model checking completed. No error has been found." The unit doc now carries `## Verdict` (HYPOTHESIS-MEASURED, honest-null exit) and the Log E lines (E2–E5) hold the AC rows; `docs/research/2026-12-24-tla-ts-pilot/note.md` records the bounded domains, both state counts and the no-scaling-claims limit.
+Evidence: docs/features/1053-tla-ts-model-checking-dogfooding/SPEC.md (`## Verdict`, `## Log` E2–E5, `## Obligations` satisfied rows) · docs/research/2026-12-24-tla-ts-pilot/note.md · relay log.md (leg 2 entry) · commits 1057133fc, af05b8a82, 1897388e8, ef6907797
+Checks: unit-doc validate exit 0 (ok, violations []) · `bunx tsc --noEmit -p packages/agentic-workflow/tsconfig.json` exit 0 (451 files) · `bun scripts/package-build.ts packages/agentic-workflow` exit 0 · `packages/agentic-workflow/test` root suite exit 0 · `git diff --stat origin/main -- bun.lock packages/agentic-workflow/package.json` empty · both models 6/6 consecutive runs exit 0
+Gaps: coherence review (the relay's final duty: push branch, open PR with Closes #1053 + unit doc as verification record, post /review-change receipt at PR head, record Review: line, runner relay check to PASS before State: Complete)
+Notes for successor: tla-ts 0.0.23 drops a nondeterministic `TlaError: A state refers to an object of another kind than it holds there.` (exit 255) when a model action calls an imported crate function — the batch model therefore keeps the claim rule pure (the three lane keys the crate vocabulary answers for the tokens are enumerated as literals) and the vocabulary stays the key-rule owner; do not "restore" a `surfaceKey` call inside the action without re-running it 6×. The unit doc is the spec-by-reference shape: evidence lives in `## Log` E lines (a `## Evidence` section trips the half-migration validator). `bunx tla@0.0.23 <model>.tla.ts` is the verifier route; `npx tla` is the Node fallback.
+Review: pending — no review attempt has been made yet (0 of 3); implementation is complete and the review leg is next.
+Blockers: none
