@@ -191,6 +191,24 @@ tier-standard | ceremony tier classify verdict standard, ceremony unit-doc (run 
 > relay-seam: ask (relay.seam; absent = relays) — answered in chat 2026-12-24: relay legs
 > relay-next: packet seeded; agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1053-tla-ts-model-checking-dogfooding", leg: "1") as the conductor turn's final action; final duty (coherence-review leg): push branch, open PR with Closes #1053 + unit doc as verification record, post /review-change receipt at PR head, record Review: line, runner relay check to PASS before State: Complete
 
+The pre-relay blockquote above predates the packet; the lane-era paste below is
+the block `runner unit-route --triage` prints today, pasted verbatim at leg 4 —
+the machine's authoritative step list (owner: `skills/unit-lane/SKILL.md`
+§Turn contract). The obligation ledger for the lineage reader lives in
+[planning-obligations.md](planning-obligations.md) (one ledger, the unit doc's
+`## Obligations` rows mirrored plus the leg-4 fold row); this section never
+re-tables it.
+
+```text
+TRIAGE — 1053-tla-ts-model-checking-dogfooding (feature)
+Steps: research, design, plan, implement, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: tests: tests n/a
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: active (leg 4)
+```
+
 ## Findings
 
 OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet.
