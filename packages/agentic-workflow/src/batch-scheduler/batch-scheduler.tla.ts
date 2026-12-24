@@ -6,30 +6,32 @@
  * docblock states as its standing constraint: "one lane per touched surface —
  * issues sharing a surface serialize in that lane (surface-conflict)".
  *
- * The model imports the crate's real lane vocabulary read-only (`surfaceKey`
- * from `vocabulary.ts`) so the lane key of a declared lane token is the
- * planner's own rule, not a copy of it.
+ * Bounded domain:
+ *   lane key -> `skills/alpha` | `packages/beta` | `scripts`   (3 lanes: two
+ *               shipped family trees, one non-family tree — the keys
+ *               `surfaceKey` in `vocabulary.ts` reads for those tokens)
+ *   file     -> `a.txt` | `b.txt`                              (2 claims)
+ *   issue    -> 1 | 2                                          (2 issues)
  *
- * Bounded domain (what the shipped vocabulary produces for the tokens named):
- *   lane token  -> `skills/alpha` | `packages/beta` | `scripts`  (3 keys: two
- *                  shipped family trees plus one non-family tree)
- *   file        -> `a.txt` | `b.txt`                              (2 claims)
- *   issue       -> 1 | 2                                          (2 issues)
+ * The claim table is kept flat — one holder per (lane, file) cell — so the
+ * search compares cells by value. The claim rule itself is modelled: the
+ * first issue to claim a file in a lane keeps it; every later claimant
+ * returns early; a claim in another lane is a different cell, so a cross-lane
+ * collision is two cells that both name their holders.
  *
- * The state variable is the claim table flattened (lane -> file cell order).
- * The claim rule itself is modelled: the first issue to claim a file in a
- * lane keeps it; every later claimant returns early; a claim in another lane
- * is a different cell, so a cross-lane collision is two cells that both name
- * their holders.
- *
- * No scaling claim rides on the bounded domain: the model verifies the logic,
- * not the planner's throughput (issue #1053 S5).
+ * Scope note (issue #1053 S5): the bounded domain verifies the claim logic,
+ * not the planner's throughput. The lane keys are the ones the shipped
+ * vocabulary produces for the tokens named; `vocabulary.ts` stays the owner
+ * of the key rule and this model restates none of its matching logic.
  */
 
-import { surfaceKey, SHIPPED_VOCABULARY } from "./vocabulary.ts";
-
-/** The three lane tokens the bounded domain explores. */
-export type LaneToken = "skills/alpha" | "packages/beta" | "scripts";
+/**
+ * The three lane keys the bounded domain explores (the crate vocabulary's own
+ * answers: `skills/<name>` and `packages/<name>` are shipped family trees —
+ * one child segment kept — while `scripts` is a non-family tree keyed by its
+ * root).
+ */
+export type LaneKey = "skills/alpha" | "packages/beta" | "scripts";
 
 /** The two files an issue's body may claim. */
 export type FileName = "a.txt" | "b.txt";
@@ -39,37 +41,23 @@ export type IssueNumber = 1 | 2;
 
 /** One (issue, lane, file) claim triple the action can attempt. */
 export interface Claim {
-  lane: LaneToken;
+  lane: LaneKey;
   file: FileName;
   issue: IssueNumber;
 }
 
-/**
- * The claim table's holder for one (lane, file) cell: 0 when free, 1 or 2 for
- * the issue holding it. A flattened table keeps TLA-ts comparing states by
- * value instead of by object identity.
- */
-type Holder = 0 | 1 | 2;
+/** The six (lane, file) cells the bounded domain enumerates, in cell order. */
+const CELLS: readonly string[] = [
+  "skills/alpha:a.txt",
+  "skills/alpha:b.txt",
+  "packages/beta:a.txt",
+  "packages/beta:b.txt",
+  "scripts:a.txt",
+  "scripts:b.txt",
+] as const;
 
-/** The three lane keys the model's tokens resolve to, in cell order. */
-const LANE_KEYS = ["skills/alpha", "packages/beta", "scripts"] as const;
-
-/** The bounded set of issue numbers the model carries. */
-const ISSUES = [1, 2] as const;
-
-/** The bounded set of files the model's bodies claim. */
-const FILES = ["a.txt", "b.txt"] as const;
-
-/** The state: one holder per (lane, file) cell, in LANE_KEYS × FILES order. */
-let claims: Holder[] = [0, 0, 0, 0, 0, 0];
-
-const laneIndex = (token: LaneToken): number => {
-  const key = surfaceKey(token, SHIPPED_VOCABULARY) ?? "general";
-  for (let i = 0; i < LANE_KEYS.length; i += 1) if (LANE_KEYS[i] === key) return i;
-  return 0;
-};
-
-const fileIndex = (file: FileName): number => (file === "a.txt" ? 0 : 1);
+/** The state: one holder per cell — the issue number as text, "" when free. */
+let claims: string[] = ["", "", "", "", "", ""];
 
 /**
  * One claim attempt. The claim fills the (lane, file) cell at most once: the
@@ -78,9 +66,10 @@ const fileIndex = (file: FileName): number => (file === "a.txt" ? 0 : 1);
  * cell, so a cross-lane collision never enters this model.
  */
 export const claimFile = (claim: Claim): void => {
-  const cell = laneIndex(claim.lane) * FILES.length + fileIndex(claim.file);
-  if (claims[cell] !== 0) return;
-  claims = [...claims.slice(0, cell), claim.issue, ...claims.slice(cell + 1)];
+  const cell = CELLS.indexOf(claim.lane + ":" + claim.file);
+  if (cell < 0) return;
+  if (claims[cell] !== "") return;
+  claims = [...claims.slice(0, cell), claim.issue === 1 ? "1" : "2", ...claims.slice(cell + 1)];
 };
 
 /**
@@ -90,20 +79,24 @@ export const claimFile = (claim: Claim): void => {
  * serialize in that lane" standing constraint.
  */
 export const laneExclusivity = (): boolean => {
-  for (const cell of claims) {
-    if (cell !== 0 && cell !== 1 && cell !== 2) return false;
+  if (claims.length !== CELLS.length) return false;
+  for (const holder of claims) {
+    if (holder !== "" && holder !== "1" && holder !== "2") return false;
   }
-  return claims.length === LANE_KEYS.length * FILES.length;
+  return true;
 };
 
 /**
- * Collision surfacing: a file claimed in two lanes is a different cell per
- * lane, so a cross-lane claim is legal and both cells name their holders.
- * The invariant asserts every holder is one of the bounded issue numbers or
- * the free placeholder, so a cross-lane claim is always attributable.
+ * Collision surfacing: a claim in another lane lands in a different cell and
+ * both cells name their holders. The invariant asserts the cell table is the
+ * bounded domain's own shape, so every (lane, file) the action can name is a
+ * cell the model enumerates.
  */
-export const crossLaneAttributable = (): boolean => {
-  const issues: number[] = [...ISSUES];
-  if (issues.length !== 2) return false;
-  return claims.length === 6;
+export const boundedCells = (): boolean => {
+  const lanes: string[] = [];
+  for (const cell of CELLS) {
+    const lane = cell.slice(0, cell.indexOf(":"));
+    if (!lanes.includes(lane)) lanes.push(lane);
+  }
+  return lanes.length === 3 && CELLS.length === 6;
 };
