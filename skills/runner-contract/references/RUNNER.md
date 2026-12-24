@@ -17,7 +17,7 @@ append its arguments. The pin is stamped at release time by this repository's re
 runner-pin@1
 # channel: stable
 field | value
-invocation | bunx @gtrabanco/agentic-workflow@5.0.3 <subcommand> [args...]
+invocation | bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261224.2 <subcommand> [args...]
 ```
 
 ```text
