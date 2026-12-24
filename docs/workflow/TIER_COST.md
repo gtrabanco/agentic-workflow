@@ -373,5 +373,5 @@ trailing prose would land outside it.
 | null | log-session | 5.1.0-canary.20261224.2 | unlimited:z.ai/glm-5.3-flash | 6 | 307997 | 3 | 93573 | 1048 | 213376 | 0 | 0 | 15363 | 16961 | 2026-12-24 | pi:session=01a2a870-ca14-77e0-a3e5-11a005361568#log-session |
 | null | log-session | 5.1.0-canary.20261224.2 | unlimited:z.ai/glm-5.3-flash | 9 | 1476069 | 18 | 85044 | 1585 | 1389440 | 0 | 0 | 31088 | 55287 | 2026-12-24 | pi:session=01a2a6ae-7d3b-77e0-a3e5-11935da5d2dd#log-session |
 | null | null | null | deepseek-v4-flash | 0 | 18377082 | 172 | 241863 | 32563 | 18102656 | 0 | 0 | 601151 | 751269 | 2026-12-24 | pi:reconstruct=01a2a8d9-d2b3-77e0-a3e5-11b413c2739d |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 55852035 | 336 | 590015 | 134084 | 55127936 | 0 | 0 | 1737149 | 5925355 | 2026-12-24 | pi:reconstruct=01a2a8eb-5884-77e0-a3e5-11ba86f511d1 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 56089141 | 337 | 590325 | 134208 | 55364608 | 0 | 0 | 1738730 | 5986449 | 2026-12-24 | pi:reconstruct=01a2a8eb-5884-77e0-a3e5-11ba86f511d1 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 4468478 | 60 | 87701 | 17129 | 4363648 | 0 | 0 | 308703 | 91263 | 2026-12-24 | pi:reconstruct=01a2a95e-28f8-76e0-9f19-0ee3a46ed7d6 |
