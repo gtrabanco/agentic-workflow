@@ -151,10 +151,10 @@ n/a — no tests step for this unit (evidence-only pilot; the verifier itself is
 - P3 — Write guard.tla.ts beside the guard module: bounded path/overwrite model — workspace-inside/outside paths plus a protected target, invariants: never writes outside the workspace, never overwrites the protected name (validator: the model compiles and parses; verifier run recorded in P4)
   (Implements: S2, S3)
   - Relevant files: packages/agentic-workflow/src/guard/guard.tla.ts, packages/agentic-workflow/src/guard/index.ts (read-only import)
-- P4 — Run the verifier over both models — `bunx tla@0.0.23 <model>.tla.ts` (bun-first; `npx tla` = documented Node fallback): capture verdicts, state counts and any violation trace verbatim (validator: the two verdict blocks recorded in Evidence)
+- P4 — Run the verifier over both models — `bunx tla@0.0.23 <model>.tla.ts` (bun-first; `npx tla` = documented Node fallback): capture verdicts, state counts and any violation trace verbatim (validator: the two verdict blocks recorded in Evidence) — executed 2026-12-24 as recorded in the Log (E3/E5)
   (Implements: S1, S4)
   - Relevant files: packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts, packages/agentic-workflow/src/guard/guard.tla.ts
-- P5 — Render the verdict with data in this unit doc (Evidence rows + a HYPOTHESIS-MEASURED verdict section naming the pre-declared exit taken), write docs/research/2026-12-24-tla-ts-pilot/note.md with the measured numbers, and record the unit memory save (validator: the verdict section exists and names the exit)
+- P5 — Render the verdict with data in this unit doc (Evidence rows + a HYPOTHESIS-MEASURED verdict section naming the pre-declared exit taken), write docs/research/2026-12-24-tla-ts-pilot/note.md with the measured numbers, and record the unit memory save (validator: the verdict section exists and names the exit) — executed 2026-12-24 as recorded in the Log (E5)
   (Implements: S1, S4, S5)
   - Relevant files: docs/features/1053-tla-ts-model-checking-dogfooding/SPEC.md, docs/research/2026-12-24-tla-ts-pilot/note.md
 
@@ -226,7 +226,7 @@ The bounded domains are stated there with the no-scaling-claims limit (S5).
 
 ## Next
 
-Handoff to leg 3 (P5) — render the verdict with data in the unit doc, write the research note, then the coherence review.
+Coherence review leg (the relay's final duty) — push the branch, open the PR with Closes #1053 and the unit doc as verification record, post the /review-change receipt at PR head, record the Review line, runner relay check to PASS before State: Complete.
 
 ## References
 
