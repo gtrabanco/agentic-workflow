@@ -369,6 +369,6 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 18532479 | 150 | 476100 | 86459 | 17969920 | 0 | 0 | 1116416 | 1091999 | 2026-12-24 | pi:reconstruct=01a2a669-61af-73a9-9dfe-646b3de459df |
 | null | null | null | deepseek-v4-flash | 0 | 3324957 | 47 | 243828 | 7209 | 3073920 | 0 | 225 | 112021 | 74323 | 2026-12-24 | pi:reconstruct=01a2a6ae-7d3b-77e0-a3e5-11935da5d2dd |
 | null | null | null | deepseek-v4-flash | 0 | 4511590 | 56 | 200706 | 11620 | 4299264 | 0 | 0 | 158124 | 558496 | 2026-12-24 | pi:reconstruct=01a2a870-ca14-77e0-a3e5-11a005361568 |
-| null | null | null | deepseek-v4-flash | 0 | 35430477 | 229 | 200625 | 60956 | 35168896 | 0 | 0 | 761535 | 5699166 | 2026-12-24 | pi:reconstruct=01a2a875-3212-77e0-a3e5-11a3a4ba765a |
+| null | null | null | deepseek-v4-flash | 0 | 36603441 | 234 | 203453 | 61684 | 36338304 | 0 | 0 | 795766 | 5704190 | 2026-12-24 | pi:reconstruct=01a2a875-3212-77e0-a3e5-11a3a4ba765a |
 | null | log-session | 5.1.0-canary.20261224.2 | unlimited:z.ai/glm-5.3-flash | 6 | 307997 | 3 | 93573 | 1048 | 213376 | 0 | 0 | 15363 | 16961 | 2026-12-24 | pi:session=01a2a870-ca14-77e0-a3e5-11a005361568#log-session |
 | null | log-session | 5.1.0-canary.20261224.2 | unlimited:z.ai/glm-5.3-flash | 9 | 1476069 | 18 | 85044 | 1585 | 1389440 | 0 | 0 | 31088 | 55287 | 2026-12-24 | pi:session=01a2a6ae-7d3b-77e0-a3e5-11935da5d2dd#log-session |
