@@ -174,10 +174,10 @@ tier-standard | ceremony tier classify verdict standard, ceremony unit-doc (run 
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1-evidence-only | Issue #1053 S1/S3 (no gate, no dependency) | the pilot changes no gate, no lockfile, no package contract | P5 | P5 | lane | git diff --stat origin/main names only new model/doc files | Evidence rows name only added files | pending |
-| O2-both-exits | Issue #1053 S4 | the verdict section names one pre-declared exit with data | P5 | P5 | lane | unit doc verdict section | rendered verdict with data | pending |
-| O3-bounded-limits | Issue #1053 S5 | no scaling claims anywhere; bounded domains stated in the note | P5 | P5 | lane | research note | bounded-limit statement present | pending |
-| O4-lockfile-untouched | pre-spec reversibility row (ANY-02) | bun.lock byte-unchanged after all pilot runs | P4 | P4 | lane | git diff --stat origin/main -- bun.lock empty | an E-line names the empty diff | pending |
+| O1-evidence-only | Issue #1053 S1/S3 (no gate, no dependency) | the pilot changes no gate, no lockfile, no package contract | P5 | P5 | lane | git diff --stat origin/main names only new model/doc files | Evidence rows name only added files | satisfied — AC5 row |
+| O2-both-exits | Issue #1053 S4 | the verdict section names one pre-declared exit with data | P5 | P5 | lane | unit doc verdict section | rendered verdict with data | satisfied — `## Verdict` names honest null with both runs' state counts |
+| O3-bounded-limits | Issue #1053 S5 | no scaling claims anywhere; bounded domains stated in the note | P5 | P5 | lane | research note | bounded-limit statement present | satisfied — note `## Bounded limits` |
+| O4-lockfile-untouched | pre-spec reversibility row (ANY-02) | bun.lock byte-unchanged after all pilot runs | P4 | P4 | lane | git diff --stat origin/main -- bun.lock empty | an E-line names the empty diff | satisfied — E3 |
 
 ## Triaged steps
 
@@ -198,6 +198,20 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
 
+## Verdict
+
+**HYPOTHESIS-MEASURED — exit taken: honest null (archived as research).**
+
+| model | domain | distinct states | depth | verdict |
+|---|---|---|---|---|
+| batch-scheduler | 3 lane keys × 2 files × 2 issues | 729 | 7 | `Model checking completed. No error has been found.` (exit 0) |
+| guard | 6 commands × 4 paths | 14 | 3 | `Model checking completed. No error has been found.` (exit 0) |
+
+Both bounded models model-check clean; no real violation emerged over the models or the
+crate's existing suites, so the pilot takes the pre-declared honest-null exit and the
+evidence is archived as research at `docs/research/2026-12-24-tla-ts-pilot/note.md`.
+The bounded domains are stated there with the no-scaling-claims limit (S5).
+
 ## Log
 
 - **L1** — 2026-12-24, the request, verbatim:
@@ -205,10 +219,14 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
   --from-issue #1053
   ```
 - **E1** — 2026-12-24, memory probe · exit 0 · degraded (sync_target_closed_space, ambiguous_active_runtime_sessions) — recorded once per protocol; memory-only.
+- **E2** — 2026-12-24, leg 1 (P1) · scratch prefix `mktemp -d` + `npm install --no-save tla@0.0.23` exit 0; toy model passing verdict block (3 states, depth 3); unguarded toy exit 12, 4 states — the tool working as documented; `bun.lock` diff empty; unit-doc validate exit 0.
+- **E3** — 2026-12-24, leg 2 (P2/P3/P4) · both models written beside the crate code and run with `bunx tla@0.0.23`: batch-scheduler 729 distinct states / depth 7 / exit 0; guard 14 distinct states / depth 3 / exit 0. `bun run --cwd packages/agentic-workflow typecheck` exit 0 (451 files). `single-repo-leaks` suite 15 pass / 0 fail. Whole `packages/agentic-workflow/test` root suite exit 0. `bun.lock` and `package.json` diff against origin/main empty.
+- **E4** — 2026-12-24, leg 2 · tla-ts 0.0.23 stability note: calling the crate's `surfaceKey` (an imported function) inside a model action made the checker throw `TlaError: A state refers to an object of another kind than it holds there.` (exit 255) on most runs; the batch model keeps the rule pure (lane keys enumerated as the vocabulary's three answers) and 6/6 consecutive runs exit 0. Recorded as a tool limit, not a crate bug.
+- **E5** — 2026-12-24, leg 2 · AC rows (the spec-by-reference unit-carries-its-log shape): AC1 both models parse — `Parsing file …/batch-scheduler.tla.ts` · `Parsing file …/guard.tla.ts` (exit 0 / 0); AC2 batch verdict — `Model checking completed. No error has been found.` · `2917 states generated, 729 distinct states found, 0 states left on queue.` · `The depth of the complete state graph search is 7.` (exit 0); AC3 guard verdict — `Model checking completed. No error has been found.` · `337 states generated, 14 distinct states found, 0 states left on queue.` · `The depth of the complete state graph search is 3.` (exit 0); AC4 `## Verdict` + `docs/research/2026-12-24-tla-ts-pilot/note.md` render the honest-null exit; AC5 `git diff --stat origin/main -- bun.lock packages/agentic-workflow/package.json` empty, `git status --porcelain` names only the two models + the research note + the unit doc. Model runs are bounded-domain evidence only (issue #1053 S5); no scaling claim is made from them.
 
 ## Next
 
-Dispatch leg 1 (P1 — scratch env + toy model) via agentic_workflow_dispatch_relay; conductor turn ends there.
+Handoff to leg 3 (P5) — render the verdict with data in the unit doc, write the research note, then the coherence review.
 
 ## References
 
