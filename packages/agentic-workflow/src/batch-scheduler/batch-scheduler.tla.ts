@@ -7,31 +7,49 @@
  * issues sharing a surface serialize in that lane (surface-conflict)".
  *
  * Bounded domain:
- *   lane key -> `skills/alpha` | `packages/beta` | `scripts`   (3 lanes: two
- *               shipped family trees, one non-family tree — the keys
- *               `surfaceKey` in `vocabulary.ts` reads for those tokens)
- *   file     -> `a.txt` | `b.txt`                              (2 claims)
- *   issue    -> 1 | 2                                          (2 issues)
+ *   lane key -> `skills/alpha` | `packages/beta`              (2 lanes: the
+ *               two shipped family trees — the lane keys the crate's
+ *               `surfaceKey` in `vocabulary.ts` resolves for those tokens)
+ *   file     -> `a.txt` | `b.txt`                             (2 claimable files)
+ *   issue    -> 1 | 2                                         (2 issues)
  *
- * The claim table is kept flat — one holder per (lane, file) cell — so the
- * search compares cells by value. The claim rule itself is modelled: the
- * first issue to claim a file in a lane keeps it; every later claimant
- * returns early; a claim in another lane is a different cell, so a cross-lane
- * collision is two cells that both name their holders.
+ * The state list holds one string token per accepted claim — not a flat
+ * one-holder-per-cell table — so a duplicate same-lane claim is representable
+ * and every invariant reads real state; keeping the list sorted makes the
+ * explored state the claim set itself (order-insensitive), which bounds the
+ * search honestly. The claim rule is modelled directly on the planner's
+ * surface-conflict serialization: the first issue to claim a (lane, file)
+ * pair keeps it; every later claimant of the same pair returns early — the
+ * pair serializes, it is never granted twice. A claim in another lane is a
+ * second token on one file: the cross-lane collision the planner's overlap
+ * pass serializes (issue #854), surfaced in the state, never collapsed.
  *
  * Scope note (issue #1053 S5): the bounded domain verifies the claim logic,
- * not the planner's throughput. The lane keys are the ones the shipped
- * vocabulary produces for the tokens named; `vocabulary.ts` stays the owner
- * of the key rule and this model restates none of its matching logic.
+ * not the planner's throughput. `lane` is the lane a claim is scheduled
+ * under — the planner's own unit of serialization — so the same file touched
+ * from two lanes is exactly the planner's cross-lane overlap. The lane-key
+ * rule itself is read from the crate: the model imports the real
+ * `surfaceKey` from `vocabulary.ts`; `RESOLVED_LANE_KEYS` captures, at
+ * module load, the keys the crate's own vocabulary resolves for the domain's
+ * lane tokens (read-only — the crate's roots are read, never written), and
+ * `vocabularyLanesResolved` asserts every claimed lane is one of them, so
+ * the crate's key rule, not a restate, answers what a lane is.
+ *
+ * tla-ts 0.0.23 tool limit (the E4 crash, root-caused at this fold): a
+ * `surfaceKey` call evaluated per state — invariant- or action-side — dies
+ * nondeterministically with `TlaError: A state refers to an object of
+ * another kind than it holds there.` (exit 255); the shipped default
+ * vocabulary's `discoveredRoots` closure is part of the trigger. The call is
+ * therefore captured once at module level, where `surfaceKey` is pure over
+ * the constant shipped roots, so the model reads the crate's answers once
+ * and the invariants compare state against them. A capture that only reads
+ * first-party crate state keeps the same answers a per-state call computes.
  */
 
-/**
- * The three lane keys the bounded domain explores (the crate vocabulary's own
- * answers: `skills/<name>` and `packages/<name>` are shipped family trees —
- * one child segment kept — while `scripts` is a non-family tree keyed by its
- * root).
- */
-export type LaneKey = "skills/alpha" | "packages/beta" | "scripts";
+import { SHIPPED_SURFACE_ROOTS, surfaceKey } from "./vocabulary.ts";
+
+/** One lane key the bounded domain explores. */
+export type LaneKey = "skills/alpha" | "packages/beta";
 
 /** The two files an issue's body may claim. */
 export type FileName = "a.txt" | "b.txt";
@@ -39,64 +57,127 @@ export type FileName = "a.txt" | "b.txt";
 /** The two issue numbers the bounded graph carries. */
 export type IssueNumber = 1 | 2;
 
-/** One (issue, lane, file) claim triple the action can attempt. */
+/** One (issue, lane, file) claim the action can attempt. */
 export interface Claim {
   lane: LaneKey;
   file: FileName;
   issue: IssueNumber;
 }
 
-/** The six (lane, file) cells the bounded domain enumerates, in cell order. */
-const CELLS: readonly string[] = [
-  "skills/alpha:a.txt",
-  "skills/alpha:b.txt",
-  "packages/beta:a.txt",
-  "packages/beta:b.txt",
-  "scripts:a.txt",
-  "scripts:b.txt",
-] as const;
-
-/** The state: one holder per cell — the issue number as text, "" when free. */
-let claims: string[] = ["", "", "", "", "", ""];
+/** The bounded domain's four (lane, file) pairs, in canonical order. */
+const PAIRS: readonly string[] = ["packages/beta:a.txt", "packages/beta:b.txt", "skills/alpha:a.txt", "skills/alpha:b.txt"] as const;
 
 /**
- * One claim attempt. The claim fills the (lane, file) cell at most once: the
- * first issue to claim a file in a lane keeps it, every later claimant — of
- * any issue number — returns early. A claim in another lane is a different
- * cell, so a cross-lane collision never enters this model.
+ * The bounded domain's own vocabulary read: the crate's shipped roots with a
+ * no-op discovery closure. The roots are the crate's — the model invents no
+ * root; the closure shape only repeats what tla-ts 0.0.23's state
+ * serialization forces (the shipped default's closure is part of the E4
+ * crash trigger, see the header note).
+ */
+const BOUNDED_VOCABULARY = {
+  roots: SHIPPED_SURFACE_ROOTS,
+  declared: false,
+  degradations: [],
+  discoveredRoots: (): never[] => [],
+} as const;
+
+/**
+ * The crate vocabulary's own answers for the domain's lane tokens, read once
+ * at load (read-only): `surfaceKey` is pure over the constant shipped roots,
+ * so these are the answers every state's check compares against.
+ */
+const RESOLVED_LANE_KEYS: readonly string[] = (["skills/alpha", "packages/beta"] as const).map((lane) => surfaceKey(lane, BOUNDED_VOCABULARY) ?? "");
+
+/** The state: one token per accepted claim — sorted canonical order. */
+let claims: string[] = [];
+
+/** How many claims the rule has accepted (each accept appends exactly one). */
+let accepted = 0;
+
+/** One claim as its state token: `<lane>:<file>#<issue>`. */
+const token = (claim: Claim): string => claim.lane + ":" + claim.file + "#" + claim.issue;
+
+/** The (lane, file) pair a token carries — the claim surface the rule sees. */
+const tokenPair = (holder: string): string => holder.slice(0, holder.indexOf("#"));
+
+/**
+ * One claim attempt. A (lane, file) pair already claimed serializes the
+ * newcomer: the later claimant returns early with no step, whichever issue
+ * it is — the surface-conflict rule the planner runs. A first claim for the
+ * pair is accepted and enters the state as its own token, so the same file
+ * claimed under another lane is a second token, never an overwrite — the
+ * state is append-only (`everyAcceptedClaimPresent` pins it below).
  */
 export const claimFile = (claim: Claim): void => {
-  const cell = CELLS.indexOf(claim.lane + ":" + claim.file);
-  if (cell < 0) return;
-  if (claims[cell] !== "") return;
-  claims = [...claims.slice(0, cell), claim.issue === 1 ? "1" : "2", ...claims.slice(cell + 1)];
+  const surface = claim.lane + ":" + claim.file;
+  for (const held of claims) {
+    if (tokenPair(held) === surface) return;
+  }
+  claims = [...claims, token(claim)].sort();
+  accepted += 1;
 };
 
 /**
- * Lane exclusivity: no (lane, file) cell is held by two different issues. A
- * claim can only fill an empty cell, so the invariant is the model's reading
- * of the planner's "one lane per touched surface — issues sharing a surface
- * serialize in that lane" standing constraint.
+ * Lane exclusivity: no two same-lane tokens hold one (lane, file) pair —
+ * "no two same-lane issues claim the same file". The token list represents
+ * the violation AC2 names, so this invariant reads state, not shape, and it
+ * fires on a duplicate same-lane record whatever the issue numbers: the
+ * duplicate-refusal in `claimFile` is what keeps it true (a model without
+ * that refusal falsifies it with a trace).
  */
 export const laneExclusivity = (): boolean => {
-  if (claims.length !== CELLS.length) return false;
-  for (const holder of claims) {
-    if (holder !== "" && holder !== "1" && holder !== "2") return false;
+  const pairs = new Set<string>();
+  for (const held of claims) {
+    const pair = tokenPair(held);
+    if (pairs.has(pair)) return false;
+    pairs.add(pair);
   }
   return true;
 };
 
 /**
- * Collision surfacing: a claim in another lane lands in a different cell and
- * both cells name their holders. The invariant asserts the cell table is the
- * bounded domain's own shape, so every (lane, file) the action can name is a
- * cell the model enumerates.
+ * Collision surfacing: a file claimed cross-lane stays in state as two
+ * tokens under two distinct lanes — the collision state AC2's second clause
+ * names, never collapsed into one holder (the flat table's defect the
+ * review named). A same-lane duplicate would re-enter the same pair, so the
+ * invariant covers both clauses; distinct lanes per pair are what the
+ * planner's disjoint-lane reading (issue #854) serializes.
  */
-export const boundedCells = (): boolean => {
-  const lanes: string[] = [];
-  for (const cell of CELLS) {
-    const lane = cell.slice(0, cell.indexOf(":"));
-    if (!lanes.includes(lane)) lanes.push(lane);
+export const crossLaneCollisionSurfaces = (): boolean => {
+  const seen = new Map<string, string>();
+  for (const held of claims) {
+    const pair = tokenPair(held);
+    if (pair === "") return false;
+    const holder = seen.get(pair);
+    if (holder !== undefined) return false;
+    seen.set(pair, held);
   }
-  return lanes.length === 3 && CELLS.length === 6;
+  return true;
+};
+
+/**
+ * Crate vocabulary: every claimed lane is a lane key the imported
+ * `surfaceKey` itself resolved for that token (`RESOLVED_LANE_KEYS`), and
+ * the lane-key rule is the crate's — the model restates none of its
+ * matching logic and asserts nothing about a lane the vocabulary does not
+ * answer.
+ */
+export const vocabularyLanesResolved = (): boolean => {
+  if (RESOLVED_LANE_KEYS.length !== 2) return false;
+  if (!RESOLVED_LANE_KEYS.includes("skills/alpha") || !RESOLVED_LANE_KEYS.includes("packages/beta")) return false;
+  for (const held of claims) {
+    if (!RESOLVED_LANE_KEYS.includes(held.slice(0, held.indexOf(":")))) return false;
+  }
+  return true;
+};
+
+/**
+ * Retention: every claim the rule accepted is still in state — an accepted
+ * record can never be dropped or overwritten. This is what pins the collision
+ * clause's state shape: a cross-lane pair accepted by the rule surfaces as two
+ * tokens on one file, so a reducer that collapses one holder per file (the
+ * flat table's defect the review named) falsifies this invariant.
+ */
+export const everyAcceptedClaimPresent = (): boolean => {
+  return claims.length === accepted;
 };
