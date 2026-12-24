@@ -67,6 +67,7 @@ research.md | kept
 ## Specs notes
 
 - The CI isolation, `tests/formal/` at repo root, job filters, PR annotations, ATTRIBUTION.md and README References rows are execution sibling **#1070**'s own acceptance criteria (folded under this umbrella; see its "In scope"/"Out of scope") — this unit is the crate-local pilot only.
+- Correction (owner, chat 2026-12-24): the verifier route for the remaining legs is bun-first `bunx tla@0.0.23 <model>.tla.ts` — verified live this session (exit 0, verdict block, Bun 1.5.0); bunx installs into Bun's global cache only, so the bun.lock/workspace fence holds without the scratch prefix. Leg 1's recorded P1 run used the scratch-prefix npm install; `npx tla` stays the documented Node fallback.
 - The owner's #1053 comment (2026-12-20) settles the runtime recipe: bun-first via a scratch-prefix `npm install --no-save tla@0.0.23` (`mktemp -d`), workspace `bun.lock` untouched; `npx tla` (Node) stays the documented fallback. TS inputs need ESM shaping; the `check()` API requires `parseConfig()`'s object.
 
 ## Acceptance criteria
@@ -141,7 +142,7 @@ n/a — no tests step for this unit (evidence-only pilot; the verifier itself is
 
 ## Tasks
 
-- P1 — Scaffold the tla-ts scratch environment: mktemp -d prefix, npm install --no-save tla@0.0.23 inside it, verify the CLI answers on repo Bun 1.5.0 with a toy model (validator: the toy run exits 0 with a verdict block)
+- P1 — Scaffold the tla-ts scratch environment: mktemp -d prefix, npm install --no-save tla@0.0.23 inside it, verify the CLI answers on repo Bun 1.5.0 with a toy model (validator: the toy run exits 0 with a verdict block) — executed 2026-12-24 as recorded in the Log; on any re-run use the corrected bunx route below
   (Implements: S2)
   - Relevant files: /tmp scratch prefix (never the workspace)
 - P2 — Write batch-scheduler.tla.ts beside the crate code: bounded buildBatchPlan model — issues × files × lanes, invariants: lane exclusivity (no two same-lane issues claim one file), collision surfacing, ordering/done-state reachability (validator: the model compiles and parses; verifier run recorded in P4)
@@ -150,7 +151,7 @@ n/a — no tests step for this unit (evidence-only pilot; the verifier itself is
 - P3 — Write guard.tla.ts beside the guard module: bounded path/overwrite model — workspace-inside/outside paths plus a protected target, invariants: never writes outside the workspace, never overwrites the protected name (validator: the model compiles and parses; verifier run recorded in P4)
   (Implements: S2, S3)
   - Relevant files: packages/agentic-workflow/src/guard/guard.tla.ts, packages/agentic-workflow/src/guard/index.ts (read-only import)
-- P4 — Run the verifier over both models (bun-first recipe, npx-tla fallback): capture verdicts, state counts and any violation trace verbatim (validator: the two verdict blocks recorded in Evidence)
+- P4 — Run the verifier over both models — `bunx tla@0.0.23 <model>.tla.ts` (bun-first; `npx tla` = documented Node fallback): capture verdicts, state counts and any violation trace verbatim (validator: the two verdict blocks recorded in Evidence)
   (Implements: S1, S4)
   - Relevant files: packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts, packages/agentic-workflow/src/guard/guard.tla.ts
 - P5 — Render the verdict with data in this unit doc (Evidence rows + a HYPOTHESIS-MEASURED verdict section naming the pre-declared exit taken), write docs/research/2026-12-24-tla-ts-pilot/note.md with the measured numbers, and record the unit memory save (validator: the verdict section exists and names the exit)

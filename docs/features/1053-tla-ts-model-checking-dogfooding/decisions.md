@@ -6,6 +6,8 @@ Ask-stage outcome: every tier-2 claim was settled by provenance or research befo
 |---|---|
 | Q1 — execute the phases as relay legs or inline | relay legs (human owner, chat 2026-12-24 "continue and use relay legs"); packet seeded, leg 1 dispatches at the turn end |
 
+| D3 | 2026-12-24 | decision | Q2 (owner, chat): verifier route — npm vs bunx/bun | the remaining legs (P2–P5) record the verifier route the pilot follows | live run 2026-14:28: bunx tla@0.0.23 toy.tla.ts exit 0 (3/3 distinct states, Bun 1.5.0); leg 1's recorded P1 run used npm install --no-save + bun cli.js; bunx writes only Bun's global cache | bunx tla@0.0.23 (bun-first) | scratch-prefix npm install (leg 1's run, recorded) | npx tla (Node fallback) | unit-lane
+
 ## Assumptions (dated, correctable)
 
 - assumed 2026-12-24 — model 2 (guard) pins decideCommand's deny-set + allowlist-bypass semantics as the concrete invariant reading of the issue's "never write outside the workspace" / "never overwrite X" rules; the path-guard filesystem-write half (runPathGuard) stays outside the bounded model this pilot. Rationale: decideCommand is the pure, bounded decision function the verifier can exhaust; runPathGuard needs a filesystem fixture the pilot does not owe (issue bounds the domains). The verdict note records this scoping explicitly so #1070 can widen it later.
