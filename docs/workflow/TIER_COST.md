@@ -366,3 +366,4 @@ trailing prose would land outside it.
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 34624480 | 242 | 503163 | 134245 | 33987072 | 0 | 0 | 3019231 | 8982487 | 2026-12-23 | pi:reconstruct=01a2a376-4722-74f0-a135-dd65643149ca |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1976233 | 29 | 164054 | 7891 | 1804288 | 0 | 0 | 126715 | 535082 | 2026-12-23 | pi:reconstruct=01a2a3b2-1cff-74f0-a135-dd6ae371b09b |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 252992 | 6 | 44014 | 978 | 208000 | 0 | 0 | 31539 | 7977 | 2026-12-23 | pi:reconstruct=01a2a46b-34fa-74f0-a135-dd715ac16032 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3101126 | 41 | 96507 | 25931 | 2978688 | 0 | 0 | 331745 | 74500 | 2026-12-24 | pi:reconstruct=01a2a669-61af-73a9-9dfe-646b3de459df |
