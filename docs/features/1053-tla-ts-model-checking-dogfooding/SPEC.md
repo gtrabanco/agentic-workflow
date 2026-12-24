@@ -218,34 +218,41 @@ None — F1 and F2 folded at `ad3482814` (see the `## Log` F lines).
 ## Review verdict
 
 ```text
-REVIEW-VERDICT: FAIL
-- Findings: 2 material, 3 report-notes
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 3 report-notes
 - Evidence reproduced: yes
 - AC integrity: unchanged from triage
 
-Cycle 1, whole-unit coherence review (relay leg 3, attempt 1 of at most 3), reviewed head the
-branch head of feat/1053-tla-model-checking. Findings detail: F1 and F2 above (both material,
-review-verify axis — the unit's deliverable is evidence, so an invariant the model cannot
-assert is a wrong-by-vacuity verdict, not a wording nit); report-notes: the three below.
-Evidence detail: both models re-run with `bunx tla@0.0.23` — batch-scheduler 2917 generated /
-729 distinct / depth 7 / exit 0, guard 337 generated / 14 distinct / depth 3 / exit 0 (both
-reproduce the recorded numbers exactly); both invariants shown falsifiable by mutation (exit
-12 with a trace); the guard model's EXPECTED tables re-derived against decideCommand — 24/24
-pairs, 0 mismatches; typecheck exit 0 (451 files), crate root suite exit 0 (212 suites),
-package build exit 0, unit-doc validate ok, docs-generate --check PASS, `bun.lock` +
-`package.json` diff empty. AC integrity detail: ac-hash `27c84c5e…` recomputed equal via the
-crate's own `sectionText` sha256.
+Cycle 2, whole-unit coherence re-review (relay leg 5, attempt 2 of at most 3), reviewed head the
+branch head of feat/1053-tla-model-checking. Focus: the F1/F2 corrections and the changed
+evidence, carrying attempt 1's supported decisions forward. Corrections verified: F1's
+invariants now read real claim-record state and falsify by mutation (V1 — the same-file-collapse
+mutant → `Invariant everyAcceptedClaimPresent is violated.` exit 12 with trace, re-run at this
+head; leg 4's duplicate-same-lane mutant → `laneExclusivity` exit 12, 3/3, Log F1); F2's crate
+import re-derived (V2 — `RESOLVED_LANE_KEYS` = `["skills/alpha", "packages/beta"]` from the
+real `surfaceKey` over `SHIPPED_SURFACE_ROOTS`, 2 keys, both included). Evidence re-run at this
+head — both models re-run with `bunx tla@0.0.23` (scratch npm install, bun.lock untouched):
+batch 217 generated / 81 distinct / depth 5 / exit 0, guard 337 / 14 / 3 / exit 0 — reproducing
+the recorded numbers exactly; the guard EXPECTED tables re-derived against the real
+`decideCommand` — 24/24 pairs, 0 mismatches; typecheck exit 0; crate root suite exit 0 (212
+suites); package build exit 0; unit-doc validate ok; docs-generate --check PASS; the declared
+corpus deltas reproduce at `--base origin/main`; `bun.lock` + `package.json` diff empty; the
+gate ran as the producer (`GATE-RAN` G1: exit 0, 21/21 checks, manifest `693ed13e…`). AC
+integrity detail: ac-hash `27c84c5e…` recomputed equal via the crate's own `acceptanceState`.
 ```
 
-Report-notes (informational, never blocking): (n1) the `## Verdict` table's per-model
-"distinct states" figures reproduce exactly, but the guard model's 14 distinct states come
-from tla-ts including the probe arguments in the state — the explored domain is the full 24
-command × path pairs, which the cross-check confirms; (n2) the acceptance manifest parser
-reports AC2–AC5 as `untouched` because this spec-by-reference doc carries its evidence in
-`## Log` `E` lines rather than `| AC |` rows — the sanctioned carrier for a re-cut unit
-(`verification-contract`), not a unit defect; (n3) `## Verdict` says "Evidence section" while
-this doc has no `## Evidence` section — the AC prose predates the re-cut, the E-line carrier
-is the one in force.
+Report-notes (informational, never blocking; attempt 1's n1–n3 carried forward unchanged): (n1)
+the guard model's 14 distinct states come from tla-ts including the probe arguments in the
+state — the explored domain is the full 24 command × path pairs, which the cross-check
+confirms; (n2) the acceptance manifest parser reports AC2–AC5 as `untouched` because this
+spec-by-reference doc carries its evidence in `## Log` `E` lines rather than `| AC |` rows —
+the sanctioned carrier for a re-cut unit (`verification-contract`), not a unit defect; (n3)
+`## Verdict` says "Evidence section" while this doc has no `## Evidence` section — the AC
+prose predates the re-cut, the E-line carrier is the one in force. One new note from leg 5's
+sibling sweep: (n4) `docs/research/2026-12-24-tla-ts-pilot/note.md`'s bounded-limits section
+says "729 distinct states" where the corrected model reports 81 — the sentence carries the
+no-scaling point it exists to make and the 729 run is recorded history (Log E3/E5);
+cosmetic, `SUGGESTION · report-only`, never persisted.
 
 ## Verdict
 
@@ -283,14 +290,19 @@ The bounded domains are stated there with the no-scaling-claims limit (S5).
 - **E7** — 2026-12-24, leg 4 · verifier fingerprint variance: TLC fingerprints the explored states through a random seed per run, so a fingerprint collision merges states — the count reads 81 (8/8 observed) or 80 on a colliding seed; the run's per-reach-invariant assertions are seed-independent (mutants falsify on colliding seeds too). An E-line naming one count stands; a re-run reading 80 is not a drift.
 - **R1** — 2026-12-24, leg 3 (coherence review, attempt 1 of at most 3) at the branch head · `REVIEW-VERDICT: FAIL`, 2 material / 3 report-notes · whole-unit checks: (a) log/`E` entries ↔ diff — every recorded artifact is in the diff (`batch-scheduler.tla.ts` 102, `guard.tla.ts` 77, `note.md` 69) and no substantive change is unrecorded; (b) decisions ↔ plan ↔ ACs — no criterion moved, ac-hash `27c84c5e…` unchanged from triage; (c) evidence re-run at this head — `bunx tla@0.0.23` both models exit 0 reproducing the recorded state counts and depths, both invariants falsified by mutation (exit 12 with trace), guard EXPECTED tables 24/24 against `decideCommand`, `bunx tsc --noEmit -p packages/agentic-workflow/tsconfig.json` exit 0, `bun run --cwd packages/agentic-workflow test` exit 0 (212 suites), `bun scripts/package-build.ts packages/agentic-workflow` exit 0, `unit-doc validate` ok, `docs-generate --check` PASS, `relay budget` PASS (888 est / 20 lines), `relay check` faults only the baton cursor grammar (repaired in the baton, not the unit); (d) AC-section hash unchanged. Material rows persisted to `## Findings` (F1, F2).
 - **R2** — 2026-12-24, leg 4 (fold) · F1+F2 repaired at `ad3482814` (batch class all-repair-in-place, checkpoint pass, validators: the model runs + mutants above + typecheck + crate root suite + package build + unit-doc validate). `## Verdict` table and `docs/research/2026-12-24-tla-ts-pilot/note.md` re-rendered with the corrected run's numbers (81 distinct / depth 5); path-guard checkpoint at P5 pass; both exits as pre-declared.
+- **G1** — 2026-12-24, leg 5 · GATE-RAN | HEAD 69ade13528a3b42107c23c16f150bf921e33da1e | agentic-workflow gate-receipt run (scripts/local-gate.ts) | exit 0 | manifest 693ed13e83296cf72f5fbadff46b1c1688afe854ab5f47138d9ffc41f7820a7d
+- **V1** — packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts:126 · reviewer review-change (relay leg 5, coherence re-review) · HEAD 69ade13528a3b42107c23c16f150bf921e33da1e · recheck re-ran the F1 fold's reproducer at the reviewed head: same-file-collapse mutant of `claimFile` → `Invariant everyAcceptedClaimPresent is violated.` exit 12 with trace; duplicate-same-lane mutant repeatedly falsified at leg 4 (Log F1, 3/3) · confirmed
+- **V2** — packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts:85 · reviewer review-change (relay leg 5, coherence re-review) · HEAD 69ade13528a3b42107c23c16f150bf921e33da1e · recheck re-derived `RESOLVED_LANE_KEYS` in plain Bun against the real `surfaceKey` over `SHIPPED_SURFACE_ROOTS` → `["skills/alpha", "packages/beta"]` (2 keys, both included); the model's `vocabularyLanesResolved` asserts this read every state · confirmed
+- **R3** — 2026-12-24, leg 5 (coherence review, attempt 2 of at most 3) at the branch head · `REVIEW-VERDICT: PASS`, 0 material / 3 report-notes · corrections verified: F1's invariants now read real claim-record state — the same-file-collapse mutant falsifies `everyAcceptedClaimPresent` (exit 12 with trace, re-run at this head) and leg 4's duplicate-same-lane mutant falsified `laneExclusivity` 3/3 (Log F1); F2's crate import re-derived 24/0 — `RESOLVED_LANE_KEYS` = `["skills/alpha", "packages/beta"]` from the real `surfaceKey` (V2). Evidence re-run at this head — `bunx tla@0.0.23` (scratch npm install, bun.lock untouched) batch 217 generated / 81 distinct / depth 5 / exit 0, guard 337 / 14 / 3 / exit 0 — both reproduce the recorded numbers exactly; guard model's EXPECTED tables re-derived against the real `decideCommand` — 24/24 pairs, 0 mismatches; `bunx tsc --noEmit` exit 0; `bun run --cwd packages/agentic-workflow test` exit 0 (212 suites, second run exit 0); `bun run --cwd packages/agentic-workflow build` exit 0; `unit-doc validate` ok; `docs-generate --check` PASS; corpus deltas reproduce at `--base origin/main` (PASS, swept with the off-lineage judgment named); ac-hash recomputed via the crate's own `acceptanceState` → `27c84c5e…` `match`; `bun.lock` + `package.json` diff empty; gate receipt run `GATE-RAN` exit 0, 21/21 checks, manifest `693ed13e…` (G1). AC integrity: unchanged from triage.
 
 ## Next
 
-Leg 4 folded F1+F2 at `ad3482814` (batch class all-repair-in-place; checkpoint pass;
-all validators green — see the `## Log` F/E/R2 lines). The coherence review re-runs
-at the new head (attempt 2 of at most 3). Delivery stays behind the review: push,
-PR with `Closes #1053`, `/review-change` receipt at the PR head, `Review:` line,
-`runner relay check` to PASS before `State: Complete`.
+Leg 5 re-ran the coherence review at the branch head (attempt 2 of at most 3):
+`REVIEW-VERDICT: PASS` — 0 material; the F1/F2 corrections verified (V1/V2), the evidence
+re-run reproduced every recorded number, and the gate ran as the producer (`GATE-RAN` G1:
+exit 0, 21/21 checks, manifest `693ed13e…`) — see `## Log` G1/V1/V2/R3. Delivery: the PR
+exists (#1126, Closes #1053); the remaining ladder is the SHA-bound `review-change:pass`
+receipt posted at the PR head, `runner relay check` to PASS, then `State: Complete`.
 
 ## References
 

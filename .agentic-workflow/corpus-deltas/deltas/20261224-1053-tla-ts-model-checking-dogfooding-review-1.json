@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1053-tla-ts-model-checking-dogfooding",
+  "event": "review",
+  "before": "8fbf9ae08d36d031fbe93ea46bace6a14a0dbdb6",
+  "after": "SPEC-CYCLE2-PENDING-COMMIT",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Coherence re-review leg 5 (cycle 2, attempt 2 of at most 3) recorded its verdict: REVIEW-VERDICT: PASS with 0 material findings — the R3 review mark plus the G1 gate-run mark and V1/V2 finding-verification marks entered docs/features/1053-tla-ts-model-checking-dogfooding/SPEC.md's ## Log in the cycle-2 commit. No finding-row movement (## Findings stays 'None'); the delta declares the review-mark movement. The gate receipt file is gitignored and carries no counter."
+}
