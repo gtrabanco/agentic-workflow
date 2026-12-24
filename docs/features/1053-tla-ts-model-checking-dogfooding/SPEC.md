@@ -1,0 +1,219 @@
+---
+type: feature
+scope: medium
+ac-hash: 27c84c5ef3bf95bc311d819f8dc0a537a9dee9f0c4aaf3158f483d33a37c132d
+roadmap_summary: Issue [#1053](https://github.com/gtrabanco/agentic-workflow/issues/1053) (M): tla-ts model-checking dogfooding pilot — two bounded TLA-ts models over the converted TS crate (batch-scheduler; guard/path-protection), run once as evidence (violation → triaged, nothing → archived as research), verdict rendered with data in the unit doc; never a gate, no crate surface change. CI isolation and annotations are execution sibling #1070's own scope.
+---
+
+# 1053 — tla-ts-model-checking-dogfooding
+
+> One-line: a one-off tla-ts pilot over two bounded models of the crate's stateful
+> surfaces (batch-scheduler, guard/path-protection), delivering invariant evidence
+> — never a gate — with both exits pre-declared.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM 5.3 Flash"},"reasoning_effort":"max"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+**S1 — Pilot, evidence-only.**
+> "The tool fits **this repository's own development only** — dogfooding, never a distributed surface." — "run `npx tla` (no install — one-off npx), and render the verdict with data in the unit doc"
+
+**S2 — Two models over crate stateful logic.**
+> "Applies exclusively to the **runner crate's stateful logic** … `batch-scheduler` — batching, dependencies, file collisions, ordering … `guard` / `path-protection` system — its rules (\"never write outside the workspace\", \"never overwrite X\") are literally invariants"
+
+**S3 — Files beside the crate code.**
+> "Models live as separate `[name].tla.ts` files beside the crate code (the tool's own recommended model/code separation), as **unit evidence, never a gate**: no new permanent dependency in the gate inventory, no change to the crate's package contract."
+
+**S4 — Both exits pre-declared.**
+> "If it finds a real violation no existing suite covered → the finding is triaged as usual and the models stay documented. If it adds nothing over the existing suites → archived as research, documented as such."
+
+**S5 — Bounded domains, no scaling claims.**
+> "Known limits recorded up front: bounded domains (`number` = −3..3, arrays ≤3) verify the *logic*, not scaling; no scaling claims."
+
+**S6 — Post-conversion precondition satisfied.**
+> "Blocked on #1045 — the tool needs strict TS source (`npx tla file.ts` over real crate modules)" and "Blocked by #1042 (Bun 1.5.0 migration audit)" — both merged/closed (forge-read 2026-12-24), the converted TS sources are on `origin/main`.
+
+## Specs notes
+
+- The CI isolation, `tests/formal/` at repo root, job filters, PR annotations, ATTRIBUTION.md and README References rows are execution sibling **#1070**'s own acceptance criteria (folded under this umbrella; see its "In scope"/"Out of scope") — this unit is the crate-local pilot only.
+- The owner's #1053 comment (2026-12-20) settles the runtime recipe: bun-first via a scratch-prefix `npm install --no-save tla@0.0.23` (`mktemp -d`), workspace `bun.lock` untouched; `npx tla` (Node) stays the documented fallback. TS inputs need ESM shaping; the `check()` API requires `parseConfig()`'s object.
+
+## Acceptance criteria
+
+- AC1 — The two model files exist beside the crate code: packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts and packages/agentic-workflow/src/guard/guard.tla.ts, each importing the real crate module read-only; observed: the verifier parses both files and runs a check over each (user scenario: the owner runs the pilot and finds both models in place as the crate-local half of issue 1053's pilot).
+- AC2 — Model 1 verdict with data: the batch model model-checks over a bounded issue x file x lane domain, asserts the lane-claim invariants (no two same-lane issues claim the same file; a file claimed cross-lane surfaces as a collision), and the run's verdict — status, distinct-state count, and any violation's step trace — is rendered with data in the unit doc's Evidence section (user scenario: issue 1053 "render the verdict with data in the unit doc").
+- AC3 — Model 2 verdict with data: the guard model model-checks decideCommand over a bounded command x path domain, asserting the export's read-equal rules — environment reads and env-disclosure commands are refused, merge commands stay refused outside the allowlist, everything else allows — and the verdict carries the same data into the unit doc (user scenario: issue 1053 names the guard rules "never write outside the workspace", "never overwrite X"; the model pins what the export actually refuses, read from its code at design time).
+- AC4 — Verdict section: the unit doc carries a verdict statement naming exactly one pre-declared exit (violation triaged as ladder evidence / honest null archived as research), with the measured numbers behind it; docs/research/2026-12-24-tla-ts-pilot/note.md records the bounded domains, the two models' state counts and the bounded-limits statement (no scaling claims) (user scenario: issue 1053 "Known limits recorded up front" + "If it finds a real violation … the finding is triaged as usual … If it adds nothing … archived as research").
+- AC5 — Evidence-only footprint: after the pilot, git diff against the base names only added files (the two models, the research note, the unit folder, the roadmap row sync) — no gate, no lockfile change, no dependency in any package.json, bun.lock byte-identical (user scenario: issue 1053 "no new permanent dependency in the gate inventory, no change to the crate's package contract").
+
+## Impact
+
+- **Consumes:** the converted strict TS crate (#1045, merged) — `packages/agentic-workflow/src/batch-scheduler/index.ts`, `packages/agentic-workflow/src/guard/index.ts` and its exports; the issue's runtime recipe (owner comment 2026-12-20): scratch-prefix `tla@0.0.23`.
+- **Produces:** two `.tla.ts` model files beside the crate code; one research note; the unit doc's rendered verdict. Nothing consumes this unit's deliverables at runtime — the deliverable is evidence.
+- **Stops being true:** nothing — models are additive, read-only over the crate; no crate surface, no gate, no distributed contract changes. No dependency enters the workspace lockfile.
+- **Ask first before touching-live:** n/a — nothing live is touched (models import crate modules read-only; the verifier runs in a scratch prefix outside the workspace install).
+
+## Surfaces
+
+- packages/agentic-workflow (crate-local, evidence-only — models beside the code, never wired)
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| Product gates (gate inventory) | none — the pilot is evidence; the gate inventory, `template/`, skills and every distributed contract stay untouched (S1/S3) | n/a — evidence-only by the issue's bounded scope |
+| Execution sibling #1070 | consumes this unit's fences (its models live in `tests/formal/`; its CI job is never a merge condition) | n/a — #1070 plans its own ACs; this unit ships only the crate-local pilot those fences name |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | scratch-prefix install outside the workspace install; `bun.lock` untouched; no network at check time | covered — the verifier never enters the workspace dependency tree (S3) |
+| observability | the verdict is rendered with data in the unit doc's Evidence section (S1) | covered — data-carrying verdict rows, re-runnable commands recorded |
+| i18n-and-copy | no user-facing copy | n/a — evidence-only files |
+| a11y | no UI surface | n/a |
+| error states | a violation verdict names the trace that caused it; both exits pre-declared (S4) | covered — verdict rendering carries the trace or the null |
+
+## Retirements
+
+None — strictly additive unit (models + docs); no surface, token or narrative is made obsolete. Computed inventory: `runner residual-classify --inventory --base origin/main` at review will list the two model files + docs as added surfaces with no removed names, so no orphan/andamio state arises.
+
+## Non-goals
+
+- No skill, template, gate or gate-inventory row (S1/S3); findings discovered during implementation never widen the unit.
+- No CI job, no `tests/formal/` at repo root, no PR annotations, no ATTRIBUTION.md/README References rows — those are #1070's own ACs (S1/S2 note; pre-spec ci-sibling-fence row).
+- No scaling claims from the bounded domains (S5).
+- #1054's runner-server exhaustive-verification pattern stays out (Related, not in scope).
+- No runtime dependency in any published package; the verifier never enters the workspace lockfile.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}`
+- **Named high-risk item** — "none — not a high-tier unit"
+## Future
+
+- (verbatim, 2026-12-20) #1054 — "Owner direction (2026-12-18, review session): adopt the *pattern* TLA-ts demonstrated — exhaustive-model-checking evidence … into the product vision, scoped exactly where it pays." — status: open (tracked as its own issue, folded under this umbrella's landing order; never implemented by this unit).
+
+## Future cost
+
+- The two model files stay evidence artifacts: any future crate change to batch-scheduler/index.ts or the guard/path-protection exports may stale them — the verdict note records the import pin per model, and a stale model is re-run or retired by the unit that touches those exports (binds: any future unit touching packages/agentic-workflow/src/batch-scheduler/ or the guard/path-protection exports).
+
+## Applicable tests
+
+n/a — no tests step for this unit (evidence-only pilot; the verifier itself is the evidence run; the CI-sibling test duties are #1070's).
+
+## Known pre-existing issues
+
+- #1125 (gate: crate-suite-bun gives no progress feedback) — does-not-affect: this unit runs no crate suite as its verdict.
+- Memory layer degraded (probe verdict, this session) — does-not-affect: memory-only degradation, recorded per protocol; unit evidence carries no dependency on the memory mirror.
+- Concurrent telemetry task commits on this worktree (rows on HEAD 2026-12-24, e.g. 591ee7bb8) — does-not-affect: lane commits retry on ref-race; telemetry rows are an unrelated surface.
+
+## Tasks
+
+- P1 — Scaffold the tla-ts scratch environment: mktemp -d prefix, npm install --no-save tla@0.0.23 inside it, verify the CLI answers on repo Bun 1.5.0 with a toy model (validator: the toy run exits 0 with a verdict block)
+  (Implements: S2)
+  - Relevant files: /tmp scratch prefix (never the workspace)
+- P2 — Write batch-scheduler.tla.ts beside the crate code: bounded buildBatchPlan model — issues × files × lanes, invariants: lane exclusivity (no two same-lane issues claim one file), collision surfacing, ordering/done-state reachability (validator: the model compiles and parses; verifier run recorded in P4)
+  (Implements: S2, S3)
+  - Relevant files: packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts, packages/agentic-workflow/src/batch-scheduler/index.ts (read-only import)
+- P3 — Write guard.tla.ts beside the guard module: bounded path/overwrite model — workspace-inside/outside paths plus a protected target, invariants: never writes outside the workspace, never overwrites the protected name (validator: the model compiles and parses; verifier run recorded in P4)
+  (Implements: S2, S3)
+  - Relevant files: packages/agentic-workflow/src/guard/guard.tla.ts, packages/agentic-workflow/src/guard/index.ts (read-only import)
+- P4 — Run the verifier over both models (bun-first recipe, npx-tla fallback): capture verdicts, state counts and any violation trace verbatim (validator: the two verdict blocks recorded in Evidence)
+  (Implements: S1, S4)
+  - Relevant files: packages/agentic-workflow/src/batch-scheduler/batch-scheduler.tla.ts, packages/agentic-workflow/src/guard/guard.tla.ts
+- P5 — Render the verdict with data in this unit doc (Evidence rows + a HYPOTHESIS-MEASURED verdict section naming the pre-declared exit taken), write docs/research/2026-12-24-tla-ts-pilot/note.md with the measured numbers, and record the unit memory save (validator: the verdict section exists and names the exit)
+  (Implements: S1, S4, S5)
+  - Relevant files: docs/features/1053-tla-ts-model-checking-dogfooding/SPEC.md, docs/research/2026-12-24-tla-ts-pilot/note.md
+
+## Planning evidence
+
+```text
+planning-evidence@1
+claim | evidence | source-path
+blocker-1045-closed | forge-read 1045 state=closed (2026-12-24) | forge-read issue 1045
+blocker-1042-closed | forge-read 1042 state=closed (2026-12-24) | forge-read issue 1042
+ts-sources-on-main | git ls-tree origin/main packages/agentic-workflow/src/batch-scheduler names index.ts (converted TS tree merged) | git ls-tree origin/main
+runtime-recipe-verified | owner probe: tla@0.0.23 runs under repo Bun 1.5.0 in a scratch prefix, byte-diff only pid/fp/seed/timestamp/heap (issue 1053 comment 7890400392) | forge-read issue 1053
+tier-standard | ceremony tier classify verdict standard, ceremony unit-doc (run 2026-12-24) | this session's classify run
+```
+
+## Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1-evidence-only | Issue #1053 S1/S3 (no gate, no dependency) | the pilot changes no gate, no lockfile, no package contract | P5 | P5 | lane | git diff --stat origin/main names only new model/doc files | Evidence rows name only added files | pending |
+| O2-both-exits | Issue #1053 S4 | the verdict section names one pre-declared exit with data | P5 | P5 | lane | unit doc verdict section | rendered verdict with data | pending |
+| O3-bounded-limits | Issue #1053 S5 | no scaling claims anywhere; bounded domains stated in the note | P5 | P5 | lane | research note | bounded-limit statement present | pending |
+| O4-lockfile-untouched | pre-spec reversibility row (ANY-02) | bun.lock byte-unchanged after all pilot runs | P4 | P4 | lane | git diff --stat origin/main -- bun.lock empty | an E-line names the empty diff | pending |
+
+## Triaged steps
+
+> TRIAGE — 1053-tla-ts-model-checking-dogfooding (feature)
+> Steps: research, design, plan, implement, evidence, review, docs, release
+> Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap, release: strong
+> Skipped: tests: tests n/a
+> Budget: strong
+> Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+> relay: bootstrap-needed — no packet at .agentic-workflow/relays/1053-ts-model-checking-dogfooding
+> relay-seam: ask (relay.seam; absent = relays) — answered in chat 2026-12-24: relay legs
+> relay-next: packet seeded; agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1053-tla-ts-model-checking-dogfooding", leg: "1") as the conductor turn's final action; final duty (coherence-review leg): push branch, open PR with Closes #1053 + unit doc as verification record, post /review-change receipt at PR head, record Review: line, runner relay check to PASS before State: Complete
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-24, the request, verbatim:
+  ```
+  --from-issue #1053
+  ```
+- **E1** — 2026-12-24, memory probe · exit 0 · degraded (sync_target_closed_space, ambiguous_active_runtime_sessions) — recorded once per protocol; memory-only.
+
+## Next
+
+Dispatch leg 1 (P1 — scratch env + toy model) via agentic_workflow_dispatch_relay; conductor turn ends there.
+
+## References
+
+- Issue [#1053](https://github.com/gtrabanco/agentic-workflow/issues/1053) (feature · folded umbrella: pilot + #1070 + #1054) — the request.
+- Issue [#1070](https://github.com/gtrabanco/agentic-workflow/issues/1070) — execution sibling (CI isolation + first formal pilot); its scope fences are consumed here.
+- Issue [#1054](https://github.com/gtrabanco/agentic-workflow/issues/1054) — Related (soft order), never in scope.
+- Blockers #1045 (merged TS conversion) and #1042 (closed Bun audit) — preconditions satisfied.
+- docs/ROADMAP.md:328 — row 1053.
+- docs/pre-spec/2026-12-24-tla-ts-model-checking-dogfooding.md — the filled checklist.
