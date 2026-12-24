@@ -181,7 +181,15 @@ capture (per-state calls are the E4 tool crash). Corrected verdict 217/81/5, mut
 falsified, guard unchanged 337/14/3, local-gate PASS 21 steps at `8fbf9ae08`, PR #1126 open.
 Full detail in status.md of that leg and the unit doc's `## Log` F1/F2/E6/E7/R2.
 
-## Leg 5 (coherence re-review attempt 2 + delivery — 2026-12-24)
+## Leg 5 → close (coherence re-review attempt 2 + delivery — 2026-12-24)
+
+Cursor note: the relay reader's Complete grammar was satisfied over two cursor bumps
+(5→6 with the PASS verdict recorded; 6→7 with `Review: receipt current at <40-hex> · pr
+<url>` in the exact machine shape) — the work itself never needed leg 7. Terminal state:
+`State: Complete`, `relay check` PASS (fingerprint ad15043c41190a45), `relay closeout`
+PASS with the receipt current at `46be1c49ee55fd74d535b914b4bb42424c5f7607` and
+`→ Next: /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1126` (the
+owner's merge gate).
 
 ### What was done
 
