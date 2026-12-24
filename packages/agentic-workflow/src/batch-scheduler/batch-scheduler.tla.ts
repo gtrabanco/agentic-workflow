@@ -47,6 +47,7 @@
  */
 
 import { SHIPPED_SURFACE_ROOTS, surfaceKey } from "./vocabulary.ts";
+import type { SurfaceEntry } from "./vocabulary.ts";
 
 /** One lane key the bounded domain explores. */
 export type LaneKey = "skills/alpha" | "packages/beta";
@@ -74,12 +75,13 @@ const PAIRS: readonly string[] = ["packages/beta:a.txt", "packages/beta:b.txt", 
  * serialization forces (the shipped default's closure is part of the E4
  * crash trigger, see the header note).
  */
-const BOUNDED_VOCABULARY = {
-  roots: SHIPPED_SURFACE_ROOTS,
+/** The bounded domain's own vocabulary, typed as the crate's `SurfaceVocabulary` reads it. */
+const BOUNDED_VOCABULARY: import("./vocabulary.ts").SurfaceVocabulary = {
+  roots: SHIPPED_SURFACE_ROOTS as unknown as SurfaceEntry[],
   declared: false,
   degradations: [],
-  discoveredRoots: (): never[] => [],
-} as const;
+  discoveredRoots: (): SurfaceEntry[] => [],
+};
 
 /**
  * The crate vocabulary's own answers for the domain's lane tokens, read once
