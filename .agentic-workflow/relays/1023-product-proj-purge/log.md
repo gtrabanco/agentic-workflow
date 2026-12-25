@@ -91,3 +91,36 @@
     PASS · `restatement-sweep` 0 findings · `unit-doc validate` ok ·
     `phase-lint` PASS (fingerprint unchanged).
   - Next: P3 — the leak-pattern check in `scripts/skill-lint.ts` red-first.
+
+## Leg 3 (P3)
+
+- 2026-12-25 — leg 3 closed P3. Slice: the forward prose-leak check `SL-10` in
+  the repo-authoring lint (`scripts/skill-lint.ts`), red-first, per the baton's
+  `## Next`.
+  - Red corpus `tests/skill-lint.test.ts` (`231f8923f`) observed 30 pass / 3
+    fail with the check absent; the check-count pin landed suite-only
+    (`3e670cacc`) so the red-first *case* rule stayed green; then the check
+    (`740d1cb67`) — the crate's `SKILL_SCREEN_CHECKS` stays at nine (the
+    screen is installed by targets; a repo-leak check there would judge a
+    foreign tree against this repo's issue numbers), so `SL-10` is the CLI's
+    own.
+  - SL-10 walks the **distributable** set (every shipped skill without
+    `metadata.internal: true` — the flag lives in the skill's `SKILL.md`
+    frontmatter and covers the whole folder — plus the pi package's
+    `prompts/*.md`), fenced blocks excluded, flagging a bare forge citation
+    (`#N`/`issue #N`/`(#N)`), a dev-tree path (`packages/*/(src|test|bin)`,
+    `scripts/*`, `tests/*`), or a repo-escaping href. Exempt: a product-surface
+    citation and four declared shapes (`cli/cli #10821`, `docs#1`, `the #1 …`,
+    a backticked receipt row).
+  - The sweep's own findings purged the eight citations P2's census missed —
+    all naming `scripts/*.test.mjs` files that no longer exist on the tree, plus
+    `batch-scheduler/references/PLAN.md`'s `../../../docs/workflow/CONFIG.md`
+    href — replaced by the published owning surface per S3.
+  - Repaired a pre-existing P2 regression: `runner promise-coherence` was
+    BLOCKED (15 underived ceilings from the re-pin narration shape + four
+    float-rounded ceilings) → `a6a2420ef`, now PASS (67 claims); crate suite
+    exit 0.
+  - SPEC Log E7 (red/green runs), E8 (promise-coherence), P4; Next → P4;
+    commits `231f8923f`, `3e670cacc`, `740d1cb67`, `d7a1da1d2`, `a6a2420ef`,
+    `514735436`.
+  - Next: leg 4 runs P4 (the changeset-policy materialization).
