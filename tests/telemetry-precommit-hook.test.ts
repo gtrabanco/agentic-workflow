@@ -52,11 +52,12 @@ test("the hook body is a bash script that carries the install marker and never b
   assert.ok(body.includes("exit 0"), "the hook always exits 0 — telemetry is best-effort, never a gate");
 });
 
-test("the hook stages exactly the two telemetry carriers, never another file", () => {
-  assert.deepEqual([...TELEMETRY_CARRIERS].sort(), [
-    ".pi/.telemetry/sessions.jsonl",
-    "docs/workflow/TIER_COST.md",
-  ]);
+test("the hook stages exactly the telemetry ledger, never the out-of-scope store", () => {
+  // The session JSONL is the `session-store` class (zone `out-of-scope`): the
+  // commit contract never commits it, so staging it only left it permanently
+  // staged-and-dirty (owner-reported 2026-12-25). The capture net carries the
+  // ledger row alone.
+  assert.deepEqual([...TELEMETRY_CARRIERS], ["docs/workflow/TIER_COST.md"]);
 });
 
 test("stageCarriers stages only the carriers that changed, leaving an unrelated staged file in the index", () => {
@@ -223,7 +224,7 @@ process.stdout.write(JSON.stringify({ jsonl: { added: 1 }, ledger: { added: 1 } 
     assert.equal(first.exitCode, 0, first.stderr);
     const stat = git(["show", "--stat", "--oneline", "HEAD"]).stdout;
     assert.match(stat, /docs\/workflow\/TIER_COST\.md/, "the commit carries the ledger carrier");
-    assert.match(stat, /\.pi\/\.telemetry\/sessions\.jsonl/, "the commit carries the JSONL carrier");
+    assert.doesNotMatch(stat, /\.pi\/\.telemetry\/sessions\.jsonl/, "the commit never carries the out-of-scope JSONL store");
     const sizeAfterFirst = fs.readFileSync(path.join(fixture.dir, ".pi", ".telemetry", "sessions.jsonl"), "utf8").split("\n").length;
     // A second commit with no new work: the hook runs, the reconstructor says
     // added:0, and nothing new is staged — the JSONL gains no duplicate row.
