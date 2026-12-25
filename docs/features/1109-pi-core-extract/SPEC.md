@@ -1,0 +1,252 @@
+---
+type: feature
+scope: large
+roadmap_summary: "Issue #1109 (L): extract the Pi-free half of packages/pi-agentic-workflow into the host-neutral @gtrabanco/pi-core package (routing, conductor, guards, config, stateflow, telemetry, signals seams) plus the capabilities@1 manifest, with pi-agentic-workflow becoming a thin host adapter and HOSTS.md as the per-capability owner."
+---
+
+# 1109 — pi-core-extract
+
+> One-line: extract the Pi-free half of `packages/pi-agentic-workflow` into the host-neutral `@gtrabanco/pi-core` package; the pi package becomes a thin adapter.
+
+<!-- The fenced block below is the document provenance stamp (doc-provenance@1,
+     owner: packages/agentic-workflow-schema/src/doc-provenance.ts). -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM 5.3 Flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"medium"}
+```
+
+## Specs
+
+**S1 — Extract the Pi-free half into `@gtrabanco/pi-core`.**
+> "Extract the Pi-free half of `packages/pi-agentic-workflow` into a new host-neutral package `@gtrabanco/pi-core`, so the workflow's routing, conductor, guards, config and state-flow logic has one home and every future host (Pi classic, Pi Roam, CLI, web) is a thin adapter over it. Spawned from the 2026-12-21 design session on Pi Roam support; it is the first brick of the 6.0 composable core (#1078), landed early on a 5.x train so the major does re-architecture only — never extraction + re-architecture in one train."
+
+**S2 — Move, never copy (IR6).**
+> "New `packages/pi-core`: move (no copies — IR6) the already Pi-free modules (`routing/`, `conductor/`, `guards/`, `config/`, `stateflow/`, workflow-tool specs, log-session invocation, telemetry) without behavior change; host-coupled leaves stay in the pi package (`dist/extension/index.ts`, pi-tui picker, subagent wiring)."
+
+**S3 — `capabilities@1` manifest as the package's central deliverable.**
+> "`capabilities@1` manifest as the package's central deliverable: closed grammar + mechanically derived capability list (same pattern as `runner-subcommands.generated.ts`), each capability carrying a closed host-requirement vocabulary — hosts compose from the manifest, never keep their own lists."
+
+**S4 — The pi package becomes a thin adapter; public surface unchanged.**
+> "`packages/pi-agentic-workflow` becomes a thin adapter importing pi-core; its public surface (commands, prompts, skills, envelopes) is unchanged."
+
+**S5 — Docs/architecture ship with the unit.**
+> "Docs/architecture shipping with the unit: `docs/workflow/HOSTS.md` (single owner of the common/particular host matrix), `ARCHITECTURE.md` + `ARCHITECTURAL_INVARIANTS.md` (new invariant: core never imports a host; machine check), charter Architectural boundaries slot, `PACKAGES.md` (five companion packages), the rendered-fact for the package count, and one-train version parity extended to the new package."
+
+**S6 — Skills tree stays one copy in git; hosts stage it at build/pack time.**
+> "Skills tree stays one copy in git; hosts stage it at build/pack time (generalize the pi package's `bundle:skills`/`postpack` mechanism)."
+
+**S7 — Signals/donation seams are core surface (owner annotation, 2026-12-23).**
+> "Confirmed in-scope by the same verification, worth stating so nothing lands in a host adapter by accident: the **classification**, **ranking** and **embeddings** machinery is provider-independent (endpoint, model id and auth-env-var *name* arrive from config or from a preset's donation; no provider id anywhere in the clients). This extraction is the moment to pin that they and their donation seams are **core surface**: `signals/` (SystemOne client + shadow + templates, moved or re-exported from the crate with its discipline test), the rerank donation seam (`RerankProfile` shape + `getRerankProfiles`), the embedding donation seam (`ProviderConfig` + `embed-profile.ts` apply path + the `#953` env transport channel) — each landing with its suites in pi-core, `config/presets.ts` as the single registry. The `vendor-neutral.test.mjs` re-homes with the move and must pass byte-identically against pi-core."
+
+**S8 — The decision-provider default seam is born in pi-core (#1124 readiness).**
+> "If #1109 lands first, that seam (`getDecisionProfiles()`-shaped, same registration/validate/refuse-loudly pattern) is born **in pi-core**, not added to pi-agentic-workflow and migrated later (IR6: no shim). No vendor facts cross — the seam stays provider-neutral, the clef-2 data stays in the companion."
+
+**S9 — The pi-tui-backed settings picker's interface stays in core; rendering stays host-side.**
+> "pi-tui-backed settings picker: the interface stays in core, rendering stays host-side."
+
+## Acceptance criteria
+
+- **AC1** — `packages/pi-core` builds, is type-checked by the gate, and carries no import of `@earendil-works/*`, `pi-tui` or any host module (machine-checked suite).
+  (from S1/S2 user scenario "every future host is a thin adapter" — a host adapter compiles against a core with no host imports)
+- **AC2** — `packages/pi-agentic-workflow` compiles against pi-core; `bun run test` + typecheck green; its `.pi` manifest/commands/prompts unchanged.
+  (from S4 — the adapter's public surface is the unchanged observable)
+- **AC3** — `capabilities@1` grammar committed (schema export + `normative-surfaces@1` row) and the derivation is deterministic — same tree, same manifest bytes.
+  (from S3 — the manifest is machine-derived, so determinism is the observable)
+- **AC4** — `HOSTS.md` exists with the per-capability common/particular matrix and is cited as its single owner (IR11 — no restatements).
+  (from S5 — the matrix needs one owner doc)
+- **AC5** — red-first honored for new suites; local gate green; changeset minor for both packages; version parity holds on one train.
+  (from S5 — the release-train rule binds the new package)
+
+## Impact
+
+- **Consumes**: the crate's subprocess surface (`@gtrabanco/agentic-workflow` deep imports already used by the pi-free modules); the schema package (vocabularies, types).
+- **Serves**: every future host — pi-agentic-workflow immediately; Pi Roam's plugin (its own issue) composes the manifest instead of copying this tree.
+- **Stops being true**: `packages/pi-agentic-workflow/src/{conductor,routing,guards,config,stateflow}` are no longer the pi package's own modules — they are pi-core's, re-exported; the "four source packages" fact in PACKAGES.md (and its twelve-companion rendered fact) becomes five source packages under a thirteen-member workspace; `vendor-neutral.test.ts` judges pi-core, not the pi package.
+- **Ask before touching live** (all asked in the unit folder's `decisions.md`): the signals home (core re-export vs physical move — owner annotation says both are sanctioned); whether the pi package keeps its re-export leaves and which ones; nothing touches the crate or schema in a breaking way.
+- The pi package's **public surface is frozen** here: same commands, prompts, skills, envelopes; the extension's `.pi` manifest unchanged.
+
+## Surfaces
+
+- packages/pi-core (new)
+- packages/pi-agentic-workflow
+- packages/agentic-workflow-schema
+- scripts (version-parity-gate coverage, local-gate typecheck leg)
+- docs/workflow (HOSTS.md new; PACKAGES.md; ARCHITECTURE.md; ARCHITECTURAL_INVARIANTS.md)
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `@gtrabanco/pi-core` (npm) | registered as a workspace member with exact local pins; inherits the version-parity gate by existing | open |
+| `@gtrabanco/pi-agentic-workflow` | depends on pi-core at the train version and compiles/typechecks against it | open |
+| `@gtrabanco/agentic-workflow-schema` | carries the `capabilities@1` schema export + JSON Schema projection | open |
+| `docs/workflow/HOSTS.md` | created and cited from ARCHITECTURE/INVARIANTS/manifest consumers | open |
+| `capabilities@1` consumers (hosts) | hosts read the manifest for composition; the pi adapter is the first consumer | open |
+
+## Non-functional requirements
+
+Charter `Standing requirements` slot: **slot absent** — the charter names no standing list, so one `manual:` review obligation is recorded: the review pass checks this section from the request alone. Per-surface: type-safety is the standing crate-wide posture (strict TS, `bun check` in the gate); no i18n (English-only committed artifacts); no UI; observability n/a (library code).
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| type-safety (charter Engineering posture, strict TS) | both packages' src | covered by the gate's typecheck + `bun check` legs |
+| i18n | n/a (docs English-only, permanent) | n/a |
+| source-language lint (docs-language gate) | docs/HOSTS.md + all moved files' comments | covered by the gate's docs-language leg |
+
+## Retirements
+
+Strictly additive at the package level; the move is IR6-clean (no copy left behind: the pi package's exports of the moved modules become re-exports — verified by the AC1 suite's negative import check and the AC2 suite tree). The re-export leaves the pi package keeps are its choice (ask Q2); a leaf dropped is retired by the task that drops it, with its own sweep grep.
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+docs/workflow/HOSTS.md | pi-core capabilities@1 consumers (hosts) + review-design's boundary audit | 2026-12-25 | 1109-pi-core-extract
+```
+
+## Non-goals
+
+- The Pi Roam plugin (its own issue; blocked-by this one).
+- The 6.0 composable-core rework (#1078) — this extraction precedes it.
+- Any behavior change in pi-agentic-workflow's public surface.
+- No vendor facts cross the seam: the clef-2 preset data stays in the companion preset package (#1124 countdown).
+
+## Risk tier
+
+Tier read, never chosen — verdict copied verbatim from `runner ceremony tier classify --paths packages/pi-core,packages/pi-agentic-workflow,packages/agentic-workflow-schema,scripts,docs/workflow` (2026-12-25, tree at `ee1e4bd7`):
+
+```json
+{
+  "contract": "risk-tier-verdict@1",
+  "tier": "standard",
+  "reason": "5 path(s) carry executable content: docs/workflow, packages/agentic-workflow-schema, packages/pi-agentic-workflow, …",
+  "reason_kind": "executable-content",
+  "task_size": {
+    "understood": true,
+    "contained_risk": "contained",
+    "resumable_from_diff": true,
+    "ceremony": "unit-doc",
+    "verification": "gates"
+  },
+  "signals": [],
+  "paths": {
+    "changed": [ "packages/pi-core", "packages/pi-agentic-workflow", "packages/agentic-workflow-schema", "scripts", "docs/workflow" ],
+    "escalating": ["docs/workflow", "packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-core", "scripts"],
+    "inert": []
+  }
+}
+```
+
+- **Tier** — `standard` · **Task Size** — `understood=true, contained_risk=contained, resumable_from_diff=true, ceremony=unit-doc, verification=gates`
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none — the request defers nothing beyond its own stated non-goals (Pi Roam plugin and #1078 are other issues' units, not deferrals of this request).
+
+## Future cost
+
+- Hosts must compose capabilities from the pi-core manifest — every future host adapter binds (until a host ships with its own list, which the AC1 suite's no-second-list check would flag as a boundary break).
+- `HOSTS.md` must stay current whenever a capability or host lands — binds the unit that lands it (documentation currency).
+
+## Applicable tests
+
+- `packages/pi-core/test/core-boundary.test.ts` (new, red-first): no host imports in pi-core (AC1).
+- `packages/pi-core/test/capabilities.test.ts` (new, red-first): grammar conformance + derivation determinism (AC3).
+- `packages/pi-agentic-workflow/test/adapter-surface.test.ts` (new, red-first): pi package has no deep core-module imports; public surface unchanged (AC2).
+- existing pi-package suites moved alongside their modules keep passing (AC2's green half).
+
+## Known pre-existing issues
+
+- `runner setup-env --check` reports 2 ambiguous Engram sessions (`session-ambiguity: failed`) — pre-existing memory-layer state, does-not-affect this unit (memory writes degrade gracefully, recorded as `## Log` E-lines).
+- The pi package's `deps` still carry `jsonc-parser` and `pi-extensible-workflows` while core also needs them — post-move, the dependency set between the two packages is re-derived by lockfile; if `bun install` hoists both, no change; falls out of P3's lockfile task, does-not-affect behavior.
+
+## Tasks
+
+- P1 — Cut pi-core's package skeleton: `packages/pi-core/{src,test}`, `package.json` (name `@gtrabanco/pi-core`, exact local pins of `@gtrabanco/agentic-workflow`, `@gtrabanco/agentic-workflow-schema` and `jsonc-parser`), `tsconfig.json` mirroring the pi package's strict compiler options, workspace registration via a root lockfile refresh (validator: `bun install --frozen-lockfile` exits 0, then `bun run --cwd packages/pi-core build` exits 0)
+  (Implements: S1)
+  - Relevant files: packages/pi-core/package.json, packages/pi-core/tsconfig.json
+- P2 — Move `src/{routing,guards,stateflow,config,conductor}` plus `src/session-telemetry.ts` and the telemetry suite family into pi-core's `src/` by git-`mv` (no copies — IR6); pi-core `src/index.ts` re-exports the moved surface (validator: a grep over `packages/pi-agentic-workflow/src` for deep core paths such as `src/conductor` returns zero hits, and `bun run --cwd packages/pi-core build` exits 0)
+  (Implements: S1, S2)
+  - Relevant files: packages/pi-agentic-workflow/src/conductor, packages/pi-agentic-workflow/src/routing, packages/pi-agentic-workflow/src/guards, packages/pi-agentic-workflow/src/stateflow, packages/pi-agentic-workflow/src/config, packages/pi-agentic-workflow/src/session-telemetry.ts
+- P3 — Rewire the pi package: `extension/index.ts`, `extension/factory.ts`, `extension/workflow-tools.ts`, `extension/subagents.ts`, `settings/picker.ts`, `settings/console.ts` and the moved files' remaining importers use the pi-core package specifier; `packages/pi-agentic-workflow/package.json` gains the pi-core exact local pin; the root lockfile refresh settles the hoisting change (validator: `bun run --cwd packages/pi-agentic-workflow check -p tsconfig.json` exits 0)
+  (Implements: S4)
+  - Relevant files: packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/extension/factory.ts, packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-agentic-workflow/src/extension/subagents.ts, packages/pi-agentic-workflow/src/settings/picker.ts, packages/pi-agentic-workflow/src/settings/console.ts
+- P4 — Add the three red-first suites, each as two commits (suite alone observed failing, then the change that greens it): `packages/pi-core/test/core-boundary.test.ts` (no host imports — AC1), `packages/pi-core/test/capabilities.test.ts` (grammar conformance, deterministic derivation — AC3), `packages/pi-agentic-workflow/test/adapter-surface.test.ts` (no deep core imports in the pi package; manifest, commands, prompts unchanged — AC2); every suite carries its justification line at its head (validator: a red `bun test <suite path>` run observed at the red commit; the same `bun test <suite path>` exits 0 at the green one)
+  (Implements: S1, S3, S4)
+- P5 — `capabilities@1`: the closed host-requirement vocabulary as a schema-package export (a new module under `packages/agentic-workflow-schema/src/` with named export consts and types per the `vocabularies.ts` pattern), the JSON Schema projection `capability-manifest.schema.json` with its package export surface, and the manifest emitter in pi-core (`packages/pi-core/scripts/capabilities.ts` generating `src/capabilities.generated.ts`, the same pattern as the pi package's `runner-subcommands.ts`); determinism is pinned by P4's suite (validator: `bun scripts/capabilities.ts --check` (run in pi-core) exits 0, and `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` exits 0)
+  (Implements: S3, S5)
+  - Relevant files: packages/agentic-workflow-schema/src, packages/pi-core/scripts/capabilities.ts, packages/pi-core/src/capabilities.generated.ts
+- P6 — The `normative-surfaces@1` rows for the new machine surfaces (each grammar cell per the inventory's convention, the machine column naming the schema vocabulary, must-name per direction) and the schema-side parity wiring the drift suite reads (validator: `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` exits 0)
+  (Implements: S3)
+- P7 — Host-side leaves stay in the pi package: `settings/picker.ts`, the subagent wiring, the extension leaves, the session-title factory, the runtime and session wiring; `session-titles.ts` stays pi-side and `session-telemetry.ts` moves core (validator: `rg -n {@earendil-works|pi-tui} packages/pi-core/src` counts 0 matches, and `bun run --cwd packages/pi-agentic-workflow build` exits 0)
+  (Implements: S2, S9)
+  - Relevant files: packages/pi-agentic-workflow/src/settings/picker.ts, packages/pi-agentic-workflow/src/extension, packages/pi-agentic-workflow/src/session-titles.ts
+- P8 — Signals plus donation seams to core (owner annotation, S7/S8): `config/presets.ts` (the single registry) moves to pi-core with `embed-profile.ts`'s apply path and the rerank/embed donation validators; the decision-profile seam (`getDecisionProfiles()`-shaped, a third donation kind beside embed and rerank, the same registration/validate/refuse-loudly pattern) is born in pi-core; the `signals/` re-homing follows decision D1 (re-export leaves; the annotation sanctions both routes); `vendor-neutral.test.ts` re-homes to pi-core and passes with its probing object unchanged (validator: `bun test packages/pi-core/test/vendor-neutral.test.ts` exits 0, and a grep for `getDecisionProfiles` inside `packages/pi-agentic-workflow/src` counts 0 matches)
+  (Implements: S7, S8)
+- P9 — Docs and architecture ship with the unit (S5): `docs/workflow/HOSTS.md` (the per-capability common/particular matrix, single owner), the ARCHITECTURE.md plus ARCHITECTURAL_INVARIANTS.md invariant row (core never imports a host — machine-checked by the AC1 suite), the charter Architectural boundaries slot row, the `PACKAGES.md` five-source-package update, the README package-count rendered-fact row plus its re-derivation, one-train parity extended to pi-core (the same train as the siblings; changeset minor for both the pi package and pi-core — AC5) (validator: `bun scripts/lint-changeset.ts` exits 0, and `runner skill-context --documents` exits 0)
+  (Implements: S5, S6)
+  - Relevant files: docs/workflow/HOSTS.md, docs/architecture/ARCHITECTURE.md, docs/architecture/ARCHITECTURAL_INVARIANTS.md, docs/workflow/PACKAGES.md, README.md, AGENTS.md
+- P10 — Verification task: the full local gate (validator: `bun scripts/local-gate.ts` exits 0), the three new suites green alongside the moved families, and the diff-size guard run per implement batch (validator: `runner diff-guard --base origin/main --unit 1109` exits 0 below budget; an over-budget batch records its exception)
+  (Implements: S1, S2, S3, S4, S5, S6)
+
+### Planning evidence
+
+`planning-evidence.md` (M/L home) — ten PE rows, one per Engineering claim the
+SPEC's Engineering half makes; every row `repository`-provenanced, `confirmed`.
+
+### Obligations
+
+`planning-obligations.md` (M/L home) — nine rows, one per normative behaviour
+and compatibility invariant, all `planned` at cut; every row `verified` or an
+evidenced `n/a` before the unit ships.
+
+## Triaged steps
+
+```text
+TRIAGE — 1109-pi-core-extract (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1109-pi-core-extract
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1109-pi-core-extract/ (charter → docs/features/1109-pi-core-extract/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1109-pi-core-extract P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1109-pi-core-extract/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1109-pi-core-extract", leg: "1") as the final action · legs: 11 = 10 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1109-pi-core-extract` to PASS before writing `State: Complete`
+```
+
+> **Owner ask (relay bootstrap)** — the triage router stops the lane here: implementation
+> runs as **Relay legs** (packet at `.agentic-workflow/relays/1109-pi-core-extract/`, one
+> phase per fresh-context leg; 11 legs) or as **inline hand-offs** (one
+> `/execute-phase 1109-pi-core-extract P<k>` turn per phase). The lane prints the hand-off
+> below and waits for the answer.
+
+## Log
+
+- **L1** — 2026-12-25, the request, verbatim:
+  ```
+  unit-lane --from-issue 1109
+  ```
+- **E1** — 2026-12-25, `runner memory probe` · exit 0 · degraded (session-ambiguity: 2 ambiguous runtime sessions; sync_target_closed_space: 20 findings) — recorded, working, nothing blocked.
+- **E2** — pre-spec written: `docs/pre-spec/2026-12-25-1109-pi-core-extract.md` — the lane's checklist answered from the request + repository; questions: none at pre-spec tier (Q1/Q2 route to design's batched ask).
+- **E3** — 2026-12-25, `runner ceremony tier classify --paths packages/pi-core,packages/pi-agentic-workflow,packages/agentic-workflow-schema,scripts,docs/workflow` · exit 0 · tier `standard`, task_size contained/resumable, signals empty (pasted verbatim in Risk tier).
+- **E4** — 2026-12-25, `unit-route --triage 1109-pi-core-extract --json` · exit 0 · steps 9, skipped 0, relay bootstrap-needed (seam ask); block pasted verbatim in Triaged steps.
+- **E5** — 2026-12-25, `unit-doc 1109-pi-core-extract validate` · exit 0 · ok true, violations [] (re-run after every doc edit this turn).
+- **E8** — 2026-12-25, `phase-lint docs/features/1109-pi-core-extract/SPEC.md` · exit 0 · verdict PASS, 10/10 phases, no findings.
+- **E6** — 2026-12-25, repo-answered — signals home: `rg -ln signalone packages/agentic-workflow/src` → the SystemOne client lives in the crate (`src/signalone/`); D1 (re-export) recorded in decisions.md.
+- **E7** — 2026-12-25, repo-answered — public surface definition: `packages/pi-agentic-workflow/package.json` lines 23–35 (`"pi": { extensions, skills, prompts }`) + `files` + `agentic-workflow.config.json` (contract `config-extension@1`); D2 recorded in decisions.md.
+- **P1** — 2026-12-25 — lane opened and the fused design→plan pass closed: SPEC filled (S1–S9 verbatim, ACs, tier verdict, tasks P1–P10 all linting PASS), obligations + evidence ledgers cut (M/L files), triage block pasted verbatim, decisions D1–D5 recorded from provenance → uncommitted — next: owner route answer, then the first execution hand-off.
+
+## Next
+
+The owner's route answer — Relay legs or inline `/execute-phase` hand-offs (the triage router stops the lane on it).
+
+## References
+
+- Issue: [#1109](https://github.com/gtrabanco/agentic-workflow/issues/1109) — feat(pi-core): extract the host-neutral core package (@gtrabanco/pi-core)
+- Related (prose-only): #1078 (6.0 composable core — the second brick), #1124 (qdiv0 preset + provider-namespaced profiles — lands after this unit; its seam is born here), #1078's HOSTS.md matrix pattern is the single owner (AC4).
+- Roadmap: the Features row registers at the release step (`runner roadmap rowUpsert`), not at doc creation.
