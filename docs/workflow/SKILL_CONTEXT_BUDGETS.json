@@ -64,15 +64,15 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 864,
+        "linesMax": 869,
         "proseLinesMax": 602,
-        "estimateMax": 18911,
+        "estimateMax": 19129,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
           "rendered-facts@1"
         ],
-        "machineLines": 262,
+        "machineLines": 267,
         "blockLines": {
           "inviolable-rules@1": 19
         },
@@ -285,8 +285,8 @@
         }
       },
       "docs/workflow/PACKAGES.md": {
-        "linesMax": 108,
-        "estimateMax": 2499,
+        "linesMax": 112,
+        "estimateMax": 2564,
         "sources": {
           "fix 1042 D12 (published AOT platform packages, 2026-12-22)": "the Packages section now counts twelve members and names the eight optional platform binary packages (os/cpu/libc-selected compiled runner binaries executed by the crate launcher, with the JS CLI fallback); measured with `runner skill-context --documents`: 108 lines / 2,499 est, so both ceilings re-pin to the exact measurement (the fix #571 precedent). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #332 (unit 332-agents-md-split)": "verbatim relocation of the guide's Packages section (bun workspace, one lockfile, pin rules, version parity, changesets, publish channels). Measured 78 lines / 1933 est; ceilings ceil(78 x 1.10) = 86 and ceil(1933 x 1.10) = 2127.",

@@ -68,7 +68,7 @@ new doc takes ownership of a task:
 | Task | Required docs |
 |---|---|
 | Any change to these skills, gates or templates — or authoring a skill | [`docs/workflow/SKILL_AUTHORING.md`](docs/workflow/SKILL_AUTHORING.md), then this guide; [`docs/workflow/GATE_INVENTORY.md`](docs/workflow/GATE_INVENTORY.md) owns which carrier each gate has |
-| Anything under `packages/` — including a new Pi host release | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md); a host-version delta runs the method in [`docs/workflow/PI_DELTA.md`](docs/workflow/PI_DELTA.md) — its single owner, with fix 694 and feature 752 cited there as precedents; a host adapter or a core capability composes from [`docs/workflow/HOSTS.md`](docs/workflow/HOSTS.md) — the host matrix's single owner (IR11) |
+| Anything under `packages/` — including a new Pi host release | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md); a host-version delta runs the method in [`docs/workflow/PI_DELTA.md`](docs/workflow/PI_DELTA.md) — its single owner, with fix 694 and feature 752 cited there as precedents; a host composes from [`docs/workflow/HOSTS.md`](docs/workflow/HOSTS.md) — the host matrix's owner |
 | Picking up work, sequencing a unit | [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/workflow/LANE_FLOW.md`](docs/workflow/LANE_FLOW.md) |
 | Writing a unit doc | [`docs/features/_TEMPLATE/SPEC.md`](docs/features/_TEMPLATE/SPEC.md), [`docs/fix/_TEMPLATE/SPEC.md`](docs/fix/_TEMPLATE/SPEC.md) |
 | An architecture change or a cross-cutting rule | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md), [`docs/architecture/ARCHITECTURAL_INVARIANTS.md`](docs/architecture/ARCHITECTURAL_INVARIANTS.md) — the charter's **Architectural boundaries** slot (below) routes each boundary; `docs/workflow/BOUNDARY_ENFORCEMENT.md` is the projection `runner materialize apply` writes when an outcome is declared, never hand-written |
@@ -476,7 +476,7 @@ dependency questions (pinning, vendoring, deprecation) refine the domain
 layer's **Dependency policy** slot above — one home, never a second slot.
 
 - **Testing strategy:** suites beside each change, bun-first, plus the root gate whose worker runs the same per-file invocation
-- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.ts (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.ts + scripts/runner-launcher-drift.ts · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language · host-neutral core (pi-core never imports a host) → machine: packages/pi-core/test/core-boundary.test.ts
+- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.ts (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.ts + scripts/runner-launcher-drift.ts · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language · host-neutral core → machine: packages/pi-core/test/core-boundary.test.ts
 
   One entry per declared boundary, in the machine-checked shape:
   `<boundary> → machine: <mechanism>` or `<boundary> → prose-only`. Prose-only
