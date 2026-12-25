@@ -450,13 +450,38 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   pins / GATE_INVENTORY heading the purge invalidated re-pointed to the new
   citation form. Commits `5385eee03`, `c157bce44`, `4d19640ed`, `a4f5b9058`,
   `780ba17c6`, `ab61e942f`. Next: P3's leak-pattern check red-first.
+- **E7** — 2026-12-25, `bun test tests/skill-lint.test.ts` at the red commit
+  `231f8923f` (the suite cases alone, before the check): exit 1 · 30 pass / 3
+  fail — every SL-10 flagging case failing with the check absent, the three
+  admit cases passing vacuously; at the green commit `740d1cb67` exit 0 · 33
+  pass / 0 fail, and `bun scripts/skill-lint.ts` exit 0 · `verdict: PASS` ·
+  `0 finding(s)` over `134 file(s) · 10 check(s)`.
+- **P4** — 2026-12-25, P3 landed: the suite cases (`231f8923f`), the check-count
+  pin (`3e670cacc`, suite-only so the case rule stays green), then the SL-10
+  check in `scripts/skill-lint.ts` (`740d1cb67`) — the distributable set (every
+  shipped skill without `metadata.internal: true` + the pi package's prompts) is
+  walked for a bare forge citation, a dev-tree path or a repo-escaping href,
+  with the fenced block, the internal skill, the product-surface citation and
+  the declared exemption shapes admitting; `skills/skill-lint/references/CHECKS.md`
+  gains the SL-10 row and the ten-check scope. The sweep's own findings purged
+  the eight citations P2's census missed (`skills/runner-contract/{SKILL.md,
+  references/RUNNER.md}`'s `scripts/normative-drift.test.mjs`, POLICY.md's
+  normative-drift row, SNAPSHOT.md's two `scripts/*.test.mjs`, CLASSIFY.md's
+  `scripts/vocabulary-parity.test.mjs`, TURN_CONTRACT.md's `scripts/` citation,
+  and batch-scheduler/references/PLAN.md's `../../../docs/workflow/CONFIG.md`
+  href) — each replaced by the published owning surface per S3, none of the
+  named dev-tree files existing on this tree. `bun scripts/skill-lint.ts` exit
+  0 · PASS; `bun scripts/red-first.ts` exit 0 · 0 findings / PASS. Next: P4's
+  changeset-policy materialization.
 
 ## Next
 
-P3: the leak-pattern check in `scripts/skill-lint.ts` red-first — suite cases
-land alone observed red (a synthetic leak per pattern), then the check walking
-the distributable set with the documented exceptions, then the CHECKS.md doc
-row; then P4's changeset-policy materialization, then P5's verification close.
+P4: the changeset-policy materialization red-first — the convention paragraph in
+`docs/workflow/PACKAGES.md`, the `tests/lint-changeset.test.ts` cases landing
+first observed red (a marker-less internal changeset refused, a bad shape
+refused, a well-formed one passing), then the check in `scripts/lint-changeset.ts`,
+and the detection-only historical companion-row scan; then P5's verification
+close.
 
 ## References
 
