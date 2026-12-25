@@ -42,7 +42,8 @@
     "./doc-provenance.schema.json": "./doc-provenance.schema.json",
     "./config.schema.json": "./config.schema.json",
     "./gate-receipt.schema.json": "./gate-receipt.schema.json",
-    "./quality-metrics.schema.json": "./quality-metrics.schema.json"
+    "./quality-metrics.schema.json": "./quality-metrics.schema.json",
+    "./capability-manifest.schema.json": "./capability-manifest.schema.json"
   },
   "files": [
     "dist",
@@ -64,7 +65,8 @@
     "doc-provenance.schema.json",
     "config.schema.json",
     "gate-receipt.schema.json",
-    "quality-metrics.schema.json"
+    "quality-metrics.schema.json",
+    "capability-manifest.schema.json"
   ],
   "engines": {
     "node": ">=18",

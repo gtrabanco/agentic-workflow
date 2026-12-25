@@ -26,6 +26,7 @@ export * from "./config/index.js";
 export * from "./stateflow/index.js";
 export * from "./session-telemetry.js";
 export * from "./runner-bin.js";
+export * from "./capabilities.generated.js";
 
 export type { ModelRef } from "./routing/types.js";
 export type { StateFlowBackend } from "./stateflow/lifecycle.js";
