@@ -269,7 +269,7 @@ trailing prose would land outside it.
 | 753-review-on-slices | unit-lane | 5.0.0-canary.20261128.2 | glm5.3-flash | 30 | 14984033 | 71 | 421867 | 28534 | 14533632 | 0 | 15493 | 511033 | 1144022 | 2026-11-30 | pi:session=01a229d9-0e76-7755-ad77-4e066461cc8d |
 | null | null | null | qwen4-35b-a3b | 0 | 993892 | 19 | 233129 | 4027 | 756736 | 0 | 1490 | 82341 | 0 | 2026-12-06 | pi:reconstruct=01a248f2-4616-7391-93fa-a4bb87379177 |
 | null | null | null | qwen4-35b-a3b | 0 | 209184005 | 1333 | 13156615 | 404382 | 195623008 | 0 | 32037 | 7466219 | 37511 | 2026-12-06 | pi:reconstruct=01a24d90-f228-7391-93fa-a4d17b9d3765 |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 60062938 | 463 | 22670898 | 281880 | 37110160 | 0 | 286 | 3578276 | 11663 | 2026-12-10 | pi:reconstruct=01a25d90-6385-7423-9d87-6c4179df8cbe |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 60722882 | 466 | 22891082 | 282856 | 37548944 | 0 | 286 | 3598227 | 15656 | 2026-12-10 | pi:reconstruct=01a25d90-6385-7423-9d87-6c4179df8cbe |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10603907 | 91 | 2603124 | 54415 | 7946368 | 0 | 0 | 805309 | 0 | 2026-12-11 | pi:reconstruct=01a2672a-3cbb-765e-80eb-5bea6eec3319 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 7046569 | 77 | 1788434 | 11031 | 5247104 | 0 | 0 | 310789 | 0 | 2026-12-12 | pi:reconstruct=01a268f3-d74d-7515-a9d3-b9324beb74b1 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10865430 | 119 | 476496 | 36806 | 10352128 | 0 | 0 | 514499 | 0 | 2026-12-14 | pi:reconstruct=01a27240-d0ac-777e-8e21-266fd0e33164 |
@@ -366,7 +366,7 @@ trailing prose would land outside it.
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 38486754 | 258 | 755188 | 136942 | 37594624 | 0 | 0 | 3107920 | 9262492 | 2026-12-23 | pi:reconstruct=01a2a376-4722-74f0-a135-dd65643149ca |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 5739800 | 58 | 301533 | 25147 | 5413120 | 0 | 12571 | 415183 | 832053 | 2026-12-23 | pi:reconstruct=01a2a3b2-1cff-74f0-a135-dd6ae371b09b |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1808817 | 28 | 63207 | 3018 | 1742592 | 0 | 0 | 113670 | 510909 | 2026-12-23 | pi:reconstruct=01a2a46b-34fa-74f0-a135-dd715ac16032 |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 16816933 | 189 | 163553 | 30020 | 16623360 | 0 | 0 | 499781 | 2626468 | 2026-12-25 | pi:reconstruct=01a2adbd-357e-76e0-9f19-0f2aa95469ae |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 25825301 | 259 | 186250 | 41227 | 25597824 | 0 | 0 | 683480 | 4930487 | 2026-12-25 | pi:reconstruct=01a2adbd-357e-76e0-9f19-0f2aa95469ae |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 21069345 | 162 | 662198 | 95339 | 20311808 | 0 | 6342 | 1233289 | 1119374 | 2026-12-24 | pi:reconstruct=01a2a669-61af-73a9-9dfe-646b3de459df |
 | null | null | null | deepseek-v4-flash | 0 | 3324957 | 47 | 243828 | 7209 | 3073920 | 0 | 225 | 112021 | 74323 | 2026-12-24 | pi:reconstruct=01a2a6ae-7d3b-77e0-a3e5-11935da5d2dd |
 | null | null | null | deepseek-v4-flash | 0 | 4511590 | 56 | 200706 | 11620 | 4299264 | 0 | 0 | 158124 | 558496 | 2026-12-24 | pi:reconstruct=01a2a870-ca14-77e0-a3e5-11a005361568 |

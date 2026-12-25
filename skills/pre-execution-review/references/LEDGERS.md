@@ -231,7 +231,7 @@ roadmap | docs/ROADMAP.md | agentic-shared-roadmap | writer-step | the step that
 budgets | docs/workflow/SKILL_CONTEXT_BUDGETS.json | agentic-shared-budgets | writer-step | the step that re-pins a ceiling | docs(budgets)
 repo-state | docs/workflow/REPOSITORY_STATE.md | agentic-shared-repo-state | writer-step | the step that freezes a fact | docs(state)
 unit-ledgers | docs/{features,fix}/<unit>/{review-findings,known-issues,decisions,planning-findings}.md | none | writer-step | the step that writes the mark | docs(ledger)
-session-store | .pi/.telemetry/sessions.jsonl | agentic-shared-telemetry | out-of-scope | none — gitignored by design (issue #504) | chore(telemetry)
+session-store | .pi/.telemetry/sessions.jsonl | agentic-shared-telemetry | auto | pi write boundary (settled emit · final flush) · session-close close · reconstruct write · gate prelude — the telemetry a change produces is part of that change (owner decision 2026-12-25) | chore(telemetry)
 ```
 
 - **A zone is the commit point.** `auto`: the machinery that writes the byte

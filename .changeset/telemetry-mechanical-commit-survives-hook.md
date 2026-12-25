@@ -3,6 +3,10 @@
 "@gtrabanco/pi-agentic-workflow": patch
 ---
 
+The session store also joins the auto zone (owner reclassification): the telemetry
+a change produces is part of that change, so `.pi/.telemetry/sessions.jsonl` is
+committed by the machinery that writes it.
+
 fix(telemetry): the mechanical ledger commit survives its own capture net
 
 The teardown's machine-ledger commit was failed by the telemetry pre-commit
