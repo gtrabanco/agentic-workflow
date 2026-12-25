@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1053-tla-ts-model-checking-dogfooding",
+  "event": "persist",
+  "before": "ef6907797",
+  "after": "98b07f0c4",
+  "counts": {
+    "findings": 2,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Coherence review leg 3 persisted its cycle-1 verdict: the R1 review mark and two material fix-now finding rows (F1, F2 — the batch model's vacuous AC2 invariants and the missing crate-module import) entered docs/features/1053-tla-ts-model-checking-dogfooding/SPEC.md at commit 98b07f0c4. Net findings +2, reviewMarks +1; the carrier rows are the ## Findings table the fold then closed."
+}

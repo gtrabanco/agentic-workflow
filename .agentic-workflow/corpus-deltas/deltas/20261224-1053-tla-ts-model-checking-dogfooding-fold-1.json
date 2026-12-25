@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1053-tla-ts-model-checking-dogfooding",
+  "event": "fold",
+  "before": "98b07f0c4",
+  "after": "e19c1331d",
+  "counts": {
+    "findings": -2,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Leg 4's fold closed both fix-now rows: the batch model's invariants now read real claim-record state and assert AC2's lane-claim clauses, and the model imports the crate's surfaceKey read-only (code commit ad3482814; the carrier rows left ## Findings and the ## Log F1-F2 lines plus R2 landed in the docs commit e19c1331d, which also carries the two corpus-delta declarations). The range 98b07f0c4 → e19c1331d measures findings -2 and reviewMarks +1: the per-commit sweep between them reads 1172/259 (rows still open through ad3482814, the docs commit closing them is the range's end), so the delta binds to the range endpoints — the shape the persist/fold records of units 444 and 1042 use when the closing docs land after the fix commit."
+}
