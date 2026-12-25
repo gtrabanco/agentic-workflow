@@ -49,7 +49,7 @@ test("AC7 the carrier doc states the consent-gated install and the writer flip",
 
 test("AC7 the init-workspace consent step: a no writes nothing", () => {
   const skill = read("skills", "init-workspace", "SKILL.md");
-  assert.match(skill, /opt-in, off by default \(issue #405\)/u);
+  assert.match(skill, /opt-in, off by default/u);
   assert.match(skill, /a no writes nothing — no directory, no workflow,\s+no config/u);
   assert.match(skill, /never the carrier directory itself/u);
 });

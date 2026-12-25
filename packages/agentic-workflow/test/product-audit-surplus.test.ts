@@ -150,7 +150,7 @@ test("selective kill-rate is a confirmation for contested clusters, never a swee
 
 test("the checks cite their sources and invent no repository fact (O4)", () => {
   const text = sweep();
-  assert.match(text, /#595/, "the upstream evidence's source (issue #595) is not cited");
+  assert.match(text, /test-surplus sweep's own/i, "the upstream evidence's source is not cited");
   assert.match(text, /Inozemtseva|Rothermel|Zhang|Myers|Myers 1979/,
     "the risk/effectiveness claims carry no citation");
 });

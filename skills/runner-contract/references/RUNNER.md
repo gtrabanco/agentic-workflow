@@ -36,9 +36,8 @@ a standalone `pnpm` ships its own runtime, so the node floor binds it only when 
 node is present. `npx` carries `--yes` because a skill is non-interactive: the
 install prompt would be a hang, not a question.
 
-The same order is implemented **once**, in
-`runner resolve` prints the answer a caller spawns, and
-its sibling suite refuses a drift between
+The same order is implemented **once**, in `runner resolve`: it prints the answer a
+caller spawns, and its sibling suite refuses a drift between
 this table and that module. A new candidate is one row here plus one entry there,
 in the same change — the set is a contract, not a list of habits.
 

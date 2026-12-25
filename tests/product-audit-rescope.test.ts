@@ -145,9 +145,9 @@ test("the dimension table carries the deterministic-producer pre-pass rule (S2)"
 test("the dimension table names the real producers it consumes (S2)", () => {
   // Dependency advisories already run as a local-gate step.
   assert.match(dimensions(), /dependency-advisories/);
-  // Per-language dead-code linters and posture checks ride #436's profile slots.
+  // Per-language dead-code linters and posture checks ride the ceremony profile's slots.
   assert.match(dimensions(), /dead-code linter/);
-  assert.match(dimensions(), /#436/);
+  assert.match(dimensions(), /ceremony-profile@1/);
 });
 
 test("the audit process executes the pre-pass before the model sweep (S2)", () => {
@@ -160,8 +160,8 @@ test("the audit process executes the pre-pass before the model sweep (S2)", () =
 test("dimensions not declared by the ceremony profile are recorded n/a (S3)", () => {
   assert.match(dimensions(), /ceremony profile/);
   assert.match(dimensions(), /n\/a —/);
-  // Consumption-side: no profile grammar is invented here (it rides #436).
-  assert.match(dimensions(), /#436/);
+  // Consumption-side: no profile grammar is invented here (it rides `ceremony-profile@1`).
+  assert.match(dimensions(), /profile grammar itself is the ceremony-profile's/);
 });
 
 // ── 4. Findings 1:1 with review's vocabulary; resolver-verb routes (S5, FF3) ─
@@ -190,8 +190,8 @@ test("the unique surfaces survive the re-scope (S1)", () => {
   assert.match(skill(), /broken-version investigation/);
 });
 
-test("the residue dimensions reuse #438's four residual states by reference (triage note)", () => {
-  assert.match(dimensions(), /#438/);
+test("the residue dimensions reuse the four residual states by reference (triage note)", () => {
+  assert.match(dimensions(), /residual-classify/);
   assert.match(dimensions(), /used \/ scaffold \/ half-built \/ orphan|used, scaffold, half-built, orphan/);
 });
 

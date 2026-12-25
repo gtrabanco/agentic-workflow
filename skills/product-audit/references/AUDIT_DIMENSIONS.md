@@ -64,8 +64,8 @@ prose** — "code" includes prose everywhere in this section. A sampled
 sweep states what it sampled, like every dimension. Findings route through the
 classifier (`review-implementation`, `CLASSIFY.md`) like every other finding.
 The orphan/deletion side reuses the four residual states —
-**used / scaffold / half-built / orphan** — the vocabulary is owned there and
-never restated or forked here.
+**used / scaffold / half-built / orphan** — the vocabulary is owned by
+`runner residual-classify` and never restated or forked here.
 
 **Duplicate content** — pass only if:
 

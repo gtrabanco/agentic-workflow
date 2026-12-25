@@ -66,7 +66,7 @@ enum, not a competing converter; it always produces a value listed here.
 | Retired ledger (`review-findings.md`, closed units): `high` | — | ✓ | — | — |
 | Retired ledger: `med` | — | — | ✓ | — |
 | Retired ledger: `low` | — | — | — | ✓ |
-| Finder (pre-scale): `critical` | — | ✓ | — | — |
+| Finder (pre-ladder scale): `critical` | — | ✓ | — | — |
 | Finder: `major` | — | — | ✓ | — |
 | Finder: `minor` | — | — | — | ✓ |
 | Planning receipt: `critical` | — | ✓ | — | — |
