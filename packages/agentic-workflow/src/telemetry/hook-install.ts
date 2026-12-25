@@ -35,11 +35,14 @@ export const HOOK_INSTALL_CONTRACT_ID = "telemetry-hook-install@1";
 /** The marker the installer writes into the body and reads back to recognise its own hook. */
 export const HOOK_MARKER = "installed by `agentic-workflow telemetry hook-install`";
 
-/** The carriers the hook stages — the ledger row (class `telemetry`, zone `auto`).
- *  The session JSONL is the `session-store` class, zone `out-of-scope`: the commit
- *  contract never commits it (machine-ledger/index.ts), so staging it only left it
- *  permanently staged-and-dirty (owner-reported 2026-12-25). */
-export const TELEMETRY_CARRIERS: readonly string[] = Object.freeze(["docs/workflow/TIER_COST.md"]);
+/** The carriers the hook stages — the ledger row and the session JSONL. Both
+ *  are the `auto` zone (the `session-store` re-classification, owner decision
+ *  2026-12-25): the telemetry a change produces is part of that change, so the
+ *  capture net stages the store the change produced beside the ledger row. */
+export const TELEMETRY_CARRIERS: readonly string[] = Object.freeze([
+  "docs/workflow/TIER_COST.md",
+  ".pi/.telemetry/sessions.jsonl",
+]);
 
 /** The narrow gitignore exception that un-ignores the one JSONL carrier (D1). */
 export const JSONL_IGNORE_EXCEPTION = "!.pi/.telemetry/sessions.jsonl";
@@ -56,9 +59,9 @@ const JSONL_IGNORE_COMMENT = "# 1030: the pre-commit capture net stages this one
 const USAGE = `usage: agentic-workflow telemetry hook-install [flags]
 
 Install the telemetry pre-commit hook into this checkout's .git/hooks/pre-commit.
-Per-clone and opt-in: a commit made with it installed stages the telemetry ledger
-(docs/workflow/TIER_COST.md) into the commit that produced them. The hook never
-blocks a commit.
+Per-clone and opt-in: a commit made with it installed stages the two telemetry
+carriers (docs/workflow/TIER_COST.md and .pi/.telemetry/sessions.jsonl) into the
+commit that produced them. The hook never blocks a commit.
 
 --repo <dir>   the checkout to install into (default: cwd)
 --force        replace an existing pre-commit hook that is not this one
@@ -90,7 +93,7 @@ export function hooksDirOf(root: string): string | null {
 
 /**
  * The hook body: banner, best-effort reconstruct, stage only the two carriers,
- * report on stderr, always exit 0. The runtime is resolved the same way the
+ * report on stderr, always exit 0.. The runtime is resolved the same way the
  * gate's hook resolves it — `AGENTIC_WORKFLOW_RUNNER` first, then `bun`, then
  * `node` against the checkout's own crate bin — so a clone that cannot run the
  * crate reports and commits rather than failing.
@@ -100,10 +103,11 @@ export function preCommitHookBody(): string {
 # Telemetry capture net (pre-commit) — ${HOOK_MARKER}.
 # Owner: docs/features/1030-telemetry-durable-sample-capture/SPEC.md (S2).
 #
-# At commit time, ask the reconstructor to write the telemetry ledger from
-# Pi's own transcripts, then stage it into the commit that produced it. The
-# session JSONL is out-of-scope (session-store class): machinery never commits
-# it and the hook never stages it. A clean store is a silent no-op. A
+# At commit time, ask the reconstructor to write the telemetry carriers from
+# Pi's own transcripts, then stage them into the commit that produced them:
+# the ledger row and the session JSONL (the session-store class, zone auto —
+# the telemetry a change produces is part of that change, owner decision
+# 2026-12-25). A clean store is a silent no-op. A
 # reconstructor failure is reported to stderr and never blocks the commit —
 # telemetry is a best-effort signal, not a gate.
 #
@@ -119,6 +123,7 @@ root="\$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "\$root" || exit 0
 
 ledger="docs/workflow/TIER_COST.md"
+jsonl=".pi/.telemetry/sessions.jsonl"
 
 # Run the reconstructor in-process: one crate entry, no shell pipeline. The
 # runtime is bun-first (the runner runtime) with node as the documented fallback;
@@ -152,11 +157,11 @@ if [ "\$status" -ne 0 ]; then
   exit 0
 fi
 
-# The reconstructor names how many rows it added to its destination. Only when
-# the ledger gained a row does the hook stage it — the dedup guard is the
-# reconstructor's own (added: 0 is the silent no-op).
+# The reconstructor names how many rows it added to its destinations. Only when
+# a destination gained a row does the hook stage that carrier — the dedup guard
+# is the reconstructor's own (added: 0 is the silent no-op).
 staged_before="\$(git diff --cached --name-only)"
-for path in "\$ledger"; do
+for path in "\$ledger" "\$jsonl"; do
   if [ -e "\$path" ]; then
     status_out="\$(git status --porcelain -- "\$path" 2>/dev/null)"
     if [ -n "\$status_out" ]; then

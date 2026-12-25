@@ -20,7 +20,10 @@
  *    pinned against this constant by `packages/agentic-workflow/test/machine-ledger-policy.test.ts`.
  *    A fourth list cannot appear: one is added and the parity suite refuses it.
  *  - **A commit happens in a zone, never per file.** `auto` means the machinery
- *    that writes the byte also commits it; `writer-step` means the step that
+ *    that writes the byte also commits it — including the session's own telemetry
+ *    store, which a session that produced the change re-classified into its scope
+ *    (owner decision 2026-12-25: the telemetry a change produces is part of that
+ *    change); `writer-step` means the step that
  *    writes the row commits it, and machinery only annotates; `out-of-scope`
  *    names a store the repository does not track. The zone *is* the single commit
  *    point the policy states per class.
@@ -134,7 +137,7 @@ export const MACHINE_LEDGER_CLASSES: readonly MachineLedgerClass[] = Object.free
   },
   {
     class: "session-store",
-    zone: "out-of-scope",
+    zone: "auto",
     paths: Object.freeze([".pi/.telemetry/sessions.jsonl"]),
     merge: "agentic-shared-telemetry",
     subject: "chore(telemetry)",

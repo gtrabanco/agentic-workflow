@@ -88,11 +88,12 @@ test("the class declares a zone and a subject for every row, from a closed vocab
     if (row.zone === "auto") assert.ok(Array.isArray(row.paths), `${row.class} is swept by literal paths`);
   }
   const auto = MACHINE_LEDGER_CLASSES.filter((row) => row.zone === "auto").map((row) => row.class);
-  assert.deepEqual(auto, ["telemetry", "session-log", "journal-corpus"], "the machinery-owned zone is exactly the three ledgers no step writes");
+  assert.deepEqual(auto, ["telemetry", "session-log", "journal-corpus", "session-store"], "the machinery-owned zone — the session store joined it (owner decision 2026-12-25): the telemetry a change produces is part of that change");
   assert.deepEqual(autoLedgerPaths(), [
     "docs/workflow/TIER_COST.md",
     "docs/LOGS.md",
     ".agentic-workflow/journal",
+    ".pi/.telemetry/sessions.jsonl",
   ]);
 });
 
