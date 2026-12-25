@@ -157,3 +157,47 @@ Environment notes for every leg:
   after the repair is green.
 - Handoff: baton `Legs: 4 → 5`, `Phase: F-1 repair + close-out`; leg 5
   dispatched via `dispatch_relay` as this leg's final operational action.
+
+## Leg 5 (F-1 repair + close-out — the relay ends)
+
+- What: the F-1 repair from leg 4's coherence review, then the full close-out
+  ladder. Repair (IR3-legal, test untouched): deleted the defective
+  `capabilities-manifest` `normative-surfaces@1` row from AGENTS.md, synced the
+  echo citations (GATE_INVENTORY L77 surface list, HOSTS L61 + the
+  "manifest instance is data" note), added the SPEC Phase 6 errata recording
+  the finding and the rejected alternatives (schema-package hosting =
+  dependency inversion; test exception = weaker than deletion, IR11).
+- Found by running the validator (not in the baton's fact list): the row
+  deletion shrank the guide's pinned machine region — `skill-context
+  --documents` FAIL `machineLines 266 != 267`. Re-pinned
+  `docs/workflow/SKILL_CONTEXT_BUDGETS.json` per the fix #571 precedent with
+  the recorded hand-edit reason (`machineLines` 267→266, `linesMax` 869→868,
+  `estimateMax` 19,129→19,076) → PASS.
+- Integrated origin/main (8 telemetry/changeset commits): telemetry + TIER_COST
+  churn committed first as its own `chore(telemetry)` row; TIER_COST merged by
+  union with the two shared reconstruction rows taken from main's fresher data.
+- Review attempt 2 of 3 (correction + changed evidence only): vocabulary-parity
+  38/38, normative-drift 24/24, structural-sibling-pins 8/8, skill-context PASS
+  40 skills + --documents PASS 9 documents, docs-generate --check PASS,
+  version-parity-gate --content PASS, core-boundary 2/2. No remaining blocker.
+- Close-out: branch pushed to origin; PR #1127 opened (`Closes #1109`, the unit
+  doc as verification record); the `/review-change` receipt re-emitted at each
+  new head as SPEC doc commits landed (91246fa08 → 93bce9d98 → 282651fe0 →
+  704ba2369 — fix/286 head-binding); `review-receipt verify --pr 1127` reports
+  **receipt current at 704ba23690b75d69ae1ffd2f651172695ba24fb8**; `relay
+  check` PASS; `relay closeout` PASS (receipt `current`, `→ Next: /audit-pr
+  https://github.com/gtrabanco/agentic-workflow/pull/1127`).
+- Checks (fresh, leg-5): `vocabulary-parity.test.ts` 38 pass / 0 fail ·
+  `normative-drift.test.ts` 24 pass / 0 fail · `structural-sibling-pins` 8/8 ·
+  `skill-context` PASS 40 skills · `--documents` PASS 9 documents ·
+  `docs-generate --check` PASS · `version-parity-gate --content` PASS ·
+  `core-boundary.test.ts` 2 pass / 0 fail · `phase-lint` PASS 6/6 ·
+  `unit-doc validate` ok true · `relay check` PASS · `relay closeout` PASS ·
+  `review-receipt verify --pr 1127` current at 704ba2369.
+- Decisions: the SPEC's receipt line no longer names a SHA (a line naming a
+  moving SHA regresses on every re-emission) — the authoritative review record
+  is the baton's `Review:` line; the Complete leg cursor is written `5 → 5`
+  (the grammar requires both sides; `nextLeg` then names no pending dispatch).
+- Handoff: none — `State: Complete`. The relay's goal is met; the finish line
+  (SPEC AC1–AC5, frozen hash `95f4605de04f03b329d822052e3b95b0c472bf0e`) holds
+  on fresh evidence at PR #1127's head. No further leg is dispatched.

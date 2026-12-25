@@ -1,99 +1,76 @@
 # Baton — 1109-pi-core-extract
 
-State: Active
-Legs: 4 → 5
+State: Complete
+Legs: 5 → 5
 Phase: done
-Location: branch `feat/1109-pi-core-extract` (local-only, never pushed) at
-  `92bc219ca` (review leg committed 1 baton commit: f20853abf). Landmark
-  commits: P1 skeleton `448fb3270`, P2 move `05b365e2c`, P3 rewire `9a2ed2bdd`,
-  P4 red-first suites `659da9ba9`, P5 capabilities@1 `5aa27656e`, P6
-  surfaces+grammar `e13dd5afc`, P8 decision seam `a2d7bd287`, P9
+Location: branch `feat/1109-pi-core-extract` pushed to origin; PR
+  [#1127](https://github.com/gtrabanco/agentic-workflow/pull/1127) (base
+  `main`, `Closes #1109`); final head `704ba23690b75d69ae1ffd2f651172695ba24fb8`.
+  Landmark commits: P1 skeleton `448fb3270`, P2 move `05b365e2c`, P3 rewire
+  `9a2ed2bdd`, P4 red-first suites `659da9ba9`, P5 capabilities@1 `5aa27656e`,
+  P6 surfaces+grammar `e13dd5afc`, P8 decision seam `a2d7bd287`, P9
   docs/architecture/publish job `c72376354`, P10 gate repairs `2b369c802`,
-  E23–E25 `b7863800f`.
+  E23–E25 `b7863800f`; review leg `f20853abf`/`92bc219ca`; repair leg
+  F-1 `95464427b`, budget re-pin `91246fa08`, main integration `29ae4f083`,
+  close-out docs `93bce9d98`/`282651fe0`/`704ba2369`.
 
-Progress: the coherence-review leg ran (leg 4, this session, fresh context) —
-review-attempt 1 of 3. It re-derived every AC on fresh evidence and found
-**one concrete, evidence-backed blocker**; everything else verified green:
+Progress: the relay's work is done. Leg 5 executed the F-1 repair and the full
+close-out ladder:
 
-- **F-1 (blocker, the one repair this relay needs)** — the `normative-surfaces@1`
-  row `capabilities-manifest` (P6, `e13dd5afc`) declares grammar
-  `schema-export:CAPABILITIES` with file cell
-  `packages/pi-core/src/capabilities.generated.ts`. The schema package's #643
-  class-2 test (`packages/agentic-workflow-schema/test/vocabulary-parity.test.ts`,
-  "every schema-export inventory row points at the schema package") refuses any
-  `schema-export:` row whose file cell names a non-schema file, and its first
-  assertion also fails: the schema package publishes no const `CAPABILITIES`
-  (line 551: `the machine surface CAPABILITIES is published by no schema module`).
-  Result: `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts`
-  → 37 pass / 1 fail, **deterministic at the baton commit** — leg 3's "schema
-  1287 pass" record does not reproduce (the full local gate at leg 3 cannot
-  have run this suite green; treat that log line as stale).
-  - Repair (IR3 — the test judges and stays untouched; the unit's row is the
-    defect): `CAPABILITIES` is pi-core's **derived manifest instance**
-    (generated from the pi-core tree by `scripts/capabilities.ts`), not a
-    schema-published vocabulary — a `schema-export:` row is the wrong grammar
-    for data. The real grammar claims AC3 makes are already carried by
-    `capability-id-vocabulary` (schema-export `CAPABILITY_IDS`),
-    `host-requirement-vocabulary` (schema-export `HOST_REQUIREMENTS`) and the
-    README's `block:capabilities-grammar@1` — all pass. Remove the
-    `capabilities-manifest` row from AGENTS.md's `normative-surfaces@1` block
-    (and sync its echo rows in `docs/workflow/GATE_INVENTORY.md` L77 and the
-    `normative-drift`-related citations in `docs/workflow/HOSTS.md` L61), then
-    re-run `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts`
-    (expect 38/38) and `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts`
-    (expect 24/24 — the drift gate read the row fine, it only parrots the
-    inventory). Update the SPEC `## Log`/`Phase 6` prose that names the row
-    (search `capabilities-manifest` in
-    `docs/features/1109-pi-core-extract/SPEC.md`) with a dated errata line
-    (IR3-legal: the unit doc records the finding, it does not weaken an AC).
-  - Alternatives rejected and why (record in decisions.md if useful): (a)
-    publishing `CAPABILITIES` from the schema package — impossible without the
-    schema package learning pi-core's module layout, inverting the dependency
-    (the schema package is below pi-core); (b) extending the #643 test with a
-    derived-manifest exception — weaker than deletion, since the row is not a
-    vocabulary at all and IR11 gives the grammar rows the ownership duty.
-- Verified green on leg-4 fresh evidence: AC1 boundary suite exit 0 +
-  `rg '@earendil-works|pi-tui' packages/pi-core/src` = 0 hits + pi-core
-  package.json has no host dep; AC2 pi suite 1042 pass / 0 fail, crate suite
-  212/212 PASS exit 0, `.pi`/config manifest bytes 0-line diff vs origin/main;
-  AC3 `bun packages/pi-core/scripts/capabilities.ts --check` twice — byte-
-  identical, "no drift"; AC4 `docs/workflow/HOSTS.md` exists with the
-  common/particular matrix and is cited from AI-003 (INVARIANTS L103), the
-  pi-core README L52 and ARCHITECTURE.md; AC5 `bun scripts/version-parity-gate.ts
-  --content` PASS, `.changeset/1109-pi-core-extract.md` declares pi-core + pi
-  package minor (schema minor, pi-nan patch, crate patch), `red-first` PASS
-  (49 pairs, 0 findings), `docs-generate --check` PASS, nan suite 138 pass,
-  schema typecheck clean. `runner relay check` verdict PASS
-  (fingerprint `9bee99da70d1b2d3`).
-Gaps: the F-1 repair, then the close-out duties. **The branch is still
-  local-only.** After the repair lands green, the close-out leg (may be the
-  same leg as the repair): push `feat/1109-pi-core-extract` to origin, open
-  the PR against `main` with `Closes #1109`, post the `/review-change`
-  receipt at the PR head, record `Review: receipt current at <40-hex>`, re-run
-  `runner relay check 1109-pi-core-extract` to PASS, then `State: Complete`.
-  Note: the compiled dist-compile binary is a gitignored local artifact built
-  for `tests/bench-aot.test.ts` — `runner` the installed pi package binary at
-  `packages/agentic-workflow/dist/bin/agentic-workflow.js` for receipts.
-Facts the successor needs:
-  - The repair touches AGENTS.md (the guide's `normative-surfaces@1` block) —
-    RE-paste the exact row line for deletion; the block's trailing blank line
-    separator must survive. AGENTS.md guide budgets: deleting one row shrinks
-    the file — `runner skill-context` budgets are ceilings (PASS stays PASS);
-    the transfer-prefix ceiling (32768 B) only tightens, never breaks.
-  - After the row is gone re-run `bun test tests/normative-surfaces-rows.test.ts
-    2>/dev/null || true` — no root suite pins the row count, verified in leg 4
-    (`rg capabilities-manifest tests/` = 0); the only cross-references are
-    GATE_INVENTORY L77's surface list and HOSTS L61 (both echo rows).
-  - Telemetry churn: `.pi/.telemetry/sessions.jsonl` and
-    `docs/workflow/TIER_COST.md` are concurrently dirty — never stage them
-    (use `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` on commits if the hook
-    refuses).
-  - The packet files themselves (charter/status/log) are tracked — commit the
-    baton update as its own `chore(1109): baton …` commit, never inside the
-    repair commit.
-Blockers: F-1 (the row above) is the only concrete in-scope blocker; review
-  attempt 1 of 3 used. After the repair, the close-out duties above; the
-  review gate needs no second full pass — the follow-up review focuses on the
-  correction and changed evidence (relay-runner review budget).
-Review: 1 of 3 — one blocker (F-1) against review baseline `92bc219ca`;
-  everything else green on fresh evidence (see Progress and log.md Leg 4).
+- **F-1 repaired (IR3-legal)** — the defective `capabilities-manifest`
+  `normative-surfaces@1` row (schema-export `CAPABILITIES` on a pi-core file)
+  deleted from AGENTS.md; echo citations synced in `docs/workflow/HOSTS.md`
+  L61 (with the "manifest instance is data, not a normative surface" note) and
+  `docs/workflow/GATE_INVENTORY.md` L77 surface list; SPEC Phase 6 errata
+  added (P6 line kept, errata records the finding, the rejected alternatives
+  and the IR3 reasoning). Validators: `vocabulary-parity` 37/1 → **38/38**,
+  `normative-drift` **24/24**.
+- **Guide budgets re-pinned** — the row deletion shrank the pinned machine
+  region; `skill-context --documents` caught `machineLines 266 != 267`.
+  Repinned per the fix #571 precedent with the recorded hand-edit reason in
+  `docs/workflow/SKILL_CONTEXT_BUDGETS.json` sources (`machineLines` 267→266,
+  `linesMax` 869→868, `estimateMax` 19,129→19,076) → PASS 9 budgeted
+  documents. (This dependency was not in the baton's fact list — found by
+  running the validator.)
+- **Branch integrated with origin/main** — 8 upstream commits (telemetry
+  ledger rows + a changeset); the dirty telemetry/TIER_COST churn committed
+  first as its own `chore(telemetry)` row per the baton rule;
+  `docs/workflow/TIER_COST.md` merged under the snippet class by union with
+  the two shared reconstruction rows taken from main's fresher data.
+- **Review attempt 2 of 3 (the correction + changed evidence)** — every
+  gate from the baton's repair list re-run green at the merged tree:
+  vocabulary-parity 38/38, normative-drift 24/24, structural-sibling-pins 8/8,
+  `skill-context` PASS 40 skills, `skill-context --documents` PASS,
+  `docs-generate --check` PASS, `version-parity-gate --content` PASS,
+  `core-boundary.test.ts` 2/2, `relay check` PASS. No remaining blocker →
+  REVIEW-PASS.
+- **Close-out duties all done** — branch pushed; PR #1127 opened with
+  `Closes #1109` and the unit doc as verification record; `/review-change`
+  receipt emitted at the PR head (SHAs 91246fa08 → 93bce9d98 → 282651fe0 →
+  704ba2369 — re-emitted after each affecting-path doc commit, per fix/286
+  head-binding semantics) and `review-receipt verify --pr 1127` reports
+  **receipt current at `704ba23690b75d69ae1ffd2f651172695ba24fb8`**;
+  `runner relay check 1109-pi-core-extract` → **PASS** (fingerprint
+  `ac8b2da4af7a7a6d`); `phase-lint` PASS (6/6); `unit-doc validate` ok.
+
+Remaining: nothing. Only the packet transition itself: set `State: Complete`
+and leg `5` (ended), `Review: receipt current at
+704ba23690b75d69ae1ffd2f651172695ba24fb8 · pr
+https://github.com/gtrabanco/agentic-workflow/pull/1127`, then
+`runner relay check 1109-pi-core-extract` to PASS and
+`runner relay closeout 1109-pi-core-extract` to PASS with receipt `current`.
+Post-merge notes for the owner (not relay work): CI `root-suite.yml` runs on
+the PR; the release train (changeset minors for pi-core + pi package)
+publishes through the `pi-core-publish` job chain.
+Facts a future session needs:
+  - The packet files (charter/status/log) are non-affecting for receipt scope
+    (`.agentic-workflow/relays/`); SPEC.md is affecting — any later SPEC commit
+    requires a receipt re-emission at the new head.
+  - `runner review-receipt emit` is idempotent per head (skips an identical
+    comment); `verify` fails closed on any affecting-path delta.
+  - Telemetry (`docs/workflow/TIER_COST.md`, `.pi/.telemetry/sessions.jsonl`)
+    churns concurrently — commit it in its own `chore(telemetry)` rows, never
+    inside phase/doc commits (AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1 if the
+    hook refuses).
+Blockers: none.
+Review: receipt current at 704ba23690b75d69ae1ffd2f651172695ba24fb8 · pr https://github.com/gtrabanco/agentic-workflow/pull/1127
