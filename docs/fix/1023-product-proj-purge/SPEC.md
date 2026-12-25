@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: large
-ac-hash: d6e2eb1a80d6de9505575a6df257129d081c568784ead27488e5e1c18305a280
+ac-hash: 867c21514d65728a95d8af98cc2087e74ad7153f4c2195a6d0eac85dcac08e88
 roadmap_summary: Issue [#1023](https://github.com/gtrabanco/agentic-workflow/issues/1023) (bug · registered 2026-12-25): purge every project-particular from the distributable product prose — the dead href, the monorepo-import digest recipe, the ~40 dev-tree citations and the 386 bare forge-issue citations — replace the digest recipe with a runner-owned op, land the forward leak-pattern check in the repo-authoring lint, and materialize the internal-changeset convention (rule + body-marker shape check + detection-only historical scan) so internal work ships with changesets but narrates nothing user-facing.
 ---
 
@@ -400,11 +400,33 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `planned`, provenance stamp + `created_by`, ac-hash frozen at
   `d6e2eb1a80d6de9505575a6df257129d081c568784ead27488e5e1c18305a280`) · commit
   `8aaf11e56` · next: P1's code half — `unit-doc section-hash` op red-first.
+- **E3** — 2026-12-25, `unit-doc-section-hash.test.ts` red commit `49f4cb5d8` ·
+  exit 1 · 0 pass / 5 fail, every case on `EDIT REFUSAL — Unknown unit-doc
+  operation: section-hash` (the suite landed alone, the op absent).
+- **E4** — 2026-12-25, `bun packages/agentic-workflow/bin/agentic-workflow.ts
+  unit-doc 1023-product-proj-purge section-hash` · exit 0 ·
+  `867c21514d65728a95d8af98cc2087e74ad7153f4c2195a6d0eac85dcac08e88`; the
+  retired inline recipe (`sectionText(SPEC, "Acceptance criteria")` hashed with
+  sha256) prints the same 64-hex digest byte-equal; op commit `b2c8cae0e`;
+  `bun test packages/agentic-workflow/test/unit-doc-section-hash.test.ts` ·
+  exit 0 · 5 pass / 0 fail; `bun check -p tsconfig.json` · exit 0 · no type
+  errors in 452 files; `bun run test` (crate) · exit 0 · 213 suites PASS.
+- **P2** — 2026-12-25, P1's code half landed: the suite landed alone red
+  (`49f4cb5d8`), then the `section-hash` service (`UnitDoc.sectionHash`) + CLI
+  op + help registry entry (`b2c8cae0e`); the recorded `ac-hash` never
+  re-derived (the doc-cut leg froze a digest of no state the section ever
+  carried — `scaffold-contract authoring` reported `acceptance-hash` STALE,
+  declared `d6e2eb1a…` against computed `867c2151…`), so P1 re-pins it to the
+  op's digest per DESIGN.md's plan-repair rule; the unit's changeset
+  `.changeset/product-proj-purge.md` carries the internal marker; roadmap row
+  present. Next: P2's purge pass.
 
 ## Next
 
-P1: land the runner op red-first, register the roadmap row, changeset with the
-internal marker.
+P2: the purge pass over the distributable set (33 distributable skills + the pi
+package's prompts) — N1 href delete/rehome, N2 recipe → op citation, N3 dev-tree
+paths → published owning surfaces, N4 bare `#N` → owner-doc citations, budgets
+re-pinned; then P3's leak-pattern check red-first.
 
 ## References
 
