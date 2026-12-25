@@ -48,3 +48,46 @@
     same `.git`; commit with `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` and stage
     only your own paths (the JSONL/TIER_COST dirt is not yours).
   - Next: leg 2 runs P2 (the purge pass over the distributable set).
+
+## Leg 2 (P2)
+
+- 2026-12-25 — leg 2 closed P2. Slice: the purge pass over the distributable
+  set (33 distributable skills + `packages/pi-agentic-workflow/prompts/*.md`;
+  the 7 `metadata.internal: true` skills excluded).
+  - N1: the dead `../../../docs/workflow/CONFIG.md` href in
+    `skills/init-workspace/references/PERMISSIONS.md` replaced by the owning
+    package doc (`@gtrabanco/pi-agentic-workflow`'s README).
+  - N2: the `bun -e '…unit-doc-phases.mjs…'` digest recipe in
+    `skills/unit-lane/references/DESIGN.md` replaced by `runner unit-doc <slug>
+    section-hash ["Acceptance criteria"]`.
+  - N3: 40 dev-tree citations replaced by the published owning surface
+    (`runner <subcommand>`, npm package name, owner doc); the
+    `ledger-ownership@1` machine block kept untouched (machine contract, inside
+    a fence).
+  - N4: 369 bare `#N` citations outside fenced blocks replaced by owner-doc
+    citations or dropped; fenced blocks untouched.
+  - Census (fenced blocks excluded, distributable set): base `1e03853e4` N3 40 /
+    N4 369 across 69 files → 0 / 0.
+  - The purge invalidated prose pins from earlier units; re-pointed to the new
+    citation form in the same change: `tests/product-audit-rescope.test.ts`,
+    `packages/agentic-workflow/test/knowledge-honesty-contract.test.ts`,
+    `product-audit-surplus.test.ts`, `journal.surfaces.test.ts`,
+    `review-loop-discipline.test.ts`, the review-code checklist hash in
+    `tests/review-pack-preamble.test.ts`, the `ask-dont-infer` heading in
+    `docs/workflow/GATE_INVENTORY.md`; the pi projection manifest hash rebound
+    via the engine's own `reboundContentHashes`; the unit's pre-spec row added
+    to the reading-coverage ledger (`docs/fix/646-docs-skills-reconciliation/second-read.md`);
+    `docs/workflow/SKILL_CONTEXT_BUDGETS.json` re-pinned downward to
+    `ceil(measured x 1.10)` for the touched skills and routes; the generated
+    units projection + roadmap row synced through `runner docs-generate`.
+  - Commits: `5385eee03` (N1+N2), `c157bce44` (N3 + N4 parens), `4d19640ed`
+    (N4 inline), `a4f5b9058` (pins/hash/ledger/heading), `780ba17c6` (generated
+    sync), `ab61e942f` (budgets), plus the unit-doc log commit.
+  - Checks: `bun scripts/skill-lint.ts` PASS · `runner skill-context` PASS (40
+    skills) / `--routes` PASS (15) / `--documents` PASS (9) · root suite exit 1
+    only `tests/bench-aot.test.ts` (compiled binary absent in a fresh worktree —
+    environmental, pre-existing) · crate suite exit 0 · pi suite exit 0 · schema
+    suite exit 0 · `runner docs-generate --check` PASS · `invocation-drift`
+    PASS · `restatement-sweep` 0 findings · `unit-doc validate` ok ·
+    `phase-lint` PASS (fingerprint unchanged).
+  - Next: P3 — the leak-pattern check in `scripts/skill-lint.ts` red-first.

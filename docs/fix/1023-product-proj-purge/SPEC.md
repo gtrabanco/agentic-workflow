@@ -421,12 +421,42 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `.changeset/product-proj-purge.md` carries the internal marker; roadmap row
   present. Next: P2's purge pass.
 
+- **E5** — 2026-12-25, the purge census over the distributable set (skills/**
+  minus the seven `metadata.internal: true` skills + the pi package's
+  `prompts/*.md`; fenced blocks excluded): before at `1e03853e4` N3 40 / N4 369
+  across 69 files → after 0 / 0 across 0 files; `rg -c
+  'docs/workflow/CONFIG.md' skills/init-workspace/` exit 1 (no match) and
+  `rg -c 'unit-doc-phases' skills/unit-lane/` exit 1 (no match).
+- **E6** — 2026-12-25, the P2 verification set at this head: `bun
+  scripts/skill-lint.ts` exit 0 · `verdict: PASS` · 0 findings; `runner
+  skill-context` exit 0 · `PASS context budgets: 40 skills`; `--routes` exit 0
+  · `PASS route budgets: 15 routes`; `--documents` exit 0 · `PASS context
+  documents: 9 budgeted documents`; `bun scripts/run-root-suite.ts` exit 1
+  with only `tests/bench-aot.test.ts` red (the compiled binary is absent in a
+  fresh worktree — environmental, pre-existing); `bun run --cwd
+  packages/agentic-workflow test` exit 0; `bun run --cwd
+  packages/pi-agentic-workflow test` exit 0; `bun run --cwd
+  packages/agentic-workflow-schema test` exit 0 (1283 pass); `runner
+  docs-generate --check` exit 0 · `verdict: PASS`; `bun scripts/invocation-drift.ts`
+  exit 0 · PASS; `runner restatement-sweep` exit 0 · 0 findings; `runner
+  unit-doc 1023-product-proj-purge validate` exit 0 · `violations: []`.
+- **P3** — 2026-12-25, P2 landed: N1 (`skills/init-workspace/references/PERMISSIONS.md`
+  now names `@gtrabanco/pi-agentic-workflow`'s README, no repo href), N2
+  (`skills/unit-lane/references/DESIGN.md`'s digest step cites `runner unit-doc
+  <slug> section-hash`), N3 (44 dev-tree citations → `runner <subcommand>` /
+  npm name / owner doc), N4 (369 bare `#N` → owner-doc citations; fenced
+  blocks untouched), budgets re-pinned to `ceil(measured x 1.10)`, the pi
+  projection manifest hash rebound via `reboundContentHashes`, and the prose
+  pins / GATE_INVENTORY heading the purge invalidated re-pointed to the new
+  citation form. Commits `5385eee03`, `c157bce44`, `4d19640ed`, `a4f5b9058`,
+  `780ba17c6`, `ab61e942f`. Next: P3's leak-pattern check red-first.
+
 ## Next
 
-P2: the purge pass over the distributable set (33 distributable skills + the pi
-package's prompts) — N1 href delete/rehome, N2 recipe → op citation, N3 dev-tree
-paths → published owning surfaces, N4 bare `#N` → owner-doc citations, budgets
-re-pinned; then P3's leak-pattern check red-first.
+P3: the leak-pattern check in `scripts/skill-lint.ts` red-first — suite cases
+land alone observed red (a synthetic leak per pattern), then the check walking
+the distributable set with the documented exceptions, then the CHECKS.md doc
+row; then P4's changeset-policy materialization, then P5's verification close.
 
 ## References
 
