@@ -75,6 +75,7 @@
       "dependencies": {
         "@gtrabanco/agentic-workflow": "5.0.3",
         "@gtrabanco/agentic-workflow-schema": "5.0.3",
+        "@gtrabanco/pi-core": "5.0.3",
         "jsonc-parser": "3.3.1",
         "pi-extensible-workflows": "6.4.0",
       },
