@@ -2,7 +2,7 @@
 
 State: Active
 Legs: 1 → 2
-Phase: P1 done · next P2
+Phase: P2
 Location: branch `fix/1023-product-proj-purge` @ ed90d3349
 Progress: leg 1 closed P1 — the `unit-doc <slug> section-hash [<section>]` op
 landed red-first (suite `49f4cb5d8` 0/5 red → op `b2c8cae0e`, 5/5 green; crate
