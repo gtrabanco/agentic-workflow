@@ -196,7 +196,7 @@ surface | consumer | date | owner
 promise the classifier cannot resolve refuses as `ambiguous` instead of
 guessing, and `orphan` is the only state in which a retirement is legitimate.
 
-### Precondition closure (#433)
+### Precondition closure
 
 The three directions close what this change *touches*; they never ask the
 question underneath them: *does the thing I consume exist at all — do you
@@ -230,7 +230,7 @@ One-shot units half-covered by this closure get their project-level answer
 from the project charter (soft-relate to the charter issue); the per-unit
 remainder still asks.
 
-### The project headlight (issue #743)
+### The project headlight
 
 Before the design's scope is cut, read the project's own two project-level
 answers out of the charter — the charter owns both; this section cites them and
@@ -263,7 +263,7 @@ neither path recurs — the plan phases never re-ask an alignment the design ste
 already asked or recorded ('always asked, never inferred' holds at design, not
 per phase).
 
-### Third-party before homemade (#340)
+### Third-party before homemade
 
 When the design reaches for code that solves a solved problem, a **widely
 community-supported library is the preferred option** over writing our own
@@ -272,7 +272,7 @@ where a comparable option exists. Own code for a solved problem carries a
 decision row) stating why no comparable community option fits. Owner-cited
 precedent: the substrate-reuse approach of pi-extensible-workflows.
 
-### Data-bearing requests (#929)
+### Data-bearing requests
 
 When the request shows a **data-bearing surface** — a dashboard, CRUD over
 records, a report — three patterns bind the `## Specs` cut, and never bind by
@@ -382,7 +382,7 @@ A cheap default taken in stage 2 goes to the file's `## Assumptions` as a dated
 row, correctable by the user. Then fill the unit doc's **Acceptance criteria**
 (induced from a concrete scenario, command-verified where possible, numbered).
 
-### Integration contracts are emitted, not promised (#746)
+### Integration contracts are emitted, not promised
 
 A contract **other future units must follow** — how to integrate with this unit
 (a registry entry, an internal API, a consumption example) — is closed here as
@@ -479,8 +479,8 @@ that owner, never a restatement.
 - [ ] Every confirmed-absent prerequisite entered the batched ask with exactly the four options (a)–(d) — or the project charter settled the project-level half, the per-unit remainder still asked
 - [ ] Every integration contract other future units must follow is carried by the decide stage's emission rule: the target-authored skill draft is written, or `## Future` records the owner-deferred draft's named `internal` APIs — no prose promise instead
 - [ ] Retirements stated: each retired surface carries its replacement or no-consumer evidence, or the answer says why nothing can be removed
-- [ ] Third-party before homemade (#340): a solved problem prefers a widely community-supported library; own code for a solved problem carries a recorded justification in the design output
-- [ ] Data-bearing requests (#929): a request with a data-bearing surface answers the three patterns (anti-fake metrics, seed classes, quantified test data) in its `## Specs` cut — or records why none binds
+- [ ] Third-party before homemade: a solved problem prefers a widely community-supported library; own code for a solved problem carries a recorded justification in the design output
+- [ ] Data-bearing requests: a request with a data-bearing surface answers the three patterns (anti-fake metrics, seed classes, quantified test data) in its `## Specs` cut — or records why none binds
 - [ ] Deferrals landed in `## Future`, not in scope
 
 ## Forbidden

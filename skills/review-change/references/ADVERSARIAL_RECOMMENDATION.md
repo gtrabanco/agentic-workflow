@@ -30,7 +30,7 @@ judge it.
 **Measure-first (2612.02313).** The parallel form's lift (`--adversarial N`
 over a single reviewer) is not assumed — the 812 campaign measured it on the
 two committed defect ledgers (N=1 vs N=2 unioned, 2026-12-16,
-`docs/research/2026-12-16-review-campaign.md`): **N=2 unioned matched no more
+the review campaign's own research note): **N=2 unioned matched no more
 GT ids than N=1 in every cell, at ~2× the tokens.** That refutes the lift on
 this instrument at this scale, so the default **stays opt-in — Default OFF**
 and this ladder stays "surfaced as a report line only"; the flip to

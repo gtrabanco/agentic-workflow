@@ -249,7 +249,7 @@ binds them through the whole-SPEC row. M/L freezes them as the unit folder's
 `planning-evidence.md` / `planning-obligations.md` and the unit-doc sections
 name those files instead.
 
-**The cut is checked, not remembered (issue #842).** Once the document carries
+**The cut is checked, not remembered.** Once the document carries
 plan outputs (a pasted `## Triaged steps` block plus at least one `## Tasks`
 phase bullet), `runner unit-doc <slug> validate` fails with the reason and the
 repair route when no ledger home resolves — so this step's product is verified
@@ -268,12 +268,12 @@ stages and the row contract stay owned by `unit-lineage` and
 - [ ] Every AC maps to at least one task, and no task re-decides an AC
 - [ ] Every retirement the design declared is its own task, carrying the negative-capability pin as its validator plus the sweep grep and the before/after reference count — or the plan states why nothing can be removed
 - [ ] The plan obeys the all-stages no-assumption rule — **ask-don't-infer**, owner `skills/unit-lane/references/DESIGN.md` (`ask-dont-infer@1`); a claim no source settles is asked, never invented
-- [ ] Reuse-first (#340): every task that adds functionality names the pre-existing parts it reuses (functions, scripts, skills, schemas, prose surfaces) — or records why reuse is not possible; a task that re-implements an existing part without saying why does not pass
-- [ ] Replace-implies-delete (#340): every task that changes a feature for another, or adds a function/code path that supersedes an existing one, carries the superseded part's deletion as its own planned task with its evidence — and where no superseded part exists, nothing is deleted: the obligation exists when the case exists, never as a ritual
+- [ ] Reuse-first: every task that adds functionality names the pre-existing parts it reuses (functions, scripts, skills, schemas, prose surfaces) — or records why reuse is not possible; a task that re-implements an existing part without saying why does not pass
+- [ ] Replace-implies-delete: every task that changes a feature for another, or adds a function/code path that supersedes an existing one, carries the superseded part's deletion as its own planned task with its evidence — and where no superseded part exists, nothing is deleted: the obligation exists when the case exists, never as a ritual
 - [ ] Tasks are ordered dependency-topological first, smallest within a ready set — a prerequisite task precedes its dependants even when larger, and a dependent task's validator only runs after its prerequisite tasks pass
 - [ ] Each task names its validator (a backticked command plus its expected outcome)
 - [ ] Final task is verification (proves the whole unit works); a unit that
-      opens a PR ends with the release-settle task (#316)
+      opens a PR ends with the release-settle task
 - [ ] No task reaches into a future-phase concern (docs, release, migrations)
 - [ ] Phases labeled P1, P2, … — `#308`: `S#` is the requirement id (a spec),
       `P#` is the phase label (a task); the two vocabularies never swap roles
@@ -301,7 +301,7 @@ stages and the row contract stay owned by `unit-lineage` and
 - Do not bundle across phase boundaries — one phase = one commit
 - Do not plan work beyond the unit's acceptance criteria
 - Do not include docs/release tasks here — those are separate catalog steps;
-  the release-settle task above is the sole exception (#316)
+  the release-settle task above is the sole exception
 - Do not invent tasks that the ACs do not demand
 - Do not turn the sweep into a gate, stage verdict or blocking check — it routes,
   it never blocks a miss, and it adds no authority

@@ -1,4 +1,4 @@
-# Orchestrate mode — the non-executing orchestrator (issue #260)
+# Orchestrate mode — the non-executing orchestrator
 
 The execution topology of roadmap row 68: the orchestrating agent **designs,
 briefs and verifies** while atomic work runs in **context-free subagents on

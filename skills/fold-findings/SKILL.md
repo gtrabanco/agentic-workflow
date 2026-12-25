@@ -85,7 +85,7 @@ hop from here.
 
 Per Workflow conventions, read:
 
-1. The unit's findings carrier: a migrated unit (issue #308) keeps its OPEN rows
+1. The unit's findings carrier: a migrated unit keeps its OPEN rows
    in its own `SPEC.md` under `## Findings`, with folded history and marks as
    `## Log` lines; a legacy unit keeps `review-findings.md` under
    `docs/features/<NN>-<slug>/` or `docs/fix/<n>-<topic>/`. Probe the doc first and
@@ -199,9 +199,9 @@ no schema field). Eight fields, always present:
   `RE-REVIEW-SKIPPED` and `RE-REVIEW-OPTIONAL` are merge currency; the other
   four grant nothing and keep their existing continuation (issue #698 S4/S9,
   issue #880).
-- **Emission order (issue #698 S6):** bookkeeping commits first and the repair
+- **Emission order:** bookkeeping commits first and the repair
   receipt last, and the gate evidence it reads is the producer's own run: by
-  `gate-producer@1`'s `ordering` (issue #728) that run signs the closing
+  `gate-producer@1`'s `ordering` that run signs the closing
   commit's exact bytes — after the step's last document edit, before the commit
   that closes it — so a re-run after the commit is never the currency. `emit`
   posts a comment and **commits nothing**; a re-pin after it is a new head and
@@ -209,7 +209,7 @@ no schema field). Eight fields, always present:
   other.
 - **A `workflow` row is not folded.** A ceremony finding is
   an agentic-workflow defect, not the project's: search the upstream tracker
-  (#170, #301, #260, #698) and offer to file it (issue #698 S8). It is
+ and offer to file it. It is
   `report-only`, never a taken queue row, so it earns no correction round.
 - The `Fold diff` shortstat comes from a real `git diff` run over the batch's
   commits.
@@ -375,7 +375,7 @@ decision to skip.
 | freeze-batch (≥ 1 product-owned row) | `PRODUCT-ROUTE` | `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) when the router concludes `product` — the lane repairs the half through its `design` step, its `review` step re-judges it; the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran) |
 | freeze-batch (≥ 1 replan-class row) | `REPLAN-ROUTE` | `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) when the router concludes `replan` — user confirms, the lane's `plan` step appends the phases and its `review` step gates, then `/execute-phase` on this unit; on `route: decision` stop and surface the decision to the user — the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran) |
 | freeze-batch (checkpoint `fail` outside the degraded rows) | `PATH-PROTECTION-ROUTE` | the human owner — the frozen rows wait for the `approval` row the checkpoint asked for (authority `human-owner`), or for the plan's missing `path-protection-plan@1`, never for the fold to author either |
-| `all-repair-in-place` + docs-only + green sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` | `RE-REVIEW-SKIPPED` | skip — green sweep (#315) + docs-only ⇒ skip is default (S9); re-review requires recorded justification — if a consumer still picks a continuation, both are valid and /review-change is named first, /audit-pr the cited alternative |
+| `all-repair-in-place` + docs-only + green sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` | `RE-REVIEW-SKIPPED` | skip — green sweep + docs-only ⇒ skip is default (S9); re-review requires recorded justification — if a consumer still picks a continuation, both are valid and /review-change is named first, /audit-pr the cited alternative |
 | `all-repair-in-place` + docs-only + no sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` + prior consumer skip decision | `RE-REVIEW-SKIPPED` | skip — consumer has explicitly decided to skip the re-review — if the consumer still picks a continuation, both are valid and /review-change is named first, /audit-pr the cited alternative |
 | `all-repair-in-place` + docs-only + no sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` | `RE-REVIEW-OPTIONAL` | `/review-change` (default, delta mode) — `/audit-pr` the cited alternative continuation — or the consumer's recorded skip decision |
 | empty batch (class `none`) | `RE-REVIEW-OPTIONAL` | `/review-change` by default — safe: the head is unchanged — `/audit-pr` the cited alternative continuation |

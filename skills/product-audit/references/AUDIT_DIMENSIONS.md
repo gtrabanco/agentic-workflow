@@ -30,21 +30,21 @@ invents profile slots or waives a verification contract.
 |---|---|---|---|
 | **Correctness & architecture** | Bugs, layer/boundary violations, dead code, overengineering, drift from the architecture doc | none — the repo-wide bug hunt is this skill's exclusive model surface | all |
 | **Security & cybersecurity** | Secrets in repo, authz gaps, input validation, dependency / supply-chain risk | `dependency-advisories` (already a local-gate step) receipt-quoted; pin/posture checks when the profile declares them (#436 scorecard-family slot) — the rest (repo-wide security research) is model | all |
-| **Performance** | Hotspots, complexity, N+1s, bundle/asset weight (web), resource leaks | a profiler only when the project's profile declares one (#436) — receipt-quoted; otherwise none | all |
+| **Performance** | Hotspots, complexity, N+1s, bundle/asset weight (web), resource leaks | a profiler only when the project's profile declares one — receipt-quoted; otherwise none | all |
 | **Tests** | Coverage of critical paths, missing/!flaky tests, untested failure modes — and the **surplus** direction: tests that should not exist (§ Test-surplus sweep) | the project's declared test/coverage gate receipt when one exists; otherwise none | all |
 | **UX / UI** | Design-system adherence, broken states, inconsistency | none — model sweep (the `review-design` pass) | web / mobile / TUI |
 | **Accessibility** | a11y conformance for user-facing surfaces | none — model sweep (the `review-a11y` pass) | web / mobile |
 | **SEO** | Indexability, metadata, structured data | none — model sweep (the `review-seo` pass) | web |
 | **Brand / voice** | User-facing copy vs. the brand guide | none — model sweep (the `review-brand` pass) | surfaces with copy |
-| **Tech debt** | Accumulated shortcuts, TODO/FIXME, stale abstractions | per-language dead-code linters when the profile declares them (#436 slot) — receipt-quoted; the accumulated-debt remainder is model | all |
+| **Tech debt** | Accumulated shortcuts, TODO/FIXME, stale abstractions | per-language dead-code linters when the profile declares them — receipt-quoted; the accumulated-debt remainder is model | all |
 | **Residue — duplication** | Duplicate content across code **and skill/docs prose** — a grammar block, checklist, table, contract or paragraph copied where a reference should carry it; the duplication check today diff-scoped in `review-code`, re-swept product-wide (see § Residue sweeps) | `runner restatement-sweep` receipt-quoted for the seeded rules (`restatement-corpus@1`); the diff-scoped `review-code` check is consumed where a diff exists; the unseeded remainder is model | all |
-| **Residue — unused code** | Code — and skill prose, same rule — that nothing consumes, classified two ways per the classifier's rule (§ Residue sweeps): delivered-feature-without-consumer → bug finding; orphaned-by-requested-replacement/removal → deletion candidate; the dead-code check today diff-scoped in `review-code`, re-swept product-wide | per-language dead-code linters when the profile declares them (#436 slot) — receipt-quoted | all |
+| **Residue — unused code** | Code — and skill prose, same rule — that nothing consumes, classified two ways per the classifier's rule (§ Residue sweeps): delivered-feature-without-consumer → bug finding; orphaned-by-requested-replacement/removal → deletion candidate; the dead-code check today diff-scoped in `review-code`, re-swept product-wide | per-language dead-code linters when the profile declares them — receipt-quoted | all |
 | **Residue — documentation** | Obsolete docs (they describe surfaces that no longer exist) and missing docs (a live **consumer-facing** surface with no consumer-facing doc — the document-or-don't-coin residue); composes `audit-docs` and never restates its axes (see § Residue sweeps) | `audit-docs` output — receipt-quoted, never restated (see § Residue sweeps) | all |
 | **Process & docs** | Incomplete phases, aging open issues, **solvable known-issues**, doc completeness, missing/optimizable workflow docs, capability-inventory freshness (`docs/CAPABILITIES.md` ↔ code drift) | `audit-docs` mechanical checks — receipt-quoted | all |
 | **Workflow discipline** | The workflow's own rules held: branch/PR discipline, `done · #<pr>` links, phase naming (`P1…`), per-phase docs, commit format, dependency closures, artifact language — **run `audit-docs` checks mechanically** (cite the count from `audit-docs`; never restated in the dimension table); never assume a rule held because it "should". **Scope-export recurrence:** across the most recent units (merged or in-flight), each with a non-empty `## Amendments` descope log or a descope-classified born issue (`audit-pr`'s scope-bleed gate) counts as one scope-exporting unit — **≥ 2 consecutive** such units is a planning-quality finding ("features cut too big for real capacity"), routed to the atomicity/split rules (**#64**), not re-litigated as a per-unit defect | `audit-docs` mechanical checks — receipt-quoted (already the contract of this row) | all |
 | **Roadmap coherence** | Stale/obsolete/superseded features, missing dependencies, gaps & opportunities | `audit-docs` script-first index checks — receipt-quoted where they cover the row set; the gap/opportunity judgment is model | all |
 | **Installed tooling** | Installed skills + connected MCP servers vs. the project's applicable axes and roadmap features — unregistered-but-useful items, and tooling that would change a feature's scope; every row the project registered in its `review-extras@1` note is reported with its decay state (`unpinned`, `stale`, `incomplete`), so an extra that rotted is a finding rather than a memory | `runner skills inventory --guide AGENTS.md` — receipt-quoted for the registered set; the MCP half is the agent's own inventory, stated plainly when it cannot be enumerated | all |
-| **Coverage gaps** | Declared verification criteria with no detector, admitted recurring finding classes with no preventive gate, and declared detectors consuming no criterion — the forward-looking half the findings corpus (#437) does not cover | `runner coverage-gap <repo>` receipt-quoted (`coverage-gap@1`, § Coverage-gap sweep) | all |
+| **Coverage gaps** | Declared verification criteria with no detector, admitted recurring finding classes with no preventive gate, and declared detectors consuming no criterion — the forward-looking half the findings corpus does not cover | `runner coverage-gap <repo>` receipt-quoted (`coverage-gap@1`, § Coverage-gap sweep) | all |
 | **Journal signals** | The corrections a session had to make, the sessions each unit consumed (rework), and the findings its own reviewers refuted — cross-joined to the findings corpus, so a class the journal alone records still arrives with the corpus row it belongs to | `runner journal-corpus <repo>` receipt-quoted (`journal-corpus@1`, § Journal-signal sweep) | all |
 | **Materialization-gap** | Repeated hand-run procedures and written conventions no carrier checks, flagged as convertible candidates the lane materializes — routine→skill (shaped per `SKILL_AUTHORING.md`), convention→carrier, mined competing patterns (§ Materialization-gap sweep); exact-or-skip admission, each candidate rung-classified on the `MATERIALIZATION_RUNGS` ladder, the sensor never executes a conversion | `runner journal-corpus <repo>` receipt-quoted (`journal-corpus@1`); `runner materialize-audit <repo>` on demand (`materialization-receipt@1`, reports candidates not materializes); the candidate judgment is the model remainder | all |
 | **Retention debt** | Merged units still carrying the process artifacts a settle collapses (task lists, phase logs, review ledgers, the evidence table) — and the documents that can never be settled because they carry no provenance stamp — product-wide, so the tree's cost stops growing with every shipped unit | `runner retention-debt <repo>` receipt-quoted (`retention-debt@1`, § Retention-debt sweep) | all |
@@ -61,7 +61,7 @@ internal review pack (`review-code`, `review-security`, `review-verify`,
 ## Residue sweeps (pass-only-if)
 
 The three residue dimensions run product-wide across code **and skill/docs
-prose** — "code" includes prose everywhere in this section (#340). A sampled
+prose** — "code" includes prose everywhere in this section. A sampled
 sweep states what it sampled, like every dimension. Findings route through the
 classifier (`review-implementation`, `CLASSIFY.md`) like every other finding.
 The orphan/deletion side reuses the four residual states of #438 —
@@ -89,7 +89,7 @@ never restated or forked here.
 - ✓ every live **consumer-facing** surface with no consumer-facing doc is a finding (missing — the document-or-don't-coin residue); internal-only helpers are not findings
 - ✓ `audit-docs`' own axes were run or their result cited — this sweep adds the residue cases, never restates the coherence checks
 
-The seeded fixture (`scripts/product-audit-residue-fixture.ts <dir>`, written
+The seeded fixture (the product-audit fixture the crate ships, written
 on demand outside the repository) carries one seed per residue class — a
 duplicated grammar copy, an exported-but-unconsumed function, a doc naming a
 removed surface, a live surface with no doc — plus a clean twin: the sweeps
@@ -132,9 +132,9 @@ declaration exists:
 The lexical half — a sweep of every repo-looking literal in `packages/*/src` — is
 deliberately *not* the instrument: it cannot separate a resolved path from a
 prose citation (measured at 458 raw hits, 138 with comments stripped, dominated
-by citations), so it measures wording instead of resolution (issue #717,
-`D3`). The census that applied the sweep to the six candidates it was opened with
-is `docs/fix/717-audit-single-repo-leaks/census.md`.
+by citations), so it measures wording instead of resolution. The census that applied the sweep
+to the six candidates it was opened with is `runner single-repo-leaks`'s own
+documented result.
 
 ### The receipt grammar (`single-repo-leaks@1`)
 
@@ -307,8 +307,8 @@ is a `competing-pattern` candidate proposed with the confirmed current way
 remaining the way until the owner decides otherwise.
 
 The three candidate rows are typed by the closed vocabulary
-`MATERIALIZATION_CANDIDATE_KINDS` (owner:
-`packages/agentic-workflow-schema/src/vocabularies.ts`); this sweep creates no
+`MATERIALIZATION_CANDIDATE_KINDS` (owner: `@gtrabanco/agentic-workflow-schema`'s
+published vocabularies); this sweep creates no
 class the export does not publish, and the finding machinery's existing
 severity/impact/route vocabulary applies unchanged.
 

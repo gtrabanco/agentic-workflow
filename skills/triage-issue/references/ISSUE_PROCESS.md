@@ -45,7 +45,7 @@
      exactly one of these sub-routes:
      - *repairable as-is* → **fold into the unit's** current/next phase, or
        append a provenance-marked row to the unit's findings carrier — `SPEC.md
-       ## Findings` for a migrated unit (#308), `review-findings.md` for a legacy
+       ## Findings` for a migrated unit, `review-findings.md` for a legacy
        one, never both (see *Ledger-append mechanism* below).
      - *changes the unit's shape* → **incremental replan** on the same unit:
        name the exact command — `/unit-lane <slug>` (the lane re-reads the
@@ -60,7 +60,7 @@
    - No candidate matched → fall through to the published classification
      below — the seven rows of `triage-verdict@1`, unchanged by this step.
 
-   **One-shot quote first (issue #826).** Before the verdict is decided, quote
+   **One-shot quote first.** Before the verdict is decided, quote
    the `one-shot` route as the **first candidate** whenever its six conditions
    **could hold** — small, understood work that names one surface. A unit that
    does not reach it is never silently skipped: the quote is **not-quoted**, and
@@ -116,13 +116,12 @@ wontfix | wontfix | propose close
 remove | none | the unit that performs the deletion, carrying its measured receipts
 ```
 
-   **Setup-defect check first (issue #611).** A runner refusal is not a defect
+   **Setup-defect check first.** A runner refusal is not a defect
    until the vehicle is ruled out. Read the tool doctor's `dogfooding-vehicle` row
    (the row's statuses, evidence and instruction are owned by the crate README's
    `tool-inventory@1`) and the working tree, then apply this table. The decision it
-   encodes is implemented once, as `classifySetupState` in
-   `packages/agentic-workflow/src/doctor/vehicle.ts`, and
-   `scripts/triage-setup-defect.test.mjs` refuses a drift between the two. The
+   encodes is implemented once, in the crate's doctor service (`runner doctor`),
+   and its sibling suite refuses a drift between the two. The
    override's semantics stay where they are owned —
    `../runner-contract/references/RUNNER.md` — and are never restated here:
 
@@ -202,7 +201,7 @@ remove | none | the unit that performs the deletion, carrying its measured recei
        requires the recorded planned-consumer promise, and `half-built` routes
        to resume instead of removal.
      - **code-net ratio (ARW)** — eliminations over touched code surfaces, in
-       the band the findings corpus owns (#437). Below three measured units the
+       the band the findings corpus owns. Below three measured units the
        band is `insufficient-corpus`, so a removal cannot claim a trend.
      - **impact sweep** — the callers and consumers of the candidate surface,
        named from a real search of the tree.
@@ -234,7 +233,7 @@ remove | none | the unit that performs the deletion, carrying its measured recei
    closed, remove any stale index entry. Any **other** GitHub state mutation
    (closing, unrelated labels) still needs confirmation when ambiguous.
 
-   **A close is checked before it is written (issue #704).** A delivery
+   **A close is checked before it is written.** A delivery
    condition is never prose: if the issue records one — `closed as covered by
    #N`, `reopen when #N lands`, `proceeds when #N`, `waits for #N`, `retire when
    #N` — the machine re-checks the issue it cites, and the close-time guard is
@@ -253,7 +252,7 @@ remove | none | the unit that performs the deletion, carrying its measured recei
    recorded follow-up is the correct shape — and the scheduled sweep re-checks
    them; the table and the state rules are § *Delivery conditions* below.
 
-   **Declare the surfaces (issue #574).** The batch scheduler routes parallel
+   **Declare the surfaces.** The batch scheduler routes parallel
    work on the issue body's `## Surfaces`, and a missing one is planned as a
    guess:
    - `runner batch-scheduler --infer-surfaces <n>` prints the block to
@@ -328,9 +327,9 @@ the prose that stalled #301 — recorded in a comment, fulfilled four months lat
 and noticed only two consumer units after that.
 
 This section is the owner of the lifecycle and of the recognisable phrasings. The
-implementation is `judgeCondition` / `extractConditions` in
-`packages/agentic-workflow/src/delivery-conditions/index.ts` and the vocabulary
-is `@gtrabanco/agentic-workflow-schema`'s `DELIVERY_CONDITION_*` consts; the
+implementation is the crate's `runner delivery-conditions` service and the
+vocabulary is `@gtrabanco/agentic-workflow-schema`'s `DELIVERY_CONDITION_*`
+consts; the
 `stalled-when` column below states the rule that function implements, so a change
 to one is a change to both.
 

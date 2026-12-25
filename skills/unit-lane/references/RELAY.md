@@ -6,7 +6,7 @@ and this lane as the conductor. This file owns the leg contract — the packet t
 lane bootstraps, what a leg does, and the coherence review that replaces the
 lane's inline pre-PR review when pi-web is present.
 
-Relay packets under `.agentic-workflow/relays/` are **ours** (issue #963): the
+Relay packets under `.agentic-workflow/relays/` are **ours**: the
 `agentic-workflow` namespace registers `agentic_workflow_dispatch_relay`, which
 composes the leg's session name, handover prompt and metadata and dispatches it
 on the resolved transport. `@jmfederico/pi-relay`'s `relay` and `relay-runner`
@@ -42,10 +42,10 @@ divides it:
 | the baton | `.agentic-workflow/relays/<slug>/status.md` | the position: state, leg cursor, phase cursor, evidence pointers, gaps, checks, blockers |
 | the log | `.agentic-workflow/relays/<slug>/log.md` | the history: one entry per leg, and the one dispatch-transport line per dispatch |
 | the decisions | `.agentic-workflow/relays/<slug>/decisions.md` | optional consequential decisions and rejected approaches from execution |
-| the dispatch tool | `agentic_workflow_dispatch_relay` (pi package) | the leg's session name, one handover prompt, the metadata and the resolved transport — every packet under this relay root is dispatched through it (issue #963) |
+| the dispatch tool | `agentic_workflow_dispatch_relay` (pi package) | the leg's session name, one handover prompt, the metadata and the resolved transport — every packet under this relay root is dispatched through it |
 
 The packet home is **product state**, beside the journal carrier and the corpus
-deltas (issue #799 S7): it describes the unit, so it lives where the unit lives
+deltas: it describes the unit, so it lives where the unit lives
 and outlives any one agent host's view. The host supplies the dispatch seam
 (`pi-web.mjs`: the session marker and the daemon endpoint) and may display the
 packet through a symlink; it never owns the path.
@@ -61,7 +61,7 @@ documents on dispatch with its own bounds (a non-empty UTF-8 regular file of at
 most 262,144 bytes each), so a packet the checker passes is a packet the tool can
 read.
 
-The checker has one owner — `packages/agentic-workflow/src/relay/Packet.mjs` —
+The checker has one owner — the crate's `runner relay` service —
 and two entry points that print the identical block: the workspace's script
 (`runner relay …`, present in a project that adopted the
 workflow) and the crate (`runner relay …`, present wherever
@@ -163,7 +163,7 @@ name the **final duty** the coherence-review leg's close-out half owes before
 writing `State: Complete`: push the branch, open the PR with `Closes #N` and the
 unit doc as verification record, post the `/review-change` receipt at the PR
 head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run
-`runner relay check <unit>` to PASS (issue #1016).
+`runner relay check <unit>` to PASS.
 
 ## The seam's default — `relay.seam`
 
@@ -330,8 +330,7 @@ runner relay tiers <unit> --global <file> --project <file>   # one line per leg
 ```
 
 The tiers are not declared on this page: they are the **catalog's**, read for the
-unit's `implement` and `review` steps from
-`packages/agentic-workflow/src/runner/catalog.json` by the command above — the
+unit's `implement` and `review` steps from the catalog (`runner ceremony tier classify`) by the command above — the
 same source `unit-lane` names. Each line carries the leg's tier, the resolved
 `model`, its `thinking` and the `source:` route it resolved from; `--global` and
 `--project` take the two `pi-agentic-workflow` config files the pi host resolves
@@ -404,7 +403,7 @@ tool | agentic_workflow_dispatch_relay(packet: "<packet>", leg: "<leg>") | the o
 ### Two dispatch routes — this page wins for our packets
 
 A Relay packet has two possible dispatch tools, and the difference is who owns
-the packet (issue #963 D1):
+the packet:
 
 | Packet | Tool | Who composes the leg |
 |---|---|---|

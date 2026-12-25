@@ -9,7 +9,7 @@ argument is an issue number, unchanged.
 1. **Read the audit report** `docs/audits/<id>-*.md` (exactly one file matches;
    zero or several → stop and report the mismatch). Locate each requested
    `F<k>` row in `## Findings` and any proposal citing it (`from: F<k>`).
-   **A typed receipt is an equally legal input** (issue #441 S6): when the
+   **A typed receipt is an equally legal input**: when the
    findings arrive as `EnvelopeFixNowFinding` rows or as the local flow's
    `EXTERNAL VERIFY` block, read them through
    [typed receipts](RECEIPTS.md) — same steps, same ids, same rules — and keep

@@ -34,7 +34,7 @@ Boxes 1–5 are mechanical. Demonstrate them by running the verifier and pasting
 its one-line receipt beside the git/forge evidence. It is one implementation with
 two faces: `runner turn-contract` (the universal CLI), which the
 scaffold shim `template/.agentic-workflow/hooks/turn-contract.sh` resolves and
-execs, and the crate's `bin/turn-contract.ts`. It needs bash + git + the
+execs, and the `turn-contract` sibling binary the crate ships. It needs bash + git + the
 remote's forge CLI (`gh`, `glab` or `gt`), with `--remote`/`--forge` naming what
 detection cannot. The shim delegates, so it verifies every box the engine does —
 box2's phase-lint clause included (ED-52-3). When the receipt is pasted, reciting
@@ -60,7 +60,7 @@ stdout:     exactly one line; diagnostics never (git/forge evidence stays in the
             agent's transcript)
 ```
 
-**Box 5's exemption (issue #727).** A pending change to a *machine-owned ledger*
+**Box 5's exemption.** A pending change to a *machine-owned ledger*
 — the class the `machine-ledger-commit@1` block declares
 (`skills/pre-execution-review/references/LEDGERS.md`) — is not the dirty tree box
 5 exists to refuse, so the verifier filters exactly those paths out before
@@ -231,7 +231,7 @@ missing-config | degraded
 malformed-config | degraded
 ```
 
-**Runtime enforcement — `write`/`edit` only (issue #654):** this policy's preventive half covers the two file tools. An existing protected in-root target needs a matching record, and a target outside the project root is refused — with one carve-out: a canonical path under an OS temp root passes, because scratch is not durable storage and the `mktemp` mandate depends on it (the carve-out moved here from the retired first-party guard). **A bash call is not this policy's surface**: gating a command — its grammar, its external-directory map, its approval prompt and its session grants — belongs to the operator-level permission layer (`pi install npm:@gotgenes/pi-permission-system`), whose contract is owned by that package's documentation and restated nowhere here.
+**Runtime enforcement — `write`/`edit` only:** this policy's preventive half covers the two file tools. An existing protected in-root target needs a matching record, and a target outside the project root is refused — with one carve-out: a canonical path under an OS temp root passes, because scratch is not durable storage and the `mktemp` mandate depends on it (the carve-out moved here from the retired first-party guard). **A bash call is not this policy's surface**: gating a command — its grammar, its external-directory map, its approval prompt and its session grants — belongs to the operator-level permission layer (`pi install npm:@gotgenes/pi-permission-system`), whose contract is owned by that package's documentation and restated nowhere here.
 
 The gate prints one fixed block (`PATH-GUARD <pass|fail> — <reason>`, then an
 `offenders:` line, then `phase: … freeze-after: … checked:`, then any `DEGRADED`

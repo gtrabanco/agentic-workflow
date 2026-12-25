@@ -127,7 +127,7 @@ If a step argument is given (e.g. `P2`), use that step. Otherwise, the **first
 unfinished step** — the first P<k> in `Tasks` whose checkbox is unticked.
 Never execute a step the triage skipped.
 
-**A ceremony-profile receipt is a recorded skip, not an error** (issue #436):
+**A ceremony-profile receipt is a recorded skip, not an error**:
 when the triage block's `Skipped:` carries `ceremony-profile@1: <piece>
 discarded by project charter`, record the step in Evidence as
 `n/a — <the receipt verbatim>` and move on — never emit the step as a
@@ -170,7 +170,7 @@ obligation is the guide's (`AGENTS.md` § Working rules), the mechanism is
 `TEST_IMPACT.md`'s, and this paragraph cites both instead of carrying a third
 wording.
 
-**Context targeting (issue #269).** The phase's read set is the unit doc's
+**Context targeting.** The phase's read set is the unit doc's
 nested `Relevant files:` metadata — resolve it with `runner
 relevant-files <unit-doc> --phase P<k>` and read those files plus
 the step's one-hop references before the first edit, instead of surveying the
@@ -201,7 +201,7 @@ bounded checkpoint are owned one hop deep by
    <last-step-commit> --unit <unit>` — paste the block verbatim. **BREACH → STOP**
    (re-triage or record exception). Anti-gaming: **NEVER shrink a diff by deleting
    comments, blank lines, docs or tests.**
-2. **Relevant-files discipline** (issue #269): run `runner
+2. **Relevant-files discipline**: run `runner
    relevant-files <unit-doc> --base <last-step-commit>` and require
    exit 0 — the one failure it reports is a changed file neither listed in any
    phase's `Relevant files:` nor logged in the unit doc (exit 1 names it: add
@@ -263,7 +263,7 @@ References, and settle the index row with `runner roadmap
 <index> rowUpsert '<json>'` (`docs/ROADMAP.md`; a fix unit writes its `## Fixes`
 row with `runner roadmap <index> fixrow '<json>'` — keyed by the issue
 number in its `[#N](url)` cell, never a hand edit).
-`runner roadmap-settle` exits 0 (#316).
+`runner roadmap-settle` exits 0.
 Terminal:
 
 ```text

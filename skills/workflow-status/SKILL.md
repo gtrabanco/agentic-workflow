@@ -76,7 +76,7 @@ Per the agent guide's **Workflow conventions** + **documentation map**. The
 script reads what THIS skill needs (the location index `docs/ROADMAP.md` — its
 `## Features` and `## Fixes` tables — every in-flight feature folder's `TASKS.md` +
 `progress.md` and its findings carrier — `SPEC.md` `## Findings` + `## Log` for a
-migrated unit (issue #308), `review-findings.md` for a legacy one — and
+migrated unit, `review-findings.md` for a legacy one — and
 `docs/workflow/REPOSITORY_STATE.md`);
 read them yourself only to interpret a field the script emitted.
 

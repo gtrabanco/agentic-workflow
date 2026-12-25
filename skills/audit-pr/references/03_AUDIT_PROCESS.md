@@ -11,7 +11,7 @@
      current **by repair receipt** (`repairJudge` in the report): the fold
      proved a ceremony/docs-only delta, an unchanged acceptance blob, zero open
      `BLOCKER`/`CRITICAL` rows and a green gate, so the head is merge currency
-     and no re-review is due (issue #698 S4/S5).
+     and no re-review is due.
    - **absent / stale** → **BLOCKER** (no review evidence at the head), routed to
      `/review-change`; never re-review from here. Before that route, the
      `fold-findings:repair` marker that `verify` rejected is named with its own
@@ -35,7 +35,7 @@
      list the few things the human should still eyeball (the manual-verification
      items the receipt surfaced).
    - **BLOCKED** — one or more gates do not pass; output the ranked blocker list.
-     Each blocker names the outcome the gate actually holds (issue #702):
+     Each blocker names the outcome the gate actually holds:
      `gate <name> failed` (the gate read a content failure), `gate <name>
      skipped` (the run did not execute it), or `gate <name> unevaluatable:
      <why>` (the environment — an ambiguous `HEAD`, an unprovable merge-base, a
@@ -48,7 +48,7 @@
    about the change: it routes to the environment (re-run the gate where it can
    be read, then re-audit) and persists nothing to the ledger.
    Append each to the unit's fix-now fold ledger — its `## Findings` section for
-   a migrated unit (issue #308), `review-findings.md` for a legacy one; probe the
+   a migrated unit, `review-findings.md` for a legacy one; probe the
    doc first and write to exactly one carrier, in that carrier's own schema
    (`findings-table@1`'s `| id | S# / file:line | axis | severity | impact |
    class | route |` for a migrated unit, or the legacy

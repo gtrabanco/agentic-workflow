@@ -44,7 +44,7 @@ A finding is `FOLDED` only when **all** of these hold:
 Something forbidden looks like the only option → stop, do not apply it, and
 mark the finding `DISPUTED` or `BLOCKED` with the reason instead.
 
-## The receipt's continuation surface (#822)
+## The receipt's continuation surface
 
 When the fold's emitted receipt grants merge currency (`RE-REVIEW-SKIPPED`,
 or `RE-REVIEW-OPTIONAL` without a recorded re-review decision), the

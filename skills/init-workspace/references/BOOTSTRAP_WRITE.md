@@ -15,7 +15,7 @@ one item, one yes/no question — never a grouped multi-option question.
    `.agentic-workflow/hooks/` and activate only the adapters explicitly accepted
    in the interview; prune unused doc folders and map rows. Leave honest
    placeholders where the user hasn't decided — never invent values.
-   **The laws section is offered, never assumed** (issue #645 S3): keep the
+   **The laws section is offered, never assumed**: keep the
    scaffold's `## Inviolable rules` section in the written guide, and ask once
    whether the project will fill its five rules with its own enforcement (a
    test, a lint, a CI job) or leave them as declared placeholders. A refusal
@@ -36,12 +36,12 @@ one item, one yes/no question — never a grouped multi-option question.
    question first and left untouched on a refusal. A declared format is
    rendered by `runner docs-generate`; the project's first unit's docs
    step cites the same command, so never hand-write a generated page.
-   **Write the charter answers where tier-0 reads reach them** (issue #435):
+   **Write the charter answers where tier-0 reads reach them**:
    the identity layer fills the guide's `## Project charter` section verbatim —
    decisions, policies and commands, never derivable-from-code description —
    and the domain layer lands as dated assumptions there and in their natural
    registered docs. The ceremony-profile seed lands there too as the
-   machine-readable block the dispatcher checks in code (issue #436): one
+   machine-readable block the dispatcher checks in code: one
    fenced `ceremony-profile@1` block inside `## Project charter`, one
    `piece: paid|discarded` line per declared piece (`docs-step`, `captures`,
    `review-passes: <surfaces|none>`, `publish-gate`, `test-policy`), undeclared
@@ -56,7 +56,7 @@ one item, one yes/no question — never a grouped multi-option question.
    an answer is `written`; a placeholder covered only by a bank default becomes
    `assumed <YYYY-MM-DD> — <default>`; a slot nobody answered and no default
    covers stays `unanswered` and joins the residuals — never an invented value.
-   **A `none — <why>` default is never stamped** (issue #743): the active
+   **A `none — <why>` default is never stamped**: the active
    objective and the standing requirements declare that they have no default,
    so the slot stays `unanswered` and its question joins the batched ask — an
    inherited-wrong objective is worse than an asked one. **Re-answering a slot
@@ -195,7 +195,7 @@ one item, one yes/no question — never a grouped multi-option question.
 12. **Offer the subagent routing and resource config (issue #260, S11 edge 4; #201's Mechanics-4 shape, ask-first).** If the project installs `@gtrabanco/pi-agentic-workflow`, offer to seed the `pi-agentic-workflow` config with the subagent layer's two operator surfaces — **never written without a yes**:
     - the `passes` recommended entries for the review family (one cheap tier for the finders, `"auto"` left out unless the operator wants delegated choice);
     - the optional `subagents` key (`"parallelism": "auto"` plus caps shaped `"<n> of <m> <unit>"`, or the key omitted entirely — absent means the self-detected envelope with conservative defaults).
-    Write every accepted key through the package's own writer — never by hand: `runner config set pi.passes.<name> '{"model":"<reference>","thinking":"<level>"}' --scope project` for one pass, and `runner config set pi.subagents '{"parallelism":"auto"}' --scope project` for the caps. The writer validates the value against the package's schema before the file changes and refuses bytes that do not parse, so this step cannot emit a missing bracket (issue #915 S3); a refused write exits non-zero and names the path, and the step records that residual instead of retrying by hand. An existing owner-written file is never rewritten: propose the additive keys by their `config set` line, and record a declined offer as a residual. When the pi package is absent, this step is a residual with the package README's `Spawned passes` + `Subagent layer` sections as the documented route.** Keep the canonical policy and
+    Write every accepted key through the package's own writer — never by hand: `runner config set pi.passes.<name> '{"model":"<reference>","thinking":"<level>"}' --scope project` for one pass, and `runner config set pi.subagents '{"parallelism":"auto"}' --scope project` for the caps. The writer validates the value against the package's schema before the file changes and refuses bytes that do not parse, so this step cannot emit a missing bracket; a refused write exits non-zero and names the path, and the step records that residual instead of retrying by hand. An existing owner-written file is never rewritten: propose the additive keys by their `config set` line, and record a declined offer as a residual. When the pi package is absent, this step is a residual with the package README's `Spawned passes` + `Subagent layer` sections as the documented route.** Keep the canonical policy and
    fullauto wrapper at `.agentic-workflow/hooks/`. Seed the shipped
    path-protection policy at `.agentic-workflow/path-policy.json` and its doc
    page at `.agentic-workflow/path-protection.md`, beside the hooks — the
@@ -231,7 +231,7 @@ one item, one yes/no question — never a grouped multi-option question.
     nothing and records the residual, leaving the hooks README's manual
     invocation as the documented route; the hook never installs itself.
 
-    Then ask (issue #937 S3): **"where does this project store its secrets?"** —
+    Then ask: **"where does this project store its secrets?"** —
     a dotenv kept out of the tree, an external secret manager, or a vault. Record
     the answer in `AGENTS.md` §Secrets; it is a project fact, never a credential.
     A **yes** to seeding appends the block below to `.gitignore` — additive and

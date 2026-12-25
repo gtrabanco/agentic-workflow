@@ -64,7 +64,7 @@ The exemption is scoped to those two boxes: boxes 1, 2, 4, 5, 6 and 8 stay armed
 executed phase, and for an unemitted phase every box stays armed, so pre-ticking
 a phase to dodge a check is a defect, never a pass.
 
-## The two grammars (fix #272)
+## The two grammars
 
 One contract, two shapes. `runner phase-lint` mechanizes exactly this
 split and never carries a second copy of the semantics:

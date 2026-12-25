@@ -16,7 +16,7 @@ the `planning-evidence` / `obligations` snapshot rows are `absent`, not forged.
 M/L freeze the separate files and bind them with their own rows. Never both.
 
 **One findings carrier per unit, one read path.** A unit opened after the
-`spec-by-reference` re-cut (issue #308) carries its OPEN rows in the unit doc's
+`spec-by-reference` re-cut carries its OPEN rows in the unit doc's
 `## Findings` table and its folded history, review marks (`REVIEW-RAN`), finding
 marks (`VF-<n>`) and gate runs (`GATE-RAN`) as `## Log` lines whose kind token is
 the `log-kind@1` vocabulary. That unit has **no `review-findings.md`**. A legacy
@@ -115,8 +115,8 @@ Status lifecycle and its hard edges:
   forge issue to hold it.
 - One behaviour appearing twice is a defect: merge the rows in a replan, do not
   silently drop one.
-- **Where the rule runs (issue #842).** The verdict is one reader —
-  `packages/agentic-workflow/src/unit-lineage/index.ts` — invoked at three
+- **Where the rule runs.** The verdict is one reader —
+  `runner unit-lineage` — invoked at three
   moments, never re-implemented: at plan close
   (`runner unit-doc <slug> validate`, the `plan` stage), at push (the
   `unit-lineage` step of `local-gate`, the `plan` stage, over the branch's unit)
@@ -171,8 +171,8 @@ its `· fold <sha>` (or `· ticked <sha>` on a row that scores 1) plus the
 `· REOPENED — provenance unproven` note when a tick has no matching
 annotation — never a `yes` of its own.
 
-`packages/agentic-workflow/test/ledger-ownership.test.ts` reads the block below as the single source of
-truth for the seven AC16 truth classes and the projection in
+`@gtrabanco/agentic-workflow`'s `ledger-ownership` suite reads the block below
+as the single source of truth for the seven AC16 truth classes and the projection in
 `docs/fix/_TEMPLATE/LEDGERS.md` as its copy (the features-template projection
 was retired at P8b). It fails closed on a missing or malformed block, an owner-less
 row, drift in either direction, a token the annotator cannot produce, and any
@@ -211,12 +211,12 @@ documentation, not by this map.
 ### The machine-owned ledger commit policy
 
 The map says *who may write* a ledger. It never said *when* a ledger whose writer
-is a **process** gets committed, and that is a separate defect (issue #727): the
+is a **process** gets committed, and that is a separate defect: the
 telemetry sink, the journal aggregator and the annotators produce their last row
 after the session's last chance, so "the session commits it" is impossible for
 them. One policy answers it for the class; no document negotiates its own. The
-machine statement is `MACHINE_LEDGER_CLASSES`
-(`packages/agentic-workflow/src/machine-ledger/index.ts`), the table below is its
+machine statement is `MACHINE_LEDGER_CLASSES` (the crate's `runner
+machine-ledger` service), the table below is its
 projection and `.gitattributes` is the merge layer's; a suite refuses a one-sided
 addition to any of the three.
 
@@ -235,7 +235,7 @@ session-store | .pi/.telemetry/sessions.jsonl | agentic-shared-telemetry | out-o
 ```
 
 - **A zone is the commit point.** `auto`: the machinery that writes the byte
-  commits it — one lock, `git commit -- <paths>`, never `git add -A` (#182); a
+  commits it — one lock, `git commit -- <paths>`, never `git add -A`; a
   clean or locked class is a no-op the next cycle carries. `writer-step`: the
   writing step commits it and machinery only annotates. `out-of-scope`: untracked.
 - **Exempt from the dirty-tree verdicts and notices.** The one filter —
@@ -358,7 +358,7 @@ owner | the step that runs a verification gate — `execute-phase` (the step gat
 command | `runner gate-receipt run` — the gate is executed by the producer, never beside it, so a step pays one gate run and not two
 mark-slot | `manifest <sha>` carries the receipt's `manifest.digest`, so the mark names the bytes the receipt signed rather than a run nobody can re-derive
 ordering | the producer is the step's **last signed-byte write**: it runs after the step's final document edit and before the commit that closes the step, because one later signed write (`docs/**`, `skills/**`, `scripts/**`, `template/**`, `packages/**/*`) makes the receipt stale
-precondition | the project's gate is a script that writes a `local-gate-result@1` document when given `--json <path>` — this repository's `scripts/local-gate.ts` is; the project declares that script where its commands live (`AGENTS.md` §Commands in the scaffold)
+precondition | the project's gate is a script that writes a `local-gate-result@1` document when given `--json <path>` — this repository's local gate is; the project declares that script where its commands live (`AGENTS.md` §Commands in the scaffold)
 absent | with no such script, run the project's declared gate command directly and record the mark without a manifest slot, naming the absence — a receipt whose per-check rows cannot be produced is `degraded` by contract, so it is never fabricated
 ```
 

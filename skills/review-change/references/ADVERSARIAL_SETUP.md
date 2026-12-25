@@ -93,7 +93,7 @@ turn-contract box still applies to the orchestrator):
    slower, the documented floor-of-last-resort so no agent is blocked from
    using this mode.
 
-**Reviewer model routing (issue #201).** Each reviewer's model resolves from
+**Reviewer model routing.** Each reviewer's model resolves from
 the same resolved table as every other pass (`agentic-workflow
 resolve-passes`, the `SKILL.md` isolation rule): the finder passes a reviewer
 runs resolve per pass name, the adversarial passes may be pinned to a
@@ -141,7 +141,7 @@ documented risk is accepted here rather than engineered around.
 
 **Cross-model-family reviewers** stay the recommendation they already are;
 the configurable half — which model families a pass uses — is the operator's
-`passes` config (issue #201): pin the finder and adversarial pass entries to
+`passes` config: pin the finder and adversarial pass entries to
 the families the catalog allows, and the resolved table carries them to each
 spawn. An agent with one family runs N same-family reviewers and says so.
 

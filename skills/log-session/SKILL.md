@@ -32,7 +32,7 @@ judgment. It must never reach for an expensive model.
 
 ## Turn contract
 
-Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) (11 boxes) before ending every turn; the entry write itself is the skill-specific commit box — the fragment carrier (issue #405) and the two-doors flow (#429) own where the entry lands, not an inline contract. Skill-specific additions (the docs-language and `→ Next:` boxes are canonical-owned and not restated here):
+Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) (11 boxes) before ending every turn; the entry write itself is the skill-specific commit box — the fragment carrier and the two-doors flow own where the entry lands, not an inline contract. Skill-specific additions (the docs-language and `→ Next:` boxes are canonical-owned and not restated here):
 
 ```
 ✓ The entry was WRITTEN with accurate git facts: appended to docs/LOGS.md, or — when the fragment carrier `.agentic-workflow/journal/` exists (issue #405) — written as a new fragment there (the aggregator owns the journal; a direct append is refused)
@@ -44,7 +44,7 @@ Missing reference → STOP. About to end the turn with any box unchecked? The
 turn is NOT done — complete the missing box first (weak models drop
 end-of-document duties; this list is first on purpose).
 
-## Two doors, one behaviour (#429)
+## Two doors, one behaviour
 
 With `@gtrabanco/pi-agentic-workflow` loaded, `/log-session` is a command: the
 handler records the invocation (`.pi/.session-<id>.log-session`), runs the writer

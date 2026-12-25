@@ -2,7 +2,7 @@
 
 When the *fold into the unit's ledger* sub-route (step 3 above) applies,
 append one row to the open unit's findings carrier — probe the unit doc first: a
-migrated unit (#308) carries its OPEN rows in `SPEC.md ## Findings` and never gains
+migrated unit carries its OPEN rows in `SPEC.md ## Findings` and never gains
 a side file, a legacy unit keeps `review-findings.md`. It is the same fold ledger
 `review-change` and `audit-pr` write to, in the **carrier's own fixed schema, never
 redefined here** — the legacy 7-column row:

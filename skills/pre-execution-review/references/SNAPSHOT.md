@@ -36,7 +36,7 @@ Rules the builder enforces and no caller may improvise around:
   it as the `acceptance` row; a lane-era unit whose acceptance criteria live in
   the unit doc builds without that row. Requiring the manifest made every
   lane-era plan snapshot unsatisfiable — the enforcer demanded a file the
-  current pipeline structurally never writes (issue #285).
+  current pipeline structurally never writes.
 - **A ledger that lives inside the SPEC has no row** (D20): an XS/S or fix unit
   embeds `### Planning evidence` / `### Obligations`, so those rows are absent and
   their bytes are already bound by the `spec` row. Never point a row at a file that

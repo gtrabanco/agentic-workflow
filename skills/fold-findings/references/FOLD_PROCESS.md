@@ -29,8 +29,9 @@
    run the Tier 1 gate over the batch: the group's working tree plus the batch's
    committed range. It is the fold's own step — nothing else in the fold's list
    reads the protected matrix — and it has exactly one phase meaning. The
-   executable spelling is the preflight's (`bun packages/agentic-workflow/bin/path-guard.ts`,
-   owner: [`PREFLIGHT.md`](../../execute-phase/references/PREFLIGHT.md)); the
+   executable spelling is the preflight's (the `path-guard` sibling binary
+   `@gtrabanco/agentic-workflow` ships, owner:
+   [`PREFLIGHT.md`](../../execute-phase/references/PREFLIGHT.md)); the
    grammar it takes is this block:
 
    ```text
@@ -230,9 +231,9 @@ is a blocker, never a note.
 <NN-slug> --reviewed <the reviewed head>` derives every fact the block claims
 (delta class, scope digest, acceptance hash, gate evidence, open
 `BLOCKER`/`CRITICAL` count) and prints/posts the typed `fold-findings:repair`
-marker with the route the facts support (issue #698 S4). `Branch:` prints that
+marker with the route the facts support. `Branch:` prints that
 route verbatim — a hand-picked `RE-REVIEW-SKIPPED` has no marker, so no consumer
 accepts it. The emission order is bookkeeping commits first and the repair
 receipt last; the gate evidence that receipt reads is the producer's own run,
-which `gate-producer@1`'s `ordering` (issue #728) signs over the closing
+which `gate-producer@1`'s `ordering` signs over the closing
 commit's exact bytes, and `emit` commits nothing.

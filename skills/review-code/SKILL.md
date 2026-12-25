@@ -69,31 +69,31 @@ The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
   reliably than repairing it? If yes → route `fix-now (delete)`, not
   `fix-now (repair)`. This is the deletion mandate: design and plan produce
   retirements as first-class deliverables.
-✓ **Unused code routes two ways (#340)** — every unconsumed symbol (or
+✓ **Unused code routes two ways** — every unconsumed symbol (or
   unreferenced prose block) is a deletion candidate routed through the
   classifier's two-way rule (`review-implementation`, `CLASSIFY.md`):
   delivered-feature-without-consumer → bug finding; orphaned by a requested
   replacement/removal → `fix-now (delete)`. The row cites what requested the
   feature and what replaced it — the two classes are never conflated
-✓ **Duplication is a deletion candidate (#340)** — a duplicated block,
+✓ **Duplication is a deletion candidate** — a duplicated block,
   checklist or contract (code or prose) proposes its own deletion, or carries
   the recorded reason the copy must exist; a silent duplicate is a finding
-✓ **Obsolete by an available mechanism is a deletion, code and docs (#353)** —
+✓ **Obsolete by an available mechanism is a deletion, code and docs** —
   a changed or neighbouring surface the project already supersedes (a helper a
   pinned dependency owns, a doc describing a replaced flow, a local script the
   runner provides) is `fix-now (delete)`; the deciding rule is the project's
   **compatibility policy**, read from its `AGENTS.md` before classifying — when
   nothing in it requires keeping the old surface, keeping it is the finding and
   deleting it is the fix
-✓ **A citation is not a consumer (#353)** — prose (`AGENTS.md`, a skill, a
+✓ **A citation is not a consumer** — prose (`AGENTS.md`, a skill, a
   comment, a docs page) naming a symbol, file or block never makes it used; the
   consumer test is executable or explicitly declared, and every citation is part
   of what the deletion removes
-✓ **Features-preserved-without-it (#340)** — after any proposed deletion
+✓ **Features-preserved-without-it** — after any proposed deletion
   (code or skill prose; "code" includes prose), verify every requested
   feature still works without the removed part before merge; a deletion that
   breaks a requested feature is a finding, not a cleanup
-✓ **Removal-feature cascade (#340)** — a change whose purpose is to remove a
+✓ **Removal-feature cascade** — a change whose purpose is to remove a
   feature deletes the code **and** its documentation **and** every sibling
   mention the context makes necessary, with one sweep declaration per deleted
   truth (`swept: /<pattern>/<flags> → expected <n> in <glob>`); when the

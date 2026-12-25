@@ -15,7 +15,7 @@ output (≤2 lines), verified-by. A reviewer re-runs it.
 ## Fixed output contract
 
 Append one row per AC to the unit doc's **Evidence** table (legacy shape). A
-re-cut unit (#308) has no Evidence section: append one `## Log` `E` line per AC in
+re-cut unit has no Evidence section: append one `## Log` `E` line per AC in
 the same order, carrying the same five facts.
 
 | AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |

@@ -150,7 +150,7 @@ run the command shown, don't infer.
     the product-wide sweep, this check is the docs-tree half). Superseded prose
     left standing beside its replacement is **LOW**. Owners: the rule is
     `AGENTS.md` §Working rules, the step is `skills/unit-lane/references/DOCS.md`.
-16. **Project-charter coverage (issue #435).** Applies when the agent guide
+16. **Project-charter coverage.** Applies when the agent guide
     declares the charter — a `## Project charter` section or a documentation-map
     row for the criteria catalogue; an older install that declares neither is
     stated `n/a` (absent structure, never a finding). Mechanical, the
@@ -182,7 +182,7 @@ run the command shown, don't infer.
       the closed set (`workflow-generic` / `project-declared` /
       `stamped assumption (dated)`) — a row naming none is **LOW** (it cannot
       be consumed as declared);
-17. **Declared-but-unenforced boundaries (issue #564).** Applies when the
+17. **Declared-but-unenforced boundaries.** Applies when the
     guide declares a charter or the project carries
     `docs/architecture/ARCHITECTURAL_INVARIANTS.md`; an install that declares
     neither is stated `n/a` (absent structure, never a finding). Mechanical —
@@ -207,7 +207,7 @@ run the command shown, don't infer.
       (the unit's own evidence carrier is `verification-contract`'s finding at
       review time), and the finding's `route` cell says where it resolves.
 
-18. **Unowned restatements of an owned rule (issue #646 A6).** Always applies:
+18. **Unowned restatements of an owned rule.** Always applies:
 the corpus and the sweep are one declared pair
 ([`references/RESTATEMENT.md`](references/RESTATEMENT.md), block
 `restatement-corpus@1`), so the check is run, never re-derived:

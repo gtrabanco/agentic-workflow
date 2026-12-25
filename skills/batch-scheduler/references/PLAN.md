@@ -5,9 +5,9 @@ by `runner batch-scheduler` and validated against the schema package's
 `agentic-workflow/batch-plan` contract before printing. The inventory below is
 the document's closed field set (grammar `table:batch-fields@1`, pinned in the
 guide's normative-surfaces inventory); the schema package owns the closed
-vocabularies and the validator. v2 (issue #460) added the lifecycle delta and
-the triage/soft-dep signals; v3 (issue #509) adds `label_blocked[]` with its
-summary count and the `file-overlap`/`stale-claim` findings; v4 (issue #621)
+vocabularies and the validator. v2 added the lifecycle delta and
+the triage/soft-dep signals; v3 adds `label_blocked[]` with its
+summary count and the `file-overlap`/`stale-claim` findings; v4
 publishes `claimed_surface` as a non-empty array of surface keys — the field
 addition bumps the version, which is the rule its first landing missed. Issue
 #574 extended two vocabularies only, so it kept the token it found; issue #854
@@ -78,9 +78,9 @@ token stays `batch-plan@4`.
 |---|---|
 | `contract` / `version` / `schema` | `agentic-workflow/batch-plan` · `4` · `batch-plan@4` |
 | `source_revision` | the git revision the plan was computed at |
-| `degraded[]` | what could not be read, `unavailable-<source>-<cause>`; the plan still prints. Second family: `surface-unknown-issue-<n>` — every source *was* read but the issue still declares no surface. Third family: the content guard's decisions (issue #470) — `excluded-forge-content-<source>-<id>-<reason>` (untrusted/unknown author, so no title/body) and `stripped-forge-content-<source>-<id>-<kind>-<count>` (the source was read and the layer reduced it). Fourth: `unavailable-launch-evidence-diff-issue-<n>-<cause>` — a live branch's diff against the trunk could not be computed, so its coverage is unknown rather than empty (issue #621). Fifth: `unavailable-surface-vocabulary-<cause>` — the project config that carries the vocabulary was refused, so the shipped roots answer alone and no tree is discovered (issue #716). Sixth: `unavailable-git-rehearsal-<cause>` — the co-live lane rehearsal could not run: `no-repository`, or a pair-named `no-rehearsal-issue-<a>-issue-<b>-tip-issue-<n>-<cause>` when a branch tip does not resolve, or `merge-tree-issue-<a>-issue-<b>-<cause>` when the call fails (issue #866). All six are declared. |
+| `degraded[]` | what could not be read, `unavailable-<source>-<cause>`; the plan still prints. Second family: `surface-unknown-issue-<n>` — every source *was* read but the issue still declares no surface. Third family: the content guard's decisions — `excluded-forge-content-<source>-<id>-<reason>` (untrusted/unknown author, so no title/body) and `stripped-forge-content-<source>-<id>-<kind>-<count>` (the source was read and the layer reduced it). Fourth: `unavailable-launch-evidence-diff-issue-<n>-<cause>` — a live branch's diff against the trunk could not be computed, so its coverage is unknown rather than empty. Fifth: `unavailable-surface-vocabulary-<cause>` — the project config that carries the vocabulary was refused, so the shipped roots answer alone and no tree is discovered. Sixth: `unavailable-git-rehearsal-<cause>` — the co-live lane rehearsal could not run: `no-repository`, or a pair-named `no-rehearsal-issue-<a>-issue-<b>-tip-issue-<n>-<cause>` when a branch tip does not resolve, or `merge-tree-issue-<a>-issue-<b>-<cause>` when the call fails. All six are declared. |
 | `batches[].n` | 1 = runnable now; N+1 when batch N completes |
-| `lanes[].surface` | one lane per touched surface — a key from the project's surface vocabulary (see *The surface vocabulary*), or `general` when nothing resolved. Keys come from the issue body, then the unit doc. A lane the cohesion pass split (issue #865) carries the sub-group key `<surface>#<k>` (e.g. `docs#1`, `docs#2`); an unsplit lane keeps the bare surface key |
+| `lanes[].surface` | one lane per touched surface — a key from the project's surface vocabulary (see *The surface vocabulary*), or `general` when nothing resolved. Keys come from the issue body, then the unit doc. A lane the cohesion pass split carries the sub-group key `<surface>#<k>` (e.g. `docs#1`, `docs#2`); an unsplit lane keeps the bare surface key |
 | `lanes[].occupied_by` | the **evidence** of the in-flight unit on the surface (`branch fix/1-x + unit-doc docs/fix/1-x`), or `null` |
 | `lanes[].issues[]` | the issues serialized in the lane, in run order |
 | `issue.worktree` | `<feat\|fix>/<issue>-<slug>` — reported, never created. Slug falls back to `unit` when the title is empty (an excluded title, below) |
@@ -91,7 +91,7 @@ token stays `batch-plan@4`.
 | `issue.size_hint` | `light` / `mixed` / `heavy` — the declared `(S)`/`(M)`/`(L)`/`(XL)` token, else the distinct-surface count (1, 2, ≥3). A parenthesised letter outside that set — a body's `[A(X) U(Y) M(Z) D(W)]` git status codes — is prose, so the count decides |
 | `lane.size_hint` | the max of its issues' hints — a fact, never a lane-count policy |
 | `issue.claimed` | `true` only for a **live** claim on this exact `(issue, lane)` pair: another lane's claim never marks it, an expired one never does |
-| `issue.claimed_surface` | the declared surfaces the issue's **live** branch leaves uncovered, as a non-empty array of surface keys — the only cause worth a row, because a merge conflict is still possible (issue #621). Absent when the issue has no branch (nothing to verify), when its branch already merged (its own trunk diff is empty by construction, and a merged branch cannot conflict), and when the diff could not be computed (that is the `degraded[]` entry above). A declared parent covers its children: `skills` is verified by any `skills/<name>` file, independent of what a sibling row declares. |
+| `issue.claimed_surface` | the declared surfaces the issue's **live** branch leaves uncovered, as a non-empty array of surface keys — the only cause worth a row, because a merge conflict is still possible. Absent when the issue has no branch (nothing to verify), when its branch already merged (its own trunk diff is empty by construction, and a merged branch cannot conflict), and when the diff could not be computed (that is the `degraded[]` entry above). A declared parent covers its children: `skills` is verified by any `skills/<name>` file, independent of what a sibling row declares. |
 | `blocked[]` | issues gated by open native `blocked-by` relations, with the blockers and the reason. |
 | `launched[]` | issues running now, on evidence: an `OPEN` PR or an unmerged `fix\|feat/<n>-*` branch, named in `evidence`. A unit doc corroborates, never decides. Excluded from every batch |
 | `label_blocked[]` | issues a hold label keeps unlaunchable (`postponed`, `backlog`, `human-revision-needed`) with those labels — never batched |
@@ -126,23 +126,23 @@ token stays `batch-plan@4`.
    the ones the branch rewrites; a directory or a glob claims nothing. A batched
    issue with no branch contributes only what it declares — an overlap on a file
    nobody declared is invisible, a declared limit, not a guess. **Cohesion
-   refines the lane** (issue #865): when a lane's occupants' file tokens are
+   refines the lane**: when a lane's occupants' file tokens are
    provably disjoint, the lane splits into collision-free sub-groups instead of
    serializing whole — each sub-group is its own lane row `<surface>#<k>` and
    each member's `reason.kind` is `cohesion-split` naming that sub-group, while a
    hub token claimed by three or more lane-mates keeps its claimants serialized
    in one sub-group whose detail names that hub. An untokenizable issue (no file
    claims) is held to its lane key, never dropped.
-7. **Silence about a surface is a bug** (issue #574): the row is
+7. **Silence about a surface is a bug**: the row is
    `surface-unknown-issue-<n>`; two or more in one batch are a `blind-spot`, and
    that batch never reads as verified.
 8. **Size hints are facts**; the lane count is the consumer's.
-9. **A claimed surface is a live risk, never a census** (issue #621): the field
+9. **A claimed surface is a live risk, never a census**: the field
    exists to say "the branch is thinner than the declaration, a merge conflict is
    possible". A no-branch issue has nothing to verify, a merged branch cannot
    conflict, and a diff that could not be computed is declared in `degraded[]` —
    none of the three becomes a `claimed_surface` row.
-10. **Co-live lanes are rehearsed, never silently skipped** (issue #866): every
+10. **Co-live lanes are rehearsed, never silently skipped**: every
     pair of live lane branches is merged headlessly with `git merge-tree` and the
     result is reported per pair — a conflict is one `lane-probe` finding naming
     both partners, the conflicting paths and the recommended merge order (the
@@ -153,8 +153,8 @@ token stays `batch-plan@4`.
 ## The surface vocabulary
 
 A lane key is a *path* the project really has, never a folder name this
-workflow ships with. One owner decides which paths are lanes
-(`packages/agentic-workflow/src/batch-scheduler/vocabulary.ts`) and every
+workflow ships with. One owner decides which paths are lanes — the vocabulary the `runner
+batch-scheduler` service publishes — and every
 reader goes through it: the declared side, the branch-diff side and
 `--infer-surfaces`. Three layers, in order:
 
@@ -250,7 +250,7 @@ runner batch-scheduler --infer-surfaces <n> [--issues-file <json>]
 (issues, relations, PRs). `--infer-surfaces <n>` is triage's emitter (issue
 #574): the `## Surfaces` block to paste, `- surface-unknown` when nothing
 resolves, no write at all. It resolves the body through the same vocabulary the
-plan reads (issue #716), so the keys triage pastes are the keys the plan will
+plan reads, so the keys triage pastes are the keys the plan will
 use; when the keys came from the project's tree rather than a declaration it
 says so once on stderr and names the `config set` line that would pin them.
 stdout stays the paste block alone. Exit codes: `0` printed (degradations are

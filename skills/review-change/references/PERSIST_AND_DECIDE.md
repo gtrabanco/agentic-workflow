@@ -4,7 +4,7 @@ When the unit's review receipt is missing or stale, the re-entry command is the
 **emitted** `next.continuation` (`rendering` for display) — quote it, never author
 exact command tokens.
 
-11. **Persist fix-now findings to the fold ledger.** A migrated unit (issue #308)
+11. **Persist fix-now findings to the fold ledger.** A migrated unit
    carries the ledger in its own `SPEC.md`: OPEN rows in `## Findings`, and the
    review, gate and finding-verification marks as `## Log` lines (the `R`, `G` and
    `V` kinds of the published `log-kind@1` vocabulary) carrying their exit codes and
@@ -39,7 +39,7 @@ exact command tokens.
    **Merged unit → no write** (a PR exists and its state is `MERGED` — check
    `gh pr view --json state` when a PR is open; otherwise the unit is unmerged
    by definition). Otherwise the append routes through `runner ceremony
-   findings append`, the carrier's refuse-on-write writer (issue #817) —
+   findings append`, the carrier's refuse-on-write writer —
    never a hand-spliced row. Each
    **fix-now** finding of severity `BLOCKER`,
    `CRITICAL` or `WARNING` (only ladder severities; an older scale converts
@@ -128,7 +128,7 @@ exact command tokens.
    fix that before printing anything in step 13, and never recommend
    `/audit-pr` while the receipt is not current.
 
-   `REVIEW-FAIL` and `NEEDS-DECISION` post their **own** typed receipt (issue #698 S7) — the pass marker is never reused for a non-pass verdict: `runner review-receipt emit --verdict REVIEW-FAIL|NEEDS-DECISION --pr <N> --head "$(git rev-parse HEAD)" --cycle <n> --findings <open count> --summary "<one line>"`. It posts the `review-change:fail` / `review-change:needs-decision` marker and exits non-zero unless it landed. `verify` reports it as `status: failed` beside the pass status; it is a trace, never currency. Record the status and continue to step 13. No PR → the documented pre-PR path, and the receipt box reads `n/a: no PR`.
+   `REVIEW-FAIL` and `NEEDS-DECISION` post their **own** typed receipt — the pass marker is never reused for a non-pass verdict: `runner review-receipt emit --verdict REVIEW-FAIL|NEEDS-DECISION --pr <N> --head "$(git rev-parse HEAD)" --cycle <n> --findings <open count> --summary "<one line>"`. It posts the `review-change:fail` / `review-change:needs-decision` marker and exits non-zero unless it landed. `verify` reports it as `status: failed` beside the pass status; it is a trace, never currency. Record the status and continue to step 13. No PR → the documented pre-PR path, and the receipt box reads `n/a: no PR`.
 
    Read-only check, any time: `runner review-receipt verify --pr <N>`
    prints `current | absent | stale` and exits `0 | 3 | 4`.

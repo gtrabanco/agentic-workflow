@@ -4,7 +4,7 @@ Use this route only for `/triage-issue --prioritize-now <unit> F<k> [F<j> …]`
 after `/fold-findings` leaves rows unresolved.
 
 1. Read the target unit's SPEC, frozen acceptance, current PR HEAD, the full
-   findings carrier — the unit doc's `## Findings` for a migrated unit (#308),
+   findings carrier — the unit doc's `## Findings` for a migrated unit,
    `review-findings.md` for a legacy one, probed in that order and never both —
    and the evidence for every named row. Confirm the row is still open in its own
    carrier: `folded: no` in a legacy ledger, still present in `## Findings` for a
@@ -34,7 +34,7 @@ after `/fold-findings` leaves rows unresolved.
    - A finding disproved by current evidence is `disputed`. Preserve the row
      and show the evidence; do not mark it folded or silently delete it.
    - A `fix-now` finding whose owning stage is `product` — the finding is
-     against the product half, not the code — is `product-repair` (#293). Run
+     against the product half, not the code — is `product-repair`. Run
      `runner unit-route <unit>`;
      its `route: product` line prints the lane hand-off (`/unit-lane <unit>` for a feature, `/unit-lane --fix <n>`
      for a fix): the lane repairs the half, its review step re-judges it. Never
@@ -54,7 +54,7 @@ invocation — `execute-phase --repair <receipt>` — and this skill switches to
 
 - the direction's three review-economics inputs are in place: the computed
   correction budget (#362, absorbed by #437), slice-based review, and machine
-  gate receipts (#409);
+  gate receipts;
 - the retirement is **measured**, per the direction's measured-acceptance rule —
   never declared on the strength of an impression;
 - **the winning command exists.** `execute-phase --repair` must be shipped and

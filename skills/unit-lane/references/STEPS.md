@@ -22,8 +22,8 @@ review → docs → release. The catalog returns a filtered, ordered subset.
 restated here: the review's session count follows the unit's recorded risk tier,
 and the one owner of what each mode means is `review-topology@1` in
 [`skills/review-change/SKILL.md`](../../review-change/SKILL.md) §Session topology
-(per-tier values: `packages/agentic-workflow/src/runner/catalog.json`
-`reviewTopology`; reader: `runner ceremony review topology <unit>`). A `standard`
+(per-tier values: the catalog's `reviewTopology`; reader: `runner ceremony
+review topology <unit>`). A `standard`
 tier fuses the finder axes into one session; `high` keeps one per pass; the
 `--adversarial N` route is isolated at every tier.
 
@@ -60,6 +60,5 @@ replace the template's placeholder line with the host's own values, omitting
 any field the host did not report. Later writes are a re-cut only, and a
 re-cut preserves a carried value, so a placeholder left unreplaced at creation
 is never repaired afterwards. The field set's shape and its malformed-value
-refusals are owned by `packages/agentic-workflow-schema/src/doc-provenance.ts`,
-published at `packages/agentic-workflow-schema/README.md` (`doc-provenance@1`)
-— cited, never restated here (IR11).
+refusals are owned by `@gtrabanco/agentic-workflow-schema`'s `doc-provenance@1`
+contract — cited, never restated here (IR11).
