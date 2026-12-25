@@ -90,3 +90,36 @@ Environment notes for every leg:
   added to pi-core's tsconfig because the dts emit needs the type roots.
 - Handoff: baton `Legs: 2 → 3`, `Phase: P4`. Leg 3 picks up P4 (the three
   red-first suites) with P5–P10 still unexecuted.
+
+## Leg 3 (phases P4–P10 — the suites, capabilities@1, seams, docs, gate)
+
+- What: P4 red-first suites (`659da9ba9`), P5 capabilities@1 (`5aa27656e`), P6
+  normative surfaces + grammar (`e13dd5afc`), P7 host-leaves confirmation, P8
+  the decision-profile donation seam + vendor-neutral re-home (`8440b2d87` red,
+  `a2d7bd287` green), P9 docs/architecture/publish job/train parity
+  (`c72376354`), P10 the full local gate + the budget/inventory repairs
+  (`2b369c802`), E17–E25 + 9/9 obligations verified (`b7863800f`).
+- Checks: `bun scripts/local-gate.ts --skip-network --jobs 4 --no-bail` PASS 17
+  steps · pi-core suite 392 pass · pi package 1045 pass · schema 1287 pass ·
+  crate 212 suites PASS · nan 138 pass · `version-parity-gate --content` PASS ·
+  `normative-drift` 24 pass · `red-first` PASS · `structural-sibling-pins` PASS ·
+  `test-obligation-tags` PASS 86 suites 0 findings · `phase-lint` PASS 10/10 ·
+  `unit-doc validate` ok true · `docs-generate --check` PASS ·
+  `skill-context --documents` PASS.
+- Decisions: the capabilities@1 manifest is derived from the tree by
+  `scripts/capabilities.ts` into `src/capabilities.generated.ts`, with the
+  normative-surfaces rows on `capability-manifest.ts` (`CAPABILITY_IDS`,
+  `HOST_REQUIREMENTS`) + a `block:capabilities-grammar@1` in the pi-core README;
+  the decision-profile seam mirrors `config/presets.ts`'s registration/validate/
+  refuse-loudly pattern and is provider-neutral; the pi-core publish job chains
+  after schema+crate and before pi-publish; the P2 `docs/LOGS.md` citation edit
+  was reverted and history rewritten (local-only branch) for the journal
+  single-writer gate, every unit-doc SHA re-cited to the rewritten SHAs; the
+  diff-guard 4310-line/392-file breach is recorded as the unit's exception (a
+  43-module extraction, no diff shrunk).
+- Handoff: baton `Legs: 3 → 4`, `Phase: coherence-review`. All ten phases are
+  done; the one remaining step is the relay's independent coherence-review leg
+  — a fresh leg reviews the whole result against the charter + AC1–AC5, then
+  does the close-out duties (push, PR with `Closes #1109`, `/review-change`
+  receipt at the PR head, `Review: receipt current at <40-hex>`, `runner relay
+  check 1109-pi-core-extract` to PASS before `State: Complete`).

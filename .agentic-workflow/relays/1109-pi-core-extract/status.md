@@ -1,77 +1,93 @@
 # Baton — 1109-pi-core-extract
 
 State: Active
-Legs: 2 → 3
-Phase: P4
-Location: branch `feat/1109-pi-core-extract` @ 41e8a4e59 (baton commit is the
-  next one; P2 at f1fbac9e9, P3 at 2b452fdf2, lockfile edge at 0467e0ee2,
-  doc citations at 8139dab4c, evidence at 10bf1a231, docs projection at
-  019148b4e, nan companion at d728f5f88, E15/E16 at 41e8a4e59)
-Progress: P1–P3 DONE.
-  - P2 — the git-`mv` of `routing/`, `conductor/`, `guards/`, `config/`,
-    `stateflow/`, `session-telemetry.ts`, `runner-bin.ts` into
-    `packages/pi-core/src/` (43 modules; family barrels `routing/index.ts`,
-    `guards/index.ts`, `config/index.ts`, `stateflow/index.ts`; `src/index.ts`
-    re-exports every family, naming the runtime `ModelRef`/`StateFlowBackend`
-    to resolve the two collisions with config's same-named types); pi-core's
-    `package.json` gained an `exports` map (every module + each family barrel,
-    `types` → dist / `import` → src, the crate's own pattern) and its
-    `tsconfig.json` gained `"types": ["node"]` (the dts emit needs it; the pi
-    package relied on the implicit auto-include). The 35 core-only suites and
-    `test/fixtures/advance-runner.ts` moved to `packages/pi-core/test/`.
-  - P3 — the pi package imports `@gtrabanco/pi-core/<family>/<module>` (and
-    `…/session-telemetry`, `…/runner-bin`), declares the exact pi-core pin
-    (`5.0.3`), the lockfile records the edge; the gate's `TYPECHECK_PACKAGES`
-    includes pi-core and a `pi-core-suite-bun` step runs its suite; the
-    ledger-ownership map's tier-cost owner is `pi-core:session-telemetry`; the
-    test-obligation `protects=` paths follow the move; `mutation-check.ts`
-    repoints its core rows at `../pi-core/src/...` and rebuilds pi-core when a
-    core mutant is applied. The companion `@gtrabanco/pi-nan-agentic-workflow`
-    was rewired too (deep dist config imports → `@gtrabanco/pi-core/config/*`,
-    peer dep pi-core `>=5.0.3`) and `tests/typescript-patterns.test.ts`'s
-    package census gained pi-core. Historical unit-doc citations of the moved
-    paths are repointed (`8139dab4c`); the docs projection re-emitted its
-    pi-core + unit-1109 rows (`019148b4e`).
-Evidence: `docs/features/1109-pi-core-extract/SPEC.md` `## Log` E12–E16 ·
-  P2 validators: grep over `packages/pi-agentic-workflow/src` for
-  `src/(conductor|routing|guards|stateflow|config)` counts 0 ·
-  `bun run --cwd packages/pi-core build` exit 0 (43 files) ·
-  P3 validator `bun check -p tsconfig.json` (cwd pi-agentic-workflow) exit 0
-  (37 files) · `bun run --cwd packages/pi-agentic-workflow test` 1042 pass /
-  0 fail (80 files) + `RUNNER-SUBCOMMANDS pass: 87 names` ·
-  `bun run --cwd packages/pi-core test` 379 pass / 0 fail (34 files) ·
-  `bun run --cwd packages/pi-nan-agentic-workflow test` 138 pass / 0 fail ·
-  `bun run --cwd packages/agentic-workflow test` 212 suites PASS ·
-  `bun scripts/local-gate.ts --only typecheck --skip-network` PASS ·
-  `bun install --frozen-lockfile` exit 0 · `unit-doc validate` ok true ·
-  `phase-lint` PASS 10/10 · `red-first` PASS · `structural-sibling-pins` PASS ·
-  `test-obligation-tags` PASS (86 suites, 0 findings) · `docs-generate --check`
-  PASS · `skill-context` PASS.
-Gaps: P4–P10 unexecuted — the three red-first suites
-  (`packages/pi-core/test/core-boundary.test.ts`,
-  `packages/pi-core/test/capabilities.test.ts`,
-  `packages/pi-agentic-workflow/test/adapter-surface.test.ts`), the
-  capabilities@1 schema export + emitter (P5), the normative-surfaces rows
-  (P6), the host-side leaves confirmation (P7 — the picker/subagent/extension
-  files already stayed in the pi package), the donation seams + the
-  decision-profile seam born in pi-core + the signals re-export (P8), HOSTS.md
-  + architecture invariants + PACKAGES/README rendered-fact + changeset minor
-  for both packages + one-train parity (P9), the full local gate (P10), then
-  the coherence-review leg, then the close-out duties (push, PR with Closes
-  #1109, review receipt, relay check).
+Legs: 3 → 4
+Phase: done
+Location: branch `feat/1109-pi-core-extract` (local-only, never pushed) at
+  `b7863800f` (baton commit is the next one). Landmark commits: P1 skeleton
+  `448fb3270`, P2 move `05b365e2c`, P3 rewire `9a2ed2bdd`, P4 red-first suites
+  `659da9ba9`, P5 capabilities@1 `5aa27656e`, P6 surfaces+grammar `e13dd5afc`,
+  P8 decision seam `a2d7bd287`, P9 docs/architecture/publish job `c72376354`,
+  P10 gate repairs `2b369c802`, E23–E25 `b7863800f`; the journal-history repair
+  and the SHA re-cite committed between P9 and the baton.
+Progress: **P1–P10 all DONE**, obligations 9/9 verified, local gate green.
+  - P4 — the three red-first suites committed alone first (`659da9ba9`): 
+    `packages/pi-core/test/core-boundary.test.ts` (AC1: no host imports — the
+    static/dynamic/require specifier scan + the manifest dependency-set scan),
+    `packages/pi-core/test/capabilities.test.ts` (AC3: schema grammar export +
+    one row per capability + deterministic rendering), 
+    `packages/pi-agentic-workflow/test/adapter-surface.test.ts` (AC2: no deep
+    core imports, no moved-family copy, the `pi` manifest + `files` +
+    `config-extension@1` frozen). Each carries its `test-obligation:` head.
+  - P5 — `capabilities@1` `5aa27656e`: `packages/agentic-workflow-schema/src/
+    capability-manifest.ts` (`CAPABILITIES_CONTRACT_ID`, `CAPABILITY_IDS` 8,
+    `HOST_REQUIREMENTS` 9, `validateCapabilityManifest`) + its suite
+    `test/capability-manifest.test.ts`; `capability-manifest.schema.json` +
+    `exports`/`files`; the pi-core emitter `scripts/capabilities.ts` and the
+    derived `src/capabilities.generated.ts` exported from the pi-core barrel.
+  - P6 — `normative-surfaces@1` rows (`e13dd5afc`) in AGENTS.md:
+    `capability-id-vocabulary`, `host-requirement-vocabulary` (schema-export
+    on `capability-manifest.ts`), `capabilities-manifest` (schema-export
+    `CAPABILITIES`), `capabilities-grammar` (`block:capabilities-grammar@1` in
+    `packages/pi-core/README.md`), and the pi-core README carrying that block.
+  - P7 — host-side leaves confirmed stayed pi-side (`settings/picker.ts`,
+    `extension/{index,subagents,subagents-entry}.ts`, `session-titles.ts`,
+    `runtime.ts`); `rg '@earendil-works|pi-tui' packages/pi-core/src` = 0.
+  - P8 — the decision-profile donation seam born in pi-core (`a2d7bd287`):
+    `packages/pi-core/src/config/decision-profiles.ts` (`DecisionProfile`,
+    `registerDecisionProfile`/`getDecisionProfiles`/`findDecisionProfile`,
+    registration-time `TypeError` refusal), its red-first suite
+    `test/decision-profiles.test.ts` (red `8440b2d87`, green 5 pass), the
+    `vendor-neutral.test.ts` re-homed to pi-core (`8440b2d87`), the config
+    barrel + `./config/decision-profiles` export.
+  - P9 — docs/architecture (`c72376354`): `docs/workflow/HOSTS.md` (the host
+    matrix, single owner), `AI-003` in ARCHITECTURAL_INVARIANTS.md, the
+    ARCHITECTURE.md modules/layers fill, the charter boundary slot row,
+    PACKAGES.md 13 members, README count-fact + rendered-facts row, the
+    `.changeset/1109-pi-core-extract.md` (pi-core minor, pi-agentic-workflow
+    minor, pi-nan patch, schema minor, crate patch), the CHANGELOG pi-core
+    5.0.3 row, the `pi-core-publish` job in `.github/workflows/publish.yml`,
+    the release-workflows counts, the reading-coverage rows.
+  - P10 — the full local gate green and the repairs (`2b369c802` + the
+    journal-history repair): `bun scripts/local-gate.ts --skip-network --jobs 4
+    --no-bail` PASS 17 steps; guide budgets re-based (AGENTS.md 869/267/602/
+    19110, PACKAGES.md 112/2564; the AGENTS.md transfer prefix trimmed to
+    32758 B under the 32768 B ceiling); the four capability surfaces claimed in
+    the `normative-surface-grammar` row of GATE_INVENTORY.md; the four
+    capabilities surfaces; the diff-guard exception recorded (E25 — the whole
+    unit is 4310 lines / 392 files, a 43-module extraction; recorded per P10's
+    validator cell, no diff shrunk).
+Evidence: `docs/features/1109-pi-core-extract/SPEC.md` `## Log` E17–E25 ·
+  `planning-obligations.md` 9/9 `verified` · local gate 17 steps PASS ·
+  pi-core suite 392 pass / pi package 1045 pass / schema 1287 pass / crate 212
+  suites PASS / nan 138 pass · `version-parity-gate --content` PASS ·
+  `normative-drift` 24 pass · `red-first` PASS · `structural-sibling-pins` PASS ·
+  `test-obligation-tags` PASS 86 suites 0 findings · `phase-lint` PASS 10/10 ·
+  `unit-doc validate` ok true · `docs-generate --check` PASS.
+Gaps: **the relay's independent coherence-review leg has not run yet.** It is
+  the one remaining step: a fresh leg performs the independent final review of
+  the whole result against the charter + AC1–AC5, records the verdict in the
+  packet, then does the close-out duties (push the branch, open the PR with
+  `Closes #1109`, post the `/review-change` receipt at the PR head, record
+  `Review: receipt current at <40-hex>`, run `runner relay check
+  1109-pi-core-extract` to PASS before `State: Complete`).
 Facts the successor needs:
-  - `pi-core/package.json` `files` lists README.md / CHANGELOG.md / LICENSE
-    and the package has none yet — P9's docs duty (plus the companion
-    CHANGELOG row / changeset both packages minor, AC5).
-  - The gate's `version-parity-content` step is RED for the pi-core
-    companion-row-missing (`version-parity-gate.ts --content`), and
-    `tests/release-workflows.test.ts` fails the per-member publish-job check
-    (pi-core has no publish job in `.github/workflows/publish.yml`) — both are
-    the release-train duty ride P9/P10 per the charter.
-  - `pi-nan-agentic-workflow`'s peer dep moved from pi-agentic-workflow to
-    pi-core (`>=5.0.3`); its `package.json` + lockfile edge are committed
-    (`d728f5f88`).
-  - The `code.md` / `units.md` / `ROADMAP.md` rows for pi-core and unit 1109
-    were emitted by `docs-generate` (never hand-edit them).
+  - The branch is **local-only, never pushed**. The P2 citation commit that
+    edited `docs/LOGS.md` was reverted and the history rewritten (filter-branch)
+    to satisfy the journal's single-writer gate; every commit SHA in the unit
+    doc was re-cited to the rewritten SHAs. The branch is safe to push (no
+    remote ref to force-push).
+  - `bun packages/agentic-workflow/dist/bin/agentic-workflow.js diff-guard --base
+    origin/main --unit 1109` exits 1 (4310 lines / 392 files) — the recorded
+    exception (E25), not a blocker.
+  - The `docs/LOGS.md` journal now matches origin/main across the range (no
+    journal edits in the unit).
+  - The compiled binary `packages/agentic-workflow/dist-compile/agentic-workflow`
+    was built locally for `tests/bench-aot.test.ts` (a gitignored artifact).
+  - `.pi/.telemetry/sessions.jsonl` and `docs/workflow/TIER_COST.md` carry
+    concurrent telemetry-writer churn — never staged into a phase commit.
+  - Pre-existing real gate gaps from earlier legs that resolved in P10: the
+    pi-core version-parity companion row and the pi-core publish job are now
+    present and `version-parity-gate --content` + `release-workflows` pass.
 Blockers: none
-Review: pending
+Review: pending (the coherence-review leg)
