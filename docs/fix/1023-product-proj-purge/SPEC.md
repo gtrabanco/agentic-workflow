@@ -482,15 +482,50 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `a6a2420ef`; `runner promise-coherence` exit 0 · `verdict PASS` · 67 claims
   checked; `bun test packages/agentic-workflow/test/promise-coherence.test.ts`
   exit 0 · 47 pass / 0 fail; the full crate suite exit 0.
+- **E9** — 2026-12-25, the internal-changeset marker suite landed alone observed
+  red at `4d8dd1c6c`: `bun test tests/lint-changeset.test.ts` exit 1 · 19 pass
+  / 2 fail — both refuse cases (a bare `doc-provenance: internal` marker, an
+  internal marker whose phrase claims a user outcome) failing with the check
+  absent, the two accept cases passing vacuously; at the green commit
+  `8165b54ae` exit 0 · 21 pass / 0 fail. `bun scripts/lint-changeset.ts` over
+  the `.changeset/` directory exit 0 · 121 files ok; `bun scripts/lint-changeset.ts
+  .changeset/product-proj-purge.md` exit 0 · `ok product-proj-purge.md` (the
+  unit's own changeset carries `doc-provenance: internal — no user-facing
+  outcome …` and stays accepted); `bun scripts/red-first.ts` exit 0 · 49 pairs ·
+  0 findings / PASS; `bun build scripts/lint-changeset.ts --target=bun` exit 0
+  (no tsconfig covers `scripts/`, so the bun parse is the syntax check).
+- **E10** — 2026-12-25, the detection-only historical companion-row scan over
+  `CHANGELOG.md` (CHANGELOG is append-only; nothing rewritten, no new script —
+  a one-off read only): rows matching the companion shape
+  `| <version> | <date> | <type> | <what changed> |` = 667, of which
+  `internal`-mention rows = 24 and `doc-provenance: internal` marked rows = 0
+  (the marker predates no historical row — the convention is forward-only).
+  Detection-only as OQ6 ordered; no historical row carries the marker and none
+  is rewritten.
+- **P5** — 2026-12-25, P4 landed: the convention paragraph in
+  `docs/workflow/PACKAGES.md` ("Internal changesets declare the nil user
+  outcome", the `doc-provenance: internal — no user-facing outcome …` marker
+  line, the shape-only validation, the no-heuristic-classification rule) with
+  the document budget re-pinned by the manifest's own arithmetic
+  `ceil(122 x 1.10) = 135` lines and `ceil(2739 x 1.10) = 3013` est; the
+  `internalMarkerError` shape check in `scripts/lint-changeset.ts` behind the
+  red-first suite (`4d8dd1c6c` red → `8165b54ae` green); the detection-only
+  historical scan recorded in E10. Commits `4d8dd1c6c`, `8165b54ae`,
+  `b918c5e08`. Checks: `bun packages/agentic-workflow/bin/agentic-workflow.ts
+  skill-context --documents` exit 0 · `PASS context documents: 9 budgeted
+  documents`; `runner promise-coherence` exit 0 · `verdict PASS` · 67 claims;
+  `bun test tests/guide-split.test.ts` 17 pass / 0 fail; `runner docs-generate
+  --check` exit 0 · PASS; `bun scripts/skill-lint.ts` exit 0 · `verdict: PASS`.
+  Next: P5's verification close (ac-hash re-run, evidence rows, gate PASS,
+  residual-classify inventory).
 
 ## Next
 
-P4: the changeset-policy materialization red-first — the convention paragraph in
-`docs/workflow/PACKAGES.md`, the `tests/lint-changeset.test.ts` cases landing
-first observed red (a marker-less internal changeset refused, a bad shape
-refused, a well-formed one passing), then the check in `scripts/lint-changeset.ts`,
-and the detection-only historical companion-row scan; then P5's verification
-close.
+P5: verification close — re-run `unit-doc 1023-product-proj-purge section-hash`
+against the final AC bytes → `ac-hash:` frontmatter, evidence rows per AC,
+progress log, budgets re-pin final, `bun scripts/local-gate.ts` PASS, and the
+residual-classify inventory (`runner residual-classify --inventory --base
+<rev>`) naming the op and the two checks as the added surfaces.
 
 ## References
 
