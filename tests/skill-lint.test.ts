@@ -116,7 +116,7 @@ test("a clean skill passes and the report names the scan scope (O10)", () => {
   withFixture({ "clean-skill": CLEAN_SKILL }, (root) => {
     const result = scan(root);
     assertClean(result);
-    assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 9 check\(s\) · root /m);
+    assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 10 check\(s\) · root /m);
     assert.match(result.stdout, /^skill-lint: 0 finding\(s\) in 0 file\(s\)$/m);
   });
 });
@@ -470,7 +470,7 @@ const oversizedSkill = (lines: number = 900): string =>
 /** The tail every reader of the block depends on, absent when a write is lost. */
 const assertBlockTail = (result: ScanResult, lines: number): void => {
   const last = JSON.stringify(result.stdout.slice(-120));
-  assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 9 check\(s\) · root /m, `the header line is missing; tail: ${last}`);
+  assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 10 check\(s\) · root /m, `the header line is missing; tail: ${last}`);
   assert.match(result.stdout, new RegExp(`^warnings: ${lines} \\(report-only — they never fail the verdict\\)$`, "m"), `the warnings tally is missing; tail: ${last}`);
   assert.match(result.stdout, /^skill-lint: 0 finding\(s\) in 0 file\(s\)$/m, `the findings tally is missing; tail: ${last}`);
   assert.match(result.stdout, /^verdict: PASS$/m, `the verdict line is missing; tail: ${last}`);
