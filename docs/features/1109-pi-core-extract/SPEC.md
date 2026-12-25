@@ -275,6 +275,7 @@ relay-next: create .agentic-workflow/relays/1109-pi-core-extract/ (charter → d
 - **P10** — 2026-12-25 — the full local gate run and the verification repairs: the guide budgets re-based (`AGENTS.md` 869 lines / 267 machine / 602 prose / 19110 est; `docs/workflow/PACKAGES.md` 112 lines / 2564 est — the `AGENTS.md` transfer prefix trimmed to 32758 B under the 32768 B ceiling), the four new capability surfaces claimed in the `normative-surface-grammar` row of `docs/workflow/GATE_INVENTORY.md`, at `2b369c802`; the `docs/LOGS.md` edits from the P2 citation commit reverted and its history rewritten so the journal's single-writer gate passes (the branch was local-only, never pushed); the four P9/P10 obligations in `planning-obligations.md` flipped to `verified`.
 - **E24** — 2026-12-25, P10 validators — `bun scripts/local-gate.ts --skip-network --jobs 4 --no-bail` · PASS 17 step(s) in 320s; `bun packages/agentic-workflow/dist/bin/agentic-workflow.js skill-context --documents` · PASS (9 budgeted documents); `bun test packages/agentic-workflow/test/guide-bytes.test.ts` + `check-skill-context.test.ts` + `prose-gate-inventory.test.ts` · 33 pass / 0 fail; `bun test tests/guide-split.test.ts tests/invocation-drift.test.ts tests/inviolable-rules.test.ts` · 50 pass / 0 fail; `bun scripts/local-gate.ts --only log-immutability --skip-network` · PASS; `bun scripts/red-first.ts` · PASS 0 findings; `bun scripts/structural-sibling-pins.ts` · exit 0; `bun run --cwd packages/pi-core test` · 392 pass / 0 fail (38 files); `bun run --cwd packages/pi-agentic-workflow test` · 1045 pass / 0 fail (81 files); `bun run --cwd packages/agentic-workflow-schema test` · 1287 pass / 0 fail (70 files).
 - **E25** — 2026-12-25, P10 diff-size guard — `bun packages/agentic-workflow/dist/bin/agentic-workflow.js diff-guard --base origin/main --unit 1109` · exit 1 · `DIFF-GUARD BREACH — Lines: 4310 > 400 · Files: 392 > 8` — the exception is this unit's whole-diff scope: the unit is a large extraction (a 43-module move + the new package + its suites + the docs/architecture carrier), landed as ten per-phase commits under their own scopes; no diff was shrunk to fit (no comment/blank/docs/test deletion). Recorded as the unit's diff-guard exception per the plan's P10 validator cell.
+- **E26** — 2026-12-25, leg 5 (F-1 repair + close-out) — `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` · 37 pass / 1 fail → 38 pass / 0 fail; `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` · 24 pass / 0 fail; `skill-context --documents` · FAIL (machine-table 266 != 267) → re-pinned (`machineLines` 266, `linesMax` 868, `estimateMax` 19,076, recorded hand-edit reason in sources) → PASS 9 budgeted documents; `skill-context` · PASS 40 skills; `docs-generate --check` · PASS; `version-parity-gate --content` · PASS; `core-boundary.test.ts` · 2 pass / 0 fail; integration of `origin/main` (8 telemetry/changeset commits) · merged, `TIER_COST.md` union-resolved; `review-receipt emit --pr 1127` · posted, `verify` · receipt current at `91246fa0851c856cc7ccc47446adb177224b1ea5`; `relay check 1109-pi-core-extract` · PASS fingerprint `ac8b2da4af7a7a6d`.
 
 ## Next
 
@@ -285,6 +286,14 @@ charter and AC1–AC5, then the close-out duties (push the branch, open the PR
 with `Closes #1109`, post the `/review-change` receipt at the PR head, record
 `Review: receipt current at <40-hex>`, run `runner relay check 1109-pi-core-extract`
 to PASS before `State: Complete`).
+
+Coherence review: attempt 1 of 3 (leg 4, fresh context) — one blocker (F-1),
+repaired at `95464427b`; attempt 2 of 3 (leg 5) — the correction + changed
+evidence verified, no remaining blocker. PR
+[#1127](https://github.com/gtrabanco/agentic-workflow/pull/1127) opened with
+`Closes #1109`; receipt current at `91246fa0851c856cc7ccc47446adb177224b1ea5`
+· [pr #1127](https://github.com/gtrabanco/agentic-workflow/pull/1127)
+(`runner review-receipt verify --pr 1127` reports it current).
 
 ## References
 
