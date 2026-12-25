@@ -1,0 +1,50 @@
+{
+  "name": "@gtrabanco/pi-core",
+  "version": "5.0.3",
+  "description": "Host-neutral core of the agentic-workflow Pi integration: routing, conductor, guards, config, state flow, telemetry, and the capability manifest every host adapter composes.",
+  "keywords": [
+    "agentic-workflow",
+    "pi",
+    "workflow",
+    "model-routing",
+    "host-neutral"
+  ],
+  "license": "MIT",
+  "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gtrabanco/agentic-workflow.git",
+    "directory": "packages/pi-core"
+  },
+  "homepage": "https://github.com/gtrabanco/agentic-workflow/tree/main/packages/pi-core#readme",
+  "type": "module",
+  "files": [
+    "dist",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18",
+    "bun": ">=1.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun ../../scripts/package-build.ts .",
+    "build:deps": "bun run --cwd ../agentic-workflow-schema build && bun run --cwd ../agentic-workflow build",
+    "test": "bun run build && bun check -p tsconfig.json && bun test --parallel=4 --timeout=10000 test/*.test.{mjs,ts}",
+    "prepublishOnly": "bun run build:deps && bun run build && bun run test",
+    "prepare": "bun run build:deps && bun run build"
+  },
+  "dependencies": {
+    "@gtrabanco/agentic-workflow": "5.0.3",
+    "@gtrabanco/agentic-workflow-schema": "5.0.3",
+    "jsonc-parser": "3.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12"
+  }
+}
