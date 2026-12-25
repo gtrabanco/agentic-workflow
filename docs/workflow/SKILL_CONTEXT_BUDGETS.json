@@ -285,9 +285,10 @@
         }
       },
       "docs/workflow/PACKAGES.md": {
-        "linesMax": 108,
-        "estimateMax": 2499,
+        "linesMax": 135,
+        "estimateMax": 3013,
         "sources": {
+          "fix 1023 P4 (internal-changeset convention, 2026-12-25)": "the changeset-policy materialization adds the internal-changeset convention paragraph (the nil-user-outcome marker the lint validates), so the file measures 122 lines / 2,739 est with `runner skill-context --documents`; both ceilings re-base by the manifest's own arithmetic: ceil(122 x 1.10) = 135 and ceil(2739 x 1.10) = 3013. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "fix 1042 D12 (published AOT platform packages, 2026-12-22)": "the Packages section now counts twelve members and names the eight optional platform binary packages (os/cpu/libc-selected compiled runner binaries executed by the crate launcher, with the JS CLI fallback); measured with `runner skill-context --documents`: 108 lines / 2,499 est, so both ceilings re-pin to the exact measurement (the fix #571 precedent). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #332 (unit 332-agents-md-split)": "verbatim relocation of the guide's Packages section (bun workspace, one lockfile, pin rules, version parity, changesets, publish channels). Measured 78 lines / 1933 est; ceilings ceil(78 x 1.10) = 86 and ceil(1933 x 1.10) = 2127.",
           "issue #375 (unit 375-release-notes-rendering)": "the release body's contract joined the changeset-format bullet this document already owns: rendered sections, the heading convention (a changeset body's first line), the channel install block and the canary delta. Measured at the change with `runner skill-context --documents`: 91 lines / 2164 est; ceilings re-based to ceil(91 x 1.10) = 101 and ceil(2164 x 1.10) = 2381."
