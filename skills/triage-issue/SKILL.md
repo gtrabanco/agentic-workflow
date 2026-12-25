@@ -81,7 +81,7 @@ end-of-document duties; this list is first on purpose).
 
 ## Step 0 — Discover the project (always first)
 
-**Backlog-sweep citation (S9 c, from #218).** Every newly opened issue must
+**Backlog-sweep citation (S9 c).** Every newly opened issue must
 cite its backlog-sweep `Checked:` line in the body — procedural, auditable
 after the fact. When triaging a new issue on behalf of the user, the body
 includes a `Checked: <what was searched>` line.

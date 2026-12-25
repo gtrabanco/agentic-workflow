@@ -72,8 +72,7 @@
    `runner audit-pr-gate comment --pr <N> --head <head
    SHA> --gates-json <gate map>`: it builds the fixed body for the verdict it
    derived — the `audit-pr:merge-ready` marker on MERGE-READY and
-   the `audit-pr:blocked` marker on BLOCKED (issue #698
-   S7) — posts once, re-reads, and **exits non-zero unless the newest marker
+   the `audit-pr:blocked` marker on BLOCKED (S7) — posts once, re-reads, and **exits non-zero unless the newest marker
    names the head**. **Idempotent by marker** — same SHA skips, an older SHA
    re-posts (newest wins). A BLOCKED verdict never leaves the page green: its
    receipt carries the blockers and the route, so the failure survives the

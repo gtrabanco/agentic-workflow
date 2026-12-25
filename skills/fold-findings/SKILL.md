@@ -105,11 +105,11 @@ Per Workflow conventions, read:
    was built to mean: a class the loop refuses to repair is a planning defect,
    not more folds. Document the escalation as `F<next> (class: <mechanism>,
    replaces F<a> + F<b> + …)` in the ledger.
-4. **Evidence-bound check (S10, from #218).** Before processing, verify every
+4. **Evidence-bound check (S10).** Before processing, verify every
    finding's citation: the cited `file:line` exists and the snippet matches the
    working tree verbatim. Wrong-citation and position-drift findings are
    discarded mechanically — `refuted` with evidence, no cycle consumed.
-5. **Reviewer anti-invention check (S10, from #205).** Any new finding surfaced
+5. **Reviewer anti-invention check (S10).** Any new finding surfaced
    during fold must be grounded in **provably-changed bytes** (git-computed) or
    a **mis-run cited check** (the cited validator's own output contradicts it).
    A finding without changed-bytes grounding is a report-note, never fix-now.
@@ -197,8 +197,7 @@ no schema field). Eight fields, always present:
   `fold-findings:repair` marker with the route the facts support.
   `Branch:` above prints that route verbatim — never the hand-picked value.
   `RE-REVIEW-SKIPPED` and `RE-REVIEW-OPTIONAL` are merge currency; the other
-  four grant nothing and keep their existing continuation (issue #698 S4/S9,
-  issue #880).
+  four grant nothing and keep their existing continuation.
 - **Emission order:** bookkeeping commits first and the repair
   receipt last, and the gate evidence it reads is the producer's own run: by
   `gate-producer@1`'s `ordering` that run signs the closing
@@ -209,7 +208,7 @@ no schema field). Eight fields, always present:
   other.
 - **A `workflow` row is not folded.** A ceremony finding is
   an agentic-workflow defect, not the project's: search the upstream tracker
- and offer to file it. It is
+  and offer to file it. It is
   `report-only`, never a taken queue row, so it earns no correction round.
 - The `Fold diff` shortstat comes from a real `git diff` run over the batch's
   commits.
@@ -233,9 +232,9 @@ ran; it is never the recommendation.
 **Freeze-batch (product owner present).** Any taken `fix-now` row whose `Route`
 cell begins `product owner`, `product-owned` or `owned by product` (head-anchored,
 identical to `runner unit-route`'s `PRODUCT_ROUTE` regex,
-per `#293`) freezes the batch too —
+per the `PRODUCT_ROUTE` rule) freezes the batch too —
 nothing folds, no `folded: yes` flips, no commits: the fold loop repairs source,
-never authority (`pre-execution-review` POLICY §4, `#293`). The receipt records
+never authority (`pre-execution-review` POLICY §4). The receipt records
 the `PRODUCT-ROUTE` branch and the retained row ids; the consumer is the
 router's printed `route: product` lane hand-off. Full condition and hand-off
 table: [`FOLD_PROCESS.md`](references/FOLD_PROCESS.md) §Batch classification.
@@ -392,7 +391,7 @@ decision to skip.
   the retired ledger's `high` forced (the conversion maps `high` → `CRITICAL`).
   Frozen fields are never edited to reach a branch.
 - **SKIPPED with sweep (S9).** `RE-REVIEW-SKIPPED` is printed when the batch
-  is docs-only + has a green sweep declaration (#315's claim kind), even
+  is docs-only + has a green sweep declaration, even
   without a prior consumer decision. This is the default inversion: skip is
   the machine-decided default for docs-only + sweep green. Prior consumer
   decision is still accepted (backwards-compatible).

@@ -32,7 +32,7 @@ true per the catalog. A skipped step is recorded in the Evidence section as
 `n/a: <reason>`, not omitted entirely.
 
 **When the project declares a ceremony profile** (`ceremony-profile@1`, owned
-by the guide's `## Project charter` — issue #436): the triage block itself
+by the guide's `## Project charter`): the triage block itself
 applies it — a step whose piece the profile discards arrives in `Skipped`
 carrying the receipt (`<step>: ceremony-profile@1: <piece> discarded by project
 charter`). The receipt is a valid, recorded route: record it in Evidence as
@@ -54,7 +54,7 @@ restated here (IR11).
 
 ## The provenance stamp's `created_by`
 
-`created_by` (issue #747 — *who thought the unit*) is the one stamp field the
+`created_by` (*who thought the unit*) is the one stamp field the
 lane itself writes: at the doc's **first** provenance write — creation —
 replace the template's placeholder line with the host's own values, omitting
 any field the host did not report. Later writes are a re-cut only, and a

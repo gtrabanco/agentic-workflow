@@ -105,7 +105,7 @@ the HEAD sha and start time at session open.
      claim about a PR/issue state is checked with the forge in the same turn
      (`gh pr view <N> --json state,mergedAt`) before it is written. A log that
      records a state the forge contradicts is a false record that the next
-     review must chase (fix #157's F14). Write the actual state: "PR #N open,
+     review must chase (F14). Write the actual state: "PR #N open,
      awaiting the human merge".
 
 4. **Render and write the entry** — the mechanical facts (timestamp, branch,
@@ -121,7 +121,7 @@ the HEAD sha and start time at session open.
    The renderer writes nothing; its output lands where the project opted in:
 
    - **No fragment carrier** (the default): `docs/LOGS.md`, appended at the end.
-   - **Fragment carrier** (`.agentic-workflow/journal/` exists — issue #405):
+   - **Fragment carrier** (`.agentic-workflow/journal/` exists):
      the fragment writer (`runner journal write --kind narrative …`), never
      `docs/LOGS.md` (the aggregator owns that file). Its refusal on a second
      entry of one kind and the grammar owner (`journal-fragment-grammar@1` +

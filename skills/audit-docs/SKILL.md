@@ -89,7 +89,7 @@ run the command shown, don't infer.
       `skills/phase-contract/SKILL.md`) must print `verdict PASS`, and
       `runner ceremony docs check-phase-labels --slug <slug>` must
       answer `valid: true`. A `S#` hit in a lane-era doc is not a phase label:
-      since #308 `S#` is the requirement id.
+      since the re-cut shape `S#` is the requirement id.
     - **legacy carriers only** — `grep -rnE '\bS[0-9]+\b|\bStep [0-9]' docs/features/*/{PLAN,TASKS,progress}.md`
       must return nothing: plans use `P1, P2, …` ("phases") only. Any hit: LOW
       (rename), plus check the executor argument still resolves; a hit quoting only

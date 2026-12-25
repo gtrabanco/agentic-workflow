@@ -29,7 +29,7 @@ merge step.
 or stale one routed to `/review-change` (or repair receipt, 03 step 1), and
 evaluates only the delivery gates below.
 
-## Tier-gated entry (unit 974 S3, #829)
+## Tier-gated entry
 
 This **session** runs for the `high` tier only (`/review-change`, then
 `/audit-pr`). A `standard`-tier PR closes **receipt-only** on the machine gate:
@@ -161,7 +161,7 @@ runner forge-read pr <N> --comments
   the head; route to `/review-change` — unless a current `fold-findings:repair`
   receipt satisfies this gate (03 step 1).
 - **stale** — a marker exists but its `sha` does not equal `headRefOid`. Before
-  voiding, apply the scope-aware judge (fix/286, #182 AC 3/9): a receipt that
+  voiding, apply the scope-aware judge (AC 3/9): a receipt that
   recorded a scope manifest (`scope=<64-hex>` in the marker) stays **current**
   when the head delta (receipt sha → head, `git diff --name-only`) touches only
   non-affecting paths — the closed classes (session log `docs/LOGS.md`, the

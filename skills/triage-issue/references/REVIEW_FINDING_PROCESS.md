@@ -53,7 +53,7 @@ invocation — `execute-phase --repair <receipt>` — and this skill switches to
 **only when the fold-findings retirement triggers are green**:
 
 - the direction's three review-economics inputs are in place: the computed
-  correction budget (#362, absorbed by #437), slice-based review, and machine
+  correction budget, slice-based review, and machine
   gate receipts;
 - the retirement is **measured**, per the direction's measured-acceptance rule —
   never declared on the strength of an impression;

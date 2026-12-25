@@ -191,7 +191,7 @@ step 4:
   validation are owned by
   [bootstrap discovery](references/BOOTSTRAP_DISCOVERY.md) §Charter interview and
   [bootstrap write](references/BOOTSTRAP_WRITE.md) step 4.
-- **Layer 3's answers materialize — never stay prose (unit 557, issue #564):**
+- **Layer 3's answers materialize — never stay prose:**
   every `prose-only` boundary the interview records is an item the write step
   settles as a scaffolded rule, a filed target-forge issue, or a recorded
   decline — one consent question each, and a `no` writes nothing and leaves a
@@ -278,8 +278,7 @@ surfaces at emission; run it before the unit doc's first commit.
   project is asked for it and an existing one is offered it additively, with
   consent, in upgrade mode. Declining writes nothing; no format means markdown
   with the degradation reported, never a silent default.
-- **The guide it writes is minimal, and its laws state their enforcement (issue
-  #645 S3).** The scaffold follows the doctrine owned by
+- **The guide it writes is minimal, and its laws state their enforcement.** The scaffold follows the doctrine owned by
   [`docs/workflow/SKILL_AUTHORING.md`](../../docs/workflow/SKILL_AUTHORING.md)
   §"The target project's guide": essentials in the always-loaded guide,
   everything else one hop away through a documentation map, and a
@@ -348,8 +347,7 @@ surfaces at emission; run it before the unit doc's first commit.
   name — its precedence rule (a value the project wrote always wins) is what
   keeps a re-run safe, and the runner crate validates the block, so a value
   invented here would be refused rather than applied.
-- **The push-range secret scan is consent-gated and never installs itself (issue
-  #552).** One question — "install the push-range secret scan as a `pre-push`
+- **The push-range secret scan is consent-gated and never installs itself.** One question — "install the push-range secret scan as a `pre-push`
   hook?" — joins the hook consents, and a yes chains
   `.agentic-workflow/hooks/secret-scan.sh` (no argv: git's `pre-push` passes `origin <url>`, which the scanner rejects as a usage error — it resolves the push range itself) into `.git/hooks/pre-push`
   (additively, never over a customized hook) and runs
@@ -357,8 +355,7 @@ surfaces at emission; run it before the unit doc's first commit.
   nothing and records the residual, with the hooks README's manual invocation as
   the documented route. It needs only `bun` or `node` and refuses the push by
   name without either — a scanner that cannot look never reports nothing to see.
-- **The secrets-storage question and its section are consent-gated too (issue
-  #937).** "Where does this project store its secrets?" is recorded in `AGENTS.md`
+- **The secrets-storage question and its section are consent-gated too.** "Where does this project store its secrets?" is recorded in `AGENTS.md`
   §Secrets, and a yes seeds the scaffold's declarative `.gitignore` block —
   additively and idempotently, with consent — after which a declared path
   found tracked fails the scan. The block, markers and exact answer vocabulary
@@ -367,8 +364,7 @@ surfaces at emission; run it before the unit doc's first commit.
   level (what it is — and what it is not) is owned by
   `.agentic-workflow/hooks/README.md` §Push-range secret scan. This skill provides
   neither a second copy; `secretsScan.canaries` is offered on canary use (via `runner config set`).
-- **The gate-receipt handshake script is offered with consent (issue #954,
-  slice 9-B).** The merge gate reads the gate's machine evidence, which needs a
+- **The gate-receipt handshake script is offered with consent.** The merge gate reads the gate's machine evidence, which needs a
   gate **script** speaking the `--json <path>` handshake and writing a
   `local-gate-result@1` document (`runner gate-receipt` parses it). One
   consent question asks whether to emit `scripts/local-gate.<ext>` running the

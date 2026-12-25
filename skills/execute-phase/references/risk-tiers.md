@@ -1,7 +1,7 @@
 # Risk tiers — ceremony proportional to risk
 
 > Owner of the `risk-tier-verdict@1` grammar and of the per-tier ceremony table.
-> Unit #360, direction #307; the roadmap row is the issue's canonical link.
+> The roadmap row is the issue's canonical link.
 > Every other file cites this one; nothing restates the table.
 
 The tier is **computed, never chosen**. `runner ceremony tier classify` — the
@@ -81,7 +81,7 @@ tier when the change is also `size_tier: small` (the row states its own limit).
 | `size_tier:small` | a **modulation of `standard`**, never a tier of its own: a **compressed one-doc lane** — investigate, design and plan fold into one short unit doc (objective, ACs, tasks; no separate research/design artifact), then implement + log, **one fused review run**, and **no `audit-pr` session** | the same gates the `standard` tier owes, condensed into the one doc; the fused review's receipt is the durable review record |
 | `high` | the unit-doc ceremony **plus** a named high-risk item in the unit doc's `Impact`/`Non-goals` half, and the full review pass | `/review-change`, then `/audit-pr` before merge |
 
-**The `size_tier:small` row modulates, never replaces (slice 2, #827).**
+**The `size_tier:small` row modulates, never replaces.**
 `size_tier` is a different fact from the risk tier (the verdict block above), so
 the row only modulates the `standard` lane the tier already chose; a unit that
 classifies `prose`, `passive` or `high` keeps its own ceremony. The `high`
@@ -93,7 +93,7 @@ stay as the expanders, so the lane may grow into the standard ceremony and never
 the other way. The modulation is the charter's to adopt, never a silent change
 to an install that never declared it (the `ceremony-profile@1` slot).
 
-**The closeout is tier-gated (unit 974 S3, #829).** The `audit-pr` **session** runs
+**The closeout is tier-gated.** The `audit-pr` **session** runs
 for the `high` tier only: its ordered terminal stage (`/review-change`, then
 `/audit-pr`) is unchanged. A `standard`-tier PR merges with **zero audit-pr
 sessions** — the machine gate's own verdict is the terminal evidence, with the
@@ -159,7 +159,7 @@ answers:
 - **Task-boundary parity.** A boundary triggers the computation and nothing else:
   review starts only when the verdict is `due` or the user explicitly asks. A task
   boundary alone neither starts a review nor advances a reviewed boundary.
-- **Slice review is the `high` tier's cadence (unit 974 S2, #828).** The verdict
+- **Slice review is the `high` tier's cadence.** The verdict
   couples to the tier: a `high`-tier unit reviews each pending slice at its
   boundary (`escalation_line`); a `standard`-tier unit runs **one** review, at
   close, over the union diff — a boundary answers `not_due` with no ground. A

@@ -22,7 +22,7 @@ The appended row: `folded` starts `no` (this skill never sets `folded: yes` —
 that transition belongs solely to `/fold-findings`), and the `route` cell
 carries a **provenance marker** identifying this row was born from a triage
 verdict, not a review/audit pass: `triage #<n> <YYYY-MM-DD>` (the issue number
-and today's date), e.g. `route: fold into phase — triage #86 2026-07-18`. The
+and today's date), e.g. `route: fold into phase — triage #<n> 2026-07-18`. The
 marker sits **inside the existing `route` cell** — no new column, so
 `fold-findings`, `workflow-status`, and the npm schema mirror all keep reading
 the same 7 columns unchanged.

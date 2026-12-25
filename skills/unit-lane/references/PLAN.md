@@ -185,7 +185,7 @@ validator, evidence row — because an ad-hoc deletion skips evidence and a
 planned one cannot. A replacement is a retirement: a task that supersedes an
 existing part (a feature changed for another, a function/code path that does
 the same or better) declares the superseded part retired, and its deletion
-task follows the same three pieces (#340, replace-implies-delete). Three
+task follows the same three pieces (replace-implies-delete). Three
 pieces per retirement task:
 
 - **the negative-capability pin** — the test proving the removed thing cannot
@@ -275,7 +275,7 @@ stages and the row contract stay owned by `unit-lineage` and
 - [ ] Final task is verification (proves the whole unit works); a unit that
       opens a PR ends with the release-settle task
 - [ ] No task reaches into a future-phase concern (docs, release, migrations)
-- [ ] Phases labeled P1, P2, … — `#308`: `S#` is the requirement id (a spec),
+- [ ] Phases labeled P1, P2, … — `S#` is the requirement id (a spec),
       `P#` is the phase label (a task); the two vocabularies never swap roles
 - [ ] Each requirement is cut from the request verbatim: numbered `S#` in
       `## Specs`, one per distinct ask, with the requester's own words as its
@@ -288,7 +288,7 @@ stages and the row contract stay owned by `unit-lineage` and
 - [ ] `## Findings` is present and carries only OPEN rows (empty at plan time)
 - [ ] Both planning ledgers are cut (planning evidence + obligations), in the
       sizing rule's home, with stable ids — `runner unit-doc <slug> validate`
-      exits 0 on the plan-done document (issue #842: the machine refuses silence)
+      exits 0 on the plan-done document (the machine refuses silence)
 
 ## Forbidden
 

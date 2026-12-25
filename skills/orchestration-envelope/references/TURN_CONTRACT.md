@@ -22,7 +22,7 @@ skill's text must name the artifact that placeholder requires — the script
 declares it (`PREREQUISITES` in `runner needs-input`) and
 `runner promise-coherence` checks the disclosure. A box that instructs a
 run the skill never equips reproduces the failure it was written to prevent
-(fix #258 F45/F53: `missing-unit-doc`).
+(`missing-unit-doc`).
 
 **Single owner:** orchestration-envelope/references/TURN_CONTRACT.md. All skills load this + skill-specific additions only. Duplication forbidden. Missing reference = STOP.
 

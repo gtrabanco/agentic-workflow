@@ -48,7 +48,7 @@ mark the finding `DISPUTED` or `BLOCKED` with the reason instead.
 
 When the fold's emitted receipt grants merge currency (`RE-REVIEW-SKIPPED`,
 or `RE-REVIEW-OPTIONAL` without a recorded re-review decision), the
-continuation is cited in the recorded owner order (D2, issue `#822`):
+continuation is cited in the recorded owner order (D2):
 `/review-change` first — the ceremony-preferable default the owner kept —
 and `/audit-pr` the explicitly cited alternative, never ahead of it. The
 same pair is projected into `workflow-status`' `next.alternatives` whenever

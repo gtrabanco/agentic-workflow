@@ -53,8 +53,8 @@ live evidence against a frozen ledger remains a contradiction candidate.
    one of the states above (e.g. a non-standard `scheduled`) maps to the
    **nearest** five-state value, **defaulting to `idea`** when no nearer value
    is evident — so it safely routes to `/unit-lane` rather than skipping
-   design. Worked example: `scheduled → idea` (cross-reference `#51`, which
-   owns the fuller status-vocabulary reconciliation). Note the raw status
+   design. Worked example: `scheduled → idea` (the status vocabulary's own
+   reconciliation owns the fuller mapping). Note the raw status
    string in `workflow_observations` so the mapping is visible, never silent.
 5. **Compute the dependency tree.** For every non-merged unit, build the
    **transitive** depends-on closure and mark each edge met (dep's PR merged)
@@ -209,4 +209,4 @@ The addition is deduped and purely additive: `next.recommended`, `next.tier`,
 and no new envelope field is minted (D2b — the published array is widened, never
 the schema). When the route is not quoted the unmet condition is named once in
 `detail.workflow_observations`, never a silent skip: the same posture the triage
-presentation carries (`one-shot-quote@1`, #826 S8).
+presentation carries (`one-shot-quote@1` S8).

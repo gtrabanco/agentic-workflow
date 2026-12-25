@@ -106,7 +106,7 @@ path-protection checkpoint.
 
 Per the agent guide's **Workflow conventions** + **documentation map**, read the
 unit doc at `docs/features/<NN-slug>/SPEC.md`. Verify it carries `## Tasks` (P1…Pn)
-**and the receipt sections of the shape it is written in** (#308 accepts both):
+**and the receipt sections of the shape it is written in** (either accepted shape):
 the legacy shape carries `## Evidence` + `## Progress log`, a re-cut unit doc carries
 `## Specs`, `## Findings` + `## Log` (its evidence and gate runs are `E`/`G` log
 lines, its progress is `P` lines). If neither pair is present, the unit is not ready —
@@ -181,7 +181,7 @@ owned by `phase-contract`, so a file missing from it is never out of scope
 propagation.
 
 **Orchestrate path** (only when the unit or the operator declares it, issue
-#260): the step dispatches instead of executing in-orchestrator — the delegate
+): the step dispatches instead of executing in-orchestrator — the delegate
 brief, `resources admit`, the model resolution and the verify-by-running rule
 are owned one hop deep by
 [ORCHESTRATE.md](../unit-lane/references/ORCHESTRATE.md); a refused admission or
@@ -320,7 +320,7 @@ These files must be loaded when their topic is active:
 - Never write to `docs/LOGS.md` (S9 4b): LOGS.md must be pure code output —
   no model writes it. The journal is append-only: a wrong past line gets a
   *new correcting line*, never an edit. Machine-authored git-facts entries
-  (the extension's `logSession: true`, #394/#427) also kill the
+  (the extension's `logSession: true`) also kill the
   "hand-tallied figure" class.
 - Self-audit box (S9 d): before committing, re-derive every claim the step's
   persist introduces with pasted output. The turn does not end with unreproduced

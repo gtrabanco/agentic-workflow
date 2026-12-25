@@ -23,7 +23,7 @@ them when a leg runs; this file says what the *lane* requires on top of them.
   resolves, §Transport).
 - Without pi-web the lane still runs legs: `relay.transport` resolves to the
   `subagent` transport, which keeps every leg alive with no daemon (§Degradation;
-  AC2, issue #963). Only an explicit `relay.transport: pi-web` with no bridge
+  AC2). Only an explicit `relay.transport: pi-web` with no bridge
   refuses, and the refusal names the bridge's loss alone.
 - Whether pi-web, its session daemon and the Relay package are actually there is
   the tool doctor's `relay` row, never a local guess: `runner doctor --check relay`
@@ -134,7 +134,7 @@ carrier and gates. Then:
 3. **Ask the owner unless the seam decides it by code.** With a host able to
    dispatch and the packet `bootstrap-needed` or `draft`, the router prints a
    `relay-seam:` line naming the resolved `relay.seam` value. Under `ask` or
-   `inline` — the #722 values that preselect nothing or preselect the inline
+   `inline` — the values that preselect nothing or preselect the inline
    answer — the turn's next action is one question with exactly two answers —
    **relay legs** (dispatch leg 1) or **inline** (`/execute-phase <NN-slug>
    P<k>`) — then **ASK the owner** and **STOP for the answer**: the turn ends
@@ -168,20 +168,20 @@ head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run
 ## The seam's default — `relay.seam`
 
 The owner records which answer the lane acts on at the seam. One key, in the
-unified config (`runner config get relay.seam`), with four values (issue #963
-D5 — the vocabulary is `RELAY_SEAMS` in the schema package):
+unified config (`runner config get relay.seam`), with four values (the
+vocabulary is `RELAY_SEAMS` in the schema package):
 
 | Value | What it does | What it never does |
 |---|---|---|
 | `relays` (shipped default, and what an absent key means) | the decided answer: every unit seeds its baton and dispatches every leg — no question | skip the per-leg consent the host still requires |
 | `never` | the decided answer: every unit runs inline per-phase — no question | dispatch anything |
-| `ask` | the question is printed with no preselection (the #722 meaning) | preselect or act on its own |
+| `ask` | the question is printed with no preselection | preselect or act on its own |
 | `inline` | the question is printed with the inline per-phase answer preselected | skip the question, dispatch anything, or bypass pi-web's own `dispatch_relay` human-consent gate |
 
 A decided value executes **by code, not by question**: the lane reads the
 `relay-seam:` line the router prints and acts on it, never prints the bootstrap
-question. `ask` and `inline` keep their #722 behavior byte-identically — a
-#722-era config file that names `inline` still asks, and one with the key absent
+question. `ask` and `inline` keep their behavior byte-identically — a
+legacy config file that names `inline` still asks, and one with the key absent
 reads the moved default and dispatches. Neither value is an `auto` that invented
 a dispatch: the host's per-call dispatch consent and the subagent delegation
 policy stay exactly as they are; only the lane's own question is collapsed. The
@@ -201,7 +201,7 @@ the schema package:
 | `pi-web` | the bridge emits `pi-web:session-dispatch:v1` with our name and metadata | dispatch with no bridge — an explicit unavailable value refuses named, never silently inherits `subagent` |
 
 A third-party transport is a project extension under
-`.agentic-workflow/extensions/<name>/` (issue #859, S5) reached through `auto`'s
+`.agentic-workflow/extensions/<name>/` (S5) reached through `auto`'s
 discovery — it is never a value of this enum; its consent stays the two existing
 gates (`extensions.enabled` + `consent[]`, off by default). The resolved
 transport and the source that decided it are always recorded: `relay check` and
@@ -411,7 +411,7 @@ the packet:
 | foreign — anywhere else | pi-relay's `dispatch_relay` | pi-relay, untouched |
 
 The two tool tokens never collide because the namespace prefix keeps them
-distinct (the `agentic_workflow_*` convention, issue #274), and each tool
+distinct (the `agentic_workflow_*` convention), and each tool
 refuses the other's packets. This page wins for our packets: `dispatch_relay`
 only handles packets outside the workflow's relay root.
 
@@ -475,11 +475,11 @@ so reading it costs nothing and decides nothing about consent.
 
 | Unit | Relationship |
 |---|---|
-| issue #293 D1/D3/D4 | closed structurally: this seam is D1/D3/D4; D2 (ordered `/audit-pr`) is untouched |
-| issue #260 | complementary: #260 puts atomic *work* on cheap free-context subagents inside a leg; a leg puts *phases* on fresh contexts across sessions |
-| issue #201 | a different layer: #201's `passes` table governs passes spawned inside a leg, the leg's own `model` governs the leg |
-| issue #174 | equivalence, not dependency: a leg with a maintained baton is a state-flow episode whose state is materialized on disk (inspectable in pi-web's Relays panel) |
-| issue #294 | this unit's issue |
+| the relay seam's decisions | closed structurally: this seam is the decided set; the ordered `/audit-pr` rule is untouched |
+| the subagent layer | complementary: it puts atomic *work* on cheap free-context subagents inside a leg; a leg puts *phases* on fresh contexts across sessions |
+| the spawned passes | a different layer: the `passes` table governs passes spawned inside a leg, the leg's own `model` governs the leg |
+| the state-flow episodes | equivalence, not dependency: a leg with a maintained baton is a state-flow episode whose state is materialized on disk (inspectable in pi-web's Relays panel) |
+| this unit | the relay leg contract itself |
 
 ## Checks
 

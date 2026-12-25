@@ -66,7 +66,7 @@ enum, not a competing converter; it always produces a value listed here.
 | Retired ledger (`review-findings.md`, closed units): `high` | — | ✓ | — | — |
 | Retired ledger: `med` | — | — | ✓ | — |
 | Retired ledger: `low` | — | — | — | ✓ |
-| Finder (pre-#361 scale): `critical` | — | ✓ | — | — |
+| Finder (pre-scale): `critical` | — | ✓ | — | — |
 | Finder: `major` | — | — | ✓ | — |
 | Finder: `minor` | — | — | — | ✓ |
 | Planning receipt: `critical` | — | ✓ | — | — |
@@ -291,7 +291,7 @@ state one per finding in its `Route` cell.
 | `plan` | run `runner unit-route <unit>` → `route: replan`; the planning author re-cuts the artifact (SPEC `## Phases`, an obligation row, an acceptance mapping, a ledger) on the same branch with the user's confirmation, then the lane's **`review` step** precedes `execute-phase` | fold it in code and leave the plan describing the old build |
 | `product` | run `runner unit-route <unit>` → `route: product` → `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix): the lane repairs the half through its `design` step, its `review` step re-judges it | patch the product claim into agreement in code |
 | `environment` / `runtime` | the existing retry/`BLOCKED` paths | translate into a PASS, or an issue |
-| `workflow` | surface the advisory: the defect is agentic-workflow's, so search the upstream tracker and, if unreported, offer to file it as a new upstream issue (#703's report vehicle); the row persists `report-only` and grants no repair round | fold it inside the project, mark it `fix-now`, or force a re-review |
+| `workflow` | surface the advisory: the defect is agentic-workflow's, so search the upstream tracker and, if unreported, offer to file it as a new upstream issue (the documented report vehicle); the row persists `report-only` and grants no repair round | fold it inside the project, mark it `fix-now`, or force a re-review |
 
 - `fix-now` with a `plan` or `product` owner keeps its severity but is **not**
   foldable: it appears in the report as replan/re-review work, because the loop that
@@ -304,8 +304,8 @@ state one per finding in its `Route` cell.
 **The workflow advisory.** When a review, fold or audit cycle
 classifies a finding as `workflow`, surface the advisory to the owner in the
 report: this finding looks like an agentic-workflow defect, not a defect of the
-project under development; search the upstream tracker first (#170, #301, #260,
-#698 are the known prior art) and, if unreported, offer to file it. The advisory
+project under development; search the upstream tracker first (the documented
+prior art is the ceremony-failure corpus) and, if unreported, offer to file it. The advisory
 carries the minimal anonymized bundle (runner pin + installed skill versions,
 unit slug + PR number, the markers in play with their SHAs and scopes, the exact
 runner commands with exit codes and the failing check names — nothing else), and

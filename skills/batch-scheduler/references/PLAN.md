@@ -9,12 +9,13 @@ vocabularies and the validator. v2 added the lifecycle delta and
 the triage/soft-dep signals; v3 adds `label_blocked[]` with its
 summary count and the `file-overlap`/`stale-claim` findings; v4
 publishes `claimed_surface` as a non-empty array of surface keys — the field
-addition bumps the version, which is the rule its first landing missed. Issue
-#574 extended two vocabularies only, so it kept the token it found; issue #854
-does the same — a cross-lane file-overlap pair is serialized (one member waits a
+addition bumps the version, which is the rule its first landing missed. Two
+vocabularies were extended without replacing the token already found; a
+cross-lane file-overlap pair is
+serialized instead — a cross-lane file-overlap pair is serialized (one member waits a
 batch with the `file-overlap` reason) instead of being presented parallel beside
 its own finding, and the finding keeps the in-flight pair the planner cannot
-move. Issue #866 adds the `lane-probe` finding: every co-live pair of live lane
+move. The `lane-probe` finding: every co-live pair of live lane
 branches is rehearsed with headless `git merge-tree`, and a conflict names the
 partners, the paths and the recommended merge order — vocabulary only, so the
 token stays `batch-plan@4`.
@@ -86,7 +87,7 @@ token stays `batch-plan@4`.
 | `issue.worktree` | `<feat\|fix>/<issue>-<slug>` — reported, never created. Slug falls back to `unit` when the title is empty (an excluded title, below) |
 | `issue.title` | the guarded title. **Empty** — and only ever empty — when the guard excluded the issue's text: the plan carries no title rather than a placeholder it invented, and `degraded[]` names that issue, the source and the role. |
 | `issue.command` | `/unit-lane --from-issue <N>` |
-| `issue.reason.kind` | `satisfied-inputs` · `surface-conflict` (after the previous occupant) · `soft-ordered` · `untriaged` (no triage anywhere; provisional) · `soft-deps-open` (soft deps not delivered strictly first: other lane, later in the lane, unbatched, or `state unknown`) · `file-overlap` (the row waits a batch because its file claims intersect an earlier lane's; the detail names the partner and the paths) · `cohesion-split` (the lane's token-disjoint occupants split into collision-free sub-groups instead of serializing whole; the detail names the sub-group, and any residual serial pair names the hub token that gated it) — issue #865 added the kind, vocabulary only |
+| `issue.reason.kind` | `satisfied-inputs` · `surface-conflict` (after the previous occupant) · `soft-ordered` · `untriaged` (no triage anywhere; provisional) · `soft-deps-open` (soft deps not delivered strictly first: other lane, later in the lane, unbatched, or `state unknown`) · `file-overlap` (the row waits a batch because its file claims intersect an earlier lane's; the detail names the partner and the paths) · `cohesion-split` (the lane's token-disjoint occupants split into collision-free sub-groups instead of serializing whole; the detail names the sub-group, and any residual serial pair names the hub token that gated it) — the cohesion-split kind, vocabulary only |
 | `issue.triaged` | `false` when the roadmap fix row reads `pending` or `idea` — *registered, not triaged*, the meaning `docs/ROADMAP.md` § Fix status legend owns — **and** the body carries no verdict (`fix-now`, `postponed`, `promoted`, `wontfix`). `planned`+ is triaged, and a body verdict outranks the row |
 | `issue.size_hint` | `light` / `mixed` / `heavy` — the declared `(S)`/`(M)`/`(L)`/`(XL)` token, else the distinct-surface count (1, 2, ≥3). A parenthesised letter outside that set — a body's `[A(X) U(Y) M(Z) D(W)]` git status codes — is prose, so the count decides |
 | `lane.size_hint` | the max of its issues' hints — a fact, never a lane-count policy |
@@ -96,7 +97,7 @@ token stays `batch-plan@4`.
 | `launched[]` | issues running now, on evidence: an `OPEN` PR or an unmerged `fix\|feat/<n>-*` branch, named in `evidence`. A unit doc corroborates, never decides. Excluded from every batch |
 | `label_blocked[]` | issues a hold label keeps unlaunchable (`postponed`, `backlog`, `human-revision-needed`) with those labels — never batched |
 | `new_issues[]` / `closed_since[]` | the lifecycle delta — first seen; closed since with the last known row. |
-| `findings[]` | `cycle` (a wait no batch can satisfy; a wait behind an in-flight unit is a state, direct or transitive, while a genuine loop and its downstream stay cycles) · `orphaned-soft-dep` (a target neither open, in flight, label-blocked, closed-since nor indexed) · `prose-native-mismatch` (a `hard` row without a native `blocked-by`) · `file-overlap` (the pairs the planner cannot serialize — a unit in flight beside another, or beside batch 1 — whose files intersect) · `stale-claim` (a claim that no longer stands, keyed) · `blind-spot` (a batch with two or more issues that declare no surface — it runs serially) · `lane-probe` (a co-live pair of in-flight lane branches whose `git merge-tree` rehearsal conflicts — the detail names the partners, the conflicting paths and the recommended merge order, lower issue first; issue #866) |
+| `findings[]` | `cycle` (a wait no batch can satisfy; a wait behind an in-flight unit is a state, direct or transitive, while a genuine loop and its downstream stay cycles) · `orphaned-soft-dep` (a target neither open, in flight, label-blocked, closed-since nor indexed) · `prose-native-mismatch` (a `hard` row without a native `blocked-by`) · `file-overlap` (the pairs the planner cannot serialize — a unit in flight beside another, or beside batch 1 — whose files intersect) · `stale-claim` (a claim that no longer stands, keyed) · `blind-spot` (a batch with two or more issues that declare no surface — it runs serially) · `lane-probe` (a co-live pair of in-flight lane branches whose `git merge-tree` rehearsal conflicts — the detail names the partners, the conflicting paths and the recommended merge order, lower issue first) |
 | `summary` | the totals: `open_issues`, `batched`, `blocked`, `launched`, `findings`, `batches`, `label_blocked` |
 
 ## The standing constraints
@@ -199,8 +200,7 @@ Beside it `extractPartialDependencies` recovers what the table still
 attributes: a row contributes only when a cell is *exactly* a kind token
 (`soft`, `hard`, `blocked`, `block`, `blocked-by`, `blocks`, `depends on`) and
 the deps are the `#\d+` in its other cells. A row naming no kind contributes
-nothing, so #307's `| Feature | Issue |` tables — the twelve false findings of
-issue #460 — still parse to zero.
+nothing, so the roadmap's `| Feature | Issue |` tables still parse to zero.
 
 ## The state file (the single write path)
 
@@ -248,7 +248,7 @@ runner batch-scheduler --infer-surfaces <n> [--issues-file <json>]
 
 `node` is the fallback. `--remote <url>` names the forge for the three reads
 (issues, relations, PRs). `--infer-surfaces <n>` is triage's emitter (issue
-#574): the `## Surfaces` block to paste, `- surface-unknown` when nothing
+): the `## Surfaces` block to paste, `- surface-unknown` when nothing
 resolves, no write at all. It resolves the body through the same vocabulary the
 plan reads, so the keys triage pastes are the keys the plan will
 use; when the keys came from the project's tree rather than a declaration it

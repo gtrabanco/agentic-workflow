@@ -77,7 +77,7 @@ mapping candidate evidence.
 - **Mandatory before every merge.** Review in a context that did not implement
   the change; if it did, stop and hand off to a fresh one. `execute-phase` may
   also recommend optional checkpoints at layer boundary, accumulation or
-  sensitivity (`#77`).
+  sensitivity.
 - Use when you need applicable reviews without irrelevant passes.
 
 ## Scope
@@ -271,7 +271,7 @@ Architectural invariants rules.
 Resources are one hop from this file. Fixed reviewer/synthesis/output contracts are
 literal. Missing required resource → stop; never approximate a review contract.
 
-## Reviewer anti-invention rule (S10, from #205)
+## Reviewer anti-invention rule (S10)
 
 After cycle 1, a *new* finding is admissible only when grounded in:
 1. **Provably-changed bytes** (git-computed diff between the reviewed state

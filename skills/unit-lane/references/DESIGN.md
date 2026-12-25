@@ -61,7 +61,7 @@ repository has been asked.
 
 A claim read out of tree prose — a comment, a doc paragraph, a sentence in the
 code that states a fact about the code — is evidence of the day it was written,
-never of the tree it currently sits in. It is the class that produced #643: a
+never of the tree it currently sits in. It is a class seen in practice: a
 header comment asserting *"this crate does not depend on the schema package"*
 stayed in the tree after the dependency landed, and its false premise kept
 justifying a mirror for weeks because nothing re-read the claim against the fact.
@@ -111,7 +111,7 @@ row, never a rival rule.
 tool flag, API version, shell syntax) verifies against the pinned version —
 before it may guide a task. The verification is a cheap one-fetch receipt in
 the research/design evidence row; where the check is deterministic, prefer a script
-(actionlint, schema validation, type-check) — an extension of #359's prose→script
+(actionlint, schema validation, type-check) — an extension of the prose→script
 migration. Until the script ships, the receipt is the floor, and the affected
 row cites what was fetched — a PE row, never memory.
 **Skipped research.** A descriptive question the repository answers does not
@@ -291,7 +291,7 @@ default: a request with no such surface owes none of them.
   realism and reset story are recorded as their own `S#` with a number, never
   as "example data".
 
-### The all-stages no-assumption rule (`ask-dont-infer@1`, #340)
+### The all-stages no-assumption rule (`ask-dont-infer@1`)
 
 This block is the **single normative owner** of the no-assumption rule for
 every stage — development, modification, deletion, planning, design, review,
@@ -390,13 +390,13 @@ a **target-authored skill draft**, shaped per `docs/workflow/SKILL_AUTHORING.md`
 (cited, never restated here), living where the project's own skills live: the
 design step writes the draft instead of coining a prose promise in the unit doc,
 because a prose promise no later session loads is the observed leak. The unit
-doc's `## Integration surfaces` rows (owner: the SPEC templates, fix #744) keep
+doc's `## Integration surfaces` rows (owner: the SPEC templates) keep
 the declarative half — one row per surface — and name the emitted draft as the
 surface's carrier: the rows declare, the draft delivers. A draft the owner
 defers is out of scope for this unit: the deferral lands in `## Future` and
 records the named `internal` APIs the draft must contain, so the deferred
 authoring carries its content contract. The plan step orders the draft's tasks
-by its closed citation set (owner: `PLAN.md`, fix #745's landed guard), and an
+by its closed citation set (owner: `PLAN.md`'s landed guard), and an
 integration contract left as prose is a finding, classified through the existing
 ladder (owner: `skills/review-implementation/references/CLASSIFY.md`).
 

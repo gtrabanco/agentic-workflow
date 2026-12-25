@@ -68,8 +68,8 @@ template is a residual, never clobbered. An install that predates this
    and, on a yes, gets the block **appended** to its existing `.gitignore` —
    additive and idempotent, never a rewrite of an owner-written line, and a no
    leaves the file untouched. A project that declares canary use in its
-   charter/config round is also offered the `secretsScan.canaries` key (issue
-   #969) — constant prefixes only, written through `runner config set`; a no
+   charter/config round is also offered the `secretsScan.canaries` key —
+   constant prefixes only, written through `runner config set`; a no
    leaves the shipped default `[]` in force. The project
    charter is offered the same way: a missing `## Project charter`
    section in the guide, its two documentation-map rows, and a missing
@@ -156,14 +156,13 @@ template is a residual, never clobbered. An install that predates this
    platform hook config. A missing `path-policy.json` seed and its
    `path-protection.md` page are proposed from the template; an existing
    owner-written `path-policy.json` is never clobbered and is listed as a
-   residual instead. A missing subagent routing config (issue #260, S11 edge 4)
+   residual instead. A missing subagent routing config
    is **offered the same way, additive and ask-first**: seed the `pi-agentic-workflow` config
    with the recommended `passes` entries for the review family and the optional
    `subagents` key (caps shaped `"<n> of <m> <unit>"`, or the key omitted —
    absent means the self-detected envelope) only on an explicit yes; an existing
    owner-written file is never rewritten, and a declined offer is a residual.
-   The **generated-surfaces and shared-document merge drivers (fix #507 on the
-   #498 base)** ride the same additive contract: a `.gitattributes` missing
+   The **generated-surfaces and shared-document merge drivers** ride the same additive contract: a `.gitattributes` missing
    registry lines is proposed from `template/.gitattributes` (append-only,
    unrelated entries untouched — `docs/generated/** merge=docs-generated` and
    the five `agentic-shared-*` classes — roadmap, budgets, repo-state, logs,
@@ -220,7 +219,7 @@ template is a residual, never clobbered. An install that predates this
    rule as the doc blocks; a pre-existing `urgent`/`fix-next` label the
    project recolored or redescribed is left exactly as-is).
 
-9. **Provision Serena, additively only (Refs #219).** Load
+9. **Provision Serena, additively only.** Load
    [SERENA](SERENA.md) and ask its single consent question — the tool install,
    the detected platform's MCP registration and the global trust append all ride
    on that one yes, and a refusal writes nothing. Then append the `.gitignore`

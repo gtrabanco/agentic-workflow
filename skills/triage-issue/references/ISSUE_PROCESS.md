@@ -50,8 +50,8 @@
      - *changes the unit's shape* → **incremental replan** on the same unit:
        name the exact command — `/unit-lane <slug>` (the lane re-reads the
        SPEC, re-triages, and re-runs its `design`/`plan` catalog steps) — or a
-       user-approved, dated `## Amendments` entry per #66's mechanism (fix
-       units). Never write "replan if needed" — always name which applies and
+       user-approved, dated `## Amendments` entry per the amendments mechanism
+       (fix units). Never write "replan if needed" — always name which applies and
        why.
      - *born as an un-amended descope of an unmerged unit* →
        **scope-bleed restore**: the route is restore-the-criterion-in-the-unit
@@ -86,7 +86,7 @@ reversible | is the change undone by reverting its own diff? | the single revert
    explicit, per-unit answer for THIS issue, never a blanket grant and never
    assumed — without it the answer is a unit, not a one-shot. The conditions,
    their evidence requirements and the tier-outranks-the-verdict rule are
-   unchanged (#826: reach, never safety) — the quote renders them, it never
+   unchanged (reach, never safety) — the quote renders them, it never
    widens what they ask for.
 4. **Classify** into exactly one of the seven published verdicts. **Then close the
    intake state:** once the verdict is published (step 6's dated comment and its
@@ -323,8 +323,8 @@ that carrier is the issue it cites: `closed as covered by #N` is only true when
 #N is delivered, and `reopen when #N lands` is only a record when something
 notices #N landing. Nothing here asks you to write differently; it asks the
 condition to cite the issue it waits for, because an uncited condition is exactly
-the prose that stalled #301 — recorded in a comment, fulfilled four months later,
-and noticed only two consumer units after that.
+the prose that stalled the close — recorded in a comment, fulfilled four months
+later, and noticed only two consumer units after that.
 
 This section is the owner of the lifecycle and of the recognisable phrasings. The
 implementation is the crate's `runner delivery-conditions` service and the
@@ -366,7 +366,7 @@ runner delivery-conditions --sweep [--issues-file <cache>] [--repo <owner/name>]
   post-close by nature, and refusing those closes would forbid the correct
   behaviour.
 - `--sweep` is the backstop: the issue corpus (bodies **and** comments — the
-  #301 condition was a comment) plus the roadmap's `## Fixes` rows, judged, with
+  condition was a comment) plus the roadmap's `## Fixes` rows, judged, with
   the due conditions as `FINDING` lines and the uncarried ones as `ADVISORY`
   lines. A scheduled workflow runs it weekly and fails visibly on a finding
   (`.github/workflows/delivery-conditions.yml`), which is what "noticed within

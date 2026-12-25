@@ -4,14 +4,14 @@
     feature/fix, compute:
     - `last_checkpoint_sha` — feature-mode units only: read `progress.md`'s
       `Last reviewed: <sha>` header line (`execute-phase`'s per-phase
-      checkpoint cadence, `#77`, "Last-reviewed marker"). Fix/single-pass
+      checkpoint cadence, "Last-reviewed marker"). Fix/single-pass
       units have no phase checkpoints — the cadence section is scoped
       "(feature mode)" only — so this is always `null` for them, not an
       error.
     - `unreviewed_diff: {lines, files}` — `git diff --stat <baseline>..HEAD`
       where `<baseline>` is `last_checkpoint_sha` if present, else
       `git merge-base <default-branch> HEAD` — the identical fallback
-      `execute-phase`'s cadence triggers define (`#77`); never a new rule.
+      `execute-phase`'s cadence triggers define; never a new rule.
     - `terminal_done` — **reused, not recomputed**: `= !review_pending` (step
       8's existing computation) for any unit at or past `done`/PR-open status. Before that,
       `false` by contract — `execute-phase` always opens the PR **before**
@@ -25,7 +25,7 @@
       (`| id | file:line | axis | severity | class | route | folded |`)
       carries no reviewer-count field. Emit `{ran: null, n: null}` with a
       `workflow_observations` note ("adversarial mode unverifiable — no
-      persisted marker, see `#76`") — never infer `true`/`false` from
+      persisted marker") — never infer `true`/`false` from
       absence of evidence.
 11. **Per-unit closure state (`detail.*.closure`).** `{state}` ∈
     `present | absent-legacy | blocked` — reuse `audit-pr`'s own check
@@ -41,7 +41,7 @@
 12. **Per-unit descope provenance (`detail.*.issues_born`).**
     `{n, with_descope_amendment}` — reuse `audit-pr`'s scope-bleed gate
     detection verbatim (`skills/audit-pr/SKILL.md` "Scope integrity
-    (descope) — fixed output" step 1, widened by `#79`/`#89` to also match
+    (descope) — fixed output" step 1, widened to also match
     an issue **linked from** an `## Amendments` row, not only a slug/number
     text match): enumerate issues born since branch divergence that
     reference this unit. `n` = that count; `with_descope_amendment` = the
@@ -61,23 +61,23 @@ mechanized.*
       sensitivity — step 10's `unreviewed_diff` plus the unit's declared
       phase layers) → `{command: "/review-change", trigger: "<the fired
       trigger's name and evidence, quoting execute-phase's own wording>",
-      source_skill: "execute-phase"}` (`#77`).
+      source_skill: "execute-phase"}`.
     - `review.terminal_done: false` on a unit at/past `done` AND
       `review-change`'s own adversarial recommendation checklist fires
       (reuse that checklist verbatim, never re-derive it) →
       `{command: "/review-change --adversarial 2", trigger: "<which
-      checklist box fired>", source_skill: "review-change"}` (`#76`).
+      checklist box fired>", source_skill: "review-change"}`.
     - `closure.state: "absent-legacy"` on a unit about to receive new
       planned work → `{command: "/unit-lane <slug>", trigger: "closure
       absent, SPEC predates the rule — retrofit trigger (design-feature absorbed by lane)", source_skill:
-      "audit-pr"}` (`#78`).
+      "audit-pr"}`.
     - a unit's `review-findings.md` ledger carries an open row whose frozen
       route is the plan owner → `{command: "/unit-lane <id>", trigger: "an open finding's frozen route is the plan
       owner — replan-in-unit (<ids>)", source_skill: "unit-lane"}`
-      (`#224`, P8b: plan-feature/plan-fix absorbed into lane);
+      (P8b: plan-feature/plan-fix absorbed into lane);
     - a unit's `review-findings.md` ledger carries any other open row →
       `{command: "/fold-findings", trigger: "unfolded fix-now finding(s) on
-      the ledger", source_skill: "fold-findings"}` (`#65`).
+      the ledger", source_skill: "fold-findings"}`.
 
     A row is **open** under the router's own predicate (`runner unit-route`
     `isOpen`), never a re-derived one: `folded: yes`, `—`, `-`, `n/a` and an empty
@@ -116,7 +116,7 @@ mechanized.*
     hand-authored `VERDICT:` string on an issue that was never actually
     triaged can still cause it to be excluded here — an under-count, not a
     privilege or content-injection issue (`detail.urgent` is unaffected).
-    Revisit this residual only if exploitation evidence surfaces (see `#54`).
+    Revisit this residual only if exploitation evidence surfaces.
     An issue is **untriaged** iff it carries **neither** signal. Count the
     untriaged subset and list its oldest entries (cap: 5) by issue number.
     Emit the result as
@@ -174,7 +174,7 @@ mechanized.*
     alternative, never a verdict. `RE-REVIEW-REQUIRED` / `REPLAN-ROUTE` /
     `PRODUCT-ROUTE` / `PATH-PROTECTION-ROUTE` never join the alternatives.
 
-20. **One-shot route (`next.alternatives`, issue #972 S9 / #826).** `/one-shot`
+20. **One-shot route (`next.alternatives`, S9).** `/one-shot`
     joins `next.alternatives` when the two facts the sensor already projects
     hold: `detail.size_tier.size_tier` is `small` (step 8b — `prose` and `large`
     both disqualify) and the newest pre-spec under `docs/pre-spec/` carries a

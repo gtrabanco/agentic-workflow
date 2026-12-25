@@ -8,7 +8,7 @@ Plan snapshot binds them, and `execute-phase` may not invent a substitute.
 |---|---|---|---|
 | Planning evidence | `### Planning evidence` inside the unit doc (XS/S) · separate file (M/L) | `unit-lane:planning-evidence` | `execute-phase`, `fold-findings`, `audit-pr` |
 | Obligations | `### Obligations` inside the unit doc (XS/S) · separate file (M/L) | `unit-lane:obligations` | `execute-phase`, `fold-findings`, `audit-pr` |
-| Findings | the unit doc's `## Findings` (a migrated unit, issue #308) · `review-findings.md` (a legacy unit) | reviewers append; only the stage's author resolves | `execute-phase` on re-review, `audit-pr` |
+| Findings | the unit doc's `## Findings` (a migrated unit) · `review-findings.md` (a legacy unit) | reviewers append; only the stage's author resolves | `execute-phase` on re-review, `audit-pr` |
 
 XS/S embeds both tables in the SPEC to stay within the size's artifact budget;
 the Plan snapshot then binds them through the whole-SPEC row (kind `spec`), and
@@ -328,8 +328,8 @@ GATE-RAN | HEAD <40-hex sha> | <cmds> | exit <code> | [additive trailing slot: `
   `<cmds>` is the runnable command(s) the gate ran, joined by ` | ` when several.
 - **Additive slots**: fields after `HEAD` are additive; consumers ignore unknown
   trailing fields. Feature 35's `manifest <sha>` slot is filled by the producer
-  below — a reserved slot no producer ever filled was the structural gap issue
-  #728 fixed.
+  below — a reserved slot no producer ever filled was the structural gap
+  it fixed.
 - **Identical-head reuse**: any skill may consume a **green** run only at the
   identical HEAD; a changed head ⇒ re-run the gate. A red mark is never
   consumed as a pass.

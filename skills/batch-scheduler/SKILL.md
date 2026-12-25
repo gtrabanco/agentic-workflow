@@ -58,7 +58,7 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   runnable-now set; the per-issue `command` starts its lane.
 - **Not** for sequential next-step recommendation (`workflow-status` owns
   that), for quality judgment (`review-change`/`audit-pr`), or for launching
-  (you or the #295 panel own that).
+  (you or the panel own that).
 
 ## Step 0 — Discover the project (always first)
 
@@ -118,7 +118,7 @@ to interpret a field the script emitted.
   `prose-native-mismatch`, `file-overlap`, `stale-claim`, `blind-spot` and
   `lane-probe` are work-graph defects the audit can feed; report them with
   numbers and detail, never fix them here (the prose rows belong to triage, per
-  the #442 contract). A target that is open and in flight is a **state**, not a
+  that contract). A target that is open and in flight is a **state**, not a
   defect: `blocked[]` names it as in flight and no finding is emitted for it —
   and a wait behind that unit, directly or transitively, is the same state, never
   a `cycle` (a genuine loop and its downstream stay one).
@@ -170,7 +170,7 @@ to interpret a field the script emitted.
 - **Native relations are authoritative.** A prose row declared `hard` without
   a native `blocked-by` is reported as a mismatch; it never gates on its own.
 - **No decision model.** The sensor is fully deterministic with no model
-  configured; #444's optional signal layer may order groups later, never
+  configured; the optional signal layer may order groups later, never
   replace this computation.
 - **Offline is declared.** A failed forge call degrades (`degraded[]`) and the
   plan still prints — from the cache and the docs that did read.
@@ -213,7 +213,7 @@ section keeps only this skill's own fallbacks:
 - `triage-issue` owns the labels and verdicts this sensor reads (`postponed`,
   `backlog`, `human-revision-needed`; `fix-now`/`postponed`/`promoted`/
   `wontfix` in a body) **and the `## Surfaces` declaration** it reads for lanes.
-- #295's panel is the planned renderer: it reads this envelope as data.
+- the panel is the planned renderer: it reads this envelope as data.
 - Schema owner: `orchestration-envelope`'s package
   (`agentic-workflow/batch-plan`), validated by the script before printing.
 
@@ -227,7 +227,7 @@ section keeps only this skill's own fallbacks:
   file; the state write was reported.
 - The envelope is the last output (unless `--json-only`).
 
-→ Next: the per-issue `command` values of batch 1 — the user (or the #295
+→ Next: the per-issue `command` values of batch 1 — the user (or the
 panel) picks how many lanes to launch from the size hints
   · one issue only → run its `/unit-lane --from-issue <N>` directly
   · a blocked or finding row first → `/triage-issue <N>` resolves the relation
