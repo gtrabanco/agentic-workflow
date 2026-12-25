@@ -362,7 +362,7 @@ trailing prose would land outside it.
 | null | null | null | qwen4-35b-a3b | 0 | 997868 | 16 | 19151 | 5405 | 973312 | 0 | 2474 | 119247 | 23345 | 2026-12-23 | pi:reconstruct=01a2a10e-0837-74f0-a135-dd0fcb161b3f |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1225156 | 19 | 140443 | 6953 | 1077760 | 0 | 1730 | 437847 | 315789 | 2026-12-23 | pi:reconstruct=01a2a150-ab75-74f0-a135-dd290200e094 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 8866152 | 80 | 339318 | 101362 | 8425472 | 0 | 0 | 1826712 | 310762 | 2026-12-23 | pi:reconstruct=01a2a35c-c6ac-74f0-a135-dd5589716076 |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3278266 | 58 | 84972 | 7758 | 3185536 | 0 | 0 | 148815 | 438515 | 2026-12-23 | pi:reconstruct=01a2a370-b230-74f0-a135-dd5f795e984d |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3371955 | 59 | 85665 | 7954 | 3278336 | 0 | 0 | 155908 | 523324 | 2026-12-23 | pi:reconstruct=01a2a370-b230-74f0-a135-dd5f795e984d |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 38486754 | 258 | 755188 | 136942 | 37594624 | 0 | 0 | 3107920 | 9262492 | 2026-12-23 | pi:reconstruct=01a2a376-4722-74f0-a135-dd65643149ca |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 5594082 | 57 | 300519 | 24827 | 5268736 | 0 | 12362 | 408452 | 811997 | 2026-12-23 | pi:reconstruct=01a2a3b2-1cff-74f0-a135-dd6ae371b09b |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 1808817 | 28 | 63207 | 3018 | 1742592 | 0 | 0 | 113670 | 510909 | 2026-12-23 | pi:reconstruct=01a2a46b-34fa-74f0-a135-dd715ac16032 |
