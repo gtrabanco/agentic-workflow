@@ -1,6 +1,6 @@
 {
   "name": "@gtrabanco/agentic-workflow-linux-arm64",
-  "version": "5.0.3",
+  "version": "5.1.0-canary.20261225.2",
   "description": "AOT-compiled agentic-workflow runner binary for bun-linux-arm64 (glibc).",
   "license": "MIT",
   "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
