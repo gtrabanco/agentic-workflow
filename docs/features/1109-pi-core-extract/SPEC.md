@@ -252,11 +252,29 @@ relay-next: create .agentic-workflow/relays/1109-pi-core-extract/ (charter → d
 - **E15** — 2026-12-25, known gate gaps (pre-existing / owned later) — `scripts/version-parity-gate.ts --content` FAILS `companion-row-missing` for `@gtrabanco/pi-core` and `no-triggered-change` for the pi package (release-train duty AC5/P9–P10, carried from P1); `tests/release-workflows.test.ts` FAILS `every workspace package member has a stable publish job` (pi-core needs its publish job — release-train duty AC5/P9–P10). None is a P2/P3 validator. (`roadmap-settle` is green now: the docs projection added the unit's roadmap row at `019148b4e`.)
 - **E16** — 2026-12-25, P2/P3 follow-on — the companion package `@gtrabanco/pi-nan-agentic-workflow` deep-imported the pi package's `dist/config/*`; it is rewired to `@gtrabanco/pi-core/config/*` with its peer dependency moved to pi-core (`>=5.0.3`), committed at `d728f5f88`; `bun run --cwd packages/pi-nan-agentic-workflow test` · exit 0 · 138 pass / 0 fail across 11 files + `derive-model-facts: immaterial`; `bun scripts/local-gate.ts --only typecheck --skip-network` · exit 0 (five type-checked packages); `bun run --cwd packages/agentic-workflow test` · exit 0 (212 suites PASS, 0 FAIL).
 
+- **P4** — 2026-12-25 — the three red-first suites committed at `738b3bccd` after the
+  red runs were observed: `capabilities.test.ts` 3 fail (schema source, leaf,
+  emitter all missing), `core-boundary.test.ts` and `adapter-surface.test.ts`
+  passed green immediately against the P2/P3 tree (the move already satisfied
+  the boundary) — the suites still landed alone and first, as the red-first rule
+  requires for the suite's own commit.
+- **E17** — 2026-12-25, P4 execution — red run `bun test packages/pi-core/test/capabilities.test.ts` · 3 fail (`capability-manifest.ts`, `capabilities.generated.ts`, `capabilities.ts` missing); green run after P5 · 3 pass / 0 fail. `core-boundary.test.ts` 2 pass (AC1), `adapter-surface.test.ts` 3 pass (AC2).
+- **P5** — 2026-12-25 — `capabilities@1` shipped at `6d994f04b`: schema module `packages/agentic-workflow-schema/src/capability-manifest.ts` (`CAPABILITIES_CONTRACT_ID`, `CAPABILITY_IDS`, `HOST_REQUIREMENTS`, `validateCapabilityManifest`), JSON Schema projection `capability-manifest.schema.json` + `exports`/`files` entry, its suite `test/capability-manifest.test.ts` (4 pass), the pi-core emitter `scripts/capabilities.ts` + derived leaf `src/capabilities.generated.ts`, exported from the pi-core barrel; the `docs/workflow/README.md` companion-count fact re-derived 12 → 13 (count:packages).
+- **E18** — 2026-12-25, P5 validators — `bun scripts/capabilities.ts --check` (cwd pi-core) · exit 0 twice, byte-identical; `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` · 24 pass / 0 fail; `bun run --cwd packages/agentic-workflow-schema test` · 1287 pass / 0 fail (70 files).
+- **P6** — 2026-12-25 — `normative-surfaces@1` rows at `25f45ec2d`: `capability-id-vocabulary` + `host-requirement-vocabulary` (schema-export rows on `capability-manifest.ts`), `capabilities-manifest` (schema-export `CAPABILITIES`), `capabilities-grammar` (`block:capabilities-grammar@1` in `packages/pi-core/README.md`), plus the pi-core README carrying that grammar block (also P9's docs duty: this package's README now exists).
+- **E19** — 2026-12-25, P6 validator — `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` · 24 pass / 0 fail.
+- **P7** — 2026-12-25 — host-side leaves confirmed from the P2/P3 tree: `settings/picker.ts` (pi-tui `SelectList`), `extension/{index,subagents,subagents-entry}.ts` (host SDK imports), `session-titles.ts`, `runtime.ts`, the session wiring — all stayed pi-side; `rg -n '@earendil-works|pi-tui|pi-coding-agent|pi-extensible' packages/pi-core/src` counts 0; `bun run --cwd packages/pi-agentic-workflow build` exit 0.
+- **E20** — 2026-12-25, P7 validator — `rg` host-import grep over `packages/pi-core/src` · 0 matches; `bun run --cwd packages/pi-agentic-workflow build` · exit 0; `bun run --cwd packages/pi-agentic-workflow test` · 1045 pass / 0 fail (81 files) + `RUNNER-SUBCOMMANDS — pass: 87 names`.
+- **P8** — 2026-12-25 — the decision-profile donation seam born in pi-core at `c1670100a`: `packages/pi-core/src/config/decision-profiles.ts` (`DecisionProfile` shape `{base_url, model, auth_env_var}`, `registerDecisionProfile` / `getDecisionProfiles` / `findDecisionProfile` / `unregisterDecisionProfile` / `clearDecisionProfiles`, registration-time validation refusing a non-URL, empty model, or non-env-var-name auth field with a `TypeError` naming the provider); its red-first suite `test/decision-profiles.test.ts` (red at `37902bf1f`, green 5 pass at `c1670100a`); the `vendor-neutral.test.ts` suite re-homed to `packages/pi-core/test/vendor-neutral.test.ts` at `37902bf1f` (3 pass); the config barrel + `exports` entry for `./config/decision-profiles`; the pi-core README exists (P9).
+- **E21** — 2026-12-25, P8 validators — `bun test packages/pi-core/test/decision-profiles.test.ts` · 5 pass / 0 fail; `bun test packages/pi-core/test/vendor-neutral.test.ts` · 3 pass / 0 fail; `rg -n 'getDecisionProfiles' packages/pi-agentic-workflow/src` · 0 matches; `bun run --cwd packages/pi-core test` · 392 pass / 0 fail (38 files); `bun check -p packages/pi-core/tsconfig.json` · 0 errors (45 files).
+- **E22** — 2026-12-25, P4–P8 closing checks — `bun scripts/red-first.ts` · PASS 0 findings; `bun scripts/structural-sibling-pins.ts` · exit 0; `bun scripts/local-gate.ts --only typecheck --skip-network` · PASS 1 step; `bun packages/agentic-workflow/dist/bin/agentic-workflow.js test-obligation-tags` · 86 suites 0 findings PASS; `bun packages/agentic-workflow/dist/bin/agentic-workflow.js phase-lint docs/features/1109-pi-core-extract/SPEC.md` · PASS 10/10.
+
 ## Next
 
-P4 — the three red-first suites (`packages/pi-core/test/core-boundary.test.ts`,
-`packages/pi-core/test/capabilities.test.ts`,
-`packages/pi-agentic-workflow/test/adapter-surface.test.ts`), then P5–P10.
+P9 — docs and architecture ship with the unit (HOSTS.md, the core-never-imports-
+a-host invariant row, the charter boundary slot, PACKAGES.md five-package update,
+changeset minor for both packages, one-train parity, the pi-core publish job),
+then P10 — the full local gate; then the coherence-review leg.
 
 ## References
 
