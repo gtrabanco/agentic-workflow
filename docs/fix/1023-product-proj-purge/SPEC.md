@@ -398,7 +398,8 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   of the working tree).
 - **P1** — 2026-12-25, unit doc cut (SPEC, decisions, pre-spec, roadmap row
   `planned`, provenance stamp + `created_by`, ac-hash frozen at
-  `d6e2eb1a80d6de9505575a6df257129d081c568784ead27488e5e1c18305a280`).
+  `d6e2eb1a80d6de9505575a6df257129d081c568784ead27488e5e1c18305a280`) · commit
+  `8aaf11e56` · next: P1's code half — `unit-doc section-hash` op red-first.
 
 ## Next
 
