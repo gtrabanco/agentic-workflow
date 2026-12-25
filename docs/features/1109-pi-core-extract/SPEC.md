@@ -291,8 +291,10 @@ Coherence review: attempt 1 of 3 (leg 4, fresh context) — one blocker (F-1),
 repaired at `95464427b`; attempt 2 of 3 (leg 5) — the correction + changed
 evidence verified, no remaining blocker. PR
 [#1127](https://github.com/gtrabanco/agentic-workflow/pull/1127) opened with
-`Closes #1109`; receipt current at `93bce9d983ff0bd6b1ebc7b257b06afc1769ba42`
-· [pr #1127](https://github.com/gtrabanco/agentic-workflow/pull/1127)
+`Closes #1109`; the `/review-change` receipt is posted at the PR head and kept
+current by re-emission at the final head — the authoritative record is the
+`Review:` line in the relay baton; `runner review-receipt verify --pr 1127`
+reports it current.
 
 ## References
 
