@@ -60,3 +60,33 @@ Environment notes for every leg:
 - Handoff: baton `Legs: 1 → 2`, `Phase: P2`. Leg 2 picks
   up P2 (the git-mv of routing/guards/stateflow/config/conductor +
   session-telemetry.ts into pi-core).
+
+## Leg 2 (phases P2 + P3 — the move and the rewiring)
+
+- What: P2 (`f1fbac9e9`) — git-`mv` of `routing/`, `conductor/`, `guards/`,
+  `config/`, `stateflow/`, `session-telemetry.ts`, `runner-bin.ts` into
+  `packages/pi-core/src/` (43 modules), the family barrels, `exports` map,
+  `types: ["node"]`; the 35 core-only suites + `fixtures/advance-runner.ts`
+  moved to `packages/pi-core/test/`. P3 (`2b452fdf2`) — pi package imports
+  `@gtrabanco/pi-core/<family>/<module>`, exact pi-core pin, gate typecheck +
+  `pi-core-suite-bun` step, ledger map owner `pi-core:session-telemetry`,
+  obligation paths repointed; lockfile edge `0467e0ee2`; doc citations
+  `8139dab4c`; evidence `10bf1a231`; docs projection `019148b4e`; companion
+  `pi-nan-agentic-workflow` rewired to pi-core (`d728f5f88`); E15/E16
+  `41e8a4e59`. Obligation O6-no-copy flipped to `verified`.
+- Checks: pi-core build exit 0 (43 files) · `bun check` pi-agentic-workflow
+  exit 0 (37 files) · pi package suite 1042 pass / 0 fail · pi-core suite
+  379 pass / 0 fail · nan suite 138 pass / 0 fail · crate suite 212 suites
+  PASS · `local-gate --only typecheck` PASS · `frozen-lockfile` exit 0 ·
+  unit-doc validate ok true · phase-lint PASS 10/10 · red-first PASS ·
+  structural-sibling-pins PASS · test-obligation-tags PASS · docs-generate
+  --check PASS · skill-context PASS. Known reds (release-train duty, P9–P10):
+  version-parity-content companion-row-missing for pi-core,
+  release-workflows per-member publish job for pi-core.
+- Decisions: the flat `src/index.ts` barrel names the routing `ModelRef` and
+  the stateflow `StateFlowBackend` explicitly (the config family has types of
+  the same name — the config variants stay subpath-only); the nan companion's
+  peer dependency moves to pi-core at `>=5.0.3` (IR6, no shim); `types: ["node"]`
+  added to pi-core's tsconfig because the dts emit needs the type roots.
+- Handoff: baton `Legs: 2 → 3`, `Phase: P4`. Leg 3 picks up P4 (the three
+  red-first suites) with P5–P10 still unexecuted.
