@@ -27,13 +27,15 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 
 ```
 skills/                  40 source skills (17 user-facing + 16 workflow internals + 7 metadata-internal; 33 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, pi-host-delta and author-issues are repo-only)
-packages/                twelve companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
+packages/                13 companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
                          its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
-                         (machine contracts), @gtrabanco/pi-agentic-workflow (one-command install for Pi —
-                         see Install) and @gtrabanco/pi-nan-agentic-workflow (the optional NaN.builders
-                         preset: provider profile, model ladder, quota-tier routing, doc-index
-                         embedding profile)
+                         (machine contracts), @gtrabanco/pi-core (the host-neutral core every Pi host
+                         adapter composes: routing, conductor, guards, config, stateflow, telemetry and
+                         the `capabilities@1` manifest), @gtrabanco/pi-agentic-workflow (one-command
+                         install for Pi — see Install) and @gtrabanco/pi-nan-agentic-workflow (the
+                         optional NaN.builders preset: provider profile, model ladder, quota-tier
+                         routing, doc-index embedding profile)
 scripts/                 the deterministic gates, sensors and generators, each with its sibling *.test.mjs
 template/                 the exportable documentation scaffold (the substrate the skills read)
 docs/workflow/           the full tutorial (feature flow, issue flow, reference, replication)
@@ -186,7 +188,7 @@ never as a dependency. See `docs/workflow/RECOMMENDED_SKILLS.md`.
 > [`docs/workflow/MIGRATION.md`](docs/workflow/MIGRATION.md) — three skills were
 > renamed, so re-add to update + delete the three old folders.
 >
-> **Versioning.** The skills and the twelve packages carry **one train version**
+> **Versioning.** The skills and the 13 packages carry **one train version**
 > (`version:` in its frontmatter, stamped by `scripts/release.ts apply` at cut
 > time — D-40-14); changes are logged in [`CHANGELOG.md`](CHANGELOG.md). Upgrade
 > an install with `npx skills update`.

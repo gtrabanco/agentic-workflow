@@ -99,3 +99,30 @@ token-change | schema const + consumer use + (grammar block when surfaced) in on
   shared-merge path classes are product vocabulary) are recorded in the
   detector's header, never re-litigated in review.
 - Enforcement: machine: `bun test tests/domain-separation.test.ts`
+
+## AI-003 — the host-neutral core never imports a host
+
+- **Rule:** `@gtrabanco/pi-core` (`packages/pi-core`) is the host-neutral half
+  every host adapter composes, and it never imports a host: no
+  `@earendil-works/*`, `pi-tui`, `pi-coding-agent` or `pi-extensible` specifier
+  in its `src/`, no host package in its `package.json` dependency sets, and no
+  reach into a sibling host adapter (`@gtrabanco/pi-agentic-workflow`,
+  `@gtrabanco/pi-nan-agentic-workflow`). A host adapter imports the core; the
+  arrow never reverses.
+- **Rationale:** the extraction's whole point (unit 1109, S1/S2) is that a
+  future host (Pi Roam, CLI, web) is a thin adapter over one core. A host import
+  inside the core would compile in this repo, where the host package is present,
+  and break every consumer whose module graph does not carry that host — the
+  exact failure the extraction exists to remove. The boundary is checkable once
+  and permanently, so it is a machine invariant rather than a review habit.
+- **Applies to:** every module under `packages/pi-core/src/`, the package's
+  manifest dependency sets, and any module moved into the core.
+- **Evidence:** `packages/pi-core/test/core-boundary.test.ts` is the rule's
+  enforcement: it walks `src/` for static imports, dynamic `import()` and
+  `require()` specifiers and refuses each host specifier, and refuses a host
+  package in the manifest's `dependencies`/`peerDependencies`/
+  `optionalDependencies`/`devDependencies`.
+- **Change authority:** an owner decision on the issue that proposes the change
+  (a host import in the core is the boundary this invariant exists to hold); it
+  is never reworded by an implementation.
+- Enforcement: machine: `bun test packages/pi-core/test/core-boundary.test.ts`

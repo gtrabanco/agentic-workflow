@@ -6,9 +6,13 @@
 
 ## Packages
 
-Twelve members: four source packages and eight optional platform binary packages.
-Issue #388 added the fourth source package — the **optional NaN.builders
-companion preset** `@gtrabanco/pi-nan-agentic-workflow` (the `nan` provider
+Thirteen members: five source packages and eight optional platform binary packages.
+Unit 1109 added the fifth source package — the **host-neutral core**
+`@gtrabanco/pi-core` (routing, conductor, guards, config, stateflow, telemetry,
+the `capabilities@1` manifest and the donation seams), which
+`@gtrabanco/pi-agentic-workflow` now adapts over rather than carrying. Issue #388
+added the fourth — the **optional NaN.builders companion preset**
+`@gtrabanco/pi-nan-agentic-workflow` (the `nan` provider
 profile, the model ladder and quota-tier routing as data, registering into the
 pi package's provider-preset seam at load time). The other eight are the
 `@gtrabanco/agentic-workflow-<os>-<arch>[-musl]` packages: each ships one
@@ -17,7 +21,7 @@ and `libc` so an install downloads only the host package. The crate's
 `optionalDependencies` pin them exactly; its launcher executes the host binary
 and falls back to the emitted JS CLI when the optional package is absent. The
 pi layer's neutrality is a measurable gate, not prose:
-`packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` fails the suite if
+`packages/pi-core/test/vendor-neutral.test.ts` fails the suite if
 the main package's src or README names a provider the code does not resolve
 from the seam — a vendor model ladder is only ever sanctioned in a companion
 preset package; adding one is adding a `packages/<name>/` member the workspace,
