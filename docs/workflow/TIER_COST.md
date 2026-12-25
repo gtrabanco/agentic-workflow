@@ -341,7 +341,7 @@ trailing prose would land outside it.
 | 1050-materialization-gap-rungs | log-session | 5.1.0-canary.20261223.1 | unlimited:z.ai/glm-5.3-flash | 22 | 2704889 | 20 | 111936 | 4025 | 2588928 | 0 | 0 | 597936 | 190641 | 2026-12-23 | pi:session=01a2a1e0-9796-74f0-a135-dd4467cf00b6#log-session |
 | 1050-materialization-gap-rungs | log-session | 5.1.0-canary.20261223.1 | unlimited:z.ai/glm-5.3-flash | 13 | 10392555 | 54 | 170138 | 7505 | 10214912 | 0 | 0 | 1027836 | 1347998 | 2026-12-23 | pi:session=01a2a204-43f2-74f0-a135-dd4949c4b8a5#log-session |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 18389263 | 175 | 152140 | 30147 | 18206976 | 0 | 0 | 1073051 | 8547228 | 2026-12-23 | pi:reconstruct=01a2a3ab-2108-74f0-a135-dd678f5e994b |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 22534633 | 193 | 612793 | 140464 | 21781376 | 0 | 0 | 3107543 | 2161401 | 2026-12-23 | pi:reconstruct=01a2a053-ba0f-75ce-9242-67acf280d8f5 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 24414364 | 203 | 803480 | 142468 | 23468416 | 0 | 0 | 3175260 | 2404256 | 2026-12-23 | pi:reconstruct=01a2a053-ba0f-75ce-9242-67acf280d8f5 |
 | 444-decision-substrate | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 27893606 | 187 | 196406 | 75312 | 27621888 | 0 | 0 | 5615971 | 76488 | 2026-12-23 | pi:reconstruct=01a2a15b-a1fa-74f0-a135-dd2f4bb45d03 |
 | null | null | null | deepseek-v4-flash | 0 | 14612760 | 121 | 589741 | 26091 | 13996928 | 0 | 0 | 710509 | 67041 | 2026-12-23 | pi:reconstruct=01a2a1b2-8462-74f0-a135-dd3b84e70db1 |
 | 444-decision-substrate | null | null | deepseek-v4-flash | 0 | 20375755 | 161 | 151014 | 30181 | 20194560 | 0 | 0 | 602099 | 189698 | 2026-12-23 | pi:reconstruct=01a2a1be-7999-74f0-a135-dd3eff9199ea |
