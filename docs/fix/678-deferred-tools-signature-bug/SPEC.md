@@ -107,11 +107,11 @@ criterion per requirement, each naming the check that proves it.
 1. **S1 — the issue is applied, not reinterpreted.** `git diff --name-only $(git merge-base origin/main HEAD)..HEAD` lists only the paths `## Impact` names, and every `S#` above appears verbatim in this document.
 2. **S2 — both halves of the title are gone: the params-reading tools answer, and the status tool samples the calling project.** `bun test packages/pi-agentic-workflow/test/workflow-tools-wiring.test.mjs` exits 0 with `every params-reading tool answers when the host calls it with the 5-arg convention` and `status: the host's ctx.cwd is the project the sensor samples`.
 3. **S3 — the adapter, not a Pi-free spec, owns the host signature.** `bunx tsc --noEmit` in `packages/pi-agentic-workflow` exits 0, `rg -F 'run.call(tool, params, ctx.cwd)' packages/pi-agentic-workflow/src/extension/index.ts` matches 1 — the adapter's five-into-two translation, whose declared shape is `execute: (_toolCallId, params, _signal, _onUpdate, ctx) => run.call(tool, params, ctx.cwd)` — and the `WorkflowToolSpec.execute` seam keeps its two arguments.
-4. **S4 — an absent or unreadable cwd refuses loudly.** `bun test packages/pi-agentic-workflow/test/conductor-sensor.test.mjs` exits 0 with `an unreadable cwd refuses instead of sampling the process cwd`, and `rg -c 'process\.cwd\(' packages/pi-agentic-workflow/src/conductor/sensor.ts` matches 1 — only the header comment that records the removal.
+4. **S4 — an absent or unreadable cwd refuses loudly.** `bun test packages/pi-core/test/conductor-sensor.test.ts` exits 0 with `an unreadable cwd refuses instead of sampling the process cwd`, and `rg -c 'process\.cwd\(' packages/pi-core/src/conductor/sensor.ts` matches 1 — only the header comment that records the removal.
 5. **S5 — all six tools reach the host convention.** The wiring suite exits 0 with `every tool runs through the host's 5-arg convention` over the six registered names, and every registered tool carries a 5-arg `execute`.
-6. **S6 — `runSensor` never falls back to `process.cwd()`.** `bun test packages/pi-agentic-workflow/test/conductor-sensor.test.mjs` exits 0 with `an unreadable cwd refuses instead of sampling the process cwd`, and `rg -c 'process\.cwd\(' packages/pi-agentic-workflow/src/conductor/sensor.ts` matches 1 — only the header comment that records the removal.
+6. **S6 — `runSensor` never falls back to `process.cwd()`.** `bun test packages/pi-core/test/conductor-sensor.test.ts` exits 0 with `an unreadable cwd refuses instead of sampling the process cwd`, and `rg -c 'process\.cwd\(' packages/pi-core/src/conductor/sensor.ts` matches 1 — only the header comment that records the removal.
 7. **S7 — the wiring suite calls every tool the way the host does.** `bun test packages/pi-agentic-workflow/test/workflow-tools-wiring.test.mjs` exits 0, and the pre-fix modules fail it (the red run in `## Log`).
-8. **S8 — the resolver is untouched.** `git diff --name-only <base>..HEAD -- packages/pi-agentic-workflow/src/runner-bin.ts packages/agentic-workflow/src/runner` matches 0 lines.
+8. **S8 — the resolver is untouched.** `git diff --name-only <base>..HEAD -- packages/pi-core/src/runner-bin.ts packages/agentic-workflow/src/runner` matches 0 lines.
 9. **S9 — the harness is not edited.** `git diff --name-only <base>..HEAD -- packages/pi-agentic-workflow/package.json` shows no peer-dependency move, and the diff reaches no file outside this repository's tree (a session's disclosed out-of-tree global-install residue was reverted and ships nothing).
 10. **S10 — the quoted reproducer answers with data instead of the argument check.** The wiring suite's `agentic_workflow_run` case calls with `{ subcommand: "setup-env", args: ["--check"] }` under the host convention and asserts the result carries `{ subcommand, stdout, stderr, exitCode }` — never `Error: subcommand is required and must be a non-empty string`.
 11. **S11 — the status tool samples the calling project.** `bun test packages/pi-agentic-workflow/test/workflow-tools-wiring.test.mjs` exits 0 with the `ctx.cwd` case, where a sensor double records the cwd it received and it equals the host's `ctxLike.cwd` (not the process cwd).
@@ -134,7 +134,7 @@ codemode script and `tool_search` reach for, and three suites read it.
   stop claiming to be the host contract: the docblock says the adapter owns
   `execute(toolCallId, params, signal, onUpdate, ctx)` and the spec seam stays
   `execute(params, cwd)`. Nothing else in the module moves.
-- `packages/pi-agentic-workflow/src/conductor/sensor.ts` — `resolveCwd`'s
+- `packages/pi-core/src/conductor/sensor.ts` — `resolveCwd`'s
   silent `process.cwd()` fallback dies; an unreadable cwd returns the
   `sensor-degraded` refusal naming the path.
 - `packages/pi-agentic-workflow/test/workflow-tools.test.mjs` — the existing
@@ -148,7 +148,7 @@ codemode script and `tool_search` reach for, and three suites read it.
   entry's tool assertion gains the adapter-level shape it was missing (the tool
   a host receives carries a 5-arg `execute`), which is the assertion whose
   absence let this ship.
-- `packages/pi-agentic-workflow/test/conductor-sensor.test.mjs` — the sensor
+- `packages/pi-core/test/conductor-sensor.test.ts` — the sensor
   suite gains the loud-refusal case, and its `/fixture` placeholder became a
   real temp directory because only the removed fallback made the placeholder
   pass (named here after the 2026-11-22 batch found AC1's enumeration had
@@ -222,7 +222,7 @@ none
 - `bun test packages/pi-agentic-workflow/test/workflow-tools.test.mjs`
 - `bun test packages/pi-agentic-workflow/test/workflow-tools-wiring.test.mjs`
 - `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs`
-- `bun test packages/pi-agentic-workflow/test/conductor-sensor.test.mjs`
+- `bun test packages/pi-core/test/conductor-sensor.test.ts`
 - `bun run test` in `packages/pi-agentic-workflow`
 
 ## Known pre-existing issues
@@ -261,11 +261,11 @@ none
   - Relevant files: packages/pi-agentic-workflow/src/extension/factory.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/extension/workflow-tools.ts
 - P3 — Drop the silent cwd fallback in the sensor: an unreadable cwd is a
   `sensor-degraded` refusal naming the path. (validator:
-  `bun test packages/pi-agentic-workflow/test/conductor-sensor.test.mjs` exits 0
-  and `rg -c 'process\.cwd\(' packages/pi-agentic-workflow/src/conductor/sensor.ts`
+  `bun test packages/pi-core/test/conductor-sensor.test.ts` exits 0
+  and `rg -c 'process\.cwd\(' packages/pi-core/src/conductor/sensor.ts`
   matches 1 — only the comment that records the removal, no call site)
   (Implements: S4, S6)
-  - Relevant files: packages/pi-agentic-workflow/src/conductor/sensor.ts, packages/pi-agentic-workflow/test/conductor-sensor.test.mjs
+  - Relevant files: packages/pi-core/src/conductor/sensor.ts, packages/pi-core/test/conductor-sensor.test.ts
 - P4 — Pin the shipped adapter's tool shape and run the package's whole suite.
   (validator: `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs`
   exits 0 and `bun run test` in `packages/pi-agentic-workflow` exits 0)
@@ -288,11 +288,11 @@ none
 - P7 — Prove the two out-of-scope boundaries stay untouched: the runner/bin
   resolver pairing (`S8`) and the harness's package surface (`S9`) are neither
   edited nor re-pinned by this change. (validator:
-  `git diff --name-only $(git merge-base origin/main HEAD)..HEAD -- packages/pi-agentic-workflow/src/runner-bin.ts packages/agentic-workflow/src/runner`
+  `git diff --name-only $(git merge-base origin/main HEAD)..HEAD -- packages/pi-core/src/runner-bin.ts packages/agentic-workflow/src/runner`
   matches 0 lines and `git diff $(git merge-base origin/main HEAD)..HEAD -- packages/pi-agentic-workflow/package.json`
   shows no `@earendil-works/pi-coding-agent` line)
   (Implements: S8, S9)
-  - Relevant files: packages/pi-agentic-workflow/src/runner-bin.ts, packages/pi-agentic-workflow/package.json
+  - Relevant files: packages/pi-core/src/runner-bin.ts, packages/pi-agentic-workflow/package.json
 
 ### Planning evidence
 
@@ -379,11 +379,11 @@ frozen plan (owner instruction, `S1`). No triage block is claimed here.
   corrected count: seam sentence + interface + five params-reading
   implementations).
 - **E4** — 2026-11-22, head: `bun test
-  packages/pi-agentic-workflow/test/conductor-sensor.test.mjs` · exit 0 ·
+  packages/pi-core/test/conductor-sensor.test.ts` · exit 0 ·
   `8 pass / 0 fail` — `an unreadable cwd refuses instead of sampling the process
   cwd`, `detail: cwd-unresolved: "/nonexistent/issue-678-unreadable-cwd" is not
   a readable directory; the sensor never samples another project`;
-  `rg -c 'process\.cwd\(' packages/pi-agentic-workflow/src/conductor/sensor.ts`
+  `rg -c 'process\.cwd\(' packages/pi-core/src/conductor/sensor.ts`
   → 1 (the comment, no call site).
 - **E5** — 2026-11-22, head: `bun test
   packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` · exit 0 ·
@@ -445,7 +445,7 @@ frozen plan (owner instruction, `S1`). No triage block is claimed here.
 - **E11** — 2026-11-22, the AC1 enumeration re-run at
   224b1071f2329f38285f17f47e23162ea1ec869d, correcting E9's "every one named":
   `git diff --name-only 3f749feebcefd67f6b72d1be418822b687df4559..HEAD` · 19
-  paths — `packages/pi-agentic-workflow/test/conductor-sensor.test.mjs` was NOT
+  paths — `packages/pi-core/test/conductor-sensor.test.ts` was NOT
   named in `## Impact` (it rode only in P3's relevant-files); it is named now,
   and a per-path check over the whole enumeration (full path, the carriers
   bullet's basename, or the journal class clause) answers for all 19.
@@ -476,7 +476,7 @@ unit, and this change does not touch it.
 |---|---|
 | The Pi-free spec seam still drives every tool (the suite this unit does not rewrite) | `bun test packages/pi-agentic-workflow/test/workflow-tools.test.mjs` exits 0 |
 | The five gate/status tools keep their schema branches and exit-code mapping (`isError` with data on a red gate) | the same suite's `spawnDouble` cases exit 0 |
-| A readable cwd still resolves to itself, byte for byte | `bun test packages/pi-agentic-workflow/test/conductor-sensor.test.mjs` exits 0 |
+| A readable cwd still resolves to itself, byte for byte | `bun test packages/pi-core/test/conductor-sensor.test.ts` exits 0 |
 | The conductor's own sensor path keeps working with the cwd it resolves | the same suite and `bun run test` in the package exit 0 |
 | The host double that registers commands but no tools still loads the extension | `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` exits 0 |
 

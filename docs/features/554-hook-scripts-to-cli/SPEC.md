@@ -101,7 +101,7 @@ Each criterion is observable and names the check that proves it.
    `node --test packages/agentic-workflow/test/turn-contract.parity.test.mjs`
    exits 0.
 6. **S7/S13** — pi imports the crate's profile normalizer and its suite is green:
-   `rg -n 'from "@gtrabanco/agentic-workflow/src/guard/git-identity.mjs"' packages/pi-agentic-workflow/src/guards/git-identity.ts`
+   `rg -n 'from "@gtrabanco/agentic-workflow/src/guard/git-identity.mjs"' packages/pi-core/src/guards/git-identity.ts`
    matches 3 — the import and both re-exports, every reference resolving to the
    crate module · `bun run --cwd packages/pi-agentic-workflow test` exits 0.
 7. **S8** — forge and temp resolution are importable modules with the documented
@@ -147,7 +147,7 @@ Each criterion is observable and names the check that proves it.
   and fails an unregistered one; `scripts/git-config-writes.mjs` scans
   `template/.agentic-workflow/hooks/tests/*.sh` as test carriers;
   `scripts/push-identity-check.mjs` carries a second copy of the profile rule;
-  `packages/pi-agentic-workflow/src/guards/git-identity.ts` carries a third.
+  `packages/pi-core/src/guards/git-identity.ts` carries a third.
 - **Live surfaces never touched by this change's code before verification:**
   every new command is exercised in a throwaway repository or a `mktemp -d`
   fixture first; `fullauto-merge` and `git-identity-check` never run against this
@@ -267,7 +267,7 @@ section and the full review pass.
   reduce both shims, and delete the pi and `scripts/` duplicates
   (validator: `node --test packages/agentic-workflow/test/turn-contract.parity.test.mjs scripts/identity-hook-parity.test.mjs` exits 0)
   (Implements: S2, S6, S7, S11, S13)
-  - Relevant files: packages/agentic-workflow/src/turn-contract.mjs, packages/agentic-workflow/src/guard/git-identity.mjs, packages/agentic-workflow/bin/turn-contract.mjs, template/.agentic-workflow/hooks/turn-contract.sh, template/.agentic-workflow/hooks/git-identity-check.sh, packages/pi-agentic-workflow/src/guards/git-identity.ts, scripts/push-identity-check.mjs
+  - Relevant files: packages/agentic-workflow/src/turn-contract.mjs, packages/agentic-workflow/src/guard/git-identity.mjs, packages/agentic-workflow/bin/turn-contract.mjs, template/.agentic-workflow/hooks/turn-contract.sh, template/.agentic-workflow/hooks/git-identity-check.sh, packages/pi-core/src/guards/git-identity.ts, scripts/push-identity-check.mjs
 - P5 — move the automated-merge wrapper into the crate and reduce its shim
   (validator: `bash template/.agentic-workflow/hooks/tests/test-fullauto-merge.sh` exits 0)
   (Implements: S2, S4, S11, S12)

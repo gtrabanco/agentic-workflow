@@ -42,7 +42,7 @@ Cut at plan time. Every surface this unit reads or writes, and what changes on i
 
 | Surface | Why it changes | Its consumers |
 |---|---|---|
-| `packages/pi-agentic-workflow/src/guards/shell-path.ts` | S1/S2: `decideShellWrite` skips a named device sink on the lexical absolute path, before `resolveTarget` — one internal predicate beside the verdict, no export added | the `tool_call` handler's bash branch; the sibling suite |
+| `packages/pi-core/src/guards/shell-path.ts` | S1/S2: `decideShellWrite` skips a named device sink on the lexical absolute path, before `resolveTarget` — one internal predicate beside the verdict, no export added | the `tool_call` handler's bash branch; the sibling suite |
 | `packages/pi-agentic-workflow/test/shell-write-guard.test.mjs` | S1/S2: the three reproducers plus the named-set, the mixed-command and the precedence cases, driving both the pure module and the shipped handler | the pi package test run (`bun run test`) |
 | `skills/orchestration-envelope/references/TURN_CONTRACT.md` (the #567 runtime-enforcement paragraph, line 188) | S1/S2: the guard's only declared prose gains the carve-out, so the contract stops implying that a device sink is a durable out-of-root target | every orchestration reader, the path-protection checkpoint |
 | `docs/ROADMAP.md` `## Fixes` row | this unit's registration, owner-managed | the roadmap readers |
@@ -154,7 +154,7 @@ none
 - P2 — Skip the named device set on the lexical absolute path before the target
   is resolved, inside `decideShellWrite` (validator: `bun test packages/pi-agentic-workflow/test/shell-write-guard.test.mjs` exits 0 with every case green)
   (Implements: S1, S2)
-  - Relevant files: packages/pi-agentic-workflow/src/guards/shell-path.ts
+  - Relevant files: packages/pi-core/src/guards/shell-path.ts
 - P3 — State the device-sink carve-out on the guard's declared contract surface
   (validator: `rg -n 'device sink' skills/orchestration-envelope/references/TURN_CONTRACT.md` matches 1)
   (Implements: S1, S2)
@@ -172,10 +172,10 @@ the cut head `b25ef8a9`.
 | id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
 |---|---|---|---|---|---|
 | PE-001 | measured-run | The three reproducers fire exactly as the issue states at the cut head: headless `bun run build > /dev/null 2>&1` blocks with `"/dev/null" resolves outside the project root`, interactive asks once, and `> /dev/stdout 2>/dev/stderr` blocks with `could not be resolved (ENOENT: /proc/self/fd/1)` | `/tmp` probe driving the cut head's `dist/guards/shell-path.js` with the suite's injected deps | measured 2026-11-17 (this session) | O1–O5; AC-S1 |
-| PE-002 | committed-source | `analyzeShellWrite` pushes every literal redirect operand whose text looks path-like (`/` present), so a device sink reaches `decideShellWrite`'s containment loop exactly like a durable path; `2>&1` never does, because `&1` fails `looksLikePath` | `packages/pi-agentic-workflow/src/guards/shell-path.ts:82-100,204,216` | read 2026-11-17 (this session) | O1, O6; D1 |
+| PE-002 | committed-source | `analyzeShellWrite` pushes every literal redirect operand whose text looks path-like (`/` present), so a device sink reaches `decideShellWrite`'s containment loop exactly like a durable path; `2>&1` never does, because `&1` fails `looksLikePath` | `packages/pi-core/src/guards/shell-path.ts:82-100,204,216` | read 2026-11-17 (this session) | O1, O6; D1 |
 | PE-003 | measured-run | `/dev/stdin`, `/dev/stdout` and `/dev/stderr` are symlinks to `/proc/self/fd/0-2`, `/dev/fd` is a symlink to `/proc/self/fd`, and `/dev/null`, `/dev/zero`, `/dev/full`, `/dev/tty` are character devices — so the fail-closed resolver, not containment, is what refuses the `std*` forms | `readlink /dev/stdout` → `/proc/self/fd/1`; `stat -c '%t:%T' /dev/null` → `1:3` (char), same for zero/full and `5:0` for tty | measured 2026-11-17 (this session) | O5, O6; S2's "before resolution" |
 | PE-004 | measured-run | A device sink is never durable storage: `printf 'xxxxxxxx' > /dev/null` leaves the node at size 0 | `printf 'xxxxxxxx' > /dev/null; stat -c %s /dev/null` → `0` | measured 2026-11-17 (this session) | O1; S1's premise |
-| PE-005 | committed-source | `decideShellWrite` resolves each target first and judges containment after, so a skip placed after resolution cannot fix `/dev/std*`; the skip must sit between the lexical absolute path and `resolveTarget` | `packages/pi-agentic-workflow/src/guards/shell-path.ts:391-402` | read 2026-11-17 (this session) | O5; D2 |
+| PE-005 | committed-source | `decideShellWrite` resolves each target first and judges containment after, so a skip placed after resolution cannot fix `/dev/std*`; the skip must sit between the lexical absolute path and `resolveTarget` | `packages/pi-core/src/guards/shell-path.ts:391-402` | read 2026-11-17 (this session) | O5; D2 |
 | PE-006 | measured-run | The suite carries 21 cases at the cut head and they all pass — the regression baseline this change must leave green | `bun test packages/pi-agentic-workflow/test/shell-write-guard.test.mjs` → `21 pass, 0 fail` | measured 2026-11-17 (this session) | O7 |
 | PE-007 | committed-source | The shell guard's only declared prose is the #567 paragraph in the turn contract (one match); the package README's path-protection section describes the Tier 2 structured-tool guard and names no shell surface | `rg -n 'shell-bound writes' skills/orchestration-envelope/references/TURN_CONTRACT.md` → 1 match at line 188; `rg -c 'The Tier 2 preventive guard blocks' packages/pi-agentic-workflow/README.md` → 1 | read 2026-11-17 (this session) | O8; the README known-issue row |
 | PE-008 | committed-source | The extension's `resolveTarget` is `resolveRealTarget` (fail-closed on resolution errors) and the handler passes `interactive: ctx.hasUI === true`, so a headless session blocks an unresolvable target instead of asking — the posture the mixed-command case re-asserts | `packages/pi-agentic-workflow/src/extension/index.ts:223-250,531-548` | read 2026-11-17 (this session) | O1, O3, O5 |

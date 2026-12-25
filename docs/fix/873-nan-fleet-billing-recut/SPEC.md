@@ -505,7 +505,7 @@ asks for, and no test was edited to get past it.
   `packages/agentic-workflow/src/passes/resolve.mjs` (`TIER_COMMANDS`,
   `resolveTierReference`).
 - The preset's path/JSONC readers it reuses:
-  `packages/pi-agentic-workflow/src/config/load.ts`,
+  `packages/pi-core/src/config/load.ts`,
   `packages/agentic-workflow-schema/src/config-jsonc.ts`.
 
 ## Branch

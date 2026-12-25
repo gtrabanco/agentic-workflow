@@ -340,8 +340,8 @@ enumerates.
 
 | id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
 |---|---|---|---|---|---|
-| PE-001 | source-read | `EMBED_DIRECT_ENV` is exactly three names, and the request-budget name is the fourth the resolver writes — so the window's completeness is a derivation, not a list a fixture author retypes | `packages/pi-agentic-workflow/src/config/embed-profile.ts:344-348` (`EMBED_DIRECT_ENV`), `:414-421` (`profileTrio`, `...budgetVariable`), `packages/agentic-workflow/src/doc/config.mjs:95` (`MAX_REQUEST_CHARS_ENV`) | current | O2, O6 |
-| PE-002 | source-read | the `operator-environment` withhold reads the **process surface**, and `processEnv` defaults to `process.env`, so an ambient export is indistinguishable from an operator's own choice by construction | `packages/pi-agentic-workflow/src/config/embed-profile.ts:521` (`processEnv = process.env`), `:541-546` (`selfInjected`/`foreign`) | current | O1, O3, O4 |
+| PE-001 | source-read | `EMBED_DIRECT_ENV` is exactly three names, and the request-budget name is the fourth the resolver writes — so the window's completeness is a derivation, not a list a fixture author retypes | `packages/pi-core/src/config/embed-profile.ts:344-348` (`EMBED_DIRECT_ENV`), `:414-421` (`profileTrio`, `...budgetVariable`), `packages/agentic-workflow/src/doc/config.mjs:95` (`MAX_REQUEST_CHARS_ENV`) | current | O2, O6 |
+| PE-002 | source-read | the `operator-environment` withhold reads the **process surface**, and `processEnv` defaults to `process.env`, so an ambient export is indistinguishable from an operator's own choice by construction | `packages/pi-core/src/config/embed-profile.ts:521` (`processEnv = process.env`), `:541-546` (`selfInjected`/`foreign`) | current | O1, O3, O4 |
 | PE-003 | sampled | exactly five `default-on` cases pass no `processEnv` — the five the ambient run fails — and the sixth failure is the e2e `#719 AC6` case | `E0`: `node --test` on both suites with the five names exported · exit 1 · `30 tests · 24 pass · 6 fail`, the six names recorded there | fresh (2026-12-10) | O1 |
 | PE-004 | source-read | the `#719 AC6` case snapshots six names and **deletes none**, so its decision runs with whatever the host exported | `packages/pi-agentic-workflow/test/embed-profile-e2e.test.mjs:152-166` (the `saved` list and `restore`) | current | O3 |
 | PE-005 | sampled | the bun leg is already scrubbed (#872's preload through `bunfig.toml`), so the defect is **node-leg-only**: `bun test` on both suites passes ambiently, and `node --test --import ../../scripts/test-preload.mjs` passes too | `E0b`/`E0c`/`E0d`: `bun test …` · `30 pass`, `node --test --import ../../scripts/test-preload.mjs …` · `30 pass`, bare `node --test` · `6 fail` | fresh (2026-12-10) | O1, O7, Known pre-existing issue 1 |
@@ -668,7 +668,7 @@ closing forge issue #885 (no PR merged, so `Closes #885` never fired).
 
 - Issue [#885](https://github.com/gtrabanco/agentic-workflow/issues/885) — the
   request this unit closes.
-- `packages/pi-agentic-workflow/src/config/embed-profile.ts` — the resolver the
+- `packages/pi-core/src/config/embed-profile.ts` — the resolver the
   fixtures isolate (`planEmbedDefaultOn`, `applyEmbedDefaultOn`).
 - `scripts/test-preload.mjs` and `scripts/git-env.mjs` — #872's bun-leg scrub and
   the name sets this unit imports rather than retypes.

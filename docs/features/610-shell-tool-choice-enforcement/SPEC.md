@@ -107,7 +107,7 @@ Per requirement:
   `bun test scripts/prose-gate-inventory.test.mjs` exits 0.
 - **AC-AC3** — The key is a declared, optional, owner-configurable tunable
   (`pi.toolChoice`), schema-first, documented and changeset-carried. Check:
-  `bun test packages/pi-agentic-workflow/test/config-extension.test.mjs` exits 0
+  `bun test packages/pi-core/test/config-extension.test.ts` exits 0
   and `rg -n 'toolChoice' docs/workflow/CONFIG.md` matches 1.
 - **AC-AC4** — The before/after evidence is a recorded pair of sessions in a
   scratch project (flash-family model, the same search task) with the carrier
@@ -132,9 +132,9 @@ Cut at plan time. Every surface this unit reads or writes, and what changes on i
 |---|---|---|
 | `packages/agentic-workflow/src/tool-choice/policy.mjs` (new) | S6: the one allowlist and the pure classifier both layers read | the drift gate, the carrier, their suites |
 | `packages/agentic-workflow/test/tool-choice.policy.test.mjs` (new) | S6: the classifier's cases, including the measured drift corpus | the crate suite (`bun run test`) |
-| `packages/pi-agentic-workflow/src/guards/tool-choice.ts` (new) | S2/S3: the carrier decision — availability in, decision out, no Pi import | the extension's `tool_call` handler; its suite |
+| `packages/pi-core/src/guards/tool-choice.ts` (new) | S2/S3: the carrier decision — availability in, decision out, no Pi import | the extension's `tool_call` handler; its suite |
 | `packages/pi-agentic-workflow/src/extension/index.ts` | S3: one branch in the existing `tool_call` handler | every bash call of a session running this package |
-| `packages/pi-agentic-workflow/src/config/{types,defaults,schema,merge}.ts` + `agentic-workflow.config.json` | AC3: `pi.toolChoice`, optional, schema-first | `agentic-workflow config`, the settings console |
+| `packages/pi-core/src/config/{types,defaults,schema,merge}.ts` + `agentic-workflow.config.json` | AC3: `pi.toolChoice`, optional, schema-first | `agentic-workflow config`, the settings console |
 | `packages/pi-agentic-workflow/README.md` | S1/S3: the shipped surface and its opt-out | package readers |
 | `scripts/invocation-drift.mjs` | S6: its allowlist moves to the shared module and is imported back | its own suite; every push |
 | `scripts/tool-choice-parity.test.mjs` (new) | S6: the parity pin, #555's pattern | the root gate |
@@ -261,11 +261,11 @@ Verdict copied from the crate's classifier over the planned paths
 - P4 — The carrier decision module: availability in, block/rewrite/pass out,
   reason strings that cite the owner (validator: `bun test packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs` exits 0)
   (Implements: S2, S3, S5)
-  - Relevant files: packages/pi-agentic-workflow/src/guards/tool-choice.ts, packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs
+  - Relevant files: packages/pi-core/src/guards/tool-choice.ts, packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs
 - P5 — The config key `pi.toolChoice`: schema, types, defaults, merge,
-  committed descriptor, CONFIG.md row and the changeset (validator: `bun test packages/pi-agentic-workflow/test/config-extension.test.mjs` exits 0)
+  committed descriptor, CONFIG.md row and the changeset (validator: `bun test packages/pi-core/test/config-extension.test.ts` exits 0)
   (Implements: S3)
-  - Relevant files: packages/pi-agentic-workflow/src/config/schema.ts, packages/pi-agentic-workflow/src/config/types.ts, packages/pi-agentic-workflow/src/config/defaults.ts, packages/pi-agentic-workflow/src/config/merge.ts, packages/pi-agentic-workflow/agentic-workflow.config.json, docs/workflow/CONFIG.md, .changeset/610-shell-tool-choice.md
+  - Relevant files: packages/pi-core/src/config/schema.ts, packages/pi-core/src/config/types.ts, packages/pi-core/src/config/defaults.ts, packages/pi-core/src/config/merge.ts, packages/pi-agentic-workflow/agentic-workflow.config.json, docs/workflow/CONFIG.md, .changeset/610-shell-tool-choice.md
 - P6 — The wiring: one branch in the existing `tool_call` handler, config read
   once per session, availability from the doctor's resolver (validator: `cd packages/pi-agentic-workflow && bun run test` exits 0)
   (Implements: S2, S3)
@@ -434,7 +434,7 @@ list is the frozen task list above, in dependency-topological order:
   module-level cases green.
 - **E7** — 2026-11-17, `bun test packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs`
   after the wiring · exit 0 · `9 pass, 0 fail` (`F20`–`F28`).
-- **E8** — 2026-11-17, `bun test packages/pi-agentic-workflow/test/config-extension.test.mjs`
+- **E8** — 2026-11-17, `bun test packages/pi-core/test/config-extension.test.ts`
   · exit 0 · `2 pass, 0 fail` — the descriptor was regenerated from the built
   module (`node -e` over `dist/config/extension.js`), never hand-edited — and
   `bun test test/config-extension.test.mjs test/config-schema-passes.test.mjs` →
@@ -538,7 +538,7 @@ list is the frozen task list above, in dependency-topological order:
   **A4** closed by naming the section in every enumeration of the pi file's
   contents (`docs/workflow/CONFIG.md:22`,
   `skills/init-workspace/references/CONFIG.md:14`,
-  `packages/pi-agentic-workflow/src/config/extension.ts:6`). Triage **no-fix**,
+  `packages/pi-core/src/config/extension.ts:6`). Triage **no-fix**,
   with reasons: **A1** (phase-lint's 120 s bound under default-worker load — the
   suite has an empty diff against base and passes alone and serialized; editing
   an unrelated test to satisfy it is forbidden), **A3** (`$( … )`/`xargs` reach —

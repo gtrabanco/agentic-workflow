@@ -135,7 +135,7 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
   `config.schema.json` regenerated; the drift test fails otherwise.
 - A package that adds an extension section must ship and version its
   `config-extension@1` descriptor and keep it in sync with its validator
-  (`packages/pi-agentic-workflow/test/config-extension.test.mjs` is the model).
+  (`packages/pi-core/test/config-extension.test.ts` is the model).
 
 ## Applicable tests
 
@@ -161,9 +161,9 @@ test. The full `node scripts/run-root-suite.mjs` gate is the final check.
 - P2 — Add the config CLI/API and the plugin discovery in `@gtrabanco/agentic-workflow`. (validator: `bun test packages/agentic-workflow/test/config-cli.test.mjs packages/agentic-workflow/test/cli.surface.test.mjs` exits 0)
   (Implements: S6, S7, S1a, S12)
   Relevant files: packages/agentic-workflow/src/config/api.mjs, packages/agentic-workflow/src/config/discovery.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs
-- P3 — Migrate the pi consumers to the base file and publish the `pi` extension section. (validator: `bun test packages/pi-agentic-workflow/test/config-extension.test.mjs packages/pi-agentic-workflow/test/auto-log-session-config.test.mjs packages/pi-agentic-workflow/test/default-inherit.test.mjs packages/pi-agentic-workflow/test/path-protection.test.mjs` exits 0)
+- P3 — Migrate the pi consumers to the base file and publish the `pi` extension section. (validator: `bun test packages/pi-core/test/config-extension.test.ts packages/pi-agentic-workflow/test/auto-log-session-config.test.mjs packages/pi-agentic-workflow/test/default-inherit.test.mjs packages/pi-agentic-workflow/test/path-protection.test.mjs` exits 0)
   (Implements: S1, S10, S1a, S12)
-  Relevant files: packages/pi-agentic-workflow/src/config, packages/pi-agentic-workflow/agentic-workflow.config.json
+  Relevant files: packages/pi-core/src/config, packages/pi-agentic-workflow/agentic-workflow.config.json
 - P4 — Document the human/CLI/API surface, add the AGENTS.md config policy and offer the initializer from `init-workspace`. (validator: `bun scripts/check-skill-context.mjs` exits 0 and `bun scripts/workflow-docs-index.test.mjs` exits 0)
   (Implements: S8, S9, S11, S12)
   Relevant files: docs/workflow/CONFIG.md, AGENTS.md, skills/init-workspace/references/CONFIG.md
@@ -235,7 +235,7 @@ The ledger is [`planning-obligations.md`](planning-obligations.md) (M/L unit; no
   corrected by the sanctioned route (a narrative fragment).
 - **E7** — 2026-11-09, `rg -c 'autoLogSession'` over the four corrected live
   surfaces (`template/.agentic-workflow/journal.md`, `.agentic-workflow/journal.md`,
-  `packages/agentic-workflow/src/log`, `packages/pi-agentic-workflow/test/config-merge-stateflow.test.mjs`)
+  `packages/agentic-workflow/src/log`, `packages/pi-core/test/config-merge-stateflow.test.ts`)
   · exit 1 · no matches.
 - **E8** — 2026-11-09, the pin moved before the doc: `bun test packages/agentic-workflow/test/journal.surfaces.test.mjs`
   · exit 1 · `the writer table names logSession` failed against the still-stale template (the red half).

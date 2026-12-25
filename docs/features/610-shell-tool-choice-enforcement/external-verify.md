@@ -35,7 +35,7 @@ Blockers: 2 —
      `rg: x: No such file or directory (os error 2)`, exit 2, while
      `sh -c "rg -g '*.mjs' -n 'x' ."` → `./alpha.mjs:1:x here`, exit 0. Base side:
      `9de62e1c` carries no `packages/agentic-workflow/src/tool-choice/` module and
-     no `packages/pi-agentic-workflow/src/guards/tool-choice.ts` (both
+     no `packages/pi-core/src/guards/tool-choice.ts` (both
      `git cat-file -e` absent), so that command ran as written there —
      change-caused. Stability: every other suggestion path stays correct
      (`grep -n`, `grep -rn`, `-E`, `-r`, quoted patterns with spaces, env-prefix
@@ -169,7 +169,7 @@ closes; the spot check below ran at this head.
 | `bun test scripts/tool-choice-parity.test.mjs` | exit 0 · 4 pass · 0 fail (E5) |
 | `bun test scripts/invocation-drift.test.mjs` | exit 0 · 13 pass · 0 fail (E4) |
 | `bun scripts/invocation-drift.mjs` | exit 0 · `verdict: PASS` · 4 usage strings · 135 skill files · 23 tutorial docs · 2 guides · 2 turn contracts (E4) |
-| `bun test packages/pi-agentic-workflow/test/config-extension.test.mjs` | exit 0 · 2 pass · 0 fail (E8) |
+| `bun test packages/pi-core/test/config-extension.test.ts` | exit 0 · 2 pass · 0 fail (E8) |
 | `cd packages/pi-agentic-workflow && bun run test` | exit 0 · 965 pass · 0 fail · 85 files (E9) |
 | `cd packages/agentic-workflow && bun run test` | exit 0 · 1071 pass · 0 fail · 58 files (E10) |
 | `cd packages/pi-agentic-workflow && bun run test:node` | exit 0 · 0 fail · 1 skipped (E18's node leg) |
@@ -233,7 +233,7 @@ project dir and `PATH`.
 | B1 quoted glob (`policy.mjs:224-226`) | `dequote` + `shellWord` in `packages/agentic-workflow/src/tool-choice/policy.mjs`: the three glob mappers strip the input's own quotes and emit one shell word (apostrophes escaped like `protect()`); `F21` added to `packages/agentic-workflow/test/tool-choice.policy.test.mjs` | RED first, before any implementation: `bun test packages/agentic-workflow/test/tool-choice.policy.test.mjs` → `20 pass · 1 fail`, `F21` on `rg -g ''*.ts'' -n TODO src`; after → `21 pass · 0 fail`. Shipped handler (scratch): block reason now `` `rg -g '*.ts' -n TODO src` ``, rewrite posture mutates the call to the same string, `sh -c "rg -g '*.ts' -n TODO ."` → match exit 0 (the pre-fix token exited 2) |
 | B2 `planning-obligations.md:27` (O13) | validator cell → two fixed-string presence checks (`rg -q -F … exits 0`); status stays `verified` on the E16 line, cell note records the correction | `rg -q -F "canary build of **this worktree's** extension" docs/features/610-shell-tool-choice-enforcement/SPEC.md` → 0 and `rg -q -F 'Drift rate: **before 4/4' …` → 0; the frozen `'canary\|before/after'` cell → 1 with **0 matches** (literal pipe under ripgrep), alternation reading → 14 |
 | A2 `planning-obligations.md:28` (O14) | validator cell → `rg -q -F 'pi install' … exits 0`; status pointer `SPEC.md:449` → `SPEC.md:527` | exit 0; `git diff --name-only 9de62e1c...HEAD \| rg 'release\.mjs\|package\.json\|publish'` → none |
-| A4 pi-file enumerations | `docs/workflow/CONFIG.md:22`, `skills/init-workspace/references/CONFIG.md:14`, `packages/pi-agentic-workflow/src/config/extension.ts:6` now name the shell-tool-choice section beside State Flow | `rg -n 'subagent limits, State Flow\)' docs skills packages/pi-agentic-workflow/src` → 0 (was 2 prose spots + the header); budgets still PASS |
+| A4 pi-file enumerations | `docs/workflow/CONFIG.md:22`, `skills/init-workspace/references/CONFIG.md:14`, `packages/pi-core/src/config/extension.ts:6` now name the shell-tool-choice section beside State Flow | `rg -n 'subagent limits, State Flow\)' docs skills packages/pi-agentic-workflow/src` → 0 (was 2 prose spots + the header); budgets still PASS |
 
 ## Blockers-only recheck — 2026-11-17
 

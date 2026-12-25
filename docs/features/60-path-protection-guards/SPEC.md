@@ -416,7 +416,7 @@ Two layers are touched, both outer; no inner-layer rule is stressed:
 - **config/infra** — `packages/agentic-workflow/` gains the policy module
   (`src/path-policy.mjs`), the gate CLI (`bin/path-guard.mjs`), and its engine
   suite; `scripts/path-protection.test.mjs` is the repo-root discipline suite.
-  `packages/pi-agentic-workflow/src/config/` gains the strict `pathProtection`
+  `packages/pi-core/src/config/` gains the strict `pathProtection`
   key + the tighten-only intersection, and `src/extension/index.ts:163-165` gains
   the `tool_call` registration beside the existing `model_select` /
   `thinking_level_select` / `agent_settled` handlers.
@@ -798,7 +798,7 @@ is deferred to execution.
   `docs/features/_TEMPLATE/SPEC.md` + `docs/fix/_TEMPLATE/SPEC.md` — the
   declaration instruction.
 - `CLAUDE.md` + `scripts/normative-drift.test.mjs` — the normative surface row.
-- `packages/pi-agentic-workflow/src/config/` +
+- `packages/pi-core/src/config/` +
   `packages/pi-agentic-workflow/src/extension/index.ts` +
   `packages/pi-agentic-workflow/test/path-protection.test.mjs` — the Tier 2
   guard.

@@ -75,7 +75,7 @@ for `### Planning evidence` / `### Obligations`. Readers that accept `##`/`###`
 
 ## Impact
 
-- **Consumes:** `packages/pi-agentic-workflow/src/session-telemetry.ts` (#383's accumulator) — read, never re-implemented: S4 only holds if the two switches are two wirings over one accumulator. The runner crate (`@gtrabanco/agentic-workflow`), which the pi package already declares as a dependency, as the home of the pure renderer and the CLI.
+- **Consumes:** `packages/pi-core/src/session-telemetry.ts` (#383's accumulator) — read, never re-implemented: S4 only holds if the two switches are two wirings over one accumulator. The runner crate (`@gtrabanco/agentic-workflow`), which the pi package already declares as a dependency, as the home of the pure renderer and the CLI.
 - **Consumed by:** #383's `tier-cost@1` ledger keeps its own wiring untouched; `docs/LOGS.md` gains a third sanctioned writer (the pi extension) beside `/log-session` and the template hook; the template's Claude Code hooks stay the non-pi path and become the parity oracle this unit's test executes.
 - **Stops being true:** `docs/LOGS.md`'s header says the interim append-only rule holds "until feature 41's `autoLogSession: mechanical`" — feature 41 (#174) dropped that half and this unit ships it; `packages/pi-agentic-workflow` has no `autoLogSession` surface and no journal writer at all.
 - **Asks before touching something live:** nothing outside this repository — the extension is opt-in and off by default, so no installed project starts writing. The repo's own dogfooding opt-in is a **post-release** step: repo sessions consume the installed release, not the working copy.
@@ -149,7 +149,7 @@ Computed, never chosen: `bun scripts/ceremony.mjs tier classify --base main` →
   Relevant files: packages/pi-agentic-workflow/src/auto-log-session.ts, packages/pi-agentic-workflow/test/auto-log-session.test.mjs
 - [x] P5 — Pi: the `autoLogSession` flag — mode, declared publisher, strict schema, project → global merge, `off` default (validator: `bun test packages/pi-agentic-workflow/test/auto-log-session-config.test.mjs` exits 0)
   (Implements: S1)
-  Relevant files: packages/pi-agentic-workflow/src/config/types.ts, packages/pi-agentic-workflow/src/config/schema.ts, packages/pi-agentic-workflow/src/config/merge.ts, packages/pi-agentic-workflow/src/config/defaults.ts, packages/pi-agentic-workflow/test/auto-log-session-config.test.mjs
+  Relevant files: packages/pi-core/src/config/types.ts, packages/pi-core/src/config/schema.ts, packages/pi-core/src/config/merge.ts, packages/pi-core/src/config/defaults.ts, packages/pi-agentic-workflow/test/auto-log-session-config.test.mjs
 - [x] P6 — Pi: the session wiring — marker on start, exactly one entry at shutdown, nothing at all when off (validator: `bun test packages/pi-agentic-workflow/test/auto-log-session-wiring.test.mjs` exits 0)
   (Implements: S1, S4, S9, S11)
   Relevant files: packages/pi-agentic-workflow/src/extension/auto-log-session-wiring.ts, packages/pi-agentic-workflow/test/auto-log-session-wiring.test.mjs

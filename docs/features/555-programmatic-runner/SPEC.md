@@ -225,7 +225,7 @@ set, and they live in RUNNER.md (standalone) and in code (resolver).
   `agentic_workflow_run` tool, the projection rule, the README rewrite, the pi
   suites (validator: `cd packages/pi-agentic-workflow && bun run test` exits 0)
   (Implements: S3, S4, S8, S12)
-  - Relevant files: packages/pi-agentic-workflow/src/runner-bin.ts, packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-agentic-workflow/src/conductor/sensor.ts, packages/pi-agentic-workflow/src/extension/aw-index-command.ts, packages/pi-agentic-workflow/projection-manifest.json, packages/pi-agentic-workflow/README.md, packages/pi-agentic-workflow/scripts/mutation-check.mjs, packages/pi-agentic-workflow/test/*
+  - Relevant files: packages/pi-core/src/runner-bin.ts, packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-core/src/conductor/sensor.ts, packages/pi-agentic-workflow/src/extension/aw-index-command.ts, packages/pi-agentic-workflow/projection-manifest.json, packages/pi-agentic-workflow/README.md, packages/pi-agentic-workflow/scripts/mutation-check.mjs, packages/pi-agentic-workflow/test/*
 - [x] P6 — The action's private resolver is deleted; `journal/headless.mjs` imports
   the crate module, keeping the S13 argv and refusals (validator: `bun test packages/agentic-workflow/test/journal.headless.test.mjs` exits 0)
   (Implements: S3)

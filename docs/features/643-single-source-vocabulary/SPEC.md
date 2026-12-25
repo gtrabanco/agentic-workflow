@@ -196,7 +196,7 @@ none
   checkout must build it before any crate import works. **Affects** this unit
   (the imports resolve to `dist/`) and is already handled by
   `scripts/run-root-suite.mjs` — does not change behaviour.
-- `packages/pi-agentic-workflow/src/config/path-policy.ts` mirrors
+- `packages/pi-core/src/config/path-policy.ts` mirrors
   `src/path-policy.mjs`'s plan/record enums. **Does not affect** this unit: no
   published contract names those tokens, so they are Class 3 and stay where they
   are.

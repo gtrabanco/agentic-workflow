@@ -497,7 +497,7 @@ writer of the `review-findings` truth class.
 
   - Nothing is `import`ed from the package: it is a Pi extension loaded by path.
   - Our suites exercise the subagent surface it enables —
-    `packages/pi-agentic-workflow/test/config-merge-subagents.test.mjs` and
+    `packages/pi-core/test/config-merge-subagents.test.ts` and
     `settings-console.test.mjs`.
   - `peerDependencies` floor: `@earendil-works/pi-coding-agent >= 1.1.0`.
   - We never reference `changelog-state.json`, so the removal needs no code change.

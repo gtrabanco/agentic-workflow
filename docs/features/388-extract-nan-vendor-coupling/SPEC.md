@@ -87,8 +87,8 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 
 ## Retirements
 
-- `RECOMMENDED_PROVIDERS` and `RECOMMENDED_PROFILES` in `packages/pi-agentic-workflow/src/config/recommended.ts` — replaced by the preset registry; replacement evidence: `rg -n 'RECOMMENDED_PROVIDERS|RECOMMENDED_PROFILES' packages/` → 0 after the change.
-- `packages/pi-agentic-workflow/src/config/recommended.ts` itself — its generic `RecommendedProfile` interface moves to `src/config/types.ts`; the file is deleted.
+- `RECOMMENDED_PROVIDERS` and `RECOMMENDED_PROFILES` in `packages/pi-core/src/config/recommended.ts` — replaced by the preset registry; replacement evidence: `rg -n 'RECOMMENDED_PROVIDERS|RECOMMENDED_PROFILES' packages/` → 0 after the change.
+- `packages/pi-core/src/config/recommended.ts` itself — its generic `RecommendedProfile` interface moves to `src/config/types.ts`; the file is deleted.
 - The root README's `#### Running on NaN.builders` section (lines ~244–420) — moved to `packages/pi-nan-agentic-workflow/README.md`.
 - The `nan` literals in `src/settings/console.ts` (~5), `src/settings/view.ts` (1), `src/config/profiles.ts` (special cases), `src/config/types.ts` (doc comment) — replaced by registry-driven generic code.
 
@@ -112,8 +112,8 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 ## Applicable tests
 
 - `bun test packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` (new — the lock-in gate + skill neutrality, RED before implementation).
-- `bun test packages/pi-agentic-workflow/test/provider-presets.test.mjs` (new — the seam).
-- `bun test packages/pi-agentic-workflow/test/model-profiles.test.mjs` (rewritten onto the seam — the built-in-profile assertions it pinned are retired by S2, the seam behavior replaces them).
+- `bun test packages/pi-core/test/provider-presets.test.ts` (new — the seam).
+- `bun test packages/pi-core/test/model-profiles.test.ts` (rewritten onto the seam — the built-in-profile assertions it pinned are retired by S2, the seam behavior replaces them).
 - `bun test packages/pi-agentic-workflow/test/settings-console.test.mjs`, `test/profile-fallback.test.mjs`, `test/config-schema-*.test.mjs` (existing behavior over changed code).
 - `bun test packages/pi-nan-agentic-workflow/test/*.test.mjs` (new package suites: tier data, derivation, routing on/off, task classes, registration).
 - `node scripts/run-root-suite.mjs` (root gate), `bun scripts/version-parity-gate.mjs` (parity), `bun scripts/check-skill-context.mjs` (budgets).

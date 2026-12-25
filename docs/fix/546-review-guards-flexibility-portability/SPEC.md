@@ -241,7 +241,7 @@ none
   (Implements: S2, S7)
   - Relevant files: packages/agentic-workflow-schema/src/config.ts,
     packages/agentic-workflow-schema/config.schema.json,
-    packages/pi-agentic-workflow/src/guards/git-identity.ts,
+    packages/pi-core/src/guards/git-identity.ts,
     docs/workflow/CONFIG.md
 - P4 — The push-range scope: `--remote`, the tracked-upstream resolution and the
   skipped verdict in `push-identity-check.mjs` (validator: `bun test scripts/push-identity-check.test.mjs` exits 0 and `bun test scripts/identity-hook-parity.test.mjs` exits 0)

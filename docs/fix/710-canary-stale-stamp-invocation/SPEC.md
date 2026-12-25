@@ -253,7 +253,7 @@ none.
   - Relevant files: .github/workflows/publish.yml
 - P8 — The pi door: the `/log-session` directive names the tool; under `## Log` L3 the pi sites print no launcher (validator: `bun test packages/pi-agentic-workflow/test/log-session-invocation.test.mjs` exits 0)
   (Implements: S6, S7, S10)
-  - Relevant files: packages/pi-agentic-workflow/src/log-session-invocation.ts, packages/pi-agentic-workflow/src/runner-bin.ts, packages/pi-agentic-workflow/src/settings/console.ts
+  - Relevant files: packages/pi-agentic-workflow/src/log-session-invocation.ts, packages/pi-core/src/runner-bin.ts, packages/pi-agentic-workflow/src/settings/console.ts
 - P9 — The bundled pin: the projection's pointer line says where the pin lives in a pi session and prints no launcher, per `## Log` L3 (validator: `bun test packages/pi-agentic-workflow/test/projection.test.mjs` exits 0)
   (Implements: S5, S7, S9)
   - Relevant files: packages/pi-agentic-workflow/scripts/projection.mjs, packages/pi-agentic-workflow/scripts/bundle-skills.mjs

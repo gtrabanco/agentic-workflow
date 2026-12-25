@@ -22,7 +22,7 @@ None. Independent.
 
 ## Root cause
 
-`packages/pi-agentic-workflow/src/routing/catalogue.ts` — `readSkillMeta()` is a
+`packages/pi-core/src/routing/catalogue.ts` — `readSkillMeta()` is a
 line-oriented `key: value` frontmatter reader. Every skill in this repo declares
 its description as a YAML **folded block scalar**:
 
@@ -155,7 +155,7 @@ alias coverage, lockfile policy).
 ## Rollback
 
 Revert the parser change only:
-`git revert <merge-sha of this PR>` — or `git checkout packages/pi-agentic-workflow/src/routing/catalogue.ts && git checkout packages/pi-agentic-workflow/test/folded-description.test.mjs`.
+`git revert <merge-sha of this PR>` — or `git checkout packages/pi-core/src/routing/catalogue.ts && git checkout packages/pi-agentic-workflow/test/folded-description.test.mjs`.
 Descriptions are read at startup and never persisted, so there is no data-side
 cleanup.
 

@@ -179,23 +179,23 @@ its validator, an `(Implements: …)` line, and may carry a nested
 
 - P1 — `stateFlow` config: file-shape type, strict schema validation, shipped
   default (enabled `false`), per-field project-over-global merge (validator:
-  `bun test packages/pi-agentic-workflow/test/config-schema-stateflow.test.mjs packages/pi-agentic-workflow/test/config-merge-stateflow.test.mjs` exits 0)
+  `bun test packages/pi-core/test/config-schema-stateflow.test.ts packages/pi-core/test/config-merge-stateflow.test.ts` exits 0)
   (Implements: S1)
-  Relevant files: packages/pi-agentic-workflow/src/config/types.ts,
-  packages/pi-agentic-workflow/src/config/schema.ts,
-  packages/pi-agentic-workflow/src/config/defaults.ts,
-  packages/pi-agentic-workflow/src/config/merge.ts
+  Relevant files: packages/pi-core/src/config/types.ts,
+  packages/pi-core/src/config/schema.ts,
+  packages/pi-core/src/config/defaults.ts,
+  packages/pi-core/src/config/merge.ts
 - P2 — Pi-free state-flow lifecycle module: allowlist gate, ownership flag,
   backend interface (detect/start/stop), `onBackendMissing` policies
-  (validator: `bun test packages/pi-agentic-workflow/test/stateflow-lifecycle.test.mjs` exits 0)
+  (validator: `bun test packages/pi-core/test/stateflow-lifecycle.test.ts` exits 0)
   (Implements: S1)
-  Relevant files: packages/pi-agentic-workflow/src/stateflow/lifecycle.ts
+  Relevant files: packages/pi-core/src/stateflow/lifecycle.ts
 - P3 — wrapper wiring: dispatch starts a package-owned episode before the
   skill prompt for allowlisted+enabled commands; `agent_settled` stops it (also
   on abort); backend detection via Pi's `getCommands()`; model-routing
   behaviour untouched (validator: `bun test packages/pi-agentic-workflow/test/` exits 0)
   (Implements: S1)
-  Relevant files: packages/pi-agentic-workflow/src/routing/dispatch.ts,
+  Relevant files: packages/pi-core/src/routing/dispatch.ts,
   packages/pi-agentic-workflow/src/extension/index.ts,
   packages/pi-agentic-workflow/src/extension/factory.ts
 - P4 — settings console: read-only State Flow status plus edit path for
@@ -240,17 +240,17 @@ anchor a review's per-criterion coverage table reads.
 - **AC1 (S1 → issue §Success criteria 1).** With `stateFlow.enabled: true` and
   the backend present, `/execute-phase` starts an episode before the skill
   prompt runs and stops it when the command settles, with no manual state-flow
-  command. Check: `bun test packages/pi-agentic-workflow/test/stateflow-lifecycle.test.mjs`
+  command. Check: `bun test packages/pi-core/test/stateflow-lifecycle.test.ts`
   exits 0 (episode-start/episode-stop rows).
 - **AC2 (S1 → issue §Success criteria 2).** `/review-change`, `/design-feature`
   and every other non-allowlisted command never auto-start or auto-stop
   state-flow under the default allowlist. Check:
-  `bun test packages/pi-agentic-workflow/test/stateflow-lifecycle.test.mjs`
+  `bun test packages/pi-core/test/stateflow-lifecycle.test.ts`
   exits 0 (non-allowlisted rows assert zero backend calls).
 - **AC3 (S1 → issue §Success criteria 3).** With the backend missing and
   `onBackendMissing: "noop"` (the default), allowlisted commands still run and
   the operator sees exactly one clear warning. Check:
-  `bun test packages/pi-agentic-workflow/test/stateflow-lifecycle.test.mjs`
+  `bun test packages/pi-core/test/stateflow-lifecycle.test.ts`
   exits 0 (backend-missing rows).
 - **AC4 (S1 → issue §Success criteria 4).** Model routing apply/restore is
   unchanged when the state-flow wrapper is enabled. Check: the differential

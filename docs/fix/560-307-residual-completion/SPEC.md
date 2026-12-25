@@ -305,7 +305,7 @@ proves it (frozen at cut):
   are exactly the ten surfaces declared by #566, #567 and the merged #571
   (amended 2026-11-16, external-verify B1 — the original 0-path proof held only
   before the owner routed #566/#567 onto this branch) — proved by
-  `git diff --name-only 2907d5f6...HEAD | rg '^(packages|scripts|skills)/' | rg -v '^(packages/agentic-workflow/README.md|packages/agentic-workflow/src/memory/probe.mjs|packages/agentic-workflow/test/memory-probe.test.mjs|packages/pi-agentic-workflow/src/extension/index.ts|packages/pi-agentic-workflow/src/guards/shell-path.ts|packages/pi-agentic-workflow/test/shell-write-guard.test.mjs|scripts/run-root-suite.mjs|scripts/run-root-suite.test.mjs|skills/orchestration-envelope/references/TURN_CONTRACT.md|skills/unit-lane/references/MEMORY.md)$'`
+  `git diff --name-only 2907d5f6...HEAD | rg '^(packages|scripts|skills)/' | rg -v '^(packages/agentic-workflow/README.md|packages/agentic-workflow/src/memory/probe.mjs|packages/agentic-workflow/test/memory-probe.test.mjs|packages/pi-agentic-workflow/src/extension/index.ts|packages/pi-core/src/guards/shell-path.ts|packages/pi-agentic-workflow/test/shell-write-guard.test.mjs|scripts/run-root-suite.mjs|scripts/run-root-suite.test.mjs|skills/orchestration-envelope/references/TURN_CONTRACT.md|skills/unit-lane/references/MEMORY.md)$'`
   exiting 1 (no undeclared executable path) and
   `bun test scripts/normative-drift.test.mjs` exiting 0.
 

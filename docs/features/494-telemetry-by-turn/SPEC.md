@@ -184,7 +184,7 @@ non-goal, and no obligation row ever carried them.
   `TELEMETRY_TOKEN_FIELDS`, `TELEMETRY_SAMPLE_SCHEMA` and
   `telemetrySampleJsonSchema()`. Re-exported from `src/index.ts`, so the report
   CLI, the coverage test and the doc projection read one declaration.
-- `packages/pi-agentic-workflow/src/session-telemetry.ts` — `TelemetrySample`
+- `packages/pi-core/src/session-telemetry.ts` — `TelemetrySample`
   gains `phase`, `version`, `model` and the five token fields; `tokensOf()`
   stops being the only reader of `MessageUsage`. `PHASE_LABELS` and
   `phaseFromCommand()` join it beside `unitFromCommand()`.
@@ -194,7 +194,7 @@ non-goal, and no obligation row ever carried them.
 - `packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts` — the sample
   learns its phase, its package version and its model; `AG_WF_PHASE` is set on
   the process environment so a spawned runner inherits it.
-- `packages/pi-agentic-workflow/src/config/{types,defaults}.ts` and the schema
+- `packages/pi-core/src/config/{types,defaults}.ts` and the schema
   package's `telemetry` config section — the `jsonFile` key.
 - `docs/workflow/TIER_COST.md` — the ledger moves to the `tier-cost@2`
   grammar. **The samples table is empty at the cut** (E1), so the migration is
@@ -269,7 +269,7 @@ cut, copied verbatim, never written from memory.
 
 - **AC1 (S1)** — the sample carries `phase`, `version`, `model` and the five
   token fields, accumulated from the provider's own usage:
-  `bun test packages/pi-agentic-workflow/test/session-telemetry.test.mjs`
+  `bun test packages/pi-core/test/session-telemetry.test.ts`
   exits 0 with the breakdown case and the phase/version cases green.
 - **AC2 (S2)** — `PHASE_LABELS` is published and equals the repository's real
   command surface (14 user-invocable skills + the 4 native command names):
@@ -308,7 +308,7 @@ cut, copied verbatim, never written from memory.
   `rg -n 'createSessionTelemetry|createJsonlSink|createLedgerSink' scripts/`
   matches only the reader/report suites' imports of the ledger parser, never a
   producer.
-- **AC11 (S11)** — no new consent gate and no network: `rg -n 'fetch\(|https?://' packages/pi-agentic-workflow/src/session-telemetry.ts packages/pi-agentic-workflow/src/telemetry-sinks.ts`
+- **AC11 (S11)** — no new consent gate and no network: `rg -n 'fetch\(|https?://' packages/pi-core/src/session-telemetry.ts packages/pi-agentic-workflow/src/telemetry-sinks.ts`
   matches 0 and the config section gains no key besides `jsonFile`.
 - **AC12 (S12)** — level 2 stays untouched: `rg -n 'archived-sessions' packages/ scripts/`
   matches only the existing documentation of what Pi already stores.
@@ -345,7 +345,7 @@ The unit's own tests, all run in the foreground:
 
 - `packages/agentic-workflow-schema/test/telemetry.test.mjs` (new) — the
   vocabulary and the JSON Schema builder.
-- `packages/pi-agentic-workflow/test/session-telemetry.test.mjs` — the widened
+- `packages/pi-core/test/session-telemetry.test.ts` — the widened
   sample, the phase resolution, the breakdown accumulation.
 - `packages/pi-agentic-workflow/test/telemetry-jsonl-sink.test.mjs` (new) — the
   per-session JSONL sink.
@@ -389,9 +389,9 @@ The unit's own tests, all run in the foreground:
   - Relevant files: packages/agentic-workflow-schema/src/telemetry.ts, packages/agentic-workflow-schema/src/index.ts
 - P3 — Widen the sample and its accumulator, resolve the phase from the
   dispatched command, read the package version, and inject `AG_WF_PHASE`
-  (validator: `bun test packages/pi-agentic-workflow/test/session-telemetry.test.mjs` exits 0)
+  (validator: `bun test packages/pi-core/test/session-telemetry.test.ts` exits 0)
   (Implements: S1, S2)
-  - Relevant files: packages/pi-agentic-workflow/src/session-telemetry.ts, packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts
+  - Relevant files: packages/pi-core/src/session-telemetry.ts, packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts
 - P4 — The per-session JSONL sink and its `telemetry.jsonFile` key
   (validator: `bun test packages/pi-agentic-workflow/test/telemetry-jsonl-sink.test.mjs` exits 0)
   (Implements: S3, S11)

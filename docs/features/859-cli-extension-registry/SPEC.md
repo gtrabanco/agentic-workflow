@@ -263,7 +263,7 @@ lands red-first in its own commit before each implementation (IR4).
 - **The ambient-embeddings coupling is four variables, not two** (leg 6, P6):
   the bullet above (and the relay baton) prescribe sanitizing
   `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY` and `_BASE_URL`, but
-  `planEmbedDefaultOn` (`packages/pi-agentic-workflow/src/config/embed-profile.ts`)
+  `planEmbedDefaultOn` (`packages/pi-core/src/config/embed-profile.ts`)
   withholds with `operator-environment` when **any** `EMBED_DIRECT_ENV` member is
   set in `process.env` and was not self-injected — `_MODEL` and
   `_MAX_REQUEST_CHARS` included. A gate run sanitizing only the two answered
@@ -321,7 +321,7 @@ Draft cut — the plan step re-cuts order and validators after the design answer
   (validator: the exports/parity suites exit 0; scratch `tsc --noEmit` +
   `node import` exit 0)
   (Implements: S2, S4)
-  - Relevant files: packages/agentic-workflow/package.json, packages/agentic-workflow/src/index.mjs, packages/agentic-workflow/src/index.d.mts, packages/agentic-workflow/src/extensions/contract.d.mts, packages/agentic-workflow/src/runner/registry.d.mts, packages/agentic-workflow/src/runner/extensions.d.mts, packages/agentic-workflow/src/runner/help.d.mts, packages/agentic-workflow/src/runner/resolve.d.mts, packages/agentic-workflow/src/config/api.d.mts, packages/agentic-workflow/src/doc/retrieval.d.mts, packages/agentic-workflow/src/doc/embeddings.d.mts, packages/agentic-workflow/test/runner.exports.test.mjs, packages/agentic-workflow/README.md, docs/workflow/CONFIG.md, packages/pi-agentic-workflow/src/runner-bin.ts, packages/pi-agentic-workflow/scripts/runner-subcommands.mjs, packages/pi-agentic-workflow/scripts/projection.mjs, packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts, scripts/local-gate.mjs, scripts/local-gate.test.mjs, scripts/lane-era-lineage.test.mjs
+  - Relevant files: packages/agentic-workflow/package.json, packages/agentic-workflow/src/index.mjs, packages/agentic-workflow/src/index.d.mts, packages/agentic-workflow/src/extensions/contract.d.mts, packages/agentic-workflow/src/runner/registry.d.mts, packages/agentic-workflow/src/runner/extensions.d.mts, packages/agentic-workflow/src/runner/help.d.mts, packages/agentic-workflow/src/runner/resolve.d.mts, packages/agentic-workflow/src/config/api.d.mts, packages/agentic-workflow/src/doc/retrieval.d.mts, packages/agentic-workflow/src/doc/embeddings.d.mts, packages/agentic-workflow/test/runner.exports.test.mjs, packages/agentic-workflow/README.md, docs/workflow/CONFIG.md, packages/pi-core/src/runner-bin.ts, packages/pi-agentic-workflow/scripts/runner-subcommands.mjs, packages/pi-agentic-workflow/scripts/projection.mjs, packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts, scripts/local-gate.mjs, scripts/local-gate.test.mjs, scripts/lane-era-lineage.test.mjs
 - P4 — the demo extension with an `outputSchema` answering through #802's
   factory without a factory-side change, and **one in-repo consumer** of the
   registry dogfooded in this unit (D6, below), so the wire carries real

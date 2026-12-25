@@ -35,7 +35,7 @@ Commands re-run in this session (command: observed result):
 | `cd packages/pi-agentic-workflow && bun test test/vendor-neutral.test.mjs test/provider-presets.test.mjs test/settings-console.test.mjs` | exit 0 · 85 pass |
 | `cd packages/pi-nan-agentic-workflow && bun run test` | exit 0 · 36 pass · 0 fail (5 files) |
 | `cd packages/pi-nan-agentic-workflow && bunx tsc --noEmit` (E8) | exit 0 |
-| `! rg -qi 'nan' packages/pi-agentic-workflow/src/config/embed-profile.ts packages/pi-agentic-workflow/src/config/presets.ts`; `! rg -q 'nan' packages/agentic-workflow/src/doc/config.mjs` | exit 1 / 1 (no match — neutrality holds) |
+| `! rg -qi 'nan' packages/pi-core/src/config/embed-profile.ts packages/pi-core/src/config/presets.ts`; `! rg -q 'nan' packages/agentic-workflow/src/doc/config.mjs` | exit 1 / 1 (no match — neutrality holds) |
 | `bun scripts/run-root-suite.mjs` | exit 0 · 113 PASS · 0 FAIL |
 | `bun scripts/local-gate.mjs --jobs 1` | exit 0 · `local-gate: PASS — 19 step(s) in 408s` |
 | `bun scripts/lint-changeset.mjs` | exit 0 · 91 ok incl. `541-nan-embed-preset.md` |

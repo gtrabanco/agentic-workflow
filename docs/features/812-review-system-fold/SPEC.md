@@ -228,7 +228,7 @@ the disposition, then close-out.
 - P8 — slice 10 schema: the `model-capability` closed vocabulary, the role×capability matrix in `ceremony-profile@1`, the 402 fallback (fall to the next profile as default, configurable via the pi package config key through the four config-policy questions), the init-workspace interview slot; all red-first
   (Implements: S10)
   (validator: `bun run test` in packages/agentic-workflow-schema exits 0 and `rg -n "model-capability" packages/agentic-workflow-schema/src/ceremony-profile.ts` exits 0)
-  - Relevant files: packages/agentic-workflow-schema/src/ceremony-profile.ts, packages/pi-agentic-workflow/src/config/types.ts, packages/pi-agentic-workflow/src/config/schema.ts, skills/init-workspace/references/ENGINEERING_INTERVIEW.md, docs/workflow/CONFIG.md
+  - Relevant files: packages/agentic-workflow-schema/src/ceremony-profile.ts, packages/pi-core/src/config/types.ts, packages/pi-core/src/config/schema.ts, skills/init-workspace/references/ENGINEERING_INTERVIEW.md, docs/workflow/CONFIG.md
 - P9 — slice 4 recall eval: the corpus built from the 9 reverts + the REVIEW-FAIL records with per-row evidence citations, the eval consuming the shipped skill as a skill, per-layer scoring, the #1002 control set, the report (research-graded)
   (Implements: S4)
   (validator: `ls docs/research/` exit 0 shows the eval folder and its report names the three layers separately)

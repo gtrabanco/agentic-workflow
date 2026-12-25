@@ -56,7 +56,7 @@ evidence PE-012, PE-013.
 ## D6 — The issue's duplication premise is corrected, and the real dedup is done
 
 Issue #554 states `git-identity-check.sh` is "duplicated" by
-`packages/pi-agentic-workflow/src/guards/git-identity.ts`. They are not the same
+`packages/pi-core/src/guards/git-identity.ts`. They are not the same
 check: the TS file is Layer 1 (it reads a `git config` *command line* and decides
 whether a write needs consent) and the shell file is Layer 2 (it reads the
 *resolved* author/committer and the signing key at commit time). Both are

@@ -299,7 +299,7 @@ AC maps to at least one phase. Final phase is verification.
   skills/init-workspace/references/SERENA.md` exits 0 with a count of at least 1)
   - Relevant files: skills/init-workspace/SKILL.md, skills/init-workspace/references/SERENA.md, skills/init-workspace/references/BOOTSTRAP_DISCOVERY.md, skills/init-workspace/references/BOOTSTRAP_WRITE.md, skills/init-workspace/references/UPGRADE.md, README.md, CHANGELOG.md
 - P5 — Code-level readiness nudge:
-  `packages/pi-agentic-workflow/src/routing/serena-readiness.ts` carries a
+  `packages/pi-core/src/routing/serena-readiness.ts` carries a
   project-keyed latch in the existing state store, runs at session start and at
   the first workflow-command dispatch, and notifies once when
   `.serena/project.yml` is missing, when it is stale, and when the recorded
@@ -307,7 +307,7 @@ AC maps to at least one phase. Final phase is verification.
   project stays untouched (AC6, AC9). (validator: `cd
   packages/pi-agentic-workflow && bun run test` exits 0 with the latch-once,
   soft-failure and no-project-mutation cases green)
-  - Relevant files: packages/pi-agentic-workflow/src/routing/serena-readiness.ts, packages/pi-agentic-workflow/src/routing/state.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/test/serena-readiness.test.mjs
+  - Relevant files: packages/pi-core/src/routing/serena-readiness.ts, packages/pi-core/src/routing/state.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/test/serena-readiness.test.mjs
 - P6 — Verification: run the whole root suite with the unit's additions in
   place, so every earlier validator still reproduces at the head (AC10).
   (validator: `node --test scripts/*.test.mjs` exits 0)
@@ -334,7 +334,7 @@ created | packages/pi-agentic-workflow/test/serena-activation.test.mjs | P1 pins
 created | packages/pi-agentic-workflow/test/serena-readiness.test.mjs | P5 pins the AC9 latch contract (once per state, soft failure, no project write)
 created | scripts/serena-activation-check.mjs | P2's validator: a runnable, non-test script that proves a packed tarball registers the `serena_*` tools under a scratch pi install
 created | scripts/pin-watch.test.mjs | P3 pins the AC2 watcher offline (drift, clean, degraded, dedupe) with an injected fetcher
-not-created | packages/pi-agentic-workflow/src/routing/serena-readiness.ts | a source module, not a test or fixture: the shipped-default policy declares no class over `src/`
+not-created | packages/pi-core/src/routing/serena-readiness.ts | a source module, not a test or fixture: the shipped-default policy declares no class over `src/`
 ```
 
 ## Triaged steps
@@ -388,7 +388,7 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 | AC8 | `grep -c "deterministic script" skills/init-workspace/references/SERENA.md` (P4, O8) | 0 · 2 | `LSP evidence itself stays confined to TypeScript/JavaScript: a diagnostic from any other listed server is navigation aid, never verification evidence` · `Document verification … stays a deterministic script's job` | execute-phase (main agent) |
 | AC10 | `node --test scripts/normative-drift.test.mjs` + `bun scripts/check-skill-context.mjs` (P4, O13) | 0 · 18 pass / 0 fail · PASS context budgets: 28 skills | `init-workspace` 4.1.0 frontmatter = its CHANGELOG row; reference ceiling re-based to 2759 with the reason declared in `referenceSources` | execute-phase (main agent) |
 | AC9 | `cd packages/pi-agentic-workflow && bun run test` (P5, O10) | 0 · 452 pass / 0 fail (17 new) | `AC9: a missing config is announced once, then latched` · `AC9: the latch is recorded in the package's own global state file` · `AC9: a changed init-workspace revision is announced once` · `AC9: an unpersistable latch is soft — one message per session, never an error` · `AC9: the first command dispatch announces the nudge, the second does not` | execute-phase (main agent) |
-| AC6 | `grep -rn "writeFile" packages/pi-agentic-workflow/src/routing/serena-readiness.ts` (P5, O9) | 1 · no output | the module has no write path at all; `.serena` appears only as a read (`readFileSync`), and `AC6: checking leaves the project byte-identical` pins it | execute-phase (main agent) |
+| AC6 | `grep -rn "writeFile" packages/pi-core/src/routing/serena-readiness.ts` (P5, O9) | 1 · no output | the module has no write path at all; `.serena` appears only as a read (`readFileSync`), and `AC6: checking leaves the project byte-identical` pins it | execute-phase (main agent) |
 | AC1 | `packages/pi-agentic-workflow/README.md` §"Serena (ships by default)" (P5) | read | documents the two declarations that ship, the required one-time `/init-workspace`, the nudge, and pi's own off switch (`pi config` / the `packages` resource filter) | execute-phase (main agent) |
 | AC10 | `cd packages/pi-agentic-workflow && bun run test:node` + `node --test scripts/*.test.mjs` (P5) | 0 · 452 pass / 0 fail · root suite 796/0 | the node fallback and the root suite both green at the head after the code change | execute-phase (main agent) |
 | AC10 | `node --test scripts/*.test.mjs` (P6, whole-unit verification at the head) | 0 · 796 pass / 0 fail | every earlier phase's validator reproduces: `pin-watch` 20/0, `version-parity-gate` 22/0, `normative-drift` 18/0, `unit-doc-contract` 7/0 | execute-phase (main agent) |
@@ -401,7 +401,7 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 | AC3/AC4/AC5/AC7/AC8 | the five P4 greps re-run at the head (`uv tool install -p 3.13 serena-agent`, `Degraded path`, `trusted_project_path_patterns`, `Language server status`, `deterministic script` over `SERENA.md`) | 0 · 1 / 1 / 1 / 2 / 2 | identical counts to the P4 rows — the skill text is unchanged at the head | unit-lane (evidence step) |
 | AC1 | `node scripts/serena-activation-check.mjs` (evidence step, re-run at head `34e41621`) | 0 | `ACTIVATION: ok` · `serena_* tools registered: 20 (required 5 present)` | unit-lane (evidence step) |
 | AC2 | `node --test scripts/pin-watch.test.mjs` (evidence step, re-run) | 0 · 20 pass / 0 fail | drift, clean, degraded and dedupe cases green, with the shipped workflow wiring pinned | unit-lane (evidence step) |
-| AC6 | `grep -rn "writeFile" packages/pi-agentic-workflow/src/routing/serena-readiness.ts` (evidence step, re-run) | 1 · no output | no write path in the nudge module; `.serena` appears only as a read | unit-lane (evidence step) |
+| AC6 | `grep -rn "writeFile" packages/pi-core/src/routing/serena-readiness.ts` (evidence step, re-run) | 1 · no output | no write path in the nudge module; `.serena` appears only as a read | unit-lane (evidence step) |
 | AC10 | `node --test scripts/*.test.mjs` (evidence step, re-run at head `34e41621`) | 0 · 796 pass / 0 fail | root suite green at the head with the repaired unit doc | unit-lane (evidence step) |
 | AC10 | `cd packages/pi-agentic-workflow && bun run test` (evidence step, re-run) | 0 · 452 pass / 0 fail | package suite green at the head | unit-lane (evidence step) |
 | AC10 | `node scripts/version-parity-gate.mjs --content --base main` + `bun scripts/check-skill-context.mjs` + triage-block diff (evidence step) | 0 · PASS · PASS · clean | `content parity holds: version 0.26.0 → 0.29.0, companion row present` · `PASS context budgets: 28 skills` · `TRIAGE BLOCK CLEAN` | unit-lane (evidence step) |

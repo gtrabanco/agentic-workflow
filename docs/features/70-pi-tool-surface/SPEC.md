@@ -45,7 +45,7 @@ issue is the authority) and naming the check that proves it. Frozen at cut.
   under work — the project's own checkout copy, never an in-process import); the
   sensor's existing suite stays unchanged and green. (Issue AC: "sensor output
   byte-identical … same spawn, same receipts; existing sensor tests unchanged
-  and green.") Check: `bun test packages/pi-agentic-workflow/test/conductor-sensor.test.mjs`
+  and green.") Check: `bun test packages/pi-core/test/conductor-sensor.test.ts`
   exits 0 with no edit to that suite.
 - **AC4** — Every adopted script's `outputSchema` is derived from (or tested
   against) the contract its skill already publishes — no second schema source.
@@ -135,7 +135,7 @@ paths → `standard` (executable content in `workflow-tools.ts`), task_size
 ## Applicable tests
 
 - `packages/pi-agentic-workflow/test/workflow-tools.test.mjs` (new — RED first)
-- `packages/pi-agentic-workflow/test/conductor-sensor.test.mjs` (existing, must stay green untouched)
+- `packages/pi-core/test/conductor-sensor.test.ts` (existing, must stay green untouched)
 - `packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` (existing; one additive `registerTool` stub in its Pi double)
 - `packages/pi-agentic-workflow` full suite (`bun run test`)
 
@@ -159,7 +159,7 @@ paths → `standard` (executable content in `workflow-tools.ts`), task_size
   parameter/output schemas, and the additive sensor envelope attachment
   (validator: `bun test packages/pi-agentic-workflow/test/workflow-tools.test.mjs` exits 0)
   (Implements: S1)
-  Relevant files: packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-agentic-workflow/src/conductor/sensor.ts
+  Relevant files: packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-core/src/conductor/sensor.ts
 - P3 — Wire registration: `toolRegistrar` seam in the factory, `pi.registerTool`
   adapter call in `index.ts`, additive `registerTool` stub in the shipped-adapter
   double (validator: `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs packages/pi-agentic-workflow/test/settings-console.test.mjs packages/pi-agentic-workflow/test/serena-readiness.test.mjs` exits 0)

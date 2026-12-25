@@ -105,7 +105,7 @@ What this change touches beyond its own lines:
 - `packages/pi-agentic-workflow/src/extension/index.ts` — `agent_settled` gains
   the "invoked but no entry written" check, and `toInvocationContext` gains the
   session id the invocation record is keyed by.
-- `packages/pi-agentic-workflow/src/routing/types.ts` — `InvocationContext` gains
+- `packages/pi-core/src/routing/types.ts` — `InvocationContext` gains
   one optional read-only field (`sessionId`); every existing producer keeps
   compiling because the field is optional and read defensively.
 - Consumers that must not change behaviour: `test/alias-coverage.test.mjs`,
@@ -329,7 +329,7 @@ the frozen requirement text and `## Log` its receipts.
   Relevant files: packages/pi-agentic-workflow/src/log-session-invocation.ts
 - P4 — Register the code command and the settled-turn check (validator: `bun test packages/pi-agentic-workflow/test/log-session-command.test.mjs` exits 0)
   (Implements: S2, S5, S6, S9, S10, S18)
-  Relevant files: packages/pi-agentic-workflow/src/extension/log-session-command.ts, packages/pi-agentic-workflow/src/extension/factory.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/routing/types.ts, packages/pi-agentic-workflow/test/log-session-command.test.mjs
+  Relevant files: packages/pi-agentic-workflow/src/extension/log-session-command.ts, packages/pi-agentic-workflow/src/extension/factory.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-core/src/routing/types.ts, packages/pi-agentic-workflow/test/log-session-command.test.mjs
 - P5 — Pin the two parities and the shared writer path against the real writers (validator: `bun test packages/pi-agentic-workflow/test/log-session-command.test.mjs` exits 0 with the `session-close.mjs render` byte-comparison case named)
   (Implements: S3, S5, S7, S10)
   Relevant files: packages/pi-agentic-workflow/test/log-session-command.test.mjs
