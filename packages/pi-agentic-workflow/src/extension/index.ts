@@ -85,7 +85,7 @@ type PiThinkingLevel = Parameters<ExtensionAPI["setThinkingLevel"]>[0];
 
 /**
  * Compile-time drift guard (SPEC "Risks": Pi can add thinking levels). The
- * mirrored union in `config/types.ts` must stay equal to Pi's; when it changes,
+ * mirrored union in `@gtrabanco/pi-core/config/types` must stay equal to Pi's; when it changes,
  * this stops compiling instead of rejecting a valid level at runtime.
  */
 type ThinkingLevelsMirrorMatchesPi = [PiThinkingLevel] extends [(typeof THINKING_LEVELS)[number]]
@@ -545,7 +545,7 @@ export default function extension(pi: ExtensionAPI): void {
   // call: the dispatcher never holds a session-bound object.
   // Issue #863 — the Relay dispatch seam: a leg never dispatches on the
   // dispatcher's own model, so the pending leg's tier reference is filled into
-  // the call at the moment it is made (owner: `routing/relay-dispatch.ts`).
+  // the call at the moment it is made (owner: `@gtrabanco/pi-core/routing/relay-dispatch`).
   const relayDispatch = createRelayDispatchWiring({ agentDir });
   const hooksWiring = createHooksWiring({ agentDir });
   // Issue #514 — the git identity guard's persisted approvals: one file of its
