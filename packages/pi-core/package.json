@@ -94,6 +94,11 @@
       "import": "./src/config.ts",
       "require": "./src/config.ts"
     },
+    "./config/decision-profiles": {
+      "types": "./dist/config/decision-profiles.d.ts",
+      "import": "./src/config/decision-profiles.ts",
+      "require": "./src/config/decision-profiles.ts"
+    },
     "./config/defaults": {
       "types": "./dist/config/defaults.d.ts",
       "import": "./src/config/defaults.ts",

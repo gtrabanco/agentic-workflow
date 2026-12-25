@@ -12,4 +12,5 @@ export * from "./path-policy.js";
 export * from "./profiles.js";
 export * from "./presets.js";
 export * from "./embed-profile.js";
+export * from "./decision-profiles.js";
 export * from "./extension.js";

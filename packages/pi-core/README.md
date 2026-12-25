@@ -64,7 +64,8 @@ bun scripts/capabilities.ts --check      # report manifest drift, write nothing
 
 - `@gtrabanco/pi-agentic-workflow` — the Pi classic adapter (the first consumer;
   its public surface is unchanged).
-- `@gtrabanco/pi-nan-agentic-workflow` — the qdiv0 companion (config family).
+- a provider companion package — a preset donor that registers its ladder through
+  `config/presets` (the config family).
 
 ## License
 
