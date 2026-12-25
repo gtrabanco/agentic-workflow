@@ -3,8 +3,8 @@
 State: Active
 Legs: 1 → 2
 Phase: P2
-Location: branch `feat/1109-pi-core-extract` @ c64e9aeeb (P1 evidence commit;
-  skeleton at f226fb8ea)
+Location: branch `feat/1109-pi-core-extract` @ d31d63ffc (baton commit;
+  P1 evidence at c64e9aeeb, skeleton at f226fb8ea)
 Progress: P1 DONE — `packages/pi-core` cut and registered as a workspace member
   (`@gtrabanco/pi-core` 5.0.3, pins `@gtrabanco/agentic-workflow` 5.0.3,
   `@gtrabanco/agentic-workflow-schema` 5.0.3, `jsonc-parser` 3.3.1; tsconfig
