@@ -1151,7 +1151,7 @@ test("peer: the discovered packages carry their peers, so a peer cannot hide aga
 
   const nan = packages.find((pkg) => pkg.name === "@gtrabanco/pi-nan-agentic-workflow");
   assert.ok(nan, "the Pi NaN package is not discovered");
-  assert.equal(nan.peers["@gtrabanco/pi-agentic-workflow"], ">=4.10.0", JSON.stringify(nan.peers));
+  assert.equal(nan.peers["@gtrabanco/pi-core"], ">=5.0.3", JSON.stringify(nan.peers));
 
   // Regression: the pins the watch already judged are untouched by the widening.
   assert.ok(!(HOST in pi.dependencies), "a peer stays a peer — it is never merged into the pin set");
