@@ -473,6 +473,15 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   named dev-tree files existing on this tree. `bun scripts/skill-lint.ts` exit
   0 · PASS; `bun scripts/red-first.ts` exit 0 · 0 findings / PASS. Next: P4's
   changeset-policy materialization.
+- **E8** — 2026-12-25, the crate suite's `promise-coherence` leg at the P2 head
+  (pre-existing at `57a657008`): `verdict BLOCKED: formula-mismatch`, 15
+  underived ceilings — P2's budget re-pin wrote `<value> = ceil(<basis> x 1.10)`
+  (the shape the coherence check reads is `ceil(<basis> x 1.10) = <value>`),
+  and four ceilings were float-rounded (`6953`/`6667`/`3532` vs exact
+  `6952`/`6666`/`3531`). Repaired to the manifest's own exact arithmetic at
+  `a6a2420ef`; `runner promise-coherence` exit 0 · `verdict PASS` · 67 claims
+  checked; `bun test packages/agentic-workflow/test/promise-coherence.test.ts`
+  exit 0 · 47 pass / 0 fail; the full crate suite exit 0.
 
 ## Next
 
