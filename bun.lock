@@ -112,7 +112,7 @@
       },
       "peerDependencies": {
         "@earendil-works/pi-coding-agent": ">=1.1.0",
-        "@gtrabanco/pi-agentic-workflow": ">=4.10.0",
+        "@gtrabanco/pi-core": ">=5.0.3",
       },
     },
   },

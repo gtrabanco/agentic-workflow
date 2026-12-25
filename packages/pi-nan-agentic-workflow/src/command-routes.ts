@@ -17,9 +17,9 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { dirname } from "node:path";
 
 import { parseJsonc, stringifyJsoncValue } from "@gtrabanco/agentic-workflow-schema";
-import { configFilePaths, loadConfig } from "@gtrabanco/pi-agentic-workflow/dist/config/load.js";
-import type { LoadedConfig } from "@gtrabanco/pi-agentic-workflow/dist/config/load.js";
-import type { EffectiveConfig, RouteFile } from "@gtrabanco/pi-agentic-workflow/dist/config/types.js";
+import { configFilePaths, loadConfig } from "@gtrabanco/pi-core/config/load";
+import type { LoadedConfig } from "@gtrabanco/pi-core/config/load";
+import type { EffectiveConfig, RouteFile } from "@gtrabanco/pi-core/config/types";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
 import { deriveCommandRoute, type TierRoutingSetting } from "./preset.js";

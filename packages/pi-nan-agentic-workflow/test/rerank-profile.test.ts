@@ -23,7 +23,7 @@ import {
   clearProviderPresets,
   findProviderPreset,
   getRerankProfiles,
-} from "@gtrabanco/pi-agentic-workflow/dist/config/presets.js";
+} from "@gtrabanco/pi-core/config/presets";
 import extension from "../dist/extension.js";
 import { NAN_EMBED_PROFILE } from "../dist/embed-profile.js";
 import { NAN_RERANK_PROFILE } from "../dist/rerank-profile.js";

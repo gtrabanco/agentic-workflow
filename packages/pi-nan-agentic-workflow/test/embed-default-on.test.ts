@@ -23,10 +23,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { clearProviderPresets, getEmbedProfiles } from "@gtrabanco/pi-agentic-workflow/dist/config/presets.js";
+import { clearProviderPresets, getEmbedProfiles } from "@gtrabanco/pi-core/config/presets";
 import { NAN_EMBED_PROFILE } from "../dist/embed-profile.js";
 import extension, { applyEmbedDefault, resetEmbedDefaultReports } from "../dist/extension.js";
-import { resetSelfExported } from "@gtrabanco/pi-agentic-workflow/dist/config/embed-profile.js";
+import { resetSelfExported } from "@gtrabanco/pi-core/config/embed-profile";
 
 /** The crate's direct env names, as the main package publishes them. */
 const DIRECT = {

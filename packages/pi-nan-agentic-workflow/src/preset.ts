@@ -48,7 +48,7 @@
 // ordered fallback list, per-skill overrides, user-defined profiles shadowing
 // preset entries); without any of it, the shipped ladder is what runs.
 
-import type { ModelChain, RecommendedProfile, RouteFile } from "@gtrabanco/pi-agentic-workflow/dist/config/types.js";
+import type { ModelChain, RecommendedProfile, RouteFile } from "@gtrabanco/pi-core/config/types";
 
 export const PROVIDER = "nan";
 

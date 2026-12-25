@@ -11,13 +11,13 @@ import {
   registerProviderPreset,
   clearProviderPresets,
   findProviderPreset,
-} from "@gtrabanco/pi-agentic-workflow/dist/config/presets.js";
+} from "@gtrabanco/pi-core/config/presets";
 import {
   effectiveProfileOrder,
   resolveProfileChain,
-} from "@gtrabanco/pi-agentic-workflow/dist/config/profiles.js";
-import { mergeConfigs } from "@gtrabanco/pi-agentic-workflow/dist/config/merge.js";
-import { DEFAULT_CONFIG } from "@gtrabanco/pi-agentic-workflow/dist/config/defaults.js";
+} from "@gtrabanco/pi-core/config/profiles";
+import { mergeConfigs } from "@gtrabanco/pi-core/config/merge";
+import { DEFAULT_CONFIG } from "@gtrabanco/pi-core/config/defaults";
 import extension from "../dist/extension.js";
 import { PROVIDER, DEFAULT_PROFILE, PROFILE_LADDERS, resolvePresetProfile } from "../dist/preset.js";
 
