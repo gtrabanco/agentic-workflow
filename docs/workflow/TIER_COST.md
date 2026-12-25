@@ -365,5 +365,5 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2447981 | 48 | 70635 | 6786 | 2370560 | 0 | 0 | 130791 | 73851 | 2026-12-23 | pi:reconstruct=01a2a370-b230-74f0-a135-dd5f795e984d |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 37261345 | 253 | 746086 | 135995 | 36379264 | 0 | 0 | 3093434 | 9026145 | 2026-12-23 | pi:reconstruct=01a2a376-4722-74f0-a135-dd65643149ca |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2511434 | 34 | 217009 | 9113 | 2285312 | 0 | 0 | 159385 | 538725 | 2026-12-23 | pi:reconstruct=01a2a3b2-1cff-74f0-a135-dd6ae371b09b |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 875795 | 15 | 59458 | 2129 | 814208 | 0 | 0 | 71427 | 45570 | 2026-12-23 | pi:reconstruct=01a2a46b-34fa-74f0-a135-dd715ac16032 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 946047 | 16 | 59657 | 2166 | 884224 | 0 | 0 | 72511 | 70596 | 2026-12-23 | pi:reconstruct=01a2a46b-34fa-74f0-a135-dd715ac16032 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 7210548 | 97 | 130504 | 19052 | 7060992 | 0 | 0 | 269597 | 328213 | 2026-12-25 | pi:reconstruct=01a2adbd-357e-76e0-9f19-0f2aa95469ae |
