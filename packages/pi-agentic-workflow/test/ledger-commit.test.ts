@@ -54,7 +54,7 @@ function recorders() {
   };
 }
 
-test("the teardown commits the ledger alone through the crate command at the runtime that launched pi", () => {
+test("the teardown commits the auto zone through the crate command at the runtime that launched pi", () => {
   const root = sandbox();
   const calls: any[] = [];
   const commit = createLedgerCommit({
@@ -74,7 +74,7 @@ test("the teardown commits the ledger alone through the crate command at the run
   assert.equal(outcome.status, "committed");
   assert.equal(calls.length, 1, "exactly one child per teardown");
   assert.equal(calls[0].program, "bun", "the runtime that launched pi runs the child");
-  assert.deepEqual(calls[0].argv, ["/crate/bin/agentic-workflow.ts", "telemetry", "commit", "--class", "telemetry"]);
+  assert.deepEqual(calls[0].argv, ["/crate/bin/agentic-workflow.ts", "telemetry", "commit", "--zone", "auto"]);
   assert.equal(calls[0].options.cwd, root, "the project root is the child's cwd");
   assert.equal(calls[0].options.env.AGENTIC_WORKFLOW_RUNTIME, "bun");
   assert.equal(calls[0].options.timeout, 10000, "a teardown never waits unbounded");

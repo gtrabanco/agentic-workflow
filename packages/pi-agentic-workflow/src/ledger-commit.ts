@@ -104,7 +104,12 @@ export function createLedgerCommit(options: LedgerCommitOptions): LedgerCommit {
       }
 
       const spawn: SpawnSyncLike = options.spawn ?? (nodeSpawnSync as unknown as SpawnSyncLike);
-      const child = spawn(target.program, [target.script, "telemetry", "commit", "--class", "telemetry"], {
+      // One command, one zone: the whole `auto` zone — the telemetry row this
+      // session wrote, the journal fragment log-session left staged and the
+      // aggregated LOGS.md — arrives in the same mechanical commit. The
+      // per-class `--class telemetry` commit left the other two auto carriers
+      // (journal-corpus, session-log) permanently uncommitted residue.
+      const child = spawn(target.program, [target.script, "telemetry", "commit", "--zone", "auto"], {
         cwd: options.root,
         env: { ...process.env, ...(options.env ?? {}) },
         timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,

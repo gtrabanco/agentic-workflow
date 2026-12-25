@@ -342,7 +342,16 @@ interface GitResult {
 function git(root: string, args: readonly string[]): GitResult {
   // The log this class commits only grows, and a ledger read by `git show` can
   // outgrow spawnSync's 1 MB default — the `session-close` lesson (#182).
-  const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  // The telemetry pre-commit hook (hook-install.ts) runs the reconstructor and
+  // re-stages the telemetry carriers inside the commit; run here it would fail the
+  // commit the hook was invoked from. A mechanical commit is itself a telemetry
+  // writer, so the hook's capture net never applies to it (skip = recorded
+  // escape hatch, AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1).
+  const result = spawnSync("git", ["-C", root, ...args], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK: "1" },
+  });
   if (result.error) return { ok: false, out: "", err: `git not runnable: ${result.error.message}` };
   return { ok: result.status === 0, out: (result.stdout ?? "").trim(), err: (result.stderr ?? "").trim() };
 }

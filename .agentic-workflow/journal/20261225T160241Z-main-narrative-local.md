@@ -1,0 +1,5 @@
+## 2026-12-25T16:02:41Z — main — narrative
+- **Commits:** 32 (`622cdff1…c109e6b4`)
+- **Files:** .pi/.telemetry/sessions.jsonl, docs/workflow/TIER_COST.md
+- **Summary:** Process-hygiene inspection (read-only, no code changes): investigated a report of many background `bun test` processes in `ps aux`. Identified them as legitimate parallel gate runs — two `local-gate.ts` pre-push runs (worktrees feat/866-speculative-merge-rehearsal and fix/1107-receipt-staleness-attribution) each spawning a root-suite pool of `bun test` workers plus CLI fixture invocations. All completed naturally during the session. Zombie audit: 0 zombies initially; 1 transient defunct bash (child of this session shell, 0s CPU) appeared later — harmless, auto-reaped. No /tmp fixture leftovers; advised not to touch the pi-web sessiond/index.js daemons.
+- **Next:** No open thread — inspection only, nothing to resume. If stale gate processes reappear: pkill -f scoped to the worktree path (worktrees/<branch>), never a broad pkill that could hit the pi-web daemons.

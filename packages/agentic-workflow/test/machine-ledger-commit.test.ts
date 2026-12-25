@@ -373,3 +373,35 @@ test("an unsweepable class exits 1 with its refusal on stderr, never 0 as a clea
   assert.equal(JSON.parse(capture.out).status, "unsweepable");
   assert.match(capture.err, /unsweepable/u);
 });
+
+test("the mechanical commit survives a pre-commit hook that writes telemetry rows", () => {
+  // The installed telemetry pre-commit hook (hook-install.ts) runs the
+  // reconstructor and re-stages the ledger inside every commit. Invoked from a
+  // mechanical commit — which itself holds the write it is committing — that
+  // hook failed the commit and re-dirtied the tree. The commit machinery runs
+  // git with the recorded escape hatch set, so the capture net never applies to
+  // its own commit (owner-reported 2026-12-25).
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, ".git", "hooks"), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, ".git", "hooks", "pre-commit"),
+    [
+      "#!/usr/bin/env bash",
+      "set -u",
+      'if [ "${AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK:-}" = "1" ]; then exit 0; fi',
+      'printf "hook ran\\n" >&2',
+      "exit 1",
+      "",
+    ].join("\n"),
+    { mode: 0o755 },
+  );
+
+  appendRow(dir);
+  // The machinery always sets the recorded escape hatch, so the hostile hook
+  // stands down and the mechanical commit lands.
+  const outcome = commitMachineLedgers({ root: dir, classes: ["telemetry"] });
+  assert.equal(outcome.status, "committed");
+  assert.ok(outcome.sha !== null, "the commit landed");
+  assert.equal(mustGit(dir, ["show", "--name-only", "--format=", "HEAD"]).trim(), "docs/workflow/TIER_COST.md");
+  assert.equal(mustGit(dir, ["status", "--porcelain", "--", "docs/workflow/TIER_COST.md"]), "", "no residue after the commit");
+});
