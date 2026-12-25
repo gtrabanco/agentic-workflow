@@ -1,6 +1,6 @@
 # Baton — 1109-pi-core-extract
 
-State: Draft — awaiting approval
+State: Active
 Legs: none → 1
 Phase: P1
 Location: branch `feat/1109-pi-core-extract` @ 4d137d2ed (lane-carrier commit;

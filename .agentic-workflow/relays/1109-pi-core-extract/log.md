@@ -6,8 +6,10 @@
 tier) complete; unit doc
 `docs/features/1109-pi-core-extract/SPEC.md` at 4d137d2ed (AC-hash frozen
 `95f4605de04f03b329d822052e3b95b0c472bf0e`); phase-lint PASS 10/10; owner
-answered the seam question: relay legs. Packet created; baton
-`State: Active` set on dispatch, `Legs: none → 1`, `Phase: P1`.
+answered the seam question: relay legs. Packet created (charter, baton, this
+log) and committed at 84fd5dfe2; baton set `State: Active` at approval,
+`Legs: none → 1`, `Phase: P1`; leg 1 = P1 dispatched via
+`agentic_workflow_dispatch_relay` as the conductor's final operational action.
 
 Environment notes for every leg:
 
