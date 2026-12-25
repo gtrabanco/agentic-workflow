@@ -361,7 +361,7 @@ trailing prose would land outside it.
 | null | null | 5.1.0-canary.20261222.2 | unlimited:z.ai/glm-5.3-flash | 2 | 4629167 | 45 | 31550 | 31089 | 4566528 | 0 | 0 | 935127 | 14184 | 2026-12-23 | pi:session=01a2a053-ba0f-75ce-9242-67acf280d8f5 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 126213 | 4 | 5624 | 1037 | 119552 | 0 | 0 | 42042 | 54 | 2026-12-23 | pi:reconstruct=01a2a10e-0837-74f0-a135-dd0fcb161b3f |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 473762 | 10 | 52936 | 4058 | 416768 | 0 | 0 | 377790 | 3926 | 2026-12-23 | pi:reconstruct=01a2a150-ab75-74f0-a135-dd290200e094 |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 5788922 | 60 | 236398 | 99084 | 5453440 | 0 | 0 | 1775626 | 19551 | 2026-12-23 | pi:reconstruct=01a2a35c-c6ac-74f0-a135-dd5589716076 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 8552651 | 78 | 338482 | 101145 | 8113024 | 0 | 0 | 1823236 | 109158 | 2026-12-23 | pi:reconstruct=01a2a35c-c6ac-74f0-a135-dd5589716076 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2767100 | 52 | 71609 | 7235 | 2688256 | 0 | 0 | 137809 | 204843 | 2026-12-23 | pi:reconstruct=01a2a370-b230-74f0-a135-dd5f795e984d |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 38235461 | 257 | 748447 | 136614 | 37350400 | 0 | 0 | 3103113 | 9128118 | 2026-12-23 | pi:reconstruct=01a2a376-4722-74f0-a135-dd65643149ca |
 | 1050-materialization-gap-rungs | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 4056021 | 46 | 287399 | 15150 | 3753472 | 0 | 3823 | 271432 | 578398 | 2026-12-23 | pi:reconstruct=01a2a3b2-1cff-74f0-a135-dd6ae371b09b |
