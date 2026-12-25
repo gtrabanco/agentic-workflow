@@ -13,10 +13,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readCatalogue, readSkillMeta } from "../dist/routing/catalogue.js";
+import { readCatalogue, readSkillMeta } from "@gtrabanco/pi-core/routing/catalogue";
 import { createExtension } from "../dist/extension/factory.js";
-import { ADVANCE_COMMAND, AW_INDEX_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../dist/routing/types.js";
-import { createRouter } from "../dist/routing/dispatch.js";
+import { ADVANCE_COMMAND, AW_INDEX_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "@gtrabanco/pi-core/routing/types";
+import { createRouter } from "@gtrabanco/pi-core/routing/dispatch";
 import { configFor, modelRef } from "./helpers/session.ts";
 import { listSkills, parseSkillFrontmatter } from "../scripts/bundle-skills.ts";
 
@@ -406,7 +406,7 @@ test("AC15: the troubleshooting table quotes messages the code actually emits", 
   // A docs table that paraphrases an error is worse than none: the operator
   // searches for a string that never appears. Each row's quoted message is
   // therefore checked against the source that builds it.
-  const emitters = ["../src/routing/dispatch.ts", "../src/settings/console.ts"]
+  const emitters = ["../../pi-core/src/routing/dispatch.ts", "../src/settings/console.ts"]
     .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
     .join("\n");
 

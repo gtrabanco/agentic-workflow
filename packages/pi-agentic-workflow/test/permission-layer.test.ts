@@ -25,10 +25,12 @@ const read = (path: string): string => readFileSync(join(repoRoot, path), "utf8"
 /* ------------------------------------------------------------- retirement */
 
 test("the first-party shell guard is gone: module, suite and helpers", () => {
-  assert.equal(existsSync(join(packageRoot, "src", "guards", "shell-path.ts")), false, "guards/shell-path.ts is retired");
-  assert.equal(existsSync(join(packageRoot, "test", "shell-write-guard.test.mjs")), false, "its suite went with it");
-  const guards = readdirSync(join(packageRoot, "src", "guards")).sort();
-  assert.deepEqual(guards, ["git-identity-consent.ts", "git-identity.ts", "plan-ledger.ts", "plugin-core.ts", "relay-complete.ts", "tool-choice.ts"], "no bash parser survives under guards/");
+  // The guards live in pi-core since 1109 — the pin follows the module home.
+  const coreRoot = join(repoRoot, "packages", "pi-core");
+  assert.equal(existsSync(join(coreRoot, "src", "guards", "shell-path.ts")), false, "guards/shell-path.ts is retired");
+  assert.equal(existsSync(join(coreRoot, "test", "shell-write-guard.test.mjs")), false, "its suite went with it");
+  const guards = readdirSync(join(coreRoot, "src", "guards")).sort();
+  assert.deepEqual(guards, ["git-identity-consent.ts", "git-identity.ts", "index.ts", "plan-ledger.ts", "plugin-core.ts", "relay-complete.ts", "tool-choice.ts"], "no bash parser survives under guards/");
 });
 
 test("no source in the package names the retired guard, its helpers or its module", () => {

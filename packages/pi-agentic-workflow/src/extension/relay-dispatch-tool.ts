@@ -36,7 +36,7 @@ import {
 
 import { createConfigApi } from "@gtrabanco/agentic-workflow/config/api";
 
-import { configFilePaths } from "../config/load.js";
+import { configFilePaths } from "@gtrabanco/pi-core/config/load";
 import type { WorkflowToolSpec } from "./workflow-tools.js";
 import { WORKFLOW_TOOLS_NAMESPACE } from "./workflow-tools.js";
 

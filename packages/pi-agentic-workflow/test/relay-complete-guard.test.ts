@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/pi-agentic-workflow/src/guards/relay-complete.ts,packages/pi-agentic-workflow/src/extension/index.ts obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/pi-core/src/guards/relay-complete.ts,packages/pi-agentic-workflow/src/extension/index.ts obligations=contract,failure-path,boundary
 
 /**
  * relay-complete-guard.test.mjs — the Complete-transition packet gate (issue
@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { relayCompleteGuard } from "../dist/guards/relay-complete.js";
+import { relayCompleteGuard } from "@gtrabanco/pi-core/guards/relay-complete";
 
 const SLUG = "1016-toy-relay";
 const PACKET = `.agentic-workflow/relays/${SLUG}`;

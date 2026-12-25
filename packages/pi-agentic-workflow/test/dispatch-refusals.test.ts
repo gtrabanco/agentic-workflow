@@ -10,8 +10,8 @@ import assert from "node:assert/strict";
 import { createSession, configFor as configForRaw } from "./helpers/session.ts";
 
 const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> => configForRaw(overrides as never);
-import { loadConfig } from "../dist/config/load.js";
-import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
+import { loadConfig } from "@gtrabanco/pi-core/config/load";
+import { DEFAULT_CONFIG } from "@gtrabanco/pi-core/config/defaults";
 
 const COMMAND = { name: "plan-feature", skill: "plan-feature" };
 

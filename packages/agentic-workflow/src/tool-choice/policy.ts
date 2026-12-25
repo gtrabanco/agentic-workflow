@@ -2,7 +2,7 @@
  * policy.mjs — the shell-tool-choice policy (issue #610).
  *
  * Two enforcement layers read this file and nothing else: the pi extension's
- * `tool_call` carrier (`packages/pi-agentic-workflow/src/guards/tool-choice.ts`,
+ * `tool_call` carrier (`packages/pi-core/src/guards/tool-choice.ts`,
  * which blocks or rewrites before a command runs) and
  * `scripts/invocation-drift.ts` (which fails a push that teaches the fallback
  * tool). One allowlist, one classifier, no second copy — the #555 runner-set

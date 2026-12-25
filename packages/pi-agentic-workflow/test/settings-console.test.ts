@@ -17,10 +17,10 @@ import { readConfigFile, writeConfigFile } from "../dist/settings/store.js";
 import { runSettingsConsole, prompts } from "../dist/settings/console.js";
 import { PAGED_SELECT_NEXT, PAGED_SELECT_PREV, SELECT_OPTION_LIMIT } from "../dist/settings/picker.js";
 import { renderMergedConfig } from "../dist/settings/view.js";
-import { loadConfig, configFilePaths } from "../dist/config/load.js";
-import { registerProviderPreset, clearProviderPresets } from "../dist/config/presets.js";
-import { SETTINGS_COMMAND } from "../dist/routing/types.js";
-import type { SettingsUi } from "../dist/routing/types.js";
+import { loadConfig, configFilePaths } from "@gtrabanco/pi-core/config/load";
+import { registerProviderPreset, clearProviderPresets } from "@gtrabanco/pi-core/config/presets";
+import { SETTINGS_COMMAND } from "@gtrabanco/pi-core/routing/types";
+import type { SettingsUi } from "@gtrabanco/pi-core/routing/types";
 
 /** A loose test double; the console only reads the methods it calls. */
 const asUi = (ui: Record<string, any>): SettingsUi => ui as unknown as SettingsUi;

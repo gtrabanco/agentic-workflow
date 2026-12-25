@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/pi-agentic-workflow/src/config/load.ts,packages/pi-agentic-workflow/src/config/health.ts obligations=contract,failure-path
+// test-obligation: protects=packages/pi-core/src/config/load.ts,packages/pi-core/src/config/health.ts obligations=contract,failure-path
 
 // config-health.test.ts — a broken config file names itself (issue #915).
 //
@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { configFilePaths, loadConfig } from "../dist/config/load.js";
+import { configFilePaths, loadConfig } from "@gtrabanco/pi-core/config/load";
 import { writeConfigFile } from "../dist/settings/store.js";
 import { createSession } from "./helpers/session.ts";
 
@@ -54,7 +54,7 @@ test("H1: a truncated project config names the resolved file and the parse offse
     assert.equal(loaded.problems[0].file, project.projectFile, "the problem names the file an operator opens");
     assert.match(loaded.problems[0].message, /line 3:1/u, "the parse offset survives");
 
-    const { describeConfigProblem } = await import("../dist/config/health.js");
+    const { describeConfigProblem } = await import("@gtrabanco/pi-core/config/health");
     const line = describeConfigProblem(loaded.problems[0]);
     assert.ok(line.includes(project.projectFile), `the rendered line names the file: ${line}`);
     assert.match(line, /line 3:1/u);
@@ -96,7 +96,7 @@ test("H3: a present-but-unreadable file names the file it could not read (S1)", 
 });
 
 test("H4: the health notice is silent on a clean tree and an error naming the file otherwise (S1)", async () => {
-  const { configHealthNotice } = await import("../dist/config/health.js");
+  const { configHealthNotice } = await import("@gtrabanco/pi-core/config/health");
 
   assert.deepEqual(configHealthNotice({ ok: true, problems: [] }), { notice: null, message: "" });
 

@@ -17,8 +17,8 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { SETTINGS_COMMAND } from "../dist/routing/types.js";
-import { readCatalogue } from "../dist/routing/catalogue.js";
+import { SETTINGS_COMMAND } from "@gtrabanco/pi-core/routing/types";
+import { readCatalogue } from "@gtrabanco/pi-core/routing/catalogue";
 import { prompts } from "../dist/settings/console.js";
 import { richUi } from "../dist/extension/index.js";
 import { PAGED_SELECT_NEXT, PAGED_SELECT_PREV, SELECT_OPTION_LIMIT } from "../dist/settings/picker.js";
@@ -314,7 +314,7 @@ test("AC13 through the factory: an untrusted project is never read, even when th
 });
 
 // Real loader, with the read list recorded.
-const { loadConfig } = await import("../dist/config/load.js");
+const { loadConfig } = await import("@gtrabanco/pi-core/config/load");
 function createLoader({ agentDir, cwd, projectTrusted, readPaths }: { agentDir: string; cwd: string; projectTrusted: boolean; readPaths: string[] }) {
   return () =>
     loadConfig({

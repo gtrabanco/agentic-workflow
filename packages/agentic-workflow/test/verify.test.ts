@@ -482,7 +482,7 @@ test("verify does not treat context-relative shorthand, brace expansion or comma
   const shapes = [
     "- `src/passes/` shorthand without an extension",
     "- `references/ADVERSARIAL_SETUP.md` context-relative (no root `references/` dir)",
-    "- `packages/pi-agentic-workflow/src/config/{types,schema}.ts` brace expansion",
+    "- `packages/pi-core/src/config/{types,schema}.ts` brace expansion",
     "- `bun test packages/agentic-workflow/test/verify.test.mjs` a command, not a path",
     "- `feat/227-deterministic-artifact-emitters` a branch name (no root dir, no extension)",
   ];

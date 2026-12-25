@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/pi-agentic-workflow/src/extension/relay-dispatch-wiring.ts,packages/pi-agentic-workflow/src/routing/relay-dispatch.ts obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/pi-agentic-workflow/src/extension/relay-dispatch-wiring.ts,packages/pi-core/src/routing/relay-dispatch.ts obligations=contract,failure-path,boundary
 // relay-dispatch-seam.test.ts — the lane's dispatch seam (issue #863).
 //
 // The defect this suite freezes: the 859 relay resolved the leg tiers correctly
@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { createRelayDispatchWiring } from "../dist/extension/relay-dispatch-wiring.js";
-import { RELAY_DISPATCH_TOOL } from "../dist/routing/relay-dispatch.js";
+import { RELAY_DISPATCH_TOOL } from "@gtrabanco/pi-core/routing/relay-dispatch";
 
 const SLUG = "863-toy-relay";
 const PACKET = `.agentic-workflow/relays/${SLUG}`;

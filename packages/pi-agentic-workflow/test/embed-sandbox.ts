@@ -24,7 +24,7 @@
 // points use; this is the suite-side twin of that list, kept in step the way
 // `git-sandbox.mjs` keeps its locator list in step.
 
-import { EMBED_DIRECT_ENV } from "../dist/config/embed-profile.js";
+import { EMBED_DIRECT_ENV } from "@gtrabanco/pi-core/config/embed-profile";
 import { MAX_REQUEST_CHARS_ENV } from "@gtrabanco/agentic-workflow/doc/config";
 
 /** The crate's embedding env family (`AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`). */

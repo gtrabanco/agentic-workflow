@@ -1,7 +1,7 @@
 // profile-credit-limit.test.ts — slice 10 (S10, issue #812): the 402
 // `model_credit_limit_reached` fallback.
 //
-// test-obligation: protects=packages/pi-agentic-workflow/src/routing/dispatch.ts obligations=contract,failure-path
+// test-obligation: protects=packages/pi-core/src/routing/dispatch.ts obligations=contract,failure-path
 //
 // Written red-first: the `onCreditLimit` config key and the fall-to-next-profile
 // behavior did not exist when this corpus landed. It pins the contract the
@@ -21,8 +21,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseConfigFile } from "../dist/config/schema.js";
-import { DEFAULT_PROFILE_FALLBACK, PROFILE_FALLBACK_ON_CREDIT_LIMIT } from "../dist/config/types.js";
+import { parseConfigFile } from "@gtrabanco/pi-core/config/schema";
+import { DEFAULT_PROFILE_FALLBACK, PROFILE_FALLBACK_ON_CREDIT_LIMIT } from "@gtrabanco/pi-core/config/types";
 import { createSession, configFor as configForRaw } from "./helpers/session.ts";
 
 const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> => configForRaw(overrides as never);

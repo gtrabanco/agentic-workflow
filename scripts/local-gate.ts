@@ -213,7 +213,7 @@ export interface StepSelectionOptions {
   pushRefs?: string[];
 }
 
-const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
+const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workflow-schema", "packages/pi-core", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
 
 /** R8: type-check the TS packages with `bun check --incremental` (faster than tsc; a
  * cold run costs the full check once, then only what a change affects). The cache
@@ -1088,6 +1088,7 @@ const suiteStepArgv = (runtime: string, pkg: string, timeout: number, suites: st
 
 const SYNTHETIC_SUITE_STEPS: { id: string; pkg: string; pre?: { cwd?: string; argv: string[] }[]; post?: { cwd?: string; argv: string[] }[]; deps: string[]; timeout: number }[] = [
   { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: "packages/agentic-workflow-schema", argv: [BUN, "check", "-p", "tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
+  { id: "pi-core-suite-bun", pkg: "packages/pi-core", pre: [{ cwd: "packages/pi-core", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
   { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
   { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.ts", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
 ];

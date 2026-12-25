@@ -124,7 +124,7 @@ export async function pagedSelect(
  * `/` (SPEC Decision 6).
  *
  * Lenient on purpose, and deliberately distinct from the strict
- * `parseModelReference` in `../config/schema.js`, which validates and rejects:
+ * `parseModelReference` in `@gtrabanco/pi-core/config/schema`, which validates and rejects:
  * this split must answer for any registry string. Both the console's
  * provider-first grouping and the slash-aware filter below take their provider
  * from here, so the two settings-side consumers cannot drift apart.

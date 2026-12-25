@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { loadConfig } from "../dist/config/load.js";
-import { configFilePaths } from "../dist/config/load.js";
-import { effectiveRoute } from "../dist/config/merge.js";
-import { DEFAULT_ROUTE } from "../dist/config/defaults.js";
+import { loadConfig } from "@gtrabanco/pi-core/config/load";
+import { configFilePaths } from "@gtrabanco/pi-core/config/load";
+import { effectiveRoute } from "@gtrabanco/pi-core/config/merge";
+import { DEFAULT_ROUTE } from "@gtrabanco/pi-core/config/defaults";
 
 const agentDir = "/fixture/agent";
 const cwd = "/fixture/repo";

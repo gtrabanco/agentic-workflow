@@ -21,7 +21,7 @@
 
 import { appendJsonlSample, appendLedgerSample } from "@gtrabanco/agentic-workflow/telemetry/ledger";
 
-import type { TelemetrySample, TelemetrySink, TelemetryTail } from "./session-telemetry.js";
+import type { TelemetrySample, TelemetrySink, TelemetryTail } from "@gtrabanco/pi-core/session-telemetry";
 
 export interface LedgerSinkOptions {
   /** The absolute path of the ledger this sink appends to — any declared `tier-cost@N` grammar. */

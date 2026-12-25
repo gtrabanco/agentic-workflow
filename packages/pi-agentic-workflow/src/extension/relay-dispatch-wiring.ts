@@ -26,9 +26,9 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 // The crate's own owners, imported rather than restated (`IR1`/`IR11`).
 import { batonOf, RELAY_PACKET_ROOT, pendingLegReference, refusalOf } from "@gtrabanco/agentic-workflow/relay/dispatch";
 
-import { configFilePaths } from "../config/load.js";
-import { decideRelayDispatch } from "../routing/relay-dispatch.js";
-import type { RelayDispatchCall, RelayDispatchDecision, RelayDispatchSeam, RelayResolution } from "../routing/relay-dispatch.js";
+import { configFilePaths } from "@gtrabanco/pi-core/config/load";
+import { decideRelayDispatch } from "@gtrabanco/pi-core/routing/relay-dispatch";
+import type { RelayDispatchCall, RelayDispatchDecision, RelayDispatchSeam, RelayResolution } from "@gtrabanco/pi-core/routing/relay-dispatch";
 
 const CRATE = "@gtrabanco/agentic-workflow";
 const NOT_THERE = new Set(["ENOENT", "ENOTDIR", "EISDIR"]);

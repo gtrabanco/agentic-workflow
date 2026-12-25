@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/pi-agentic-workflow/README.md,packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts,packages/pi-agentic-workflow/src/config/load.ts obligations=contract,distribution-contract,convention
+// test-obligation: protects=packages/pi-agentic-workflow/README.md,packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts,packages/pi-core/src/config/load.ts obligations=contract,distribution-contract,convention
 
 /**
  * decision-substrate-wiring.test.ts — the pi package's half of issue #444

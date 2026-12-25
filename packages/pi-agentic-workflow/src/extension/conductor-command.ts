@@ -13,20 +13,20 @@ import { execFile } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-import { DEFAULT_ADVANCE_CONFIG } from "../config/types.js";
-import type { LoadedConfig } from "../config/load.js";
-import { runConductorLoop } from "../conductor/loop.js";
-import { decideFromEnvelope } from "../conductor/decide.js";
-import { invocationFromDecision } from "../conductor/invoke.js";
-import { judgeUrgency } from "../conductor/urgency.js";
-import { interruptedRun, readJournal } from "../conductor/journal.js";
-import { parseAdvanceFlags } from "../conductor/resume.js";
-import { renderSupervisorScript } from "../conductor/supervisor.js";
-import type { ConductorConfig, LoopResult } from "../conductor/types.js";
+import { DEFAULT_ADVANCE_CONFIG } from "@gtrabanco/pi-core/config/types";
+import type { LoadedConfig } from "@gtrabanco/pi-core/config/load";
+import { runConductorLoop } from "@gtrabanco/pi-core/conductor/loop";
+import { decideFromEnvelope } from "@gtrabanco/pi-core/conductor/decide";
+import { invocationFromDecision } from "@gtrabanco/pi-core/conductor/invoke";
+import { judgeUrgency } from "@gtrabanco/pi-core/conductor/urgency";
+import { interruptedRun, readJournal } from "@gtrabanco/pi-core/conductor/journal";
+import { parseAdvanceFlags } from "@gtrabanco/pi-core/conductor/resume";
+import { renderSupervisorScript } from "@gtrabanco/pi-core/conductor/supervisor";
+import type { ConductorConfig, LoopResult } from "@gtrabanco/pi-core/conductor/types";
 import type { CommandRegistrar } from "./factory.js";
-import type { InvocationContext, ModelRef } from "../routing/types.js";
-import { ADVANCE_COMMAND } from "../routing/types.js";
-import type { Router } from "../routing/dispatch.js";
+import type { InvocationContext, ModelRef } from "@gtrabanco/pi-core/routing/types";
+import { ADVANCE_COMMAND } from "@gtrabanco/pi-core/routing/types";
+import type { Router } from "@gtrabanco/pi-core/routing/dispatch";
 
 function git(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string }> {
   return new Promise((res) => {
@@ -133,7 +133,7 @@ export function registerAdvanceCommand<M extends ModelRef = ModelRef>(
         runMeta: () => ({ id: `r-${process.pid}-${Date.now()}`, pid: process.pid }),
         resumePreflight: async () => readPreflight(config, ctx.cwd),
         runSensor: (cwd, bin) =>
-          import("../conductor/sensor.js").then(({ runSensor }) => runSensor(cwd, bin as "bun" | "node")),
+          import("@gtrabanco/pi-core/conductor/sensor").then(({ runSensor }) => runSensor(cwd, bin as "bun" | "node")),
         decide: decideFromEnvelope,
         invocation: invocationFromDecision,
         judgeUrgency,

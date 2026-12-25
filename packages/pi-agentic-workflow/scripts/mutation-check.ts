@@ -54,19 +54,19 @@ export function suitePath(suite: string): string {
  * is a line in this table, not a paragraph somewhere else.
  */
 export const MUTANTS: Mutant[] = [
-  { file: "src/routing/dispatch.ts", from: "if (!ctx.isIdle()) {", to: "if (false) {", suite: "dispatch-refusals", rule: "AC12 busy guard" },
-  { file: "src/routing/dispatch.ts", from: "if (!loaded.ok) {", to: "if (loaded.ok) {", suite: "dispatch-refusals", rule: "AC12 invalid-config refusal" },
-  { file: "src/routing/dispatch.ts", from: "if (pending) {", to: "if (false) {", suite: "dispatch-refusals", rule: "AC12 in-flight refusal" },
-  { file: "src/routing/dispatch.ts", from: 'if (loaded.config.onUnavailableRoute !== "inherit") {', to: "if (false) {", suite: "unavailable-stop", rule: "AC9 unavailable route stops" },
-  { file: "src/routing/dispatch.ts", from: "session.sendUserMessage(invocation, { expandPromptTemplates: true });", to: "session.sendUserMessage(invocation, {});", suite: "argument-forwarding", rule: "Pi expands the template" },
-  { file: "src/routing/dispatch.ts", from: "`/skill:${command.name}`", to: "`/skill:${command.skill}`", suite: "alias-coverage", rule: "AC3 dispatch the name Pi expands (F3)" },
-  { file: "src/routing/dispatch.ts", from: "applied.thinking = session.getThinkingLevel() ?? routeThinking;", to: "applied.thinking = routeThinking;", suite: "restore-after-settle", rule: "AC8 record the clamped level (N-3)" },
-  { file: "src/routing/dispatch.ts", from: "if (!touched) return;", to: "if (!turn.applied.thinking) return;", suite: "restore-after-settle", rule: "AC8 restore the level a model switch moved (F1)" },
-  { file: "src/routing/dispatch.ts", from: "if (applied && modelRefKey(applied) === modelRefKey(model)) return;", to: "", suite: "restore-after-settle", rule: "AC7 own switch is not an operator move" },
-  { file: "src/routing/dispatch.ts", from: "await restore(turn, surface(ctx), ctx, `undo:", to: "await Promise.resolve();", suite: "restore-after-settle", rule: "N-4 undo restores the session" },
-  { file: "src/config/load.ts", from: "if (NOT_THERE.has((error as NodeJS.ErrnoException).code ?? \"\")) return null;", to: "if (true) return null;", suite: "dispatch-refusals", rule: "F7 unreadable is not absent" },
-  { file: "src/config/load.ts", from: 'const projectFile = projectTrusted ? loadScope("project", paths.project, readFile, problems) : {};', to: 'const projectFile = loadScope("project", paths.project, readFile, problems);', suite: "untrusted-project-config", rule: "AC13 untrusted project never read" },
-  { file: "src/routing/catalogue.ts", from: 'meta.userInvocable = value === "true";', to: 'meta.userInvocable = value !== "false";', suite: "alias-coverage", rule: "F8 a command needs an explicit true" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "if (!ctx.isIdle()) {", to: "if (false) {", suite: "dispatch-refusals", rule: "AC12 busy guard" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "if (!loaded.ok) {", to: "if (loaded.ok) {", suite: "dispatch-refusals", rule: "AC12 invalid-config refusal" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "if (pending) {", to: "if (false) {", suite: "dispatch-refusals", rule: "AC12 in-flight refusal" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: 'if (loaded.config.onUnavailableRoute !== "inherit") {', to: "if (false) {", suite: "unavailable-stop", rule: "AC9 unavailable route stops" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "session.sendUserMessage(invocation, { expandPromptTemplates: true });", to: "session.sendUserMessage(invocation, {});", suite: "argument-forwarding", rule: "Pi expands the template" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "`/skill:${command.name}`", to: "`/skill:${command.skill}`", suite: "alias-coverage", rule: "AC3 dispatch the name Pi expands (F3)" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "applied.thinking = session.getThinkingLevel() ?? routeThinking;", to: "applied.thinking = routeThinking;", suite: "restore-after-settle", rule: "AC8 record the clamped level (N-3)" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "if (!touched) return;", to: "if (!turn.applied.thinking) return;", suite: "restore-after-settle", rule: "AC8 restore the level a model switch moved (F1)" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "if (applied && modelRefKey(applied) === modelRefKey(model)) return;", to: "", suite: "restore-after-settle", rule: "AC7 own switch is not an operator move" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "await restore(turn, surface(ctx), ctx, `undo:", to: "await Promise.resolve();", suite: "restore-after-settle", rule: "N-4 undo restores the session" },
+  { file: "../pi-core/src/config/load.ts", from: "if (NOT_THERE.has((error as NodeJS.ErrnoException).code ?? \"\")) return null;", to: "if (true) return null;", suite: "dispatch-refusals", rule: "F7 unreadable is not absent" },
+  { file: "../pi-core/src/config/load.ts", from: 'const projectFile = projectTrusted ? loadScope("project", paths.project, readFile, problems) : {};', to: 'const projectFile = loadScope("project", paths.project, readFile, problems);', suite: "untrusted-project-config", rule: "AC13 untrusted project never read" },
+  { file: "../pi-core/src/routing/catalogue.ts", from: 'meta.userInvocable = value === "true";', to: 'meta.userInvocable = value !== "false";', suite: "alias-coverage", rule: "F8 a command needs an explicit true" },
   { file: "src/extension/index.ts", from: 'pi.on("model_select", (event) => router.noteModelSelect(event.model));', to: "void router;", suite: "shipped-adapter", rule: "N-1 the adapter wires model_select" },
   { file: "src/extension/index.ts", from: "const aborted = (event as unknown as Record<string, unknown>)?.aborted === true;\n    void router.settle(toInvocationContext(ctx), aborted);", to: "void router;", suite: "shipped-adapter", rule: "N-1 the adapter settles" },
   { file: "src/extension/index.ts", from: 'pi.on("thinking_level_select", (event) => router.noteThinkingLevelSelect(event.level));', to: "void router;", suite: "shipped-adapter", rule: "N-1 the adapter wires thinking_level_select" },
@@ -82,20 +82,20 @@ export const MUTANTS: Mutant[] = [
   // instead of prose. The remaining two (F11 no-model announce, F16 thinking-only
   // settle) were blocked by a concurrent writer at fold time and are closed below —
   // their entries were added when their tests landed, not by this fold.
-  { file: "src/routing/catalogue.ts", from: 'issues.push({ dir: dir.name, message: `command name "${meta.name}" already claimed by ${owner}/` });\n      continue;', to: 'issues.push({ dir: dir.name, message: `command name "${meta.name}" already claimed by ${owner}/` });', suite: "alias-coverage", rule: "F12 a duplicate name is reported, never registered" },
-  { file: "src/routing/catalogue.ts", from: '    if (line.trim() === "---") break;', to: "    // no frontmatter boundary", suite: "alias-coverage", rule: "F13 the scanner stops at the closing ---" },
+  { file: "../pi-core/src/routing/catalogue.ts", from: 'issues.push({ dir: dir.name, message: `command name "${meta.name}" already claimed by ${owner}/` });\n      continue;', to: 'issues.push({ dir: dir.name, message: `command name "${meta.name}" already claimed by ${owner}/` });', suite: "alias-coverage", rule: "F12 a duplicate name is reported, never registered" },
+  { file: "../pi-core/src/routing/catalogue.ts", from: '    if (line.trim() === "---") break;', to: "    // no frontmatter boundary", suite: "alias-coverage", rule: "F13 the scanner stops at the closing ---" },
   { file: "src/settings/view.ts", from: "`  when a configured model is unavailable: ${config.onUnavailableRoute}`", to: '"  when a configured model is unavailable: stop"', suite: "settings-console", rule: "F14 the summary follows the effective policy" },
   { file: "src/settings/console.ts", from: "  const file = clean(draft);", to: "  const file = draft;", suite: "settings-console", rule: "F15 only a cleaned draft reaches the disk" },
-  { file: "src/routing/dispatch.ts", from: 'else ctx.notify(`/${turn.command} switched a session that had no model; nothing to restore.`, "warning");', to: "else void turn;", suite: "restore-after-settle", rule: "F11 a restore with no prior model is announced" },
-  { file: "src/routing/dispatch.ts", from: "if (turn.applied.model) {", to: "if (turn.applied.model || turn.applied.thinking) {", suite: "restore-after-settle", rule: "F16 a thinking-only settle never touches the model" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: 'else ctx.notify(`/${turn.command} switched a session that had no model; nothing to restore.`, "warning");', to: "else void turn;", suite: "restore-after-settle", rule: "F11 a restore with no prior model is announced" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "if (turn.applied.model) {", to: "if (turn.applied.model || turn.applied.thinking) {", suite: "restore-after-settle", rule: "F16 a thinking-only settle never touches the model" },
   { file: "src/settings/console.ts", from: "const undone = (await deps.routing?.undoInFlight()) ?? false;", to: "await deps.routing?.undoInFlight();\n      const undone = true;", suite: "settings-console", rule: "the console reports a failed undo honestly" },
   // Keep-on-settle (0.9.0 / onSettle): the shipped policy leaves the routed model
   // in the window instead of restoring it. The suite is `on-settle-keep`.
-  { file: "src/routing/dispatch.ts", from: "if (turn.settlePolicy === \"keep\") return;", to: "if (turn.settlePolicy === \"keep\") await restore(turn, surface(ctx), ctx, \"finished\");", suite: "on-settle-keep", rule: "keep leaves the routed model in the window" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "if (turn.settlePolicy === \"keep\") return;", to: "if (turn.settlePolicy === \"keep\") await restore(turn, surface(ctx), ctx, \"finished\");", suite: "on-settle-keep", rule: "keep leaves the routed model in the window" },
   // F22 (fold cycle 8): the abort return must stay BELOW the latch-clear so
   // an aborted turn releases the latch before exiting — if it's above, the
   // latch stays held and every later dispatch is refused (AC7).
-  { file: "src/routing/dispatch.ts", from: "pending = undefined;\n      // `aborted`: pi 1.1.0 added `agent_settled.aborted` to distinguish a\n      // cancelled run from a finished one. An aborted turn is cleared without\n      // restoring the snapshot — an interrupted run must not silently swap the\n      // session model underneath the operator, matching the backing-off stance\n      // for an operator mid-turn change (AC7, pi 1.1.0 scope extension).\n      if (aborted) return;", to: "// `aborted`: pi 1.1.0 added `agent_settled.aborted` to distinguish a\n      // cancelled run from a finished one. An aborted turn is cleared without\n      // restoring the snapshot — an interrupted run must not silently swap the\n      // session model underneath the operator, matching the backing-off stance\n      // for an operator mid-turn change (AC7, pi 1.1.0 scope extension).\n      if (aborted) return;\n      pending = undefined;", suite: "restore-after-settle", rule: "F22 abort must not clear the latch before returning" },
+  { file: "../pi-core/src/routing/dispatch.ts", from: "pending = undefined;\n      // `aborted`: pi 1.1.0 added `agent_settled.aborted` to distinguish a\n      // cancelled run from a finished one. An aborted turn is cleared without\n      // restoring the snapshot — an interrupted run must not silently swap the\n      // session model underneath the operator, matching the backing-off stance\n      // for an operator mid-turn change (AC7, pi 1.1.0 scope extension).\n      if (aborted) return;", to: "// `aborted`: pi 1.1.0 added `agent_settled.aborted` to distinguish a\n      // cancelled run from a finished one. An aborted turn is cleared without\n      // restoring the snapshot — an interrupted run must not silently swap the\n      // session model underneath the operator, matching the backing-off stance\n      // for an operator mid-turn change (AC7, pi 1.1.0 scope extension).\n      if (aborted) return;\n      pending = undefined;", suite: "restore-after-settle", rule: "F22 abort must not clear the latch before returning" },
   { file: "src/settings/console.ts", from: "    if (value === undefined) continue;", to: '    if (value === undefined || value === "keep") continue;', suite: "settings-console", rule: "F4 an explicit keep onSettle is saved (clean() copies by key, never by value)" },
 ];
 
@@ -168,8 +168,15 @@ export function runMutationSuite(): MutantResult[] {
     // The suites a mutant names consume `dist/`, so the evidence leg re-emits the
     // mutated package through the shared emit owner first — `bun check` diagnoses
     // only and never lands the mutation in the tree the suite reads.
-    const emitted = run(bunBinary(), EMIT());
-    if (emitted.status !== 0) {
+    // A pi-core mutant is consumed through pi-core's own `dist/`, so the emit
+    // leg rebuilds that package too; a pi-package mutant only needs its own.
+    const coreMutant = mutant.file.startsWith("../pi-core/");
+    const emitted = coreMutant
+      ? spawnSync(bunBinary(), ["run", "--cwd", join("..", "pi-core"), "build"], { cwd: work, encoding: "utf8" })
+      : run(bunBinary(), EMIT());
+    const emittedPi = coreMutant ? run(bunBinary(), EMIT()) : null;
+    const emitFailed = emitted.status !== 0 || (emittedPi?.status ?? 0) !== 0;
+    if (emitFailed) {
       results.push({ ...mutant, status: "compile-error", detail: (emitted.stdout + emitted.stderr).split("\n").find((line) => line.startsWith("error:")) ?? "emit failed" });
       writeFileSync(join(work, mutant.file), original);
       continue;

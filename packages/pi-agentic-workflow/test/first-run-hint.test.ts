@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createHintStore, stateFilePath } from "../dist/routing/state.js";
+import { createHintStore, stateFilePath } from "@gtrabanco/pi-core/routing/state";
 import { createSession } from "./helpers/session.ts";
 
 const COMMAND = { name: "plan-feature", skill: "plan-feature" };

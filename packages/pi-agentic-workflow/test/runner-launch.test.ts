@@ -27,7 +27,7 @@ import {
   installedCandidate,
   runnerBin,
   runnerLaunch,
-} from "../dist/runner-bin.js";
+} from "@gtrabanco/pi-core/runner-bin";
 
 const CRATE = "@gtrabanco/agentic-workflow";
 const crateVersion = JSON.parse(readFileSync(new URL(`../../agentic-workflow/package.json`, import.meta.url), "utf8")).version;

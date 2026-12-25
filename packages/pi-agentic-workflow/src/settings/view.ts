@@ -2,12 +2,12 @@
 // The settings console's display half (AC10, SPEC S4): what is in effect right
 // now, and which files the values came from.
 
-import type { EffectiveConfig, Route } from "../config/types.js";
-import { describeConfigProblem } from "../config/health.js";
-import { effectiveProfileOrder } from "../config/profiles.js";
-import { getProviderPresets } from "../config/presets.js";
-import type { LoadedConfig } from "../config/load.js";
-import type { ProfileDemotion } from "../routing/state.js";
+import type { EffectiveConfig, Route } from "@gtrabanco/pi-core/config/types";
+import { describeConfigProblem } from "@gtrabanco/pi-core/config/health";
+import { effectiveProfileOrder } from "@gtrabanco/pi-core/config/profiles";
+import { getProviderPresets } from "@gtrabanco/pi-core/config/presets";
+import type { LoadedConfig } from "@gtrabanco/pi-core/config/load";
+import type { ProfileDemotion } from "@gtrabanco/pi-core/routing/state";
 /** The label for the unqualified route, so `default` is never mistaken for a command name. */
 export const DEFAULT_ROUTE = "the default route";
 

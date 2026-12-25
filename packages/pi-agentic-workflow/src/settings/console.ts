@@ -17,27 +17,27 @@ import { dirname } from "node:path";
 
 import { materializeConfig } from "@gtrabanco/agentic-workflow/config/materialize";
 
-import { loadConfig, configFilePaths } from "../config/load.js";
-import type { ConfigProblem } from "../config/types.js";
-import type { StateFlowConfig } from "../config/types.js";
+import { loadConfig, configFilePaths } from "@gtrabanco/pi-core/config/load";
+import type { ConfigProblem } from "@gtrabanco/pi-core/config/types";
+import type { StateFlowConfig } from "@gtrabanco/pi-core/config/types";
 
-import { effectiveRoute } from "../config/merge.js";
-import { parseConfigFile, parseModelReference } from "../config/schema.js";
-import { MAX_MODEL_CHAIN, SETTLE_POLICIES, STATE_FLOW_MISSING_POLICIES, THINKING_LEVELS, UNAVAILABLE_ROUTE_POLICIES } from "../config/types.js";
-import type { RoutingControls, SettingsUi } from "../routing/types.js";
-import type { ConfigFile, ModelRef, ModelSetting, ProfileFile, Route, RouteFile, SettlePolicy, ThinkingSetting, UnavailableRoutePolicy } from "../config/types.js";
+import { effectiveRoute } from "@gtrabanco/pi-core/config/merge";
+import { parseConfigFile, parseModelReference } from "@gtrabanco/pi-core/config/schema";
+import { MAX_MODEL_CHAIN, SETTLE_POLICIES, STATE_FLOW_MISSING_POLICIES, THINKING_LEVELS, UNAVAILABLE_ROUTE_POLICIES } from "@gtrabanco/pi-core/config/types";
+import type { RoutingControls, SettingsUi } from "@gtrabanco/pi-core/routing/types";
+import type { ConfigFile, ModelRef, ModelSetting, ProfileFile, Route, RouteFile, SettlePolicy, ThinkingSetting, UnavailableRoutePolicy } from "@gtrabanco/pi-core/config/types";
 
 import { renderMergedConfig, routePath, DEFAULT_ROUTE } from "./view.js";
 import { applyConfigEdits } from "./jsonc-write.js";
 import { SELECT_OPTION_LIMIT, pagedSelect, providerOf } from "./picker.js";
-import { getEmbedProfiles, getProviderPresets, resolvePresetEntry } from "../config/presets.js";
-import type { EmbedProfileEntry } from "../config/embed-profile.js";
+import { getEmbedProfiles, getProviderPresets, resolvePresetEntry } from "@gtrabanco/pi-core/config/presets";
+import type { EmbedProfileEntry } from "@gtrabanco/pi-core/config/embed-profile";
 import {
   EmbedProfileRefusal,
   applyEmbedProfile,
   planEmbedProfile,
   renderEmbedProfileReport,
-} from "../config/embed-profile.js";
+} from "@gtrabanco/pi-core/config/embed-profile";
 
 export interface SettingsDeps {
   ui: SettingsUi;

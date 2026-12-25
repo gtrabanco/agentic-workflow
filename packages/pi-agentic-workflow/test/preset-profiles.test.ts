@@ -11,9 +11,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { registerProviderPreset, clearProviderPresets, getProviderPresets } from "../dist/config/presets.js";
-import { effectiveProfileOrder, resolveProfileChain } from "../dist/config/profiles.js";
-import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
+import { registerProviderPreset, clearProviderPresets, getProviderPresets } from "@gtrabanco/pi-core/config/presets";
+import { effectiveProfileOrder, resolveProfileChain } from "@gtrabanco/pi-core/config/profiles";
+import { DEFAULT_CONFIG } from "@gtrabanco/pi-core/config/defaults";
 import { renderMergedConfig } from "../dist/settings/view.js";
 
 /** A multi-profile fixture: two named profiles with distinct ladders. */

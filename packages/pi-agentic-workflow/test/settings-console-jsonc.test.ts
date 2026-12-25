@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { configFilePaths, loadConfig } from "../dist/config/load.js";
+import { configFilePaths, loadConfig } from "@gtrabanco/pi-core/config/load";
 import { prompts, runSettingsConsole } from "../dist/settings/console.js";
 import { applyConfigEdits } from "../dist/settings/jsonc-write.js";
 

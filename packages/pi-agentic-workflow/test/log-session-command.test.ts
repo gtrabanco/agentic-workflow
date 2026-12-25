@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 import { createExtension } from "../dist/extension/factory.js";
-import { readCatalogue } from "../dist/routing/catalogue.js";
+import { readCatalogue } from "@gtrabanco/pi-core/routing/catalogue";
 import {
   LOG_SESSION_COMMAND,
   createInvocationWatch,
@@ -27,7 +27,7 @@ import {
 } from "../dist/extension/log-session-command.js";
 import { invocationMarkerPath, planInvocation } from "../dist/log-session-invocation.js";
 import { JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
-import { ADVANCE_COMMAND, AW_INDEX_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../dist/routing/types.js";
+import { ADVANCE_COMMAND, AW_INDEX_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "@gtrabanco/pi-core/routing/types";
 import { configFor, modelRef } from "./helpers/session.ts";
 import { sandboxGitEnv } from "./git-sandbox.ts";
 
