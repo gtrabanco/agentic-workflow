@@ -123,3 +123,37 @@ Environment notes for every leg:
   does the close-out duties (push, PR with `Closes #1109`, `/review-change`
   receipt at the PR head, `Review: receipt current at <40-hex>`, `runner relay
   check 1109-pi-core-extract` to PASS before `State: Complete`).
+
+## Leg 4 (coherence review — attempt 1 of 3, verdict: one blocker)
+
+- What: the independent final review of the whole relay result against the
+  charter + AC1–AC5, on fresh evidence, from a fresh context. Every AC was
+  re-derived by executing its validator in this leg (nothing trusted from the
+  leg-3 log). Verdict: **one concrete blocker (F-1)**; all other surfaces
+  green.
+- F-1 (blocker): the P6 `capabilities-manifest` row in `normative-surfaces@1`
+  (`schema-export:CAPABILITIES`) fails the schema package's #643 class-2 test
+  (`packages/agentic-workflow-schema/test/vocabulary-parity.test.ts`) —
+  37 pass / 1 fail, deterministic at the baton commit, so leg 3's "schema 1287
+  pass" was stale. Root cause: `CAPABILITIES` is pi-core's derived manifest
+  (generated from the pi-core tree), not a schema-published vocabulary; the
+  test refuses any `schema-export:` row pointing outside the schema package.
+  Repair (IR3 — test untouched, unit's row is the defect): delete the row,
+  sync its echo rows (GATE_INVENTORY L77, HOSTS L61), errata the SPEC prose.
+  Rejected alternatives: schema-package hosting (dependency inversion) and a
+  derived-manifest exception in the test (weaker than deletion; IR11).
+- Checks (fresh, leg-4): core-boundary suite exit 0 · pi-core host-import grep
+  0 hits · pi-core suite 392 pass / 0 fail · pi suite 1042 pass / 0 fail ·
+  crate suite 212/212 PASS exit 0 · schema suite 1286 pass / 1 fail (F-1,
+  the only red) · nan suite 138 pass / 0 fail · capabilities emitter `--check`
+  twice byte-identical · `version-parity-gate --content` PASS · changeset
+  train minors correct · `red-first` PASS 0 findings · `docs-generate --check`
+  PASS · HOSTS.md matrix + citations present · `.pi`/config manifest 0-line
+  diff vs origin/main · `relay check` PASS (fingerprint `9bee99da70d1b2d3`).
+- Decision: corrections go to a fresh leg (review independence, relay-runner
+  gate); the follow-up review scopes to the correction + changed evidence only
+  (attempt 2 of 3). The branch remains local-only — the close-out (push, PR
+  `Closes #1109`, receipt, `relay check`, `State: Complete`) rides the next leg
+  after the repair is green.
+- Handoff: baton `Legs: 4 → 5`, `Phase: F-1 repair + close-out`; leg 5
+  dispatched via `dispatch_relay` as this leg's final operational action.
