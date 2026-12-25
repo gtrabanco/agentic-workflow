@@ -193,7 +193,7 @@ Environment notes for every leg:
   `docs-generate --check` PASS · `version-parity-gate --content` PASS ·
   `core-boundary.test.ts` 2 pass / 0 fail · `phase-lint` PASS 6/6 ·
   `unit-doc validate` ok true · `relay check` PASS · `relay closeout` PASS ·
-  `review-receipt verify --pr 1127` current at 704ba2369.
+  `review-receipt verify --pr 1127` current at 85a81b2c1.
 - Decisions: the SPEC's receipt line no longer names a SHA (a line naming a
   moving SHA regresses on every re-emission) — the authoritative review record
   is the baton's `Review:` line; the Complete leg cursor is written `5 → 5`
