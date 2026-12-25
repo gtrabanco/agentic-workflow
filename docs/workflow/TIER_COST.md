@@ -380,4 +380,7 @@ trailing prose would land outside it.
 | null | null | null | unlimited:qwen/qwen4-35b-pi | 0 | 2784280 | 37 | 142926 | 21706 | 2619648 | 0 | 0 | 377896 | 400107 | 2026-12-25 | pi:reconstruct=01a2adad-135e-76e0-9f19-0f22fece0a5d |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10190777 | 121 | 200837 | 24500 | 9965440 | 0 | 0 | 492614 | 1257638 | 2026-12-25 | pi:reconstruct=01a2adaf-1b5c-76e0-9f19-0f2424405226 |
 | null | log-session | 5.1.0-canary.20261224.2 | unlimited:z.ai/glm-5.3-flash | 4 | 7114157 | 76 | 115324 | 6705 | 6992128 | 0 | 0 | 105240 | 1119766 | 2026-12-25 | pi:session=01a2adaf-1b5c-76e0-9f19-0f2424405226#log-session |
-| 1023-product-proj-purge | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 23266168 | 170 | 322692 | 81012 | 22862464 | 0 | 0 | 1010025 | 140710 | 2026-12-25 | pi:reconstruct=01a2ae33-33cc-7418-9480-a250b2637506 |
+| 1023-product-proj-purge | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 23786694 | 173 | 323830 | 81744 | 23381120 | 0 | 0 | 1017263 | 146511 | 2026-12-25 | pi:reconstruct=01a2ae33-33cc-7418-9480-a250b2637506 |
+| 1023-product-proj-purge | null | 5.1.0-canary.20261225.1 | deepseek-v4-flash | 10 | 8388458 | 69 | 37120 | 15466 | 8335872 | 0 | 0 | 186144 | 2920394 | 2026-12-25 | pi:session=01a2ae73-d880-7418-9480-a26ae5902df2 |
+| 1023-product-proj-purge | null | null | subscription:deepseek/deepseek-v4.1-flash-1214 | 0 | 203155728 | 507 | 787949 | 398883 | 201968896 | 0 | 0 | 4999080 | 3086837 | 2026-12-25 | pi:reconstruct=01a2aea5-9e6d-7418-9480-a26ff8ea550d |
+| 1023-product-proj-purge | null | null | deepseek-v4-flash | 0 | 21090007 | 165 | 177024 | 34391 | 20878592 | 0 | 0 | 420475 | 129270 | 2026-12-25 | pi:reconstruct=01a2af60-e45c-7418-9480-a2a5d4f55366 |
