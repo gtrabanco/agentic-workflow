@@ -4,6 +4,10 @@ Unit: [1053 — tla-ts model-checking dogfooding](../../features/1053-tla-ts-mod
 Date: 2026-12-24
 Verifier: `bunx tla@0.0.23 <model>.tla.ts` (tla-ts 0.0.23, Bun 1.5.0, Node v26.13.0)
 
+> Re-run 2026-12-25 on `tla@0.0.25` (unmodified models): both verdict blocks reproduce
+> exactly and the 0.0.23 per-state tool limit is fixed there — see
+> [Re-run on tla-ts 0.0.25](#re-run-on-tla-ts-0025-2026-12-25).
+
 ## What was checked
 
 Two bounded `.tla.ts` models sit beside the crate code the models read; both are
@@ -62,7 +66,8 @@ invariant assertions are seed-independent.
   are seed-independent.
 - The batch-scheduler model (folded at unit commit `ad3482814`) imports the
   crate's `surfaceKey` and captures the vocabulary's answers at module load;
-  per-state calls of imported functions stay the tool limit below.
+  per-state calls of imported functions stayed a tool limit on 0.0.23 — fixed in
+  0.0.25, see [Re-run on tla-ts 0.0.25](#re-run-on-tla-ts-0025-2026-12-25) below.
 
 ## What the runs found about the tool
 
@@ -78,6 +83,36 @@ invariant assertions are seed-independent.
   answers once at module load (a plain string array), which is the same pure result
   the per-state call computes, and 8/8 consecutive runs exit 0. Recorded as a tool
   limit, not a crate defect.
+
+## Re-run on tla-ts 0.0.25 (2026-12-25)
+
+Both models re-run unmodified with `bunx tla@0.0.25 <model>.tla.ts` (Bun 1.5.0,
+Node v26.13.0, same machine as the pilot runs): both verdict blocks reproduce
+the 0.0.23 numbers exactly — batch 217 generated / 81 distinct / depth 5 /
+exit 0; guard 337 / 14 / 3 / exit 0. The honest-null verdict stands on the
+newer verifier unchanged.
+
+- **Fingerprint variance, now quantified by the tool**: 0.0.25 prints the
+  collision probability on the count-affecting run — `calculated (optimistic):
+  val = 2.5E-16` (guard) and `6.0E-16` (batch) — confirming E7's 81/80 reading
+  as a fingerprint collision at negligible probability. The invariant
+  assertions stay seed-independent.
+- **The 0.0.23 per-state import-call crash is fixed in 0.0.25.** A probe
+  variant of the batch model (uncommitted, run in place, then deleted) calling
+  the imported `surfaceKey` inside the `vocabularyLanesResolved` invariant on
+  every state — the exact E4/F2 trigger that made 0.0.23 exit 255
+  nondeterministically — ran 4/4 consecutive runs exit 0 with the same state
+  counts (217 / 81 / depth 5). The module-level capture workaround recorded in
+  the model header is no longer required on 0.0.25; the committed model keeps
+  it because it is version-agnostic and equivalent for a pure read.
+- Probe gotcha (run mechanics, not a tool defect): the model must run inside
+  the crate tree — a copy in `/tmp` fails `ERR_MODULE_NOT_FOUND` because the
+  relative ESM imports pull `config/api.ts` and the schema package.
+
+Consequence for the unit view: the "no scaling claims" limit now rests only on
+the bounded-domain design choice (S5), not on a tool crash. With per-state
+calls of real crate code working on 0.0.25, the #1054 phase-3 re-trigger
+("mature tool ⇒ re-examine") has its first condition met objectively.
 
 ## Scope
 

@@ -378,4 +378,4 @@ trailing prose would land outside it.
 | 1053-tla-ts-model-checking-dogfooding | log-session | 5.1.0-canary.20261224.2 | unlimited:z.ai/glm-5.3-flash | 22 | 39368592 | 157 | 408781 | 88515 | 38871296 | 0 | 62791 | 1872585 | 5969748 | 2026-12-25 | pi:session=01a2a8eb-5884-77e0-a3e5-11ba86f511d1#log-session |
 | null | null | null | unlimited:qwen/qwen4-35b-pi | 0 | 2784280 | 37 | 142926 | 21706 | 2619648 | 0 | 0 | 377896 | 400107 | 2026-12-25 | pi:reconstruct=01a2adad-135e-76e0-9f19-0f22fece0a5d |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10190777 | 121 | 200837 | 24500 | 9965440 | 0 | 0 | 492614 | 1257638 | 2026-12-25 | pi:reconstruct=01a2adaf-1b5c-76e0-9f19-0f2424405226 |
-| null | log-session | 5.1.0-canary.20261224.2 | unlimited:z.ai/glm-5.3-flash | 4 | 6644185 | 72 | 107985 | 5384 | 6530816 | 0 | 0 | 82588 | 1103583 | 2026-12-25 | pi:session=01a2adaf-1b5c-76e0-9f19-0f2424405226#log-session |
+| null | log-session | 5.1.0-canary.20261224.2 | unlimited:z.ai/glm-5.3-flash | 4 | 7114157 | 76 | 115324 | 6705 | 6992128 | 0 | 0 | 105240 | 1119766 | 2026-12-25 | pi:session=01a2adaf-1b5c-76e0-9f19-0f2424405226#log-session |
