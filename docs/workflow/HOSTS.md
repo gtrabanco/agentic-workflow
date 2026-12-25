@@ -58,7 +58,8 @@ without a row, is the drift this owner page exists to prevent.
   (`CAPABILITY_IDS`, `HOST_REQUIREMENTS`), the JSON Schema projection
   `capability-manifest.schema.json`, and the `normative-surfaces@1` rows in
   `AGENTS.md` (`capability-id-vocabulary`, `host-requirement-vocabulary`,
-  `capabilities-manifest`, `capabilities-grammar`).
+  `capabilities-grammar`). The manifest instance itself is data, not a
+  normative surface — it is derived from the core tree at build time.
 - The manifest itself is derived at build time from the core package tree:
   `packages/pi-core/scripts/capabilities.ts` → `src/capabilities.generated.ts`.
 - The no-host-import invariant is machine-checked: `packages/pi-core/test/core-boundary.test.ts`.

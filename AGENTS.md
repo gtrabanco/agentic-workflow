@@ -786,7 +786,6 @@ doctor-install-route-vocabulary | packages/agentic-workflow-schema/src/vocabular
 doctor-wizard-move-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:WIZARD_MOVES | wizard-move | no
 capability-id-vocabulary | packages/agentic-workflow-schema/src/capability-manifest.ts | schema-export:CAPABILITY_IDS | capability-id | no
 host-requirement-vocabulary | packages/agentic-workflow-schema/src/capability-manifest.ts | schema-export:HOST_REQUIREMENTS | host-requirement | no
-capabilities-manifest | packages/pi-core/src/capabilities.generated.ts | schema-export:CAPABILITIES | capability-id+host-requirement | no
 capabilities-grammar | packages/pi-core/README.md | block:capabilities-grammar@1 | capability-id+host-requirement | no
 quality-metric-name-vocabulary | packages/agentic-workflow-schema/src/quality-metrics.ts | schema-export:QUALITY_METRIC_NAMES | quality-metric-name | no
 quality-confidence-vocabulary | packages/agentic-workflow-schema/src/quality-metrics.ts | schema-export:QUALITY_CONFIDENCES | quality-confidence | no
