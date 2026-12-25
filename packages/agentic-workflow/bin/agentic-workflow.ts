@@ -2038,6 +2038,28 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
           // A report nobody fails on is the defect this op had: `ok: false` used to
           // leave the exit code at 0 and every producer read it as a pass.
           exitCode = result.ok ? 0 : 1;
+        } else if (op === "section-hash") {
+          // The ac-hash digest's one owner (fix 1023, S2): the retired inline
+          // recipe imported monorepo source; this op answers the same
+          // sectionText digest from the installed runner, for both unit homes.
+          const { sectionHash } = await import("../src/edit/UnitDoc.ts");
+          // A positional name may sit before or after the --json flag the
+          // global parser already stripped: `section-hash [<section>] [--json]`.
+          const named = rawArgs.slice(2).find((arg: string) => !arg.startsWith("--"));
+          const section = named ?? undefined;
+          const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
+          const target = candidates.find((candidate) => existsSync(candidate));
+          if (!target) {
+            refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
+          }
+          try {
+            const receipt = sectionHash(target, section);
+            if (parsed.json) console.log(JSON.stringify({ ...receipt, ok: true }, null, 2));
+            else console.log(receipt.digest);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse((e as Error).message);
+          }
         } else if (op === "provenance") {
           // The stamp's write point (issue #462): creation and a re-cut. Feature and
           // fix units share the op, so the document is resolved from both homes

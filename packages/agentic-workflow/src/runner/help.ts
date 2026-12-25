@@ -115,8 +115,8 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
   "unit-doc": {
     family: "editing",
     resolution: "project",
-    summary: "the typed unit-document service: create, setSection, evidence, progress, validate, provenance",
-    ops: ["create", "setSection", "evidence", "progress", "validate", "provenance"],
+    summary: "the typed unit-document service: create, setSection, evidence, progress, validate, provenance, section-hash",
+    ops: ["create", "setSection", "evidence", "progress", "validate", "provenance", "section-hash"],
     usage: "<NN-slug> <op> [args...]",
   },
   "unit-lineage": {
