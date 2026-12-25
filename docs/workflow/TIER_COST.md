@@ -269,7 +269,7 @@ trailing prose would land outside it.
 | 753-review-on-slices | unit-lane | 5.0.0-canary.20261128.2 | glm5.3-flash | 30 | 14984033 | 71 | 421867 | 28534 | 14533632 | 0 | 15493 | 511033 | 1144022 | 2026-11-30 | pi:session=01a229d9-0e76-7755-ad77-4e066461cc8d |
 | null | null | null | qwen4-35b-a3b | 0 | 993892 | 19 | 233129 | 4027 | 756736 | 0 | 1490 | 82341 | 0 | 2026-12-06 | pi:reconstruct=01a248f2-4616-7391-93fa-a4bb87379177 |
 | null | null | null | qwen4-35b-a3b | 0 | 209184005 | 1333 | 13156615 | 404382 | 195623008 | 0 | 32037 | 7466219 | 37511 | 2026-12-06 | pi:reconstruct=01a24d90-f228-7391-93fa-a4d17b9d3765 |
-| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 60062938 | 463 | 22670898 | 281880 | 37110160 | 0 | 286 | 3578276 | 11663 | 2026-12-10 | pi:reconstruct=01a25d90-6385-7423-9d87-6c4179df8cbe |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 60722882 | 466 | 22891082 | 282856 | 37548944 | 0 | 286 | 3598227 | 15656 | 2026-12-10 | pi:reconstruct=01a25d90-6385-7423-9d87-6c4179df8cbe |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10603907 | 91 | 2603124 | 54415 | 7946368 | 0 | 0 | 805309 | 0 | 2026-12-11 | pi:reconstruct=01a2672a-3cbb-765e-80eb-5bea6eec3319 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 7046569 | 77 | 1788434 | 11031 | 5247104 | 0 | 0 | 310789 | 0 | 2026-12-12 | pi:reconstruct=01a268f3-d74d-7515-a9d3-b9324beb74b1 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10865430 | 119 | 476496 | 36806 | 10352128 | 0 | 0 | 514499 | 0 | 2026-12-14 | pi:reconstruct=01a27240-d0ac-777e-8e21-266fd0e33164 |
