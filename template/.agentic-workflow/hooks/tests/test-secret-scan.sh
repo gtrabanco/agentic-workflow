@@ -217,7 +217,7 @@ else
 fi
 
 # ── 7. one implementation: the runner only resolves and executes ──────────
-if grep -q 'secret-scan\.mjs' "$runner"; then
+if grep -q 'secret-scan\.ts' "$runner"; then
   cases=$((cases + 1)); pass "the runner executes the one module"
 else
   cases=$((cases + 1)); fail "the runner executes the one module"

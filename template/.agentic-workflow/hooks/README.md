@@ -139,9 +139,14 @@ and what is deliberately not recommended — is
 a private-key header, a provider token prefix, a high-entropy assignment, a
 password inside a connection string — on every tracked text path, with no
 directory exempt. `secret-scan.sh` is the runner: it resolves `bun`, else `node`,
-execs the module beside it with your argv, and forwards the exit code. Two doors,
-one implementation: a repository that ships the workflow and a project that
-installs it run the same file, so a rule is never written twice.
+execs the module beside it, and forwards the exit code. It takes no positional
+arguments — the scanner resolves the push range itself — so a hook must not
+forward git's `pre-push` argv (`origin <remote> <url>`): the scanner accepts
+only flags, and a forwarded positional is a spurious usage refusal on every
+real push.
+
+Two doors, one implementation: a repository that ships the workflow and a project
+that installs it run the same file, so a rule is never written twice.
 
 Install it by consent, chained from an existing hook when there is one (the hook
 never installs itself):
@@ -150,7 +155,7 @@ never installs itself):
 cat > .git/hooks/pre-push <<'SH'
 #!/usr/bin/env bash
 set -u
-.agentic-workflow/hooks/secret-scan.sh "$@" || exit 1
+.agentic-workflow/hooks/secret-scan.sh || exit 1
 SH
 chmod +x .git/hooks/pre-push
 bash .agentic-workflow/hooks/tests/test-secret-scan.sh

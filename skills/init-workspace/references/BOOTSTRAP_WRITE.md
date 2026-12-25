@@ -225,7 +225,7 @@ one item, one yes/no question — never a grouped multi-option question.
     `.automerge` exception. Then offer the **push-range secret scan** (issue
     #552) as one consent question — "install the push-range secret scan as a
     `pre-push` hook?" — and, on a yes, write a `pre-push` hook that execs
-    `.agentic-workflow/hooks/secret-scan.sh "$@"` (chained from an existing hook
+    `.agentic-workflow/hooks/secret-scan.sh` (no argv: git's `pre-push` passes `origin <url>`, which the scanner rejects as a usage error — it resolves the push range itself) (chained from an existing hook
     when the project has one, never overwriting it) and run
     `bash .agentic-workflow/hooks/tests/test-secret-scan.sh`. A no installs
     nothing and records the residual, leaving the hooks README's manual
