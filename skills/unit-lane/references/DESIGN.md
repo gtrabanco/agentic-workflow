@@ -296,7 +296,8 @@ default: a request with no such surface owes none of them.
 This block is the **single normative owner** of the no-assumption rule for
 every stage — development, modification, deletion, planning, design, review,
 audit. Stage skills reference this block; they **never restate** it — a
-restatement is a defect (`tests/residue-dimensions.test.ts` counts them).
+restatement is a defect (the restatement sweep counts them: `runner
+restatement-sweep`).
 
 ```text
 ask-dont-infer@1
@@ -437,12 +438,15 @@ The unit doc's **Acceptance criteria** section, numbered and command-verified �
 then frozen: record the section's SHA-256 in the unit doc's frontmatter as
 `ac-hash: <64-hex>`, the at-triage value the review checklist (owner:
 `REVIEW.md`) and the relay coherence checklist's item (d) compare against.
-Recompute it with the section parser's own semantics (`sectionText` — the
-heading excluded, the next `## ` heading excluded):
+Recompute it with the runner's own op — the section body with the heading
+excluded and the next `## ` heading excluded, hashed with sha256:
 
 ```sh
-bun -e 'const {sectionText} = await import("./packages/agentic-workflow/src/runner/unit-doc-phases.mjs"), {createHash} = await import("node:crypto"); console.log(createHash("sha256").update(sectionText(await Bun.file("<unit-doc>/SPEC.md").text(), "Acceptance criteria")).digest("hex"))'
+runner unit-doc <slug> section-hash ["Acceptance criteria"]
 ```
+
+It prints the 64-hex digest for the committed unit doc's section, the same
+value a review compares against `ac-hash:`.
 
 An AC change after the freeze is a plan repair: this step recomputes and
 rewrites `ac-hash:` — review never edits either side.
