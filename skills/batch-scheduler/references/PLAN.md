@@ -168,7 +168,6 @@ reader goes through it: the declared side, the branch-diff side and
    (`["src/pages","src/shared","migrations"]`). Authoritative: a directory the
    list omits resolves to nothing rather than quietly opening a lane. An empty
    list means *undeclared*, never "no lanes". Writer and offer:
-   [CONFIG.md](../../../docs/workflow/CONFIG.md),
    [`init-workspace`](../../init-workspace/references/CONFIG.md).
 3. **The project's own tree**, only while nothing is declared: its top-level
    directories and each of their children, hidden directories and

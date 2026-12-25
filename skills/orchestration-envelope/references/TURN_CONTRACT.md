@@ -106,7 +106,7 @@ boxes above stay the judgment half. A block whose paste drifted is refused, not
 read as current — the same body the currency check reads is never trusted from
 the page.
 
-## Hand-off grammar (versioned — read by `scripts/normative-drift.test.mjs`)
+## Hand-off grammar (versioned — the drift gate recomputes every restatement)
 
 Box 9's closing hand-off and box 10's machine result are ordered here, so the
 tokens they may use are declared as grammar rather than prose. Every `from`/`to`

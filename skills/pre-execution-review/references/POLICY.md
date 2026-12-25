@@ -216,9 +216,9 @@ reports; a printed verdict whose mark is still "for next turn" is not finished.
   Return route: <the exact command that clears it>
   ```
 
-  The set and the file that prints each trace are the versioned grammar
-  `scripts/normative-drift.test.mjs` reads (one row per type; `printed-by` names
-  the gate file, not a second copy of the sentence above):
+  The set and the file that prints each trace are the versioned grammar the
+  drift gate reads (one row per type; `printed-by` names the gate file, not a
+  second copy of the sentence above):
 
   ```text
   gate-rejection-vocabulary@1

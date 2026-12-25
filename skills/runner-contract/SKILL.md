@@ -37,8 +37,8 @@ runner <subcommand> [args...]
 [RUNNER.md](references/RUNNER.md) — never spelled in a skill, never restated,
 never guessed, never replaced by `latest`. A skill that hard-codes a launcher or
 a version re-opens the per-release manual edit this contract exists to remove,
-and `scripts/normative-drift.test.mjs` fails closed on a pin that drifts from
-the crate's own version.
+and the drift gate fails closed on a pin that drifts from the crate's own
+version.
 
 When a reader outside pi must turn that form into a command, the contract's
 [The two-step resolution](references/RUNNER.md) section owns the route — resolve

@@ -9,9 +9,9 @@
 ## The invocation
 
 Copy this line, replace `<subcommand>` with the command the skill names, and
-append its arguments. The pin is stamped at release time by this repository's release tool;
-`scripts/normative-drift.test.mjs` recomputes it against the crate's own
-`package.json` and fails closed on a mismatch.
+append its arguments. The pin is stamped at release time by the release tool;
+the drift gate recomputes it against the crate's own `package.json` and fails
+closed on a mismatch.
 
 ```text
 runner-pin@1
@@ -79,8 +79,8 @@ spelling in **The invocation** (above) stays legal.
 
 `<pin>` is read from this file — never restated, never guessed, never replaced by
 `latest`. A skill that hard-codes a version re-opens the per-release maintenance
-this contract exists to remove, and `scripts/normative-drift.test.mjs` fails
-closed on a pin that drifts from the crate's own version.
+this contract exists to remove, and the drift gate fails closed on a pin that
+drifts from the crate's own version.
 
 ## The two-step resolution
 

@@ -2,19 +2,25 @@
 /**
  * skill-lint.ts — the mechanical half of `skills/skill-lint` (fix #357).
  *
- * The nine checks it runs — a hidden HTML comment, an XML/HTML tag in the
+ * The ten checks it runs — a hidden HTML comment, an XML/HTML tag in the
  * frontmatter description, an invisible codepoint, an unpinned external URL, a
  * credential-access or exfiltration-shaped instruction, a Windows-style
- * backslash path, a dated currency claim, a frontmatter flow scalar, and an
- * unanchored rule sentence (issue #834's `SL-09`, report-only) — are owned
- * by `skills/skill-lint/references/CHECKS.md`, together with the declared
- * allowances and the smells this repository deliberately does not adopt.
+ * backslash path, a dated currency claim, a frontmatter flow scalar, an
+ * unanchored rule sentence (issue #834's `SL-09`, report-only), and a
+ * project-particular citation in distributable prose (fix #1023's `SL-10`) —
+ * are owned by `skills/skill-lint/references/CHECKS.md`, together with the
+ * declared allowances and the smells this repository deliberately does not
+ * adopt.
  *
- * Since issue #591 the checks themselves live in the crate
+ * Since issue #591 the first nine checks live in the crate
  * (`packages/agentic-workflow/src/skills/screen.ts`), because the discovery route
  * screens a candidate's tree with the very same code a target project installs.
  * This file is the repository's CLI over that engine: it owns the argv, the
- * block and the exit codes, and the engine owns what a finding is.
+ * block and the exit codes, and the engine owns what a finding is. `SL-10` is
+ * the one check the CLI owns: it judges whether *this repository's own prose*
+ * leaked a project particular into the distributable set, which is a question
+ * about the authoring tree and never about a candidate's — a target project
+ * installs the screen, not this repository's issue numbers.
  *
  * Usage
  *   bun scripts/skill-lint.ts                     (node fallback, same argv)
@@ -24,7 +30,10 @@
  *
  * Scope: every `*.md` under `<root>/skills/` — the `SKILL.md` and its
  * `references/`, because `npx skills add` ships the folder and an installing
- * agent reads both.
+ * agent reads both. `SL-10` walks the **distributable** skills only: the set an
+ * install ships, so a skill that declares `metadata.internal: true` (never
+ * distributed by the skills CLI) is out of its scope and its own repo prose is
+ * not judged.
  *
  * stdout: one fixed, byte-stable block — a `skill-lint —` header naming the
  * scope and the check count, one `FINDING <id> <name> <path>:<line> — <detail>`
@@ -57,9 +66,116 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { SKILL_SCREEN_CHECKS, byPathThenLine, discoverSkillFiles, screenSkillTree } from "../packages/agentic-workflow/src/skills/screen.ts";
+import { SKILL_SCREEN_CHECKS, byPathThenLine, discoverSkillFiles, screenSkillFile } from "../packages/agentic-workflow/src/skills/screen.ts";
+import type { SkillScreenFinding } from "../packages/agentic-workflow/src/skills/screen.ts";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/** The check the CLI owns — a repo-authoring leak, never a candidate smell. */
+const LEAK_CHECK = Object.freeze({ id: "SL-10", name: "project-particular-leak" });
+
+/**
+ * A bare forge citation of this repository: `#N` with no owner qualifier — the
+ * `issue #N` / `PR #N` / `(#N)` forms and the bare `#N` a reader cannot resolve
+ * on a target. `(?<![\w/.#@-])` leaves a URL fragment (`#section`), an external
+ * owner-qualified reference (`cli/cli #10821`), a markdown heading and a lane
+ * sub-key (`docs#1`) out. The ordinal sentinel (`the #1 …`) and a roadmap row
+ * example (`22-other #7 @ <sha>`) are admitted by the allowlist below.
+ */
+const FORGE_CITATION = /\b(?:issues?|PR|pull request)\s*#\d+\b|\(#\d+\)|(?<![\w/.#@-])#\d{1,5}(?!\d)/gi;
+
+/**
+ * The declared exemptions — the shapes a `#N` can carry while naming no issue
+ * of this repository, so the finding is a false positive a reviewer can judge:
+ * an external owner-qualified reference (`cli/cli #10821`), a sub-key of a lane
+ * or anchor token (`docs#1`), a numeric ordinal in prose (`the #1 …`), and a
+ * roadmap-row / receipt example inside backticks (`22-other #7 @ <sha>`).
+ */
+const LEAK_EXEMPT: readonly { readonly match: RegExp; readonly why: string }[] = [
+  { match: /\b[a-z0-9][\w.-]*\/[\w.-]+\s+#\d+/i, why: "an external owner-qualified forge reference" },
+  { match: /[\w-]#\d+\b/, why: "a sub-key or anchor token, not a citation" },
+  { match: /\bthe #\d+\b/i, why: "a numeric ordinal in prose, not a forge number" },
+  { match: /`[^`]*#\d+\s*@\s*/u, why: "a receipt/roadmap-row example inside backticks" },
+];
+
+/** Whether a line carries a declared exemption shape. */
+const isExemptLine = (line: string): boolean => LEAK_EXEMPT.some((entry) => entry.match.test(line));
+
+/**
+ * A dev-tree path: a workspace package's `src/`, `test/` or `bin/` subtree, a
+ * repo gate script or a root suite — all resolve on no target install.
+ */
+const DEV_TREE_PATH = /\b(?:packages\/[\w-]+\/(?:src|test|bin)(?:\/[\w./-]+)?|scripts\/[\w.-]+\.(?:mjs|ts|tsx)|tests\/[\w.-]+\.(?:ts|mjs))\b/g;
+
+/** A relative href that climbs out of the product to the repository root. */
+const REPO_ESCAPING_HREF = /\]\((?:\.[.]\/){3,}/g;
+
+const LEAK_PATTERNS: readonly { readonly what: string; readonly match: RegExp }[] = [
+  { what: "forge citation", match: FORGE_CITATION },
+  { what: "dev-tree path", match: DEV_TREE_PATH },
+  { what: "repo-escaping href", match: REPO_ESCAPING_HREF },
+];
+
+/**
+ * Whether the skill a file belongs to declares itself internal — a skill's
+ * `metadata.internal: true` lives in its `SKILL.md` frontmatter and covers every
+ * file of the folder (`npx skills add` skips the whole directory).
+ */
+const isInternalSkill = (root: string, file: string): boolean => {
+  const skillDir = file.startsWith("skills/") ? file.split("/").slice(0, 2).join("/") : null;
+  const manifest = path.join(root, skillDir ?? path.dirname(file), "SKILL.md");
+  if (!fs.existsSync(manifest)) return false;
+  const frontmatter = /^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(manifest, "utf8"));
+  return frontmatter !== null && /^\s+internal:\s*true\s*$/m.test(frontmatter[1]);
+};
+
+/**
+ * `SL-10` — a project-particular citation in distributable prose (fix #1023).
+ *
+ * The distributable set is every shipped skill that does not declare
+ * `metadata.internal: true`, plus the pi package's `prompts/*.md`; a fenced
+ * block is a machine grammar and is never scanned. The check is line-based,
+ * one finding per leaking line, in line order.
+ */
+function leakFindings(root: string, files: string[]): SkillScreenFinding[] {
+  const out: SkillScreenFinding[] = [];
+  const promptsDir = path.join(root, "packages", "pi-agentic-workflow", "prompts");
+  const prompts: string[] = fs.existsSync(promptsDir)
+    ? fs
+        .readdirSync(promptsDir)
+        .filter((entry) => entry.endsWith(".md"))
+        .sort()
+        .map((entry) => path.join("packages", "pi-agentic-workflow", "prompts", entry))
+    : [];
+
+  for (const file of [...files, ...prompts]) {
+    if (isInternalSkill(root, file)) continue;
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    let fenced = false;
+    text.split("\n").forEach((line, index) => {
+      if (/^\s*```/u.test(line)) {
+        fenced = !fenced;
+        return;
+      }
+      if (fenced) return;
+      if (isExemptLine(line)) return;
+      for (const pattern of LEAK_PATTERNS) {
+        pattern.match.lastIndex = 0;
+        const hit = pattern.match.exec(line);
+        if (hit === null) continue;
+        out.push({
+          id: LEAK_CHECK.id,
+          name: LEAK_CHECK.name,
+          file,
+          line: index + 1,
+          detail: `${pattern.what} \`${hit[0]}\` in distributable prose`,
+        });
+        break;
+      }
+    });
+  }
+  return out;
+}
 
 function usage(message: string): number {
   process.stderr.write(`skill-lint: ${message}\n`);
@@ -95,7 +211,15 @@ function main(argv: string[]): number {
   const { missing } = discoverSkillFiles({ root, only: [...new Set(only)] });
   if (missing.length > 0) return usage(`no such skill in the tree: ${missing.join(", ")}`);
 
-  const { files, findings, warnings, tally, verdict } = screenSkillTree({ root, only: [...new Set(only)] });
+  const scanned = [...new Set(only)];
+  const { files } = discoverSkillFiles({ root, only: scanned });
+  const perFile = files.flatMap((relative) => screenSkillFile({ file: relative, text: fs.readFileSync(path.join(root, relative), "utf8") }));
+  const leaks = leakFindings(root, files);
+  const findings = [...perFile.filter((finding) => !finding.report), ...leaks].sort(byPathThenLine);
+  const warnings = perFile.filter((finding) => finding.report);
+  const tally = { findings: findings.length, warnings: warnings.length, files: new Set(findings.map((finding) => finding.file)).size };
+  const verdict = findings.length === 0 ? "PASS" : "FAIL";
+  const checks = [...SKILL_SCREEN_CHECKS, LEAK_CHECK];
   const scope = explicit ? root : ".";
   const code = verdict === "PASS" ? 0 : 1;
 
@@ -105,7 +229,7 @@ function main(argv: string[]): number {
         {
           root: scope,
           files: files.length,
-          checks: SKILL_SCREEN_CHECKS,
+          checks,
           findings,
           warnings,
           tally,
@@ -118,7 +242,7 @@ function main(argv: string[]): number {
     return code;
   }
 
-  console.log(`skill-lint — ${files.length} file(s) · ${SKILL_SCREEN_CHECKS.length} check(s) · root ${scope}`);
+  console.log(`skill-lint — ${files.length} file(s) · ${checks.length} check(s) · root ${scope}`);
   const sorted = [...findings, ...warnings].sort(byPathThenLine);
   for (const finding of sorted) console.log(`${finding.report ? "REPORT" : "FINDING"} ${finding.id} ${finding.name} ${finding.file}:${finding.line} — ${finding.detail}`);
   if (warnings.length > 0) console.log(`warnings: ${warnings.length} (report-only — they never fail the verdict)`);

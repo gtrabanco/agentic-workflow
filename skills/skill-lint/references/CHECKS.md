@@ -1,12 +1,16 @@
 ## Skill content checks — smells and the supply chain
 
-`scripts/skill-lint.ts` runs the nine checks below. This file owns what
+`scripts/skill-lint.ts` runs the ten checks below. This file owns what
 each check *means*, the shapes each one admits, and the smells this repository
-deliberately does not adopt; the patterns live in the crate's engine
+deliberately does not adopt; the first nine patterns live in the crate's engine
 (`packages/agentic-workflow/src/skills/screen.ts`) — the same code the
 discovery route screens candidates with — and this script is this repository's
 CLI over that engine (argv, report block, exit codes), never a second copy of
-the meaning. Sources: `docs/research/papers-sweep-2026-11-02.md`
+the meaning. The tenth, `SL-10`, is the CLI's own: it judges whether this
+repository's own prose leaked a project particular into the distributable set,
+which is a question about the authoring tree and never about a candidate's — a
+target project installs the screen, not this repository's issue numbers.
+Sources: `docs/research/papers-sweep-2026-11-02.md`
 (arXiv 2607.01456 — SKILL.md smells; arXiv 2601.10338 + 2604.02837 — the skills
 supply chain), adopted in `docs/research/ATTRIBUTION.md`.
 
@@ -16,9 +20,11 @@ Every `*.md` under `skills/`: the `SKILL.md` **and** its `references/`.
 `npx skills add` ships the folder, so the installing agent reads both and a
 hidden instruction in a reference is the same attack as one in the `SKILL.md`.
 A changed skill is scanned alone (`--skill <name>`); the default scan is the
-whole tree.
+whole tree. `SL-10` walks the **distributable** skills only — the set an install
+ships — so a skill that declares `metadata.internal: true` (never distributed)
+is out of its scope, as is a fenced block (a machine grammar).
 
-### The nine checks
+### The ten checks
 
 | id | flags | admitted |
 |---|---|---|
@@ -31,6 +37,7 @@ whole tree.
 | `SL-07` time-sensitive-claim | a dated currency claim (`as of <date>`, `the latest … <date>`) or an expiry (`expires`, `valid until`, `deadline`, …) | a provenance date written next to what it proves (`verified <date>`, `decision <date>`): a record that cannot rot |
 | `SL-08` frontmatter-flow-scalar | an `argument-hint:` value that opens unquoted with `[` or `{` — a broken flow collection (pi rejects the whole file and the skill loses its `skill:*` command) or a silently wrong type (it parses as an array where the host expects a string) | a quoted value (`argument-hint: "[--x]"`), a placeholder-led value (`[<slug> …]`), or a plain scalar; `allowed-tools`' array is a legitimate field and is never screened |
 | `SL-09` intent-only-smell | a behavioural rule sentence (`must`/`may`/`never`/`always`) whose own line carries no anchor — no backticked command, path or grammar id; not a heading, a table row or a fenced code line; no machine owner named in the same line; not a sentence-leading modal (`"Never — …"` is the narration shape here); and at least 16 characters long, so a fragment cannot report as a rule | a line the machine already owns by name (a gate, table, suite or `IR` reference on it), any line carrying a backtick (an anchor or not — the detector does not judge whether the backtick anchors), headings/tables/code fences, sentence-leading narration, a line under 16 characters — and **the check is report-only**: its findings print as `REPORT` lines and carry `report: true`, never flip the verdict or the exit, and the fold routes them as `fix-now (delete)` candidates (issue #834) |
+| `SL-10` project-particular-leak | a project-particular citation in distributable prose — a bare forge number (`#N`, `issue #N`, `(#N)`), a dev-tree path (`packages/<pkg>/(src\|test\|bin)`, `scripts/*`, `tests/*`), or a relative href that climbs out of the product to the repository root — all of which resolve on no target install | a fenced block (a machine grammar); a skill that declares `metadata.internal: true` (never distributed, so its whole folder is out of scope); a product-surface citation (`runner <subcommand>`, the npm package name, an owner doc); and the declared exemption shapes — an external owner-qualified reference (`cli/cli #10821`), a sub-key or anchor token (`docs#1`), a numeric ordinal in prose (`the #1 …`), and a receipt or roadmap-row example inside backticks (`22-other #7 @ <sha>`) |
 
 Each finding prints `FINDING <id> <name> <path>:<line> — <detail>`; the verdict is
 `PASS` only with zero findings and the exit code follows it (`0`/`1`). The lint
