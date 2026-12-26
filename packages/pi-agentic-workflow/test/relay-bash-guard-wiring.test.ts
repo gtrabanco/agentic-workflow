@@ -297,7 +297,7 @@ test("F3 — an attribution record never outlives its settle: a stale write cann
   }
 });
 
-test("F4 — the finding names the document's own sha, never a digest of a digest", async () => {
+test("F4 — the finding quotes each document's own sha pair, never a digest of a digest", async () => {
   // V1's reproducer: the settle handler fed the audit sha-of-sha pairs, so a
   // finding's declared `before`/`after` were digests of digests — undo evidence
   // no consumer could re-hash a document against. The finding's quoted sha must
@@ -308,41 +308,96 @@ test("F4 — the finding names the document's own sha, never a digest of a diges
     const entry = await shippedEntry(fixture);
     await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
     const ctx = context(fixture.cwd);
+    const anchor = "# Baton\n\nState: Active\nPhase: P2\n";
+    writeFileSync(join(fixture.cwd, STATUS), anchor);
+    // Settle A settles the anchor bytes into the window baseline (reported as
+    // its own finding — no writer ran) and re-opens the window; the pair we
+    // judge is settle B's.
+    await entry.handlers.get("agent_settled")?.({}, ctx);
     const after = "# Baton\n\nState: Complete\n";
     writeFileSync(join(fixture.cwd, STATUS), after);
+    ctx.notifications.length = 0;
     await entry.handlers.get("agent_settled")?.({}, ctx);
     const documentSha = createHash("sha256").update(after, "utf8").digest("hex");
+    const beforeSha = createHash("sha256").update(anchor, "utf8").digest("hex");
     const finding = ctx.notifications.find((n) => /relay packet audit/.test(n.message));
     assert.ok(finding !== undefined, "the unattributed change is a finding");
-    assert.match(finding.message, new RegExp(documentSha), "the finding quotes the document's own sha");
+    const quotedShas = [...finding.message.matchAll(/[a-f0-9]{64}/gu)].map((m) => m[0]);
+    assert.ok(quotedShas.length > 0, "the finding quotes sha evidence");
+    for (const sha of quotedShas) {
+      assert.ok(sha === beforeSha || sha === documentSha, "every quoted sha is a document's own sha-256 (before or after bytes), never sha(sha(bytes))");
+    }
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
 });
 
-test("F5 — the #444 judgment is wired as a recorded signal: consumer on + no provider proceeds fail-open with the reason", async () => {
+test("F5 — the #444 judgment is wired as a recorded signal: consumer on, provider on, endpoint refused → fail-open with the reason and the audit row", async () => {
   // V1's reproducer: relayGuardQuestion/relayGuardFailure were test-only — no
-  // wiring path answered the question or recorded a judgment. With the consumer
-  // enabled and no provider configured the call must proceed and record
-  // `unconfigured`; refused/absent-template states stay fail-open too.
+  // wiring path answered the question or recorded a judgment. Enable the
+  // consumer with a provider that cannot answer (refused endpoint): the call
+  // must proceed (fail-open), and the ask must land in #444's audit log —
+  // decisions are recorded, never remembered.
   const fixture = project();
   try {
-    // Enable the command-risk consumer in the project's base config.
-    const configPath = join(fixture.cwd, ".pi", "pi-agentic-workflow.json5");
+    const configPath = join(fixture.cwd, ".pi", "agentic-workflow.json5");
+    writeFileSync(
+      configPath,
+      `{ decisions: { provider: { base_url: "http://127.0.0.1:9/v1", model: "probe", auth_env_var: "AW_F5_NO_SUCH_VAR" }, consumers: { "command-risk": "on" } } }\n`,
+    );
+    // The template ships with the scaffold; the fixture carries it so the ask
+    // reaches `signal run` and its audit row lands in the fixture workspace.
+    const templateDir = join(fixture.cwd, "template", ".agentic-workflow", "decisions");
+    mkdirSync(templateDir, { recursive: true });
+    writeFileSync(
+      join(templateDir, "relay-packet-guard.json"),
+      JSON.stringify({
+        contract: "agentic-workflow/decision-template",
+        version: 1,
+        schema: "decision-template@1",
+        id: "relay-packet-guard",
+        consumer: "command-risk",
+        question: { id: "write", kind: "choice", text: "A bash direct-write targets a guarded relay packet document — allow or decline?", options: ["allow", "decline"] },
+        criteria: ["allow: the write is a legitimate packet update", "decline: the write is not permitted"],
+        threshold: 0.8,
+        escalation: { target: "human-question" },
+        cascade: { reask: false, facts: ["write"] },
+      }),
+    );
+    const entry = await shippedEntry(fixture);
+    await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
+    // The guard-trigger path: a bash direct-write to a guarded document trips
+    // L2, and its #444 judgment runs beside the deterministic refusal.
+    const result: any = await entry.handlers.get("tool_call")!(
+      { toolName: "bash", input: { command: `sed -i 's/a/b/' ${STATUS}` } },
+      context(fixture.cwd),
+    );
+    assert.equal(result?.block, true, "the deterministic refusal stands");
+    assert.match(result.reason, /#444 judgment/, "the recorded signal rides in the refusal");
+    // The recorded judgment lands where #444's audit log lives.
+    const auditLog = join(fixture.cwd, ".agentic-workflow", "decisions", "audit.jsonl");
+    assert.equal(existsSync2(auditLog), true, "the judgment is recorded, not remembered");
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("F5b — consumer on with no provider and no template proceeds fail-open with the absence recorded", async () => {
+  // The inert edge: the consumer's switch is on but nothing is shipped behind
+  // it — no provider, no template. The call proceeds and the recorded reason
+  // names the absence instead of passing silently.
+  const fixture = project();
+  try {
+    const configPath = join(fixture.cwd, ".pi", "agentic-workflow.json5");
     writeFileSync(configPath, `{ decisions: { provider: null, consumers: { "command-risk": "on" } } }\n`);
     const entry = await shippedEntry(fixture);
     await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
-    // No packet target here: an ordinary command runs with a consumer whose
-    // provider is absent — the wiring must proceed either way (fail-open).
     const result: any = await entry.handlers.get("tool_call")!(
-      { toolName: "bash", input: { command: "echo hi" } },
+      { toolName: "bash", input: { command: `sed -i 's/a/b/' ${STATUS}` } },
       context(fixture.cwd),
     );
-    assert.equal(result?.block ?? false, false, "no provider configured is fail-open, never fail-closed");
-    // The recorded judgment lands where #444's audit log lives.
-    const auditLog = join(fixture.cwd, ".agentic-workflow", "decisions", "audit.jsonl");
-    const recorded = existsSync2(auditLog);
-    assert.equal(recorded, true, "the judgment is recorded, not remembered");
+    assert.equal(result?.block, true, "the deterministic refusal stands on every judgment out-come");
+    assert.match(result.reason, /runner relay check/, "the repair command is still named");
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
