@@ -38,6 +38,11 @@ export const UNIT_DOC_TRIM_FILES = Object.freeze([
   "external-verify.md",
   "review-findings.md",
   "planning-findings.md",
+  "estate.md",
+  "migration-census.md",
+  "census-recount.ts",
+  "backfill-sweep.md",
+  "planning-correction-notes.md",
 ] as const);
 
 /** Files a settle keeps in place: the permanent, decision-grade record. */
@@ -50,6 +55,7 @@ export const UNIT_DOC_KEEP_FILES = Object.freeze([
   "architecture-notes.md",
   "sources.md",
   "research.md",
+  "adjudications.md",
 ] as const);
 
 export type UnitDocTrimFile = (typeof UNIT_DOC_TRIM_FILES)[number];
