@@ -353,8 +353,6 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | S5 · scripts/skill-lint.ts:112 — REPO_ESCAPING_HREF floor misses 2-level escapes from skills/<name>/references/* (leaves the skills root dead on target) and from a SKILL.md reaches the repo root; live unflagged example at skills/init-workspace/SKILL.md:408 | code | WARNING | blocking | source | fold |
-| F2 | S2 · packages/agentic-workflow/bin/agentic-workflow.ts:2050-2053 — third verbatim copy of the identical 6-line unit-doc candidate/target/refuse block (validate :2011-2014 and provenance :2066-2069 already carry it; one helper owed, four landing sites) | code | WARNING | blocking | source | fold |
 | F3 | review-change axes — design/a11y/brand/seo skipped: no UI or web surface in the diff (CLI/library/docs project) | coverage | SUGGESTION | report-only | workflow | ignore |
 
 ## Log
@@ -584,16 +582,19 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **V5** — 2026-12-26, refutes the code pass's C5 (owner citation missing on the marker literals): direct read `scripts/lint-changeset.ts:35-37` — the constant already names `docs/workflow/PACKAGES.md` as the convention's owner verbatim. REFUTED.
 - **V6** — 2026-12-26, classifies the security pass's C6 (whole-line exemption lets a mixed line evade SL-10): behavior read-confirmed (`isExemptLine` tests the whole line, an exempt token anywhere on it skips all patterns for that line), classified SUGGESTION / report-only — precision refinement of a brand-new check whose exempt shapes are reviewed, not a correctness defect on this unit's deliverable; routes to the owner's next pass over SL-10, never folded from a coherence review. Report-only.
 - **V7** — 2026-12-26, classifies the perf pass's C7 (memoize `isInternalSkill` per skill dir): report-only / premature — the check is a one-shot gate walk over 134 files measured trivial (skill-lint PASS in ~2s in-gate); no measured regression exists. Ignored per the ladder's premature-opt rule.
+- **F1** — 2026-12-26, folded · fold 57d03f0b6 in `scripts/skill-lint.ts` — the SL-10 escape check now resolves each relative href against the file's own depth below `skills/` (`skillDepth` + `escapingHrefs`); the sweep's first run named five pre-existing leaks (init-workspace's SKILL.md ×3, unit-lane's SKILL.md, orchestration-envelope's SKILL.md) each converted to a plain doc/package citation; the red-first cases landed alone at `60ed8a092` (corrected to the true depth contract at `546352e03`) and the suite reads 34 pass / 0 fail; `bun scripts/skill-lint.ts` exit 0 · `verdict: PASS` · 0 findings over 134 files; `bun scripts/red-first.ts` PASS (49 pairs · 0 findings).
+- **F2** — 2026-12-26, folded · fold cef6f4f17 in `packages/agentic-workflow/bin/agentic-workflow.ts` — one `resolveUnitDoc()` helper now owns the two-home candidate list and the refusal for `validate`, `section-hash` and `provenance` (2 copies at base → 1 helper, 3 call sites); `bun check -p tsconfig.json` exit 0 · 452 files · typecheck clean; crate suite green (unit-doc/section-hash suites 5/0 and 12/0).
 
 ## Next
 
-Coherence corrections: fold F1 + F2 (two atomic folds: the SL-10 escape-floor
-fix red-first per the red-first case rule — the suite case lands in its own
-commit — and the `resolveUnitDoc` dedup), then a cycle-2 review-change at the
-changed HEAD; with REVIEW-PASS in hand, push the branch, open the PR with
-`Closes #1023`, post the receipt at the PR head, record `Review: receipt
-current at <40-hex>[ · pr <url>]` in the relay baton, run `runner relay check
-1023-product-proj-purge` to PASS, then `State: Complete`.
+F1 + F2 folded (57d03f0b6 · cef6f4f17; ledger rows closed here). Re-run
+/review-change at the changed HEAD (cycle 2 of 2 · attempt 2 of at most 3); a
+clean table earns the SHA-bound review-change:pass receipt. Then push the
+branch, open the PR with `Closes #1023`, post the receipt at the PR head
+(`runner review-receipt emit --pr <N> --head "$(git rev-parse HEAD)" --scope-base
+main`), record `Review: receipt current at <40-hex> · pr <url>` in the relay
+baton, run `runner relay check 1023-product-proj-purge` to PASS, then `State:
+Complete`.
 
 ## References
 
