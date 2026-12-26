@@ -197,8 +197,23 @@ test("the trim and keep matrix is re-exported from its one owner", () => {
     "external-verify.md",
     "review-findings.md",
     "planning-findings.md",
+    "estate.md",
+    "migration-census.md",
+    "census-recount.ts",
+    "backfill-sweep.md",
+    "planning-correction-notes.md",
   ]);
-  assert.equal(UNIT_DOC_KEEP_FILES.includes("decisions.md"), true);
+  assert.deepEqual([...UNIT_DOC_KEEP_FILES], [
+    "SPEC.md",
+    "decisions.md",
+    "known-issues.md",
+    "planning-obligations.md",
+    "planning-evidence.md",
+    "architecture-notes.md",
+    "sources.md",
+    "research.md",
+    "adjudications.md",
+  ]);
 });
 
 function UNIT_DOC_SETTLED_SECTIONS_OF(shapes: { settled: readonly string[] }): readonly string[] {
