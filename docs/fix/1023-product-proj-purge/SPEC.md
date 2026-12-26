@@ -518,14 +518,68 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   --check` exit 0 · PASS; `bun scripts/skill-lint.ts` exit 0 · `verdict: PASS`.
   Next: P5's verification close (ac-hash re-run, evidence rows, gate PASS,
   residual-classify inventory).
+- **E11 (AC1)** — 2026-12-25, `rg -c 'docs/workflow/CONFIG.md'
+  skills/init-workspace/` · exit 1 · no match (the N1 dead href is gone); the
+  guard-plugin rule is rehomed to the npm package's README, the scaffold ships
+  no CONFIG.md and gained none.
+- **E12 (AC2)** — 2026-12-25, `bun packages/agentic-workflow/bin/agentic-workflow.ts
+  unit-doc 1023-product-proj-purge section-hash` · exit 0 ·
+  `867c21514d65728a95d8af98cc2087e74ad7153f4c2195a6d0eac85dcac08e88` (the retired
+  recipe's digest byte-equal, E4); `rg -c 'unit-doc-phases' skills/` · exit 1
+  · no match; `bun test packages/agentic-workflow/test/unit-doc-section-hash.test.ts`
+  · exit 0 · 5 pass / 0 fail (red at `49f4cb5d8`, green at `b2c8cae0e`).
+- **E13 (AC3)** — 2026-12-25, `bun scripts/skill-lint.ts --json` · exit 0 ·
+  `verdict: PASS`, 0 findings over 134 files · 10 checks — the distributable set
+  walks clean of dev-tree paths outside the declared allowlist; the purge
+  census E5 shows N3 40 → 0 and each replacement names a published surface
+  (`runner <subcommand>` / npm name / owner doc).
+- **E14 (AC4)** — 2026-12-25, the same sweep · exit 0 · 0 findings: no bare
+  `#N` forge citation outside a fence in distributable prose (N4 369 → 0 per
+  E5), the owner-doc conversion gave each purged citation its owner doc.
+- **E15 (AC5)** — 2026-12-25, `bun test tests/skill-lint.test.ts` · exit 0 ·
+  33 pass / 0 fail (SL-10 cases red at `231f8923f`, green at `740d1cb67`);
+  `bun scripts/skill-lint.ts` exit 0 · `verdict: PASS` · 0 findings; the whole
+  lint passes at the unit's close.
+- **E16 (AC6)** — 2026-12-25, `bun test tests/lint-changeset.test.ts` · exit 0
+  · 21 pass / 0 fail (red at `4d8dd1c6c`, green at `8165b54ae`);
+  `bun scripts/lint-changeset.ts .changeset/product-proj-purge.md` exit 0 ·
+  `ok product-proj-purge.md` (the unit's own changeset carries the marker and
+  stays accepted); the detection-only historical scan is E10.
+- **E17 (AC5/AC6, regression)** — 2026-12-25, `bun scripts/local-gate.ts --jobs
+  4 --no-bail` · exit 1 with a single red — `tests/bench-aot.test.ts`,
+  environmental: `bench-aot: the compiled binary is absent at
+  packages/agentic-workflow/dist-compile/agentic-workflow` (a fresh worktree
+  has no `dist-compile`); `--only crate-build,crate-suite-bun,pi-compat-guard`
+  · exit 0 (the three dependent steps the red skipped); `bun run test` in
+  `packages/pi-agentic-workflow` · exit 0 · 1421 pass / 0 fail; `bun
+  scripts/red-first.ts` exit 0 · 49 pairs · 0 findings; `bun scripts/invocation-drift.ts`
+  exit 0; `runner docs-generate --check` exit 0; `bun test tests/guide-split.test.ts`
+  17 pass / 0 fail; `runner skill-context` PASS (40 skills), `--routes` PASS
+  (15 routes), `--documents` PASS (9 documents).
+- **E18 (P5, residual inventory)** — 2026-12-25, `bun
+  packages/agentic-workflow/bin/agentic-workflow.ts residual-classify
+  --inventory --base ee1e4bd7b` · exit 0 · rows: `sectionHash`,
+  `SectionHashReceipt`, `DEFAULT_HASH_SECTION`, `internalMarkerError` `used`
+  (`live-consumer`), and `packages/agentic-workflow/test/unit-doc-section-hash.test.ts`
+  `andamio` once the unit's `residual-promise@1` block names it in
+  `decisions.md` (before the block: `orphan` / `no-plan-claim` — it is P1's
+  red-first corpus, exercised through `UnitDoc.sectionHash`).
+- **P6** — 2026-12-25, P5 landed: the projection manifest's
+  `runner-invocation-not-shipped` hash re-pinned for the P3 prose rewrite
+  (`c59aa910…` → `9f5a811b…`, computed by `reboundContentHashes` from the
+  bundle's own refusal digest) — `bun run bundle:skills` exit 0 · `bundled 33
+  skills (120 files)`; `ac-hash:` unchanged (`867c2151…` re-computed against
+  the final AC bytes, `unit-doc validate` `violations: []`); the residual
+  inventory E18 recorded; `decisions.md` gains the `residual-promise@1` block.
+  Next: coherence review (push, PR with `Closes #1023`, the `/review-change`
+  receipt at the PR head, `runner relay check` PASS).
 
 ## Next
 
-P5: verification close — re-run `unit-doc 1023-product-proj-purge section-hash`
-against the final AC bytes → `ac-hash:` frontmatter, evidence rows per AC,
-progress log, budgets re-pin final, `bun scripts/local-gate.ts` PASS, and the
-residual-classify inventory (`runner residual-classify --inventory --base
-<rev>`) naming the op and the two checks as the added surfaces.
+Coherence review: push the branch, open the PR with `Closes #1023`, post the
+`/review-change` receipt at the PR head, record `Review: receipt current at
+<40-hex>` in the relay baton, and run `runner relay check
+1023-product-proj-purge` to PASS before `State: Complete`.
 
 ## References
 

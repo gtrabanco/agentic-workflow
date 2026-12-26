@@ -14,3 +14,21 @@ id | question | asked | resolution
 - OQ4 | 2026-12-25 | The issue's N4 (386 `#N` / `issue #N` citations in 30 distributable skills): normalize every bare forge-number citation to a full GitHub URL (globally resolvable, mechanically checkable: a bare `#N` outside a fenced block is the leak) vs the issue's stricter rule — the citation moves to its owner doc and the number stays only in project docs? | ANSWERED (owner, 2026-12-25): **owner-docs** — the citable decision lives in its owner doc; the citation names the doc (+ section where needed); bare forge numbers of this repo stay in project docs only. Distributable prose keeps product-surface citations (`runner <subcommand>`, npm name, external source) — never a bare `#N`.
 - OQ5 | 2026-12-25 | The issue's standing criterion (plan step 4): where does the forward machine check live — a repo-side sweep script + root-suite step (authoring-CI only, no crate change) vs extending the product's `single-repo-leaks` (a crate change)? | ANSWERED (owner, 2026-12-25): **skill-lint-ext** — the new leak-pattern check lives in the repo-authoring lint (`scripts/skill-lint.ts`), which already walks `skills/**`; internal:true skills and declared scaffold contracts are the documented exceptions. The crate's `single-repo-leaks` keeps probing CLI stdout; prose probing is a project-authoring concern.
 - OQ6 | 2026-12-25 | The changeset narrative convention (owner decided 2026-12-16: internal improvements carry the body "no user-facing surface changed") — confirm materialization shape: `docs/workflow/PACKAGES.md` rule + `scripts/lint-changeset.ts` enforcement + historical companion-row scan (detection only), and is an explicit `[internal]` marker on the companion-row "What changed" cell also wanted? | ANSWERED (owner, 2026-12-25): internal improvements DO carry a changeset (the version-parity gate stays fed), but its body makes explicit that the user's outcome is nil — a process-internal change with no user-facing consequence, good or bad. Materialized as: the convention in `docs/workflow/PACKAGES.md`; a machine-validatable marker in `lint-changeset.ts` (the body carries the literal marker; shape validated, never heuristically classified); historical companion rows scanned detection-only (CHANGELOG append-only, nothing rewritten).
+
+## residual-promise@1
+
+The P5 close's `runner residual-classify --inventory --base ee1e4bd7b`
+computed the added-surface table and classified one row `orphan`
+(`no-plan-claim`): the added suite `packages/agentic-workflow/test/unit-doc-section-hash.test.ts`.
+It is not a surface awaiting a consumer — it is the red-first corpus P1 landed
+alone before the `section-hash` op (`49f4cb5d8`), and its cases exercise the op
+through `UnitDoc.sectionHash`; the live tree cannot read a test as its own
+consumer, so the orphan is the test's own nature, not a gap. Recorded here so
+the close's inventory row is read with its reason (owner:
+`skills/unit-lane/references/DESIGN.md` § `residual-promise@1`).
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+packages/agentic-workflow/test/unit-doc-section-hash.test.ts | unit:docs/fix/1023-product-proj-purge | 2026-12-25 | issue #1023
+```
