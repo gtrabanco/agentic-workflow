@@ -1,59 +1,55 @@
 # Baton — 1023-product-proj-purge
 
 State: Active
-Legs: 3 → 4
-Phase: P4
-Location: branch `fix/1023-product-proj-purge` @ 514735436
-Progress: leg 3 closed P3 — the forward prose-leak check `SL-10`
-(`scripts/skill-lint.ts`) lands red-first: the suite cases alone observed red
-(`231f8923f`), the check-count pin in its own suite commit (`3e670cacc`), then
-the check (`740d1cb67`) walking the **distributable** set (every shipped skill
-without `metadata.internal: true` plus the pi package's `prompts/*.md`; a
-fenced block excluded) for a bare forge citation, a dev-tree path or a
-repo-escaping href, admitting the internal skill, the product-surface citation
-and the declared exemption shapes (`cli/cli #10821`, `docs#1`, `the #1 …`, a
-backticked receipt row). `skills/skill-lint/references/CHECKS.md` gained the
-SL-10 row + the ten-check scope; `skills/skill-lint/SKILL.md` the count.
-The sweep's own findings purged the eight citations P2's census missed
-(`scripts/normative-drift.test.mjs` in TURN_CONTRACT/POLICY/RUNNER/SKILL,
-`scripts/pre-execution-{attribution,sensor}.test.mjs` in SNAPSHOT,
-`scripts/vocabulary-parity.test.mjs` in CLASSIFY, and
-`batch-scheduler/references/PLAN.md`'s `../../../docs/workflow/CONFIG.md`
-href) — none of those named files exist on the tree; each replaced by the
-published owning surface per S3. A pre-existing P2 regression was repaired:
-`runner promise-coherence` was BLOCKED (15 underived ceilings — P2's re-pin
-narrations wrote `<value> = ceil(<basis> x 1.10)` where the check reads
-`ceil(<basis> x 1.10) = <value>`, and four ceilings were float-rounded) →
-`a6a2420ef`, now PASS (67 claims). Commits `231f8923f`, `3e670cacc`,
-`740d1cb67`, `d7a1da1d2`, `a6a2420ef`, `514735436`; SPEC Log E7/E8/P4.
+Legs: 5 → 6
+Phase: done
+Location: branch `fix/1023-product-proj-purge` @ 6b7f34c26
+Progress: leg 5 closed P5 — the verification close. Evidence lines E11–E18
+answer AC1–AC6 in the unit doc's `## Log` (E11 the N1 href `rg` exit 1 · E12 the
+`section-hash` op digest `867c2151…` + `unit-doc-phases` gone + its suite 5/0 ·
+E13/E14 the lint sweep 0 findings / 134 files / 10 checks · E15 the SL-10 suite
+33/0 and lint PASS · E16 the changeset suite 21/0 + the unit's own changeset ok
+· E17 the gate and its suites · E18 the residual inventory). The projection
+manifest's `runner-invocation-not-shipped` hash was re-pinned for P3's prose
+rewrite (`c59aa910…` → `9f5a811b…` via `reboundContentHashes`) — without it
+`bun run bundle:skills` failed closed and the gate's `workspace-install` step
+died; the pi package suite is 1421 pass / 0 fail and the bundle is 33 skills ·
+120 files. `ac-hash:` re-computed against the final AC bytes (`867c2151…`
+unchanged), `unit-doc validate` `violations: []`, and `decisions.md` carries the
+unit's `residual-promise@1` block so the P1 red-first corpus row classifies as
+`andamio` instead of `orphan` (E18). Commit `6b7f34c26`; SPEC Log E11–E18 + P6.
 Evidence: `docs/fix/1023-product-proj-purge/SPEC.md` · its `## Log` `E` lines, never copied here
-Gaps: P4 changeset-policy materialization (`docs/workflow/PACKAGES.md` rule;
-`tests/lint-changeset.test.ts` cases red-first — a marker-less internal
-changeset refused, a bad shape refused, a well-formed one passes; then the
-check in `scripts/lint-changeset.ts`; the detection-only historical
-companion-row scan with its result in Evidence; the unit's own changeset
-`.changeset/product-proj-purge.md` carries `doc-provenance: internal — no
-user-facing outcome` and must stay accepted); P5 verification close (ac-hash,
-evidence rows, gate PASS, residual-classify inventory); then the coherence
-review leg.
-Checks (at this head): `bun scripts/skill-lint.ts` exit 0 · PASS (0 findings,
-134 files, 10 checks) · `bun test tests/skill-lint.test.ts` 33 pass / 0 fail ·
-`bun scripts/red-first.ts` exit 0 · PASS · `runner promise-coherence` exit 0 ·
-PASS (67 claims) · `bun test packages/agentic-workflow/test/promise-coherence.test.ts`
-47 pass / 0 fail · crate suite exit 0 · `runner skill-context` PASS (40 skills) ·
-`--routes` PASS (15 routes) · `runner unit-doc 1023-product-proj-purge validate`
-ok · `phase-lint` PASS (fingerprint `8d81667b…` unchanged) · `section-hash`
-`867c2151…` matches the frontmatter · `runner docs-generate --check` PASS
-(leg 2's run, unchanged since). NOT re-run this leg: the full root suite (leg 2
-ran it; only `tests/bench-aot.test.ts` was red — environmental, the compiled
-binary is absent in a fresh worktree).
-Review: pending
+Gaps: the coherence-review leg — push `fix/1023-product-proj-purge`, open the PR
+with `Closes #1023` and the unit doc as the verification record, post the
+`/review-change` receipt at the PR head, record `Review: receipt current at
+<40-hex>[ · pr <url>]` in this baton, run `runner relay check
+1023-product-proj-purge` to PASS, then write `State: Complete`.
+Checks (at this head): `bun scripts/local-gate.ts --jobs 4 --no-bail` exit 1
+with ONE red — `tests/bench-aot.test.ts`, environmental:
+`bench-aot: the compiled binary is absent at
+…/dist-compile/agentic-workflow` (a fresh worktree has no `dist-compile`);
+`--only crate-build,crate-suite-bun,pi-compat-guard` exit 0 (the steps that red
+skipped); `bun run test` in `packages/pi-agentic-workflow` exit 0 · 1421 pass /
+0 fail; `bun scripts/skill-lint.ts` exit 0 · PASS · 0 findings · 134 files · 10
+checks; `bun test tests/skill-lint.test.ts tests/lint-changeset.test.ts` 54
+pass / 0 fail; `bun test packages/agentic-workflow/test/unit-doc-section-hash.test.ts`
+5 pass / 0 fail; `bun scripts/lint-changeset.ts .changeset/product-proj-purge.md`
+exit 0 · `ok`; `bun scripts/red-first.ts` exit 0 · 49 pairs / 0 findings;
+`bun scripts/invocation-drift.ts` exit 0 · PASS; `runner docs-generate --check`
+exit 0 · PASS; `bun test tests/guide-split.test.ts` 17 pass / 0 fail; `runner
+skill-context` PASS (40 skills), `--routes` PASS (15 routes), `--documents`
+PASS (9 documents); `runner promise-coherence` exit 0 · PASS · 67 claims; `runner
+unit-doc 1023-product-proj-purge validate` `violations: []`; `section-hash
+867c2151…` matches the frontmatter; `runner residual-classify --inventory --base
+ee1e4bd7b` exit 0 (4 `used` rows + the corpus row `andamio`).
+Review: pending (leg 6)
 Blockers: none
 Note: the repo's telemetry pre-commit hook stages `docs/workflow/TIER_COST.md`
 and races with concurrent commits sharing `.git`; commit with
-`AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` and stage only your own paths (a
-concurrent `chore(telemetry): machine ledger rows` commit landed mid-leg —
-that is not yours). The `red-first` gate counts any changed suite line that
-matches `^\s*(test\(|it\(|describe\(|assert[.(])` as a case line, so a
-count-pin edit to an existing assertion must land in its own suite-only
-commit or the pair rule refuses the implementation commit.
+`AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` and stage only your own paths (the
+`.pi/.telemetry/sessions.jsonl` dirt in the tree is not yours). The `red-first`
+gate counts any changed suite line matching `^\s*(test\(|it\(|describe\(|assert[.(])`
+as a case line, so a count-pin edit to an existing assertion must land in its
+own suite-only commit or the pair rule refuses the implementation commit. The
+`local-gate` prelude `machine-ledger-commit` writes a `chore(telemetry)` commit
+of its own; it is not part of this unit's diff.

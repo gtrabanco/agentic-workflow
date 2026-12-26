@@ -124,3 +124,75 @@
     commits `231f8923f`, `3e670cacc`, `740d1cb67`, `d7a1da1d2`, `a6a2420ef`,
     `514735436`.
   - Next: leg 4 runs P4 (the changeset-policy materialization).
+
+## Leg 4 (P4)
+
+- 2026-12-25 — leg 4 closed P4. Slice: the changeset-policy materialization
+  red-first, per the baton's `## Next`.
+  - Suite cases alone (`4d8dd1c6c`) observed red: `bun test
+    tests/lint-changeset.test.ts` 19 pass / 2 fail — a bare
+    `doc-provenance: internal` marker refused, an internal marker whose phrase
+    claims a user outcome refused; the two accept cases passed vacuously. Then
+    `internalMarkerError` in `scripts/lint-changeset.ts` (`8165b54ae`): the
+    marker's PRESENCE is the only classification switch (a body without it is an
+    ordinary release note, never heuristically judged); when the line is
+    present, the phrase after the dash must state the nil outcome
+    (`no user-facing outcome` / `no user-facing surface`) or it fails closed.
+    Suite 21 pass / 0 fail; `.changeset/` lint exit 0 · 121 files ok; the
+    unit's own changeset carries `doc-provenance: internal — no user-facing
+    outcome …` and stays accepted.
+  - The convention paragraph in `docs/workflow/PACKAGES.md` ("Internal
+    changesets declare the nil user outcome"), the document budget re-pinned by
+    the manifest's own arithmetic `ceil(122 x 1.10) = 135` lines and
+    `ceil(2739 x 1.10) = 3013` est (`b918c5e08`); `runner promise-coherence` 67
+    claims PASS.
+  - Detection-only historical companion-row scan over `CHANGELOG.md` (a one-off
+    read, no new script, nothing rewritten): 667 companion rows, 24
+    `internal`-mention rows, 0 `doc-provenance: internal` marked rows — the
+    convention is forward-only. Recorded in SPEC Log E10.
+  - SPEC Log E9 (red/green), E10 (historical scan), P5 (P4 landed), `## Next` →
+    P5; commits `4d8dd1c6c`, `8165b54ae`, `b918c5e08`, `9c7cdaba8`.
+  - Checks: `bun scripts/red-first.ts` PASS (49 pairs · 0 findings) ·
+    `runner skill-context --documents` PASS (9 budgeted documents) · `bun test
+    tests/guide-split.test.ts` 17 pass / 0 fail · `runner docs-generate --check`
+    PASS · `bun scripts/skill-lint.ts` PASS · `unit-doc validate` ok ·
+    `phase-lint` PASS (fingerprint unchanged) · `section-hash 867c2151…` matches
+    the frontmatter.
+  - Next: leg 5 runs P5 (the verification close).
+
+## Leg 5 (P5)
+
+- 2026-12-25 — leg 5 closed P5, the verification close.
+  - The gate surfaced a real regression the previous leg left behind: the pi
+    package's `bun run bundle:skills` (the `workspace-install` step's prepare
+    script) failed closed on
+    `projection: skills/runner-contract/references/RUNNER.md: rule
+    "runner-invocation-not-shipped" binds sha256:c59aa910… but removes
+    sha256:9f5a811b…` — P3's purge (`740d1cb67`) rewrote the pointerized "The
+    invocation" section after P2 had re-pinned the manifest. Re-pinned with
+    `reboundContentHashes` (the same locator and hash the projection runs), and
+    the bundle is back: 33 skills · 120 files; pi package suite 1421 pass /
+    0 fail.
+  - Evidence closed per AC in the unit doc's `## Log`: E11 (AC1 `rg -c
+    'docs/workflow/CONFIG.md' skills/init-workspace/` exit 1), E12 (AC2
+    `unit-doc section-hash` `867c2151…` byte-equal to the retired recipe,
+    `unit-doc-phases` gone, op suite 5/0), E13/E14 (AC3/AC4 the lint sweep 0
+    findings over 134 files · 10 checks), E15 (AC5 `bun test
+    tests/skill-lint.test.ts` 33/0 + lint PASS), E16 (AC6 `bun test
+    tests/lint-changeset.test.ts` 21/0 + the unit's own changeset `ok`), E17
+    (the gate and its suites), E18 (the residual inventory).
+  - `residual-classify --inventory --base ee1e4bd7b` classified the P1 corpus
+    `unit-doc-section-hash.test.ts` as `orphan` (`no-plan-claim`) — a test is
+    not its own live consumer. Recorded the unit's `residual-promise@1` block in
+    `decisions.md`; the row now reads `andamio`
+    (`recorded-planned-consumer`), the other four rows `used`.
+  - `ac-hash:` re-computed against the final AC bytes (`867c2151…` unchanged);
+    `unit-doc validate` `violations: []`; the local gate ran to one
+    environmental red (`tests/bench-aot.test.ts`: no compiled binary in a fresh
+    worktree) with the three dependent steps (`crate-build`,
+    `crate-suite-bun`, `pi-compat-guard`) green on their own `--only` run.
+  - SPEC Log E11–E18 and P6, `## Next` → coherence review; commit `6b7f34c26`
+    (the manifest re-pin + the unit doc + decisions together).
+  - Next: leg 6 runs the coherence review (push, PR with `Closes #1023`, the
+    `/review-change` receipt at the PR head, `runner relay check` PASS, `State:
+    Complete`).
