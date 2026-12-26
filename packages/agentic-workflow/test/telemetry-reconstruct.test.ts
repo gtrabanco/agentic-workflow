@@ -33,7 +33,7 @@ import {
   sessionKeyOf,
   statsOf,
 } from "../src/telemetry/reconstruct.ts";
-import { V2_COLUMNS } from "../src/telemetry/ledger.ts";
+import { V2_COLUMNS, appendLedgerSample, parseLedger } from "../src/telemetry/ledger.ts";
 import type { ReconstructedRecord } from "../src/telemetry/reconstruct.ts";
 import { tempRoot } from "../../../scripts/temp-root.ts";
 
@@ -863,4 +863,79 @@ test("P2 docstring claims: the transcript no longer claims to lack tool duration
   assert.equal(/a transcript has no branch, no PR, no tool\s*\n?\s*durations/i.test(source), false, "the false claim is corrected");
   assert.equal(/`mcp__` is never an executed name in a transcript/.test(source), false, "the false claim is corrected");
   assert.equal(/an mcp mention is a catalog offer, not an observation/.test(source), false, "the refused verdict no longer rides an unverified absence");
+});
+
+// ── #1129: the no-ping-pong property (S2/S4) ─────────────────────────────
+//
+// The unitary suite drives the reconstructor's merge against a ledger that
+// already carries the session's row. A reconstruction whose transcript window
+// ends at or before the row the ledger holds is stale and must not rewrite that
+// row; a fresher reconstruction wins. The second lane pins the CLI receipt: a
+// skipped-as-stale row is named in `ledger.stale`, never left silent.
+
+test("#1129 merge: a stale reconstruction leaves the ledger byte-identical and names the row stale", () => {
+  const root = project({ jsonl: true });
+  const ledger = path.join(root, "docs/workflow/TIER_COST.md");
+  const record = liveRecord("pi:reconstruct=sess-full", {
+    tokens: 402,
+    started_at: "2026-11-01T09:00:00.000Z",
+    ended_at: "2026-11-01T09:00:05.000Z",
+  });
+  // The ledger already holds the same session's row, settled LATER than the
+  // reconstruction's own window (the live sink wrote it in-band).
+  const fresher = liveRecord("pi:session=sess-full", {
+    tokens: 4100,
+    started_at: "2026-11-01T09:00:00.000Z",
+    ended_at: "2026-11-01T10:00:00.000Z",
+  });
+  fs.writeFileSync(ledger, ledgerText([fresher as Record<string, unknown>]));
+  const before = fs.readFileSync(ledger, "utf8");
+
+  assert.deepEqual(mergeIntoLedger({ path: ledger, records: [record] }), { added: 0, skipped: 1 });
+  assert.equal(fs.readFileSync(ledger, "utf8"), before, "the stale reconstruction did not rewrite the fresher live row");
+});
+
+test("#1129 merge: a fresher emission replaces the session's stale row and leaves one row", () => {
+  const root = project({ jsonl: true });
+  const ledger = path.join(root, "docs/workflow/TIER_COST.md");
+  const stale = liveRecord("pi:session=sess-full", {
+    tokens: 100,
+    started_at: "2026-11-01T08:00:00.000Z",
+    ended_at: "2026-11-01T08:30:00.000Z",
+  });
+  fs.writeFileSync(ledger, ledgerText([stale as Record<string, unknown>]));
+  const fresh = liveRecord("pi:reconstruct=sess-full", {
+    tokens: 4100,
+    started_at: "2026-11-01T09:00:00.000Z",
+    ended_at: "2026-11-01T09:30:00.000Z",
+  });
+  // A fresher row goes through the same one-row-per-session replacement guard
+  // the live sink uses (#623 S6) — it replaces, never appends a second row.
+  appendLedgerSample({ ledgerPath: ledger, sample: fresh });
+  const parsed = parseLedger(fs.readFileSync(ledger, "utf8"));
+  assert.ok(!("error" in parsed));
+  assert.equal(parsed.rows.length, 1, "still one row per session");
+  assert.equal(parsed.rows[0].tokens, 4100, "the fresher emission owns the final numbers");
+});
+
+test("#1129 receipt: a skipped-as-stale row is named in ledger.stale, never left silent", () => {
+  const root = project({ jsonl: true });
+  const agent = agentStore(root, { "session-full.jsonl": fixture("session-full.jsonl") });
+  const ledger = path.join(root, "docs/workflow/TIER_COST.md");
+  // A live row settled later than the transcript's own window (fixture window
+  // ends 2026-11-01T09:00:05).
+  const live = liveRecord("pi:session=sess-full", {
+    tokens: 4100,
+    started_at: "2026-11-01T09:00:00.000Z",
+    ended_at: "2026-11-01T12:00:00.000Z",
+  });
+  fs.writeFileSync(ledger, ledgerText([live as Record<string, unknown>]));
+
+  const answered = run(["reconstruct", "write", "--jsonl", path.join(root, DEFAULT_JSONL), "--ledger", ledger], { cwd: root, env: { PI_CODING_AGENT_DIR: agent } });
+  assert.equal(answered.code, 0, answered.stderr);
+  const receipt = JSON.parse(answered.stdout);
+  assert.equal(receipt.ledger.added, 0, "the stale reconstruction added no row");
+  assert.equal(receipt.ledger.skipped, 1, "the existing session's row was skipped");
+  assert.deepEqual(receipt.ledger.stale, ["sess-full"], "the receipt names the row it skipped as stale");
+  assert.equal(fs.readFileSync(ledger, "utf8").includes(String(live.ended_at)), true, "the live row survived untouched");
 });
