@@ -104,34 +104,6 @@ paths this unit names. The catalog snapshot is a recorded third-party document:
 it gains four numeric fields its own `description` prose already states, under
 its provenance header, and nothing else.
 
-## Surfaces
-
-- `packages/agentic-workflow-schema`
-- `packages/pi-nan-agentic-workflow`
-- `packages/pi-agentic-workflow`
-- `docs`
-
-## Retirements
-
-Strictly additive: the unit adds a published contract, a capability record, a
-policy function, a config key and one command, and retires no surface, token,
-helper or contract. The reason nothing can be removed is that nothing is
-replaced — the preset's billing tier map, its four ladders, its tier routing and
-the whole-unit executor mode all stay exactly as they are:
-
-```console
-$ rg -c 'phaseBatching' packages/pi-core/src/config/types.ts
-0   # before this unit: the key does not exist, which is why nothing can be retired
-$ rg -c 'max_phases_per_context' packages/pi-nan-agentic-workflow/src/preset.ts
-0   # the capability record is new data, never a superseded one
-```
-
-The anti-divergence receipt for the added surfaces —
-`bun scripts/residual-classify.mjs --inventory --base main` — is recorded in the
-`## Log` once the implementation lands. Every added surface names its consumer
-in this document (the command, the config key, the published contract, the
-capability record the policy reads), so no row is `orphan`.
-
 ## Non-goals
 
 - No tier-cost logic and no cost arithmetic: the corpus (#631) owns the
@@ -141,21 +113,6 @@ capability record the policy reads), so no row is `orphan`.
 - No claim-staleness work (parked, own trigger).
 - No default-on flip: the key ships OFF and the trigger is recorded, not wired.
 - No route, tier or gate movement — the policy recommends, the operator decides.
-
-## Risk tier
-
-- **Tier** — `standard` · **Task Size** — `understood · contained · resumable-from-diff`
-- **Named high-risk item** — none — not a high-tier unit
-
-`bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify
---paths packages/agentic-workflow-schema/src/phase-batching.ts,packages/agentic-workflow-schema/src/vocabularies.ts,packages/pi-nan-agentic-workflow/src/preset.ts,packages/pi-nan-agentic-workflow/src/phase-batching.ts,packages/pi-nan-agentic-workflow/src/extension.ts,packages/pi-nan-agentic-workflow/test/phase-batching.test.mjs,packages/pi-core/src/config/types.ts,packages/pi-core/src/config/schema.ts,packages/pi-core/src/config/defaults.ts,packages/pi-core/src/config/extension.ts,packages/pi-agentic-workflow/agentic-workflow.config.json,docs/features/632-model-aware-phase-batching/SPEC.md`
-answers `tier: standard`, `reason_kind: executable-content` (eleven paths carry
-executable content), `signals: []` (`E2`).
-
-## Future
-
-none — nothing was deferred; the out-of-scope items above are other units'
-scope, not deferrals of this one.
 
 ## Future cost
 
@@ -183,98 +140,6 @@ scope, not deferrals of this one.
 - `tier-cost compare` answers `insufficient-corpus` on this repository (the
   corpus is forward-only) — *does not affect* this unit: the policy reads no
   tier-cost row, and the trigger is recorded prose, not a wired read.
-
-<<<<<<< HEAD
-## Tasks
-
-- P1 — Cut the envelope contract red in
-  `packages/agentic-workflow-schema/test/phase-batching.test.mjs`: the closed
-  vocabularies, the accept/refuse matrix, the decision↔reason↔count consistency
-  and the degradation grammar; observe the cases fail on the missing module
-  (validator: `bun test test/phase-batching.test.mjs` exits 1 with the module
-  absent, `E3` records the run)
-  (Implements: S5, S7)
-  - Relevant files: packages/agentic-workflow-schema/test/phase-batching.test.mjs
-- P2 — Implement the contract in
-  `packages/agentic-workflow-schema/src/phase-batching.ts` — the contract id,
-  version, `schema` token, the four closed vocabularies, the record/recommendation
-  interfaces and `validatePhaseBatching()` — and export it from `src/index.ts`
-  (validator: `bun test test/phase-batching.test.mjs` exits 0 and `bun run build`
-  exits 0)
-  (Implements: S5)
-  - Relevant files: packages/agentic-workflow-schema/src/phase-batching.ts, packages/agentic-workflow-schema/src/index.ts
-- P3 — Cut the preset half red in
-  `packages/pi-nan-agentic-workflow/test/phase-batching.test.mjs` and extend
-  `test/catalog-parity.test.mjs` with the mirror cases: the record for all eleven
-  routed models, the derivation from the snapshot's `capabilities`/`context`/rate
-  pair, every reason reachable, both fail-closed states, the command's flag
-  parsing, and the byte-identical ladder pin (`S8`)
-  (validator: `bun run test` exits 1 on the missing modules, `E4` records it)
-  (Implements: S2, S4, S5, S8)
-  - Relevant files: packages/pi-nan-agentic-workflow/test/phase-batching.test.mjs, packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs
-- P4 — Implement the preset half: `src/phase-batching.ts` (the capability record
-  derived from the recorded facts, the thresholds, `recommendPhaseBatching()`),
-  the four numeric `context` fields the snapshot's own prose states, and the
-  exports from `src/preset.ts`
-  (validator: `bun run test` exits 0 and `bun test test/tier-routing.test.mjs`
-  exits 0)
-  (Implements: S2, S3, S4, S5, S8)
-  - Relevant files: packages/pi-nan-agentic-workflow/src/phase-batching.ts, packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-11.jsonc, packages/pi-nan-agentic-workflow/package.json, packages/pi-nan-agentic-workflow/README.md
-- P5 — Declare the config key in the extension section, test-first: cut
-  `packages/pi-core/test/config-schema-phase-batching.test.ts` red,
-  then add `phaseBatching` to `src/config/{types,schema,defaults}.ts` and
-  regenerate the committed `agentic-workflow.config.json` descriptor from the
-  same source (validator: `bun test test/config-schema-phase-batching.test.mjs`
-  exits 0 and `bun test test/config-extension.test.mjs` exits 0)
-  (Implements: S6, S8)
-  - Relevant files: packages/pi-core/src/config/types.ts, packages/pi-core/src/config/schema.ts, packages/pi-core/src/config/defaults.ts, packages/pi-core/src/config/extension.ts, packages/pi-agentic-workflow/agentic-workflow.config.json
-- P6 — Add the command that prints the recommendation from a live session:
-  `src/phase-batching-command.ts` (flag parsing, the config read through the
-  main package's `loadConfig`, the rendered envelope) and its registration in
-  `src/extension.ts`, guarded so a host without `registerCommand` is unaffected
-  (validator: `bun run test` exits 0, the command cases included)
-  (Implements: S5, S7)
-  - Relevant files: packages/pi-nan-agentic-workflow/src/phase-batching-command.ts, packages/pi-nan-agentic-workflow/src/extension.ts
-- P7 — Register and document the surfaces: the three `schema-export` rows in
-  `AGENTS.md`'s `normative-surfaces@1`, their ids in `docs/workflow/GATE_INVENTORY.md`'s
-  `normative-surface-grammar` row, the config row plus the default-on trigger in
-  `docs/workflow/CONFIG.md`, the key in `packages/pi-agentic-workflow/README.md`,
-  and the capability table plus the command in
-  `packages/pi-nan-agentic-workflow/README.md`
-  (validator: `bun test scripts/normative-drift.test.mjs` exits 0, `bun test
-  scripts/prose-gate-inventory.test.mjs` exits 0 and `bun run test` exits 0 in
-  `packages/pi-nan-agentic-workflow`)
-  (Implements: S6, S9)
-  - Relevant files: AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/CONFIG.md, packages/pi-agentic-workflow/README.md, packages/pi-nan-agentic-workflow/README.md
-- P8 — Verify and settle: the differential against the base commit, the
-  anti-divergence inventory, the roadmap row, the journal fragment, this
-  document's `## Log`, and the root gate
-  (validator: `node scripts/run-root-suite.mjs` exits 0 and
-  `bun scripts/local-gate.mjs` exits 0, `G5`/`G6`)
-  (Implements: S1, S7, S8, S9)
-  - Relevant files: docs/ROADMAP.md, docs/features/632-model-aware-phase-batching/SPEC.md
-
-### Planning evidence
-
-The ledger lives beside this document:
-[`planning-evidence.md`](planning-evidence.md) — one row per Engineering claim
-this change rests on (`PE-001…PE-011`).
-
-### Obligations
-
-The ledger lives beside this document:
-[`planning-obligations.md`](planning-obligations.md) — one row per normative
-behaviour, compatibility invariant and required failure state (`O1…O16`). Before
-the unit ships every row is `verified`.
-
-=======
->>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
-## Triaged steps
-
-> Local, unpublished workflow: this unit is applied inline by the owner's
-> instruction, so `runner unit-route` is not run and this block stays empty by
-> design, never by omission (the change is handed back as a diff, not as a lane
-> execution).
 
 ## Log
 
@@ -491,3 +356,53 @@ the unit ships every row is `verified`.
   and [#269](../80-efficient-context-targeting/SPEC.md) — the whole-unit executor
   prerequisites; [#360](../../fix/360-risk-tiered-ceremony/SPEC.md) — the tier
   vocabulary the eligibility rule reads.
+## Surfaces
+
+- `packages/agentic-workflow-schema`
+- `packages/pi-nan-agentic-workflow`
+- `packages/pi-agentic-workflow`
+- `docs`
+
+## Retirements
+
+Strictly additive: the unit adds a published contract, a capability record, a
+policy function, a config key and one command, and retires no surface, token,
+helper or contract. The reason nothing can be removed is that nothing is
+replaced — the preset's billing tier map, its four ladders, its tier routing and
+the whole-unit executor mode all stay exactly as they are:
+
+```console
+$ rg -c 'phaseBatching' packages/pi-core/src/config/types.ts
+0   # before this unit: the key does not exist, which is why nothing can be retired
+$ rg -c 'max_phases_per_context' packages/pi-nan-agentic-workflow/src/preset.ts
+0   # the capability record is new data, never a superseded one
+```
+
+The anti-divergence receipt for the added surfaces —
+`bun scripts/residual-classify.mjs --inventory --base main` — is recorded in the
+`## Log` once the implementation lands. Every added surface names its consumer
+in this document (the command, the config key, the published contract, the
+capability record the policy reads), so no row is `orphan`.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `understood · contained · resumable-from-diff`
+- **Named high-risk item** — none — not a high-tier unit
+
+`bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify
+--paths packages/agentic-workflow-schema/src/phase-batching.ts,packages/agentic-workflow-schema/src/vocabularies.ts,packages/pi-nan-agentic-workflow/src/preset.ts,packages/pi-nan-agentic-workflow/src/phase-batching.ts,packages/pi-nan-agentic-workflow/src/extension.ts,packages/pi-nan-agentic-workflow/test/phase-batching.test.mjs,packages/pi-core/src/config/types.ts,packages/pi-core/src/config/schema.ts,packages/pi-core/src/config/defaults.ts,packages/pi-core/src/config/extension.ts,packages/pi-agentic-workflow/agentic-workflow.config.json,docs/features/632-model-aware-phase-batching/SPEC.md`
+answers `tier: standard`, `reason_kind: executable-content` (eleven paths carry
+executable content), `signals: []` (`E2`).
+
+## Future
+
+none — nothing was deferred; the out-of-scope items above are other units'
+scope, not deferrals of this one.
+
+## Triaged steps
+
+> Local, unpublished workflow: this unit is applied inline by the owner's
+> instruction, so `runner unit-route` is not run and this block stays empty by
+> design, never by omission (the change is handed back as a diff, not as a lane
+> execution).
+

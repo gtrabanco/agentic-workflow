@@ -19,19 +19,6 @@ format: unit-doc@3
 grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
-## State resolution (cut at P1)
-
-`docs/features/654-guard-layer/` did not exist and the branch carried no commit
-of its own (`git log --oneline origin/main...HEAD` printed nothing, the worktree
-clean). The intent is therefore **continue/start**: the next incomplete phase is
-`P1`. The three outcome words are not in play — no finding corpus exists to
-repair and no head exists to re-verify.
-
-At the owner's instruction the branch then took `origin/main` (`8fc204abb`,
-units 632 and 650 plus the W47 journal aggregation) as an integration commit
-before `P1` froze; the re-analysis below records what that integration changed
-about this plan — one shape lesson, no superseded element.
-
 ## Specs
 
 Requirements, each numbered `S#`, quoting the requester's own words verbatim.
@@ -128,25 +115,6 @@ proves it.
 - **Live-tree guard.** The plugin is not installed on this machine (`ls ~/.pi/agent/npm/node_modules/@gotgenes` → absent), so nothing in this change can execute against it: every mechanic is validated on fixtures and injected doubles, and the pi-web/RPC half of S9 is an operator checklist, recorded as such rather than claimed.
 - **Public surface moving.** The pi package's config section gains one key (`guardPlugins`) and its descriptor is republished byte-for-byte, so the CLI's `config schema` offers it; the crate gains one `provision` operation.
 
-## Surfaces
-
-- `packages/agentic-workflow-schema`
-- `packages/pi-agentic-workflow`
-- `packages/agentic-workflow`
-- `skills/init-workspace`
-- `skills/orchestration-envelope`
-- `docs`
-
-## Retirements
-
-| Surface | Replacement | Evidence |
-|---|---|---|
-| `git show 346ad2c4:packages/pi-core/src/guards/shell-path.ts` (`analyzeShellWrite`, `decideShellWrite`, `isScratchPath`, `SCRIPT_SCAN_MAX_BYTES`) | the operator-level permission plugin's `bash`/`path`/`external_directory` surfaces; the scratch carve-out moves to Tier 2's containment (`isScratchPath` relocates into `src/config/path-policy.ts`) | `rg -c 'decideShellWrite\|analyzeShellWrite\|shell-path' packages/` → 0 |
-| the bash branch's shell-guard block in `src/extension/index.ts`, plus `SHELL_TEMP_ROOTS` / `SHELL_HOMEDIR` / `readScriptBounded` | the branch keeps only the seam dispatch; gating is the plugin's | `rg -c 'SHELL_TEMP_ROOTS\|SHELL_HOMEDIR\|readScriptBounded' packages/` → 0 |
-| `git show 346ad2c4:packages/pi-agentic-workflow/test/shell-write-guard.test.mjs` (485 lines, 22 cases) | `test/permission-layer.test.mjs` pins the retirement, and `test/path-protection.test.mjs` absorbs the surviving scratch semantics | the file is absent; the deletion is recorded at `## Log` `D4` with its ground (the protected surface is gone) |
-| the shell-bound-writes paragraph of `path-protection@1` in `skills/orchestration-envelope/references/TURN_CONTRACT.md` | one sentence naming the plugin as bash's owner (pointer, never a second copy of its contract) | `rg -c 'shell-bound writes' skills/orchestration-envelope/` → 0 |
-| the pi package README's first-party shell-guard prose and the scratch-carve-out claim | the new "Permission layer" section + Tier 2's own section | `rg -c 'shell-bound' packages/pi-agentic-workflow/README.md` → 0 |
-
 ## Non-goals
 
 - No model call, no SystemOne adapter, no decision template, no `/v1/systemone` provider (S7): a `model-backed` declaration is accepted by the schema and registers nothing until #444 supplies a kind handler.
@@ -155,97 +123,16 @@ proves it.
 - Not writing the operator's plugin `config.json` when it already exists: `provision permissions` refuses to overwrite and prints the block to merge instead.
 - Not touching the plugin's own policy vocabulary: our declarations are *additions* rendered in the plugin's documented shape, never a fork of its semantics.
 
-## Risk tier
-
-- **Tier** — `standard` · **Task Size** — contained, resumable from the diff (retirement + one config section + one pure contract + one CLI operation)
-- **Named high-risk item** — `none — not a high-tier unit`; the executable surface is a pure decision module and a renderer, and the retirement removes code rather than adding a live path.
-
-`runner ceremony tier classify` needs the change's paths and was not run against a live tree (S1's inline route replaces the lane's plan step); the tier above is read from the touched set, and the review of this unit is the external verifier's, never a self-run ceremony.
-
-## Future
-
-none
-
 ## Future cost
 
 - The `guard-plugin@1` seam binds whoever ships #444: a model-backed guard arrives as a **kind handler** (`registerGuardPluginLinks({ kinds })`), never as a second config section.
 - The renderer's baseline block binds whoever changes the plugin's published policy shape: `renderGuardPluginPolicy` is the one place that shape is written, so an upstream surface rename is one edit plus its fixture.
 - The retirement binds anyone tempted to add a first-party bash parser again: S4's six failures are the recorded cost of the last attempt, and `test/permission-layer.test.mjs` fails if a bash-gating module reappears under `src/guards/`.
 
-<<<<<<< HEAD
-## Applicable tests
-
-- `packages/agentic-workflow-schema/test/guard-plugin.test.mjs` (new) — the contract, vocabulary and matcher.
-- `packages/pi-core/test/guard-plugin-config.test.ts` (new) — the `guardPlugins` section: strict validation, merge, descriptor parity.
-- `packages/pi-core/test/guard-plugin-core.test.ts` (new) — link building/registration, the model-backed stub, the absent-service degradation.
-- `packages/pi-agentic-workflow/test/permission-layer.test.mjs` (new) — the retirement pins and the adoption's documented facts.
-- `packages/pi-agentic-workflow/test/path-protection.test.mjs` (extended) — Tier 2 keeps its records decision and gains the scratch carve-out.
-- `packages/agentic-workflow/test/provision.permissions.test.mjs` (new) — the renderer + the CLI operation.
-- `packages/pi-core/test/config-extension.test.ts`, `test/config-merge.test.mjs`, `test/config-schema-passes.test.mjs` — unchanged suites that must stay green with the new key.
-
-=======
->>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Known pre-existing issues
 
 - The plugin is not installed in this environment, so its runtime behaviour (prompt rendering over pi-web RPC, the TUI keybind dialog's session-grant option) cannot be observed here. `does-not-affect` the code this unit ships; `affects` S9's pi-web bullet, which ships as the operator checklist in `skills/init-workspace/references/PERMISSIONS.md` and is reported `pending` in this unit's evidence.
 - The verified plugin facts are read from its `main` branch today, not from the published `42.2.0` tarball (the issue names the version, the tarball is not vendored here). `does-not-affect` the seam's shape (it is ours); `affects` the documented policy skeleton, disclosed in `PE-002`.
-
-<<<<<<< HEAD
-## Tasks
-
-- P1 — Freeze this unit doc and its two ledgers; record the path-protection justification rows for the paths this unit creates (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/654-guard-layer/SPEC.md` exits 0)
-  (Implements: S1, S10, S11)
-  - Relevant files: docs/features/654-guard-layer/SPEC.md, docs/features/654-guard-layer/planning-evidence.md, docs/features/654-guard-layer/planning-obligations.md, docs/features/654-guard-layer/decisions.md
-- P2 — Land the RED suites alone — the six §2 reproducers plus the contract cases — and observe them fail on the absent module, the missing section, the surviving shell guard and the absent command (validator: `bun test packages/agentic-workflow-schema/test/guard-plugin.test.mjs packages/pi-agentic-workflow/test/permission-layer.test.mjs` exits 1 before P3)
-  (Implements: S4, S9)
-  - Relevant files: packages/agentic-workflow-schema/test/guard-plugin.test.mjs, packages/pi-agentic-workflow/test/permission-layer.test.mjs, packages/pi-core/test/guard-plugin-core.test.ts, packages/pi-core/test/guard-plugin-config.test.ts, packages/agentic-workflow/test/provision.permissions.test.mjs
-- P3 — Publish the shared contract: the two vocabularies, `validateGuardPluginDeclaration`, `decideGuardPlugin`, `decideGuardPluginChain`, `matchesGuardPattern` and `renderGuardPluginPolicy` (validator: `cd packages/agentic-workflow-schema && bun run test` exits 0)
-  (Implements: S2, S9)
-  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/src/guard-plugin.ts, packages/agentic-workflow-schema/src/index.ts, packages/agentic-workflow-schema/README.md
-- P4 — Wire the `guardPlugins` section into the pi extension config: types, strict validator, defaults, project-over-global merge, published descriptor and its committed copy (validator: `cd packages/pi-agentic-workflow && bun run test` exits 0)
-  (Implements: S3, S8, S9, S11)
-  - Relevant files: packages/pi-core/src/config/types.ts, packages/pi-core/src/config/schema.ts, packages/pi-core/src/config/defaults.ts, packages/pi-core/src/config/merge.ts, packages/pi-core/src/config/extension.ts, packages/pi-agentic-workflow/agentic-workflow.config.json
-- P5 — Ship the guard-plugin core and its registration: the kind seam, the deterministic handler, the model-backed stub, the tolerant ask normalizer, the optional service loader and the session-start wiring (validator: `bun test packages/pi-core/test/guard-plugin-core.test.ts` exits 0)
-  (Implements: S2, S6, S7, S9)
-  - Relevant files: packages/pi-core/src/guards/plugin-core.ts, packages/pi-agentic-workflow/src/extension/guard-plugin-wiring.ts, packages/pi-agentic-workflow/src/extension/index.ts
-- P6 — Retire the first-party shell guard: delete the module and its suite, drop the bash-branch gate and the three helpers, move `isScratchPath` into Tier 2 and give write/edit the scratch carve-out (validator: `bun test packages/pi-agentic-workflow/test/permission-layer.test.mjs packages/pi-agentic-workflow/test/path-protection.test.mjs` exits 0)
-  (Implements: S4, S6, S9)
-  - Relevant files: packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-core/src/config/path-policy.ts, packages/pi-core/src/guards/shell-path.ts, packages/pi-agentic-workflow/test/shell-write-guard.test.mjs
-- P7 — Ship `agentic-workflow provision permissions`: the pure renderer (baseline skeleton plus declarations, collision refusal, last-match-wins order) and the CLI operation that prints the block and writes it only into an absent file (validator: `bun test packages/agentic-workflow/test/provision.permissions.test.mjs` exits 0)
-  (Implements: S5, S6, S9, S11)
-  - Relevant files: packages/agentic-workflow/src/provision/permissions.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/README.md
-- P8 — Update every prose surface the change touches — pi README, `docs/workflow/CONFIG.md`, `TURN_CONTRACT.md`, init-workspace's consent reference, the changeset — through their owners (validator: `bun scripts/normative-drift.test.mjs` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0)
-  (Implements: S5, S6, S8, S9, S11)
-  - Relevant files: packages/pi-agentic-workflow/README.md, docs/workflow/CONFIG.md, skills/orchestration-envelope/references/TURN_CONTRACT.md, skills/init-workspace/references/PERMISSIONS.md, skills/init-workspace/SKILL.md, .changeset/654-guard-layer.md
-- P9 — Run the declared verification in the foreground and record each command with its observed result: the root suite, both package suites, the drift gate, the projection check (validator: `bun scripts/run-root-suite.mjs` exits 0)
-  (Implements: S7, S9)
-  - Relevant files: docs/features/654-guard-layer/SPEC.md
-
-### Planning evidence
-
-The ledger lives in [`planning-evidence.md`](planning-evidence.md) (M/L unit: the
-folder carries it, this section names it — never both).
-
-### Obligations
-
-The ledger lives in [`planning-obligations.md`](planning-obligations.md) (M/L unit).
-
-=======
->>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
-## Re-analysis (before the plan froze)
-
-| Issue element | Verdict | Evidence |
-|---|---|---|
-| The six first-party failures (S4) | confirmed, still present at the cut | `decideShellWrite` exists at `git show 346ad2c4:packages/pi-core/src/guards/shell-path.ts` (line 352 at the cut); the bash branch injects `ctx.ui.confirm` into a sync `confirm` dep at `src/extension/index.ts:591` — the decorative-prompt defect, unchanged; `PE-001` |
-| The retirement list (S6 bullet 2) | confirmed out of scope of every later unit, still fully present | `ls packages/pi-core/src/guards/shell-path.ts packages/pi-agentic-workflow/test/shell-write-guard.test.mjs` → both present; `rg -c 'shell-bound writes' skills/orchestration-envelope/references/TURN_CONTRACT.md` → 1; `PE-001`, `PE-004` |
-| The plugin's contract (S5) | confirmed against its published docs, amended in detail | the chain seam is narrower than "deterministic guards decide at the gate": a link is consulted **only for an `ask`** and answers `allow`/`deny`/`defer`, so a deterministic `deny` must land in the plugin's *policy* to fire at all — hence one decision function, two carriers (policy projection + link) — `PE-002`, `PE-003`, `D1` |
-| Section home (S11 bullet 1) | amended: resolved now, not at planning | `guardPlugins` in the pi extension section, `additionalProperties: false`, per-guard project-over-global merge — `D2`, `PE-005` |
-| One claim per path (S11 bullet 2) | amended | the authoring surface is ours; the plugin's file is a **projection** written by a command, and only when absent — `D3`, `PE-003` |
-| Double-gate window (S11 bullet 3) | confirmed and obeyed | retirement and adoption are one branch; the retirement commit is the only one that removes the second gate — `P6` |
-| pi-web RPC rendering (S11 bullet 4) | superseded by environment: not observable here | the plugin is not installed (`ls ~/.pi/agent/npm/node_modules/@gotgenes` → absent); it ships as the operator checklist `PE-006` |
-| Pin/vendor provenance (S11 bullet 5) | confirmed | no dependency is added: the service is loaded through an injected dynamic import, and the docs name the install command + version — `PE-007`, `D5` |
-| The scratch asymmetry (S4 failure 5) | confirmed, and required on the surviving surface | Tier 2 blocks `/tmp` for `write`/`edit` exactly as the retired guard blocked it for bash; the plugin can only kill the asymmetry if Tier 2 stops blocking it — `D6`, `PE-008` |
-| The integration of `origin/main` (2026-11-20, units 632 + 650) | confirmed, no element superseded; the plan takes the new precedent | `origin/main` landed `phaseBatching` — the same extension-section pattern this unit uses for `guardPlugins` — through `types`/`schema`/`defaults`/`merge`/`extension` + the committed descriptor + the `default-inherit` expectation + a `CONFIG.md` row and section (`PE-005`). So the re-analysis gains one shape lesson, not a new requirement: `guardPlugins` joins `ROOT_KEYS` beside it, `P4` carries the merged file set, and `test/default-inherit.test.mjs`'s resolved-shape expectation grows the section exactly as #632's did. Nothing in the guard layer moved: `shell-path.ts`, the bash branch and the `TURN_CONTRACT.md` prose are unchanged at `8fc204abb`, and the four new `normative-surfaces@1` rows are phase-batching's, so this unit still adds none — `PE-011`, `D7`. |
 
 ## Log
 
@@ -319,3 +206,61 @@ The ledger lives in [`planning-obligations.md`](planning-obligations.md) (M/L un
 - #567 / #606 — the retired first-party shell write guard's own units; their SPECs and receipts are the historical records of the surface this unit removed.
 - Roadmap row 654 (`guard-layer`), `docs/workflow/CONFIG.md` § Guard plugins, `skills/init-workspace/references/PERMISSIONS.md`.
 - Permission layer: https://github.com/gotgenes/pi-packages — `@gotgenes/pi-permission-system`; its README and `configuration.md` were read from `main` (PE-002/PE-003, 2026-11-19).
+## State resolution (cut at P1)
+
+`docs/features/654-guard-layer/` did not exist and the branch carried no commit
+of its own (`git log --oneline origin/main...HEAD` printed nothing, the worktree
+clean). The intent is therefore **continue/start**: the next incomplete phase is
+`P1`. The three outcome words are not in play — no finding corpus exists to
+repair and no head exists to re-verify.
+
+At the owner's instruction the branch then took `origin/main` (`8fc204abb`,
+units 632 and 650 plus the W47 journal aggregation) as an integration commit
+before `P1` froze; the re-analysis below records what that integration changed
+about this plan — one shape lesson, no superseded element.
+
+## Surfaces
+
+- `packages/agentic-workflow-schema`
+- `packages/pi-agentic-workflow`
+- `packages/agentic-workflow`
+- `skills/init-workspace`
+- `skills/orchestration-envelope`
+- `docs`
+
+## Retirements
+
+| Surface | Replacement | Evidence |
+|---|---|---|
+| `git show 346ad2c4:packages/pi-core/src/guards/shell-path.ts` (`analyzeShellWrite`, `decideShellWrite`, `isScratchPath`, `SCRIPT_SCAN_MAX_BYTES`) | the operator-level permission plugin's `bash`/`path`/`external_directory` surfaces; the scratch carve-out moves to Tier 2's containment (`isScratchPath` relocates into `src/config/path-policy.ts`) | `rg -c 'decideShellWrite\|analyzeShellWrite\|shell-path' packages/` → 0 |
+| the bash branch's shell-guard block in `src/extension/index.ts`, plus `SHELL_TEMP_ROOTS` / `SHELL_HOMEDIR` / `readScriptBounded` | the branch keeps only the seam dispatch; gating is the plugin's | `rg -c 'SHELL_TEMP_ROOTS\|SHELL_HOMEDIR\|readScriptBounded' packages/` → 0 |
+| `git show 346ad2c4:packages/pi-agentic-workflow/test/shell-write-guard.test.mjs` (485 lines, 22 cases) | `test/permission-layer.test.mjs` pins the retirement, and `test/path-protection.test.mjs` absorbs the surviving scratch semantics | the file is absent; the deletion is recorded at `## Log` `D4` with its ground (the protected surface is gone) |
+| the shell-bound-writes paragraph of `path-protection@1` in `skills/orchestration-envelope/references/TURN_CONTRACT.md` | one sentence naming the plugin as bash's owner (pointer, never a second copy of its contract) | `rg -c 'shell-bound writes' skills/orchestration-envelope/` → 0 |
+| the pi package README's first-party shell-guard prose and the scratch-carve-out claim | the new "Permission layer" section + Tier 2's own section | `rg -c 'shell-bound' packages/pi-agentic-workflow/README.md` → 0 |
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — contained, resumable from the diff (retirement + one config section + one pure contract + one CLI operation)
+- **Named high-risk item** — `none — not a high-tier unit`; the executable surface is a pure decision module and a renderer, and the retirement removes code rather than adding a live path.
+
+`runner ceremony tier classify` needs the change's paths and was not run against a live tree (S1's inline route replaces the lane's plan step); the tier above is read from the touched set, and the review of this unit is the external verifier's, never a self-run ceremony.
+
+## Future
+
+none
+
+## Re-analysis (before the plan froze)
+
+| Issue element | Verdict | Evidence |
+|---|---|---|
+| The six first-party failures (S4) | confirmed, still present at the cut | `decideShellWrite` exists at `git show 346ad2c4:packages/pi-core/src/guards/shell-path.ts` (line 352 at the cut); the bash branch injects `ctx.ui.confirm` into a sync `confirm` dep at `src/extension/index.ts:591` — the decorative-prompt defect, unchanged; `PE-001` |
+| The retirement list (S6 bullet 2) | confirmed out of scope of every later unit, still fully present | `ls packages/pi-core/src/guards/shell-path.ts packages/pi-agentic-workflow/test/shell-write-guard.test.mjs` → both present; `rg -c 'shell-bound writes' skills/orchestration-envelope/references/TURN_CONTRACT.md` → 1; `PE-001`, `PE-004` |
+| The plugin's contract (S5) | confirmed against its published docs, amended in detail | the chain seam is narrower than "deterministic guards decide at the gate": a link is consulted **only for an `ask`** and answers `allow`/`deny`/`defer`, so a deterministic `deny` must land in the plugin's *policy* to fire at all — hence one decision function, two carriers (policy projection + link) — `PE-002`, `PE-003`, `D1` |
+| Section home (S11 bullet 1) | amended: resolved now, not at planning | `guardPlugins` in the pi extension section, `additionalProperties: false`, per-guard project-over-global merge — `D2`, `PE-005` |
+| One claim per path (S11 bullet 2) | amended | the authoring surface is ours; the plugin's file is a **projection** written by a command, and only when absent — `D3`, `PE-003` |
+| Double-gate window (S11 bullet 3) | confirmed and obeyed | retirement and adoption are one branch; the retirement commit is the only one that removes the second gate — `P6` |
+| pi-web RPC rendering (S11 bullet 4) | superseded by environment: not observable here | the plugin is not installed (`ls ~/.pi/agent/npm/node_modules/@gotgenes` → absent); it ships as the operator checklist `PE-006` |
+| Pin/vendor provenance (S11 bullet 5) | confirmed | no dependency is added: the service is loaded through an injected dynamic import, and the docs name the install command + version — `PE-007`, `D5` |
+| The scratch asymmetry (S4 failure 5) | confirmed, and required on the surviving surface | Tier 2 blocks `/tmp` for `write`/`edit` exactly as the retired guard blocked it for bash; the plugin can only kill the asymmetry if Tier 2 stops blocking it — `D6`, `PE-008` |
+| The integration of `origin/main` (2026-11-20, units 632 + 650) | confirmed, no element superseded; the plan takes the new precedent | `origin/main` landed `phaseBatching` — the same extension-section pattern this unit uses for `guardPlugins` — through `types`/`schema`/`defaults`/`merge`/`extension` + the committed descriptor + the `default-inherit` expectation + a `CONFIG.md` row and section (`PE-005`). So the re-analysis gains one shape lesson, not a new requirement: `guardPlugins` joins `ROOT_KEYS` beside it, `P4` carries the merged file set, and `test/default-inherit.test.mjs`'s resolved-shape expectation grows the section exactly as #632's did. Nothing in the guard layer moved: `shell-path.ts`, the bash branch and the `TURN_CONTRACT.md` prose are unchanged at `8fc204abb`, and the four new `normative-surfaces@1` rows are phase-batching's, so this unit still adds none — `PE-011`, `D7`. |
+

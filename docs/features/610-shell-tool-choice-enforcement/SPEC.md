@@ -150,22 +150,6 @@ docs/workflow packages/*/README.md` shows the rule's prose homes are `AGENTS.md`
 the carrier's strings cite the owner. The `## Spawn provenance` route (S4) has no
 code surface here: `rg -c 'spawn-provenance' packages` is 0 at the cut head.
 
-## Surfaces
-
-- `packages/agentic-workflow`
-- `packages/pi-agentic-workflow`
-- `scripts`
-- `docs`
-
-## Retirements
-
-Nothing is retired: the carrier is additive and the drift gate keeps every rule it
-had (its allowlist changes home, not value). Inventory receipt:
-`bun scripts/residual-classify.mjs --inventory --base <cut head>` — recorded in
-`## Log`. One surface changes *meaning*, not existence: the `invocation-drift`
-GATE_INVENTORY row is restated (S7) — a correction of a claim, never a removal,
-and its checkability drops from 3 to 2 because its real check is a prose pin.
-
 ## Non-goals
 
 The issue's `## Out of scope`, verbatim:
@@ -185,20 +169,6 @@ Plus, decided at cut:
 - **No provenance line in the runner.** S4 is routed to #611 (see `## Log` `D2`).
 - **No second reset of the gate's other rules.** `usage-node`,
   `turn-box`, `guide-line` and `suite-carve-out` keep their behaviour and cases.
-
-## Risk tier
-
-Verdict copied from the crate's classifier over the planned paths
-(`contract: risk-tier-verdict@1`), never written from memory:
-
-- **Tier** — `standard` · **Task Size** — understood / contained / resumable-from-diff
-- **Named high-risk item** — none — not a high-tier unit
-
-## Future
-
-- **2026-11-17, open — the PATH-shim carrier.** The issue's second route
-  ("session-scoped PATH shims installed by `setup-env`") stays unimplemented; it
-  becomes the fallback if the hook proves noisy. Not implemented here.
 
 ## Future cost
 
@@ -231,75 +201,6 @@ Verdict copied from the crate's classifier over the planned paths
   so the drift predates it; bumping the pin (+ the package version) is the
   dependants' declared unit, never a silent edit here. *Does not affect* this
   unit's behaviour or its verification: every other gate step is green.
-
-<<<<<<< HEAD
-## Tasks
-
-- P1 — The crate's policy module: segment splitting that keeps each segment's
-  operator, the grep-search/node-default classification, the sanctioned-form
-  allowlist and the rg/bun forwarding (validator: `bun test packages/agentic-workflow/test/tool-choice.policy.test.mjs` exits 0)
-  (Implements: S2, S3, S6)
-  - Relevant files: packages/agentic-workflow/src/tool-choice/policy.mjs, packages/agentic-workflow/test/tool-choice.policy.test.mjs
-- P2 — The drift gate reads its allowlist from the shared module, behaviour
-  unchanged (validator: `bun test scripts/invocation-drift.test.mjs` exits 0)
-  (Implements: S6)
-  - Relevant files: scripts/invocation-drift.mjs, scripts/invocation-drift.test.mjs
-- P3 — The parity pin: the gate's set and the carrier's set must agree
-  (validator: `bun test scripts/tool-choice-parity.test.mjs` exits 0)
-  (Implements: S5, S6)
-  - Relevant files: scripts/tool-choice-parity.test.mjs
-- P4 — The carrier decision module: availability in, block/rewrite/pass out,
-  reason strings that cite the owner (validator: `bun test packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs` exits 0)
-  (Implements: S2, S3, S5)
-  - Relevant files: packages/pi-core/src/guards/tool-choice.ts, packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs
-- P5 — The config key `pi.toolChoice`: schema, types, defaults, merge,
-  committed descriptor, CONFIG.md row and the changeset (validator: `bun test packages/pi-core/test/config-extension.test.ts` exits 0)
-  (Implements: S3)
-  - Relevant files: packages/pi-core/src/config/schema.ts, packages/pi-core/src/config/types.ts, packages/pi-core/src/config/defaults.ts, packages/pi-core/src/config/merge.ts, packages/pi-agentic-workflow/agentic-workflow.config.json, docs/workflow/CONFIG.md, .changeset/610-shell-tool-choice.md
-- P6 — The wiring: one branch in the existing `tool_call` handler, config read
-  once per session, availability from the doctor's resolver (validator: `cd packages/pi-agentic-workflow && bun run test` exits 0)
-  (Implements: S2, S3)
-  - Relevant files: packages/pi-agentic-workflow/src/extension/index.ts
-- P7 — The declared surfaces: the restated `invocation-drift` row, the carrier's
-  own row, the `normative-surfaces@1` row, the package README section, and the
-  S4 routing record (validator: `bun scripts/prose-gate-inventory.mjs` prints `verdict: PASS`)
-  (Implements: S1, S4, S5, S7)
-  - Relevant files: docs/workflow/GATE_INVENTORY.md, AGENTS.md, packages/pi-agentic-workflow/README.md
-- P8 — The dogfooding step and the before/after capture: name the rollout,
-  arm a canary build of this worktree's extension in a scratch workspace, record
-  the flash-family pair and the drift-corpus replay (validator: `rg -n 'AC4|before/after' docs/features/610-shell-tool-choice-enforcement/SPEC.md` matches)
-  (Implements: S3)
-- P9 — Verification: the package gates, the root gate and the docs projection
-  fixed point (validator: `node scripts/run-root-suite.mjs` exits 0 and `bun scripts/docs-generate.mjs --check` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7)
-
-### Planning evidence
-
-Frozen beside this document in [`planning-evidence.md`](planning-evidence.md) —
-M/L shape, so the ledger lives in its own file and this section only names it.
-
-### Obligations
-
-Frozen beside this document in [`planning-obligations.md`](planning-obligations.md) —
-the 9-column shape, ids `O1`–`O12`, every row `planned` at cut.
-
-=======
->>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
-## Triaged steps
-
-The owner's local workflow substitutes this document for the lane's plan step
-(no `runner unit-route --triage` run on this unit's own surgery), so the step
-list is the frozen task list above, in dependency-topological order:
-
-1. P1 policy module (prerequisite for P2–P6)
-2. P2 gate reads the shared allowlist
-3. P3 parity pin
-4. P4 carrier decision module
-5. P5 config key and its committed descriptor
-6. P6 extension wiring
-7. P7 declared surfaces
-8. P8 dogfooding step and before/after capture
-9. P9 verification
 
 ## Log
 
@@ -584,3 +485,49 @@ transposed pattern is #555's (`skills/runner-contract/references/RUNNER.md`
 `runner-set@1`); the prose home is `AGENTS.md` §Runtime convention (#269 owns the
 `rg`-first default); the prior drift rounds are `docs/fix/329-runtime-invocation-drift/`;
 the routed scope is #611. `Closes #610` goes in the PR body.
+## Surfaces
+
+- `packages/agentic-workflow`
+- `packages/pi-agentic-workflow`
+- `scripts`
+- `docs`
+
+## Retirements
+
+Nothing is retired: the carrier is additive and the drift gate keeps every rule it
+had (its allowlist changes home, not value). Inventory receipt:
+`bun scripts/residual-classify.mjs --inventory --base <cut head>` — recorded in
+`## Log`. One surface changes *meaning*, not existence: the `invocation-drift`
+GATE_INVENTORY row is restated (S7) — a correction of a claim, never a removal,
+and its checkability drops from 3 to 2 because its real check is a prose pin.
+
+## Risk tier
+
+Verdict copied from the crate's classifier over the planned paths
+(`contract: risk-tier-verdict@1`), never written from memory:
+
+- **Tier** — `standard` · **Task Size** — understood / contained / resumable-from-diff
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- **2026-11-17, open — the PATH-shim carrier.** The issue's second route
+  ("session-scoped PATH shims installed by `setup-env`") stays unimplemented; it
+  becomes the fallback if the hook proves noisy. Not implemented here.
+
+## Triaged steps
+
+The owner's local workflow substitutes this document for the lane's plan step
+(no `runner unit-route --triage` run on this unit's own surgery), so the step
+list is the frozen task list above, in dependency-topological order:
+
+1. P1 policy module (prerequisite for P2–P6)
+2. P2 gate reads the shared allowlist
+3. P3 parity pin
+4. P4 carrier decision module
+5. P5 config key and its committed descriptor
+6. P6 extension wiring
+7. P7 declared surfaces
+8. P8 dogfooding step and before/after capture
+9. P9 verification
+
