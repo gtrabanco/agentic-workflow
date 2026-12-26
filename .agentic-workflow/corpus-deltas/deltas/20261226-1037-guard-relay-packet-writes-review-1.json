@@ -1,0 +1,10 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1037-guard-relay-packet-writes",
+  "event": "review",
+  "before": "c6d3eb0acc11fb8a6f8c13e74a5ce86de9b496b7",
+  "after": "3a073219fa18d576325169676e0d4eca7304bfa3",
+  "counts": { "findings": 0, "reviewMarks": 1 },
+  "rowDigests": [],
+  "rationale": "Leg 2 ran the cycle-1 coherence review (fresh context) at the relay's final leg: it recorded the R1 review mark in docs/fix/1037-guard-relay-packet-writes/SPEC.md's ## Log and added the in-doc REVIEW-VERDICT: PASS block (reviewMarks +1), leaving the ## Findings table untouched (findings 0 — the one finding, the born-wrong ac-hash pin, was repaired in-pass as a plan repair per DESIGN.md, no fix-now row persisted). The link commit that lands the R1 line and the verdict is 3a073219f itself."
+}
