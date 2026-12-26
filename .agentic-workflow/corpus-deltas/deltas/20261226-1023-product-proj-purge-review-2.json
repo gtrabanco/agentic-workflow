@@ -3,7 +3,7 @@
   "unit": "1023-product-proj-purge",
   "event": "review",
   "before": "6a9da88f317582e5616fa6d3076dfa665f579bfa",
-  "after": "6a9da88f3",
+  "after": "cd401345f6ff6bcf9006a54d3d1f595af603130b",
   "counts": {
     "findings": 0,
     "reviewMarks": 1
