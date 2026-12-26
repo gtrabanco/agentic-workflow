@@ -138,6 +138,10 @@ test("S6/S8 — a device sink, an embedded and an out-of-project write never rea
   assert.equal(relayBashGuard(call(`echo x > /home/other/${STATUS}`)).trigger, false, "out-of-project");
   assert.equal(relayBashGuard(call(`echo x > ../${STATUS}`)).trigger, false, "outside the project root");
   assert.equal(relayBashGuard(call(`echo x > .agentic-workflow/relays/${SLUG}/status.md.bak`)).trigger, false, "not a packet document");
+  // The stream redirect forms join the device class (F2): they name a stream,
+  // not a plain file write, and stay outside the closed set (#606).
+  assert.equal(relayBashGuard(call(`echo x 1>/dev/null`)).trigger, false, "stdout form into a device sink");
+  assert.equal(relayBashGuard(call(`echo x &>/dev/null`)).trigger, false, "both-streams form into a device sink");
 });
 
 /* --------------------------------------------------- S1 — path resolution */
@@ -146,6 +150,18 @@ test("S1 — a quoted target and an absolute in-project target resolve to the sa
   assert.equal(relayBashGuard(call(`echo x > "${STATUS}"`)).trigger, true, "double-quoted");
   assert.equal(relayBashGuard(call(`echo x > '/repo/${STATUS}'`)).trigger, true, "absolute under cwd");
   assert.equal(relayBashGuard(call(`echo x > ${STATUS}`, { cwd: "/repo" })).trigger, true, "relative to cwd");
+});
+
+test("F2 — a redirect with no space before its target still fires, and the sed in-place spellings hold", () => {
+  // V1's reproducer: `>/path` (no inner space) left the matcher's `\s+`
+  // unsatisfied, so the direct write sailed past L2. The target token starts at
+  // the first non-spacing character after the operator.
+  assert.equal(relayBashGuard(call(`echo x >${STATUS}`)).trigger, true, "space-less redirect");
+  assert.equal(relayBashGuard(call(`echo x >>${LOG}`)).trigger, true, "space-less append");
+  assert.equal(relayBashGuard(call(`echo x >      ${STATUS}`)).trigger, true, "wide spacing also fires");
+  // F2's second spelling: `sed --in-place` is the same in-place edit as `sed -i`.
+  assert.equal(relayBashGuard(call(`sed --in-place 's/a/b/' ${STATUS}`)).trigger, true, "--in-place spelling");
+  assert.equal(relayBashGuard(call(`sed --in-place=.bak 's/a/b/' ${STATUS}`)).trigger, true, "--in-place=backup spelling");
 });
 
 test("S1 — several targets in one command report every guarded packet path", () => {

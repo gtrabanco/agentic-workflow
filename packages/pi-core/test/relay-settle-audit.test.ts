@@ -97,6 +97,23 @@ test("S3/S4 — an attribution resolves an absolute path against the session's c
   assert.deepEqual(audit.findings, [], "the absolute attribution resolves to the packet document");
 });
 
+test("F1 — an embedded copy of the packet path never permits the change", () => {
+  // V1's reproducer: a `write` to `backup/.agentic-workflow/relays/<slug>/status.md`
+  // carried the guarded path as a trailing segment, so `samePath` answered for a
+  // document the record never touched. Attribution is path equality — an
+  // embedded copy or an unrelated trailing segment is a different file and the
+  // audit reports the finding it would have swallowed.
+  const snapshot = settleSnapshotOf(SLUG, "status.md", "a", "b");
+  const embedded = auditRelaySettle([snapshot], [
+    { toolName: "write", path: `backup/${STATUS}`, cwd: "/repo" },
+  ]);
+  assert.equal(embedded.findings.length, 1, "a backup copy's write record never answers");
+  const trailing = auditRelaySettle([snapshot], [
+    { toolName: "write", path: `dist/status.md`, cwd: "/repo" },
+  ]);
+  assert.equal(trailing.findings.length, 1, "a same-basename file elsewhere never answers");
+});
+
 /* ------------------------------------------------------ S3 — cost shape */
 
 test("S3 — the audit hashes only the packet documents: O(guarded files) per settle, never per tool call", () => {
