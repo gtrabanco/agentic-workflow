@@ -6,7 +6,7 @@ failure state.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| OB-1 | issue #1129 AC4 (S4) | two successive reconstruct/live emissions never produce two successive ledger replacements | P1 | P1 | lane | telemetry-reconstruct.test.ts red-first case | red run recorded in Evidence, then green on P2 | planned |
+| OB-1 | issue #1129 AC4 (S4) | two successive reconstruct/live emissions never produce two successive ledger replacements | P1 | P1 | lane | telemetry-reconstruct.test.ts red-first case | red run recorded in Evidence (E6), then green on P2 | verified |
 | OB-2 | issue #1129 AC2 (S2) | a reconstruct against a ledger carrying the session's row leaves it byte-identical; provenance decides ownership | P2 | P2 | lane | same suite, freshness cases green | green run names the stale-skip receipt | planned |
 | OB-3 | issue #1129 AC1 (S1) | session-close close completes with the hook installed and a concurrent telemetry writer | P3 | P3+P4 | lane | session-close.test.ts close-with-hook case + P4 rehearsal receipt | rehearsal receipt in Evidence, exit 0, zero ref-lock failures | planned |
 | OB-4 | issue #1129 AC3 (S3) | ledger grammar, corpus-delta pin, secret-scan gates stay green on every telemetry commit | P5 | P5 | lane | bun scripts/local-gate.ts exit 0 | G line in the unit doc Log | planned |
