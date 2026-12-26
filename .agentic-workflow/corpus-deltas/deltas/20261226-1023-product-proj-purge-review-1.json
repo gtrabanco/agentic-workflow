@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1023-product-proj-purge",
+  "event": "review",
+  "before": "e5024fc7caa1682f7d20ca8e527541aece382cb2",
+  "after": "f9fc81578",
+  "counts": {
+    "findings": 3,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Leg 6 ran the cycle-1 coherence review at f9fc81578: three fix-now/report rows entered docs/fix/1023-product-proj-purge/SPEC.md's ## Findings (F1 the SL-10 depth-floor gap, F2 the triplicated unit-doc resolution block, F3 the skipped-axes coverage note) and the R1 review mark landed in ## Log — findings +3, reviewMarks +1 over the pre-review commit e5024fc7c. The persist had not declared its corpus delta at the time; the declaration is recorded here, after the fact, and the rows F1/F2 leave again in the fold delta 8e2e58806."
+}
