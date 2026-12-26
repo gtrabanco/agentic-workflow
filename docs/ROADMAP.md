@@ -339,7 +339,7 @@ removes them post-merge).
 | 1118 | `remove-serena-default-substrate` | idea | — | Issue [#1118](https://github.com/gtrabanco/agentic-workflow/issues/1118) (chore · registered 2026-12-22): remove Serena as the default substrate, superseding the #67/#219 required-substrate decision — no shim, IR6. |
 | 1119 | `pi-host-delta-1-11-0-migration` | idea | — | Issue [#1119](https://github.com/gtrabanco/agentic-workflow/issues/1119) (feature · registered 2026-12-22): pi host delta 1.10.0→1.11.0 — migrate pi-agentic-workflow to the 1.11.0 host, adopt directCallError/pending-namespaces, retire host-owned path code, and move the provider pin to 1.10.10. |
 | 1124 | `qdiv0-preset-provider-namespaced-profiles` | idea | — | Issue [#1124](https://github.com/gtrabanco/agentic-workflow/issues/1124) (feature · registered 2026-12-22): qdiv0 preset package + provider-namespaced profiles (nan:* / qdiv0:*) across the companion presets. |
-| 1109 | `pi-core-extract` | planned | — | "Issue #1109 (L): extract the Pi-free half of packages/pi-agentic-workflow into the host-neutral @gtrabanco/pi-core package (routing, conductor, guards, config, stateflow, telemetry, signals seams) plus the capabilities@1 manifest, with pi-agentic-workflow becoming a thin host adapter and HOSTS.md as the per-capability owner." |
+| 1109 | pi-core-extract | done · [#1127](https://github.com/gtrabanco/agentic-workflow/pull/1127) | — | "Issue #1109 (L): extract the Pi-free half of packages/pi-agentic-workflow into the host-neutral @gtrabanco/pi-core package (routing, conductor, guards, config, stateflow, telemetry, signals seams) plus the capabilities@1 manifest, with pi-agentic-workflow becoming a thin host adapter and HOSTS.md as the per-capability owner." |
 
 ## Fixes
 
