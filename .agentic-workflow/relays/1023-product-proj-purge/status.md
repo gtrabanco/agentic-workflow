@@ -3,7 +3,7 @@
 State: Active
 Legs: 7 → 8
 Phase: P6
-Location: branch `fix/1023-product-proj-purge` @ e57385f9d (base ee1e4bd7b)
+Location: branch `fix/1023-product-proj-purge` @ 3bf7f99f0 (base ee1e4bd7b)
 Progress: leg 7 folded the two cycle-1 fix-now findings and repaired the
 corpus-delta pin the cycle-1 review had left undeclared.
 - **F1** folded · `57d03f0b6` in `scripts/skill-lint.ts` — the SL-10
@@ -30,7 +30,7 @@ corpus-delta pin the cycle-1 review had left undeclared.
   (`20261226-1023-product-proj-purge-review-1.json`,
   `20261226-1023-product-proj-purge-fold-1.json`); `corpus-delta-check --check`
   PASS · findings 1171 · reviewMarks 262 · swept 1103 commits.
-Checks (at e57385f9d): gate receipt `current` · pass · 21/21 (394s) ·
+Checks (at the code+ledger head e57385f9d; the relay packet commit 3bf7f99f0 rides after and the receipt reads `current`): gate receipt `current` · pass · 21/21 (394s) ·
 `bun packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run`;
 `bun test tests/skill-lint.test.ts` 34/0; `bun scripts/skill-lint.ts` PASS ·
 0 findings over 134 files; `bun scripts/red-first.ts` PASS (49 pairs · 0
