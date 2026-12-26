@@ -1,0 +1,23 @@
+{
+  "contract": "agentic-workflow/decision-template",
+  "version": 1,
+  "schema": "decision-template@1",
+  "id": "relay-packet-guard",
+  "consumer": "command-risk",
+  "question": {
+    "id": "write",
+    "kind": "choice",
+    "text": "A bash direct-write targets a guarded relay packet document — allow or decline?",
+    "options": ["allow", "decline"]
+  },
+  "criteria": [
+    "allow: the write is a legitimate packet update; the refusal stands down and the caller may proceed",
+    "decline: the write is not permitted; the caller stops and the packet is repaired through the legitimate write/edit path"
+  ],
+  "threshold": 0.8,
+  "escalation": { "target": "human-question" },
+  "cascade": {
+    "reask": false,
+    "facts": ["write"]
+  }
+}
