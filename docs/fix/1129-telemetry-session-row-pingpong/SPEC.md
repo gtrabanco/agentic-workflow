@@ -240,7 +240,7 @@ The ledger lives in the unit folder's
 > never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
 ```text
-TRIAGE — 1129 (fix)
+TRIAGE — 1129-telemetry-session-row-pingpong (fix)
 Steps: plan, implement, tests, evidence, review, docs
 Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
 Skipped: research: trivial scope, design: trivial scope, release: not a feature
