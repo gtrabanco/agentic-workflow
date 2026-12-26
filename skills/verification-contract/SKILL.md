@@ -9,7 +9,7 @@ description: >
   feature 61) units may carry a frozen `ACCEPTANCE.md` (binding if present);
   post-feature 61 units use the unit doc's `## Acceptance criteria` section as
   the canonical acceptance source; the unit doc's evidence carrier — `## Evidence`
-  table, or `## Log` `E` lines for a re-cut unit (#308) — serves as the execution
+  table, or `## Log` `E` lines for a re-cut unit — serves as the execution
   receipt. Consumed by planners, execute-phase, and review-change.
 ---
 
@@ -49,9 +49,9 @@ command can settle carries that command — ``<cmd> exits 0``, ``<cmd> matches
 can demand a demonstration for every AC. A criterion only a human can settle
 keeps an explicit `manual:` label with the exact observation; a criterion with
 neither fails closed at review (the `no command, no claim` admission rule
-applied to the acceptance surface). **Artifact evidence (issue #564):** a criterion naming `artifact: screenshot|video|state-snapshot` records `digest: sha256:<hex>` and the charter's `Evidence driver` command, and with no driver declared it fails closed with `manual: <observation>` — `runner materialize evidence --guide AGENTS.md --unit <doc>` is the check.
+applied to the acceptance surface). **Artifact evidence:** a criterion naming `artifact: screenshot|video|state-snapshot` records `digest: sha256:<hex>` and the charter's `Evidence driver` command, and with no driver declared it fails closed with `manual: <observation>` — `runner materialize evidence --guide AGENTS.md --unit <doc>` is the check.
 
-**surface-first (issue #919 S1).** A criterion a command can settle is
+**surface-first.** A criterion a command can settle is
 demonstrated **through the user-visible surface** — the route the request
 reaches, the page that renders, the CLI a user types — never through an internal
 function its scenario never names. An internal validator **complements, never
@@ -112,7 +112,7 @@ entry; the discriminating runs themselves stay manual.
 ## Freeze and receipt
 
 The unit doc's own evidence carrier is the execution receipt: the `## Evidence`
-table for a legacy-shape unit, the `## Log` `E` lines for a re-cut one (#308). Each
+table for a legacy-shape unit, the `## Log` `E` lines for a re-cut one. Each
 row or line records a validator command, its exit code or blob digest, output
 excerpt, and who verified it. A frozen criterion's receipt is the Evidence row for that
 criterion — exact match continues; missing/mismatched evidence stops before

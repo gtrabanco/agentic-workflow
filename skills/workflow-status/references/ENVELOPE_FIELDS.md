@@ -89,7 +89,7 @@ it has no deps-met check to pass (design precedes dependency startability).
 `05-auth` above illustrates `defined` (not yet `planned`): startable, next
 `/unit-lane`, phase fields null (no planning artifacts yet).
 
-**Merge-gate currency (`next.alternatives`, issue #822).** When a unit sits at
+**Merge-gate currency (`next.alternatives`).** When a unit sits at
 the merge gate (`done`, PR open) and the fold's `REPAIR-RECEIPT` marker
 proves merge currency at that PR's head, `/review-change` and `/audit-pr`
 join `next.alternatives` — in that order (the recorded owner decision D2:
@@ -119,7 +119,7 @@ Exactly two fields change:
   `detail.blocked_units` keep naming every unit either way.
 - `findings.fix_now[].route`: the reviewer's multi-paragraph evidence memo becomes
   `...(N char evidence, see the unit review-findings.md)` for a legacy carrier and
-  `...(N char evidence, see the unit SPEC.md ## Findings)` for a migrated one (#308),
+  `...(N char evidence, see the unit SPEC.md ## Findings)` for a migrated one,
   keeping the original
   length visible. `id`, `file`, `axis`, `severity`, `class` and `suggested_tier`
   are untouched, and the memo is on disk in the unit's `review-findings.md`, which

@@ -27,7 +27,7 @@ preamble has its owner here too: [Portability](references/PORTABILITY.md) —
 skills cite it instead of copying the preamble.
 
 The executable source of truth is
-[`@gtrabanco/agentic-workflow-schema`](../../packages/agentic-workflow-schema/):
+`@gtrabanco/agentic-workflow-schema`:
 types, JSON Schemas, `renderOutputInstruction(skill)`, `parseTurn(input)`, and
 `compileWorkflowSnapshot(input)`. This document states the policy only; do not
 copy a second schema here.

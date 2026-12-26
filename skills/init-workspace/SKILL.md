@@ -81,16 +81,16 @@ substrate decline — is asked on its own and recorded as its own row, matching
 owns its wording (and any single named set one yes covers, as SERENA's
 provisioning question declares); this block owns the round's shape.
 
-Identity hardening (#514) — the pre-commit `git-identity-check.sh` hook and an
+Identity hardening — the pre-commit `git-identity-check.sh` hook and an
 empty `gitIdentity` block — is offered once; a no installs nothing.
 
-Document retention (#651) is offered the same way: a section whose shipped
+Document retention is offered the same way: a section whose shipped
 default is `keep-all` (detection only). Saying yes writes
 `"docRetention": { "mode": "archive" }`, which lets a merged unit's process
 artifacts settle into the gitignored archive; the offer also adds the archive
 directory to `.gitignore`, because `doc archive` refuses an archive git does not
 ignore. A no installs nothing and the sensor keeps reporting the debt
-([`docs/workflow/RETENTION.md`](../../docs/workflow/RETENTION.md)).
+(`docs/workflow/RETENTION.md`).
 
 ## Step 0 — Discover the project (always first)
 
@@ -191,7 +191,7 @@ step 4:
   validation are owned by
   [bootstrap discovery](references/BOOTSTRAP_DISCOVERY.md) §Charter interview and
   [bootstrap write](references/BOOTSTRAP_WRITE.md) step 4.
-- **Layer 3's answers materialize — never stay prose (unit 557, issue #564):**
+- **Layer 3's answers materialize — never stay prose:**
   every `prose-only` boundary the interview records is an item the write step
   settles as a scaffolded rule, a filed target-forge issue, or a recorded
   decline — one consent question each, and a `no` writes nothing and leaves a
@@ -236,7 +236,7 @@ surfaces at emission; run it before the unit doc's first commit.
 
 ## Guardrails
 
-- **Seam hooks are consent-gated and opt-in per seam (issue #413).** On an
+- **Seam hooks are consent-gated and opt-in per seam.** On an
   explicit yes to "enable workflow seam hooks for this project?", write the
   consent entry into the global store the extension reads —
   `<agentDir>/seam-hooks-consent.json`, a `projects` map keyed by the
@@ -248,14 +248,14 @@ surfaces at emission; run it before the unit doc's first commit.
   nothing. The two gates, the config form, the seam vocabulary and the refusal
   grammar are owned by `@gtrabanco/pi-agentic-workflow`'s README; this skill
   never restates them.
-- **The session-log fragment carrier is opt-in, off by default (issue #405).**
+- **The session-log fragment carrier is opt-in, off by default.**
   The template ships the documentation (`template/.agentic-workflow/journal.md`)
   and the CI example (`*.yml.example`) — never the carrier directory itself, so
   a wholesale scaffold copy opts nobody in. Offer it as one consented question
   (bootstrap or upgrade): a yes creates `.agentic-workflow/journal/` and
   installs one merge wiring; a no writes nothing — no directory, no workflow,
   no config — and the project keeps today's direct-append journal. The same
-  question names the headless half (issue #471): an opted-in project whose CI
+  question names the headless half: an opted-in project whose CI
   agents land pull requests can add the distributable action's step
   (`gtrabanco/agentic-workflow/actions/journal@<tag>`) to its run, and the carrier
   document it already received explains that step — installing it is editing
@@ -263,7 +263,7 @@ surfaces at emission; run it before the unit doc's first commit.
   The naming grammar has one owner (`journal-fragment-grammar@1` in
   `@gtrabanco/agentic-workflow`'s README); this skill never restates it.
 - **The permission layer is an operator-level package, offered with consent
-  (issue #654).** Bash and file-access gating is `@gotgenes/pi-permission-system`,
+.** Bash and file-access gating is `@gotgenes/pi-permission-system`,
   installed by the operator, never by this skill on its own initiative: a yes runs
   the package's installer, a no writes nothing and records the residual, and the
   project's policy file is created through `runner provision permissions`
@@ -278,9 +278,8 @@ surfaces at emission; run it before the unit doc's first commit.
   project is asked for it and an existing one is offered it additively, with
   consent, in upgrade mode. Declining writes nothing; no format means markdown
   with the degradation reported, never a silent default.
-- **The guide it writes is minimal, and its laws state their enforcement (issue
-  #645 S3).** The scaffold follows the doctrine owned by
-  [`docs/workflow/SKILL_AUTHORING.md`](../../docs/workflow/SKILL_AUTHORING.md)
+- **The guide it writes is minimal, and its laws state their enforcement.** The scaffold follows the doctrine owned by
+  `docs/workflow/SKILL_AUTHORING.md`
   §"The target project's guide": essentials in the always-loaded guide,
   everything else one hop away through a documentation map, and a
   `## Inviolable rules` section where every rule ends with `enforced by:`,
@@ -331,7 +330,7 @@ surfaces at emission; run it before the unit doc's first commit.
   are only a freshness fast path), and never write `.git/hooks/` or the config
   on a later visit without a fresh yes. The hooks are best-effort by contract
   (`doc --sync --quiet`, always exit 0 — a fast path never breaks git).
-  **Record the runner the install resolved** (issue #718): with the same yes,
+  **Record the runner the install resolved**: with the same yes,
   run `runner resolve --json doc --sync --quiet` and write the answer's `argv`
   to `.agentic-workflow/hooks/runner.local`, one token per line, adding that
   path to the project's `.gitignore` — it names this machine's absolute paths,
@@ -340,7 +339,7 @@ surfaces at emission; run it before the unit doc's first commit.
   crate is not on `PATH` (a `bunx` install). A resolver refusal writes nothing
   and is reported as a residual: the hook stays its documented silent no-op
   (resolution order and degradation: `.agentic-workflow/hooks/README.md`).
-  **Never hand-write the config's `provider` block** (issue #541): when an
+  **Never hand-write the config's `provider` block**: when an
   installed provider preset ships a doc-index embedding profile, the block is
   materialized by `/agentic-workflow-settings` → `Doc index embedding profile`,
   which shows each value's origin, asks before writing, and fills only the keys
@@ -348,8 +347,7 @@ surfaces at emission; run it before the unit doc's first commit.
   name — its precedence rule (a value the project wrote always wins) is what
   keeps a re-run safe, and the runner crate validates the block, so a value
   invented here would be refused rather than applied.
-- **The push-range secret scan is consent-gated and never installs itself (issue
-  #552).** One question — "install the push-range secret scan as a `pre-push`
+- **The push-range secret scan is consent-gated and never installs itself.** One question — "install the push-range secret scan as a `pre-push`
   hook?" — joins the hook consents, and a yes chains
   `.agentic-workflow/hooks/secret-scan.sh` (no argv: git's `pre-push` passes `origin <url>`, which the scanner rejects as a usage error — it resolves the push range itself) into `.git/hooks/pre-push`
   (additively, never over a customized hook) and runs
@@ -357,8 +355,7 @@ surfaces at emission; run it before the unit doc's first commit.
   nothing and records the residual, with the hooks README's manual invocation as
   the documented route. It needs only `bun` or `node` and refuses the push by
   name without either — a scanner that cannot look never reports nothing to see.
-- **The secrets-storage question and its section are consent-gated too (issue
-  #937).** "Where does this project store its secrets?" is recorded in `AGENTS.md`
+- **The secrets-storage question and its section are consent-gated too.** "Where does this project store its secrets?" is recorded in `AGENTS.md`
   §Secrets, and a yes seeds the scaffold's declarative `.gitignore` block —
   additively and idempotently, with consent — after which a declared path
   found tracked fails the scan. The block, markers and exact answer vocabulary
@@ -367,8 +364,7 @@ surfaces at emission; run it before the unit doc's first commit.
   level (what it is — and what it is not) is owned by
   `.agentic-workflow/hooks/README.md` §Push-range secret scan. This skill provides
   neither a second copy; `secretsScan.canaries` is offered on canary use (via `runner config set`).
-- **The gate-receipt handshake script is offered with consent (issue #954,
-  slice 9-B).** The merge gate reads the gate's machine evidence, which needs a
+- **The gate-receipt handshake script is offered with consent.** The merge gate reads the gate's machine evidence, which needs a
   gate **script** speaking the `--json <path>` handshake and writing a
   `local-gate-result@1` document (`runner gate-receipt` parses it). One
   consent question asks whether to emit `scripts/local-gate.<ext>` running the
@@ -379,7 +375,7 @@ surfaces at emission; run it before the unit doc's first commit.
   17 owns the emit, [UPGRADE](references/UPGRADE.md) the additive offer, and
   `skills/pre-execution-review/references/LEDGERS.md` §The producer the
   six-field rule this skill never restates.
-- **Unified config is offered, never hand-written (issue #427).** One consented
+- **Unified config is offered, never hand-written.** One consented
   question offers the project config; a yes runs
   `runner config init --scope project` (which refuses
   to overwrite), a no writes nothing and records the residual. The two files,
@@ -409,7 +405,7 @@ shape and is never rewritten to migrate.
 The lane conventions written into the project's AGENTS.md — triage, the
 diff-guard boundary, evidence rows, progress log, commit format, roadmap
 status — are owned by
-[docs/workflow/WORKFLOW_CONVENTIONS.md](../../template/docs/workflow/WORKFLOW_CONVENTIONS.md)
+`template/docs/workflow/WORKFLOW_CONVENTIONS.md`
 §Adaptive lane; this skill points at it and never restates it.
 
 These are written by bootstrap (fresh) and upgrade mode (additive-only for pre-

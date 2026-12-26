@@ -22,7 +22,7 @@ home): the doc index answers the *prose* lane — paraphrases and "what do the
 docs say about" questions its hybrid scores win; `rg` answers exact strings and
 regex, where the corpus is code or the query is literal; symbols stay with the
 LSP. Keyword-only paths (`index.keyword_only`, shipped default
-`docs/LOGS.md` — issue #816) keep their chunks keyword-searchable here while
+`docs/LOGS.md`) keep their chunks keyword-searchable here while
 their embeddings never happen — that list is a config decision, not a
 degradation, and `pending: 0` remains a truthful answer for a synced store.
 

@@ -60,7 +60,7 @@ before `Hardening & PR` — see *Review checkpoint & finishing a unit* in
 one stated exception, not a cadence of its own: a phase touching a sensitive
 surface (auth, payments, destructive migrations, secrets, CI config) may earn
 an **early** adversarial pass scoped to just that phase's diff — still a
-single extra event, not a recurring checkpoint. **Boundary with `#77`** (the general review-checkpoint cadence redesign):
+single extra event, not a recurring checkpoint. **Boundary with the review-checkpoint cadence:**
 this section owns *where* the adversarial mode runs (the terminal review, plus
-the sensitive-phase exception); `#77` owns the general every-N-phases
-checkpoint interval — neither issue's change edits the other's sentences.
+the sensitive-phase exception); the cadence owner owns the general every-N-phases
+checkpoint interval — neither owns the other's sentences.

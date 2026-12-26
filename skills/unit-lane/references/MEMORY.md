@@ -94,7 +94,7 @@ consequences are obligations, not trivia:
   will search for — the unit slug, the phase id, the failing command, the file
   path — not a paraphrase.
 
-Hybrid FTS5+vector recall is Engram's own direction (#192), never built here.
+Hybrid FTS5+vector recall is Engram's own direction, never built here.
 
 ## 5. Session attribution — explicit on every write, on the surface that carries it
 

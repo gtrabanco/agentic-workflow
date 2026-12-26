@@ -1,4 +1,4 @@
-# Orchestrate mode — the non-executing orchestrator (issue #260)
+# Orchestrate mode — the non-executing orchestrator
 
 The execution topology of roadmap row 68: the orchestrating agent **designs,
 briefs and verifies** while atomic work runs in **context-free subagents on
@@ -36,7 +36,7 @@ runs at the **author's tier or stronger, never weaker**. When the host cannot
 honour that floor, the pass runs inline at the orchestrator's own tier **with the
 degrade stated in the report** — it never silently downgrades, and it is never
 skipped. Every skill that routes or degrades a review pass cites this paragraph
-rather than wording the rule again (owner decision, issue #646 `D4`).
+rather than wording the rule again (owner decision `D4`).
 
 ## Spawn, verify, check in
 

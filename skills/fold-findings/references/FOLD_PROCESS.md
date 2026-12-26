@@ -29,8 +29,9 @@
    run the Tier 1 gate over the batch: the group's working tree plus the batch's
    committed range. It is the fold's own step — nothing else in the fold's list
    reads the protected matrix — and it has exactly one phase meaning. The
-   executable spelling is the preflight's (`bun packages/agentic-workflow/bin/path-guard.ts`,
-   owner: [`PREFLIGHT.md`](../../execute-phase/references/PREFLIGHT.md)); the
+   executable spelling is the preflight's (the `path-guard` sibling binary
+   `@gtrabanco/agentic-workflow` ships, owner:
+   [`PREFLIGHT.md`](../../execute-phase/references/PREFLIGHT.md)); the
    grammar it takes is this block:
 
    ```text
@@ -75,7 +76,7 @@
    `path-protection-records@1` block — creating that block (header row
    included) only when the unit has none, because the record set is one ledger
    and the guard's reader unions every `path-protection-records@1` block it
-   finds (issue #896; a row in a second block answers the checkpoint too) —
+   finds (a row in a second block answers the checkpoint too) —
    with `authority` `execute-phase`, the grammar's only legal
    value for that kind. It **never** writes an `approval` row: that authority is
    `human-owner` and the grammar validates it, so it asks instead of claiming
@@ -121,7 +122,7 @@
    | Condition over the taken batch | Batch class | Fold behavior |
    |---|---|---|
    | ≥ 1 row with frozen class `replan-in-unit` or `decision-required` | `frozen (replan present)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt records the REPLAN-ROUTE and every retained (unfolded) row id; the loop stops; the consumer is the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran), where `<unit>` is the bare folder number or the full slug (both resolve): on `route: replan` the planner command the router printed — `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) — the lane appends the phases and its `review` step gates, then `/execute-phase` on this unit; on `route: decision` stop and surface the decision to the user, never a planner |
-   | ≥ 1 row with frozen class `fix-now` whose `Route` cell begins `product owner`, `product-owned` or `owned by product` (head-anchored, identical to `runner unit-route`'s `PRODUCT_ROUTE` regex: `/^(?:product[- ]owner\|product[- ]owned\|owned by product)\b/i`, per `#293`) | `frozen (product owner present)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt records the PRODUCT-ROUTE and every retained (unfolded) row id; the loop stops; the consumer is the conclusion printed by `runner unit-route <unit>`: `route: product` and the lane hand-off — `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) — the lane repairs the half, its `review` step re-judges it, then `/execute-phase` on this unit |
+   | ≥ 1 row with frozen class `fix-now` whose `Route` cell begins `product owner`, `product-owned` or `owned by product` (head-anchored, identical to `runner unit-route`'s `PRODUCT_ROUTE` regex: `/^(?:product[- ]owner\|product[- ]owned\|owned by product)\b/i`) | `frozen (product owner present)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt records the PRODUCT-ROUTE and every retained (unfolded) row id; the loop stops; the consumer is the conclusion printed by `runner unit-route <unit>`: `route: product` and the lane hand-off — `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) — the lane repairs the half, its `review` step re-judges it, then `/execute-phase` on this unit |
    | the checkpoint answered `PATH-GUARD fail` on a reason outside the degraded row (`protected-modification`, `approval-required`, `undeclared-test`, `unmatched-record`) | `frozen (path guard fail)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt quotes the `PATH-GUARD` block and records the PATH-PROTECTION-ROUTE plus every retained row id; the loop stops; the consumer is the human who can author the `approval` row (or the plan's missing declaration) — the fold writes the `justification` rows and asks for the rest |
    | all taken rows foldable, none replan-class, and the checkpoint answered `pass` or `fail — malformed-declaration` (degraded) | `all-repair-in-place` | fold as today (group → fix → gate → checkpoint → flip → produce → commit); the degraded verdict is quoted in the receipt |
    | empty queue (zero findings taken) | `none` | receipt only |
@@ -199,16 +200,16 @@ report “no findings”.
 **Re-review skip default inversion (S9, feature 30).** The `RE-REVIEW-OPTIONAL/SKIPPED`
 branch shipped in feature 30 was never exercised once (11 cycles on docs-only
 changes). Fix: for docs-only batches with a green sweep declaration
-(#315's claim kind), **skip becomes the machine-decided default** — re-review
+, **skip becomes the machine-decided default** — re-review
 requires recorded justification. Why safe *now*: the residual risk the default
-hedged (stale survivors) becomes a pre-commit failure once #315's sweep kind
+hedged (stale survivors) becomes a pre-commit failure once the sweep kind
 exists. The decision moves from human inertia (always yes) to machine rule
 (batch class + sweep green ⇒ skip).
 
 **Net narration diff ≤ 0 (S10 1).** Each fold must strictly decrease the defect
 surface. Add a computed check: the net narration diff per fold must be ≤ 0 —
 lines deleted, not moved. Measured by `git diff --numstat` over the fold's
-commit. This is the arithmetic that makes #307's "deterministic gates converge"
+commit. This is the arithmetic that makes "deterministic gates converge"
 possible.
 
 **Defect identity: mechanism, not file:line (S4).** Defect identity in the ledger
@@ -217,7 +218,7 @@ folding, group by mechanism+axis, not by file:line+axis. The same bug surfacing
 as F49, then F50, then F51 costs a full review cycle each time when grouped by
 file:line; grouped by mechanism, one class escalation fixes all three.
 
-**Per-file review state (S10 6, from #218; shipped as S16).** `review-state.json`
+**Per-file review state (S10 6, shipped as S16).** `review-state.json`
 per unit, single writer = `runner review-state`, model passes read-only: each
 file in the affecting-path inventory ends a cycle `reviewed@<sha>` or
 `skipped@<sha>` with a concrete reason; skips auto-invalidate when a later diff
@@ -230,9 +231,9 @@ is a blocker, never a note.
 <NN-slug> --reviewed <the reviewed head>` derives every fact the block claims
 (delta class, scope digest, acceptance hash, gate evidence, open
 `BLOCKER`/`CRITICAL` count) and prints/posts the typed `fold-findings:repair`
-marker with the route the facts support (issue #698 S4). `Branch:` prints that
+marker with the route the facts support. `Branch:` prints that
 route verbatim — a hand-picked `RE-REVIEW-SKIPPED` has no marker, so no consumer
 accepts it. The emission order is bookkeeping commits first and the repair
 receipt last; the gate evidence that receipt reads is the producer's own run,
-which `gate-producer@1`'s `ordering` (issue #728) signs over the closing
+which `gate-producer@1`'s `ordering` signs over the closing
 commit's exact bytes, and `emit` commits nothing.

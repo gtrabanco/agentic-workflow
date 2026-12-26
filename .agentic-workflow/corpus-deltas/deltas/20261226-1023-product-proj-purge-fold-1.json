@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1023-product-proj-purge",
+  "event": "fold",
+  "before": "cef6f4f17",
+  "after": "8e2e58806",
+  "counts": {
+    "findings": -2,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "Leg 7 folded the two fix-now rows from the cycle-1 review: F1 the SL-10 escape depth budget (57d03f0b6, scripts/skill-lint.ts + five pre-existing leak citations converted) and F2 the resolveUnitDoc helper (cef6f4f17, packages/agentic-workflow/bin/agentic-workflow.ts). Their ## Findings rows left the table in the ledger commit 8e2e58806 and the ## Log F1/F2 lines landed there; F3 (report-only) stays. findings −2, reviewMarks 0 between the pre-ledger commit and the ledger commit."
+}

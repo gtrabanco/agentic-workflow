@@ -53,8 +53,8 @@ live evidence against a frozen ledger remains a contradiction candidate.
    one of the states above (e.g. a non-standard `scheduled`) maps to the
    **nearest** five-state value, **defaulting to `idea`** when no nearer value
    is evident — so it safely routes to `/unit-lane` rather than skipping
-   design. Worked example: `scheduled → idea` (cross-reference `#51`, which
-   owns the fuller status-vocabulary reconciliation). Note the raw status
+   design. Worked example: `scheduled → idea` (the status vocabulary's own
+   reconciliation owns the fuller mapping). Note the raw status
    string in `workflow_observations` so the mapping is visible, never silent.
 5. **Compute the dependency tree.** For every non-merged unit, build the
    **transitive** depends-on closure and mark each edge met (dep's PR merged)
@@ -99,8 +99,8 @@ live evidence against a frozen ledger remains a contradiction candidate.
    MERGE-READY bound to the PR's current head SHA (look for the audit
    comment marker on the PR)? Derive `review_pending` (no current mark) /
    `audit_pending` / `merge_ready` per unit.
-8a. **Risk tier → `detail.risk_tier`.** The classifier (`packages/agentic-workflow/src/runner/risk-tiers.mjs`)
-   reads the branch's own change — the diff against its merge base plus any
+8a. **Risk tier → `detail.risk_tier`.** The classifier (`runner ceremony tier
+   classify`) reads the branch's own change — the diff against its merge base plus any
    uncommitted path, and those files' contents — and emits the tier as
    `{tier, reason, reason_kind, signals[], task_size{…}}`. This sensor projects
    that verdict and never derives one: a tier it computed itself would be a
@@ -182,7 +182,7 @@ detail.retention | pending_trim
 detail.retention | out_of_scope
 ```
 
-### `detail.retention` — the retention projection (issue #651)
+### `detail.retention` — the retention projection
 
 `pending_trim[]` carries one row per unit the shared eligibility predicate calls a
 candidate (`proved-merged` + a full carrier + a stamp, past
@@ -197,7 +197,7 @@ nothing-to-do fallback **and** `docRetention.mode` is `archive`: housekeeping ne
 outranks an actionable decision, and `keep-all` (the shipped posture) still
 reports the debt without offering the trim.
 
-### `next.alternatives` — the one-shot route signal (issue #972 S9, #826)
+### `next.alternatives` — the one-shot route signal
 
 `/one-shot` joins `next.alternatives` when two facts the sensor already projects
 hold: `detail.size_tier.size_tier` is `small` (step 8b — `prose` and `large` both
@@ -209,4 +209,4 @@ The addition is deduped and purely additive: `next.recommended`, `next.tier`,
 and no new envelope field is minted (D2b — the published array is widened, never
 the schema). When the route is not quoted the unmet condition is named once in
 `detail.workflow_observations`, never a silent skip: the same posture the triage
-presentation carries (`one-shot-quote@1`, #826 S8).
+presentation carries (`one-shot-quote@1` S8).

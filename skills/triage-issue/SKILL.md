@@ -55,7 +55,7 @@ end-of-document duties; this list is first on purpose).
   *Audit-finding mode* below). Batching works the same way.
 - **Review findings** — `triage-issue --prioritize-now <unit> F<k> [F<j> …]`
   triages unresolved rows from the current feature/fix unit's findings carrier:
-  its `## Findings` section in `SPEC.md` for a migrated unit (issue #308), or
+  its `## Findings` section in `SPEC.md` for a migrated unit, or
   `review-findings.md` for a legacy one — probe the doc first, never both. This
   route is for findings that `fold-findings` could not close. `--prioritize-now`
   forces the fold route for the named rows in this turn instead of queuing them
@@ -81,7 +81,7 @@ end-of-document duties; this list is first on purpose).
 
 ## Step 0 — Discover the project (always first)
 
-**Backlog-sweep citation (S9 c, from #218).** Every newly opened issue must
+**Backlog-sweep citation (S9 c).** Every newly opened issue must
 cite its backlog-sweep `Checked:` line in the body — procedural, auditable
 after the fact. When triaging a new issue on behalf of the user, the body
 includes a `Checked: <what was searched>` line.
@@ -217,7 +217,7 @@ those phases; this skill never implements them.
 
   A verdict whose route is the fold keeps `/fold-findings` as its command. The
   `execute-phase --repair <receipt>` route is **not live** until the
-  fold-findings retirement triggers are green (issue #441 S7): a hand-off block
+  fold-findings retirement triggers are green: a hand-off block
   never prints a command the tree does not ship.
 
   The `/product-audit` line fires **only on a recurring inconsistency** — the same

@@ -4,7 +4,7 @@
 
 Hand the plan's phases to the executor, one phase per turn. The conductor
 never runs an execution phase inline — per-step model routing is reachable
-only across a turn boundary (issue #291 AC3/AC4).
+only across a turn boundary (AC3/AC4).
 
 ## Inputs
 

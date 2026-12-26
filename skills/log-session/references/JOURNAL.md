@@ -20,7 +20,7 @@ It writes nothing. Apply its output where the project opted in.
 
 - **No fragment carrier** (the default): append to the **end** of
   `docs/LOGS.md` (append-only, chronological) with your editing tool.
-- **Fragment carrier** (`.agentic-workflow/journal/` exists — issue #405): hand
+- **Fragment carrier** (`.agentic-workflow/journal/` exists): hand
   the entry to its writer, never to `docs/LOGS.md` (the aggregator owns that
   file):
 

@@ -1,11 +1,11 @@
 # Risk tiers — ceremony proportional to risk
 
 > Owner of the `risk-tier-verdict@1` grammar and of the per-tier ceremony table.
-> Unit #360, direction #307; the roadmap row is the issue's canonical link.
+> The roadmap row is the issue's canonical link.
 > Every other file cites this one; nothing restates the table.
 
-The tier is **computed, never chosen**. `packages/agentic-workflow/src/runner/risk-tiers.mjs` (and the closed
-ceremony CLI's `tier classify`, which wraps it) reads repo evidence — the changed
+The tier is **computed, never chosen**. `runner ceremony tier classify` — the
+classifier the crate ships — reads repo evidence — the changed
 paths, their contents, and nothing else — and emits one of the published tiers.
 No skill, phase or model may decide a tier, and no input accepts one: the tier
 arrives as a verdict to read.
@@ -52,7 +52,7 @@ What changes it is **which paths you hand it**, and there are two callers:
 |---|---|
 | `workflow-status` (the sensor) | the branch's whole change: `git diff --name-only` against the merge base, plus every uncommitted path |
 | `ceremony tier classify --paths a,b` | exactly the paths passed |
-| `ceremony tier classify --unit <slug>` | that unit's own folder (`docs/<kind>/<slug>/`) plus the two shared carriers it settles (`docs/ROADMAP.md`, `docs/generated/units.md`) — a sibling unit's change on the same branch never enters the verdict (fix #1002 S7) |
+| `ceremony tier classify --unit <slug>` | that unit's own folder (`docs/<kind>/<slug>/`) plus the two shared carriers it settles (`docs/ROADMAP.md`, the generated units projection) — a sibling unit's change on the same branch never enters the verdict |
 
 So the two answers **agree whenever the scopes agree**, and may diverge when they
 do not: a long-lived branch with commits from earlier sessions classifies wider
@@ -81,7 +81,7 @@ tier when the change is also `size_tier: small` (the row states its own limit).
 | `size_tier:small` | a **modulation of `standard`**, never a tier of its own: a **compressed one-doc lane** — investigate, design and plan fold into one short unit doc (objective, ACs, tasks; no separate research/design artifact), then implement + log, **one fused review run**, and **no `audit-pr` session** | the same gates the `standard` tier owes, condensed into the one doc; the fused review's receipt is the durable review record |
 | `high` | the unit-doc ceremony **plus** a named high-risk item in the unit doc's `Impact`/`Non-goals` half, and the full review pass | `/review-change`, then `/audit-pr` before merge |
 
-**The `size_tier:small` row modulates, never replaces (slice 2, #827).**
+**The `size_tier:small` row modulates, never replaces.**
 `size_tier` is a different fact from the risk tier (the verdict block above), so
 the row only modulates the `standard` lane the tier already chose; a unit that
 classifies `prose`, `passive` or `high` keeps its own ceremony. The `high`
@@ -93,7 +93,7 @@ stay as the expanders, so the lane may grow into the standard ceremony and never
 the other way. The modulation is the charter's to adopt, never a silent change
 to an install that never declared it (the `ceremony-profile@1` slot).
 
-**The closeout is tier-gated (unit 974 S3, #829).** The `audit-pr` **session** runs
+**The closeout is tier-gated.** The `audit-pr` **session** runs
 for the `high` tier only: its ordered terminal stage (`/review-change`, then
 `/audit-pr`) is unchanged. A `standard`-tier PR merges with **zero audit-pr
 sessions** — the machine gate's own verdict is the terminal evidence, with the
@@ -110,7 +110,7 @@ a tier.
 
 `destructive` is the one signal that is not path-shaped, and it is decided by
 what a file **can do**, never by a list of operation names:
-`packages/agentic-workflow/src/runner/capabilities.mjs` reads the imports a file declares and the effects they
+the classifier's capability pass reads the imports a file declares and the effects they
 enable — per language family (`js`, `py`, `sh`), resolved through a catalogue
 keyed by provider (`node:fs/promises` *can* remove entries), with a relative
 import followed one module deep — and the classifier asks it. A removal is caught
@@ -141,7 +141,7 @@ the classifier's own table, and the sentence says what it showed. A passive unit
 that turns out to touch executable content is not passive — it is routed to the
 standard ceremony, never patched into passivity.
 
-The record's **only writer** is `ceremony passive add` (`packages/agentic-workflow/src/runner/ceremony/passive.ts`):
+The record's **only writer** is `ceremony passive add`:
 never `echo`, `sed -i` or a hand edit. The id is the file name, so a second `add`
 on a taken id is a ceremonial block (exit 2) and two passive units cannot collide;
 `add` records the tier the classifier computed for the record's own `--paths`, and
@@ -153,14 +153,13 @@ and `passive list` enumerates them, both as JSON on stdout.
 
 The tier owns how deep review goes (the table above); the `review_due` verdict owns
 when it arrives. At every task boundary `execute-phase` computes the verdict from
-the unit's own state — `ceremony review due <unit>`
-(`packages/agentic-workflow/src/runner/ceremony/review.ts`) — and acts on what it
+the unit's own state — `ceremony review due <unit>` — and acts on what it
 answers:
 
 - **Task-boundary parity.** A boundary triggers the computation and nothing else:
   review starts only when the verdict is `due` or the user explicitly asks. A task
   boundary alone neither starts a review nor advances a reviewed boundary.
-- **Slice review is the `high` tier's cadence (unit 974 S2, #828).** The verdict
+- **Slice review is the `high` tier's cadence.** The verdict
   couples to the tier: a `high`-tier unit reviews each pending slice at its
   boundary (`escalation_line`); a `standard`-tier unit runs **one** review, at
   close, over the union diff — a boundary answers `not_due` with no ground. A

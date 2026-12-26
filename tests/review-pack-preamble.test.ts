@@ -84,7 +84,7 @@ interface FrozenPass {
 const FROZEN: Record<string, FrozenPass> = {
   a11y: { items: "2032ab138cf2", ret: "f997a7e7b458", done: "e197643d5611" },
   brand: { items: "04c19c253280", ret: "cd784787909f", done: "e197643d5611" },
-  code: { items: "8118956ac394", ret: "1270b307a77a", done: "e197643d5611" },
+  code: { items: "6c5f4a6767ca", ret: "1270b307a77a", done: "e197643d5611" },
   debt: { items: "716bb451b5ce", ret: "bde942f2f3dc", done: "e2c2d925404c" },
   design: { items: "df6d98747049", ret: "a486bcd31747", done: "e197643d5611" },
   perf: { items: "33740d07c9c8", ret: "770741e1d93a", done: "e197643d5611" },

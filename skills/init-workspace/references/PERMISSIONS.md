@@ -1,7 +1,7 @@
 # Permission layer — the operator's pi package and the project's own guards
 
 > Owner of the enforcement contract: `@gotgenes/pi-permission-system` (its
-> README and `docs/configuration.md`). Owner of the authoring section and the
+> README and its configuration doc). Owner of the authoring section and the
 > projection: `@gtrabanco/pi-agentic-workflow`'s README. This page is the
 > init-workspace checklist: what to offer, what to write, and what to verify — it
 > restates no policy engine.
@@ -101,9 +101,9 @@ declaration is what changes, never the generated file.
   malformed verdict are refused by path — never coerced into a default. Render the
   refusal to the operator instead of "fixing" the file.
 
-The declaration shape and the merge rules are
-[`docs/workflow/CONFIG.md`](../../../docs/workflow/CONFIG.md) § Guard plugins; this
-page never restates them.
+The declaration shape and the merge rules belong to the package that reads the
+config: `@gtrabanco/pi-agentic-workflow`'s README owns the `guardPlugins` section
+and the `guard-verdict@1` contract; this page never restates them.
 
 ## Verify it on the machine (the operator checklist)
 

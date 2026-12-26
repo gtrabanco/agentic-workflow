@@ -11,8 +11,8 @@ Two closed sets grade a finding, published here once and cited by every finder
 and consumer: `skills/review-*` assigns them, `review-change` fuses them, this
 engine classifies over them, and the unit doc's `findings-table@1` row stores
 them. A new token is a schema-const + grammar-block + parity-pin change in one
-PR (`packages/agentic-workflow-schema/src/vocabularies.ts`,
-`scripts/vocabulary-parity.test.mjs`) — never a prose-only edit.
+PR (`@gtrabanco/agentic-workflow-schema`'s published vocabularies plus its
+parity pin) — never a prose-only edit.
 
 ```text
 finding-severity-ladder@1
@@ -39,7 +39,7 @@ and routed to the user, never folded. The run that proves cause is
 `runner differential-baseline --base <rev> --head <rev> --validators
 <file>`: a base failure is the advisory above, and a base-pass/head-fail is a
 `regression` — the only verdict that exits non-zero — so an advisory never
-spends a round. `scripts/vocabulary-probe.ts` refuses the one contradiction a
+spends a round. The vocabulary parity gate refuses the one contradiction a
 static gate can see — a `BLOCKER` row whose impact is `report-only`.
 
 **Escalation stays `decision-required`.** When a reviewer believes the ladder
@@ -57,7 +57,7 @@ conversion target**: it is assigned by evidence (a reproducer), so no row of thi
 table reaches it. The table replaces the ad-hoc mapping that lived at
 `PERSIST_AND_DECIDE.md`.
 
-The sensor's own `SEVERITY_VOCABULARY` map (`runner workflow-status`, pinned by `scripts/vocabulary-parity.test.mjs`)
+The sensor's own `SEVERITY_VOCABULARY` map (`runner workflow-status`, pinned by the vocabulary-parity gate)
 is a direct projection of this table onto the envelope schema's `high|med|low`
 enum, not a competing converter; it always produces a value listed here.
 
@@ -66,7 +66,7 @@ enum, not a competing converter; it always produces a value listed here.
 | Retired ledger (`review-findings.md`, closed units): `high` | — | ✓ | — | — |
 | Retired ledger: `med` | — | — | ✓ | — |
 | Retired ledger: `low` | — | — | — | ✓ |
-| Finder (pre-#361 scale): `critical` | — | ✓ | — | — |
+| Finder (pre-ladder scale): `critical` | — | ✓ | — | — |
 | Finder: `major` | — | — | ✓ | — |
 | Finder: `minor` | — | — | — | ✓ |
 | Planning receipt: `critical` | — | ✓ | — | — |
@@ -191,7 +191,7 @@ depends on whether the final `Hardening & PR` phase has already run:
 
 The finding is not folded directly; it is folded by the new phase(s).
 
-### Unused code routes two ways, never conflated (#340)
+### Unused code routes two ways, never conflated
 
 An unused-code finding — code, or skill prose under the same rule, that nothing
 consumes — classifies exactly one way, and the two classes never merge.
@@ -214,7 +214,7 @@ with its negative-capability pin, sweep grep and surviving-reference count
 The row cites what requested the original feature and what replaced it; an
 unused-code row without both citations is not classifiable.
 
-### Integration contract left as prose (#746)
+### Integration contract left as prose
 
 A design step that exposes an integration contract **other future units must
 follow** (a registry entry, an internal API, a consumption example) and leaves
@@ -227,7 +227,7 @@ leak), graded and routed by its evidence like every row — the emission (writin
 the draft at the decide stage) is the fix, folded into the unit's open phase
 under the `source` owner. The rule's single owner is
 `skills/unit-lane/references/DESIGN.md` § decide stage (`## Integration
-contracts are emitted, not promised (#746)`); this note cites it, never
+contracts are emitted, not promised`); this note cites it, never
 restates it (IR11). A draft the owner deferred per that rule — recorded in the
 unit doc's `## Future` with the named `internal` APIs the draft must contain —
 is a recorded deferral, not a miss.
@@ -291,26 +291,26 @@ state one per finding in its `Route` cell.
 | `plan` | run `runner unit-route <unit>` → `route: replan`; the planning author re-cuts the artifact (SPEC `## Phases`, an obligation row, an acceptance mapping, a ledger) on the same branch with the user's confirmation, then the lane's **`review` step** precedes `execute-phase` | fold it in code and leave the plan describing the old build |
 | `product` | run `runner unit-route <unit>` → `route: product` → `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix): the lane repairs the half through its `design` step, its `review` step re-judges it | patch the product claim into agreement in code |
 | `environment` / `runtime` | the existing retry/`BLOCKED` paths | translate into a PASS, or an issue |
-| `workflow` | surface the advisory: the defect is agentic-workflow's, so search the upstream tracker (#170, #301, #260, #698) and, if unreported, offer to file it as a new upstream issue (#703's report vehicle); the row persists `report-only` and grants no repair round | fold it inside the project, mark it `fix-now`, or force a re-review |
+| `workflow` | surface the advisory: the defect is agentic-workflow's, so search the upstream tracker and, if unreported, offer to file it as a new upstream issue (the documented report vehicle); the row persists `report-only` and grants no repair round | fold it inside the project, mark it `fix-now`, or force a re-review |
 
 - `fix-now` with a `plan` or `product` owner keeps its severity but is **not**
   foldable: it appears in the report as replan/re-review work, because the loop that
   folds source cannot repair authority (see the no-progress/convergence rule in
   `pre-execution-review`).
 - `workflow` is never persisted as a blocking row: the findings writer refuses any
-  class/impact other than `workflow · report-only` (issue #698 S3), so a ceremony
+  class/impact other than `workflow · report-only`, so a ceremony
   defect cannot become the project's blocker. It is an advisory, not a class choice.
 
-**The workflow advisory (issue #698 S8).** When a review, fold or audit cycle
+**The workflow advisory.** When a review, fold or audit cycle
 classifies a finding as `workflow`, surface the advisory to the owner in the
 report: this finding looks like an agentic-workflow defect, not a defect of the
-project under development; search the upstream tracker first (#170, #301, #260,
-#698 are the known prior art) and, if unreported, offer to file it. The advisory
+project under development; search the upstream tracker first (the documented
+prior art is the ceremony-failure corpus) and, if unreported, offer to file it. The advisory
 carries the minimal anonymized bundle (runner pin + installed skill versions,
 unit slug + PR number, the markers in play with their SHAs and scopes, the exact
 runner commands with exit codes and the failing check names — nothing else), and
 it is never a blocker and never a repair round. The report vehicle is
-`/agentic-workflow-doctor` (#703), deterministic and read-only, and it runs only
+`/agentic-workflow-doctor`, deterministic and read-only, and it runs only
 on the user's explicit initiative.
 - Cite the artifact beside the owner — `SPEC.md ## Phases`, the obligation id, the
   acceptance id — an owning stage without a citation is a guess.

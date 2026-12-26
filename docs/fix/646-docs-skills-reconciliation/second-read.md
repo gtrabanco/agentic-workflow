@@ -502,6 +502,7 @@ template/docs/workflow/WORKFLOW_CONVENTIONS.md | 1-on-demand | full | written an
 template/docs/workflow/REPOSITORY_STATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/TEST_ECONOMY.md | 1-on-demand | full | written and read end-to-end by unit 1008: the distributed test-economy contract template this unit ships
 template/docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+docs/pre-spec/2026-12-25-fix-1023-product-proj-purge.md | 2-rarely | full | read end-to-end this session (unit 1023's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P2 gate repair — same repair as the rows above
 ```
 
 Re-run the claim with:

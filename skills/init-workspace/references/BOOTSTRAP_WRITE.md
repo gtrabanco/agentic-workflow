@@ -15,7 +15,7 @@ one item, one yes/no question — never a grouped multi-option question.
    `.agentic-workflow/hooks/` and activate only the adapters explicitly accepted
    in the interview; prune unused doc folders and map rows. Leave honest
    placeholders where the user hasn't decided — never invent values.
-   **The laws section is offered, never assumed** (issue #645 S3): keep the
+   **The laws section is offered, never assumed**: keep the
    scaffold's `## Inviolable rules` section in the written guide, and ask once
    whether the project will fill its five rules with its own enforcement (a
    test, a lint, a CI job) or leave them as declared placeholders. A refusal
@@ -36,12 +36,12 @@ one item, one yes/no question — never a grouped multi-option question.
    question first and left untouched on a refusal. A declared format is
    rendered by `runner docs-generate`; the project's first unit's docs
    step cites the same command, so never hand-write a generated page.
-   **Write the charter answers where tier-0 reads reach them** (issue #435):
+   **Write the charter answers where tier-0 reads reach them**:
    the identity layer fills the guide's `## Project charter` section verbatim —
    decisions, policies and commands, never derivable-from-code description —
    and the domain layer lands as dated assumptions there and in their natural
    registered docs. The ceremony-profile seed lands there too as the
-   machine-readable block the dispatcher checks in code (issue #436): one
+   machine-readable block the dispatcher checks in code: one
    fenced `ceremony-profile@1` block inside `## Project charter`, one
    `piece: paid|discarded` line per declared piece (`docs-step`, `captures`,
    `review-passes: <surfaces|none>`, `publish-gate`, `test-policy`), undeclared
@@ -56,7 +56,7 @@ one item, one yes/no question — never a grouped multi-option question.
    an answer is `written`; a placeholder covered only by a bank default becomes
    `assumed <YYYY-MM-DD> — <default>`; a slot nobody answered and no default
    covers stays `unanswered` and joins the residuals — never an invented value.
-   **A `none — <why>` default is never stamped** (issue #743): the active
+   **A `none — <why>` default is never stamped**: the active
    objective and the standing requirements declare that they have no default,
    so the slot stays `unanswered` and its question joins the batched ask — an
    inherited-wrong objective is worse than an asked one. **Re-answering a slot
@@ -88,7 +88,7 @@ one item, one yes/no question — never a grouped multi-option question.
    that has no owner answer as an explicit unresolved residual — never invent a
    command or baseline.
 
-   **Materialize the verification answers (unit 557, issue #564).** A charter
+   **Materialize the verification answers.** A charter
    answer that says a boundary is `prose-only` is an item this write step owes,
    never a note to carry forward: load
    [materialization](MATERIALIZATION.md) and run its round here, after the
@@ -105,10 +105,10 @@ one item, one yes/no question — never a grouped multi-option question.
    or fails closed with `manual:`). A project with no forge degrades to
    scaffold-or-decline — never to a failed run — and every refusal is a residual
    in the closing report.
-5. **Install the generated-surfaces and shared-document merge drivers (fix #507 on the #498 base).** The generated
+5. **Install the generated-surfaces and shared-document merge drivers.** The generated
    projection and the roadmap tables are functions of the tree
    (`runner docs-generate`), and the shared documents the concurrent
-   sessions write are covered by #498's file-class registry, so two branches
+   sessions write are covered by the class registry, so two branches
    that regenerate or append must never conflict by hand. In bootstrap and
    upgrade alike, after the template write: (a) keep `template/.gitattributes`
    as the project's `.gitattributes` — additively on an existing file, appending
@@ -120,7 +120,7 @@ one item, one yes/no question — never a grouped multi-option question.
    `docs/workflow/REPOSITORY_STATE.md merge=agentic-shared-repo-state`,
    `docs/LOGS.md merge=agentic-shared-logs`, and the telemetry pair
    `docs/workflow/TIER_COST.md merge=agentic-shared-telemetry` +
-   `.pi/.telemetry/sessions.jsonl merge=agentic-shared-telemetry` — issue #630's
+   `.pi/.telemetry/sessions.jsonl merge=agentic-shared-telemetry` — the
    append-only class, whose driver the same `--install` arms because it iterates
    the class vocabulary) and never
    touching unrelated entries — each path is claimed once, so a
@@ -192,10 +192,10 @@ one item, one yes/no question — never a grouped multi-option question.
    declaration untouched, and report exactly what was written. An absent binary
    becomes a residual with the documented install route — never a failed run.
    Skip this step when the pi package provisions the host itself.
-12. **Offer the subagent routing and resource config (issue #260, S11 edge 4; #201's Mechanics-4 shape, ask-first).** If the project installs `@gtrabanco/pi-agentic-workflow`, offer to seed the `pi-agentic-workflow` config with the subagent layer's two operator surfaces — **never written without a yes**:
+12. **Offer the subagent routing and resource config (ask-first).** If the project installs `@gtrabanco/pi-agentic-workflow`, offer to seed the `pi-agentic-workflow` config with the subagent layer's two operator surfaces — **never written without a yes**:
     - the `passes` recommended entries for the review family (one cheap tier for the finders, `"auto"` left out unless the operator wants delegated choice);
     - the optional `subagents` key (`"parallelism": "auto"` plus caps shaped `"<n> of <m> <unit>"`, or the key omitted entirely — absent means the self-detected envelope with conservative defaults).
-    Write every accepted key through the package's own writer — never by hand: `runner config set pi.passes.<name> '{"model":"<reference>","thinking":"<level>"}' --scope project` for one pass, and `runner config set pi.subagents '{"parallelism":"auto"}' --scope project` for the caps. The writer validates the value against the package's schema before the file changes and refuses bytes that do not parse, so this step cannot emit a missing bracket (issue #915 S3); a refused write exits non-zero and names the path, and the step records that residual instead of retrying by hand. An existing owner-written file is never rewritten: propose the additive keys by their `config set` line, and record a declined offer as a residual. When the pi package is absent, this step is a residual with the package README's `Spawned passes` + `Subagent layer` sections as the documented route.** Keep the canonical policy and
+    Write every accepted key through the package's own writer — never by hand: `runner config set pi.passes.<name> '{"model":"<reference>","thinking":"<level>"}' --scope project` for one pass, and `runner config set pi.subagents '{"parallelism":"auto"}' --scope project` for the caps. The writer validates the value against the package's schema before the file changes and refuses bytes that do not parse, so this step cannot emit a missing bracket; a refused write exits non-zero and names the path, and the step records that residual instead of retrying by hand. An existing owner-written file is never rewritten: propose the additive keys by their `config set` line, and record a declined offer as a residual. When the pi package is absent, this step is a residual with the package README's `Spawned passes` + `Subagent layer` sections as the documented route.** Keep the canonical policy and
    fullauto wrapper at `.agentic-workflow/hooks/`. Seed the shipped
    path-protection policy at `.agentic-workflow/path-policy.json` and its doc
    page at `.agentic-workflow/path-protection.md`, beside the hooks — the
@@ -222,8 +222,8 @@ one item, one yes/no question — never a grouped multi-option question.
     `agentic-workflow` CLI (the hooks are shims over it), an unknown payload, or
     an existing customized hook file becomes a residual, never a silent
     overwrite. Direct merges remain blocked; do not create a
-    `.automerge` exception. Then offer the **push-range secret scan** (issue
-    #552) as one consent question — "install the push-range secret scan as a
+    `.automerge` exception. Then offer the **push-range secret scan**
+    as one consent question — "install the push-range secret scan as a
     `pre-push` hook?" — and, on a yes, write a `pre-push` hook that execs
     `.agentic-workflow/hooks/secret-scan.sh` (no argv: git's `pre-push` passes `origin <url>`, which the scanner rejects as a usage error — it resolves the push range itself) (chained from an existing hook
     when the project has one, never overwriting it) and run
@@ -231,7 +231,7 @@ one item, one yes/no question — never a grouped multi-option question.
     nothing and records the residual, leaving the hooks README's manual
     invocation as the documented route; the hook never installs itself.
 
-    Then ask (issue #937 S3): **"where does this project store its secrets?"** —
+    Then ask: **"where does this project store its secrets?"** —
     a dotenv kept out of the tree, an external secret manager, or a vault. Record
     the answer in `AGENTS.md` §Secrets; it is a project fact, never a credential.
     A **yes** to seeding appends the block below to `.gitignore` — additive and
@@ -254,7 +254,7 @@ one item, one yes/no question — never a grouped multi-option question.
     ```
 
     Then, only when the project declares canary use in its charter/config round
-    (issue #969 — e.g. Custodian run canaries), offer the
+    (e.g. Custodian run canaries), offer the
     **`secretsScan.canaries`** key: a project-declared list of constant canary
     *prefixes* (never full values — a token-shaped entry is refused at config
     validation, so no canary value enters config or tree), matched literally so
@@ -263,7 +263,7 @@ one item, one yes/no question — never a grouped multi-option question.
     `runner config set secretsScan.canaries '<json array>' --scope project`, and
     records the declared shapes in `AGENTS.md` §Secrets. A **no** — or a project
     that never declares canary use — offers nothing and writes nothing: the
-    shipped default is `[]`, so no key means no canary rule (the #427 rule).
+    shipped default is `[]`, so no key means no canary rule (the config-defaults rule).
     Seeding the canary *values* is the operator's or Custodian's job, never this
     skill's.
 14. **Offer the workflow skills.** Propose installing them:
@@ -302,7 +302,7 @@ one item, one yes/no question — never a grouped multi-option question.
    forge is unavailable or the user declines forge setup, skip this step and
    list the two labels as a residual for the user to create manually later
    (never fail the whole scaffold on it).
-17. **Offer the gate-receipt handshake script (issue #954, slice 9-B).** The
+17. **Offer the gate-receipt handshake script.** The
    merge gate reads the verification gate's machine evidence as a
    `gate-receipt@1` document, and the producer (`runner gate-receipt run`) needs
    a gate **script** that speaks the handshake: invoked with `--json <path>`, it
