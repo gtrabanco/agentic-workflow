@@ -163,3 +163,29 @@ None. Every surface this unit adds has a shipped consumer in the same change:
 | `docRetention` config section | `src/retention/retention.mjs` (the trim gate), `config` CLI (generated), `init-workspace` |
 | `detail.retention` | the `unit-lane` close-out and the `workflow-status` consumer |
 | `retention-declaration@1` | `scripts/retention-declaration.mjs`, the four templates |
+
+## Path-protection records (2026-12-26, follow-up fix)
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/agentic-workflow/test/doc-retention.test.ts, packages/agentic-workflow/test/settled-carrier.test.ts | P2 | 2026-12-26 | execute-phase | red-first pins for the settle's canonical-order emission (the #651 seam the 2026-12-26 sweep exposed: settle output refused by the settled verifier)
+approval | packages/agentic-workflow/test/doc-retention.test.ts, packages/agentic-workflow/test/settled-carrier.test.ts | P2 | 2026-12-26 | human-owner | owner directed the fix on 2026-12-26: the writer must be idempotent and emit ordered
+justification | packages/agentic-workflow/src/retention/retention.ts | P2 | 2026-12-26 | execute-phase | green commit: settle emits required sections in UNIT_DOC_SETTLED_SECTIONS order, extras after, deterministic and idempotent
+```
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/agentic-workflow/test/doc-retention.test.ts, packages/agentic-workflow/test/settled-carrier.test.ts | P2 | 2026-12-26 | execute-phase | red-first pins for the settle's canonical-order emission (the #651 seam the 2026-12-26 sweep exposed)
+approval | packages/agentic-workflow/test/doc-retention.test.ts, packages/agentic-workflow/test/settled-carrier.test.ts | P2 | 2026-12-26 | human-owner | owner directed the fix on 2026-12-26: the writer must be idempotent and emit ordered
+justification | packages/agentic-workflow/src/retention/retention.ts | P2 | 2026-12-26 | execute-phase | green commit: settle emits required sections in UNIT_DOC_SETTLED_SECTIONS order
+```
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | .worktrees/feat-1179-settled-carrier-canonical-order/packages/agentic-workflow/test/doc-retention.test.ts, .worktrees/feat-1179-settled-carrier-canonical-order/packages/agentic-workflow/test/settled-carrier.test.ts | P2 | 2026-12-26 | execute-phase | red-first pins for the settle's canonical-order emission (the #651 seam the 2026-12-26 sweep exposed)
+approval | .worktrees/feat-1179-settled-carrier-canonical-order/packages/agentic-workflow/test/doc-retention.test.ts, .worktrees/feat-1179-settled-carrier-canonical-order/packages/agentic-workflow/test/settled-carrier.test.ts | P2 | 2026-12-26 | human-owner | owner directed the fix on 2026-12-26: the writer must be idempotent and emit ordered
+justification | .worktrees/feat-1179-settled-carrier-canonical-order/packages/agentic-workflow/src/retention/retention.ts | P2 | 2026-12-26 | execute-phase | green commit: settle emits required sections in UNIT_DOC_SETTLED_SECTIONS order
+```

@@ -194,6 +194,29 @@ const DEFAULT_CONFIG = Object.freeze({
   seamHook: null,
 });
 
+test("the settle projection emits the required sections in the settled carrier's canonical order", () => {
+  // The legacy carrier's order in older units puts `Acceptance criteria` late
+  // (feature 61 kept it beside `Specs` only in the templates). The settled verifier
+  // demands the settled order, so the settle — not the reader — aligns the carrier
+  // it emits (the 2026-12-26 sweep: 25 settled docs came out `section-misordered`).
+  const doc = specRefDoc({
+    "Acceptance criteria": "1. **AC1 (S1)** — the thing is done.",
+    Surfaces: "- `packages/x`",
+    "Risk tier": "standard",
+  });
+  const result = settleUnitDoc(doc);
+  assert.equal(result.ok, true, JSON.stringify(result.ok ? {} : result.errors));
+  const requiredOrder = ["## Specs", "## Acceptance criteria", "## Impact", "## Non-goals", "## Future cost", "## Known pre-existing issues", "## Log", "## References"];
+  const at = (heading: string): number => {
+    const idx = result.text.split("\n").indexOf(heading);
+    assert.notEqual(idx, -1, `${heading} present`);
+    return idx;
+  };
+  for (let k = 1; k < requiredOrder.length; k += 1) {
+    assert.ok(at(requiredOrder[k]) > at(requiredOrder[k - 1]), `${requiredOrder[k]} follows ${requiredOrder[k - 1]}`);
+  }
+});
+
 /* ------------------------------------------------------------- the settle */
 
 test("the settle projection keeps the permanent record and collapses the rest", () => {
