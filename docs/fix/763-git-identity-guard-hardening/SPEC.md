@@ -68,9 +68,9 @@ S6 is the incident this unit repairs; S7 is the dependency boundary answered by
 | Surface | Why it changes | Its consumers |
 |---|---|---|
 | `scripts/local-gate.mjs` | S2: the emitted `pre-push` hook runs `push-identity-check.mjs` before it honours the hatch, and the gate's own skip path keeps the step | every clone that installs the hook (`--install-hook`); `scripts/local-gate.test.mjs`; CI (`root-suite.yml` delegates to the same script) |
-| `packages/agentic-workflow/src/guard/git-identity.mjs` | S1: one exported predicate answering "does this disposition refuse every write?" so the pi guard, the hook and the checker share the rule instead of each reading `mode` | `packages/pi-agentic-workflow/src/guards/git-identity.ts`; `scripts/push-identity-check.mjs`; the schema package's `normalizeGuard` |
-| `packages/pi-agentic-workflow/src/guards/git-identity.ts` | S1/S3: `deny` is answered before the allow-list and before the consent store; `ask` is reachable only from an explicit operator origin | the extension's bash branch; `git-identity-guard.test.mjs` |
-| `packages/pi-agentic-workflow/src/guards/git-identity-consent.ts` | S3: the store records the *origin* it was granted from and refuses to answer a write whose origin is not an explicit operator request | `applyGitIdentityGuard`; `git-identity-guard.test.mjs` |
+| `packages/agentic-workflow/src/guard/git-identity.mjs` | S1: one exported predicate answering "does this disposition refuse every write?" so the pi guard, the hook and the checker share the rule instead of each reading `mode` | `packages/pi-core/src/guards/git-identity.ts`; `scripts/push-identity-check.mjs`; the schema package's `normalizeGuard` |
+| `packages/pi-core/src/guards/git-identity.ts` | S1/S3: `deny` is answered before the allow-list and before the consent store; `ask` is reachable only from an explicit operator origin | the extension's bash branch; `git-identity-guard.test.mjs` |
+| `packages/pi-core/src/guards/git-identity-consent.ts` | S3: the store records the *origin* it was granted from and refuses to answer a write whose origin is not an explicit operator request | `applyGitIdentityGuard`; `git-identity-guard.test.mjs` |
 | `packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` | S1/S3: the frozen reproducers — deny beats the allow-list and the store; a persisted grant cannot answer an agent-origin write | the pi package test run |
 | `scripts/push-identity-check.test.mjs` | S2/S4: the hook-level skip reproducer and the identity-resolution corpus | the root gate |
 | `scripts/identity-resolved.test.mjs` | S4: the new test-borne gate — the resolved identity (`--show-origin --get-all`, `git var` fallback) equals the approved profile | the root gate |
@@ -180,11 +180,11 @@ none
 - P2 — one shared predicate for `deny` and the deny-first order in the pi guard
   (validator: `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0)
   (Implements: S1)
-  - Relevant files: packages/agentic-workflow/src/guard/git-identity.mjs, packages/pi-agentic-workflow/src/guards/git-identity.ts
+  - Relevant files: packages/agentic-workflow/src/guard/git-identity.mjs, packages/pi-core/src/guards/git-identity.ts
 - P3 — the consent store records the origin and answers only an explicit operator origin
   (validator: `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0)
   (Implements: S3)
-  - Relevant files: packages/pi-agentic-workflow/src/guards/git-identity-consent.ts, packages/pi-agentic-workflow/src/guards/git-identity.ts
+  - Relevant files: packages/pi-core/src/guards/git-identity-consent.ts, packages/pi-core/src/guards/git-identity.ts
 - P4 — the non-skippable push-range identity check in the emitted hook and the gate's skip path
   (validator: `bun test scripts/push-identity-check.test.mjs` exits 0)
   (Implements: S2)
@@ -209,8 +209,8 @@ Embedded ledger for this S unit (owner: `skills/pre-execution-review/references/
 |---|---|---|---|---|---|
 | PE-001 | `repo-evidence` | The emitted `pre-push` hook exits 0 on `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` before running anything, so `push-identity-check.mjs` never runs under the hatch | `scripts/local-gate.mjs:872-875` (`hookBody()`), read at cut | cut | O2, O3 |
 | PE-002 | `repo-evidence` | The `push-identity` step is step id `push-identity` with `pushBase: true`; `selectSteps` drops a `pushBase` step only when no base is proven | `scripts/local-gate.mjs:287-300` and `:1023`, read at cut | cut | O2 |
-| PE-003 | `repo-evidence` | `applyGitIdentityGuard` consults `host.approved(consent)` before any origin question and `remember`s forever; `dispositionFor` maps `deny`→`block` but `questionFor` answers `null` first for an allow-listed local key | `packages/pi-agentic-workflow/src/guards/git-identity.ts:502, 583-590`, read at cut | cut | O1, O4 |
-| PE-004 | `repo-evidence` | The consent store is a `{gitIdentityConsent: {<project>: [<scope>:<key>]}}` document with no origin field; a corrupt file answers "no approvals" | `packages/pi-agentic-workflow/src/guards/git-identity-consent.ts:19-99`, read at cut | cut | O5, O6 |
+| PE-003 | `repo-evidence` | `applyGitIdentityGuard` consults `host.approved(consent)` before any origin question and `remember`s forever; `dispositionFor` maps `deny`→`block` but `questionFor` answers `null` first for an allow-listed local key | `packages/pi-core/src/guards/git-identity.ts:502, 583-590`, read at cut | cut | O1, O4 |
+| PE-004 | `repo-evidence` | The consent store is a `{gitIdentityConsent: {<project>: [<scope>:<key>]}}` document with no origin field; a corrupt file answers "no approvals" | `packages/pi-core/src/guards/git-identity-consent.ts:19-99`, read at cut | cut | O5, O6 |
 | PE-005 | `repo-evidence` | `GUARD_MODES` is `["allow","deny","ask"]` and `normalizeGitIdentity` resolves the guard disposition through `normalizeGuard(guardValue).gitIdentity` | `packages/agentic-workflow-schema/src/config.ts:127`, `git-identity.mjs:143`, read at cut | cut | O1 |
 | PE-006 | `repo-evidence` | `resolveIdentityProfile` merges global then project `approved`, and `query()` runs `git var GIT_AUTHOR_IDENT`/`GIT_COMMITTER_IDENT` — the fallback S4 names | `packages/agentic-workflow/src/guard/git-identity.mjs:130-186, 210-235`, read at cut | cut | O7 |
 | PE-007 | `repo-evidence` | `identity-hook-parity.test.mjs` is the carrier pattern S4 cites: a fixture repo, `-c`-passed identities, and both carriers asserted against one corpus | `scripts/identity-hook-parity.test.mjs:120-160`, read at cut | cut | O7 |

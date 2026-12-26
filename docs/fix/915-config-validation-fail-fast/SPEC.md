@@ -68,7 +68,7 @@ owner's dated triage comment is part of the issue and carries `S4`.
 
 ## Impact
 
-- `packages/pi-agentic-workflow/src/config/load.ts` is read by `routing/dispatch.ts`,
+- `packages/pi-core/src/config/load.ts` is read by `routing/dispatch.ts`,
   `settings/view.ts`, `extension/index.ts` (`session_start`, the settings console,
   the hook wiring) and every suite that loads a config. `ConfigProblem` gaining a
   field is additive for readers that build fixtures by hand (the dispatch suite
@@ -214,7 +214,7 @@ The issue's reproduction, frozen as the corpus the change must turn green
 - P2 — Implement the typed, file-named problem, the one renderer, the health
   notice and the session-start wiring (validator: `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 and `bun test packages/pi-agentic-workflow/test/dispatch-refusals.test.mjs` exits 0)
   (Implements: S1, S4)
-  - Relevant files: packages/pi-agentic-workflow/src/config/health.ts, packages/pi-agentic-workflow/src/config/load.ts, packages/pi-agentic-workflow/src/config/types.ts, packages/pi-agentic-workflow/src/routing/dispatch.ts, packages/pi-agentic-workflow/src/settings/view.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/settings/store.ts
+  - Relevant files: packages/pi-core/src/config/health.ts, packages/pi-core/src/config/load.ts, packages/pi-core/src/config/types.ts, packages/pi-core/src/routing/dispatch.ts, packages/pi-agentic-workflow/src/settings/view.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/settings/store.ts
 - P3 — Land the crate's RED corpus alone and observe it fail on the passing
   doctor and the unguarded writer (validator: `bun test packages/agentic-workflow/test/config-writer-guard.test.mjs` exits 1 and `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` reports failing cases)
   (Implements: S2, S3)
@@ -241,8 +241,8 @@ The issue's reproduction, frozen as the corpus the change must turn green
 
 | id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
 |----|----------------|-------|--------|-----------|---------------------------------|
-| PE-001 | repository | the pi loader answers `ConfigProblem{scope,path,message}` and discards the resolved path in `readText`/`loadScope`/`loadBaseScope`, so no problem can name its file | `packages/pi-agentic-workflow/src/config/load.ts:96-147` | current | O1, O4 |
-| PE-002 | repository | the dispatch refusal renders `${scope} config, ${path}: ${message}` and the suite pins that substring, so the file must be appended after it, never inserted | `packages/pi-agentic-workflow/src/routing/dispatch.ts:231-240`, `test/dispatch-refusals.test.mjs:71-77` | current | O2 |
+| PE-001 | repository | the pi loader answers `ConfigProblem{scope,path,message}` and discards the resolved path in `readText`/`loadScope`/`loadBaseScope`, so no problem can name its file | `packages/pi-core/src/config/load.ts:96-147` | current | O1, O4 |
+| PE-002 | repository | the dispatch refusal renders `${scope} config, ${path}: ${message}` and the suite pins that substring, so the file must be appended after it, never inserted | `packages/pi-core/src/routing/dispatch.ts:231-240`, `test/dispatch-refusals.test.mjs:71-77` | current | O2 |
 | PE-003 | repository | `session_start` loads the config twice and reads only `guardPlugins`/`telemetry`/`logSession`/`memory`; `problems` reaches nothing but `provisionEngram`'s `configInvalid` | `packages/pi-agentic-workflow/src/extension/index.ts:602-686` | current | O3 |
 | PE-004 | repository | the crate's `config validate` already names the file and `line:column`, exit 2 on issues, exit 0 clean | scratch run at `/tmp/r915/proj` (`.pi/pi-agentic-workflow.json` truncated at line 3) | current | O5, O10 |
 | PE-005 | repository | the doctor's `readText` returns `null` for any read error and `config-files` maps `null` to `exists: false`, so an unreadable file reports `not-applicable` | `packages/agentic-workflow/src/doctor/probes.mjs:124-130`, `src/doctor/checks.mjs:474-492` | current | O6 |
@@ -293,7 +293,7 @@ The issue's reproduction, frozen as the corpus the change must turn green
   `packages/agentic-workflow/`, `skills/init-workspace/`, `docs/`, or
   `.changeset/` (O11).
 - **AC7 (regression)** — the previously green suites stay green:
-  `bun test packages/pi-agentic-workflow/test/config-jsonc.test.mjs`,
+  `bun test packages/pi-core/test/config-jsonc.test.ts`,
   `test/untrusted-project-config.test.mjs`, `test/default-inherit.test.mjs`,
   `test/settings-console*.test.mjs`, `bun test packages/agentic-workflow/test/config-*.test.mjs`
   and `bun test packages/agentic-workflow/test/doctor.*.test.mjs` exit 0 (O11).

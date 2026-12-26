@@ -82,7 +82,7 @@ function skillCommands(): Array<{ name: string; source: string }> {
  */
 function nativeCommands() {
   const files = [
-    "packages/pi-agentic-workflow/src/routing/types.ts",
+    "packages/pi-core/src/routing/types.ts",
     "packages/pi-agentic-workflow/src/extension/log-session-command.ts",
   ];
   const commands = [];

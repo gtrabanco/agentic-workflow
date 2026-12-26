@@ -109,7 +109,7 @@ One criterion per requirement, each naming the check that proves it.
 - `packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts` — the one
   handover prompt both transports carry states the close-out final duty; still
   one composed prompt and pointer-shaped.
-- `packages/pi-agentic-workflow/src/guards/relay-complete.ts` — **new**, the
+- `packages/pi-core/src/guards/relay-complete.ts` — **new**, the
   write-time carrier: derives the post-write `status.md` bytes from a `write`
   or `edit` tool call and refuses one that leaves `State: Complete` while
   `completeTransitionFaults` returns any fault, naming the fault and the repair
@@ -267,7 +267,7 @@ none
   - Relevant files: packages/agentic-workflow/src/runner/unit-route.mjs, packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts
 - P4 — the pi Complete-transition guard and its shipped `tool_call` wiring (validator: `bun test packages/pi-agentic-workflow/test/relay-complete-guard.test.mjs` exits 0 AND `bun run --cwd packages/pi-agentic-workflow test` exits 0)
   (Implements: S2, S4)
-  - Relevant files: packages/pi-agentic-workflow/src/guards/relay-complete.ts, packages/pi-agentic-workflow/src/guards/plan-ledger.ts, packages/pi-agentic-workflow/src/extension/index.ts
+  - Relevant files: packages/pi-core/src/guards/relay-complete.ts, packages/pi-core/src/guards/plan-ledger.ts, packages/pi-agentic-workflow/src/extension/index.ts
 - P5 — the contract and READMEs carry the final duty and the transition gate in the same PR (validator: `bun test packages/agentic-workflow/test/relay-packet-check.test.mjs` exits 0 with the contract case AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0 AND `bun scripts/skill-lint.mjs` exits 0)
   (Implements: S5)
   - Relevant files: skills/unit-lane/references/RELAY.md, packages/agentic-workflow/README.md, packages/pi-agentic-workflow/README.md
@@ -329,7 +329,7 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **P3** — 2026-12-17, the seeding and handover surfaces landed at `3e750c942`: `unit-route --triage` names the close-out final duty on bootstrap/draft relay branches, and `agentic_workflow_dispatch_relay`'s one handover prompt carries it.
 - **E3** — 2026-12-17, the seeding and handover validators in the foreground: `bun test packages/agentic-workflow/test/relay-route.test.mjs` · exit 0 · 32 pass / 0 fail (pre-existing cases unchanged, issue #1016 seeding cases green); `bun test packages/pi-agentic-workflow/test/relay-dispatch-tool.test.mjs` · exit 0 · 21 pass / 0 fail (O8c and pre-existing O8 green).
 - **P4** — 2026-12-17, the pi guard landed at `bc8c5774a`: `relayCompleteGuard` derives the post-write `status.md`, runs `completeTransitionFaults` and the shipped `tool_call` handler refuses a faulting `State: Complete`.
-- **E4** — 2026-12-17, the pi guard validators in the foreground: `bun test packages/pi-agentic-workflow/test/relay-complete-guard.test.mjs` · exit 0 · 6 pass / 0 fail (guard G1-G5 + shipped handler G6); `bun test packages/pi-agentic-workflow/test/permission-layer.test.mjs packages/pi-agentic-workflow/test/plan-ledger-guard.test.mjs packages/pi-agentic-workflow/test/path-protection.test.mjs packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs packages/pi-agentic-workflow/test/receipt-guard.test.mjs` · exit 0 · 79 pass / 0 fail.
+- **E4** — 2026-12-17, the pi guard validators in the foreground: `bun test packages/pi-agentic-workflow/test/relay-complete-guard.test.mjs` · exit 0 · 6 pass / 0 fail (guard G1-G5 + shipped handler G6); `bun test packages/pi-agentic-workflow/test/permission-layer.test.mjs packages/pi-core/test/plan-ledger-guard.test.ts packages/pi-agentic-workflow/test/path-protection.test.mjs packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs packages/pi-agentic-workflow/test/receipt-guard.test.mjs` · exit 0 · 79 pass / 0 fail.
 - **P5** — 2026-12-17, the contract and READMEs landed at `e153f48e7`: `RELAY.md` §Receipt boundary and §Bootstrap publish the final duty and the Complete-transition gate; both package READMEs document the guard and mapped subpath.
 - **E5** — 2026-12-17, the contract/docs validators in the foreground: `bun test packages/agentic-workflow/test/relay-route.test.mjs` · exit 0 · 32 pass / 0 fail (contract case green); `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` · exit 0 · `PASS context budgets: 39 skills`; `skill-context --documents` · exit 0 · `PASS context documents: 9 budgeted documents`; `bun scripts/skill-lint.mjs` · exit 0 · `0 finding(s)`, `verdict: PASS`.
 - **P6** — 2026-12-17, release intent and state surfaces landed at `ba91449f1`: the changeset `.changeset/1016-relay-closeout-ladder.md`, the regenerated `docs/generated/units.md` and the journal fragment written through `runner journal write`.
@@ -366,5 +366,5 @@ none — #680 and #863 are merged.
 | `relay closeout` on a non-current receipt | `→ Next: /review-change <slug>` and `precondition: none` unchanged | the same suite's pre-existing `CO6`–`CO9` cases exit 0 |
 | `unit-route --triage` machine block | route, `next:`, rows, read-set and fingerprint byte-identical; only the `relay-next:` addendum grows | `bun test packages/agentic-workflow/test/relay-route.test.mjs` exits 0 with the pre-existing cases unchanged |
 | the one dispatch handover prompt | still pointer-shaped (≤12 lines), identical on both transports | `bun test packages/pi-agentic-workflow/test/relay-dispatch-tool.test.mjs` exits 0 with `O8` and the new `O8c` case |
-| pi extension's existing guards | path protection, plan-ledger guard, dispatch seam and receipt guard verdicts/order untouched | `bun test packages/pi-agentic-workflow/test/path-protection.test.mjs packages/pi-agentic-workflow/test/plan-ledger-guard.test.mjs packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs packages/pi-agentic-workflow/test/receipt-guard.test.mjs` exits 0 |
+| pi extension's existing guards | path protection, plan-ledger guard, dispatch seam and receipt guard verdicts/order untouched | `bun test packages/pi-agentic-workflow/test/path-protection.test.mjs packages/pi-core/test/plan-ledger-guard.test.ts packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs packages/pi-agentic-workflow/test/receipt-guard.test.mjs` exits 0 |
 | library exports map | the closed map and twin parity stay green with only the declared `./relay/complete` entry added | `bun test packages/agentic-workflow/test/runner.exports.test.mjs` exits 0 |

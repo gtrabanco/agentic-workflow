@@ -32,7 +32,7 @@ import { JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 import { FRAGMENT_DIR, JOURNAL_PATH, buildFacts, createMarker, hasJournal, purgeStaleMarkers, removeMarker } from "../auto-log-session.js";
 import type { GitReader, Marker } from "../auto-log-session.js";
-import type { LogSessionConfig } from "../config/types.js";
+import type { LogSessionConfig } from "@gtrabanco/pi-core/config/types";
 
 /** The slice of `pi` the wiring needs. Pi hands every handler its context. */
 export interface PiLike {

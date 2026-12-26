@@ -3,7 +3,7 @@
 The record file for the justifications the path-protection guard requires and for
 the ordering call the acceptance criteria leave open. The block's shape and
 authority are owned by the `path-protection-records@1` contract the guard reads
-(`packages/pi-agentic-workflow/src/config/path-policy.ts`); the `paths` cell is a
+(`packages/pi-core/src/config/path-policy.ts`); the `paths` cell is a
 glob, and `**/` is used so one row names the file whether the guard resolves it
 against a checkout root or a linked worktree inside it.
 

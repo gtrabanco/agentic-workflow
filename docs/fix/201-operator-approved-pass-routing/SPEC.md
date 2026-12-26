@@ -58,7 +58,7 @@ re-scope); corrections are appended under their own ids.
 
 ## Impact
 
-- `packages/pi-agentic-workflow/src/config/{types,schema,merge}.ts` — new
+- `packages/pi-core/src/config/{types,schema,merge}.ts` — new
   top-level config key; every existing key's validation must stay
   byte-identical (the strict validator's contract, D-E5).
 - `packages/agentic-workflow-schema/src/vocabularies.ts` — the pass-name
@@ -116,7 +116,7 @@ retire.
 - **Named high-risk item** — none — not a high-tier unit
 
 (Tier verdict, verbatim: `contract: risk-tier-verdict@1 · tier: standard ·
-reason: 1 path(s) carry executable content: packages/pi-agentic-workflow/src/config/types.ts ·
+reason: 1 path(s) carry executable content: packages/pi-core/src/config/types.ts ·
 reason_kind: executable-content · task_size: understood, contained_risk:
 contained, resumable_from_diff: true, ceremony: unit-doc, verification: gates ·
 signals: []` — computed 2026-11-08 with `bun scripts/ceremony.mjs tier
@@ -144,9 +144,9 @@ classify` over the planned paths.)
 
 ## Applicable tests
 
-- `packages/pi-agentic-workflow/test/config-schema-passes.test.ts` (new) —
+- `packages/pi-core/test/config-schema-passes.test.ts` (new) —
   strict-validator rows for `passes` (S1).
-- `packages/pi-agentic-workflow/test/config-merge-passes.test.ts` (new, beside
+- `packages/pi-core/test/config-merge-passes.test.ts` (new, beside
   the existing merge suite) — project-over-global merge of `passes`.
 - `packages/agentic-workflow/test/resolve-passes.test.ts` (new) — golden
   fixtures for the resolution chain, `auto` pass-through, chain pass-through,
@@ -184,11 +184,11 @@ classify` over the planned paths.)
   `thinking` is a thinking setting; an unknown pass name is rejected, an
   invalid model reference reports `$.passes.<name>.model`, and an absent
   `passes` key behaves exactly as today. (check: `bun test
-  packages/pi-agentic-workflow/test/config-schema-passes.test.ts` exits 0)
+  packages/pi-core/test/config-schema-passes.test.ts` exits 0)
 - **AC2** — `passes` merges project-over-global at entry and per route-key
   granularity (a project entry that sets only `model` keeps the global
   `thinking`), matching the merge rule every other route scope uses. (check:
-  `bun test packages/pi-agentic-workflow/test/config-merge-passes.test.ts`
+  `bun test packages/pi-core/test/config-merge-passes.test.ts`
   exits 0)
 - **AC3** — `agentic-workflow resolve-passes` reads the global and project
   config files (project wins, per the loader's merge rule) and prints a
@@ -249,10 +249,10 @@ classify` over the planned paths.)
   commit first (`test/config-schema-passes.test.mjs`,
   `test/config-merge-passes.test.mjs`), observed failing, then the
   `types.ts`/`schema.ts`/`merge.ts` implementation importing `PASS_NAMES`
-  (validator: `bun test packages/pi-agentic-workflow/test/config-schema-passes.test.ts
-  packages/pi-agentic-workflow/test/config-merge-passes.test.ts` exits 0)
+  (validator: `bun test packages/pi-core/test/config-schema-passes.test.ts
+  packages/pi-core/test/config-merge-passes.test.ts` exits 0)
   (Implements: S1, S1a, S2b)
-  Relevant files: packages/pi-agentic-workflow/src/config/{types,schema,merge}.ts
+  Relevant files: packages/pi-core/src/config/{types,schema,merge}.ts
 - P3 — RED then GREEN the crate's `resolve-passes` subcommand: red test
   commit first (`test/resolve-passes.test.mjs` — golden fixtures: absent pass
   + no default → inline; `auto` → `auto`; chain → chain; malformed selected
@@ -342,7 +342,7 @@ verification is the owner's).
   > The **`passes` config + `resolve-passes`** for spawned review passes: operator-defined named passes (which model/thinking level each `review-change --adversarial N` reviewer uses), resolution order, and the approval flow when a configured route is unavailable.
 - **E1** — 2026-11-08, `bun scripts/ceremony.mjs tier classify --paths <planned paths>` · exit 0 · `tier: standard`, `reason_kind: executable-content`, `signals: []`.
 - **E2** — 2026-11-08, `bun scripts/unit-route.mjs --triage 201-operator-approved-pass-routing` · exit 0 · 9 steps, none skipped; block pasted into `## Triaged steps`.
-- **E3** — 2026-11-08, `bun test packages/pi-agentic-workflow/test/config-schema-passes.test.ts packages/pi-agentic-workflow/test/config-merge-passes.test.ts` · exit 0 · 14 pass · 0 fail (O1, O2).
+- **E3** — 2026-11-08, `bun test packages/pi-core/test/config-schema-passes.test.ts packages/pi-core/test/config-merge-passes.test.ts` · exit 0 · 14 pass · 0 fail (O1, O2).
 - **E4** — 2026-11-08, `bun test packages/agentic-workflow/test/resolve-passes.test.ts` · exit 0 · 19 pass · 0 fail (O3–O6, O10; includes the golden fixtures and the refusal states).
 - **E5** — 2026-11-08, foreground golden run: `agentic-workflow resolve-passes --global <mktemp fixture>` · exit 0 · `review-code → pinned/passes.review-code`, `verify → auto`, `classify → inherit → pinned/commands.review-change`, `review-security` and `debt → pinned/commands.execute-phase` (cheap tier), an unconfigured pass with nothing declared → `inline/floor` with reason (O3, O4, O5, O10). Scratch fixture removed after the run.
 - **E6** — 2026-11-08, `bun scripts/skill-lint.mjs` · exit 0 · PASS; `bun scripts/check-skill-context.mjs` · exit 0 · PASS (29 skills); `--routes` · exit 0 · PASS (14 routes) (O7).

@@ -84,7 +84,7 @@ research.md | kept
 | `runner relay tiers <unit>` stdout block | resolved concrete model reference per leg tier, with its `source:` | at this unit's review |
 | the lane conductor's dispatch step (RELAY.md §Model routing) | the orders that pass `model`/`thinkingLevel` resolved from tiers output to `dispatch_relay` | at this unit's review |
 | pi-web `dispatch_relay` consent gate | n/a — unwired by design (AC4; the consent gate stays pi-web's alone) | n/a |
-| pi package per-command routing (`packages/pi-agentic-workflow/src/routing/dispatch.ts`) | n/a — its chain does not fire in a leg session (a leg starts from a handover prompt, not a slash command); untouched | n/a |
+| pi package per-command routing (`packages/pi-core/src/routing/dispatch.ts`) | n/a — its chain does not fire in a leg session (a leg starts from a handover prompt, not a slash command); untouched | n/a |
 
 ## Non-functional requirements
 
@@ -201,7 +201,7 @@ Cut from the plan pass (2026-12-03); claims provenance in `sources.md`, decision
 | PE-002 | the tier labels have one source: the catalog's `relay.legs` + `budget_tier` rows | `packages/agentic-workflow/src/relay/Packet.mjs:407-428` | repository | confirmed |
 | PE-003 | the fail-closed chain's one owner is `src/passes/resolve.mjs` with `commands.execute-phase` (cheap) and `commands.review-change` (review) as the routed commands | `packages/agentic-workflow/src/passes/resolve.mjs:8-35` | repository | confirmed |
 | PE-004 | route shapes carry `model` + `thinking`, `inherit` legal for both; chains are fallback orders max 4 entries | `packages/agentic-workflow/src/passes/resolve.mjs:66-104` | repository | confirmed |
-| PE-005 | the pi package's per-command routing machine never fires in a leg session (handover prompt, not a slash command) | issue #798 root cause 3 + `packages/pi-agentic-workflow/src/routing/dispatch.ts` | repository | confirmed |
+| PE-005 | the pi package's per-command routing machine never fires in a leg session (handover prompt, not a slash command) | issue #798 root cause 3 + `packages/pi-core/src/routing/dispatch.ts` | repository | confirmed |
 | PE-006 | fail-closed on no routed model is the charter's own API posture, not a new rule | `AGENTS.md:189` | repository | confirmed |
 
 ### Obligations

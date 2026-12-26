@@ -30,7 +30,7 @@
 // package's re-export, so a typo fails this package's build instead of staging an
 // unusable config in a user's project.
 
-import type { ProviderConfig } from "@gtrabanco/pi-agentic-workflow/dist/config/presets.js";
+import type { ProviderConfig } from "@gtrabanco/pi-core/config/presets";
 
 export const NAN_EMBED_PROFILE = Object.freeze({
   baseUrl: "https://api.nan.builders/v1",

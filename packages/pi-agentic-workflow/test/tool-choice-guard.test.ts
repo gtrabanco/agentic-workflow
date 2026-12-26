@@ -18,8 +18,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { enforceToolChoice } from "../dist/guards/tool-choice.js";
-import { DEFAULT_TOOL_CHOICE } from "../dist/config/types.js";
+import { enforceToolChoice } from "@gtrabanco/pi-core/guards/tool-choice";
+import { DEFAULT_TOOL_CHOICE } from "@gtrabanco/pi-core/config/types";
 
 const BOTH = { rg: true, bun: true };
 const NONE = { rg: false, bun: false };

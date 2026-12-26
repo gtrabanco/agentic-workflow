@@ -9,7 +9,7 @@ writes the repository's own path-protection floor requires the unit to declare
 ## Path-protection records
 
 `**/*.test.*` is a frozen class under the shipped floor
-(`packages/pi-agentic-workflow/src/config/path-policy.ts`,
+(`packages/pi-core/src/config/path-policy.ts`,
 `SHIPPED_PATH_POLICY`): a pre-freeze `create` needs nothing, a pre-freeze
 `modify` needs a `justification` row. One file is modified — an additive change
 to the drift gate's claim model (a new publisher kind plus its own case); no

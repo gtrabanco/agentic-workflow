@@ -31,12 +31,12 @@
 
 import { spawnSync } from "node:child_process";
 
-import { installedCandidate, runnerLaunch } from "../runner-bin.js";
-import type { RunnerAnswer } from "../runner-bin.js";
+import { installedCandidate, runnerLaunch } from "@gtrabanco/pi-core/runner-bin";
+import type { RunnerAnswer } from "@gtrabanco/pi-core/runner-bin";
 import type { CommandRegistrar } from "./factory.js";
-import type { DispatchOutcome, InvocationContext, ModelRef } from "../routing/types.js";
+import type { DispatchOutcome, InvocationContext, ModelRef } from "@gtrabanco/pi-core/routing/types";
 
-import { DRAFT_COMMAND, FLOW_COMMAND } from "../routing/types.js";
+import { DRAFT_COMMAND, FLOW_COMMAND } from "@gtrabanco/pi-core/routing/types";
 
 /** Re-exported so a reader of this module finds the names it registers. */
 export { DRAFT_COMMAND, FLOW_COMMAND };

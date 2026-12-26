@@ -13,27 +13,27 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import type { SelectListTheme } from "@earendil-works/pi-tui";
 
-import { loadConfig } from "../config/load.js";
-import { configHealthNotice } from "../config/health.js";
-import { evaluateToolCall, isProtectedPath, isScratchPath, normalizeTarget } from "../config/path-policy.js";
-import { applyGitIdentityGuard, findGitConfigWrites, guardOptions, scratchDirs } from "../guards/git-identity.js";
+import { loadConfig } from "@gtrabanco/pi-core/config/load";
+import { configHealthNotice } from "@gtrabanco/pi-core/config/health";
+import { evaluateToolCall, isProtectedPath, isScratchPath, normalizeTarget } from "@gtrabanco/pi-core/config/path-policy";
+import { applyGitIdentityGuard, findGitConfigWrites, guardOptions, scratchDirs } from "@gtrabanco/pi-core/guards/git-identity";
 import { parseRunnerCitation, readRunnerMapping, runnerCitationRefusal } from "./runner-citation.js";
-import { startGuardPlugins } from "../guards/plugin-core.js";
-import { enforceToolChoice } from "../guards/tool-choice.js";
-import type { ToolChoiceAvailability, ToolChoiceDecision } from "../guards/tool-choice.js";
+import { startGuardPlugins } from "@gtrabanco/pi-core/guards/plugin-core";
+import { enforceToolChoice } from "@gtrabanco/pi-core/guards/tool-choice";
+import type { ToolChoiceAvailability, ToolChoiceDecision } from "@gtrabanco/pi-core/guards/tool-choice";
 import { resolveToolChoiceAvailability } from "@gtrabanco/agentic-workflow/tool-choice/availability";
-import { createGitIdentityConsentStore, gitIdentityConsentPath } from "../guards/git-identity-consent.js";
-import { DEFAULT_TOOL_CHOICE, THINKING_LEVELS } from "../config/types.js";
-import type { EffectiveConfig, GuardMode } from "../config/types.js";
+import { createGitIdentityConsentStore, gitIdentityConsentPath } from "@gtrabanco/pi-core/guards/git-identity-consent";
+import { DEFAULT_TOOL_CHOICE, THINKING_LEVELS } from "@gtrabanco/pi-core/config/types";
+import type { EffectiveConfig, GuardMode } from "@gtrabanco/pi-core/config/types";
 import { createExtension } from "./factory.js";
 import type { CommandRegistrar } from "./factory.js";
 import { readGitStatusBounded } from "./receipt-guard.js";
-import { planLedgerGuard } from "../guards/plan-ledger.js";
-import { relayCompleteGuard } from "../guards/relay-complete.js";
-import type { DialogBlockedKind, InvocationContext, SettingsUi } from "../routing/types.js";
+import { planLedgerGuard } from "@gtrabanco/pi-core/guards/plan-ledger";
+import { relayCompleteGuard } from "@gtrabanco/pi-core/guards/relay-complete";
+import type { DialogBlockedKind, InvocationContext, SettingsUi } from "@gtrabanco/pi-core/routing/types";
 import { createPickerComponent, PICKER_MAX_VISIBLE, pagedSelect } from "../settings/picker.js";
-import { createHintStore, createSerenaReadinessStore, stateFilePath } from "../routing/state.js";
-import { createSerenaReadinessGate, readInitWorkspaceRevision } from "../routing/serena-readiness.js";
+import { createHintStore, createSerenaReadinessStore, stateFilePath } from "@gtrabanco/pi-core/routing/state";
+import { createSerenaReadinessGate, readInitWorkspaceRevision } from "@gtrabanco/pi-core/routing/serena-readiness";
 import { createTelemetryWiring, type TelemetryWiring } from "./telemetry-wiring.js";
 import { resolveIdentity } from "../telemetry-identity.js";
 import { runAutoReconstruct } from "../telemetry-reconstruct-once.js";
@@ -41,7 +41,7 @@ import { execFileSync } from "node:child_process";
 import { createAutoLogSessionWiring, type AutoLogSessionWiring } from "./auto-log-session-wiring.js";
 import { stampWorktreeSession } from "../worktree-session.js";
 import { registerSessionTitles } from "./session-titles-wiring.js";
-import { createStateFlowLifecycle, type StateFlowBackend, type StateFlowLifecycle } from "../stateflow/lifecycle.js";
+import { createStateFlowLifecycle, type StateFlowBackend, type StateFlowLifecycle } from "@gtrabanco/pi-core/stateflow/lifecycle";
 import { createRelayDispatchWiring } from "./relay-dispatch-wiring.js";
 import { createHooksWiring } from "./hooks-wiring.js";
 import type { HooksContext } from "./hooks-wiring.js";
@@ -50,7 +50,7 @@ import { provisionEngram, readDeclaredServerNamesFrom, readInstalledPackageSourc
 import type { EngramServerConfig } from "./engram.js";
 import { runSettingsConsole } from "../settings/console.js";
 import { readConfigFile, writeConfigFile } from "../settings/store.js";
-import { SETTINGS_COMMAND } from "../routing/types.js";
+import { SETTINGS_COMMAND } from "@gtrabanco/pi-core/routing/types";
 
 /**
  * Pi adapter — the only file in the package that imports Pi values (SPEC
@@ -85,7 +85,7 @@ type PiThinkingLevel = Parameters<ExtensionAPI["setThinkingLevel"]>[0];
 
 /**
  * Compile-time drift guard (SPEC "Risks": Pi can add thinking levels). The
- * mirrored union in `config/types.ts` must stay equal to Pi's; when it changes,
+ * mirrored union in `@gtrabanco/pi-core/config/types` must stay equal to Pi's; when it changes,
  * this stops compiling instead of rejecting a valid level at runtime.
  */
 type ThinkingLevelsMirrorMatchesPi = [PiThinkingLevel] extends [(typeof THINKING_LEVELS)[number]]
@@ -545,7 +545,7 @@ export default function extension(pi: ExtensionAPI): void {
   // call: the dispatcher never holds a session-bound object.
   // Issue #863 — the Relay dispatch seam: a leg never dispatches on the
   // dispatcher's own model, so the pending leg's tier reference is filled into
-  // the call at the moment it is made (owner: `routing/relay-dispatch.ts`).
+  // the call at the moment it is made (owner: `@gtrabanco/pi-core/routing/relay-dispatch`).
   const relayDispatch = createRelayDispatchWiring({ agentDir });
   const hooksWiring = createHooksWiring({ agentDir });
   // Issue #514 — the git identity guard's persisted approvals: one file of its

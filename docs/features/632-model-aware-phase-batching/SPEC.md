@@ -120,7 +120,7 @@ replaced — the preset's billing tier map, its four ladders, its tier routing a
 the whole-unit executor mode all stay exactly as they are:
 
 ```console
-$ rg -c 'phaseBatching' packages/pi-agentic-workflow/src/config/types.ts
+$ rg -c 'phaseBatching' packages/pi-core/src/config/types.ts
 0   # before this unit: the key does not exist, which is why nothing can be retired
 $ rg -c 'max_phases_per_context' packages/pi-nan-agentic-workflow/src/preset.ts
 0   # the capability record is new data, never a superseded one
@@ -148,7 +148,7 @@ capability record the policy reads), so no row is `orphan`.
 - **Named high-risk item** — none — not a high-tier unit
 
 `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify
---paths packages/agentic-workflow-schema/src/phase-batching.ts,packages/agentic-workflow-schema/src/vocabularies.ts,packages/pi-nan-agentic-workflow/src/preset.ts,packages/pi-nan-agentic-workflow/src/phase-batching.ts,packages/pi-nan-agentic-workflow/src/extension.ts,packages/pi-nan-agentic-workflow/test/phase-batching.test.mjs,packages/pi-agentic-workflow/src/config/types.ts,packages/pi-agentic-workflow/src/config/schema.ts,packages/pi-agentic-workflow/src/config/defaults.ts,packages/pi-agentic-workflow/src/config/extension.ts,packages/pi-agentic-workflow/agentic-workflow.config.json,docs/features/632-model-aware-phase-batching/SPEC.md`
+--paths packages/agentic-workflow-schema/src/phase-batching.ts,packages/agentic-workflow-schema/src/vocabularies.ts,packages/pi-nan-agentic-workflow/src/preset.ts,packages/pi-nan-agentic-workflow/src/phase-batching.ts,packages/pi-nan-agentic-workflow/src/extension.ts,packages/pi-nan-agentic-workflow/test/phase-batching.test.mjs,packages/pi-core/src/config/types.ts,packages/pi-core/src/config/schema.ts,packages/pi-core/src/config/defaults.ts,packages/pi-core/src/config/extension.ts,packages/pi-agentic-workflow/agentic-workflow.config.json,docs/features/632-model-aware-phase-batching/SPEC.md`
 answers `tier: standard`, `reason_kind: executable-content` (eleven paths carry
 executable content), `signals: []` (`E2`).
 
@@ -238,13 +238,13 @@ scope, not deferrals of this one.
   (Implements: S2, S3, S4, S5, S8)
   - Relevant files: packages/pi-nan-agentic-workflow/src/phase-batching.ts, packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-11.jsonc, packages/pi-nan-agentic-workflow/package.json, packages/pi-nan-agentic-workflow/README.md
 - P5 — Declare the config key in the extension section, test-first: cut
-  `packages/pi-agentic-workflow/test/config-schema-phase-batching.test.mjs` red,
+  `packages/pi-core/test/config-schema-phase-batching.test.ts` red,
   then add `phaseBatching` to `src/config/{types,schema,defaults}.ts` and
   regenerate the committed `agentic-workflow.config.json` descriptor from the
   same source (validator: `bun test test/config-schema-phase-batching.test.mjs`
   exits 0 and `bun test test/config-extension.test.mjs` exits 0)
   (Implements: S6, S8)
-  - Relevant files: packages/pi-agentic-workflow/src/config/types.ts, packages/pi-agentic-workflow/src/config/schema.ts, packages/pi-agentic-workflow/src/config/defaults.ts, packages/pi-agentic-workflow/src/config/extension.ts, packages/pi-agentic-workflow/agentic-workflow.config.json
+  - Relevant files: packages/pi-core/src/config/types.ts, packages/pi-core/src/config/schema.ts, packages/pi-core/src/config/defaults.ts, packages/pi-core/src/config/extension.ts, packages/pi-agentic-workflow/agentic-workflow.config.json
 - P6 — Add the command that prints the recommendation from a live session:
   `src/phase-batching-command.ts` (flag parsing, the config read through the
   main package's `loadConfig`, the rendered envelope) and its registration in

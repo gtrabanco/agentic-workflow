@@ -12,11 +12,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { loadConfig, configFilePaths } from "../dist/config/load.js";
-import { effectiveRoute } from "../dist/config/merge.js";
-import { DEFAULT_CONFIG, DEFAULT_ROUTE } from "../dist/config/defaults.js";
-import { SHIPPED_PATH_POLICY } from "../dist/config/path-policy.js";
-import { SETTINGS_COMMAND } from "../dist/routing/types.js";
+import { loadConfig, configFilePaths } from "@gtrabanco/pi-core/config/load";
+import { effectiveRoute } from "@gtrabanco/pi-core/config/merge";
+import { DEFAULT_CONFIG, DEFAULT_ROUTE } from "@gtrabanco/pi-core/config/defaults";
+import { SHIPPED_PATH_POLICY } from "@gtrabanco/pi-core/config/path-policy";
+import { SETTINGS_COMMAND } from "@gtrabanco/pi-core/routing/types";
 import { createSession } from "./helpers/session.ts";
 
 const agentDir = "/fixture/agent";

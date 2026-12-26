@@ -206,7 +206,7 @@ exists.
   the new cases present in `test/restore-after-settle.test.mjs` and
   `test/shipped-adapter.test.mjs`).
   - Relevant files: packages/pi-agentic-workflow/src/extension/index.ts,
-    packages/pi-agentic-workflow/src/routing/dispatch.ts,
+    packages/pi-core/src/routing/dispatch.ts,
     packages/pi-agentic-workflow/test/restore-after-settle.test.mjs,
     packages/pi-agentic-workflow/test/shipped-adapter.test.mjs
 - P7 — AC6 re-verification against pi 1.1.0 + baselines: re-run the two-leg

@@ -36,7 +36,7 @@ import { spawnSync } from "node:child_process";
 import { fragmentName, JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 import { FRAGMENT_DIR, JOURNAL_PATH, MARKER_DIR, sandboxGitEnv } from "./auto-log-session.js";
-import { runnerBin } from "./runner-bin.js";
+import { runnerBin } from "@gtrabanco/pi-core/runner-bin";
 import type { GitReader } from "./auto-log-session.js";
 
 /** The contract id of the record this module writes and reads. */

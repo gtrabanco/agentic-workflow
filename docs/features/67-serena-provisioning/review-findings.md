@@ -7,8 +7,8 @@
 | F1 | `scripts/pin-watch.mjs:199-218` | review-code | med | fix-now | folded: yes (b2f0502c) | yes |
 | VF-1 | 5c321aa9… | code | med | confirmed | spawnSync("gh", …) lacked timeout: 30_000 while npmLatest() had it — added to both openIssues() and createIssue() | |
 | R-2 | | review-security | low | proposal | user-routed — npm audit of @bacnh85/pi-serena@0.10.0 showed 0 vulnerabilities; package is benign (MIT, no scripts, 0 deps, 20+ releases) | n/a |
-| N-3 | `packages/pi-agentic-workflow/src/routing/state.ts:1` | review-code | low | ignore | writeFileSync import is actively used inside writeThrough() closure — false positive | |
-| N-4 | `packages/pi-agentic-workflow/src/routing/serena-readiness.ts` | review-code | low | ignore | recorded?.state === "ready" guard short-circuits before .revision access — false positive | |
+| N-3 | `packages/pi-core/src/routing/state.ts:1` | review-code | low | ignore | writeFileSync import is actively used inside writeThrough() closure — false positive | |
+| N-4 | `packages/pi-core/src/routing/serena-readiness.ts` | review-code | low | ignore | recorded?.state === "ready" guard short-circuits before .revision access — false positive | |
 | N-5 | `scripts/version-parity-gate.mjs:211` | review-code | low | ignore | index += 1 is intentional rename-pair skip — stylistic only, correct as-is | |
 
 ## Review Cycle 2 (context-clean end review, clean pass)

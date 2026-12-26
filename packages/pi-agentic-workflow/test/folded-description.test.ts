@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readCatalogue, readSkillMeta } from "../dist/routing/catalogue.js";
+import { readCatalogue, readSkillMeta } from "@gtrabanco/pi-core/routing/catalogue";
 
 const PKG_DIR = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const bundleSkills = join(PKG_DIR, "skills");

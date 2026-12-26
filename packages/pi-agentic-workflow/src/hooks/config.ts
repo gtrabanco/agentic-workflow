@@ -22,7 +22,7 @@ import {
  * `SessionEnd` → `session:end`); every other Claude Code event name is refused
  * `config-invalid` — this dispatcher has no seam for it.
  *
- * The rules this module owns, mirroring `../config/load.ts`:
+ * The rules this module owns, mirroring `@gtrabanco/pi-core/config/load`:
  *  - a MISSING file resolves to a clean no-op (the degradation notice is the
  *    wiring's one-time job, not a problem);
  *  - a PRESENT-but-invalid file is a problem — the dispatcher degrades to a
@@ -114,7 +114,7 @@ export interface LoadHooksConfigInput {
 
 const NOT_THERE = new Set(["ENOENT", "ENOTDIR"]);
 /** Absent is `null`; present-but-unreadable throws so the caller records it
- *  (the same contract as `../config/load.ts`). A top-level import, never
+ *  (the same contract as `@gtrabanco/pi-core/config/load`). A top-level import, never
  *  `require`: this is ESM, and `require` exists under bun but not under node. */
 const readIfExists = (path: string, readFile?: (path: string) => string | null): string | null => {
   if (readFile) return readFile(path);

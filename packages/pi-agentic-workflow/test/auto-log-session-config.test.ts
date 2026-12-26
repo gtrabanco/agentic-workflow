@@ -9,8 +9,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { DEFAULT_CONFIG } from "../dist/config/defaults.js";
-import { configFilePaths, loadConfig } from "../dist/config/load.js";
+import { DEFAULT_CONFIG } from "@gtrabanco/pi-core/config/defaults";
+import { configFilePaths, loadConfig } from "@gtrabanco/pi-core/config/load";
 
 const agentDir = "/fixture/agent";
 const cwd = "/fixture/repo";

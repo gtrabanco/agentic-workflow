@@ -16,8 +16,8 @@ import {
   clearProviderPresets,
   findProviderPreset,
   getEmbedProfiles,
-} from "@gtrabanco/pi-agentic-workflow/dist/config/presets.js";
-import { applyEmbedProfile, planEmbedProfile } from "@gtrabanco/pi-agentic-workflow/dist/config/embed-profile.js";
+} from "@gtrabanco/pi-core/config/presets";
+import { applyEmbedProfile, planEmbedProfile } from "@gtrabanco/pi-core/config/embed-profile";
 import extension from "../dist/extension.js";
 import { NAN_EMBED_PROFILE } from "../dist/embed-profile.js";
 import { PROVIDER } from "../dist/preset.js";

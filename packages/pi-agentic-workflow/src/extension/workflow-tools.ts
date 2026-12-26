@@ -24,7 +24,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { installedCandidate, runnerLaunch } from "../runner-bin.js";
+import { installedCandidate, runnerLaunch } from "@gtrabanco/pi-core/runner-bin";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -32,8 +32,8 @@ import { PUBLISHED_RUNNER_SUBCOMMANDS } from "./runner-subcommands.generated.js"
 
 import type { Envelope } from "@gtrabanco/agentic-workflow-schema";
 
-import { runSensor } from "../conductor/sensor.js";
-import type { EnvelopeLike, SensorResult } from "../conductor/types.js";
+import { runSensor } from "@gtrabanco/pi-core/conductor/sensor";
+import type { EnvelopeLike, SensorResult } from "@gtrabanco/pi-core/conductor/types";
 
 /** The pi namespace every workflow tool registers under (issue #274 P1). */
 export const WORKFLOW_TOOLS_NAMESPACE = {

@@ -183,7 +183,7 @@ none
   pass-through, wired into `tool_call`
   (validator: `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0)
   (Implements: S2)
-  - Relevant files: packages/pi-agentic-workflow/src/guards/git-identity.ts, packages/pi-agentic-workflow/src/guards/git-identity-consent.ts, packages/pi-agentic-workflow/src/extension/index.ts
+  - Relevant files: packages/pi-core/src/guards/git-identity.ts, packages/pi-core/src/guards/git-identity-consent.ts, packages/pi-agentic-workflow/src/extension/index.ts
 - P8 — the GIT_DIR scrub reaches the per-file and package-suite entry points
   (validator: `bun test scripts/git-env.test.mjs` exits 0)
   (Implements: S9)

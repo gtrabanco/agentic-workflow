@@ -116,7 +116,7 @@ One observable criterion per requirement, each naming the check that proves it.
 
 ## Impact
 
-- `packages/pi-agentic-workflow/src/conductor/` gains three modules
+- `packages/pi-core/src/conductor/` gains three modules
   (`journal.ts`, `resume.ts`, `supervisor.ts`) and `index.ts` re-exports them;
   `loop.ts` gains the run boundary rows and the reconcile gate behind two new
   optional `LoopDeps` fields, so every existing caller keeps its behaviour when
@@ -188,7 +188,7 @@ none
 
 ## Applicable tests
 
-`packages/pi-agentic-workflow/test/conductor-journal.test.mjs`,
+`packages/pi-core/test/conductor-journal.test.ts`,
 `conductor-resume.test.mjs`, `conductor-loop-resume.test.mjs`,
 `conductor-supervisor.test.mjs`, `conductor-crash-resume.test.mjs` (the
 SIGKILL end-to-end), plus the untouched `conductor-loop.test.mjs` as the
@@ -225,37 +225,37 @@ regression witness.
 - P1 — the run journal: the row reader/writer and the interrupted-run detector.
   (validator: `bun test test/conductor-journal.test.mjs` exits 0)
   (Implements: S1, S4)
-  Relevant files: packages/pi-agentic-workflow/src/conductor/journal.ts,
-  packages/pi-agentic-workflow/test/conductor-journal.test.mjs
+  Relevant files: packages/pi-core/src/conductor/journal.ts,
+  packages/pi-core/test/conductor-journal.test.ts
 - P2 — the resume gate: the crash-verdict reader and the loop's next action
   from it, failing closed to `AMBIGUOUS` when the verdict is unreadable.
   (validator: `bun test test/conductor-resume.test.mjs` exits 0)
   (Implements: S1, S3)
-  Relevant files: packages/pi-agentic-workflow/src/conductor/resume.ts,
-  packages/pi-agentic-workflow/test/conductor-resume.test.mjs
+  Relevant files: packages/pi-core/src/conductor/resume.ts,
+  packages/pi-core/test/conductor-resume.test.ts
 - P3 — the operator supervisor renderer: a pure function over the spec whose
   output is one dependency-free POSIX shell script.
   (validator: `bun test test/conductor-supervisor.test.mjs` exits 0)
   (Implements: S1, S2, S5)
-  Relevant files: packages/pi-agentic-workflow/src/conductor/supervisor.ts,
-  packages/pi-agentic-workflow/test/conductor-supervisor.test.mjs
+  Relevant files: packages/pi-core/src/conductor/supervisor.ts,
+  packages/pi-core/test/conductor-supervisor.test.ts
 - P4 — the loop's run boundary: `run/start` before the first sensor and
   `run/stop` on every terminal return.
   (validator: `bun test test/conductor-loop-resume.test.mjs test/conductor-loop.test.mjs`
   exits 0)
   (Implements: S1, S2, S4)
-  Relevant files: packages/pi-agentic-workflow/src/conductor/loop.ts,
-  packages/pi-agentic-workflow/src/conductor/types.ts
+  Relevant files: packages/pi-core/src/conductor/loop.ts,
+  packages/pi-core/src/conductor/types.ts
 - P5 — the loop's reconcile gate: the first iteration consults the gate and an
   `AMBIGUOUS` verdict halts before any invocation.
   (validator: `bun test test/conductor-loop-resume.test.mjs` exits 0)
   (Implements: S1, S3)
-  Relevant files: packages/pi-agentic-workflow/src/conductor/loop.ts,
-  packages/pi-agentic-workflow/test/conductor-loop-resume.test.mjs
+  Relevant files: packages/pi-core/src/conductor/loop.ts,
+  packages/pi-core/test/conductor-loop-resume.test.ts
 - P6 — the conductor module's public exports for the new surfaces.
   (validator: `bun run build` exits 0)
   (Implements: S1)
-  Relevant files: packages/pi-agentic-workflow/src/conductor/index.ts
+  Relevant files: packages/pi-core/src/conductor/index.ts
 - P7 — the `advance` flags: `--resume` and `--print-supervisor` through one
   parser shared with the entry.
   (validator: `bun test test/conductor-resume.test.mjs` exits 0)
@@ -270,8 +270,8 @@ regression witness.
   mid-run, restarted by the rendered supervisor, completing unattended.
   (validator: `bun test test/conductor-crash-resume.test.mjs` exits 0)
   (Implements: S2, S3, S4)
-  Relevant files: packages/pi-agentic-workflow/test/conductor-crash-resume.test.mjs,
-  packages/pi-agentic-workflow/test/fixtures/advance-runner.mjs
+  Relevant files: packages/pi-core/test/conductor-crash-resume.test.ts,
+  packages/pi-core/test/fixtures/advance-runner.ts
 - P10 — the operator runbook in the package README.
   (validator: `rg -c 'stop-crash-ambiguous' packages/pi-agentic-workflow/README.md`
   matches 1)

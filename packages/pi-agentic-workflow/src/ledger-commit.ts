@@ -26,7 +26,7 @@
 
 import { spawnSync as nodeSpawnSync } from "node:child_process";
 
-import { runnerBin } from "./runner-bin.js";
+import { runnerBin } from "@gtrabanco/pi-core/runner-bin";
 
 /** What the commit concluded. `skipped` is an absence, never a failure. */
 export interface LedgerCommitOutcome {

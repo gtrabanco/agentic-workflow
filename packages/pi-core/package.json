@@ -1,0 +1,297 @@
+{
+  "name": "@gtrabanco/pi-core",
+  "version": "5.0.3",
+  "description": "Host-neutral core of the agentic-workflow Pi integration: routing, conductor, guards, config, state flow, telemetry, and the capability manifest every host adapter composes.",
+  "keywords": [
+    "agentic-workflow",
+    "pi",
+    "workflow",
+    "model-routing",
+    "host-neutral"
+  ],
+  "license": "MIT",
+  "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gtrabanco/agentic-workflow.git",
+    "directory": "packages/pi-core"
+  },
+  "homepage": "https://github.com/gtrabanco/agentic-workflow/tree/main/packages/pi-core#readme",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts",
+      "require": "./src/index.ts"
+    },
+    "./conductor": {
+      "types": "./dist/conductor.d.ts",
+      "import": "./src/conductor.ts",
+      "require": "./src/conductor.ts"
+    },
+    "./conductor/closeout": {
+      "types": "./dist/conductor/closeout.d.ts",
+      "import": "./src/conductor/closeout.ts",
+      "require": "./src/conductor/closeout.ts"
+    },
+    "./conductor/decide": {
+      "types": "./dist/conductor/decide.d.ts",
+      "import": "./src/conductor/decide.ts",
+      "require": "./src/conductor/decide.ts"
+    },
+    "./conductor/index": {
+      "types": "./dist/conductor/index.d.ts",
+      "import": "./src/conductor/index.ts",
+      "require": "./src/conductor/index.ts"
+    },
+    "./conductor/invoke": {
+      "types": "./dist/conductor/invoke.d.ts",
+      "import": "./src/conductor/invoke.ts",
+      "require": "./src/conductor/invoke.ts"
+    },
+    "./conductor/journal": {
+      "types": "./dist/conductor/journal.d.ts",
+      "import": "./src/conductor/journal.ts",
+      "require": "./src/conductor/journal.ts"
+    },
+    "./conductor/loop": {
+      "types": "./dist/conductor/loop.d.ts",
+      "import": "./src/conductor/loop.ts",
+      "require": "./src/conductor/loop.ts"
+    },
+    "./conductor/resume": {
+      "types": "./dist/conductor/resume.d.ts",
+      "import": "./src/conductor/resume.ts",
+      "require": "./src/conductor/resume.ts"
+    },
+    "./conductor/sensor": {
+      "types": "./dist/conductor/sensor.d.ts",
+      "import": "./src/conductor/sensor.ts",
+      "require": "./src/conductor/sensor.ts"
+    },
+    "./conductor/snapshot": {
+      "types": "./dist/conductor/snapshot.d.ts",
+      "import": "./src/conductor/snapshot.ts",
+      "require": "./src/conductor/snapshot.ts"
+    },
+    "./conductor/supervisor": {
+      "types": "./dist/conductor/supervisor.d.ts",
+      "import": "./src/conductor/supervisor.ts",
+      "require": "./src/conductor/supervisor.ts"
+    },
+    "./conductor/types": {
+      "types": "./dist/conductor/types.d.ts",
+      "import": "./src/conductor/types.ts",
+      "require": "./src/conductor/types.ts"
+    },
+    "./conductor/urgency": {
+      "types": "./dist/conductor/urgency.d.ts",
+      "import": "./src/conductor/urgency.ts",
+      "require": "./src/conductor/urgency.ts"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "import": "./src/config.ts",
+      "require": "./src/config.ts"
+    },
+    "./config/decision-profiles": {
+      "types": "./dist/config/decision-profiles.d.ts",
+      "import": "./src/config/decision-profiles.ts",
+      "require": "./src/config/decision-profiles.ts"
+    },
+    "./config/defaults": {
+      "types": "./dist/config/defaults.d.ts",
+      "import": "./src/config/defaults.ts",
+      "require": "./src/config/defaults.ts"
+    },
+    "./config/embed-profile": {
+      "types": "./dist/config/embed-profile.d.ts",
+      "import": "./src/config/embed-profile.ts",
+      "require": "./src/config/embed-profile.ts"
+    },
+    "./config/extension": {
+      "types": "./dist/config/extension.d.ts",
+      "import": "./src/config/extension.ts",
+      "require": "./src/config/extension.ts"
+    },
+    "./config/health": {
+      "types": "./dist/config/health.d.ts",
+      "import": "./src/config/health.ts",
+      "require": "./src/config/health.ts"
+    },
+    "./config/index": {
+      "types": "./dist/config/index.d.ts",
+      "import": "./src/config/index.ts",
+      "require": "./src/config/index.ts"
+    },
+    "./config/load": {
+      "types": "./dist/config/load.d.ts",
+      "import": "./src/config/load.ts",
+      "require": "./src/config/load.ts"
+    },
+    "./config/merge": {
+      "types": "./dist/config/merge.d.ts",
+      "import": "./src/config/merge.ts",
+      "require": "./src/config/merge.ts"
+    },
+    "./config/path-policy": {
+      "types": "./dist/config/path-policy.d.ts",
+      "import": "./src/config/path-policy.ts",
+      "require": "./src/config/path-policy.ts"
+    },
+    "./config/presets": {
+      "types": "./dist/config/presets.d.ts",
+      "import": "./src/config/presets.ts",
+      "require": "./src/config/presets.ts"
+    },
+    "./config/profiles": {
+      "types": "./dist/config/profiles.d.ts",
+      "import": "./src/config/profiles.ts",
+      "require": "./src/config/profiles.ts"
+    },
+    "./config/schema": {
+      "types": "./dist/config/schema.d.ts",
+      "import": "./src/config/schema.ts",
+      "require": "./src/config/schema.ts"
+    },
+    "./config/types": {
+      "types": "./dist/config/types.d.ts",
+      "import": "./src/config/types.ts",
+      "require": "./src/config/types.ts"
+    },
+    "./guards": {
+      "types": "./dist/guards.d.ts",
+      "import": "./src/guards.ts",
+      "require": "./src/guards.ts"
+    },
+    "./guards/git-identity": {
+      "types": "./dist/guards/git-identity.d.ts",
+      "import": "./src/guards/git-identity.ts",
+      "require": "./src/guards/git-identity.ts"
+    },
+    "./guards/git-identity-consent": {
+      "types": "./dist/guards/git-identity-consent.d.ts",
+      "import": "./src/guards/git-identity-consent.ts",
+      "require": "./src/guards/git-identity-consent.ts"
+    },
+    "./guards/index": {
+      "types": "./dist/guards/index.d.ts",
+      "import": "./src/guards/index.ts",
+      "require": "./src/guards/index.ts"
+    },
+    "./guards/plan-ledger": {
+      "types": "./dist/guards/plan-ledger.d.ts",
+      "import": "./src/guards/plan-ledger.ts",
+      "require": "./src/guards/plan-ledger.ts"
+    },
+    "./guards/plugin-core": {
+      "types": "./dist/guards/plugin-core.d.ts",
+      "import": "./src/guards/plugin-core.ts",
+      "require": "./src/guards/plugin-core.ts"
+    },
+    "./guards/relay-complete": {
+      "types": "./dist/guards/relay-complete.d.ts",
+      "import": "./src/guards/relay-complete.ts",
+      "require": "./src/guards/relay-complete.ts"
+    },
+    "./guards/tool-choice": {
+      "types": "./dist/guards/tool-choice.d.ts",
+      "import": "./src/guards/tool-choice.ts",
+      "require": "./src/guards/tool-choice.ts"
+    },
+    "./routing": {
+      "types": "./dist/routing.d.ts",
+      "import": "./src/routing.ts",
+      "require": "./src/routing.ts"
+    },
+    "./routing/catalogue": {
+      "types": "./dist/routing/catalogue.d.ts",
+      "import": "./src/routing/catalogue.ts",
+      "require": "./src/routing/catalogue.ts"
+    },
+    "./routing/dispatch": {
+      "types": "./dist/routing/dispatch.d.ts",
+      "import": "./src/routing/dispatch.ts",
+      "require": "./src/routing/dispatch.ts"
+    },
+    "./routing/index": {
+      "types": "./dist/routing/index.d.ts",
+      "import": "./src/routing/index.ts",
+      "require": "./src/routing/index.ts"
+    },
+    "./routing/relay-dispatch": {
+      "types": "./dist/routing/relay-dispatch.d.ts",
+      "import": "./src/routing/relay-dispatch.ts",
+      "require": "./src/routing/relay-dispatch.ts"
+    },
+    "./routing/serena-readiness": {
+      "types": "./dist/routing/serena-readiness.d.ts",
+      "import": "./src/routing/serena-readiness.ts",
+      "require": "./src/routing/serena-readiness.ts"
+    },
+    "./routing/state": {
+      "types": "./dist/routing/state.d.ts",
+      "import": "./src/routing/state.ts",
+      "require": "./src/routing/state.ts"
+    },
+    "./routing/types": {
+      "types": "./dist/routing/types.d.ts",
+      "import": "./src/routing/types.ts",
+      "require": "./src/routing/types.ts"
+    },
+    "./runner-bin": {
+      "types": "./dist/runner-bin.d.ts",
+      "import": "./src/runner-bin.ts",
+      "require": "./src/runner-bin.ts"
+    },
+    "./session-telemetry": {
+      "types": "./dist/session-telemetry.d.ts",
+      "import": "./src/session-telemetry.ts",
+      "require": "./src/session-telemetry.ts"
+    },
+    "./stateflow": {
+      "types": "./dist/stateflow.d.ts",
+      "import": "./src/stateflow.ts",
+      "require": "./src/stateflow.ts"
+    },
+    "./stateflow/index": {
+      "types": "./dist/stateflow/index.d.ts",
+      "import": "./src/stateflow/index.ts",
+      "require": "./src/stateflow/index.ts"
+    },
+    "./stateflow/lifecycle": {
+      "types": "./dist/stateflow/lifecycle.d.ts",
+      "import": "./src/stateflow/lifecycle.ts",
+      "require": "./src/stateflow/lifecycle.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18",
+    "bun": ">=1.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun ../../scripts/package-build.ts .",
+    "build:deps": "bun run --cwd ../agentic-workflow-schema build && bun run --cwd ../agentic-workflow build",
+    "test": "bun run build && bun check -p tsconfig.json && bun test --parallel=4 --timeout=10000 test/*.test.{mjs,ts}",
+    "prepublishOnly": "bun run build:deps && bun run build && bun run test",
+    "prepare": "bun run build:deps && bun run build"
+  },
+  "dependencies": {
+    "@gtrabanco/agentic-workflow": "5.0.3",
+    "@gtrabanco/agentic-workflow-schema": "5.0.3",
+    "jsonc-parser": "3.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12"
+  }
+}

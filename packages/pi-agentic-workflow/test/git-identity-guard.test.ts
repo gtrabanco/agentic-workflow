@@ -25,15 +25,15 @@ import {
   isIdentityKey,
   normalizeGitIdentity,
   scratchDirs,
-} from "../dist/guards/git-identity.js";
-import { createGitIdentityConsentStore } from "../dist/guards/git-identity-consent.js";
+} from "@gtrabanco/pi-core/guards/git-identity";
+import { createGitIdentityConsentStore } from "@gtrabanco/pi-core/guards/git-identity-consent";
 
 const CWD = "/work/project";
 const SCRATCH = scratchDirs({ TMPDIR: "/tmp" });
 // Issue #626: the disposition is a `guard.gitIdentity` value, never a
 // `gitIdentity.approved.agentGuard.mode` one. `BLOCK` names today's internal
 // verdict for a `deny` disposition, so the whole #514 corpus keeps its meaning.
-import type { GitIdentityAgentMode, GitIdentityGuardOptions } from "../dist/guards/git-identity.js";
+import type { GitIdentityAgentMode, GitIdentityGuardOptions } from "@gtrabanco/pi-core/guards/git-identity";
 const ASK = (overrides: Record<string, any> = {}, mode: GitIdentityAgentMode = "ask"): GitIdentityGuardOptions => guardOptions({ ...overrides }, CWD, SCRATCH, mode);
 const BLOCK = (overrides: Record<string, any> = {}): GitIdentityGuardOptions => guardOptions({ ...overrides }, CWD, SCRATCH, "deny");
 const ALLOW = (overrides: Record<string, any> = {}): GitIdentityGuardOptions => guardOptions({ ...overrides }, CWD, SCRATCH, "allow");

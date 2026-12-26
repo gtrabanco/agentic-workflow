@@ -80,10 +80,10 @@ lane, so its carrier folder is this one, never a `docs/features/` folder.
   loader runs. `loadConfig` delegates to it: **no behavior change for a valid
   file**, and a previously-latent bad pacing value is now refused at load with a
   named usage error instead of only at sync time (declared tightening, D4).
-- `packages/pi-agentic-workflow/src/config/presets.ts` — the seam gains
+- `packages/pi-core/src/config/presets.ts` — the seam gains
   `embedProfile?` on `ProviderPreset` plus `getEmbedProfiles()`. The seam keeps
   knowing the *shape*, never a provider name.
-- `packages/pi-agentic-workflow/src/config/embed-profile.ts` (new) — the
+- `packages/pi-core/src/config/embed-profile.ts` (new) — the
   materializer: per-key precedence plan, candidate validation through the crate,
   write, and the origin report (`preset` / `user` / `default`).
 - `packages/pi-agentic-workflow/src/settings/console.ts` — one new menu entry
@@ -172,7 +172,7 @@ none
   exists on no ref).
 - `packages/agentic-workflow` regression: `doc.store`, `doc.embeddings`,
   `doc.sync`, `doc.hybrid` suites (the loader's consumers).
-- `packages/pi-agentic-workflow/test/embed-profile.test.mjs` (new: plan,
+- `packages/pi-core/test/embed-profile.test.ts` (new: plan,
   precedence, validation refusal, idempotence, report).
 - `packages/pi-agentic-workflow/test/embed-profile-console.test.mjs` (new: the
   menu entry, consent, decline, untrusted project, origin display).
@@ -234,7 +234,7 @@ none
   `degradations === []`, `store.model` equals the profile's `model`).
 - **AC-S7** — The crate stays provider-neutral and the seam knows only a shape.
   Check: `! rg -q 'nan' packages/agentic-workflow/src/doc/config.mjs` exits 0,
-  `! rg -qi 'nan' packages/pi-agentic-workflow/src/config/embed-profile.ts` exits
+  `! rg -qi 'nan' packages/pi-core/src/config/embed-profile.ts` exits
   0, and `cd packages/pi-agentic-workflow && bun test test/vendor-neutral.test.mjs`
   exits 0.
 - **AC-S8** — Documentation and release intent ship in the same change: the
@@ -270,11 +270,11 @@ none
 - P3 — Extend the seam with `embedProfile` and `getEmbedProfiles`, red then
   green. (validator: `cd packages/pi-agentic-workflow && bun test test/provider-presets.test.mjs test/embed-profile.test.mjs` exits 0)
   (Implements: S2, S5)
-  - Relevant files: packages/pi-agentic-workflow/src/config/presets.ts, packages/pi-agentic-workflow/test/embed-profile.test.mjs
+  - Relevant files: packages/pi-core/src/config/presets.ts, packages/pi-core/test/embed-profile.test.ts
 - P4 — Implement the materializer (plan, precedence, validation, write, report),
   red then green. (validator: `cd packages/pi-agentic-workflow && bun test test/embed-profile.test.mjs` exits 0)
   (Implements: S2, S4, S7, S9)
-  - Relevant files: packages/pi-agentic-workflow/src/config/embed-profile.ts
+  - Relevant files: packages/pi-core/src/config/embed-profile.ts
 - P5 — Wire the console entry and its consent, red then green.
   (validator: `cd packages/pi-agentic-workflow && bun test test/embed-profile-console.test.mjs` exits 0)
   (Implements: S4, S7)
@@ -384,7 +384,7 @@ n/a — the owner's local workflow replaces the triage step list for this unit
 - **E6** — 2026-11-15, `cd packages/pi-nan-agentic-workflow && bun test test/embed-profile.test.mjs test/catalog-parity.test.mjs` at `c0f25562` · exit 1 · 3 failed (missing export, two parity rows).
 - **E7** — 2026-11-15, `cd packages/pi-nan-agentic-workflow && bun test` at `a83c9d8b` · exit 0 · `36 pass · 0 fail` (7 new).
 - **E8** — 2026-11-15, the type cable: `cd packages/pi-nan-agentic-workflow && bunx tsc --noEmit` with `chunkLimit` → `TS2561: … 'chunkLimit' does not exist in type 'ProviderConfig'`; with `chunk_limit: "6000"` → `TS2322 … Type 'string' is not assignable to type 'number'`; the shipped file → exit 0. The crate's block type reaches the companion through the main package, so the preset cannot drift from the schema.
-- **E9** — 2026-11-15, provider neutrality: `rg -qi 'nan' packages/pi-agentic-workflow/src/config/embed-profile.ts packages/pi-agentic-workflow/src/config/presets.ts` → exit 1 (no match), `rg -q 'nan' packages/agentic-workflow/src/doc/config.mjs` → exit 1 (no match), `cd packages/pi-agentic-workflow && bun test test/vendor-neutral.test.mjs` → `3 pass`.
+- **E9** — 2026-11-15, provider neutrality: `rg -qi 'nan' packages/pi-core/src/config/embed-profile.ts packages/pi-core/src/config/presets.ts` → exit 1 (no match), `rg -q 'nan' packages/agentic-workflow/src/doc/config.mjs` → exit 1 (no match), `cd packages/pi-agentic-workflow && bun test test/vendor-neutral.test.mjs` → `3 pass`.
 - **E10** — 2026-11-15, `node --test scripts/doc-discipline.test.mjs` · exit 0 · `21 pass · 0 fail` — after the fixture in `test/embed-profile.test.mjs` stopped naming the guarded store path (AC25 allows it only on the entry point's surfaces; the allowlist was not widened).
 - **E11** — 2026-11-15, `node packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/541-nan-embed-preset/SPEC.md` · PASS, `violations: 0`; `bun scripts/docs-generate.mjs --check` · PASS, `0 stale`; `bun scripts/lint-changeset.mjs` · 91 ok (incl. `541-nan-embed-preset.md`); `node scripts/version-parity-gate.mjs --content` · `VERDICT: PASS`.
 - **E12** — 2026-11-15, baseline at `4eedcf61`: crate `798 pass · 0 fail · 162.52s`, pi `873 pass · 0 fail`, companion `29 pass · 0 fail`.

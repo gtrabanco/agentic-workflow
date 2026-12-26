@@ -5,7 +5,7 @@
 ```text
 path-protection-records@1
 kind | paths | phase | date | authority | justification
-justification | packages/pi-agentic-workflow/test/model-profiles.test.mjs | P3 | 2026-09-26 | execute-phase | the operator-approved recommendation swap (mimo-v2.5 → mimo-v2.6-flash in the judgment slots) changes what AC2 must expect: the four `resolveProfileChain` model-id literals move with the decision, and two docs-parity tests are added (every model the profile routes to must be documented in the README's NaN guidance; every judgment rung the README names must be routed by the profile). No assertion is weakened — the four chains stay exact and `deepEqual`, and the file grows from 45 to 47 tests.
+justification | packages/pi-core/test/model-profiles.test.ts | P3 | 2026-09-26 | execute-phase | the operator-approved recommendation swap (mimo-v2.5 → mimo-v2.6-flash in the judgment slots) changes what AC2 must expect: the four `resolveProfileChain` model-id literals move with the decision, and two docs-parity tests are added (every model the profile routes to must be documented in the README's NaN guidance; every judgment rung the README names must be routed by the profile). No assertion is weakened — the four chains stay exact and `deepEqual`, and the file grows from 45 to 47 tests.
 ```
 
 ## Scope decisions

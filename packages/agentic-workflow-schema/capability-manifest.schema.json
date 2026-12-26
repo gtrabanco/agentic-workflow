@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/gtrabanco/agentic-workflow/packages/agentic-workflow-schema/capability-manifest.schema.json",
+  "title": "agentic-workflow capabilities@1",
+  "description": "The host-neutral capability manifest (unit 1109, S3): one row per capability the core package publishes, each carrying the closed host-requirement vocabulary a host adapter must satisfy. Core is closed — an unknown key, an unknown capability id or an unknown requirement token is refused. The manifest carries no host facts; hosts compose from it instead of keeping their own lists.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "version", "capabilities"],
+  "properties": {
+    "contract": { "const": "capabilities@1" },
+    "version": { "const": 1 },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/capabilityRow" }
+    }
+  },
+  "definitions": {
+    "capabilityRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "requires", "module"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "routing",
+            "conductor",
+            "guards",
+            "config",
+            "stateflow",
+            "telemetry",
+            "signals",
+            "host-adapter"
+          ]
+        },
+        "requires": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "none",
+              "fs",
+              "subprocess",
+              "git",
+              "shell-tool",
+              "model-selection",
+              "ui-picker",
+              "session-store",
+              "external-signals"
+            ]
+          }
+        },
+        "module": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

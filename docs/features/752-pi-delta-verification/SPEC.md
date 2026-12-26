@@ -114,7 +114,7 @@ Frozen at cut, one criterion per `S#`, each naming the check that proves it.
 - `docs/workflow/CONFIG.md` — the `pi-event-reliability@1` matrix's `source`
   directive names the host release the catalogue was read from; the registered
   event set does not move.
-- `packages/pi-agentic-workflow/src/routing/types.ts`, `src/extension/index.ts`,
+- `packages/pi-core/src/routing/types.ts`, `src/extension/index.ts`,
   `src/settings/console.ts` — the dialog seam gains an optional blocked kind and
   the adapter forwards it; the peer floor (`>=1.1.0`) predates the option, so it
   crosses as a declared type seam, never a second implementation.
@@ -220,7 +220,7 @@ closes.
   and declare it on the dialogs whose intent the host default gets wrong
   (validator: `bun test packages/pi-agentic-workflow/test/settings-console.test.mjs`
   exits 0) (Implements: S3) — closes `O8`, `O9`.
-  - Relevant files: packages/pi-agentic-workflow/src/routing/types.ts,
+  - Relevant files: packages/pi-core/src/routing/types.ts,
     packages/pi-agentic-workflow/src/extension/index.ts,
     packages/pi-agentic-workflow/src/settings/console.ts
 - P5 — Record the three routed capabilities in `decisions.md` and implement none

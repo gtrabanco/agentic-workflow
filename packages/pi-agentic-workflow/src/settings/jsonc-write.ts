@@ -20,7 +20,7 @@ import { applyEdits, modify } from "jsonc-parser";
 
 import { parseJsonc } from "@gtrabanco/agentic-workflow-schema";
 
-import type { ConfigFile } from "../config/types.js";
+import type { ConfigFile } from "@gtrabanco/pi-core/config/types";
 
 /** One leaf the draft changed: where it sits and what it must become (`undefined` removes it). */
 interface Edit {

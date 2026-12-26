@@ -130,7 +130,7 @@ order** — they are not optional and have no shortcuts.
 
 5. **Copy Serena configuration.** Every worktree must have a working
    `.serena/project.yml` (the one Serena readability gate in
-   `packages/pi-agentic-workflow/src/routing/serena-readiness.ts` parses to
+   `packages/pi-core/src/routing/serena-readiness.ts` parses to
    announce `language_servers`). Copy from the repo root:
 
    ```bash

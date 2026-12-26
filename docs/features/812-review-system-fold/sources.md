@@ -11,7 +11,7 @@
 | INV-003 | `model` is a non-nullable telemetry sample field the re-measure report can group by | `packages/agentic-workflow-schema/src/telemetry.ts:110` (TELEMETRY_SAMPLE_FIELDS) | repository | confirmed |
 | INV-004 | Gate receipts carry `duration_ms` per check and whole-run (the report's cost join surface) | `packages/agentic-workflow-schema/src/gate-receipt.ts:146,154` | repository | confirmed |
 | INV-005 | `CEREMONY_PROFILE_PIECES` is the closed per-piece vocabulary; `ceremony-profile@1` (#436) is the extension point slice 8 extends | `packages/agentic-workflow-schema/src/ceremony-profile.ts:53` | repository | confirmed |
-| INV-006 | `profileFallback` is a pi-package config mechanism (feature 63) slice 8's 402 branch rides | `packages/pi-agentic-workflow/src/config/types.ts:320` | repository | confirmed |
+| INV-006 | `profileFallback` is a pi-package config mechanism (feature 63) slice 8's 402 branch rides | `packages/pi-core/src/config/types.ts:320` | repository | confirmed |
 | INV-007 | `receiptGateOutcome` is the audit-pr-gate truth function where the declared-absence branch lands: `missing` → `fail` unconditionally today | `packages/agentic-workflow/src/audit-pr-gate/index.mjs:509` (`missing`/`stale-manifest`/`invalid` all fail; `unevaluatable` for an unreadable judge) | repository | confirmed |
 | INV-008 | `GATE_VERIFY_EXITS.missing = 3` is the freshness status the branch consults | `packages/agentic-workflow/src/gate-receipt/index.mjs:66` | repository | confirmed |
 | INV-009 | `gate-producer@1`'s `absent` row is the producer-side contract the merge consumer never reads | `pre-execution-review/references/LEDGERS.md:356-363` | version-pinned doc | confirmed |

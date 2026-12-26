@@ -27,7 +27,7 @@ Advisories: 3 —
   A1. docs/fix/606-shell-guard-device-sinks/SPEC.md:197 (O6 use-case text: "a trailing-slash form … still judged").
       Observed: at head `echo x > /dev/null/` never reaches `resolveTarget` (0 calls, `block:false`); the base copy
       judges and blocks it (`resolved:"/dev/null/"`) — `path.resolve` strips the trailing slash before D3's
-      exact-equality compare (packages/pi-agentic-workflow/src/guards/shell-path.ts:315). `//dev/null` behaves the
+      exact-equality compare (packages/pi-core/src/guards/shell-path.ts:315). `//dev/null` behaves the
       same (head skips, base judged) and is D3-consistent. Why advisory: O6's validator F8 re-runs green (30 pass,
       0 fail) and contains no trailing-slash case, and the input is out-of-domain — bash itself refuses it
       (`echo x > /dev/null/` → `Is a directory`, exit 1), so no write occurs. Smallest action: reconcile O6's

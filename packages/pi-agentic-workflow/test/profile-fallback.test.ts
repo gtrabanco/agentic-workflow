@@ -11,8 +11,8 @@ import { createSession, configFor as configForRaw } from "./helpers/session.ts";
 
 const configFor = (overrides: Record<string, unknown>): ReturnType<typeof configForRaw> =>
   configForRaw(overrides as never);
-import { createProfileStateStore } from "../dist/routing/state.js";
-import { parseConfigFile } from "../dist/config/schema.js";
+import { createProfileStateStore } from "@gtrabanco/pi-core/routing/state";
+import { parseConfigFile } from "@gtrabanco/pi-core/config/schema";
 
 // ---------------------------------------------------------------------------
 // In-memory store helper for tests

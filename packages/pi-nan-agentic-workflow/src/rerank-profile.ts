@@ -33,7 +33,7 @@
 // `top_n ≤ pool` and the cap are **declared** here as profile data; the runtime
 // enforcement belongs to #911's seam, never to this package.
 
-import type { RerankProfile } from "@gtrabanco/pi-agentic-workflow/dist/config/presets.js";
+import type { RerankProfile } from "@gtrabanco/pi-core/config/presets";
 
 export const NAN_RERANK_PROFILE = Object.freeze({
   model: "rerank",

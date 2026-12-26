@@ -50,7 +50,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createLedgerCommit, type LedgerCommit } from "../ledger-commit.js";
-import { createSessionTelemetry, isSkillCommand, phaseFromCommand, unitFromCommand, type TelemetrySink } from "../session-telemetry.js";
+import { createSessionTelemetry, isSkillCommand, phaseFromCommand, unitFromCommand, type TelemetrySink } from "@gtrabanco/pi-core/session-telemetry";
 import { createExternalWriterSink } from "../telemetry-external-writer.js";
 import type { TelemetryIdentity } from "../telemetry-identity.js";
 import { createJsonlSink, createLedgerSink } from "../telemetry-sinks.js";

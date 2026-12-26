@@ -80,6 +80,11 @@ How pinning actually works, verified against the `skills` CLI:
 
 ### Companion npm packages
 
+#### [`@gtrabanco/pi-core`](packages/pi-core/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-25 | minor | feat(1109): new package — the host-neutral core of the agentic-workflow Pi integration (`routing`, `conductor`, `guards`, `config`, `stateflow`, `session-telemetry`, `runner-bin`), extracted from `@gtrabanco/pi-agentic-workflow` (move, never copy — IR6) with the `capabilities@1` manifest (closed capability-id and host-requirement vocabularies in the schema package, manifest mechanically derived from the package tree) and the decision-profile donation seam born here. First release. |
+
 #### [`@gtrabanco/pi-nan-agentic-workflow`](packages/pi-nan-agentic-workflow/)
 | Version | Date | Type | What changed |
 |---|---|---|---|

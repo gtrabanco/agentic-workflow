@@ -101,7 +101,7 @@ export interface EngramProvisionInput {
   /** True when the package's config file exists but does not parse or validate.
    *  Consent is then UNKNOWN, not refused: `loadConfig` fails closed to the
    *  shipped default, so reading `consented` off that default would tell an
-   *  opted-in operator to opt in — `config/load.ts` calls a present-but-invalid
+   *  opted-in operator to opt in — `@gtrabanco/pi-core/config/load` calls a present-but-invalid
    *  file a problem, never a silent default, and `dispatch.ts` refuses on the
    *  same flag. Checked before consent. */
   configInvalid?: boolean;

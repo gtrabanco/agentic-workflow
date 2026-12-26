@@ -19,11 +19,11 @@
 
 import { spawnSync } from "node:child_process";
 
-import { installedCandidate, runnerLaunch } from "../runner-bin.js";
-import type { RunnerAnswer } from "../runner-bin.js";
-import { AW_INDEX_COMMAND } from "../routing/types.js";
+import { installedCandidate, runnerLaunch } from "@gtrabanco/pi-core/runner-bin";
+import type { RunnerAnswer } from "@gtrabanco/pi-core/runner-bin";
+import { AW_INDEX_COMMAND } from "@gtrabanco/pi-core/routing/types";
 import type { CommandRegistrar } from "./factory.js";
-import type { InvocationContext, ModelRef } from "../routing/types.js";
+import type { InvocationContext, ModelRef } from "@gtrabanco/pi-core/routing/types";
 
 /**
  * The floor of the spawn cap: the scan pass plus a warm sync. A run whose pending

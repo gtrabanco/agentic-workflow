@@ -20,14 +20,14 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createSerenaReadinessStore, stateFilePath } from "../dist/routing/state.js";
+import { createSerenaReadinessStore, stateFilePath } from "@gtrabanco/pi-core/routing/state";
 import {
   createSerenaReadinessGate,
   evaluateSerenaReadiness,
   INIT_WORKSPACE_COMMAND,
   inspectSerenaConfig,
   serenaReadinessMessage,
-} from "../dist/routing/serena-readiness.js";
+} from "@gtrabanco/pi-core/routing/serena-readiness";
 
 const REVISION = "4.1.0";
 
@@ -249,7 +249,7 @@ test("AC9: an unreadable project is treated as missing, never as an error", () =
 // ---------------------------------------------------------------------------
 
 test("AC6: the readiness module contains no project or config write path", () => {
-  const source = readFileSync(new URL("../src/routing/serena-readiness.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../pi-core/src/routing/serena-readiness.ts", import.meta.url), "utf8");
 
   assert.doesNotMatch(source, /writeFile|mkdir|createWriteStream|rmSync|unlink|rename/u, "the nudge writes nothing");
   assert.doesNotMatch(source, /\.serena\/project\.yml.*write/iu);
@@ -282,8 +282,8 @@ test("AC6: checking leaves the project byte-identical", () => {
 
 test("AC9: the first command dispatch announces the nudge, the second does not", async () => {
   const { createExtension } = await import("../dist/extension/factory.js");
-  const { mergeConfigs } = await import("../dist/config/merge.js");
-  const { SETTINGS_COMMAND } = await import("../dist/routing/types.js");
+  const { mergeConfigs } = await import("@gtrabanco/pi-core/config/merge");
+  const { SETTINGS_COMMAND } = await import("@gtrabanco/pi-core/routing/types");
   const root = project();
   const dir = agentDir();
   const notified: Array<{ message: string; kind: string }> = [];

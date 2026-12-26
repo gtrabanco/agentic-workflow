@@ -214,7 +214,7 @@ test("every exempting surface cites the policy block", () => {
     "packages/agentic-workflow/src/audit-pr-gate/index.ts",
     "packages/agentic-workflow/src/fullauto-merge.ts",
     "scripts/unit-cycle.ts",
-    "packages/pi-agentic-workflow/src/conductor/closeout.ts",
+    "packages/pi-core/src/conductor/closeout.ts",
     "packages/pi-agentic-workflow/src/extension/receipt-guard.ts",
   ];
   for (const surface of surfaces) {

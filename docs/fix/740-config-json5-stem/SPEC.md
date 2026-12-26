@@ -119,16 +119,16 @@ none
 `packages/agentic-workflow/test/config-materialize.test.mjs`,
 `packages/agentic-workflow/test/git-identity.hook.test.mjs`,
 `packages/agentic-workflow/test/doctor.checks.test.mjs`,
-`packages/pi-agentic-workflow/test/config-jsonc.test.mjs`,
+`packages/pi-core/test/config-jsonc.test.ts`,
 `packages/pi-agentic-workflow/test/default-inherit.test.mjs`,
-`packages/pi-agentic-workflow/test/config-extension.test.mjs`,
+`packages/pi-core/test/config-extension.test.ts`,
 `scripts/local-config-contract.test.mjs`,
 `scripts/push-identity-check.test.mjs`,
 `scripts/identity-hook-parity.test.mjs`.
 
 ## Known pre-existing issues
 
-- `packages/pi-agentic-workflow/src/config/schema.ts` carries its own strict validator beside the published descriptor, and `test/config-extension.test.mjs` pins the descriptor's bytes, not the two validators' semantic equality — **does not affect** this unit: the load path keeps the strict validator as its final authority.
+- `packages/pi-core/src/config/schema.ts` carries its own strict validator beside the published descriptor, and `test/config-extension.test.mjs` pins the descriptor's bytes, not the two validators' semantic equality — **does not affect** this unit: the load path keeps the strict validator as its final authority.
 - `packages/agentic-workflow/src/config/materialize.mjs` interleaves plan/write per file — **does not affect** this unit (fixed by #600's own run); only the path resolution changes here.
 
 ## Tasks
@@ -143,7 +143,7 @@ none
   (Implements: S2, S4)
 - P4 — The crate's store, API, materializer, discovery, identity reader, doctor probe and `provision permissions` resolve by stem and write to the file that already exists, creating `<stem>.json5` when none does. (validator: `bun test packages/agentic-workflow/test/config-cli.test.mjs` and `bun test packages/agentic-workflow/test/config-materialize.test.mjs` exit 0)
   (Implements: S2, S3, S4, S7)
-- P5 — The pi package resolves its two file pairs by stem, keeps the parse refusal, and drops every schema-absent key and every invalid value silently at load. (validator: `bun test packages/pi-agentic-workflow/test/config-jsonc.test.mjs` and `bun test packages/pi-agentic-workflow/test/default-inherit.test.mjs` exit 0)
+- P5 — The pi package resolves its two file pairs by stem, keeps the parse refusal, and drops every schema-absent key and every invalid value silently at load. (validator: `bun test packages/pi-core/test/config-jsonc.test.ts` and `bun test packages/pi-agentic-workflow/test/default-inherit.test.mjs` exit 0)
   (Implements: S2, S4, S6)
 - P6 — The committed `.pi` configs are renamed to `.jsonc` and the repository's own contract suite reads them through the resolver. (validator: `bun test scripts/local-config-contract.test.mjs` exits 0)
   (Implements: S4)
@@ -242,5 +242,5 @@ Empty — #427, #521 and #600 are merged.
 
 - Every `config get/set/list/show/schema/reset/default/init` run against a `.json` file keeps its output, exit codes and refusal text: `bun test packages/agentic-workflow/test/config-cli.test.mjs` and `packages/agentic-workflow/test/config-materialize.test.mjs` exit 0 with their pre-existing cases kept (changed only where the requirement changes the expected name).
 - The identity guard reads this repository's committed `.pi/agentic-workflow.jsonc` profile: `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` and `scripts/push-identity-check.test.mjs` exit 0.
-- A plain-JSON config still parses to the same value on both runtimes: `bun test packages/pi-agentic-workflow/test/config-jsonc.test.mjs` exits 0 with the `J4` case unchanged.
+- A plain-JSON config still parses to the same value on both runtimes: `bun test packages/pi-core/test/config-jsonc.test.ts` exits 0 with the `J4` case unchanged.
 - The settings console's comment-preserving save keeps its bytes: `bun test packages/pi-agentic-workflow/test/settings-console-jsonc.test.mjs` exits 0.

@@ -213,7 +213,7 @@ export interface StepSelectionOptions {
   pushRefs?: string[];
 }
 
-const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
+const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workflow-schema", "packages/pi-core", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
 
 /** R8: type-check the TS packages with `bun check --incremental` (faster than tsc; a
  * cold run costs the full check once, then only what a change affects). The cache
@@ -413,7 +413,7 @@ export const STEPS: GateStep[] = [
     id: "version-parity-content",
     title: "Pi package version-parity gate (content — offline)",
     cwd: ".",
-    argv: [NODE, "scripts/version-parity-gate.ts", "--content"],
+    argv: [BUN, "scripts/version-parity-gate.ts", "--content"],
     tests: false,
     mirrors: "root-suite job — Pi package version-parity gate",
   },
@@ -431,7 +431,7 @@ export const STEPS: GateStep[] = [
     id: "corpus-delta-check",
     title: "Declared corpus deltas reproduce and the sum matches the tree (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/corpus-delta-check.ts", "--check"],
+    argv: [BUN, "scripts/corpus-delta-check.ts", "--check"],
     // Not a `tests:` step on purpose: the corpus pin moves with a finding row or
     // a review mark, and a prose-only push is exactly the push that moves one —
     // the push hook skips test-bearing steps on an empty impact verdict, so a
@@ -495,7 +495,7 @@ export const STEPS: GateStep[] = [
     id: "log-immutability",
     title: "Log immutability: the journal is aggregator-only over the push range (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/log-immutability.ts"],
+    argv: [BUN, "scripts/log-immutability.ts"],
     // Not a `tests:` step on purpose, same reason as journal-carrier-check: a
     // prose-only push is exactly the push that can hand-append to docs/LOGS.md
     // or delete a pending fragment (issue #468). The script resolves its own
@@ -507,7 +507,7 @@ export const STEPS: GateStep[] = [
     id: "push-identity",
     title: "Push-range authorship: every author and committer is the approved identity (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/push-identity-check.ts"],
+    argv: [BUN, "scripts/push-identity-check.ts"],
     // Only meaningful with a range: the hook passes `--push-base`, and a full
     // local run (no range) drops the step instead of failing on an absent base.
     pushBase: true,
@@ -520,7 +520,7 @@ export const STEPS: GateStep[] = [
     id: "identity-resolved",
     title: "Resolved commit identity matches the approved profile (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/identity-resolved.ts"],
+    argv: [BUN, "scripts/identity-resolved.ts"],
     // Not `tests:` on purpose: a prose-only push is exactly the push whose commits
     // can carry a misconfigured identity, and the suite is where that is cheapest
     // to catch. A project with no approved profile reports `skipped` and passes.
@@ -537,7 +537,7 @@ export const STEPS: GateStep[] = [
     // as shipped; the allowlist is handed over as configuration because this
     // repository's file keeps the path it shipped with, while a project's
     // default lives under `.agentic-workflow/hooks/`.
-    argv: [NODE, "template/.agentic-workflow/hooks/secret-scan.ts", "--allowlist", "scripts/secret-scan-allowlist.json"],
+    argv: [BUN, "template/.agentic-workflow/hooks/secret-scan.ts", "--allowlist", "scripts/secret-scan-allowlist.json"],
     // Not a `tests:` step on purpose: a prose-only push is exactly the leak path
     // — a token pasted into a fixture, a documentation example or a journal
     // fragment — so an empty impact verdict must never skip the scan, and the
@@ -550,7 +550,7 @@ export const STEPS: GateStep[] = [
     id: "temp-hygiene",
     title: "Temp-dir hygiene floor (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/temp-hygiene.ts"],
+    argv: [BUN, "scripts/temp-hygiene.ts"],
     tests: false,
     mirrors: "no former remote job — the leak class never had a remote check (issue #476)",
   },
@@ -558,7 +558,7 @@ export const STEPS: GateStep[] = [
     id: "tmp-gc",
     title: "Temp GC sweep (TMPDIR, /tmp, /var/tmp — offline)",
     cwd: ".",
-    argv: [NODE, "scripts/tmp-gc.ts"],
+    argv: [BUN, "scripts/tmp-gc.ts"],
     tests: false,
     mirrors: "no former remote job — the sweep is local-only by definition (issue #476)",
   },
@@ -566,7 +566,7 @@ export const STEPS: GateStep[] = [
     id: "worktree-guard",
     title: "Worktree audit for the pushed scope (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/worktree-guard.ts"],
+    argv: [BUN, "scripts/worktree-guard.ts"],
     // Issue #913: the audit used to judge the whole box, so another session's
     // merged-and-clean worktree failed an innocent unit's push. The step is
     // scoped to what this push owns — the pushed refs and the checkout it runs
@@ -580,7 +580,7 @@ export const STEPS: GateStep[] = [
     id: "rigidity-review",
     title: "Guard rigidity audit: no hardcoded forge, temp root or mainline ref (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/rigidity-review.ts"],
+    argv: [BUN, "scripts/rigidity-review.ts"],
     tests: false,
     mirrors: "no former remote job — the audit reads the guards this repository ships (issue #546)",
   },
@@ -607,7 +607,7 @@ export const STEPS: GateStep[] = [
     id: "dependency-pin-gate",
     title: "Dependency-pin gate (registry — degraded when unreachable)",
     cwd: ".",
-    argv: [NODE, "scripts/version-parity-gate.ts", "--pins"],
+    argv: [BUN, "scripts/version-parity-gate.ts", "--pins"],
     network: true,
     mirrors: "dependency-pin-gate job",
   },
@@ -1088,6 +1088,7 @@ const suiteStepArgv = (runtime: string, pkg: string, timeout: number, suites: st
 
 const SYNTHETIC_SUITE_STEPS: { id: string; pkg: string; pre?: { cwd?: string; argv: string[] }[]; post?: { cwd?: string; argv: string[] }[]; deps: string[]; timeout: number }[] = [
   { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: "packages/agentic-workflow-schema", argv: [BUN, "check", "-p", "tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
+  { id: "pi-core-suite-bun", pkg: "packages/pi-core", pre: [{ cwd: "packages/pi-core", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
   { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
   { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.ts", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
 ];

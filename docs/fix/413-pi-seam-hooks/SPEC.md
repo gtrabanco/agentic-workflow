@@ -309,4 +309,4 @@ the owner's verdict closes #413.
 ## Regression scope
 
 - Existing extension behaviour (routing, path protection, receipt guard, telemetry, auto-log-session) must not change: the full package suite is the differential check (`bun run test` in `packages/pi-agentic-workflow`, existing suites untouched and green).
-- Existing config loading keeps its exact semantics: `packages/pi-agentic-workflow/test/config-merge.test.mjs` and `test/untrusted-project-config.test.mjs` green, untouched.
+- Existing config loading keeps its exact semantics: `packages/pi-core/test/config-merge.test.ts` and `test/untrusted-project-config.test.mjs` green, untouched.

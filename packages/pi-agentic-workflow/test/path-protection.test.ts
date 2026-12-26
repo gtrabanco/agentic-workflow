@@ -25,8 +25,8 @@ import {
   matchingJustification,
   mergePathProtectionOverrides,
   normalizeTarget,
-} from "../dist/config/path-policy.js";
-import { mergeConfigs } from "../dist/config/merge.js";
+} from "@gtrabanco/pi-core/config/path-policy";
+import { mergeConfigs } from "@gtrabanco/pi-core/config/merge";
 import { BASE_CONFIG_SECTIONS, resolveConfigDocuments, validateSectionValue } from "@gtrabanco/agentic-workflow-schema";
 import { SHIPPED_PATH_POLICY as CRATE_SHIPPED } from "../../agentic-workflow/src/path-policy.ts";
 

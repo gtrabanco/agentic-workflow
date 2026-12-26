@@ -23,7 +23,7 @@ import { execFileSync } from "node:child_process";
 
 import { orderedSample } from "@gtrabanco/agentic-workflow/telemetry/ledger";
 
-import type { TelemetrySample, TelemetrySink } from "./session-telemetry.js";
+import type { TelemetrySample, TelemetrySink } from "@gtrabanco/pi-core/session-telemetry";
 
 export interface ExternalWriterOptions {
   /** The program to spawn; never a shell line. */

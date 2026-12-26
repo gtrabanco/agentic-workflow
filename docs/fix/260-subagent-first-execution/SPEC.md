@@ -127,7 +127,7 @@ after this amendment lands.
 - `packages/agentic-workflow/src/` — two new deterministic modules behind two
   new subcommands: `verify` (the document verifier, sibling to the `edit`
   writer CLI) and `resources` (host detection + bounded-trial admission).
-- `packages/pi-agentic-workflow/src/config/{types,schema,merge}.ts` — the new
+- `packages/pi-core/src/config/{types,schema,merge}.ts` — the new
   optional `subagents` root key (parallelism + resource caps); every
   pre-existing key's validation stays byte-identical.
 - `packages/pi-agentic-workflow/package.json` — the pinned
@@ -181,7 +181,7 @@ reason_kind: executable-content · task_size: understood, contained_risk:
 contained, resumable_from_diff: true, ceremony: unit-doc, verification:
 gates · signals: []` — `bun scripts/ceremony.mjs tier classify --paths
 skills/unit-lane skills/execute-phase packages/agentic-workflow/src
-packages/pi-agentic-workflow/src/config`, exit 0, 2026-11-08.)
+packages/pi-core/src/config`, exit 0, 2026-11-08.)
 
 ## Future
 
@@ -209,7 +209,7 @@ packages/pi-agentic-workflow/src/config`, exit 0, 2026-11-08.)
   suite (RED first), including the two frozen-failure reproducers.
 - `packages/agentic-workflow/test/resources.test.mjs` — detection + admission
   suite (RED first).
-- `packages/pi-agentic-workflow/test/config-schema-subagents.test.mjs` +
+- `packages/pi-core/test/config-schema-subagents.test.ts` +
   `config-merge-subagents.test.mjs` — config key suites (RED first).
 - Repo gates: `bun scripts/local-gate.mjs`; budgets after skill edits.
 
@@ -262,7 +262,7 @@ packages/pi-agentic-workflow/src/config`, exit 0, 2026-11-08.)
   then `types.ts`/`schema.ts`/`merge.ts` accept and validate the key
   (validator: `cd packages/pi-agentic-workflow && bun run test` exits 0)
   (Implements: S5, S6)
-  Relevant files: packages/pi-agentic-workflow/src/config/
+  Relevant files: packages/pi-core/src/config/
 - P5 — Substrate adoption: pin `pi-extensible-workflows@6.3.0`, register the
   subagents extension through the node_modules resource path, verify the
   installed package's actual extension contract, document the substrate and
@@ -340,7 +340,7 @@ frozen ledgers are the plan; no Relay packet is created.)
 - **L2** — 2026-11-08, the owner's three apply answers, verbatim: substrate —
   "selected piew-dependency"; sequencing — "selected 201-first"; delivery —
   "selected single-pr".
-- **E1** — 2026-11-08, `bun scripts/ceremony.mjs tier classify --paths skills/unit-lane skills/execute-phase packages/agentic-workflow/src packages/pi-agentic-workflow/src/config` · exit 0 · `tier: standard`, `reason_kind: executable-content`, `signals: []`.
+- **E1** — 2026-11-08, `bun scripts/ceremony.mjs tier classify --paths skills/unit-lane skills/execute-phase packages/agentic-workflow/src packages/pi-core/src/config` · exit 0 · `tier: standard`, `reason_kind: executable-content`, `signals: []`.
 - **E2** — 2026-11-08, `bun scripts/unit-route.mjs --triage 260-subagent-first-execution` · exit 0 · steps plan/implement/tests/evidence/review/docs; block pasted into `## Triaged steps` (the relay bootstrap hint declined by the apply-request's inline-surgery rule).
 - **P1** — 2026-11-08, #201's merged surface landed as the base (12 commits, gate PASS on its branch per its E16) · merge 203a9875.
 - **P2** — 2026-11-08, unit ledgers frozen (SPEC + planning-evidence + planning-obligations) · 4665f88f.

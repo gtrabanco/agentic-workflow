@@ -14,11 +14,11 @@ import os from "node:os";
 import path from "node:path";
 
 import { createTelemetryWiring, sessionChangedPaths } from "../dist/extension/telemetry-wiring.js";
-import type { TelemetryTail } from "../dist/session-telemetry.js";
+import type { TelemetryTail } from "@gtrabanco/pi-core/session-telemetry";
 import type { TelemetryWiringOptions } from "../dist/extension/telemetry-wiring.js";
-import type { TelemetrySample } from "../dist/session-telemetry.js";
+import type { TelemetrySample } from "@gtrabanco/pi-core/session-telemetry";
 import { execFileSync } from "node:child_process";
-import { mergeConfigs } from "../dist/config/merge.js";
+import { mergeConfigs } from "@gtrabanco/pi-core/config/merge";
 import { BASE_CONFIG_SECTIONS, validateSectionValue } from "@gtrabanco/agentic-workflow-schema";
 import { tempRoot } from "../../../scripts/temp-root.ts";
 

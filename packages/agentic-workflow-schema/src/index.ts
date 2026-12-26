@@ -4698,6 +4698,21 @@ export {
   validateDecisionProviderEntry,
   validateDecisionTemplate,
 } from "./decision-model.js";
+export {
+  CAPABILITIES_CONTRACT_ID,
+  CAPABILITIES_VERSION,
+  CAPABILITY_IDS,
+  HOST_REQUIREMENTS,
+  isCapabilityId,
+  isHostRequirement,
+  validateCapabilityManifest,
+} from "./capability-manifest.js";
+export type {
+  CapabilityId,
+  CapabilityManifest,
+  CapabilityRow,
+  HostRequirement,
+} from "./capability-manifest.js";
 export type {
   DecisionCascade,
   DecisionConsumer,

@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 
 import { runSettingsConsole, prompts } from "../dist/settings/console.js";
-import { clearProviderPresets, registerProviderPreset } from "../dist/config/presets.js";
+import { clearProviderPresets, registerProviderPreset } from "@gtrabanco/pi-core/config/presets";
 
 const agentDir = "/fixture/agent";
 const cwd = "/fixture/repo";

@@ -17,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 
 import { runDocOp } from "@gtrabanco/agentic-workflow/doc/retrieval";
-import { applyEmbedProfile, planEmbedProfile } from "../dist/config/embed-profile.js";
+import { applyEmbedProfile, planEmbedProfile } from "@gtrabanco/pi-core/config/embed-profile";
 import { sandboxGitEnv } from "./git-sandbox.ts";
 import { sandboxEmbedEnv } from "./embed-sandbox.ts";
 
@@ -155,7 +155,7 @@ test("S9 AC1: the second sync is a warm run — zero provider calls, still nothi
 // the decision reading the host and answered `operator-environment`.
 
 test("#719 AC6: a query through the tool seam resolves the default provider (no degradation)", async () => {
-  const { applyEmbedDefaultOn } = await import("../dist/config/embed-profile.js");
+  const { applyEmbedDefaultOn } = await import("@gtrabanco/pi-core/config/embed-profile");
   const { createWorkflowTools } = await import("../dist/extension/workflow-tools.js");
 
   const root = mkdtempSync(join(tmpdir(), "embed-default-on-e2e-"));

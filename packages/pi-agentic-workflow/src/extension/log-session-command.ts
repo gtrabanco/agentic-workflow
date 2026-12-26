@@ -39,7 +39,7 @@ import {
 } from "../log-session-invocation.js";
 import type { WriterSpawn } from "../log-session-invocation.js";
 import type { CommandRegistrar } from "./factory.js";
-import type { DispatchOutcome, InvocationContext, ModelRef, WorkflowCommand } from "../routing/types.js";
+import type { DispatchOutcome, InvocationContext, ModelRef, WorkflowCommand } from "@gtrabanco/pi-core/routing/types";
 
 /** The command name the code door owns. */
 export const LOG_SESSION_COMMAND = "log-session";

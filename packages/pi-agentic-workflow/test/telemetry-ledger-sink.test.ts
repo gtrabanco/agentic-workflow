@@ -16,7 +16,7 @@ import path from "node:path";
 import { createLedgerSink } from "../dist/telemetry-sinks.js";
 import { parseLedger, readLedger, compare } from "../../../scripts/tier-cost.ts";
 import { tempRoot } from "../../../scripts/temp-root.ts";
-import type { TelemetrySample } from "../dist/session-telemetry.js";
+import type { TelemetrySample } from "@gtrabanco/pi-core/session-telemetry";
 
 const DATE = "2026-11-03";
 

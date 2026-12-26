@@ -12,9 +12,9 @@
 // is registered only on a host that registers commands: a test double (and any
 // host without them) keeps exactly the behaviour it had before #632.
 
-import { registerProviderPreset } from "@gtrabanco/pi-agentic-workflow/dist/config/presets.js";
-import { loadConfig } from "@gtrabanco/pi-agentic-workflow/dist/config/load.js";
-import { applyEmbedDefaultOn } from "@gtrabanco/pi-agentic-workflow/dist/config/embed-profile.js";
+import { registerProviderPreset } from "@gtrabanco/pi-core/config/presets";
+import { loadConfig } from "@gtrabanco/pi-core/config/load";
+import { applyEmbedDefaultOn } from "@gtrabanco/pi-core/config/embed-profile";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { PROVIDER, PROFILES, DEFAULT_PROFILE, resolvePresetProfile } from "./preset.js";

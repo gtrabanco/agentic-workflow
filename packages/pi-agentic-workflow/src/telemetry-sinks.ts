@@ -1,7 +1,7 @@
 /**
  * telemetry-sinks.ts — where a session sample goes (issue #383 S3/S4b).
  *
- * The accumulator (`session-telemetry.ts`) measures; a sink delivers. This module
+ * The accumulator (`@gtrabanco/pi-core/session-telemetry`) measures; a sink delivers. This module
  * ships the sinks a sample needs — the project's ledger (whichever `tier-cost@N`
  * grammar its block declares) and, since #504, the per-session JSONL — and the
  * interface it implements is what `#394` plugs its log writer into.
@@ -21,7 +21,7 @@
 
 import { appendJsonlSample, appendLedgerSample } from "@gtrabanco/agentic-workflow/telemetry/ledger";
 
-import type { TelemetrySample, TelemetrySink, TelemetryTail } from "./session-telemetry.js";
+import type { TelemetrySample, TelemetrySink, TelemetryTail } from "@gtrabanco/pi-core/session-telemetry";
 
 export interface LedgerSinkOptions {
   /** The absolute path of the ledger this sink appends to — any declared `tier-cost@N` grammar. */

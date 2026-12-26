@@ -387,7 +387,7 @@ it.
   (Implements: S5, S8, S9)
   Relevant files: packages/pi-agentic-workflow/src/extension/aw-index-command.ts,
   packages/pi-agentic-workflow/src/extension/factory.ts,
-  packages/pi-agentic-workflow/src/routing/types.ts,
+  packages/pi-core/src/routing/types.ts,
   packages/pi-agentic-workflow/README.md
 - P6 — Docs and state ship in the change: crate README grammar block (auto
   default, pacing surface, `store.pending`/`store.model`, the command's report),

@@ -13,10 +13,10 @@
 // operator's level back. A double without it hid exactly that bug.
 // Model availability is scripted per reference.
 
-import { createRouter } from "../../dist/routing/dispatch.js";
-import { THINKING_LEVELS } from "../../dist/config/types.js";
-import { SETTINGS_COMMAND } from "../../dist/routing/types.js";
-import { mergeConfigs } from "../../dist/config/merge.js";
+import { createRouter } from "@gtrabanco/pi-core/routing/dispatch";
+import { THINKING_LEVELS } from "@gtrabanco/pi-core/config/types";
+import { SETTINGS_COMMAND } from "@gtrabanco/pi-core/routing/types";
+import { mergeConfigs } from "@gtrabanco/pi-core/config/merge";
 
 export const modelRef = (reference: string): { provider: string; id: string } => {
   const slash = reference.indexOf("/");

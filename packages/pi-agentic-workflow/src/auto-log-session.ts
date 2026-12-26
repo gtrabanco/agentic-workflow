@@ -45,7 +45,7 @@ export const FRAGMENT_DIR = ".agentic-workflow/journal";
 /**
  * Where the session marker lives: the package's own project directory, which is
  * `.pi/` for every other project-scoped file this package writes
- * (`config/load.ts`). `.claude/` belongs to the Claude Code hook — sharing it
+ * (`@gtrabanco/pi-core/config/load`). `.claude/` belongs to the Claude Code hook — sharing it
  * would let either writer read the other's crashed marker.
  */
 export const MARKER_DIR = ".pi";

@@ -133,7 +133,7 @@ Three delivery layers and the prose that declares them:
   existence probe: a `scripts/…` operand that does not resolve in the session's
   project makes the violation unrewritable and the reason pathless. The module
   stays pure (no filesystem); the caller injects the probe.
-- `packages/pi-agentic-workflow/src/guards/tool-choice.ts` — forwards the
+- `packages/pi-core/src/guards/tool-choice.ts` — forwards the
   probe; `src/extension/index.ts` supplies `existsSync(resolve(ctx.cwd, rel))`.
 - `packages/agentic-workflow/test/tool-choice.policy.test.mjs`,
   `packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs` and the two new
@@ -307,7 +307,7 @@ none
   injected existence probe.
   (validator: `bun test packages/agentic-workflow/test/tool-choice.policy.test.mjs` exits 0 and `bun test packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs` exits 0)
   (Implements: S8)
-  - Relevant files: packages/agentic-workflow/src/tool-choice/policy.mjs, packages/agentic-workflow/src/tool-choice/policy.d.mts, packages/pi-agentic-workflow/src/guards/tool-choice.ts, packages/pi-agentic-workflow/src/extension/index.ts
+  - Relevant files: packages/agentic-workflow/src/tool-choice/policy.mjs, packages/agentic-workflow/src/tool-choice/policy.d.mts, packages/pi-core/src/guards/tool-choice.ts, packages/pi-agentic-workflow/src/extension/index.ts
 - P5 — Ship the declared prose and state: the inventory row, the gate-inventory
   covers entry, the re-pinned budgets, the package README's currency, the
   changeset and the generated roadmap projection.

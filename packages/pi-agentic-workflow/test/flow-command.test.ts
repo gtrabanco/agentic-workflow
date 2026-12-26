@@ -13,7 +13,7 @@ import { resolve } from "node:path";
 
 import { createExtension } from "../dist/extension/factory.js";
 import { DRAFT_COMMAND, FLOW_COMMAND, driverArgs, parseDecision, registerFlowCommands } from "../dist/extension/flow-command.js";
-import { ADVANCE_COMMAND, SETTINGS_COMMAND } from "../dist/routing/types.js";
+import { ADVANCE_COMMAND, SETTINGS_COMMAND } from "@gtrabanco/pi-core/routing/types";
 import { modelRef } from "./helpers/session.ts";
 
 /** A registrar double that records every name Pi was handed. */

@@ -79,7 +79,7 @@ it must also be able to answer without a host. The duplication that retires is
 the *decision body*, not the function: the mode→action mapping moves out of
 `decideGitConfigCall` into the shared `dispositionFor`.
 
-`rg -c 'mode === "allow"' packages/pi-agentic-workflow/src/guards/git-identity.ts`
+`rg -c 'mode === "allow"' packages/pi-core/src/guards/git-identity.ts`
 → `1` after the change: the single mapping occurrence sits inside
 `dispositionFor`, which `decideGitConfigCall` calls — a second home would make
 this count `2`.
@@ -102,7 +102,7 @@ ceremony tier classify --paths <the unit's paths>`, verbatim:
 {
   "contract": "risk-tier-verdict@1",
   "tier": "standard",
-  "reason": "1 path(s) carry executable content: packages/pi-agentic-workflow/src/guards/git-identity.ts",
+  "reason": "1 path(s) carry executable content: packages/pi-core/src/guards/git-identity.ts",
   "reason_kind": "executable-content",
   "task_size": {
     "understood": true,
@@ -141,7 +141,7 @@ none
 
 ## Known pre-existing issues
 
-- **#654's permission-layer adoption** (`packages/pi-agentic-workflow/src/guards/plugin-core.ts`,
+- **#654's permission-layer adoption** (`packages/pi-core/src/guards/plugin-core.ts`,
   the retired shell write guard) — *does not affect* this unit: the identity
   guard stayed a first-party extension path after #654 (verified at the cut
   head: `extension/index.ts:561` still calls `applyGitIdentityGuard`), and this
@@ -227,7 +227,7 @@ The coverage receipt the manifest reads (`ceremony acceptance read`): each row i
   `applyGitIdentityGuard` consumes it for `deny`/`allow`/`ask` and keeps the
   headless refusal (validator: `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0)
   (Implements: S1, S2, S3, S4, S5)
-  - Relevant files: packages/pi-agentic-workflow/src/guards/git-identity.ts
+  - Relevant files: packages/pi-core/src/guards/git-identity.ts
 - P4 — documentation currency: the `guard-reference@1` row, the package README's
   verdict table and two-key paragraph, the schema's `gitIdentity` description,
   and the release intent (validator: `rg -n 'in every mode except `allow`' docs/workflow/CONFIG.md packages/pi-agentic-workflow/README.md packages/agentic-workflow-schema/src/config.ts` matches 3)
@@ -252,9 +252,9 @@ the cut head `c5fb2ba58156053e539783c3442fe76c97239c39`.
 | id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
 |---|---|---|---|---|---|
 | PE-001 | measured-run | The reproducer fires exactly as filed at the cut head: with a `host.confirm` double resolving `true`, `applyGitIdentityGuard("git config --global user.name Fixture", {mode:"deny"})` → `asks: 1, block: false`; `{mode:"allow"}` → `asks: 1, block: false`; `{mode:"ask"}` → `asks: 1, block: false`; headless `{mode:"allow"}` → `block: true` and headless `{mode:"deny"}` → `block: true` | `/tmp/aw655-probe-*` probe driving the cut head's `dist/guards/git-identity.js` | measured 2026-11-19 (this session) | O1, O2, O3, O5, O6; AC-S1, AC-S2, AC-S4 |
-| PE-002 | committed-source | `applyGitIdentityGuard` never reads `options.mode`: its loop asks `questionFor`, then the consent store, then `host.confirm`, and returns `{block:false}` on approval regardless of the disposition; `decideGitConfigCall` is the only mode-aware body (`options.mode === "allow" ? "allow" : options.mode === "deny" ? "block" : "ask"`) | `packages/pi-agentic-workflow/src/guards/git-identity.ts:474-478,530-553` | read 2026-11-19 (this session) | O1, O2, O3, O4; S5 |
+| PE-002 | committed-source | `applyGitIdentityGuard` never reads `options.mode`: its loop asks `questionFor`, then the consent store, then `host.confirm`, and returns `{block:false}` on approval regardless of the disposition; `decideGitConfigCall` is the only mode-aware body (`options.mode === "allow" ? "allow" : options.mode === "deny" ? "block" : "ask"`) | `packages/pi-core/src/guards/git-identity.ts:474-478,530-553` | read 2026-11-19 (this session) | O1, O2, O3, O4; S5 |
 | PE-003 | committed-source | The wiring already hands the resolved disposition to the guard — `guardOptions(loaded.config.gitIdentity, ctx.cwd, scratchDirs(), loaded.config.guard.gitIdentity)` — so the value arrives correctly and is dropped inside the module; the wiring needs no change | `packages/pi-agentic-workflow/src/extension/index.ts:561-573` | read 2026-11-19 (this session) | O7; AC-S1, AC-S2 |
-| PE-004 | committed-source | The disposition resolution is intact and unchanged by this unit: `normalizeGuard` reads `section[name].mode ?? section.default ?? "ask"` and `loadConfig` passes it as `normalizeGitIdentity(baseResolved.config.gitIdentity, baseResolved.config.guard)`; `guardOptions` then validates it against the published `GUARD_MODES` and falls back to `DEFAULT_AGENT_MODE` | `packages/agentic-workflow-schema/src/config.ts:277-288`; `packages/pi-agentic-workflow/src/config/load.ts:164`; `packages/pi-agentic-workflow/src/guards/git-identity.ts:96-110` | read 2026-11-19 (this session) | O8; AC-S5 |
+| PE-004 | committed-source | The disposition resolution is intact and unchanged by this unit: `normalizeGuard` reads `section[name].mode ?? section.default ?? "ask"` and `loadConfig` passes it as `normalizeGitIdentity(baseResolved.config.gitIdentity, baseResolved.config.guard)`; `guardOptions` then validates it against the published `GUARD_MODES` and falls back to `DEFAULT_AGENT_MODE` | `packages/agentic-workflow-schema/src/config.ts:277-288`; `packages/pi-core/src/config/load.ts:164`; `packages/pi-core/src/guards/git-identity.ts:96-110` | read 2026-11-19 (this session) | O8; AC-S5 |
 | PE-005 | measured-run | The regression baseline at the cut head: the guard suite is `46 pass, 0 fail`, and `tsc` builds the package clean | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` → `46 pass, 0 fail`; `bun run build` in the package → exit 0 | measured 2026-11-19 (this session) | O9; AC-S3 |
 | PE-006 | committed-source | The documented semantics already promise what the code does not do: `docs/workflow/CONFIG.md` §Guards states `deny` refuses without asking and `ask` denies when it cannot ask, the `guard-reference@1` row says "a session with no UI is denied", the package README's table says "asks (headless: blocks)", and the schema's `gitIdentity` description says "`ask` can really ask; a headless session is denied" — each is untrue for `allow` today and for `deny` in the interactive case | `docs/workflow/CONFIG.md:118-146`; `packages/pi-agentic-workflow/README.md:596-616`; `packages/agentic-workflow-schema/src/config.ts:253` | read 2026-11-19 (this session) | O10, O11; AC-S1, AC-S2, AC-S3 |
 | PE-007 | measured-run | `decideGitConfigCall` has exactly one caller — the suite — and no production path reads it, so a fix that only wired it would change nothing observable; the disposition must live where the applier consumes it | `rg -n 'decideGitConfigCall' --glob '!node_modules' packages skills scripts` → the module, its suite and two closed unit docs | measured 2026-11-19 (this session) | O4; S5's "one home, never two" |
@@ -319,7 +319,7 @@ is the authoritative step list.
   ## What's broken
 
   The only wired decision path for the agent-side git identity guard,
-  `applyGitIdentityGuard` (`packages/pi-agentic-workflow/src/guards/git-identity.ts`,
+  `applyGitIdentityGuard` (`packages/pi-core/src/guards/git-identity.ts`,
   wired in `src/extension/index.ts`), never reads `options.mode`. The disposition
   #626 defined (PR #636: `allow` / `deny` / `ask`, resolved through
   `guardOptions(..., loaded.config.guard.gitIdentity)`) therefore has no effect at
@@ -479,7 +479,7 @@ is the authoritative step list.
   answers `VERDICT: PASS` — both repairs landed inside `85a242f90` together with
   P5's carrier repair (the narrative fragment, never a `docs/LOGS.md` hand edit)
   and the live Retirements discriminator
-  `rg -c 'mode === "allow"' packages/pi-agentic-workflow/src/guards/git-identity.ts`
+  `rg -c 'mode === "allow"' packages/pi-core/src/guards/git-identity.ts`
   → `1` (B2, A1, A2); the wiring comment now carries the `allow` exception at
   `packages/pi-agentic-workflow/src/extension/index.ts:565`, the old
   unconditional string is gone (`dd270a705`, B3); the template hardening guide
@@ -516,7 +516,7 @@ Fixes lifecycle.
   [#514](https://github.com/gtrabanco/agentic-workflow/issues/514) (the guard
   itself) and [#618](https://github.com/gtrabanco/agentic-workflow/issues/618)
   (the read/heredoc parser this unit leaves alone)
-- Owner: `packages/pi-agentic-workflow/src/guards/git-identity.ts` (the
+- Owner: `packages/pi-core/src/guards/git-identity.ts` (the
   disposition), `docs/workflow/CONFIG.md` §Guards (the semantics)
 
 ## Branch

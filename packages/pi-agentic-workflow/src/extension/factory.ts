@@ -1,13 +1,13 @@
-import { loadConfig } from "../config/load.js";
-import type { LoadedConfig } from "../config/load.js";
-import { readCatalogue } from "../routing/catalogue.js";
-import type { Catalogue } from "../routing/catalogue.js";
-import { createRouter } from "../routing/dispatch.js";
-import type { Router } from "../routing/dispatch.js";
+import { loadConfig } from "@gtrabanco/pi-core/config/load";
+import type { LoadedConfig } from "@gtrabanco/pi-core/config/load";
+import { readCatalogue } from "@gtrabanco/pi-core/routing/catalogue";
+import type { Catalogue } from "@gtrabanco/pi-core/routing/catalogue";
+import { createRouter } from "@gtrabanco/pi-core/routing/dispatch";
+import type { Router } from "@gtrabanco/pi-core/routing/dispatch";
 import { dirtyWorktreeWarning, receiptGuard } from "./receipt-guard.js";
-import { planLedgerGuard } from "../guards/plan-ledger.js";
-import { relayCompleteGuard } from "../guards/relay-complete.js";
-import { ADVANCE_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../routing/types.js";
+import { planLedgerGuard } from "@gtrabanco/pi-core/guards/plan-ledger";
+import { relayCompleteGuard } from "@gtrabanco/pi-core/guards/relay-complete";
+import { ADVANCE_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "@gtrabanco/pi-core/routing/types";
 import { registerAwIndexCommand } from "./aw-index-command.js";
 import type { AwIndexCommandDeps } from "./aw-index-command.js";
 import { registerAdvanceCommand } from "./conductor-command.js";
@@ -18,9 +18,9 @@ import { createWorkflowTools } from "./workflow-tools.js";
 import type { WorkflowToolSpec, WorkflowToolsDeps } from "./workflow-tools.js";
 import { relayDispatchToolSpec } from "./relay-dispatch-tool.js";
 import type { RelayDispatchExtension, RelayDispatchHost } from "./relay-dispatch-tool.js";
-import type { ExtensionSurface, InvocationContext, ModelRef, RoutingControls } from "../routing/types.js";
-import type { HintStore } from "../routing/state.js";
-import { createProfileStateStore, stateFilePath } from "../routing/state.js";
+import type { ExtensionSurface, InvocationContext, ModelRef, RoutingControls } from "@gtrabanco/pi-core/routing/types";
+import type { HintStore } from "@gtrabanco/pi-core/routing/state";
+import { createProfileStateStore, stateFilePath } from "@gtrabanco/pi-core/routing/state";
 
 /**
  * The Pi-free half of the extension entry (SPEC "Command surface (api)").
@@ -97,16 +97,16 @@ export interface ExtensionDeps<M extends ModelRef = ModelRef> {
   /** Overridable so a test can hand the router an in-memory configuration. */
   loadConfig?: (ctx: InvocationContext<M>) => LoadedConfig;
   /** P4: profile demotion state store (optional — defaults to file-backed). */
-  profileState?: import("../routing/state.js").ProfileStateStore;
+  profileState?: import("@gtrabanco/pi-core/routing/state").ProfileStateStore;
   /** Issue #174: the state-flow episode lifecycle (optional — absent on a host
    *  without the wiring, and injectable in tests). */
-  stateFlow?: import("../stateflow/lifecycle.js").StateFlowLifecycle;
+  stateFlow?: import("@gtrabanco/pi-core/stateflow/lifecycle").StateFlowLifecycle;
   /**
    * Feature 67 D5/AC9: the Serena readiness nudge. Consulted at the first
    * workflow-command dispatch, so a session that never starts through
    * `session_start` still hears it once.
    */
-  serenaReadiness?: import("../routing/serena-readiness.js").SerenaReadinessGate;
+  serenaReadiness?: import("@gtrabanco/pi-core/routing/serena-readiness").SerenaReadinessGate;
   /**
    * Issue #429: the seams of the `/log-session` code door — the Pi-free core
    * supplies all three in production, and a suite injects them to own the

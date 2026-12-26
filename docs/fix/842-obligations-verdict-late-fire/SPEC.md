@@ -175,7 +175,7 @@ What the fix touches beyond its own lines:
   `packages/agentic-workflow/src/prose-gate-inventory/` resolves on every push.
 - **The config surface.** `GUARD_NAMES` is published by
   `packages/agentic-workflow-schema/src/config.ts` and re-validated by
-  `normalizeGuard`, `packages/pi-agentic-workflow/src/config/types.ts`
+  `normalizeGuard`, `packages/pi-core/src/config/types.ts`
   (`GuardConfig`) and `docs/workflow/CONFIG.md`'s `guard-reference@1` table —
   which `scripts/config-guards-doc.test.mjs` refuses to drift.
 - **Named high-risk surfaces (the `high` tier's own signals).** The verdict names
@@ -302,7 +302,7 @@ none
   over both unit homes, the design-stage silence, and the push-time step wiring.
 - `scripts/local-gate.test.mjs`, `scripts/release-workflows.test.mjs` — the pinned
   step-id lists.
-- `packages/pi-agentic-workflow/test/plan-ledger-guard.test.mjs` — new: the write
+- `packages/pi-core/test/plan-ledger-guard.test.ts` — new: the write
   guard's due-condition, its reason, and the design-stage silence.
 - `packages/agentic-workflow-schema/test/config-contract.test.mjs`,
   `scripts/config-guards-doc.test.mjs` — the published vocabulary and its table.
@@ -398,9 +398,9 @@ above runs bun-first with the documented node fallback.
   - Relevant files: scripts/local-gate.mjs, scripts/local-gate.test.mjs, scripts/release-workflows.test.mjs, docs/workflow/GATE_INVENTORY.md
 - P5 — the pi guard: published `GUARD_NAMES` value, schema section, guard module,
   wiring, and the `guard-reference@1` row
-  (validator: `bun test packages/pi-agentic-workflow/test/plan-ledger-guard.test.mjs` exits 0)
+  (validator: `bun test packages/pi-core/test/plan-ledger-guard.test.ts` exits 0)
   (Implements: S4, S8)
-  - Relevant files: packages/agentic-workflow-schema/src/config.ts, packages/pi-agentic-workflow/src/guards/plan-ledger.ts, packages/pi-agentic-workflow/src/extension/index.ts, docs/workflow/CONFIG.md
+  - Relevant files: packages/agentic-workflow-schema/src/config.ts, packages/pi-core/src/guards/plan-ledger.ts, packages/pi-agentic-workflow/src/extension/index.ts, docs/workflow/CONFIG.md
 - P6 — documentation currency through the owning surfaces (RUNNER.md row, crate
   README row, `LEDGERS.md`/`PLAN.md` citation of the chokepoints, the generated
   projection, the journal fragment)
@@ -468,7 +468,7 @@ relay-next: create .agentic-workflow/relays/842-obligations-verdict-late-fire/ (
 - **E11** — 2026-12-05, `bun test scripts/local-gate.test.mjs` · exit 0 · `67 pass, 0 fail` (the step's argv, its non-test marking, its schema-build edge and both pinned id lists — O9, O16).
 - **E12** — 2026-12-05, `bun packages/agentic-workflow/bin/agentic-workflow.mjs prose-gate-inventory` · exit 0 · `unit-lineage — script · scripts/obligations-invocation.test.mjs:31 · priority 9 · script` · `verdict: PASS` (O11).
 - **E13** — 2026-12-05, `bun run test` in `packages/agentic-workflow-schema` · exit 0 · `983 pass, 0 fail` (the published `GUARD_NAMES` value, the `guard.planLedger` section, the foreign-mode refusal, the regenerated `config.schema.json` — O13).
-- **E14** — 2026-12-05, `bun test packages/pi-agentic-workflow/test/plan-ledger-guard.test.mjs` · exit 0 · `10 pass, 0 fail` (the due-condition, the repair reason, the edit derivation, the design-stage silence, the disposition ladder — O14).
+- **E14** — 2026-12-05, `bun test packages/pi-core/test/plan-ledger-guard.test.ts` · exit 0 · `10 pass, 0 fail` (the due-condition, the repair reason, the edit derivation, the design-stage silence, the disposition ladder — O14).
 - **E15** — 2026-12-05, `bun test scripts/config-guards-doc.test.mjs` · exit 0 · `5 pass, 0 fail` (the `guard-reference@1` row for `planLedger` — O15).
 - **E16** — 2026-12-05, `bun scripts/local-gate.mjs --list` · exit 0 · `26` steps, exactly one matching `unit-lineage` (O16: one deterministic gate step, no ceremony piece).
 - **E17** — 2026-12-05, `bun scripts/run-root-suite.mjs` · exit 0 · `153 PASS`, no `FAIL` (O17).

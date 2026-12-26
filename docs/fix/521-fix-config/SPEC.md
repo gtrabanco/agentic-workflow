@@ -22,7 +22,7 @@ support". The PR closes it via `Closes #521`.
 > Apply to this repository: issue #521
 
 **S2 — The extension file is parsed with `JSON.parse`, so it is not JSONC.**
-> `packages/pi-agentic-workflow/src/config/schema.ts` line 730 uses `JSON.parse()` to parse `pi-agentic-workflow.json`. `JSON.parse` does not support JSONC (comments, trailing commas), while Bun provides `Bun.JSONC.parse()` natively.
+> `packages/pi-core/src/config/schema.ts` line 730 uses `JSON.parse()` to parse `pi-agentic-workflow.json`. `JSON.parse` does not support JSONC (comments, trailing commas), while Bun provides `Bun.JSONC.parse()` natively.
 >
 > The other config file (`agentic-workflow.json`) already uses the custom `parseJsonc` from `packages/agentic-workflow-schema/src/config-jsonc.ts` and works correctly. This inconsistency causes failures when the user writes comments or trailing commas in `pi-agentic-workflow.json` — particularly under Node.js where there is no built-in JSONC parser.
 
@@ -45,7 +45,7 @@ support". The PR closes it via `Closes #521`.
 > ```
 
 **S4 — Root cause: raw `JSON.parse` where the base file uses `parseJsonc`.**
-> Line 730 of `packages/pi-agentic-workflow/src/config/schema.ts`:
+> Line 730 of `packages/pi-core/src/config/schema.ts`:
 >
 > ```typescript
 > parsed = JSON.parse(text);
@@ -74,7 +74,7 @@ support". The PR closes it via `Closes #521`.
 
 ## Impact
 
-- **`packages/pi-agentic-workflow/src/config/schema.ts`** — `parseConfigFile`
+- **`packages/pi-core/src/config/schema.ts`** — `parseConfigFile`
   gains the schema package's `parseJsonc` import and loses the `JSON.parse`
   try/catch. The failure message keeps its `invalid JSON: ` prefix and gains
   `line <n>:<col>: `, the same location the base-file loader already reports.
@@ -103,7 +103,7 @@ support". The PR closes it via `Closes #521`.
 
 - **`JSON.parse` as the extension file's parser** (S4): retired in
   `parseConfigFile`; its replacement is the schema package's `parseJsonc`. No
-  consumer evidence: `rg -n 'JSON.parse' packages/pi-agentic-workflow/src/config/schema.ts`
+  consumer evidence: `rg -n 'JSON.parse' packages/pi-core/src/config/schema.ts`
   → 0 matches, while the same command over `src/hooks/config.ts` still matches
   (the declared out-of-scope sibling).
 - **The runtime-split parser the issue's Option A spells out** (D1): a
@@ -151,13 +151,13 @@ support". The PR closes it via `Closes #521`.
 - **Named high-risk item** — `none — not a high-tier unit`
 
 Verdict (`bun scripts/ceremony.mjs tier classify --base main --paths
-packages/pi-agentic-workflow/src/config/schema.ts
-packages/pi-agentic-workflow/test/config-jsonc.test.mjs
+packages/pi-core/src/config/schema.ts
+packages/pi-core/test/config-jsonc.test.ts
 docs/fix/521-fix-config/SPEC.md docs/ROADMAP.md .changeset/`, at the cut head
 `43e8c1f9`):
 
 ```json
-{"contract":"risk-tier-verdict@1","tier":"standard","reason":"3 path(s) carry executable content: .changeset/, packages/pi-agentic-workflow/src/config/schema.ts, packages/pi-agentic-workflow/test/config-jsonc.test.mjs","reason_kind":"executable-content","task_size":{"understood":true,"contained_risk":"contained","resumable_from_diff":true,"ceremony":"unit-doc","verification":"gates"},"signals":[]}
+{"contract":"risk-tier-verdict@1","tier":"standard","reason":"3 path(s) carry executable content: .changeset/, packages/pi-core/src/config/schema.ts, packages/pi-core/test/config-jsonc.test.ts","reason_kind":"executable-content","task_size":{"understood":true,"contained_risk":"contained","resumable_from_diff":true,"ceremony":"unit-doc","verification":"gates"},"signals":[]}
 ```
 
 A parser swap on one private function: the change is the two lines that call a
@@ -211,7 +211,7 @@ root gate `bun scripts/local-gate.mjs` before handoff.
   a malformed tail on both runtimes) and `J8` (the native parser is consulted and
   its result never becomes the config) exit 0 under bun, and the same file exits
   0 under node with `J8` declared skipped; `rg -n 'JSON.parse'
-  packages/pi-agentic-workflow/src/config/schema.ts` exits 1 (0 matches).
+  packages/pi-core/src/config/schema.ts` exits 1 (0 matches).
 - **AC-S3** — The issue's reproduction now works: a `pi-agentic-workflow.json`
   with a `//` comment parses, `loadConfig` answers `ok: true` with no problems,
   and the Engram consent in the base file is read instead of refused. Check:
@@ -252,10 +252,10 @@ root gate `bun scripts/local-gate.mjs` before handoff.
   `parseJsonc` and reports `line <n>:<col>` with the parse error (validator:
   `bun test test/config-jsonc.test.mjs` exits 0 — `J1`–`J6`)
   (Implements: S2, S3, S4, S5)
-  - Relevant files: packages/pi-agentic-workflow/test/config-jsonc.test.mjs,
-    packages/pi-agentic-workflow/src/config/schema.ts
+  - Relevant files: packages/pi-core/test/config-jsonc.test.ts,
+    packages/pi-core/src/config/schema.ts
 - P3 — Differential check: the same corpus driven from memory through the base
-  commit's parser (`git show main:packages/pi-agentic-workflow/src/config/schema.ts`)
+  commit's parser (`git show main:packages/pi-core/src/config/schema.ts`)
   and through this change, in `mktemp -d`, with every output difference declared
   (validator: the harness diff `matches` only the three declared deltas —
   comments/trailing commas flip from `invalid JSON` to parsed, the failure
@@ -284,8 +284,8 @@ root gate `bun scripts/local-gate.mjs` before handoff.
   on bun (`J7`, `J8`) and `node --test test/config-jsonc.test.mjs` exits 0 with
   `J8` declared skipped)
   (Implements: S5a)
-  - Relevant files: packages/pi-agentic-workflow/src/config/schema.ts,
-    packages/pi-agentic-workflow/test/config-jsonc.test.mjs
+  - Relevant files: packages/pi-core/src/config/schema.ts,
+    packages/pi-core/test/config-jsonc.test.ts
 - P7 — Comment-preserving save (S7, owner pick `jsonc-parser` 3.3.1): the
   settings console edits the bytes it read instead of re-serializing, so a save
   keeps the comments, a change rewrites only its own span, a no-change save is
@@ -303,13 +303,13 @@ order. Every claim below was read in this session at the cut head `43e8c1f9`.
 
 | id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
 |---|---|---|---|---|---|
-| PE-001 | forge-issue | The bug is real and reproduced from the issue: `parseConfigFile` line 730 is the only parser of `pi-agentic-workflow.json`, it is `JSON.parse`, and a comment or trailing comma makes the whole load fail (`ok:false`) | issue [#521](https://github.com/gtrabanco/agentic-workflow/issues/521) body + `packages/pi-agentic-workflow/src/config/schema.ts:725-736` | read 2026-11-12 (this session) | O1–O7; the whole change |
-| PE-002 | committed-source | The base file already reads the schema package's `parseJsonc` (`src/config/load.ts:8,123`), and this package already depends on that package and imports from it in the same file (`schema.ts:13` `PASS_NAMES`), so the fix is an import plus two lines — no manifest change, no new dependency | `packages/pi-agentic-workflow/src/config/load.ts`, `src/config/schema.ts`, `packages/pi-agentic-workflow/package.json` (`dependencies`) | read 2026-11-12 (this session) | D1; O4 |
+| PE-001 | forge-issue | The bug is real and reproduced from the issue: `parseConfigFile` line 730 is the only parser of `pi-agentic-workflow.json`, it is `JSON.parse`, and a comment or trailing comma makes the whole load fail (`ok:false`) | issue [#521](https://github.com/gtrabanco/agentic-workflow/issues/521) body + `packages/pi-core/src/config/schema.ts:725-736` | read 2026-11-12 (this session) | O1–O7; the whole change |
+| PE-002 | committed-source | The base file already reads the schema package's `parseJsonc` (`src/config/load.ts:8,123`), and this package already depends on that package and imports from it in the same file (`schema.ts:13` `PASS_NAMES`), so the fix is an import plus two lines — no manifest change, no new dependency | `packages/pi-core/src/config/load.ts`, `src/config/schema.ts`, `packages/pi-agentic-workflow/package.json` (`dependencies`) | read 2026-11-12 (this session) | D1; O4 |
 | PE-003 | measured-baseline | `Bun.JSONC.parse` (bun 1.4.4, the runtime this checkout pins) and the schema package's `parseJsonc` do **not** accept the same language: Bun accepts `{'a': 1}` and `{"a": 0x10}`, the package parser rejects both; on the four JSONC constructs they agree (line/block comments, trailing commas in objects and arrays, BOM), and on duplicate keys both keep the last value. Bun's errors carry no position; the package's carry line and column | probe run in this session over `Bun.JSONC.parse` and `packages/agentic-workflow-schema/dist/index.js` (`parseJsonc`), 15 cases | run 2026-11-12 (this session) | D1; O4, O9 |
 | PE-004 | committed-source | The JSONC parser exists precisely so both runtimes read the same bytes: its header states "Bun parses JSONC natively; Node does not, and this package is dependency-free by contract, so the parser lives here and both consumers read the same bytes", and it has its own suite (`config-jsonc.test.mjs`, 8 tests) covering comments, trailing commas, BOM, empty files, non-object roots and error location | `packages/agentic-workflow-schema/src/config-jsonc.ts:1-8`, `packages/agentic-workflow-schema/test/config-jsonc.test.mjs` | read 2026-11-12 (this session) | D1; O2, O5 |
 | PE-005 | committed-docs | Both config files are already declared JSONC in the human docs ("Both files are **JSONC**", "Two JSONC files"), so the code is the drift this unit repairs and the docs need the save consequence, not a format change | `docs/workflow/CONFIG.md:23`, `packages/pi-agentic-workflow/README.md:267` | read 2026-11-12 (this session) | O10 |
 | PE-006 | committed-source | `parseConfigFile` has four consumers and none inspects the parser: `config/load.ts` (problems), `settings/console.ts` (open refuses over invalid; save re-serializes with `JSON.stringify(file, null, 2)`), and six package suites that import `../dist/config/schema.js` | `rg -n 'parseConfigFile' packages/pi-agentic-workflow/src packages/pi-agentic-workflow/test` | read 2026-11-12 (this session) | O3, O8; the save consequence in O10 |
-| PE-007 | committed-source | The existing failures pin the message contract this unit must keep: `test/config-merge.test.mjs` asserts `ok:false`, one issue at path `$`, a message matching `/JSON/`, and the absence of a `config` property; a non-object root (`[1,2,3]`, `null`) is asserted by path only, so the parser's own wording is free to move | `packages/pi-agentic-workflow/test/config-merge.test.mjs:193-240` | read 2026-11-12 (this session) | O6, O7, O9 |
+| PE-007 | committed-source | The existing failures pin the message contract this unit must keep: `test/config-merge.test.mjs` asserts `ok:false`, one issue at path `$`, a message matching `/JSON/`, and the absence of a `config` property; a non-object root (`[1,2,3]`, `null`) is asserted by path only, so the parser's own wording is free to move | `packages/pi-core/test/config-merge.test.ts:193-240` | read 2026-11-12 (this session) | O6, O7, O9 |
 | PE-008 | committed-source | The engram refusal is a separate decision surface that never sees the parse problems (`provisionEngram({configInvalid: !loaded.ok})`), and the dispatch refusal is where the problems are printed (`/${command.name} refused: invalid configuration (<detail>)`) | `src/extension/index.ts:433-437`, `src/extension/engram.ts:202-212`, `src/routing/dispatch.ts:231-237` | read 2026-11-12 (this session) | D2; Non-goals |
 | PE-009 | committed-source | The roadmap `## Fixes` table has **no** deterministic emitter (`syncRoadmapDocument` writes feature rows only), so the `#521` row is a hand edit reported rather than silently written; the changeset and the projection do have emitters (`scripts/changeset-create.mjs`, `scripts/docs-generate.mjs`) | `scripts/docs-generate.mjs` (`syncTable`: `if (kind === "feature")`), the #509/#460 precedents | verified 2026-11-12 (this session) | O11 |
 | PE-010 | measured-baseline | The regression floor at the cut head `43e8c1f9` (after `bun run build` in the package): `bun test test/config-merge.test.mjs test/config-schema-stateflow.test.mjs test/model-profiles.test.mjs` → 69 pass / 0 fail; the new corpus before any implementation → 1 pass / 5 fail | this session's two runs | run 2026-11-12 (this session) | O5, O8, O12 |
@@ -328,7 +328,7 @@ validator with the outcome it must produce, and is `planned` at cut time.
 | O1 | S3 | a `pi-agentic-workflow.json` carrying a `//` line comment parses: `parseConfigFile` answers `ok: true` with the declared keys, never `{ ok: false }` | P2 | P2 | direct application (this session) | `bun test test/config-jsonc.test.mjs` exits 0 (`J1`) | E line in SPEC `## Log` | verified — E4 line in SPEC `## Log` (811 pass, 0 fail; `J1` among them) |
 | O2 | S5 | block comments and trailing commas in objects and arrays are accepted in the extension file | P2 | P2 | direct application (this session) | `bun test test/config-jsonc.test.mjs` exits 0 (`J2`) | E line in SPEC `## Log` | verified — E4 line in SPEC `## Log` (`J2` passes; E3 shows the base parser rejecting the same bytes) |
 | O3 | S3, S6 | the loader reads a commented extension file end to end — `loadConfig.ok` is true, `problems` empty, the extension value is applied, and the base file's `memory.engram` consent is read (the issue's steps 3–5 no longer reach `config-invalid`) | P2 | P2 | direct application (this session) | `bun test test/config-jsonc.test.mjs` exits 0 (`J3`) | E line in SPEC `## Log` | verified — E4 line in SPEC `## Log` (`J3`: `ok`, no problems, `memory.engram` true, `onSettle` restore) |
-| O4 | S2, S5, S5a | the extension file is read by the runtime's native JSONC parser first when the runtime has one (Bun), and by the schema package's `parseJsonc` otherwise — which stays the acceptance boundary on both runtimes and is the only refusal reporter | P6 | P6 | direct application (this session) | `rg -n 'JSON.parse' packages/pi-agentic-workflow/src/config/schema.ts` matches 0 and `bun test test/config-jsonc.test.mjs` exits 0 (`J7`, `J8`) | E line in SPEC `## Log` | verified — E10 line in SPEC `## Log` (0 matches; 8 pass on bun, `J7` green and `J8` declared skipped on node) |
+| O4 | S2, S5, S5a | the extension file is read by the runtime's native JSONC parser first when the runtime has one (Bun), and by the schema package's `parseJsonc` otherwise — which stays the acceptance boundary on both runtimes and is the only refusal reporter | P6 | P6 | direct application (this session) | `rg -n 'JSON.parse' packages/pi-core/src/config/schema.ts` matches 0 and `bun test test/config-jsonc.test.mjs` exits 0 (`J7`, `J8`) | E line in SPEC `## Log` | verified — E10 line in SPEC `## Log` (0 matches; 8 pass on bun, `J7` green and `J8` declared skipped on node) |
 | O5 | S5 | plain JSON is untouched: a comment-free file parses to exactly the config it produced before | P2 | P2 | direct application (this session) | `bun test test/config-jsonc.test.mjs` exits 0 (`J4`) and `bun test test/config-merge.test.mjs test/config-schema-stateflow.test.mjs test/model-profiles.test.mjs` exits 0 (69 pass) | E line in SPEC `## Log` | verified — E4 line in SPEC `## Log` (the 69-pass targeted run and the 811-pass package suite; E3's `J4` row is byte-identical base-vs-change) |
 | O6 | S4 | a syntax error still fails at `$` with no `config` property, and the message carries the parser's error with its line and column (`invalid JSON: line <n>:<col>: …`) on both runtimes | P2 | P2 | direct application (this session) | `bun test test/config-jsonc.test.mjs` exits 0 (`J5`, `J6`) | E line in SPEC `## Log` | verified — E10 line in SPEC `## Log` (`J5`/`J6` on both runtimes; E11 shows the messages identical between bun and node) |
 | O7 | S4 | a broken file still fails the load closed: `ok:false`, exactly one problem at `$` carrying `invalid JSON`, and the caller gets the shipped default rather than a half-read file | P2 | P2 | direct application (this session) | `bun test test/config-jsonc.test.mjs` exits 0 (`J6`) and `bun test test/config-merge.test.mjs` exits 0 (the `AC12` cases) | E line in SPEC `## Log` | verified — E4 line in SPEC `## Log` (`J6`; the `AC12` cases in the same 811-pass suite) |
@@ -363,7 +363,7 @@ surgery.
   ```
   fix(config): use Bun.JSONC.parse in parseConfigFile for JSONC support
 
-  `packages/pi-agentic-workflow/src/config/schema.ts` line 730 uses `JSON.parse()`
+  `packages/pi-core/src/config/schema.ts` line 730 uses `JSON.parse()`
   to parse `pi-agentic-workflow.json`. `JSON.parse` does not support JSONC
   (comments, trailing commas), while Bun provides `Bun.JSONC.parse()` natively.
   The other config file (`agentic-workflow.json`) already uses the custom
@@ -432,8 +432,8 @@ surgery.
   docs, 0 violations; `bun scripts/phase-lint.mjs
   docs/fix/521-fix-config/SPEC.md` · exit 0 · verdict PASS (5 phases, 6/6).
 - **E6** — 2026-11-12, the surface pins: `rg -n 'JSON.parse'
-  packages/pi-agentic-workflow/src/config/schema.ts` · exit 1 · 0 matches;
-  `rg -n 'parseJsonc\(text\)' packages/pi-agentic-workflow/src/config/schema.ts`
+  packages/pi-core/src/config/schema.ts` · exit 1 · 0 matches;
+  `rg -n 'parseJsonc\(text\)' packages/pi-core/src/config/schema.ts`
   · exit 0 · 1 match; `rg -n 'JSONC' docs/workflow/CONFIG.md
   packages/pi-agentic-workflow/README.md` · exit 0 · 3 matches;
   `rg -n 'plain JSON' docs/workflow/CONFIG.md

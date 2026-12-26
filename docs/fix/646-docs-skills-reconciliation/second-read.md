@@ -207,6 +207,7 @@ docs/pre-spec/2026-12-18-1052-init-workspace-fresh-default.md | 2-rarely | full 
 docs/pre-spec/2026-12-21-1102-pin-drift-fold.md | 2-rarely | full | read end-to-end this session (unit 1102's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
 docs/pre-spec/2026-12-22-1042-bun-150-migration-d9.md | 2-rarely | full | read end-to-end this session (unit 1042's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P6 gate run — same repair as the rows above
 docs/pre-spec/2026-12-23-444-decision-substrate.md | 2-rarely | full | read end-to-end this session (unit 444's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P8 gate repair — same repair as the rows above
+docs/pre-spec/2026-12-25-1109-pi-core-extract.md | 2-rarely | full | read end-to-end this session (unit 1109's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P9 gate run — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -268,6 +269,7 @@ docs/workflow/FEATURE_MAP.md | 2-rarely | full | written by this session's subst
 docs/workflow/FEEDBACK.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/GATE_INVENTORY.md | 1-on-demand | full | read end-to-end this session
 docs/workflow/GIT_IDENTITY_HARDENING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+docs/workflow/HOSTS.md | 1-on-demand | full | read end-to-end this session (authored here: the single owner of the per-capability host matrix, unit 1109's P9 deliverable)
 docs/workflow/GOLDEN_FIXTURE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/ISSUE_WORKFLOW.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/LANE_FLOW.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

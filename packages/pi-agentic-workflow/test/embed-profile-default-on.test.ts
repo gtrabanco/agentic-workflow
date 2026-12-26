@@ -11,7 +11,7 @@
 // without rewriting the committed file.
 //
 // Obligation tag:
-//   test-obligation@1 surface=packages/pi-agentic-workflow/src/config/embed-profile #719 #885
+//   test-obligation@1 surface=packages/pi-core/src/config/embed-profile #719 #885
 //   kinds=behavioral,contract,negative,integration,fixture-support
 //   obligations=default-on-injection,withhold-on-explicit-block,withhold-without-key,
 //               byte-identity,idempotent-wiring,tuning-parity,unreadable-config-refusal,
@@ -26,7 +26,7 @@ import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { EMBED_DIRECT_ENV, applyEmbedDefaultOn, planEmbedDefaultOn, resetSelfExported } from "../dist/config/embed-profile.js";
+import { EMBED_DIRECT_ENV, applyEmbedDefaultOn, planEmbedDefaultOn, resetSelfExported } from "@gtrabanco/pi-core/config/embed-profile";
 import { MAX_REQUEST_CHARS_ENV } from "@gtrabanco/agentic-workflow/doc/config";
 import { EMBED_ENV_NAMES, sandboxEmbedEnv } from "./embed-sandbox.ts";
 
@@ -499,7 +499,7 @@ test("integration: with no key the crate reports keyword-only", async () => {
 // way, and the donor's own suite proves the positive direction.
 
 test("wiring: the entry never applies a registered profile — the default belongs to the preset's own module", async () => {
-  const { registerProviderPreset, clearProviderPresets } = await import("../dist/config/presets.js");
+  const { registerProviderPreset, clearProviderPresets } = await import("@gtrabanco/pi-core/config/presets");
   clearProviderPresets();
   registerProviderPreset({ provider: "nan", embedProfile: NAN_PROFILE, resolveProfile: () => ({ default: { model: "nan/big", thinking: "inherit" }, commands: {} }) } as never);
   const root = projectWith(null);

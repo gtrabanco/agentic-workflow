@@ -110,7 +110,7 @@ Verdict: NEEDS-DECISION (B1, B2)
 - **P9** — `bun scripts/local-gate.mjs --jobs auto` at this head (run this
   session, before this verdict): exit 0 · `local-gate: PASS — 19 step(s) in
   409s`; the pi-package suite's single `skipped` is
-  `packages/pi-agentic-workflow/test/config-jsonc.test.mjs:127`
+  `packages/pi-core/test/config-jsonc.test.ts:127`
   (`this runtime has no native JSONC parser`), a pre-existing conditional skip.
 
 ## Correction batch and blockers-only recheck — 2026-11-16

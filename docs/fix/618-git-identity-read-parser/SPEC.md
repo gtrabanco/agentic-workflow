@@ -26,7 +26,7 @@ The PR closes it via `Closes #618`.
 ## Specs
 
 **S1 — A bare read is classified as an implicit `set` write.**
-> The agent-side git identity guard (Layer 1, `packages/pi-agentic-workflow/src/guards/git-identity.ts`, issue #514) classifies a **bare read** — `git config` with a single positional key and no value — as an **implicit `set` write**.
+> The agent-side git identity guard (Layer 1, `packages/pi-core/src/guards/git-identity.ts`, issue #514) classifies a **bare read** — `git config` with a single positional key and no value — as an **implicit `set` write**.
 
 **S2 — Exactly one positional is a read and passes.**
 > - `git config <key>` with **exactly one positional** is a read and passes — equal footing with the `--show-origin --get-all` form the refusal text itself recommends as the diagnostic (today a bare read is refused while the recommended form passes, an inconsistency inside one message).
@@ -67,7 +67,7 @@ Cut at plan time. Every surface this unit reads or writes, and what changes on i
 
 | Surface | Why it changes | Its consumers |
 |---|---|---|
-| `packages/pi-agentic-workflow/src/guards/git-identity.ts` | S2/S3/S4: the implicit-legacy branch derives a write only from two or more positionals; S7: `tokenizeCommand` tells the command from the data it carries (newline separators, heredoc bodies, backtick substitution) and the module's boundary paragraph names both | the `tool_call` handler's bash branch (`src/extension/index.ts`); the sibling suite |
+| `packages/pi-core/src/guards/git-identity.ts` | S2/S3/S4: the implicit-legacy branch derives a write only from two or more positionals; S7: `tokenizeCommand` tells the command from the data it carries (newline separators, heredoc bodies, backtick substitution) and the module's boundary paragraph names both | the `tool_call` handler's bash branch (`src/extension/index.ts`); the sibling suite |
 | `packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` | S1–S7, S9: the frozen read corpus, the heredoc/backtick corpus and the headless wiring case, beside the #514 write corpus untouched | the pi package test run (`bun run test`) |
 | `scripts/git-config-writes.mjs` | S8: `classifyInvocation` stops calling a one-positional `git config <key>` a write; every explicit-verb, option and argv-array row is unchanged | the root gate; `scripts/git-config-writes.test.mjs` |
 | `scripts/git-config-writes.cases.txt` | S8: `read` rows for the bare read forms (the corpus is the contract, not the suite's prose) | `scripts/git-config-writes.test.mjs` |
@@ -227,12 +227,12 @@ none
 - P2 — Derive a write from 2+ positionals in `findGitConfigWrites`, keeping
   every explicit verb's classification (validator: `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0)
   (Implements: S2, S3, S4, S6)
-  - Relevant files: packages/pi-agentic-workflow/src/guards/git-identity.ts
+  - Relevant files: packages/pi-core/src/guards/git-identity.ts
 - P3 — Make the tokenizer tell the command from the data it carries (newline
   separators, heredoc bodies, backtick substitution) and state the two boundaries
-  in the module header (validator: `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 and `rg -n 'heredoc body' packages/pi-agentic-workflow/src/guards/git-identity.ts` matches 1)
+  in the module header (validator: `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 and `rg -n 'heredoc body' packages/pi-core/src/guards/git-identity.ts` matches 1)
   (Implements: S7)
-  - Relevant files: packages/pi-agentic-workflow/src/guards/git-identity.ts
+  - Relevant files: packages/pi-core/src/guards/git-identity.ts
 - P4 — Freeze the sibling reader's one-positional cases as failing corpus rows
   (validator: `bun test scripts/git-config-writes.test.mjs` exits 1 at the cut head with the new `read` rows red)
   (Implements: S8)
@@ -261,13 +261,13 @@ the cut head `63c50421`.
 |---|---|---|---|---|---|
 | PE-001 | measured-run | The reproducer fires exactly as filed at the cut head: `findGitConfigWrites("git config user.name")` → `[{"verb":"set","key":"user.name","scope":"local"}]` and `decideGitConfigCall` → `ask`; the same for `user.email`, `commit.gpgsign` and both quoted spellings | `/tmp` probe driving the cut head's `dist/guards/git-identity.js` | measured 2026-11-18 (this session) | O1, O2, O6; AC-S1, AC-S2, AC-S6 |
 | PE-002 | measured-run | Git's own grammar: `git config --file <f> user.name` prints the value (exit 0; exit 1 when unset); `user.name --get` and `user.name --unset` **set the literal value** (the inverted-form trap); `user.name A B` writes `A`; `user.name ""` writes an empty value — so one positional is a read and every two-positional form is a write | `git config --file /tmp/aw618-gc*.gitconfig …` probes run against real git this session, `--get-all` after each | measured 2026-11-18 (this session) | O3, O4; S3's "two or more"; the `--get` non-goal |
-| PE-003 | committed-source | The root cause is the implicit-legacy branch: `const explicit = …; const verbName = explicit ? head : "set"; const keySlot = explicit ? 0 : …` emits a write for a single positional regardless of arity | `packages/pi-agentic-workflow/src/guards/git-identity.ts:302-308` | read 2026-11-18 (this session) | O1; S2's parser shape |
+| PE-003 | committed-source | The root cause is the implicit-legacy branch: `const explicit = …; const verbName = explicit ? head : "set"; const keySlot = explicit ? 0 : …` emits a write for a single positional regardless of arity | `packages/pi-core/src/guards/git-identity.ts:302-308` | read 2026-11-18 (this session) | O1; S2's parser shape |
 | PE-004 | committed-source | The sibling reader shares the bias: `if (isKeyShaped(word)) { return writeResult(words, index, word); }` answers `write` for a key-shaped positional without counting the positionals (a bare read is `user.name`), and its own corpus carries no bare-read row — so the gate would fire on a read in a test carrier | `scripts/git-config-writes.mjs:277-278`; `scripts/git-config-writes.cases.txt` (no one-positional row) | read 2026-11-18 (this session) | O10; S8 |
 | PE-005 | measured-run | The regression baseline: the guard suite is 22 cases green and the sibling suite 9 green at the cut head | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` → `22 pass, 0 fail`; `bun test scripts/git-config-writes.test.mjs` → `9 pass, 0 fail` | measured 2026-11-18 (this session) | O5, O11; AC-S5 |
-| PE-006 | measured-run | `SEPARATORS` declares `"\n"` but the tokenizer's loop only splits on `;`, `\|`, `&`; a newline falls through to `word += char`, so `tokenizeCommand("a\nb")` yields one statement and `cd /repo` + a newline + a `git config` write yields no standalone `git` token | `packages/pi-agentic-workflow/src/guards/git-identity.ts:102,204-225`; `/tmp` probe printing `tokenizeCommand` output | measured 2026-11-18 (this session) | O7; S7's statement split; D3 |
+| PE-006 | measured-run | `SEPARATORS` declares `"\n"` but the tokenizer's loop only splits on `;`, `\|`, `&`; a newline falls through to `word += char`, so `tokenizeCommand("a\nb")` yields one statement and `cd /repo` + a newline + a `git config` write yields no standalone `git` token | `packages/pi-core/src/guards/git-identity.ts:102,204-225`; `/tmp` probe printing `tokenizeCommand` output | measured 2026-11-18 (this session) | O7; S7's statement split; D3 |
 | PE-007 | measured-run | A heredoc body is tokenized as command text today: the opener's delimiter token absorbs the following newline (`"<<EOF\n##"`), and a `;` inside the body splits a statement, so a body line `git config user.email t@x; git config commit.gpgsign false` derives two writes at the cut head | `/tmp` probe over the cut head's `dist/guards/git-identity.js` with a `gh issue create --body-file - <<'EOF' … EOF` command | measured 2026-11-18 (this session) | O6, O7; S7's fold |
 | PE-008 | measured-run | A command substitution inside a double-quoted argument is one quoted token — `tokenizeCommand('echo "$(git config user.email t@x)"')` finds no `git` word — because `(` is literal inside a quote and backticks are not quote characters at all; the live capture's `--body "$(cat <<'EOF' …)"` shape consequently hides both the heredoc and the body from the parser's `git` detection | the same probe's `tokenizeCommand` output | measured 2026-11-18 (this session) | O6; D2; the stated boundary |
-| PE-009 | committed-source | The refusal text recommends the read form it already passes (`git config --show-origin --get-all user.name` in `REPAIR`) while refusing the equally safe bare read — the inconsistency S9 pins | `packages/pi-agentic-workflow/src/guards/git-identity.ts:320-324,338-349` | read 2026-11-18 (this session) | O1; AC-S9 |
+| PE-009 | committed-source | The refusal text recommends the read form it already passes (`git config --show-origin --get-all user.name` in `REPAIR`) while refusing the equally safe bare read — the inconsistency S9 pins | `packages/pi-core/src/guards/git-identity.ts:320-324,338-349` | read 2026-11-18 (this session) | O1; AC-S9 |
 | PE-010 | committed-source | The guard's shipped prose is the package README's guard paragraph plus the module header's boundary paragraph; no skill states the positional rule | `rg -n 'identity guard\|git config' packages/pi-agentic-workflow/README.md skills/` | read 2026-11-18 (this session) | O9, O12; the README task |
 
 ### Obligations
@@ -287,7 +287,7 @@ required failure state, in the 9-column shape owned by
 | O6 | S7 · PE-007/PE-008 · AC-S7 | A heredoc body is data: the live-capture shapes (quoted, bare and `<<-` delimiters, nested in `$(…)` inside a quoted argument) derive no write, and a `<<` with no terminator stays ordinary text | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 (cases `H1`–`H4`, `H8`) | `E` line naming `H1`–`H4`/`H8` | verified — E5 line (`H1`–`H4`, `H8` green) |
 | O7 | S7 · PE-006 · AC-S7 | A write the shell will actually run is still judged: on its own line inside a multi-line command, and after a heredoc terminator | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 (cases `H5`, `H6`) | `E` line naming `H5`/`H6` | verified — E5 line (`H5`, `H6` green) |
 | O8 | S7 · PE-008 · AC-S7 | Backtick command substitution is parsed as a command where the tokenizer sees it (outside a quoted string), so a write inside one asks; inside a quoted string it stays data, as the header states | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 (cases `B1`–`B2`) | `E` line naming `B1`/`B2` | verified — E5 line (`B1`, `B2` green) |
-| O9 | S7 · S10 · PE-010 · AC-S7 | The module header states the heredoc and backtick boundaries, closing the gap S7 names (the boundary list named only script, `!` command and indirection) | P3 | P3 | direct application (this session) | `rg -n 'heredoc piped into an interpreter' packages/pi-agentic-workflow/src/guards/git-identity.ts` matches 1 and `rg -n 'backtick span is' packages/pi-agentic-workflow/src/guards/git-identity.ts` matches 2 | `E` line with both commands and their match counts | verified — E11 line (1 match and 2 matches) |
+| O9 | S7 · S10 · PE-010 · AC-S7 | The module header states the heredoc and backtick boundaries, closing the gap S7 names (the boundary list named only script, `!` command and indirection) | P3 | P3 | direct application (this session) | `rg -n 'heredoc piped into an interpreter' packages/pi-core/src/guards/git-identity.ts` matches 1 and `rg -n 'backtick span is' packages/pi-core/src/guards/git-identity.ts` matches 2 | `E` line with both commands and their match counts | verified — E11 line (1 match and 2 matches) |
 | O10 | S8 · PE-004 · AC-S8 | The sibling reader answers `read` for one positional and keeps every write row: the corpus carries both, and this repository stays compliant | P5 | P5 | direct application (this session) | `bun test scripts/git-config-writes.test.mjs` exits 0 | `E` line with the pass count and the compliance case | verified — E7 line (10 pass, 0 fail; the repository-compliance case green) |
 | O11 | S2 · S7 · AC-S2/AC-S7 | The shipped `tool_call` wiring follows the module: a headless bare read passes untouched, a headless heredoc-body prose call passes, and a headless write still blocks naming the repair | P2 | P2 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 (cases `R9`, `H7`, the cut-head write wiring case) | `E` line naming `R9`/`H7` | verified — E5 line (`R9` and `H7` green beside the cut-head write wiring case) |
 | O12 | S2 · S7 · PE-010 | The package README's guard description states the read rule and the heredoc boundary, so the shipped prose matches the behaviour | P6 | P6 | direct application (this session) | `rg -n 'one positional' packages/pi-agentic-workflow/README.md` matches 1 and `rg -n 'heredoc body is data' packages/pi-agentic-workflow/README.md` matches 1 | `E` line with both commands and their matches | verified — E12 line (1 match and 1 match) |
@@ -310,7 +310,7 @@ required failure state, in the 9-column shape owned by
 
   ## What's broken
 
-  The agent-side git identity guard (Layer 1, `packages/pi-agentic-workflow/src/guards/git-identity.ts`, issue #514) classifies a **bare read** — `git config` with a single positional key and no value — as an **implicit `set` write**. In real git, one positional prints the value (a read, exit 1 when unset); the implicit-set legacy form requires two positionals (`git config user.name "Name"`). Every agent that checks the identity the natural way therefore triggers the guard, and in headless contexts (`ask` degrades to `block`) the whole bash tool call fails. The blast radius is every session of every consumer, model-independent: it is a parser defect, not a model behaviour. The guard's own failure history (three identity leaks in nine days, #514) makes write detection critical — the fix must tighten the parser's *precision* without touching its write coverage.
+  The agent-side git identity guard (Layer 1, `packages/pi-core/src/guards/git-identity.ts`, issue #514) classifies a **bare read** — `git config` with a single positional key and no value — as an **implicit `set` write**. In real git, one positional prints the value (a read, exit 1 when unset); the implicit-set legacy form requires two positionals (`git config user.name "Name"`). Every agent that checks the identity the natural way therefore triggers the guard, and in headless contexts (`ask` degrades to `block`) the whole bash tool call fails. The blast radius is every session of every consumer, model-independent: it is a parser defect, not a model behaviour. The guard's own failure history (three identity leaks in nine days, #514) makes write detection critical — the fix must tighten the parser's *precision* without touching its write coverage.
 
   ## Detected in
 
@@ -438,8 +438,8 @@ required failure state, in the 9-column shape owned by
 - **E10** — 2026-11-18, `bun scripts/docs-generate.mjs --check` · exit 0 · `3
   files checked · 0 stale · 0 orphaned`, roadmap unchanged, `verdict: PASS`.
 - **E11** — 2026-11-18, `rg -n 'heredoc piped into an interpreter'
-  packages/pi-agentic-workflow/src/guards/git-identity.ts` → 1 match;
-  `rg -n 'backtick span is' packages/pi-agentic-workflow/src/guards/git-identity.ts`
+  packages/pi-core/src/guards/git-identity.ts` → 1 match;
+  `rg -n 'backtick span is' packages/pi-core/src/guards/git-identity.ts`
   → 2 matches (the header paragraph and the tokenizer's own comment).
 - **E12** — 2026-11-18, `rg -n 'one positional' packages/pi-agentic-workflow/README.md`
   → 1 match (the guard table row); `rg -n 'heredoc body is data' packages/pi-agentic-workflow/README.md`
@@ -515,7 +515,7 @@ required failure state, in the 9-column shape owned by
   no executable line changed).
 - **F1** — 2026-11-18, the folded external-verify advisory 1: the false
   "bash itself fails … `unexpected EOF`" premise reworded at
-  `packages/pi-agentic-workflow/src/guards/git-identity.ts` (module header),
+  `packages/pi-core/src/guards/git-identity.ts` (module header),
   this doc's D4 (amended in place with a dated note), and the H8 test title ·
   `d2c516d4`; verified by E16.
 

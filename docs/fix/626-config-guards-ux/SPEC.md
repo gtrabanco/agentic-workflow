@@ -120,7 +120,7 @@ The PR closes it via `Closes #626`.
 
 - `guards` section (base file): `rg -c 'guards\.(merge|history|ci|cost)' --glob '!node_modules' --glob '!*.test.*'` → 0 outside `packages/agentic-workflow-schema/src/config.ts`, its tests and `docs/workflow/CONFIG.md`; no runtime consumer, so the key is retired with no replacement. Receipt: `E1`.
 - `gitIdentity.approved.agentGuard.mode`: replaced by `guard.gitIdentity.mode`. The value vocabulary changes with it (`block` → `deny`); `rg -c 'agentGuard\.mode' --glob '!node_modules'` → 0 after the change (`E2`), and the migration note in `docs/workflow/CONFIG.md` names the mapping.
-- `block` as a *mode name* in the crate/pi guard predicates: it becomes `deny` everywhere the disposition is read (`rg -c '"block"' packages/agentic-workflow/src/guard packages/pi-agentic-workflow/src/guards` → 0, `E3`).
+- `block` as a *mode name* in the crate/pi guard predicates: it becomes `deny` everywhere the disposition is read (`rg -c '"block"' packages/agentic-workflow/src/guard packages/pi-core/src/guards` → 0, `E3`).
 - `template/docs/workflow/GIT_IDENTITY_HARDENING.md`'s `agentGuard.mode` example line: replaced by the `guard.gitIdentity` form (the template is a copyable scaffold, so a stale example there is a real defect, not a mirror).
 
 ## Non-goals
@@ -195,7 +195,7 @@ none
 - P3 — Make the carriers read the disposition: the crate normalizer, the pi git-identity guard, the tool-choice carrier and the receipt guard, with `ask` answering as `deny` where no question path exists
   (validator: `cd packages/agentic-workflow && bun test test/git-identity.hook.test.mjs` exits 0 and `cd packages/pi-agentic-workflow && bun run test` exits 0)
   (Implements: S1, S3)
-  - Relevant files: packages/agentic-workflow/src/guard/git-identity.mjs, packages/pi-agentic-workflow/src/guards/git-identity.ts, packages/pi-agentic-workflow/src/guards/tool-choice.ts, packages/pi-agentic-workflow/src/extension/receipt-guard.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/config/types.ts
+  - Relevant files: packages/agentic-workflow/src/guard/git-identity.mjs, packages/pi-core/src/guards/git-identity.ts, packages/pi-core/src/guards/tool-choice.ts, packages/pi-agentic-workflow/src/extension/receipt-guard.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-core/src/config/types.ts
 - P4 — Write the documentation the issue asks for: the guard reference table, the complete example, the migration mapping, the package READMEs, the init-workspace reference and the template copy
   (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and `bun scripts/docs-generate.mjs --check` exits 0)
   (Implements: S2, S5)
