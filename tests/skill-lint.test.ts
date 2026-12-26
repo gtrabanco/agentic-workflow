@@ -425,21 +425,27 @@ test("SL-10 flags a dev-tree citation and a repo-escaping relative href (fix #10
   });
 });
 
-test("SL-10 flags a two-level escape from a SKILL.md and from a references/ file (fix #1023)", () => {
+test("SL-10 flags a two-level escape from a SKILL.md and a three-level escape from a references/ file (fix #1023)", () => {
   leakFixture("leaky-two-up", CLEAN_SKILL + body("\nThe conventions are [WORKFLOW_CONVENTIONS.md](../../template/docs/workflow/WORKFLOW_CONVENTIONS.md).\n"), (root) => {
     const result = scan(root);
     assert.equal(result.status, 1, `a two-level href from a SKILL.md reaches the repo root:\n${result.output}`);
     const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
     assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
   });
+  leakFixture("leaky-ref-three-up", CLEAN_SKILL, (root) => {
+    const refDir = path.join(root, "skills", "leaky-ref-three-up", "references");
+    fs.mkdirSync(refDir, { recursive: true });
+    fs.writeFileSync(path.join(refDir, "REF.md"), "# Ref\n\nSee [README.md](../../../other-skill/SKILL.md).\n");
+    const result = scan(root);
+    assert.equal(result.status, 1, `a three-level href from a references/ file leaves the skills root:\n${result.output}`);
+    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
+    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+  });
   leakFixture("leaky-ref-two-up", CLEAN_SKILL, (root) => {
     const refDir = path.join(root, "skills", "leaky-ref-two-up", "references");
     fs.mkdirSync(refDir, { recursive: true });
-    fs.writeFileSync(path.join(refDir, "REF.md"), "# Ref\n\nSee [README.md](../../other-skill/SKILL.md).\n");
-    const result = scan(root);
-    assert.equal(result.status, 1, `a two-level href from a references/ file leaves the skills root:\n${result.output}`);
-    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
-    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+    fs.writeFileSync(path.join(refDir, "REF.md"), "# Ref\n\nSee [SKILL.md](../../other-skill/SKILL.md).\n");
+    assertClean(scan(root));
   });
 });
 
