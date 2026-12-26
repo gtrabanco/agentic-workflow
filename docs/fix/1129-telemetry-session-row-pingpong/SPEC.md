@@ -206,6 +206,21 @@ ships with the unit). `rg -c 'later emission replaces' packages/agentic-workflow
   (Implements: S2, S3)
   - Relevant files: packages/agentic-workflow, scripts/local-gate.ts
 
+## Path protection
+
+The P4 validator is a new file under `fixtures/**` — the protected class ships
+`freeze: true`, so the declaration below lands with the rehearsal and its
+expansion record lives in this folder's [`decisions.md`](decisions.md). The
+file is *created* (no pre-existing fixture exists to modify in this folder) and
+never touches a pre-existing assertion.
+
+```text
+path-protection-plan@1
+freeze-after: P5
+kind | path | justification
+created | docs/fix/1129-telemetry-session-row-pingpong/fixtures/rehearse-close-under-storm.sh | the P4 concurrency rehearsal the unit doc's P4 validator names — two sibling worktrees, hook installed, transcript traffic loop, `session-close close` exit 0 under the storm; the file is new, so no pre-existing case is touched
+```
+
 ### Planning evidence
 
 The ledger lives in the unit folder's
@@ -332,15 +347,16 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E8** — 2026-12-26, `bun test tests/telemetry-precommit-hook.test.ts packages/agentic-workflow/test/session-close.test.ts` · **exit 1 red** · 4 failed: hook suite 2 new cases (`#1129 hook: a nested re-entry refuses to run the reconstructor a second time`, `#1129 hook: the re-entry guard lives beside the hook …`) and session-close suite 2 new cases (fragment + append-only close commits carrying the skip hatch) — the pre-existing 9 + 30 stay green. Red-first held: the cases land in their own commit (`c12201850`) before any implementation.
 - **P4** — 2026-12-26, phase P3 storm teardown: the hook body carries a nested re-entry refusal — an `in-flight` marker beside the hook (`<hook>.in-flight`); a marker whose mtime is inside the patience window (300 s) refuses the nested call with a stderr line (`reconstructor already running … nested re-entry refused`) and `exit 0`, no reconstruct; an older marker is a dead holder and the run clears it. `session-close`'s `git()` sets `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` for its own commits (fragment and append-only paths share `mustGit`), matching `commitMachineLedgers`' env — the hook+sweep composition stops. Hook body comment and `packages/agentic-workflow/README.md` hook row updated (currency). Commits `c12201850` (`test(telemetry): red-first hook re-entry and close opt-out cases (#1129)`) then `6c95b609e` (`fix(telemetry): hook nested re-entry refusal, session-close opts its commit out (#1129)`).
 - **E9** — 2026-12-26, `bun test tests/telemetry-precommit-hook.test.ts packages/agentic-workflow/test/session-close.test.ts` · exit 0 · 43 pass (11 hook, 32 session-close); `bun run --cwd packages/agentic-workflow test` exit 0; `bun run --cwd packages/agentic-workflow typecheck` exit 0 (452 files); `bun run --cwd packages/pi-agentic-workflow test` exit 0 (1042 pass); `bun run --cwd packages/pi-core test` exit 0 (392 pass); `bun test packages/agentic-workflow/test/machine-ledger-commit.test.ts` exit 0 (22 pass); `bun packages/agentic-workflow/bin/agentic-workflow.ts phase-lint docs/fix/1129-telemetry-session-row-pingpong/SPEC.md` verdict PASS 6/6 × 5 phases; `bun scripts/red-first.ts` PASS 0 findings.
+- **E10** — 2026-12-26, `bash docs/fix/1129-telemetry-session-row-pingpong/fixtures/rehearse-close-under-storm.sh` · **exit 0** · 5 of 5 identical runs: `{"contract":"rehearsal@1","status":"pass","close_exit":0,"close_window_ref_lock_failures":0,"traffic_ref_lock_failures":1,"traffic_iterations":2,"hook_staged_carriers":2,"session_rows":1}` — two sibling worktrees of a throwaway repo, the hook installed once and shared through `core.hooksPath`, a transcript traffic loop in worktree A, and one first-attempt `session-close close` in worktree B. Inside the close window no `cannot lock ref 'HEAD'` occurred (`close_window_ref_lock_failures: 0`) and the close's commit is the `docs(log)` commit; the ledger kept exactly one stable `pi:reconstruct=sess-a` row across the traffic (`session_rows: 1`, one `chore(telemetry)` commit in the whole log — not one per fire). Honest residual, NOT inside the close window: `traffic_ref_lock_failures: 1` on worktree A's *first* traffic commit — the hook's reconstructor appended the new row and its own `commitMachineLedgers` (`commitMachineLedgers` mechanics the unit's `## Non-goals` excludes from this unit) committed it while that outer traffic commit was still in flight, and the outer commit lost the ref race once; the loop's later fires answered `stale` (`added: 0`) and committed with no ref-lock. Recorded as a residual, not a fix: the storm's ledger amplification is gone (1 commit, 1 row), the close is unaffected.
+- **P5** — 2026-12-26, phase P4 concurrency gate rehearsal: `docs/fix/1129-telemetry-session-row-pingpong/fixtures/rehearse-close-under-storm.sh` — the P4 validator the unit doc names, created as a `fixtures/**` protected file with its `path-protection-plan@1` declaration (`freeze-after: P5`) and its `path-protection-records@1` justification row in `decisions.md` (the guard answers `PATH-GUARD pass — clean`). The rehearsal: two sibling worktrees of one throwaway repo, the telemetry pre-commit hook installed by the crate's own `telemetry hook-install` and read by both through a shared `core.hooksPath`, a transcript traffic loop in worktree A (12 iterations cap, transcript grown per turn, one commit per iteration behind the hook), and one `session-close close` in worktree B on its first attempt. Result E10: close exit 0, no ref-lock in the close window, one `docs(log)` commit, one stable ledger row, one machine-ledger commit. Mode P4 green in the unit doc; `OB-3` verified by this receipt.
+- **E11** — 2026-12-26, the rehearsal's own path-protection checkpoint: `bun packages/agentic-workflow/bin/path-guard.ts --unit docs/fix/1129-telemetry-session-row-pingpong --phase P4` · before the declaration: exit 1 `PATH-GUARD fail — malformed-declaration` (the unit carried no plan declaration) · after the `## Path protection` block and the records row: exit 0 `PATH-GUARD pass — clean` · `phase: P4 · freeze-after: P5 · checked: 4` · `DEGRADED — missing-config: shipped defaults in force` (no `.agentic-workflow/path-policy.json` in the tree; the shipped defaults are the policy it reads).
 
 ## Next
 
-`/execute-phase 1129-telemetry-session-row-pingpong P4 (tier: standard)` — run
-phase P4 (concurrency gate rehearsal: sibling worktrees + hook installed, one
-active transcript traffic loop, `session-close close` in the other completes
-exit 0 with no `cannot lock ref 'HEAD'`; receipt at
-`docs/fix/1129-telemetry-session-row-pingpong/fixtures/rehearse-close-under-storm.sh`).
-The lane resumes after the last phase.
+`/execute-phase 1129-telemetry-session-row-pingpong P5 (tier: standard)` — run
+phase P5 (verification: full affected-package suites + `bun scripts/local-gate.ts`
+green). After P5 the lane's coherence review leg owes the final duty: push, PR
+`Closes #1129`, the /review-change receipt, and `runner relay check` PASS.
 
 ## References
 
