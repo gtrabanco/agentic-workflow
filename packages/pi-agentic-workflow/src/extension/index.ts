@@ -31,7 +31,8 @@ import { readGitStatusBounded } from "./receipt-guard.js";
 import { planLedgerGuard } from "@gtrabanco/pi-core/guards/plan-ledger";
 import { relayCompleteGuard } from "@gtrabanco/pi-core/guards/relay-complete";
 import { relayBashGuard } from "@gtrabanco/pi-core/guards/relay-bash-guard";
-import { RELAY_SETTLE_GUARDED_DOCUMENTS, auditRelaySettle, settleSnapshotOf, shaOf } from "@gtrabanco/pi-core/guards/relay-settle-audit";
+import { relayJudgmentOf } from "./relay-judgment.js";
+import { RELAY_SETTLE_GUARDED_DOCUMENTS, auditRelaySettle, shaOf } from "@gtrabanco/pi-core/guards/relay-settle-audit";
 import type { DialogBlockedKind, InvocationContext, SettingsUi } from "@gtrabanco/pi-core/routing/types";
 import { createPickerComponent, PICKER_MAX_VISIBLE, pagedSelect } from "../settings/picker.js";
 import { createHintStore, createSerenaReadinessStore, stateFilePath } from "@gtrabanco/pi-core/routing/state";
@@ -863,9 +864,22 @@ export default function extension(pi: ExtensionAPI): void {
     // the call naming the repair (`runner relay check <slug>`), and every other
     // command is untouched. The guard reads the command and the workspace, no
     // shell grammar beyond the closed set (S6) and no audit cost per call (S3).
+    // The #444 judgment (S2/F5) rides beside the deterministic answer: asked
+    // when the `command-risk` consumer is on, recorded, never authority — its
+    // mapping answers `execute` on every input, so the refusal text gains a
+    // signal line and the call's own verdict never moves.
     if (event.toolName === "bash" && typeof command === "string" && command !== "") {
       const bashDecision = relayBashGuard({ toolName: "bash", command, cwd: ctx.cwd });
-      if (bashDecision.trigger) return { block: true, reason: bashDecision.refusal };
+      if (bashDecision.trigger) {
+        const judgment = await relayJudgmentOf({
+          command,
+          path: bashDecision.paths?.[0] ?? "",
+          slug: bashDecision.slug ?? "",
+          pattern: bashDecision.pattern ?? "",
+          cwd: ctx.cwd,
+        });
+        return { block: true, reason: judgment.record ? `${bashDecision.refusal} ${judgment.record}` : bashDecision.refusal };
+      }
     }
     const receipt = guards.receiptGuard({ toolName: event.toolName, command }, resolveSessionGuard(ctx).receipt);
     if (receipt.block) return receipt;
@@ -1046,21 +1060,29 @@ export default function extension(pi: ExtensionAPI): void {
     if (packetSnapshotBefore !== null) {
       const after = packetSnapshot(ctx.cwd);
       const before = packetSnapshotBefore;
+      // The window's own record: the executions the accumulator saw while this
+      // snapshot pair was live, emptied after the audit reads it so a record
+      // never outlives its settle (F3) — a stale write from an earlier settle
+      // must not permit a later one's change.
+      const windowAttributions = [...sessionAttributions];
+      sessionAttributions.length = 0;
+      // The rows carry the documents' own shas (F4): the pair the audit reads is
+      // what `shaOf(document bytes)` produces, so a finding's undo evidence is
+      // re-hashable against the file — never a digest of a digest.
       const snapshots = Object.entries(before)
         .filter(([path]) => after[path] !== before[path])
-        .map(([path, value]) => {
-          const slug = /^\.agentic-workflow\/relays\/([^/]+)\//u.exec(path)?.[1] ?? "";
-          const document = path.slice(path.lastIndexOf("/") + 1);
-          return settleSnapshotOf(slug, document, value, after[path]);
-        });
-      for (const snapshot of snapshots) {
-        const audit = auditRelaySettle([snapshot], sessionAttributions);
-        for (const finding of audit.findings) {
-          ctx.ui.notify(
-            `relay packet audit — ${finding.path} changed with no legitimate writer: ${finding.undo}`,
-            "warning",
-          );
-        }
+        .map(([path, value]) => ({
+          slug: /^\.agentic-workflow\/relays\/([^/]+)\//u.exec(path)?.[1] ?? "",
+          path,
+          before: value,
+          after: after[path],
+        }));
+      const audit = auditRelaySettle(snapshots, windowAttributions);
+      for (const finding of audit.findings) {
+        ctx.ui.notify(
+          `relay packet audit — ${finding.path} changed with no legitimate writer: ${finding.undo}`,
+          "warning",
+        );
       }
       packetSnapshotBefore = after;
     }

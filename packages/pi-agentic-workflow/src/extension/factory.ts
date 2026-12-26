@@ -18,6 +18,7 @@ import { createWorkflowTools } from "./workflow-tools.js";
 import type { WorkflowToolSpec, WorkflowToolsDeps } from "./workflow-tools.js";
 import { relayDispatchToolSpec } from "./relay-dispatch-tool.js";
 import type { RelayDispatchExtension, RelayDispatchHost } from "./relay-dispatch-tool.js";
+import { relayJudgmentOf } from "./relay-judgment.js";
 import type { ExtensionSurface, InvocationContext, ModelRef, RoutingControls } from "@gtrabanco/pi-core/routing/types";
 import type { HintStore } from "@gtrabanco/pi-core/routing/state";
 import { createProfileStateStore, stateFilePath } from "@gtrabanco/pi-core/routing/state";
@@ -147,6 +148,7 @@ export interface ExtensionHandle<M extends ModelRef = ModelRef> {
     receiptGuard: typeof receiptGuard;
     planLedgerGuard: typeof planLedgerGuard;
     relayCompleteGuard: typeof relayCompleteGuard;
+    relayJudgmentOf: typeof relayJudgmentOf;
     dirtyWorktreeWarning: typeof dirtyWorktreeWarning;
   };
 }
@@ -303,5 +305,5 @@ export function createExtension<M extends ModelRef = ModelRef>(deps: ExtensionDe
     }
   }
 
-  return { router, catalogue, guards: { receiptGuard, planLedgerGuard, relayCompleteGuard, dirtyWorktreeWarning } };
+  return { router, catalogue, guards: { receiptGuard, planLedgerGuard, relayCompleteGuard, relayJudgmentOf, dirtyWorktreeWarning } };
 }
