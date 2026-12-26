@@ -1,10 +1,11 @@
 ---
+"@gtrabanco/agentic-workflow": minor
 "@gtrabanco/pi-core": minor
 "@gtrabanco/pi-agentic-workflow": minor
 "unit-lane": minor
 ---
 
-fix(1037): guard bash writes to relay packets — L2 pre-filter + L3 settle audit
+fix(1037): guard bash writes to relay packets — L2 pre-filter + L3 settle audit + the wired #444 judgment
 
 The Complete-transition packet gate (issue #1016) reads the write/edit channel
 only; a shell call reached the same packet document with nothing in front of
