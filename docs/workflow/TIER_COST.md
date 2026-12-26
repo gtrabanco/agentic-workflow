@@ -414,3 +414,4 @@ trailing prose would land outside it.
 | null | log-session | 5.1.0-canary.20261225.1 | unlimited:z.ai/glm-5.3-flash | 29 | 3329672 | 16 | 176061 | 3019 | 3150592 | 0 | 0 | 177773 | 88852 | 2026-12-26 | pi:session=01a2afe5-82cb-7418-9480-a2ba2f93010c#log-session |
 | null | log-session | 5.1.0-canary.20261225.1 | unlimited:z.ai/glm-5.3-flash | 8 | 6701630 | 35 | 197841 | 3821 | 6499968 | 0 | 0 | 292905 | 32182 | 2026-12-26 | pi:session=01a2b0af-b451-7418-9480-a2f1c26fc222#log-session |
 | 1023-product-proj-purge | log-session | 5.1.0-canary.20261225.1 | unlimited:z.ai/glm-5.3-flash | 125 | 4556901 | 25 | 150674 | 4947 | 4401280 | 0 | 0 | 242176 | 123041 | 2026-12-26 | pi:session=01a2ae33-33cc-7418-9480-a250b2637506#log-session |
+| 1037-guard-relay-packet-writes | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 15215787 | 123 | 162381 | 100446 | 14952960 | 0 | 0 | 1374609 | 66624 | 2026-12-26 | pi:reconstruct=01a2b125-765a-7418-9480-a31f722fc825 |
