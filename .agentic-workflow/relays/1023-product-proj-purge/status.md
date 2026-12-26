@@ -2,7 +2,7 @@
 
 State: Active
 Legs: 6 → 7
-Phase: review (coherence corrections owed)
+Phase: P6
 Location: branch `fix/1023-product-proj-purge` @ f9fc81578 (base ee1e4bd7b)
 Progress: leg 6 ran the coherence review (review-change default route, fresh
 context). VERDICT: **REVIEW-FAIL** — cycle 1, two fix-now findings folded
