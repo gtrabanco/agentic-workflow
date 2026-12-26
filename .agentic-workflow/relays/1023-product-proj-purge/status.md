@@ -3,7 +3,7 @@
 State: Active
 Legs: 7 → 8
 Phase: P6
-Location: branch `fix/1023-product-proj-purge` @ 3bf7f99f0 (base ee1e4bd7b)
+Location: branch `fix/1023-product-proj-purge` — code+ledger head e57385f9d, ledger/deltas committed; the relay packet commits ride after it (a docs(relay) commit per leg). Base ee1e4bd7b. Read `git rev-parse HEAD` for the live tip.
 Progress: leg 7 folded the two cycle-1 fix-now findings and repaired the
 corpus-delta pin the cycle-1 review had left undeclared.
 - **F1** folded · `57d03f0b6` in `scripts/skill-lint.ts` — the SL-10
