@@ -5,7 +5,7 @@ Legs: 5 → 5
 Phase: done
 Location: branch `feat/1109-pi-core-extract` pushed to origin; PR
   [#1127](https://github.com/gtrabanco/agentic-workflow/pull/1127) (base
-  `main`, `Closes #1109`); final head `85a81b2c1d871cc8220079b796644acb5c248a99` (the baton commit).
+  `main`, `Closes #1109`); final head `57f9db6d21cc8ae7aef0c77774d86710ca546294` (the baton commit).
   Landmark commits: P1 skeleton `448fb3270`, P2 move `05b365e2c`, P3 rewire
   `9a2ed2bdd`, P4 red-first suites `659da9ba9`, P5 capabilities@1 `5aa27656e`,
   P6 surfaces+grammar `e13dd5afc`, P8 decision seam `a2d7bd287`, P9
@@ -50,13 +50,13 @@ close-out ladder:
   commit — 91246fa08 → 93bce9d98 → 282651fe0 → 704ba2369 → 85a81b2c1 — per
   fix/286 head-binding; note `--scope-base main` exactly: the manifest embeds
   the base string, and verify always re-derives against `main`) and `review-receipt verify --pr 1127` reports
-  **receipt current at `85a81b2c1d871cc8220079b796644acb5c248a99`**;
+  **receipt current at `57f9db6d21cc8ae7aef0c77774d86710ca546294`**;
   `runner relay check 1109-pi-core-extract` → **PASS** (fingerprint
   `ac8b2da4af7a7a6d`); `phase-lint` PASS (6/6); `unit-doc validate` ok.
 
 Remaining: nothing. Only the packet transition itself: set `State: Complete`
 and leg `5` (ended), `Review: receipt current at
-85a81b2c1d871cc8220079b796644acb5c248a99 · pr
+57f9db6d21cc8ae7aef0c77774d86710ca546294 · pr
 https://github.com/gtrabanco/agentic-workflow/pull/1127`, then
 `runner relay check 1109-pi-core-extract` to PASS and
 `runner relay closeout 1109-pi-core-extract` to PASS with receipt `current`.
@@ -74,4 +74,4 @@ Facts a future session needs:
     inside phase/doc commits (AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1 if the
     hook refuses).
 Blockers: none.
-Review: receipt current at 85a81b2c1d871cc8220079b796644acb5c248a99 · pr https://github.com/gtrabanco/agentic-workflow/pull/1127
+Review: receipt current at 57f9db6d21cc8ae7aef0c77774d86710ca546294 · pr https://github.com/gtrabanco/agentic-workflow/pull/1127

@@ -201,3 +201,5 @@ Environment notes for every leg:
 - Handoff: none — `State: Complete`. The relay's goal is met; the finish line
   (SPEC AC1–AC5, frozen hash `95f4605de04f03b329d822052e3b95b0c472bf0e`) holds
   on fresh evidence at PR #1127's head. No further leg is dispatched.
+
+- Leg 5 addendum (post-Complete delivery): the unpulished-range replay (the telemetry race + the duplicate-fragment double-write) squashed 86 unpublished commits into one docs(telemetry) commit (94c531d81), the live-tree settle gate found the roadmap row unsettled → rowUpsert 'done · [#1127]' (0667955a0) + projection regen (57f9db6d2); the pre-push gate then PASSED 20 steps and the branch pushed. Receipt re-emitted at the final head 57f9db6d2 (the replay moved the head). relay check PASS, closeout PASS, PR #1127 OPEN + mergeable.
