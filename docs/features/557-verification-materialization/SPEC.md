@@ -10,10 +10,10 @@ roadmap_summary: Issue [#564](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -155,74 +155,13 @@ forge-agnostic issue filing for GitLab/SVN/etc. when the target has no GitHub-li
 
 Finding vocabulary reuse must not stretch `finding-route@1` semantics.
 
-## Applicable tests
-
-The crate's suite (the service's contract, the CLI receipts and the refusals),
-the schema package's vocabulary suite, the root suite's vocabulary-parity and
-drift gates, and the budget/gate-inventory checks the new surfaces move:
-
-- `bun test packages/agentic-workflow/test/materialize.test.mjs`
-- `bun test packages/agentic-workflow-schema/test/materialization.test.mjs`
-- `bun test scripts/vocabulary-parity.test.mjs`
-- `bun test scripts/normative-drift.test.mjs`
-- `bun scripts/prose-gate-inventory.mjs`, `bun scripts/skill-lint.mjs`,
-  `bun scripts/check-skill-context.mjs` and `--documents`
-
 ## Known pre-existing issues
 
 - **`scripts/unit-route.test.mjs` → `#291 F7: long Progress-log line uses linear scan` asserts a spawned `unit-route` finishes in under 500 ms** — a wall-clock budget on a subprocess, so it straddles the line under load: observed 455 ms / 485 ms / 578 ms on three standalone runs during this session, and 165–538 ms after the bin started loading the new `materialize` module on demand instead of at every invocation. `does-not-affect` this unit: the case measures a command this change does not touch, and the full offline gate passed at the final head (G2). Re-trigger: any red on that case alone under load is this row, not a regression — the durable fix is a load-independent assertion, not a raised budget.
 
-## Tasks
-
-- [x] P1 — Cut the service's contract red in `packages/agentic-workflow/test/materialize.test.mjs`: the four operations, the closed sets, the consent gate, the idempotent second apply and the fail-closed evidence check (validator: `bun test packages/agentic-workflow/test/materialize.test.mjs` exits 0)
-  (Implements: S1, S3, S4, S5, S8, S9, S10)
-  - Relevant files: packages/agentic-workflow/test/materialize.test.mjs
-- [x] P2 — Implement the four operations and the CLI dispatch in `packages/agentic-workflow/src/materialize/materialize.mjs` — `plan`, `check`, `apply` (the only writer, consent-gated) and `evidence` — and dispatch them from `packages/agentic-workflow/bin/agentic-workflow.mjs` (validator: `bun test packages/agentic-workflow/test/materialize.test.mjs` exits 0)
-  (Implements: S1, S3, S4, S5, S6, S8, S9, S10)
-  - Relevant files: packages/agentic-workflow/src/materialize/materialize.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/README.md
-- [x] P3 — Publish the three closed vocabularies in `packages/agentic-workflow-schema/src/vocabularies.ts` and pin the crate's mirror to them (validator: `bun test packages/agentic-workflow-schema/test/materialization.test.mjs` exits 0 and `bun test scripts/vocabulary-parity.test.mjs` exits 0)
-  (Implements: S1, S3, S4)
-  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/src/index.ts, packages/agentic-workflow-schema/test/materialization.test.mjs, scripts/vocabulary-parity.test.mjs
-- [x] P4 — Ship the templates: the feature map, the boundary record, the charter's `Evidence driver` slot with its bank row, and the invariants enforcement bullet (validator: `bun test packages/agentic-workflow/test/materialize.test.mjs` exits 0 with the shipped-template cases)
-  (Implements: S2, S3, S4, S7)
-  - Relevant files: template/docs/workflow/FEATURE_MAP.md, template/docs/workflow/BOUNDARY_ENFORCEMENT.md, template/AGENTS.md, template/docs/architecture/ARCHITECTURAL_INVARIANTS.md, skills/init-workspace/references/ENGINEERING_INTERVIEW.md
-- [x] P5 — Wire the round into `init-workspace`: its reference, the landing step's call, the discovery inputs and the entrypoint citation (validator: `rg -c 'runner materialize apply' skills/init-workspace/references/BOOTSTRAP_WRITE.md` matches 1 and `rg -c 'MATERIALIZATION.md' skills/init-workspace/SKILL.md` matches 2)
-  (Implements: S6)
-  - Relevant files: skills/init-workspace/references/MATERIALIZATION.md, skills/init-workspace/references/BOOTSTRAP_WRITE.md, skills/init-workspace/references/BOOTSTRAP_DISCOVERY.md, skills/init-workspace/SKILL.md
-- [x] P6 — Give the convention and the duty their owners: the artifact-evidence clause in `verification-contract`, the feature-map duty in the lane's docs step (validator: `rg -c 'FEATURE_MAP.md' skills/unit-lane/references/DOCS.md` matches 2)
-  (Implements: S2, S3, S7, S8)
-  - Relevant files: skills/verification-contract/SKILL.md, skills/unit-lane/references/DOCS.md
-- [x] P7 — Run the check from the audit that reads declarations: `audit-docs` check 17 and its report count (validator: `rg -c '^17\. \*\*Declared-but-unenforced' skills/audit-docs/SKILL.md` matches 1)
-  (Implements: S4, S9)
-  - Relevant files: skills/audit-docs/SKILL.md
-- [x] P8 — Declare the machine surfaces and re-pin what they spend: the four `normative-surfaces@1` rows, the gate-inventory row, and the two budgeted documents (validator: `bun test scripts/normative-drift.test.mjs` exits 0, `bun scripts/prose-gate-inventory.mjs` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0)
-  (Implements: S1, S3, S4)
-  - Relevant files: AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- [x] P9 — Verify the unit: ledgers closed, projection current, unit doc valid, repository gate green (validator: `bun scripts/local-gate.mjs --skip-network` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10)
-  - Relevant files: docs/features/557-verification-materialization/SPEC.md, docs/features/557-verification-materialization/planning-obligations.md, docs/LOGS.md
-
-### Planning evidence
-
-The ledger is frozen beside this document in
-[`planning-evidence.md`](planning-evidence.md) (PE-001…PE-017) — this unit is M,
-so the tables live in their own files, never embedded here.
-
-### Obligations
-
-The ledger is frozen beside this document in
-[`planning-obligations.md`](planning-obligations.md) (O1…O21, every row
-`verified` before hand-off) — this unit is M, so the tables live in their own
-files, never embedded here.
-
 ## Triaged steps
 
 > Awaiting `unit-route` execution after lane triage.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -279,10 +218,6 @@ files, never embedded here.
 - **E11** — 2026-11-16, the frozen-failure corpus observed RED against the pre-correction bytes (corpus content committed at `0e660630` with `materialize.mjs` and `docs/ROADMAP.md` still at their `ade93266` content): `bun test packages/agentic-workflow/test/materialize.test.mjs` · exit 1 · `41 pass / 3 fail` — the three B1/B2 default-path cases fail, the preservation case and all 40 prior cases green; `bun test scripts/roadmap-settle.test.mjs` · exit 1 · `8 pass / 2 fail` — both B3 assertions.
 - **E12** — 2026-11-16, the corpus green at the fix head and the batch battery: materialize suite `44 pass / 0 fail`; roadmap-settle `10 pass / 0 fail`; roadmap-moved `7 pass / 0 fail`; docs-generate suite `31 pass / 0 fail`; review-loop-discipline PASS; normative-drift `21 pass / 0 fail`; vocabulary-parity `23 pass / 0 fail` — the test-impact set over base `981285cb` (`verdict: targeted`, `suites (1)`); skill-lint PASS; check-skill-context `PASS context budgets: 30 skills` — A2's first reword reded `main lines 270 > 269` and was compressed back to its original line count in-batch, never by raising the ceiling; `--documents` PASS; prose-gate-inventory PASS; `docs-generate --check` `0 stale` (row 590's hand-owned cell passes the emitter untouched); promise-coherence PASS; differential: canonical `materialize plan`/`check` on this repo byte-identical pre/post fix (`diff` clean — both default paths absent here, so the only behavior change is on trees that carry them); O10's validators rerun in the foreground — `rg -c '^feature-map@1$' template/docs/workflow/FEATURE_MAP.md` → 1 and the materialize suite `44 pass / 0 fail` — so O10 flips `planned → verified` with its validator cell amended (D7) to add the default-path case.
 - **G3** — 2026-11-17, `bun scripts/local-gate.mjs --skip-network` · exit 0 · `local-gate: PASS — 15 step(s) in 520s` at head `0cba8460` — the batch's declared gate. The first attempt of the same command FAILED at `root-suite` (bail after 40s): `scripts/lint-changeset.test.mjs` refused the batch's A3 wording (a backticked target-tree path, which that lint requires to exist in-repo); repaired at `0cba8460` — the changeset names the record's `boundary-enforcement@1` columns, D7 follows the final wording — `lint-changeset` then `17 pass / 0 fail`, and this second run is the green one. One red, one repair, no assertion relaxed; disclosed here per the correction bounds.
-
-## Next
-
-PR [#601](https://github.com/gtrabanco/agentic-workflow/pull/601) is open against `main`. The correction batch over the first `EXTERNAL VERIFY` receipt (D7) has landed — corpus red at `0e660630`, fixes at `67a6ce8f`/`c568ced9`, evidence above — and the owner is the external verifier: the next step is the delta re-verify over B1–B3 plus the spot check, then integrate `main` on the branch and merge — the merge closes #564 and unblocks roadmap row 590. The `postponed` label on #564 still needs a `triage-issue` un-postpone before the merge closes it (only that skill writes disposition labels).
 
 ## References
 

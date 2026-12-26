@@ -15,8 +15,8 @@ ac-hash: d57bab761d9c6cf4c7381e75fdb52507e34606044e7d24a72d9b34788e69c71f
 doc-provenance@1
 written_by: agentic-workflow@5.0.3
 schema: @gtrabanco/agentic-workflow-schema@5.0.3
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"medium"}
 ```
 
@@ -182,15 +182,6 @@ none
 - The allowlist remains the sole owner of declared bounds: a future loaded-box
   re-measure edits its row with the measured condition, never the retry logic.
 
-## Applicable tests
-
-- `bun test tests/run-root-suite.test.mjs` — classification, deferral, solo
-  retry, bail interaction, deterministic red retry and end-to-end fixtures.
-- `bun test tests/local-gate.test.mjs` — the wall report stays report-only and
-  the gate table/selection contracts stay green.
-- `bun scripts/run-root-suite.mjs` — verified directly on fixture suites and
-  the real root suite via the gate.
-
 ## Known pre-existing issues
 
 - ~~`scripts/test-timeout-allowlist.json` carries two `roadmap-settle.test.mjs`
@@ -201,47 +192,6 @@ none
   last-wins overwrite (RED `3fb617c68`, GREEN `86ad323ef`) · Log P9/E9.
 - The loaded-box wall advisory (`wall: budget 180s — this run took …`) remains
   report-only by design (S2); **does-not-affect** the exit contract.
-
-## Tasks
-
-- P1 — Cut this unit doc with embedded planning evidence and obligations, the frozen acceptance criteria and the computed risk tier, and register the Fixes row through the roadmap writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/1036-root-gate-loaded-box-timeouts/SPEC.md` prints `verdict PASS` AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 1036-root-gate-loaded-box-timeouts validate` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: docs/fix/1036-root-gate-loaded-box-timeouts/SPEC.md, docs/ROADMAP.md
-- P2 — RED: land the new timeout-retry cases in `tests/run-root-suite.test.mjs` alone and observe them fail on the unchanged runner (validator: `bun test tests/run-root-suite.test.mjs` exits 1 naming the missing timeout classification/retry behaviour)
-  (Implements: S1, S2, S3)
-  - Relevant files: tests/run-root-suite.test.mjs
-- P3 — Implement timeout classification and the bounded solo retry in `scripts/run-root-suite.mjs`, with deferral out of the pool/bail failure path, one-at-a-time retry after drain, same bounds, and named retry receipts (validator: `bun test tests/run-root-suite.test.mjs` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: scripts/run-root-suite.mjs
-- P4 — Document the timeout-class retry in `docs/workflow/TEST_ECONOMY.md` and write the session journal fragment through the runner writer; keep the allowlist untouched (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --documents` exits 0 AND `bun scripts/lint-changeset.mjs .changeset` exits 0 if a changeset is required)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: docs/workflow/TEST_ECONOMY.md, .agentic-workflow/journal/, scripts/test-timeout-allowlist.json
-- P5 — Verification: foreground tests, allowlist-unchanged proof, differential against the base runner and the full gate under `--jobs auto` (validator: `bun test tests/run-root-suite.test.mjs tests/local-gate.test.mjs` exits 0 AND `git diff --exit-code origin/main -- scripts/test-timeout-allowlist.json` exits 0 AND `bun scripts/local-gate.mjs --skip-network --jobs auto` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: scripts/run-root-suite.mjs, tests/run-root-suite.test.mjs, scripts/test-timeout-allowlist.json
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | repository | `scripts/run-root-suite.mjs` treats every non-zero child exit as terminal FAIL; it has no classification or retry of external `SUITE TIMEOUT` or inner per-test timeout outcomes | `scripts/run-root-suite.mjs` (`spawnReal`, `runSuites`, `onResult`) read 2026-12-17 | current | O1, O2, O3 |
-| PE-002 | repository · issue | `local-gate --jobs auto` sizes only the outer step pool while each suite step spawns its own `run-root-suite` worker pool (default one worker per CPU), so 2–5 sessions on one 6-CPU box oversubscribe the host and standalone-green suites cross bounds | issue #1036 evidence (43 pass/0 fail, 70.9 s standalone; timed out at 90 s per-test at `--jobs 4`/`--jobs 2`; 44.8 s at `--jobs 1`); `scripts/local-gate.mjs` step table; `packages/agentic-workflow/package.json` test script | current | S1, S2, O2, O6 |
-| PE-003 | measured this session (fixtures) | bun prints `error: test timed out after Nms` for an in-file/runner per-test timeout and node prints `'test timed out after Nms'`; external wall kills are the runner's own `SUITE TIMEOUT` verdict, distinct from assertion output | `/tmp` timeout fixtures under bun and node, 2026-12-17; `scripts/run-root-suite.mjs` verdict strings | current | O1, O3 |
-| PE-004 | repository | the shared per-suite wall bound is 120 s and the per-test default is 10 s; `scripts/test-timeout-allowlist.json` carries the annotated higher declarations (30/90/120 s per-test, 240/300/360 s suite) with reason/measured cells | `scripts/run-root-suite.mjs` constants and `suiteBudgetFor`/`testBudgetFor`; `scripts/test-timeout-allowlist.json` | current | S3, S4, O4 |
-| PE-005 | repository | the local gate's wall report is advisory only (`report.over` writes a stderr line and does not alter exit code) | `scripts/local-gate.mjs` completion path; `tests/local-gate.test.mjs` wall-report cases | current | S2, O5 |
-| PE-006 | repository | a deterministic hang fixture killed at its suite bound is pinned by `tests/run-root-suite.test.mjs` to fail with a named `SUITE TIMEOUT` verdict, and the memory-cap fixture to fail with `SUITE MEMORY CAP` (not to be retried) | `tests/run-root-suite.test.mjs` end-to-end hang/alloc cases | current | O3 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1 · S2 · PE-001 · PE-003 | timeout classifier recognizes only external `SUITE TIMEOUT` and the bun/node per-test timeout line; assertion failures, bail kills and `SUITE MEMORY CAP` are not timeouts | P2 | P2 | direct application (this session) | `bun test tests/run-root-suite.test.mjs` exits 0 with the `timeoutKind` classification cases | the E line naming the classification cases | verified |
-| O2 | S1 · S2 · PE-002 | a timed-out suite is deferred out of the pool failure path, retried alone exactly once after the pool drains with the same declared bounds, and a green solo retry counts PASS with exit 0; `--bail` does not abort on a pending timeout | P3 | P3 | direct application (this session) | `bun test tests/run-root-suite.test.mjs` exits 0 with the scripted solo-retry, bail-deferral and end-to-end fixture cases | the E line naming the retry cases and fixture run | verified |
-| O3 | S2 · S3 · PE-001 · PE-006 | a deterministic timeout still fails after its one solo retry with a named verdict, and a plain assertion failure fails immediately without retry; the first failing status is forwarded verbatim | P3 | P3 | direct application (this session) | `bun test tests/run-root-suite.test.mjs` exits 0 with the red-retry, assertion-no-retry and memory-cap-no-retry cases | the E line naming the red-retry cases | verified |
-| O4 | S3 · S4 · PE-004 | no assertion is weakened and no allowlist bound is widened: `scripts/test-timeout-allowlist.json` is unchanged, the shared 120 s suite wall and 10 s per-test default stay, and the retry reuses each suite's own declared bound | P5 | P5 | direct application (this session) | `git diff --exit-code origin/main -- scripts/test-timeout-allowlist.json` exits 0 AND `bun test tests/run-root-suite.test.mjs` exits 0 with the unchanged `suiteBudgetFor`/`testBudgetFor` and shipped-allowlist cases | the E line naming the diff and suite run | verified |
-| O5 | S2 · PE-005 | the wall advisory stays report-only and the root-suite timeout contract is documented where the wall/bounds live | P4 | P4 | direct application (this session) | `bun test tests/local-gate.test.mjs` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --documents` exits 0 | the E lines naming both runs | verified |
-| O6 | S1 · S2 · PE-002 | the repository's deterministic gate passes under the push default on this host with the change applied | P5 | P5 | direct application (this session) | `bun scripts/local-gate.mjs --skip-network --jobs auto` exits 0 | the G line naming the gate command and exit code | verified |
-| O7 | A1 (external-verify 2026-12-17) | the solo-retry stderr note announces a retry that actually spawns — a bail red cancels the retry and the note stays silent | P7 | P8 | direct application (this session) | `bun test tests/run-root-suite.test.mjs` exits 0 with the retry-note-only-on-spawn case (RED at `522e4838d`, GREEN at `9f66077aa`) | the E6/E7 lines naming both runs | verified |
 
 ## Triaged steps
 
@@ -257,11 +207,6 @@ relay: bootstrap-needed — no packet at .agentic-workflow/relays/1036-root-gate
 relay-seam: ask (relay.seam; absent = relays) — the question stays open
 relay-next: create .agentic-workflow/relays/1036-root-gate-loaded-box-timeouts/ (charter → docs/fix/1036-root-gate-loaded-box-timeouts/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1036-root-gate-loaded-box-timeouts P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1036-root-gate-loaded-box-timeouts/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1036-root-gate-loaded-box-timeouts", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1036-root-gate-loaded-box-timeouts` to PASS before writing `State: Complete`
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -287,10 +232,6 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **E8** — 2026-12-17, no-regression sweep: retry contract unchanged for non-bail paths (assertion/no-retry, memory-cap/no-retry, deterministic-red-retry and `--bail`-deferral cases all still green in E7's run); `timeoutKind` untouched; allowlist untouched.
 - **P9** — 2026-12-17, owner-directed follow-up batch (RED `3fb617c68`, GREEN `86ad323ef`): the duplicate `roadmap-settle.test.mjs` allowlist row deleted and `readAllowlist` hardened to refuse a duplicate path with a named error instead of the silent last-wins overwrite.
 - **E9** — 2026-12-17, GREEN foreground runs: `bun test tests/run-root-suite.test.mjs` · exit 0 · 78 pass / 0 fail; `bun test tests/local-gate.test.mjs tests/invocation-drift.test.mjs` · exit 0 · 100 pass / 0 fail; `bun scripts/red-first.mjs` · verdict PASS, 0 findings (the O4 shipped-history case green again); shipped allowlist audit: 20 rows / 0 duplicates.
-
-## Next
-
-Owner is the external verifier: review the diff and issue the verdict. No new finding or deferred work remains open in this unit.
 
 ## References
 

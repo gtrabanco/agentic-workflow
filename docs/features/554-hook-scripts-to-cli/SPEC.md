@@ -12,10 +12,10 @@ scope: medium
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -155,25 +155,6 @@ Each criterion is observable and names the check that proves it.
 - **What this unit consumes:** the shipped `bin/turn-contract.mjs` engine, the
   crate's `feedback` channel, the schema package's `parseJsonc`.
 
-## Surfaces
-
-- `packages/agentic-workflow`
-- `packages/pi-agentic-workflow`
-- `scripts`
-- `template`
-- `skills`
-- `docs`
-
-## Retirements
-
-| Retired surface | Replacement / no-consumer evidence |
-|---|---|
-| the hooks' `lib/` forge adapter (the sourced shell library that named every forge binary) | the crate's `packages/agentic-workflow/src/forge.mjs`; `rg -c 'forge_detect' template` → 0 after the change |
-| the hooks' `lib/` temp resolver (the sourced shell library that held the candidate order) | the crate's `packages/agentic-workflow/src/temp.mjs`; `rg -c 'aw_tmpdir' template` → 0 |
-| the forge adapter's own shell suite | every case ports to `packages/agentic-workflow/test/forge.test.mjs` |
-| the temp resolver's own shell suite | every case ports to `packages/agentic-workflow/test/temp.test.mjs` |
-| the rule bodies of the five hook files (`guard-command`, `turn-contract`, `git-identity-check`, `fullauto-merge`, the payload normalizer) | the shim body (resolve + exec + forward) plus the crate modules; pinned by `packages/agentic-workflow/test/hook-shims.test.mjs` |
-
 ## Non-goals
 
 - The consent mechanics (which hooks an install offers, the identity
@@ -186,27 +167,6 @@ Each criterion is observable and names the check that proves it.
 - Crate-wide subcommand unification (#553, #603) — this unit adds only the four
   subcommands the shims need.
 
-## Risk tier
-
-- **Tier** — `high` · **Task Size** — `L`
-- **Named high-risk item** — `fullauto-merge` is the sole automated merge
-  authority: its preconditions (clean synchronized tree, SHA-bound audit comment,
-  `merge: fullauto` at the audited SHA, green rollup or fresh local gate) are
-  security-relevant and are ported without a single relaxation; the port is
-  proven against the existing 338-line shell corpus unchanged.
-
-The verdict was produced by `runner ceremony tier classify` over this unit's
-paths (recorded in `## Log` E1); a `high` tier adds the named item above to this
-section and the full review pass.
-
-## Future
-
-- `idea` — collapse `bin/path-guard.mjs` / `bin/turn-contract.mjs` into the same
-  subcommand dispatch this unit establishes, so the crate has one entry point
-  (`bin/`) and one dispatch table (#553/#603 territory).
-- `idea` — a Windows-native runner for the hooks (a `.cmd` twin of each shim)
-  once #546's portability concern is scheduled.
-
 ## Future cost
 
 - Every new git-hook capability is now two files: one crate module (+ its suite)
@@ -218,26 +178,6 @@ section and the full review pass.
   table, which `packages/agentic-workflow/test/cli.surface.test.mjs` pins
   token-for-token.
 
-## Applicable tests
-
-- `packages/agentic-workflow/test/hook-shims.test.mjs` (new — the shim corpus,
-  absent-CLI degradation, the zero-logic pin)
-- `packages/agentic-workflow/test/guard.command.test.mjs`,
-  `guard.payload.test.mjs`, `forge.test.mjs`, `temp.test.mjs`,
-  `git-identity.hook.test.mjs`, `fullauto-merge.test.mjs` (new — the moved rules)
-- `packages/agentic-workflow/test/turn-contract.engine.test.mjs` and
-  `turn-contract.parity.test.mjs` (carried — the engine and the shim must stay
-  byte-identical, now over a shim that delegates)
-- `scripts/identity-hook-parity.test.mjs` (carried — the two Layer-2 carriers)
-- `scripts/push-identity-check.test.mjs`, `scripts/rigidity-review.test.mjs`,
-  `scripts/git-config-writes.test.mjs` (carried — the consumers of the moved
-  files)
-- `template/.agentic-workflow/hooks/tests/test-turn-contract.sh`,
-  `test-command-guard.sh`, `test-git-identity-check.sh`, `test-fullauto-merge.sh`,
-  `test-index-sync.sh`, `test-opencode-guard.sh`, `test-init-workspace-contract.sh`
-  (carried — the template corpus, now driving the shims)
-- `packages/pi-agentic-workflow`'s suite (carried — the pi guard's own cases)
-
 ## Known pre-existing issues
 
 - `scripts/local-gate.mjs`'s pre-push hook and the root suite both spawn the
@@ -247,79 +187,6 @@ section and the full review pass.
   foreground.
 - `docs/fix/546-review-guards-flexibility-portability/` records that a Windows
   host cannot run the sh hooks at all. `does-not-affect` — out of scope above.
-
-## Tasks
-
-- P1 — freeze the ledgers, the acceptance criteria and the roadmap state
-  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/554-hook-scripts-to-cli/SPEC.md` exits 0)
-  (Implements: S1)
-  - Relevant files: docs/features/554-hook-scripts-to-cli/SPEC.md, docs/features/554-hook-scripts-to-cli/planning-evidence.md, docs/features/554-hook-scripts-to-cli/planning-obligations.md, docs/features/554-hook-scripts-to-cli/decisions.md, docs/ROADMAP.md
-- P2 — land the crate's temp and forge modules with their red corpus first
-  (validator: `node --test packages/agentic-workflow/test/temp.test.mjs packages/agentic-workflow/test/forge.test.mjs` exits 0)
-  (Implements: S2, S8, S11)
-  - Relevant files: packages/agentic-workflow/src/temp.mjs, packages/agentic-workflow/src/forge.mjs, packages/agentic-workflow/test/temp.test.mjs, packages/agentic-workflow/test/forge.test.mjs
-- P3 — land the guard's command and payload decision in the crate, expose
-  `guard-command`, and reduce the adapters to their format seam
-  (validator: `bash template/.agentic-workflow/hooks/tests/test-command-guard.sh` exits 0)
-  (Implements: S2, S3, S4, S5, S9, S11, S12)
-  - Relevant files: packages/agentic-workflow/src/guard/command.mjs, packages/agentic-workflow/src/guard/payload.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, template/.agentic-workflow/hooks/guard-command.sh, template/.agentic-workflow/hooks/adapters/
-- P4 — move the turn-contract engine and the identity check into the crate,
-  reduce both shims, and delete the pi and `scripts/` duplicates
-  (validator: `node --test packages/agentic-workflow/test/turn-contract.parity.test.mjs scripts/identity-hook-parity.test.mjs` exits 0)
-  (Implements: S2, S6, S7, S11, S13)
-  - Relevant files: packages/agentic-workflow/src/turn-contract.mjs, packages/agentic-workflow/src/guard/git-identity.mjs, packages/agentic-workflow/bin/turn-contract.mjs, template/.agentic-workflow/hooks/turn-contract.sh, template/.agentic-workflow/hooks/git-identity-check.sh, packages/pi-core/src/guards/git-identity.ts, scripts/push-identity-check.mjs
-- P5 — move the automated-merge wrapper into the crate and reduce its shim
-  (validator: `bash template/.agentic-workflow/hooks/tests/test-fullauto-merge.sh` exits 0)
-  (Implements: S2, S4, S11, S12)
-  - Relevant files: packages/agentic-workflow/src/fullauto-merge.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, template/.agentic-workflow/hooks/fullauto-merge.sh
-- P6 — retire the shell libraries and their suites with every case ported,
-  and pin the shim shape and its degradation
-  (validator: `bash template/.agentic-workflow/hooks/tests/test-hook-shims.sh` exits 0)
-  (Implements: S3, S5, S8, S11, S12, S15)
-  - Relevant files: template/.agentic-workflow/hooks/lib/, template/.agentic-workflow/hooks/tests/test-hook-shims.sh, scripts/rigidity-review.mjs
-- P7 — ship the documentation and the repository state, then run the whole
-  corpus (validator: `node scripts/run-root-suite.mjs` exits 0)
-  (Implements: S10, S14, S15, S16)
-  - Relevant files: template/.agentic-workflow/hooks/README.md, packages/agentic-workflow/README.md, skills/orchestration-envelope/references/TURN_CONTRACT.md, skills/init-workspace/SKILL.md, skills/init-workspace/references/BOOTSTRAP_WRITE.md, docs/workflow/GIT_IDENTITY_HARDENING.md, template/docs/workflow/GIT_IDENTITY_HARDENING.md, .changeset/554-hook-scripts-to-cli.md
-
-### Planning evidence
-
-Frozen at cut in the unit folder's
-[`planning-evidence.md`](planning-evidence.md) — M/L-sized unit: the ledger is a
-separate file, never both.
-
-### Obligations
-
-Frozen at cut in the unit folder's
-[`planning-obligations.md`](planning-obligations.md) — M/L-sized unit: the ledger
-is a separate file, never both.
-
-## Triaged steps
-
-`n/a — this unit is applied under the owner's local, unpublished workflow: the
-frozen planning ledgers substitute for the lane's plan step, so no
-`unit-route --triage` block exists for this cut.` The phase cut above is the
-declared step list (P1–P7, dependency-topological, smallest ready task first).
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
-
-## Domain separation
-
-The classification test (`docs/workflow/DOMAIN_SEPARATION.md`, authority:
-AGENTS.md §Domain separation, classification test issue #435): *can the workflow
-execute/declare/verify this with its own code and prose, knowing nothing about
-this repository?*
-
-| Surface | Domain | Evidence behind the classification |
-|---|---|---|
-| `packages/agentic-workflow/src/{temp,forge,fullauto-merge,turn-contract}.mjs`, `src/guard/*` | **product** | Each answers a question about a git checkout, a remote URL or a hook payload; none names this repository, its forge, its labels or its release train. |
-| `template/.agentic-workflow/hooks/**` | **product** | The shims and the adapters are the scaffold a target project installs; their only project fact is the hook directory they live in. |
-| `scripts/push-identity-check.mjs`, `scripts/identity-hook-parity.test.mjs` | **project** | The push-range checker is this repository's own gate carrier; it now *imports* the product module. The parity suite is the root gate's carrier. |
-| `skills/orchestration-envelope/references/TURN_CONTRACT.md`, `skills/init-workspace/**` | **product** | They describe the shipped contract and its consent install. |
-| This unit doc, its ledgers, `docs/ROADMAP.md`'s 554 row, `docs/LOGS.md` | **project** | The unit's own record; it never ships. |
 
 ## Log
 
@@ -381,10 +248,6 @@ this repository?*
 - **E31** — 2026-11-17, the S3 loop caught this batch's own breakage: the open-finding row this receipt's carrier briefly put in `## Findings` (F6) lifted the tree's harvest count to 1154 against `scripts/findings-corpus.test.mjs`'s frozen 1153, so that suite failed its first run over the records commit. The row is removed — the findings table's writer contract belongs to `review-change`/`triage-issue`, never to an external verify — and B10's carrier is the receipt `external-verify.md` alone. Recheck: `node --test scripts/findings-corpus.test.mjs` → **14/14**; the default-pool root re-run then exited 1 only on `scripts/phase-lint.test.mjs`'s 120 s suite bound under load 8–10.8 (the G2 disclosed class, suite untouched, standalone **162/0**), and the serialized gate re-run over the records bytes → **exit 0 · 118/118**; `verify` and `phase-lint` re-run green with this line present.
 - **F6** — 2026-11-17, external-verify blocker B10 folded under the owner's recorded approval: the `path-protection-records@1` block in `decisions.md` carries both rows (justification + human-owner approval, P4, 2026-11-17) and the `identity-hook-parity` header now states one implementation with two carriers — comment-only, no assertion touched. Recheck: `node --test scripts/identity-hook-parity.test.mjs` → **15/0** · `findings-corpus` → **14/14** · `git-config-writes` → **9/0** · `verify` → **exit 0** · `phase-lint` → **PASS**.
 
-## Next
-
-`P2` — land `temp.mjs` and `forge.mjs` with their red corpus.
-
 ## References
 
 - Issue [#554](https://github.com/gtrabanco/agentic-workflow/issues/554)
@@ -396,3 +259,65 @@ this repository?*
   flexibility and portability), [#514](https://github.com/gtrabanco/agentic-workflow/issues/514)
   (the identity guard), [#52](https://github.com/gtrabanco/agentic-workflow/issues/52)
   (the turn contract).
+## Surfaces
+
+- `packages/agentic-workflow`
+- `packages/pi-agentic-workflow`
+- `scripts`
+- `template`
+- `skills`
+- `docs`
+
+## Retirements
+
+| Retired surface | Replacement / no-consumer evidence |
+|---|---|
+| the hooks' `lib/` forge adapter (the sourced shell library that named every forge binary) | the crate's `packages/agentic-workflow/src/forge.mjs`; `rg -c 'forge_detect' template` → 0 after the change |
+| the hooks' `lib/` temp resolver (the sourced shell library that held the candidate order) | the crate's `packages/agentic-workflow/src/temp.mjs`; `rg -c 'aw_tmpdir' template` → 0 |
+| the forge adapter's own shell suite | every case ports to `packages/agentic-workflow/test/forge.test.mjs` |
+| the temp resolver's own shell suite | every case ports to `packages/agentic-workflow/test/temp.test.mjs` |
+| the rule bodies of the five hook files (`guard-command`, `turn-contract`, `git-identity-check`, `fullauto-merge`, the payload normalizer) | the shim body (resolve + exec + forward) plus the crate modules; pinned by `packages/agentic-workflow/test/hook-shims.test.mjs` |
+
+## Risk tier
+
+- **Tier** — `high` · **Task Size** — `L`
+- **Named high-risk item** — `fullauto-merge` is the sole automated merge
+  authority: its preconditions (clean synchronized tree, SHA-bound audit comment,
+  `merge: fullauto` at the audited SHA, green rollup or fresh local gate) are
+  security-relevant and are ported without a single relaxation; the port is
+  proven against the existing 338-line shell corpus unchanged.
+
+The verdict was produced by `runner ceremony tier classify` over this unit's
+paths (recorded in `## Log` E1); a `high` tier adds the named item above to this
+section and the full review pass.
+
+## Future
+
+- `idea` — collapse `bin/path-guard.mjs` / `bin/turn-contract.mjs` into the same
+  subcommand dispatch this unit establishes, so the crate has one entry point
+  (`bin/`) and one dispatch table (#553/#603 territory).
+- `idea` — a Windows-native runner for the hooks (a `.cmd` twin of each shim)
+  once #546's portability concern is scheduled.
+
+## Triaged steps
+
+`n/a — this unit is applied under the owner's local, unpublished workflow: the
+frozen planning ledgers substitute for the lane's plan step, so no
+`unit-route --triage` block exists for this cut.` The phase cut above is the
+declared step list (P1–P7, dependency-topological, smallest ready task first).
+
+## Domain separation
+
+The classification test (`docs/workflow/DOMAIN_SEPARATION.md`, authority:
+AGENTS.md §Domain separation, classification test issue #435): *can the workflow
+execute/declare/verify this with its own code and prose, knowing nothing about
+this repository?*
+
+| Surface | Domain | Evidence behind the classification |
+|---|---|---|
+| `packages/agentic-workflow/src/{temp,forge,fullauto-merge,turn-contract}.mjs`, `src/guard/*` | **product** | Each answers a question about a git checkout, a remote URL or a hook payload; none names this repository, its forge, its labels or its release train. |
+| `template/.agentic-workflow/hooks/**` | **product** | The shims and the adapters are the scaffold a target project installs; their only project fact is the hook directory they live in. |
+| `scripts/push-identity-check.mjs`, `scripts/identity-hook-parity.test.mjs` | **project** | The push-range checker is this repository's own gate carrier; it now *imports* the product module. The parity suite is the root gate's carrier. |
+| `skills/orchestration-envelope/references/TURN_CONTRACT.md`, `skills/init-workspace/**` | **product** | They describe the shipped contract and its consent install. |
+| This unit doc, its ledgers, `docs/ROADMAP.md`'s 554 row, `docs/LOGS.md` | **project** | The unit's own record; it never ships. |
+

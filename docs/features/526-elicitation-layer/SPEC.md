@@ -10,10 +10,10 @@ roadmap_summary: Issue [#526](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -99,42 +99,10 @@ none — the issue's own Execution record defers its LSP-tier, repair-mode and r
 
 The bank's rows are a contract: a later row must carry two behaviour-changing answers, a default (or a stated `none — <why>`), an ask condition and a source, and `elicitation check` refuses one that does not. A consumer that starts reading `pre-spec@1` inherits the column order this unit freezes; a new cell is a bank-contract change, not an edit.
 
-## Applicable tests
-
-- `bun test packages/agentic-workflow/test/elicitation.test.mjs` — the service's refusals, the shipped bank pass, the fixture-built pre-specs, the CLI boundary.
-- `bun test packages/agentic-workflow/test/cli.surface.test.mjs` — the usage line and the Commands row stay in token parity.
-- `bun test scripts/normative-drift.test.mjs` — the two new normative surfaces resolve.
-- `bun scripts/skill-lint.mjs`, `bun scripts/check-skill-context.mjs --skill unit-lane`, `bun scripts/docs-generate.mjs --check` — the authoring, budget and projection gates the touched surfaces carry.
-- `bun scripts/test-impact.mjs --base main` — the derived set this change can affect.
-
 ## Known pre-existing issues
 
 - `docs/ROADMAP.md` rows 556–558 never name their own issues — issue #569, triaged fix-now; does-not-affect this unit (row 526 names issue #526, and the projection re-syncs summary cells from the unit docs).
 - `bun scripts/worktree-guard.mjs` reports `FINDING .worktrees/fix-606-shell-guard-device-sinks — STALE: branch fix/606-shell-guard-device-sinks is merged into origin/main` (observed 2026-11-17 at `24a0c367`) — does-not-affect this unit: the finding names another session's worktree and no path this change touches. Owner: the session that owns that worktree removes it; this unit does not touch another session's tree.
-
-## Tasks
-
-- [ ] P1 — Cut this unit's ledger freeze: SPEC S1–S8, AC1–AC10, the evidence ledger and the obligations ledger (validator: `rg -c '^\| O[0-9]+ \|' docs/features/526-elicitation-layer/planning-obligations.md` matches 16 and `rg -c '^\| PE-[0-9]{3} \|' docs/features/526-elicitation-layer/planning-evidence.md` matches 13)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
-  - Relevant files: docs/features/526-elicitation-layer/SPEC.md, docs/features/526-elicitation-layer/planning-evidence.md, docs/features/526-elicitation-layer/planning-obligations.md
-- [ ] P2 — Write the layer's normative owner: the checklist bank, the `pre-spec@1` artifact grammar, calibration, the family rule and the contextual-approval block (validator: `bun scripts/skill-lint.mjs` exits 0 and `rg -c '^\| (FEA|FIX|REF|DOC|DEP|PER|ANY)-[0-9]{2} \|' skills/unit-lane/references/ELICITATION.md` matches 16)
-  (Implements: S1, S2, S3, S4, S5, S7, S8)
-  - Relevant files: skills/unit-lane/references/ELICITATION.md
-- [ ] P3 — Land the service's suite alone, observed red on the missing module (validator: `bun test packages/agentic-workflow/test/elicitation.test.mjs` exits 1 with `Cannot find module`)
-  (Implements: S1, S2, S3, S4, S5, S6)
-  - Relevant files: packages/agentic-workflow/test/elicitation.test.mjs
-- [ ] P4 — Implement the `elicitation` file service and its CLI surface (dispatch, usage line, README row, `CRATE_COMMANDS`) (validator: `bun test packages/agentic-workflow/test/elicitation.test.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6)
-  - Relevant files: packages/agentic-workflow/src/elicitation/prespec.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/README.md, packages/pi-agentic-workflow/scripts/projection.mjs
-- [ ] P5 — Wire the consumers: the lane's entry, triage's one-shot eligibility, the tutorial's flow, and the two normative-surface rows (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and `bun scripts/check-skill-context.mjs --skill unit-lane` exits 0)
-  (Implements: S1, S6, S7)
-  - Relevant files: skills/unit-lane/SKILL.md, skills/triage-issue/references/ISSUE_PROCESS.md, docs/workflow/LANE_FLOW.md, AGENTS.md
-- [ ] P6 — Write this unit's own pre-spec and land the state: changeset, roadmap row, the session journal fragment (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-11-17-526-elicitation-layer.md` exits 0)
-  (Implements: S1, S6)
-  - Relevant files: docs/pre-spec/2026-11-17-526-elicitation-layer.md, .changeset/*.md, docs/ROADMAP.md
-- [ ] P7 — Run the declared verification in the foreground, flip every obligation row and append the log (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/526-elicitation-layer/SPEC.md` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
-  - Relevant files: docs/features/526-elicitation-layer/SPEC.md, docs/features/526-elicitation-layer/planning-obligations.md
 
 ## Triaged steps
 
@@ -148,11 +116,6 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 relay: bootstrap-needed — no packet at .pi-web/relays/526-elicitation-layer
 relay-next: create .pi-web/relays/526-elicitation-layer/ (charter → docs/features/526-elicitation-layer/SPEC.md) then dispatch_relay(packet: ".pi-web/relays/526-elicitation-layer", leg: "1") · legs: 8 = 7 phases + 1 coherence review
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -198,12 +161,6 @@ relay-next: create .pi-web/relays/526-elicitation-layer/ (charter → docs/featu
 - **D12** — 2026-11-17, the EXTERNAL VERIFY correction batch (owner order S1: "triage and fix those that deserve to fix …"): blocker 1 folded — AC8's declared count corrected to what the tree prints (`rg -c '^shape \|' …` matches 2 — the checklist and artifact blocks each declare a `shape` cell) and its vocabulary to the six `REQUEST_SHAPES` families, E4's `= 1` corrected to `= 2` (D6 had fixed the pattern, never the number), O4's use-case text to "six request families plus `any`"; blocker 2 folded — O9's import-proof cell corrected `matches 1` → `matches 3`; blocker 3 folded — one-shot condition 2 restored its `nothing waits on the owner` clause with the pre-spec as its evidence form (`skills/triage-issue/references/ISSUE_PROCESS.md`), and the Impact sentence plus the changeset drop the "instead of asserting small and understood" mischaracterization (advisory 2's live halves). Kept with reason: advisory 1 — the stale `feat-595` worktree belongs to its owning session, and PR #607's conflict with the main that moved mid-run is P8's owner-integrated step — neither is this batch's to touch; advisory 2's dated journal fragment keeps its record (append-only history; this line is the correction).
 - **E8** — 2026-11-17, the correction recheck bounded to the three blockers and the touched rows, then the whole offline gate: reproducers green (`^shape |` = 2 = AC8's corrected count · O9's import proof = 3 · restored clause at condition 2, `pre-spec` in ISSUE_PROCESS.md = 2 and the six eligibility rows = 6) · O4 bank rows = 16 · O1/O15 = 2/1/1 · `verify` exit 0 `"ok": true` · `phase-lint` PASS at the unchanged fingerprint `e2479e06…` · elicitation 28/0 · normative-drift 21/0 · skill-lint PASS · budgets PASS (30 skills, 4 documents) · docs-generate PASS · prose-gate PASS · roadmap-settle 0 violations · red-first 54/0 · lint-changeset ok · `bun scripts/local-gate.mjs --skip-network --jobs 2 --no-bail` · exit 0 · `PASS — 15 step(s) in 503s`, worktree-guard 0 findings (advisory 1's stale worktree was removed by its owning session mid-run).
 
-
-## Next
-
-Owner verdict on PR [#607](https://github.com/gtrabanco/agentic-workflow/pull/607)
-(the owner is the external verifier for this repository's own surgery). After the
-verdict: the owner integrates `main` on the branch and merges.
 
 ## References
 

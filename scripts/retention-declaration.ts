@@ -48,7 +48,7 @@ export const TEMPLATES = Object.freeze([
   "template/docs/fix/_TEMPLATE/SPEC.md",
 ]);
 
-/** The matrix the declaration must match: 11 trimmable + 8 kept paths. */
+/** The matrix the declaration must match: 18 trimmable + 9 kept paths. */
 export const MATRIX = Object.freeze([
   ...UNIT_DOC_TRIM_FILES.map((file) => ({ path: file, disposition: "trimmable" })),
   ...UNIT_DOC_KEEP_FILES.map((file) => ({ path: file, disposition: "kept" })),

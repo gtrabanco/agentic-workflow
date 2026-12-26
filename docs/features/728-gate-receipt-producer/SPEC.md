@@ -12,10 +12,10 @@ ac-hash: 22b07bae1a79e0117a7e0c7196209e95e530039e1dd8949b49cabf0bc042350d
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -239,22 +239,6 @@ none
 - **The gate's own cost.** A caller that keeps the gate and adds the producer
   beside it pays twice; the rule is replace, never add.
 
-## Applicable tests
-
-- `bun test scripts/gate-producer-drift.test.mjs`
-- `bun test scripts/gate-receipt.test.mjs`
-- `bun test scripts/audit-pr-receipt.test.mjs`
-- `bun test scripts/normative-drift.test.mjs`
-- `bun test scripts/skill-lint.test.mjs`
-- `bun test scripts/test-obligation-tags.test.mjs`
-- `bun test scripts/structural-sibling-pins.test.mjs`
-- `bun test --timeout 60000 scripts/red-first.test.mjs` (its declared bound — the
-  shipped-history walk exceeds bun's 5s standalone default, which the
-  `scripts/test-timeout-allowlist.json` entry records as base-present)
-- `bun scripts/check-skill-context.mjs`
-- `bun test scripts/prose-gate-inventory.test.mjs`
-- `bun scripts/lint-changeset.mjs .changeset/728-gate-receipt-producer.md`
-
 ## Known pre-existing issues
 
 Each is reproduced at the base commit `022769f8b`, not inherited from another
@@ -287,72 +271,11 @@ index artifact; `roadmap-settle` reports `violations: []` at this head and
 `docs-generate --check` answers `0 stale`, so nothing here requires it. Reported,
 never hand-deleted (no emitter deletes a feature row).
 
-## Tasks
-
-- [x] P1 — Land the frozen-failure corpus alone: `scripts/gate-producer-drift.test.mjs`,
-  observed red against the unchanged tree on the issue's own measurement (four
-  step owners, zero citations).
-  (validator: `bun test scripts/gate-producer-drift.test.mjs` exits 1 naming `Cannot find module './gate-producer-drift.mjs'` at the red commit)
-  (Implements: S2, S3)
-  - Relevant files: scripts/gate-producer-drift.test.mjs
-- [x] P2 — Publish the producer's rule: the `gate-producer@1` block in the gate-run
-  mark's owner (six fields: owner, command, mark-slot, ordering, precondition,
-  absent), its `normative-surfaces@1` row, and the gate inventory row that claims
-  it.
-  (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and `bun test scripts/prose-gate-inventory.test.mjs` exits 0)
-  (Implements: S3, S4)
-  - Relevant files: skills/pre-execution-review/references/LEDGERS.md, AGENTS.md, docs/workflow/GATE_INVENTORY.md
-- [x] P3 — Ship the routing gate red-first's green half: the deterministic
-  `gate-producer-drift` gate the corpus judges.
-  (validator: `bun test scripts/gate-producer-drift.test.mjs` exits 0)
-  (Implements: S2, S3, S4)
-  - Relevant files: scripts/gate-producer-drift.mjs
-- [x] P4 — Point the producer's default at the named constant instead of a literal,
-  so the drift gate reads one home.
-  (validator: `bun test scripts/gate-receipt.test.mjs` exits 0 with its default-gate case green)
-  (Implements: S2)
-  - Relevant files: packages/agentic-workflow/src/gate-receipt/index.mjs
-- [x] P5 — Route the four gate-running step owners through the producer: the
-  executor's step gate and its `gate-ran@1` marks section, the fold's gate and
-  its `REPAIR-RECEIPT` line, the lane's close-out receipt stage, and the
-  reviewer's own gate run.
-  (validator: `bun scripts/gate-producer-drift.mjs` exits 0 printing `verdict: PASS`)
-  (Implements: S2, S3, S4, S5)
-  - Relevant files: skills/execute-phase/SKILL.md, skills/execute-phase/references/EXECUTION_CONTRACT.md, skills/execute-phase/references/FOLDING.md, skills/fold-findings/SKILL.md, skills/fold-findings/references/FOLD_PROCESS.md, skills/unit-lane/SKILL.md, skills/review-change/references/PERSIST_AND_DECIDE.md
-- [x] P6 — Declare the precondition where a project fills it in, and name the owner a
-  consumer's re-route goes to.
-  (validator: `bun test scripts/gate-producer-drift.test.mjs` exits 0 with its template case green)
-  (Implements: S5, S6, S7)
-  - Relevant files: template/AGENTS.md, packages/agentic-workflow/README.md
-- [x] P7 — Ship the declared state and verify like a writer: the unit doc's evidence
-  and log, the roadmap row through `roadmap rowUpsert`, the changeset, the
-  generated projection, the session fragment, the derived test-impact set, the
-  differential against the base commit and the local gate.
-  (validator: `bun scripts/local-gate.mjs --jobs 4 --no-bail` reports every step's verdict and `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
-  (Implements: S1)
-  - Relevant files: docs/features/728-gate-receipt-producer, docs/ROADMAP.md, .changeset/728-gate-receipt-producer.md, docs/generated
-
-### Planning evidence
-
-Frozen at the cut in [`planning-evidence.md`](planning-evidence.md) (large unit —
-the ledger lives beside this document, never both).
-
-### Obligations
-
-Frozen at the cut in [`planning-obligations.md`](planning-obligations.md) (large
-unit — the ledger lives beside this document, never both). Before the unit ships,
-every row is `verified` or an evidenced `n/a`.
-
 ## Triaged steps
 
 `n/a — the owner's local inline workflow substitutes for the lane's plan step:
 the §5 ledger freeze is the plan, and no `unit-route --triage` block is derived
 for this change (it would be a second, competing step list).`
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -633,12 +556,6 @@ for this change (it would be a second, competing step list).`
   base-present `findings-corpus` red (1,179 vs the frozen 1,173; the suite's own
   comment records `origin/main` red at 1,178 before this branch), so the push ran
   with `--no-verify` and that base-present deficit is F2's, untouched here.
-
-## Next
-
-The external verifier's verdict — the diff, the obligations ledger (`16 rows ×
-`verified`) and the verification block above are handed over as one batch; no
-repository review machinery ran on this change.
 
 ## References
 

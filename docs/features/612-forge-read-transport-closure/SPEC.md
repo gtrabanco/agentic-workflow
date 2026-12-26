@@ -14,10 +14,10 @@ roadmap_summary: Issue [#612](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -225,22 +225,6 @@ none
 | A new shipped prose site that reads forge content cites `runner forge-read`, never `gh … view` with a content field | skill and template authors; enforced by `scripts/forge-read-drift.mjs` |
 | Arming the shim is #611's setup step; a unit that arms it calls `runner forge-read shim install --dir <dir>` instead of writing its own wrapper | #611 and any later setup work |
 
-## Applicable tests
-
-- `bun test packages/agentic-workflow/test/forge-read.test.mjs` — the grammar,
-  the guarded read, the exclusions, the fence and the refusals.
-- `bun test packages/agentic-workflow/test/forge-read.shim.test.mjs` — the shim
-  source, its install/check receipt and the exec pass-through/replacement split.
-- `bun test scripts/forge-read-drift.test.mjs` — the pin, its live verdict and
-  its injected disagreements.
-- `bun test scripts/content-guard-discipline.test.mjs` — the extended discipline
-  gate (the new seam and rule R5).
-- `bun test packages/agentic-workflow/test/cli.surface.test.mjs` and
-  `bun test packages/agentic-workflow/test/runner.distribution.test.mjs` — the
-  existing command-surface behaviour this unit shares.
-- `cd packages/agentic-workflow && bun run test` — the crate gate.
-- `node scripts/run-root-suite.mjs` — the whole deterministic gate.
-
 ## Known pre-existing issues
 
 - **`collectAssociations()` takes a `spawn` option the sensor passes and the
@@ -258,63 +242,6 @@ none
   the read reuses those class words and points at that table instead of copying
   it.
 
-## Tasks
-
-- P1 — The read route's one grammar: the classifier over `gh` argv, the closed
-  content-field set and the prose finder the pin and the shim both read
-  (validator: `bun test packages/agentic-workflow/test/forge-read.test.mjs` exits 0)
-  (Implements: S2, S4, S5)
-  - Relevant files: packages/agentic-workflow/src/forge-read/grammar.mjs, packages/agentic-workflow/test/forge-read.test.mjs
-- P2 — The guarded read: the REST transport, the guard wiring, the `forge-read@1`
-  envelope, the fenced render and the `run` entry, registered in the dispatch
-  table with its bin usage, README row and `RUNNER.md` subcommand row
-  (validator: `bun test packages/agentic-workflow/test/forge-read.test.mjs` exits 0 and `bun test packages/agentic-workflow/test/cli.surface.test.mjs` exits 0)
-  (Implements: S2, S7)
-  - Relevant files: packages/agentic-workflow/src/forge-read/index.mjs, packages/agentic-workflow/src/runner/cli.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/README.md, skills/runner-contract/references/RUNNER.md
-- P3 — The ad-hoc read shim: the generated trampoline, the install/check receipt
-  and the `shim exec` pass-through-or-replace decision
-  (validator: `bun test packages/agentic-workflow/test/forge-read.shim.test.mjs` exits 0)
-  (Implements: S5)
-  - Relevant files: packages/agentic-workflow/src/forge-read/shim.mjs, packages/agentic-workflow/test/forge-read.shim.test.mjs
-- P4 — The pin's suite, landed red before its script
-  (validator: `bun test scripts/forge-read-drift.test.mjs` exits 1 naming the missing module)
-  (Implements: S4)
-  - Relevant files: scripts/forge-read-drift.test.mjs
-- P5 — The pin: the literal scan over the shipped prose, its rules and its
-  verdict line
-  (validator: `bun scripts/forge-read-drift.mjs` exits 1 naming every raw content read, then 0 after P6)
-  (Implements: S4)
-  - Relevant files: scripts/forge-read-drift.mjs
-- P6 — The prose re-point: ten shipped sites stop naming a content-bearing raw
-  read, and the one elided field list names its metadata fields
-  (validator: `bun scripts/forge-read-drift.mjs` prints `verdict: PASS`)
-  (Implements: S3)
-  - Relevant files: skills/triage-issue/SKILL.md, skills/triage-issue/references/ISSUE_PROCESS.md, skills/audit-pr/SKILL.md, skills/audit-pr/references/PORTABILITY.md, skills/audit-pr/references/05_ROUTING_AND_GUARDRAILS.md, skills/execute-phase/references/FORGE_BODY.md, skills/execute-phase/references/PREFLIGHT.md, template/AGENTS.md, docs/workflow/ISSUE_WORKFLOW.md
-- P7 — The discipline gate's read-route rule: the new seam and R5 over the
-  scanned tree, with its injected disagreements
-  (validator: `bun test scripts/content-guard-discipline.test.mjs` exits 0)
-  (Implements: S6)
-  - Relevant files: scripts/content-guard-discipline.test.mjs
-- P8 — The declared surfaces: the crate README's superseded paragraph and its
-  `forge-read` section, the gate-inventory rows, the changeset, the roadmap row
-  and the session log
-  (validator: `bun scripts/docs-generate.mjs --check` exits 0 and `bun scripts/prose-gate-inventory.mjs` prints `verdict: PASS`)
-  (Implements: S1, S2, S3, S5)
-- P9 — Verification: the crate gate, the root gate, the context budgets and the
-  normative-drift gate fixed point
-  (validator: `node scripts/run-root-suite.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7)
-
-### Planning evidence
-
-Frozen beside this document in [`planning-evidence.md`](planning-evidence.md) —
-M/L shape, so the ledger lives in its own file and this section only names it.
-
-### Obligations
-
-Frozen beside this document in [`planning-obligations.md`](planning-obligations.md) —
-M/L shape, so the ledger lives in its own file and this section only names it.
-
 ## Triaged steps
 
 Direct application (the owner's local, unpublished workflow for changing this
@@ -322,11 +249,6 @@ repository): the frozen ledgers above are the plan and no lane/triage block is
 pasted here. `runner unit-route --triage` is deliberately not run — §4 of the
 owner's workflow forbids running this repository's own review machinery on its
 own surgery.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -449,10 +371,6 @@ own surgery.
   · exit 0 · 9 steps PASS; `bun scripts/local-gate.mjs --only
   schema-node-compat,pi-node-compat,pi-compat-guard,dependency-pin-gate` · exit 0
   · 4 steps PASS.
-## Next
-
-The owner's review of the delivered diff — this unit stops at the handoff.
-
 ## References
 
 - Issue [#612](https://github.com/gtrabanco/agentic-workflow/issues/612) —

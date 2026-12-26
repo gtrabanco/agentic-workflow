@@ -13,10 +13,10 @@ ac-hash: d9146d4dcb078adbeed71fed46e278a555376ddecc67b55a98f1cc73c934ba4a
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -228,27 +228,6 @@ none.
   answer for the installed half; the fixture in `doctor.relay.test.mjs` is the
   place that records the shape, so the next version bump is a one-file repair.
 
-## Applicable tests
-
-- `bun test packages/agentic-workflow/test/doctor.relay.test.mjs` — the new probe
-  and its five answers (red first).
-- `bun test packages/agentic-workflow/test/doctor.cli.test.mjs` — `--check`, its
-  refusal and the two carriers.
-- `bun test packages/agentic-workflow/test/doctor.inventory.test.mjs` and
-  `bun test packages/agentic-workflow/test/doctor.vehicle.test.mjs` — the
-  documented↔probed bijection and the two row-count literals.
-- `bun test packages/agentic-workflow/test/cli.surface.test.mjs` — help registry,
-  usage line and README parity for the new flag.
-- `bun test scripts/relay-route.test.mjs` — the router's relay hint and its
-  degradation wording, unchanged after the `pi-web.mjs` extraction.
-- `bun test packages/agentic-workflow/test/self-documenting-cli.skill.test.mjs` —
-  the CLI surface the skills' prose cites.
-- `bun run --cwd packages/agentic-workflow test` — the package gate.
-- `bun scripts/check-skill-context.mjs`, `bun scripts/skill-lint.mjs`,
-  `bun test scripts/normative-drift.test.mjs`,
-  `bun test scripts/prose-gate-inventory.test.mjs` — the prose budgets and the
-  drift gates the changed pages belong to.
-
 ## Known pre-existing issues
 
 - **The risk-tier classifier escalates every edit to
@@ -264,33 +243,6 @@ none.
 - **`@jmfederico/pi-relay` is `private: true` and unpublished** — `affects` the
   probe's design, not the tree: the check reads it on disk and never asks a
   registry (recorded as `S2`, `D5`).
-
-## Tasks
-
-- P1 — Cut the unit doc, the two standalone ledgers, the decisions and known-issues carriers; register the roadmap row through its writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/705-relay-doctor-check/SPEC.md --no-git` exits 0)
-  (Implements: S1, S4)
-  - Relevant files: docs/features/705-relay-doctor-check/SPEC.md, docs/features/705-relay-doctor-check/planning-evidence.md, docs/features/705-relay-doctor-check/planning-obligations.md, docs/features/705-relay-doctor-check/decisions.md, docs/features/705-relay-doctor-check/known-issues.md
-- P2 — RED: the probe suite, the `--check` cases and the two row-count literals land alone and are observed failing on the absent module (validator: `bun test packages/agentic-workflow/test/doctor.relay.test.mjs` exits 1 with the module-resolution failure recorded as an `E` line)
-  (Implements: S2, S3, S4, S6)
-  - Relevant files: packages/agentic-workflow/test/doctor.relay.test.mjs, packages/agentic-workflow/test/doctor.cli.test.mjs, packages/agentic-workflow/test/doctor.inventory.test.mjs, packages/agentic-workflow/test/doctor.vehicle.test.mjs
-- P3 — One owner for the session marker: `src/runner/pi-web.mjs` carries `piWebPresent`, the daemon endpoint resolution and the bridge wording; the router imports them and its output stays byte-identical (validator: `bun test scripts/relay-route.test.mjs` exits 0)
-  (Implements: S4, S7)
-  - Relevant files: packages/agentic-workflow/src/runner/pi-web.mjs, packages/agentic-workflow/src/runner/unit-route.mjs
-- P4 — The probe: `src/doctor/relay.mjs` answers the five rows from evidence the crate can read (validator: `bun test packages/agentic-workflow/test/doctor.relay.test.mjs` exits 0)
-  (Implements: S2, S3, S4, S7, S8)
-  - Relevant files: packages/agentic-workflow/src/doctor/relay.mjs
-- P5 — The row and the filter: the `relay` registry entry, the documented inventory row, `doctor --check <id>` and the help/usage parity (validator: `bun test packages/agentic-workflow/test/doctor.inventory.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/cli.surface.test.mjs` exits 0)
-  (Implements: S2, S4, S6)
-  - Relevant files: packages/agentic-workflow/src/doctor/checks.mjs, packages/agentic-workflow/src/doctor/doctor.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/src/runner/help.mjs, packages/agentic-workflow/README.md
-- P6 — The two prose citations: the lane's degradation and the interview's tool-evidence step name the check, and the budgets re-measure (validator: `bun scripts/check-skill-context.mjs` exits 0)
-  (Implements: S3, S4, S6)
-  - Relevant files: skills/unit-lane/references/RELAY.md, skills/init-workspace/SKILL.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P7 — State and release intent: the changeset, the roadmap row through its writer, the session journal entry (validator: `bun scripts/lint-changeset.mjs` exits 0)
-  (Implements: S4, S5)
-  - Relevant files: .changeset/705-relay-doctor-check.md, docs/ROADMAP.md, docs/LOGS.md
-- P8 — Verification: the package gate under bun and node, the root suite and the obligation ledger closed (validator: `bun scripts/run-root-suite.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
-  - Relevant files: docs/features/705-relay-doctor-check/planning-obligations.md, docs/features/705-relay-doctor-check/SPEC.md
 
 ## Triaged steps
 
@@ -311,11 +263,6 @@ state, not to a triaged step: this unit is applied inline by the operator's
 workflow (`## Log` L2), so no Relay packet is dispatched. The `review` step is
 replaced by that same workflow's external verification, and the `release` step is
 the changeset that ships with the code.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -369,15 +316,6 @@ the changeset that ships with the code.
 - **F1** — 2026-11-24, the correction batch over the `EXTERNAL VERIFY` receipt (`## Correction batch` in `external-verify.md`), one batch per §9: blocker 1 (the "sixteen" row-count claim at README:121, bin:1202, doctor.mjs:170) and advisories 1–3 (AC14's carrier clause, O17's and O1's validator wordings); advisory 4 is disclosure only. Red first: `bd9454250` (the count-claim case alone, observed failing) → `016df6ed7` (the count-free wording). AC14 edited → `ac-hash` recomputed to `d9146d4d…`.
 - **E19** — 2026-11-24, the batch's foreground runs: `bun test packages/agentic-workflow/test/doctor.inventory.test.mjs` · red `bd9454250` **6 pass / 1 fail** (the `instead of sixteen` claim) → **7 pass / 0 fail** after `016df6ed7`; `rg -n 'sixteen' packages/agentic-workflow/{README.md,bin,src/doctor}` · no match; differential over the touched commands: `doctor --json` and `help doctor` sha256 **byte-identical** to the pre-edit baselines; `bun test cli.surface.test.mjs doctor.relay.test.mjs doctor.cli.test.mjs` · **36 pass / 0 fail**.
 - **E20** — 2026-11-24, the batch's recheck: `bun scripts/run-root-suite.mjs --jobs 4` · exit 0 · **143/143 PASS** and `bun run --cwd packages/agentic-workflow test` · exit 0 · **84/84 PASS**, both run **sequentially** — the first attempt red on `scripts/ceremony-findings-ledger.test.mjs` (one case at the 10s per-test bound) and `test/doc.structure.test.mjs` (suite timeout) because this session ran two gate pools concurrently (load 6.3–7.5 on 6 CPUs); each passed **19/0** solo and neither suite reads a touched surface — load contention, disclosed, not change-caused; `node --test` over the touched suites · **59 pass / 0 fail** and over `doctor.cli + cli.surface + doctor.wizard` · **27 pass / 0 fail**; `verify … --no-git` · `ok: true, violations: []` under the recomputed `ac-hash`; `docs-generate --check` PASS · `version-parity --content` PASS · `lint-changeset` ok · `journal aggregate --check` 39 checked / 0 refusals · `check-skill-context` PASS · `skill-lint` PASS · normative/prose/invocation trio **59 pass / 0 fail** · `red-first` PASS (the test commit precedes its fix).
-
-## Next
-
-Nothing in the unit is open: 17/17 obligations verified, the gate green, the branch
-pushed and PR #714 open against `main` (the roadmap row carries its URL;
-`roadmap check` reads a doc's own PR URL as the settle signal, so the URL lands
-in this doc at the settle step, never before it). The next action is the operator's external verification of the
-diff, then the merge gate (`/audit-pr 714`), then the roadmap settle — the row stays
-`in-progress` until the merge.
 
 ## References
 

@@ -28,7 +28,7 @@ import {
 } from "../src/edit/schema.ts";
 import { validate } from "../src/edit/UnitDoc.ts";
 import { verifyUnitDoc } from "../src/verify/Verify.ts";
-import { assessUnit } from "../src/retention/retention.ts";
+import { assessUnit, settleUnitDoc } from "../src/retention/retention.ts";
 
 const STAMP = (format: string, grammars: string): string => `\`\`\`text
 doc-provenance@1
@@ -197,8 +197,43 @@ test("the trim and keep matrix is re-exported from its one owner", () => {
     "external-verify.md",
     "review-findings.md",
     "planning-findings.md",
+    "estate.md",
+    "migration-census.md",
+    "census-recount.ts",
+    "backfill-sweep.md",
+    "planning-correction-913-verify-advisories.md",
+    "planning-correction-873-dup-rows.md",
+    "planning-correction-916-verify-advisories.md",
   ]);
-  assert.equal(UNIT_DOC_KEEP_FILES.includes("decisions.md"), true);
+  assert.deepEqual([...UNIT_DOC_KEEP_FILES], [
+    "SPEC.md",
+    "decisions.md",
+    "known-issues.md",
+    "planning-obligations.md",
+    "planning-evidence.md",
+    "architecture-notes.md",
+    "sources.md",
+    "research.md",
+    "adjudications.md",
+  ]);
+});
+
+test("the settle emits the settled order and the emitted body validates clean", () => {
+  // The 2026-12-26 sweep exposure: the settled VERIFIER demands the settled section order,
+  // but the settle preserved the legacy order — a doc the settle itself produced could come
+  // out `section-misordered`. The writer owns the order it emits: the required sections
+  // re-emit in the settled carrier's canonical order, extras keep their relative tail order,
+  // and the emitted body passes this crate's own `validate` (idempotent by construction:
+  // the output satisfies the settled carrier, whose re-settle is refused).
+  const legacy = FULL
+    .replace(/^## Acceptance criteria[\s\S]*?(?=## Impact)/mu, "")
+    .replace(/^## Log([\s\S]*?)## Next/mu, "## Log$1## Acceptance criteria\n\n1. **AC1 (S1)** — done.\n\n## Next");
+  const result = settleUnitDoc(legacy);
+  assert.equal(result.ok, true, JSON.stringify(result.ok ? {} : result.errors));
+  const validation = validate(result.text);
+  assert.deepEqual(validation, { ok: true, violations: [] });
+  const settled = resolveUnitDocShape(result.text.split("\n").filter((line) => line.startsWith("## ")).map((line) => line.slice(3)));
+  assert.equal(settled, "settled");
 });
 
 function UNIT_DOC_SETTLED_SECTIONS_OF(shapes: { settled: readonly string[] }): readonly string[] {

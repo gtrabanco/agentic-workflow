@@ -14,10 +14,10 @@ scope: medium
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -220,21 +220,6 @@ none — the owner deferred nothing in the request this unit frozen.
 - **A hook a user declines re-appears as a residual.** `init-workspace` records
   a declined offer instead of retrying silently. Binds: `init-workspace`.
 
-## Applicable tests
-
-- `node --test scripts/secret-scan.test.mjs` — #487's corpus (rules, benign
-  shapes, range semantics, allowlist, exit codes) re-pointed at the moved
-  module, plus the new cases: the project allowlist default and `--allowlist`,
-  the never-narrowing root derivation, the single-home pins, and the runner's
-  forwarding.
-- `bash template/.agentic-workflow/hooks/tests/test-secret-scan.sh` — the
-  template's own hook test (new): a throwaway repository scaffolded from
-  `template/.agentic-workflow/hooks` alone passes a clean range, refuses a
-  leaked one, allows nothing with no allowlist, and the runner names both
-  runtimes when neither exists.
-- `node --test scripts/local-gate.test.mjs` — the gate step's staged-checkout
-  fixture keeps its two refusal cases green.
-
 ## Known pre-existing issues
 
 - `scripts/rigidity-review.mjs` audits only the `.sh` files it finds under
@@ -250,53 +235,12 @@ none — the owner deferred nothing in the request this unit frozen.
   scanner's distribution. **Affects this unit**: the boundary is rewritten in
   the same change rather than left contradicting the tree.
 
-## Tasks
-
-- **P1** — freeze the planning ledgers and the acceptance criteria; register the roadmap row's state (validator: `rg -n '^## Domain separation' docs/features/552-template-secret-scan/SPEC.md` matches 1)
-  (Implements: S1, S2, S9, S16)
-  - Relevant files: docs/features/552-template-secret-scan/SPEC.md, docs/features/552-template-secret-scan/planning-evidence.md, docs/features/552-template-secret-scan/planning-obligations.md, docs/features/552-template-secret-scan/decisions.md, docs/ROADMAP.md
-- **P2** — land the corpus red: the suite's new path constants, allowlist default, never-narrowing root, single-home pins and runner cases, plus the template hook test, all observed failing (validator: `node --test scripts/secret-scan.test.mjs` exits 1 with the moved-module import failing)
-  (Implements: S5, S6, S7, S13, S14)
-  - Relevant files: scripts/secret-scan.test.mjs, template/.agentic-workflow/hooks/tests/test-secret-scan.sh
-- **P3** — move the implementation to `template/.agentic-workflow/hooks/secret-scan.mjs`, deriving the root from the caller's working tree and the allowlist from the project default plus `--allowlist` (validator: `rg --files --hidden -g 'secret-scan.mjs' scripts template` matches 1)
-  (Implements: S3, S5, S10, S11, S13)
-  - Relevant files: template/.agentic-workflow/hooks/secret-scan.mjs, scripts/secret-scan.mjs
-- **P4** — ship the runner `secret-scan.sh` (bun-else-node, argv and exit forwarded, fail-closed when neither exists) and register it with its audit rules (validator: `rg -n 'neither bun nor node' template/.agentic-workflow/hooks/secret-scan.sh` matches 1)
-  (Implements: S4, S15)
-  - Relevant files: template/.agentic-workflow/hooks/secret-scan.sh, scripts/rigidity-review.mjs
-- **P5** — point both invocation sites at the one implementation: the gate step's argv plus its fixture, and `init-workspace`'s consent-gated offer (validator: `rg -n 'template/.agentic-workflow/hooks/secret-scan.mjs' scripts/local-gate.mjs` matches 1)
-  (Implements: S4, S5, S12, S13)
-  - Relevant files: scripts/local-gate.mjs, scripts/local-gate.test.mjs, skills/init-workspace/SKILL.md, skills/init-workspace/references/BOOTSTRAP_WRITE.md
-- **P6** — ship the documentation and the repository state in the same change: the hooks README section, the MIGRATION boundary, the changeset, the roadmap state, the generated projection and the session journal (validator: `rg -n '^## Push-range secret scan' template/.agentic-workflow/hooks/README.md` matches 1)
-  (Implements: S8, S10)
-  - Relevant files: template/.agentic-workflow/hooks/README.md, docs/workflow/MIGRATION.md, .changeset/552-template-secret-scan.md, docs/ROADMAP.md, .agentic-workflow/journal/
-- **P7** — run every validator in the foreground, close the obligations ledger, and record the base-vs-head differential (validator: `node --test scripts/secret-scan.test.mjs scripts/local-gate.test.mjs` exits 0)
-  (Implements: S1, S10, S12, S14, S17, S18)
-  - Relevant files: docs/features/552-template-secret-scan/SPEC.md, docs/features/552-template-secret-scan/planning-obligations.md
-
-### Planning evidence
-
-Frozen at cut in the unit folder's
-[`planning-evidence.md`](planning-evidence.md) — M-sized unit: the ledger is a
-separate file, never both.
-
-### Obligations
-
-Frozen at cut in the unit folder's
-[`planning-obligations.md`](planning-obligations.md) — M-sized unit: the ledger is
-a separate file, never both.
-
 ## Triaged steps
 
 `n/a — this unit is applied under the owner's local, unpublished workflow: the
 frozen planning ledgers substitute for the lane's plan step, so no
 `unit-route --triage` block exists for this cut.` The phase cut above is the
 declared step list (P1–P7, dependency-topological, smallest ready task first).
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Domain separation
 
@@ -405,14 +349,6 @@ list: `docs/workflow/DOMAIN_SEPARATION.md` §Legitimate exceptions.
 - **D5** — 2026-11-15, in-batch discovery during the §8 battery: AC3's declared check still read `rg --files --glob …` without `--hidden`, the exact blindness D3 repaired in O1's cell, the Retirements row and P3 — it printed nothing at a head that carries the file under `.agentic-workflow`. The check is corrected to `--hidden`; same class as the verify's blockers 2–3, folded into this batch and disclosed to the owner in the handoff rather than queued as a separate cycle.
 - **E26** — 2026-11-15, the §8 battery re-run in the foreground after the batch, `command: observed result` for every re-runnable declared check: `rg -c '^\*\*S[0-9]+ —'` → 18 · AC2's two checks → five `node:` imports, filtered grep exit 1 · AC3's corrected check → 1 path · `rg -c 'secret-scan' skills/init-workspace/SKILL.md` → 2 · AC5 grep → 1 · README section → 1 · `^## Domain separation` → 1 · allowlist diff vs `main` → empty · `node --test scripts/secret-scan.test.mjs scripts/local-gate.test.mjs` → exit 0, 84 pass · allowlist/range/single-source name patterns → 7/12/2 pass · `bash template/.agentic-workflow/hooks/tests/test-secret-scan.sh` → exit 0, 15 cases · all 10 pre-existing hook tests → exit 0 · `env PATH=/nonexistent /bin/bash …/secret-scan.sh --root .` → exit 2 naming both runtimes · `bun scripts/rigidity-review.mjs` → ok 15 guard(s) · `bun scripts/check-skill-context.mjs` (+ `--routes`, `--documents`) → PASS/PASS/PASS · `node --test scripts/lint-changeset.test.mjs` → exit 0 · `bun scripts/skill-lint.mjs` → PASS · `bun scripts/docs-generate.mjs --check` → PASS · `bun scripts/local-gate.mjs --only secret-scan,version-parity-content,docs-generated-projection,journal-carrier-check,log-immutability,temp-hygiene,worktree-guard --skip-network` → PASS — 7 step(s).
 - **G5** — 2026-11-15, HEAD `ddf83e90` · `node scripts/run-root-suite.mjs` · exit 0 · 113/113 suites (roadmap-settle green) — the batch's full recheck for the owner's S3/S4 "haven't broken another thing" requirement; the working tree carried this receipt's own Log lines, and the suite was re-run once more after they landed.
-
-## Next
-
-The owner's external verify over PR #557 (cited without the URL — see D4),
-(`Closes #552`), then the merge. Nothing in the unit is deferred: every
-obligation row is `verified` (or the one evidenced `n/a`), the PR reports
-`MERGEABLE`/`CLEAN` against `main`, and the only check left is the owner's
-verdict.
 
 ## References
 

@@ -11,10 +11,10 @@ roadmap_summary: Fold umbrella 2026-12-14: the review-loop bounds family (824/82
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.2
-schema: @gtrabanco/agentic-workflow-schema@5.0.2
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"GLM","version":"5.3 Flash"},"reasoning_effort":"high"}
 ```
 
@@ -167,53 +167,10 @@ branch's diff; on the empty pre-implementation branch it failed closed upward:
 - The cap's count carrier (S1) becomes a standing obligation: every review dispatch path must record attempts through it — bound: `review-change` and any future dispatch route.
 - The tier-coupled cadence (S2) binds every future tier addition: a new tier declares its review cadence in `catalog.json`'s topology/cadence declaration or the close review is the default.
 
-## Applicable tests
-
-Red-first suites beside each change (IR4): the cap op's suite (refusal envelope, durable count, the two over-cap fixtures replaying as rejections), the cadence verdict's suite (standard close-only, high slice, the mid-lane escalation), the audit-pr-gate wiring's suite, plus `docs-language`, `skill-lint` and the root gate's steps for the touched prose.
-
 ## Known pre-existing issues
 
 - **Memory probe degraded (session-ambiguity: ambiguous_active_runtime_sessions / sync_target_closed_space findings)** — affects the unit's memory-boundary steps' completeness, does-not-affect the delivered code; recorded per the probe output pasted in Evidence.
 - **Engram session history shows the pre-#50 review-loop lineage (#159/#205) solved the loop bounds in prose and skill contracts** — context, not a defect; this unit mechanizes the cap per #824.
-
-## Tasks
-
-- P1 — Design pass (fused with P2): resolve the three slices' design decisions in one batched ask — the cap's command placement and count carrier (D1: a `ceremony review` op over the `## Log` `R<n>` entries, cap 2); the standard cadence's ground vocabulary (D2: retire `budget_threshold` under IR6); the audit-pr prose-check enumeration under the owner's mechanical-is-code criterion (D3) (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 974-review-loop-bounds-fold validate` exits 0)
-  (Implements: S1, S2, S3)
-  - Relevant files: docs/features/974-review-loop-bounds-fold/SPEC.md, docs/features/974-review-loop-bounds-fold/decisions.md, docs/features/974-review-loop-bounds-fold/sources.md
-- P2 — Plan pass (fused with P1): cut the tasks per slice in landing order 824, then 828, then 829; the `## Acceptance criteria` frozen with its `ac-hash`; the obligations ledger cut; the test impact set derived (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract authoring docs/features/974-review-loop-bounds-fold/SPEC.md` exits 0 with `ACCEPTANCE MATCH`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/974-review-loop-bounds-fold/SPEC.md` exits 0)
-  (Implements: S1, S2, S3)
-  - Relevant files: docs/features/974-review-loop-bounds-fold/SPEC.md, docs/features/974-review-loop-bounds-fold/planning-evidence.md, docs/features/974-review-loop-bounds-fold/planning-obligations.md
-- P3 — Slice #824 red commit: the cap op's suite lands alone and fails on the missing module/assertion (validator: `bun test packages/agentic-workflow/test/review-convergence-cap.test.mjs` exits non-zero at the red head)
-  (Implements: S1)
-  - Relevant files: packages/agentic-workflow/test/review-convergence-cap.test.mjs
-- P4 — Slice #824 green commit: a new op on the `ceremony review` object records and reads the per-unit review attempt count from the unit doc's `## Log` `R<n>` entries and refuses past the cap (default 2) with exit 2, a typed envelope and the operator-exit vocabulary; the two over-cap fixtures replay as rejections; composes with `correction-budget@1` (validator: `bun test packages/agentic-workflow/test/review-convergence-cap.test.mjs` exits 0)
-  (Implements: S1)
-  - Relevant files: packages/agentic-workflow/src/runner/ceremony/review.mjs, packages/agentic-workflow/test/review-convergence-cap.test.mjs, packages/agentic-workflow/test/fixtures/review-convergence-cap/
-- P5 — Slice #828 red commit: the tier-coupled cadence suite lands alone (standard close-only, high slice, the mid-lane escalation rerank, the retired ground) (validator: `bun test packages/agentic-workflow/test/review-due-tier-cadence.test.mjs` exits non-zero at the red head)
-  (Implements: S2)
-  - Relevant files: packages/agentic-workflow/test/review-due-tier-cadence.test.mjs
-- P6 — Slice #828 green commit: the `due` verdict and its readers re-coupled to the tier — standard no longer fires a per-boundary `due`; `budget_threshold` retired from `REVIEW_DUE_REASONS` (schema package version bump + `.changeset/`); the `normative-surfaces@1` row updated if the export changes; the superseded `risk-tiers.md` §Review cadence paragraph re-worded to high-only in the same change; the 799/757 recount recorded (validator: `bun test packages/agentic-workflow/test/review-due-tier-cadence.test.mjs` exits 0; `cd packages/agentic-workflow-schema && bun run test` exits 0)
-  (Implements: S2)
-  - Relevant files: packages/agentic-workflow/src/runner/ceremony/review.mjs, packages/agentic-workflow-schema/src/vocabularies.ts, skills/execute-phase/references/risk-tiers.md, AGENTS.md, .changeset/
-- P7 — Slice #829 red commit: the receipt-only closeout suite lands alone (standard zero audit-pr sessions; high keeps the ordered stage; the prose-only enumeration) (validator: `bun test packages/agentic-workflow/test/audit-pr-tier-gate.test.mjs` exits non-zero at the red head)
-  (Implements: S3)
-  - Relevant files: packages/agentic-workflow/test/audit-pr-tier-gate.test.mjs
-- P8 — Slice #829 green commit: `risk-tiers.md` tier table row, the audit-pr skill pages tier-gated, the enumerated mechanical checks mechanized into the machine gate, the LIFECYCLE rows updated, and the #891 blocker release recorded (validator: `bun test packages/agentic-workflow/test/audit-pr-tier-gate.test.mjs` exits 0; `gh issue view 891 --json body` no longer lists #829 blocked-by, with the owner's pending act recorded when the forge relationship is not yet updated)
-  (Implements: S3)
-  - Relevant files: skills/execute-phase/references/risk-tiers.md, skills/audit-pr/SKILL.md, skills/audit-pr/references/01_MERGE_GATES.md, skills/audit-pr/references/03_AUDIT_PROCESS.md, packages/agentic-workflow/src/audit-pr-gate/index.mjs, docs/workflow/LIFECYCLE.md
-- P9 — Verification: root gate green, docs-generate check green, the AC replay fixtures green, the touched suites' invariants asserted (validator: `bun scripts/local-gate.mjs` exits 0; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
-  (Implements: S1, S2, S3)
-
-```text
-skip-check@1
-criterion | served-by | status
-S1 | P1, P2, P3, P4, P9 | served
-S2 | P1, P2, P5, P6, P9 | served
-S3 | P1, P2, P7, P8, P9 | served
-```
-*skip: none — every criterion is served; the `(skip: <reason>)` marker is
-unused in this unit.*
 
 ## Planning evidence
 
@@ -241,13 +198,6 @@ release: small scope`, because the unit doc's scope lived in an HTML comment
 the plan pass converted the frontmatter to a `---` YAML block (`scope: medium`),
 so the re-derivation now includes `release`. The lane never re-derives or
 reorders this list (owner: `skills/unit-lane/SKILL.md` §Turn contract).
-
-## Findings
-
-OPEN rows only, appended by `review-change` and `triage-issue` — none yet.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -278,10 +228,6 @@ OPEN rows only, appended by `review-change` and `triage-issue` — none yet.
 - **E13** — 2026-12-15, P9 checks (relay leg 5) — `bun scripts/local-gate.mjs --no-bail --jobs 1` → **PASS — 22 step(s) in 1375s** (the parallel `--jobs 4` run hit host load-average 27, producing 8 load flakes — all 8 green on serial re-run: risk-tier-ceremony, run-root-suite, skill-surface-counts, structural-sibling-pins, skill-lint, worktree-guard, relay-packet, secret-scan); `runner verify docs/features/974-review-loop-bounds-fold/SPEC.md` → `VERIFY PASS` (8 checks, violations `[]`); `runner docs-generate --check` → PASS; schema suite 1225 pass · 0 fail; `runner skill-context` → `PASS context budgets: 39 skills`; `runner skill-context --documents` → `PASS context documents: 9 budgeted documents`; `runner skill-context --routes --json` → `failures: []`.
 
 - **E14** — 2026-12-15, release step (owner-ordered PR creation after the relay completed) — the branch pushed (`git push --no-thin origin feat/974-review-loop-bounds-fold`, the pre-push hook ran the offline subset: root-suite exit 0, crate-suite-bun exit 0; suite-node green per the hook's continuation) and **PR [#1005](https://github.com/gtrabanco/agentic-workflow/pull/1005)** opened against `main` (base `main`, head `feat/974-review-loop-bounds-fold`, title = the issue's own title, Closes #974) with the evidence pack rendered from this unit doc's acceptance criteria and `## Log`.
-
-## Next
-
-`/review-change 974-review-loop-bounds-fold` — the PR's review receipt is not yet posted (the coherence verdict is evidence, not a receipt; `runner relay closeout` → `precondition: none — the review receipt is missing or stale`, `→ Next: /review-change 974-review-loop-bounds-fold`). The merge gate (`/audit-pr`) is named only after that receipt verifies current.
 
 ## References
 
