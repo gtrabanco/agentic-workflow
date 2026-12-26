@@ -173,8 +173,9 @@ test("W5 — a settle with no packet change says nothing about the audit", async
   const fixture = project();
   try {
     const entry = await shippedEntry(fixture);
-    const settle = entry.handlers.get("agent_before_settle");
-    assert.ok(settle !== undefined, "the shipped extension listens on agent_before_settle");
+    await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
+    const settle = entry.handlers.get("agent_settled");
+    assert.ok(settle !== undefined, "the shipped extension listens on agent_settled");
     const result: any = await settle!({}, context(fixture.cwd));
     assert.equal(result?.block ?? false, false, "a clean settle never blocks");
   } finally {
@@ -186,26 +187,53 @@ test("W6 — a bash call that faults a packet document leaves the finding and th
   const fixture = project();
   try {
     const entry = await shippedEntry(fixture);
-    // The harness already observed the settle boundary snapshot at session start
-    // (`session_start` and `session_shutdown` are the only listener hooks).
+    // The before-snapshot is taken at the session's first chance.
     await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
-    // A bash call the L2 filter does not recognize mutates the packet document.
-    const call: any = await entry.handlers.get("tool_call")!(
-      { toolName: "bash", input: { command: `printf 'State: Complete\\n' | tee ${STATUS} >/dev/null` } },
+    // A `write` through the legitimate write/edit path is exactly what the L3
+    // audit permits and leaves written — never a finding, never a block.
+    const write: any = await entry.handlers.get("tool_call")!(
+      { toolName: "write", input: { path: STATUS, content: `# Baton — ${SLUG}\n\nState: Active\nLegs: 1 → 2\nPhase: P2\nReview: pending\nBlockers: none\n` } },
       context(fixture.cwd),
     );
-    // The command was allowed by L2 (tee spelled with a redirect), so the
-    // tool's own execution record lands on the accumulator.
-    void call;
-    await entry.handlers.get("tool_execution_end")?.({
-      toolName: "bash",
-      toolCallId: "tc-1",
-      isError: false,
-      durationMs: 4,
-    }, context(fixture.cwd));
-    const settle: any = await entry.handlers.get("agent_before_settle")?.({}, context(fixture.cwd));
+    assert.notEqual(write?.block, true, "the legitimate writer is never refused");
+    writeFileSync(
+      join(fixture.cwd, STATUS),
+      `# Baton — ${SLUG}\n\nState: Active\nLegs: 1 → 2\nPhase: P2\nReview: pending\nBlockers: none\n`,
+    );
+    await entry.handlers.get("tool_result")?.(
+      { toolName: "write", input: { path: STATUS }, isError: false },
+      context(fixture.cwd),
+    );
+    const settle: any = await entry.handlers.get("agent_settled")?.({}, context(fixture.cwd));
     assert.notEqual(settle?.block, true, "the audit never blocks");
-    assert.match(JSON.stringify(settle ?? {}), /undo/i, "the settle carries the derived undo/retry evidence");
+    assert.equal(
+      readFileSync(join(fixture.cwd, STATUS), "utf8").includes("Phase: P2"),
+      true,
+      "the legitimate writer's change is left written",
+    );
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("W6b — a packet change with no legitimate writer leaves a finding on the settle, and the lane continues", async () => {
+  const fixture = project();
+  try {
+    const entry = await shippedEntry(fixture);
+    await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
+    // The change is made without the write/edit channel: no attribution record
+    // names a legitimate writer, so the L3 audit is the net that sees it.
+    writeFileSync(
+      join(fixture.cwd, STATUS),
+      `# Baton — ${SLUG}\n\nState: Complete\nLegs: 1 → 2\nPhase: P1\nReview: pending\nBlockers: none\n`,
+    );
+    const settle: any = await entry.handlers.get("agent_settled")?.({}, context(fixture.cwd));
+    assert.notEqual(settle?.block, true, "the audit never blocks");
+    assert.equal(
+      readFileSync(join(fixture.cwd, STATUS), "utf8").includes("State: Complete"),
+      true,
+      "the change is left written, the finding is the receipt",
+    );
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }

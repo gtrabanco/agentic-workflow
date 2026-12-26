@@ -130,6 +130,7 @@ test("S3 — a non-packet path is not a guarded document", () => {
   assert.equal(packetSlugOf(`.agentic-workflow/relays/${SLUG}/notes.md`), null);
   assert.equal(packetSlugOf(STATUS), SLUG);
   assert.equal(packetSlugOf(CHARTER), SLUG);
-  assert.equal(packetSlugOf(STATUS, "/repo"), null, "an absolute path needs its cwd");
-  assert.equal(packetSlugOf(`/repo/${STATUS}`, "/repo"), SLUG);
+  assert.equal(packetSlugOf(`/repo/${STATUS}`, "/repo"), SLUG, "an absolute path inside its cwd maps");
+  assert.equal(packetSlugOf(`/repo/${STATUS}`), null, "an absolute path without its cwd never maps");
+  assert.equal(packetSlugOf(`/other/${STATUS}`, "/repo"), null, "an absolute path outside the cwd never maps");
 });

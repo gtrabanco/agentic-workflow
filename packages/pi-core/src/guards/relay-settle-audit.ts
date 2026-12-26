@@ -95,10 +95,13 @@ export function shaOf(text: string | null | undefined): string | null {
 /** The packet slug a guarded document path belongs to, `null` when it is not one. */
 export function packetSlugOf(path: string, cwd?: string): string | null {
   let resolved = path.replaceAll("\\", "/");
-  if (resolved.startsWith("/") && cwd) {
+  if (resolved.startsWith("/")) {
+    // An absolute path is only a guarded document once its cwd is known to
+    // contain it: without that answer it cannot be mapped to a packet.
+    if (!cwd) return null;
     const root = cwd.replace(/\/+$/u, "");
-    if (!resolved.startsWith(`${root}/`)) return null;
-    resolved = resolved.slice(root.length + 1);
+    if (root !== "" && !resolved.startsWith(`${root}/`)) return null;
+    resolved = root !== "" ? resolved.slice(root.length + 1) : resolved.slice(1);
   }
   if (!resolved.startsWith(RELAY_ROOT)) return null;
   const rest = resolved.slice(RELAY_ROOT.length);
@@ -108,6 +111,13 @@ export function packetSlugOf(path: string, cwd?: string): string | null {
   const [, slug, document] = match;
   if (!RELAY_SETTLE_GUARDED_DOCUMENTS.includes(document)) return null;
   return slug;
+}
+
+/** Two path spellings name the same file: an exact match or a trailing segment. */
+function samePath(a: string, b: string): boolean {
+  const left = a.replaceAll("\\", "/");
+  const right = b.replaceAll("\\", "/");
+  return left === right || left.endsWith(`/${right}`);
 }
 
 /**
@@ -129,9 +139,8 @@ export function auditRelaySettle(
     const legit = attributions.some(
       (entry) =>
         LEGITIMATE_WRITERS.includes(entry.toolName) &&
-        packetSlugOf(entry.path, entry.cwd) === snapshot.slug &&
-        (entry.path.replaceAll("\\", "/").endsWith(`/${snapshot.path}`) ||
-          entry.path.replaceAll("\\", "/") === snapshot.path),
+        samePath(entry.path, snapshot.path) &&
+        (packetSlugOf(snapshot.path) === snapshot.slug || packetSlugOf(snapshot.path) === null),
     );
     if (!changed.includes(snapshot.slug)) changed.push(snapshot.slug);
     if (legit) continue;
