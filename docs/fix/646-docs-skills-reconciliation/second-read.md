@@ -434,6 +434,7 @@ skills/workflow-status/references/SENSOR_CORE.md | 2-rarely | scanned | structur
 skills/workflow-status/references/SENSOR_SIGNALS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/decisions/README.md | 1-on-demand | full | written and read end-to-end by unit 444: the decisions template tree's wiring note (field table, config wiring and producer invocations)
 template/.agentic-workflow/decisions/triage-route.json | 1-on-demand | full | written and read end-to-end by unit 444: the triage shadow pilot template (choice over the published TRIAGE_VERDICTS set, threshold 0.8, human-question escalation)
+template/.agentic-workflow/decisions/relay-packet-guard.json | 1-on-demand | full | written and read end-to-end by unit 1037: the relay-packet-guard decision template (the command-risk consumer question, allow/decline options, threshold 0.8, human-question escalation)
 template/.agentic-workflow/hooks/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/adapters/copilot-guard.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/.agentic-workflow/hooks/adapters/normalize-hook-payload.sh | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -503,6 +504,7 @@ template/docs/workflow/REPOSITORY_STATE.md | 2-rarely | scanned | structural sca
 template/docs/workflow/TEST_ECONOMY.md | 1-on-demand | full | written and read end-to-end by unit 1008: the distributed test-economy contract template this unit ships
 template/docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-12-25-fix-1023-product-proj-purge.md | 2-rarely | full | read end-to-end this session (unit 1023's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P2 gate repair — same repair as the rows above
+docs/pre-spec/2026-12-26-fix-1037-guard-relay-packet-writes.md | 2-rarely | full | read end-to-end this session (unit 1037's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P1 gate repair — same repair as the rows above
 ```
 
 Re-run the claim with:
