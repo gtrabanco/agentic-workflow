@@ -107,14 +107,44 @@ const isExemptLine = (line: string): boolean => LEAK_EXEMPT.some((entry) => entr
  */
 const DEV_TREE_PATH = /\b(?:packages\/[\w-]+\/(?:src|test|bin)(?:\/[\w./-]+)?|scripts\/[\w.-]+\.(?:mjs|ts|tsx)|tests\/[\w.-]+\.(?:ts|mjs))\b/g;
 
-/** A relative href that climbs out of the product to the repository root. */
-const REPO_ESCAPING_HREF = /\]\((?:\.[.]\/){3,}/g;
+/**
+ * A relative href that climbs above the skills root. The product boundary is
+ * `skills/`: from `skills/<name>/SKILL.md` one `../` reaches a sibling skill and
+ * two reach the repo root; from `skills/<name>/references/X.md` two land on the
+ * skills root and three leave the product. The budget is therefore the file's
+ * own depth below `skills/`, computed per file, never a fixed hop count.
+ */
+const RELATIVE_HREF = /\]\(((?:\.\.\/)+)/g;
+
+/** How many `../` hops a relative href makes; 0 for a non-climbing href. */
+const escapeHops = (href: string): number => (href.match(/\.\.\//g) ?? []).length;
+
+/** How many path segments sit between `skills/` and the file (its escape budget). */
+const skillDepth = (file: string): number => {
+  const parts = file.split("/");
+  if (parts[0] === "skills") return parts.length - 2;
+  return parts.length - 1;
+};
 
 const LEAK_PATTERNS: readonly { readonly what: string; readonly match: RegExp }[] = [
   { what: "forge citation", match: FORGE_CITATION },
   { what: "dev-tree path", match: DEV_TREE_PATH },
-  { what: "repo-escaping href", match: REPO_ESCAPING_HREF },
 ];
+
+/**
+ * The relative hrefs on a line that climb above the skills root — the hrefs
+ * that resolve on no target install. A file may climb to its own depth before
+ * leaving the product, so the budget is `skillDepth(file)`.
+ */
+const escapingHrefs = (file: string, line: string): string[] => {
+  const budget = skillDepth(file);
+  const out: string[] = [];
+  RELATIVE_HREF.lastIndex = 0;
+  for (let hit = RELATIVE_HREF.exec(line); hit !== null; hit = RELATIVE_HREF.exec(line)) {
+    if (escapeHops(hit[1]) > budget) out.push(hit[0]);
+  }
+  return out;
+};
 
 /**
  * Whether the skill a file belongs to declares itself internal — a skill's
@@ -159,6 +189,17 @@ function leakFindings(root: string, files: string[]): SkillScreenFinding[] {
       }
       if (fenced) return;
       if (isExemptLine(line)) return;
+      const escaped = escapingHrefs(file, line);
+      if (escaped.length > 0) {
+        out.push({
+          id: LEAK_CHECK.id,
+          name: LEAK_CHECK.name,
+          file,
+          line: index + 1,
+          detail: `repo-escaping href \`${escaped[0]}\` in distributable prose`,
+        });
+        return;
+      }
       for (const pattern of LEAK_PATTERNS) {
         pattern.match.lastIndex = 0;
         const hit = pattern.match.exec(line);

@@ -90,7 +90,7 @@ default is `keep-all` (detection only). Saying yes writes
 artifacts settle into the gitignored archive; the offer also adds the archive
 directory to `.gitignore`, because `doc archive` refuses an archive git does not
 ignore. A no installs nothing and the sensor keeps reporting the debt
-([`docs/workflow/RETENTION.md`](../../docs/workflow/RETENTION.md)).
+(`docs/workflow/RETENTION.md`).
 
 ## Step 0 — Discover the project (always first)
 
@@ -279,7 +279,7 @@ surfaces at emission; run it before the unit doc's first commit.
   consent, in upgrade mode. Declining writes nothing; no format means markdown
   with the degradation reported, never a silent default.
 - **The guide it writes is minimal, and its laws state their enforcement.** The scaffold follows the doctrine owned by
-  [`docs/workflow/SKILL_AUTHORING.md`](../../docs/workflow/SKILL_AUTHORING.md)
+  `docs/workflow/SKILL_AUTHORING.md`
   §"The target project's guide": essentials in the always-loaded guide,
   everything else one hop away through a documentation map, and a
   `## Inviolable rules` section where every rule ends with `enforced by:`,
@@ -405,7 +405,7 @@ shape and is never rewritten to migrate.
 The lane conventions written into the project's AGENTS.md — triage, the
 diff-guard boundary, evidence rows, progress log, commit format, roadmap
 status — are owned by
-[docs/workflow/WORKFLOW_CONVENTIONS.md](../../template/docs/workflow/WORKFLOW_CONVENTIONS.md)
+`template/docs/workflow/WORKFLOW_CONVENTIONS.md`
 §Adaptive lane; this skill points at it and never restates it.
 
 These are written by bootstrap (fresh) and upgrade mode (additive-only for pre-

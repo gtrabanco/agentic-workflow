@@ -308,7 +308,7 @@ When all triaged steps are done, in order:
    hygiene, PR creation, forge reconciliation). Then read this unit's
    `detail.retention.pending_trim[]` row: when `docRetention.mode` allows, offer
    the row's own `doc archive` command (dry-run first); report it otherwise,
-   never apply it silently (owner: [`docs/workflow/RETENTION.md`](../../docs/workflow/RETENTION.md)).
+   never apply it silently (owner: `docs/workflow/RETENTION.md`).
 4. **Receipt stage.** The in-doc verdict is not the machine receipt, and this
    step is the unit's **last signed-byte write** — so it produces one receipt
    before it verifies the other. **Produce the gate receipt first:** run the
