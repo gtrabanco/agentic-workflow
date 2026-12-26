@@ -1,55 +1,57 @@
 # Baton — 1023-product-proj-purge
 
 State: Active
-Legs: 5 → 6
-Phase: done
-Location: branch `fix/1023-product-proj-purge` @ 6b7f34c26
-Progress: leg 5 closed P5 — the verification close. Evidence lines E11–E18
-answer AC1–AC6 in the unit doc's `## Log` (E11 the N1 href `rg` exit 1 · E12 the
-`section-hash` op digest `867c2151…` + `unit-doc-phases` gone + its suite 5/0 ·
-E13/E14 the lint sweep 0 findings / 134 files / 10 checks · E15 the SL-10 suite
-33/0 and lint PASS · E16 the changeset suite 21/0 + the unit's own changeset ok
-· E17 the gate and its suites · E18 the residual inventory). The projection
-manifest's `runner-invocation-not-shipped` hash was re-pinned for P3's prose
-rewrite (`c59aa910…` → `9f5a811b…` via `reboundContentHashes`) — without it
-`bun run bundle:skills` failed closed and the gate's `workspace-install` step
-died; the pi package suite is 1421 pass / 0 fail and the bundle is 33 skills ·
-120 files. `ac-hash:` re-computed against the final AC bytes (`867c2151…`
-unchanged), `unit-doc validate` `violations: []`, and `decisions.md` carries the
-unit's `residual-promise@1` block so the P1 red-first corpus row classifies as
-`andamio` instead of `orphan` (E18). Commit `6b7f34c26`; SPEC Log E11–E18 + P6.
-Evidence: `docs/fix/1023-product-proj-purge/SPEC.md` · its `## Log` `E` lines, never copied here
-Gaps: the coherence-review leg — push `fix/1023-product-proj-purge`, open the PR
-with `Closes #1023` and the unit doc as the verification record, post the
-`/review-change` receipt at the PR head, record `Review: receipt current at
-<40-hex>[ · pr <url>]` in this baton, run `runner relay check
-1023-product-proj-purge` to PASS, then write `State: Complete`.
-Checks (at this head): `bun scripts/local-gate.ts --jobs 4 --no-bail` exit 1
-with ONE red — `tests/bench-aot.test.ts`, environmental:
-`bench-aot: the compiled binary is absent at
-…/dist-compile/agentic-workflow` (a fresh worktree has no `dist-compile`);
-`--only crate-build,crate-suite-bun,pi-compat-guard` exit 0 (the steps that red
-skipped); `bun run test` in `packages/pi-agentic-workflow` exit 0 · 1421 pass /
-0 fail; `bun scripts/skill-lint.ts` exit 0 · PASS · 0 findings · 134 files · 10
-checks; `bun test tests/skill-lint.test.ts tests/lint-changeset.test.ts` 54
-pass / 0 fail; `bun test packages/agentic-workflow/test/unit-doc-section-hash.test.ts`
-5 pass / 0 fail; `bun scripts/lint-changeset.ts .changeset/product-proj-purge.md`
-exit 0 · `ok`; `bun scripts/red-first.ts` exit 0 · 49 pairs / 0 findings;
-`bun scripts/invocation-drift.ts` exit 0 · PASS; `runner docs-generate --check`
-exit 0 · PASS; `bun test tests/guide-split.test.ts` 17 pass / 0 fail; `runner
-skill-context` PASS (40 skills), `--routes` PASS (15 routes), `--documents`
-PASS (9 documents); `runner promise-coherence` exit 0 · PASS · 67 claims; `runner
-unit-doc 1023-product-proj-purge validate` `violations: []`; `section-hash
-867c2151…` matches the frontmatter; `runner residual-classify --inventory --base
-ee1e4bd7b` exit 0 (4 `used` rows + the corpus row `andamio`).
-Review: pending (leg 6)
+Legs: 6 → 7
+Phase: review (coherence corrections owed)
+Location: branch `fix/1023-product-proj-purge` @ f9fc81578 (base ee1e4bd7b)
+Progress: leg 6 ran the coherence review (review-change default route, fresh
+context). VERDICT: **REVIEW-FAIL** — cycle 1, two fix-now findings folded
+pending:
+- **F1** (S5 · `scripts/skill-lint.ts:112`) — the new SL-10
+  `REPO_ESCAPING_HREF` floor `(\.\./){3,}` misses 2-level escapes: from
+  `skills/<name>/references/` two `../` leave the skills root (dead on target),
+  from a SKILL.md they reach the repo root. Live unflagged example:
+  `skills/init-workspace/SKILL.md:408`. Fix red-first (the suite case lands in
+  its own commit — the red-first case rule counts any changed assertion line).
+- **F2** (S2 · `bin/agentic-workflow.ts:2050-2053`) — the diff added a third
+  verbatim copy of the identical 6-line unit-doc candidate/target/refuse block
+  (validate `:2011`, provenance `:2066`); extract one `resolveUnitDoc(slug)`.
+Dispositions: C1 (op arity) C3 (SectionHashReceipt) C5 (owner citation)
+REFUTED with reproducer/read evidence (V3/V4/V5); C6 (whole-line SL-10
+exemption) SUGGESTION report-only; C7 (memoize isInternalSkill) premature,
+ignored; F3 coverage report-note records the skipped axes (no UI/web surface).
+R1 full record + V1–V7 in the SPEC `## Log`.
+- Gate receipt at review head: `gate-receipt verify` exit 0 · current · pass
+  · 21 steps (leg 5's bench-aot environmental red was repaired by building the
+  AOT binary: `bun run build:compile` in `packages/agentic-workflow` — do this
+  once in any fresh worktree before the gate). Gate citation
+  `review-citation@1` **pass** (17 rows, 0 rerun). `ac-hash` `867c2151…`
+  matches; `unit-doc validate` ok; phase-lint PASS. Self-supervising-diff: 15
+  typed findings, each hunk read — all N3/N4 citation conversion lines, no
+  judged token moved (1042-R1 disposition precedent).
+- No PR receipt yet (`n/a: no PR`); review-change ends at the report on FAIL.
+Gaps: fold F1+F2 (atomic, red-first case commit separate from its fix) →
+cycle-2 review-change at the changed HEAD (attempt 2 of 3; delta-mode rules)
+→ on REVIEW-PASS: push the branch, open the PR with `Closes #1023` and the
+unit doc as verification record, post the `/review-change` receipt at the PR
+head (`runner review-receipt emit --pr <N> --head "$(git rev-parse HEAD)"
+--scope-base main`), record `Review: receipt current at <40-hex>[ · pr
+<url>]` here, run `runner relay check 1023-product-proj-purge` to PASS, write
+`State: Complete`. If cycle 2 also fails, fold + cycle 2 is the cap — a third
+full review needs the owner (skill's two-cycle rule + the relay's 3-attempt
+review budget).
+Checks (at f9fc81578): full gate PASS 21/21 (exit 0, 408s) via
+`gate-receipt run` at the pre-review head; citation PASS; `bun test
+tests/skill-lint.test.ts tests/lint-changeset.test.ts` 54/0; op suite 5/0;
+AC1–AC6 re-run at the head by review-verify — all hold; residual-classify
+E18 matches. Post-review docs invariants re-validated after the SPEC edits.
+Review: REVIEW-FAIL cycle 1 at 6865c680169e (record R1; corrections leg next)
 Blockers: none
-Note: the repo's telemetry pre-commit hook stages `docs/workflow/TIER_COST.md`
-and races with concurrent commits sharing `.git`; commit with
-`AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` and stage only your own paths (the
-`.pi/.telemetry/sessions.jsonl` dirt in the tree is not yours). The `red-first`
-gate counts any changed suite line matching `^\s*(test\(|it\(|describe\(|assert[.(])`
-as a case line, so a count-pin edit to an existing assertion must land in its
-own suite-only commit or the pair rule refuses the implementation commit. The
-`local-gate` prelude `machine-ledger-commit` writes a `chore(telemetry)` commit
-of its own; it is not part of this unit's diff.
+Note: commit with `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` and stage only
+your own paths; `docs/workflow/TIER_COST.md` and `.pi/.telemetry/
+sessions.jsonl` are machinery-owned (machine-ledger-commit@1, exempt) —
+do not revert or review them. `ceremony review set-verdict` had a writer
+defect (duplicated the doc tail sections) — repaired by hand this leg; if it
+recurs on cycle 2, fix the duplicated tail and re-validate, or file it.
+`gate-receipt run` through `bun packages/agentic-workflow/bin/agentic-workflow.ts`
+(the local wrapper refuses the repo's gate path in this worktree).

@@ -196,3 +196,44 @@
   - Next: leg 6 runs the coherence review (push, PR with `Closes #1023`, the
     `/review-change` receipt at the PR head, `runner relay check` PASS, `State:
     Complete`).
+
+## Leg 6 (coherence review)
+
+- 2026-12-26 — leg 6 ran the coherence review (review-change default route,
+  fresh context, no prior REVIEW-RAN marks → cycle 1).
+  - The review's preconditions surfaced one environmental repair: leg 5's lone
+    gate red (`tests/bench-aot.test.ts`, missing compiled binary in a fresh
+    worktree) was repaired by `bun run build:compile` in
+    `packages/agentic-workflow`; the full gate then ran green 21/21 (exit 0)
+    and `gate-receipt run` (through
+    `bun packages/agentic-workflow/bin/agentic-workflow.ts` — the pi-wrapper
+    route refuses this worktree's gate path) bound the `gate-receipt@1`
+    receipt, `verify` exit 0 current · pass. `review-citation` verdict **pass**
+    (17 rows, 0 rerun findings).
+  - Structural legs: frozen acceptance `867c2151…` exact at head; AC coverage
+    AC1–AC6 met (review-verify re-ran every AC command at the head — LintPass);
+    workspace clean except the machinery-owned telemetry paths; 15
+    self-supervising-diff findings each verified as citation-only hunks
+    (1042-R1 disposition precedent, dispositions in the session report).
+  - Axis findings: code 2 (both confirmed fix-now after isolated verification:
+    F1 the SL-10 escape-floor gap with the live `init-workspace/SKILL.md:408`
+    example; F2 the triplicated unit-doc resolution block, 2 at base → 3 at
+    head), security 1 (C6 whole-line exemption, SUGGESTION report-only), verify
+    0, perf 0. Refuted candidates: C1 op arity (exit-2 fail-closed paths + the
+    sibling validate op's identical excess-arg contract), C3 receipt type
+    (`residual-classify`: used/live-consumer, shipped in dist types), C5 owner
+    citation (already present at `lint-changeset.ts:35-37`). Skipped axes
+    design/a11y/brand/seo — no UI/web surface (coverage row F3).
+  - VERDICT: **REVIEW-FAIL** — cycle 1; decision: corrections leg folds F1+F2,
+    then cycle-2 review at the changed HEAD. `R1` + `V1`–`V7` recorded in the
+    SPEC `## Log`; F1/F2 appended to `## Findings` via `ceremony findings
+    append`; no PR receipt (n/a: no PR).
+  - Writer defect found and repaired: `ceremony review set-verdict` duplicated
+    the doc tail sections (Next/References/Branch/Depends on/Regression scope
+    x2, misorder violations); hand-repaired to the single tail,
+    `unit-doc validate` ok, `section-hash` unchanged `867c2151…`, phase-lint
+    PASS 6/6 fingerprint unchanged `8d81667b…`.
+  - Commit `f9fc81578` (SPEC R1/V-rows + findings table; the telemetry ledger's
+    own `chore` content rode the same commit per machine-ledger-commit@1).
+  - Next: leg 7 runs the coherence corrections (fold F1+F2, red-first case
+    commit for F1 separate from its fix) and the cycle-2 review.
