@@ -167,7 +167,7 @@
   "docRetention": {
     // docRetention.mode — keep-all detects only; archive lets the trim step run.
     // type: string · shipped default: "keep-all"
-    "mode": "keep-all",
+    "mode": "archive",
     // docRetention.pendingTrimAfterDays — How long the sensor waits before offering a merge, from the unit's last log entry.
     // type: integer · shipped default: 0
     "pendingTrimAfterDays": 0,
