@@ -1,7 +1,7 @@
 {
   "name": "@gtrabanco/pi-nan-agentic-workflow",
-  "version": "5.0.3",
-  "description": "Pi companion package: the NaN.builders preset for agentic-workflow model routing \u2014 provider profile, per-skill model ladder, and tier routing over the credit pool.",
+  "version": "5.1.0-canary.20261226.1",
+  "description": "Pi companion package: the NaN.builders preset for agentic-workflow model routing — provider profile, per-skill model ladder, and tier routing over the credit pool.",
   "keywords": [
     "pi-package",
     "agentic-workflow",
@@ -49,7 +49,7 @@
     "@gtrabanco/pi-core": ">=5.0.3"
   },
   "dependencies": {
-    "@gtrabanco/agentic-workflow-schema": "5.0.3"
+    "@gtrabanco/agentic-workflow-schema": "5.1.0-canary.20261226.1"
   },
   "devDependencies": {
     "@gtrabanco/pi-nan-provider": "1.10.9",

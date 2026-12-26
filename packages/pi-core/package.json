@@ -1,6 +1,6 @@
 {
   "name": "@gtrabanco/pi-core",
-  "version": "5.0.3",
+  "version": "5.1.0-canary.20261226.1",
   "description": "Host-neutral core of the agentic-workflow Pi integration: routing, conductor, guards, config, state flow, telemetry, and the capability manifest every host adapter composes.",
   "keywords": [
     "agentic-workflow",
@@ -287,8 +287,8 @@
     "prepare": "bun run build:deps && bun run build"
   },
   "dependencies": {
-    "@gtrabanco/agentic-workflow": "5.0.3",
-    "@gtrabanco/agentic-workflow-schema": "5.0.3",
+    "@gtrabanco/agentic-workflow": "5.1.0-canary.20261226.1",
+    "@gtrabanco/agentic-workflow-schema": "5.1.0-canary.20261226.1",
     "jsonc-parser": "3.3.1"
   },
   "devDependencies": {
