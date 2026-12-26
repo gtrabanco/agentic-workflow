@@ -1954,6 +1954,18 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
         const rootDir = parsed.dir ? resolve(parsed.dir) : process.cwd();
         const unitDir = join(rootDir, "docs", "features", slug);
 
+        // The unit doc lives in one of two homes — the feature tree and the fix
+        // tree — and validate, section-hash and provenance all resolve it the
+        // same way; one helper owns the candidate list and the refusal.
+        const resolveUnitDoc = (): string => {
+          const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
+          const target = candidates.find((candidate) => existsSync(candidate));
+          if (!target) {
+            refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
+          }
+          return target;
+        };
+
         if (op === "create") {
           try {
             const receipt = create(unitDir, slug);
@@ -2009,11 +2021,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
           // this op only decides *when* to ask. Both trees resolve, because the units
           // the missing invocation burned live in `docs/fix` as well as
           // `docs/features` (the same candidate list `provenance` reads).
-          const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
-          const target = candidates.find((candidate) => existsSync(candidate));
-          if (!target) {
-            refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
-          }
+          const target = resolveUnitDoc();
           const content = readFileSync(target, "utf8");
           const shape = validate(content);
           const violations: string[] = [...shape.violations];
@@ -2047,11 +2055,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
           // global parser already stripped: `section-hash [<section>] [--json]`.
           const named = rawArgs.slice(2).find((arg: string) => !arg.startsWith("--"));
           const section = named ?? undefined;
-          const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
-          const target = candidates.find((candidate) => existsSync(candidate));
-          if (!target) {
-            refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
-          }
+          const target = resolveUnitDoc();
           try {
             const receipt = sectionHash(target, section);
             if (parsed.json) console.log(JSON.stringify({ ...receipt, ok: true }, null, 2));
@@ -2064,11 +2068,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
           // The stamp's write point (issue #462): creation and a re-cut. Feature and
           // fix units share the op, so the document is resolved from both homes
           // rather than from the feature path every other op assumes.
-          const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
-          const target = candidates.find((candidate) => existsSync(candidate));
-          if (!target) {
-            refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
-          }
+          const target = resolveUnitDoc();
           try {
             const receipt = stampFile(target);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
