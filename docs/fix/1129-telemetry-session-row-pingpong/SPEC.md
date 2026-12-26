@@ -1,0 +1,365 @@
+---
+type: fix
+scope: standard
+---
+
+# fix/1129-telemetry-session-row-pingpong
+
+> Fix specification — one single unit document. Issue #1129: the machine-telemetry
+> write path's row-replacement contract has no freshness guard, so two producers
+> (the live sink and the reconstructor) rewrite one session's ledger row with
+> grown numbers on every fire; the telemetry pre-commit hook re-runs that
+> reconstructor inside every commit — including `session-close`'s, whose commit
+> path does not opt out — and each close attempt composes into another telemetry
+> commit, storming the ref-lock until ordinary session closure fails. This unit
+> makes a settled session's row stable: provenance decides who owns the final
+> numbers, a stale reconstruction never rewrites a fresher row, and the hook
+> refuses nested re-entry.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi (unit-lane)","model":{"name":"GLM 5.3 Flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#1129` — tracked issue in the project's forge
+(https://github.com/gtrabanco/agentic-workflow/issues/1129). The PR must close
+it via `Closes #1129` in the body.
+
+## Specs
+
+Requirements quoted verbatim from the issue. Later corrections are appended
+under their own id and never rewrite an id.
+
+**S1 — Close completes under concurrent telemetry commits.**
+> With two concurrent pi sessions committing in sibling worktrees, a `session-close close` in either completes (exit 0) without retry loops; no `cannot lock ref 'HEAD'` failures attributable to telemetry commits within the close window.
+
+**S2 — One stable row per session; provenance decides the final numbers.**
+> A single `telemetry reconstruct write` run against a ledger already carrying the session's row leaves the row byte-identical (no re-derivation of grown totals) — the row's provenance rule decides which writer owns the final numbers.
+
+**S3 — Gates verbatim.**
+> Every commit that touches `TIER_COST.md` still passes the existing gates (ledger grammar, corpus-delta pin, secret-scan) — no gate is traded away.
+
+**S4 — Red-first suite pinning the no-ping-pong property.**
+> A red-first suite pins the no-ping-pong property before the fix (IR4): two successive reconstruct/live emissions must not produce two successive ledger replacements.
+
+## Impact
+
+- **Callers of the replacement guard** (`packages/agentic-workflow/src/telemetry/ledger.ts:376` `sameSource`): every writer of `docs/workflow/TIER_COST.md` — the live sink (`packages/pi-agentic-workflow/src/telemetry-sinks.ts:39-42`, through `@gtrabanco/pi-core/session-telemetry`'s settled `emit()` and final `flush()`), the reconstructor's `mergeIntoLedger`/`write` (`packages/agentic-workflow/src/telemetry/reconstruct.ts:1235, 1297`), and the fixture suites. A freshness rule added inside `prepareLedgerAppend` changes all of them uniformly; the schema package's `TELEMETRY_SAMPLE_FIELDS` is untouched, so no grammar change.
+- **The hook body** (`packages/agentic-workflow/src/telemetry/hook-install.ts:101-175`): re-entry protection changes the staged-carrier behaviour of every commit made with the hook installed. `tests/telemetry-precommit-hook.test.ts` must pin the new no-re-entry case.
+- **`session-close`** (`packages/agentic-workflow/src/session-close/index.ts:398-405`): its fragment commit runs under the hook; opting it out of the hook's reconstructor (the same `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` hatch `commitMachineLedgers`' own `git()` already sets, `machine-ledger/index.ts:356`) removes the hook+sweep composition that multiplied commits per close attempt.
+- **Mentions that stop being true when it lands**: `ledger.ts:141-147` (the comment stating the later emission replaces, unconditionally) and `hook-install.ts`'s "Idempotent no-op when current" rule (the no-op stays, a freshness refusal is added beside it); `reconstruct.ts`'s `known`-set asymmetry comment at the `jsonlKnown`/`ledgerKnown` block.
+- **Live wiring check before touching** (`packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts:506-510`): the per-settle `emit()` no longer commits (cadence revised 2026-12-23); the teardown commit rides `session_shutdown` → `ledgerCommit` (`ledger-commit.ts:60`, `--zone auto`). Changing `commitMachineLedgers`' lock/answer semantics would touch that surface — this unit does not; it only changes *which rows* the writers produce and when the hook fires.
+
+## Surfaces
+
+- packages/agentic-workflow
+- packages/pi-agentic-workflow
+- packages/pi-core
+- docs/workflow (TIER_COST.md is written *by* the fixed path, not edited by this unit)
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `prepareLedgerAppend` (the one replacement guard, ledger.ts) | freshness rule + provenance rule added in-place; both existing callers (live sink, reconstructor) inherit it with no call-site change | planned → P1/P2 |
+| `session-close close` (session-close/index.ts) | fragment commit opts out of the telemetry hook via the recorded escape hatch env, matching `commitMachineLedgers`' own git() | planned → P3 |
+| pre-commit hook (hook-install.ts) | nested re-entry refusal (lock-adjacent guard file), best-effort per the hook's own contract | planned → P3 |
+| `sessionKeyOf` (ledger.ts, consumer: schema `TELEMETRY_PHASE_SOURCE_DISCRIMINATOR` split) | unchanged — the #946 spelling stays a separate key | n/a — no change owed (verified live: per-phase rows keep distinct keys) |
+
+## Non-functional requirements
+
+The charter carries no `Standing requirements` list for this repository; the
+section degrades to the recorded manual obligation and the rows are answered
+from the issue alone.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| error states | the new freshness refusal + hook re-entry: both are best-effort statuses (a status named in the receipt / stderr line), never a thrown shutdown | covered — AC via reconstructor receipt fields + hook stderr contract (P3 validators) |
+| observability | the reconstruct receipt names every row it skipped as stale (`ledger.stale`), so the operator sees ownership, not silence | covered — receipt field asserted in the red-first suite (P2) |
+| security-by-default | no new inputs parsed; the hook guard is a file-existence/mtime check on its own marker file | n/a — no new attack surface |
+| a11y / i18n-and-copy | no user-facing UI | n/a |
+
+## Retirements
+
+Nothing is removed: the replacement contract keeps its name and both its
+callers. The only superseded prose is the unconditional-replacement comment in
+`ledger.ts` and the "idempotent no-op" bullet in `hook-install.ts`, both rewritten
+in the same change that adds the freshness/re-entry rules (documentation currency
+ships with the unit). `rg -c 'later emission replaces' packages/agentic-workflow/src/telemetry/ledger.ts` → 0 after P1.
+
+## Non-goals
+
+- No carrier backfill or migration: existing TIER_COST.md rows stay as recorded;
+  the next settled emission of each session corrects its row per the new rule.
+- No change to the machine-ledger commit mechanics (`commitMachineLedgers`, the
+  lock, the zones, the subjects) — the storm's amplifier is addressed at the
+  writers, not the committer.
+- No debounce/queue subsystem for `commitMachineLedgers`: the AC demands closes
+  complete, which the hook-re-entry removal + row stability deliver; a gate-side
+  debounce would grow the surface the issue's AC does not name.
+- No new telemetry columns, no grammar change, no schema package version bump.
+- Findings discovered during implementation never widen this scope (#624 selfs
+  the corpus-fill rules; #946's phase slicing stays exactly as it is).
+
+## Risk tier
+
+- **Tier** — `standard` (verdict `runner ceremony tier classify --paths <the ten
+  unit paths>` 2026-12-26: `tier: standard`, `reason_kind: executable-content`,
+  `ceremony: unit-doc`, `verification: gates`, `signals: []`)
+- **Task Size** — `understood: true · contained_risk: contained · resumable_from_diff: true`
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- 2026-12-26 · open — *A machine-ledger-side debounce/coalescing window*
+  (issue's "the write path coalesces bursts: either the row is committed only
+  when stable, or the hooks refuse to re-fire inside a storm" — this unit
+  delivers the second arm; the first arm is a separate mechanism with its own
+  timer surface). Carried here because the AC is satisfied by the hook arm alone.
+
+## Future cost
+
+- The freshness rule is a contract every future telemetry writer inherits
+  through `prepareLedgerAppend`; a writer that bypasses it for a row it believes
+  fresher must record why (who it binds: any new sink author touching
+  `appendLedgerSample`).
+- The hook's re-entry guard binds every future hook-phase addition to the
+  pre-commit hook: a second phase must respect the same `in-flight` marker or
+  the storm returns (who it binds: whoever extends `preCommitHookBody`).
+
+## Applicable tests
+
+- `packages/agentic-workflow/test/telemetry-reconstruct.test.ts` — reconstructor merge + freshness behaviour (red-first: new cases land before the guard changes, IR4).
+- `packages/agentic-workflow/test/telemetry-library.test.ts` — ledger append/replacement/one-row-per-session invariants.
+- `tests/telemetry-precommit-hook.test.ts` — hook body: re-entry refusal, stage-carriers discipline, escape hatch.
+- `packages/agentic-workflow/test/machine-ledger-commit.test.ts` — untouched commit mechanics still green.
+- `packages/agentic-workflow/test/session-close.test.ts` — close completes with hook installed; fragment commit not multiplied.
+- Gate: `bun scripts/local-gate.ts` before every merge (charter gate policy).
+
+## Known pre-existing issues
+
+- The doc-index embedding suites fail on this machine when user-level
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` env vars are set (recorded on the workflow
+  ledger as pre-existing, P1-verified on a clean base in an unrelated unit) —
+  **does not affect** this unit (no doc-index surface touched); the P5 gate run
+  records the env-unset recipe if it surfaces.
+- `docs/features/31-planning-review-materiality` F9/F10 findings (product-owner
+  route) — **do not affect** this unit (different surfaces).
+
+## Tasks
+
+- P1 — Red-first suite: two successive emissions with different totals for one
+  session produce exactly one stable row — the second emission answers
+  `stale`/`no-op`, never a replacement; fresh-reconstruct-wins case; live-row
+  protected from stale reconstruct (validator: `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.ts packages/agentic-workflow/test/telemetry-library.test.ts` exits 1 red on the missing freshness behaviour)
+  (Implements: S4)
+  - Relevant files: packages/agentic-workflow/test/telemetry-reconstruct.test.ts, packages/agentic-workflow/test/telemetry-library.test.ts
+- P2 — Minimal guard: freshness + provenance inside `prepareLedgerAppend` (ledger
+  mtime/read-time freshness, live-vs-reconstruct provenance class), receipt
+  naming skipped-as-stale; the unconditional-replacement comment corrected;
+  schema package untouched (validator: `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.ts packages/agentic-workflow/test/telemetry-library.test.ts` exits 0 green)
+  (Implements: S2, S4)
+  - Relevant files: packages/agentic-workflow/src/telemetry/ledger.ts, packages/agentic-workflow/src/telemetry/reconstruct.ts
+- P3 — Storm teardown: pre-commit hook nested re-entry refusal (marker file
+  beside the hook, best-effort); `session-close` fragment commit sets the
+  recorded `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` hatch for its own commit;
+  hook body comment updated (validator: `bun test tests/telemetry-precommit-hook.test.ts packages/agentic-workflow/test/session-close.test.ts` exits 0)
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow/src/telemetry/hook-install.ts, packages/agentic-workflow/src/session-close/index.ts, tests/telemetry-precommit-hook.test.ts
+- P4 — Concurrency gate rehearsal: two sibling worktrees + hook installed, one
+  active transcript traffic loop; `session-close close` in the other completes
+  exit 0 with no `cannot lock ref 'HEAD'` (validator: `bash fixtures/rehearse-close-under-storm.sh` in the unit folder exits 0 with the rehearsal receipt)
+  (Implements: S1, S3)
+  - Relevant files: packages/agentic-workflow/src/telemetry/hook-install.ts, packages/agentic-workflow/src/session-close/index.ts, docs/fix/1129-telemetry-session-row-pingpong/fixtures/rehearse-close-under-storm.sh
+- P5 — Verification: full affected-package suites + project gate green
+  (validator: `bun run --cwd packages/agentic-workflow test` + `bun scripts/local-gate.ts` exit 0)
+  (Implements: S2, S3)
+  - Relevant files: packages/agentic-workflow, scripts/local-gate.ts
+
+### Planning evidence
+
+The ledger lives in the unit folder's
+[planning-evidence.md](planning-evidence.md) — the closed column order is owned
+by `skills/pre-execution-review/references/LEDGERS.md`.
+
+### Obligations
+
+The ledger lives in the unit folder's
+[planning-obligations.md](planning-obligations.md) — shape owned by
+`skills/pre-execution-review/references/LEDGERS.md`.
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `runner unit-route --triage <NN-slug>`
+> here verbatim. This block is the machine's authoritative step list; the lane
+> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+```text
+TRIAGE — 1129 (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+```
+
+(Delivery note: phases P1–P5 in `## Tasks` are the im- and excluded carriers of
+`implement`+`tests`; the triage's step list above is authoritative over their
+order. Relay seam: the router answers `bootstrap-needed` — the owner decides
+relay legs vs inline at the first `/execute-phase` hand-off; neither route is
+assumed here.)
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line. Rows are
+appended by `review-change` and `triage-issue` — the writers the
+`review-findings` truth class of the ownership map
+(`skills/pre-execution-review/references/LEDGERS.md`) declares; this section is
+that ledger's collapsed carrier, never a second ledger, and no other writer
+touches it.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only. `L1` is the issue text verbatim; every later line carries one kind
+token from the closed set in `log-kind@1` below.
+
+```text
+log-kind@1
+kind | token | what the line records
+L | L<n> | the request or a correction, quoting the requester verbatim
+E | E<n> | an evidence run — the command, its exit code and its output
+G | G<n> | a gate run — the command and its exit code
+F | F<n> | a folded finding — the fold commit and what was verified
+D | D<n> | an owner decision — the authority and what was decided
+P | P<n> | a phase's progress — what was done and the commit
+R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate exit
+V | V<n> | a finding's verification — the row it signs, the recheck and its result
+```
+
+- **L1** — 2026-12-26, the issue, verbatim (title + body as filed by the owner;
+  full text at https://github.com/gtrabanco/agentic-workflow/issues/1129):
+  ```
+  fix(telemetry): session-row ping-pong between live sink and reconstructor storms the ledger with commits and starves session-close
+
+  ### What's broken
+
+  The machine-telemetry write path produces a **commit storm**: under concurrent pi sessions and an active session's own tool traffic, `docs/workflow/TIER_COST.md` is rewritten and committed every few seconds with grown cumulative counters — ~500 `chore(telemetry): machine ledger rows` commits on one branch in ~90 minutes (2026-12-26 04:30–06:06 UTC, branch `feat/1109-pi-core-extract`, observed live). Every other writer (`session-close close`, ordinary commits) then races the HEAD ref-lock and fails with `fatal: cannot lock ref 'HEAD': is at X but expected Y`, making ordinary session closure effectively impossible while the storm runs.
+
+  ### Detected in
+
+  Incident 2026-12-26 (session 01a2afe3, branch `feat/1109-pi-core-extract`): a `/log-session` fragment could not be committed — every `runner session-close close` attempt failed on the ref-lock while telemetry commits landed every ~3–6 s. Root-cause investigation found the defect chain below; the evidence is reproduced at will, not inferred.
+
+  ### Root cause (known — four-link chain)
+
+  1. **Key collision (#624)** — `sessionKeyOf()` (`packages/agentic-workflow/src/telemetry/ledger.ts:278`) strips both source prefixes, so `pi:session=<id>` (live sink) and `pi:reconstruct=<id>` (reconstructor) collide on the bare session id. The replace guard at `ledger.ts:376-395` ("a live flush replaces the row a reconstruction wrote instead of appending") turns append-dedup into a **two-writer fight over one row**.
+  2. **Two writers, unstable data** — the live sink emits at `agent_settled` (pi-web runs one pi process per message → per run) with live cumulative totals; the reconstructor re-reads the whole transcript and re-derives totals. Every fire of either **replaces the row with grown numbers**; the row never stabilizes while the session is alive.
+  3. **The telemetry pre-commit hook amplifies** — the hook (`telemetry hook-install`, issue #1030 S2) runs `telemetry reconstruct write` on **every** commit, including `session-close`'s own fragment commit and every failed retry: the pre-commit phase runs before the ref update, so a commit that then loses the ref race has already paid the hook and re-staged the re-written carriers (`telemetry pre-commit: staged the telemetry carriers into this commit`). `machine-ledger/index.ts`'s own `git()` sets `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1`, but `session-close`'s fragment commit does not — hook and sweep compose into a commit per attempt.
+  4. **No debounce** — `commitMachineLedgers` commits every dirtying immediately. Under concurrency the ref-lock is almost always lost, and the next attempt restarts the cycle.
+
+  ### Reproduction steps (evidence, already observed)
+
+  1. With one active pi session in the checkout, run `bun <crate> telemetry reconstruct write` twice: the known `pi:reconstruct=<id>` row in `TIER_COST.md` is **replaced** with grown token totals (observed 33.2M → 33.4M tokens) — the dedup guards (`ledgerKnown`/`jsonlKnown`) prevent appends but never the replacement the `sameSource` guard performs.
+  2. `git show` of any storm commit: a diff identical on every column except the token counters — replacement, not append.
+  3. One `session-close close` attempt that fails on the ref-lock still leaves `git rev-list --count` advanced by 1 (the sweep commits despite the fragment commit losing the race).
+
+  ### Expected behaviour
+
+  - One session produces **one** stable ledger row per settle; two producers naming one session settle to the fresher row, not an endless ping-pong of rewrites.
+  - The write path coalesces bursts: either the row is committed only when stable, or the hooks refuse to re-fire inside a storm.
+  - `session-close close` completes while other sessions are alive — telemetry must not starve the ceremony's own commit.
+
+  ### Surfaces
+
+  - packages/agentic-workflow
+  - scripts
+  - template
+
+  ### Acceptance criteria
+
+  - With two concurrent pi sessions committing in sibling worktrees, a `session-close close` in either completes (exit 0) without retry loops; no `cannot lock ref 'HEAD'` failures attributable to telemetry commits within the close window.
+  - A single `telemetry reconstruct write` run against a ledger already carrying the session's row leaves the row byte-identical (no re-derivation of grown totals) — the row's provenance rule decides which writer owns the final numbers.
+  - Every commit that touches `TIER_COST.md` still passes the existing gates (ledger grammar, corpus-delta pin, secret-scan) — no gate is traded away.
+  - A red-first suite pins the no-ping-pong property before the fix (IR4): two successive reconstruct/live emissions must not produce two successive ledger replacements.
+
+  ### Severity
+
+  high (blocks next feature or hidden in-flight)
+  ```
+- **E1** — 2026-12-26, `bun /tmp/repro.mjs` (fixture ledger, library-level) · exit 0 · `sessionKeyOf(pi:session=S1) == sessionKeyOf(pi:reconstruct=S1) == S1`; grown-sample same-key run REPLACED the row; identical rerun byte-stable; reconstruct after live flush REPLACED the live row (`sessionKeyOf` collision + unconditional `sameSource` replace confirmed at library level).
+- **E2** — 2026-12-26, `bun <crate> telemetry reconstruct write` (fixture repo /tmp/ping4, real binary) · exit 0 · run1 `ledger.added:1`; run2 identical `added:0 skipped:1`, ledger byte-identical; run3 grown transcript → same single row rewritten (`tokens 100→4100`), one row before and after. Refines link 1 of the issue's chain: the per-run dedup set exists for identical reruns; the defect is the unguarded *replacement of a differing row* (no freshness check), which matches AC 2's wording.
+- **E3** — 2026-12-26, hook composition (fixture, hook installed) · exit 0 · outer commits: 2; hook ran the reconstructor inside each (`telemetry pre-commit: staged the telemetry carriers into this commit` on the first); with per-commit machinery commits enabled the same composition lands one `chore(telemetry)` commit per outer commit — the amplifier and the close-window starvation reproduce end-to-end.
+- **E4** — 2026-12-26, `runner ceremony tier classify --paths <unit paths>` · exit 0 · `tier: standard`, `reason_kind: executable-content`, `signals: []`.
+- **E5** — 2026-12-26, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded: session-ambiguity (doctor-error) … Degraded: session-ambiguity — record this in Evidence, keep working`.
+- **D1** — 2026-12-26, owner decision recorded in decisions.md Q1/Q2 — the reproducing defect chain is links 2–4 (unstable data, hook amplification, no coalescing of retries) plus the missing freshness guard inside the existing replace path; provenance class (fresh reconstruction authoritative over live row only when the transcript is fresher; live row never demoted by a stale reconstruct) decides ownership. Authority: issue AC 2 + the lane's own reproduction E2.
+- **P1** — 2026-12-26 07:40, lane bootstrap: unit folder + SPEC + decisions + pre-spec + planning ledgers registered; roadmap row appended · commit <this commit>.
+
+## Next
+
+`/execute-phase 1129-telemetry-session-row-pingpong P1 (tier: standard)` — run
+phase P1 (red-first suites). The lane resumes after the last phase.
+
+## References
+
+- Issue: https://github.com/gtrabanco/agentic-workflow/issues/1129 (`Closes #1129`)
+- Contracts owned by the touched surfaces: `machine-ledger-commit@1`
+  (`skills/pre-execution-review/references/LEDGERS.md`), `tier-cost@3`
+  (`packages/agentic-workflow/src/telemetry/ledger.ts` COLUMNS_BY_CONTRACT),
+  `telemetry-hook-install@1` (`packages/agentic-workflow/src/telemetry/hook-install.ts`)
+- Related closed units: #624 (`fix/624-reconstruct-telemetry-from-pi-transcripts`),
+  #946 (`docs/features/…` per-phase attribution), #1030
+  (`docs/features/1030-telemetry-durable-sample-capture`), #727 (`fix/727-machine-ledger-commits`), #630 (`fix/630-telemetry-merge-safety`)
+
+## Branch
+
+`fix/1129-telemetry-session-row-pingpong`
+
+## Depends on
+
+Independent: none of the unmerged units gate it, and none of its paths are
+occupied by an open lane (batch-scheduler check recorded in decisions.md Q2's
+search receipt).
+
+## Regression scope
+
+| Scenario | Verified by |
+|---|---|
+| Identical rerun of `telemetry reconstruct write` stays a silent no-op (today's dedup) | suites E2 case carried into P1/P2 validators (byte-identical assertion) |
+| A genuinely new session still appends one row per session (O_APPEND semantics, two sessions never collapse) | `telemetry-library.test.ts` one-row-per-session cases stay green |
+| A live flush still replaces the row a *previous* reconstruction wrote for the SAME live session (contract #623 S6 / #624) — no double row | P1's live-freshness cases |
+| Corpus fill semantics (#948 D2) — reconstructed rows' null cells filled in place, live rows untouched | `telemetry-reconstruct.test.ts` corpus-fill cases stay green |
+| The machine-ledger commit envelope (`machine-ledger-commit@1`), lock answers, zones and subjects | `machine-ledger-commit.test.ts` untouched, stays green |
+| Every commit touching TIER_COST.md passes the ledger grammar, corpus-delta pin, secret-scan (S3) | P5's `bun scripts/local-gate.ts` run |
+| The per-settle wiring: `emit()` never commits; teardown commits once per written row | `telemetry-ledger-sink.test.ts` + `telemetry-coverage.test.ts` stay green (no wiring change) |
