@@ -323,3 +323,15 @@
     `invocation-drift` PASS; `restatement-sweep` PASS; `skill-context` PASS
     (40 skills · 15 routes · 9 documents); AC1/AC2 rg exit 1.
   - Next: merge PR #1128 (owner). State: Complete.
+
+## Leg 9 (audit-pr — merge gate)
+
+- 2026-12-26 — owner asked for `/audit-pr` on PR #1128 in a relay leg with the
+  adequate model. Charter gained the audit addendum; baton re-opened
+  `State: Active`, `Legs: 8 → 9`, `Phase: done` (leg kind coherence-review →
+  strong tier → `qdiv0/unlimited:z.ai/glm-5.3-flash` · thinking `high`, source
+  `commands.review-change`). Before the leg: the machine-owned telemetry row
+  committed (`0335e64d3`) and pushed; gate receipt re-run at that head →
+  `current` · pass · 21/21; `review-receipt verify --pr 1128` → `current`
+  (non-affecting head delta). Next: leg 9 runs the audit and posts the
+  verdict; `State: Complete` follows with the verdict in the log.

@@ -1,16 +1,15 @@
 # Baton — 1023-product-proj-purge
 
-State: Complete
-Legs: 8 → done
+State: Active
+Legs: 8 → 9
 Phase: done
-Location: branch `fix/1023-product-proj-purge` at 13522494ea5a35a205930cf5e0caf718c6cbc73d, pushed; PR #1128 open — https://github.com/gtrabanco/agentic-workflow/pull/1128 . Base ee1e4bd7b; origin/main integrated (26ae4cd86, telemetry rows unioned, LEDGERS session-store zone from main).
-Progress: leg 8 ran the cycle-2 coherence review (delta mode, attempt 2 of 3) — REVIEW-PASS — and closed the delivery.
-- Obligation ledger closed 6a9da88f3: OB1–OB7 were still planned, so unit-lineage and relay obligations refused; each row is now verified naming its re-run validator (unit-lineage LINEAGE OK — lane-era · obligations closed (7); relay obligations PASS · open 0). ac-hash unchanged 867c2151…; phase-lint PASS 6/6 fingerprint 8d81667b… unchanged.
-- Cycle-2 review (R2) recorded in the SPEC ## Log at cd401345f — delta mode over the fold diff and the obligation close (5 code files · ~74 lines, within the ≤15 file / ≤200 line escalation ceiling; no escalation trigger fired). fold rows re-verified: F1 at scripts/skill-lint.ts:123-146 by an independent scratch probe (2-hop from SKILL.md flags, 2-hop from references/ clean, 3-hop from references/ flags, 4 SL-10 findings emitted), F2 at agentic-workflow.ts:1960 (resolveUnitDoc, 3 call sites). 0 new fix-now rows; F3 report-only carried; R1 dispositions carried forward. Corpus delta …-review-2.json declared (reviewMarks 263 · findings 1171 · corpus-delta-check PASS).
-- Delivery: branch pushed; PR #1128 opened with Closes #1023 and the unit doc as verification record; the SHA-bound receipt posted at the PR head (review-receipt emit --pr 1128 --head 13522494e… --scope-base main → current · verify --pr 1128 → status: current).
-- Pre-push repair: the push hook dimension-regression step refused the range (12 review surfaces touched); the receipt is the SPEC ## Log E19 entry in the strict - **E19** — shape the gate reader matches (the parenthesised E17 (…) shape was invisible to its regex). Re-run after the line: verdict | clean, evidence | docs/fix/1023-product-proj-purge/SPEC.md. Schema dist rebuilt before the gate (bun run --cwd packages/agentic-workflow-schema build) and the crate build:compile — a fresh worktree needs both.
-Checks (at head 13522494e): gate receipt current · pass · 21/21 (463s); push-hook local gate PASS · 20 steps (867s); dimension-regression clean; unit-lineage LINEAGE OK; unit-doc validate violations: []; phase-lint PASS 6/6; skill-lint.ts PASS · 0 findings / 134 files; skill-lint.test.ts 34/0; lint-changeset.test.ts 21/0; unit-doc-section-hash.test.ts 5/0; corpus-delta-check PASS; red-first PASS; docs-generate --check PASS; invocation-drift PASS; restatement-sweep PASS; skill-context PASS (40 skills · 15 routes · 9 documents); AC1 rg CONFIG.md exit 1; AC2 rg unit-doc-phases.mjs exit 1.
-Review: receipt current at 13522494ea5a35a205930cf5e0caf718c6cbc73d · pr https://github.com/gtrabanco/agentic-workflow/pull/1128
-Blockers: none — finish line met (AC1–AC6 + gate PASS at head).
-Remaining: merge the PR (owner).
-Note: commit with AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1; stage only your own paths; docs/workflow/TIER_COST.md and .pi/.telemetry/sessions.jsonl are machinery-owned (machine-ledger-commit@1, exempt). Corpus rule: any commit that changes a ## Findings row count or a review mark needs a delta under .agentic-workflow/corpus-deltas/deltas/.
+Location: branch `fix/1023-product-proj-purge` at 0335e64d3, pushed and level with origin; PR #1128 open — https://github.com/gtrabanco/agentic-workflow/pull/1128 . Read `git rev-parse HEAD` for the live tip.
+Progress: legs 1–8 delivered the unit (P1–P6 + cycle-2 coherence review PASS, delivery closed; detail in `log.md`, evidence in `docs/fix/1023-product-proj-purge/SPEC.md`). Owner asked for the merge gate on PR #1128 (2026-12-26): leg 9 runs `/audit-pr` — the goal is the charter's audit addendum.
+For the audit leg:
+- The review receipt verifies current at the PR head (`runner review-receipt verify --pr 1128` → status current); the gate receipt is current · pass at 0335e64d3 (21/21).
+- The machine verdict path is `runner audit-pr-gate evaluate --pr 1128`; the leg posts the SHA-bound verdict with `runner audit-pr-gate comment` (MERGE-READY or BLOCKED + ranked evidenced blockers), edits nothing, merges nothing.
+- First evaluate run read many gates `unevaluatable: not-evaluated` and `gate-receipt failed: stale` before the re-run — re-evaluate at the current head before reading any blocker.
+- The PR body carries an `| AC | demonstration (command / capture) | observed |` table under "Technical layer"; the acceptance-coverage gate reads it.
+- Fix-governed PR: closure integrity is `n/a` by design; invariants result is in the receipt.
+Blockers: none — finish line met. Remaining: audit verdict on PR #1128 (leg 9), then the owner merges.
+Note: commit with `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1`; `docs/workflow/TIER_COST.md` and `.pi/.telemetry/sessions.jsonl` are machinery-owned (machine-ledger-commit@1, exempt). Corpus rule: a commit that changes a `## Findings` row count or a review mark needs a delta under `.agentic-workflow/corpus-deltas/deltas/`.
