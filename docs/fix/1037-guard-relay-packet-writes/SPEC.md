@@ -2,7 +2,7 @@
 type: fix
 scope: medium
 roadmap_summary: Issue [#1037](https://github.com/gtrabanco/agentic-workflow/issues/1037) (M, owner-approved verdict cycle 2026-12-17): extend the #1016 Complete-transition protection to the bash channel as a three-layer cycle — L2 closed-pattern pre-filter on bash `tool_call` (guarded paths + direct-write patterns, consent-gated refusal, no general bash parsing), SystemOne judgment (#444 `signal run`) when available with fail-open-on-unavailable, and an L3 close-out sha audit at the settle boundary with derived undo/retry — so a relay packet's documents cannot reach a state a legitimate writer would refuse regardless of the tool used.
-ac-hash: b6b6aa6872d74a338abb85ce825d65724a7ccacd29578250f33d6e8f801ba091
+ac-hash: 48592c940c3ec2ae0111584745b5bc4c9a14fa34dd43217dbfb7e6f8f08b0245
 ---
 
 # fix/1037-guard-relay-packet-writes
@@ -359,9 +359,22 @@ ledger's collapsed carrier, never a second ledger.
 - **E6** — 2026-12-26 — the docs validators in the foreground: `bun packages/agentic-workflow/bin/agentic-workflow.ts skill-context` · exit 0 · `PASS context budgets: 40 skills`; `bun scripts/skill-lint.ts` · exit 0 · `verdict: PASS`; `bun packages/agentic-workflow/bin/agentic-workflow.ts docs-generate --check` · exit 0 · `verdict: PASS`; `bun scripts/lint-changeset.ts .changeset/1037-guard-relay-packet-writes.md` · exit 0 · `ok`; `bun packages/agentic-workflow/bin/agentic-workflow.ts unit-doc 1037-guard-relay-packet-writes validate` · exit 0 · `{ok:true, violations:[]}`.
 - **G1** — 2026-12-26, the repository's deterministic gate in the foreground: `bun scripts/local-gate.ts --jobs 4` · exit 0 · `local-gate: PASS — 21 step(s) in 706s` (wall advisory only; all 21 steps green).
 
+- **R1** — 2026-12-26, the coherence review (the relay's final leg, fresh context, cycle 1) at HEAD `c6d3eb0ac` · verdict PASS · item (a) log↔diff: every P1–P6/E1–E6/G1 entry names work the 24-path diff contains and no substantive change is unrecorded (the two ambient telemetry rows — `.pi/.telemetry/sessions.jsonl`, `docs/workflow/TIER_COST.md` — are the machine-ledger class, outside the unit's claim set); item (b) decisions↔plan↔ACs: D-rows and `path-protection-records@1` justification consistent with the frozen plan, no AC silently moved; item (c) evidence reproduced: the L2 suite 15/0, the L3 suite 9/0, the wiring suite 8/0, the unedited IR3 pairs 54/0 and 27/0, `skill-context` `PASS context budgets: 40 skills` — all exit 0 at this head; item (d) the `ac-hash:` frontmatter line did **not** match the `Acceptance criteria` section the runner's own `section-hash` op computes for this doc — the pin was born wrong at the cut (`b6b6aa…` re-derives from no recipe of the section as cut; the section itself is byte-identical since `d0674e536`, the ACs unchanged from triage) — repaired per the design step's own ownership (the pin recompute-and-rewrite is a plan repair, never a review edit, `DESIGN.md` §Fixed output contract): recomputed with `runner unit-doc 1037-guard-relay-packet-writes section-hash` and rewrote the line to `48592c94…`, `unit-doc … validate` `{ok:true}`; the one repair is this block's single report-note.
+
+## Review verdict
+
+Cycle 1, the coherence review per `RELAY.md` §Coherence review (the relay's pre-PR gate), fresh legs 1→2 boundary, full-branch diff against origin/main at `c6d3eb0ac`. Checklist: (a) log ↔ diff consistent; (b) decisions ↔ plan ↔ ACs consistent; (c) every Evidence row reproduced at the head (commands, exit codes, outputs in R1 above); (d) AC-section hash now bound to the `ac-hash:` line (the born-wrong pin recomputed and rewritten as a plan repair — the section's content is byte-identical to the cut, the ACs unchanged from triage). Skipped axes: design / a11y / SEO / brand — no UI, no public web surface, no product copy; `review-debt` n/a (no findings to transform). The verdict is evidence, not the receipt (§Receipt boundary): the close-out ladder below still owes the `/review-change` receipt at the PR head.
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 1 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
 ## Next
 
-Every task P1–P6 is closed; remaining: the coherence-review leg (the relay's final leg) — verify the ACs/obligations against this head, run `/review-change`, then the close-out ladder (push, PR with `Closes #1037`, receipt at the PR head, `Review: receipt current at <40-hex>`, `runner relay check 1037-guard-relay-packet-writes` PASS before `State: Complete`).
+Every task P1–P6 is closed and the coherence review has PASSED (R1); remaining: the close-out ladder — push the branch, open the PR with `Closes #1037`, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex> · pr <url>`, and run `runner relay check 1037-guard-relay-packet-writes` to PASS before writing `State: Complete`.
 
 ## References
 
