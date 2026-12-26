@@ -19,6 +19,11 @@
  *    declared paths only — a concurrent conversation's staged file stays staged.
  *  - **Idempotent no-op when current.** The reconstructor's own dedup guard
  *    answers `added: 0`; nothing is staged and the commit proceeds untouched.
+ *  - **Refuses nested re-entry.** A commit made while this hook is already
+ *    running (the marker file `<hook>.in-flight` beside the hook) would run the
+ *    reconstructor inside the reconstructor — the #1129 storm. The nested
+ *    invocation is reported on stderr and exits 0 without reconstructing; a
+ *    marker older than `INFLIGHT_STALE_MS` is a dead holder and is cleared.
  *  - **Best-effort, never a gate.** A reconstructor failure, a missing runtime
  *    or an absent store is reported to stderr and the hook still exits 0.
  */
@@ -52,6 +57,12 @@ export const JSONL_IGNORE_EXCEPTION = "!.pi/.telemetry/sessions.jsonl";
  *  has to become `.pi/.telemetry/*` before `!sessions.jsonl` can re-include a file. */
 const JSONL_IGNORE_NARROWED = ".pi/.telemetry/*";
 const JSONL_IGNORE_DIRECTORY = ".pi/.telemetry/";
+
+/** The in-flight marker's suffix: the guard file lives beside the hook body. */
+export const HOOK_INFLIGHT_SUFFIX = ".in-flight";
+
+/** A marker older than this is a dead holder, not a live hook (the run is <1 min). */
+export const INFLIGHT_STALE_MS = 300_000;
 
 /** The comment that names the exception's owner when the installer appends it. */
 const JSONL_IGNORE_COMMENT = "# 1030: the pre-commit capture net stages this one telemetry carrier; the rest of .pi/.telemetry/ stays ignored.";
@@ -112,6 +123,11 @@ export function preCommitHookBody(): string {
 # telemetry is a best-effort signal, not a gate.
 #
 # Escape hatch (record why in the PR): AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1
+#
+# Nested re-entry (issue #1129): a commit made while this hook is already
+# running would reconstruct inside the reconstructor and compose one telemetry
+# commit per outer commit. The in-flight marker beside the hook refuses that
+# second run; a marker older than the patience window is a dead holder.
 
 set -u
 
@@ -121,6 +137,22 @@ fi
 
 root="\$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "\$root" || exit 0
+
+# Nested re-entry guard: the marker sits beside this hook body. An mtime newer
+# than the patience window is a live run, so the nested call refuses; an older
+# marker is a dead holder and this run clears it and proceeds.
+in_flight="\$0.in-flight"
+if [ -e "\$in_flight" ]; then
+  now=\$(date +%s)
+  then=\$(date -r "\$in_flight" +%s 2>/dev/null) || then=0
+  if [ "\$then" != "" ] && [ "\$((now - then))" -lt 300 ]; then
+    printf 'telemetry pre-commit: reconstructor already running (in-flight marker %s) — nested re-entry refused\n' "\$in_flight" >&2
+    exit 0
+  fi
+  rm -f "\$in_flight" 2>/dev/null || true
+fi
+printf '%s\n' "\$\$" > "\$in_flight" 2>/dev/null || true
+trap 'rm -f "\$in_flight" 2>/dev/null || true' EXIT
 
 ledger="docs/workflow/TIER_COST.md"
 jsonl=".pi/.telemetry/sessions.jsonl"
