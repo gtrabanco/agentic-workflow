@@ -54,7 +54,15 @@ The settle is a **carrier** change, never a content rewrite:
   (`E`) are the unit's traceability, and `findings-corpus` and the sensor's
   `readLogMarks` read them there.
 - Every kept section is re-emitted **byte for byte**; the projection never
-  re-renders prose.
+  re-renders prose. The **order** is the writer's job, not the reader's: the
+  required sections re-emit in the settled carrier's canonical order
+  (`UNIT_DOC_SETTLED_SECTIONS`), and a section no accepted carrier requires
+  follows the required block in its own relative order — so the emitted body
+  always validates clean against the settled shape and a re-run of the writer on
+  its own output is refused as `already-settled` (idempotent by construction).
+  (Fix 2026-12-26: the first sweep surfaced settled documents that the settled
+  verifier itself refused with `section-misordered` — the settle preserved the
+  legacy order the verifier no longer accepts.)
 - The stamp is re-emitted at settle: the carrier derives `unit-doc@3`, with
   grammars `log-kind`, `obligations`, `unit-doc`. A document whose headings no
   longer satisfy the settled carrier is refused, never stamped with a format its
