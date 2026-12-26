@@ -65,6 +65,11 @@ test("the trim matrix is one published pair of disjoint sets", () => {
     "external-verify.md",
     "review-findings.md",
     "planning-findings.md",
+    "estate.md",
+    "migration-census.md",
+    "census-recount.ts",
+    "backfill-sweep.md",
+    "planning-correction-notes.md",
   ]);
   assert.deepEqual([...UNIT_DOC_KEEP_FILES], [
     "SPEC.md",
@@ -75,6 +80,7 @@ test("the trim matrix is one published pair of disjoint sets", () => {
     "architecture-notes.md",
     "sources.md",
     "research.md",
+    "adjudications.md",
   ]);
   const overlap = UNIT_DOC_TRIM_FILES.filter((file) => (UNIT_DOC_KEEP_FILES as readonly string[]).includes(file));
   assert.deepEqual(overlap, [], "a file is trimmable or kept, never both");
