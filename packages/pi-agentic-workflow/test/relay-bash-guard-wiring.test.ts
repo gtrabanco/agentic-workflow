@@ -16,7 +16,7 @@
  */
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync as existsSync2, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -66,13 +66,15 @@ function piDouble() {
 }
 
 function context(cwd: string) {
+  const notifications: Array<{ message: string; kind: string }> = [];
   return {
+    notifications,
     cwd,
     model: { provider: "nan", id: "deepseek-v4-flash" },
     isIdle: () => true,
     isProjectTrusted: () => true,
     hasUI: false,
-    ui: { notify: () => {}, select: () => undefined, input: () => undefined, confirm: () => false },
+    ui: { notify: (message: string, kind: string) => notifications.push({ message, kind }), select: () => undefined, input: () => undefined, confirm: () => false },
     modelRegistry: { find: () => undefined, hasConfiguredAuth: () => false, getAll: () => [] },
   };
 }
@@ -253,6 +255,94 @@ test("W7 — the L2 refusal carries the question, its options and where the answ
     assert.match(result.reason, /allow/i, "names the option that proceeds");
     assert.match(result.reason, /decline/i, "names the option that stops");
     assert.match(result.reason, /decisions\.md/, "names where the answer lands");
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+/* ------------------------- F3/F4/F5 — the settle boundary's record hygiene */
+
+test("F3 — an attribution record never outlives its settle: a stale write cannot permit the next settle's finding", async () => {
+  // V1's reproducer: the accumulator grew for the session, so settle 2 read
+  // settle 1's write record and permitted a change no writer made this settle.
+  // Observable at the auditor's own surface: settle 2 must report the finding
+  // (a notify warning) because no legitimate writer ran inside settle 2's
+  // window.
+  const fixture = project();
+  try {
+    const entry = await shippedEntry(fixture);
+    await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
+    // Settle 1: a legitimate write, attributed, left written, settle silent.
+    const ctx1 = context(fixture.cwd);
+    writeFileSync(join(fixture.cwd, STATUS), "# Baton\n\nState: Active\nPhase: P2\n");
+    await entry.handlers.get("tool_result")?.(
+      { toolName: "write", input: { path: STATUS }, isError: false },
+      ctx1,
+    );
+    await entry.handlers.get("agent_settled")?.({}, ctx1);
+    assert.equal(ctx1.notifications.length, 0, "settle 1's attributed change is permitted, silent");
+    // Settle 2: the document changes with no writer in this settle. Settle 1's
+    // write record is stale — it must not silence this settle's finding.
+    const ctx2 = context(fixture.cwd);
+    writeFileSync(join(fixture.cwd, STATUS), "# Baton\n\nState: Complete\n");
+    const settle: any = await entry.handlers.get("agent_settled")?.({}, ctx2);
+    assert.notEqual(settle?.block, true, "the audit never blocks");
+    assert.equal(
+      ctx2.notifications.some((n) => /relay packet audit/.test(n.message) && /no legitimate writer/.test(n.message)),
+      true,
+      `the stale record must not permit settle 2's change: ${JSON.stringify(ctx2.notifications)}`,
+    );
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("F4 — the finding names the document's own sha, never a digest of a digest", async () => {
+  // V1's reproducer: the settle handler fed the audit sha-of-sha pairs, so a
+  // finding's declared `before`/`after` were digests of digests — undo evidence
+  // no consumer could re-hash a document against. The finding's quoted sha must
+  // equal the document bytes' sha-256.
+  const fixture = project();
+  try {
+    const { createHash } = await import("node:crypto");
+    const entry = await shippedEntry(fixture);
+    await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
+    const ctx = context(fixture.cwd);
+    const after = "# Baton\n\nState: Complete\n";
+    writeFileSync(join(fixture.cwd, STATUS), after);
+    await entry.handlers.get("agent_settled")?.({}, ctx);
+    const documentSha = createHash("sha256").update(after, "utf8").digest("hex");
+    const finding = ctx.notifications.find((n) => /relay packet audit/.test(n.message));
+    assert.ok(finding !== undefined, "the unattributed change is a finding");
+    assert.match(finding.message, new RegExp(documentSha), "the finding quotes the document's own sha");
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("F5 — the #444 judgment is wired as a recorded signal: consumer on + no provider proceeds fail-open with the reason", async () => {
+  // V1's reproducer: relayGuardQuestion/relayGuardFailure were test-only — no
+  // wiring path answered the question or recorded a judgment. With the consumer
+  // enabled and no provider configured the call must proceed and record
+  // `unconfigured`; refused/absent-template states stay fail-open too.
+  const fixture = project();
+  try {
+    // Enable the command-risk consumer in the project's base config.
+    const configPath = join(fixture.cwd, ".pi", "pi-agentic-workflow.json5");
+    writeFileSync(configPath, `{ decisions: { provider: null, consumers: { "command-risk": "on" } } }\n`);
+    const entry = await shippedEntry(fixture);
+    await entry.handlers.get("session_start")?.({}, context(fixture.cwd));
+    // No packet target here: an ordinary command runs with a consumer whose
+    // provider is absent — the wiring must proceed either way (fail-open).
+    const result: any = await entry.handlers.get("tool_call")!(
+      { toolName: "bash", input: { command: "echo hi" } },
+      context(fixture.cwd),
+    );
+    assert.equal(result?.block ?? false, false, "no provider configured is fail-open, never fail-closed");
+    // The recorded judgment lands where #444's audit log lives.
+    const auditLog = join(fixture.cwd, ".agentic-workflow", "decisions", "audit.jsonl");
+    const recorded = existsSync2(auditLog);
+    assert.equal(recorded, true, "the judgment is recorded, not remembered");
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
