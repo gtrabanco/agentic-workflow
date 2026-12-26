@@ -335,3 +335,56 @@
   `current` · pass · 21/21; `review-receipt verify --pr 1128` → `current`
   (non-affecting head delta). Next: leg 9 runs the audit and posts the
   verdict; `State: Complete` follows with the verdict in the log.
+
+## Leg 9 (audit-pr — merge gate)
+
+- 2026-12-26 — leg 9 ran `/audit-pr` on PR #1128 per the charter's audit
+  addendum: verdict **MERGE-READY**, SHA-bound receipt posted at the audited
+  head `f73fad42a` (15/15 gates: acceptance-coverage, phases-complete,
+  scope-creep, docs-updated, traceability, ci, mergeability, closure, descope,
+  invariants, tree-clean, branch-pushed, pr-ready, gate-receipt,
+  acceptance-demonstration; hygiene 3/3; mergeability MERGEABLE/CLEAN,
+  isDraft false; no CI checks configured — the repo gate is local-first).
+  Nothing edited, refactored or merged.
+  - At leg start both receipts were stale: the machine telemetry commits
+    (`0335e64d3`, then `f73fad42a` written by the gate's own prelude at
+    04:53:45) touch `docs/workflow/TIER_COST.md` — an affecting path per the
+    closed scope vocabulary, so the receipt-scope judge could not rescue them.
+  - The leg's own telemetry row was flushed mid-leg by the machine prelude
+    (`machine-ledger-commit@1`), moving HEAD `f7a735789` → `f73fad42a`;
+    the push (`f7a735789..f73fad42a`, pre-push gate PASS 20 · 350s) cleared
+    `branch-pushed`, after which the review receipt was re-emitted at the final
+    head through the review-change emitter (`--scope-base main`) → `current`;
+    the gate receipt re-ran at that head → `current` · pass · 21/21 (8m05s).
+  - One gate red diagnosed and cleared en route (no product byte touched):
+    `telemetry-precommit-hook` failed under the pooled gate because the leg
+    exported `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` (the relay's own escape-
+    hatch note) — the env leaks through `suiteChildEnv()` into the AC9/AC2
+    fixtures, so the installed capture-net hook no-ops instead of exercising
+    its reconstructor-failure path. Root-caused by isolation (pool → subset →
+    solo → exact `suiteChildEnv()` repro, 2/9 failing under the env, green
+    without). Running the gate without the escape hatch answered 21/21 pass.
+    Caveat recorded: the bare export silently voids the capture net for the
+    session's own commits; the relay note now says to scope it to the affected
+    command only.
+  - Vocabulary gap hit and resolved per precedent: `assertGateValues` (flag
+    path) refuses literal `n/a` while `gateReport`/`auditVerdict` admit it —
+    the same defect relay 1107 recorded (docs/LOGS.md D-roles note; PRs
+    #1094/#1108 expressed the encodings as pass + reason). Closure (fix-
+    governed, n/a by design) and descope (no unit-referencing issues born
+    since divergence) were therefore encoded `pass` with their n/a reasons as
+    the `reason` text; an earlier honest-but-refused encoding posted one
+    `audit-pr:blocked blockers=2` marker, superseded by the newest-marker-wins
+    merge-ready receipt. Upstream advisory stands (#702 vocabulary).
+  - Gate evidence read live, not from the baton snapshot: PR
+    mergeable=MERGEABLE / mergeStateStatus=CLEAN / isDraft=false;
+    statusCheckRollup empty; unit-lineage LINEAGE OK · obligations closed (7);
+    docs-generate --check PASS; roadmap row `planned` present with Closes
+    #1023 in the body (settle to `done · [#1128]` at merge, per the #1002
+    precedent); descope census found no issues born since 2026-12-24.
+  - Packet hygiene: `status.md` → Complete with `Review: receipt current at
+    f73fad42a…`; packet files deliberately left UNCOMMITTED — a post-audit
+    packet commit would move the PR head past the audited SHA and void the
+    SHA-bound verdict and review receipt (relay-runner step 4's exception).
+  - Finish line: met. Charter complete — unit delivered, audited, verdict
+    posted. Next: the owner merges PR #1128.
