@@ -324,13 +324,13 @@ relay-next: create .agentic-workflow/relays/1023-product-proj-purge/ (charter â†
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| OB1 | SPEC S2/OQ2 | the section digest a review compares has one owner and unchanged semantics | P1 | P1 | runner unit-doc service | `unit-doc 1023-product-proj-purge section-hash` equals the retired recipe's digest | E-line with both digests | planned |
-| OB2 | SPEC S1/OQ1 | no project-particular path survives in distributable prose | P2 | P2 | lane | `rg 'docs/workflow/CONFIG.md' skills/init-workspace/` empty | P2 sweep receipt | planned |
-| OB3 | SPEC S3/OQ3 | every dev-tree citation replaced by its published owning surface; allowlist declared | P2 | P2 | lane | the P3 sweep reports 0 findings outside the allowlist | P3 sweep receipt | planned |
-| OB4 | SPEC S4/OQ4 | no bare `#N` forge citation outside fences in distributable prose | P2 | P2 | lane | the P3 sweep's citation rule passes | P3 sweep receipt | planned |
-| OB5 | SPEC S5/OQ5 | the forward check exists, passes today, exceptions documented | P3 | P3 | repo-authoring lint | `bun test tests/skill-lint.test.ts` exits 0 | E-line | planned |
-| OB6 | SPEC S6/OQ6 | internal changesets declare the nil-outcome marker; shape machine-validated | P4 | P4 | lint-changeset | `bun test tests/lint-changeset.test.ts` exits 0; the unit's own changeset accepted | E-line | planned |
-| OB7 | charter (budgets) | every budgeted doc touched re-pins within its ceiling | P2/P5 | P2, P5 | lane docs step | `runner skill-context --routes` within ceilings | E-line | planned |
+| OB1 | SPEC S2/OQ2 | the section digest a review compares has one owner and unchanged semantics | P1 | P1 | runner unit-doc service | `unit-doc 1023-product-proj-purge section-hash` equals the retired recipe's digest (E4, E12) | E-line with both digests | verified |
+| OB2 | SPEC S1/OQ1 | no project-particular path survives in distributable prose | P2 | P2 | lane | `rg 'docs/workflow/CONFIG.md' skills/init-workspace/` empty (E11) | P2 sweep receipt | verified |
+| OB3 | SPEC S3/OQ3 | every dev-tree citation replaced by its published owning surface; allowlist declared | P2 | P2 | lane | the P3 sweep reports 0 findings outside the allowlist (E13) | P3 sweep receipt | verified |
+| OB4 | SPEC S4/OQ4 | no bare `#N` forge citation outside fences in distributable prose | P2 | P2 | lane | the P3 sweep's citation rule passes (E14) | P3 sweep receipt | verified |
+| OB5 | SPEC S5/OQ5 | the forward check exists, passes today, exceptions documented | P3 | P3 | repo-authoring lint | `bun test tests/skill-lint.test.ts` exits 0 (E15) | E-line | verified |
+| OB6 | SPEC S6/OQ6 | internal changesets declare the nil-outcome marker; shape machine-validated | P4 | P4 | lint-changeset | `bun test tests/lint-changeset.test.ts` exits 0; the unit's own changeset accepted (E16) | E-line | verified |
+| OB7 | charter (budgets) | every budgeted doc touched re-pins within its ceiling | P2/P5 | P2, P5 | lane docs step | `runner skill-context --routes` within ceilings (E6, E17) | E-line | verified |
 
 ## Findings
 
