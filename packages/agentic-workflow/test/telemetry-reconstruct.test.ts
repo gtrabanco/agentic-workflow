@@ -383,6 +383,9 @@ test("merge: write adds only the sessions a destination does not already carry, 
     status: "merged",
     added: 0,
     skipped: 2,
+    // #1129: the live row the ledger already holds outranks the reconstruction's
+    // window (`@2` rows carry no `ended_at`), so the skipped row is named stale.
+    stale: ["sess-full"],
     // Issue #727: the receipt names the commit the write performed over the class
     // it appended to (`clean` here — nothing was left pending for the class).
     commit: { status: "clean", sha: null, paths: [] },
@@ -930,6 +933,7 @@ test("#1129 receipt: a skipped-as-stale row is named in ledger.stale, never left
     ended_at: "2026-11-01T12:00:00.000Z",
   });
   fs.writeFileSync(ledger, ledgerText([live as Record<string, unknown>]));
+  const before = fs.readFileSync(ledger, "utf8");
 
   const answered = run(["reconstruct", "write", "--jsonl", path.join(root, DEFAULT_JSONL), "--ledger", ledger], { cwd: root, env: { PI_CODING_AGENT_DIR: agent } });
   assert.equal(answered.code, 0, answered.stderr);
@@ -937,5 +941,5 @@ test("#1129 receipt: a skipped-as-stale row is named in ledger.stale, never left
   assert.equal(receipt.ledger.added, 0, "the stale reconstruction added no row");
   assert.equal(receipt.ledger.skipped, 1, "the existing session's row was skipped");
   assert.deepEqual(receipt.ledger.stale, ["sess-full"], "the receipt names the row it skipped as stale");
-  assert.equal(fs.readFileSync(ledger, "utf8").includes(String(live.ended_at)), true, "the live row survived untouched");
+  assert.equal(fs.readFileSync(ledger, "utf8"), before, "the live row survived untouched, byte for byte");
 });
