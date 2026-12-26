@@ -1,8 +1,8 @@
 # Baton — 1129-telemetry-session-row-pingpong
 
 State: Needs help
-Legs: 5 → 6 (not dispatched — the blocker below is owner-dependent)
-Phase: P5 (verification ran; gate blocked on the carrier duplicate slot)
+Legs: 5 → 6
+Phase: P5
 Location: branch `fix/1129-telemetry-session-row-pingpong` @ 57f9df32a
 Progress: P5 verification ran at `0b9c220ad`–`57f9df32a`. E12: `bun run --cwd packages/agentic-workflow test` exit 0 (213 suites; one `flow.test.ts` case flaked in the parallel pool, 26/26 pass in isolation and on re-run), `typecheck` exit 0 (452 files), `machine-ledger-commit.test.ts` 22 pass, `phase-lint` PASS 6/6 × 5 phases, `red-first` PASS 0 findings, `unit-lineage --branch --stage plan` LINEAGE OK — lane-era · obligations declared (8). G1: `bun scripts/local-gate.ts` exit 1 — 20 of 21 steps PASS, the one red is `journal-carrier-check` exit 2. Three gate-red repairs landed on the way to the run (each its own commit): `.changeset/1129-telemetry-session-row-pingpong.md` for the missing release intent (`1481fce0b`, `version-parity-content` PASS); the unit's own pre-spec row in `docs/fix/646-docs-skills-reconciliation/second-read.md` (`8c5d5cb1a`, `reading-coverage` 6 pass); the `## Triaged steps` block repaired to the machine's re-derivation (`bb1486773`, `unit-lineage` LINEAGE OK). OB-7 verified (E12); OB-4 stays `planned` (blocked by G1). Unit-doc E12/G1/P6/E13 + `decisions.md` Q3 recorded in `57f9df32a`.
 Checks: `bun run --cwd packages/agentic-workflow test` exit 0 (E12) · `bun run --cwd packages/agentic-workflow typecheck` exit 0 (452 files) · `bun test packages/agentic-workflow/test/machine-ledger-commit.test.ts` exit 0 (22 pass) · `phase-lint` PASS 6/6 × 5 phases · `unit-doc validate` ok · `red-first` PASS 0 findings · `bun scripts/log-immutability.ts --json` ok (violations []) · `unit-lineage --branch --stage plan` LINEAGE OK · `bun scripts/local-gate.ts` **exit 1** (G1, one red: `journal-carrier-check`)
