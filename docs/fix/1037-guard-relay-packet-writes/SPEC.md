@@ -331,6 +331,11 @@ ledger's collapsed carrier, never a second ledger.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | packages/pi-core/src/guards/relay-settle-audit.ts:117 | security | CRITICAL | blocking | source | fold |
+| F2 | packages/pi-core/src/guards/relay-bash-guard.ts:155 | security | WARNING | blocking | source | fold |
+| F3 | packages/pi-agentic-workflow/src/extension/index.ts:1019 | security | WARNING | blocking | source | fold |
+| F4 | packages/pi-agentic-workflow/src/extension/index.ts:545 | code | WARNING | blocking | source | fold |
+| F5 | packages/pi-core/src/guards/relay-bash-guard.ts:235 | code | WARNING | blocking | source | fold |
 
 ## Log
 
@@ -371,6 +376,10 @@ REVIEW-VERDICT: PASS
 - Evidence reproduced: yes
 - AC integrity: unchanged from triage
 ```
+
+- **V1** — 2026-12-26 — the five persisted rows' finding marks (reviewer: fresh coherence/review-change leg at HEAD `b2ac307fca81397d2f6415674bcc4b555071090d`; rechecks are failing reproducers run against unchanged code — each confirmed, none refuted): F1 suffix-collision bypass (`auditRelaySettle` with a `backup/.agentic-workflow/...` write record answers findings 0 — file empty), F2 boundary bypasses (`>path`/`>>path` space-less redirects and `sed -i 's/a/b/' path` at end-of-command answer trigger false), F3 cross-settle attribution staleness (`sessionAttributions` never cleared between settles — index.ts:1039 only resets the snapshot), F4 double-hash (`settleSnapshotOf` fed `shaOf(text)` digests — snapshot.before ≠ the document's sha-256), F5 unwired question (`relayGuardQuestion`/`relayGuardFailure` test-only; the refusal names a decisions.md answer route nothing writes).
+
+- **R2** — 2026-12-26, the close-out `/review-change` run (cycle 1, whole-branch diff vs origin/main, review-head frozen at `b2ac307fca81397d2f6415674bcc4b555071090d`) · verdict REVIEW-FAIL · exits: gate-receipt run 0 (`GATE RECEIPT — verdict: pass · 21 checks, 0 failed, 0 skipped`), `ceremony review cite` verdict pass (17/17 rows), `self-supervising-diff --base origin/main --head b2ac307fc` exit 0 (0 findings), `unit-lineage --stage close` `LINEAGE OK — obligations closed (10)`, `resolve-passes` floor rows (all passes `spawn: inline`), topology receipt `mode: isolated` (risk-tier input `missing` — the unit records no tier; isolated stands per the degradation rule) · axes run: code, security, verify, perf (each an isolated finder session) · axes skipped: design, a11y, brand, seo (no UI, no public web surface, no product copy), debt (no classified table transforms — the fix-now rows route to fold) · findings: 5 confirmed candidates after isolated verification (4 refuted — the sed-end-of-command and `&&`-boundary cases trigger, the exact-path attribution resolves, the clean-settle gate cost verifies) · synthesized, classified 5 fix-now (F1–F5 table above), 0 proposals, manual checks none beyond the fold's re-run itself.
 
 ## Next
 
